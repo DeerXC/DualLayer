@@ -122,7 +122,7 @@ void TestFades()
     states.Update(Off(0.016f, true));
     CHECK(Near(AngleOf(states.Blend(b)), 0.0f));
     CHECK(Near(states.IkWeight(), 1.0f));
-    // half way through the fade: half way (the fade is eased, and eased half way is half way)
+    // half way through the fade: half way (an offset at rest dies out as 1 - smootherstep, half of it at half time)
     states.Update(Off(s.fadeSeconds * 0.5f, true));
     const ClipPose half = states.Blend(b);
     CHECK(Near(AngleOf(half), 0.5f, 1.0e-3f));
@@ -393,6 +393,38 @@ void TestTurnFigure()
     CHECK(Near(gr[1].m[3][2], 0.1f, 1e-4f) && Near(gr[1].m[3][0], 0.0f, 1e-4f));
 }
 
+void TestInertial()
+{
+    const float t1 = 0.15f;
+    // at rest: from x0 to 0 in t1, never past 0, and at half time half (1 - smootherstep)
+    CHECK(Near(dl::InertialOffset(0.8f, 0.0f, t1, 0.0f), 0.8f));
+    CHECK(Near(dl::InertialOffset(0.8f, 0.0f, t1, 0.5f * t1), 0.4f));
+    CHECK(Near(dl::InertialOffset(0.8f, 0.0f, t1, t1), 0.0f));
+    CHECK(Near(dl::InertialOffset(-0.8f, 0.0f, t1, 0.5f * t1), -0.4f)); // either sign
+    float last = 0.8f;
+    bool down = true;
+    for (int k = 1; k <= 30; ++k)
+    {
+        const float x = dl::InertialOffset(0.8f, -2.0f, t1, t1 * static_cast<float>(k) / 30.0f);
+        down = down && x <= last + 1.0e-6f && x >= -1.0e-6f;
+        last = x;
+    }
+    CHECK(down); // moving toward 0 already: down all the way, no overshoot
+    // it starts at the speed the offset had
+    const float h = 1.0e-3f;
+    CHECK(Near((dl::InertialOffset(0.8f, -2.0f, t1, h) - 0.8f) / h, -2.0f, 0.05f));
+    // a speed away from 0 is taken as none; a fast one toward 0 ends it sooner (by -5 x0 / v0)
+    CHECK(Near(dl::InertialOffset(0.8f, 3.0f, t1, 0.5f * t1), 0.4f));
+    CHECK(Near(dl::InertialOffset(0.1f, -10.0f, t1, 0.05f), 0.0f));
+    // the pose: the new state is shown at once with the offset; the joint is where it was, then on the new pose
+    dl::ClipStates states;
+    states.Blend(OneTurn(0.0f));
+    states.Update(Off(0.016f, true));
+    CHECK(Near(AngleOf(states.Blend(OneTurn(1.0f))), 0.0f)); // no jump at the change
+    states.Update(Off(states.Settings().fadeSeconds, true));
+    CHECK(Near(AngleOf(states.Blend(OneTurn(1.0f))), 1.0f));
+}
+
 void TestCrouch()
 {
     dl::ClipPose pose;
@@ -446,6 +478,7 @@ int main()
     TestTurn();
     TestTurnFigure();
     TestCrouch();
+    TestInertial();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -24,10 +24,13 @@
 //                  is shown at the heading it had at the start plus that turn: ExtraYaw is the difference from the
 //                  heading TownSession draws at, which turns at once toward the keys. Keys let go cancel it.
 //                  Every move without its clip stays the ground.
-// Fades:   every change of state is a cross-fade: the pose shown at the change is frozen and the new state's pose is
-//          slerped in over `fadeSeconds` (a landing over the shorter `landFadeSeconds`, as an impact is quick). A change
-//          in the middle of a fade freezes what was shown, so nothing ever jumps. The foot IK's weight fades the same
-//          way (on in Ground and Landing, off in the air and in a clamber).
+// Fades:   every change of state is an inertialization: the new state's pose is shown at once, plus the offset from it
+//          to what was shown at the change, and that offset dies out over `fadeSeconds` (a landing over the shorter
+//          `landFadeSeconds`, as an impact is quick) along InertialOffset, a curve that starts at the offset with the
+//          speed it was changing at and ends at rest. The old pose is no longer sampled: the new one plays from its
+//          first frame, and a change in the middle of a fade takes its offset from what was shown, so nothing ever
+//          jumps. The foot IK's weight fades in the same time (on in Ground and Landing, off in the air and in a
+//          clamber).
 #include "render/SkinClip.h"
 
 namespace dl
@@ -98,8 +101,9 @@ public:
     /// (TurnFigure); 0 in the other states.
     float ExtraYaw() const { return m_state == MotionState::Turn ? m_extraYaw : 0.0f; }
 
-    /// The pose to show: the frozen pose of the last change slerped toward `target` (the present state's pose) by the
-    /// fade. Remembers what it gave, the pose a later change freezes. The first call shows `target` as it is.
+    /// The pose to show: `target` (the present state's pose) with each joint's offset from the last change, dying out
+    /// along InertialOffset. The first call after a change measures the offsets (what was shown against `target`, and
+    /// how fast that was changing over the frame before). The first call of all shows `target` as it is.
     ClipPose Blend(const ClipPose& target);
 
     /// 0 .. 1: the weight of the foot IK, faded with the states (1 on the ground and landing, 0 in the air and in a
@@ -110,7 +114,16 @@ public:
     float Dip(float landWeight) const;
 
 private:
+    /// One offset of the last change: a turn of `x0` radians about `axis` (or metres, for the rise and the lift),
+    /// changing at `v0` per second.
+    struct Offset
+    {
+        float axis[3] = {1.0f, 0.0f, 0.0f};
+        float x0 = 0.0f;
+        float v0 = 0.0f;
+    };
     void Enter(MotionState next);
+    void MeasureOffsets(const ClipPose& target);
     /// The next state on the ground (the moves), from the present one.
     MotionState OnGround(const MotionInput& in) const;
     /// Moves the frame of the present move on; `entered`: the move began this frame.
@@ -122,9 +135,14 @@ private:
     float m_fade = 1.0f;
     float m_fadeSeconds = 0.15f;  ///< the length of the present fade
     float m_airSeconds = 0.0f;
-    ClipPose m_from;              ///< frozen at the last change
     ClipPose m_shown;             ///< what Blend gave last
+    ClipPose m_shownBefore;       ///< what Blend gave the frame before (the speed of the offsets)
     bool m_shownSet = false;
+    bool m_offsetsDue = false;    ///< a change happened: the next Blend measures the offsets
+    float m_lastDt = 0.0f;
+    std::vector<Offset> m_offsets; ///< one a joint
+    Offset m_riseOffset;
+    Offset m_liftOffset;
     float m_ikFrom = 1.0f;        ///< the IK's weight frozen at the last change
     float m_lastSpeed = 0.0f;     ///< UNITS: m/s: MotionInput::speed of the frame before (a start is from a stand)
     float m_moveFrame = 0.0f;     ///< the frame of the present move
@@ -159,6 +177,13 @@ ClipPose BentPose(const SkinModel& model, const Bend& bend);
 /// is a pose built in code (knees drawn up while rising, legs reaching down while falling). No rise: the body's own
 /// arc carries the height.
 ClipPose AirPose(const ClipGait& gait, const SkinModel& model, float airSeconds, float vy);
+
+/// The inertialization curve (D. Bollo, 2018): the offset, `t` seconds after a change, of one that was `x0` and changing
+/// at `v0` a second, gone in `t1` seconds. A polynomial of the fifth degree x(t) = A t^5 + B t^4 + C t^3 + a0 t^2 / 2 +
+/// v0 t + x0, with its value, speed and acceleration 0 at t1 (three conditions for A, B, C). A speed away from 0 is
+/// taken as none (the offset never grows), a fast one toward 0 ends it sooner (t1 <= -5 x0 / v0, so it does not
+/// overshoot), and a0 = (-8 v0 t1 - 20 x0) / t1^2, at least 0, starts it with no jerk. Any sign of x0.
+float InertialOffset(float x0, float v0, float t1, float t);
 
 /// A move's crouch made shallower: a hips drop under their rest height (rise < 0) is shown times `crouch`, and the
 /// metres the hips were raised go into pose.lift, so the foot IK keeps the feet where the clip put them and the legs

@@ -481,7 +481,7 @@ The body's paces differ from the clips' own speeds, so the weights are anchored 
 The gaits share one cycle, moved by the metres the body moved, so a planted foot stays put.
 In the air the cycle stops, so a landing comes down in the stride it left with.
 
-### States and cross-fades
+### States and inertialization
 
 `render/ClipStates.h` (no Direct3D) holds seven states over the clips: four here, and the three moves below.
 Ground is the speed blend.
@@ -491,10 +491,10 @@ When a clip of the air is not cooked, its pose is built in code (`BentPose`: a b
 Landing is the ground's pose with the hips sunk by `Player::LandWeight` (`landing_dip`).
 Clamber is a pose built in code.
 A jump enters the air at once, a fall only after `air_delay`, so the lip of a step is no fall.
-Every change is a cross-fade: the pose shown at the change is frozen and the new state's pose is slerped in, eased (3t^2 - 2t^3), over `fade_seconds` (`land_fade_seconds` into a landing).
-A change in the middle of a fade freezes what was shown, so nothing jumps.
-A frozen pose was chosen over two live states (each sampled until the fade ends: twice the work and a stack when fades overlap) and over inertialisation (the offset decayed as a spring: smoother, but more maths to explain).
-The freeze costs a little motion during the 0.15 s.
+Every change is an inertialization: the new state's pose is shown at once, plus each joint's offset from it to what was shown at the change (a turn about one axis, and metres for the rise), and the offset dies out over `fade_seconds` (`land_fade_seconds` into a landing) along `InertialOffset`.
+That curve is a polynomial of the fifth degree that starts at the offset with the speed it was changing at over the frame before and ends at 0 with no speed and no acceleration; an offset at rest dies out as 1 - smootherstep, a speed away from 0 is taken as none, and a fast one toward 0 ends it sooner so it never overshoots.
+A change in the middle of a fade takes its offset from what was shown, so nothing jumps.
+It replaced a frozen pose slerped toward the new one: the freeze held the old motion still for 0.15 s (a stop began on a pose with no motion in it), and two live states sampled together would cost twice the work and stack when fades overlap; the offset needs one sample of the new state and an axis and two numbers a joint.
 The numbers are in `[motion]`.
 
 ### Lean
@@ -520,7 +520,7 @@ A sprint's brake waits in the gaits until it has no further to go than the clip'
 The start's frame is found by the metres moved since the keys went down, so the stride follows the body's acceleration.
 The turn plays by time when the keys point back above 3 m/s; its brake and run back (0.24 + 0.12 s) take a little less than the clip (0.47 s), which plays by time.
 The clip turns 95 degrees in those frames, so its heading is stretched to half a circle, and the figure is drawn at the heading it had at the start plus that turn: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
-Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual cross-fade.
+Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual inertialization.
 The three clips are athletic, their hips sinking up to 0.25 m; the game shows half of a move's drop under the rest height (`[motion] move_crouch`, `ShallowCrouch`), and the metres the hips were raised (`ClipPose::lift`) are taken off the foot IK's ankle targets, so the ankles stay where the clip put them and the legs straighten instead of the feet leaving the floor.
 The sprint start's stance foot hangs 3 to 7 cm over the floor in its first frames and both feet leave it for two frames (13 cm), which read as a hop; the cooker lowers a move's hips in any frame where the lower foot is more than `FLIGHT_MAX` (1 cm) up, so a foot of hers is on the ground in every frame.
 Motion matching (a search of a large database of motion each frame) was rejected for its size; three clips by distance and time keep each rule one line.

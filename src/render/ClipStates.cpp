@@ -54,6 +54,7 @@ bool CanStart(const MotionInput& in, const MotionSettings& s, float lastSpeed)
 
 bool ClipStates::Update(const MotionInput& in)
 {
+    m_lastDt = in.dt;
     m_airSeconds = in.grounded ? 0.0f : m_airSeconds + in.dt;
     MotionState next = m_state;
     if (in.clambering)
@@ -182,23 +183,128 @@ void ClipStates::Enter(MotionState next)
 {
     // what is shown now is frozen as it is (also in the middle of a fade), and the new state fades in from it
     m_ikFrom = IkWeight();
-    if (m_shownSet)
-    {
-        m_from = m_shown;
-    }
+    m_offsetsDue = m_shownSet;
     m_previous = m_state;
     m_state = next;
     m_fade = 0.0f;
     m_fadeSeconds = next == MotionState::Landing ? m_s.landFadeSeconds : m_s.fadeSeconds;
 }
 
+namespace
+{
+
+Quat Multiply(const Quat& a, const Quat& b)
+{
+    return {a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+            a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
+}
+
+Quat Conjugate(const Quat& q) { return {-q.x, -q.y, -q.z, q.w}; }
+
+/// The turn from `to` to `from` (from = offset * to), the shorter way round (w >= 0).
+Quat OffsetOf(const Quat& from, const Quat& to)
+{
+    Quat q = Multiply(from, Conjugate(to));
+    if (q.w < 0.0f)
+    {
+        q = {-q.x, -q.y, -q.z, -q.w};
+    }
+    return q;
+}
+
+} // namespace
+
+float InertialOffset(float x0, float v0, float t1, float t)
+{
+    if (x0 < 0.0f)
+    {
+        return -InertialOffset(-x0, -v0, t1, t);
+    }
+    if (x0 <= 0.0f || t1 <= 0.0f)
+    {
+        return 0.0f;
+    }
+    v0 = std::min(v0, 0.0f); // moving away from 0: taken as still
+    if (v0 < 0.0f)
+    {
+        t1 = std::min(t1, -5.0f * x0 / v0);
+    }
+    if (t >= t1)
+    {
+        return 0.0f;
+    }
+    const float t2 = t1 * t1;
+    const float a0 = std::max(0.0f, (-8.0f * v0 * t1 - 20.0f * x0) / t2);
+    const float A = -(a0 * t2 + 6.0f * v0 * t1 + 12.0f * x0) / (2.0f * t2 * t2 * t1);
+    const float B = (3.0f * a0 * t2 + 16.0f * v0 * t1 + 30.0f * x0) / (2.0f * t2 * t2);
+    const float C = -(3.0f * a0 * t2 + 12.0f * v0 * t1 + 20.0f * x0) / (2.0f * t2 * t1);
+    return (((((A * t + B) * t + C) * t + 0.5f * a0) * t + v0) * t) + x0;
+}
+
+void ClipStates::MeasureOffsets(const ClipPose& target)
+{
+    const std::size_t n = target.turns.size();
+    const bool before = m_shownBefore.turns.size() == n && m_lastDt > 0.0f;
+    m_offsets.assign(n, Offset{});
+    for (std::size_t j = 0; j < n && j < m_shown.turns.size(); ++j)
+    {
+        Offset& o = m_offsets[j];
+        const Quat q = OffsetOf(m_shown.turns[j], target.turns[j]);
+        const float half = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
+        if (half < 1.0e-6f)
+        {
+            continue; // no offset: o stays 0
+        }
+        o.axis[0] = q.x / half;
+        o.axis[1] = q.y / half;
+        o.axis[2] = q.z / half;
+        o.x0 = 2.0f * std::atan2(half, q.w);
+        if (before)
+        {
+            // the offset a frame before against the same target, about the same axis: its change is the speed
+            const Quat p = OffsetOf(m_shownBefore.turns[j], target.turns[j]);
+            const float along = p.x * o.axis[0] + p.y * o.axis[1] + p.z * o.axis[2];
+            o.v0 = (o.x0 - 2.0f * std::atan2(along, p.w)) / m_lastDt;
+        }
+    }
+    m_riseOffset = Offset{};
+    m_riseOffset.x0 = m_shown.rise - target.rise;
+    m_liftOffset = Offset{};
+    m_liftOffset.x0 = m_shown.lift - target.lift;
+    if (before)
+    {
+        m_riseOffset.v0 = (m_shown.rise - m_shownBefore.rise) / m_lastDt;
+        m_liftOffset.v0 = (m_shown.lift - m_shownBefore.lift) / m_lastDt;
+    }
+}
+
 ClipPose ClipStates::Blend(const ClipPose& target)
 {
-    ClipPose out = target;
-    if (m_shownSet && m_fade < 1.0f && m_from.turns.size() == target.turns.size())
+    if (m_offsetsDue && m_shown.turns.size() == target.turns.size())
     {
-        out = BlendPoses(m_from, target, Ease(m_fade));
+        MeasureOffsets(target);
     }
+    m_offsetsDue = false;
+    ClipPose out = target;
+    if (m_shownSet && m_fade < 1.0f && m_offsets.size() == target.turns.size())
+    {
+        const float t = m_fade * m_fadeSeconds;
+        for (std::size_t j = 0; j < out.turns.size(); ++j)
+        {
+            const Offset& o = m_offsets[j];
+            const float angle = InertialOffset(o.x0, o.v0, m_fadeSeconds, t);
+            if (angle == 0.0f)
+            {
+                continue;
+            }
+            const float s = std::sin(0.5f * angle);
+            const Quat turn{o.axis[0] * s, o.axis[1] * s, o.axis[2] * s, std::cos(0.5f * angle)};
+            out.turns[j] = Multiply(turn, target.turns[j]);
+        }
+        out.rise += InertialOffset(m_riseOffset.x0, m_riseOffset.v0, m_fadeSeconds, t);
+        out.lift += InertialOffset(m_liftOffset.x0, m_liftOffset.v0, m_fadeSeconds, t);
+    }
+    m_shownBefore = m_shown;
     m_shown = out;
     m_shownSet = true;
     return out;
