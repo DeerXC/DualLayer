@@ -221,6 +221,7 @@ Timed as `water` in the title bar.
 
 `shaders/seawaves.hlsli`; `MakeSeaGrid` in `render/MeshData.h`; the set's `swell`, `sea`, `wind` and `sea_crests`; DESIGN 6.6.
 The sea is a grid round the eye (`scene/TownEffects.h` `AddSea`) whose cells are 0.15 m in the middle and each ring 3.6 % wider, so a cell grows with the distance as a pixel's footprint does (255 x 255 vertices).
+The grid ends at its square (720 m) and at the far plane; the sea goes on to the horizon in the sky's pass: a ray under the horizon meets the plane of the sea's level (`SeaFarDistance`), and where the grid does not hold that place (`SeaGridHolds`, 20 m inside both ends, more than the swell moves the grid) `PSSky` shades it with the grid's own `SeaShade` (`water.hlsli`), with no bed, no town and no depth written; elsewhere the grid draws over it. Both read the same functions, so where the grid ends they differ by under 1/255 in every set (measured with the grid left out).
 `VSMain` moves its vertices by four Gerstner waves (`SeaMove`): the set's swell (height, length, bearing) and three smaller waves as parts of it; each point runs on a circle of the wave's height, omega = sqrt(g k), and a wave shorter than four cells is left out.
 The pixel reads the waves at the place at rest (passed in `colourUv`): the analytic normal of the moved surface (`SeaSwellNormal`), the waves of the coast within 12 m of it, whose phase is k times the baked distance from the coast (`SeaCoastPhase`, the gradient of that distance their way in), and twelve short ripples that only turn the normal (`SeaRipples`).
 The ripples run round the set's `wind`: a ripple at the angle phi from it has cos^4(phi) of the variance (`SeaSpread`, a directional spread with s = 2), so the slopes across the wind are a fifth of those along it, and the capillary roughness takes the same split; near the coast they are weaker, 0.3 of the set's at the coast and whole from 20 m out (`SeaShelter`, the lee of the quays).
@@ -264,6 +265,7 @@ Low banks come from 3D value noise read on the direction round the horizon (no s
 Stars come from a hashed grid of cells on the ray, each star drawn at its direction on the sphere with a hashed size and tint, with a falling star per hashed period, as strong as the lighting set's `stars` (the clear night).
 A low sun gets rings of white, cream, peach and pink round it (`SkySunRings`); the overcast of the rain lays a slate deck in four steps over the whole sky (`SkyOvercastDeck`, 2D value noise on a plane 900 m up).
 `SkyContent` in `atmosphere.hlsli` puts it together for the sky and for the sea, which reads it along the reflected ray.
+Under the horizon `PSSky` draws the far sea past the sea's grid (Waves of the sea) and leaves the rest to the grid.
 Pure functions, run as C++ by `test_style.cpp`.
 
 ### Rain
@@ -307,7 +309,7 @@ A lamp that flickers moves its light and its halo together (`LampFlicker`).
 
 ### GPU time
 
-`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on; the times are shown in the title bar and read by `tools/perf.ps1` (`sky` is the sky's pass).
+`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on; the times are shown in the title bar and read by `tools/perf.ps1` (`sky` is the sky's pass with the far sea).
 
 ## Materials
 

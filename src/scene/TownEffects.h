@@ -1,8 +1,9 @@
 // TownEffects.h - the two effects of the town loop that are drawn as objects: the sea round the eye and the ring that
 // marks a return after a fall.
 // Sea:       one grid per layer (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
-//            than the far plane, so the horizon is never an edge; the waves move its vertices (shaders/seawaves.hlsli,
-//            scene::kMatSea). The waves are a function of the place in the world, so the grid moving under the eye (in
+//            than the far plane; past its square and the far plane the sky's pass draws the sea on to the horizon with the
+//            grid's own shading (shaders/seawaves.hlsli SeaGridHolds, water.hlsli SeaShade), so the sea has no edge. The
+//            waves move its vertices (shaders/seawaves.hlsli, scene::kMatSea). The waves are a function of the place in the world, so the grid moving under the eye (in
 //            steps of kSeaSnap) does not slide them.
 // Ring:      a flat torus that spreads on the floor for kRespawnRingSeconds after the body came back to the last place
 //            it stood on.
@@ -20,8 +21,10 @@ namespace dl::town
 
 inline constexpr float kViewDistance =
     300.0f; ///< UNITS: metres: the far plane (render/Projection.h) must not be beyond it
-inline constexpr float kSeaHalf = kViewDistance + 60.0f; ///< UNITS: metres: half the side of the sea plane
-inline constexpr float kSeaSnap = 20.0f;                 ///< UNITS: metres: the plane moves in steps of this
+/// UNITS: metres: half the side of the sea plane. KEEP IN SYNC: shaders/seawaves.hlsli SEA_HALF (tests/test_style.cpp)
+inline constexpr float kSeaHalf = kViewDistance + 60.0f;
+/// UNITS: metres: the plane moves in steps of this. KEEP IN SYNC: shaders/seawaves.hlsli SEA_SNAP
+inline constexpr float kSeaSnap = 20.0f;
 inline constexpr float kSinkSeconds = 0.55f;             ///< UNITS: seconds a body sinks in water before it comes back
 inline constexpr float kRespawnRingSeconds = 0.8f;       ///< UNITS: seconds the ring of a return lasts
 

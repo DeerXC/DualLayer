@@ -222,6 +222,23 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 {
     const float2 ndc = uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
     const float3 ray = normalize(skyForward.xyz + ndc.x * skyRight.xyz + ndc.y * skyUpRay.xyz);
+    // the size of a pixel on the sphere of rays as the water takes it (PSMain viewPixel), before any branch
+    const float seaPixel = length(fwidth(ray));
+    // under the horizon the ray meets the sea's plane: where the grid of the sea does not reach (past its square or the far plane), the
+    // far sea is drawn here on to the horizon by the grid's own SeaShade (no bed under it, no town in it, no depth written); where the
+    // grid does reach, it draws over this pixel, which keeps only the sky's bare colour
+    const float far = SeaFarDistance(eye.y - waterGlow.w, ray);
+    if (far > 0.0)
+    {
+        const float3 at = eye + ray * far;
+        if (!SeaGridHolds(eye.xz, at.xz, far * dot(ray, skyForward.xyz), SSR_FAR))
+        {
+            const float3 sea = SeaShade(at, at.xz, -ray, normalize(toLight), seaPixel, position.xy, SeaCoastAt(at.xz), SEA_NO_BED,
+                                        float3(0.0, 0.0, 0.0), 0.0, false);
+            return float4(max(sea, 0.0), gradeMoment.x);
+        }
+        return float4(AtmosphereColour(ray), gradeMoment.x);
+    }
     // the size of one pixel on the sphere of rays: the step of the ray to the next pixel across (fwidth would add the steps across and
     // down, about one and a half pixels, and draw every star that much larger than tests/test_style.cpp counts it)
     float3 sky = SkyContent(ray, length(ddx(ray)), SKY_CLOUD_STEPS);

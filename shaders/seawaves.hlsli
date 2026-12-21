@@ -86,6 +86,30 @@ float3 SeaMove(float x, float z, float t, float height, float length, float head
     return move;
 }
 
+// ---- The far sea (DESIGN 6.6): the sea's grid ends (a square round the eye, and the far plane), the sea does not. Where the grid
+// does not reach, the sky's pass draws the sea on to the horizon on the plane of its level (shaders/models.hlsl PSSky, water.hlsli
+// SeaShade), with the same functions as the grid, so the two meet without a seam.
+#define SEA_HALF 360.0f      // UNITS: metres: half the side of the grid's square. KEEP IN SYNC: scene/TownEffects.h kSeaHalf ...
+#define SEA_SNAP 20.0f       // UNITS: metres: ... and the steps the grid moves in, kSeaSnap (tests/test_style.cpp checks both)
+#define SEA_FAR_MARGIN 20.0f // UNITS: metres inside the grid's edge and the far plane from which the far sea is drawn too, under the grid:
+                             // the swell moves the grid's vertices by up to a metre, and no pixel may fall between the two
+
+// The metres along the ray `ray` (unit) from an eye `above` metres over the sea's level to the plane of that level; 0 for a ray that
+// never meets it (level or upward, or an eye under the water).
+float SeaFarDistance(float above, float3 ray)
+{
+    return above > 0.0f && ray.y < 0.0f ? above / -ray.y : 0.0f;
+}
+
+// True where the grid of the sea draws the place `at` (x, z) of its plane, seen `ahead` metres along the view from the eye at `eye`
+// (x, z): inside the grid's square round the eye (centred in steps of SEA_SNAP, scene/TownEffects.h AddSea) and nearer than the far
+// plane `farPlane`, both by SEA_FAR_MARGIN.
+bool SeaGridHolds(float2 eye, float2 at, float ahead, float farPlane)
+{
+    const float off = max(abs(at.x - SEA_SNAP * floor(eye.x / SEA_SNAP + 0.5f)), abs(at.y - SEA_SNAP * floor(eye.y / SEA_SNAP + 0.5f)));
+    return off < SEA_HALF - SEA_FAR_MARGIN && ahead < farPlane - SEA_FAR_MARGIN;
+}
+
 // ---- The footprint of a pixel on the sea (DESIGN 6.6). A pixel covers an ellipse of the water: `across` metres across the view (the
 // pixel's angle times the distance) and across / sin(the view's angle under the horizon) along it, since a low eye sees the water
 // foreshortened. A wave is drawn as far as the ellipse is small beside its length measured along the wave's own direction, so a low eye

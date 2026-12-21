@@ -76,6 +76,7 @@
 #include "render/SeaEnergy.h"
 #include "render/SmaaSettings.h"
 #include "scene/Town.h"
+#include "scene/TownEffects.h"
 
 #include <algorithm>
 #include <cmath>
@@ -3947,6 +3948,43 @@ void TestMoonlitGround()
     }
 }
 
+// ---- the far sea past the grid (shaders/seawaves.hlsli SeaFarDistance, SeaGridHolds; DESIGN 6.6)
+void TestSeaFar()
+{
+    // the grid's square and its steps as scene/TownEffects.h places it
+    CHECK(SEA_HALF == dl::town::kSeaHalf && SEA_SNAP == dl::town::kSeaSnap);
+    // a ray from the lighthouse gallery (about 60 m over the sea) meets the sea's plane where its height runs out; a level or upward
+    // ray, or an eye under the water, never meets it
+    const float3 down = normalize(float3(0.0f, -0.1f, 1.0f));
+    const float t = SeaFarDistance(60.0f, down);
+    CHECK(Near(60.0f + down.y * t, 0.0f, 1.0e-3f) && t > 500.0f);
+    CHECK(SeaFarDistance(60.0f, float3(0.0f, 0.0f, 1.0f)) == 0.0f && SeaFarDistance(60.0f, float3(0.0f, 0.2f, 1.0f)) == 0.0f);
+    CHECK(SeaFarDistance(-0.5f, down) == 0.0f);
+    // the grid holds what is near and inside its square; the far sea takes what lies past the far plane or the square's edge, each
+    // with the margin, and the square moves in its steps with the eye
+    const float2 eye(-4.0f, 10.6f);
+    CHECK(SeaGridHolds(eye, float2(96.0f, 10.6f), 100.0f, dl::kFarPlane));
+    CHECK(!SeaGridHolds(eye, float2(286.0f, 10.6f), 290.0f, dl::kFarPlane));
+    CHECK(!SeaGridHolds(eye, float2(-4.0f, 360.0f), 200.0f, dl::kFarPlane));
+    CHECK(SeaGridHolds(float2(9.9f, 0.0f), float2(-329.0f, 0.0f), 100.0f, dl::kFarPlane) &&
+          !SeaGridHolds(float2(10.1f, 0.0f), float2(-329.0f, 0.0f), 100.0f, dl::kFarPlane));
+    // the margin covers what the swell moves the grid by in every set, so no pixel falls between the grid and the far sea
+    float most = 0.0f;
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const dl::LightingSet set = ShippedSet(i);
+        for (int k = 0; k < 64; ++k)
+        {
+            const float x = 37.0f * static_cast<float>(k);
+            const float3 move = SeaMove(x, 0.61f * x, 0.37f * static_cast<float>(k), set.swell[0], set.swell[1],
+                                        set.swell[2] * 0.017453293f, SEA_GRID_FIRST);
+            most = std::max(most, length(move));
+        }
+    }
+    std::printf("  far sea: the grid moves at most %.2f m, the margin is %.0f m\n", most, SEA_FAR_MARGIN);
+    CHECK(most > 0.0f && most < SEA_FAR_MARGIN);
+}
+
 int main()
 {
     TestSun();
@@ -3970,6 +4008,7 @@ int main()
     TestReflect();
     TestSeaGlow();
     TestSeaWaves();
+    TestSeaFar();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

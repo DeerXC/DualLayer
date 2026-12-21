@@ -368,10 +368,15 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     }
 }
 
-// The sky behind the town: one triangle over the screen, before anything else.
+// The sky behind the town, and the sea past its grid (shaders/models.hlsl PSSky): one triangle over the screen, before
+// anything else. The far sea reads what the sea's grid reads: the scene's maps (BindScenePipeline: the energy of the
+// glowing sea) and the map of the shore.
 void Models::DrawSky(ID3D11DeviceContext* context)
 {
     const GpuScope skyTime(m_timer, context, GpuTimer::kSky);
+    BindScenePipeline(context);
+    ID3D11ShaderResourceView* shore = m_shoreMap.Get();
+    context->PSSetShaderResources(18, 1, &shore);
     // tested, not written (the water's state): the triangle lies on the near plane, so it passes the cleared depth and
     // is turned away only by the ripple's mask (ModelsRipple.cpp), where this moment is not seen
     DrawFullScreen(context, m_skyPixelShader.Get(), m_waterDepth.Get());
