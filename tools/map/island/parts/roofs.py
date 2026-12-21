@@ -3,9 +3,11 @@
     crate_ladder   the fair's crates stacked from the quay to the roof of the second shed (each 1.5 m over the last: the clamber)
     net_poles      tarred poles hung with nets round the back and the west of the roof of the first shed
     hung_net, rope_with_floats   how a net hangs: strips in folds from a sagging rope with cork floats
-    loft           the net loft, a hut on the roof of the first shed: three walls over 2.6 m (closed), a roof, a door toward the roofs
+    loft           the net loft, a hut on the roof of the first shed: its walls, a pitched roof, a door toward the roofs
     orchard        the three terraces of the orchard over the warehouse lane: dry-stone walls, 1.3 to 1.7 m each (ledges), a floor of earth
 """
+import math
+
 import numpy as np
 from shapely.geometry import box as sbox
 
@@ -45,11 +47,25 @@ def loft(mesh, shed):
         f.box(mesh, l['u0'], d0, l['v0'], l['v0'] + t, z0, z1, wall)                       # south, with the door between
         f.box(mesh, d1, l['u1'], l['v0'], l['v0'] + t, z0, z1, wall)
         f.box(mesh, d0, d1, l['v0'], l['v0'] + t, z0 + l['door_h'], z1, wall)
-        e = l['eave']
-        f.box(mesh, l['u0'] - e, l['u1'] + e, l['v0'] - e, l['v1'] + e, z1, z1 + l['roof'], tone(P['roof'][1], 0.9))   # the roof
+    # the roof: two slopes from the eaves over the front and the back to a ridge along the front, and a gable over each side wall
+    e, slope = l['eave'], math.tan(math.radians(l['pitch']))
+    vm = 0.5 * (l['v0'] + l['v1'])
+    u0, u1, v0, v1 = l['u0'] - e, l['u1'] + e, l['v0'] - e, l['v1'] + e
+    ridge = z1 + (vm - v0) * slope
+    roof = tone(P['roof'][1], 0.9)
+
+    def at(u, v, z):
+        return (*f.pt(u, v), z)
+
+    with mesh.part('roof'):
+        mesh.quad(at(u0, v0, z1), at(u1, v0, z1), at(u1, vm, ridge), at(u0, vm, ridge), roof, 0, 0.9)
+        mesh.quad(at(u1, v1, z1), at(u0, v1, z1), at(u0, vm, ridge), at(u1, vm, ridge), roof, 0, 0.9)
+    with mesh.part('wood'):
+        for u in (l['u0'], l['u1']):
+            mesh.tri(at(u, l['v0'], z1), at(u, l['v1'], z1), at(u, vm, z1 + (vm - l['v0']) * slope), wall, 0, 0.8)
         for what in ('bench', 'basket'):                                                   # what stands inside and stops the body
-            u0, u1, v0, v1, top = l[what]
-            f.box(mesh, u0, u1, v0, v1, z0, z0 + top, wall)
+            u0_, u1_, v0_, v1_, top = l[what]
+            f.box(mesh, u0_, u1_, v0_, v1_, z0, z0 + top, wall)
 
 
 def hung_net(mesh, a, b, side, top, low, col, rng):

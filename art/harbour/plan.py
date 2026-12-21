@@ -25,7 +25,7 @@ WALK_PARAPET = dict(h=0.7, thick=0.22, coping=0.12)
 SHEDS = dict(shed1=dict(x0=23.0, x1=28.0, front_y=-20.036), shed2=dict(x0=28.4, x1=33.4, front_y=-20.686), shed3=dict(x0=33.8, x1=38.6, front_y=-21.523))
 SHED_D, SHEDROOF_Z = 7.0, 5.3
 # the net loft on the roof of the first shed (spec.LOFT, roofs.loft: the collider), in the shed's frame: u along its front, v in from it
-LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=2.2, thick=0.3, eave=0.3, roof=0.3,
+LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=2.2, thick=0.3, eave=0.3, pitch=40.0,
             bench=(-1.5, -1.12, 4.1, 5.8, 0.45), basket=(0.92, 1.48, 5.92, 6.48, 0.5))
 
 # the houses on arches over the lanes from the quay (lots.arches, DESIGN 6.12): o the front-centre, t along the row, the gap between the two houses, the

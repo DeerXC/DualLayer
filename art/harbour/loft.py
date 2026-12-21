@@ -5,7 +5,7 @@ It stands in the shed's frame (second.SHEDS, square to the quay's curve, 5.8 deg
 generator keeps its walls, door, roof, the bench and the basket as the collider (roofs.loft) and this script draws it on the same numbers, copied in
 plan.LOFT and checked by tools/map/tests/test_art.py. u runs along the shed's front from its middle, v in from it, z over the sea.
 
-A plain volume (DESIGN 6.12): walls of tarred boards and battens, one dark middle value (black tarred timber, never black: 6.2, 6.9), a pent roof of
+A plain volume (DESIGN 6.12): walls of tarred boards and battens, one dark middle value (black tarred timber, never black: 6.2, 6.9), a pitched roof of
 boards, the detail at the door (its frame, the leaf, the pole of the fair's nets). Inside, picture-book (the hut's room is the model): the nets on hooks
 along the back wall, the mending bench along the west wall, a basket of cork floats in the corner, a coil of rope, a lamp from the tie beam.
 
@@ -107,24 +107,32 @@ def door(b, Mm, moment):
 
 
 def roof(b, Mm, moment, rng):
-    """A pent roof of boards over the collider's slab, its fall toward the back, a fascia along the front; in B a corner of its felt torn up."""
+    """A pitched roof of felt on boards on its collider (roofs.loft): two slopes of L["pitch"] degrees from eaves over the front and the back to a
+    ridge along the front, gables of tarred boards over the two side walls, a board along the ridge; in B a corner of its felt torn up."""
     e = L["eave"]
     u0, u1, v0, v1 = U0 - e, U1 + e, V0 - e, V1 + e
-    hi, lo = Z1 + L["roof"], Z1 + 0.12
-    b.box(Mm["batten"], u0, u1, v0, v1, Z1, Z1 + 0.1)                                                  # the boards under it, seen from below
-    b.quad(Mm["roof"], [(u0, v0, hi), (u1, v0, hi), (u1, v1, lo), (u0, v1, lo)])                       # the felt on top, facing up
-    b.quad(Mm["roof"], [(u0, v0, Z1 + 0.1), (u1, v0, Z1 + 0.1), (u1, v0, hi), (u0, v0, hi)])           # the fascia (front)
-    b.quad(Mm["roof"], [(u1, v1, Z1 + 0.1), (u0, v1, Z1 + 0.1), (u0, v1, lo), (u1, v1, lo)])           # the back
-    for u, s in ((u0, -1), (u1, 1)):                                                                    # the two sides
-        pts = [(u, v0, Z1 + 0.1), (u, v1, Z1 + 0.1), (u, v1, lo), (u, v0, hi)]
-        b.quad(Mm["roof"], pts if s > 0 else list(reversed(pts)))
+    vm = 0.5 * (V0 + V1)
+    slope = math.tan(math.radians(L["pitch"]))
+    ridge = Z1 + (vm - v0) * slope
+    b.quad(Mm["roof"], [(u0, v0, Z1), (u1, v0, Z1), (u1, vm, ridge), (u0, vm, ridge)])                  # the front slope, facing up and out
+    b.quad(Mm["roof"], [(u1, v1, Z1), (u0, v1, Z1), (u0, vm, ridge), (u1, vm, ridge)])                  # the back slope
+    b.quad(Mm["batten"], [(u0, vm, ridge - 0.08), (u1, vm, ridge - 0.08), (u1, v0, Z1 - 0.08), (u0, v0, Z1 - 0.08)])     # the boards under
+    b.quad(Mm["batten"], [(u1, vm, ridge - 0.08), (u0, vm, ridge - 0.08), (u0, v1, Z1 - 0.08), (u1, v1, Z1 - 0.08)])     # them, seen from inside
+    top = Z1 + (vm - V0) * slope
+    for u in (U0, U1):                                                                                  # the gables over the side walls, both faces
+        pts = [(u, V0, Z1), (u, V1, Z1), (u, vm, top)]
+        b.quad(Mm["tar"], pts)
+        b.quad(Mm["tar"], list(reversed(pts)))
+    b.tube(Mm["batten"], (u0, vm, ridge + 0.03), (u1, vm, ridge + 0.03), 0.06, n=4)                    # the ridge board
     for k in range(1, 6):                                                                               # the rolls where the strips of felt meet
         u = u0 + k * (u1 - u0) / 6
         if moment == "B" and k == 5:
             continue
-        b.tube(Mm["roof"], (u, v0, hi + 0.015), (u, v1, lo + 0.015), 0.025, n=5)
+        b.tube(Mm["roof"], (u, v0, Z1 + 0.015), (u, vm, ridge + 0.015), 0.025, n=5)
+        b.tube(Mm["roof"], (u, v1, Z1 + 0.015), (u, vm, ridge + 0.015), 0.025, n=5)
     if moment == "B":                                                                                   # a corner of felt lifted by the wind
-        flap = [(u1 - 0.9, v1, lo + 0.01), (u1, v1, lo + 0.01), (u1 + 0.05, v1 - 0.7, lo + 0.35), (u1 - 0.8, v1 - 0.9, lo + 0.3)]
+        lift = Z1 + 0.9 * slope
+        flap = [(u1 - 0.9, v1, Z1 + 0.01), (u1, v1, Z1 + 0.01), (u1 + 0.05, v1 - 0.7, lift + 0.25), (u1 - 0.8, v1 - 0.9, lift + 0.2)]
         b.quad(Mm["roof"], flap)
         b.quad(Mm["roof"], list(reversed(flap)))                                                    # seen from both sides
 
