@@ -371,6 +371,30 @@ class Style(unittest.TestCase):
             self.assertTrue(np.allclose(clips.model_places(joints, turns[f], rise[f]), rest, atol=1e-9))
 
 
+class Character(unittest.TestCase):
+    def test_rows_come_after_the_style(self):
+        style = clips.style_of("walk", "player")
+        own = [(j, a, d) for c, j, a, d in clips.CHARACTERS["player"]["fix"] if c == "walk"]
+        self.assertTrue(own)
+        self.assertEqual(style["fix"][-len(own):], own)
+        self.assertEqual(style["fix"][:-len(own)], [(j, a, d) for c, j, a, d in clips.STYLE_FIX if c == "walk"])
+        self.assertAlmostEqual(style["sway"], clips.STYLE_SWAY["walk"] * clips.CHARACTERS["player"]["sway"])
+
+    def test_unknown_character_gets_the_style_alone(self):
+        style = clips.style_of("run", "nobody")
+        self.assertEqual(style["fix"], [(j, a, d) for c, j, a, d in clips.STYLE_FIX if c == "run"])
+        self.assertEqual(style["sway"], clips.STYLE_SWAY["run"])
+        self.assertEqual(clips.style_of("idle", "player"), {"scale": [], "fix": [], "sway": 0.0})
+
+    def test_every_row_names_a_gait_and_an_axis(self):
+        gaits = [name for name, _, kind, _ in clips.CLIPS if kind == "gait"]
+        for character in clips.CHARACTERS.values():
+            for clip, _, axis, _ in character.get("fix", ()):
+                self.assertIn(clip, gaits)
+                self.assertIn(axis, clips.AXES)
+            self.assertGreaterEqual(character.get("sway", 1.0), 0.0)
+
+
 class File(unittest.TestCase):
     def test_round_trip(self):
         rng = np.random.default_rng(5)

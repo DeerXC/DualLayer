@@ -80,6 +80,12 @@ The style (STYLE_SCALE, STYLE_FIX, STYLE_SWAY below): the correction fits a clip
     A walk or run that the scale, the fix or the sway does not name is cooked as before; the idle, the air's clips
     and the moves have no style.
 
+The character (CHARACTERS below): the style is one figure's; each cooked character (by the name of its .dls) then
+    gets its own share of the sway and rows of its own after STYLE_FIX, so the same clips carry two people's natures.
+    Nagi (player.dls) is cool outside and says little (docs/DESIGN.md 1): half the sway, the head nearly level (1.5
+    degrees aside, 2 down), her quickness left to the short step. A character the table does not name gets the style
+    alone.
+
 The ground: a clip lifts the hips by its own measure, so its feet need not end on the floor of the VRM figure (the
     heel above: the ankle 3 cm up; the run: the toes 1.4 cm into the ground). For the clips on the ground (GROUNDED),
     every frame's hips rise gets the same shift, the one that puts the lowest foot of the whole clip (ankle or toes,
@@ -206,6 +212,12 @@ STYLE_FIX = (("walk", "leftUpperLeg", "ahead", 1.0),     # the knees a little in
 # clip: degrees of the hips' roll at its most, the hip over the foot on the ground up (header, The style)
 STYLE_SWAY = {"walk": 4.0, "run": 2.5}
 SWAY_SPINE = 0.6            # share of the hips' roll the spine turns back
+# the .dls's name: share of STYLE_SWAY, rows (clip, joint, axis, degrees) after STYLE_FIX (header, The character)
+CHARACTERS = {"player": {"sway": 0.5,                                    # Nagi: restrained and quiet
+                         "fix": (("walk", "head", "ahead", 1.5),       # the head 1.5 degrees aside
+                                 ("walk", "head", "across", 2.0),      # and 2 down: she looks at the way ahead
+                                 ("run", "head", "ahead", 1.0),
+                                 ("run", "head", "across", 2.0))}}
 AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
@@ -538,6 +550,15 @@ def cap_flight(joints, turns, rise, most):
     return capped
 
 
+def style_of(clip, character):
+    """The style of a clip for the character of that name (headers The style and The character): STYLE_SCALE's and
+    STYLE_FIX's rows of the clip, then the character's rows, and STYLE_SWAY times the character's share."""
+    own = CHARACTERS.get(character, {})
+    return {"scale": [(joint, share) for c, joint, share in STYLE_SCALE if c == clip],
+            "fix": [(joint, axis, degrees) for c, joint, axis, degrees in STYLE_FIX + own.get("fix", ()) if c == clip],
+            "sway": STYLE_SWAY.get(clip, 0.0) * own.get("sway", 1.0)}
+
+
 def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None, style=None):
     bones, frames = source_bones(dump)
     if part is not None:
@@ -622,6 +643,8 @@ def main():
     ap.add_argument("out", help="the clip file to write (.dla)")
     args = ap.parse_args()
     joints = cook.read_dls(args.character)["joints"]
+    character = pathlib.Path(args.character).stem
+    print("clips: %s %s" % (character, "has its own style rows" if character in CHARACTERS else "gets the style alone"))
     clips = []
     for name, stem, kind, optional in CLIPS:
         path = pathlib.Path(args.dumps) / (stem + ".json")
@@ -632,9 +655,7 @@ def main():
         if not path.exists():
             raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
         fixes = [(joint, axis, degrees) for clip, joint, axis, degrees in POSE_FIX if clip == name]
-        style = {"scale": [(joint, share) for clip, joint, share in STYLE_SCALE if clip == name],
-                 "fix": [(joint, axis, degrees) for clip, joint, axis, degrees in STYLE_FIX if clip == name],
-                 "sway": STYLE_SWAY.get(name, 0.0)}
+        style = style_of(name, character)
         c = cook_clip(joints, json.loads(path.read_text()), kind, fixes, name in GROUNDED, CUTS.get(name), style)
         clips.append((name, c))
         if kind == "move":
