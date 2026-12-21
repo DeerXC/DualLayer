@@ -10,7 +10,8 @@
 // left foot lifts that ankle by the step and leaves the right; a step down lowers the hips by its depth, sets the left
 // ankle on it and bends the right knee forward with the ankle where it was; weight 0 changes nothing; over the swing
 // speed a swinging foot is left to the clip while the planted one is lifted; a landing's dip lowers the hips while
-// the ankles stay on the floor.
+// the ankles stay on the floor. The lock holds a foot that is low and still in the world, lets go past lockRelease, by
+// a fast move of the clip's ankle in the world and before it would pull a bent knee straight, with no jump.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/FootIk.h"
@@ -230,22 +231,114 @@ void TestLock()
     };
     step(0.0f);
     CHECK(ik.Locked(0) && ik.Locked(1));
-    std::vector<Affine> g = step(0.06f); // the body 6 cm on: the feet stay in the world, 6 cm back in the model
+    // the body 6 cm on at 0.3 m/s: the clip's ankles move under lockSpeed in the world, so the feet stay there,
+    // 6 cm back in the model
+    std::vector<Affine> g;
+    int i = 0;
+    while (++i <= 12)
+    {
+        g = step(0.005f * static_cast<float>(i));
+    }
     CHECK(ik.Locked(0));
     CHECK(Near(Place(g, kLeftFoot)[0], -0.16f) && Near(Place(g, kRightFoot)[0], 0.04f));
     CheckLengths(g);
-    g = step(0.12f); // past lockRelease: let go, on the way back
-    CHECK(!ik.Locked(0));
-    CHECK(Place(g, kLeftFoot)[0] < -0.15f);
-    for (int k = 0; k < 6; ++k)
+    while (ik.Locked(0) && i < 40)
     {
-        g = step(0.12f); // 0.1 s: back on the clip's ankle, then put down there again
+        g = step(0.005f * static_cast<float>(i++));
+    }
+    const float letGo = 0.005f * static_cast<float>(i - 1);
+    CHECK(letGo > 0.1f && letGo < 0.11f);                    // past lockRelease: let go, on the way back
+    CHECK(Place(g, kLeftFoot)[0] < -0.15f);
+    for (int k = 0; k < 20; ++k)
+    {
+        g = step(letGo); // standing (a step of 0.3 s): back on the clip's ankle, then put down there again
     }
     CHECK(Near(Place(g, kLeftFoot)[0], -0.1f, 2.0e-3f));
-    step(0.12f);
     CHECK(ik.Locked(0));
     g = step(5.0f); // a respawn
     CHECK(Near(Place(g, kLeftFoot)[0], -0.1f, 2.0e-3f));
+    for (int k = 0; k < 20; ++k)
+    {
+        step(5.0f); // put down again
+    }
+    CHECK(ik.Locked(0));
+    step(5.06f); // 6 cm in a frame: the clip's ankle runs at 3.6 m/s in the world, so it is not held
+    CHECK(!ik.Locked(0) && !ik.Locked(1));
+    // a body that moves at a walk from the first frame on a clip that stands still: its feet run in the world, so
+    // they are never held (as a low swing of a clip's foot)
+    dl::FootIk moving;
+    CHECK(moving.Set(model, s));
+    bool held = false;
+    for (int f = 0; f < 30; ++f)
+    {
+        std::vector<Affine> turns(model.joints.size());
+        const float feet[3] = {0.0f, 0.0f, 1.0f * dt * static_cast<float>(f)};
+        moving.Apply(model, turns, 0.0f, 0.0f, 1.0f, 1.0f, feet, 0.0f, ProbeOf(Floor{}), dt);
+        held = held || (f > 0 && (moving.Locked(0) || moving.Locked(1)));
+    }
+    CHECK(!held);
+}
+
+// The knee's bend (radians) of the left leg in g: pi less the inner angle at the knee.
+float LeftBend(const std::vector<Affine>& g)
+{
+    const float* a = Place(g, kLeftUpper);
+    const float* b = Place(g, kLeftLower);
+    const float* c = Place(g, kLeftFoot);
+    float u[3];
+    float v[3];
+    for (int k = 0; k < 3; ++k)
+    {
+        u[k] = a[k] - b[k];
+        v[k] = c[k] - b[k];
+    }
+    const float d = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Distance(a, b) * Distance(c, b));
+    return kPi - std::acos(std::clamp(d, -1.0f, 1.0f));
+}
+
+// A held foot behind a bent leg, the body moving on: it lets go before it pulls the knee straight, and the knee's
+// bend never jumps from a frame to the next, walking (the way back along the ground) or on the spot (a step, lifted).
+void TestLockStretch(float speed)
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const float dt = 1.0f / 60.0f;
+    // the left thigh 20 degrees back, the knee bent 30: the foot behind the hip (a push-off)
+    const auto about = [](float radians)
+    {
+        return dl::QuatToAffine(dl::Quat{std::sin(radians / 2), 0.0f, 0.0f, std::cos(radians / 2)});
+    };
+    std::vector<Affine> clip(model.joints.size());
+    clip[kLeftUpper] = about(0.349f);
+    clip[kLeftLower] = about(-0.524f);
+    CHECK(Near(LeftBend(dl::PoseGlobals(model, clip)), 0.524f, 1e-3f));
+    std::vector<float> bends;
+    float letGoAt = -1.0f;
+    for (int f = 0; f < 60; ++f)
+    {
+        std::vector<Affine> turns = clip;
+        const float feet[3] = {0.0f, 0.0f, 0.005f * static_cast<float>(f)};
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, speed, feet, 0.0f, ProbeOf(Floor{}), dt);
+        bends.push_back(LeftBend(dl::PoseGlobals(model, turns)));
+        if (f > 0 && letGoAt < 0.0f && !ik.Locked(0))
+        {
+            letGoAt = feet[2];
+        }
+    }
+    CHECK(letGoAt > 0.0f && letGoAt < 0.11f); // by the stretch or lockRelease
+    // the knee kept about its 10 degrees of bend or more, and no frame kinks the bend's curve: its change from one
+    // frame to the next changes by under 3 degrees (the way back's ease is 1.7; a jump back at the release was 8 or
+    // more)
+    float least = 10.0f;
+    float kink = 0.0f;
+    for (std::size_t f = 1; f + 1 < bends.size(); ++f)
+    {
+        least = std::min(least, bends[f]);
+        kink = std::max(kink, std::fabs(bends[f + 1] - 2.0f * bends[f] + bends[f - 1]));
+    }
+    CHECK(least > 0.15f);
+    CHECK(kink < 0.05f);
 }
 
 // A turn on the spot: under 45 degrees the feet stay; past it one foot steps (lifted at its middle), then the other.
@@ -388,6 +481,8 @@ int main()
     TestLegs();
     TestLift();
     TestLock();
+    TestLockStretch(1.0f);
+    TestLockStretch(0.3f);
     TestTurnSteps();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

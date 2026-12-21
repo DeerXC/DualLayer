@@ -474,6 +474,8 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             ik.swingSpeed = config.GetFloat("motion", "ik_swing_speed", ik.swingSpeed);
             ik.lockRelease = config.GetFloat("motion", "ik_lock_release", ik.lockRelease);
             ik.lockReturnSeconds = config.GetFloat("motion", "ik_lock_return_seconds", ik.lockReturnSeconds);
+            ik.lockSpeed = config.GetFloat("motion", "ik_lock_speed", ik.lockSpeed);
+            ik.stepSeconds = config.GetFloat("motion", "ik_step_seconds", ik.stepSeconds);
             ik.stepTurn = config.GetFloat("motion", "ik_step_turn", 45.0f) * 0.017453293f;
             if (!playerFeet.Set(playerSkin, ik))
             {

@@ -271,6 +271,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Each character's own rows over the gaits' style: Nagi sways half as much and keeps her head nearly level (2026-12-22, DESIGN 6.7, ARCHITECTURE Clips, `tools/skin/clips.py` CHARACTERS).
 - The sun where the hour puts it, as the moon is: 66 degrees up toward 167 at 12:00 for the noon, 13 degrees up toward 273 at 17:45 for the evening (`to_light`), the evening's wind turned to 63 with it, a test of both against the sun's place over 33 N on 28 August (2026-12-22, DESIGN 6.11, `config/default.ini`).
 - The storm night's open sea broken by soft pale grey patches read from the place, in clusters, of their own brightness and in no rows along the swell (`sea_crests` 0.4), for the dotted lines along its crests (2026-12-22, DESIGN 6.6, `shaders/seawaves.hlsli` SeaOpenCrests).
+- The legs no longer twitch in the walk and the run: a foot is held only while the clip's ankle is low and still in the world, lets go before it would pull a bent knee straight, and goes back from where the leg reaches; the hips go down where a leg cannot reach (2026-12-22, ARCHITECTURE Foot IK, `render/FootIk.h`, `[motion] ik_lock_speed`).
 
 ## m1-models (done, 2026-11-17)
 
