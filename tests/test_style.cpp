@@ -1169,8 +1169,7 @@ void TestLook()
     // three values, in that order
     CHECK(LStar(wallLit) > LStar(groundLit) + 5.0f && LStar(groundLit) > LStar(wallShade) + 15.0f);
     // the palette of the evening (6.2): the sunny wall warm (red over blue: the gold-orange sun), the shadow violet (blue over
-    // red: the violet zenith lights it) and not a blue night (under 2.0). The bounce is the sun's gold, so the shadow
-    // is less blue than under the violet bounce it had (1.69): 1.18 now, held over 1.10
+    // red: the violet zenith and the ground under it light it) and not a blue night (under 2.0): about 1.2, held over 1.10
     CHECK(wallLit.x > wallLit.z);
     CHECK(wallShade.z / wallShade.x > 1.10f && wallShade.z / wallShade.x < 2.0f);
     // the values with the light read from the config and made linear as the game does; the strengths of the light
@@ -1457,8 +1456,8 @@ void TestLightingSets()
     CHECK(OkLab(skySeen(dl::kLightNoon, true)).x < OkLab(litFace(dl::kLightNoon)).x - 0.1f);
     {
         // the wall in the sun clearly brighter than the sky behind the town (its middle, 17 degrees up), which lightens and leans
-        // to cyan toward the horizon; the shadow hard: a wall in a cast shadow (what shadow_strength leaves of the sun) under
-        // half the value of the same wall in the sun
+        // to cyan toward the horizon; the shadow by 6.2: a wall in a cast shadow (what shadow_strength leaves of the sun, with the
+        // sky and the light the sunlit ground throws back) at 0.6 to 0.7 of the value of the same wall in the sun
         const dl::LightingSet noon = ShippedSet(dl::kLightNoon);
         const float3 wall = normalize(float3(noon.toLight[0], 0.0f, noon.toLight[2]));
         const float3 sunlit = Seen(settings, noon, pale, wall, 1.0f);
@@ -1474,7 +1473,7 @@ void TestLightingSets()
         CHECK(OkLab(low).x > OkLab(middle).x && OkLab(middle).x > OkLab(top).x && OkHue(low) < OkHue(top) - 15.0f);
         // a deep blue overhead that is not an electric one, and a horizon short of white (the haze by the town is not blown out)
         CHECK(OkChroma(top) < 0.2f && OkLab(skyAt(dl::kLightNoon, 0.0f)).x < 0.88f);
-        CHECK(OkLab(shadowed).x < 0.5f * OkLab(sunlit).x);
+        CHECK(OkLab(shadowed).x >= 0.6f * OkLab(sunlit).x && OkLab(shadowed).x <= 0.7f * OkLab(sunlit).x);
         // the clouds in two steps: the shaded side a light grey-blue clearly darker than the lit side and set apart from the sky round
         // it (lighter and greyer: a shade of the sky's own colour reads as a hole in the cloud); the lit side white
         const float3 shadedCloud = cloudSeen(dl::kLightNoon, false, 0.3f, false);
@@ -3497,6 +3496,7 @@ void TestHouseWalls()
         const float3 grey = Seen(set, look, float3(0.6f, 0.6f, 0.6f), lit, 1.0f);
         std::printf("  walls %s: a neutral grey in the light chroma %.3f hue %.0f\n", names[m], Show(OkChroma(grey)),
                     Show(OkHue(grey)));
+        float litL = 1.0f; // the six walls' mean lightness on the face in the light
         for (int face = 0; face < 2; ++face)
         {
             std::vector<float3> lab; // OKLab of each wall as the screen shows it
@@ -3580,6 +3580,22 @@ void TestHouseWalls()
             if (m == dl::kLightNight || m == dl::kLightClear)
             {
                 CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= 0.03f);
+            }
+            // a wall in the shade of a day keeps its colour (6.2: lightness 0.6 to 0.7 of the lit side): the light the sunlit
+            // ground throws back (bounce) lights it as the sky does. The evening's low sun lights the ground little, and its three
+            // tones (TestLook: the ground 15 L* over the shaded wall) hold its shade at 0.55 or more; the nights have no lit side
+            // to keep to
+            if (face == 0)
+            {
+                litL = mean.x;
+            }
+            else
+            {
+                std::printf("  walls %s: the shade %.2f of the lit side\n", names[m], Show(mean.x / litL));
+                if (m == dl::kLightNoon || m == dl::kLightEvening)
+                {
+                    CHECK(mean.x >= (m == dl::kLightNoon ? 0.6f : 0.55f) * litL && mean.x <= 0.7f * litL);
+                }
             }
         }
     }

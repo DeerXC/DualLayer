@@ -252,6 +252,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The dormers' panes stand in front of their white surround, so a dormer shows barred glass on its face (2026-12-21, DESIGN 6.12, `art/harbour/planhouse.py` dormer).
 - Seen from the lighthouse, the sun's and the moon's columns on the sea break into short dashes, about half of them dark, so no comb of long rings round the eye; an eye on the quay or the pier sees them as before (2026-12-21, DESIGN 6.6, `shaders/reflect.hlsli` DashCut, `shaders/water.hlsli` StreakBreak).
 - A test holds the cafe's balcony doors by the pier among the windows the clear night lights, since a piece that adds glass before it moves every later window's draw (2026-12-21, DESIGN 6.11, `tools/map/tests/test_art.py` test_cafe_window_lit).
+- A wall in the shade of noon and evening keeps its colour: the light the sunlit ground throws back (`bounce`) raised to a cool grey at noon and a violet at evening, so the shade holds 0.6 to 0.7 of the lit side at noon (0.56 at evening, kept under its three tones), and the base course of the plain and quay houses darker, 0.40 of the stone (2026-12-21, DESIGN 6.2, 6.12, `config/default.ini`, `tests/test_style.cpp` TestHouseWalls, `tools/map/island/spec.py` PLAIN).
 
 ## m1-models (done, 2026-11-17)
 

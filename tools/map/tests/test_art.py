@@ -332,7 +332,8 @@ class ArtTest(unittest.TestCase):
 
     def test_plain_house_looks(self):
         """The baked plain houses (art/houses_baked) as DESIGN 6.12 draws them: each roof one of the three colours of spec.PLAIN, all three used and
-        neighbours in a row apart; each wall one of the six pale colours; every house has a string course, a cornice, quoins and a dark base course,
+        neighbours in a row apart; each wall one of the six pale colours; every house has a string course, a cornice, quoins and a dark base course (0.2 of
+        OKLab lightness or more under the darkest wall),
         stone sills and windows of white bars on all four of its faces (no large blank wall), whose rows of panes lean so they mirror the sky from the
         horizon up."""
         folder = ROOT / spec.ART["houses"]["baked"]
@@ -344,6 +345,10 @@ class ArtTest(unittest.TestCase):
             walls[tag] = mats.get("wash_%s_A" % tag)
             for part in ("wash_course_%s_A" % tag, "wash_cornice_%s_A" % tag, "wash_quoin_%s_A" % tag, "base_course_%s_A" % tag):
                 self.assertTrue(any(name.startswith(part) for name in mats), (tag, part))
+            from town import materials as tm
+            base = next(c for name, c in mats.items() if name.startswith("base_course_%s_A" % tag))
+            darkest = min(tm.to_lch(w)[0] for w in spec.PLAIN["walls"])
+            self.assertLessEqual(tm.to_lch(base)[0], darkest - 0.2, (tag, base))      # the base course reads dark under the darkest wall
             for part in ("stone_sill", "casing_white"):
                 self.assertTrue(any(name.startswith(part) for name in mats), (tag, part))
             tris = np.concatenate([m.positions[m.indices] for m in art.piece(folder / ("%s.glb" % tag)) if m.role == M.ROLE_ID["glass"]])

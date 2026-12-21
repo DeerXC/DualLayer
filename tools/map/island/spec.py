@@ -117,7 +117,7 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
              cornice=((0.08, 0.12), (0.18, 0.10), (0.28, 0.08)),   # its steps under the eave, each (out, tall), the top one under the soffit
              quoin=dict(long=0.45, short=0.3, h=0.3, gap=0.04, out=0.012),
              sill=dict(out=0.10, h=0.08, past=0.10),
-             base=dict(h=0.7, out=0.02, value=0.55),
+             base=dict(h=0.7, out=0.02, value=0.40),
              eave=dict(h=0.6, value=0.78))                   # the soft shadow under an eave, painted: a band of the wash this much darker under the cornice          # the dark stone base course over the pad, its colour this share of the stone's
 # The hand-made buildings of the quay (art/harbour, DESIGN 6.12) in the plain houses' colours, west to east along the quay, so that neighbours differ by
 # hue or value (6.2) and the quay's values spread: (wall, roof, trim) as indices into PLAIN walls, roofs and trims, and whether its windows have shutters
