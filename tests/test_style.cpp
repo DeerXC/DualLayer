@@ -1143,8 +1143,7 @@ void TestLook()
     const dl::LightingSet evening = ShippedSet(dl::LightingOfLayer(0));
     const dl::LightingSet night = ShippedSet(dl::LightingOfLayer(1));
     // the sun of the evening is low enough that a flat sunlit surface stands in the middle tone of the hard steps
-    // (its cosine to the sun is the sun's height: between toon_low and toon_high, 8 to 31 degrees) and high enough
-    // that a wall of 4.5 m casts no more than about 20 m of shadow (6.10, S3b: 14 degrees)
+    // (its cosine to the sun is the sun's height: between toon_low and toon_high, 8 to 31 degrees)
     const float3 toSunEvening(evening.toLight[0], evening.toLight[1], evening.toLight[2]);
     const float sunHeight = std::asin(toSunEvening.y / length(toSunEvening)) * 180.0f / 3.14159265f;
     std::printf("  sun of the evening: %.1f degrees over the horizon\n", Show(sunHeight));
@@ -1358,6 +1357,43 @@ void TestLightingSets()
         }
         CHECK(asWritten);
     }
+    // the sun where the hour of each moment puts it (DESIGN 6.11) over an island at 33 degrees north, 130 east, on 28 August: the sun's
+    // longitude on the ecliptic 155 degrees gives its declination, the hour its angle from the meridian (15 degrees an hour from the
+    // apparent noon, 12:21 by the clock of 135 east), and the two the height and bearing; each set's direction within a degree of it
+    {
+        const float rad = 3.14159265f / 180.0f;
+        const float latitude = 33.0f * rad;
+        const float declination = std::asin(std::sin(23.44f * rad) * std::sin(155.0f * rad));
+        const float apparentNoon = 12.0f + 21.0f / 60.0f;
+        // the unit vector toward the sun at `hour` (x east, y up, z north)
+        const auto sunAt = [&](float hour)
+        {
+            const float angle = (hour - apparentNoon) * 15.0f * rad;
+            const float height = std::asin(std::sin(latitude) * std::sin(declination) +
+                                           std::cos(latitude) * std::cos(declination) * std::cos(angle));
+            const float bearing = std::atan2(-std::cos(declination) * std::sin(angle),
+                                             std::sin(declination) * std::cos(latitude) -
+                                                 std::cos(declination) * std::sin(latitude) * std::cos(angle));
+            return float3(std::cos(height) * std::sin(bearing), std::sin(height), std::cos(height) * std::cos(bearing));
+        };
+        struct Hour
+        {
+            int set;
+            float hour;
+        };
+        const Hour hours[] = {{dl::kLightNoon, 12.0f}, {dl::kLightEvening, 17.75f}};
+        for (const Hour& h : hours)
+        {
+            const dl::LightingSet set = ShippedSet(h.set);
+            const float3 shipped = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
+            const float3 sun = sunAt(h.hour);
+            const float off = std::acos(std::min(1.0f, dot(shipped, sun))) / rad;
+            std::printf("  %s: the sun at %.2f h, %.1f degrees up toward %.0f; the set %.2f degrees from it\n", dl::kLightingNames[h.set],
+                        static_cast<double>(h.hour), Show(std::asin(sun.y) / rad),
+                        Show(std::fmod(std::atan2(sun.x, sun.z) / rad + 360.0f, 360.0f)), Show(off));
+            CHECK(off < 1.0f);
+        }
+    }
     // the noon brighter than the evening, the clear night darker: a pale wall that faces the sun or the moon (all of its
     // light, whatever its height) and a wall it does not reach, lit as TestLook lights them
     dl::LightingSettings settings;
@@ -1446,8 +1482,8 @@ void TestLightingSets()
                     dl::kLightingNames[i], Show(OkLab(top).x), Show(OkChroma(top)), Show(OkHue(top)), Show(OkLab(low).x),
                     Show(OkChroma(low)), Show(OkHue(low)), Show(OkLab(litFace(i)).x));
     }
-    // noon: a sunlit wall about L 0.8 (an upright wall that faces the sun's side: the sun is 55 degrees high, so such a wall stands in
-    // the full tone of the steps, over toon_high; the pale stone of the test is lighter than the walls of the town, which come out about
+    // noon: a sunlit wall about L 0.8 (an upright wall that faces the sun's side: the sun of 12:00 is 66 degrees high, so such a wall stands in
+    // the middle tone of the steps, its cosine 0.40 under toon_high, and the strong sun carries it; the pale stone of the test is lighter than the walls of the town, which come out about
     // 0.1 darker in a shot, so up to 0.95, still under the white of the shoulder), and the sky a middle blue darker than it
     CHECK(OkLab(litFace(dl::kLightNoon)).x > 0.75f && OkLab(litFace(dl::kLightNoon)).x < 0.95f);
     {
@@ -1459,7 +1495,8 @@ void TestLightingSets()
     }
     CHECK(OkLab(skySeen(dl::kLightNoon, true)).x < OkLab(litFace(dl::kLightNoon)).x - 0.1f);
     {
-        // the wall in the sun clearly brighter than the sky behind the town (its middle, 17 degrees up), which lightens and leans
+        // the wall in the sun clearly brighter than the sky behind the town (its middle, 17 degrees up; 0.08 over it: the high sun of
+        // 12:00 lights an upright wall in the middle tone of the steps, where the sun of the afternoon gave the full one), which lightens and leans
         // to cyan toward the horizon; the shadow by 6.2: a wall in a cast shadow (what shadow_strength leaves of the sun, with the
         // sky and the light the sunlit ground throws back) at 0.6 to 0.7 of the value of the same wall in the sun
         const dl::LightingSet noon = ShippedSet(dl::kLightNoon);
@@ -1473,7 +1510,7 @@ void TestLightingSets()
                     "cast shadow\n",
                     Show(OkLab(top).x), Show(OkLab(middle).x), Show(OkLab(low).x), Show(OkHue(top)), Show(OkHue(middle)),
                     Show(OkHue(low)), Show(OkLab(sunlit).x), Show(OkLab(shadowed).x));
-        CHECK(OkLab(sunlit).x > OkLab(middle).x + 0.12f);
+        CHECK(OkLab(sunlit).x > OkLab(middle).x + 0.08f);
         CHECK(OkLab(low).x > OkLab(middle).x && OkLab(middle).x > OkLab(top).x && OkHue(low) < OkHue(top) - 15.0f);
         // a deep blue overhead that is not an electric one, and a horizon short of white (the haze by the town is not blown out)
         CHECK(OkChroma(top) < 0.2f && OkLab(skyAt(dl::kLightNoon, 0.0f)).x < 0.88f);
@@ -1497,7 +1534,7 @@ void TestLightingSets()
           OkHue(eveningTop) < 330.0f);
     {
         // the clouds of the evening (6.3): a cool grey-violet body darker than the sky round it (the bare sky and the pink of the
-        // rings 1.1 radians from the sun, where the view of the harbour looks), a coral or gold rim on the sun's side
+        // rings 1.1 radians from the sun, toward the right edge of the view of the harbour from the pier), a coral or gold rim on the sun's side
         const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
         const float3 sun = normalize(float3(evening.toLight[0], evening.toLight[1], evening.toLight[2]));
         const float3 side = normalize(Cross(sun, float3(0.0f, 1.0f, 0.0f)));
@@ -2524,7 +2561,9 @@ void TestSky()
         const float flat = std::sqrt(std::max(0.0f, 1.0f - altitude * altitude));
         return float3(flat * std::cos(around), altitude, flat * std::sin(around));
     };
-    // the layer of cumulus (SkyCloudMarch) under the evening's low sun, with the cover of the shipped sets (a third to a half)
+    // the layer of cumulus (SkyCloudMarch) under a low sun, with the cover of the shipped sets (a third to a half)
+    // a low sun of the test, 14 degrees up toward 230: at the time 40 the test's layer has bodies, edges and open sky round it and
+    // aside it, which the windows below count (a sample of the shader's rim; the shipped sun of the evening is checked by TestLook)
     const float3 sun = normalize(float3(-0.7471f, 0.2419f, -0.6191f));
     const float cover = 0.4f;
     const auto march = [&](const float3& r) { return SkyCloudMarch(r, sun, cover, 40.0f, SKY_CLOUD_STEPS, true); };
@@ -2895,9 +2934,9 @@ void TestSky()
     CHECK(rimToward > 1.0f && rimAway < 1.0e-3f);
     // the rings round the sun of the evening (6.3): white at the sun, then cream, peach and pink as they recede, the sun's
     // side the brightest, and the sky as it was far from the sun and round a high sun or the moon. The view of the harbour
-    // looks about 60 degrees away from the evening sun (its left edge is 0.55 radians from it), so cream, peach and pink
-    // must lie between 0.5 and 1.2 radians to be seen
-    const float3 lowSun = normalize(float3(-0.75f, 0.24f, -0.62f));
+    // from the pier looks about 33 degrees to the right of the evening sun (its right edge is 1.3 radians from it), so cream,
+    // peach and pink must lie between 0.5 and 1.2 radians to be seen
+    const float3 lowSun = sun;
     const float3 plainSky(0.3f, 0.25f, 0.45f);
     const auto awayFrom = [&](float radians)
     {
@@ -3154,7 +3193,8 @@ void TestReflect()
     std::printf("  the evening sun's path %.2f of the sun's width across\n", static_cast<double>(path.acrossAngle / sunWidth));
     CHECK(path.acrossAngle > 1.2f * sunWidth && path.acrossAngle < 2.0f * sunWidth);
     // from the gallery the noon sun's pool on the water: under twice as long as wide (the view 55 degrees down still foreshortens it)
-    const Image pool = image(noon, 58.0f, 0.819f, false, 0.0f, 0.0f, Bearing(noon));
+    const float noonSunY = noon.toLight[1] / length(float3(noon.toLight[0], noon.toLight[1], noon.toLight[2]));
+    const Image pool = image(noon, 58.0f, noonSunY, false, 0.0f, 0.0f, Bearing(noon));
     std::printf("  the noon sun from the gallery: a pool %.1f m long, %.1f m wide on the water\n", static_cast<double>(pool.alongMetres),
                 static_cast<double>(pool.acrossMetres));
     CHECK(pool.alongMetres < 2.0f * pool.acrossMetres && pool.alongMetres > pool.acrossMetres / 2.0f);

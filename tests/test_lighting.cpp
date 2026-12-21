@@ -520,7 +520,7 @@ void TestShadowChain()
     const int size = 1024;
     const dl::LightingSettings set; // the defaults: what the game uses
     const float len = std::sqrt(0.6f * 0.6f + 0.45f * 0.45f + 0.65f * 0.65f);
-    const float l[3] = {-0.6f / len, 0.45f / len, -0.65f / len}; // the sun of the evening: low, in the south-west
+    const float l[3] = {-0.6f / len, 0.45f / len, -0.65f / len}; // a sun 27 degrees up in the south-west
     const float centre[3] = {0.0f, 0.0f, 0.0f};
     const dl::ShadowFit fit = dl::FitSunShadow(l, centre, 30.0f, 160.0f, size);
     // ground and a box of 4 m

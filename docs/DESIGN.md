@@ -563,6 +563,7 @@ Rule 4.
 
 From 19:30 to 20:00 in the opening about a quarter of the windows are lit.
 The moon stands where the hour puts it over an island at about 33 degrees north at the end of August: twelve days old (93% lit, round in the sky's soft halo), 28 degrees up in the south-east (bearing 141) at 20:00, the middle of the opening's hour, and 31 degrees up in the south-south-west (213) at 00:30, behind the storm's cloud. A full moon was rejected: at 20:00 it stands 15 degrees up in the east-south-east, and the town would lie in long shadow through the opening.
+The sun stands where the hour puts it over the same island on the same day: at 12:00, the noon's bell, 66 degrees up toward 167, nearly south; for the evening at 17:45, 13 degrees up in the west (273), the hour of the evening (17:30 to 18:55, 1.5) whose sun keeps flat ground in the middle tone of the light's steps and the sky's rings of a low sun. It sets at 18:50 toward 282. The sun of 18:45 was rejected: 0.3 degrees up, it leaves the town flat and dim and the rings faint.
 After the island puts out its lights at 20:00 (5.1, beat 4), and in the ending, only the church and the windows of what was saved are lit (10.2, 10.7).
 
 ### 6.12 Buildings

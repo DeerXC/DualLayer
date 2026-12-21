@@ -476,7 +476,7 @@ float SkySunLow(float3 toSun)
 
 // The colour of the rings round a low sun at `angle` radians from it: white, cream, peach and pink, each a band with a short step to
 // the next, as a painted sky has them. The bands are wide (cream at about 25 degrees, peach at about 45, pink at about 60), so
-// that the view of the harbour, which looks about 60 degrees away from the evening sun, holds the last of the cream and the rest.
+// that the view of the harbour from the pier, which looks about 33 degrees to the right of the evening sun, holds all four.
 float3 SkyRingColour(float angle)
 {
     const float3 white = float3(0.95f, 0.90f, 0.82f);
