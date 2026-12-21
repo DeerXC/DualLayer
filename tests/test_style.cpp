@@ -3571,6 +3571,44 @@ void TestSeaWaves()
     const float share = crests / (3.0f * 160.0f * 160.0f);
     std::printf("  sea waves: crests on %.1f%% of the open sea\n", 100.0f * share);
     CHECK(share > 0.01f && share < 0.15f && far == 0);
+    // the broken water of the storm night's open sea (SeaOpenCrests, DESIGN 6.6): over a square of 400 m at sea_crests 1, sparse (a
+    // patch on a few hundredths of the sea), as pale on the swell's crest bands as off them (no rows along its fronts), of more than one
+    // brightness, and gone into the haze and where a pixel is longer than a patch
+    {
+        const float4 storm = SeaWaveOf(0, 0.06f, 26.0f, 70.0f * 3.14159265f / 180.0f);
+        int on = 0;
+        float onBand = 0.0f;
+        float offBand = 0.0f;
+        int nBand = 0;
+        int nOff = 0;
+        float faint = 1.0f;
+        float brightest = 0.0f;
+        for (int i = 0; i < 400; ++i)
+        {
+            for (int j = 0; j < 400; ++j)
+            {
+                const float x = i * 1.0f;
+                const float z = j * 1.0f;
+                const float pale = SeaOpenCrests(float2(x, z), 0.0f, 0.1f, 2.0f, 1.0f);
+                on += pale > 0.05f ? 1 : 0;
+                if (pale > 0.05f)
+                {
+                    faint = std::min(faint, pale);
+                    brightest = std::max(brightest, pale);
+                }
+                const bool band = SeaCrestBand(SeaPhase(storm, x, z, 2.0f)) > 0.0f;
+                (band ? onBand : offBand) += pale;
+                (band ? nBand : nOff) += 1;
+            }
+        }
+        const float patches = on / (400.0f * 400.0f);
+        const float rows = (onBand / nBand) / std::max(offBand / nOff, 1.0e-6f);
+        std::printf("  the open sea's broken water on %.1f%% of it, %.2f times as pale on the swell's crests as off them\n",
+                    100.0f * patches, static_cast<double>(rows));
+        CHECK(patches > 0.01f && patches < 0.12f && rows > 0.8f && rows < 1.25f && brightest > 2.0f * faint);
+        CHECK(SeaOpenCrests(float2(3.0f, 4.0f), SEA_OPEN_FAR, 0.1f, 0.0f, 1.0f) == 0.0f &&
+              SeaOpenCrests(float2(3.0f, 4.0f), 0.0f, SEA_OPEN_PATCH / 2.0f, 0.0f, 1.0f) == 0.0f);
+    }
     // the waves of the coast: whole at it, none past their reach, and their fronts run in (a phase lies nearer the coast later)
     CHECK(SeaCoastShare(0.0f) == 1.0f && SeaCoastShare(SEA_COAST_REACH) == 0.0f && SeaCoastSlope(SEA_COAST_REACH + 1.0f, 3.0f, 0.2f) == 0.0f);
     const float before = SeaCoastPhase(6.0f, 0.0f);

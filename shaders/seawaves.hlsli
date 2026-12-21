@@ -1,5 +1,6 @@
 // seawaves.hlsli - the waves of the sea (docs/DESIGN.md 6.6): one swell and three smaller waves that move the sea's grid (Gerstner
-//                  waves), the waves that run in parallel to the coast near it, and the foam of their crests cut into short arcs.
+//                  waves), the waves that run in parallel to the coast near it, the foam of their crests cut into short arcs, and the
+//                  patches of broken water on the storm night's open sea.
 // The swell:       a Gerstner wave moves each point of the water on a circle: up and down by sin(phase), forward and back along the
 //                  wave's direction by cos(phase), so the points crowd together under a crest (it sharpens) and spread under a
 //                  trough. phase = k (d . p) - omega t with k = 2 pi / length and omega = sqrt(g k), the pace of a wave of deep
@@ -318,6 +319,35 @@ float SeaCrests(float x, float z, float metres, float t, float height, float len
     const float shore = 3.1415927f - SeaCoastPhase(metres, t) + bend; // turned, so that the band lies on the face toward the coast
     const float seenShore = saturate((band * SEA_COAST_LENGTH / max(footprint, 1.0e-4f) - 3.0f) / 3.0f);
     return max(crest, SeaCrestBand(shore) * SeaArc(x, z, SeaCrestIndex(shore)) * coast * seenShore);
+}
+
+// ---- The broken water of the storm night's open sea (DESIGN 6.6): soft pale grey patches, gathered in clusters where the swell's waves
+// meet and steepen (a wave group, a slow noise of the place), each patch of its own size and brightness. They are read from the place
+// and never from the swell's phase: foam drawn on the swell's crests lies in rows along its fronts, and from the gallery the rows read
+// as lines painted across the sea.
+#define SEA_OPEN_NEAR 30.0f   // UNITS: metres from the eye: the patches are whole up to here ...
+#define SEA_OPEN_FAR 200.0f   // ... and gone into the haze from here
+#define SEA_OPEN_GROUP 60.0f  // UNITS: metres: the size of the clusters, the only places with patches
+#define SEA_OPEN_PATCH 7.0f   // UNITS: metres: the size of one patch (a second octave a third of it frays its edge)
+#define SEA_OPEN_TURN 0.6f    // UNITS: radians: the noise turned off the axes of its own grid, whose lines would show in the patches
+#define SEA_OPEN_DRIFT 0.4f   // UNITS: metres a second: the patches drift, so the sea never stands still under them
+
+// How pale the open sea is at the place at rest `rest`, `away` metres from the eye, a pixel `along` metres long on the water
+// (SeaFootprint w), at the time t: 0 .. `amount` (the set's sea_crests), a part of the foam's white. A patch a pixel cannot draw fades
+// (SeaShown), so a low eye far off sees no slivers.
+float SeaOpenCrests(float2 rest, float away, float along, float t, float amount)
+{
+    const float c = cos(SEA_OPEN_TURN);
+    const float s = sin(SEA_OPEN_TURN);
+    const float x = c * rest.x - s * rest.y;
+    const float z = s * rest.x + c * rest.y + SEA_OPEN_DRIFT * t;
+    const float group = smoothstep(0.65f, 0.85f, CloudNoise(x / SEA_OPEN_GROUP + 11.0f, z / SEA_OPEN_GROUP - 4.0f));
+    const float fine = SEA_OPEN_PATCH / 3.0f;
+    const float shape = 0.7f * CloudNoise(x / SEA_OPEN_PATCH, z / SEA_OPEN_PATCH) + 0.3f * CloudNoise(x / fine + 3.1f, z / fine + 8.7f);
+    const float patch = smoothstep(0.6f, 0.8f, shape);
+    const float bright = 0.35f + 0.65f * CloudNoise(x / (2.0f * SEA_OPEN_PATCH) + 21.0f, z / (2.0f * SEA_OPEN_PATCH) - 9.0f);
+    const float near = 1.0f - smoothstep(SEA_OPEN_NEAR, SEA_OPEN_FAR, away);
+    return amount * group * patch * bright * near * SeaShown(SEA_OPEN_PATCH, along);
 }
 
 #endif

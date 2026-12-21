@@ -71,7 +71,8 @@ struct LightingSet
                                             ///< (metres, 4 .. 80) and the bearing it runs toward (degrees from north toward east)
     float wind = 20.0f;      ///< the bearing the wind runs toward (degrees from north toward east): the ripples spread round it
                              ///< (shaders/seawaves.hlsli SeaSpread)
-    float seaCrests = 0.0f;  ///< 0 .. 1: the pale crests of the swell on the open sea (shaders/water.hlsli): the storm night only
+    float seaCrests = 0.0f;  ///< 0 .. 1: the pale patches of broken water on the open sea (shaders/seawaves.hlsli SeaOpenCrests):
+                             ///< the storm night only
     float glint = 1.0f;      ///< 0 .. 8: the image of the sun or the moon on the water (shaders/water.hlsli WaterLights)
     float waterLamps = 1.0f; ///< 0 .. 8: the images of the lamps on the water
     float seaGlow = 0.0f;    ///< 0 .. 4: the glow of the sea from inside (shaders/seaglow.hlsli); 1 = its colour as it is on the screen

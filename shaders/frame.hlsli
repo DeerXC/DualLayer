@@ -61,8 +61,8 @@ cbuffer Frame : register(b0)
     float4 shoreMap;        // the map of the distance from the coast (render/ShoreMap.h) over the ground: x, z its south-west corner, then 1 / its
                             // width and 1 / its depth in metres (texture coordinates = (place - corner) times them)
     float4 seaDeep;         // rgb: the sea's own colour toward the horizon (the set's sea_deep, linear, divided by the exposure, so it reaches
-                            // the screen as named; reflect.hlsli SeaBody), w: the pale crests of the swell on the open sea (the set's
-                            // sea_crests; water.hlsli SeaOpenCrests)
+                            // the screen as named; reflect.hlsli SeaBody), w: the pale patches of broken water on the open sea (the set's
+                            // sea_crests; seawaves.hlsli SeaOpenCrests)
     float4 seaEnergy;       // the energy of the glowing sea (render/SeaEnergy.h, t19, over the map of the shore: read through shoreMap): x the
                             // seconds over which it falls by e (the set's sea_glow_fade), yzw unused
     float4 skyFlat;         // rgb: the sky light on a surface that looks straight up (render/LightingSettings.h SkyLightOf: it keeps more of the
