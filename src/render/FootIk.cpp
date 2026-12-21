@@ -260,8 +260,13 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         {
             const float dx = m_lockAt[k][0] - wx;
             const float dz = m_lockAt[k][1] - wz;
-            if (!down || dx * dx + dz * dz > m_s.lockRelease * m_s.lockRelease)
+            const bool off = dx * dx + dz * dz > m_s.lockRelease * m_s.lockRelease;
+            const bool turned = speed < m_s.stepSpeed && std::fabs(std::remainder(yaw - m_lockYaw[k], 6.2831853f)) > m_s.stepTurn;
+            // a step waits for the other foot to be held again, so the two take turns
+            const bool step = (off || turned) && m_locked[1 - k];
+            if (!down || step || dx * dx + dz * dz > 9.0f * m_s.lockRelease * m_s.lockRelease)
             {
+                m_step[k] = down;
                 m_locked[k] = false; // let go: what it was off by goes back across the model
                 m_back[k][0] = c * dx - s * dz;
                 m_back[k][1] = s * dx + c * dz;
@@ -275,6 +280,7 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
             m_locked[k] = true;
             m_lockAt[k][0] = wx;
             m_lockAt[k][1] = wz;
+            m_lockYaw[k] = yaw;
         }
         float across[2] = {0.0f, 0.0f}; // the held place, or the way back to the clip's, less the clip's ankle (model)
         if (m_locked[k])
@@ -290,6 +296,10 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
             const float left = 1.0f - u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f); // 1 - smootherstep
             across[0] = m_back[k][0] * left;
             across[1] = m_back[k][1] * left;
+            if (m_step[k])
+            {
+                clipAnkle[k][1] += m_s.stepHeight * std::sin(3.14159265f * u);
+            }
             m_backSeconds[k] += dt;
         }
         clipAnkle[k][0] += across[0];

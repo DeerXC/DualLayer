@@ -8,6 +8,7 @@
 #include "app/TownRules.h"
 #include "core/Log.h"
 #include "core/Text.h"
+#include "render/ClipStates.h" // TurnHeading
 #include "render/Projection.h"
 #include "scene/FollowCamera.h"
 #include "scene/Lamps.h"
@@ -520,8 +521,8 @@ void TownSession::WalkAndUse(const Frame& frame)
     if (wish.x * wish.x + wish.z * wish.z > 0.5f)
     {
         const float targetYaw = std::atan2(wish.x, wish.z);
-        const float error = std::remainder(targetYaw - m_avatarYaw, 6.2831853f);
-        m_avatarYaw += error * (1.0f - std::exp(-22.0f * frame.dt));
+        const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
+        m_avatarYaw = TurnHeading(m_avatarYaw, targetYaw, frame.dt, 22.0f, most);
     }
     if (frame.usePressed && !sinking)
     {

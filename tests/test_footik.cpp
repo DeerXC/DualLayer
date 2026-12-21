@@ -16,6 +16,7 @@
 #include "render/FootIk.h"
 #include "render/SkinClip.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -247,6 +248,42 @@ void TestLock()
     CHECK(Near(Place(g, kLeftFoot)[0], -0.1f, 2.0e-3f));
 }
 
+// A turn on the spot: under 45 degrees the feet stay; past it one foot steps (lifted at its middle), then the other.
+void TestTurnSteps()
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const float dt = 1.0f / 60.0f;
+    float lifted = 0.0f;
+    bool bothUp = false;
+    int steps = 0;
+    bool was[2] = {true, true};
+    for (int f = 0; f <= 60; ++f)
+    {
+        const float yaw = 3.14159265f * static_cast<float>(f) / 60.0f; // half a circle in a second
+        std::vector<Affine> turns(model.joints.size());
+        const float feet[3] = {0.0f, 0.0f, 0.0f};
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, 0.0f, feet, yaw, ProbeOf(Floor{}), dt);
+        const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+        if (f == 12) // 36 degrees: both still held
+        {
+            CHECK(ik.Locked(0) && ik.Locked(1));
+        }
+        lifted = std::max({lifted, Place(g, kLeftFoot)[1] - 0.1f, Place(g, kRightFoot)[1] - 0.1f});
+        bothUp = bothUp || (!ik.Locked(0) && !ik.Locked(1));
+        for (int k = 0; k < 2; ++k)
+        {
+            steps += was[k] && !ik.Locked(k) ? 1 : 0;
+            was[k] = ik.Locked(k);
+        }
+        CheckLengths(g);
+    }
+    CHECK(steps >= 3 && steps <= 8);
+    CHECK(!bothUp);
+    CHECK(lifted > 0.03f && lifted < 0.06f);
+}
+
 void TestLift()
 {
     const dl::SkinModel model = Legs();
@@ -351,6 +388,7 @@ int main()
     TestLegs();
     TestLift();
     TestLock();
+    TestTurnSteps();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -178,6 +178,11 @@ ClipPose BentPose(const SkinModel& model, const Bend& bend);
 /// arc carries the height.
 ClipPose AirPose(const ClipGait& gait, const SkinModel& model, float airSeconds, float vy);
 
+/// UNITS: radians: the drawn heading `yaw` turned toward `target` over `dt` seconds: the error closes as
+/// 1 - exp(-rate dt) (quick and soft at its end), but never faster than `maxRate` radians a second, so a key pressed
+/// at a right angle or behind turns the figure over a few frames instead of in one. The shorter way round.
+float TurnHeading(float yaw, float target, float dt, float rate, float maxRate);
+
 /// The inertialization curve (D. Bollo, 2018): the offset, `t` seconds after a change, of one that was `x0` and changing
 /// at `v0` a second, gone in `t1` seconds. A polynomial of the fifth degree x(t) = A t^5 + B t^4 + C t^3 + a0 t^2 / 2 +
 /// v0 t + x0, with its value, speed and acceleration 0 at t1 (three conditions for A, B, C). A speed away from 0 is

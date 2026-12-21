@@ -258,6 +258,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The body brakes in 0.24 s from any speed (a jog stops in 0.53 m, a sprint in 0.72 m), and a body held on the lip of a step stays where a solid beside it pushed it (2026-12-22, ARCHITECTURE Moves, `[player] stop_seconds`, `scene/PlayerLedges.h` HoldOnLip).
 - The traveller's change of state is an inertialization: the new clip plays at once and the offset from the pose shown dies out in 0.15 s along a fifth-degree curve that starts at its speed (2026-12-22, ARCHITECTURE States and inertialization, `render/ClipStates.h` InertialOffset).
 - The traveller's planted foot is held where it was put down in the world, letting go 0.10 m from the clip's ankle and going back to it in 0.10 s, so the feet do not slide (2026-12-22, ARCHITECTURE Foot IK, `[motion] ik_lock_release`).
+- The traveller turns at most 720 degrees a second, so a key at a right angle no longer snaps her round, and a turn on the spot past 45 degrees steps her feet in turn (2026-12-22, ARCHITECTURE Foot IK, `[motion] turn_rate_max`, `ik_step_turn`).
 
 ## m1-models (done, 2026-11-17)
 

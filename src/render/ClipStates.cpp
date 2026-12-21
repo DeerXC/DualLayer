@@ -214,6 +214,15 @@ Quat OffsetOf(const Quat& from, const Quat& to)
 
 } // namespace
 
+float TurnHeading(float yaw, float target, float dt, float rate, float maxRate)
+{
+    const float error = std::remainder(target - yaw, 6.2831853f);
+    float turn = error * (1.0f - std::exp(-rate * dt));
+    const float most = maxRate * dt;
+    turn = std::clamp(turn, -most, most);
+    return yaw + turn;
+}
+
 float InertialOffset(float x0, float v0, float t1, float t)
 {
     if (x0 < 0.0f)

@@ -19,6 +19,10 @@
 //          when the clip's stride and the body's speed or turn differ. It lets go when the clip lifts it, or when the
 //          clip's ankle is more than `lockRelease` from the held place (a turn, a push), and then goes back to the
 //          clip's ankle in `lockReturnSeconds` (1 - smootherstep of the time), so it neither drags nor jumps.
+// Steps:   a held foot also lets go once the figure has turned `stepTurn` over it (a turn on the spot); while the clip
+//          still plants it, its way back is a step, lifted `stepHeight` at its middle (sin of the time). A foot lets go
+//          by distance or turn only while the other one is held, so the steps take turns and both are never up.
+//          Only under stepSpeed. Under stepTurn the feet stay and only the body turns over them (the author's 45 degrees, 2026-12-22).
 #include "render/SkinModel.h"
 
 #include <functional>
@@ -49,6 +53,9 @@ struct FootIkSettings
     float swingOver = 0.15f;    ///< UNITS: metres: an ankle this much over it swings
     float lockRelease = 0.10f;  ///< UNITS: metres: a held foot lets go this far from the clip's ankle (across)
     float lockReturnSeconds = 0.10f; ///< UNITS: seconds a foot that let go takes back to the clip's ankle
+    float stepTurn = 0.785f;    ///< UNITS: radians the figure turns over a held foot before it steps (45 degrees)
+    float stepHeight = 0.05f;   ///< UNITS: metres a step on the spot lifts the foot at its middle
+    float stepSpeed = 0.5f;     ///< UNITS: m/s: a turn makes steps only under this (the clips step when moving)
 };
 
 /// The highest floor at (x, z) of the world between yTop and yBottom (metres); false where there is none.
@@ -95,6 +102,8 @@ private:
     float m_drop = 0.0f;
     bool m_locked[2] = {false, false};
     float m_lockAt[2][2] = {};    ///< UNITS: metres: the world x, z a held foot was put down at
+    float m_lockYaw[2] = {};      ///< UNITS: radians: the figure's heading when it was put down
+    bool m_step[2] = {false, false}; ///< the way back is a step (lifted): the clip still plants the foot
     float m_back[2][2] = {};      ///< UNITS: metres: across the model, the held place less the clip's ankle at the release
     float m_backSeconds[2] = {1.0e3f, 1.0e3f}; ///< since the release
 };

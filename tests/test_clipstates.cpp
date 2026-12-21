@@ -393,6 +393,26 @@ void TestTurnFigure()
     CHECK(Near(gr[1].m[3][2], 0.1f, 1e-4f) && Near(gr[1].m[3][0], 0.0f, 1e-4f));
 }
 
+void TestHeading()
+{
+    const float rate = 22.0f;
+    const float most = 12.566f; // 720 degrees a second
+    // a small error closes as the exponential (no cap)
+    CHECK(Near(dl::TurnHeading(0.0f, 0.1f, 0.016f, rate, most), 0.1f * (1.0f - std::exp(-rate * 0.016f))));
+    // a right angle: at most 720 degrees a second, so 0.2 rad in a frame, and within 0.1 rad of it in about 0.15 s
+    CHECK(Near(dl::TurnHeading(0.0f, 1.5708f, 0.016f, rate, most), most * 0.016f));
+    float yaw = 0.0f;
+    int frames = 0;
+    while (std::fabs(yaw - 1.5708f) > 0.1f && frames < 100)
+    {
+        yaw = dl::TurnHeading(yaw, 1.5708f, 1.0f / 60.0f, rate, most);
+        ++frames;
+    }
+    CHECK(frames >= 8 && frames <= 11);
+    // the shorter way round, across half a circle
+    CHECK(dl::TurnHeading(3.0f, -3.0f, 0.016f, rate, most) > 3.0f);
+}
+
 void TestInertial()
 {
     const float t1 = 0.15f;
@@ -479,6 +499,7 @@ int main()
     TestTurnFigure();
     TestCrouch();
     TestInertial();
+    TestHeading();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

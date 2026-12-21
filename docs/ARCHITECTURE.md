@@ -537,6 +537,8 @@ The thigh and shin are turned onto the new knee and ankle (`TurnFromTo`, said ba
 Its weight fades with the states (off in the air and a clamber); over `ik_swing_speed` only the planted foot is moved (the author's choice).
 A foot fully planted in the clip is held where it was put down in the world, so the stride never slides when the clip's speed or turn differs from the body's (the gait cycle already runs by metres moved, which matches the stride to the speed; the lock takes out what is left, in a blend of two gaits and in a turn).
 It lets go when the clip lifts the foot or its ankle is more than `ik_lock_release` (0.10 m) from the held place, and goes back to the clip's ankle in `ik_lock_return_seconds` (0.10 s, 1 - smootherstep); a jump of the body past three times that (a respawn) lets go at once.
+A turn on the spot (under 0.5 m/s) makes the steps: a held foot also lets go once the figure has turned `ik_step_turn` (45 degrees) over it, and while the clip still plants it its way back is a step lifted 5 cm at its middle (`sin` of the time); a foot lets go by distance or turn only while the other is held, so the steps take turns and both feet are never up; under 45 degrees the feet stay and the body turns over them.
+The drawn heading turns toward the keys as `1 - exp(-22 dt)` of the error, capped at `[motion] turn_rate_max` (720 degrees a second, `TurnHeading`), so a key at a right angle or behind turns the figure over about 0.15 s instead of in two frames.
 
 ### The test figure
 
