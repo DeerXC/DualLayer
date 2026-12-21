@@ -75,6 +75,7 @@ struct MotionSettings
     float startToSpeed = 2.5f;      ///< UNITS: m/s: keys asking for this pace or more from a stand show the start
     float startStill = 0.8f;        ///< UNITS: m/s: the body stands, for a start, under this speed
     float turnFromSpeed = 3.0f;     ///< UNITS: m/s: keys pointing back from this speed or more show the turn
+    float moveCrouch = 0.5f;        ///< share of a move's hips drop under their rest height that is shown (1: all)
 };
 
 class ClipStates
@@ -158,6 +159,11 @@ ClipPose BentPose(const SkinModel& model, const Bend& bend);
 /// is a pose built in code (knees drawn up while rising, legs reaching down while falling). No rise: the body's own
 /// arc carries the height.
 ClipPose AirPose(const ClipGait& gait, const SkinModel& model, float airSeconds, float vy);
+
+/// A move's crouch made shallower: a hips drop under their rest height (rise < 0) is shown times `crouch`, and the
+/// metres the hips were raised go into pose.lift, so the foot IK keeps the feet where the clip put them and the legs
+/// straighten instead (render/FootIk.h). The moves come from athletic clips whose hips sink up to 0.25 m.
+void ShallowCrouch(ClipPose& pose, float crouch);
 
 /// The pose of a clamber, built in code: both arms up and forward, the left knee raised to step over the edge.
 ClipPose ClamberPose(const SkinModel& model);

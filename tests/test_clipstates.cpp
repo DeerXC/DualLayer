@@ -393,6 +393,22 @@ void TestTurnFigure()
     CHECK(Near(gr[1].m[3][2], 0.1f, 1e-4f) && Near(gr[1].m[3][0], 0.0f, 1e-4f));
 }
 
+void TestCrouch()
+{
+    dl::ClipPose pose;
+    pose.rise = -0.24f;
+    dl::ShallowCrouch(pose, 0.5f);
+    CHECK(Near(pose.rise, -0.12f) && Near(pose.lift, 0.12f));
+    dl::ClipPose up; // over the rest height: as it was
+    up.rise = 0.03f;
+    dl::ShallowCrouch(up, 0.5f);
+    CHECK(Near(up.rise, 0.03f) && Near(up.lift, 0.0f));
+    dl::ClipPose all;
+    all.rise = -0.2f;
+    dl::ShallowCrouch(all, 1.0f);
+    CHECK(Near(all.rise, -0.2f) && Near(all.lift, 0.0f));
+}
+
 void TestPoses()
 {
     const dl::SkinModel model = Body();
@@ -429,6 +445,7 @@ int main()
     TestStart();
     TestTurn();
     TestTurnFigure();
+    TestCrouch();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

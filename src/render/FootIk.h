@@ -60,8 +60,10 @@ public:
     /// Moves the legs of the pose `turns` (from PoseTurns; the hips' place row holds the clip's `rise`). The model
     /// stands with its feet at `feet` (world) turned by `yaw` round Y. `weight` 0 .. 1 (0: the turns are left as they
     /// are, save the dip); `speed` the body's speed on the ground (m/s); `dip` metres the hips sink besides (a landing).
+    /// `lift` (ClipPose::lift): metres `rise` holds over the clip's own; the ankles are aimed that much lower, at the
+    /// places the clip gave them, so a crouch made shallower straightens the legs instead of lifting the feet.
     void Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
-               const float feet[3], float yaw, const FloorProbe& probe, float dt);
+               const float feet[3], float yaw, const FloorProbe& probe, float dt, float lift = 0.0f);
 
     /// UNITS: metres: the lift of each foot (0 left, 1 right) and the drop of the hips (<= 0) after the last Apply.
     float Lift(int side) const { return m_lift[side]; }

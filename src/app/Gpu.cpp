@@ -154,15 +154,18 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     case MotionState::Clamber:
         target = ClamberPose(playerSkin);
         break;
-    case MotionState::Stop: // a move: its clip at the frame the state found (by metres or by time)
+    case MotionState::Stop: // a move: its clip at the frame the state found (by metres or by time), its crouch shallower
         target = SampleClipAt(*playerGait.Stop(), playerStates.MoveFrame(), playerSkin.joints.size());
+        ShallowCrouch(target, playerStates.Settings().moveCrouch);
         break;
     case MotionState::Start:
         target = SampleClipAt(*playerGait.Start(), playerStates.MoveFrame(), playerSkin.joints.size());
+        ShallowCrouch(target, playerStates.Settings().moveCrouch);
         break;
     case MotionState::Turn: // and turned as far as the clip has turned (stretched to half a circle)
         target = SampleClipAt(*playerGait.Turn(), playerStates.MoveFrame(), playerSkin.joints.size());
         TurnFigure(playerSkin, target, playerGait.Hips(), playerStates.ExtraYaw());
+        ShallowCrouch(target, playerStates.Settings().moveCrouch);
         break;
     default: // the ground and a landing (whose dip is put on the hips by the foot IK)
         target = playerGait.GroundPose(playerSkin, m.speed);
@@ -177,7 +180,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // the first layer over it: the feet on the floor under them
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
-                     feet, m.yaw, m.floor, m.dt);
+                     feet, m.yaw, m.floor, m.dt, pose.lift);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerSkinPose = SkinMatrices(playerSkin, turns);
@@ -416,6 +419,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             motion.startToSpeed = config.GetFloat("motion", "start_to_speed", motion.startToSpeed);
             motion.startStill = config.GetFloat("motion", "start_still", motion.startStill);
             motion.turnFromSpeed = config.GetFloat("motion", "turn_from_speed", motion.turnFromSpeed);
+            motion.moveCrouch = config.GetFloat("motion", "move_crouch", motion.moveCrouch);
             DL_LOG_INFO("Gpu", "traveller moves: start %s, stop %s, turn %s", playerGait.Start() ? "clip" : "none",
                         playerGait.Stop() ? "clip" : "none", playerGait.Turn() ? "clip" : "none");
             playerStates = ClipStates{};

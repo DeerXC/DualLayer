@@ -521,6 +521,8 @@ The start's frame is found by the metres moved since the keys went down, so the 
 The turn plays by time when the keys point back above 3 m/s; its brake and run back (0.32 + 0.12 s) take about as long as the clip (0.47 s).
 The clip turns 95 degrees in those frames, so its heading is stretched to half a circle, and the figure is drawn at the heading it had at the start plus that turn: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
 Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual cross-fade.
+The three clips are athletic, their hips sinking up to 0.25 m; the game shows half of a move's drop under the rest height (`[motion] move_crouch`, `ShallowCrouch`), and the metres the hips were raised (`ClipPose::lift`) are taken off the foot IK's ankle targets, so the ankles stay where the clip put them and the legs straighten instead of the feet leaving the floor.
+The sprint start's stance foot hangs 3 to 7 cm over the floor in its first frames and both feet leave it for two frames (13 cm), which read as a hop; the cooker lowers a move's hips in any frame where the lower foot is more than `FLIGHT_MAX` (1 cm) up, so a foot of hers is on the ground in every frame.
 Motion matching (a search of a large database of motion each frame) was rejected for its size; three clips by distance and time keep each rule one line.
 The numbers are in `[motion]` (`stop_from_speed`, `start_to_speed`, `start_still`, `turn_from_speed`).
 

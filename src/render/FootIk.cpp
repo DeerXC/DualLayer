@@ -197,7 +197,7 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
 }
 
 void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
-                   const float feet[3], float yaw, const FloorProbe& probe, float dt)
+                   const float feet[3], float yaw, const FloorProbe& probe, float dt, float lift)
 {
     if (!m_ready || turns.size() < model.joints.size())
     {
@@ -222,6 +222,7 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         {
             clipAnkle[k][i] = ankle[i];
         }
+        clipAnkle[k][1] -= lift; // where the clip put it, before its hips were raised
         // 1. the floor under the foot: the higher of the floor under the ankle and under the toes, so neither the
         //    heel nor the ball of the foot goes into a step
         bool found = false;
@@ -246,7 +247,7 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         const float want = found ? std::clamp(floor - feet[1], -m_s.reachDown, m_s.reachUp) : 0.0f;
         m_lift[k] = m_first ? want : m_lift[k] + (want - m_lift[k]) * footEase;
         // how planted the foot is in the clip: its ankle near its height at rest
-        const float over = ankle[1] - leg.restAnkle;
+        const float over = clipAnkle[k][1] - leg.restAnkle;
         const float planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
         w[k] = weight * (1.0f - swing + swing * planted);
     }

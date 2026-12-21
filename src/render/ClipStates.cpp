@@ -365,4 +365,15 @@ ClipPose ClamberPose(const SkinModel& model)
     return BentPose(model, climb);
 }
 
+void ShallowCrouch(ClipPose& pose, float crouch)
+{
+    if (pose.rise >= 0.0f)
+    {
+        return;
+    }
+    const float keep = crouch < 0.0f ? 0.0f : (crouch > 1.0f ? 1.0f : crouch);
+    pose.lift = (1.0f - keep) * -pose.rise;
+    pose.rise += pose.lift;
+}
+
 } // namespace dl
