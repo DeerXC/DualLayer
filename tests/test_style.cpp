@@ -2956,6 +2956,9 @@ void TestSky()
     CHECK(OkLab(atSun).x > OkLab(cream).x && OkLab(cream).x > OkLab(peach).x && OkLab(peach).x > OkLab(pink).x);
     CHECK(OkChroma(atSun) < 0.06f && OkChroma(cream) > OkChroma(atSun)); // white, then a colour
     CHECK(OkHue(cream) > 60.0f && OkHue(cream) < 90.0f);                  // cream: a yellow-orange
+    // the white ring narrow: cream from 0.3 radians (17 degrees) out, so the near-white sky round the sun stays a small field
+    // (in the views toward the evening sun about 4 to 7 % of the picture, 8 to 11 % with the white ring to 0.42)
+    CHECK(OkChroma(SkySunRings(plainSky, awayFrom(0.3f), lowSun)) > OkChroma(atSun) + 0.02f);
     CHECK(OkHue(peach) > 35.0f && OkHue(peach) < OkHue(cream));            // peach: redder
     CHECK(OkHue(pink) > 340.0f || OkHue(pink) < 20.0f);                    // pink
     CHECK(Near3(distant, plainSky, 1.0e-6f));                                // far from the sun the sky as it was

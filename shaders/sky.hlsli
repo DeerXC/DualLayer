@@ -475,15 +475,16 @@ float SkySunLow(float3 toSun)
 }
 
 // The colour of the rings round a low sun at `angle` radians from it: white, cream, peach and pink, each a band with a short step to
-// the next, as a painted sky has them. The bands are wide (cream at about 25 degrees, peach at about 45, pink at about 60), so
-// that the view of the harbour from the pier, which looks about 33 degrees to the right of the evening sun, holds all four.
+// the next, as a painted sky has them. White is a small field round the sun (cream from about 17 degrees out: a wider white ring
+// left most of a view toward the sun near-white); the other bands are wide (cream at about 25 degrees, peach at about 45, pink at
+// about 60), so that the view of the harbour from the pier, which looks about 33 degrees to the right of the evening sun, holds all four.
 float3 SkyRingColour(float angle)
 {
     const float3 white = float3(0.95f, 0.90f, 0.82f);
     const float3 cream = float3(0.88f, 0.71f, 0.49f);
     const float3 peach = float3(0.95f, 0.58f, 0.42f);
     const float3 pink = float3(0.84f, 0.48f, 0.55f);
-    float3 ring = lerp(white, cream, smoothstep(0.30f, 0.42f, angle));
+    float3 ring = lerp(white, cream, smoothstep(0.10f, 0.30f, angle));
     ring = lerp(ring, peach, smoothstep(0.54f, 0.62f, angle));
     return lerp(ring, pink, smoothstep(0.94f, 1.04f, angle));
 }
