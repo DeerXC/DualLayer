@@ -260,6 +260,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The traveller's planted foot is held where it was put down in the world, letting go 0.10 m from the clip's ankle and going back to it in 0.10 s, so the feet do not slide (2026-12-22, ARCHITECTURE Foot IK, `[motion] ik_lock_release`).
 - The traveller turns at most 720 degrees a second, so a key at a right angle no longer snaps her round, and a turn on the spot past 45 degrees steps her feet in turn (2026-12-22, ARCHITECTURE Foot IK, `[motion] turn_rate_max`, `ik_step_turn`).
 - The sea's surface shaded from its base: the slopes a pixel cannot draw become roughness, the sun, the moon and the lamps are mirrored by one Beckmann lobe painted in two steps, the sky by a roughness-aware Fresnel, and the body is `sea_shallow` seen steeply to `sea_deep` toward the horizon with the bed composed from the copy of the picture by absorption; the light column, its dash cuts, `water_moon`, `sea_deep_mix` and the blend over the sky fill removed (2026-12-22, DESIGN 6.6, `shaders/reflect.hlsli`, `shaders/water.hlsli` `WaterLights`, `shaders/seawaves.hlsli` `SeaSlopeVariance`).
+- DESIGN 6.6: the day's sea light near and deep far from the quay and the lighthouse alike, the noon sun's path soft, one model of small facets for every light's image on the water (2026-12-22, DESIGN 6.6).
 
 ## m1-models (done, 2026-11-17)
 
