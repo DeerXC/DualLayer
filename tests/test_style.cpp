@@ -3520,8 +3520,9 @@ void TestSeaWaves()
     CHECK(Near(SeaUp(deepColour, light, 0.0f, 0.5f).x, light.x, 1.0e-6f));
     CHECK(std::fabs(SeaUp(deepColour, light, 0.01f, 0.5f).x - light.x) < 0.05f);
     // the sea's colours of each set: by day #70DFED seen steeply to #43ABDF toward the horizon (DESIGN 6.6), the steep one lighter in
-    // every set; the evening a rose grey-violet; the nights in the ranges of 6.11 (the storm a near-grey blue, chroma at most 0.03 and
-    // a little over for rounding; the clear night an ultramarine, hue 250 to 275, chroma 0.06 to 0.12, toward #0B1A4A far away)
+    // every set; the evening a rose grey-violet (hue 320 to 360, a violet warmed toward rose); the nights in the ranges of 6.11 (the
+    // storm a near-grey blue, chroma at most 0.03 and a little over for rounding; the clear night an ultramarine, hue 250 to 275, chroma
+    // 0.06 to 0.12, toward #0B1A4A far away)
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
         const dl::LightingSet set = ShippedSet(i);
@@ -3538,7 +3539,7 @@ void TestSeaWaves()
         }
         else if (i == dl::kLightEvening)
         {
-            CHECK(OkHue(shallow) > 280.0f && OkHue(shallow) < 330.0f && OkHue(deep) > 280.0f && OkHue(deep) < 330.0f);
+            CHECK(OkHue(shallow) > 320.0f && OkHue(shallow) < 360.0f && OkHue(deep) > 320.0f && OkHue(deep) < 360.0f);
             CHECK(OkChroma(shallow) < 0.08f && OkChroma(deep) < 0.08f);
         }
         else if (i == dl::kLightNight)
