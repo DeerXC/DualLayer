@@ -79,6 +79,8 @@ struct MotionSettings
     float startStill = 0.8f;        ///< UNITS: m/s: the body stands, for a start, under this speed
     float turnFromSpeed = 3.0f;     ///< UNITS: m/s: keys pointing back from this speed or more show the turn
     float moveCrouch = 0.5f;        ///< share of a move's hips drop under their rest height that is shown (1: all)
+    float pushDip = 0.025f;         ///< UNITS: metres the hips sink at most as the body sets off from a stand
+    float pushSeconds = 0.2f;       ///< UNITS: seconds of that dip, down and up again
 };
 
 class ClipStates
@@ -110,8 +112,15 @@ public:
     /// clamber).
     float IkWeight() const;
 
-    /// UNITS: metres the hips sink this frame: the landing weight times landingDip, in a landing only, faded in with it.
+    /// UNITS: metres the hips sink this frame: the landing weight times landingDip, in a landing only, faded in with it,
+    /// plus the push's.
     float Dip(float landWeight) const;
+    /// UNITS: metres the hips sink this frame for the push: keys going down while the body stands on the ground start
+    /// pushDip sin^2(pi t / pushSeconds), t the seconds since; 0 at its start and end, with no speed there either.
+    /// WHY a dip with the move and not before it: an anticipation drawn before the action would hold the body back
+    /// after the keys, and the body moves at once (scene/Player.h); the knees bend into the push-off instead, the
+    /// weight going down as the step starts, which the eye reads as the same wind-up.
+    float PushDip() const;
 
 private:
     /// One offset of the last change: a turn of `x0` radians about `axis` (or metres, for the rise and the lift),
@@ -145,6 +154,8 @@ private:
     Offset m_liftOffset;
     float m_ikFrom = 1.0f;        ///< the IK's weight frozen at the last change
     float m_lastSpeed = 0.0f;     ///< UNITS: m/s: MotionInput::speed of the frame before (a start is from a stand)
+    float m_lastWish = 0.0f;      ///< UNITS: m/s: MotionInput::wishSpeed of the frame before (keys going down)
+    float m_pushSeconds = -1.0f;  ///< UNITS: seconds since the push began; below 0: none
     float m_moveFrame = 0.0f;     ///< the frame of the present move
     float m_moveTravel = 0.0f;    ///< UNITS: metres moved since the start began
     float m_turnYaw = 0.0f;       ///< UNITS: radians: the drawn heading when the turn began

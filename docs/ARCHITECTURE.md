@@ -484,6 +484,7 @@ After the correction the walk and run get a style (DESIGN 6.7; `STYLE_SCALE`, `S
 The game (`render/SkinClip.h`, no Direct3D) slerps round the cycle and weighs the gaits by speed (`WeighGait`).
 The body's paces differ from the clips' own speeds, so the weights are anchored at the paces (`ClipGait::SetPaces`) and each pace shows its own clip whole.
 The gaits share one cycle, moved by the metres the body moved, so a planted foot stays put.
+The cycle is sampled through `HeldCycle` (`[motion] gait_hold`, 0.3): `c - h / (8 pi) sin(8 pi c)` runs at 1 - h at the two strikes and the two passings and at up to 1 + h between, so the key poses hold a moment and the swing between them is quicker; the clip's planted foot then strays at most `loop h / (8 pi)` (2.6 cm in the run) from the even cycle's, inside the foot lock.
 In the air the cycle stops, so a landing comes down in the stride it left with.
 
 ### States and inertialization
@@ -494,6 +495,7 @@ Air is Mixamo's jump while rising and its falling idle (a loop) while falling, m
 The jump (Jumping In Place) is played once from its take-off, which `tools/skin/clips.py` finds and writes as the sync frame: after the deepest crouch, the first frame the lower foot is 2 cm up; the crouch before it belongs to the ground.
 When a clip of the air is not cooked, its pose is built in code (`BentPose`: a bone turned from its line at rest toward a direction in model space).
 Landing is the ground's pose with the hips sunk by `Player::LandWeight` (`landing_dip`).
+Keys going down from a stand add a push to that dip (`ClipStates::PushDip`, `push_dip` 0.025 m over `push_seconds` 0.2 as sin^2, no speed at either end); the foot IK keeps the feet, so the knees bend as the body sets off.
 Clamber is a pose built in code.
 A jump enters the air at once, a fall only after `air_delay`, so the lip of a step is no fall.
 Every change is an inertialization: the new state's pose is shown at once, plus each joint's offset from it to what was shown at the change (a turn about one axis, and metres for the rise), and the offset dies out over `fade_seconds` (`land_fade_seconds` into a landing) along `InertialOffset`.

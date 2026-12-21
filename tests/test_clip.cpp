@@ -11,8 +11,9 @@
 // sampling slerps between the two frames round the cycle, starts at the sync frame and runs from the last frame into
 // the first; the weights of idle and the gaits (walk, run, an optional sprint) sum to 1, at most two gaits at once, and change as
 // the speed passes the clips' own speeds; a sprint slower than the run is refused; the cycle
-// turns once while the body moves the loop's metres and stands still while the body does; a clip at rest gives the
-// bind pose, and its rise lifts the hips straight up in model space.
+// turns once while the body moves the loop's metres and stands still while the body does; the held cycle keeps the
+// strikes and passings where they are, runs slower there and quicker between, never goes back and wraps into 0 .. 1;
+// a clip at rest gives the bind pose, and its rise lifts the hips straight up in model space.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "core/Config.h"
@@ -286,6 +287,31 @@ void TestWeights()
     CHECK(sums);
 }
 
+void TestHeld()
+{
+    // the four slow points stay put; no hold is the even cycle
+    for (float c : {0.0f, 0.25f, 0.5f, 0.75f})
+    {
+        CHECK(Near(dl::HeldCycle(c, 0.3f), c));
+    }
+    CHECK(Near(dl::HeldCycle(0.1f, 0.0f), 0.1f));
+    // the speed at the right foot's strike is 1 - hold, half way to a passing 1 + hold
+    const float d = 1.0e-3f;
+    CHECK(Near((dl::HeldCycle(0.5f + d, 0.3f) - dl::HeldCycle(0.5f - d, 0.3f)) / (2 * d), 0.7f, 2e-3f));
+    CHECK(Near((dl::HeldCycle(0.125f + d, 0.3f) - dl::HeldCycle(0.125f - d, 0.3f)) / (2 * d), 1.3f, 2e-3f));
+    // it never goes back, even past the clamp (hold 5 is held at 0.9), and it wraps a cycle past 1
+    bool rising = true;
+    float last = -1.0f;
+    for (int i = 0; i < 1000; ++i)
+    {
+        const float c = dl::HeldCycle(static_cast<float>(i) / 1000.0f, 5.0f);
+        rising = rising && c >= last;
+        last = c;
+    }
+    CHECK(rising);
+    CHECK(Near(dl::HeldCycle(1.25f, 0.3f), 0.25f) && Near(dl::HeldCycle(-0.75f, 0.3f), 0.25f));
+}
+
 void TestGait(const dl::SkinModel& model)
 {
     const float z[3] = {0, 0, 1};
@@ -418,6 +444,7 @@ int main()
 {
     TestQuaternions();
     TestWeights();
+    TestHeld();
     dl::SkinModel model;
     std::string error;
     if (dl::ReadSkinModel(kFigure, model, error))

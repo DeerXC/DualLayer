@@ -460,6 +460,9 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             motion.startStill = config.GetFloat("motion", "start_still", motion.startStill);
             motion.turnFromSpeed = config.GetFloat("motion", "turn_from_speed", motion.turnFromSpeed);
             motion.moveCrouch = config.GetFloat("motion", "move_crouch", motion.moveCrouch);
+            motion.pushDip = config.GetFloat("motion", "push_dip", motion.pushDip);
+            motion.pushSeconds = config.GetFloat("motion", "push_seconds", motion.pushSeconds);
+            playerGait.SetHold(config.GetFloat("motion", "gait_hold", 0.3f));
             DL_LOG_INFO("Gpu", "traveller moves: start %s, stop %s, turn %s", playerGait.Start() ? "clip" : "none",
                         playerGait.Stop() ? "clip" : "none", playerGait.Turn() ? "clip" : "none");
             playerStates = ClipStates{};

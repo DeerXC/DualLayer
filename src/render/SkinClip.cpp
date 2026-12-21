@@ -471,11 +471,12 @@ ClipPose ClipGait::GroundPose(const SkinModel& model, float speed) const
     {
         const float a = w[1 + first];
         const float b = first + 1 < m_gaits.size() ? w[2 + first] : 0.0f;
-        ClipPose stride = SampleClip(m_gaits[first], m_cycle, joints);
+        const float cycle = HeldCycle(m_cycle, m_hold);
+        ClipPose stride = SampleClip(m_gaits[first], cycle, joints);
         if (b > 0.0f)
         {
             // both start at the left foot's strike, so they are in step at the same cycle
-            stride = BlendPoses(stride, SampleClip(m_gaits[first + 1], m_cycle, joints), b / (a + b));
+            stride = BlendPoses(stride, SampleClip(m_gaits[first + 1], cycle, joints), b / (a + b));
         }
         pose = BlendPoses(pose, stride, a + b);
     }
@@ -489,6 +490,17 @@ std::vector<Affine> ClipGait::Pose(const SkinModel& model, float speed) const
         return {};
     }
     return PoseTurns(model, GroundPose(model, speed), m_hips);
+}
+
+float HeldCycle(float cycle, float hold)
+{
+    // WHY 8 pi: four slow points in one cycle (two strikes, two passings), so the sine runs four times round; its
+    // derivative 1 - hold cos(8 pi c) is the speed of the warped cycle, least at the slow points
+    constexpr float kFourTurns = 8.0f * 3.14159265f;
+    const float h = std::clamp(hold, 0.0f, 0.9f);
+    const float c = cycle - std::floor(cycle);
+    const float held = c - h / kFourTurns * std::sin(kFourTurns * c);
+    return held - std::floor(held);
 }
 
 std::vector<Affine> PoseTurns(const SkinModel& model, const ClipPose& pose, int hips)

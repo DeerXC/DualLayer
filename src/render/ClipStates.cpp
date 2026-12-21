@@ -91,7 +91,21 @@ bool ClipStates::Update(const MotionInput& in)
         m_fade = m_fadeSeconds > 0.0f ? std::min(1.0f, m_fade + in.dt / m_fadeSeconds) : 1.0f;
     }
     MoveOn(in, changed);
+    // the push: keys going down while the body stands on the ground; it ends after its seconds or in the air
+    if (in.grounded && in.wishSpeed > 0.0f && m_lastWish <= 0.0f && m_lastSpeed < m_s.startStill)
+    {
+        m_pushSeconds = 0.0f;
+    }
+    else if (m_pushSeconds >= 0.0f)
+    {
+        m_pushSeconds += in.dt;
+        if (!in.grounded || m_pushSeconds >= m_s.pushSeconds)
+        {
+            m_pushSeconds = -1.0f;
+        }
+    }
     m_lastSpeed = in.speed;
+    m_lastWish = in.wishSpeed;
     return changed;
 }
 
@@ -338,7 +352,17 @@ float ClipStates::Dip(float landWeight) const
     {
         share = 1.0f - Ease(m_fade);
     }
-    return std::max(0.0f, landWeight) * m_s.landingDip * share;
+    return std::max(0.0f, landWeight) * m_s.landingDip * share + PushDip();
+}
+
+float ClipStates::PushDip() const
+{
+    if (m_pushSeconds < 0.0f || !(m_s.pushSeconds > 0.0f))
+    {
+        return 0.0f;
+    }
+    const float s = std::sin(3.14159265f * std::min(1.0f, m_pushSeconds / m_s.pushSeconds));
+    return m_s.pushDip * s * s;
 }
 
 namespace

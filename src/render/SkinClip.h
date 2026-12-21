@@ -105,6 +105,15 @@ std::vector<Affine> PoseTurns(const SkinModel& model, const ClipPose& pose, int 
 /// The speed a gait clip shows when played at its own pace (m/s): its loop's metres over its loop's seconds.
 float NaturalSpeed(const SkinClip& clip);
 
+/// The gait's cycle with holds (0 .. 1 in, 0 .. 1 out): c - hold / (8 pi) sin(8 pi c). The cycle starts at the left
+/// foot's strike, so its four slow points, where the speed of the warped cycle is 1 - hold, are the two strikes (0,
+/// 1/2) and the two passings between them (1/4, 3/4); between them it runs at up to 1 + hold. The poses where a foot
+/// lands or passes are held a moment and the swing between them is quicker, as a drawn walk keeps its key poses on
+/// screen longer than its in-betweens. Under 1 the speed never reaches 0, so the cycle never stops or goes back;
+/// `hold` is clamped to 0 .. 0.9. The warp moves the clip's planted foot at most loop * hold / (8 pi) from where an
+/// even cycle puts it (2.6 cm in a 2.15 m run at 0.3), which the foot lock takes (render/FootIk.h).
+float HeldCycle(float cycle, float hold);
+
 /// How much of each clip the body shows at `speed` (m/s): weights[0] is the idle, weights[1 + i] the gait whose own speed
 /// is gaitSpeeds[i] (rising: walk, run, sprint); they sum to 1. Standing: all idle; up to the first gait's speed it
 /// comes in; between two gaits' speeds the slower gives way to the faster; past the last, all of the last (its cycle
@@ -152,6 +161,8 @@ public:
     /// fewer paces than gaits, leave the clips' own speeds. The cycle still turns by each gait's own loop, so the
     /// feet keep their place; a gait shown away from its own speed only turns faster or slower.
     void SetPaces(const std::vector<float>& paces);
+    /// The holds of the gaits' cycle (HeldCycle; 0: an even cycle).
+    void SetHold(float hold) { m_hold = hold; }
     const std::vector<float>& Anchors() const { return m_anchors; }
 
 private:
@@ -168,6 +179,7 @@ private:
     bool m_ready = false;
     float m_cycle = 0.0f;          ///< 0 .. 1: the gaits, from the left foot's strike
     float m_idleSeconds = 0.0f;
+    float m_hold = 0.0f;           ///< HeldCycle's hold of the gaits shown
 };
 
 } // namespace dl

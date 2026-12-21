@@ -16,6 +16,8 @@
 // the ground; a start comes only from a stand at a running pace and goes by the metres moved; a turn comes from keys
 // pointing back at speed, shows the clip's turn stretched to half a circle as the extra heading over the drawn one,
 // ends facing back and is cancelled by letting go; TurnFigure turns the figure round the model's up after the pose.
+// The push: keys going down from a stand dip the hips by pushDip at the middle of pushSeconds and not at all at its
+// ends, adding to the landing's dip; keys held or pressed again while moving, or a step into the air, give none.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/ClipStates.h"
@@ -324,6 +326,44 @@ void TestStart()
     CHECK(!moving.Update(in) && moving.State() == MotionState::Ground);
 }
 
+void TestPush()
+{
+    dl::ClipStates states;
+    MotionInput in = Moving(0.0f, 0.02f);
+    states.Update(in); // standing, no keys
+    CHECK(Near(states.PushDip(), 0.0f));
+    in.wishSpeed = 1.4f; // keys down: the push starts at 0
+    states.Update(in);
+    CHECK(Near(states.PushDip(), 0.0f));
+    in.speed = 1.0f;
+    for (int i = 0; i < 5; ++i)
+    {
+        states.Update(in); // 0.1 s: the middle of 0.2
+    }
+    CHECK(Near(states.PushDip(), 0.025f, 1e-4f) && Near(states.Dip(0.0f), 0.025f, 1e-4f));
+    for (int i = 0; i < 5; ++i)
+    {
+        states.Update(in);
+    }
+    CHECK(Near(states.PushDip(), 0.0f)); // over
+    in.wishSpeed = 0.0f; // let go while still moving, then keys again: no push
+    states.Update(in);
+    in.wishSpeed = 1.4f;
+    states.Update(in);
+    states.Update(in);
+    CHECK(Near(states.PushDip(), 0.0f));
+    dl::ClipStates hop; // a push cut short by leaving the ground
+    in = Moving(0.0f, 0.02f);
+    hop.Update(in);
+    in.wishSpeed = 1.4f;
+    hop.Update(in);
+    hop.Update(in);
+    CHECK(hop.PushDip() > 0.0f);
+    in.grounded = false;
+    hop.Update(in);
+    CHECK(Near(hop.PushDip(), 0.0f));
+}
+
 void TestTurn()
 {
     const dl::SkinClip turn = Move(15, 0.06f, 0.9f, -0.1f); // turns 1.4 radians to the left over its frames
@@ -495,6 +535,7 @@ int main()
     TestPoses();
     TestStop();
     TestStart();
+    TestPush();
     TestTurn();
     TestTurnFigure();
     TestCrouch();
