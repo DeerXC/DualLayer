@@ -371,6 +371,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
 // The sky behind the town: one triangle over the screen, before anything else.
 void Models::DrawSky(ID3D11DeviceContext* context)
 {
+    const GpuScope skyTime(m_timer, context, GpuTimer::kSky);
     // tested, not written (the water's state): the triangle lies on the near plane, so it passes the cleared depth and
     // is turned away only by the ripple's mask (ModelsRipple.cpp), where this moment is not seen
     DrawFullScreen(context, m_skyPixelShader.Get(), m_waterDepth.Get());

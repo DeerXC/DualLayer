@@ -273,6 +273,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The storm night's open sea broken by soft pale grey patches read from the place, in clusters, of their own brightness and in no rows along the swell (`sea_crests` 0.4), for the dotted lines along its crests (2026-12-22, DESIGN 6.6, `shaders/seawaves.hlsli` SeaOpenCrests).
 - The legs no longer twitch in the walk and the run: a foot is held only while the clip's ankle is low and still in the world, lets go before it would pull a bent knee straight, and goes back from where the leg reaches; the hips go down where a leg cannot reach (2026-12-22, ARCHITECTURE Foot IK, `render/FootIk.h`, `[motion] ik_lock_speed`).
 - The evening's hour said once: 3.12 and 6.4 call it about an hour before sunset and point to 6.11 for 17:45 and the sunset at 18:50 (2026-12-22, DESIGN 3.12, 6.4).
+- The sky's pass timed on its own: `sky` in the title bar and a column of `tools/perf.ps1` (2026-12-22, ARCHITECTURE GPU time, `render/GpuTimer.h` kSky).
 
 ## m1-models (done, 2026-11-17)
 

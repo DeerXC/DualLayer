@@ -307,7 +307,7 @@ A lamp that flickers moves its light and its halo together (`LampFlicker`).
 
 ### GPU time
 
-`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on; the times are shown in the title bar.
+`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on; the times are shown in the title bar and read by `tools/perf.ps1` (`sky` is the sky's pass).
 
 ## Materials
 

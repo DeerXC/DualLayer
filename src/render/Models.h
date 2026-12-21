@@ -43,8 +43,8 @@
 //            shaders/rain_drops.hlsl), set by RainSettings ([rain] in the config); the stone is wet, the sky
 //            overcast and the fog thicker (the registers styleMore.z and .w of cbuffer Frame). The plain view (key
 //            L) has none. A pass that cannot be made is not an error: the log says so.
-// Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene, the rain and
-//            the HUD.
+// Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene (its sky, water
+//            and rain) and the HUD.
 // Keys:      app/TownSession.cpp reads the keyboard (app/Input.h; the focus rules live there) and calls
 //            ToggleWireframe / CycleDetail / ToggleLayer.
 // Threading: main thread only.
