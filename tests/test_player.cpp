@@ -12,7 +12,7 @@
 //   4. states: the red cube stops the body in the evening and not in the storm night; standing on top of an object and
 //      switching to the state in which it does not exist makes the body fall; the cylinder can be jumped onto
 //   5. falling off the floor puts the body back at the spawn point
-//   6. FEEL: full speed in about 0.12 s and a stop in stopSeconds (0.32 s, v * T / 2 metres); the jump has ONE height (a tap and a held key
+//   6. FEEL: full speed in about 0.12 s and a stop in stopSeconds (0.24 s, v * T / 2 metres); the jump has ONE height (a tap and a held key
 //      are the same), a round arc (the fall is a little faster than the rise, 1.5 m, up in 0.33 s, down in 0.30 s);
 //      the air steers more slowly than the ground; a hard landing is reported once (for the camera dip); a wall takes
 //      away the walk into it (no stored speed), also when the floor pushes in the same step; the running jump covers

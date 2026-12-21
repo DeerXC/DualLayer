@@ -255,6 +255,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A wall in the shade of noon and evening keeps its colour: the light the sunlit ground throws back (`bounce`) raised to a cool grey at noon and a violet at evening, so the shade holds 0.6 to 0.7 of the lit side at noon (0.56 at evening, kept under its three tones), and the base course of the plain and quay houses darker, 0.40 of the stone (2026-12-21, DESIGN 6.2, 6.12, `config/default.ini`, `tests/test_style.cpp` TestHouseWalls, `tools/map/island/spec.py` PLAIN).
 - The net loft's roof pitched at 40 degrees: two slopes to a ridge along its front over gables of tarred boards, in the plan's collider and the art; the door and the jump into the loft unchanged (2026-12-21, DESIGN 6.12, `tools/map/island/spec.py` LOFT, `island/parts/roofs.py` loft, `art/harbour/loft.py`).
 - The traveller's start, stop and turn crouch half as deep, the legs straightened by the foot IK over feet that stay put, and the start keeps a foot on the ground in every frame (2026-12-22, ARCHITECTURE Moves, `[motion] move_crouch`, `tools/skin/clips.py` FLIGHT_MAX).
+- The body brakes in 0.24 s from any speed (a jog stops in 0.53 m, a sprint in 0.72 m), and a body held on the lip of a step stays where a solid beside it pushed it (2026-12-22, ARCHITECTURE Moves, `[player] stop_seconds`, `scene/PlayerLedges.h` HoldOnLip).
 
 ## m1-models (done, 2026-11-17)
 

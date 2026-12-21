@@ -514,11 +514,11 @@ The game moves the body by its own rules, so the cooker takes the clip's motion 
 The heading is the mean of the line across the thighs and the line across the upper arms; the hips alone swing 30 degrees each way in a run, and the mean keeps only the turn of the whole body.
 It is taken out of every bone's world turn (`S'(f) = S(f) turn(up, -heading)`), so every frame faces ahead.
 The start keeps frames 6 to 24 (after its crouch), the turn 22 to 36 (the quick middle of its turn); `POSE_FIX` stands the start's back 16 degrees up and the stop's 15, as they lean 29 to 39 degrees (the run 9 to 17).
-The body brakes in a fixed time (`[player] stop_seconds`, 0.32 s): the brake's deceleration is the speed it began with over that time, kept to the end, so the metres left are always `v^2 / (2a)` (`Player::BrakeLeft`; a jog stops in 0.70 m, a sprint in 0.96 m).
+The body brakes in a fixed time (`[player] stop_seconds`, 0.24 s): the brake's deceleration is the speed it began with over that time, kept to the end, so the metres left are always `v^2 / (2a)` (`Player::BrakeLeft`; a jog stops in 0.53 m, a sprint in 0.72 m).
 The stop is distance matching: each frame shows the clip's frame with as far to go to its end as the body has, so the planted foot stays where the clip plants it whatever the speed was; once the body is still the clip plays on by time and gives way to the idle.
 A sprint's brake waits in the gaits until it has no further to go than the clip's 0.79 m.
 The start's frame is found by the metres moved since the keys went down, so the stride follows the body's acceleration.
-The turn plays by time when the keys point back above 3 m/s; its brake and run back (0.32 + 0.12 s) take about as long as the clip (0.47 s).
+The turn plays by time when the keys point back above 3 m/s; its brake and run back (0.24 + 0.12 s) take a little less than the clip (0.47 s), which plays by time.
 The clip turns 95 degrees in those frames, so its heading is stretched to half a circle, and the figure is drawn at the heading it had at the start plus that turn: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
 Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual cross-fade.
 The three clips are athletic, their hips sinking up to 0.25 m; the game shows half of a move's drop under the rest height (`[motion] move_crouch`, `ShallowCrouch`), and the metres the hips were raised (`ClipPose::lift`) are taken off the foot IK's ankle targets, so the ankles stay where the clip put them and the legs straighten instead of the feet leaving the floor.

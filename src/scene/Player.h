@@ -12,7 +12,7 @@
 //            On the ground full speed comes in about 0.12 s (a body with weight, not a cursor). A brake (the keys let go
 //            or pointing back) takes `stopSeconds` from any speed: its deceleration is the speed it began with over
 //            that time, kept until the end, so the distance left is always v^2 / (2 a) and the figure can play its
-//            stop clip at the frame that has as far to go (BrakeLeft, render/ClipStates.h). A jog stops in 0.70 m.
+//            stop clip at the frame that has as far to go (BrakeLeft, render/ClipStates.h). A jog stops in 0.53 m.
 //            In the air the body keeps the speed it left the ground with (momentum), up to `airSpeedMax` (a sprint
 //            gives some of its speed back at take-off, a walk gives none); the keys only bend it, at `airAccel`, and a
 //            body that is slower than its wish builds speed twice as fast as it bends (a jump from a stand gets
@@ -91,7 +91,7 @@ class Player
         float walkSpeed = 4.4f;        ///< UNITS: metres per second (a jog: the body's usual pace)
         float strollSpeed = 0.85f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
-        float stopSeconds = 0.32f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.70 m)
+        float stopSeconds = 0.24f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.53 m)
         // UNITS: m/s^2 of steering in the air (a jump is committed: a third of the ground)
         float airAccel = 12.0f;
         // UNITS: m/s: the most speed the body keeps in the air (a sprint of 6.7 m/s is 4.6 in the air). With the jump's
