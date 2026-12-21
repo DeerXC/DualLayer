@@ -219,12 +219,13 @@ Timed as `water` in the title bar.
 
 ### Waves of the sea
 
-`shaders/seawaves.hlsli`; `MakeSeaGrid` in `render/MeshData.h`; the set's `swell` and `sea`; DESIGN 6.6.
+`shaders/seawaves.hlsli`; `MakeSeaGrid` in `render/MeshData.h`; the set's `swell`, `sea`, `wind` and `sea_crests`; DESIGN 6.6.
 The sea is a grid round the eye (`scene/TownEffects.h` `AddSea`) whose cells are 0.15 m in the middle and each ring 3.6 % wider, so a cell grows with the distance as a pixel's footprint does (255 x 255 vertices).
 `VSMain` moves its vertices by four Gerstner waves (`SeaMove`): the set's swell (height, length, bearing) and three smaller waves as parts of it; each point runs on a circle of the wave's height, omega = sqrt(g k), and a wave shorter than four cells is left out.
 The pixel reads the waves at the place at rest (passed in `colourUv`): the analytic normal of the moved surface (`SeaSwellNormal`), the waves of the coast within 12 m of it, whose phase is k times the baked distance from the coast (`SeaCoastPhase`, the gradient of that distance their way in), and twelve short ripples that only turn the normal (`SeaRipples`).
+The ripples run round the set's `wind`: a ripple at the angle phi from it has cos^4(phi) of the variance (`SeaSpread`, a directional spread with s = 2), so the slopes across the wind are a fifth of those along it, and the capillary roughness takes the same split; near the coast they are weaker, 0.3 of the set's at the coast and whole from 20 m out (`SeaShelter`, the lee of the quays).
 Nothing on the CPU reads the moving height: the swells are at most 0.3 m (a test holds it), so the sea level of the town file stays the mean.
-The foam of the crests (`SeaCrests`) is a band just past each crest of the swell and of the waves of the coast, the lines of one phase being the fronts, bent a little by a slow noise and cut into arcs by a noise along the front; pale, only by day and within 8 m of the coast, beside the thin foam line that `ShoreFoam` reads from the depth behind the water.
+The foam of the crests (`SeaCrests`) is a band just past each crest of the swell and of the waves of the coast, the lines of one phase being the fronts, bent a little by a slow noise and cut into arcs by a noise along the front; pale, by day only within 8 m of the coast, beside the thin foam line that `ShoreFoam` reads from the depth behind the water; on the open sea only where the set has `sea_crests` (the storm night), in patches of a slow noise where the swell's waves meet, faded out by 350 m from the eye (`SeaOpenCrests`).
 The body of the sea (`SeaUp` in `shaders/reflect.hlsli`) is the set's `sea_shallow` seen steeply and `sea_deep` toward the horizon (`SeaBody`), with the bed of the copy of the picture showing through shallow water, absorbed per channel along the way down and back up (`SeaThrough`, Beer-Lambert); the sea is drawn whole, so over the ground, the bed and nothing past it it is one colour, and far away it fades into `sea_deep` instead of the haze, for a hard horizon.
 
 ### Light on the water
@@ -236,7 +237,7 @@ A low eye so loses the waves running toward it first: the lobe grows long along 
 The lobe gives a low eye a path long toward it and the lighthouse a pool; the sun's disc and a lamp's glass widen it a little.
 The image is painted in two steps of the lobe's shape (`GlintSteps`: from 0.06 of its middle, which makes a low sun's path 1.5 times the sun's width across, a test measures it), its strength the physical light at the lobe's middle up to a limit.
 The sky over the rough sea is mirrored with a roughness-aware Fresnel and at least two slope deviations along the view over the horizon (`SeaMirrorLift`).
-The town's image (the walk through the copy of the picture) is mirrored by the normal of the swell and the coast's waves without the ripples: one ray a pixel turned by ripples a few pixels long drew thin bars of the town as dark outlines.
+The town's image (the walk through the copy of the picture) is mirrored by the normal of the swell and the coast's waves with 0.3 of the ripples' tilt: one ray a pixel turned by the whole ripples drew thin bars of the town as dark outlines, and without them a lit window was one unbroken stripe.
 The plain view (L) keeps the image without the lamps; under cloud there is none (`RainGlint`).
 The images do not know walls: a lamp behind a wall still lights the water.
 

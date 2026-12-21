@@ -52,7 +52,8 @@ cbuffer Frame : register(b0)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); yzw: unused
     float4 waterGlow;       // x: the image of the sun or the moon on the water, y: the images of the lamps on it (the set of light: glint,
-                            // water_lamps; water.hlsli WaterLights), z: unused, w: the level of the sea (metres)
+                            // water_lamps; water.hlsli WaterLights), z: the bearing the wind runs toward (radians from north toward
+                            // east; the set's wind: the ripples spread round it, seawaves.hlsli SeaSpread), w: the level of the sea (metres)
     float4 windows;         // rgb: the light of a lit window (window_colour times window_glow, linear), w: the share of the windows lit (the set's windows)
     float4 cloudRim;        // rgb: the rim of a cumulus round a low sun (the set's sky_cloud_rim, linear, divided by the exposure; sky.hlsli), w: unused
     float4 seaGlow;         // rgb: the white-cyan core of the glow of the sea (the set's sea_glow_colour times sea_glow, linear, divided by the
@@ -60,7 +61,8 @@ cbuffer Frame : register(b0)
     float4 shoreMap;        // the map of the distance from the coast (render/ShoreMap.h) over the ground: x, z its south-west corner, then 1 / its
                             // width and 1 / its depth in metres (texture coordinates = (place - corner) times them)
     float4 seaDeep;         // rgb: the sea's own colour toward the horizon (the set's sea_deep, linear, divided by the exposure, so it reaches
-                            // the screen as named; reflect.hlsli SeaBody), w: unused
+                            // the screen as named; reflect.hlsli SeaBody), w: the pale crests of the swell on the open sea (the set's
+                            // sea_crests; water.hlsli SeaOpenCrests)
     float4 seaEnergy;       // the energy of the glowing sea (render/SeaEnergy.h, t19, over the map of the shore: read through shoreMap): x the
                             // seconds over which it falls by e (the set's sea_glow_fade), yzw unused
     float4 skyFlat;         // rgb: the sky light on a surface that looks straight up (render/LightingSettings.h SkyLightOf: it keeps more of the

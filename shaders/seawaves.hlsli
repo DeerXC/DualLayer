@@ -141,24 +141,34 @@ float3 SeaSwellNormal(float x, float z, float t, float height, float length, flo
 // (reflect.hlsli WaterSpecular), so the sum stays the same at every distance (anisotropic LEAN mapping, Olano and Baker 2010; Bruneton
 // et al. 2010). A low eye loses the waves running toward it first (its footprint is long along the view): the lobe grows long along the
 // view and stays narrow across, so a light's image stretches toward the eye, and the longer waves still drawn break it into rows.
+// The wind:        ripples are raised by the wind, so they run round its way: the variance of a ripple at the angle phi from the wind
+//                  is cos^2s(phi) of what it would be along it, s = 2 (the directional spread of a wind sea), and the slopes across the
+//                  wind are a fifth of those along it. The wind is the set's own (`wind`): the swell comes from far off. A low eye looking along the wind then sees few
+//                  slopes across its view, and a light's image stays a narrow column; the roughness the pixel cannot draw takes the
+//                  same spread.
 #define SEA_RIPPLES 12
 #define SEA_CAPILLARY 0.0015f // the slope variance of the waves shorter than any ripple (a sea of chop 1), never drawn: always roughness
+#define SEA_SPREAD_ACROSS 0.1667f // the part of a wind sea's slope variance across the wind (cos^4 spread: 1/6 across, 5/6 along)
+#define SEA_SPREAD_GAIN 1.389f    // the tilts' gain that keeps the ripples' whole slope variance that of the table along the wind
+                                  // (sum of w^2 over sum of (w cos^2 phi)^2, under the root; tests/test_style.cpp checks)
 
-// Each ripple: x, y its direction (unit, over x and z), z its length (metres), w its tilt (slope amplitude) on a sea of chop 1. Twelve
-// lengths in no simple ratio and headings spread round the compass, so their sum repeats nowhere a view can see (five drew a lattice);
+// Each ripple: x its angle from the wind (radians), y its length (metres), z its tilt (slope amplitude) on a sea of chop 1 before the
+// spread. Twelve lengths in no simple ratio and angles in no order, so their sum repeats nowhere a view can see (five drew a lattice);
 // the three under half a metre are the ones a low eye still draws across the near water, where they cut a light's image into thin rows.
-static const float4 kSeaRipples[SEA_RIPPLES] = {float4(0.259f, 0.966f, 5.1f, 0.05f),
-                                                float4(0.788f, -0.616f, 3.7f, 0.05f),
-                                                float4(-0.921f, 0.391f, 2.9f, 0.045f),
-                                                float4(-0.342f, -0.940f, 2.2f, 0.045f),
-                                                float4(0.891f, 0.454f, 1.7f, 0.04f),
-                                                float4(-0.500f, -0.866f, 1.3f, 0.04f),
-                                                float4(0.996f, -0.087f, 1.0f, 0.035f),
-                                                float4(-0.342f, 0.940f, 0.77f, 0.035f),
-                                                float4(0.259f, -0.966f, 0.6f, 0.03f),
-                                                float4(0.707f, 0.707f, 0.45f, 0.03f),
-                                                float4(-0.866f, 0.5f, 0.34f, 0.028f),
-                                                float4(0.174f, -0.985f, 0.26f, 0.025f)};
+static const float3 kSeaRipples[SEA_RIPPLES] = {float3(0.35f, 5.1f, 0.05f),   float3(-0.6f, 3.7f, 0.05f),   float3(0.1f, 2.9f, 0.045f),
+                                                float3(0.9f, 2.2f, 0.045f),   float3(-0.25f, 1.7f, 0.04f),  float3(-1.1f, 1.3f, 0.04f),
+                                                float3(0.55f, 1.0f, 0.035f),  float3(-0.45f, 0.77f, 0.035f), float3(1.2f, 0.6f, 0.03f),
+                                                float3(-0.8f, 0.45f, 0.03f),  float3(0.2f, 0.34f, 0.028f),  float3(-1.3f, 0.26f, 0.025f)};
+
+#define SEA_SHELTER 20.0f       // UNITS: metres from the coast: the open water over which the ripples grow to the set's whole ...
+#define SEA_SHELTER_LEAST 0.3f  // ... from this part of it at the coast (the lee of the quays and the beach)
+
+// The ripples' share `metres` from the coast: the wind raises ripples over the open water it blows across (its fetch), so the water
+// of the harbour, close to the quays and in their lee, is calmer than the open sea. Smooth, so no line shows where it ends.
+float SeaShelter(float metres)
+{
+    return SEA_SHELTER_LEAST + (1.0f - SEA_SHELTER_LEAST) * smoothstep(0.0f, SEA_SHELTER, metres);
+}
 
 // The chop of a sea whose ripples are `strength` (0 .. 2, the set's `sea`): a calm sea keeps a third of them.
 float SeaChop(float strength)
@@ -166,15 +176,32 @@ float SeaChop(float strength)
     return 0.35f + 0.65f * strength;
 }
 
-// The slope of the ripples at the place (x, z) at the time t, a sea of ripples `strength`: each runs at the pace of a wave of deep water
-// of its length (omega = sqrt(g k)) and is kept as far as a pixel of footprint `foot` shows it (SeaShown).
-float2 SeaRipples(float x, float z, float t, float strength, float4 foot)
+// The share of a ripple's tilt at the angle `phi` (radians) from the wind: the root of the cos^4 spread, cos^2, times the gain.
+float SeaSpread(float phi)
+{
+    const float c = cos(phi);
+    return SEA_SPREAD_GAIN * c * c;
+}
+
+// Ripple `i` on a sea whose wind runs toward `heading` (radians from north toward east): x, y its direction (unit, over x and z), z
+// its length (metres), w its tilt on a sea of chop 1, spread round the wind.
+float4 SeaRippleOf(int i, float heading)
+{
+    const float3 r = kSeaRipples[i];
+    const float a = heading + r.x;
+    return float4(sin(a), cos(a), r.y, r.z * SeaSpread(r.x));
+}
+
+// The slope of the ripples at the place (x, z) at the time t, a sea of ripples `strength` with the wind toward `wind`: each runs at
+// the pace of a wave of deep water of its length (omega = sqrt(g k)) and is kept as far as a pixel of footprint `foot` shows it
+// (SeaShown).
+float2 SeaRipples(float x, float z, float t, float strength, float wind, float4 foot)
 {
     float2 slope = float2(0.0f, 0.0f);
     const float chop = SeaChop(strength);
     for (int i = 0; i < SEA_RIPPLES; ++i)
     {
-        const float4 r = kSeaRipples[i];
+        const float4 r = SeaRippleOf(i, wind);
         const float k = 6.2831853f / r.z;
         const float shown = SeaShown(r.z, SeaFootAlong(foot, r.x, r.y));
         const float tilt = r.w * chop * shown * cos(k * (r.x * x + r.y * z) - t * sqrt(SEA_GRAVITY * k));
@@ -194,13 +221,16 @@ float SeaMirrorLift(float along)
 
 // The slope variance inside a pixel of footprint `foot` (SeaFootprint) that the normal does not draw, x along the view and y across it
 // (the axes of reflect.hlsli WaterLobe): of the swell's waves and the ripples each the part the pixel leaves out (1 - seen^2 of its
-// s^2 / 2) on the axes of its direction, and the capillary waves, half on each axis. It grows with the footprint and the drawn variance
-// falls by as much.
-float2 SeaSlopeVariance(float strength, float height, float length, float heading, float4 foot)
+// s^2 / 2) on the axes of its direction, and the capillary waves with the wind's spread (SEA_SPREAD_ACROSS of them across the wind
+// toward `wind`). It grows with the footprint and the drawn variance falls by as much.
+float2 SeaSlopeVariance(float strength, float wind, float height, float length, float heading, float4 foot)
 {
     const float chop = SeaChop(strength);
-    float along = 0.5f * SEA_CAPILLARY * chop;
-    float across = along;
+    const float windCos = sin(wind) * foot.x + cos(wind) * foot.y; // the cosine between the wind and the way along the view
+    const float windAlong = windCos * windCos;
+    const float capillary = SEA_CAPILLARY * chop;
+    float along = capillary * ((1.0f - SEA_SPREAD_ACROSS) * windAlong + SEA_SPREAD_ACROSS * (1.0f - windAlong));
+    float across = capillary - along;
     for (int i = 0; i < SEA_WAVES; ++i)
     {
         const float4 w = SeaWaveOf(i, height, length, heading);
@@ -212,7 +242,7 @@ float2 SeaSlopeVariance(float strength, float height, float length, float headin
     }
     for (int i = 0; i < SEA_RIPPLES; ++i)
     {
-        const float4 r = kSeaRipples[i];
+        const float4 r = SeaRippleOf(i, wind);
         const float seen = SeaShown(r.z, SeaFootAlong(foot, r.x, r.y));
         const float s = r.w * chop;
         const float left = 0.5f * s * s * (1.0f - seen * seen);

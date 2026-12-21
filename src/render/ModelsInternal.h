@@ -84,12 +84,12 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
     DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl)
-    DirectX::XMFLOAT4 water;          // x: the image of the sun or moon on the water, y: the images of the lamps, z: unused, w: the sea level
+    DirectX::XMFLOAT4 water;          // x: the image of the sun or moon on the water, y: the images of the lamps, z: the wind's bearing (radians), w: the sea level
     DirectX::XMFLOAT4 windows;        // rgb: the light of a lit window (its colour times its glow, linear), w: the share of the windows lit
     DirectX::XMFLOAT4 cloudRim;       // rgb: the rim of a cumulus round a low sun (sky_cloud_rim, linear, over the exposure), w: unused
     DirectX::XMFLOAT4 seaGlow;        // rgb: the core of the sea's glow (sea_glow_colour times sea_glow, linear, over the exposure), w: metres of a whole byte of the shore map (0: none)
     DirectX::XMFLOAT4 shoreMap;       // the shore map over the ground: x, z its south-west corner, 1 / its width, 1 / its depth (metres)
-    DirectX::XMFLOAT4 seaDeep;        // rgb: the sea's own colour toward the horizon (sea_deep, linear, over the exposure), w: unused
+    DirectX::XMFLOAT4 seaDeep;        // rgb: the sea's own colour toward the horizon (sea_deep, linear, over the exposure), w: sea_crests
     DirectX::XMFLOAT4 seaEnergy;      // the energy of the glowing sea (render/SeaEnergy.h, over the shore map): x sea_glow_fade, yzw unused
     DirectX::XMFLOAT4 skyFlat;        // rgb: linear: the sky light on a surface that looks straight up (SkyLightOf), w unused
     DirectX::XMFLOAT4 seaShallow;     // rgb: the sea's own colour seen steeply (sea_shallow, linear, over the exposure), w: unused

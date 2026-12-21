@@ -69,6 +69,9 @@ struct LightingSet
     float sea = 1.0f;        ///< 0 .. 2: the ripples on the waves (0 a mirror)
     float swell[3] = {0.08f, 24.0f, 20.0f}; ///< the swell of the sea (shaders/seawaves.hlsli): its height (metres, 0 .. 0.3), its length
                                             ///< (metres, 4 .. 80) and the bearing it runs toward (degrees from north toward east)
+    float wind = 20.0f;      ///< the bearing the wind runs toward (degrees from north toward east): the ripples spread round it
+                             ///< (shaders/seawaves.hlsli SeaSpread)
+    float seaCrests = 0.0f;  ///< 0 .. 1: the pale crests of the swell on the open sea (shaders/water.hlsli): the storm night only
     float glint = 1.0f;      ///< 0 .. 8: the image of the sun or the moon on the water (shaders/water.hlsli WaterLights)
     float waterLamps = 1.0f; ///< 0 .. 8: the images of the lamps on the water
     float seaGlow = 0.0f;    ///< 0 .. 4: the glow of the sea from inside (shaders/seaglow.hlsli); 1 = its colour as it is on the screen
@@ -246,6 +249,8 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.swell[0] = Clamp(s.swell[0], 0.0f, 0.3f, d.swell[0]);
     s.swell[1] = Clamp(s.swell[1], 4.0f, 80.0f, d.swell[1]);
     s.swell[2] = Clamp(s.swell[2], -360.0f, 360.0f, d.swell[2]);
+    s.wind = Clamp(s.wind, -360.0f, 360.0f, d.wind);
+    s.seaCrests = Clamp(s.seaCrests, 0.0f, 1.0f, d.seaCrests);
     s.glint = Clamp(s.glint, 0.0f, 8.0f, d.glint);
     s.waterLamps = Clamp(s.waterLamps, 0.0f, 8.0f, d.waterLamps);
     s.seaGlow = Clamp(s.seaGlow, 0.0f, 4.0f, d.seaGlow);
@@ -302,6 +307,8 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.shafts = c.GetFloat(k, "shafts", d.shafts);
     s.sea = c.GetFloat(k, "sea", d.sea);
     ReadTriple(c, k, "swell", s.swell);
+    s.wind = c.GetFloat(k, "wind", d.wind);
+    s.seaCrests = c.GetFloat(k, "sea_crests", d.seaCrests);
     s.glint = c.GetFloat(k, "glint", d.glint);
     s.waterLamps = c.GetFloat(k, "water_lamps", d.waterLamps);
     s.seaGlow = c.GetFloat(k, "sea_glow", d.seaGlow);

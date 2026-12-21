@@ -100,8 +100,24 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_FOAM_NEAR 3.0 // UNITS: metres from the coast: the crests by day are foam up to here ...
 #define SEA_FOAM_FAR 8.0  // ... and none from here out: the open sea by day has no white crests (6.6)
 #define SEA_FOAM_CUT 0.7  // the crests' foam by day is drawn where SeaCrests is over this
+#define SEA_OPEN_NEAR 60.0  // UNITS: metres from the eye: the pale crests of the open sea (sea_crests) are whole up to here ...
+#define SEA_OPEN_FAR 350.0  // ... and gone into the haze from here
+#define SEA_OPEN_GROUP 28.0 // UNITS: metres: the size of the patches where the swell's waves meet and steepen, the only places with crests
+#define SEA_TOWN_RIPPLES 0.3 // the part of the ripples' tilt the town's image in the sea takes (MarchReflection)
 #define WATER_STILL_VARIANCE 0.003 // the slope variance of the canal, a pool or a fall over both axes (reflect.hlsli WaterSpecular)
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
+// The pale crests of the swell on the open sea (DESIGN 6.6: the storm night; by day the open sea has no white crests): the crests'
+// foam `crest` (SeaCrests, its arcs) at the place at rest `rest`, `metres` from the coast, kept only in the patches where the swell's
+// waves meet and steepen (a slow noise of the place, SEA_OPEN_GROUP), soft toward the arcs' edges, `amount` of white (the set's
+// sea_crests), fading `away` metres from the eye into the haze. It gives the sea seen from above a sparse form.
+float SeaOpenCrests(float crest, float2 rest, float metres, float away, float amount)
+{
+    const float open = smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, metres);
+    const float near = 1.0 - smoothstep(SEA_OPEN_NEAR, SEA_OPEN_FAR, away);
+    const float group = smoothstep(0.45, 0.65, CloudNoise(rest.x / SEA_OPEN_GROUP + 11.0, rest.y / SEA_OPEN_GROUP - 4.0));
+    return amount * open * near * group * smoothstep(SEA_FOAM_CUT, 1.0, crest);
+}
+
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and, on lying water, the lit lamps,
 // each in the same microfacet lobe of the slope variance `variance` along and across the view (the sun's disc and a lamp's glass
 // widen it a little, alike on both axes), painted in GlintSteps. `n` is the normal with the ripples a pixel draws.
@@ -273,14 +289,15 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                                       shoreDistance.SampleLevel(sceneSampler, uv + float2(0.0, shoreMap.w), 0.0)) * seaGlow.w - metres;
                 }
                 const float3 swell = SeaSwellNormal(rest.x, rest.y, time, seaParams.y, seaParams.z, seaParams.w, foot);
-                const float2 ripples = SeaRipples(q.x, q.y, time, seaParams.x, foot);
+                const float strength = seaParams.x * SeaShelter(metres); // the ripples, calmer in the lee of the coast
+                const float2 ripples = SeaRipples(q.x, q.y, time, strength, waterGlow.z, foot);
                 const float2 waves = -swell.xz / swell.y + downhill * SeaCoastSlope(metres, time, seaParams.y);
                 slope = waves + ripples;
-                // the town is mirrored by one ray a pixel through the copy of the picture: a ray turned by the ripples, a few pixels
-                // long, lands on a thin bar of the town one pixel and beside it the next, and draws dark outlines; the ripples' tilt
-                // is left to the sky and the lights, which the lobe averages
-                townNormal = normalize(float3(-waves.x, 1.0, -waves.y));
-                variance = SeaSlopeVariance(seaParams.x, seaParams.y, seaParams.z, seaParams.w, foot);
+                // the town is mirrored by one ray a pixel through the copy of the picture: a ray turned by the whole ripples, a few
+                // pixels long, lands on a thin bar of the town one pixel and beside it the next, and draws dark outlines; without
+                // them a lit window is mirrored as one unbroken stripe. Half their tilt breaks the stripe and keeps the bars whole
+                townNormal = normalize(float3(-(waves.x + SEA_TOWN_RIPPLES * ripples.x), 1.0, -(waves.y + SEA_TOWN_RIPPLES * ripples.y)));
+                variance = SeaSlopeVariance(strength, waterGlow.z, seaParams.y, seaParams.z, seaParams.w, foot);
                 // the depth of the water here from the copy of the depth under it, the distance along the view turned into metres
                 // straight down
                 const float behind = SceneDepthAt(pixel);
@@ -299,6 +316,10 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                     const float crest = SeaCrests(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, footprint);
                     const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, metres));
                     shore = max(shore, SEA_DAY_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
+                    if (seaDeep.w > 0.0)
+                    {
+                        shore = max(shore, SeaOpenCrests(crest, rest, metres, length(p - eye), seaDeep.w));
+                    }
                 }
             }
             else

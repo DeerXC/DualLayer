@@ -254,11 +254,11 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.cloudRim = XMFLOAT4(light.skyCloudRim[0] / m_lighting.exposure, light.skyCloudRim[1] / m_lighting.exposure,
                               light.skyCloudRim[2] / m_lighting.exposure, 0.0f);
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
-    // a bare glitter of the light where it really is, without the streaks and without the lowered moon
+    // a bare glitter of the light, without the lamps' images and the crests of the open sea
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
     // the waves of the sea (6.6): the ripples, and the swell that moves the sea's grid (shaders/seawaves.hlsli)
     frame.sea = XMFLOAT4(light.sea, light.swell[0], light.swell[1], light.swell[2] * 0.017453293f);
-    frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, 0.0f, m_seaLevel);
+    frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, light.wind * 0.017453293f, m_seaLevel);
     // the glow of the sea from inside (6.6), over the exposure as the rim of the clouds, and where the map of the shore lies;
     // the plain view has none, nor a frame whose energy did not step (StepSeaGlow)
     const float glow = plainWater || !m_seaEnergyLive ? 0.0f : light.seaGlow / m_lighting.exposure;
@@ -267,7 +267,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.shoreMap = m_shorePlace;
     // the sea's own colours (6.6: light seen steeply, deep toward the horizon), over the exposure as the glow
     const float exposure = m_lighting.exposure;
-    frame.seaDeep = XMFLOAT4(light.seaDeep[0] / exposure, light.seaDeep[1] / exposure, light.seaDeep[2] / exposure, 0.0f);
+    frame.seaDeep = XMFLOAT4(light.seaDeep[0] / exposure, light.seaDeep[1] / exposure, light.seaDeep[2] / exposure,
+                             plainWater ? 0.0f : light.seaCrests);
     frame.seaShallow = XMFLOAT4(light.seaShallow[0] / exposure, light.seaShallow[1] / exposure, light.seaShallow[2] / exposure, 0.0f);
     // the fade of the glowing sea's energy (ModelsSeaGlow.cpp StepSeaGlow; the energy lies over the shore map)
     frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 0.0f, 0.0f, 0.0f);
