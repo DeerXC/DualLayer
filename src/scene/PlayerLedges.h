@@ -117,7 +117,18 @@ inline bool Player::HoldOnLip(int layer)
         m_lip = false; // the floor of the step is behind it, or it is above it: it stands or falls by itself
         return false;
     }
-    m_feet.y = m_lipY; // held at the height of the step it went up, never higher (a hold cannot climb a ramp)
+    // held at the height of the step it went up, never higher (a hold cannot climb a ramp); where a solid beside the
+    // lip has just pushed the body up off that height (the edge of a ramp), it stays where the push left it
+    const float pushed = m_feet.y;
+    m_feet.y = m_lipY;
+    for (int i = 0; i < kBalls; ++i)
+    {
+        if (ResolveBall(BallCentre(m_feet, i), layer).pushed)
+        {
+            m_feet.y = pushed;
+            break;
+        }
+    }
     m_vy = 0.0f;
     return true;
 }
