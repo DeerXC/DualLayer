@@ -83,10 +83,11 @@ float ShoreFoam(float depth, float wobble, float t, float width)
 }
 
 // ---- The light the water mirrors (DESIGN 6.6): one microfacet model for the sun, the moon and the lamps. The surface is taken as
-// many small facets whose slopes spread with the variance `m2` (seawaves.hlsli SeaSlopeVariance: the waves a pixel cannot draw, the
-// capillary waves, the size of the light's disc). A facet mirrors the light toward the eye where its normal is the half vector h
-// between the two; the Beckmann distribution says how many facets face h. The same lobe gives the low eye a long path toward it
-// (the water foreshortened along the view) and the high eye a round pool, without a rule for either.
+// many small facets whose slopes spread round the drawn normal with a variance on each of two axes, `variance` x along the view and y
+// across it (seawaves.hlsli SeaSlopeVariance: the waves a pixel cannot draw, the capillary waves, the size of the light's disc). A
+// facet mirrors the light toward the eye where its normal is the half vector h between the two; the two-axis Beckmann distribution
+// says how many facets face h. A low eye leaves more slopes along the view than across (its pixel is long along the view), so the
+// lobe is long toward the eye and narrow across, and the same formula gives a high eye a round pool.
 #define WATER_F0 0.02f          // the mirror of water seen straight on (index of refraction 1.33)
 #define WATER_SUN_SPREAD 0.0005f // the slope variance of the sun's or the moon's disc: a disc of radius r (0.045 rad, the sky's halo core,
                                  // SKY_SUN_CORE at SKY_SUN_DISC) spreads the half vector by r / 2, r^2 / 4 over both axes
@@ -98,25 +99,56 @@ float WaterFresnel(float c)
     return WATER_F0 + (1.0f - WATER_F0) * pow(saturate(1.0f - c), 5.0f);
 }
 
-// The same for the sky over a rough surface seen at the cosine `nv`: at a grazing view the tilted facets face the eye more, so the
-// mirror falls short of whole, by the perceptual roughness (the square root of the slopes' spread sqrt(m2)), as the roughness-aware
-// Schlick of image-based lighting takes it.
+// The same for the sky over a rough surface seen at the cosine `nv`, the slopes' variance m2 over both axes: at a grazing view the
+// tilted facets face the eye more, so the mirror falls short of whole, by the perceptual roughness (the square root of the slopes'
+// spread sqrt(m2)), as the roughness-aware Schlick of image-based lighting takes it.
 float WaterFresnelRough(float nv, float m2)
 {
     const float top = max(1.0f - sqrt(sqrt(m2)), WATER_F0);
     return WATER_F0 + (top - WATER_F0) * pow(saturate(1.0f - nv), 5.0f);
 }
 
-// The Beckmann distribution of the facets' normals at the cosine `nh` from the surface's normal, slope variance m2: the slopes are a
-// Gaussian, exp(-tan^2 / m2), over pi m2 cos^4; its integral times nh over the hemisphere is 1.
-float WaterBeckmann(float nh, float m2)
+// The way along the surface of normal n (unit) away from the eye seen along v (unit, toward it): the first axis of the lobe. Looking
+// straight down any way along the surface does.
+float3 WaterAlong(float3 n, float3 v)
+{
+    const float3 t = n * dot(v, n) - v;
+    const float s = dot(t, t);
+    if (s > 1.0e-8f)
+    {
+        return t / sqrt(s);
+    }
+    const float3 side = abs(n.y) > 0.5f ? float3(1.0f, 0.0f, 0.0f) : float3(0.0f, 1.0f, 0.0f);
+    return normalize(cross(cross(n, side), n));
+}
+
+// Where in the lobe of the facets the half vector h lies for the normal n seen along v: 1 at its middle (h = n, the mirror direction),
+// falling as a Gaussian of h's slope from n on the two axes, exp(-(a^2 / variance.x + c^2 / variance.y) / 2), the shape of the
+// distribution without its scale.
+float WaterLobeOf(float3 n, float3 v, float3 h, float2 variance)
+{
+    const float nh = dot(n, h);
+    if (nh <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float3 along = WaterAlong(n, v);
+    const float a = dot(h, along) / nh;
+    const float c = dot(h, cross(n, along)) / nh;
+    return exp(-0.5f * (a * a / variance.x + c * c / variance.y));
+}
+
+// The two-axis Beckmann distribution of the facets' normals (h at the cosine nh from n, `lobe` its WaterLobeOf): the slopes are a
+// Gaussian of variance `variance` per axis over 2 pi sqrt(variance.x variance.y) cos^4; its integral times nh over the hemisphere is
+// 1 (with both axes alike, the Beckmann exp(-tan^2 / m2) / (pi m2 cos^4) of m2 = variance.x + variance.y).
+float WaterBeckmann(float lobe, float nh, float2 variance)
 {
     const float c2 = max(nh * nh, 1.0e-6f);
-    return exp((c2 - 1.0f) / (c2 * m2)) / (3.1415927f * m2 * c2 * c2);
+    return lobe / (6.2831853f * sqrt(variance.x * variance.y) * c2 * c2);
 }
 
 // The share of the facets seen from a direction at the cosine `c` that no other facet hides (Smith, the rational fit of Walter et
-// al. 2007): 1 seen from above, falling toward a grazing view.
+// al. 2007), m2 twice the slope variance in that direction: 1 seen from above, falling toward a grazing view.
 float WaterMasking(float c, float m2)
 {
     const float cc = saturate(c);
@@ -128,23 +160,32 @@ float WaterMasking(float c, float m2)
     return a >= 1.6f ? 1.0f : (3.535f * a + 2.181f * a * a) / (1.0f + 2.276f * a + 2.577f * a * a);
 }
 
-// Where in the lobe of the facets the half vector between v and l (unit, toward the eye and the light) lies for the normal n:
-// 1 at its middle (the mirror direction), falling as exp(-tan^2 / m2), the shape of WaterBeckmann without its scale.
-float WaterLobe(float3 n, float3 v, float3 l, float m2)
+// Twice the slope variance the facets have in the direction of w (unit) over the surface of normal n seen along v: the two axes'
+// variances mixed by how much of w's way along the surface lies along each (the m2 of WaterMasking).
+float WaterSpreadToward(float3 n, float3 v, float3 w, float2 variance)
+{
+    const float3 along = WaterAlong(n, v);
+    const float a = dot(w, along);
+    const float c = dot(w, cross(n, along));
+    const float flat = a * a + c * c;
+    return flat > 1.0e-8f ? 2.0f * (variance.x * a * a + variance.y * c * c) / flat : variance.x + variance.y;
+}
+
+// Where in the lobe the half vector between v and l (unit, toward the eye and the light) lies for the normal n (WaterLobeOf); 0 for a
+// light under the surface or a facet turned away.
+float WaterLobe(float3 n, float3 v, float3 l, float2 variance)
 {
     if (dot(n, l) <= 0.0f || dot(n, v) <= 0.0f)
     {
         return 0.0f;
     }
-    const float nh = dot(n, normalize(v + l));
-    const float c2 = max(nh * nh, 1.0e-6f);
-    return exp((c2 - 1.0f) / (c2 * m2));
+    return WaterLobeOf(n, v, normalize(v + l), variance);
 }
 
 // The light the water at normal n sends toward the eye (v, unit, toward it) from a light in the direction l (unit, toward it), as a
 // part of that light's strength (the strength a face square to it receives, as the model lighting takes it: pi times the
 // radiance a white wall would send): F D G / (4 n.v) times pi. 0 for a light under the surface or a facet turned away.
-float WaterSpecular(float3 n, float3 v, float3 l, float m2)
+float WaterSpecular(float3 n, float3 v, float3 l, float2 variance)
 {
     const float nl = dot(n, l);
     const float nv = dot(n, v);
@@ -153,15 +194,16 @@ float WaterSpecular(float3 n, float3 v, float3 l, float m2)
         return 0.0f;
     }
     const float3 h = normalize(v + l);
-    const float g = WaterMasking(nv, m2) * WaterMasking(nl, m2);
-    return 3.1415927f * WaterFresnel(dot(v, h)) * WaterBeckmann(dot(n, h), m2) * g / (4.0f * nv);
+    const float g = WaterMasking(nv, WaterSpreadToward(n, v, v, variance)) * WaterMasking(nl, WaterSpreadToward(n, v, l, variance));
+    const float d = WaterBeckmann(WaterLobeOf(n, v, h, variance), dot(n, h), variance);
+    return 3.1415927f * WaterFresnel(dot(v, h)) * d * g / (4.0f * nv);
 }
 
 #define GLINT_LOW 1.0f             // the lower step of a light's image, a part of the light (the set's glint scales both) ...
 #define GLINT_HIGH 3.0f            // ... and the upper, three times it, so the bloom catches the core (the flare)
 #define GLINT_LOW_AT 0.06f         // the place in the lobe (WaterLobe, 1 its middle) from which the lower step is lit ...
 #define GLINT_HIGH_AT 0.45f        // ... and the upper (so the lower step of a low sun is 1.5 times its width across, the upper its core)
-#define GLINT_SOFT 0.03f           // the soft edge of a step, in the lobe's value
+#define GLINT_SOFT 0.01f           // the soft edge of a step, in the lobe's value (about a pixel where the image breaks into dashes)
 #define GLINT_FULL 4.0f            // the mirrored light (WaterSpecular at the lobe's middle) from which the image is whole; under it fainter
 
 // A light's image on the water (DESIGN 6.6) painted from the microfacet lobe: its shape (WaterLobe) in two steps, none, GLINT_LOW,
@@ -175,11 +217,12 @@ float GlintSteps(float lobe, float centre)
     return steps * saturate(centre / GLINT_FULL);
 }
 
-// One light's image at the normal n seen along v: `l` toward the light (unit), `m2` the slope variance with its disc or glass.
-float WaterImage(float3 n, float3 v, float3 l, float m2)
+// One light's image at the normal n seen along v: `l` toward the light (unit), `variance` the slope variance on the two axes with its
+// disc or glass.
+float WaterImage(float3 n, float3 v, float3 l, float2 variance)
 {
-    const float lobe = WaterLobe(n, v, l, m2);
-    return lobe > 0.0f ? GlintSteps(lobe, WaterSpecular(n, v, l, m2) / lobe) : 0.0f;
+    const float lobe = WaterLobe(n, v, l, variance);
+    return lobe > 0.0f ? GlintSteps(lobe, WaterSpecular(n, v, l, variance) / lobe) : 0.0f;
 }
 
 // ---- The body of the sea (DESIGN 6.6): what comes up out of the water. Light that enters is scattered back by the water and what

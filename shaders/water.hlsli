@@ -100,15 +100,16 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_FOAM_NEAR 3.0 // UNITS: metres from the coast: the crests by day are foam up to here ...
 #define SEA_FOAM_FAR 8.0  // ... and none from here out: the open sea by day has no white crests (6.6)
 #define SEA_FOAM_CUT 0.7  // the crests' foam by day is drawn where SeaCrests is over this
-#define WATER_STILL_VARIANCE 0.003 // the slope variance of the canal, a pool or a fall (reflect.hlsli WaterSpecular): small ripples
+#define WATER_STILL_VARIANCE 0.003 // the slope variance of the canal, a pool or a fall over both axes (reflect.hlsli WaterSpecular)
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and, on lying water, the lit lamps,
-// each in the same microfacet lobe of the slope variance `m2` (the sun's disc and a lamp's glass widen it a little), painted in
-// GlintSteps. `n` is the normal with the ripples a pixel draws.
-float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float m2, bool lying)
+// each in the same microfacet lobe of the slope variance `variance` along and across the view (the sun's disc and a lamp's glass
+// widen it a little, alike on both axes), painted in GlintSteps. `n` is the normal with the ripples a pixel draws.
+float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, bool lying)
 {
     // under cloud there is no image of the moon: the sky of the rain has no moon disc (RainGlint)
-    float3 glow = lightColor * (WaterImage(n, v, l, m2 + WATER_SUN_SPREAD) * waterGlow.x * RainGlint(styleMore.w));
+    const float disc = 0.5 * WATER_SUN_SPREAD;
+    float3 glow = lightColor * (WaterImage(n, v, l, variance + float2(disc, disc)) * waterGlow.x * RainGlint(styleMore.w));
     if (lying && waterGlow.y > 0.0)
     {
         // each lit lamp near enough, fading out to four times its own reach
@@ -123,7 +124,8 @@ float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float m2, bool lying)
             if (reach > 0.0)
             {
                 const float glass = WATER_LAMP_GLASS / metres;
-                lamps += lampTint[i].xyz * (reach * WaterImage(n, v, toLamp / metres, m2 + 0.25 * glass * glass));
+                const float spread = 0.125 * glass * glass;
+                lamps += lampTint[i].xyz * (reach * WaterImage(n, v, toLamp / metres, variance + float2(spread, spread)));
             }
         }
         glow += lamps * (WATER_LAMP_BRIGHT * waterGlow.y);
@@ -231,7 +233,9 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         const bool sea = kind > 3.5;
         const bool flow = kind > 2.5 && !sea;
         float3 nn = n;
-        float m2 = WATER_STILL_VARIANCE; // the slopes inside a pixel that its normal does not draw (WaterSpecular)
+        float3 townNormal = n; // the normal the town's image is mirrored by (on the sea the waves without the ripples)
+        // the slopes inside a pixel that its normal does not draw, along the view and across it (WaterSpecular)
+        float2 variance = float2(0.5 * WATER_STILL_VARIANCE, 0.5 * WATER_STILL_VARIANCE);
         float streak = 0.0;
         float shore = 0.0;
         float depth = 0.0; // the sea's depth under the pixel (metres, from the copy of the depth)
@@ -256,7 +260,8 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 // the waves at the place at rest (VSMain): the swell, the waves of the coast down the gradient of the distance from it,
                 // and the ripples over both; what a pixel cannot draw of them is its roughness
                 const float2 rest = input.colourUv;
-                const float footprint = viewPixel * length(p - eye);
+                const float footprint = viewPixel * length(p - eye); // across the view
+                const float4 foot = SeaFootprint(v, footprint);
                 float metres = SEA_COAST_REACH * 2.0; // without a map of the shore the whole sea is open sea
                 float2 downhill = float2(0.0, 0.0);
                 if (seaGlow.w > 0.0)
@@ -267,15 +272,15 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                     downhill = float2(shoreDistance.SampleLevel(sceneSampler, uv + float2(shoreMap.z, 0.0), 0.0),
                                       shoreDistance.SampleLevel(sceneSampler, uv + float2(0.0, shoreMap.w), 0.0)) * seaGlow.w - metres;
                 }
-                const float3 swell = SeaSwellNormal(rest.x, rest.y, time, seaParams.y, seaParams.z, seaParams.w, footprint);
-                // the ripples' tilt along the view is drawn; of their tilt across it a low eye drops its share (SeaAcrossShare), so a
-                // light's image is cut into rows and keeps the narrow width of the lobe
-                const float2 ripples = SeaRipples(q.x, q.y, time, seaParams.x, footprint);
-                const float2 away = normalize(-v.xz + float2(1.0e-5, 0.0));
-                const float share = SeaAcrossShare(v.y);
-                const float2 across = ripples - away * dot(ripples, away);
-                slope = -swell.xz / swell.y + downhill * SeaCoastSlope(metres, time, seaParams.y) + ripples - share * across;
-                m2 = SeaSlopeVariance(seaParams.x, seaParams.y, seaParams.z, seaParams.w, footprint);
+                const float3 swell = SeaSwellNormal(rest.x, rest.y, time, seaParams.y, seaParams.z, seaParams.w, foot);
+                const float2 ripples = SeaRipples(q.x, q.y, time, seaParams.x, foot);
+                const float2 waves = -swell.xz / swell.y + downhill * SeaCoastSlope(metres, time, seaParams.y);
+                slope = waves + ripples;
+                // the town is mirrored by one ray a pixel through the copy of the picture: a ray turned by the ripples, a few pixels
+                // long, lands on a thin bar of the town one pixel and beside it the next, and draws dark outlines; the ripples' tilt
+                // is left to the sky and the lights, which the lobe averages
+                townNormal = normalize(float3(-waves.x, 1.0, -waves.y));
+                variance = SeaSlopeVariance(seaParams.x, seaParams.y, seaParams.z, seaParams.w, foot);
                 // the depth of the water here from the copy of the depth under it, the distance along the view turned into metres
                 // straight down
                 const float behind = SceneDepthAt(pixel);
@@ -301,6 +306,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 slope = Waves(q, 1.0, flow ? 0.35 : 0.18);
             }
             nn = normalize(float3(-slope.x, 1.0, -slope.y));
+            townNormal = sea ? townNormal : nn;
         }
         else if (flow)
         {
@@ -314,21 +320,22 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         }
         // what the water mirrors, more of it the flatter one looks (Fresnel; over the sea's roughness a little less at the horizon)
         const float facing = saturate(dot(nn, v));
-        const float fresnel = sea ? WaterFresnelRough(facing, m2) : WaterFresnel(facing);
+        const float fresnel = sea ? WaterFresnelRough(facing, variance.x + variance.y) : WaterFresnel(facing);
         const float3 r = reflect(-v, nn);
         // the sea is a mirror of the whole sky (SkyContent: the clouds, the banks, the stars). Seen at a grazing angle only the facets that
-        // lean toward the eye show, so the rough sea mirrors the sky about two of its slopes' spreads over the horizon (SeaMirrorLift);
+        // lean toward the eye show, so the rough sea mirrors the sky about two of its slopes' spreads along the view over the horizon
+        // (SeaMirrorLift);
         // a wave cannot turn the ray under it. Other water mirrors the sky of the picture (StyleWaterSky)
-        const float3 mirrored = normalize(float3(r.x, max(r.y, sea ? SeaMirrorLift(m2) : 0.004), r.z));
+        const float3 mirrored = normalize(float3(r.x, max(r.y, sea ? SeaMirrorLift(variance.x) : 0.004), r.z));
         float3 skyColour = sea ? SkyContent(mirrored, viewPixel, SKY_CLOUD_STEPS_SEA)
                                : RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
         // the town in the water, where the ray meets it on the screen (a lying surface only: a fall does not mirror)
-        const float4 town = n.y > 0.5 ? MarchReflection(p, r) : float4(0.0, 0.0, 0.0, 0.0);
+        const float4 town = n.y > 0.5 ? MarchReflection(p, reflect(-v, townNormal)) : float4(0.0, 0.0, 0.0, 0.0);
         skyColour *= 1.0 - town.a; // that part of the mirror holds the town instead of the sky (added below, after the fog)
         // what comes up out of the water: the sea's own colour and its bed through it (SeaUp); other water a plain lit body
         const float3 body = sea ? SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), sceneColour.Load(int3(pixel, 0)).rgb, depth, v.y)
                                 : albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
-        colour = lerp(body, skyColour, fresnel) + WaterLights(p, nn, v, l, m2, n.y > 0.5);
+        colour = lerp(body, skyColour, fresnel) + WaterLights(p, nn, v, l, variance, n.y > 0.5);
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
         const float foam = saturate(streak * 0.8 + shore);
         colour = lerp(colour, white, foam) + inside;

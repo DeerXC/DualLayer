@@ -1,4 +1,4 @@
-// test_style.cpp - tests of the style of the light (no window, no GPU): the functions of shaders/lighting.hlsli under
+﻿// test_style.cpp - tests of the style of the light (no window, no GPU): the functions of shaders/lighting.hlsli under
 // "the style of the light" (through a stand-in for the vector types of HLSL: tests/hlsl_shim.h) and the numbers that
 // feed them (src/render/LightingSettings.h: MakeStyle, the keys of [lighting]; src/render/LightingSet.h: the four sets
 // of light of [light.*]).
@@ -3016,19 +3016,36 @@ void TestReflect()
         bounded = bounded && foam >= 0.0f && foam <= 1.0f;
     }
     CHECK(bounded);
-    // ---- the light the water mirrors (WaterSpecular): the facets' normals of the Beckmann lobe weigh 1 over the hemisphere
-    for (const float m2 : {0.003f, 0.01f, 0.05f})
+    // ---- the light the water mirrors (WaterSpecular): the facets' normals of the two-axis Beckmann lobe weigh 1 over the hemisphere,
+    // alike on both axes and long along the view, whatever the view
+    const float3 up(0.0f, 1.0f, 0.0f);
+    const float3 lowView = normalize(float3(0.3f, 0.2f, -0.9f));
+    for (const float2 variance : {float2(0.0015f, 0.0015f), float2(0.005f, 0.005f), float2(0.02f, 0.002f), float2(0.003f, 0.03f)})
     {
         double sum = 0.0;
-        const int rings = 4000;
+        const int rings = 1200;
+        const int spokes = 360;
         const double ring = 1.5707963 / rings;
+        const double spoke = 6.2831853 / spokes;
         for (int i = 0; i < rings; ++i)
         {
             const double theta = (i + 0.5) * ring;
-            sum += WaterBeckmann(static_cast<float>(std::cos(theta)), m2) * std::cos(theta) * std::sin(theta) * 6.2831853 * ring;
+            for (int j = 0; j < spokes; ++j)
+            {
+                const double phi = (j + 0.5) * spoke;
+                const float3 h(static_cast<float>(std::sin(theta) * std::cos(phi)), static_cast<float>(std::cos(theta)),
+                               static_cast<float>(std::sin(theta) * std::sin(phi)));
+                const float nh = h.y;
+                sum += WaterBeckmann(WaterLobeOf(up, lowView, h, variance), nh, variance) * nh * std::sin(theta) * ring * spoke;
+            }
         }
         CHECK(std::fabs(sum - 1.0) < 0.01);
     }
+    // the lobe's first axis is the way along the water away from the eye, and with both axes alike it is the Beckmann lobe of m2 =
+    // their sum
+    CHECK(Near3(WaterAlong(up, lowView), normalize(float3(-0.3f, 0.0f, 0.9f)), 1.0e-5f));
+    const float3 tilted = normalize(float3(0.1f, 1.0f, 0.05f));
+    CHECK(Near(WaterLobeOf(up, lowView, tilted, float2(0.004f, 0.004f)), std::exp(-(0.01f + 0.0025f) / 0.008f), 1.0e-5f));
     // the masking: all seen from above, none at the horizon, falling between
     CHECK(WaterMasking(1.0f, 0.01f) == 1.0f && WaterMasking(0.0f, 0.01f) == 0.0f && WaterMasking(0.05f, 0.01f) < WaterMasking(0.2f, 0.01f));
     // Fresnel: 2% straight down, whole at a grazing view of a mirror, less than whole over a rough sea, the same looking down
@@ -3041,18 +3058,40 @@ void TestReflect()
     CHECK(GlintSteps(0.01f, GLINT_FULL) == 0.0f && Near(GlintSteps(0.25f, GLINT_FULL), GLINT_LOW, 1.0e-6f) &&
           Near(GlintSteps(1.0f, GLINT_FULL), GLINT_HIGH, 1.0e-6f));
     CHECK(Near(GlintSteps(1.0f, 0.5f * GLINT_FULL), 0.5f * GLINT_HIGH, 1.0e-6f) && GlintSteps(1.0f, 100.0f) == GLINT_HIGH);
-    // the shape of the image of the sun on a flat sea, from one lobe: the pixels lit at its lower step at least, seen from an
-    // eye `height` metres up looking toward a sun `sunY` (sine) high. From the quay a low sun draws a path far longer toward the eye
-    // than wide; from the lighthouse a high sun a pool about as long as wide on the water.
-    const auto image = [](float height, float sunY, float m2, float& alongAngle, float& acrossAngle, float& alongMetres, float& acrossMetres)
+    // the shape of a light's image on the sea, from one lobe: the pixels lit at its lower step at least, seen from an eye `height`
+    // metres up looking toward the light, on a sea of the set `set`, averaged over the phases of the waves. The drawn waves move the
+    // lobe from pixel to pixel; on average the image is the lobe of all their slopes (the sum the footprint keeps), so the flat sea
+    // of a footprint that leaves every wave out. The light is the sun `sunY` (sine) high, or with `lamp` a lamp `lampY` metres over the
+    // water `lampZ` metres ahead.
+    const float kAllLeftOut = 100.0f; // UNITS: metres: a pixel's footprint larger than any wave
+    struct Image
     {
-        const float3 sun(0.0f, sunY, std::sqrt(1.0f - sunY * sunY));
-        const float3 up(0.0f, 1.0f, 0.0f);
+        float alongAngle, acrossAngle, alongMetres, acrossMetres;
+    };
+    const auto image = [&](const dl::LightingSet& set, float height, float sunY, bool lamp, float lampY, float lampZ)
+    {
+        const float3 sun(0.0f, sunY, std::sqrt(std::max(1.0f - sunY * sunY, 0.0f)));
         const auto at = [&](float pitch, float yaw)
         {
-            // the eye at (0, height, 0); a ray `pitch` under the horizon, `yaw` aside from the sun's bearing, meets the water
+            // the eye at (0, height, 0); a ray `pitch` under the horizon, `yaw` aside from the light's bearing, meets the water
             const float3 ray(std::cos(pitch) * std::sin(yaw), -std::sin(pitch), std::cos(pitch) * std::cos(yaw));
-            return WaterLobe(up, float3(-ray.x, -ray.y, -ray.z), sun, m2);
+            const float metres = height / std::sin(pitch);
+            const float3 water = float3(0.0f, height, 0.0f) + ray * metres;
+            const float3 v(-ray.x, -ray.y, -ray.z);
+            float2 variance =
+                SeaSlopeVariance(set.sea, set.swell[0], set.swell[1], set.swell[2] * 0.017453293f, SeaFootprint(v, kAllLeftOut));
+            float3 l = sun;
+            float spread = 0.5f * WATER_SUN_SPREAD;
+            if (lamp)
+            {
+                const float3 toLamp = float3(0.0f, lampY, lampZ) - water;
+                const float glass = WATER_LAMP_GLASS / length(toLamp);
+                spread = 0.125f * glass * glass;
+                l = normalize(toLamp);
+            }
+            variance.x += spread;
+            variance.y += spread;
+            return WaterLobe(up, v, l, variance);
         };
         float peak = 0.0f;
         float peakPitch = 0.0f;
@@ -3065,7 +3104,7 @@ void TestReflect()
                 peakPitch = pitch;
             }
         }
-        float low = 1.0f;
+        float low = 2.0f;
         float high = 0.0f;
         for (int i = 1; i < 8900; ++i)
         {
@@ -3081,35 +3120,42 @@ void TestReflect()
         {
             yaw += 0.0001f;
         }
-        alongAngle = high - low;
-        acrossAngle = 2.0f * std::asin(std::cos(peakPitch) * std::sin(yaw)); // the angle across the view at that pitch
-        alongMetres = height / std::tan(low) - height / std::tan(high);
-        acrossMetres = 2.0f * height / std::tan(peakPitch) * std::tan(yaw);
+        Image out;
+        out.alongAngle = high - low;
+        out.acrossAngle = 2.0f * std::asin(std::cos(peakPitch) * std::sin(yaw)); // the angle across the view at that pitch
+        out.alongMetres = height / std::tan(low) - height / std::tan(high);
+        out.acrossMetres = 2.0f * height / std::tan(peakPitch) * std::tan(yaw);
+        return out;
     };
     const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
     const dl::LightingSet noon = ShippedSet(dl::kLightNoon);
-    const float eveningM2 =
-        SeaSlopeVariance(evening.sea, evening.swell[0], evening.swell[1], 0.0f, 1.0f) + WATER_SUN_SPREAD; // far water: all of it roughness
-    const float noonM2 = SeaSlopeVariance(noon.sea, noon.swell[0], noon.swell[1], 0.0f, 1.0f) + WATER_SUN_SPREAD;
-    float alongAngle = 0.0f;
-    float acrossAngle = 0.0f;
-    float alongMetres = 0.0f;
-    float acrossMetres = 0.0f;
-    image(2.6f, evening.toLight[1] / std::sqrt(evening.toLight[0] * evening.toLight[0] + evening.toLight[1] * evening.toLight[1] +
-                                               evening.toLight[2] * evening.toLight[2]),
-          eveningM2, alongAngle, acrossAngle, alongMetres, acrossMetres);
-    std::printf("  the evening sun from the quay: a path %.3f rad long, %.3f rad wide (%.1f times)\n", static_cast<double>(alongAngle),
-                static_cast<double>(acrossAngle), static_cast<double>(alongAngle / acrossAngle));
-    CHECK(alongAngle > 3.0f * acrossAngle);
+    const dl::LightingSet storm = ShippedSet(dl::kLightNight);
+    const float eveningSunY =
+        evening.toLight[1] / length(float3(evening.toLight[0], evening.toLight[1], evening.toLight[2])); // the sine of the sun's height
+    const Image path = image(evening, 2.6f, eveningSunY, false, 0.0f, 0.0f);
+    std::printf("  the evening sun from the quay: a path %.3f rad long, %.3f rad wide (%.1f times)\n", static_cast<double>(path.alongAngle),
+                static_cast<double>(path.acrossAngle), static_cast<double>(path.alongAngle / path.acrossAngle));
+    CHECK(path.alongAngle > 3.0f * path.acrossAngle);
     // across, about 1.5 times the sun's width (DESIGN 6.6): the sun's width the core of the sky's halo (SKY_SUN_CORE) where it has
     // SKY_SUN_DISC of its light
     const float sunWidth = 2.0f * std::acos(std::pow(SKY_SUN_DISC, 1.0f / SKY_SUN_CORE));
-    std::printf("  the evening sun's path %.2f of the sun's width across\n", static_cast<double>(acrossAngle / sunWidth));
-    CHECK(acrossAngle > 1.2f * sunWidth && acrossAngle < 2.0f * sunWidth);
-    image(58.0f, 0.819f, noonM2, alongAngle, acrossAngle, alongMetres, acrossMetres);
-    std::printf("  the noon sun from the gallery: a pool %.1f m long, %.1f m wide on the water\n", static_cast<double>(alongMetres),
-                static_cast<double>(acrossMetres));
-    CHECK(alongMetres < 1.6f * acrossMetres && alongMetres > acrossMetres / 1.6f);
+    std::printf("  the evening sun's path %.2f of the sun's width across\n", static_cast<double>(path.acrossAngle / sunWidth));
+    CHECK(path.acrossAngle > 1.2f * sunWidth && path.acrossAngle < 2.0f * sunWidth);
+    // from the gallery the noon sun's pool on the water: under twice as long as wide (the view 55 degrees down still foreshortens it)
+    const Image pool = image(noon, 58.0f, 0.819f, false, 0.0f, 0.0f);
+    std::printf("  the noon sun from the gallery: a pool %.1f m long, %.1f m wide on the water\n", static_cast<double>(pool.alongMetres),
+                static_cast<double>(pool.acrossMetres));
+    CHECK(pool.alongMetres < 2.0f * pool.acrossMetres && pool.alongMetres > pool.acrossMetres / 2.0f);
+    // a lamp 4 m over the water 25 m along the quay: from the quay its image is far longer toward the eye than across, on the screen;
+    // seen from high over it (the lighthouse looking down at a lamp 6 m off its foot) a pool about as long as wide on the water
+    const Image quayLamp = image(storm, 2.6f, 0.0f, true, 4.0f, 25.0f);
+    std::printf("  a lamp from the quay: an image %.3f rad long, %.3f rad wide (%.1f times)\n", static_cast<double>(quayLamp.alongAngle),
+                static_cast<double>(quayLamp.acrossAngle), static_cast<double>(quayLamp.alongAngle / quayLamp.acrossAngle));
+    CHECK(quayLamp.alongAngle > 3.5f * quayLamp.acrossAngle);
+    const Image highLamp = image(storm, 58.0f, 0.0f, true, 4.0f, 6.0f);
+    std::printf("  a lamp from the gallery: an image %.2f m long, %.2f m wide\n", static_cast<double>(highLamp.alongMetres),
+                static_cast<double>(highLamp.acrossMetres));
+    CHECK(highLamp.alongMetres < 1.6f * highLamp.acrossMetres && highLamp.alongMetres > highLamp.acrossMetres / 1.6f);
     // the keys of the sets that feed it, a value too large pulled in
     dl::Config c;
     c.ParseString("[light.evening]\nglint = 2\n"
@@ -3406,12 +3452,14 @@ void TestSeaWaves()
         const float3 ax = float3(0.01f, 0.0f, 0.0f) + SeaMove(x + 0.01f, z, t, 0.2f, 20.0f, 0.5f, 0.01f) - o;
         const float3 az = float3(0.0f, 0.0f, 0.01f) + SeaMove(x, z + 0.01f, t, 0.2f, 20.0f, 0.5f, 0.01f) - o;
         const float3 numeric = normalize(cross(az, ax));
-        const float3 analytic = normalize(SeaSwellNormal(x, z, t, 0.2f, 20.0f, 0.5f, 0.01f));
+        const float3 analytic = normalize(SeaSwellNormal(x, z, t, 0.2f, 20.0f, 0.5f, SeaFootprint(float3(0.0f, 1.0f, 0.0f), 0.01f)));
         normalOk = normalOk && dot(numeric, analytic) > 0.9999f;
     }
     CHECK(normalOk);
-    // a wave shorter than four cells of the grid or pixels is gone, one of eight or more is whole
+    // a wave shorter than four cells of the grid is gone, one of eight or more is whole
     CHECK(SeaSeen(4.0f, 1.0f) == 0.0f && SeaSeen(8.0f, 1.0f) == 1.0f);
+    // the pixel draws a wave down to the Nyquist limit: none under two footprints, all from four
+    CHECK(SeaShown(2.0f, 1.0f) == 0.0f && SeaShown(4.0f, 1.0f) == 1.0f && SeaShown(3.0f, 1.0f) > 0.0f);
     // the crests of the swell along one front (the line of the phase of the band's middle): arcs a few metres long with gaps between,
     // never one line across the sea; across the front the band is narrow
     const float4 swell = SeaWaveOf(0, 0.06f, 14.0f, 0.35f);
@@ -3464,38 +3512,62 @@ void TestSeaWaves()
     CHECK(SeaCoastShare(0.0f) == 1.0f && SeaCoastShare(SEA_COAST_REACH) == 0.0f && SeaCoastSlope(SEA_COAST_REACH + 1.0f, 3.0f, 0.2f) == 0.0f);
     const float before = SeaCoastPhase(6.0f, 0.0f);
     CHECK(SeaCoastPhase(6.0f - 0.5f, 0.5f) > before - 1.0e-3f && SeaCoastPhase(6.0f, 0.5f) > before);
-    // the roughness: what a pixel leaves out of the ripples is its slope variance, so the drawn and the left-out variance add up to
-    // the same at every footprint (measured: the mean square of the drawn slopes over many places), and it grows with the footprint
-    float last = 0.0f;
-    float total = -1.0f;
+    // the footprint: as wide as given across the view, 1 / sin longer along it for a low eye, the same both ways looking down
+    const float3 low = normalize(float3(0.0f, 0.1f, -1.0f)); // the eye looks toward +z, a little down
+    const float4 lowFoot = SeaFootprint(low, 0.1f);
+    CHECK(Near(lowFoot.x, 0.0f, 1.0e-6f) && Near(lowFoot.y, 1.0f, 1.0e-6f) && Near(lowFoot.z, 0.1f, 1.0e-6f) &&
+          Near(lowFoot.w, 0.1f / low.y, 1.0e-4f));
+    CHECK(Near(SeaFootAlong(lowFoot, 1.0f, 0.0f), 0.1f, 1.0e-6f) && Near(SeaFootAlong(lowFoot, 0.0f, 1.0f), lowFoot.w, 1.0e-6f));
+    const float4 downFoot = SeaFootprint(float3(0.0f, 1.0f, 0.0f), 0.1f);
+    CHECK(Near(SeaFootAlong(downFoot, 0.6f, 0.8f), 0.1f, 1.0e-6f));
+    // the roughness: what a pixel leaves out of the ripples is its slope variance on each axis, so the drawn and the left-out variance
+    // add up to the same at every footprint along the view and across it (measured: the mean square of the drawn slopes over many
+    // places), and it grows with the footprint
+    float2 last(0.0f, 0.0f);
+    float2 total(-1.0f, -1.0f);
     bool kept = true;
-    for (const float footprint : {0.001f, 0.1f, 0.2f, 0.4f, 0.8f, 2.0f})
+    for (const float footprint : {0.0001f, 0.01f, 0.02f, 0.05f, 0.1f, 0.4f, 2.0f})
     {
-        double square = 0.0;
+        const float4 foot = SeaFootprint(low, footprint);
+        double squareAlong = 0.0;
+        double squareAcross = 0.0;
         const int count = 40000;
         for (int k = 0; k < count; ++k)
         {
             const float x = 0.731f * static_cast<float>(k % 211) + 0.11f * static_cast<float>(k / 211);
             const float z = 0.517f * static_cast<float>(k / 211) - 0.093f * static_cast<float>(k % 211);
-            const float2 slope = SeaRipples(x, z, 0.37f * static_cast<float>(k % 7), 0.7f, footprint);
-            square += slope.x * slope.x + slope.y * slope.y;
+            const float2 slope = SeaRipples(x, z, 0.37f * static_cast<float>(k % 7), 0.7f, foot);
+            squareAlong += slope.y * slope.y; // along the view: +z
+            squareAcross += slope.x * slope.x;
         }
-        const float left = SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, footprint);
-        const float sum = static_cast<float>(square / count) + left;
-        kept = kept && left >= last && (total < 0.0f || std::fabs(sum - total) < 0.05f * total);
-        if (total < 0.0f)
+        const float2 left = SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, foot);
+        const float sumAlong = static_cast<float>(squareAlong / count) + left.x;
+        const float sumAcross = static_cast<float>(squareAcross / count) + left.y;
+        kept = kept && left.x >= last.x && left.y >= last.y &&
+               (total.x < 0.0f || (std::fabs(sumAlong - total.x) < 0.05f * total.x && std::fabs(sumAcross - total.y) < 0.05f * total.y));
+        if (total.x < 0.0f)
         {
-            total = sum;
+            total = float2(sumAlong, sumAcross);
         }
         last = left;
     }
-    std::printf("  sea roughness: slope variance %.4f in all, %.4f left out far away\n", static_cast<double>(total), static_cast<double>(last));
-    CHECK(kept && Near(SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, 0.0001f), SEA_CAPILLARY * SeaChop(0.7f), 1.0e-6f));
-    // a low eye drops the ripples' tilt across the view, looking down none; the rough sea mirrors the sky over the horizon
-    CHECK(SeaMirrorLift(0.0f) > 0.0f && SeaMirrorLift(0.01f) > SeaMirrorLift(0.001f) && Near(SeaMirrorLift(0.01f), 0.2f, 1.0e-5f));
-    CHECK(SeaAcrossShare(1.0f) == 0.0f && SeaAcrossShare(0.05f) > 0.9f && SeaAcrossShare(0.2f) > SeaAcrossShare(0.6f));
+    std::printf("  sea roughness: slope variance %.4f along, %.4f across in all; %.4f, %.4f left out far away\n",
+                static_cast<double>(total.x), static_cast<double>(total.y), static_cast<double>(last.x), static_cast<double>(last.y));
+    const float2 nearLeft = SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, SeaFootprint(low, 0.0001f));
+    CHECK(kept && Near(nearLeft.x + nearLeft.y, SEA_CAPILLARY * SeaChop(0.7f), 1.0e-6f));
+    // seen low the waves running toward the eye leave the normal first: at a middle footprint more is left out along the view
+    const float2 midway = SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, SeaFootprint(low, 0.04f));
+    const float2 middleLeft(midway.x - nearLeft.x, midway.y - nearLeft.y);
+    std::printf("  sea roughness seen low at 4 cm a pixel: the ripples leave out %.4f along the view, %.4f across\n",
+                static_cast<double>(middleLeft.x), static_cast<double>(middleLeft.y));
+    CHECK(middleLeft.x > 2.0f * middleLeft.y);
+    // the rough sea mirrors the sky over the horizon, by two slope deviations along the view
+    CHECK(SeaMirrorLift(0.0f) > 0.0f && SeaMirrorLift(0.01f) > SeaMirrorLift(0.001f) && Near(SeaMirrorLift(0.005f), 0.2f, 1.0e-5f));
     // the swell's waves too: far away the whole swell is roughness
-    CHECK(SeaSlopeVariance(0.7f, 0.2f, 20.0f, 0.0f, 100.0f) > SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, 100.0f));
+    const float4 farFoot = SeaFootprint(low, 100.0f);
+    const float2 calm = SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, farFoot);
+    const float2 swollen = SeaSlopeVariance(0.7f, 0.2f, 20.0f, 0.0f, farFoot);
+    CHECK(swollen.x + swollen.y > calm.x + calm.y);
     // the body (DESIGN 6.6): light seen steeply, deep toward the horizon
     const float3 light(0.8f, 0.6f, 0.4f);
     const float3 deepColour(0.1f, 0.2f, 0.3f);
