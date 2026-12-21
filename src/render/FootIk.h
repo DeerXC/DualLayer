@@ -15,6 +15,10 @@
 //          The weight (ClipStates::IkWeight) fades all of it out in the air and in a clamber. Over `swingSpeed`, only
 //          the planted foot is moved, the swinging one is the clip's (the author's choice, 2026-12-10): a fast stride's
 //          swing must not be pulled about by the steps it passes over.
+// Lock:    a foot that is fully planted in the clip is held where it was put down in the world, so it never slides
+//          when the clip's stride and the body's speed or turn differ. It lets go when the clip lifts it, or when the
+//          clip's ankle is more than `lockRelease` from the held place (a turn, a push), and then goes back to the
+//          clip's ankle in `lockReturnSeconds` (1 - smootherstep of the time), so it neither drags nor jumps.
 #include "render/SkinModel.h"
 
 #include <functional>
@@ -43,6 +47,8 @@ struct FootIkSettings
     float swingSpeed = 3.0f;    ///< UNITS: m/s: over this only the planted foot is moved (over 0.5 m/s more, fully)
     float plantedUnder = 0.05f; ///< UNITS: metres: an ankle this little over its height at rest is planted
     float swingOver = 0.15f;    ///< UNITS: metres: an ankle this much over it swings
+    float lockRelease = 0.10f;  ///< UNITS: metres: a held foot lets go this far from the clip's ankle (across)
+    float lockReturnSeconds = 0.10f; ///< UNITS: seconds a foot that let go takes back to the clip's ankle
 };
 
 /// The highest floor at (x, z) of the world between yTop and yBottom (metres); false where there is none.
@@ -65,6 +71,8 @@ public:
     void Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
                const float feet[3], float yaw, const FloorProbe& probe, float dt, float lift = 0.0f);
 
+    /// True while the foot `side` (0 left, 1 right) is held at its place in the world.
+    bool Locked(int side) const { return m_locked[side]; }
     /// UNITS: metres: the lift of each foot (0 left, 1 right) and the drop of the hips (<= 0) after the last Apply.
     float Lift(int side) const { return m_lift[side]; }
     float HipsDrop() const { return m_drop; }
@@ -85,6 +93,10 @@ private:
     bool m_first = true;      ///< the first Apply takes the floor as it is (no easing from 0)
     float m_lift[2] = {0.0f, 0.0f};
     float m_drop = 0.0f;
+    bool m_locked[2] = {false, false};
+    float m_lockAt[2][2] = {};    ///< UNITS: metres: the world x, z a held foot was put down at
+    float m_back[2][2] = {};      ///< UNITS: metres: across the model, the held place less the clip's ankle at the release
+    float m_backSeconds[2] = {1.0e3f, 1.0e3f}; ///< since the release
 };
 
 } // namespace dl

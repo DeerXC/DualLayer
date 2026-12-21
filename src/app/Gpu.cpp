@@ -429,6 +429,8 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             ik.reachDown = config.GetFloat("motion", "ik_reach_down", ik.reachDown);
             ik.hipsDropMax = config.GetFloat("motion", "ik_hips_drop_max", ik.hipsDropMax);
             ik.swingSpeed = config.GetFloat("motion", "ik_swing_speed", ik.swingSpeed);
+            ik.lockRelease = config.GetFloat("motion", "ik_lock_release", ik.lockRelease);
+            ik.lockReturnSeconds = config.GetFloat("motion", "ik_lock_return_seconds", ik.lockReturnSeconds);
             if (!playerFeet.Set(playerSkin, ik))
             {
                 DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");

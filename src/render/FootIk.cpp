@@ -175,6 +175,8 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
     m_first = true;
     m_lift[0] = m_lift[1] = 0.0f;
     m_drop = 0.0f;
+    m_locked[0] = m_locked[1] = false;
+    m_backSeconds[0] = m_backSeconds[1] = 1.0e3f;
     m_hips = FindJoint(model, "hips");
     const std::vector<Affine> rest = RestGlobals(model);
     const char* sides[2] = {"left", "right"};
@@ -250,6 +252,48 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         const float over = clipAnkle[k][1] - leg.restAnkle;
         const float planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
         w[k] = weight * (1.0f - swing + swing * planted);
+        // the lock: the clip's ankle in the world (x, z), against the place the foot was put down
+        const float wx = feet[0] + c * clipAnkle[k][0] + s * clipAnkle[k][2];
+        const float wz = feet[2] - s * clipAnkle[k][0] + c * clipAnkle[k][2];
+        const bool down = planted >= 1.0f && weight >= 0.5f;
+        if (m_locked[k])
+        {
+            const float dx = m_lockAt[k][0] - wx;
+            const float dz = m_lockAt[k][1] - wz;
+            if (!down || dx * dx + dz * dz > m_s.lockRelease * m_s.lockRelease)
+            {
+                m_locked[k] = false; // let go: what it was off by goes back across the model
+                m_back[k][0] = c * dx - s * dz;
+                m_back[k][1] = s * dx + c * dz;
+                // a jump of the body (a respawn) is no slide: the foot is the clip's at once
+                const bool far = dx * dx + dz * dz > 9.0f * m_s.lockRelease * m_s.lockRelease;
+                m_backSeconds[k] = far ? m_s.lockReturnSeconds : 0.0f;
+            }
+        }
+        else if (down && m_backSeconds[k] >= m_s.lockReturnSeconds)
+        {
+            m_locked[k] = true;
+            m_lockAt[k][0] = wx;
+            m_lockAt[k][1] = wz;
+        }
+        float across[2] = {0.0f, 0.0f}; // the held place, or the way back to the clip's, less the clip's ankle (model)
+        if (m_locked[k])
+        {
+            const float dx = m_lockAt[k][0] - wx;
+            const float dz = m_lockAt[k][1] - wz;
+            across[0] = c * dx - s * dz;
+            across[1] = s * dx + c * dz;
+        }
+        else if (m_backSeconds[k] < m_s.lockReturnSeconds)
+        {
+            const float u = m_backSeconds[k] / m_s.lockReturnSeconds;
+            const float left = 1.0f - u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f); // 1 - smootherstep
+            across[0] = m_back[k][0] * left;
+            across[1] = m_back[k][1] * left;
+            m_backSeconds[k] += dt;
+        }
+        clipAnkle[k][0] += across[0];
+        clipAnkle[k][2] += across[1];
     }
     // 2. the hips go down by the lower foot's drop, so that leg can reach its floor; then by the landing's dip
     const float dropWant = std::max(-m_s.hipsDropMax, std::min({0.0f, w[0] * m_lift[0], w[1] * m_lift[1]}));

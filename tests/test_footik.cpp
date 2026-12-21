@@ -211,6 +211,42 @@ std::vector<Affine> Solve(const dl::SkinModel& model, std::vector<Affine> turns,
 
 // A crouch made shallower (ClipPose::lift): the hips go up by the lift, the ankles stay where the clip put them, so
 // the knees straighten.
+// The lock: a planted foot stays where it was put down while the body moves under it, lets go past lockRelease and
+// goes back to the clip's ankle in lockReturnSeconds; a jump of the body (a respawn) lets go at once.
+void TestLock()
+{
+    const dl::SkinModel model = Legs();
+    const dl::FootIkSettings s;
+    dl::FootIk ik;
+    CHECK(ik.Set(model, s));
+    const float dt = 1.0f / 60.0f;
+    const auto step = [&](float x)
+    {
+        std::vector<Affine> turns(model.joints.size());
+        const float feet[3] = {x, 0.0f, 0.0f};
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, 0.0f, feet, 0.0f, ProbeOf(Floor{}), dt);
+        return dl::PoseGlobals(model, turns);
+    };
+    step(0.0f);
+    CHECK(ik.Locked(0) && ik.Locked(1));
+    std::vector<Affine> g = step(0.06f); // the body 6 cm on: the feet stay in the world, 6 cm back in the model
+    CHECK(ik.Locked(0));
+    CHECK(Near(Place(g, kLeftFoot)[0], -0.16f) && Near(Place(g, kRightFoot)[0], 0.04f));
+    CheckLengths(g);
+    g = step(0.12f); // past lockRelease: let go, on the way back
+    CHECK(!ik.Locked(0));
+    CHECK(Place(g, kLeftFoot)[0] < -0.15f);
+    for (int k = 0; k < 6; ++k)
+    {
+        g = step(0.12f); // 0.1 s: back on the clip's ankle, then put down there again
+    }
+    CHECK(Near(Place(g, kLeftFoot)[0], -0.1f, 2.0e-3f));
+    step(0.12f);
+    CHECK(ik.Locked(0));
+    g = step(5.0f); // a respawn
+    CHECK(Near(Place(g, kLeftFoot)[0], -0.1f, 2.0e-3f));
+}
+
 void TestLift()
 {
     const dl::SkinModel model = Legs();
@@ -314,6 +350,7 @@ int main()
     TestTwoBone();
     TestLegs();
     TestLift();
+    TestLock();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

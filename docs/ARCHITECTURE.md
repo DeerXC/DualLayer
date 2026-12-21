@@ -535,6 +535,8 @@ Then each leg (thigh, shin) is solved as two bones by the law of cosines (`Solve
 The knee stays in the plane the clip bent it in; a straight leg bends forward.
 The thigh and shin are turned onto the new knee and ankle (`TurnFromTo`, said back in each joint's own axes through `turn = global (localBind global(parent))^-1`), the foot keeping its turn in the model.
 Its weight fades with the states (off in the air and a clamber); over `ik_swing_speed` only the planted foot is moved (the author's choice).
+A foot fully planted in the clip is held where it was put down in the world, so the stride never slides when the clip's speed or turn differs from the body's (the gait cycle already runs by metres moved, which matches the stride to the speed; the lock takes out what is left, in a blend of two gaits and in a turn).
+It lets go when the clip lifts the foot or its ankle is more than `ik_lock_release` (0.10 m) from the held place, and goes back to the clip's ankle in `ik_lock_return_seconds` (0.10 s, 1 - smootherstep); a jump of the body past three times that (a respawn) lets go at once.
 
 ### The test figure
 
