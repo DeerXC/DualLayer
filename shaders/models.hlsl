@@ -19,9 +19,9 @@
 // Water:   knobs.x from 2 on is water (src/scene/SceneData.h kMatWater ..), drawn after everything else with blending
 //          (render/Models.cpp): its glow (knobs.w) is then its opacity. Still water moves with waves (a sum of travelling
 //          sines turns the normal of the surface); the sea's grid is moved by Gerstner waves (VSMain, seawaves.hlsli). Both mirror the
-//          sky and the town by the Fresnel term and draw the sun, the moon and the lamps out into columns of dashes (water.hlsli
-//          WaterGlow, reflect.hlsli),
-//          and are seen into where one looks down. Running water streaks along its flow and falls white. Foam breaks into
+//          sky and the town by the Fresnel term and the sun, the moon and the lamps in one microfacet lobe (water.hlsli WaterLights,
+//          reflect.hlsli); the sea is drawn whole, its bed composed from the copy of the picture, other water is seen into where one
+//          looks down. Running water streaks along its flow and falls white. Foam breaks into
 //          moving flecks. The wet band shows on its sides only. `time` (in Frame) drives it all.
 // Materials: VSTextured takes a TexturedVertex (render/MeshData.h: a place in the texture, colourUv); PSTextured multiplies the colour
 //          by the base colour texture (sRGB, so it arrives linear) and its factor, throws away a cutout pixel below the cutoff (or
@@ -60,7 +60,7 @@
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 656, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 672, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 

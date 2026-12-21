@@ -26,12 +26,11 @@ inline constexpr float kSinkSeconds = 0.55f;             ///< UNITS: seconds a b
 inline constexpr float kRespawnRingSeconds = 0.8f;       ///< UNITS: seconds the ring of a return lasts
 
 /// Adds the sea at `level` (metres), as far as the eye can see on every side (the island has sea all round), to
-/// out[count ..). Returns the new count. The town before the storm and the storm night each have their own colour.
+/// out[count ..). Returns the new count. Its colours are the set of light's (shaders/reflect.hlsli SeaBody).
 inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capacity, float level)
 {
     const float cx = kSeaSnap * std::floor(eye.x / kSeaSnap + 0.5f);
     const float cz = kSeaSnap * std::floor(eye.z / kSeaSnap + 0.5f);
-    const float colours[2][3] = {{0.18f, 0.36f, 0.50f}, {0.20f, 0.26f, 0.30f}};
     const unsigned masks[2] = {scene::kIntact, scene::kStorm};
     for (int k = 0; k < 2 && out != nullptr && count >= 0 && count < capacity; ++k)
     {
@@ -43,10 +42,6 @@ inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capac
         o.scale[0] = 1.0f;
         o.scale[1] = 1.0f;
         o.scale[2] = 1.0f;
-        for (int c = 0; c < 3; ++c)
-        {
-            o.colorSrgb[c] = colours[k][c];
-        }
         o.shineStrength = 0.6f;
         o.shininess = 60.0f;
         o.checker = scene::kMatSea; // drawn as the sea: swells, the sky in it

@@ -69,14 +69,13 @@ struct LightingSet
     float sea = 1.0f;        ///< 0 .. 2: the ripples on the waves (0 a mirror)
     float swell[3] = {0.08f, 24.0f, 20.0f}; ///< the swell of the sea (shaders/seawaves.hlsli): its height (metres, 0 .. 0.3), its length
                                             ///< (metres, 4 .. 80) and the bearing it runs toward (degrees from north toward east)
-    float glint = 1.0f;      ///< 0 .. 8: the column of the sun or the moon on the water
-    float waterLamps = 1.0f; ///< 0 .. 8: the streaks of the lamps on the water
-    float waterMoon = 0.0f;  ///< 0 .. 1: the height of the light for the water, a sine; 0: the light's own
+    float glint = 1.0f;      ///< 0 .. 8: the image of the sun or the moon on the water (shaders/water.hlsli WaterLights)
+    float waterLamps = 1.0f; ///< 0 .. 8: the images of the lamps on the water
     float seaGlow = 0.0f;    ///< 0 .. 4: the glow of the sea from inside (shaders/seaglow.hlsli); 1 = its colour as it is on the screen
     float seaGlowColour[3] = {0.386f, 0.939f, 0.991f}; ///< LINEAR: the colour of that glow (#A7F8FE)
     float seaGlowFade = 0.6f; ///< UNITS: seconds: the glow's energy falls by e over this (render/SeaEnergy.h SeaEnergyKeep)
-    float seaDeep[3] = {0.0f, 0.0f, 0.0f}; ///< LINEAR: the colour of the open sea as it is on the screen (the dark ultramarine of a night)
-    float seaDeepMix = 0.0f;               ///< 0 .. 1: how much of the sea's own colour (its body and the sky in it) gives way to it
+    float seaShallow[3] = {0.162f, 0.738f, 0.847f}; ///< LINEAR: the sea's own colour seen steeply, as it is on the screen (#70DFED)
+    float seaDeep[3] = {0.056f, 0.407f, 0.738f};    ///< LINEAR: the sea's own colour toward the horizon (#43ABDF; reflect.hlsli SeaBody)
     // ---- the lamps of the streets
     float lamps = 1.0f; ///< 0 .. 8: their strength (0: unlit)
     float halo = 1.0f;  ///< 0 .. 4: the glow of a lit lamp in the air
@@ -249,12 +248,11 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.swell[2] = Clamp(s.swell[2], -360.0f, 360.0f, d.swell[2]);
     s.glint = Clamp(s.glint, 0.0f, 8.0f, d.glint);
     s.waterLamps = Clamp(s.waterLamps, 0.0f, 8.0f, d.waterLamps);
-    s.waterMoon = Clamp(s.waterMoon, 0.0f, 1.0f, d.waterMoon);
     s.seaGlow = Clamp(s.seaGlow, 0.0f, 4.0f, d.seaGlow);
     Clamp3(s.seaGlowColour, 0.0f, 1.0f, d.seaGlowColour);
     s.seaGlowFade = Clamp(s.seaGlowFade, 0.1f, 3.0f, d.seaGlowFade);
+    Clamp3(s.seaShallow, 0.0f, 1.0f, d.seaShallow);
     Clamp3(s.seaDeep, 0.0f, 1.0f, d.seaDeep);
-    s.seaDeepMix = Clamp(s.seaDeepMix, 0.0f, 1.0f, d.seaDeepMix);
     s.lamps = Clamp(s.lamps, 0.0f, 8.0f, d.lamps);
     s.halo = Clamp(s.halo, 0.0f, 4.0f, d.halo);
     s.windows = Clamp(s.windows, 0.0f, 1.0f, d.windows);
@@ -306,12 +304,11 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     ReadTriple(c, k, "swell", s.swell);
     s.glint = c.GetFloat(k, "glint", d.glint);
     s.waterLamps = c.GetFloat(k, "water_lamps", d.waterLamps);
-    s.waterMoon = c.GetFloat(k, "water_moon", d.waterMoon);
     s.seaGlow = c.GetFloat(k, "sea_glow", d.seaGlow);
     ReadColour(c, k, "sea_glow_colour", s.seaGlowColour);
     s.seaGlowFade = c.GetFloat(k, "sea_glow_fade", d.seaGlowFade);
+    ReadColour(c, k, "sea_shallow", s.seaShallow);
     ReadColour(c, k, "sea_deep", s.seaDeep);
-    s.seaDeepMix = c.GetFloat(k, "sea_deep_mix", d.seaDeepMix);
     s.lamps = c.GetFloat(k, "lamps", d.lamps);
     s.halo = c.GetFloat(k, "halo", d.halo);
     s.windows = c.GetFloat(k, "windows", d.windows);

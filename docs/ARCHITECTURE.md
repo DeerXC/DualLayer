@@ -219,23 +219,25 @@ Timed as `water` in the title bar.
 
 ### Waves of the sea
 
-`shaders/seawaves.hlsli`; `SeaRipples` in `shaders/water.hlsli`; `MakeSeaGrid` in `render/MeshData.h`; the set's `swell` and `sea`; DESIGN 6.6.
+`shaders/seawaves.hlsli`; `MakeSeaGrid` in `render/MeshData.h`; the set's `swell` and `sea`; DESIGN 6.6.
 The sea is a grid round the eye (`scene/TownEffects.h` `AddSea`) whose cells are 0.15 m in the middle and each ring 3.6 % wider, so a cell grows with the distance as a pixel's footprint does (255 x 255 vertices).
 `VSMain` moves its vertices by four Gerstner waves (`SeaMove`): the set's swell (height, length, bearing) and three smaller waves as parts of it; each point runs on a circle of the wave's height, omega = sqrt(g k), and a wave shorter than four cells is left out.
-The pixel reads the waves at the place at rest (passed in `colourUv`): the analytic normal of the moved surface (`SeaSwellNormal`), the waves of the coast within 12 m of it, whose phase is k times the baked distance from the coast (`SeaCoastPhase`, the gradient of that distance their way in), and four short ripples that only turn the normal.
+The pixel reads the waves at the place at rest (passed in `colourUv`): the analytic normal of the moved surface (`SeaSwellNormal`), the waves of the coast within 12 m of it, whose phase is k times the baked distance from the coast (`SeaCoastPhase`, the gradient of that distance their way in), and nine short ripples that only turn the normal (`SeaRipples`).
 Nothing on the CPU reads the moving height: the swells are at most 0.3 m (a test holds it), so the sea level of the town file stays the mean.
 The foam of the crests (`SeaCrests`) is a band just past each crest of the swell and of the waves of the coast, the lines of one phase being the fronts, bent a little by a slow noise and cut into arcs by a noise along the front; pale, only by day and within 8 m of the coast, beside the thin foam line that `ShoreFoam` reads from the depth behind the water.
-The set's `sea_deep` and `sea_deep_mix` give the open sea its own colour (the clear night's dark ultramarine); by day the mix is 0.
+The body of the sea (`SeaUp` in `shaders/reflect.hlsli`) is the set's `sea_shallow` seen steeply and `sea_deep` toward the horizon (`SeaBody`), with the bed of the copy of the picture showing through shallow water, absorbed per channel along the way down and back up (`SeaThrough`, Beer-Lambert); the sea is drawn whole, so over the ground, the bed and nothing past it it is one colour, and far away it fades into `sea_deep` instead of the haze, for a hard horizon.
 
 ### Light on the water
 
-`WaterGlow` and `StreakBreak` in `shaders/water.hlsli`; `LightColumn`, `LightSteps`, `DashCut`, `DashWidth`, `WaterLightDirection` in `shaders/reflect.hlsli`; the set's `glint`, `water_lamps`, `water_moon`; DESIGN 6.6.
-The surface without its ripples mirrors the sun (the moon) and each lamp into a column (`LightColumn`): narrow across and long up and down, because a wave seen from a low eye swings the reflected ray up and down far more than sideways.
-The sun's column is 1.5 times the sun's width across (the core of the sky's halo where it has 0.8 of its light, as the disc reads, `SKY_SUN_CORE`; a test measures it).
-Bands across the view, lit and dark by turns and drifting toward the eye, cut each column into short horizontal dashes (`StreakBreak`; far away a band is six pixels deep); an eye high over the water (`DashCut`, from 4 to 12 m) sees each band cut across into dashes `DashWidth` wide, about half of them dark, so the lighthouse sees a path of short dashes; and `LightSteps` keeps two values, half at the column's edge and whole in its middle; no scattered sparks.
-The moon of the night stands high, so its true column is at the viewer's feet: `water_moon` lowers it for the water only.
-The plain view (L) keeps the column where the light really is; under cloud there is none (`RainGlint`).
-The columns do not know walls: a lamp behind a wall still lights the water.
+`WaterLights` in `shaders/water.hlsli`; `WaterSpecular`, `WaterLobe`, `GlintSteps`, `WaterFresnelRough` in `shaders/reflect.hlsli`; `SeaSlopeVariance`, `SeaAcrossShare`, `SeaMirrorLift` in `shaders/seawaves.hlsli`; the set's `glint`, `water_lamps`; DESIGN 6.6.
+The sun, the moon and each lit lamp are mirrored by one microfacet model: a Beckmann distribution of the facets' normals, Smith masking (Walter et al. 2007) and Schlick's Fresnel.
+Its slope variance is what the pixel's normal does not draw: each wave or ripple shorter than eight pixels leaves the normal and adds its s^2 / 2 to the variance, beside a constant for the capillary waves, so near the eye the drawn ripples break a light's image into dashes and dots and far away the same slopes make it a smooth path (LEAN mapping, Bruneton et al. 2010).
+The same lobe gives a low eye a path long toward it and the lighthouse a pool; the sun's disc and a lamp's glass widen it a little.
+The image is painted in two steps of the lobe's shape (`GlintSteps`: from 0.06 of its middle, which makes a low sun's path 1.5 times the sun's width across, a test measures it), its strength the physical light at the lobe's middle up to a limit.
+A low eye drops the ripples' tilt across the view (`SeaAcrossShare`), so an image is cut into rows and keeps the lobe's width.
+The sky over the rough sea is mirrored with a roughness-aware Fresnel and at least two slope deviations over the horizon (`SeaMirrorLift`).
+The plain view (L) keeps the image without the lamps; under cloud there is none (`RainGlint`).
+The images do not know walls: a lamp behind a wall still lights the water.
 
 ### The glowing sea
 

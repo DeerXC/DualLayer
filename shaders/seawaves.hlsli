@@ -100,6 +100,87 @@ float3 SeaSwellNormal(float x, float z, float t, float height, float length, flo
     return n;
 }
 
+// ---- The ripples and the roughness (DESIGN 6.6). The ripples are short waves that only turn the normal. A wave a pixel cannot draw
+// (SeaSeen) leaves the normal, but its slopes are still there inside the pixel: they become roughness. A sine of slope amplitude s
+// has the slope variance s^2 / 2; the variance taken out of the normal is added to the variance of the lobe of the light (reflect.hlsli
+// WaterSpecular), so the sum stays the same at every distance (as LEAN mapping and Bruneton et al. 2010 keep it). Near the eye the
+// ripples are drawn and the sun's light breaks on them into dashes and dots; far away the same slopes widen the lobe into a smooth path.
+#define SEA_RIPPLES 9
+#define SEA_CAPILLARY 0.0015f // the slope variance of the waves shorter than any ripple (a sea of chop 1), never drawn: always roughness
+
+// Each ripple: x, y its direction (unit, over x and z), z its length (metres), w its tilt (slope amplitude) on a sea of chop 1. Nine
+// lengths in no simple ratio and headings spread round the compass, so their sum repeats nowhere a view can see (five drew a lattice).
+static const float4 kSeaRipples[SEA_RIPPLES] = {float4(0.259f, 0.966f, 5.1f, 0.05f),
+                                                float4(0.788f, -0.616f, 3.7f, 0.05f),
+                                                float4(-0.921f, 0.391f, 2.9f, 0.045f),
+                                                float4(-0.342f, -0.940f, 2.2f, 0.045f),
+                                                float4(0.891f, 0.454f, 1.7f, 0.04f),
+                                                float4(-0.500f, -0.866f, 1.3f, 0.04f),
+                                                float4(0.996f, -0.087f, 1.0f, 0.035f),
+                                                float4(-0.342f, 0.940f, 0.77f, 0.035f),
+                                                float4(0.259f, -0.966f, 0.6f, 0.03f)};
+
+// The chop of a sea whose ripples are `strength` (0 .. 2, the set's `sea`): a calm sea keeps a third of them.
+float SeaChop(float strength)
+{
+    return 0.35f + 0.65f * strength;
+}
+
+// The slope of the ripples at the place (x, z) at the time t, a sea of ripples `strength`: each runs at the pace of a wave of deep water
+// of its length (omega = sqrt(g k)) and is kept as far as a pixel of `footprint` metres shows it (SeaSeen).
+float2 SeaRipples(float x, float z, float t, float strength, float footprint)
+{
+    float2 slope = float2(0.0f, 0.0f);
+    const float chop = SeaChop(strength);
+    for (int i = 0; i < SEA_RIPPLES; ++i)
+    {
+        const float4 r = kSeaRipples[i];
+        const float k = 6.2831853f / r.z;
+        const float tilt = r.w * chop * SeaSeen(r.z, footprint) * cos(k * (r.x * x + r.y * z) - t * sqrt(SEA_GRAVITY * k));
+        slope.x += r.x * tilt;
+        slope.y += r.y * tilt;
+    }
+    return slope;
+}
+
+// How much of the drawn ripples' tilt across the view a low eye drops, seen at the sine `down` under the horizon (0 .. 1): a ripple
+// that tilts the water toward the eye moves a light's image up or down the picture and cuts the column into rows, one that tilts it
+// sideways only blurs the column into round blobs, so seen low its share is left out (a licence of the style: the image keeps the
+// lobe's narrow width and breaks into short horizontal dashes). Looking straight down nothing is left out: a pool broken both ways.
+float SeaAcrossShare(float down)
+{
+    return saturate(1.0f - down);
+}
+
+// The least height (a sine) of the ray the rough sea mirrors toward the eye, for the slope variance m2: seen at a grazing angle only
+// the facets leaning toward the eye show, and they mirror the sky about two slope deviations up; at least just over the horizon.
+float SeaMirrorLift(float m2)
+{
+    return max(2.0f * sqrt(m2), 0.004f);
+}
+
+// The slope variance inside a pixel of `footprint` metres that the normal does not draw (both axes together, the Beckmann m^2 of
+// reflect.hlsli): the part of the swell's waves and of the ripples a pixel leaves out (1 - seen^2 of each one's s^2 / 2), and the
+// capillary waves. It grows with the footprint and the drawn variance falls by as much.
+float SeaSlopeVariance(float strength, float height, float length, float heading, float footprint)
+{
+    const float chop = SeaChop(strength);
+    float variance = SEA_CAPILLARY * chop;
+    for (int i = 0; i < SEA_WAVES; ++i)
+    {
+        const float4 w = SeaWaveOf(i, height, length, heading);
+        const float seen = SeaSeen(6.2831853f / w.z, footprint);
+        variance += 0.5f * w.z * w.w * w.z * w.w * (1.0f - seen * seen);
+    }
+    for (int i = 0; i < SEA_RIPPLES; ++i)
+    {
+        const float seen = SeaSeen(kSeaRipples[i].z, footprint);
+        const float s = kSeaRipples[i].w * chop;
+        variance += 0.5f * s * s * (1.0f - seen * seen);
+    }
+    return variance;
+}
+
 // How much of the waves of the coast there is `metres` from it: all of it up to SEA_COAST_FROM, none from SEA_COAST_REACH.
 float SeaCoastShare(float metres)
 {

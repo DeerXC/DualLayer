@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 656 and 1040 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 672 and 1040 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI
@@ -51,20 +51,21 @@ cbuffer Frame : register(b0)
     float4 contact;         // xyz: the feet of the traveller (world), w: the radius of their contact shadow in metres (0: none: first person, no figure)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); yzw: unused
-    float4 waterGlow;       // x: the column of the sun or the moon on the water, y: the columns of the lamps on it, z: the height of the moon for the
-                            // water, a sine (0: the sky's own; the set of light: glint .., water.hlsli WaterGlow), w: the level of the sea (metres)
+    float4 waterGlow;       // x: the image of the sun or the moon on the water, y: the images of the lamps on it (the set of light: glint,
+                            // water_lamps; water.hlsli WaterLights), z: unused, w: the level of the sea (metres)
     float4 windows;         // rgb: the light of a lit window (window_colour times window_glow, linear), w: the share of the windows lit (the set's windows)
     float4 cloudRim;        // rgb: the rim of a cumulus round a low sun (the set's sky_cloud_rim, linear, divided by the exposure; sky.hlsli), w: unused
     float4 seaGlow;         // rgb: the white-cyan core of the glow of the sea (the set's sea_glow_colour times sea_glow, linear, divided by the
                             // exposure; 0: none; seaglow.hlsli), w: the metres of a whole byte of the map of the shore (0: the town has none)
     float4 shoreMap;        // the map of the distance from the coast (render/ShoreMap.h) over the ground: x, z its south-west corner, then 1 / its
                             // width and 1 / its depth in metres (texture coordinates = (place - corner) times them)
-    float4 seaDeep;         // rgb: the colour of the open sea (the set's sea_deep, linear, divided by the exposure, so it reaches the screen as
-                            // named), w: how much of the sea's own colour gives way to it (sea_deep_mix; 0 by day)
+    float4 seaDeep;         // rgb: the sea's own colour toward the horizon (the set's sea_deep, linear, divided by the exposure, so it reaches
+                            // the screen as named; reflect.hlsli SeaBody), w: unused
     float4 seaEnergy;       // the energy of the glowing sea (render/SeaEnergy.h, t19, over the map of the shore: read through shoreMap): x the
                             // seconds over which it falls by e (the set's sea_glow_fade), yzw unused
     float4 skyFlat;         // rgb: the sky light on a surface that looks straight up (render/LightingSettings.h SkyLightOf: it keeps more of the
                             // zenith's hue than skyUp, the set's sky_light_hue_flat), w: unused
+    float4 seaShallow;      // rgb: the sea's own colour seen steeply (the set's sea_shallow, as seaDeep), w: unused
 };
 
 cbuffer Lamps : register(b2)

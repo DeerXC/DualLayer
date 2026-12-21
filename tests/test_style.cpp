@@ -1292,7 +1292,6 @@ void TestLightingSets()
                         {"sea", &dl::LightingSet::sea},
                         {"glint", &dl::LightingSet::glint},
                         {"water_lamps", &dl::LightingSet::waterLamps},
-                        {"water_moon", &dl::LightingSet::waterMoon},
                         {"lamps", &dl::LightingSet::lamps},
                         {"halo", &dl::LightingSet::halo},
                         {"look_damp", &dl::LightingSet::damp},
@@ -3015,59 +3014,106 @@ void TestReflect()
         bounded = bounded && foam >= 0.0f && foam <= 1.0f;
     }
     CHECK(bounded);
-    // the sea seen through: all of what is behind at the edge, less the deeper, and next to nothing over the level bed
-    // (tools/map/island/land.py SEA floor -4 m, the sea 0.2 m under the town's water: 3.8 m), so the bed's edge and no bed
-    // past it differ by under one step of eight bits (the sea lets through at most 0.2 of what is behind, water.hlsli)
-    CHECK(SeaSeenThrough(0.0f) == 1.0f && SeaSeenThrough(-1.0f) == 1.0f);
-    CHECK(SeaSeenThrough(0.3f) > SeaSeenThrough(1.0f) && SeaSeenThrough(0.3f) > 0.7f);
-    CHECK(0.2f * SeaSeenThrough(3.8f) < 1.0f / 255.0f && SeaSeenThrough(300.0f) < 1.0e-6f);
-
-    // a column: 1 on the reflected ray, longer up and down than across, none behind or under the water
-    const float3 ray = normalize(float3(0.0f, 0.2f, 1.0f));
-    const float3 higher = normalize(float3(0.0f, 0.26f, 1.0f));
-    const float3 aside = normalize(float3(0.06f, 0.2f, 1.0f));
-    CHECK(std::abs(LightColumn(ray, ray, STREAK_ACROSS, STREAK_ALONG) - 1.0f) < 1.0e-4f);
-    CHECK(LightColumn(ray, higher, STREAK_ACROSS, STREAK_ALONG) > LightColumn(ray, aside, STREAK_ACROSS, STREAK_ALONG));
-    CHECK(LightColumn(ray, float3(0.0f, 0.2f, -0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
-    CHECK(LightColumn(ray, float3(0.0f, -0.2f, 0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
-    // the column of the sun is about 1.5 times the sun's width across (DESIGN 6.6): the sun's width is the core of the sky's halo
-    // (SKY_SUN_CORE) where it has SKY_SUN_DISC of its light; the column's width the bearings where its lower step is lit, with a dash
-    const float sunWidth = 2.0f * std::acos(std::pow(SKY_SUN_DISC, 1.0f / SKY_SUN_CORE));
-    const float3 lowSun = normalize(float3(0.0f, 0.24f, 1.0f));
-    float widest = 0.0f;
-    for (int i = 0; i <= 4000; ++i)
+    // ---- the light the water mirrors (WaterSpecular): the facets' normals of the Beckmann lobe weigh 1 over the hemisphere
+    for (const float m2 : {0.003f, 0.01f, 0.05f})
     {
-        const float bearing = 0.0001f * static_cast<float>(i);
-        const float3 r(std::sin(bearing) * 0.97f, 0.24f, std::cos(bearing) * 0.97f);
-        if (LightSteps(LightColumn(normalize(r), lowSun, COLUMN_ACROSS, COLUMN_ALONG), 1.0f) >= 0.5f * COLUMN_HALF)
+        double sum = 0.0;
+        const int rings = 4000;
+        const double ring = 1.5707963 / rings;
+        for (int i = 0; i < rings; ++i)
         {
-            widest = bearing;
+            const double theta = (i + 0.5) * ring;
+            sum += WaterBeckmann(static_cast<float>(std::cos(theta)), m2) * std::cos(theta) * std::sin(theta) * 6.2831853 * ring;
         }
+        CHECK(std::fabs(sum - 1.0) < 0.01);
     }
-    std::printf("  light column: %.3f rad across, the sun %.3f rad wide (%.2f of it)\n", 2.0f * widest, sunWidth, 2.0f * widest / sunWidth);
-    CHECK(std::fabs(2.0f * widest / sunWidth - 1.5f) < 0.15f);
-    // the bands cut across only for an eye high over the water: none from the pier (the eye about 2.6 m over the sea), in full from
-    // the lighthouse's gallery (58 m); a cut dash on the screen (DashWidth over the band's foreshortened depth) short there
-    CHECK(DashCut(2.6f) == 0.0f && DashCut(58.0f) == 1.0f && DashCut(8.0f) > 0.0f && DashCut(8.0f) < 1.0f);
-    CHECK(DashWidth(0.5f, 0.7f) / (0.5f * 0.7f) < 4.0f && DashWidth(0.5f, 0.7f) / (0.5f * 0.7f) > 2.0f);
-    CHECK(DashWidth(0.5f, 0.0f) > 0.0f);
-    // two values only: none, the lower step, the whole; and nothing without a dash
-    CHECK(LightSteps(1.0f, 1.0f) == 1.0f && Near(LightSteps(0.4f, 1.0f), COLUMN_HALF, 1.0e-6f) && LightSteps(0.05f, 1.0f) == 0.0f);
-    CHECK(LightSteps(1.0f, 0.1f) == 0.0f);
-    // the moon lowered for the water keeps its bearing and takes the height asked; 0 leaves it as it is
-    const float3 moon(-0.30f, 0.80f, -0.52f);
-    const float3 low = WaterLightDirection(moon, 0.3f);
-    CHECK(std::abs(low.y - 0.3f) < 1.0e-5f && std::abs(length(low) - 1.0f) < 1.0e-4f);
-    CHECK(std::abs(low.x / low.z - moon.x / moon.z) < 1.0e-4f && low.x < 0.0f);
-    CHECK(WaterLightDirection(moon, 0.0f).y == moon.y);
+    // the masking: all seen from above, none at the horizon, falling between
+    CHECK(WaterMasking(1.0f, 0.01f) == 1.0f && WaterMasking(0.0f, 0.01f) == 0.0f && WaterMasking(0.05f, 0.01f) < WaterMasking(0.2f, 0.01f));
+    // Fresnel: 2% straight down, whole at a grazing view of a mirror, less than whole over a rough sea, the same looking down
+    CHECK(Near(WaterFresnel(1.0f), WATER_F0, 1.0e-6f) && Near(WaterFresnel(0.0f), 1.0f, 1.0e-6f));
+    CHECK(Near(WaterFresnelRough(0.0f, 0.0f), 1.0f, 1.0e-6f) && Near(WaterFresnelRough(1.0f, 0.01f), WATER_F0, 1.0e-6f));
+    CHECK(WaterFresnelRough(0.0f, 0.01f) < 0.75f && WaterFresnelRough(0.0f, 0.01f) > 0.6f);
+    CHECK(WaterFresnelRough(0.1f, 0.01f) > WaterFresnelRough(0.5f, 0.01f));
+    // the painted image: none outside the lobe's lower step, the lower step, the upper in its middle; fainter where the mirrored light
+    // at the lobe's middle is under GLINT_FULL (the pool seen from above)
+    CHECK(GlintSteps(0.01f, GLINT_FULL) == 0.0f && Near(GlintSteps(0.25f, GLINT_FULL), GLINT_LOW, 1.0e-6f) &&
+          Near(GlintSteps(1.0f, GLINT_FULL), GLINT_HIGH, 1.0e-6f));
+    CHECK(Near(GlintSteps(1.0f, 0.5f * GLINT_FULL), 0.5f * GLINT_HIGH, 1.0e-6f) && GlintSteps(1.0f, 100.0f) == GLINT_HIGH);
+    // the shape of the image of the sun on a flat sea, from one lobe: the pixels lit at its lower step at least, seen from an
+    // eye `height` metres up looking toward a sun `sunY` (sine) high. From the quay a low sun draws a path far longer toward the eye
+    // than wide; from the lighthouse a high sun a pool about as long as wide on the water.
+    const auto image = [](float height, float sunY, float m2, float& alongAngle, float& acrossAngle, float& alongMetres, float& acrossMetres)
+    {
+        const float3 sun(0.0f, sunY, std::sqrt(1.0f - sunY * sunY));
+        const float3 up(0.0f, 1.0f, 0.0f);
+        const auto at = [&](float pitch, float yaw)
+        {
+            // the eye at (0, height, 0); a ray `pitch` under the horizon, `yaw` aside from the sun's bearing, meets the water
+            const float3 ray(std::cos(pitch) * std::sin(yaw), -std::sin(pitch), std::cos(pitch) * std::cos(yaw));
+            return WaterLobe(up, float3(-ray.x, -ray.y, -ray.z), sun, m2);
+        };
+        float peak = 0.0f;
+        float peakPitch = 0.0f;
+        for (int i = 1; i < 8900; ++i)
+        {
+            const float pitch = 0.0001745f * static_cast<float>(i); // a hundredth of a degree
+            if (at(pitch, 0.0f) > peak)
+            {
+                peak = at(pitch, 0.0f);
+                peakPitch = pitch;
+            }
+        }
+        float low = 1.0f;
+        float high = 0.0f;
+        for (int i = 1; i < 8900; ++i)
+        {
+            const float pitch = 0.0001745f * static_cast<float>(i);
+            if (at(pitch, 0.0f) >= GLINT_LOW_AT)
+            {
+                low = std::min(low, pitch);
+                high = std::max(high, pitch);
+            }
+        }
+        float yaw = 0.0f;
+        while (at(peakPitch, yaw) >= GLINT_LOW_AT && yaw < 1.5f)
+        {
+            yaw += 0.0001f;
+        }
+        alongAngle = high - low;
+        acrossAngle = 2.0f * std::asin(std::cos(peakPitch) * std::sin(yaw)); // the angle across the view at that pitch
+        alongMetres = height / std::tan(low) - height / std::tan(high);
+        acrossMetres = 2.0f * height / std::tan(peakPitch) * std::tan(yaw);
+    };
+    const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
+    const dl::LightingSet noon = ShippedSet(dl::kLightNoon);
+    const float eveningM2 =
+        SeaSlopeVariance(evening.sea, evening.swell[0], evening.swell[1], 0.0f, 1.0f) + WATER_SUN_SPREAD; // far water: all of it roughness
+    const float noonM2 = SeaSlopeVariance(noon.sea, noon.swell[0], noon.swell[1], 0.0f, 1.0f) + WATER_SUN_SPREAD;
+    float alongAngle = 0.0f;
+    float acrossAngle = 0.0f;
+    float alongMetres = 0.0f;
+    float acrossMetres = 0.0f;
+    image(2.6f, evening.toLight[1] / std::sqrt(evening.toLight[0] * evening.toLight[0] + evening.toLight[1] * evening.toLight[1] +
+                                               evening.toLight[2] * evening.toLight[2]),
+          eveningM2, alongAngle, acrossAngle, alongMetres, acrossMetres);
+    std::printf("  the evening sun from the quay: a path %.3f rad long, %.3f rad wide (%.1f times)\n", static_cast<double>(alongAngle),
+                static_cast<double>(acrossAngle), static_cast<double>(alongAngle / acrossAngle));
+    CHECK(alongAngle > 3.0f * acrossAngle);
+    // across, about 1.5 times the sun's width (DESIGN 6.6): the sun's width the core of the sky's halo (SKY_SUN_CORE) where it has
+    // SKY_SUN_DISC of its light
+    const float sunWidth = 2.0f * std::acos(std::pow(SKY_SUN_DISC, 1.0f / SKY_SUN_CORE));
+    std::printf("  the evening sun's path %.2f of the sun's width across\n", static_cast<double>(acrossAngle / sunWidth));
+    CHECK(acrossAngle > 1.2f * sunWidth && acrossAngle < 2.0f * sunWidth);
+    image(58.0f, 0.819f, noonM2, alongAngle, acrossAngle, alongMetres, acrossMetres);
+    std::printf("  the noon sun from the gallery: a pool %.1f m long, %.1f m wide on the water\n", static_cast<double>(alongMetres),
+                static_cast<double>(acrossMetres));
+    CHECK(alongMetres < 1.6f * acrossMetres && alongMetres > acrossMetres / 1.6f);
     // the keys of the sets that feed it, a value too large pulled in
     dl::Config c;
     c.ParseString("[light.evening]\nglint = 2\n"
-                  "[light.night]\nglint = 9\nwater_lamps = 1.5\nwater_moon = 3\n");
-    const dl::LightingSet evening = dl::ReadLightingSet(c, dl::kLightEvening);
-    const dl::LightingSet night = dl::ReadLightingSet(c, dl::kLightNight);
-    CHECK(evening.glint == 2.0f && night.glint == 8.0f && night.waterLamps == 1.5f);
-    CHECK(night.waterMoon == 1.0f);
+                  "[light.night]\nglint = 9\nwater_lamps = 1.5\n");
+    CHECK(dl::ReadLightingSet(c, dl::kLightEvening).glint == 2.0f && dl::ReadLightingSet(c, dl::kLightNight).glint == 8.0f &&
+          dl::ReadLightingSet(c, dl::kLightNight).waterLamps == 1.5f);
 }
 
 // The stamps of the glowing sea (seaglow.hlsli SeaStamps, render/SeaEnergy.h): each frame the energy of a texel is kept by
@@ -3416,26 +3462,93 @@ void TestSeaWaves()
     CHECK(SeaCoastShare(0.0f) == 1.0f && SeaCoastShare(SEA_COAST_REACH) == 0.0f && SeaCoastSlope(SEA_COAST_REACH + 1.0f, 3.0f, 0.2f) == 0.0f);
     const float before = SeaCoastPhase(6.0f, 0.0f);
     CHECK(SeaCoastPhase(6.0f - 0.5f, 0.5f) > before - 1.0e-3f && SeaCoastPhase(6.0f, 0.5f) > before);
-    // the open sea's own colour: the clear night a deep ultramarine (#0B1A4A: OKLab hue about 266, L about 0.24) over most of the sea,
-    // the storm night a darker slate in part, the day's sea the palette's own
+    // the roughness: what a pixel leaves out of the ripples is its slope variance, so the drawn and the left-out variance add up to
+    // the same at every footprint (measured: the mean square of the drawn slopes over many places), and it grows with the footprint
+    float last = 0.0f;
+    float total = -1.0f;
+    bool kept = true;
+    for (const float footprint : {0.001f, 0.1f, 0.2f, 0.4f, 0.8f, 2.0f})
+    {
+        double square = 0.0;
+        const int count = 40000;
+        for (int k = 0; k < count; ++k)
+        {
+            const float x = 0.731f * static_cast<float>(k % 211) + 0.11f * static_cast<float>(k / 211);
+            const float z = 0.517f * static_cast<float>(k / 211) - 0.093f * static_cast<float>(k % 211);
+            const float2 slope = SeaRipples(x, z, 0.37f * static_cast<float>(k % 7), 0.7f, footprint);
+            square += slope.x * slope.x + slope.y * slope.y;
+        }
+        const float left = SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, footprint);
+        const float sum = static_cast<float>(square / count) + left;
+        kept = kept && left >= last && (total < 0.0f || std::fabs(sum - total) < 0.05f * total);
+        if (total < 0.0f)
+        {
+            total = sum;
+        }
+        last = left;
+    }
+    std::printf("  sea roughness: slope variance %.4f in all, %.4f left out far away\n", static_cast<double>(total), static_cast<double>(last));
+    CHECK(kept && Near(SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, 0.0001f), SEA_CAPILLARY * SeaChop(0.7f), 1.0e-6f));
+    // a low eye drops the ripples' tilt across the view, looking down none; the rough sea mirrors the sky over the horizon
+    CHECK(SeaMirrorLift(0.0f) > 0.0f && SeaMirrorLift(0.01f) > SeaMirrorLift(0.001f) && Near(SeaMirrorLift(0.01f), 0.2f, 1.0e-5f));
+    CHECK(SeaAcrossShare(1.0f) == 0.0f && SeaAcrossShare(0.05f) > 0.9f && SeaAcrossShare(0.2f) > SeaAcrossShare(0.6f));
+    // the swell's waves too: far away the whole swell is roughness
+    CHECK(SeaSlopeVariance(0.7f, 0.2f, 20.0f, 0.0f, 100.0f) > SeaSlopeVariance(0.7f, 0.0f, 20.0f, 0.0f, 100.0f));
+    // the body (DESIGN 6.6): light seen steeply, deep toward the horizon
+    const float3 light(0.8f, 0.6f, 0.4f);
+    const float3 deepColour(0.1f, 0.2f, 0.3f);
+    CHECK(Near(SeaBody(light, deepColour, 1.0f).x, light.x, 1.0e-6f) && Near(SeaBody(light, deepColour, 0.0f).x, deepColour.x, 1.0e-6f));
+    CHECK(SeaSteep(0.1f) < SeaSteep(0.3f) && SeaSteep(SEA_STEEP) == 1.0f);
+    // the bed through shallow water, the red taken first; nothing of a bed of light 1 under the level bed's 3.8 m (tools/map/island/land.py
+    // SEA floor -4 m) at any view, so the sea over the bed and over nothing past it (the depth copy's far plane) is one colour
+    const float3 shallowThrough = SeaThrough(SeaPath(0.2f, 0.7f));
+    CHECK(shallowThrough.z > 0.5f && shallowThrough.x < shallowThrough.z);
+    bool seamless = true;
+    for (int k = 1; k <= 50; ++k)
+    {
+        const float down = 0.02f * static_cast<float>(k);
+        const float3 body = SeaBody(light, deepColour, down);
+        const float3 overBed = SeaUp(body, float3(1.0f, 1.0f, 1.0f), 3.8f, down);
+        const float3 overNothing = SeaUp(body, float3(0.0f, 0.0f, 0.0f), 300.0f, down);
+        seamless = seamless && std::fabs(overBed.x - overNothing.x) < 1.0f / 255.0f && std::fabs(overBed.y - overNothing.y) < 1.0f / 255.0f &&
+                   std::fabs(overBed.z - overNothing.z) < 1.0f / 255.0f;
+    }
+    CHECK(seamless);
+    // the light at the edge of the water: the bed whole at no depth, a steady change from there
+    CHECK(Near(SeaUp(deepColour, light, 0.0f, 0.5f).x, light.x, 1.0e-6f));
+    CHECK(std::fabs(SeaUp(deepColour, light, 0.01f, 0.5f).x - light.x) < 0.05f);
+    // the sea's colours of each set: by day #70DFED seen steeply to #43ABDF toward the horizon (DESIGN 6.6), the steep one lighter in
+    // every set; the evening a rose grey-violet; the nights in the ranges of 6.11 (the storm a near-grey blue, chroma at most 0.03 and
+    // a little over for rounding; the clear night an ultramarine, hue 250 to 275, chroma 0.06 to 0.12, toward #0B1A4A far away)
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
         const dl::LightingSet set = ShippedSet(i);
+        const float3 shallow(set.seaShallow[0], set.seaShallow[1], set.seaShallow[2]);
         const float3 deep(set.seaDeep[0], set.seaDeep[1], set.seaDeep[2]);
-        if (i == dl::kLightClear)
+        std::printf("  sea colours of set %d: steep L %.2f C %.3f h %.0f, horizon L %.2f C %.3f h %.0f\n", i, static_cast<double>(OkLab(shallow).x),
+                    static_cast<double>(OkChroma(shallow)), static_cast<double>(OkHue(shallow)), static_cast<double>(OkLab(deep).x),
+                    static_cast<double>(OkChroma(deep)), static_cast<double>(OkHue(deep)));
+        CHECK(OkLab(shallow).x > OkLab(deep).x);
+        if (i == dl::kLightNoon)
         {
-            CHECK(OkHue(deep) > 255.0f && OkHue(deep) < 275.0f && OkLab(deep).x < 0.3f && OkChroma(deep) > 0.06f && set.seaDeepMix > 0.6f);
+            CHECK(Near(shallow.x, 0.162f, 0.003f) && Near(shallow.y, 0.738f, 0.003f) && Near(shallow.z, 0.847f, 0.003f));
+            CHECK(Near(deep.x, 0.056f, 0.003f) && Near(deep.y, 0.407f, 0.003f) && Near(deep.z, 0.738f, 0.003f));
+        }
+        else if (i == dl::kLightEvening)
+        {
+            CHECK(OkHue(shallow) > 280.0f && OkHue(shallow) < 330.0f && OkHue(deep) > 280.0f && OkHue(deep) < 330.0f);
+            CHECK(OkChroma(shallow) < 0.08f && OkChroma(deep) < 0.08f);
         }
         else if (i == dl::kLightNight)
         {
-            CHECK(OkLab(deep).x < 0.35f && set.seaDeepMix > 0.0f && set.seaDeepMix < ShippedSet(dl::kLightClear).seaDeepMix);
+            CHECK(OkChroma(shallow) <= 0.035f && OkChroma(deep) <= 0.035f && OkLab(shallow).x < 0.45f);
         }
         else
         {
-            CHECK(set.seaDeepMix == 0.0f);
+            CHECK(OkHue(deep) > 250.0f && OkHue(deep) < 275.0f && OkChroma(deep) > 0.06f && OkChroma(deep) < 0.12f && OkLab(deep).x < 0.3f);
+            CHECK(OkHue(shallow) > 250.0f && OkHue(shallow) < 275.0f && OkChroma(shallow) > 0.06f && OkChroma(shallow) < 0.12f);
         }
     }
-    CHECK(dl::LightingSet{}.seaDeepMix == 0.0f);
 }
 
 // ---- 6c. the six walls of the plain houses in the four lightings (docs/DESIGN.md 6.2, 6.12): their values and hues spread
