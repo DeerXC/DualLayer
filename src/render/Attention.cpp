@@ -104,6 +104,15 @@ bool IdleLife::Set(const SkinModel& model, const IdleSettings& settings)
     m_spine = FindJoint(model, "spine");
     m_chest = FindJoint(model, "chest");
     m_upperChest = FindJoint(model, "upperChest");
+    m_upperLegs[0] = FindJoint(model, "leftUpperLeg");
+    m_upperLegs[1] = FindJoint(model, "rightUpperLeg");
+    m_hipHalf = 0.0f;
+    if (m_upperLegs[0] >= 0 && m_upperLegs[1] >= 0)
+    {
+        const std::vector<Affine> rest = RestGlobals(model);
+        m_hipHalf = 0.5f * std::fabs(rest[static_cast<std::size_t>(m_upperLegs[1])].m[3][0] -
+                                     rest[static_cast<std::size_t>(m_upperLegs[0])].m[3][0]);
+    }
     m_next = m_s.gapMin;
     return m_hips >= 0 && m_spine >= 0;
 }
@@ -162,12 +171,18 @@ void IdleLife::Apply(const SkinModel& model, ClipPose& pose) const
     const float breath = -m_s.breath * in * m_weight; // up: a negative turn round +X
     TurnJointInModel(rest, pose, m_chest, RotationAxis(kAcross, 0.6f * breath));
     TurnJointInModel(rest, pose, m_upperChest, RotationAxis(kAcross, 0.4f * breath));
-    // the weight on one foot: the hips tilt up on that side (+ round +Z lifts +X, the right), the back answers so the
-    // shoulders stay level; the foot IK keeps the feet where they stand
+    // the weight on one foot (the header's Weight): the pelvis over it, tilted up on that side (+ round +Z lifts +X,
+    // the right) round that hip: the tilt round the middle lifts that hip by half the hips' width times sin(tilt),
+    // so the hips go down by as much; the thighs turned back keep the legs' angles, the back answers so the
+    // shoulders stay level, and the foot IK keeps the feet where they stand
     const float tilt = m_s.shift * m_side * m_weight;
     TurnJointInModel(rest, pose, m_hips, RotationAxis(kAhead, tilt));
+    TurnJointInModel(rest, pose, m_upperLegs[0], RotationAxis(kAhead, -tilt));
+    TurnJointInModel(rest, pose, m_upperLegs[1], RotationAxis(kAhead, -tilt));
     TurnJointInModel(rest, pose, m_spine, RotationAxis(kAhead, -0.7f * tilt));
     TurnJointInModel(rest, pose, m_chest, RotationAxis(kAhead, -0.3f * tilt));
+    pose.rise -= m_hipHalf * std::fabs(std::sin(tilt));
+    pose.side += m_s.across * m_side * m_weight;
 }
 
 } // namespace dl

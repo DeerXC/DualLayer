@@ -35,7 +35,8 @@ Affine Move(float x, float y, float z)
     return a;
 }
 
-// hips 1 m up, the back straight up to the head, and a nose 0.1 m ahead of the head (a VRM figure faces +Z)
+// hips 1 m up, the back straight up to the head, a nose 0.1 m ahead of the head (a VRM figure faces +Z), and two
+// thighs hung 0.09 m either side of the hips
 dl::SkinModel Body()
 {
     dl::SkinModel model;
@@ -53,6 +54,12 @@ dl::SkinModel Body()
     add("neck", 3, 0.15f, 0.0f);
     add("head", 4, 0.1f, 0.0f);
     add("nose", 5, 0.0f, 0.1f);
+    add("leftUpperLeg", 0, 0.0f, 0.0f);
+    model.joints.back().localBind = Move(-0.09f, -0.05f, 0.0f);
+    add("leftLowerLeg", 7, -0.42f, 0.0f);
+    add("rightUpperLeg", 0, 0.0f, 0.0f);
+    model.joints.back().localBind = Move(0.09f, -0.05f, 0.0f);
+    add("rightLowerLeg", 9, -0.42f, 0.0f);
     const std::vector<Affine> rest = dl::RestGlobals(model);
     for (std::size_t j = 0; j < model.joints.size(); ++j)
     {
@@ -66,6 +73,10 @@ constexpr int kChest = 2;
 constexpr int kNeck = 4;
 constexpr int kHead = 5;
 constexpr int kNose = 6;
+constexpr int kLeftUpperLeg = 7;
+constexpr int kLeftKnee = 8;
+constexpr int kRightUpperLeg = 9;
+constexpr int kRightKnee = 10;
 
 std::vector<Affine> Globals(const dl::SkinModel& model, const dl::ClipPose& pose)
 {
@@ -192,7 +203,7 @@ void TestIdle()
         const float forward = g[kNeck].m[3][2] - g[kChest].m[3][2];
         lowest = std::min(lowest, forward);
         highest = std::max(highest, forward);
-        sides = std::max(sides, std::fabs(g[kNeck].m[3][0]));
+        sides = std::max(sides, std::fabs(g[kNeck].m[3][0] - g[kHips].m[3][0]));
         const bool shifted = (lastSide < 0.0f) != (idle.Side() < 0.0f);
         const dl::IdleLife::Glance now = idle.GlanceNow();
         const bool glanced = now != dl::IdleLife::Glance::None && last == dl::IdleLife::Glance::None;
@@ -208,7 +219,7 @@ void TestIdle()
         last = now;
     }
     CHECK(lowest < -0.001f && highest <= 1.0e-4f); // the top of the back goes back with a breath, never forward
-    CHECK(sides < 0.03f);                           // the back answers the hips: the shoulders stay over the feet
+    CHECK(sides < 0.03f);                           // the back answers the hips: the shoulders over the pelvis
     CHECK(shifts >= 4 && glances >= 4 && cameras >= 1 && cameras < glances);
     CHECK(longestGap < 2.0f * s.gapMax + 1.0f);
     std::printf("  idle for 2 minutes: %d shifts, %d glances (%d at the camera)\n", shifts, glances, cameras);
@@ -228,6 +239,36 @@ void TestIdle()
     CHECK(a.Side() == b.Side() && a.GlanceNow() == b.GlanceNow());
 }
 
+// the weight on one foot (Attention.h, Weight): the pelvis over that foot, its hip up and the other down, the thighs
+// pointing as before (the legs swing with the pelvis, not round it)
+void TestWeight()
+{
+    const dl::SkinModel model = Body();
+    const dl::IdleSettings s;
+    dl::IdleLife idle;
+    CHECK(idle.Set(model, s));
+    for (int k = 0; k < 120; ++k)
+    {
+        idle.Update(true, 1.0f / 60.0f); // faded in, the weight on the right (the first side)
+    }
+    CHECK(Near(idle.Weight(), 1.0f) && idle.Side() > 0.99f);
+    dl::ClipPose pose = Rest(model);
+    idle.Apply(model, pose);
+    CHECK(Near(pose.side, s.across));
+    const std::vector<Affine> rest = Globals(model, Rest(model));
+    const std::vector<Affine> g = Globals(model, pose);
+    CHECK(Near(g[kHips].m[3][0], s.across)); // the pelvis moved over the right foot
+    CHECK(Near(g[kRightUpperLeg].m[3][1], rest[kRightUpperLeg].m[3][1], 2.0e-4f)); // that hip stays as high
+    CHECK(g[kLeftUpperLeg].m[3][1] < rest[kLeftUpperLeg].m[3][1] - 0.005f);         // the other one drops
+    for (int side = 0; side < 2; ++side)
+    {
+        const int hip = side == 0 ? kLeftUpperLeg : kRightUpperLeg;
+        const int knee = side == 0 ? kLeftKnee : kRightKnee;
+        // the knee straight under its hip as at rest: the thigh turned back by the pelvis's tilt
+        CHECK(Near(g[knee].m[3][0] - g[hip].m[3][0], rest[knee].m[3][0] - rest[hip].m[3][0], 1.0e-3f));
+    }
+}
+
 } // namespace
 
 int main()
@@ -235,6 +276,7 @@ int main()
     TestAngles();
     TestHead();
     TestIdle();
+    TestWeight();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

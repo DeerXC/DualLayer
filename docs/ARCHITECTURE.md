@@ -541,7 +541,7 @@ The numbers are in `[motion]` (`stop_from_speed`, `start_to_speed`, `start_still
 `render/Attention.h` comes after the lean and before the foot IK.
 `HeadLook` turns the neck (40 %) and the head toward a point: the yaw and pitch that see it from the eyes (`LookAngles`), held to 60 and 23 degrees, eased with a time constant of 0.2 s, and nothing for a point more than 100 degrees round (the head comes back ahead); the eyes then finish the look (`CharacterGaze`, the VRM look-at ranges).
 The point is the thing in reach, what E would use (`Things::Reachable`); with none, an idle glance.
-`IdleLife` fades in after 0.5 s standing still with no key: the chest turns up 1 degree with a 4 s breath, and every 4 to 8 s (the author's choice) the weight goes over to the other foot (the hips tilt 3 degrees up on that side, the back answers so the shoulders stay over the feet, the foot lock keeps the feet) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
+`IdleLife` fades in after 0.5 s standing still with no key: the chest turns up 1 degree with a 4 s breath, and every 4 to 8 s (the author's choice) the weight goes over to the other foot (the pelvis moves 2.5 cm over it and tilts 3 degrees up on that side round that hip, the thighs turned back so the legs keep their angles, the back answers so the shoulders stay over the pelvis, the foot lock keeps the feet) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
 The draws come from a fixed linear congruential sequence, so a test and a recorded play repeat.
 
 ### Foot IK
@@ -550,7 +550,7 @@ The draws come from a fixed linear congruential sequence, so a test and a record
 After the state's pose, the floor under each ankle and toes is asked of the town (`Moments::FloorAt` in the collision moment).
 Each foot is lifted or let down by how far that floor is from the body's feet (eased, at most `ik_reach_up` / `ik_reach_down`), and the hips go down by the lower foot's drop and by the landing's dip.
 Then each leg (thigh, shin) is solved as two bones by the law of cosines (`SolveTwoBone`): in the triangle hip, knee, ankle with sides thigh, shin and the reach, cos A = (thigh^2 + reach^2 - shin^2) / (2 thigh reach) is the angle at the hip.
-The knee stays in the plane the clip bent it in; a straight leg bends forward.
+The knee bends the way the clip's thigh faces it (the thigh's front at rest, turned with it), so a leg nearly straight bends forward however its target lies.
 The thigh and shin are turned onto the new knee and ankle (`TurnFromTo`, said back in each joint's own axes through `turn = global (localBind global(parent))^-1`), the foot keeping its turn in the model.
 Its weight fades with the states (off in the air and a clamber); over `ik_swing_speed` only the planted foot is moved (the author's choice).
 A foot fully planted in the clip is held where it was put down in the world, so the stride never slides when the clip's speed or turn differs from the body's (the gait cycle already runs by metres moved, which matches the stride to the speed; the lock takes out what is left, in a blend of two gaits and in a turn).

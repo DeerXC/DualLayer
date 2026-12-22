@@ -13,8 +13,11 @@
 //             (lift) raises the hips only as far as the legs reach. That drop is put on at once and taken away
 //             eased (hipsSeconds), so neither a leg pulled straight nor both knees moved in one frame.
 //          3. each leg is a chain of two bones, thigh (hip to knee) and shin (knee to ankle), solved so the ankle is
-//             at the clip's ankle moved by its lift (SolveTwoBone: the law of cosines). The knee stays in the plane
-//             the clip bent it in; the foot keeps the clip's turn in the model.
+//             at the clip's ankle moved by its lift (SolveTwoBone: the law of cosines). The knee bends the way the
+//             clip's thigh faces it (the thigh's front at rest, turned with it); the foot keeps the clip's turn in
+//             the model. WHY the thigh's front and not the plane of hip, knee and target: a leg nearly straight (the
+//             idle's, 4 degrees) has almost no plane of its own, and with a target a few cm aside the plane turned
+//             sideways and the knee bent out to the side (both knees 6.5 cm across in a shift of weight).
 //          The weight (ClipStates::IkWeight) fades all of it out in the air and in a clamber. Over `swingSpeed`, only
 //          the planted foot is moved, the swinging one is the clip's (the author's choice, 2026-12-10): a fast stride's
 //          swing must not be pulled about by the steps it passes over.
@@ -56,8 +59,10 @@ namespace dl
 /// near it as the bones reach, along the same line. The bones keep their lengths: |a b| and |b c|. The knee stays on
 /// the side of the line hip-target where it was (the plane of a, b, c); for a straight chain it bends toward `pole`.
 /// `ankle` gets where the ankle ends (the target, or the nearest reachable point on the line toward it).
+/// `bend` (may be null): the way the knee points (the thigh's front); given, the knee bends to its side of the line,
+/// so a leg nearly straight bends the way its knee faces however the target lies (the header's step 3).
 void SolveTwoBone(const float a[3], const float b[3], const float c[3], const float target[3], const float pole[3],
-                  float knee[3], float ankle[3]);
+                  float knee[3], float ankle[3], const float* bend = nullptr);
 
 /// The turn (row vectors, through the origin) that takes direction `from` to direction `to` the short way round:
 /// round their cross product by the angle between them. Identity for parallel directions.
@@ -122,6 +127,7 @@ private:
         int foot = -1;
         int toes = -1;
         float restAnkle = 0.0f; ///< UNITS: metres: the ankle's height at rest (model space, the soles at 0)
+        Affine restUpper;       ///< the thigh's turn at rest (model space), for the way its knee faces
     };
     /// UNITS: seconds the way back of a foot that let go takes: a step's, else lockReturnSeconds.
     float BackSeconds(int side) const;

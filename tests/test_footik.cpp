@@ -180,6 +180,18 @@ void TestTwoBone()
     dl::SolveTwoBone(hip, straightKnee, ankle, near, pole, k, a);
     CHECK(k[2] > 0.1f);
     CHECK(Near(Distance(a, near), 0.0f));
+    // a leg nearly straight with its target a little aside bends the way its knee faces, not out to the side: the
+    // plane of hip, knee and target would be across the body here
+    const float nearlyStraight[3] = {0.0f, 0.55f, 0.004f};
+    const float aside[3] = {0.05f, 0.12f, 0.0f};
+    const float faces[3] = {0.0f, 0.0f, 1.0f};
+    dl::SolveTwoBone(hip, nearlyStraight, ankle, aside, pole, k, a);
+    const float sideways = std::fabs(k[0] - 0.5f * (hip[0] + a[0]));
+    dl::SolveTwoBone(hip, nearlyStraight, ankle, aside, pole, k, a, faces);
+    CHECK(Near(Distance(a, aside), 0.0f));
+    CHECK(k[2] > 0.05f && std::fabs(k[0] - 0.5f * (hip[0] + a[0])) < 0.01f);
+    std::printf("  a straight leg reaching aside: the knee %.3f m to the side by its plane, %.3f by its front\n",
+                sideways, std::fabs(k[0] - 0.5f * (hip[0] + a[0])));
 }
 
 struct Floor

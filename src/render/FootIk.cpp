@@ -93,7 +93,7 @@ float Ease(float t)
 } // namespace
 
 void SolveTwoBone(const float a[3], const float b[3], const float c[3], const float target[3], const float pole[3],
-                  float knee[3], float ankle[3])
+                  float knee[3], float ankle[3], const float* bend)
 {
     float ab[3];
     float bc[3];
@@ -131,9 +131,10 @@ void SolveTwoBone(const float a[3], const float b[3], const float c[3], const fl
     // between the line to the ankle and the thigh is  cos A = (thigh^2 + reach^2 - shin^2) / (2 thigh reach)
     const float cosA = std::clamp((thigh * thigh + reach * reach - shin * shin) / (2.0f * thigh * reach), -1.0f, 1.0f);
     const float sinA = std::sqrt(1.0f - cosA * cosA);
-    // the side the knee goes to: where it was off the line (the clip's bend), else the pole
+    // the side the knee goes to: the way it faces (bend), else where it was off the line (the clip's bend), else the
+    // pole
     float v[3];
-    if (!Perpendicular(ab, u, v) && !Perpendicular(pole, u, v))
+    if (!(bend != nullptr && Perpendicular(bend, u, v)) && !Perpendicular(ab, u, v) && !Perpendicular(pole, u, v))
     {
         const float x[3] = {1.0f, 0.0f, 0.0f};
         const float y[3] = {0.0f, 1.0f, 0.0f};
@@ -201,6 +202,7 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
             return false;
         }
         leg.restAnkle = rest[static_cast<std::size_t>(leg.foot)].m[3][1];
+        leg.restUpper = rest[static_cast<std::size_t>(leg.upper)];
     }
     m_ready = m_hips >= 0;
     return m_ready;
@@ -396,10 +398,14 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         m_feetBefore[i] = feet[i];
     }
     m_clipBefore = true;
+    // the hips' place row is rise up and the pose's side across (PoseTurns); only the height is set here, so the
+    // side (a still body's weight over one foot) is kept: what is not the rise in the row is the side
     const Affine& toHips = model.joints[static_cast<std::size_t>(m_hips)].inverseBind;
+    float across[3];
     for (int col = 0; col < 3; ++col)
     {
-        turns[static_cast<std::size_t>(m_hips)].m[3][col] = (rise + m_drop - dip) * toHips.m[1][col];
+        across[col] = turns[static_cast<std::size_t>(m_hips)].m[3][col] - rise * toHips.m[1][col];
+        turns[static_cast<std::size_t>(m_hips)].m[3][col] = across[col] + (rise + m_drop - dip) * toHips.m[1][col];
     }
     g = PoseGlobals(model, turns);
     // and further, so no leg must reach further than it can with lockKneeMin of bend (or than the clip reaches, if
@@ -432,7 +438,8 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
     {
         for (int col = 0; col < 3; ++col)
         {
-            turns[static_cast<std::size_t>(m_hips)].m[3][col] = (rise + m_drop - dip - reachDrop) * toHips.m[1][col];
+            turns[static_cast<std::size_t>(m_hips)].m[3][col] =
+                across[col] + (rise + m_drop - dip - reachDrop) * toHips.m[1][col];
         }
         g = PoseGlobals(model, turns);
     }
@@ -467,7 +474,18 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
             knee[i] = g[static_cast<std::size_t>(leg.lower)].m[3][i];
             ankle[i] = now[i];
         }
-        SolveTwoBone(hip, knee, ankle, target, pole, newKnee, newAnkle);
+        // the way the knee faces: the model's front at rest carried by the thigh's turn since (row vectors: front *
+        // rest^T * now, the turning rows only)
+        const Affine& now3 = g[static_cast<std::size_t>(leg.upper)];
+        float faces[3] = {0.0f, 0.0f, 0.0f};
+        for (int j = 0; j < 3; ++j)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                faces[j] += leg.restUpper.m[i][2] * now3.m[i][j]; // front (0, 0, 1) * rest^T is rest's column 2
+            }
+        }
+        SolveTwoBone(hip, knee, ankle, target, pole, newKnee, newAnkle, faces);
         // the thigh turns round the hip so its bone points at the new knee
         float from[3];
         float to[3];

@@ -73,6 +73,9 @@ struct ClipPose
     /// UNITS: metres the hips were raised over the clip's own rise (a move's crouch made shallower, [motion]
     /// move_crouch); the foot IK keeps the feet where the clip put them, so the legs straighten (render/FootIk.h).
     float lift = 0.0f;
+    /// UNITS: metres the hips are moved across, toward the figure's right (model +X): a still body's weight over one
+    /// foot (render/Attention.h IdleLife); the foot IK keeps the feet where they stand.
+    float side = 0.0f;
 };
 
 /// The clip at `cycle` (0 .. 1 of its loop, counted from its sync frame; any value, it wraps): the two frames round it

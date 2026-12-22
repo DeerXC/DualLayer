@@ -7,9 +7,16 @@
 //           the head's reach, eased with a time constant so the head arrives softly; the eyes then finish the look
 //           (render/CharacterGaze.h). A point further round than `field` is not looked at: the head comes back ahead.
 // IdleLife: what a body standing still does over its idle clip, faded in once it has stood still a moment: it
-//           breathes (the chest rises and falls), moves its weight from one foot to the other (the hips tilt, the
-//           back answers), and glances aside or at the camera. A shift and a glance come every 4 to 8 s, at a time
+//           breathes (the chest rises and falls), moves its weight from one foot to the other, and glances aside or
+//           at the camera. A shift and a glance come every 4 to 8 s, at a time
 //           drawn at random (the author's choice, 2026-12-22); the draws are a fixed sequence, so a test repeats.
+// Weight:   the pelvis moves `across` over the foot that takes the weight and tilts up on that side round that hip
+//           (the hips lowered by what the tilt round their middle lifts it), so the other hip drops and its knee
+//           bends; the thighs are turned back by the tilt, so the legs keep the clip's angles under it, the back
+//           answers so the shoulders stay level, and the foot IK keeps both feet where they stand.
+//           WHY: the tilt alone, round the middle of the pelvis with the legs hung under it, swung both knees 5.5 cm
+//           sideways together over the held feet (measured in a played run): the legs slid sideways under a still
+//           body. A body standing on one leg puts its weight over that foot, the other knee slack.
 // Why one layer of small turns: a few joints turned by a few degrees bring a still figure to life without new clips,
 //           and each number is a degree or a second in LookSettings and IdleSettings.
 // Targets:  the game gives the thing in reach (what E would use: a mark, a thing, a person to talk to); with none, an
@@ -65,6 +72,7 @@ struct IdleSettings
     float breathSeconds = 4.0f;  ///< UNITS: seconds of one breath
     float breath = 0.02f;        ///< UNITS: radians the chest turns up at the top of a breath
     float shift = 0.05f;         ///< UNITS: radians the hips tilt with the weight on one foot (the back answers)
+    float across = 0.025f;       ///< UNITS: metres the pelvis moves over the foot with the weight
     float shiftSeconds = 0.8f;   ///< UNITS: seconds a shift of weight takes
     float gapMin = 4.0f;         ///< UNITS: seconds between two shifts or glances, at least
     float gapMax = 8.0f;         ///< UNITS: seconds, at most
@@ -101,6 +109,8 @@ class IdleLife
     int m_spine = -1;
     int m_chest = -1;
     int m_upperChest = -1;
+    int m_upperLegs[2] = {-1, -1};
+    float m_hipHalf = 0.0f;     ///< UNITS: metres from the middle of the pelvis to a hip joint at rest
     unsigned m_seed = 2026u;
     float m_stillSeconds = 0.0f;
     float m_weight = 0.0f;

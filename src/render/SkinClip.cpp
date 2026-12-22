@@ -311,6 +311,7 @@ ClipPose BlendPoses(const ClipPose& a, const ClipPose& b, float t)
     }
     out.rise = a.rise * (1.0f - t) + b.rise * t;
     out.lift = a.lift * (1.0f - t) + b.lift * t;
+    out.side = a.side * (1.0f - t) + b.side * t;
     return out;
 }
 
@@ -514,11 +515,12 @@ std::vector<Affine> PoseTurns(const SkinModel& model, const ClipPose& pose, int 
     if (hips >= 0 && static_cast<std::size_t>(hips) < joints)
     {
         // the rise is up in model space; the turn is in the hips' own axes, so model up is said in them by the
-        // turning rows of the hips' inverse bind ((0, rise, 0) times those rows is rise times the second row)
+        // turning rows of the hips' inverse bind ((0, rise, 0) times those rows is rise times the second row), and
+        // the side across by the first row
         const Affine& toHips = model.joints[static_cast<std::size_t>(hips)].inverseBind;
         for (int c = 0; c < 3; ++c)
         {
-            turns[static_cast<std::size_t>(hips)].m[3][c] = pose.rise * toHips.m[1][c];
+            turns[static_cast<std::size_t>(hips)].m[3][c] = pose.rise * toHips.m[1][c] + pose.side * toHips.m[0][c];
         }
     }
     return turns;
