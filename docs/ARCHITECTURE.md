@@ -473,6 +473,7 @@ The brows are then drawn once more at 0.4 of their opacity, pulled 6 cm toward t
 The cut-out parts (hair, clothes) take alpha-to-coverage, as the leaves do.
 `cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and paints the catchlight, whose dot in VRoid's picture lies under the lash, and `--tuck` draws the body in by 8 mm under the skirt, which it showed through with the weight on one leg.
 The face at rest is baked from the file's own expressions (`[rest]`, `rest_face`): a share of "blink" lowers the lids and a share of "sad" lifts their inner ends; each expression keeps what is left of its way, so a blink still closes the eye and no further.
+The ears are laid against the head (`[ears]`, `flatten_ears`): their tips came through the locks as specks of skin.
 
 `tools/skin/cast.py` paints into the textures the shade that is there in every light, as `[[cast]]` of the same file lists it.
 A shadow of one part on another is found at rest by a small shadow map of its own: the thrower drawn from the light's side into a grid of 0.8 mm cells, each texel of the receiver taken to its place on the surface and compared.
@@ -482,7 +483,7 @@ Rejected: a pass in the game that draws the hair again, moved along the light, a
 
 `FigureExposure` caps the light of the sun and the sky together on a figure at `[character] light_most`: noon throws 2.4 times on the town what a white blouse can show, and the skin, the blouse and every line on them were cut off.
 `FigureRim` lays a band of one strength along the outline on the light's side, not on the face (its sphere would ring the cheeks) and not on the hair (each strand had one, a tangle of grey threads).
-`SkinEdge` reddens the skin where it turns from light to shade; `HairBand` lets the painted band of light on the hair fade as the hair turns from the eye, which painted alone was an even ring.
+`SkinEdge` reddens the skin where it turns from light to shade; `HairBand` lets the painted band of light on the hair fade as the hair turns from the eye, which painted alone was an even ring, and the cooker breaks it up lock by lock (`break_band`).
 
 The outline is drawn after each figure: the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out along their normals by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
 The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.
@@ -491,6 +492,7 @@ The eyes, brows and lashes get no line, and of the face's materials only the one
 The tights (DESIGN 6.7) are drawn by `CharacterTights` over the skin of a body whose material has their mask at t14; VRoid paints tights into the body texture, so the body is exported without them (bare legs) and the game draws them.
 The mask is made by `tools/skin/tights.py` from two exports of the body texture, the legwear as it is and the socks hidden: where they are, VRoid lays the legwear's flat colour `C` over the skin by their opacity, so `legwear = bare + a (C - bare)` gives `a` by least squares over the channels, `C` being the most common colour where the two differ.
 R is where they are at all, G how much thinner than their thickest they are (the stretch, painted further by hand), and `cook.py --tights` puts the mask on the body's material (`..._Body_..._SKIN`).
+The mask is read two mip levels finer than the picture asks for (`TightsMask`): ten texels beside the seam of a leg the texture holds bare skin of another part, and from the third level on it ran in as a dashed line of skin down the shin.
 The skin is lit as skin and the tights as a figure is, their colour and its shade through the same ramp, mixed by an opacity that is `[tights] facing` where the leg faces the eye, thinned by the stretch, and closes toward the leg's edges as the slant path through a thin layer, 1 - (1 - opacity)^(1 / N.V), bent by a soft knee from 2 `edge` - 1 toward `[tights] edge`, short of 1 (`TightsOpacity`).
 The knee leaves no corner, which drew a line down the leg's sides that followed the camera.
 A sheen runs down the leg (`TightsSheen`): the threads, the texture's up, which VRoid lays along the leg, smear a highlight along them, so the leg shines as a polished cylinder does, in a line where the normal faces the half vector's part across the threads.

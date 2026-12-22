@@ -992,20 +992,21 @@ LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi
 
 def apply_look(materials, path):
     """Replaces MToon values of the materials by those of the TOML file `path`: a table for each part of a material's
-    name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
-    `spots` and `ramp` are no values of MToon: they are kept for paint_catchlight and paint_ramp."""
+    name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
+    `spots`, `ramp` and `broken` are no values of MToon: they are kept for paint_catchlight, paint_ramp and
+    break_band."""
     try:
         with open(path, "rb") as f:
             tables = tomllib.load(f)
     except (OSError, tomllib.TOMLDecodeError) as e:
         raise CookError("the look %s: %s" % (path, e))
-    whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}))}
+    whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
         named = [m for m in materials if part in m["name"]]
         if not named:
             raise CookError("%s: no material is named *%s*" % (path, part))
         for key, value in keys.items():
-            if key in ("spots", "ramp"):
+            if key in ("spots", "ramp", "broken"):
                 for m in named:
                     m["toon"][key] = value
                 continue
@@ -1060,6 +1061,38 @@ def paint_catchlight(cooked, images, material, spots):
     images[cooked["materials"][material]["image"]] = (data.getvalue(), "png")
 
 
+def break_band(images, index, amount):
+    """Breaks the hair's painted band of light (a picture of upright locks, the band across it): strips of 14 to 34 texels,
+    each moved up or down by up to a fortieth of the picture, dimmed toward its sides, and all of it by up to `amount`, so that locks catch the light one
+    by one. The strips are drawn by a fixed seed: the same picture at every cook."""
+    old = np.asarray(Image.open(io.BytesIO(images[index][0])).convert("RGB"))
+    out, dice, x = old.copy(), np.random.default_rng(7), 0
+    while x < old.shape[1]:
+        width = int(dice.integers(14, 35))
+        moved = int(round(dice.uniform(-1, 1) * amount * old.shape[0] / 40))
+        kept = 1 - amount * dice.random() ** 1.5
+        strip = np.roll(old[:, x:x + width], moved, 0)
+        across = np.abs(2 * (np.arange(strip.shape[1]) + 0.5) / strip.shape[1] - 1)
+        out[:, x:x + width] = np.round(strip * (kept * (1 - amount * across ** 3))[None, :, None])
+        x += width
+    data = io.BytesIO()
+    Image.fromarray(out).save(data, "PNG")
+    images[index] = (data.getvalue(), "png")
+
+
+def flatten_ears(cooked, side=0.0, behind=0.0, keep=1.0):
+    """Lays the ears against the head: what of the face stands further than `side` metres from its middle, behind `behind`
+    (z), keeps the share `keep` of how far it stands out. Under a bob they are not to be seen, and their tips came through
+    the locks as specks of skin."""
+    v = np.unique(np.concatenate([cooked["indices"][p["first"]:p["first"] + p["count"]] for p in cooked["parts"]
+                                  if is_face(cooked["materials"][p["material"]]["name"])] or [np.zeros(0, int)]).astype(int))
+    x, z = cooked["positions"][v, 0], cooked["positions"][v, 2]
+    out = v[(np.abs(x) > side) & (z < behind)]
+    x = cooked["positions"][out, 0]
+    cooked["positions"][out, 0] = np.sign(x) * (side + (np.abs(x) - side) * keep)
+    return len(out)
+
+
 def set_springs(cooked, springs):
     """Puts `springs`, a table of stiffness and drag by the chains' name, over the file's."""
     for name, values in springs.items():
@@ -1094,9 +1127,12 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         whole = apply_look(cooked["materials"], look)
         rest_face(cooked, whole["rest"])
         set_springs(cooked, whole["springs"])
+        flatten_ears(cooked, **whole["ears"])
         for k, m in enumerate(cooked["materials"]):
             if "spots" in m["toon"]:
                 paint_catchlight(cooked, images, k, m["toon"]["spots"])
+            if "broken" in m["toon"] and m["toon"]["emissive_image"] >= 0:
+                break_band(images, m["toon"]["emissive_image"], m["toon"]["broken"])
             if "ramp" in m["toon"]:
                 paint_ramp(images, m["image"], m["toon"]["ramp"])
     if tights is not None:

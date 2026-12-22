@@ -307,6 +307,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Shade painted into the figure as it is cooked: fringe, chin, collar, strap, hem, the blouse's folds, the pleats (2026-12-23, ARCHITECTURE The light of a character, `tools/skin/cast.py`).
 - A figure's light capped at noon, a rim toward the light, a warm edge on the skin, the hair's band fading with the view (2026-12-23, ARCHITECTURE The light of a character, `shaders/character.hlsli`).
 - Landings with weight, the brake deeper, the leaps wider, the hands longer on a ledge (2026-12-23, `data/motion/player.toml`, `render/Lean`).
+- The weight on one leg at rest, the hands clear of the skirt in every move, the knee between the arms in a climb; the band of light in the hair broken by locks (2026-12-23, `data/motion/player.toml`, `tools/skin/cook.py`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -326,6 +326,29 @@ class Files(unittest.TestCase):
         alpha = np.asarray(Image.open(io.BytesIO(images[1][0])))[..., 3]
         self.assertEqual((alpha[20, 15], alpha[20, 55], alpha[20, 25], alpha[2, 15]), (255, 255, 0, 0))
 
+    def test_the_broken_band(self):
+        """The band is no longer level nor of one strength, never brighter, and the same at every cook."""
+        picture = np.zeros((120, 100, 3), np.uint8)
+        picture[50:70] = 200
+        data = io.BytesIO()
+        Image.fromarray(picture).save(data, "PNG")
+        outs = []
+        for _ in range(2):
+            images = [(data.getvalue(), "png")]
+            cook.break_band(images, 0, 0.8)
+            outs.append(np.asarray(Image.open(io.BytesIO(images[0][0]))).astype(int)[..., 0])
+        np.testing.assert_array_equal(outs[0], outs[1])
+        self.assertGreater(len(set(outs[0].argmax(0))), 3)
+        self.assertGreater(len(set(outs[0].max(0))), 3)
+        self.assertLessEqual(outs[0].max(), 200)
+
+    def test_the_ears(self):
+        cooked = {"positions": np.array([[0.10, 0, -0.02], [-0.10, 0, -0.02], [0.10, 0, 0.02], [0.05, 0, -0.02]]),
+                  "indices": np.arange(4), "materials": [{"name": "N00_000_00_Face_00_SKIN"}],
+                  "parts": [{"material": 0, "first": 0, "count": 4}]}
+        self.assertEqual(cook.flatten_ears(cooked, side=0.08, behind=0.0, keep=0.5), 2)
+        np.testing.assert_allclose(cooked["positions"][:, 0], [0.09, -0.09, 0.10, 0.05])
+
     def test_the_springs(self):
         cooked = {"springs": [{"name": "Hair", "joints": [{"drag": 0.4, "stiffness": 0.8}]},
                               {"name": "Bust", "joints": [{"drag": 0.1, "stiffness": 0.7}]}]}
