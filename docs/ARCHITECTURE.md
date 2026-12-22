@@ -85,7 +85,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
-| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
+| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk`, `HandHold` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground, the hands on a ledge's edge |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -150,7 +150,8 @@ The solid body rises in one step; the view eases after it in 0.07 s, so a stair 
 
 ### Clamber
 
-When a step up fails, `TryClamber` looks for a level top up to 2.0 m along the walk, checks that the body can pass over the edge, then carries it up in 0.6 s (`tests/test_clamber.cpp`).
+When a step up fails, `TryClamber` looks for a level top up to 2.0 m along the walk, checks that the body can pass over the edge, then carries it up in 0.6 s for a metre and 0.4 of that for every metre more or less (`tests/test_clamber.cpp`).
+`ClimbNow` tells the figure how far the way is, the ledge's height and the place of its edge, found to 3 mm by halving.
 
 ### Grip
 
@@ -441,20 +442,34 @@ The GPU skinning then carries it with the joint, and the character's draw gives 
 The prop is placed by an offset in the model's axes at rest from where the joint is at rest, so a VRoid joint's own turned axes never enter it, and is taken into the space the mesh is bound in by the joint's inverse bind matrix, so a file bound in another pose still holds it at the joint.
 `--skin-prop JOINT` hangs a test box under that joint of the figure of `--skin-test`.
 
+### The camera on its strap
+
+`tools/skin/carry.py` adds them to the figure as it is cooked (`cook.py --camera`), as one part with one material whose colours are squares of a small picture.
+A strap under tension takes the shortest way round, which in the plane it lies in is the convex hull of the body's section; the hull is taken at each of its two edges, so the band leans with the surface, and every point has the joint weights of the nearest cloth, averaged along the strap.
+What a texture makes clear is left out of the section: VRoid's blouse carries the skirt of a coat that is not worn.
+The camera is held by a joint of its own under the hips, a spring of one bone like those of the hair, so it swings a little late and settles after a stop.
+A strap made by hand in Blender was rejected: it would be wrong after every change of the clothes.
+
 ### The light of a character
 
 `PSCharacter` (DESIGN 6.7, `shaders/character_pass.hlsli`) lights an MToon material by the formulas of VRM 1.0 (`shaders/character.hlsli`, tested as C++ by `tests/test_mtoon.cpp`).
 The cosine to the sun or the moon, moved by the shading shift, picks between the lit colour (the base colour) and the shade colour through a ramp as narrow as the toony factor makes it (`MToonShading`); the shadow map and the clouds turn a point to its shade colour.
 The sky light is added on the lit colour, made even in every direction by the GI equalization, then the lamps in their smooth fall-off, the fog (`ThroughAir`) and the last grade.
-VRoid's emission (the hair's highlight) is lit like the surface under it, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
+VRoid's emission (the hair's highlight) is lit by the light that falls there, the sky's too, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
 Every light keeps only `[character] light_hue` of its hue (`LightHue`): a figure is partly tinted by the moment, and the skin stays a skin colour.
 The face and the body keep the same share, so no seam shows at the jaw.
 The normal map bends the normal in the frame of the cooked tangents; the face is lit with the normals of its sphere instead, moved with the head (`FaceCentre`), so its shadow is one clean shape.
 `render/CharacterLook.h` makes cbuffer Toon (b7) from the cooked values; the textures are t8 .. t12, the normal map and the outline's mask read as plain numbers, without the sRGB curve, through `TextureCache`.
 
+The eyes and the brows blend (glTF BLEND) and are drawn after the opaque parts, in the file's order, tested against the depth with less-or-equal and without writing it: VRoid lays the catchlight on the very triangles of the iris, and with less it was never seen.
+Cut out at their alpha instead, as they were before, the lash line and the iris had stepped edges.
+The brows are then drawn once more at 0.4 of their opacity, pulled 6 cm toward the eye (`VSThroughHair`): more than the fringe stands off the brow, less than the head is deep, so they show through the hair and never from behind; a stencil of the hair would do the same and needs another depth format.
+The cut-out parts (hair, clothes) take alpha-to-coverage, as the leaves do.
+`cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and paints the catchlight, whose dot in VRoid's picture lies under the lash, and `--tuck` draws the body in by 8 mm under the skirt, which it showed through with the weight on one leg.
+
 The outline is drawn after each figure: the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out along their normals by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
 The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.
-The blended eyes, brows and lashes get no line, and of the face's materials only the one with VRoid's width mask, which keeps the line to the jaw.
+The eyes, brows and lashes get no line, and of the face's materials only the one with VRoid's width mask, which keeps the line to the jaw.
 
 The tights (DESIGN 6.7) are drawn by `CharacterTights` over the skin of a body whose material has their mask at t14; VRoid paints tights into the body texture, so the body is exported without them (bare legs) and the game draws them.
 The mask is made by `tools/skin/tights.py` from two exports of the body texture, the legwear as it is and the socks hidden: where they are, VRoid lays the legwear's flat colour `C` over the skin by their opacity, so `legwear = bare + a (C - bare)` gives `a` by least squares over the channels, `C` being the most common colour where the two differ.
@@ -477,6 +492,7 @@ In first person no figure is drawn and the radius is 0.
 The figure's motion is keyed by hand (DESIGN 6.7): `data/motion/player.toml` holds the poses that tell a motion apart as controls of a rig, and `tools/skin/keyed.py` cooks them into `build/skin/player.dla` at 60 frames a second (the formats are in its header and in `tools/skin/rig.py`).
 The rig (`rig.py`) turns some forty controls in the figure's own axes (across, up, ahead) into the turns of all joints, so a key says what is seen, "the pelvis 5 cm over the left foot", and not what an axis of a VRoid joint does.
 The arms and the back are turned joint by joint; the legs are placed by the foot and solved as two bones, because a planted foot is a place.
+Thigh and shin are turned with the knee's hinge (`clips.turn_of_frames`): the shortest rotation to the new direction would do for a step, but from a bowed pelvis to a knee at the chest it passes half a turn and leaves the thigh twisted back to front.
 One pitch rolls the foot over its ball or its heel with the lowest point of the sole at the keyed height, so the heel strike, the flat foot and the push-off are one curve; a foot keyed further than the leg is long brings the pelvis down, on a curve without a corner.
 A loop or a gait is a closed cubic spline through its keys (even second derivative, also over the seam); a gait keys one limb by the phase of its own stride and the other side reads it half a loop later, with keys of its own where the sides should differ.
 The foot on the ground goes back under the body at exactly the gait's speed, so it does not slide by construction.
@@ -496,7 +512,7 @@ A node is a motion: its clip, the clock that finds the clip's frame, whether the
 An edge goes from some nodes to one with a fade and conditions on named numbers of the body (speed, what the keys ask for, the metres left to brake, the foot landing next); every frame the first edge of the file that holds is taken, so the order of the lines is the precedence.
 It replaced a switch of seven states in which a second stop would have meant a change in five places; as a table it is one line for the node and one for each way in.
 `render/ClipStates.h` walks the graph and runs the clocks; `ground` is the speed blend and `landing` the same with the hips sunk by `Player::LandWeight` (`landing_dip`).
-Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two leaps by the leg behind, two turns.
+Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two leaps by the leg behind and a third from standing, two turns, a climb and two hops by the height of the ledge.
 A move that ends with a foot landing hands that phase to the gait's cycle (`ClipStates::TakePhase`, `ClipGait::SetCycle`); left before its end, the cycle is put as many metres before that phase as the body would still have moved.
 Air shows the leap by its time while rising and the fall's loop while falling, mixed by the vertical speed.
 A jump enters the air at once, a fall only after 0.12 s, so the lip of a step is no fall.
@@ -535,6 +551,17 @@ Motion matching (a search of a large database of motion each frame) was rejected
 The point is the thing in reach, what E would use (`Things::Reachable`); with none, an idle glance.
 `IdleLife` begins after 0.5 s standing still with no key: every 4 to 8 s (the author's choice) the weight goes over to the other leg (`shift_l`, `shift_r` of the graph, each foot taking its new place in a small slide) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
 The draws come from a fixed linear congruential sequence, so a test and a recorded play repeat.
+
+### The hands on a ledge
+
+`render/HandHold.h` keeps the hands still on the edge while the body passes them.
+One clip serves ledges of every height, because the clock `climb` finds its frame by the share of the way done and the body's rise is the game's; but a clip's hands are right for one height, and a hand that slides on an edge is seen at once.
+When the climb begins, `Grab` looks for the edge ahead of each shoulder, so a wall met at an angle has both hands on it, and keeps the two places in the world.
+Each frame `Apply` solves each arm as two bones (`SetLimb`, the solver of the legs) with the wrist at its place.
+Where the wrist is from the edge follows the shoulder's height over it (`Rolled`, `Wrist`): below the edge the hand hangs, 3.5 cm before the wall with the fingers over the top; as the shoulder rises past the edge the wrist goes up first and then in, so it never cuts the corner, and the palm presses.
+On its way there a wrist under the edge is kept before the wall, and past the straight arm the hold fades (`Reach`): the body has risen out of its hands.
+It looks in the town as drawn (`TownData::DrawnNear`, the triangles within 0.6 m, gathered once a climb in 7 ms): a coping stands 6 cm out of the solid the body walks on and 6 cm over it, enough to bury a hand to the wrist.
+The graph names the hands of a node and how far through the climb they let go at the latest (`hands`, `letgo`).
 
 ### Foot IK
 

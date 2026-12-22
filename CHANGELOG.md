@@ -292,6 +292,12 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Compiled shaders kept on disk under a hash of their contents: a start with nothing changed in 2 to 3 s from about 10, the 15 views of perf.ps1 in 156 s from 261; the compiler's warnings now reach the log (2026-12-23, ARCHITECTURE Compiled shaders, `render/ShaderCache.h`).
 - Pictures of any views in any light from one launch: 12 in 24 s (2026-12-23, BUILD, `tools/views.py`).
 - perf.ps1 stops at an unknown view name in place of starting the game with nothing to measure (2026-12-23, `tools/perf.ps1`).
+- The climb by the ledge: the clip runs by the body's way up, the hands hang from the real edge, roll over it and press, a hop with one hand under 1.15 m; a leap from standing of its own (2026-12-23, DESIGN 6.7, ARCHITECTURE The hands on a ledge, `render/HandHold.h`).
+- The keys of the stop, the start, the fall, standing and the paces again: half the lean back in the stop and the hands low, arms that swing through the start (2026-12-23, DESIGN 6.7, `data/motion/player.toml`).
+- The rig turns thigh and shin with the knee's hinge: the short way from a bowed pelvis to a raised knee had left the thigh half a turn round its own length (2026-12-23, `tools/skin/clips.py` `turn_of_frames`).
+- Nagi's camera on its brick-red strap, laid on the clothes by the cooker, the camera on a spring (2026-12-23, DESIGN 6.7, ARCHITECTURE The camera on its strap, `tools/skin/carry.py`).
+- Nagi's look: eyes and brows blended, a catchlight painted anew, brows through the fringe, blue-black hair with a shade tone, a warm shade on the blouse, the body drawn in under the skirt (2026-12-23, ARCHITECTURE The light of a character, `data/character/nagi.toml`).
+- `--play` takes pictures of named frames in one run (2026-12-23, `src/app/Script.h`).
 
 ## m1-models (done, 2026-11-17)
 
