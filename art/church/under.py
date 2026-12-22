@@ -77,9 +77,9 @@ def cellar(b, Mm, moment, rng):
         b.box(Mm["beam"], x - 0.09, x + 0.09, y0, y1, roof - 0.2, roof - 0.02)
     b.box(Mm["boards"], x0, x1, y0, y1, roof - 0.02, roof)
     b.box(Mm["grass"], x0 - w - 0.1, x1 + w + 0.1, fy0 - 0.1, y1 + w + 0.1, roof + 0.4, roof + 0.47)
-    for k in range(30):                                                     # tufts on the mound
-        tx, ty = rng.uniform(x0 - w, x1 + w), rng.uniform(fy0, y1 + w)
-        b.tube(Mm["grass"], (tx, ty, roof + 0.46), (tx + rng.uniform(-0.05, 0.05), ty, roof + 0.62), 0.05, n=3, r2=0.0)
+    # the other three sides of the mound in the rubble of its front: they stop under the grass, which hung in the air over the plan's walls without them
+    for f, a0, a1 in ((lambda a, zz, o: (x0 - w - o, a, zz), fy0, y1 + w), (lambda a, zz, o: (x1 + w + o, a, zz), fy0, y1 + w), (lambda a, zz, o: (a, y1 + w + o, zz), x0 - w, x1 + w)):
+        coursed(b, rub, f, a0, a1, z - 0.2, roof + 0.4, rng, course=0.3, length=(0.25, 0.55))
     cy0, cy1 = BS["crates"]
     if moment == "A":
         x = x0

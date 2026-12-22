@@ -15,7 +15,7 @@ import random
 from mathutils import Matrix
 
 import kit
-from island import land, spec
+from island import land, palette, spec
 
 PAVE_LIFT = 0.015                  # the top of a slab over the square's floor: the lip at its edge no taller than a joint
 SLAB = (0.9, 0.6, 0.05)            # a slab: along the square, across it, its thickness
@@ -25,8 +25,7 @@ AXIS = (0.82, 0.78, 0.69)          # the paler band from the sea stair to the ar
 AXIS_W = 1.8                       # its width
 MORTAR = (0.44, 0.41, 0.37)
 DRY = ((0.66, 0.62, 0.55), (0.58, 0.55, 0.50), (0.72, 0.67, 0.58), (0.52, 0.49, 0.45))   # the stones of a dry wall
-EARTH = (0.58, 0.49, 0.36)
-GRASS_B = (0.44, 0.48, 0.32)
+GRASS = tuple(int(palette.GROUND["grass"][k:k + 2], 16) / 255 for k in (1, 3, 5))
 COURSE = 0.28                      # the height of a course of dry stone
 FACE_DEPTH = 1.9                   # how far down a terrace's face is built in stones (the rest is in the ground)
 
@@ -40,7 +39,7 @@ def materials(moment):
     def of(colour):
         return colour if moment == "A" else greyer(colour)
     M = {"mortar": kit.flat("stone_mortar_" + moment, of(MORTAR)), "axis": kit.flat("stone_axis_" + moment, of(AXIS)),
-         "earth": kit.flat("stone_earth_" + moment, EARTH if moment == "A" else GRASS_B)}
+         "grass": kit.flat("stone_orchard_top_" + moment, GRASS)}
     for k, c in enumerate(PAVING):
         M["pave%d" % k] = kit.flat("stone_pave%d_%s" % (k, moment), of(c))
     for k, c in enumerate(DRY):
@@ -111,14 +110,14 @@ def dry_face(b, M, rng, frame_pts, length, z_top, moment):
 
 def orchard(moment):
     """The terraces of the orchard (spec.ORCHARD) in one moment: their faces of dry stone to the south and at both ends, a cap of flat stones along the
-    south edge, and the top of earth (grass in B)."""
+    south edge, and the top, of the colour of the island's grass, which stands on it (tools/map/island/parts/grass.py)."""
     M = materials(moment)
     b = kit.Builder(Matrix())
     rng = random.Random(89)
     below = None                                                          # the top of the terrace in front (south) of this one: where its fallen stones lie
     for t in spec.ORCHARD:
         x0, x1, y0, y1, top = t["x0"], t["x1"], t["y0"], t["y1"], t["top"]
-        b.box(M["earth"], x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, top - 0.02, top + 0.012)
+        b.box(M["grass"], x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, top - 0.02, top + 0.012)
         dry_face(b, M, rng, (x0, y0, 1.0, 0.0, 0.0, -1.0), x1 - x0, top - 0.06, moment)                # the south face
         dry_face(b, M, rng, (x0, y1, 0.0, -1.0, -1.0, 0.0), y1 - y0, top - 0.06, moment)               # the west end
         dry_face(b, M, rng, (x1, y0, 0.0, 1.0, 1.0, 0.0), y1 - y0, top - 0.06, moment)                 # the east end
