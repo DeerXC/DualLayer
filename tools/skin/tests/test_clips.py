@@ -49,6 +49,13 @@ TARGET = [("hips", -1, (0.0, 1.0, 0.0), turn_about((0, 1, 0), 30)),
           ("leftLowerLeg", 1, (-0.1, 0.55, 0.0), turn_about((0, 0, 1), -70)),
           ("leftFoot", 2, (-0.1, 0.1, 0.0), np.eye(3))]
 
+# the same with a right leg and toes, 0.12 m ahead of each ankle
+TWO_LEGS = TARGET + [("leftToes", 3, (-0.1, 0.02, 0.12), np.eye(3)),
+                     ("rightUpperLeg", 0, (0.1, 1.0, 0.0), turn_about((1, 0, 0), 50)),
+                     ("rightLowerLeg", 5, (0.1, 0.55, 0.0), turn_about((0, 0, 1), 70)),
+                     ("rightFoot", 6, (0.1, 0.1, 0.0), np.eye(3)),
+                     ("rightToes", 7, (0.1, 0.02, 0.12), np.eye(3))]
+
 
 def target_joints(table=TARGET):
     globals_, joints = [], []
@@ -415,6 +422,51 @@ class Crouch(unittest.TestCase):
         self.assertGreater(smooth[5], smooth[3])           # it still follows the values up again
 
 
+class Tracks(unittest.TestCase):
+    def crossing_gait(self, frames=16):
+        """Both legs swinging, the feet crossing the middle: each thigh turned in by 12 degrees, the toes in by 10; a
+        foot lifted behind the body has its toes under or behind the ankle."""
+        joints = target_joints(TWO_LEGS)
+        index = {jt["name"]: i for i, jt in enumerate(joints)}
+        rest = [jt["inverse"][:3, :3].T for jt in joints]
+        turns = []
+        for f in range(frames):
+            t = [np.eye(3) for _ in joints]
+            for side, sign, phase in (("left", -1.0, 0.0), ("right", 1.0, np.pi)):
+                swing = np.sin(2.0 * np.pi * f / frames + phase)
+                lift = max(0.0, np.cos(2.0 * np.pi * f / frames + phase))
+                rows = {"UpperLeg": turn_about((0, 0, 1), -sign * 12.0) @ turn_about((1, 0, 0), -25.0 * swing),
+                        "LowerLeg": turn_about((1, 0, 0), 10.0 + 100.0 * lift),
+                        "Foot": turn_about((0, 1, 0), -sign * 10.0)}
+                for name, turn in rows.items():
+                    j = index[side + name]
+                    t[j] = rest[j] @ turn @ rest[j].T
+            turns.append(t)
+        return joints, turns, [0.0] * frames
+
+    def test_each_foot_keeps_its_line(self):
+        joints, turns, rise = self.crossing_gait()
+        index = {jt["name"]: i for i, jt in enumerate(joints)}
+        out = clips.tracks(joints, turns, rise, 0.06, 6.0)
+        before = np.array([clips.model_places(joints, t, r) for t, r in zip(turns, rise)])
+        after = np.array([clips.model_places(joints, t, r) for t, r in zip(out, rise)])
+        for side, sign in (("left", -1.0), ("right", 1.0)):
+            hip, knee, ankle, toes = (after[:, index[side + n]] for n in ("UpperLeg", "LowerLeg", "Foot", "Toes"))
+            # neither the ankle nor the toes over the middle, in any frame; the ankle's height and way ahead kept
+            self.assertGreaterEqual((sign * ankle[:, 0]).min(), clips.MIDLINE_MARGIN - 1e-6)
+            self.assertGreaterEqual((sign * toes[:, 0]).min(), clips.MIDLINE_MARGIN - 1e-6)
+            self.assertLess(np.abs(ankle[:, 1:] - before[:, index[side + "Foot"], 1:]).max(), 1e-6)
+            # on the ground the toes point out by the angle asked for
+            low = before[:, index[side + "Foot"], 1]
+            low = low < low.min() + clips.GROUND_BAND
+            way = toes[low] - ankle[low]
+            self.assertAlmostEqual(np.degrees(np.arctan2(sign * way[:, 0], way[:, 2])).mean(), 6.0, places=4)
+            # the knee in front of the line from the hip to the ankle in every frame: it never flips behind
+            u = (ankle - hip) / np.linalg.norm(ankle - hip, axis=1, keepdims=True)
+            bend = (knee - hip) - ((knee - hip) * u).sum(axis=1, keepdims=True) * u
+            self.assertGreater(bend[:, 2].min(), 0.0)
+
+
 class Character(unittest.TestCase):
     def test_rows_come_after_the_style(self):
         style = clips.style_of("walk", "player")
@@ -428,7 +480,7 @@ class Character(unittest.TestCase):
         style = clips.style_of("run", "nobody")
         self.assertEqual(style["fix"], [(j, a, d) for c, j, a, d in clips.STYLE_FIX if c == "run"])
         self.assertEqual(style["sway"], clips.STYLE_SWAY["run"])
-        self.assertEqual(clips.style_of("idle", "player"), {"scale": [], "fix": [], "sway": 0.0})
+        self.assertEqual(clips.style_of("idle", "player"), {"scale": [], "fix": [], "sway": 0.0, "tracks": None})
 
     def test_every_row_names_a_gait_and_an_axis(self):
         gaits = [name for name, _, kind, _ in clips.CLIPS if kind == "gait"]

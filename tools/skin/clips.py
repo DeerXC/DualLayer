@@ -69,8 +69,8 @@ The style (STYLE_SCALE, STYLE_FIX, STYLE_SWAY below): the correction fits a clip
                  s < 1 keeps the pose of the middle of the swing and makes the swing smaller: a shorter stride, a
                  smaller arm swing. The loop's metres are measured after it (The speed of a gait), so a shorter stride
                  at the same speed of the body is a quicker step, as a slight figure walks.
-        fix      rows as POSE_FIX's, after the scale: the knees a little in and the shins out (the feet stay a fist
-                 apart), the arms near the skirt without touching it, the run's fists out of the middle of the belly.
+        fix      rows as POSE_FIX's, after the scale: the arms near the skirt without touching it, the run's fists out
+                 of the middle of the belly. The legs are placed by The tracks.
         sway     the hips rolled round "ahead" by -A sin(2 pi (f - sync) / frames) degrees: from the left foot's strike
                  (the loop's sync) the left hip is up through the left foot's half of the loop, then the right. The
                  upper legs are turned back by the same angle, so the legs keep the clip's angles, and the spine by
@@ -79,6 +79,19 @@ The style (STYLE_SCALE, STYLE_FIX, STYLE_SWAY below): the correction fits a clip
                  down by what the higher foot rose, so the foot on the ground stays on it.
     A walk or run that the scale, the fix or the sway does not name is cooked as before; the idle, the air's clips
     and the moves have no style.
+
+The tracks (TRACKS, LATERAL_KEEP, MIDLINE_MARGIN below): the clips are a model's walk and an athlete's sprint, whose
+    feet land on one line or over it; on the figure the walk read as pigeon-toed and the sprint's feet nearly hooked.
+    After the style each foot gets a line of its own beside the middle:
+        x(f)   = side (half + LATERAL_KEEP side (x_clip(f) - mean of x_clip on the ground)), side -1 left, +1 right,
+                 never nearer the middle than MIDLINE_MARGIN and what the toes reach in past the ankle;
+        foot   turned round up by one angle for the whole loop, so its toes point `toe_out` degrees out on the ground;
+        leg    solved as two bones (set_legs), the knee bent toward `toe_out` degrees out: over the toes.
+    The height and the way ahead stay the clip's, so the stride and its speed do too. WHY the ankles and not turns of
+    the thigh and shin (rows of STYLE_FIX did it before): a fixed turn moves the foot by an amount that changes with
+    the leg's bend, so the feet were apart in one frame and crossed in another, and it left the knees inside them.
+    WHY the knee by a fixed way: a foot lifted behind the body points down or back, and a knee that followed it
+    flipped behind the leg.
 
 The character (CHARACTERS below): the style is one figure's; each cooked character (by the name of its .dls) then
     gets its own share of the sway and rows of its own after STYLE_FIX, so the same clips carry two people's natures.
@@ -205,18 +218,10 @@ STYLE_SCALE = (("walk", "leftUpperLeg", 0.75), ("walk", "rightUpperLeg", 0.75), 
                ("run", "leftUpperArm", 0.75), ("run", "rightUpperArm", 0.75),
                ("run", "leftLowerArm", 0.8), ("run", "rightLowerArm", 0.8))
 # clip, joint, axis, degrees: rows as POSE_FIX's, after the scale (header, The style)
-STYLE_FIX = (("walk", "leftUpperLeg", "ahead", 1.0),     # the knees a little in
-             ("walk", "rightUpperLeg", "ahead", -1.0),
-             ("walk", "leftLowerLeg", "ahead", -7.0),    # the shins out: the feet a fist apart
-             ("walk", "rightLowerLeg", "ahead", 7.0),
-             ("walk", "leftUpperArm", "ahead", 1.0),     # the arms nearer the skirt
+STYLE_FIX = (("walk", "leftUpperArm", "ahead", 1.0),     # the arms nearer the skirt
              ("walk", "rightUpperArm", "ahead", -1.0),
              ("walk", "leftLowerArm", "across", -10.0),  # the elbows a little bent
              ("walk", "rightLowerArm", "across", -10.0),
-             ("run", "leftUpperLeg", "ahead", 3.0),
-             ("run", "rightUpperLeg", "ahead", -3.0),
-             ("run", "leftLowerLeg", "ahead", -4.5),
-             ("run", "rightLowerLeg", "ahead", 4.5),
              ("run", "leftUpperArm", "ahead", -2.0),     # the arms a little out and round, the hands beside the skirt
              ("run", "rightUpperArm", "ahead", 2.0),
              ("run", "leftUpperArm", "up", -6.0),
@@ -226,6 +231,10 @@ STYLE_FIX = (("walk", "leftUpperLeg", "ahead", 1.0),     # the knees a little in
 # clip: degrees of the hips' roll at its most, the hip over the foot on the ground up (header, The style)
 STYLE_SWAY = {"walk": 4.0, "run": 2.5}
 SWAY_SPINE = 0.6            # share of the hips' roll the spine turns back
+# gait: (metres from the middle to each ankle on the ground, degrees its toes point out) (header, The tracks)
+TRACKS = {"walk": (0.065, 8.0), "run": (0.06, 6.0)}
+LATERAL_KEEP = 0.5          # share of the clip's motion of a foot across that is kept round its line
+MIDLINE_MARGIN = 0.045      # metres: an ankle comes no nearer the middle (half a sole: the sole never crosses it)
 # the .dls's name: share of STYLE_SWAY, rows (clip, joint, axis, degrees) after STYLE_FIX (header, The character)
 CHARACTERS = {"player": {"sway": 0.5,                                    # Nagi: restrained and quiet
                          "fix": (("walk", "head", "ahead", 1.5),       # the head 1.5 degrees aside
@@ -520,22 +529,25 @@ def turn_from_to(a, b):
     return (np.eye(3) + s * cross + (1.0 - c) * cross @ cross).T
 
 
-def two_bone_knee(hip, knee, ankle, target):
+def two_bone_knee(hip, knee, ankle, target, bend=None):
     """The knee of the chain hip - knee - ankle moved so the ankle reaches `target` (as near as the bones reach, on
-    the line toward it): the law of cosines at the hip, the knee on the side of the line it was bent to."""
+    the line toward it): the law of cosines at the hip, the knee on the side of the line it was bent to, or toward
+    `bend` where it is given."""
     thigh, shin = np.linalg.norm(knee - hip), np.linalg.norm(ankle - knee)
     line = target - hip
     reach = float(np.clip(np.linalg.norm(line), abs(thigh - shin) + 1e-6, thigh + shin - 1e-6))
     u = line / np.linalg.norm(line)
-    side = (knee - hip) - np.dot(knee - hip, u) * u
+    toward = knee - hip if bend is None else np.asarray(bend, np.float64)
+    side = toward - np.dot(toward, u) * u
     side = side / np.linalg.norm(side) if np.linalg.norm(side) > 1e-9 else np.array([0.0, 0.0, 1.0])
     cos_a = np.clip((thigh * thigh + reach * reach - shin * shin) / (2.0 * thigh * reach), -1.0, 1.0)
     return hip + thigh * (cos_a * u + np.sqrt(1.0 - cos_a * cos_a) * side)
 
 
-def set_legs(joints, frame_turns, rise, targets, foot_turns=None):
+def set_legs(joints, frame_turns, rise, targets, foot_turns=None, bends=None):
     """One frame's turns with each named leg solved (thigh and shin) so its ankle is at targets[side] (model space)
-    under the hips at `rise`; the foot keeps its turn in the model, or takes foot_turns[side] (header, The crouch)."""
+    under the hips at `rise`; the foot keeps its turn in the model, or takes foot_turns[side]; the knee bends to the
+    side it was, or toward bends[side] (header, The crouch)."""
     index = {jt["name"]: i for i, jt in enumerate(joints)}
     g = model_globals(joints, frame_turns, rise)
     local = [jt["local"][:3, :3] for jt in joints]
@@ -544,7 +556,7 @@ def set_legs(joints, frame_turns, rise, targets, foot_turns=None):
         u, low, foot = index[side + "UpperLeg"], index[side + "LowerLeg"], index[side + "Foot"]
         hip, knee, ankle = g[u][3], g[low][3], g[foot][3]
         target = np.asarray(target, np.float64)
-        new_knee = two_bone_knee(hip, knee, ankle, target)
+        new_knee = two_bone_knee(hip, knee, ankle, target, bends.get(side) if bends else None)
         upper = g[u][:3, :3] @ turn_from_to(knee - hip, new_knee - hip)
         lower = g[low][:3, :3] @ turn_from_to(ankle - knee, target - new_knee)
         sole = foot_turns[side] if foot_turns and side in foot_turns else g[foot][:3, :3]
@@ -585,6 +597,37 @@ def under_and_smooth(values, half):
     n = len(v)
     least = np.array([v[max(0, f - half):f + half + 1].min() for f in range(n)])
     return np.array([least[max(0, f - half):f + half + 1].mean() for f in range(n)])
+
+
+def tracks(joints, turns, rise, half, toe_out):
+    """(turns) of a gait with each foot on its own line (header, The tracks): the ankles moved across so that, on the
+    ground, each is `half` metres from the middle, the clip's motion across kept LATERAL_KEEP and never nearer the
+    middle than MIDLINE_MARGIN; each foot turned round up by one angle so its toes point `toe_out` degrees out on the
+    ground; the legs solved for it, each knee bent the way its foot points on the ground."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    places = np.array([model_places(joints, t, r) for t, r in zip(turns, rise)])
+    plan = {}
+    for side, sign in (("left", -1.0), ("right", 1.0)):
+        ankle, toes = places[:, index[side + "Foot"]], places[:, index[side + "Toes"]]
+        low = ankle[:, 1] < ankle[:, 1].min() + GROUND_BAND
+        yaw = np.degrees(np.arctan2(toes[:, 0] - ankle[:, 0], toes[:, 2] - ankle[:, 2]))   # + toward the right
+        across = sign * half + LATERAL_KEEP * (ankle[:, 0] - ankle[low, 0].mean())
+        angle = np.radians(sign * toe_out - yaw[low].mean())     # one turn round up for every frame of the foot
+        turn = turn_from_to((0.0, 0.0, 1.0), (np.sin(angle), 0.0, np.cos(angle)))
+        toes_in = np.maximum(0.0, -sign * ((toes - ankle) @ turn)[:, 0])     # the toes nearer the middle than the ankle
+        across = sign * np.maximum(sign * across, MIDLINE_MARGIN + toes_in)
+        plan[side] = (sign, across, turn)
+    out = []
+    for f, (t, r) in enumerate(zip(turns, rise)):
+        g = model_globals(joints, t, r)
+        targets, soles, bends = {}, {}, {}
+        for side, (sign, across, turn) in plan.items():
+            ankle = places[f, index[side + "Foot"]]
+            targets[side] = np.array([across[f], ankle[1], ankle[2]])
+            soles[side] = g[index[side + "Foot"]][:3, :3] @ turn
+            bends[side] = np.array([sign * np.sin(np.radians(toe_out)), 0.0, np.cos(np.radians(toe_out))])
+        out.append(set_legs(joints, t, r, targets, soles, bends))
+    return out
 
 
 def shallow_crouch(joints, turns, rise, keep, bend_least, half):
@@ -676,7 +719,7 @@ def style_of(clip, character):
     own = CHARACTERS.get(character, {})
     return {"scale": [(joint, share) for c, joint, share in STYLE_SCALE if c == clip],
             "fix": [(joint, axis, degrees) for c, joint, axis, degrees in STYLE_FIX + own.get("fix", ()) if c == clip],
-            "sway": STYLE_SWAY.get(clip, 0.0) * own.get("sway", 1.0)}
+            "sway": STYLE_SWAY.get(clip, 0.0) * own.get("sway", 1.0), "tracks": TRACKS.get(clip)}
 
 
 def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None, style=None):
@@ -692,6 +735,8 @@ def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None, style=Non
     turns = pose_fix(joints, turns, driven, fixes)
     if style:
         turns, rise = stylise(joints, turns, rise, driven, dump["fps"], style)
+    if style and style.get("tracks"):
+        turns = tracks(joints, turns, rise, *style["tracks"])
     if grounded:
         shift = ground_shift(joints, turns, rise)
         rise = [r + shift for r in rise]
