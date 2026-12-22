@@ -13,6 +13,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
 import dlt  # noqa: E402
+from island import mesh as M  # noqa: E402
 from island import palette as P  # noqa: E402
 from town import materials as mats  # noqa: E402
 
@@ -35,6 +36,14 @@ class TestFit(unittest.TestCase):
         Lb, Cb, _ = mats.to_lch(mats.fit(c, "B"))
         self.assertLess(Lb, La)
         self.assertLess(Cb, Ca)
+
+    def test_plants_are_the_strongest_colours(self):
+        """6.2: a leaf up to 0.09, a petal up to 0.15; every other material but the roofs stays under both, at both moments."""
+        self.assertEqual((mats.chroma_cap("A", "foliage"), mats.chroma_cap("A", "flower")), (0.090, 0.150))
+        for w in "AB":
+            others = [mats.chroma_cap(w, r) for r in M.ROLES if r not in ("foliage", "flower", "roof")]
+            self.assertLess(max(others), mats.chroma_cap(w, "foliage"))
+            self.assertLess(mats.chroma_cap(w, "foliage"), mats.chroma_cap(w, "flower"))
 
     def test_hue_kept(self):
         for c in [(0.93, 0.79, 0.54), (0.70, 0.25, 0.18), (0.30, 0.48, 0.30), (0.14, 0.12, 0.11)]:     # a wash, a red over the cap, a sage, a warm near black
@@ -59,6 +68,12 @@ class TestTownFile(unittest.TestCase):
             for w, (c, shines) in both.items():
                 if not shines:
                     self.assertLessEqual(mats.to_lch(c)[1], mats.chroma_cap(w, name.split(" ")[0]) + ROUNDING, (name, w, c))
+
+    def test_the_flowers_keep_their_colour(self):
+        """The geraniums and the bougainvillea are flowers in the file, and are stronger in A than a leaf may be."""
+        chroma = [mats.to_lch(both["A"][0])[1] for name, both in self.materials() if name.startswith("flower")]
+        self.assertGreater(len(chroma), 1)
+        self.assertGreater(max(chroma), mats.chroma_cap("A", "foliage"))
 
     def test_one_warm_accent(self):
         for name, both in self.materials():

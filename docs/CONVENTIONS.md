@@ -69,6 +69,6 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Moments | each object carries `moment` = `A`, `B` or `AB` (a collection of that name, and the node's glTF extras); the cooker skips a node of `B` alone | `tools/art/export.py`, `tools/map/town/art.py` |
 | Collision | none in the art: the plan's solids of what a piece replaces are the colliders | `spec.ART` |
 | Sides | one side for a closed mesh; both (glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave | `tools/art/export.py` |
-| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, glass, lit, and grass and rock for an area's own ground) follows from the start of its name (`ROLE_OF`) | `tools/map/town/art.py` |
+| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, flower, glass, lit, and grass and rock for an area's own ground) follows from the start of its name (`ROLE_OF`) | `tools/map/town/art.py` |
 | Occlusion | only the materials of `kit.MAPPED` (walls, eave undersides, steps, doors, rubble, terrace, boards) take the map; small boxes are finer than its pixels | `art/harbour/kit.py` |
 | Judged as the game shows it | one unlit colour (`kit.flat`), fitted by `materials.py` `fit` (DESIGN 6.10) | `tools/shots.py` |

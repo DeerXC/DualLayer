@@ -29,7 +29,7 @@ RULES = dict(
     cell=0.2,                    # the grid that finds which pieces may touch
     line=dict(long=2.5, thin=5.0, end=1.0, head=1.8),      # a line: longer than `long`, `thin` times longer than wide; an end is its last `end` (a rail may run that far past its last post); it clears `head` over a way
                                                            # (the nets of the lanes are ducked under, by the table of finds: a head, not a door's height)
-    loose=('wood', 'cloth', 'foliage', 'debris', 'paper', 'crate', 'rope', 'plank', 'box', 'pot', 'slats'),   # the roles of what is put down, not built
+    loose=('wood', 'cloth', 'foliage', 'flower', 'debris', 'paper', 'crate', 'rope', 'plank', 'box', 'pot', 'slats'),   # the roles of what is put down, not built
     light=('cloth', 'iron', 'rope', 'lit', 'net'),          # the roles a line is made of
     small=4.0,                   # a loose thing is no larger than this across
     roof=0.3,                    # on a roof: this far under the eave of the house it stands over, or higher

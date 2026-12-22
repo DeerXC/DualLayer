@@ -13,9 +13,11 @@ ALBEDO = {
     "A": dict(
         chroma=0.050,                      # the most chroma a material keeps (Part C sets the caps by role of 6.2)
         chroma_of=dict(trim=0.080,         # roles allowed more: the trim (doors, shutters at the eye), the one contrast of hue on a building (6.12), about a tenth of it;
-                       roof=0.100)),       # the roofs, dark and saturated (6.2: 0.06 to 0.10)
+                       roof=0.100,         # the roofs, dark and saturated (6.2: 0.06 to 0.10)
+                       foliage=0.090, flower=0.150)),      # leaves, and petals: the only strong colour of the island (6.2)
     "B": dict(
         chroma=0.020,
+        chroma_of=dict(foliage=0.036, flower=0.060),      # plants keep the ratio to the rest that they have in A
         lightness=0.80),                   # B is weathered and damp: every lightness is this much of A's (the moon's own colour does the rest)
 }
 

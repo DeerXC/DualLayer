@@ -364,7 +364,7 @@ def stone_pile(mesh, x, y, z, rng, **_):
 def crates(mesh, x, y, z, rng, **_):
     for k in range(3):
         box(mesh, 'wood', x + 0.6 * (k % 2) - 0.3, y, z + 0.5 * (k // 2), 0.55, 0.55, 0.5, tone(P['wood'], 1.0 + 0.1 * k))
-    with mesh.part('foliage', False):
+    with mesh.part('flower', False):
         mesh.blob(np.array([x, y, z + 0.62]), 0.2, 0.5, (0.74, 0.28, 0.2), rng, colvar=0.1)
 
 
