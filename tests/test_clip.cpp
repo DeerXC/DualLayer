@@ -7,12 +7,13 @@
 // in memory for the test figure (data/test/figure.dls) read back, a track of a joint the model lacks is left out, and a
 // wrong mark, an unknown version, a file cut short, counts larger than the file and bytes left over are refused with
 // the output unchanged; a move's travel and heading read back, the frame for a distance is found between frames and
-// held at the ends, and a file of version 1 reads with travel and heading 0;
+// held at the ends;
 // sampling slerps between the two frames round the cycle, starts at the sync frame and runs from the last frame into
 // the first; the weights of idle and the gaits (walk, run, an optional sprint) sum to 1, at most two gaits at once, and change as
 // the speed passes the clips' own speeds; a sprint slower than the run is refused; the cycle
-// turns once while the body moves the loop's metres and stands still while the body does; the held cycle keeps the
-// strikes and passings where they are, runs slower there and quicker between, never goes back and wraps into 0 .. 1;
+// turns once while the body moves the loop's metres and stands still while the body is held; setting off from a stand the
+// free leg steps first, the leg stood on follows the cycle while moving and picks the idle's twin, and a move that ended
+// with a foot landing sets the cycle by the metres still to go;
 // a clip at rest gives the bind pose, and its rise lifts the hips straight up in model space.
 // Returns 1 when a check fails.
 #include "check.h"
@@ -70,9 +71,9 @@ float AngleBetween(const Quat& a, const Quat& b)
 struct ClipFile
 {
     std::vector<std::uint8_t> bytes;
-    std::uint32_t version = 2;  ///< 1: no travel and heading per frame
-    float travelStep = 0.0f;    ///< metres ahead a frame (version 2)
-    float headingStep = 0.0f;   ///< radians a frame (version 2)
+    float sideStep = 0.0f;      ///< metres across a frame
+    float travelStep = 0.0f;    ///< metres ahead a frame
+    float headingStep = 0.0f;   ///< radians a frame
 
     void Raw(const void* p, std::size_t n)
     {
@@ -90,7 +91,7 @@ struct ClipFile
     void Header(std::uint32_t clips)
     {
         Raw("DLCL", 4);
-        U32(version);
+        U32(3);
         U32(clips);
     }
     /// A clip of `frames` frames on `tracks`: frame f turns every track by f * step round `axis`, rises f * riseStep.
@@ -110,11 +111,9 @@ struct ClipFile
         for (std::uint32_t f = 0; f < frames; ++f)
         {
             F32(riseStep * static_cast<float>(f));
-            if (version >= 2)
-            {
-                F32(travelStep * static_cast<float>(f));
-                F32(headingStep * static_cast<float>(f));
-            }
+            F32(sideStep * static_cast<float>(f));
+            F32(travelStep * static_cast<float>(f));
+            F32(headingStep * static_cast<float>(f));
             for (std::size_t k = 0; k < tracks.size(); ++k)
             {
                 const Quat q = AxisAngle(axis, step * static_cast<float>(f));
@@ -174,7 +173,7 @@ void TestFile(const dl::SkinModel& model)
     extra.push_back(0);
     CHECK(refused(extra));
     std::vector<std::uint8_t> future = file.bytes;
-    future[4] = 3; // a version this reader does not know
+    future[4] = 4; // a version this reader does not know
     CHECK(refused(future));
     std::vector<std::uint8_t> huge = file.bytes;
     const std::uint32_t frames = 0x40000000u;
@@ -186,6 +185,7 @@ void TestMoves(const dl::SkinModel& model)
 {
     const float z[3] = {0, 0, 1};
     ClipFile file; // a move: 0.1 m ahead and 0.2 radians round up a frame
+    file.sideStep = 0.01f;
     file.travelStep = 0.1f;
     file.headingStep = 0.2f;
     file.Header(1);
@@ -199,6 +199,7 @@ void TestMoves(const dl::SkinModel& model)
     }
     const dl::SkinClip& clip = clips[0];
     CHECK(clip.travel.size() == 5 && Near(clip.travel[3], 0.3f) && Near(clip.heading[4], 0.8f));
+    CHECK(Near(dl::SampleClipAt(clip, 2.5f, model.joints.size()).side, 0.025f));
     CHECK(Near(dl::FrameAtTravel(clip, 0.25f), 2.5f));  // between frames 2 and 3
     CHECK(Near(dl::FrameAtTravel(clip, -1.0f), 0.0f));  // before it begins
     CHECK(Near(dl::FrameAtTravel(clip, 9.0f), 4.0f));   // past its end: the last frame
@@ -210,13 +211,6 @@ void TestMoves(const dl::SkinModel& model)
     const std::size_t n = model.joints.size();
     CHECK(SameMatrix(dl::QuatToAffine(dl::SampleClipAt(clip, 2.5f, n).turns[spine]), dl::RotationAxis(z, 0.5f)));
     CHECK(SameMatrix(dl::QuatToAffine(dl::SampleClipAt(clip, 9.0f, n).turns[spine]), dl::RotationAxis(z, 0.8f)));
-
-    ClipFile old; // a file of version 1 still reads, its travel and heading 0
-    old.version = 1;
-    old.Header(1);
-    old.Clip("walk", 3, {"spine"}, 2.0f, 0.0f, z, 0.1f, 0.01f);
-    CHECK(dl::ParseSkinClips(old.bytes, model, clips, error) && clips.size() == 1 && clips[0].travel.size() == 3 &&
-          Near(clips[0].travel[2], 0.0f) && Near(clips[0].heading[2], 0.0f) && Near(clips[0].rise[2], 0.02f));
 }
 
 void TestSample(const dl::SkinModel& model)
@@ -287,38 +281,14 @@ void TestWeights()
     CHECK(sums);
 }
 
-void TestHeld()
-{
-    // the four slow points stay put; no hold is the even cycle
-    for (float c : {0.0f, 0.25f, 0.5f, 0.75f})
-    {
-        CHECK(Near(dl::HeldCycle(c, 0.3f), c));
-    }
-    CHECK(Near(dl::HeldCycle(0.1f, 0.0f), 0.1f));
-    // the speed at the right foot's strike is 1 - hold, half way to a passing 1 + hold
-    const float d = 1.0e-3f;
-    CHECK(Near((dl::HeldCycle(0.5f + d, 0.3f) - dl::HeldCycle(0.5f - d, 0.3f)) / (2 * d), 0.7f, 2e-3f));
-    CHECK(Near((dl::HeldCycle(0.125f + d, 0.3f) - dl::HeldCycle(0.125f - d, 0.3f)) / (2 * d), 1.3f, 2e-3f));
-    // it never goes back, even past the clamp (hold 5 is held at 0.9), and it wraps a cycle past 1
-    bool rising = true;
-    float last = -1.0f;
-    for (int i = 0; i < 1000; ++i)
-    {
-        const float c = dl::HeldCycle(static_cast<float>(i) / 1000.0f, 5.0f);
-        rising = rising && c >= last;
-        last = c;
-    }
-    CHECK(rising);
-    CHECK(Near(dl::HeldCycle(1.25f, 0.3f), 0.25f) && Near(dl::HeldCycle(-0.75f, 0.3f), 0.25f));
-}
-
 void TestGait(const dl::SkinModel& model)
 {
     const float z[3] = {0, 0, 1};
     const float x[3] = {1, 0, 0};
     ClipFile file;
-    file.Header(3);
-    file.Clip("idle", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);              // at rest
+    file.Header(4);
+    file.Clip("idle_l", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);              // at rest
+    file.Clip("idle_r", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);              // at rest
     file.Clip("walk", 30, {"leftUpperArm"}, 1.5f, 0.0f, x, 0.05f, 0.0f);        // 1.5 m in 1 s: 1.5 m/s
     file.Clip("run", 20, {"leftUpperArm"}, 3.0f, 0.0f, x, -0.05f, 0.0f);        // 3 m in 2/3 s: 4.5 m/s
     std::vector<dl::SkinClip> clips;
@@ -336,6 +306,19 @@ void TestGait(const dl::SkinModel& model)
     }
     CHECK(identity);
 
+    CHECK(gait.Find("idle_l") == nullptr && gait.Find("stop_l") == nullptr);
+    // from a stand on the left leg the cycle begins in that leg's stride: the right foot steps first
+    gait.Advance(0.0f, 0.0f, 0.1f);
+    gait.Advance(0.5f, 0.0f, 0.1f);
+    CHECK(gait.Stance() == 0 && Near(gait.Cycle(), 0.3f));
+    gait.SetStance(1);
+    gait.Advance(0.0f, 0.0f, 0.1f);
+    gait.Advance(0.5f, 0.0f, 0.1f);
+    CHECK(Near(gait.Cycle(), 0.8f));
+    // a move left 0.3 m before the right foot's landing: a fifth of the walk's 1.5 m before 1/2
+    gait.SetCycle(0.5f, 0.3f, 1.5f);
+    CHECK(Near(gait.Cycle(), 0.3f));
+    gait.SetCycle(0.0f, 0.0f, 1.5f);
     // at the walk's own speed the cycle turns once while the body moves 1.5 m, in any steps
     for (int i = 0; i < 10; ++i)
     {
@@ -343,24 +326,26 @@ void TestGait(const dl::SkinModel& model)
     }
     CHECK(Near(gait.Cycle(), 0.0f, 1.0e-3f) || Near(gait.Cycle(), 1.0f, 1.0e-3f));
     gait.Advance(1.5f, 0.375f, 0.25f);
-    CHECK(Near(gait.Cycle(), 0.25f, 1.0e-3f));
+    CHECK(Near(gait.Cycle(), 0.25f, 1.0e-3f) && gait.Stance() == 0); // the left leg bears
     // above the run's speed the run's loop sets the pace: 3 m a cycle
     gait.Advance(6.0f, 0.75f, 0.125f);
     CHECK(Near(gait.Cycle(), 0.5f, 1.0e-3f));
-    // a body that does not move does not move the cycle (pushing into a wall)
-    gait.Advance(0.0f, 0.0f, 0.5f);
+    // a body held in its place does not move the cycle (pushing into a wall)
+    gait.Advance(1.0f, 0.0f, 0.5f);
     CHECK(Near(gait.Cycle(), 0.5f, 1.0e-3f));
 
     // with a sprint clip (6 m in 0.8 s: 7.5 m/s) the sprint's loop sets the pace past its speed: 6 m a cycle
     ClipFile withSprint;
-    withSprint.Header(4);
-    withSprint.Clip("idle", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    withSprint.Header(5);
+    withSprint.Clip("idle_l", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    withSprint.Clip("idle_r", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
     withSprint.Clip("walk", 30, {"leftUpperArm"}, 1.5f, 0.0f, x, 0.05f, 0.0f);
     withSprint.Clip("run", 20, {"leftUpperArm"}, 3.0f, 0.0f, x, -0.05f, 0.0f);
     withSprint.Clip("sprint", 24, {"leftUpperArm"}, 6.0f, 0.0f, x, 0.02f, 0.0f);
     dl::ClipGait fast;
     CHECK(dl::ParseSkinClips(withSprint.bytes, model, clips, error) && fast.Set(model, clips, error));
     CHECK(fast.GaitSpeeds().size() == 3 && Near(fast.GaitSpeeds()[2], 7.5f));
+    fast.SetCycle(0.0f, 0.0f, 9.0f);
     fast.Advance(9.0f, 1.5f, 0.2f);
     CHECK(Near(fast.Cycle(), 0.25f, 1.0e-3f));
     // anchored to the body's paces (walk 0.85, jog 4.4, sprint 6.0) each pace shows its own gait whole; the cycle
@@ -396,8 +381,9 @@ void TestGait(const dl::SkinModel& model)
     CHECK(gait.Anchors().size() == 2 && Near(gait.Anchors()[1], 4.4f));
     // a sprint slower than the run is refused
     ClipFile slowSprint;
-    slowSprint.Header(4);
-    slowSprint.Clip("idle", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    slowSprint.Header(5);
+    slowSprint.Clip("idle_l", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    slowSprint.Clip("idle_r", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
     slowSprint.Clip("walk", 30, {"leftUpperArm"}, 1.5f, 0.0f, x, 0.05f, 0.0f);
     slowSprint.Clip("run", 20, {"leftUpperArm"}, 3.0f, 0.0f, x, -0.05f, 0.0f);
     slowSprint.Clip("sprint", 30, {"leftUpperArm"}, 2.0f, 0.0f, x, 0.02f, 0.0f);
@@ -413,15 +399,16 @@ void TestRise(const dl::SkinModel& model)
 {
     const float z[3] = {0, 0, 1};
     ClipFile file;
-    file.Header(3);
-    file.Clip("idle", 2, {"hips"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    file.Header(4);
+    file.Clip("idle_l", 2, {"hips"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    file.Clip("idle_r", 2, {"hips"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
     file.Clip("walk", 2, {"hips"}, 1.0f, 0.0f, z, 0.0f, 0.0f);
     file.Clip("run", 2, {"hips"}, 2.0f, 0.0f, z, 0.0f, 0.0f); // faster than the walk, as Set asks
-    // the idle's rise: -0.05 m in both frames
+    // the left idle's rise: -0.05 m in both frames
     const std::size_t riseAt = 12 + 52 + 32; // the first frame's rise of the first clip
     const float drop = -0.05f;
     std::memcpy(file.bytes.data() + riseAt, &drop, 4);
-    std::memcpy(file.bytes.data() + riseAt + 28, &drop, 4); // a frame: rise, travel, heading, one turn
+    std::memcpy(file.bytes.data() + riseAt + 32, &drop, 4); // a frame: rise, side, travel, heading, one turn
     std::vector<dl::SkinClip> clips;
     std::string error;
     dl::ClipGait gait;
@@ -444,7 +431,6 @@ int main()
 {
     TestQuaternions();
     TestWeights();
-    TestHeld();
     dl::SkinModel model;
     std::string error;
     if (dl::ReadSkinModel(kFigure, model, error))

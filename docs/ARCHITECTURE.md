@@ -85,7 +85,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
-| `render/SkinModel`, `SkinClip`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
+| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -471,79 +471,66 @@ In first person no figure is drawn and the radius is 0.
 
 ### Clips
 
-Clips (DESIGN 3.11) come from Mixamo (FBX, in place, 30 fps), kept outside the repository and never committed with `build/skin/player.dla` (Mixamo's terms).
-Blender reads them (`tools/skin/clipdump.py`, which only writes the bones' world matrices), and plain Python retargets them (`tools/skin/clips.py`, the `.dla` format in its header).
-The two skeletons rest in T-poses with different joint axes, so a local rotation cannot be copied.
-What they share is the world turn from rest to the frame, `D = S0^T S(t)` (row vectors), put on the VRM joint's own rest, `G(t) = G0 D`, and said in its own axes as `turn = G G(parent)^T localBind^T`.
-The hips' rise is scaled by the ratio of the two hips heights; the cooker measures the metres of a loop from the planted foot.
-A faithful copy keeps a stance made for Mixamo's proportions, so a small table (`POSE_FIX`: clip, joint, one of the figure's axes at rest, degrees) puts a fixed turn on a joint in every frame, before its clip turn (`turn' = G0 R G0^T turn`); the idle's left leg comes in and both knees straighten.
-The catwalk idle and walk are made for high heels (the planted foot 32 degrees steeper than at rest), so the same table turns both feet of those clips back, and the figure in flat shoes no longer stands on tiptoe.
-The same clips hold the hands at the sides of the legs, sunk 5 to 8 cm into the VRM figure's fuller thighs, where the skirt's cloth was pushed both ways at once; the table turns the upper arms of the idle, walk and run 8 to 13 degrees out, so in the idle and walk the hands keep 1 to 3 cm from the thigh capsules (the run's hands still brush the thighs' fronts for a few frames).
-The clips on the ground then get one shift of the hips' rise each, which puts the lowest foot of the whole clip (ankle or toes, over its height at rest) on the floor: no foot hangs over it or sinks into it.
-The Character Arm-Space slider of Mixamo's download narrows the arms to the figure's body.
-The sprint is Mixamo's Fast Run (a 24 degree lean from hips to head); the table stands its back 8 degrees up, near the run's 15, and takes the forearms out of the middle of the chest, so the change from the jog keeps one style.
-After the correction the walk and run get a style (DESIGN 6.7; `STYLE_SCALE`, `STYLE_FIX`, `STYLE_SWAY`): a joint's swing kept at a share s of itself round the loop's mean quaternion m (`slerp(m, q, s)`), a few more fixed turns, and the hips rolled round the figure's ahead by `-A sin(2 pi (f - sync) / frames)` with the upper legs turned back by the same angle, the spine by 0.6 of it, and the hips lowered by what the roll lifts the higher foot; the loop's metres are measured after it, so the walk's loop is 0.77 m (1.02 before) and the run's 2.15 (2.77).
-The feet of the walk, the run, the sprint and the start are then set on two lines (`TRACKS`, `tracks`): each ankle across at its line plus half of the clip's own motion across, never nearer the middle than half a sole and never with the toes over it, the foot turned round up so its toes point a few degrees out on the ground, and the leg solved as two bones with the knee bent the way the foot points.
-Each character, by the name of its `.dls`, then has its own share of the sway and rows after `STYLE_FIX` (`CHARACTERS`, `style_of`); a character without a row gets the style alone.
+The figure's motion is keyed by hand (DESIGN 6.7): `data/motion/player.toml` holds the poses that tell a motion apart as controls of a rig, and `tools/skin/keyed.py` cooks them into `build/skin/player.dla` at 60 frames a second (the formats are in its header and in `tools/skin/rig.py`).
+The rig (`rig.py`) turns some forty controls in the figure's own axes (across, up, ahead) into the turns of all joints, so a key says what is seen, "the pelvis 5 cm over the left foot", and not what an axis of a VRoid joint does.
+The arms and the back are turned joint by joint; the legs are placed by the foot and solved as two bones, because a planted foot is a place.
+One pitch rolls the foot over its ball or its heel with the lowest point of the sole at the keyed height, so the heel strike, the flat foot and the push-off are one curve; a foot keyed further than the leg is long brings the pelvis down, on a curve without a corner.
+A loop or a gait is a closed cubic spline through its keys (even second derivative, also over the seam); a gait keys one limb by the phase of its own stride and the other side reads it half a loop later, with keys of its own where the sides should differ.
+The foot on the ground goes back under the body at exactly the gait's speed, so it does not slide by construction.
+A move (start, stop, turn, shift of weight, leap) names the loop or gait and the phase it comes from and goes to: the pose and its speed there are its first and last key, so it joins both without a corner even after either is changed.
+Its feet are keyed in the world of its start, where two equal keys are a foot that stands, while the body goes along its `path`.
+A name in `_l` gives its mirror in `_r`, so every move exists for both feet.
+The file (`.dla` version 3) holds per frame the joints' turns, the hips' metres up and across, the metres ahead and the heading of the body.
 The game (`render/SkinClip.h`, no Direct3D) slerps round the cycle and weighs the gaits by speed (`WeighGait`).
-The body's paces differ from the clips' own speeds, so the weights are anchored at the paces (`ClipGait::SetPaces`) and each pace shows its own clip whole.
+The body's paces differ a little from the clips' own speeds, so the weights are anchored at the paces (`ClipGait::SetPaces`) and each pace shows its own clip whole.
 The gaits share one cycle, moved by the metres the body moved, so a planted foot stays put.
-The cycle is sampled through `HeldCycle` (`[motion] gait_hold`, 0.3): `c - h / (8 pi) sin(8 pi c)` runs at 1 - h at the two strikes and the two passings and at up to 1 + h between, so the key poses hold a moment and the swing between them is quicker; the clip's planted foot then strays at most `loop h / (8 pi)` (2.6 cm in the run) from the even cycle's, inside the foot lock.
-In the air the cycle stops, so a landing comes down in the stride it left with.
+While the body stands, the cycle waits at the middle of the standing leg's stride, so the free foot steps first.
 
-### States and inertialization
+### The motion graph and inertialization
 
-`render/ClipStates.h` (no Direct3D) holds seven states over the clips: four here, and the three moves below.
-Ground is the speed blend.
-Air is Mixamo's jump while rising and its falling idle (a loop) while falling, mixed by the vertical speed.
-The jump (Jumping In Place) is played once from its take-off, which `tools/skin/clips.py` finds and writes as the sync frame: after the deepest crouch, the first frame the lower foot is 2 cm up; the crouch before it belongs to the ground.
-When a clip of the air is not cooked, its pose is built in code (`BentPose`: a bone turned from its line at rest toward a direction in model space).
-Landing is the ground's pose with the hips sunk by `Player::LandWeight` (`landing_dip`).
-Keys going down from a stand add a push to that dip (`ClipStates::PushDip`, `push_dip` 0.025 m over `push_seconds` 0.2 as sin^2, no speed at either end); the foot IK keeps the feet, so the knees bend as the body sets off.
-Clamber is a pose built in code.
-A jump enters the air at once, a fall only after `air_delay`, so the lip of a step is no fall.
-Every change is an inertialization: the new state's pose is shown at once, plus each joint's offset from it to what was shown at the change (a turn about one axis, and metres for the rise), and the offset dies out over `fade_seconds` (`land_fade_seconds` into a landing) along `InertialOffset`.
+What may be shown and what leads from one to another is a table, `data/motion/player.graph`, read by `render/MotionGraph.h` (no Direct3D, no clips).
+A node is a motion: its clip, the clock that finds the clip's frame, whether the foot IK works, the leg stood on afterwards and the phase of the gait it ends at.
+An edge goes from some nodes to one with a fade and conditions on named numbers of the body (speed, what the keys ask for, the metres left to brake, the foot landing next); every frame the first edge of the file that holds is taken, so the order of the lines is the precedence.
+It replaced a switch of seven states in which a second stop would have meant a change in five places; as a table it is one line for the node and one for each way in.
+`render/ClipStates.h` walks the graph and runs the clocks; `ground` is the speed blend and `landing` the same with the hips sunk by `Player::LandWeight` (`landing_dip`).
+Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two leaps by the leg behind, two turns.
+A move that ends with a foot landing hands that phase to the gait's cycle (`ClipStates::TakePhase`, `ClipGait::SetCycle`); left before its end, the cycle is put as many metres before that phase as the body would still have moved.
+Air shows the leap by its time while rising and the fall's loop while falling, mixed by the vertical speed.
+A jump enters the air at once, a fall only after 0.12 s, so the lip of a step is no fall.
+Every change is an inertialization: the new node's pose is shown at once, plus each joint's offset from it to what was shown at the change (a turn about one axis, and metres for the hips' place), and the offset dies out over the edge's fade along `InertialOffset`.
 That curve is a polynomial of the fifth degree that starts at the offset with the speed it was changing at over the frame before and ends at 0 with no speed and no acceleration; an offset at rest dies out as 1 - smootherstep, a speed away from 0 is taken as none, and a fast one toward 0 ends it sooner so it never overshoots.
 A change in the middle of a fade takes its offset from what was shown, so nothing jumps.
 The first frame shown after a change is already one frame along that curve; begun at 0, it repeated the pose of the frame before and the figure stood still for a frame at every change.
 It replaced a frozen pose slerped toward the new one: the freeze held the old motion still for 0.15 s (a stop began on a pose with no motion in it), and two live states sampled together would cost twice the work and stack when fades overlap; the offset needs one sample of the new state and an axis and two numbers a joint.
-The numbers are in `[motion]`.
 
 ### Lean
 
 `render/Lean.h` (no Direct3D) leans the back over the state's pose, before the foot IK.
 From the body's speed v and the turn of its heading w, the pull toward the inside of a turn is v w and the push along is the change of speed; a body stands against an acceleration a when it leans by atan(a / g), so that angle, times a gain, clamped, is the wished lean (into a turn, forward when speeding up, back when braking).
 A spring with damping (`x'' = w0^2 (target - x) - 2 zeta w0 x'`, semi-implicit Euler in steps of at most 1/120 s) follows it; a damping under 1 lets a stop sway a little past.
-The lean is shared over the spine, chest and upper chest as a turn in model space (`turn' = G0 R G0^T turn`, as `POSE_FIX`), and the neck and head turn part of it back, so the eyes stay nearer level; the hips and legs are left to the clip and the foot IK.
+The lean is shared over the spine, chest and upper chest as a turn in model space (`turn' = G0 R G0^T turn`), and the neck and head turn part of it back, so the eyes stay nearer level; the hips and legs are left to the clip and the foot IK.
 Its weight is the foot IK's, so in the air it settles upright.
 A lean written into the clips was rejected: a clip runs straight at one speed and cannot know the turn the player makes.
 The numbers are `lean_*` in `[motion]`.
 
 ### Moves: start, stop, turn back
 
-Three Mixamo clips with their root motion kept show the changes between paces: Idle To Sprint, Run To Stop and Running To Turn (Arm-Space 38).
-The game moves the body by its own rules, so the cooker takes the clip's motion out of the pose and writes it per frame (`.dla` version 2): `travel`, the hips' metres ahead, never going back, and `heading`, the body's turn round up.
-The heading is the mean of the line across the thighs and the line across the upper arms; the hips alone swing 30 degrees each way in a run, and the mean keeps only the turn of the whole body.
-It is taken out of every bone's world turn (`S'(f) = S(f) turn(up, -heading)`), so every frame faces ahead.
-The start keeps frames 6 to 24 (after its crouch), the turn 22 to 36 (the quick middle of its turn); `POSE_FIX` stands the start's back 16 degrees up and the stop's 15, as they lean 29 to 39 degrees (the run 9 to 17).
+The game moves the body by its own rules, and each move's clip is shown at the frame that fits the body (the `clock` of its node).
 The body brakes in a fixed time (`[player] stop_seconds`, 0.24 s): the brake's deceleration is the speed it began with over that time, kept to the end, so the metres left are always `v^2 / (2a)` (`Player::BrakeLeft`; a jog stops in 0.53 m, a sprint in 0.72 m).
 The stop is distance matching: each frame shows the clip's frame with as far to go to its end as the body has, so the planted foot stays where the clip plants it whatever the speed was; once the body is still the clip plays on by time and gives way to the idle.
-A sprint's brake waits in the gaits until it has no further to go than the clip's 0.79 m.
+A sprint's brake waits in the gaits until it has no further to go than the clip's 0.53 m.
 The start's frame is found by the metres moved since the keys went down, so the stride follows the body's acceleration.
-The turn plays by time when the keys point back above 3 m/s; its brake and run back (0.24 + 0.12 s) take a little less than the clip (0.47 s), which plays by time.
-The clip turns 95 degrees in those frames, so its heading is stretched to half a circle, and the figure is drawn at the heading it had at the start plus that turn: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
+The turn plays by time when the keys point back above 3 m/s.
+The figure is drawn at the heading it had at the start plus the clip's turn of half a circle: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
 Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual inertialization.
-The three clips are athletic, their hips sinking up to 0.25 m; the cooker keeps half of a move's drop under the rest height (`MOVE_CROUCH` in `tools/skin/clips.py`, header The crouch): the hips go up as far as both legs reach with 15 degrees of bend, on a curve smoothed under that reach, and each leg is solved as two bones so the ankles stay where the clip put them.
-The sprint start's stance foot hangs 3 to 7 cm over the floor in its first frames and both feet leave it for two frames (13 cm), which read as a hop; the cooker lowers a move's hips in any frame where the lower foot is more than `FLIGHT_MAX` (1 cm) up, so a foot of hers is on the ground in every frame.
-Motion matching (a search of a large database of motion each frame) was rejected for its size; three clips by distance and time keep each rule one line.
-The numbers are in `[motion]` (`stop_from_speed`, `start_to_speed`, `start_still`, `turn_from_speed`).
+Motion matching (a search of a large database of motion each frame) was rejected: it needs hours of captured motion, and keyed moves chosen by the foot and shown by distance and time keep each rule one line.
 
 ### Look and idle
 
 `render/Attention.h` comes after the lean and before the foot IK.
 `HeadLook` turns the neck (40 %) and the head toward a point: the yaw and pitch that see it from the eyes (`LookAngles`), held to 60 and 23 degrees, eased with a time constant of 0.2 s, and nothing for a point more than 100 degrees round (the head comes back ahead); the eyes then finish the look (`CharacterGaze`, the VRM look-at ranges).
 The point is the thing in reach, what E would use (`Things::Reachable`); with none, an idle glance.
-`IdleLife` fades in after 0.5 s standing still with no key: the chest turns up 1 degree with a 4 s breath, and every 4 to 8 s (the author's choice) the weight goes over to the other foot (the pelvis moves 2.5 cm over it and tilts 3 degrees up on that side round that hip, the thighs turned back so the legs keep their angles, the back answers so the shoulders stay over the pelvis, the foot lock keeps the feet) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
+`IdleLife` begins after 0.5 s standing still with no key: every 4 to 8 s (the author's choice) the weight goes over to the other leg (`shift_l`, `shift_r` of the graph, each foot taking its new place in a small slide) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
 The draws come from a fixed linear congruential sequence, so a test and a recorded play repeat.
 
 ### Foot IK
@@ -568,7 +555,7 @@ The drawn heading turns toward the keys as `1 - exp(-22 dt)` of the error, cappe
 ### The test figure
 
 `tools/skin/figure.py` writes and cooks a small test figure (`data/test/figure.dls`), which `--skin-test` stands in the town; `--skin-file` puts a cooked character in its place ([Build](BUILD.md), Build and run).
-`tools/skin/tests` (the cook and the retarget), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_footik.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp`, `test_prop.cpp` and `test_cloth.cpp` check the maths.
+`tools/skin/tests` (the cook, the rig and the keyed motion), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_motiongraph.cpp`, `test_footik.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp`, `test_prop.cpp` and `test_cloth.cpp` check the maths.
 Without the flag `tools/same.py frame` proves the town unchanged.
 
 ### The traveller

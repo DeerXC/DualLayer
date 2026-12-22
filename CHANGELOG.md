@@ -282,6 +282,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A held foot lets go 5 mm before it stretches the leg past the clip (2 cm before): the knee's added kink from a stand into the sprint 9.4 to 3.2 degrees with the feet held as long (2026-12-23, ARCHITECTURE Foot IK, `FootIkSettings::lockStretch`).
 - The walk and the run on two lines: each ankle 6.5 cm (walk) and 6 cm (run) from the middle, the toes 8 and 6 degrees out, the knees over them, solved in the cooker; the fixed turns of `STYLE_FIX` that brought the knees in removed (2026-12-23, DESIGN 6.7, `tools/skin/clips.py` The tracks).
 - The sprint and its start on two lines: each ankle 5.5 cm from the middle and no part of the sole over it, the feet no longer crossing behind the body (2026-12-23, DESIGN 6.7, `tools/skin/clips.py` The tracks).
+- The traveller's motion keyed by hand on a control rig: idle, walk, run, sprint, starts, stops by the foot that is down, turns, changes of the leg stood on, leaps, the fall and the ledge; the retarget of captured clips and its correction tables removed (2026-12-23, DESIGN 6.7, `data/motion/player.toml`, `tools/skin/keyed.py`).
+- A motion graph read from a table in place of the switch of seven states, the foot that is down choosing the variant and handed back to the gait (2026-12-23, ARCHITECTURE, The motion graph, `data/motion/player.graph`).
 
 ## m1-models (done, 2026-11-17)
 

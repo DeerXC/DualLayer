@@ -1,6 +1,6 @@
 #pragma once
 
-// SkinClip.h - the clips that move a skinned character (tools/skin/clips.py writes them, a .dla file): sampled between
+// SkinClip.h - the clips that move a skinned character (tools/skin/keyed.py writes them, a .dla file): sampled between
 //              frames with slerp, looped, and blended by the speed of the body (docs/DESIGN.md 6.7, Motion in layers:
 //              the base layer). Plain data and maths: no Direct3D, so it is tested without a window
 //              (tests/test_clip.cpp); app/Gpu turns the pose into the joint palette.
@@ -49,29 +49,29 @@ struct SkinClip
     float syncFrame = 0.0f;      ///< the frame where the cycle starts (the left foot strikes)
     std::vector<int> joints;     ///< the model's joint of each track; -1: the model has no joint of that name
     std::vector<float> rise;     ///< UNITS: metres, per frame: the hips over their rest height, in model space
+    std::vector<float> side;     ///< UNITS: metres, per frame: the hips across, toward the figure's right
     std::vector<float> travel;   ///< UNITS: metres, per frame: the hips ahead of the first frame, never less than
-                                 ///< the frame before (a move; 0 in the others and in a file of version 1)
+                                 ///< the frame before (a move; 0 in the others)
     std::vector<float> heading;  ///< UNITS: radians, per frame: the body's turn round up from the first frame,
                                  ///< + turns ahead (+Z) toward +X (a move; else 0)
     std::vector<Quat> turns;     ///< frames x tracks, frame by frame
 };
 
 /// The clips of the file in `bytes`, their tracks matched by name to the joints of `model`. False, with `error` saying
-/// why, for a file that is not a clip file of version 1 or 2, is cut short or has bytes left over; `out` is then
-/// unchanged. Version 1 has no travel and heading: they are read as 0.
+/// why, for a file that is not a clip file of version 3, is cut short or has bytes left over; `out` is then
+/// unchanged.
 bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& model, std::vector<SkinClip>& out,
                     std::string& error);
 
 /// The same from the .dla file at `path`.
 bool ReadSkinClips(const std::string& path, const SkinModel& model, std::vector<SkinClip>& out, std::string& error);
 
-/// One pose of a clip: a turn for every joint of the model (identity where the clip drives none) and the hips' rise.
+/// One pose of a clip: a turn for every joint of the model (identity where the clip drives none) and the hips' place.
 struct ClipPose
 {
     std::vector<Quat> turns;
     float rise = 0.0f;
-    /// UNITS: metres the hips are moved across, toward the figure's right (model +X): a still body's weight over one
-    /// foot (render/Attention.h IdleLife); the foot IK keeps the feet where they stand.
+    /// UNITS: metres the hips are moved across, toward the figure's right (model +X).
     float side = 0.0f;
 };
 
@@ -105,15 +105,6 @@ std::vector<Affine> PoseTurns(const SkinModel& model, const ClipPose& pose, int 
 /// The speed a gait clip shows when played at its own pace (m/s): its loop's metres over its loop's seconds.
 float NaturalSpeed(const SkinClip& clip);
 
-/// The gait's cycle with holds (0 .. 1 in, 0 .. 1 out): c - hold / (8 pi) sin(8 pi c). The cycle starts at the left
-/// foot's strike, so its four slow points, where the speed of the warped cycle is 1 - hold, are the two strikes (0,
-/// 1/2) and the two passings between them (1/4, 3/4); between them it runs at up to 1 + hold. The poses where a foot
-/// lands or passes are held a moment and the swing between them is quicker, as a drawn walk keeps its key poses on
-/// screen longer than its in-betweens. Under 1 the speed never reaches 0, so the cycle never stops or goes back;
-/// `hold` is clamped to 0 .. 0.9. The warp moves the clip's planted foot at most loop * hold / (8 pi) from where an
-/// even cycle puts it (2.6 cm in a 2.15 m run at 0.3), which the foot lock takes (render/FootIk.h).
-float HeldCycle(float cycle, float hold);
-
 /// How much of each clip the body shows at `speed` (m/s): weights[0] is the idle, weights[1 + i] the gait whose own speed
 /// is gaitSpeeds[i] (rising: walk, run, sprint); they sum to 1. Standing: all idle; up to the first gait's speed it
 /// comes in; between two gaits' speeds the slower gives way to the faster; past the last, all of the last (its cycle
@@ -124,11 +115,9 @@ std::vector<float> WeighGait(float speed, const std::vector<float>& gaitSpeeds);
 class ClipGait
 {
 public:
-    /// Takes the clips named idle, walk, run and, when there is one, sprint for `model`; false, with `error`, when one
-    /// of the first three is missing or a gait has no length. The gaits must be faster one after the other. The clips
-    /// of the air, jump (played once from the take-off) and fall (a loop), are kept when there are; without them the
-    /// air is a pose built in code (render/ClipStates.h). The moves, start, stop and turn, are kept when there are;
-    /// without one the gaits show that change of speed or heading by themselves.
+    /// Takes the clips for `model`; false, with `error`, when one of idle_l, idle_r, walk and run is missing or a gait
+    /// has no length. The gaits (walk, run and, when there is one, sprint) must be faster one after the other. Every
+    /// other clip is kept for Find: the moves of the graph, the jump and the fall.
     bool Set(const SkinModel& model, std::vector<SkinClip> clips, std::string& error);
     bool Ready() const { return m_ready; }
 
@@ -143,13 +132,17 @@ public:
     /// The same as turns for SkinMatrices (PoseTurns).
     std::vector<Affine> Pose(const SkinModel& model, float speed) const;
     int Hips() const { return m_hips; }
-    /// The clips of the air; nullptr when the file has none.
-    const SkinClip* Jump() const { return m_jump.frames > 0 ? &m_jump : nullptr; }
-    const SkinClip* Fall() const { return m_fall.frames > 0 ? &m_fall : nullptr; }
-    /// The moves; nullptr when the file has none.
-    const SkinClip* Start() const { return m_start.frames > 0 ? &m_start : nullptr; }
-    const SkinClip* Stop() const { return m_stop.frames > 0 ? &m_stop : nullptr; }
-    const SkinClip* Turn() const { return m_turn.frames > 0 ? &m_turn : nullptr; }
+    /// The clip of that name, not a gait or an idle; nullptr: none.
+    const SkinClip* Find(const std::string& name) const;
+
+    /// The leg the figure stands on (0 left, 1 right): which of the idle's twins is shown, and which foot steps first.
+    void SetStance(int stance) { m_stance = stance; }
+    int Stance() const { return m_stance; }
+    /// The idle from its first pose: a move into standing ends there.
+    void RestartIdle() { m_idleSeconds = 0.0f; }
+    /// Puts the gaits `metres` of the gait shown at `speed` before the phase `phase` of their cycle: a move that ends
+    /// with a foot landing hands that foot to the gaits.
+    void SetCycle(float phase, float metres, float speed);
 
     float Cycle() const { return m_cycle; }
     /// The own speed (m/s) of every gait, slowest first: walk, run and sprint when cooked.
@@ -161,17 +154,13 @@ public:
     /// fewer paces than gaits, leave the clips' own speeds. The cycle still turns by each gait's own loop, so the
     /// feet keep their place; a gait shown away from its own speed only turns faster or slower.
     void SetPaces(const std::vector<float>& paces);
-    /// The holds of the gaits' cycle (HeldCycle; 0: an even cycle).
-    void SetHold(float hold) { m_hold = hold; }
     const std::vector<float>& Anchors() const { return m_anchors; }
 
 private:
-    SkinClip m_idle;
-    SkinClip m_jump;               ///< frames 0: none
-    SkinClip m_fall;               ///< frames 0: none
-    SkinClip m_start;              ///< frames 0: none
-    SkinClip m_stop;               ///< frames 0: none
-    SkinClip m_turn;               ///< frames 0: none
+    float Loop(float speed) const; ///< UNITS: metres of a cycle of the gaits shown at `speed`
+
+    SkinClip m_idle[2];            ///< the weight on the left leg, on the right
+    std::vector<SkinClip> m_others; ///< the moves and the air
     std::vector<SkinClip> m_gaits; ///< walk, run, sprint (when cooked), slowest first
     std::vector<float> m_speeds;   ///< their own speeds
     std::vector<float> m_anchors;  ///< the speeds the weights are worked out at: the body's paces, else m_speeds
@@ -179,7 +168,7 @@ private:
     bool m_ready = false;
     float m_cycle = 0.0f;          ///< 0 .. 1: the gaits, from the left foot's strike
     float m_idleSeconds = 0.0f;
-    float m_hold = 0.0f;           ///< HeldCycle's hold of the gaits shown
+    int m_stance = 0;
 };
 
 } // namespace dl

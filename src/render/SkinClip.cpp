@@ -114,7 +114,7 @@ Quat Slerp(const Quat& a, const Quat& b, float t)
 namespace
 {
 
-constexpr std::uint32_t kVersion = 2;     // version 1 had no travel and heading (still read)
+constexpr std::uint32_t kVersion = 3;
 constexpr std::size_t kNameBytes = 32;    // tools/skin/clips.py NAME_BYTES
 constexpr std::size_t kClipBytes = 52;    // name, frames, tracks, fps, loopMetres, syncFrame
 
@@ -128,12 +128,12 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
     read.Raw(magic, sizeof(magic));
     const std::uint32_t version = read.U32();
     const std::uint32_t count = read.U32();
-    if (!read.ok || std::string(magic, 4) != "DLCL" || version < 1 || version > kVersion)
+    if (!read.ok || std::string(magic, 4) != "DLCL" || version != kVersion)
     {
-        error = "not a clip file of version 1 or 2";
+        error = "not a clip file of version 3";
         return false;
     }
-    const std::uint64_t frameValues = version >= 2 ? 3 : 1; // rise, then travel and heading in version 2
+    constexpr std::uint64_t frameValues = 4; // rise, side, travel, heading
     std::vector<SkinClip> clips;
     for (std::uint32_t c = 0; c < count; ++c)
     {
@@ -166,14 +166,16 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
             clip.joints.push_back(FindJoint(model, name.c_str())); // -1: this model has no such joint
         }
         clip.rise.reserve(frames);
+        clip.side.reserve(frames);
         clip.travel.reserve(frames);
         clip.heading.reserve(frames);
         clip.turns.reserve(static_cast<std::size_t>(frames) * tracks);
         for (std::uint32_t f = 0; f < frames; ++f)
         {
             clip.rise.push_back(read.F32());
-            clip.travel.push_back(frameValues == 3 ? read.F32() : 0.0f);
-            clip.heading.push_back(frameValues == 3 ? read.F32() : 0.0f);
+            clip.side.push_back(read.F32());
+            clip.travel.push_back(read.F32());
+            clip.heading.push_back(read.F32());
             for (std::uint32_t t = 0; t < tracks; ++t)
             {
                 Quat q;
@@ -244,6 +246,10 @@ ClipPose SampleClip(const SkinClip& clip, float cycle, std::size_t jointCount)
             Slerp(clip.turns[static_cast<std::size_t>(f0) * tracks + k], clip.turns[static_cast<std::size_t>(f1) * tracks + k], t);
     }
     pose.rise = clip.rise[static_cast<std::size_t>(f0)] * (1.0f - t) + clip.rise[static_cast<std::size_t>(f1)] * t;
+    if (!clip.side.empty())
+    {
+        pose.side = clip.side[static_cast<std::size_t>(f0)] * (1.0f - t) + clip.side[static_cast<std::size_t>(f1)] * t;
+    }
     return pose;
 }
 
@@ -359,6 +365,7 @@ bool ClipGait::Set(const SkinModel& model, std::vector<SkinClip> clips, std::str
             if (c.name == name)
             {
                 into = std::move(c);
+                c = SkinClip{};
                 return true;
             }
         }
@@ -366,19 +373,9 @@ bool ClipGait::Set(const SkinModel& model, std::vector<SkinClip> clips, std::str
     };
     m_gaits.clear();
     m_speeds.clear();
-    m_jump = SkinClip{};
-    m_fall = SkinClip{};
-    take("jump", m_jump); // the air's clips are optional: a pose built in code stands in
-    take("fall", m_fall);
-    m_start = SkinClip{};
-    m_stop = SkinClip{};
-    m_turn = SkinClip{};
-    take("start", m_start); // the moves are optional too: the gaits show the change by themselves
-    take("stop", m_stop);
-    take("turn", m_turn);
-    if (!take("idle", m_idle))
+    if (!take("idle_l", m_idle[0]) || !take("idle_r", m_idle[1]))
     {
-        error = "no clip called idle";
+        error = "no clip called idle_l or idle_r";
         return false;
     }
     for (const char* name : {"walk", "run", "sprint"})
@@ -403,6 +400,14 @@ bool ClipGait::Set(const SkinModel& model, std::vector<SkinClip> clips, std::str
         }
         m_gaits.push_back(std::move(gait));
         m_speeds.push_back(speed);
+    }
+    m_others.clear();
+    for (SkinClip& c : clips)
+    {
+        if (c.frames > 0) // the ones taken above were moved out
+        {
+            m_others.push_back(std::move(c));
+        }
     }
     m_anchors = m_speeds;
     m_hips = FindJoint(model, "hips");
@@ -436,6 +441,38 @@ void ClipGait::Advance(float speed, float moved, float dt)
         return;
     }
     m_idleSeconds += dt;
+    if (!(speed > 0.0f))
+    {
+        // standing: the middle of the standing leg's stride, so setting off the free foot steps first
+        m_cycle = m_stance == 0 ? 0.3f : 0.8f;
+        return;
+    }
+    m_cycle += moved / Loop(speed);
+    m_cycle -= std::floor(m_cycle);
+    if (!m_anchors.empty() && speed >= m_anchors[0])
+    {
+        // the leg that bears the weight now; slower, when the idle begins to show, it stays the last one
+        m_stance = m_cycle < 0.5f ? 0 : 1;
+    }
+}
+
+const SkinClip* ClipGait::Find(const std::string& name) const
+{
+    const auto it = std::find_if(m_others.begin(), m_others.end(), [&](const SkinClip& c) { return c.name == name; });
+    return it != m_others.end() ? &*it : nullptr;
+}
+
+void ClipGait::SetCycle(float phase, float metres, float speed)
+{
+    if (m_ready)
+    {
+        m_cycle = phase - metres / Loop(speed);
+        m_cycle -= std::floor(m_cycle);
+    }
+}
+
+float ClipGait::Loop(float speed) const
+{
     // the loop of the gait shown: the metres of the gaits shown mixed as their weights, so that the cycle turns exactly
     // once while the body moves that far and a foot on the ground keeps its place (standing: the walk's loop)
     const std::vector<float> w = WeighGait(speed, m_anchors);
@@ -446,9 +483,7 @@ void ClipGait::Advance(float speed, float moved, float dt)
         gait += w[1 + i];
         loop += w[1 + i] * m_gaits[i].loopMetres;
     }
-    loop = gait > 0.0f ? loop / gait : m_gaits[0].loopMetres;
-    m_cycle += moved / loop;
-    m_cycle -= std::floor(m_cycle);
+    return gait > 0.0f ? loop / gait : m_gaits[0].loopMetres;
 }
 
 ClipPose ClipGait::GroundPose(const SkinModel& model, float speed) const
@@ -459,8 +494,8 @@ ClipPose ClipGait::GroundPose(const SkinModel& model, float speed) const
         return ClipPose{std::vector<Quat>(joints), 0.0f};
     }
     const std::vector<float> w = WeighGait(speed, m_anchors);
-    const float idleCycle = m_idleSeconds * m_idle.fps / static_cast<float>(m_idle.frames);
-    ClipPose pose = SampleClip(m_idle, idleCycle, joints);
+    const SkinClip& idle = m_idle[m_stance];
+    ClipPose pose = SampleClip(idle, m_idleSeconds * idle.fps / static_cast<float>(idle.frames), joints);
     // at most two gaits have weight, side by side: the first with weight and the one after it
     std::size_t first = 0;
     while (first < m_gaits.size() && w[1 + first] <= 0.0f)
@@ -471,12 +506,11 @@ ClipPose ClipGait::GroundPose(const SkinModel& model, float speed) const
     {
         const float a = w[1 + first];
         const float b = first + 1 < m_gaits.size() ? w[2 + first] : 0.0f;
-        const float cycle = HeldCycle(m_cycle, m_hold);
-        ClipPose stride = SampleClip(m_gaits[first], cycle, joints);
+        ClipPose stride = SampleClip(m_gaits[first], m_cycle, joints);
         if (b > 0.0f)
         {
             // both start at the left foot's strike, so they are in step at the same cycle
-            stride = BlendPoses(stride, SampleClip(m_gaits[first + 1], cycle, joints), b / (a + b));
+            stride = BlendPoses(stride, SampleClip(m_gaits[first + 1], m_cycle, joints), b / (a + b));
         }
         pose = BlendPoses(pose, stride, a + b);
     }
@@ -490,17 +524,6 @@ std::vector<Affine> ClipGait::Pose(const SkinModel& model, float speed) const
         return {};
     }
     return PoseTurns(model, GroundPose(model, speed), m_hips);
-}
-
-float HeldCycle(float cycle, float hold)
-{
-    // WHY 8 pi: four slow points in one cycle (two strikes, two passings), so the sine runs four times round; its
-    // derivative 1 - hold cos(8 pi c) is the speed of the warped cycle, least at the slow points
-    constexpr float kFourTurns = 8.0f * 3.14159265f;
-    const float h = std::clamp(hold, 0.0f, 0.9f);
-    const float c = cycle - std::floor(cycle);
-    const float held = c - h / kFourTurns * std::sin(kFourTurns * c);
-    return held - std::floor(held);
 }
 
 std::vector<Affine> PoseTurns(const SkinModel& model, const ClipPose& pose, int hips)

@@ -141,44 +141,50 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     in.brakeLeft = m.brakeLeft;
     in.turningBack = m.turningBack;
     in.yaw = m.yaw;
-    in.start = playerGait.Start();
-    in.stop = playerGait.Stop();
-    in.turn = playerGait.Turn();
-    playerStates.Update(in);
-    ClipPose target;
-    switch (playerStates.State())
+    in.cycle = playerGait.Cycle();
+    in.shift = playerIdle.Shifts();
+    in.stance = playerGait.Stance();
+    if (playerStates.Update(in))
     {
-    case MotionState::Air:
-        target = AirPose(playerGait, playerSkin, playerStates.AirSeconds(), m.verticalSpeed);
-        break;
-    case MotionState::Clamber:
-        target = ClamberPose(playerSkin);
-        break;
-    case MotionState::Stop: // a move: its clip at the frame the state found (by metres or by time)
-        target = SampleClipAt(*playerGait.Stop(), playerStates.MoveFrame(), playerSkin.joints.size());
-        break;
-    case MotionState::Start:
-        target = SampleClipAt(*playerGait.Start(), playerStates.MoveFrame(), playerSkin.joints.size());
-        break;
-    case MotionState::Turn: // and turned as far as the clip has turned (stretched to half a circle)
-        target = SampleClipAt(*playerGait.Turn(), playerStates.MoveFrame(), playerSkin.joints.size());
-        TurnFigure(playerSkin, target, playerGait.Hips(), playerStates.ExtraYaw());
-        break;
-    default: // the ground and a landing (whose dip is put on the hips by the foot IK)
+        float phase = 0.0f;
+        float metres = 0.0f;
+        if (playerStates.TakePhase(phase, metres)) // the move left hands its foot to the gait
+        {
+            playerGait.SetCycle(phase, metres, m.speed);
+        }
+        if (playerStates.Node().stance >= 0)
+        {
+            playerGait.SetStance(playerStates.Node().stance);
+        }
+        if (playerStates.Node().clock == MotionClock::Gait)
+        {
+            playerGait.RestartIdle();
+        }
+    }
+    const std::size_t joints = playerSkin.joints.size();
+    ClipPose target;
+    if (playerStates.Clip() == nullptr) // the ground and a landing (whose dip is put on the hips by the foot IK)
+    {
         target = playerGait.GroundPose(playerSkin, m.speed);
-        break;
+    }
+    else if (playerStates.Node().clock == MotionClock::Air)
+    {
+        target = AirPose(*playerStates.Clip(), *playerGait.Find("fall"), joints, playerStates.AirSeconds(), m.verticalSpeed);
+    }
+    else // a move: its clip at the frame its clock found, turned as far as the clip has turned
+    {
+        target = SampleClipAt(*playerStates.Clip(), playerStates.MoveFrame(), joints);
+        TurnFigure(playerSkin, target, playerGait.Hips(), playerStates.ExtraYaw());
     }
     ClipPose pose = playerStates.Blend(target);
     // over it: the back leans into a turn and with a change of speed, on the ground only (the IK's weight)
     // (by the heading shown: in a turn the clip's, not the drawn one that turns at once toward the keys)
     playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.IkWeight());
     playerLean.Apply(playerSkin, pose);
-    // then what the figure attends to: a still body breathes, shifts its weight and glances; the head turns toward
+    // then what the figure attends to: a still body changes legs and glances; the head turns toward
     // the thing in reach, else toward a glance (the camera, or a point aside), and the eyes finish the look
-    const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f &&
-                       playerStates.State() == MotionState::Ground;
+    const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f;
     playerIdle.Update(still, m.dt);
-    playerIdle.Apply(playerSkin, pose);
     const float sy = std::sin(m.yaw); // the figure's placing (PlacedAt), as the eyes see it
     const float cy = std::cos(m.yaw);
     float lookWorld[3] = {0.0f, 0.0f, 0.0f};
@@ -373,7 +379,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         }
     }
     // the traveller: the cooked character of --player-skin, else [player] skin, in its base pose until its clips move
-    // it; read again after a lost device. The model and its Mixamo clips are never committed, so a fresh clone has
+    // it; read again after a lost device. The model and its clips are never committed, so a fresh clone has
     // neither: then the committed test figure stands in, and the log says how to cook the real one
     playerSkinIndex = -1;
     const std::string wanted =
@@ -431,7 +437,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
         DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices", travellerFile.c_str(), playerSkin.joints.size(),
                     playerSkin.vertices.size());
-        // its clips: the file of the same name beside it with .dla (tools/skin/clips.py); without them it stands
+        // its clips: the file of the same name beside it with .dla (tools/skin/keyed.py); without them it stands
         // in the base pose, and the log says why
         const std::size_t dot = travellerFile.find_last_of('.');
         const std::string clipFile = travellerFile.substr(0, dot) + ".dla";
@@ -441,28 +447,20 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         if (ReadSkinClips(clipFile, playerSkin, clips, clipError) && playerGait.Set(playerSkin, clips, clipError))
         {
             const std::vector<float>& own = playerGait.GaitSpeeds();
-            DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s; air: %s", clipFile.c_str(),
-                        own[0], own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none",
-                        playerGait.Jump() != nullptr && playerGait.Fall() != nullptr ? "jump and fall clips"
-                        : playerGait.Jump() != nullptr || playerGait.Fall() != nullptr ? "one clip, one pose in code"
-                                                                                       : "poses in code");
-            // the states and the foot IK: [motion] in the config
+            DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s", clipFile.c_str(), own[0],
+                        own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none");
+            // the graph of what is shown when, and the foot IK: [motion] in the config
             MotionSettings motion;
-            motion.fadeSeconds = config.GetFloat("motion", "fade_seconds", motion.fadeSeconds);
-            motion.landFadeSeconds = config.GetFloat("motion", "land_fade_seconds", motion.landFadeSeconds);
-            motion.airDelay = config.GetFloat("motion", "air_delay", motion.airDelay);
             motion.landingDip = config.GetFloat("motion", "landing_dip", motion.landingDip);
-            motion.stopFromSpeed = config.GetFloat("motion", "stop_from_speed", motion.stopFromSpeed);
-            motion.startToSpeed = config.GetFloat("motion", "start_to_speed", motion.startToSpeed);
-            motion.startStill = config.GetFloat("motion", "start_still", motion.startStill);
-            motion.turnFromSpeed = config.GetFloat("motion", "turn_from_speed", motion.turnFromSpeed);
-            motion.pushDip = config.GetFloat("motion", "push_dip", motion.pushDip);
-            motion.pushSeconds = config.GetFloat("motion", "push_seconds", motion.pushSeconds);
-            playerGait.SetHold(config.GetFloat("motion", "gait_hold", 0.3f));
-            DL_LOG_INFO("Gpu", "traveller moves: start %s, stop %s, turn %s", playerGait.Start() ? "clip" : "none",
-                        playerGait.Stop() ? "clip" : "none", playerGait.Turn() ? "clip" : "none");
             playerStates = ClipStates{};
             playerStates.SetSettings(motion);
+            MotionGraph graph;
+            const std::string graphFile = config.GetString("motion", "graph", "data/motion/player.graph");
+            if (!graph.Read(graphFile, clipError) || !playerStates.Set(std::move(graph), playerGait, clipError))
+            {
+                DL_LOG_WARN("Gpu", "traveller: no motion graph (%s), base pose", clipError.c_str());
+                playerGait = ClipGait{};
+            }
             FootIkSettings ik;
             ik.reachUp = config.GetFloat("motion", "ik_reach_up", ik.reachUp);
             ik.reachDown = config.GetFloat("motion", "ik_reach_down", ik.reachDown);
@@ -478,7 +476,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
                 DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
             }
             playerLook.Set(playerSkin, LookSettings{});
-            playerIdle.Set(playerSkin, IdleSettings{});
+            playerIdle.Set(IdleSettings{});
             playerGaze = CharacterGaze(playerSkin);
             if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
             {

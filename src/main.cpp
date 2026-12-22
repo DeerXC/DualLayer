@@ -56,7 +56,7 @@
 //          --skin-prop JOINT   with --skin-test: the figure holds a test box at the joint JOINT ("rightHand")
 //          --player-skin FILE   this cooked character (tools/skin/cook.py) is the traveller in place of [player] skin
 //                        of the config (build/skin/player.dls); FILE from the project root. It moves by the clips of
-//                        the .dla of the same name beside it (tools/skin/clips.py), else stands in its base pose; a
+//                        the .dla of the same name beside it (tools/skin/keyed.py), else stands in its base pose; a
 //                        file that cannot be read gives the test figure (data/test/figure.dls)
 
 #define WIN32_LEAN_AND_MEAN

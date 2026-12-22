@@ -16,7 +16,7 @@
 //             so a long frame cannot make it blow up. A damping under 1 lets it swing a little past and back: the
 //             sway of a body that stops.
 //          4. the lean is shared over the spine, the chest and the upper chest, each turned round an axis of the
-//             figure at rest, as tools/skin/clips.py POSE_FIX does: F = G0 R G0^T before the joint's turn (G0 the
+//             figure at rest: F = G0 R G0^T before the joint's turn (G0 the
 //             joint at rest in model space, R the turn in model space). The neck and head turn part of it back, so
 //             the eyes stay nearer level, as a runner's do.
 //          The legs and the hips are left alone, so the foot IK that comes after keeps the feet where they were.

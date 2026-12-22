@@ -62,8 +62,8 @@ struct Gpu
                                 ///< -1: neither it nor the test figure could be read (no traveller)
     std::vector<Affine> playerSkinPose; ///< its skinning matrices:
                                         ///< the base pose (RelaxedPose) from Init, the clips' each frame
-    ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
-    ClipStates playerStates;   ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
+    ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/keyed.py); not Ready: the base pose
+    ClipStates playerStates;   ///< what is shown now by the motion graph, and the changes ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
     Lean playerLean;           ///< the back leaned into turns and changes of speed ([motion] lean_*)
     HeadLook playerLook;       ///< the head turned toward what is in reach or a glance (render/Attention.h)

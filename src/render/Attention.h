@@ -1,24 +1,15 @@
 #pragma once
 
-// Attention.h - where the traveller's head turns, and how she stands when still (docs/DESIGN.md 6.7, Motion in
+// Attention.h - where the traveller's head turns, and what she does when still (docs/DESIGN.md 6.7, Motion in
 //               layers: after the lean, before the foot IK). Plain maths, tested without a window
 //               (tests/test_attention.cpp).
 // HeadLook: the neck and head turn toward a point: the yaw and pitch that see it from the eyes (LookAngles), held to
 //           the head's reach, eased with a time constant so the head arrives softly; the eyes then finish the look
 //           (render/CharacterGaze.h). A point further round than `field` is not looked at: the head comes back ahead.
-// IdleLife: what a body standing still does over its idle clip, faded in once it has stood still a moment: it
-//           breathes (the chest rises and falls), moves its weight from one foot to the other, and glances aside or
-//           at the camera. A shift and a glance come every 4 to 8 s, at a time
-//           drawn at random (the author's choice, 2026-12-22); the draws are a fixed sequence, so a test repeats.
-// Weight:   the pelvis moves `across` over the foot that takes the weight and tilts up on that side round that hip
-//           (the hips lowered by what the tilt round their middle lifts it), so the other hip drops and its knee
-//           bends; the thighs are turned back by the tilt, so the legs keep the clip's angles under it, the back
-//           answers so the shoulders stay level, and the foot IK keeps both feet where they stand.
-//           WHY: the tilt alone, round the middle of the pelvis with the legs hung under it, swung both knees 5.5 cm
-//           sideways together over the held feet (measured in a played run): the legs slid sideways under a still
-//           body. A body standing on one leg puts its weight over that foot, the other knee slack.
-// Why one layer of small turns: a few joints turned by a few degrees bring a still figure to life without new clips,
-//           and each number is a degree or a second in LookSettings and IdleSettings.
+// IdleLife: what a body standing still does besides its idle clip, once it has stood still a moment: it changes the leg
+//           it stands on (Shifts: the motion graph plays the clip, data/motion/player.graph) and glances aside or at
+//           the camera. One or the other comes every 4 to 8 s, at a time drawn at random (the author's choice,
+//           2026-12-22); the draws are a fixed sequence, so a test repeats. The breath is in the idle's own keys.
 // Targets:  the game gives the thing in reach (what E would use: a mark, a thing, a person to talk to); with none, an
 //           idle glance gives the camera or a point 3 m aside at eye height (app/Gpu.cpp AnimatePlayerSkin).
 #include "render/SkinClip.h"
@@ -68,12 +59,7 @@ class HeadLook
 
 struct IdleSettings
 {
-    float stillAfter = 0.5f;     ///< UNITS: seconds standing still before the idle life fades in (over as long again)
-    float breathSeconds = 4.0f;  ///< UNITS: seconds of one breath
-    float breath = 0.02f;        ///< UNITS: radians the chest turns up at the top of a breath
-    float shift = 0.05f;         ///< UNITS: radians the hips tilt with the weight on one foot (the back answers)
-    float across = 0.025f;       ///< UNITS: metres the pelvis moves over the foot with the weight
-    float shiftSeconds = 0.8f;   ///< UNITS: seconds a shift of weight takes
+    float stillAfter = 0.5f;     ///< UNITS: seconds standing still before the idle life begins (faded in over as long again)
     float gapMin = 4.0f;         ///< UNITS: seconds between two shifts or glances, at least
     float gapMax = 8.0f;         ///< UNITS: seconds, at most
     float glanceSeconds = 1.4f;  ///< UNITS: seconds a glance holds
@@ -90,36 +76,24 @@ class IdleLife
         Aside,
         Camera,
     };
-    bool Set(const SkinModel& model, const IdleSettings& settings);
+    void Set(const IdleSettings& settings);
     /// Moves the idle on by `dt`; `still`: the body stands on the ground and no key is held.
     void Update(bool still, float dt);
-    /// The breath and the weight on one foot, by how far the idle has faded in.
-    void Apply(const SkinModel& model, ClipPose& pose) const;
+    /// True in the one frame in which the body should change the leg it stands on.
+    bool Shifts() const { return m_shifts; }
     /// The glance now (None while moving), and for Aside its yaw (radians, > 0 to the right).
     Glance GlanceNow() const { return m_weight > 0.5f ? m_glance : Glance::None; }
     float GlanceYaw() const { return m_glanceYaw; }
     float Weight() const { return m_weight; }
-    /// The side the weight is on (-1 left, 1 right), eased between them.
-    float Side() const { return m_side; }
 
   private:
     float Draw(); ///< 0 .. 1, the next of a fixed sequence
     IdleSettings m_s;
-    int m_hips = -1;
-    int m_spine = -1;
-    int m_chest = -1;
-    int m_upperChest = -1;
-    int m_upperLegs[2] = {-1, -1};
-    float m_hipHalf = 0.0f;     ///< UNITS: metres from the middle of the pelvis to a hip joint at rest
     unsigned m_seed = 2026u;
     float m_stillSeconds = 0.0f;
     float m_weight = 0.0f;
-    float m_breathPhase = 0.0f;
+    bool m_shifts = false;
     float m_next = 4.0f;        ///< UNITS: seconds to the next shift or glance
-    float m_sideFrom = 1.0f;
-    float m_sideTo = 1.0f;
-    float m_sideSeconds = 1.0e3f; ///< since the last shift began
-    float m_side = 1.0f;
     Glance m_glance = Glance::None;
     float m_glanceLeft = 0.0f;
     float m_glanceYaw = 0.0f;

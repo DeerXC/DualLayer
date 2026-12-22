@@ -97,24 +97,10 @@ void HeadLook::Apply(const SkinModel& model, ClipPose& pose) const
     TurnJointInModel(rest, pose, m_head, LookTurn((1.0f - neck) * m_yaw, (1.0f - neck) * m_pitch));
 }
 
-bool IdleLife::Set(const SkinModel& model, const IdleSettings& settings)
+void IdleLife::Set(const IdleSettings& settings)
 {
     m_s = settings;
-    m_hips = FindJoint(model, "hips");
-    m_spine = FindJoint(model, "spine");
-    m_chest = FindJoint(model, "chest");
-    m_upperChest = FindJoint(model, "upperChest");
-    m_upperLegs[0] = FindJoint(model, "leftUpperLeg");
-    m_upperLegs[1] = FindJoint(model, "rightUpperLeg");
-    m_hipHalf = 0.0f;
-    if (m_upperLegs[0] >= 0 && m_upperLegs[1] >= 0)
-    {
-        const std::vector<Affine> rest = RestGlobals(model);
-        m_hipHalf = 0.5f * std::fabs(rest[static_cast<std::size_t>(m_upperLegs[1])].m[3][0] -
-                                     rest[static_cast<std::size_t>(m_upperLegs[0])].m[3][0]);
-    }
     m_next = m_s.gapMin;
-    return m_hips >= 0 && m_spine >= 0;
 }
 
 float IdleLife::Draw()
@@ -125,7 +111,7 @@ float IdleLife::Draw()
 
 void IdleLife::Update(bool still, float dt)
 {
-    m_breathPhase = std::fmod(m_breathPhase + dt / m_s.breathSeconds, 1.0f);
+    m_shifts = false;
     m_stillSeconds = still ? m_stillSeconds + dt : 0.0f;
     // in once it has stood a moment, over as long again; out at once when it moves (over 0.2 s)
     m_weight = still ? std::max(m_weight, Smoothstep((m_stillSeconds - m_s.stillAfter) / m_s.stillAfter))
@@ -137,9 +123,7 @@ void IdleLife::Update(bool still, float dt)
         {
             if (Draw() < 0.5f)
             {
-                m_sideFrom = m_side; // the weight goes over to the other foot
-                m_sideTo = -m_sideTo;
-                m_sideSeconds = 0.0f;
+                m_shifts = true;
             }
             else
             {
@@ -155,34 +139,6 @@ void IdleLife::Update(bool still, float dt)
     {
         m_glance = Glance::None;
     }
-    m_sideSeconds += dt;
-    m_side = m_sideFrom + (m_sideTo - m_sideFrom) * Smoothstep(m_sideSeconds / m_s.shiftSeconds);
-}
-
-void IdleLife::Apply(const SkinModel& model, ClipPose& pose) const
-{
-    if (m_hips < 0 || m_weight <= 0.0f)
-    {
-        return;
-    }
-    const std::vector<Affine> rest = RestGlobals(model);
-    // a breath: the chest turns up a little and down again (0 .. 1 .. 0 over one breath)
-    const float in = 0.5f * (1.0f - std::cos(6.2831853f * m_breathPhase));
-    const float breath = -m_s.breath * in * m_weight; // up: a negative turn round +X
-    TurnJointInModel(rest, pose, m_chest, RotationAxis(kAcross, 0.6f * breath));
-    TurnJointInModel(rest, pose, m_upperChest, RotationAxis(kAcross, 0.4f * breath));
-    // the weight on one foot (the header's Weight): the pelvis over it, tilted up on that side (+ round +Z lifts +X,
-    // the right) round that hip: the tilt round the middle lifts that hip by half the hips' width times sin(tilt),
-    // so the hips go down by as much; the thighs turned back keep the legs' angles, the back answers so the
-    // shoulders stay level, and the foot IK keeps the feet where they stand
-    const float tilt = m_s.shift * m_side * m_weight;
-    TurnJointInModel(rest, pose, m_hips, RotationAxis(kAhead, tilt));
-    TurnJointInModel(rest, pose, m_upperLegs[0], RotationAxis(kAhead, -tilt));
-    TurnJointInModel(rest, pose, m_upperLegs[1], RotationAxis(kAhead, -tilt));
-    TurnJointInModel(rest, pose, m_spine, RotationAxis(kAhead, -0.7f * tilt));
-    TurnJointInModel(rest, pose, m_chest, RotationAxis(kAhead, -0.3f * tilt));
-    pose.rise -= m_hipHalf * std::fabs(std::sin(tilt));
-    pose.side += m_s.across * m_side * m_weight;
 }
 
 } // namespace dl

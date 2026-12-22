@@ -1,23 +1,19 @@
-// test_clipstates.cpp - tests of the traveller's states of motion (src/render/ClipStates.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_clipstates.cpp src/render/ClipStates.cpp src/render/SkinClip.cpp
-//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_clipstates
+// test_clipstates.cpp - tests of what the traveller shows (src/render/ClipStates.h; no window, no GPU).
+//   g++ -std=c++20 -Wall -Wextra -I src tests/test_clipstates.cpp src/render/ClipStates.cpp src/render/MotionGraph.cpp
+//       src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_clipstates
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clipstates
-// What is checked: the transitions: a jump goes into the air at once, a fall only after airDelay (a frame off the
-// ground at the lip of a step does not); the ground after the air is a landing, with the shorter fade; a landing ends
-// when its weight has died away; a clamber comes from any state and gives way to the ground. The fades: a change
-// shows at first exactly the pose shown before it (no pop), half way the pose is half way, at the end the new state's
-// pose; a change in the middle of a fade starts from what was shown then; the IK's weight fades the same way; the dip
-// of a landing comes in with the landing and goes out with the fade into the ground. A clip played once starts at its
-// sync frame (the take-off) and holds its last frame. The poses built in code: the
-// thigh bent forward puts the knee in front, the arms turned down bring the hands below the shoulders; the air pose
-// without clips draws the knees up while rising and lets them down while falling, with no rise. The moves: a brake
-// from a run shows the stop at the frame with as far to go as the body (never back), plays on by time once the body is
-// still and gives way to the ground at its end or to keys; a slow brake, a sprint's longer one and a missing clip stay
-// the ground; a start comes only from a stand at a running pace and goes by the metres moved; a turn comes from keys
-// pointing back at speed, shows the clip's turn stretched to half a circle as the extra heading over the drawn one,
-// ends facing back and is cancelled by letting go; TurnFigure turns the figure round the model's up after the pose.
-// The push: keys going down from a stand dip the hips by pushDip at the middle of pushSeconds and not at all at its
-// ends, adding to the landing's dip; keys held or pressed again while moving, or a step into the air, give none.
+// What is checked, with the shipped graph (data/motion/player.graph) and clips built in memory. The ways: a jump goes into
+// the air at once and from the foot the gait has behind, a fall only after a moment (a frame off the ground at the lip of a
+// step does not); the ground after the air is a landing, which ends when its weight has died away; a clamber comes from
+// any node. The fades: a change shows one frame on from the pose shown before it (no pop), half way the pose is half way,
+// at the end the new node's pose; a change in the middle of a fade starts from what was shown then; the IK's weight and
+// the landing's dip fade the same way. A clip played once starts at its sync frame and holds its last. A brake from a run
+// shows one of four stops by the gait's quarter, at the frame with as far to go as the body (never back), plays on by time
+// once the body is still and gives way at its end or to keys; a slow brake and a brake longer than the clip stay the gait.
+// A start comes only from a stand at a running pace, with the leg stood on, goes by the metres moved and hands its landing
+// foot to the gait. A turn shows the clip's heading over the drawn one, ends facing back and is cancelled by letting go. A
+// still body changes legs when told to. A graph naming a clip that is not there is refused. TurnFigure turns the figure
+// round the model's up after the pose; the air's pose goes from the leap to the fall by the vertical speed, with no rise.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/ClipStates.h"
@@ -31,7 +27,6 @@ namespace
 using dl::Affine;
 using dl::ClipPose;
 using dl::MotionInput;
-using dl::MotionState;
 using dl::Quat;
 
 bool Near(float a, float b, float tolerance = 1.0e-4f)
@@ -45,6 +40,7 @@ ClipPose OneTurn(float radians)
     ClipPose p;
     p.turns.push_back(Quat{0.0f, std::sin(radians / 2), 0.0f, std::cos(radians / 2)});
     p.rise = radians;
+    p.side = -radians;
     return p;
 }
 
@@ -57,6 +53,7 @@ MotionInput Ground(float dt)
 {
     MotionInput in;
     in.dt = dt;
+    in.cycle = 0.3f; // as a figure standing on its left leg
     return in;
 }
 
@@ -65,99 +62,159 @@ MotionInput Off(float dt, bool jumping)
     MotionInput in;
     in.grounded = false;
     in.jumping = jumping;
+    in.cycle = 0.3f;
     in.dt = dt;
     return in;
 }
 
+// a move of `frames` frames at 10 fps going ahead `step` metres a frame up to `most` and turning `turn` a frame
+dl::SkinClip Move(const std::string& name, int frames, float step, float most, float turn)
+{
+    dl::SkinClip clip;
+    clip.name = name;
+    clip.frames = frames;
+    clip.fps = 10.0f;
+    for (int f = 0; f < frames; ++f)
+    {
+        clip.rise.push_back(0.0f);
+        clip.side.push_back(0.0f);
+        clip.travel.push_back(std::fmin(step * static_cast<float>(f), most));
+        clip.heading.push_back(turn * static_cast<float>(f));
+    }
+    return clip;
+}
+
+/// The shipped graph on clips built in memory: a stop goes 0.8 m by frame 8 and is still to frame 10, a start 1 m in 10
+/// frames, a turn half a circle in 10.
+struct Figure
+{
+    dl::ClipGait gait;
+    dl::ClipStates states;
+
+    Figure()
+    {
+        std::vector<dl::SkinClip> clips;
+        for (const std::string side : {"_l", "_r"})
+        {
+            const float sign = side == "_l" ? -1.0f : 1.0f;
+            clips.push_back(Move("idle" + side, 10, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("start" + side, 11, 0.1f, 1.0f, 0.0f));
+            clips.push_back(Move("stop" + side, 11, 0.1f, 0.8f, 0.0f));
+            clips.push_back(Move("stop_pass" + side, 11, 0.1f, 0.8f, 0.0f));
+            clips.push_back(Move("turn" + side, 11, 0.0f, 0.0f, sign * 0.314159265f));
+            clips.push_back(Move("shift" + side, 11, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("jump" + side, 6, 0.0f, 0.0f, 0.0f));
+        }
+        clips.push_back(Move("clamber", 10, 0.0f, 0.0f, 0.0f));
+        clips.push_back(Move("walk", 10, 0.0f, 0.0f, 0.0f));
+        clips.back().loopMetres = 1.0f;
+        clips.push_back(Move("run", 6, 0.0f, 0.0f, 0.0f));
+        clips.back().loopMetres = 2.4f;
+        std::string error;
+        dl::MotionGraph graph;
+        CHECK(gait.Set(dl::SkinModel{}, std::move(clips), error));
+        CHECK(graph.Read("data/motion/player.graph", error) && states.Set(graph, gait, error));
+        if (!error.empty())
+        {
+            std::printf("  %s\n", error.c_str());
+        }
+    }
+    Figure(const Figure&) = delete; // the states point into the gait's clips
+    Figure& operator=(const Figure&) = delete;
+    bool Shows(const char* node) const { return states.Node().name == node; }
+};
+
 void TestTransitions()
 {
-    dl::ClipStates states;
-    const dl::MotionSettings s = states.Settings();
-    CHECK(states.State() == MotionState::Ground);
-    // a fall: off the ground for less than airDelay stays on the ground, then goes into the air
+    Figure f;
+    dl::ClipStates& states = f.states;
+    CHECK(f.Shows("ground"));
+    // a fall: off the ground for less than 0.12 s stays on the ground, then goes into the air
     CHECK(!states.Update(Off(0.05f, false)));
-    CHECK(states.State() == MotionState::Ground);
     CHECK(!states.Update(Ground(0.016f)));
-    CHECK(!states.Update(Off(s.airDelay * 0.9f, false)));
-    CHECK(states.State() == MotionState::Ground); // the time off the ground started again
-    CHECK(states.Update(Off(s.airDelay * 0.2f, false)));
-    CHECK(states.State() == MotionState::Air);
-    // the ground after the air: a landing, faded in over the shorter time
-    CHECK(states.Update(Ground(0.016f)));
-    CHECK(states.State() == MotionState::Landing);
-    MotionInput landing = Ground(s.landFadeSeconds * 0.5f);
+    CHECK(!states.Update(Off(0.11f, false)));
+    CHECK(f.Shows("ground")); // the time off the ground started again
+    CHECK(states.Update(Off(0.02f, false)));
+    CHECK(f.Shows("jump_l"));
+    // the ground after the air: a landing, faded in over the shorter time, the gait at the foot let down
+    CHECK(states.Update(Ground(0.016f)) && f.Shows("landing"));
+    float phase = 0.0f;
+    float metres = 1.0f;
+    CHECK(states.TakePhase(phase, metres) && Near(phase, 0.5f) && Near(metres, 0.0f));
+    CHECK(!states.TakePhase(phase, metres)); // once
+    MotionInput landing = Ground(0.03f);
     landing.landWeight = 0.6f;
     states.Update(landing);
     CHECK(Near(states.Fade(), 0.5f));
-    // it lasts while the landing weight is there
     states.Update(landing);
-    CHECK(states.State() == MotionState::Landing);
-    landing.landWeight = s.landEnd * 0.5f;
-    CHECK(states.Update(landing));
-    CHECK(states.State() == MotionState::Ground);
-    // a jump goes into the air at once
-    dl::ClipStates jump;
-    CHECK(jump.Update(Off(0.016f, true)));
-    CHECK(jump.State() == MotionState::Air);
-    CHECK(Near(jump.AirSeconds(), 0.016f));
-    // a clamber from any state, and the ground after it
+    CHECK(f.Shows("landing")); // it lasts while the landing weight is there
+    landing.landWeight = 0.025f;
+    CHECK(states.Update(landing) && f.Shows("ground"));
+    // a jump goes into the air at once, from the foot the gait has behind
+    Figure leap;
+    MotionInput off = Off(0.016f, true);
+    off.cycle = 0.7f; // the right foot behind
+    CHECK(leap.states.Update(off) && leap.Shows("jump_r"));
+    CHECK(Near(leap.states.AirSeconds(), 0.016f));
+    // a clamber from any node, and the ground after it
     MotionInput climb = Off(0.016f, true);
     climb.clambering = true;
-    CHECK(jump.Update(climb));
-    CHECK(jump.State() == MotionState::Clamber);
+    CHECK(leap.states.Update(climb) && leap.Shows("clamber"));
     climb.grounded = true;
-    CHECK(!jump.Update(climb));
-    CHECK(jump.Update(Ground(0.016f)));
-    CHECK(jump.State() == MotionState::Ground);
+    CHECK(!leap.states.Update(climb));
+    CHECK(leap.states.Update(Ground(0.016f)) && leap.Shows("ground"));
 }
 
 void TestFades()
 {
-    dl::ClipStates states;
-    const dl::MotionSettings s = states.Settings();
+    Figure f;
+    dl::ClipStates& states = f.states;
+    const float fade = 0.08f;     // the shipped edges': into a jump
+    const float landFade = 0.06f; // .. and into a landing
+    const float dip = states.Settings().landingDip;
     const ClipPose a = OneTurn(0.0f);
     const ClipPose b = OneTurn(1.0f);
     const ClipPose c = OneTurn(-1.0f);
     CHECK(Near(AngleOf(states.Blend(a)), 0.0f)); // the first pose is shown as it is
     CHECK(Near(states.IkWeight(), 1.0f));
     // into the air: the first frame is already one frame on along the offset's curve, so nothing stands still for it
-    const float dt = 0.016f;
+    const float dt = 0.008f;
     states.Update(Off(dt, true));
     const float first = AngleOf(states.Blend(b));
-    CHECK(Near(first, 1.0f - dl::InertialOffset(1.0f, 0.0f, s.fadeSeconds, dt), 1.0e-3f));
+    CHECK(Near(first, 1.0f - dl::InertialOffset(1.0f, 0.0f, fade, dt), 1.0e-3f));
     CHECK(first > 0.001f && first < 0.1f); // a small step, no jump
     CHECK(Near(states.IkWeight(), 1.0f));
     // half way along the curve: half way (an offset at rest dies out as 1 - smootherstep, half of it at half time)
-    states.Update(Off(s.fadeSeconds * 0.5f - dt, true));
+    states.Update(Off(fade * 0.5f - dt, true));
     const ClipPose half = states.Blend(b);
     CHECK(Near(AngleOf(half), 0.5f, 1.0e-3f));
-    CHECK(Near(half.rise, 0.5f, 1.0e-3f));
+    CHECK(Near(half.rise, 0.5f, 1.0e-3f) && Near(half.side, -0.5f, 1.0e-3f));
     const float ik = states.IkWeight();
     CHECK(ik > 0.5f && ik < 0.75f); // the weight's own fade is one frame behind
     // a landing in the middle: it starts from what was shown, the pose (one frame on) and the IK's weight
     states.Update(Ground(dt));
-    CHECK(states.State() == MotionState::Landing);
-    CHECK(Near(AngleOf(states.Blend(c)), -1.0f + dl::InertialOffset(1.5f, 0.0f, s.landFadeSeconds, dt), 1.0e-3f));
+    CHECK(f.Shows("landing"));
+    CHECK(Near(AngleOf(states.Blend(c)), -1.0f + dl::InertialOffset(1.5f, 0.0f, landFade, dt), 1.0e-3f));
     CHECK(Near(states.IkWeight(), ik, 1.0e-3f));
     // and ends on the landing's pose with the IK on
-    MotionInput landing = Ground(s.landFadeSeconds);
+    MotionInput landing = Ground(landFade);
     landing.landWeight = 1.0f;
     states.Update(landing);
     CHECK(Near(AngleOf(states.Blend(c)), -1.0f));
     CHECK(Near(states.IkWeight(), 1.0f));
     // the dip: whole once the landing has faded in, going out with the fade into the ground
-    CHECK(Near(states.Dip(1.0f), s.landingDip));
+    CHECK(Near(states.Dip(1.0f), dip));
     landing.landWeight = 0.04f;
     landing.dt = 0.016f;
     states.Update(landing);
-    CHECK(states.State() == MotionState::Ground);
-    CHECK(Near(states.Dip(0.04f), 0.04f * s.landingDip));
-    landing.dt = s.fadeSeconds;
+    CHECK(f.Shows("ground"));
+    CHECK(Near(states.Dip(0.04f), 0.04f * dip));
+    landing.dt = 0.15f;
     states.Update(landing);
     CHECK(Near(states.Dip(0.04f), 0.0f));
     // in the air the IK is off once the fade is over
     states.Update(Off(0.016f, true));
-    states.Update(Off(s.fadeSeconds, true));
+    states.Update(Off(fade, true));
     CHECK(Near(states.IkWeight(), 0.0f));
     CHECK(Near(states.Dip(1.0f), 0.0f));
 }
@@ -218,21 +275,6 @@ void TestOnce()
     CHECK(Near(AngleOf(dl::SampleClipOnce(clip, 9.0f, 1)), 0.3f));   // held on the last frame, not looped
 }
 
-// a move of `frames` frames at 10 fps going ahead `step` metres a frame up to `most` and turning `turn` a frame
-dl::SkinClip Move(int frames, float step, float most, float turn)
-{
-    dl::SkinClip clip;
-    clip.frames = frames;
-    clip.fps = 10.0f;
-    for (int f = 0; f < frames; ++f)
-    {
-        clip.rise.push_back(0.0f);
-        clip.travel.push_back(std::fmin(step * static_cast<float>(f), most));
-        clip.heading.push_back(turn * static_cast<float>(f));
-    }
-    return clip;
-}
-
 MotionInput Moving(float speed, float dt)
 {
     MotionInput in;
@@ -241,17 +283,24 @@ MotionInput Moving(float speed, float dt)
     return in;
 }
 
+MotionInput Braking(float speed, float left, float cycle)
+{
+    MotionInput in = Moving(speed, 0.1f);
+    in.brakeLeft = left;
+    in.cycle = cycle;
+    return in;
+}
+
 void TestStop()
 {
-    const dl::SkinClip stop = Move(11, 0.1f, 0.8f, 0.0f); // 0.8 m by frame 8, then still to frame 10
-    dl::ClipStates states;
+    Figure f;
+    dl::ClipStates& states = f.states;
     MotionInput in = Moving(4.4f, 0.1f);
-    in.stop = &stop;
+    states.Update(in);
     in.wishSpeed = 4.4f;
-    CHECK(!states.Update(in) && states.State() == MotionState::Ground); // running on
-    in.wishSpeed = 0.0f;
-    in.brakeLeft = 0.6f;
-    CHECK(states.Update(in) && states.State() == MotionState::Stop);
+    CHECK(!states.Update(in) && f.Shows("ground")); // running on
+    in = Braking(4.4f, 0.6f, 0.95f);                 // the left foot about to land
+    CHECK(states.Update(in) && f.Shows("stop_l") && states.Node().stance == 0);
     CHECK(Near(states.MoveFrame(), 2.0f, 1e-3f)); // 0.2 m of the clip's 0.8 gone: 0.6 to go, as the body
     CHECK(Near(states.IkWeight(), 1.0f));
     in.brakeLeft = 0.3f;
@@ -263,151 +312,144 @@ void TestStop()
     in.brakeLeft = 0.0f; // still: on by time (10 fps, 0.1 s a frame)
     in.speed = 0.0f;
     states.Update(in);
-    CHECK(Near(states.MoveFrame(), 6.0f, 1e-3f) && states.State() == MotionState::Stop);
-    for (int k = 0; k < 4; ++k) // to frame 10, the last
-    {
-        states.Update(in);
-    }
-    CHECK(states.State() == MotionState::Stop);
-    CHECK(states.Update(in) && states.State() == MotionState::Ground); // the last frame shown: the idle
+    CHECK(Near(states.MoveFrame(), 6.0f, 1e-3f) && f.Shows("stop_l"));
+    in.dt = 0.41f; // to frame 10, the last
+    states.Update(in);
+    CHECK(f.Shows("stop_l"));
+    CHECK(states.Update(in) && f.Shows("ground")); // the last frame shown: the idle
 
-    const auto staysGround = [&stop](float speed, float left, bool withClip)
+    // the stop by the gait's key pose nearest: a foot landing or a foot passing
+    const auto shown = [](MotionInput b)
     {
-        dl::ClipStates other;
-        MotionInput b = Moving(speed, 0.016f);
-        b.stop = withClip ? &stop : nullptr;
-        b.brakeLeft = left;
-        other.Update(b);
-        return other.State() == MotionState::Ground;
+        Figure other;
+        other.states.Update(b);
+        return other.states.Node().name;
     };
-    CHECK(staysGround(2.0f, 0.3f, true));  // a slow brake: the gaits slow down
-    CHECK(staysGround(6.0f, 0.96f, true)); // a sprint: more to go than the clip has, not yet
-    CHECK(!staysGround(5.0f, 0.79f, true)); // .. until the brake is within it
-    CHECK(staysGround(4.4f, 0.6f, false)); // no clip
+    CHECK(shown(Braking(4.4f, 0.6f, 0.05f)) == "stop_l" && shown(Braking(4.4f, 0.6f, 0.25f)) == "stop_pass_l");
+    CHECK(shown(Braking(4.4f, 0.6f, 0.45f)) == "stop_r" && shown(Braking(4.4f, 0.6f, 0.80f)) == "stop_pass_r");
+    CHECK(shown(Braking(2.0f, 0.3f, 0.0f)) == "ground");  // a slow brake: the gaits slow down
+    CHECK(shown(Braking(6.0f, 0.96f, 0.0f)) == "ground"); // a sprint: more to go than the clip has, not yet
+    CHECK(shown(Braking(5.0f, 0.79f, 0.0f)) == "stop_l"); // .. until the brake is within it
 
-    dl::ClipStates again; // keys again in the stop: the ground (the body still runs)
+    Figure again; // keys again in the stop: the ground (the body still runs)
+    again.states.Update(Braking(4.0f, 0.5f, 0.0f));
     in = Moving(4.0f, 0.016f);
-    in.stop = &stop;
-    in.brakeLeft = 0.5f;
-    again.Update(in);
     in.wishSpeed = 4.4f;
-    in.brakeLeft = 0.0f;
-    CHECK(again.Update(in) && again.State() == MotionState::Ground);
+    CHECK(again.states.Update(in) && again.Shows("ground"));
 }
 
 void TestStart()
 {
-    const dl::SkinClip start = Move(11, 0.1f, 1.0f, 0.0f);
-    dl::ClipStates states;
+    Figure stroll;
     MotionInput in = Moving(0.0f, 0.016f);
-    in.start = &start;
-    states.Update(in); // standing
-    in.wishSpeed = 0.85f; // the stroll: no start
+    stroll.states.Update(in); // standing
+    in.wishSpeed = 0.85f;     // the stroll: no start
     in.speed = 0.3f;
-    CHECK(!states.Update(in) && states.State() == MotionState::Ground);
-    dl::ClipStates run;
-    in.wishSpeed = 0.0f;
-    in.speed = 0.0f;
-    run.Update(in);
-    in.wishSpeed = 4.4f; // keys at a jog from a stand
+    CHECK(!stroll.states.Update(in) && stroll.Shows("ground"));
+    Figure run;
+    in = Moving(0.0f, 0.1f);
+    run.states.Update(in);
+    in.wishSpeed = 4.4f; // keys at a jog from a stand on the right leg
     in.speed = 0.6f;
     in.moved = 0.01f;
-    CHECK(run.Update(in) && run.State() == MotionState::Start);
-    CHECK(Near(run.MoveFrame(), 0.1f, 1e-3f));
+    in.stance = 1;
+    CHECK(run.states.Update(in) && run.Shows("start_r"));
+    CHECK(Near(run.states.MoveFrame(), 0.1f, 1e-3f));
     in.speed = 4.4f;
     in.moved = 0.3f;
-    run.Update(in);
-    CHECK(Near(run.MoveFrame(), 3.1f, 1e-3f)); // by the metres moved: 0.31 m
+    run.states.Update(in);
+    CHECK(Near(run.states.MoveFrame(), 3.1f, 1e-3f)); // by the metres moved: 0.31 m
     in.moved = 0.8f;
-    run.Update(in);
-    CHECK(run.State() == MotionState::Start && run.MoveFrame() >= 10.0f);
-    CHECK(run.Update(in) && run.State() == MotionState::Ground); // the clip's end: the gaits
-    dl::ClipStates moving; // keys while still moving fast (a stop let go of): no start
-    in = Moving(3.0f, 0.016f);
-    in.start = &start;
-    moving.Update(in);
+    run.states.Update(in);
+    CHECK(run.Shows("start_r") && run.states.MoveFrame() >= 10.0f);
+    CHECK(run.states.Update(in) && run.Shows("ground")); // the clip's end: the gaits, at the foot it ended on
+    float phase = 1.0f;
+    float metres = 1.0f;
+    CHECK(run.states.TakePhase(phase, metres) && Near(phase, 0.0f) && Near(metres, 0.0f));
+    Figure cut; // let go of half way: the gait goes on as far before that foot as the clip had to go
+    in = Moving(0.0f, 0.1f);
+    cut.states.Update(in);
     in.wishSpeed = 4.4f;
-    CHECK(!moving.Update(in) && moving.State() == MotionState::Ground);
+    in.moved = 0.6f;
+    cut.states.Update(in);
+    CHECK(cut.Shows("start_l"));
+    in.wishSpeed = 0.0f;
+    in.speed = 2.0f;
+    CHECK(cut.states.Update(in) && cut.states.TakePhase(phase, metres));
+    CHECK(Near(phase, 0.5f) && Near(metres, 0.8f, 1e-3f)); // 4 frames of 0.1 s at 2 m/s
+    Figure moving; // keys while still moving fast (a stop let go of): no start
+    in = Moving(3.0f, 0.016f);
+    moving.states.Update(in);
+    in.wishSpeed = 4.4f;
+    CHECK(!moving.states.Update(in) && moving.Shows("ground"));
 }
 
-void TestPush()
+void TestShift()
 {
-    dl::ClipStates states;
-    MotionInput in = Moving(0.0f, 0.02f);
-    states.Update(in); // standing, no keys
-    CHECK(Near(states.PushDip(), 0.0f));
-    in.wishSpeed = 1.4f; // keys down: the push starts at 0
-    states.Update(in);
-    CHECK(Near(states.PushDip(), 0.0f));
-    in.speed = 1.0f;
-    for (int i = 0; i < 5; ++i)
-    {
-        states.Update(in); // 0.1 s: the middle of 0.2
-    }
-    CHECK(Near(states.PushDip(), 0.025f, 1e-4f) && Near(states.Dip(0.0f), 0.025f, 1e-4f));
-    for (int i = 0; i < 5; ++i)
-    {
-        states.Update(in);
-    }
-    CHECK(Near(states.PushDip(), 0.0f)); // over
-    in.wishSpeed = 0.0f; // let go while still moving, then keys again: no push
-    states.Update(in);
-    in.wishSpeed = 1.4f;
-    states.Update(in);
-    states.Update(in);
-    CHECK(Near(states.PushDip(), 0.0f));
-    dl::ClipStates hop; // a push cut short by leaving the ground
-    in = Moving(0.0f, 0.02f);
-    hop.Update(in);
-    in.wishSpeed = 1.4f;
-    hop.Update(in);
-    hop.Update(in);
-    CHECK(hop.PushDip() > 0.0f);
-    in.grounded = false;
-    hop.Update(in);
-    CHECK(Near(hop.PushDip(), 0.0f));
+    Figure f;
+    MotionInput in = Moving(0.0f, 0.1f);
+    in.stance = 1;
+    CHECK(!f.states.Update(in));
+    in.shift = true;
+    CHECK(f.states.Update(in) && f.Shows("shift_r") && f.states.Node().stance == 0); // onto the left
+    in.shift = false;
+    in.stance = 0;
+    in.dt = 0.9f;
+    CHECK(!f.states.Update(in));
+    in.dt = 0.2f;
+    f.states.Update(in);
+    CHECK(f.states.Update(in) && f.Shows("ground"));
 }
 
 void TestTurn()
 {
-    const dl::SkinClip turn = Move(15, 0.06f, 0.9f, -0.1f); // turns 1.4 radians to the left over its frames
-    dl::ClipStates states;
+    Figure f;
+    dl::ClipStates& states = f.states;
     MotionInput in = Moving(4.4f, 0.1f);
-    in.turn = &turn;
     in.wishSpeed = 4.4f;
     in.turningBack = true;
     in.yaw = 0.5f;
-    CHECK(states.Update(in) && states.State() == MotionState::Turn);
+    CHECK(states.Update(in) && f.Shows("turn_l"));
     CHECK(Near(states.ExtraYaw(), 0.0f, 1e-5f)); // at first as drawn
     in.yaw = 0.5f + 3.0f; // the drawn heading has turned toward the keys at once
-    in.dt = 0.7f;         // 7 frames on
+    in.dt = 0.4f;         // 4 frames on
     states.Update(in);
-    const float stretch = 3.14159265f / 1.4f;
-    const float shown = 0.5f - 0.7f * stretch;
-    CHECK(Near(states.MoveFrame(), 7.0f, 1e-3f));
-    CHECK(Near(states.ExtraYaw(), std::remainder(shown - in.yaw, 6.2831853f), 1e-4f));
+    CHECK(Near(states.MoveFrame(), 4.0f, 1e-3f));
+    CHECK(Near(states.ExtraYaw(), std::remainder(0.5f - 1.25663706f - in.yaw, 6.2831853f), 1e-4f));
     in.yaw = 0.5f + 3.14159265f;
-    in.dt = 0.7f;
+    in.dt = 0.61f;
     states.Update(in);
-    CHECK(states.State() == MotionState::Turn && Near(states.ExtraYaw(), 0.0f, 1e-4f)); // ends facing back
+    CHECK(f.Shows("turn_l") && Near(states.ExtraYaw(), 0.0f, 1e-4f)); // ends facing back
     in.dt = 0.1f;
-    CHECK(states.Update(in) && states.State() == MotionState::Ground && states.ExtraYaw() == 0.0f);
+    CHECK(states.Update(in) && f.Shows("ground") && states.ExtraYaw() == 0.0f);
 
-    dl::ClipStates cancel; // letting go cancels it
+    Figure cancel; // letting go cancels it
     in = Moving(4.4f, 0.016f);
-    in.turn = &turn;
     in.wishSpeed = 4.4f;
     in.turningBack = true;
-    cancel.Update(in);
+    in.cycle = 0.5f;
+    CHECK(cancel.states.Update(in) && cancel.Shows("turn_r"));
     in.wishSpeed = 0.0f;
     in.turningBack = false;
-    CHECK(cancel.Update(in) && cancel.State() == MotionState::Ground);
-    dl::ClipStates slow; // a turn back at a walk: the gaits
+    CHECK(cancel.states.Update(in) && cancel.Shows("ground"));
+    Figure slow; // a turn back at a walk: the gaits
     in = Moving(2.0f, 0.016f);
-    in.turn = &turn;
+    slow.states.Update(in);
     in.wishSpeed = 4.4f;
     in.turningBack = true;
-    CHECK(!slow.Update(in) && slow.State() == MotionState::Ground);
+    CHECK(!slow.states.Update(in) && slow.Shows("ground"));
+}
+
+void TestSet()
+{
+    dl::MotionGraph graph;
+    std::string error;
+    CHECK(graph.Parse("node ground clip=- clock=gait\nnode wave clip=wave clock=time\n", error));
+    Figure f;
+    CHECK(!f.states.Set(graph, f.gait, error) && error.find("wave") != std::string::npos);
+    CHECK(f.Shows("ground") && f.states.Update(Off(0.016f, true)) && f.Shows("jump_l")); // the old one still there
+    dl::ClipStates none; // no graph: nothing is shown and nothing breaks
+    CHECK(!none.Update(Ground(0.016f)) && none.Clip() == nullptr && Near(none.IkWeight(), 1.0f));
 }
 
 void TestTurnFigure()
@@ -481,36 +523,27 @@ void TestInertial()
     CHECK(Near(dl::InertialOffset(0.8f, 3.0f, t1, 0.5f * t1), 0.4f));
     CHECK(Near(dl::InertialOffset(0.1f, -10.0f, t1, 0.05f), 0.0f));
     // the pose: the new state is shown at once with the offset; the joint is where it was, then on the new pose
-    dl::ClipStates states;
-    states.Blend(OneTurn(0.0f));
-    states.Update(Off(0.016f, true));
-    CHECK(AngleOf(states.Blend(OneTurn(1.0f))) < 0.1f); // no jump at the change
-    states.Update(Off(states.Settings().fadeSeconds, true));
-    CHECK(Near(AngleOf(states.Blend(OneTurn(1.0f))), 1.0f));
+    Figure f;
+    f.states.Blend(OneTurn(0.0f));
+    f.states.Update(Off(0.008f, true));
+    CHECK(AngleOf(f.states.Blend(OneTurn(1.0f))) < 0.1f); // no jump at the change
+    f.states.Update(Off(0.08f, true));
+    CHECK(Near(AngleOf(f.states.Blend(OneTurn(1.0f))), 1.0f));
 }
 
-void TestPoses()
+void TestAir()
 {
-    const dl::SkinModel model = Body();
-    dl::Bend bend;
-    bend.hipLeft = 0.8f;
-    bend.kneeLeft = 1.2f;
-    const std::vector<Affine> g = dl::PoseGlobals(model, dl::PoseTurns(model, dl::BentPose(model, bend), 0));
-    CHECK(g[2].m[3][2] > 0.2f);              // the left knee in front
-    CHECK(g[3].m[3][2] < g[2].m[3][2]);      // the shin goes back down from it
-    CHECK(Near(g[5].m[3][2], 0.0f));         // the right leg straight
-    CHECK(g[9].m[3][1] < g[7].m[3][1] - 0.3f); // the hand below the shoulder
-    // the air without clips: the knees up while rising, let down while falling, no rise
-    dl::ClipGait none; // no clips: AirPose builds the poses in code
-    const ClipPose up = dl::AirPose(none, model, 0.1f, 5.0f);
-    const ClipPose down = dl::AirPose(none, model, 0.5f, -5.0f);
-    const std::vector<Affine> gu = dl::PoseGlobals(model, dl::PoseTurns(model, up, 0));
-    const std::vector<Affine> gd = dl::PoseGlobals(model, dl::PoseTurns(model, down, 0));
-    CHECK(gu[3].m[3][1] > gd[3].m[3][1] + 0.1f); // the left ankle higher while rising
-    CHECK(Near(up.rise, 0.0f) && Near(down.rise, 0.0f));
-    // the clamber: the arm up and forward
-    const std::vector<Affine> gc = dl::PoseGlobals(model, dl::PoseTurns(model, dl::ClamberPose(model), 0));
-    CHECK(gc[9].m[3][1] > gc[7].m[3][1] + 0.2f && gc[9].m[3][2] > 0.2f);
+    // the leap holds its last frame, the fall goes round; between them by the vertical speed; no rise
+    dl::SkinClip leap = Move("jump_l", 2, 0.0f, 0.0f, 0.0f);
+    dl::SkinClip fall = Move("fall", 2, 0.0f, 0.0f, 0.0f);
+    leap.rise = {0.5f, 0.5f};
+    leap.joints = fall.joints = {0};
+    leap.turns = {OneTurn(0.4f).turns[0], OneTurn(0.4f).turns[0]};
+    fall.turns = {OneTurn(-0.2f).turns[0], OneTurn(-0.2f).turns[0]};
+    CHECK(Near(AngleOf(dl::AirPose(leap, fall, 1, 3.0f, 5.0f)), 0.4f));
+    CHECK(Near(AngleOf(dl::AirPose(leap, fall, 1, 3.0f, -5.0f)), -0.2f));
+    CHECK(Near(AngleOf(dl::AirPose(leap, fall, 1, 3.0f, -0.5f)), 0.1f));
+    CHECK(Near(dl::AirPose(leap, fall, 1, 3.0f, 5.0f).rise, 0.0f));
 }
 
 } // namespace
@@ -520,10 +553,11 @@ int main()
     TestTransitions();
     TestFades();
     TestOnce();
-    TestPoses();
+    TestAir();
+    TestSet();
+    TestShift();
     TestStop();
     TestStart();
-    TestPush();
     TestTurn();
     TestTurnFigure();
     TestInertial();

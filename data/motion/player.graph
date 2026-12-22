@@ -1,0 +1,71 @@
+# The traveller's motion graph (src/render/MotionGraph.h): what may be shown, and what leads from one to another.
+#
+# node NAME clip=.. clock=.. [ik=0] [stance=l|r] [phase=..] [dip=1]
+#   clock  how the clip's frame is found: gait (no clip: the paces blended by speed), travel (the metres moved since it
+#          began), brake (as far to go to its end as the body has to its stop, then by time), time, loop, air
+#   ik     0: the feet are the clip's own, not set on the ground
+#   stance the leg the figure stands on from then on (which of the idle's twins is shown)
+#   phase  the phase of the gait the clip ends at: the gait goes on with the same foot
+#   dip    1: the hips sink by the landing's weight
+# group NAME NODE,NODE..                              one name for several nodes
+# edge FROM[,FROM..]|* TO fade=SECONDS [CONDITION..]  every frame the first edge whose conditions all hold is taken
+#   grounded, jumping, clambering, back (keys against the motion), shift (a still body's turn to change legs), done (the
+#   clip has ended), fits (the brake is no longer than the clip): 0 or 1; air: seconds off the ground; land: the
+#   landing's weight; speed, last (the speed the frame before), wish (what the keys ask for): m/s
+#   stance (the leg stood on), foot (the foot landing nearest in the gait), behind (the foot behind the body): 0 left, 1
+#   right; quarter: the gait's key pose nearest, 0 the left foot lands, 1 the right passes, 2 the right lands, 3 the left
+#   passes
+# The twins _l and _r are named for the leg stood on: the one that pushes in a start and a leap, and that bears the
+# weight after a stop.
+
+node ground      clip=-           clock=gait
+node start_l     clip=start_l     clock=travel phase=0.5
+node start_r     clip=start_r     clock=travel phase=0.0
+node stop_l      clip=stop_l      clock=brake  stance=l
+node stop_r      clip=stop_r      clock=brake  stance=r
+node stop_pass_l clip=stop_pass_l clock=brake  stance=l
+node stop_pass_r clip=stop_pass_r clock=brake  stance=r
+node turn_l      clip=turn_l      clock=time   phase=0.0
+node turn_r      clip=turn_r      clock=time   phase=0.5
+node shift_l     clip=shift_l     clock=time   stance=r
+node shift_r     clip=shift_r     clock=time   stance=l
+node jump_l      clip=jump_l      clock=air    phase=0.5 ik=0
+node jump_r      clip=jump_r      clock=air    phase=0.0 ik=0
+node landing     clip=-           clock=gait   dip=1
+node clamber     clip=clamber     clock=loop   ik=0
+
+group start  start_l,start_r
+group stop   stop_l,stop_r,stop_pass_l,stop_pass_r
+group turn   turn_l,turn_r
+group shift  shift_l,shift_r
+group jump   jump_l,jump_r
+group moving ground,start
+group feet   ground,landing,start,stop,turn,shift
+
+# off the ground and back, before anything on it: the leg behind is the one that pushes
+edge *           clamber fade=0.12 clambering=1
+edge clamber     ground  fade=0.15 clambering=0
+edge feet        jump_l  fade=0.08 grounded=0 jumping=1 behind=0
+edge feet        jump_r  fade=0.08 grounded=0 jumping=1 behind=1
+edge feet        jump_l  fade=0.18 grounded=0 air>=0.12 behind=0
+edge feet        jump_r  fade=0.18 grounded=0 air>=0.12 behind=1
+edge jump        landing fade=0.06 grounded=1
+edge landing     ground  fade=0.15 land<0.05
+# running: back the other way, or to a stop by the foot that comes next
+edge moving      turn_l  fade=0.10 grounded=1 back=1 speed>=3.0 foot=0
+edge moving      turn_r  fade=0.10 grounded=1 back=1 speed>=3.0 foot=1
+edge turn        ground  fade=0.12 done=1
+edge turn        ground  fade=0.15 wish<0.1
+edge moving      stop_l      fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=0
+edge moving      stop_pass_l fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=1
+edge moving      stop_r      fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=2
+edge moving      stop_pass_r fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=3
+# standing: setting off with the leg that bears no weight, or changing legs after a while
+edge ground,stop,shift start_l fade=0.10 grounded=1 wish>=2.5 last<0.8 stance=0
+edge ground,stop,shift start_r fade=0.10 grounded=1 wish>=2.5 last<0.8 stance=1
+edge stop,shift  ground  fade=0.15 wish>=0.1
+edge stop,shift  ground  fade=0.20 done=1
+edge ground      shift_l fade=0.30 shift=1 stance=0
+edge ground      shift_r fade=0.30 shift=1 stance=1
+edge start       ground  fade=0.10 done=1
+edge start       ground  fade=0.15 wish<0.1

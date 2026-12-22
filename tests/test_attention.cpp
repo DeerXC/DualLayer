@@ -5,9 +5,9 @@
 // What is checked: LookAngles turns right for a point on the right and up for one above, holds the head's reach and
 // gives nothing for a point behind; on a back built in memory the head eases toward a point (part of the way after
 // one time constant, there after several), its nose then points at it, the neck takes its share, and with no point it
-// comes back ahead. The idle fades in only after standing still, the chest rises and falls with a breath, the weight
-// goes from foot to foot and glances come within 4 to 8 s of each other, some at the camera, none while moving, and
-// the same steps give the same draws.
+// comes back ahead. The life of a still body begins only after standing still; changes of the leg stood on (for one
+// frame each) and glances come within 4 to 8 s of each other, some at the camera, none while moving, and the same steps
+// give the same draws.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/Attention.h"
@@ -170,10 +170,9 @@ void TestHead()
 
 void TestIdle()
 {
-    const dl::SkinModel model = Body();
     const dl::IdleSettings s;
     dl::IdleLife idle;
-    CHECK(idle.Set(model, s));
+    idle.Set(s);
     const float dt = 1.0f / 60.0f;
     idle.Update(true, s.stillAfter * 0.9f);
     CHECK(Near(idle.Weight(), 0.0f)); // not yet
@@ -182,14 +181,9 @@ void TestIdle()
         idle.Update(true, dt);
     }
     CHECK(Near(idle.Weight(), 1.0f));
-    // the breath: the chest turns up and back over one breath
-    float lowest = 1.0f;
-    float highest = -1.0f;
-    float sides = 0.0f;
     int shifts = 0;
     int glances = 0;
     int cameras = 0;
-    float lastSide = idle.Side();
     dl::IdleLife::Glance last = dl::IdleLife::Glance::None;
     float sinceEvent = 0.0f;
     float longestGap = 0.0f;
@@ -197,76 +191,37 @@ void TestIdle()
     {
         idle.Update(true, dt);
         sinceEvent += dt;
-        dl::ClipPose pose = Rest(model);
-        idle.Apply(model, pose);
-        const std::vector<Affine> g = Globals(model, pose);
-        const float forward = g[kNeck].m[3][2] - g[kChest].m[3][2];
-        lowest = std::min(lowest, forward);
-        highest = std::max(highest, forward);
-        sides = std::max(sides, std::fabs(g[kNeck].m[3][0] - g[kHips].m[3][0]));
-        const bool shifted = (lastSide < 0.0f) != (idle.Side() < 0.0f);
         const dl::IdleLife::Glance now = idle.GlanceNow();
         const bool glanced = now != dl::IdleLife::Glance::None && last == dl::IdleLife::Glance::None;
-        if (shifted || glanced)
+        if (idle.Shifts() || glanced)
         {
             longestGap = std::max(longestGap, sinceEvent);
             sinceEvent = 0.0f;
         }
-        shifts += shifted ? 1 : 0;
+        shifts += idle.Shifts() ? 1 : 0;
         glances += glanced ? 1 : 0;
         cameras += glanced && now == dl::IdleLife::Glance::Camera ? 1 : 0;
-        lastSide = idle.Side();
         last = now;
     }
-    CHECK(lowest < -0.001f && highest <= 1.0e-4f); // the top of the back goes back with a breath, never forward
-    CHECK(sides < 0.03f);                           // the back answers the hips: the shoulders over the pelvis
     CHECK(shifts >= 4 && glances >= 4 && cameras >= 1 && cameras < glances);
     CHECK(longestGap < 2.0f * s.gapMax + 1.0f);
     std::printf("  idle for 2 minutes: %d shifts, %d glances (%d at the camera)\n", shifts, glances, cameras);
-    // moving: no glance, and the idle fades out
+    // moving: no glance, no shift, and it fades out
     idle.Update(false, 0.25f);
-    CHECK(idle.GlanceNow() == dl::IdleLife::Glance::None && Near(idle.Weight(), 0.0f));
+    CHECK(!idle.Shifts() && idle.GlanceNow() == dl::IdleLife::Glance::None && Near(idle.Weight(), 0.0f));
     // the same steps give the same draws
     dl::IdleLife a;
     dl::IdleLife b;
-    a.Set(model, s);
-    b.Set(model, s);
+    a.Set(s);
+    b.Set(s);
+    bool same = true;
     for (int k = 0; k < 60 * 30; ++k)
     {
         a.Update(true, dt);
         b.Update(true, dt);
+        same = same && a.Shifts() == b.Shifts() && a.GlanceNow() == b.GlanceNow();
     }
-    CHECK(a.Side() == b.Side() && a.GlanceNow() == b.GlanceNow());
-}
-
-// the weight on one foot (Attention.h, Weight): the pelvis over that foot, its hip up and the other down, the thighs
-// pointing as before (the legs swing with the pelvis, not round it)
-void TestWeight()
-{
-    const dl::SkinModel model = Body();
-    const dl::IdleSettings s;
-    dl::IdleLife idle;
-    CHECK(idle.Set(model, s));
-    for (int k = 0; k < 120; ++k)
-    {
-        idle.Update(true, 1.0f / 60.0f); // faded in, the weight on the right (the first side)
-    }
-    CHECK(Near(idle.Weight(), 1.0f) && idle.Side() > 0.99f);
-    dl::ClipPose pose = Rest(model);
-    idle.Apply(model, pose);
-    CHECK(Near(pose.side, s.across));
-    const std::vector<Affine> rest = Globals(model, Rest(model));
-    const std::vector<Affine> g = Globals(model, pose);
-    CHECK(Near(g[kHips].m[3][0], s.across)); // the pelvis moved over the right foot
-    CHECK(Near(g[kRightUpperLeg].m[3][1], rest[kRightUpperLeg].m[3][1], 2.0e-4f)); // that hip stays as high
-    CHECK(g[kLeftUpperLeg].m[3][1] < rest[kLeftUpperLeg].m[3][1] - 0.005f);         // the other one drops
-    for (int side = 0; side < 2; ++side)
-    {
-        const int hip = side == 0 ? kLeftUpperLeg : kRightUpperLeg;
-        const int knee = side == 0 ? kLeftKnee : kRightKnee;
-        // the knee straight under its hip as at rest: the thigh turned back by the pelvis's tilt
-        CHECK(Near(g[knee].m[3][0] - g[hip].m[3][0], rest[knee].m[3][0] - rest[hip].m[3][0], 1.0e-3f));
-    }
+    CHECK(same);
 }
 
 } // namespace
@@ -276,7 +231,6 @@ int main()
     TestAngles();
     TestHead();
     TestIdle();
-    TestWeight();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
