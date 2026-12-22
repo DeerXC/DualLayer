@@ -82,7 +82,7 @@ float3 AtmosphereColour(float3 ray)
 
 // The sky on the ray `ray` (linear colour, before the shafts and the grade): the gradient and the halo, the clouds and the banks, and in B the
 // stars. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution); `cloudSteps` the samples of
-// the march through the clouds (SkyCloudMarch). Read by the sky and by the sea, which mirrors it (WaterPS).
+// the march through the clouds (SkyCloudMarch). Read by the sky and by the sea, which mirrors it (SeaShade).
 float3 SkyContent(float3 ray, float pixel, int cloudSteps)
 {
     const float3 bare = AtmosphereColour(ray);
@@ -124,11 +124,12 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
         const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
         sky += (SkyStars(ray, pixel, time) + float3(0.82, 0.88, 1.0) * SkyFallingStar(ray, pixel, time)) * open;
     }
-    // the storm night: a deck of slate cloud over all of it (6.11), its cuts one pixel wide
+    // the storm night: a deck of slate cloud over all of it (6.11), its cuts one pixel wide, wider by the spread of the deck inside
+    // a pixel where the far deck is finer than a pixel (toward the horizon)
     if (styleMore.w > 0.0)
     {
-        const float deck = SkyDeckFieldOn(ray, time);
-        sky = SkyOvercastDeck(sky, bare, ray, toLight, deck, fwidth(deck), styleMore.w);
+        const float2 deck = SkyDeckFieldOn(ray, time, pixel);
+        sky = SkyOvercastDeck(sky, bare, ray, toLight, deck.x, fwidth(deck.x) + deck.y, styleMore.w);
     }
     return sky;
 }

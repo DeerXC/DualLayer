@@ -505,42 +505,48 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 
 // UNITS: metres: the height of the plane of the overcast deck over the island
 #define SKY_DECK_HEIGHT 900.0f
+#define SKY_DECK_SCALE 0.00072f // the noise's units a metre of the deck's plane (a cell of its first octave about 1.4 km)
+#define SKY_DECK_KEEP 0.25f     // an octave whole while a pixel's footprint is under this part of its cell ...
+#define SKY_DECK_LOSE 1.0f      // ... and gone into its mean (0.5) from a whole cell
 
 // The noise of the overcast deck at (x, z) of its plane: four octaves of value noise, each twice as fine and half as strong; 0 .. 1. Each octave is
 // turned by about 37 degrees from the one before: the cells of value noise are squares on one grid, and octaves on the same grid add up to
-// blocks that can be seen; turned, their edges never line up.
-float SkyDeckField(float x, float z)
+// blocks that can be seen; turned, their edges never line up. A pixel whose footprint `foot` (in the noise's units) holds a cell or more
+// of an octave cannot draw it (one sample of it is a value at random, a stripe toward the horizon): that octave gives way to its mean.
+// Returns the field and how much of it was given up (the sum of those octaves' amplitudes), the spread the pixel's value has inside it.
+float2 SkyDeckField(float x, float z, float foot)
 {
     float n = 0.0f;
+    float lost = 0.0f;
     float amplitude = 0.5f;
+    float cell = foot; // the footprint over the cell of the octave
     float u = x;
     float w = z;
     for (int i = 0; i < 4; ++i)
     {
-        n += amplitude * CloudNoise(u + 17.0f * i, w + 31.0f * i);
+        const float kept = 1.0f - smoothstep(SKY_DECK_KEEP, SKY_DECK_LOSE, cell);
+        n += amplitude * lerp(0.5f, CloudNoise(u + 17.0f * i, w + 31.0f * i), kept);
+        lost += amplitude * (1.0f - kept);
         const float nu = (0.8f * u - 0.6f * w) * 2.03f;
         const float nw = (0.6f * u + 0.8f * w) * 2.03f;
         u = nu;
         w = nw;
+        cell *= 2.03f;
         amplitude *= 0.5f;
     }
-    return n / 0.9375f;
+    return float2(n / 0.9375f, lost / 0.9375f);
 }
 
-// Where the ray meets the plane of the overcast deck, in the noise's units (a step of it is a few hundred metres), drifting with the time. A
-// ray that is nearly level is held at an altitude of 0.02, so that the deck at the horizon is long and flat and does not run to infinity.
-float3 SkyDeckPoint(float3 ray, float time)
+// The field of the overcast deck on the ray (0 .. 1, cut into quarters by SkyOvercastDeck) where it meets the plane of the deck, drifting
+// with the time, and the spread of the field inside a pixel `pixel` (radians) wide there. Toward the horizon the plane runs out to
+// SKY_DECK_HEIGHT / ray.y and a pixel's footprint along the view to SKY_DECK_HEIGHT * pixel / ray.y^2: the octaves it holds go into
+// their mean and the deck at the horizon is one even tone between its steps.
+float2 SkyDeckFieldOn(float3 ray, float time, float pixel)
 {
-    const float k = SKY_DECK_HEIGHT / max(ray.y, 0.02f);
-    return float3(ray.x * k * 0.0012f + time * 0.003f, 0.0f, ray.z * k * 0.0012f + time * 0.0011f);
-}
-
-// The field of the overcast deck on the ray (0 .. 1, cut into quarters by SkyOvercastDeck): SkyDeckField read a little larger than at its
-// plane and spread over the four steps.
-float SkyDeckFieldOn(float3 ray, float time)
-{
-    const float3 p = SkyDeckPoint(ray, time);
-    return saturate((SkyDeckField(p.x * 0.6f, p.z * 0.6f) - 0.5f) * 2.2f + 0.5f);
+    const float y = max(ray.y, 1.0e-3f); // the deck is drawn over the horizon only (SkyOvercastDeck); level, all its octaves are gone
+    const float k = SKY_DECK_HEIGHT / y * SKY_DECK_SCALE;
+    const float2 field = SkyDeckField(ray.x * k + time * 0.0018f, ray.z * k + time * 0.00066f, pixel * k / y);
+    return float2(saturate((field.x - 0.5f) * 2.2f + 0.5f), field.y * 2.2f);
 }
 
 // The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the `field` of

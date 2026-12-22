@@ -263,7 +263,7 @@ Round a low sun the rim is a band three pixels wide inside the silhouette (the m
 The set's `sky_cloud_cover` is the coverage of the layer, grouped by the weather map; at 0 (the two nights) the march is skipped. The sea mirrors the layer with 6 samples.
 Low banks come from 3D value noise read on the direction round the horizon (no seam), squashed upright and lit by reading the density again toward the light.
 Stars come from a hashed grid of cells on the ray, each star drawn at its direction on the sphere with a hashed size and tint, with a falling star per hashed period, as strong as the lighting set's `stars` (the clear night).
-A low sun gets rings of white, cream, peach and pink round it (`SkySunRings`); the overcast of the rain lays a slate deck in four steps over the whole sky (`SkyOvercastDeck`, 2D value noise on a plane 900 m up).
+A low sun gets rings of white, cream, peach and pink round it (`SkySunRings`); the overcast of the rain lays a slate deck in four steps over the whole sky (`SkyOvercastDeck`, 2D value noise on a plane 900 m up; toward the horizon each octave a pixel's footprint on the plane holds a cell of goes into its mean and widens the cuts, `SkyDeckFieldOn`).
 `SkyContent` in `atmosphere.hlsli` puts it together for the sky and for the sea, which reads it along the reflected ray.
 Under the horizon `PSSky` draws the far sea past the sea's grid (Waves of the sea) and leaves the rest to the grid.
 Pure functions, run as C++ by `test_style.cpp`.

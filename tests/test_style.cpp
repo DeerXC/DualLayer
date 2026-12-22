@@ -2976,7 +2976,7 @@ void TestSky()
             for (const float altitude : {0.05f, 0.2f, 0.35f, 0.5f, 0.7f})
             {
                 const float3 r = ray(altitude, 0.00873f * static_cast<float>(i));
-                const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, r, float3(0.0f, -1.0f, 0.0f), SkyDeckFieldOn(r, 40.0f), 0.0f,
+                const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, r, float3(0.0f, -1.0f, 0.0f), SkyDeckFieldOn(r, 40.0f, 0.0f).x, 0.0f,
                                                  1.0f);
                 covered = covered && d.x < 0.2f; // nothing of the painted sky under it shows
                 values.push_back(OkLab(d).x);
@@ -3012,6 +3012,32 @@ void TestSky()
         const float3 justOver = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.251f, 0.0f, 1.0f);
         const float3 atCut = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.25f, 0.01f, 1.0f);
         CHECK(Near(justOver.x / justUnder.x, 1.6f, 1.0e-4f) && Near(atCut.x / justUnder.x, std::sqrt(1.6f), 1.0e-4f));
+    }
+    // toward the horizon the deck's plane runs out as 1 / altitude and a pixel's footprint on it along the view as 1 / altitude^2: an
+    // octave the footprint holds a cell of goes into its mean, so a row of pixels just over the horizon is one even tone (one sample a
+    // pixel of a deck finer than the pixel differs from column to column: vertical stripes), while the sky higher up keeps its field
+    {
+        const float lens = 0.00093f;  // radians: a pixel of the 55 degree lens over 1080 rows
+        const float3 under(0.0f, -1.0f, 0.0f);
+        const auto rowSpread = [&](float altitude)
+        {
+            float lo = 1.0f;
+            float hi = 0.0f;
+            for (int i = 0; i < 720; ++i)
+            {
+                const float3 r = ray(altitude, 0.00873f * static_cast<float>(i));
+                const float2 deck = SkyDeckFieldOn(r, 40.0f, lens);
+                const float l = OkLab(SkyOvercastDeck(plainSky, bare, r, under, deck.x, deck.y, 1.0f)).x;
+                lo = std::min(lo, l);
+                hi = std::max(hi, l);
+            }
+            return hi - lo;
+        };
+        std::printf("sky: the overcast's range of L along a row at altitude 0.01 %.3f, 0.03 %.3f, 0.3 %.3f\n", Show(rowSpread(0.01f)),
+                    Show(rowSpread(0.03f)), Show(rowSpread(0.3f)));
+        CHECK(rowSpread(0.01f) < 0.005f && rowSpread(0.03f) < 0.5f * rowSpread(0.3f) && rowSpread(0.3f) > 0.1f);
+        const float3 high = ray(0.4f, 1.0f);
+        CHECK(SkyDeckFieldOn(high, 40.0f, lens).y == 0.0f && SkyDeckFieldOn(high, 40.0f, lens).x == SkyDeckFieldOn(high, 40.0f, 0.0f).x);
     }
     // the keys of the sets of light (the stars, the clouds, the sea of each set), a value too large pulled in
     dl::Config c;

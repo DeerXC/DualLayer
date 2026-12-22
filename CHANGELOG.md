@@ -286,6 +286,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A motion graph read from a table in place of the switch of seven states, the foot that is down choosing the variant and handed back to the gait (2026-12-23, ARCHITECTURE, The motion graph, `data/motion/player.graph`).
 - The white ring round the evening sun narrower (cream from 17 degrees out): the near-white sky in the views toward the sun from 8.1 to 11.3 % of the picture down to 4.3 to 7 %, the other rings and the disc kept (2026-12-22, DESIGN 6.3, `shaders/sky.hlsli` SkyRingColour).
 - Sunset at 18:50 in the timetable of the day, as the sun of 6.11 sets (2026-12-22, DESIGN 1.5).
+- The storm night's cloud deck even at the horizon: the deck no longer holds a nearly level ray at one height (each column one value, a band of upright stripes over the horizon); the octaves a pixel's footprint on its plane holds go into their mean (2026-12-22, DESIGN 6.11, `shaders/sky.hlsli` SkyDeckFieldOn).
 
 ## m1-models (done, 2026-11-17)
 
