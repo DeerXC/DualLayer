@@ -310,7 +310,6 @@ ClipPose BlendPoses(const ClipPose& a, const ClipPose& b, float t)
         out.turns[j] = j < b.turns.size() ? Slerp(a.turns[j], b.turns[j], t) : a.turns[j];
     }
     out.rise = a.rise * (1.0f - t) + b.rise * t;
-    out.lift = a.lift * (1.0f - t) + b.lift * t;
     out.side = a.side * (1.0f - t) + b.side * t;
     return out;
 }

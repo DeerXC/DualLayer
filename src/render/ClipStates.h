@@ -78,7 +78,6 @@ struct MotionSettings
     float startToSpeed = 2.5f;      ///< UNITS: m/s: keys asking for this pace or more from a stand show the start
     float startStill = 0.8f;        ///< UNITS: m/s: the body stands, for a start, under this speed
     float turnFromSpeed = 3.0f;     ///< UNITS: m/s: keys pointing back from this speed or more show the turn
-    float moveCrouch = 0.5f;        ///< share of a move's hips drop under their rest height that is shown (1: all)
     float pushDip = 0.025f;         ///< UNITS: metres the hips sink at most as the body sets off from a stand
     float pushSeconds = 0.2f;       ///< UNITS: seconds of that dip, down and up again
 };
@@ -123,7 +122,7 @@ public:
     float PushDip() const;
 
 private:
-    /// One offset of the last change: a turn of `x0` radians about `axis` (or metres, for the rise and the lift),
+    /// One offset of the last change: a turn of `x0` radians about `axis` (or metres, for the rise),
     /// changing at `v0` per second.
     struct Offset
     {
@@ -151,7 +150,6 @@ private:
     float m_lastDt = 0.0f;
     std::vector<Offset> m_offsets; ///< one a joint
     Offset m_riseOffset;
-    Offset m_liftOffset;
     float m_ikFrom = 1.0f;        ///< the IK's weight frozen at the last change
     float m_lastSpeed = 0.0f;     ///< UNITS: m/s: MotionInput::speed of the frame before (a start is from a stand)
     float m_lastWish = 0.0f;      ///< UNITS: m/s: MotionInput::wishSpeed of the frame before (keys going down)
@@ -200,11 +198,6 @@ float TurnHeading(float yaw, float target, float dt, float rate, float maxRate);
 /// taken as none (the offset never grows), a fast one toward 0 ends it sooner (t1 <= -5 x0 / v0, so it does not
 /// overshoot), and a0 = (-8 v0 t1 - 20 x0) / t1^2, at least 0, starts it with no jerk. Any sign of x0.
 float InertialOffset(float x0, float v0, float t1, float t);
-
-/// A move's crouch made shallower: a hips drop under their rest height (rise < 0) is shown times `crouch`, and the
-/// metres the hips were raised go into pose.lift, so the foot IK keeps the feet where the clip put them and the legs
-/// straighten instead (render/FootIk.h). The moves come from athletic clips whose hips sink up to 0.25 m.
-void ShallowCrouch(ClipPose& pose, float crouch);
 
 /// The pose of a clamber, built in code: both arms up and forward, the left knee raised to step over the edge.
 ClipPose ClamberPose(const SkinModel& model);

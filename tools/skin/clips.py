@@ -95,6 +95,20 @@ The ground: a clip lifts the hips by its own measure, so its feet need not end o
     in its first frames and both feet leave it for two frames (13 cm), which read as a hop on the traveller; her
     start keeps a foot on the ground in every frame.
 
+The crouch: the moves come from athletic clips whose hips sink up to 0.25 m, deep for a slight figure; a move keeps
+    MOVE_CROUCH of its hips' drop under their rest height. The hips go up by
+        raise(f) = smooth(min((1 - MOVE_CROUCH) * drop(f), reach(f)))
+    reach(f) the most both legs allow with the ankles held where the clip put them and each knee bent at least
+    CROUCH_BEND_LEAST (or as the clip has it): for hip p and ankle a, h^2 + (p.y + r - a.y)^2 = d^2 with
+    d = sqrt(t^2 + s^2 + 2 t s cos(bend)), thigh t, shin s, h the level distance. `smooth` is the least over
+    CROUCH_SMOOTH_SECONDS each side, then the mean over the same window: never above what the legs reach, and without
+    a corner. Each leg is then solved as two bones (the law of cosines at the hip, the knee on the side it was bent
+    to), the foot keeping its turn in the model. WHY in the cooker: the game raised the hips per frame and let the
+    foot IK straighten the legs; at the push-off the legs could not reach, the IK pulled the knee to its least bend
+    (33 degrees straighter than the clip) and the hips dropped back in three frames, and the raise ended at once when
+    the move gave way to the run (a knee 17 degrees in two frames): the twitch of the start, measured in a played
+    run. A frame alone cannot see the push coming; the whole clip can.
+
 The moves (kind "move"): a clip with root motion moves its hips over the ground and turns them. The game moves the
     body by its own rules, so the clip gives that motion as numbers per frame instead of in the pose:
         travel   the hips' metres ahead (the clip's +Z, the way its figure runs) from the first frame, scaled as the
@@ -222,6 +236,9 @@ AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
 FLIGHT_MAX = 0.01           # metres: the most a move's lower foot leaves the ground (header, The ground)
+MOVE_CROUCH = 0.5           # share of a move's hips drop under their rest height that is kept (header, The crouch)
+CROUCH_BEND_LEAST = 15.0    # degrees a knee stays bent at least where the crouch is made shallower
+CROUCH_SMOOTH_SECONDS = 0.1  # seconds each side of a frame over which the hips' raise is smoothed
 BLENDER_TO_GAME = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])   # column vectors: p' = C p
 
 # Mixamo bone (without "mixamorig:") -> VRM 1.0 humanoid joint
@@ -470,8 +487,9 @@ def hips_place_turn(joints, hips, rise):
     return np.array([0.0, rise, 0.0]) @ joints[hips]["inverse"][:3, :3]
 
 
-def model_places(joints, frame_turns, rise):
-    """Every joint's place in model space for one frame (row vectors: global = turn * localBind * global(parent))."""
+def model_globals(joints, frame_turns, rise):
+    """Every joint's 4 x 3 matrix in model space for one frame (row vectors: global = turn * localBind *
+    global(parent))."""
     hips = next((i for i, jt in enumerate(joints) if jt["name"] == "hips"), -1)
     globals_ = []
     for j, jt in enumerate(joints):
@@ -480,7 +498,109 @@ def model_places(joints, frame_turns, rise):
             turn[3] = hips_place_turn(joints, hips, rise)
         g = cook.compose(turn, jt["local"])
         globals_.append(g if jt["parent"] < 0 else cook.compose(g, globals_[jt["parent"]]))
-    return np.array([g[3] for g in globals_])
+    return globals_
+
+
+def model_places(joints, frame_turns, rise):
+    """Every joint's place in model space for one frame."""
+    return np.array([g[3] for g in model_globals(joints, frame_turns, rise)])
+
+
+def turn_from_to(a, b):
+    """The rotation for row vectors that takes direction a to direction b the short way (a @ R points along b):
+    Rodrigues' turn round a x b by the angle between them, transposed for row vectors."""
+    a = np.asarray(a, np.float64) / np.linalg.norm(a)
+    b = np.asarray(b, np.float64) / np.linalg.norm(b)
+    axis = np.cross(a, b)
+    s, c = np.linalg.norm(axis), float(np.dot(a, b))
+    if s < 1e-12:
+        return np.eye(3)
+    k = axis / s
+    cross = np.array([[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]])
+    return (np.eye(3) + s * cross + (1.0 - c) * cross @ cross).T
+
+
+def two_bone_knee(hip, knee, ankle, target):
+    """The knee of the chain hip - knee - ankle moved so the ankle reaches `target` (as near as the bones reach, on
+    the line toward it): the law of cosines at the hip, the knee on the side of the line it was bent to."""
+    thigh, shin = np.linalg.norm(knee - hip), np.linalg.norm(ankle - knee)
+    line = target - hip
+    reach = float(np.clip(np.linalg.norm(line), abs(thigh - shin) + 1e-6, thigh + shin - 1e-6))
+    u = line / np.linalg.norm(line)
+    side = (knee - hip) - np.dot(knee - hip, u) * u
+    side = side / np.linalg.norm(side) if np.linalg.norm(side) > 1e-9 else np.array([0.0, 0.0, 1.0])
+    cos_a = np.clip((thigh * thigh + reach * reach - shin * shin) / (2.0 * thigh * reach), -1.0, 1.0)
+    return hip + thigh * (cos_a * u + np.sqrt(1.0 - cos_a * cos_a) * side)
+
+
+def set_legs(joints, frame_turns, rise, targets, foot_turns=None):
+    """One frame's turns with each named leg solved (thigh and shin) so its ankle is at targets[side] (model space)
+    under the hips at `rise`; the foot keeps its turn in the model, or takes foot_turns[side] (header, The crouch)."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    g = model_globals(joints, frame_turns, rise)
+    local = [jt["local"][:3, :3] for jt in joints]
+    out = list(frame_turns)
+    for side, target in targets.items():
+        u, low, foot = index[side + "UpperLeg"], index[side + "LowerLeg"], index[side + "Foot"]
+        hip, knee, ankle = g[u][3], g[low][3], g[foot][3]
+        target = np.asarray(target, np.float64)
+        new_knee = two_bone_knee(hip, knee, ankle, target)
+        upper = g[u][:3, :3] @ turn_from_to(knee - hip, new_knee - hip)
+        lower = g[low][:3, :3] @ turn_from_to(ankle - knee, target - new_knee)
+        sole = foot_turns[side] if foot_turns and side in foot_turns else g[foot][:3, :3]
+        out[u] = upper @ g[joints[u]["parent"]][:3, :3].T @ local[u].T     # turn = G * G(parent)^T * localBind^T
+        out[low] = lower @ upper.T @ local[low].T
+        out[foot] = sole @ lower.T @ local[foot].T
+    return out
+
+
+def leg_bend(hip, knee, ankle):
+    """Degrees the knee is bent (0: straight)."""
+    a, b = hip - knee, ankle - knee
+    return 180.0 - np.degrees(np.arccos(np.clip(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)), -1.0, 1.0)))
+
+
+def reachable_raise(joints, frame_turns, rise, bend_least):
+    """Metres the hips of one frame can go up with both ankles held where they are and each knee kept bent at least
+    `bend_least` degrees (or as the clip has it, where it is straighter): for a hip p and ankle a, the most reach is
+    d = sqrt(t^2 + s^2 + 2 t s cos(bend)) (thigh t, shin s), and the hips rise r with h^2 + (p.y + r - a.y)^2 = d^2,
+    h the level distance of p and a."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    places = model_places(joints, frame_turns, rise)
+    most = np.inf
+    for side in (s for s in ("left", "right") if s + "Foot" in index):
+        hip, knee, ankle = (places[index[side + n]] for n in ("UpperLeg", "LowerLeg", "Foot"))
+        t, s = np.linalg.norm(knee - hip), np.linalg.norm(ankle - knee)
+        reach = max(np.sqrt(t * t + s * s + 2 * t * s * np.cos(np.radians(bend_least))), np.linalg.norm(ankle - hip))
+        h2 = (hip[0] - ankle[0]) ** 2 + (hip[2] - ankle[2]) ** 2
+        most = min(most, max(0.0, np.sqrt(max(reach * reach - h2, 0.0)) - (hip[1] - ankle[1])))
+    return most
+
+
+def under_and_smooth(values, half):
+    """A smooth curve never above `values`: the least within `half` frames each side (an erosion), then the mean over
+    the same window. Every mean holds only minima over windows that reach the frame itself, so it is at most the
+    frame's own value; the ends use the part of the window inside the clip."""
+    v = np.asarray(values, np.float64)
+    n = len(v)
+    least = np.array([v[max(0, f - half):f + half + 1].min() for f in range(n)])
+    return np.array([least[max(0, f - half):f + half + 1].mean() for f in range(n)])
+
+
+def shallow_crouch(joints, turns, rise, keep, bend_least, half):
+    """(turns, rise) of a move with the hips' drop under their rest height kept to the share `keep`, the ankles held
+    where the clip put them by the legs (header, The crouch)."""
+    want = [(1.0 - keep) * max(0.0, -r) for r in rise]
+    most = [reachable_raise(joints, t, r, bend_least) for t, r in zip(turns, rise)]
+    raised = under_and_smooth(np.minimum(want, most), half)
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    out_turns, out_rise = [], []
+    for t, r, up in zip(turns, rise, raised):
+        places = model_places(joints, t, r)
+        ankles = {side: places[index[side + "Foot"]] for side in ("left", "right") if side + "Foot" in index}
+        out_turns.append(set_legs(joints, t, r + up, ankles))
+        out_rise.append(r + float(up))
+    return out_turns, out_rise
 
 
 def gait(joints, turns, rise, fps):
@@ -577,6 +697,8 @@ def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None, style=Non
         rise = [r + shift for r in rise]
     if kind == "move":
         rise = cap_flight(joints, turns, rise, FLIGHT_MAX)
+        turns, rise = shallow_crouch(joints, turns, rise, MOVE_CROUCH, CROUCH_BEND_LEAST,
+                                     int(round(CROUCH_SMOOTH_SECONDS * dump["fps"])))
     loop, sync = 0.0, 0
     if kind == "gait":
         loop, sync = gait(joints, turns, rise, dump["fps"])

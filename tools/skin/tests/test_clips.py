@@ -5,7 +5,8 @@ it) and a small target skeleton (as cook.read_dls returns it) whose joints have 
 at rest gives no turn and no rise; a world turn of a source bone gives the target joint the same world turn whatever
 its own axes; Blender's left (+X) is the game's left (-X) and its front (-Y) the game's front (+Z); a quaternion turns
 back into the same rotation (as DirectXMath reads it); the speed of a sliding foot is measured; a repeated last frame
-is dropped; a correction turns a joint round the figure's own axis and an empty one changes nothing; the style's
+is dropped; a correction turns a joint round the figure's own axis and an empty one changes nothing; a move's crouch
+made shallower keeps its ankle, a bend and no corner; the style's
 scale keeps a share of a joint's swing round its mean and its sway rolls the hips with the loop while the foot on the
 ground stays; a move's heading
 follows the whole body, counts past half a circle and comes out of the pose, its travel is scaled and never goes back;
@@ -369,6 +370,49 @@ class Style(unittest.TestCase):
         # at the sync and half a loop later there is no roll
         for f in (2, 6):
             self.assertTrue(np.allclose(clips.model_places(joints, turns[f], rise[f]), rest, atol=1e-9))
+
+
+class Crouch(unittest.TestCase):
+    def crouching_leg(self, frames=12):
+        """The target's left leg bent at the hip and the knee, deepest in the middle frames, the hips down with it."""
+        joints = target_joints()
+        index = {jt["name"]: i for i, jt in enumerate(joints)}
+        turns, rise = [], []
+        for f in range(frames):
+            depth = np.sin(np.pi * f / (frames - 1))
+            t = [np.eye(3) for _ in joints]
+            rest = [jt["inverse"][:3, :3].T for jt in joints]
+            for name, degrees in (("leftUpperLeg", -50.0 * depth - 10.0), ("leftLowerLeg", 100.0 * depth + 20.0)):
+                j = index[name]
+                t[j] = rest[j] @ turn_about((1, 0, 0), degrees) @ rest[j].T
+            turns.append(t)
+            rise.append(-0.25 * depth)
+        return joints, turns, rise
+
+    def test_the_raise_keeps_the_ankle_and_a_bend(self):
+        # half the drop kept: the hips go up by at most half of it and no further than the leg reaches with 15
+        # degrees of bend; the ankle stays where the clip put it; the raise has no corner (its second difference
+        # stays under that of the drop itself)
+        joints, turns, rise = self.crouching_leg()
+        index = {jt["name"]: i for i, jt in enumerate(joints)}
+        legs = [index[n] for n in ("leftUpperLeg", "leftLowerLeg", "leftFoot")]
+        new_turns, new_rise = clips.shallow_crouch(joints, turns, rise, 0.5, 15.0, 1)
+        raised = np.array(new_rise) - np.array(rise)
+        for f in range(len(rise)):
+            before = clips.model_places(joints, turns[f], rise[f])
+            after = clips.model_places(joints, new_turns[f], new_rise[f])
+            self.assertLess(np.linalg.norm(after[legs[2]] - before[legs[2]]), 1e-6)
+            self.assertLessEqual(raised[f], 0.5 * max(0.0, -rise[f]) + 1e-9)
+            bend_before = clips.leg_bend(*(before[j] for j in legs))
+            self.assertGreaterEqual(clips.leg_bend(*(after[j] for j in legs)), min(15.0, bend_before) - 1e-3)
+        self.assertGreater(raised.max(), 0.02)
+        self.assertLess(np.abs(np.diff(raised, 2)).max(), np.abs(np.diff(rise, 2)).max())
+
+    def test_smoothing_stays_under(self):
+        values = [0.0, 0.1, 0.1, 0.02, 0.1, 0.1, 0.1, 0.0]
+        smooth = clips.under_and_smooth(values, 1)
+        self.assertTrue(np.all(smooth <= np.array(values) + 1e-12))
+        self.assertGreater(smooth[5], smooth[3])           # it still follows the values up again
 
 
 class Character(unittest.TestCase):

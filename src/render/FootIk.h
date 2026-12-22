@@ -9,11 +9,11 @@
 //             higher or lower that floor is than the body's feet (`lift`, eased, clamped to reachUp / reachDown).
 //          2. the hips go down by the lower foot's drop (and by the landing's dip), so the leg that must reach down
 //             can; the other leg then bends more. Then further where a leg would still have to be straighter than
-//             lockKneeMin of bend (or than the clip has it) to reach its target: a move's crouch made shallower
-//             (lift) raises the hips only as far as the legs reach. That drop is put on at once and taken away
-//             eased (hipsSeconds), so neither a leg pulled straight nor both knees moved in one frame.
+//             lockKneeMin of bend (or than the clip has it) to reach its target (hips held over a lower floor).
+//             That drop is put on at once and taken away eased (hipsSeconds), so neither a leg pulled straight nor
+//             both knees moved in one frame.
 //          3. each leg is a chain of two bones, thigh (hip to knee) and shin (knee to ankle), solved so the ankle is
-//             at the clip's ankle moved by its lift (SolveTwoBone: the law of cosines). The knee bends the way the
+//             at the clip's ankle moved by its foot's lift (SolveTwoBone: the law of cosines). The knee bends the way the
 //             clip's thigh faces it (the thigh's front at rest, turned with it); the foot keeps the clip's turn in
 //             the model. WHY the thigh's front and not the plane of hip, knee and target: a leg nearly straight (the
 //             idle's, 4 degrees) has almost no plane of its own, and with a target a few cm aside the plane turned
@@ -105,11 +105,8 @@ public:
     /// Moves the legs of the pose `turns` (from PoseTurns; the hips' place row holds the clip's `rise`). The model
     /// stands with its feet at `feet` (world) turned by `yaw` round Y. `weight` 0 .. 1 (0: the turns are left as they
     /// are, save the dip); `speed` the body's speed on the ground (m/s); `dip` metres the hips sink besides (a landing).
-    /// `lift` (ClipPose::lift): metres `rise` holds over the clip's own; the ankles are aimed that much lower, at the
-    /// places the clip gave them, so a crouch made shallower straightens the legs instead of lifting the feet (as far
-    /// as they reach, step 2).
     void Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
-               const float feet[3], float yaw, const FloorProbe& probe, float dt, float lift = 0.0f);
+               const float feet[3], float yaw, const FloorProbe& probe, float dt);
 
     /// True while the foot `side` (0 left, 1 right) is held at its place in the world.
     bool Locked(int side) const { return m_locked[side]; }

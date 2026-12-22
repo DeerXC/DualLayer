@@ -292,12 +292,9 @@ void ClipStates::MeasureOffsets(const ClipPose& target)
     }
     m_riseOffset = Offset{};
     m_riseOffset.x0 = m_shown.rise - target.rise;
-    m_liftOffset = Offset{};
-    m_liftOffset.x0 = m_shown.lift - target.lift;
     if (before)
     {
         m_riseOffset.v0 = (m_shown.rise - m_shownBefore.rise) / m_lastDt;
-        m_liftOffset.v0 = (m_shown.lift - m_shownBefore.lift) / m_lastDt;
     }
 }
 
@@ -325,7 +322,6 @@ ClipPose ClipStates::Blend(const ClipPose& target)
             out.turns[j] = Multiply(turn, target.turns[j]);
         }
         out.rise += InertialOffset(m_riseOffset.x0, m_riseOffset.v0, m_fadeSeconds, t);
-        out.lift += InertialOffset(m_liftOffset.x0, m_liftOffset.v0, m_fadeSeconds, t);
     }
     m_shownBefore = m_shown;
     m_shown = out;
@@ -502,17 +498,6 @@ ClipPose ClamberPose(const SkinModel& model)
     climb.hipRight = 0.30f;
     climb.kneeRight = 0.40f;
     return BentPose(model, climb);
-}
-
-void ShallowCrouch(ClipPose& pose, float crouch)
-{
-    if (pose.rise >= 0.0f)
-    {
-        return;
-    }
-    const float keep = crouch < 0.0f ? 0.0f : (crouch > 1.0f ? 1.0f : crouch);
-    pose.lift = (1.0f - keep) * -pose.rise;
-    pose.rise += pose.lift;
 }
 
 } // namespace dl

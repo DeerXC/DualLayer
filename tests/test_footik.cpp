@@ -389,31 +389,6 @@ void TestTurnSteps()
     CHECK(lifted > 0.03f && lifted < 0.06f);
 }
 
-void TestLift()
-{
-    const dl::SkinModel model = Legs();
-    const float across[3] = {1.0f, 0.0f, 0.0f};
-    std::vector<Affine> crouch(model.joints.size());
-    for (int upper : {kLeftUpper, kRightUpper})
-    {
-        crouch[static_cast<std::size_t>(upper)] = dl::RotationAxis(across, 0.6f);
-        crouch[static_cast<std::size_t>(upper + 1)] = dl::RotationAxis(across, -1.2f);
-    }
-    crouch[kHips].m[3][1] = -0.2f; // the clip's rise
-    const std::vector<Affine> clip = dl::PoseGlobals(model, crouch);
-    const float ankle = Place(clip, kLeftFoot)[1];
-    std::vector<Affine> lifted = crouch;
-    lifted[kHips].m[3][1] = -0.1f; // half the drop shown
-    dl::FootIk ik;
-    CHECK(ik.Set(model, dl::FootIkSettings{}));
-    const float feet[3] = {0.0f, 0.0f, 0.0f};
-    ik.Apply(model, lifted, -0.1f, 0.0f, 1.0f, 0.0f, feet, 0.0f, ProbeOf(Floor{}), 1.0f / 60.0f, 0.1f);
-    const std::vector<Affine> g = dl::PoseGlobals(model, lifted);
-    CHECK(Near(Place(g, kHips)[1], 0.9f));
-    CHECK(Near(Place(g, kLeftFoot)[1], ankle) && Near(Place(g, kRightFoot)[1], ankle));
-    CheckLengths(g);
-}
-
 void TestLegs()
 {
     const dl::SkinModel model = Legs();
@@ -491,7 +466,6 @@ int main()
     TestMatrices();
     TestTwoBone();
     TestLegs();
-    TestLift();
     TestLock();
     TestLockStretch(1.0f);
     TestLockStretch(0.3f);

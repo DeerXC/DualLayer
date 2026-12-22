@@ -237,7 +237,7 @@ bool FootIk::Overreached(const std::vector<Affine>& g, const Leg& leg, const flo
 }
 
 void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
-                   const float feet[3], float yaw, const FloorProbe& probe, float dt, float lift)
+                   const float feet[3], float yaw, const FloorProbe& probe, float dt)
 {
     if (!m_ready || turns.size() < model.joints.size())
     {
@@ -263,7 +263,6 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         {
             clipAnkle[k][i] = ankle[i];
         }
-        clipAnkle[k][1] -= lift; // where the clip put it, before its hips were raised
         clipLeg[k] = Distance(g[static_cast<std::size_t>(leg.upper)].m[3], ankle);
         // 1. the floor under the foot: the higher of the floor under the ankle and under the toes, so neither the
         //    heel nor the ball of the foot goes into a step
@@ -409,7 +408,7 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
     }
     g = PoseGlobals(model, turns);
     // and further, so no leg must reach further than it can with lockKneeMin of bend (or than the clip reaches, if
-    // that is further): the hips raised by a shallower crouch (lift) or held over a lower floor pulled a leg straight
+    // that is further): the hips held over a lower floor pulled a leg straight
     // where the clip had bent it, and it snapped back when the target came in reach again. For a leg at weight w its
     // target t, hip p: the hips go down by d where (p.y - d - t.y)^2 + h^2 = most^2, h the level distance of p and t.
     float reachDrop = 0.0f;
