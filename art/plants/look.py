@@ -28,6 +28,7 @@ OUT = os.path.join(ROOT, "art", "plants_baked", "plants.glb")
 TILES = dict(pine=(0, 0), olive=(1, 0), cypress=(0, 1), shrub=(1, 1))      # the square of each kind in the leaf picture: column, row from the top
 INSET = 0.004                                  # of the picture: a card keeps this far inside its square, so a mip mixes in no other leaf
 CORE = 0.66                                    # the core's size as a part of its mass
+TRUNK_PIECES = 6                               # the pieces of a trunk from its foot to its fork
 # for each kind: `card` the side of a card (m), `cover` how many times the cards cover the masses' surface, `tilt` how far a card leans off the
 # surface (degrees, from and to: a card seen edge on is a line, so they lean every way), `up`: the leaf picture's top points up the crown
 CARDS = dict(pine=dict(card=0.90, cover=3.4, tilt=(15, 50), up=False),
@@ -179,32 +180,42 @@ def cards(part, kind, centres, radii, crown, rng):
                 part.corner(q, normal_at(q, k, centres, radii, crown, ROUND[kind]) + own, uv, sky_at(q, k, centres, radii, crown))
 
 
-def limb(part, a, b, ra, rb, sides=7):
-    """A round limb from a to b, open at both ends (they lie in the ground, in another limb or in a core)."""
-    a, b = np.array(a, float), np.array(b, float)
-    d = (b - a) / np.linalg.norm(b - a)
-    u = np.cross(d, (1.0, 0.0, 0.0) if abs(d[0]) < 0.9 else (0.0, 1.0, 0.0))
-    u /= np.linalg.norm(u)
-    v = np.cross(d, u)
-    ring = [math.cos(2 * math.pi * k / sides) * u + math.sin(2 * math.pi * k / sides) * v for k in range(sides)]
-    for k in range(sides):
-        n0, n1 = ring[k], ring[(k + 1) % sides]
-        for q, n in ((a + ra * n0, n0), (a + ra * n1, n1), (b + rb * n1, n1), (a + ra * n0, n0), (b + rb * n1, n1), (b + rb * n0, n0)):
-            part.corner(q, n, (0.0, 0.0), 0.8)
+def limb(part, points, radii, sides=7):
+    """A round limb along `points` with a radius at each, open at both ends (they lie in the ground, in another limb or in a core). Two pieces that meet share one ring of
+    corners, square to the mean of their directions, so a bend has no slit."""
+    p = np.array(points, float)
+    way = np.gradient(p, axis=0)
+    way /= np.linalg.norm(way, axis=1)[:, None]
+    side = np.cross(p[-1] - p[0], (1.0, 0.0, 0.0) if abs(p[-1, 0] - p[0, 0]) < 0.9 * np.linalg.norm(p[-1] - p[0]) else (0.0, 1.0, 0.0))
+    rings = []
+    for d in way:
+        u = side - (side @ d) * d                      # the same side for every ring, so the limb does not twist
+        u /= np.linalg.norm(u)
+        v = np.cross(d, u)
+        rings.append([math.cos(2 * math.pi * k / sides) * u + math.sin(2 * math.pi * k / sides) * v for k in range(sides)])
+    for i in range(len(p) - 1):
+        low, high = (p[i], radii[i], rings[i]), (p[i + 1], radii[i + 1], rings[i + 1])
+        for k in range(sides):
+            n = (k + 1) % sides
+            for (c, r, ring), j in ((low, k), (low, n), (high, n), (low, k), (high, n), (high, k)):
+                part.corner(c + r * ring[j], ring[j], (0.0, 0.0), 0.8)
 
 
 def trunk(part, kind, centres, crown, rng):
-    """The wood: a bent trunk, and for a tree with an open crown a limb into each mass."""
+    """The wood: a trunk bent in one curve, closed at the fork, and for a tree with an open crown a limb into each mass."""
     w = land.PLANTS["kinds"][kind]["trunk"]
     if not w:
         return
     low = np.array([0.0, 0.0, -0.3])
     fork = np.array([rng.uniform(-1, 1) * w["bend"], rng.uniform(-1, 1) * w["bend"], w["fork"]])
     knee = np.array([-0.5 * fork[0], 0.4 * fork[1], 0.45 * w["fork"]])
-    limb(part, low, knee, w["r"] * 1.25, w["r"] * 0.95)
-    limb(part, knee, fork, w["r"] * 0.95, w["r"] * 0.8)
+    pull = 2.0 * knee - 0.5 * (low + fork)            # the middle point of the quadratic curve from low to fork that passes the knee half way
+    steps = np.linspace(0.0, 1.0, TRUNK_PIECES + 1)
+    curve = [(1 - t) ** 2 * low + 2 * t * (1 - t) * pull + t * t * fork for t in steps]
+    tip = fork + 0.7 * w["r"] * (fork - pull) / np.linalg.norm(fork - pull)
+    limb(part, curve + [tip], list(np.interp(steps, (0.0, 0.5, 1.0), (1.25 * w["r"], 0.95 * w["r"], 0.8 * w["r"]))) + [0.02 * w["r"]])
     for c in centres if w["limbs"] else centres[:1]:
-        limb(part, fork - 0.05 * w["fork"] * np.array([0, 0, 1]), c, w["r"] * 0.6, w["r"] * 0.3, sides=5)
+        limb(part, [fork - 0.05 * w["fork"] * np.array([0, 0, 1]), c], [w["r"] * 0.6, w["r"] * 0.3], sides=5)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- into Blender, and out

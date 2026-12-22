@@ -311,6 +311,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Two trees stand clear of what a way shows: the olive before a house of the upper lane went to the terraces below, the pines of the quay's end to each side of the slipway's crane; the counts stay (2026-12-23, DESIGN 6.13, `land.PLANTS` `bare`, `placed`).
 - Crowns seen against the low sun in two bands: the sky's bright side and the light through the thin outline over a dark middle; a light side on the cypresses at noon (2026-12-23, DESIGN 6.13, `shaders/plants.hlsli` `LeafBack`).
 - Wind in the plants: gusts that travel over the island, crowns that lean and swing, leaves that tremble near the eye; `wind_strength` in each light set (2026-12-23; DESIGN 6.13).
+- The trunks of the plants bend in one closed curve; the two straight pieces left a slit at the knee (2026-12-23; `art/plants/look.py` `limb`).
 
 ## m1-models (done, 2026-11-17)
 
