@@ -45,6 +45,7 @@
 //          --sound-test  the sound alone, silent (the master at 0): a voice for every sound of data/sounds.tsv runs
 //                        for 1.5 s (half a second in each moment), and the game closes with 0 when every one played
 //                        and the engine was not lost (sound/Sound.h); no window
+//          --crash-test  writes to address 0: the report of a crash must follow (core/CrashReport.h); no window
 //          --cloth-check   the traveller's cloth solved on the CPU and the GPU and compared, as [cloth] gpu 2
 //                        (render/ModelsCloth.cpp), with a NaN put into the GPU's state every 60 steps; the log counts
 //                        the steps that came out all numbers (tools/check.ps1 reads it)
@@ -70,6 +71,7 @@
 #include "app/Gpu.h"
 #include "app/TownSession.h"
 #include "core/Config.h"
+#include "core/CrashReport.h"
 #include "core/Log.h"
 #include "core/Window.h"
 #include "scene/Camera.h"
@@ -472,6 +474,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
 {
     CreateDirectoryA("logs", nullptr);
     dl::log::OpenFile("logs/dual.log");
+    dl::crash::Install();
     DL_LOG_INFO("Main", "start");
 
     dl::Config config;
@@ -484,6 +487,11 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
             const int sound = dl::sound::RunSoundTest(config);
             dl::log::Close();
             return sound;
+        }
+        if (std::strcmp(argv[i], "--crash-test") == 0)
+        {
+            volatile int* nowhere = nullptr; // volatile: the compiler must keep the write
+            *nowhere = 1;
         }
         if (std::strcmp(argv[i], "--photo-test") == 0)
         {

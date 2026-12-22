@@ -46,6 +46,7 @@ The options of the game, all optional:
 | `--skin-prop JOINT` | with `--skin-test`: the figure holds a test box under the joint JOINT (a VRM humanoid name such as `rightHand`, which a cooked character of `--skin-file` has and the committed test figure has not) |
 | `--photo-test` | makes the live photos' targets on a device of its own, grades two plain pictures and reads them back; quits with 0 when they look as `shaders/photo.hlsli` says |
 | `--sound-test` | runs every voice of `data/sounds.tsv` for 1.5 s (half a second a moment) with the master at 0 (silent) and quits with 0 when each played and the engine was not lost |
+| `--crash-test` | writes to address 0 at once: the report of a crash must follow, a stack in `logs/dual.log` and `logs/crash_PID.dmp` (the game check of `tools/check.ps1`) |
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 

@@ -45,7 +45,7 @@ main
  +- app      the game loop; the keys of the game                      > render, scene, core
  +- render   the only code that talks to Direct3D                     > core, scene (data only)
  +- scene    world, body, rules; no Windows, no Direct3D              > standard library, render (three plain headers)
- +- core     log, assert, config, text, window (Esc and F5)           > standard library, Windows
+ +- core     log, assert, crash, config, text, window (Esc and F5)   > standard library, Windows
 ```
 
 A dependency only points down, with one exception: `scene` includes four plain headers of `render` that hold no Direct3D (`Lights.h`, `StaticBatch.h`, `GroundMap.h`, `ShoreMap.h`).
@@ -732,3 +732,4 @@ It plays in stages (the evening, the night, each thread with finds from the gall
 - Every GPU object is named and every pass is a `GpuEvent` (RenderDoc, PIX).
 - Debug builds use the D3D11 and DXGI debug layers and report leaks at exit; under a debugger they break on an error.
 - `logs/dual.log` records the town loaded, things used and falls.
+- A crash writes its address, registers and stack into `logs/dual.log` and a minidump to `logs/crash_PID.dmp`, which Visual Studio opens (`core/CrashReport.h`). A line of a driver has no function name, only the offset in its module; the same offset twice is the same fault. The .pdb beside the exe names the game's own lines.

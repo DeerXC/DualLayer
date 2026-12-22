@@ -11,7 +11,7 @@
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
 #         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
-#         then a short run opens in B with the ripple from A, --cloth-check clears a NaN from the cloth on the GPU, and --photo-test grades two plain photos, --sound-test plays every sound silently   5 repository safety   6 commit / push (only on request; every git command has a time limit)
+#         then a short run opens in B with the ripple from A, --cloth-check clears a NaN from the cloth on the GPU, and --photo-test grades two plain photos, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump   5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
 #         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the time check still runs.
@@ -515,6 +515,26 @@ else
     }
 }
 
+
+    # The report of a crash (--crash-test, core/CrashReport.h): the run writes to address 0 and must end with 0xC0000005, the
+    # name of the function in the log's stack and a minidump beside the log.
+    Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--crash-test" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(60000))
+    {
+        $proc.Kill(); [void]$proc.WaitForExit(5000)
+        Add-Result "crash report (--crash-test)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
+    }
+    else
+    {
+        $dump = Join-Path $root ("logs\crash_{0}.dmp" -f $proc.Id)
+        $dumped = (Test-Path $dump) -and ((Get-Item $dump).Length -gt 0)
+        $named = (Test-Path $logPath) -and [bool](Select-String -Path $logPath -Pattern "\[Crash\]   at .*RunApp" -Quiet)
+        $ok = $dumped -and $named -and ($proc.ExitCode -eq 0xC0000005 -or $proc.ExitCode -eq -1073741819)
+        Add-Result "crash report (--crash-test)" (Verdict $ok) ("minidump written: {0}, the function named in the stack: {1}, exit code {2}" -f $dumped, $named, $proc.ExitCode)
+        Remove-Item $dump -ErrorAction SilentlyContinue
+    }
 # ---- 4b. the map tool (tools/dlmap.py check): the island on paper, the harbour, the lint and the town file, about 10 s; -Quick only when the map changed
 Write-Host "== 4b. map tool" -ForegroundColor Cyan
 $mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|map/)' }).Count -gt 0)
