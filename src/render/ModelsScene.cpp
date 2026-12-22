@@ -281,8 +281,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the windows of the moment (6.11): the share lit and their light
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);
-    // the grade of this picture in the last pass (its alpha: render/Grade.h), and the colours of its layer
-    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f);
+    // the grade of this picture in the last pass (its alpha: render/Grade.h), and the colours of its layer; the wind in its plants (6.13)
+    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, light.windStrength, 0.0f, 0.0f);
     return frame;
 }
 

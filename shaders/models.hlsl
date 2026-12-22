@@ -444,4 +444,5 @@ void PSCutoutShadow(VSOut input)
 }
 
 // The plants: instances of a few prototypes (VSPlant, PSPlant, PSLeaf, PSLeafShadow).
+#include "wind.hlsli" // where the wind moves a corner of a plant (WindArc, WindSwing, WindFlutter)
 #include "plants.hlsli"

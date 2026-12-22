@@ -1295,6 +1295,7 @@ void TestLightingSets()
                         {"shafts", &dl::LightingSet::shafts},
                         {"sea", &dl::LightingSet::sea},
                         {"wind", &dl::LightingSet::wind},
+                        {"wind_strength", &dl::LightingSet::windStrength},
                         {"sea_crests", &dl::LightingSet::seaCrests},
                         {"glint", &dl::LightingSet::glint},
                         {"water_lamps", &dl::LightingSet::waterLamps},

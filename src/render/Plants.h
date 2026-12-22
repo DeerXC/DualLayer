@@ -3,6 +3,8 @@
 // Memory:    a plant costs 48 bytes in place of the 40 KB of its own triangles in the static batch, and the CPU sends one draw for each run of plants.
 // Cells:     the plants of a prototype are sorted by the square of the ground they stand on, as the triangles of the batch are, so a square is a range of instances and
 //            the tests of render/Culling.h serve both: here firstIndex and indexCount of a BatchCell count plants.
+// Wind:      the vertex shader moves a plant in the wind (shaders/wind.hlsli), so the box of a square is wider than its plants at rest by the most they can be moved
+//            (SwayOf): a crown that sways into the picture is never left out.
 // Leaves:    the cards of a prototype come after its solid triangles (wood and the core of the crown), so the two parts are two ranges of one index buffer: the solid
 //            part is drawn with the plain states, the cards with the leaf picture and alpha-to-coverage.
 // Mips:      a leaf is where the picture's alpha is over one half. The mean of four texels moves alpha toward the middle, so thin leaves fall under one half
@@ -75,6 +77,25 @@ inline PlantExtent ExtentOf(const PlantShape& shape)
     return e;
 }
 
+// The most the wind does to a plant, in a wind of 1. KEEP IN SYNC: WIND_LEAN, WIND_SWING and WIND_FLUTTER of shaders/wind.hlsli (tests/test_plants.cpp moves plants
+// with the shader's own functions and checks that none leaves its box).
+constexpr float kWindLean = 0.30f * 1.031f; ///< UNITS: radians: the turn of the top along the wind and a quarter of it across
+constexpr float kWindSwing = 0.100f;        ///< UNITS: metres
+constexpr float kWindFlutter = 0.030f;      ///< UNITS: metres
+
+/// How far the wind moves a corner of a plant at most, `reach` from its axis and `height` over its foot: sideways, and up or down (metres).
+struct PlantSway
+{
+    float side = 0.0f;
+    float rise = 0.0f;
+};
+
+inline PlantSway SwayOf(float reach, float height)
+{
+    const float turn = kWindLean; // the top of the arc moves turn * height / 2 to the side
+    return {0.5f * turn * height + 0.5f * reach * turn * turn + kWindSwing + kWindFlutter, reach * turn + 0.5f * turn * turn * height + 0.5f * kWindSwing + kWindFlutter};
+}
+
 /// Sorts the plants of `shape` into squares of the ground of `size` metres (0 or less: one square), row by row, and gives each square the box round its plants.
 inline void SortPlants(PlantShape& shape, float size)
 {
@@ -95,8 +116,10 @@ inline void SortPlants(PlantShape& shape, float size)
     {
         const PlantInstance& p = shape.plants[i];
         const float scale = p.greenA[3];
-        const float lo[3] = {p.place[0] - reach * scale, p.place[1] + low * scale, p.place[2] - reach * scale};
-        const float hi[3] = {p.place[0] + reach * scale, p.place[1] + high * scale, p.place[2] + reach * scale};
+        const PlantSway sway = SwayOf(reach * scale, high * scale);
+        const float round = reach * scale + sway.side;
+        const float lo[3] = {p.place[0] - round, p.place[1] + low * scale - sway.rise, p.place[2] - round};
+        const float hi[3] = {p.place[0] + round, p.place[1] + high * scale + sway.rise, p.place[2] + round};
         if (i == 0 || square(p) != square(shape.plants[i - 1]))
         {
             BatchCell cell;

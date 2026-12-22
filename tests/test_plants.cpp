@@ -4,7 +4,9 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only plants
 // What is checked: every plant is in exactly one square and the squares follow each other in the stream; the box of a square holds each of its plants, turned any way; the
 // plants of a square keep their order; a level of the leaf picture is half the one above, down to tiles of four texels; every level keeps the share of leaf of each
-// tile, where the mean alone loses it; the colour of a clear texel does not enter a leaf's. Of data/town.dlt: the cards of a prototype come after its solid part and take
+// tile, where the mean alone loses it; the colour of a clear texel does not enter a leaf's. Of the wind (shaders/wind.hlsli as
+// C++): the foot stays, the trunk keeps its length, a plant leans down the wind only and never leaves the box of its square, a gust travels down the wind, no jump
+// between frames, nothing without wind. Of data/town.dlt: the cards of a prototype come after its solid part and take
 // the picture inside one tile, its normals are unit, the crown stands on its foot, and every plant is of a kind that exists.
 // Returns 1 when a check fails.
 
@@ -17,6 +19,15 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+
+// the wind of the shader, as C++ (the order matters: see tests/hlsl_shim.h)
+#include "hlsl_shim.h"
+
+#include "../shaders/lighting.hlsli"
+
+#include "../shaders/wind.hlsli"
+
+#include "hlsl_shim_end.h"
 
 namespace
 {
@@ -55,6 +66,83 @@ void TestSquares()
     CHECK(dl::DrawRuns(shape.cells, order, [&](std::uint32_t, std::uint32_t) { ++calls; }) == 5 && calls == 1); // all in sight: one call
     dl::SortPlants(shape, 0.0f);
     CHECK(shape.cells.size() == 1 && shape.cells[0].indexCount == 5);
+}
+
+constexpr float kTall = 9.0f; ///< UNITS: metres: the height of the plant of TestWind
+
+/// Where the shader puts a corner `rest` (from the foot) of the plant at (x, z) at the time t (shaders/plants.hlsli VSPlant); `normal` of the card is unit.
+float3 Blown(const float3& rest, float x, float z, float t, float heading, float strength, const float3& normal)
+{
+    const float wind = WindAt(x, z, t, heading, strength);
+    const float phase = WindPhase(x, z);
+    return WindArc(rest, heading, WindCurve(wind, t, phase, kTall)) + WindSwing(rest, heading, wind, t, phase) + normal * WindFlutter(rest, wind, t, phase, 0.0f);
+}
+
+void TestWind()
+{
+    const float heading = 1.1f;
+    const float3 up(0.0f, 1.0f, 0.0f);
+    float most = 0.0f;
+    float lean = 0.0f;
+    float jump = 0.0f;
+    int outside = 0;
+    int stretched = 0;
+    int moved = 0;
+    dl::PlantShape shape; // a tall plant and its box
+    shape.vertices.push_back({{0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {-1.0f, -1.0f}, 1.0f, 0.0f});
+    shape.vertices.push_back({{1.2f, 9.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {-1.0f, -1.0f}, 1.0f, 0.0f});
+    shape.plants = {At(20.0f, 5.0f, 1.0f, 0.0f)};
+    dl::SortPlants(shape, 0.0f);
+    const dl::BatchCell& box = shape.cells[0];
+    for (int i = 0; i < 6000; ++i)
+    {
+        const float t = 0.05f * static_cast<float>(i);
+        const float a = 0.7f * static_cast<float>(i);
+        const float3 corner(1.2f * std::cos(a), 9.0f, 1.2f * std::sin(a));
+        const float3 normal = normalize(float3(std::cos(a), 0.4f, std::sin(a)));
+        const float3 p = Blown(corner, 20.0f, 5.0f, t, heading, 1.0f, normal);
+        const float at[3] = {p.x + 20.0f, p.y + 1.0f, p.z + 5.0f};
+        for (int k = 0; k < 3; ++k)
+        {
+            outside += at[k] < box.lo[k] || at[k] > box.hi[k] ? 1 : 0;
+        }
+        // the foot and what is under it stay
+        const float3 foot = Blown(float3(0.1f, 0.0f, 0.1f), 20.0f, 5.0f, t, heading, 1.0f, up);
+        const float3 root = Blown(float3(0.1f, -0.3f, 0.0f), 20.0f, 5.0f, t, heading, 1.0f, up);
+        moved += length(foot - float3(0.1f, 0.0f, 0.1f)) > 1.0e-5f || length(root - float3(0.1f, -0.3f, 0.0f)) > 1.0e-5f ? 1 : 0;
+        // the trunk keeps its length: the steps along its axis add up to its height
+        const float2 curve = WindCurve(WindAt(20.0f, 5.0f, t, heading, 1.0f), t, WindPhase(20.0f, 5.0f), kTall);
+        float along = 0.0f;
+        float3 before(0.0f, 0.0f, 0.0f);
+        for (int k = 1; k <= 30; ++k)
+        {
+            const float3 next = WindArc(float3(0.0f, 0.3f * static_cast<float>(k), 0.0f), heading, curve);
+            along += length(next - before);
+            before = next;
+        }
+        stretched += std::fabs(along - 9.0f) > 0.002f ? 1 : 0;
+        const float down = before.x * std::sin(heading) + before.z * std::cos(heading); // the way the wind runs
+        lean = std::max(lean, -down);
+        most = std::max(most, down);
+        jump = std::max(jump, length(Blown(corner, 20.0f, 5.0f, t + 1.0f / 60.0f, heading, 1.0f, normal) - p));
+    }
+    std::printf("  wind: a trunk of 9 m leans %.2f m at most, a leaf moves %.3f m a frame at most\n", static_cast<double>(most), static_cast<double>(jump));
+    CHECK(outside == 0);
+    CHECK(moved == 0);
+    CHECK(stretched == 0);
+    CHECK(lean < 1.0e-4f);             // it leans down the wind, never against it
+    CHECK(most > 1.0f && most < 1.5f); // the top of a tall cypress in the storm
+    CHECK(jump < 0.05f);
+    // no wind: nothing moves; far off no leaf trembles
+    CHECK(length(Blown(float3(1.0f, 5.0f, 0.0f), 3.0f, 4.0f, 7.0f, heading, 0.0f, up) - float3(1.0f, 5.0f, 0.0f)) < 1.0e-5f);
+    CHECK(WindFlutter(float3(1.0f, 3.0f, 0.0f), 1.0f, 2.0f, 0.0f, WIND_FAR) == 0.0f);
+    // a gust reaches a plant 14 m down the wind later, by the way over its speed
+    for (int i = 0; i < 50; ++i)
+    {
+        const float t = 0.31f * static_cast<float>(i);
+        const float there = WindAt(3.0f + 14.0f * std::sin(heading), 4.0f + 14.0f * std::cos(heading), t + 14.0f / WIND_GUST_SPEED, heading, 1.0f);
+        CHECK(std::fabs(WindAt(3.0f, 4.0f, t, heading, 1.0f) - there) < 0.01f);
+    }
 }
 
 /// A picture of thin broken stripes in the first tile, a disc in the second, nothing in the third and all leaf in the fourth.
@@ -138,6 +226,7 @@ void TestTown()
 int main()
 {
     TestSquares();
+    TestWind();
     TestMips();
     TestTown();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

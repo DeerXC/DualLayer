@@ -1,7 +1,8 @@
 // plants.hlsli - the plants of the island (docs/DESIGN.md 6.13): a prototype drawn many times, each copy moved by its row of the instance stream (render/Plants.h).
 // Stream:    slot 0 the corners of the prototype (PlantVertex), slot 1 one row for each plant (PlantInstance); render/ModelsPlants.cpp draws them.
 // Object:    `color` the colour of the wood in the moment drawn, `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point; `params.y` the radius of the
-//            prototype's crown (metres), `params.z` 1 for a crown much taller than it is wide.
+//            prototype's crown (metres), `params.z` 1 for a crown much taller than it is wide,
+//            `params.w` the prototype's height (metres).
 // Light:     the steps of the town (scenelight.hlsli, lighting.hlsli), in one short function for the wood, the core and the cards. The normals of a card are those of the mass
 //            it covers, so the light falls on the crown as on a few round masses; the alpha of the leaf picture only cuts the card's outline.
 // Low sun:   seen against the light a crown would be one dark block. Two lights keep it in two bands: the sky is brightest over the horizon toward the sun and lights
@@ -10,7 +11,8 @@
 //            the dark inside with it.
 // Shadow:    a card stands off the mass it belongs to, so its own neighbours would shade it in specks. The point that is looked up in the shadow map is moved PLANT_CLEAR
 //            metres out of the crown and toward the light: past the leaves round it, not past the next mass, the next tree or a wall.
-// Needs:     scenelight.hlsli and atmosphere.hlsli first, cbuffer Object, sceneSampler (s1). KEEP IN SYNC: the two structs of src/render/Plants.h.
+// Wind:      the corner is moved by wind.hlsli before it is drawn, in the picture and in the shadow map alike, by the time and the wind of the frame.
+// Needs:     scenelight.hlsli, atmosphere.hlsli and wind.hlsli first, cbuffer Object, sceneSampler (s1). KEEP IN SYNC: the two structs of src/render/Plants.h.
 #ifndef DL_PLANTS_HLSLI
 #define DL_PLANTS_HLSLI
 
@@ -65,8 +67,17 @@ VSPlantOut VSPlant(VSPlantIn input)
     VSPlantOut output;
     const bool shown = ((uint)(input.greenB.w + 0.5) & (uint)(params.x + 0.5)) != 0;
     const float size = shown ? input.greenA.w : 0.0;
-    output.worldPosition = input.place.xyz + PlantTurn(input.position * size, input.place.w);
-    output.worldNormal = PlantTurn(input.normal, input.place.w);
+    output.worldNormal = PlantTurn(input.normal, input.place.w); // (as it stands in still air: the light of a crown does not flicker with its sway)
+    const float3 rest = PlantTurn(input.position * size, input.place.w); // from the foot, in still air
+    const float heading = waterGlow.z;
+    const float wind = WindAt(input.place.x, input.place.z, time, heading, gradeMoment.y);
+    const float phase = WindPhase(input.place.x, input.place.z);
+    float3 p = WindArc(rest, heading, WindCurve(wind, time, phase, params.w * input.greenA.w)) + WindSwing(rest, heading, wind, time, phase) * input.skyLeaf.y;
+    if (input.picture.x >= 0.0) // a card
+    {
+        p += output.worldNormal * WindFlutter(rest, wind, time, phase, distance(eye, input.place.xyz + rest));
+    }
+    output.worldPosition = input.place.xyz + p;
     output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
     const float3 green = gradeMoment.x > 0.5 ? input.greenB.rgb : input.greenA.rgb;
     const bool core = input.picture.x < 0.0;
