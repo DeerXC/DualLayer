@@ -8,11 +8,11 @@ import zlib
 
 import numpy as np
 
-from .. import spec
+from .. import land as L, spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import street_lamp, tone
-from . import harbour, looks
+from . import harbour, looks, tubs
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
 COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40))
@@ -104,14 +104,12 @@ def table_supper(mesh, x, y, z, rng, plates=2, **_):
     glow(mesh, x, y, z + 0.8, 0.09, (1.0, 0.7, 0.35))
 
 
-def planters(mesh, x, y, z, rng, **_):
-    """Pots of herbs and flowers."""
+def planters(mesh, x, y, z, rng, herbs, **_):
+    """Pots of herbs: the pots are drawn here, the herbs are small shrubs of the plants (land.PLANTS herbs), added to the list `herbs` as (x, y, z, size)."""
     for k in range(4):
         px, py = x - 1.0 + 0.66 * k, y + rng.uniform(-0.25, 0.25)
-        post(mesh, 'stone', px, py, z, 0.38, 0.22, (0.72, 0.42, 0.28), solid=False)
-        with mesh.part('foliage', False):
-            mesh.blob(np.array([px, py, z + 0.52]), 0.22, 0.8, P['olive'], rng, colvar=0.15)
-        box(mesh, 'cloth', px, py, z + 0.66, 0.1, 0.1, 0.1, [(0.9, 0.3, 0.4), (0.95, 0.8, 0.3), (0.9, 0.9, 0.9)][k % 3], solid=False)
+        tubs.pot(mesh, px, py, z, 0.22, 0.38, solid=False)
+        herbs.append((px, py, z + 0.38, L.PLANTS['herbs'] * rng.uniform(0.85, 1.15)))
 
 
 def two_walls(x, y, walls, reach=6.0):
@@ -566,7 +564,7 @@ def LineString_dist(a, b, x, y):
     return float(np.hypot(*(a + ab * t - np.array([x, y]))))
 
 
-def dress(mesh, finds, ground, walls=(), seed=40, faces=None):
+def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None):
     """Every scene of the island (the finds in A), each with its own generator, so that a change to one leaves the others as they were.
 
     A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
@@ -575,6 +573,7 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None):
     from the nearest wall, in the air, was most of what the author saw (the table of finds gave the place in the lane, and a lane has no wall at its centre).
     """
     homeless = []
+    herbs = [] if herbs is None else herbs                                    # what grows in the pots of the scenes (planters)
     hang = spec.HANG
 
     def drawn(sn, h):
@@ -615,6 +614,7 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None):
             args['ends'] = span_ends(x, y, two_walls(x, y, walls), lambda e: drawn(e, z + hang['at'][f.prop]), args.get('length', args.get('span', hang['span'])))
         mesh.mark('prop', f.id, x, y, z)
         args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
+        args['herbs'] = herbs
         BUILDERS[f.prop](mesh, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 

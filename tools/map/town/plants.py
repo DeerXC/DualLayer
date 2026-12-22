@@ -1,5 +1,4 @@
-"""The plants of the town file (DESIGN 6.13): the prototypes made in Blender (art/plants/look.py, art/plants_baked/plants.glb) and the plants of the island (t['plants'],
-island/parts/planting.py) as instances of them. The game keeps one mesh for each prototype and draws every plant from it (src/render/Plants.h).
+"""The plants of the town file (DESIGN 6.13): the prototypes made in Blender (art/plants/look.py, art/plants_baked/plants.glb) and the plants of the island (island/parts/planting.py) as instances of them. The game keeps one mesh for each prototype and draws every plant from it (src/render/Plants.h).
 """
 from pathlib import Path
 
@@ -38,8 +37,8 @@ def prototypes(path=BAKED):
     return out
 
 
-def plants_of(out, mats, t):
-    """The prototypes and the plants of the island into the town file `out`, in the game's axes (y up, so a turn about the vertical goes the other way)."""
+def plants_of(out, mats, plants):
+    """The prototypes and `plants` (rows of island/parts/planting.py Plant) into the town file `out`, in the game's axes (y up, so a turn about the vertical goes the other way)."""
     shapes = prototypes()
     index = {}
     for kind, k in L.PLANTS["kinds"].items():
@@ -49,6 +48,6 @@ def plants_of(out, mats, t):
             index[kind, i] = len(out.plant_shapes)
             v = np.concatenate([v[:, [0, 2, 1]], v[:, [3, 5, 4]], v[:, 6:]], axis=1)
             out.plant_shapes.append(("%s_%d" % (kind, i + 1), wood, v, tri[:, [0, 2, 1]], solid))       # y and z swapped: the triangles are wound the other way
-    greens = mats.many([M.ROLE_ID["foliage"]] * len(t["plants"]), [L.PLANTS["kinds"][p.kind]["tints"][p.tint] for p in t["plants"]], step=1.0 / 255) if t["plants"] else []
-    for p, green in zip(t["plants"], greens):
+    greens = mats.many([M.ROLE_ID["foliage"]] * len(plants), [L.PLANTS["kinds"][p.kind]["tints"][p.tint] for p in plants], step=1.0 / 255) if plants else []
+    for p, green in zip(plants, greens):
         out.plants.append((index[p.kind, p.shape], dlt.ALL_STATES, int(green), (p.x, p.z, p.y), -p.yaw, p.size))

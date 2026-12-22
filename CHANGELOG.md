@@ -312,6 +312,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Crowns seen against the low sun in two bands: the sky's bright side and the light through the thin outline over a dark middle; a light side on the cypresses at noon (2026-12-23, DESIGN 6.13, `shaders/plants.hlsli` `LeafBack`).
 - Wind in the plants: gusts that travel over the island, crowns that lean and swing, leaves that tremble near the eye; `wind_strength` in each light set (2026-12-23; DESIGN 6.13).
 - The trunks of the plants bend in one closed curve; the two straight pieces left a slit at the knee (2026-12-23; `art/plants/look.py` `limb`).
+- Green on the paving: eleven pots, planters and tree pits at the market and the church, and small shrubs in the pots of the roof gardens (2026-12-23; DESIGN 6.13, `parts/tubs.py`).
 
 ## m1-models (done, 2026-11-17)
 

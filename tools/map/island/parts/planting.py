@@ -1,4 +1,4 @@
-"""What grows on the island and where (DESIGN 6.13): the trees of the groves, the few put by hand and the shrubs at the foot of rock and walls, as rows of land.PLANTS'
+"""What grows on the island and where (DESIGN 6.13): the trees of the groves, the few put by hand the shrubs at the foot of rock and walls and the plants in the pots of the squares, as rows of land.PLANTS'
 kinds. Nothing is meshed here: the game draws each row as an instance of a prototype (tools/map/town/plants.py). All is drawn and none of it is stood on.
 """
 import math
@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 
 from .. import ground as G, land as L, sight, spec, terrain as T
 from ..geo import seeded
-from . import terraces
+from . import terraces, tubs
 
 
 class Plant(NamedTuple):
@@ -122,7 +122,22 @@ def grow(t, blds):
                 if T.height_at(H, x, y) >= g['above'] and (area is None or area.contains(Point(x, y))) and room.add(make(H, g['kind'], key, x, y, rng)):
                     break
     shrubs(room)
-    return room.plants
+    return room.plants + paved(t)
+
+
+def paved(t):
+    """The plants of the squares, in their pots, planters and pits (land.PLANTS tubs): the paving takes no other."""
+    out = []
+    for k, tub in enumerate(tubs.tubs(t)):
+        for i, (x, y, z) in enumerate(tubs.roots(tub)):
+            key = 'tub %d %d' % (k, i)
+            out.append(make(t['Hc'], tub[0], key, x, y, seeded(L.PLANTS['seed'], 'tub', k, i), tub[1])._replace(z=float(z)))
+    return out
+
+
+def herbs(H, pots):
+    """The plants of the scenes' pots (scenes.planters), (x, y, z, size) each, as shrubs."""
+    return [make(H, 'shrub', 'herb %d' % k, x, y, seeded(L.PLANTS['seed'], 'herb', k), size)._replace(z=float(z)) for k, (x, y, z, size) in enumerate(pots)]
 
 
 def habitat(room):

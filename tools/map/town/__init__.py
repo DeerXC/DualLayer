@@ -13,7 +13,7 @@ import numpy as np
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
-from island.parts import beds, harbour, lighthouse, looks, q2, q4, scenes
+from island.parts import beds, harbour, lighthouse, looks, planting, q2, q4, scenes
 
 from . import art, png
 from .materials import Materials, accent, fit, hex_colour
@@ -131,7 +131,7 @@ def make_town(record=None):
     out.plan = plan_of(t, V, kinds, rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats)
-    plants_of(out, mats, t)
+    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs))
     return out
 
 

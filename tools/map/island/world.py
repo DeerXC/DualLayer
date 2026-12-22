@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, terraces
+from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, terraces, tubs
 
 
 def build_world():
@@ -86,11 +86,12 @@ class Shared:
     plan: list          # stairs and walls (edges.plan_stairs_walls)
     homeless: list = None    # the props that found no floor under them (scenes.dress): the checks hold it empty
     room_lamps: list = None  # the lamps that hang in the rooms (scenes.room_lamps): the town's lights are read from it
+    herbs: list = None       # the plants of the scenes' pots (scenes.dress): (x, y, z, size)
     marks: list = None       # the named things made (Mesh.mark): what tools/map/moved.py compares between two builds
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], marks=[])
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], herbs=[], marks=[])
 
 
 HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, q4.cottage)
@@ -215,6 +216,7 @@ def objects(t, blds, sh, art=None):
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's
     edges.emit(m, t, art=art_replaces('pieces'))
     edges.benches(m, t)
+    tubs.draw_tubs(m, t)
     edges.shed_extras(m)
     edges.north_landing(m)
     idx = m.floor_index()                                                     # what has been built is what a prop can stand on
@@ -235,7 +237,8 @@ def objects(t, blds, sh, art=None):
     walls = wall_faces(blds, sh.plan)                                           # the faces that a prop may hang on or span between: the buildings, the walls that hold the roads and the cheeks of the stairs
     seen = np.asarray(m.V, float).reshape(-1, 3, 3)[np.asarray(m.X) != M.COLLIDER]      # what is drawn so far: a collider is no wall to hang on
     faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
-    sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces)
+    sh.herbs = []
+    sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs)
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none

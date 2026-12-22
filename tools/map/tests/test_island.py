@@ -10,12 +10,25 @@ import tempfile
 import unittest
 
 import numpy as np
+from shapely import affinity
+from shapely.geometry import Point, box
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
+from island.parts import tubs  # noqa: E402
 from town import plants  # noqa: E402
+
+
+def tub_outline(tub):
+    """The ground a holder takes, as a polygon."""
+    _kind, _size, holder, x, y, _z, turn = tub
+    h = land.PLANTS["holders"][holder]
+    if holder == "pot":
+        return Point(x, y).buffer(h["r"])
+    long, wide = (h["long"], h["wide"]) if holder == "planter" else (h["side"], h["side"])
+    return affinity.rotate(box(x - long / 2, y - wide / 2, x + long / 2, y + wide / 2), turn, origin=(x, y), use_radians=True)
 
 
 class IslandTest(unittest.TestCase):
@@ -67,11 +80,24 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_the_island_is_green(self):
-        """The counts of DESIGN 6.13: about 50 trees and 60 shrubs, each kind among them."""
-        kinds = [p.kind for p in self.t["plants"]]
+        """The counts of DESIGN 6.13: about 50 trees and 60 shrubs in the soil, each kind among them; every tub of the squares has its plants."""
+        kinds = [p.kind for p in self.t["plants"] if not p.key.startswith("tub")]
+        self.assertEqual(len(self.t["plants"]) - len(kinds), sum(len(land.PLANTS["holders"][tub[4]]["at"]) for tub in land.PLANTS["tubs"]))
         self.assertEqual(set(kinds), set(land.PLANTS["kinds"]))
         self.assertTrue(45 <= len(kinds) - kinds.count("shrub") <= 65, kinds.count("shrub"))
         self.assertTrue(50 <= kinds.count("shrub") <= 75, kinds.count("shrub"))
+
+    def test_the_tubs_stand_out_of_the_way(self):
+        """Every pot, planter and pit of the squares (land.PLANTS tubs) stands on level paving, clear of the walls and of the middle of the ways at its height."""
+        for tub in tubs.tubs(self.t):
+            area, z = tub_outline(tub), tub[5]
+            for x, y in list(area.exterior.coords) + [area.centroid.coords[0]]:
+                self.assertTrue(self.t["paved"][terrain.cell(x, y)], tub)
+                self.assertAlmostEqual(float(terrain.height_at(self.t["Hc"], x, y)), z, delta=0.1, msg=str(tub))
+            self.assertFalse(any(b["poly"].intersects(area) for b in self.blds), tub)
+            for way in self.t["ways"]:
+                near = [p for p in way["p"] if area.distance(Point(p[0], p[1])) < land.PLANTS["aisle"]]
+                self.assertFalse([p for p in near if abs(float(terrain.height_at(self.t["Hc"], p[0], p[1])) - z) < 0.3], (tub, way.get("id")))
 
     def test_no_crown_hides_what_an_overlook_promises(self):
         """What the first frame and the overlooks see of an island without plants they see with them (sight.promised, DESIGN 7.10)."""

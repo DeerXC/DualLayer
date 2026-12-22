@@ -177,6 +177,19 @@ PLANTS = dict(
             ('olive', 58.0, 13.0, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
     bare=((39.4, 8.6, 2.8),),      # the house of the upper lane seen from the top of the olive path
+    # plants on the paving, each in a holder (parts/tubs.py): (kind, x, y, size, holder, the way its long side runs in degrees from x). By walls, corners and the edges of a
+    # square, clear of a door's axis, of the ways and of the views
+    tubs=(('cypress', 12.2, -3.95, 0.32, 'pot', 0), ('cypress', 17.8, -3.95, 0.32, 'pot', 0),       # the market hall, to each side of its arch
+          ('shrub', 10.0, -3.8, 0.42, 'planter', 0), ('shrub', 8.0, -8.75, 0.42, 'planter', 0),       # its blank wall; the edge over the quay
+          ('shrub', 20.8, -3.9, 0.5, 'pot', 0), ('pine', 4.8, -8.3, 0.72, 'pit', 0),                   # between two stalls; the empty west end of the square
+          ('cypress', -38.45, 6.45, 0.36, 'pot', 0), ('cypress', -35.4, 6.45, 0.36, 'pot', 0),         # the bell tower, to each side of its door
+          ('shrub', -34.1, 7.95, 0.42, 'planter', 90), ('shrub', -35.9, 1.4, 0.5, 'pot', 0),           # the tower's east foot; the corner of the porch
+          ('pine', -28.9, 0.6, 0.72, 'pit', 0)),                                                      # shade in the empty corner of the church square
+    # metres. A pot: its radius at the rim and its height; a planter: long, wide and high, with plants at `at` along it; a pit: the side of its kerb and its height
+    holders=dict(pot=dict(r=0.33, h=0.5, at=(0.0,)), planter=dict(long=1.5, wide=0.5, h=0.42, at=(-0.48, 0.0, 0.48)), pit=dict(side=1.3, kerb=0.14, h=0.12, at=(0.0,)),
+                 soil=0.06),       # the earth lies this far under the rim
+    aisle=0.8,                     # metres a holder leaves free from the middle of a way at its height
+    herbs=0.28,                    # the size of a shrub in a pot of a scene (parts/scenes.py planters)
     tries=8,
     apart=0.75,                    # two crowns stand at least this part of the sum of their radii apart
     find=1.4,                      # metres from a find to a trunk, so nothing to be looked at is grown over
