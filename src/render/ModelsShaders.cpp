@@ -245,7 +245,7 @@ bool Models::ReloadShaders()
         return false;
     }
     UseShaders(set);
-    DL_LOG_INFO("Models", "F5: the shaders are compiled again");
+    DL_LOG_INFO("Models", "F5: the shaders are read again");
     return true;
 }
 

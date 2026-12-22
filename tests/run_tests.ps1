@@ -109,6 +109,7 @@ $tests = @(
     @{ Name = "pages";     Sources = @("tests\test_pages.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "help";      Sources = @("tests\test_help.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "menu";      Sources = @("tests\test_menu.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
+    @{ Name = "shadercache"; Sources = @("tests\test_shadercache.cpp", "src\render\ShaderCache.cpp");                     Flags = @("/WX") },
     @{ Name = "sight";     Sources = @("tests\test_sight.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "script";    Sources = @("tests\test_script.cpp");                                                             Flags = @("/WX") }
 )
@@ -137,7 +138,7 @@ function Build-One($entry, [string]$exe)
 
 # ---- the tests, built and run side by side
 # WHY in parallel: one after the other the 33 tests took about 290 s, nearly all of it the compiler on one core. Each test is
-# its own program that reads files and writes none (data/town.dlt, the shaders), so they cannot disturb each other; each is
+# its own program that reads files (data/town.dlt, the shaders) and writes at most into a folder of its own, so they cannot disturb each other; each is
 # compiled into its own folder of objects (build\tests\NAME\), because two tests compile the same .cpp (Config.cpp) and one
 # folder would let them overwrite each other's object. A test is two steps, build then run; at most one step a logical core
 # runs at a time. The output of each step goes to a file of the test's folder and is printed in the order of the table

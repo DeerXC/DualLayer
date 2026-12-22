@@ -87,7 +87,7 @@ bool Overlay::ReloadShaders(ID3D11Device* device)
     m_vertexShader = vertexShader;
     m_pixelShader = pixelShader;
     m_inputLayout = inputLayout;
-    DL_LOG_INFO("Overlay", "F5: the overlay shader is compiled again");
+    DL_LOG_INFO("Overlay", "F5: the overlay shader is read again");
     return true;
 }
 

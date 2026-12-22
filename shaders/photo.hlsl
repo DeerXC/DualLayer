@@ -9,6 +9,7 @@
 // Slots:    t0 = the picture, b0 = Photo. The vertex shader is ripple.hlsl VSMain (one triangle over the target).
 // Colour:   the photo is written through an sRGB view: the colour returned is linear.
 // KEEP IN SYNC: struct PhotoConstants in src/render/PhotoLook.h (field for field; 48 bytes).
+#pragma warning(disable : 4000) // as common.hlsli
 #include "grade.hlsli"
 #include "photo.hlsli"
 

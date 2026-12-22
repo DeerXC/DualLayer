@@ -21,6 +21,7 @@
 //          light keeps the slow gradients of the sky and the fog from showing bands on the eight-bit screen.
 // KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 144 bytes), struct BloomConstants in
 //               src/render/BloomSettings.h (64 bytes).
+#pragma warning(disable : 4000) // as common.hlsli
 #include "grade.hlsli"
 
 Texture2D picture : register(t0);

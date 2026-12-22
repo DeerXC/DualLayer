@@ -281,9 +281,9 @@ float2 SeaSlopeVariance(float strength, float wind, float height, float length, 
         along += left * toward * toward;
         across += left * (1.0f - toward * toward);
     }
-    for (int i = 0; i < SEA_RIPPLES; ++i)
+    for (int j = 0; j < SEA_RIPPLES; ++j)
     {
-        const float4 r = SeaRippleOf(i, wind);
+        const float4 r = SeaRippleOf(j, wind);
         const float seen = SeaShown(r.z, SeaFootAlong(foot, r.x, r.y));
         const float s = r.w * chop;
         const float left = 0.5f * s * s * (1.0f - seen * seen);

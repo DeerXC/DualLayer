@@ -15,7 +15,7 @@ How to build, run and test the game, and the map tool that writes its island.
 ## Build and run
 
 1. Once after a clone: `python tools/dlmap.py build`. It writes `data/town.dlt`, the island of the game (about 5 s). The file is built and kept out of git; without it the game says so and stops.
-2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look.
+2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look. The first start compiles every shader (about 7 s) and keeps them in `build/shadercache`; later starts load them. The folder may be deleted at any time.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\`, `config\` and, once `data\town.dlt` is built, `data\` next to it.
 4. Only after changing hand-made art: see "Making a piece of the harbour" below. The pieces and their maps are committed, so building the town needs no Blender.
 5. The traveller (optional; without it a test figure stands in, `data/test/figure.dls`). None of these files is committed.
@@ -85,7 +85,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug: wireframe / level of detail |
-| F5 | reload `config/default.ini` and compile the shaders again (a shader that does not compile keeps the old one) |
+| F5 | reload `config/default.ini` and read the shaders again, compiling those that changed (a shader that does not compile keeps the old one) |
 | F9 | debug: rebuild every GPU object (with `--reset-key` or `[debug] device_reset_key = 1`) |
 
 ## Configuration

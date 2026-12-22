@@ -8,7 +8,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | Path | Contents |
 |---|---|
 | `src/` | the game: `core`, `scene`, `render`, `sound`, `app`, `main.cpp` |
-| `shaders/` | HLSL, compiled at start and again on F5 |
+| `shaders/` | HLSL, read at start and again on F5, compiled when changed (Compiled shaders below) |
 | `config/` | `default.ini`, the tunable values ([Build](BUILD.md), Configuration) |
 | `data/` | `town.dlt`, the island as data; `town_ao.png`, the art's occlusion map; `slice.csv`, the finds for `test_route` and `test_slice`; `town.source`, their hash (these four written by the map tool, not in git); `test/`, the skinned test figure and its materials |
 | `data/*.tsv` | the tables of text: `text_ja.tsv` the Japanese lines, `talk.tsv` and `people.tsv` the talks, `beats.tsv` the opening and the ending, `sounds.tsv` the sounds, `portraits.tsv` the faces of the portrait cards, `lost.tsv`, `facts.tsv` and `help.tsv` the notebook's lists and the help's clues |
@@ -90,7 +90,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
-| `render/Device`, `ShaderCompiler`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time; the names and event markers of GPU objects |
+| `render/Device`, `ShaderCompiler`, `ShaderCache`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time, the results kept on disk; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
 | `render/LightingSettings.h`, `LightingSet.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]`, the four sets of light `[light.*]` and `[rain]`; the timing of the switch's circle |
 | `render/StaticBatch.h`, `MeshData`, `GroundMap.h`, `ShoreMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground; the distance of the sea from the coast |
@@ -569,6 +569,16 @@ The model and its clips are never committed (the VRoid file is the author's), so
 Every frame `AnimatePlayerSkin` poses it, and `PlacePlayerSkin` sets its world matrix from the feet and heading of the body (yaw 0 faces +Z).
 Its height is the cooked one (the eyes at 1.55 m, the body's eye height, so nothing is scaled).
 The torch shines from a fixed point ahead of the right shoulder.
+
+## Compiled shaders
+
+`render/ShaderCache.h`, `render/ShaderCompiler.cpp`; the folder `build/shadercache`, out of git, made by the game.
+Every shader is asked for by a key: a 64-bit hash of its text, of every file it includes, the entry point, the target, the flags and the file version of the compiler's DLL.
+A file of that name holds the bytecode: it is loaded, and nothing is compiled. Without one the shader is compiled and the file written, under a name of the process first and then renamed, so two games at once never read half a file.
+The key is of contents, so nothing is ever out of date: an edit asks for another key, and an edit taken back finds the old entry again. The compiler is given the texts that were hashed, so a file saved in between cannot put new bytecode under an old key.
+An entry carries a checksum; a damaged one counts as missing. Warnings are kept with the bytecode and logged at every start, so the game check of `tools/check.ps1` sees them whether or not that run compiled. A shader with an error is never kept.
+Over 64 MB the oldest entries go, down to half. The log says how many shaders came from the cache, how many were compiled, and the time.
+Rejected: bytecode compiled by the build into the exe or beside it, which would need every entry point listed in the project file and a build for each edit that F5 now takes; dates of files as the key, which a checkout or an unzipped file sets wrong.
 
 ## Device recovery
 

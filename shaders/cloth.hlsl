@@ -16,6 +16,7 @@
 // vertex shader as t15 (shaders/character_pass.hlsli clothDrawn).
 // KEEP IN SYNC: cbuffer ClothFrame with struct ClothConstants in src/render/ModelsCloth.cpp.
 
+#pragma warning(disable : 4000) // as common.hlsli
 #define CLOTH_THREADS 512
 #define CLOTH_MAX_COLOURS 32 // per kind; the starts of a kind are CLOTH_MAX_COLOURS + 1 numbers
 #define CLOTH_MAX_CAPSULES 8

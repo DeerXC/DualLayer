@@ -54,7 +54,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;windowscodecs.lib;dwmapi.lib;pdh.lib;xaudio2.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;windowscodecs.lib;dwmapi.lib;pdh.lib;xaudio2.lib;version.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)third_party\smaa\SMAA.hlsl" "$(OutDir)third_party\smaa\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
@@ -128,6 +128,7 @@
     <ClCompile Include="src\render\TextureCache.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
     <ClCompile Include="src\render\Smaa.cpp" />
+    <ClCompile Include="src\render\ShaderCache.cpp" />
     <ClCompile Include="src\render\ShaderCompiler.cpp" />
     <ClCompile Include="src\scene\Camera.cpp" />
   </ItemGroup>
@@ -195,6 +196,7 @@
     <ClInclude Include="src\render\RainSettings.h" />
     <ClInclude Include="src\render\Planes.h" />
     <ClInclude Include="src\render\Projection.h" />
+    <ClInclude Include="src\render\ShaderCache.h" />
     <ClInclude Include="src\render\ShaderCompiler.h" />
     <ClInclude Include="src\render\ShadowMath.h" />
     <ClInclude Include="src\render\Culling.h" />

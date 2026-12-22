@@ -5,3 +5,6 @@
 //          back buffer, which is written through an sRGB view.
 // KEEP IN SYNC: src/render/ShaderCompiler.cpp compiles every shader with D3DCOMPILE_PACK_MATRIX_ROW_MAJOR; this pragma says the same thing in the source.
 #pragma pack_matrix(row_major)
+// WHY off: X4000 ("potentially uninitialized variable") names every function that returns early, 35 of them, and all of those return on
+// every path. The price: a variable set on one path only is not pointed out either.
+#pragma warning(disable : 4000)
