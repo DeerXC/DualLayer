@@ -4,9 +4,11 @@
 Why:    the game reads no glTF (decided 2026-12-09, engine step 3): everything a glTF reader would do at load time is
         done here once, in Python, where it is easy to test. The game then reads a few flat arrays.
 Use:    python tools/skin/cook.py <character.vrm|.glb> <out.dls> [--scale S] [--tights MASK.png]
+                [--look COLOURS.toml] [--tuck CLOTH] [--camera]
         writes out.dls and one texture per embedded image beside it (<stem>_<n>.png or .jpg); the file names the
         textures by their path from the project root, the folder the game runs in. --tights: the tights' mask
-        (tools/skin/tights.py) goes on the body's material as one more texture (docs/DESIGN.md 6.7).
+        (tools/skin/tights.py) goes on the body's material as one more texture (docs/DESIGN.md 6.7). --look: colours over the file's own;
+        --tuck: the body drawn in under that cloth; --camera: the camera on its strap (carry.py).
 Reads:  every skinned mesh: POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, the indices, its material and its morph
         targets; every skin: its joints and inverse bind matrices; the nodes above the joints; the materials (base
         colour texture and factor, alpha mode and cutoff, two sides, normal map, emission) with their MToon part
@@ -66,8 +68,8 @@ File (.dls, little-endian, version 4):
              localBind: the joint in its parent at rest (the nodes between them folded in); inverseBind: model space
              to the joint's space at rest (glTF's inverse bind matrix)                                132 bytes
     material char texture[96] (from the project root; empty: white), f32 factor[4], u32 alpha (0 opaque, 1 cutout,
-             2 blend), f32 cutoff, u32 doubleSided, u32 shading (1 character, 2 face; 0, the town's light, is never
-             written), then its MToon part:
+             2 blend, 3 blend and faintly seen through the hair), f32 cutoff, u32 doubleSided, u32 shading (1 character,
+             2 face; 0, the town's light, is never written), then its MToon part:
              u32 mtoon (1: the material has VRMC_materials_mtoon; 0: a plain glTF one, the fields below at the
              schema's defaults),
              char shadeTexture[96], f32 shadeColour[3], f32 shadingShift, f32 shadingToony, f32 giEqualization,
@@ -98,17 +100,21 @@ File (.dls, little-endian, version 4):
     spring collider u32 collider       the colliders of each spring, its collider groups flattened     4 bytes
 The game's reader is src/render/SkinModel.cpp; its numbers of joints (256) and of name and path bytes are the same.
 
-Plain Python 3 and NumPy.
+Python 3 with NumPy and Pillow.
 """
 import argparse
+import io
 import pathlib
 import re
 import struct
 import sys
+import tomllib
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import carry  # noqa: E402
 import glb  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -116,7 +122,7 @@ MAGIC, VERSION = b"DLSK", 4
 MAX_JOINTS = 256                  # src/render/SkinModel.h kMaxJoints: the joint palette of the vertex shader
 NAME_BYTES, TEXTURE_BYTES = 32, 96
 HEIGHT_RANGE = (0.2, 3.0)         # metres; a figure outside it was exported in another unit (--scale)
-OPAQUE, CUTOUT, BLEND = 0, 1, 2
+OPAQUE, CUTOUT, BLEND, THROUGH_HAIR = 0, 1, 2, 3
 TOWN, CHARACTER, FACE = 0, 1, 2   # src/render/Material.h Shading
 HEADER = "<4s6Ii3f6I"             # 68 bytes
 LOOK = "<I3f8f"                   # 48 bytes
@@ -414,6 +420,11 @@ def is_body(name):
     return any(w.startswith("Body") for w in words) and "SKIN" in words
 
 
+def shows_through(name):
+    """True for the brows, which the game shows faintly through the hair in front of them."""
+    return any(w.startswith("FaceBrow") for w in re.split(r"[_\s.()]+", name or ""))
+
+
 def is_face(name):
     """True for a material VRoid uses on the face or the eyes: a word of its name (split at _, spaces, dots and
     brackets) starts with "Face" or "Eye". Words, not letters: "Surface" or "Grey" is not a face."""
@@ -463,15 +474,13 @@ def read_material(mat, js):
     name = mat.get("name")
     pbr = mat.get("pbrMetallicRoughness", {})
     mode = mat.get("alphaMode", "OPAQUE")
-    if mode == "BLEND":
-        print("cook: material %s blends; the game cuts it out at its cutoff for now" % name)
     out = {"image": texture_image(js, pbr.get("baseColorTexture"), name, "base colour"),
            "factor": [float(v) for v in pbr.get("baseColorFactor", (1, 1, 1, 1))],
-           "alpha": {"OPAQUE": OPAQUE, "MASK": CUTOUT, "BLEND": BLEND}[mode],
+           "alpha": {"OPAQUE": OPAQUE, "MASK": CUTOUT, "BLEND": THROUGH_HAIR if shows_through(name) else BLEND}[mode],
            "cutoff": float(mat.get("alphaCutoff", 0.5)), "double": bool(mat.get("doubleSided", False)),
            "shading": FACE if is_face(name) else CHARACTER}
     out["toon"] = read_toon(mat, js)
-    out["body"] = is_body(name)
+    out["body"], out["name"] = is_body(name), name or ""
     return out
 
 
@@ -950,10 +959,102 @@ def read_dls(path):
             "expressions": expressions, "springs": springs, "colliders": colliders}
 
 
-def cook_file(source, out, scale=1.0, tights=None):
+TUCK = 0.008        # metres the body is drawn in under a cloth that moves
+TUCK_NEAR = 0.05    # metres: the body this near to the cloth is under it
+TUCK_EASE = 0.06    # metres above the cloth's hem over which it comes to be drawn in, so the leg has no step
+
+
+def tuck_under(cooked, cloth):
+    """Draws the body in under the cloth whose material's name holds `cloth`: the skirt hangs a few millimetres off the
+    hip, less than the cloth's own play, so in a pose with the weight on one leg the body showed through it. What is under
+    a skirt is never seen, so it may as well be thinner. The number of vertices moved."""
+    of = {k: np.unique(np.concatenate([cooked["indices"][p["first"]:p["first"] + p["count"]] for p in cooked["parts"]
+                                       if test(cooked["materials"][p["material"]])] or [np.zeros(0, int)]).astype(int))
+          for k, test in (("cloth", lambda m: cloth in m["name"]), ("body", lambda m: m["body"]))}
+    if not len(of["cloth"]) or not len(of["body"]):
+        raise CookError("no material named *%s*, or no body, to tuck in" % cloth)
+    places = cooked["positions"][of["cloth"]]
+    hem = places[:, 1].min()
+    moved = 0
+    for v in of["body"]:
+        p = cooked["positions"][v]
+        near = np.sqrt(((places - p) ** 2).sum(1).min())
+        share = np.clip((p[1] - hem) / TUCK_EASE, 0, 1) * np.clip(2 - 2 * near / TUCK_NEAR, 0, 1)
+        if share > 0 and p[1] < places[:, 1].max():
+            cooked["positions"][v] = p - cooked["normals"][v] * TUCK * share
+            moved += 1
+    return moved
+
+
+LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi": 1}    # and how many numbers each takes
+
+
+def apply_look(materials, path):
+    """Replaces MToon values of the materials by those of the TOML file `path`: a table for each part of a material's
+    name, the later table over the earlier one. A table that names no material or a key it does not know is an error.
+    `spots` is no value of MToon: it is kept for paint_catchlight."""
+    try:
+        with open(path, "rb") as f:
+            tables = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        raise CookError("the look %s: %s" % (path, e))
+    for part, keys in tables.items():
+        named = [m for m in materials if part in m["name"]]
+        if not named:
+            raise CookError("%s: no material is named *%s*" % (path, part))
+        for key, value in keys.items():
+            if key == "spots":
+                for m in named:
+                    m["toon"][key] = value
+                continue
+            count = LOOK_KEYS.get(key)
+            numbers = value if isinstance(value, list) else [value]
+            if count != len(numbers) or not all(isinstance(v, (int, float)) for v in numbers):
+                raise CookError("%s: [%s] %s: one of %s" % (path, part, key, ", ".join(
+                    "%s (%d)" % kv for kv in LOOK_KEYS.items())))
+            for m in named:
+                (m if key == "factor" else m["toon"])[key] = [float(v) for v in numbers] if count > 1 else float(value)
+
+
+def paint_catchlight(cooked, images, material, spots):
+    """Paints the picture of the catchlight anew: white ellipses on clear, at the same place in both eyes, as one light gives.
+    VRoid's own is a dot of a twentieth of the iris high in its corner, under the lash and gone at the camera's distance.
+    `spots`: x, y, radius each, in shares of the iris (its picture is that of the material before this one)."""
+    def alpha(k):
+        data = images[cooked["materials"][k]["image"]][0]
+        return np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))[..., 3]
+    iris = alpha(material - 1) > 127
+    height, width = iris.shape
+    row, column = np.mgrid[0:height, 0:width] + 0.5
+    cover = np.zeros(iris.shape)
+    for left in (0, width // 2):                                    # one iris in each half of the picture
+        y, x = np.nonzero(iris[:, left:left + width // 2])
+        if not len(x):
+            continue
+        for sx, sy, radius in spots:
+            w, h = np.ptp(x) + 1, np.ptp(y) + 1
+            far = np.hypot((column - left - x.min() - sx * w) / w, (row - y.min() - sy * h) / h) / radius
+            cover = np.maximum(cover, np.clip((1.0 - far) * radius * w / 3 + 0.5, 0, 1))      # an edge three pixels soft
+    out = np.full((height, width, 4), 255, np.uint8)
+    out[..., 3] = np.round(255 * cover)
+    data = io.BytesIO()
+    Image.fromarray(out).save(data, "PNG")
+    images[cooked["materials"][material]["image"]] = (data.getvalue(), "png")
+
+
+def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck=None):
     """Cooks `source` into `out` and its textures beside it; the cooked dict. `tights`: the tights' mask (a PNG of
-    tools/skin/tights.py), put on the body's material (is_body) as one more texture."""
+    tools/skin/tights.py), put on the body's material (is_body) as one more texture. `camera`: the camera and its
+    strap are added (carry.py). `look`: a table of colours over the file's (apply_look).
+    `tuck`: the cloth the body is drawn in under (tuck_under)."""
     cooked, images = cook(source, scale)
+    if tuck is not None:
+        print("cook: %d vertices of the body drawn in under *%s*" % (tuck_under(cooked, tuck), tuck))
+    if look is not None:
+        apply_look(cooked["materials"], look)
+        for k, m in enumerate(cooked["materials"]):
+            if "spots" in m["toon"]:
+                paint_catchlight(cooked, images, k, m["toon"]["spots"])
     if tights is not None:
         try:
             data = pathlib.Path(tights).read_bytes()
@@ -967,6 +1068,9 @@ def cook_file(source, out, scale=1.0, tights=None):
         images.append((data, "png"))
         for m in bodies:
             m["toon"]["tights_image"] = len(images) - 1
+    if camera:
+        carry.add(cooked, images)
+        check_bind(cooked)
     out = pathlib.Path(out).resolve()
     try:
         out.relative_to(ROOT)
@@ -987,9 +1091,12 @@ def main():
     parser.add_argument("out")
     parser.add_argument("--scale", type=float, default=1.0, help="metres per unit of the file (default 1)")
     parser.add_argument("--tights", help="the tights' mask (tools/skin/tights.py) for the body's material")
+    parser.add_argument("--look", help="colours over the file's own (data/character/nagi.toml)")
+    parser.add_argument("--tuck", help="a part of a cloth's material name: the body is drawn in under it")
+    parser.add_argument("--camera", action="store_true", help="add the camera on its strap (tools/skin/carry.py)")
     args = parser.parse_args()
     try:
-        cooked = cook_file(args.source, args.out, args.scale, args.tights)
+        cooked = cook_file(args.source, args.out, args.scale, args.tights, args.camera, args.look, args.tuck)
     except (CookError, glb.GlbError) as e:
         sys.exit("cook: %s" % e)
     print("cook: %s: %d joints, %d vertices, %d triangles, %d materials, %d expressions, %d springs, %d colliders" % (

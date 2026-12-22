@@ -1,0 +1,24 @@
+# Nagi's colours over her VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). A table's name is a part of the
+# material's name in the file; its keys replace the MToon values, linear and 0 .. 1. What VRoid leaves out is what a figure
+# needs under this game's low sun, where she mostly stands with her front in the shade.
+
+[_HAIR]                             # both hairs: VRoid gives them no shade tone (1, 1, 1), so the bob was one flat black shape
+factor = [1.8, 4.2, 11.0, 1.0]      # times the texture's near-black brown: a blue-black
+shade = [0.85, 2.1, 4.9]
+shift = -0.05
+toony = 0.90
+emissive = [0.70, 0.90, 1.20]       # the band of light round the crown: cool, as the sky's
+
+[Tops]                              # warm off-white: VRoid's shade is a blue that turned the blouse lavender
+shade = [0.82, 0.74, 0.76]
+
+[_SKIN]                             # the face and the body alike, so no seam shows at the jaw
+shade = [0.95, 0.72, 0.76]
+
+[EyeHighlight]                      # the catchlight, painted anew: VRoid's is a dot under the lash, too small to be seen
+spots = [[0.36, 0.36, 0.15], [0.68, 0.72, 0.06]]    # x, y, radius in shares of the iris: the light, and what the ground gives back
+factor = [1.6, 1.6, 1.6, 1.0]
+
+[FaceBrow]                          # brown over blue-black hair: they are seen through the fringe, so of its colour
+factor = [0.12, 0.17, 0.36, 1.0]
+shade = [0.10, 0.14, 0.32]

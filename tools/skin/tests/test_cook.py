@@ -13,12 +13,14 @@ flattened from its groups, gravity mirrored; a spring on a node outside the skin
 refused; the look-at's offset is mirrored; the file reads back as written; a file the game cannot take is refused.
 """
 import os
+import io
 import pathlib
 import sys
 import tempfile
 import unittest
 
 import numpy as np
+from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -273,6 +275,48 @@ class Files(unittest.TestCase):
 
     def tearDown(self):
         self.folder.cleanup()
+
+    def test_the_look_over_the_file(self):
+        """A table of the look replaces the values of the materials whose name holds its name, and no others."""
+        def material(name):
+            return {"name": name, "factor": [1.0] * 4, "toon": {"shade": [1.0] * 3, "shift": 0.0}}
+        look = pathlib.Path(self.folder.name) / "look.toml"
+        look.write_text("[_HAIR]\nshade = [0.5, 0.6, 0.7]\nshift = -0.2\nfactor = [2, 2, 3, 1]\n")
+        hair, skin = material("N00_HairBack_00_HAIR"), material("N00_Body_00_SKIN")
+        cook.apply_look([hair, skin], look)
+        self.assertEqual((hair["toon"], hair["factor"]), ({"shade": [0.5, 0.6, 0.7], "shift": -0.2}, [2, 2, 3, 1]))
+        self.assertEqual(skin, material("N00_Body_00_SKIN"))
+        for bad in ("[Shoes]\nshift = 1\n", "[_HAIR]\nshade = 1\n", "[_HAIR]\ncolour = 1\n", "[_HAIR\n"):
+            look.write_text(bad)
+            with self.assertRaises(cook.CookError):
+                cook.apply_look([hair, skin], look)
+
+    def test_the_body_tucked_in(self):
+        """The body under the cloth moves in along its normal, the body at the hem and beyond the cloth stays."""
+        y = [0.5, 1.0, 0.75, 0.5, 0.2]                              # two of the skirt, then the body's: under it, at its hem, below
+        cooked = {"positions": np.array([(0.11, v, 0.0) for v in y[:2]] + [(0.10, v, 0.0) for v in y[2:]] + [(0.11, 0.75, 0.0)]),
+                  "normals": np.array([(1.0, 0.0, 0.0)] * 6), "indices": np.array([0, 1, 5, 2, 3, 4]),
+                  "parts": [{"material": 0, "first": 0, "count": 3}, {"material": 1, "first": 3, "count": 3}],
+                  "materials": [{"name": "Bottoms", "body": False}, {"name": "Body", "body": True}]}
+        self.assertEqual(cook.tuck_under(cooked, "Bottoms"), 1)
+        np.testing.assert_allclose(cooked["positions"][2:5, 0], (0.10 - cook.TUCK, 0.10, 0.10))
+        with self.assertRaises(cook.CookError):
+            cook.tuck_under(cooked, "Cape")
+
+    def test_the_catchlight(self):
+        """A spot lies at its share of each iris, clear around it."""
+        picture = np.zeros((40, 80, 4), np.uint8)
+        picture[10:30, 10:30] = picture[10:30, 50:70] = 255          # two irises of 20 pixels
+        data = io.BytesIO()
+        Image.fromarray(picture).save(data, "PNG")
+        images = [(data.getvalue(), "png"), (b"", "png")]
+        cook.paint_catchlight({"materials": [{"image": 0}, {"image": 1}]}, images, 1, [[0.25, 0.5, 0.2]])
+        alpha = np.asarray(Image.open(io.BytesIO(images[1][0])))[..., 3]
+        self.assertEqual((alpha[20, 15], alpha[20, 55], alpha[20, 25], alpha[2, 15]), (255, 255, 0, 0))
+
+    def test_seen_through_the_hair(self):
+        self.assertTrue(cook.shows_through("N00_000_00_FaceBrow_00_FACE"))
+        self.assertFalse(cook.shows_through("N00_000_00_FaceEyeline_00_FACE") or cook.shows_through("N00_000_00_Face_00_SKIN"))
 
     def test_tights_on_the_body(self):
         def body(js):
