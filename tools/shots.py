@@ -9,7 +9,7 @@ The pictures and the sheet go to build/art/PIECE/ (shot_VIEW_A.png, shot_VIEW_B.
 first (tools/harbour.ps1 -Only PIECE -Shots does both). Frame 120 of a run in fixed steps: the body has landed and the camera has settled.
 
 All the pictures come from one run of the exe (--shots, src/main.cpp), whose window is never shown: the author keeps the screen and the focus while it
-draws. tools/same.py frame shoots through game_shots too.
+draws. tools/same.py frame and tools/views.py shoot through game_shots too.
 """
 import argparse
 import subprocess
@@ -37,18 +37,20 @@ def views_of(piece):
     raise SystemExit("shots: %s has no views in spec.ART or spec.STUDY_VIEWS (give --start)" % piece)
 
 
-def game_shots(jobs, listing):
-    """Draws [(out, layer, start)] in one run of the exe (--shots, the list written to `listing`); a start is the numbers of --start, empty for
-    the town's own. Returns the outs the exe did not write (logs/dual.log says why)."""
+def game_shots(jobs, listing, size=None):
+    """Draws [(out, moment, start)] in one run of the exe (--shots, the list written to `listing`); a moment is A, B, S or the name of a lighting, a
+    start is the numbers of --start, empty for the town's own; `size` is "WxH", None for the size of the config. Returns the outs the exe did not
+    write (logs/dual.log says why)."""
     lines = []
-    for out, layer, start in jobs:
+    for out, moment, start in jobs:
         out.unlink(missing_ok=True)
-        lines.append(" ".join([str(out), layer, FRAMES] + ["%g" % float(v) for v in start]))
+        lines.append(" ".join([str(out), moment, FRAMES] + ["%g" % float(v) for v in start]))
     listing.write_text("\n".join(lines) + "\n", encoding="utf-8")
     # WHY STARTF_FORCEOFFFEEDBACK: Windows shows the busy pointer while a started program has not yet shown a window, and this one shows none
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= 0x80  # STARTF_FORCEOFFFEEDBACK
-    subprocess.run([str(EXE), "--shots", str(listing)], cwd=ROOT, timeout=60 + 30 * len(jobs), startupinfo=startup)
+    command = [str(EXE), "--shots", str(listing)] + (["--size", size] if size else [])
+    subprocess.run(command, cwd=ROOT, timeout=60 + 30 * len(jobs), startupinfo=startup)
     return [out for out, _, _ in jobs if not out.is_file()]
 
 

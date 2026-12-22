@@ -13,7 +13,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `data/` | `town.dlt`, the island as data; `town_ao.png`, the art's occlusion map; `slice.csv`, the finds for `test_route` and `test_slice`; `town.source`, their hash (these four written by the map tool, not in git); `test/`, the skinned test figure and its materials |
 | `data/*.tsv` | the tables of text: `text_ja.tsv` the Japanese lines, `talk.tsv` and `people.tsv` the talks, `beats.tsv` the opening and the ending, `sounds.tsv` the sounds, `portraits.tsv` the faces of the portrait cards, `lost.tsv`, `facts.tsv` and `help.tsv` the notebook's lists and the help's clues |
 | `tests/` | the logic tests, one program per file |
-| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `test_textures.py` |
+| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `test_textures.py` |
 | `art/` | `AREA/` the scripts of the hand-made art; `AREA_baked/` their .glb and occlusion maps; `people/` a look test of the people as cards on one skeleton (`cards.py`) |
 | `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `smaa`, the reference SMAA shader and its two tables |
 

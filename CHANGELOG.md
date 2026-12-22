@@ -290,6 +290,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The far sea graded toward a low sun: where the mirrored rays spread over more than three pixels the sky in the sea is the mean of four rays over the lobe (the clouds' hard cuts were mirrored as upright blocks), and the glint's steps soften with the pixel's footprint past 3 cm (2026-12-22, DESIGN 6.6, `shaders/water.hlsli` SeaMirrorSky, `shaders/reflect.hlsli` GlintSoft).
 - The sea mirrors a map of the sky: the sky is drawn once a picture into a 1024 x 256 texture with its mip chain and each sea pixel reads the level its left-out ripples spread the rays over, in place of up to four marches through the clouds a pixel; the lighthouse evening from 6.18 ms to under 4.5, the shaders compiled in 7 s from about 42 (2026-12-23, ARCHITECTURE Sky, `render/ModelsSkyMap.cpp`, `shaders/sky.hlsli` SkyMapUv).
 - Compiled shaders kept on disk under a hash of their contents: a start with nothing changed in 2 to 3 s from about 10, the 15 views of perf.ps1 in 156 s from 261; the compiler's warnings now reach the log (2026-12-23, ARCHITECTURE Compiled shaders, `render/ShaderCache.h`).
+- Pictures of any views in any light from one launch: 12 in 24 s (2026-12-23, BUILD, `tools/views.py`).
 
 ## m1-models (done, 2026-11-17)
 
