@@ -24,13 +24,14 @@ enum class MotionClock
     Brake,   ///< the frame with as far to go as the body has to its stop; by time once it stands
     Time,
     Loop,    ///< by time, round and round
+    Climb,   ///< as far through as the body is on its way up a ledge
     Air,     ///< by the seconds off the ground, then the fall as the body comes down
 };
 
 /// The numbers a condition can ask for, by the names the table uses (kGraphValueNames).
 enum class GraphValue
 {
-    Grounded, Jumping, Clambering, Back, Shift, Done, Fits, Air, Land, Speed, Last, Wish, Stance, Foot, Behind, Quarter, Count
+    Grounded, Jumping, Clambering, Hanging, Ledge, Back, Shift, Done, Fits, Air, Land, Speed, Last, Wish, Stance, Foot, Behind, Quarter, Count
 };
 
 using GraphValues = std::array<float, static_cast<std::size_t>(GraphValue::Count)>;
@@ -43,6 +44,8 @@ struct MotionNode
     bool ik = true;            ///< the foot IK sets the feet on the ground
     bool dip = false;          ///< the hips sink by the landing's weight
     int stance = -1;           ///< the leg stood on afterwards: 0 left, 1 right, -1 as before
+    bool hands[2] = {false, false}; ///< the left and the right hand hold the ledge's edge (render/HandHold.h)
+    float letGo = 1.0f;        ///< 0 .. 1: how far through the climb they let go of it
     float phase = -1.0f;       ///< 0 .. 1: the gait's phase at the clip's end; below 0: none
 };
 

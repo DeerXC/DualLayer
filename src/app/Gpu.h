@@ -14,6 +14,8 @@
 #include "render/Smaa.h"
 #include "render/ClipStates.h"
 #include "render/FootIk.h"
+#include "render/HandHold.h"
+#include "scene/Player.h"
 #include "render/Attention.h"
 #include "render/Lean.h"
 #include "render/SkinClip.h"
@@ -64,6 +66,8 @@ struct Gpu
                                         ///< the base pose (RelaxedPose) from Init, the clips' each frame
     ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/keyed.py); not Ready: the base pose
     ClipStates playerStates;   ///< what is shown now by the motion graph, and the changes ([motion])
+    HandHold playerHands;      ///< the hands on the edge of the ledge it climbs
+    bool playerClimbs = false; ///< it climbed the frame before
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
     Lean playerLean;           ///< the back leaned into turns and changes of speed ([motion] lean_*)
     HeadLook playerLook;       ///< the head turned toward what is in reach or a glance (render/Attention.h)
@@ -95,6 +99,8 @@ struct Gpu
         bool grounded = true;
         bool jumping = false;
         bool clambering = false;
+        bool hanging = false;       ///< from a grip, before the way up (Player::Hanging)
+        Player::Climb climb;        ///< its ledge (Player::ClimbNow)
         float verticalSpeed = 0.0f; ///< UNITS: m/s, up
         float landWeight = 0.0f;    ///< 0 .. 1
         float bodySpeed = 0.0f;     ///< UNITS: m/s: the body's speed on the ground (Player::WalkSpeedNow), unsmoothed
@@ -104,6 +110,7 @@ struct Gpu
         Vec3 feet{};                ///< where the model stands (the shown feet)
         float yaw = 0.0f;           ///< its heading (as PlacePlayerSkin)
         FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
+        FloorProbe drawn;           ///< near a ledge being climbed, its top as drawn (the hands)
         bool lookSet = false;       ///< something to look at: the thing in reach (E would use it)
         Vec3 lookAt{};              ///< UNITS: metres, world: its handle
         Vec3 camera{};              ///< UNITS: metres, world: the camera (an idle glance goes to it)

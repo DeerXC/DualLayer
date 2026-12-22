@@ -18,6 +18,8 @@ float Ease(float t)
     return t * t * (3.0f - 2.0f * t);
 }
 
+constexpr float kHandSeconds = 0.10f; // UNITS: seconds a hand takes to the ledge, and from it
+
 float LastFrame(const SkinClip* clip)
 {
     return clip != nullptr ? static_cast<float>(clip->frames - 1) : 0.0f;
@@ -53,6 +55,8 @@ GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) co
     flag(GraphValue::Grounded, in.grounded);
     flag(GraphValue::Jumping, in.jumping);
     flag(GraphValue::Clambering, in.clambering);
+    flag(GraphValue::Hanging, in.hanging);
+    set(GraphValue::Ledge, in.ledge);
     flag(GraphValue::Back, in.turningBack);
     flag(GraphValue::Shift, in.shift);
     flag(GraphValue::Done, Clip() != nullptr && m_moveFrame >= LastFrame(Clip()));
@@ -88,6 +92,11 @@ bool ClipStates::Update(const MotionInput& in)
         m_fade = m_fadeSeconds > 0.0f ? std::min(1.0f, m_fade + in.dt / m_fadeSeconds) : 1.0f;
     }
     MoveOn(in, edge != nullptr);
+    for (int side = 0; side < 2; ++side)
+    {
+        const bool holds = in.clambering && Node().hands[side] && in.climb < Node().letGo;
+        m_hands[side] = std::clamp(m_hands[side] + (holds ? in.dt : -in.dt) / kHandSeconds, 0.0f, 1.0f);
+    }
     m_lastSpeed = in.speed;
     return edge != nullptr;
 }
@@ -154,6 +163,9 @@ void ClipStates::MoveOn(const MotionInput& in, bool entered)
     case MotionClock::Travel:
         m_moveTravel += in.moved;
         m_moveFrame = std::max(m_moveFrame, FrameAtTravel(*clip, m_moveTravel));
+        break;
+    case MotionClock::Climb:
+        m_moveFrame = std::clamp(in.climb, 0.0f, 1.0f) * LastFrame(clip);
         break;
     case MotionClock::Loop:
         m_moveFrame = entered ? 0.0f : std::fmod(m_moveFrame + in.dt * clip->fps, static_cast<float>(clip->frames));
@@ -307,6 +319,11 @@ float ClipStates::IkWeight() const
 {
     const float target = m_graph.Nodes().empty() || Node().ik ? 1.0f : 0.0f;
     return m_ikFrom + (target - m_ikFrom) * Ease(m_fade);
+}
+
+float ClipStates::HandWeight(int side) const
+{
+    return Ease(m_hands[side]);
 }
 
 float ClipStates::Dip(float landWeight) const

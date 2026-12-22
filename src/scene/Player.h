@@ -46,7 +46,7 @@
 //            0.45 m).
 // Clamber:   walking or running into a ledge whose level top is more than a step and at most `clamberHeight` (2.0 m)
 //            over the feet, and at least kClamberDepth deep, the body pulls itself up onto it in `clamberSeconds`
-//            (0.6 s), with no key and no stamina: first up the face, then over the edge. A jump adds nothing to it: the
+//            (0.6 s for 1 m, a higher ledge longer), with no key and no stamina: first up the face, then over the edge. A jump adds nothing to it: the
 //            height is measured from where the body stood. It needs a level top (a pitched roof is no ledge), room for
 //            the whole body on it and along the way over the edge, and a body that walks into the ledge, not past it.
 //            While it lasts `Clambering` says so, and the town session keeps TAB waiting. docs/DESIGN.md 3.7 and 7.4.
@@ -102,7 +102,7 @@ class Player
         float jumpHeight = 1.5f;        ///< UNITS: metres that the feet rise in the jump (one height)
         float stepHeight = 0.45f;       ///< UNITS: metres the body walks up without a jump (0 .. 0.6; 0: no step)
         float clamberHeight = 2.0f;     ///< UNITS: metres of the highest ledge that is clambered onto (0: none)
-        float clamberSeconds = 0.6f;    ///< UNITS: seconds a clamber takes
+        float clamberSeconds = 0.6f;    ///< UNITS: seconds a clamber of 1 m takes (2 m: 1.4 times that)
         float gripHeight = 3.0f;        ///< UNITS: metres of the highest grip that a jump catches (0: none)
         float gripSeconds = 1.1f;       ///< UNITS: seconds from the catch to standing on the top
     };
@@ -281,15 +281,31 @@ class Player
         return m_clamber > 0.0f;
     }
 
-    /// True while the body hangs under a grip that it caught (the first part of a grip climb, see Grip).
+    /// True while the body rises to hang under a grip that it caught and hangs (the first part of a grip climb, see Grip).
     bool Hanging() const
     {
         if (!(m_clamber > 0.0f) || !m_clGrip)
         {
             return false;
         }
-        const float t = 1.0f - m_clamber / m_clamberTotal;
-        return t >= kHangFrom && t < kPullFrom;
+        return 1.0f - m_clamber / m_clamberTotal < kPullFrom;
+    }
+
+    /// The ledge of the present clamber or grip climb, for the figure: its hands go to the edge and its clip follows
+    /// the climb. Drawn only.
+    struct Climb
+    {
+        float progress = 0.0f; ///< 0 .. 1 of the way up and over (0 while the body rises to hang and hangs)
+        float height = 0.0f;   ///< UNITS: metres from the feet at the start of that way to the top
+        Vec3 edge{};           ///< UNITS: metres: the top's edge straight ahead of the body
+        float aheadX = 0.0f;   ///< the way over the edge, on the ground plane (length 1)
+        float aheadZ = 1.0f;
+    };
+    Climb ClimbNow() const
+    {
+        Climb c = m_clNow;
+        c.progress = m_clamber > 0.0f ? ClimbPart(1.0f - m_clamber / m_clamberTotal) : 0.0f;
+        return c;
     }
 
     /// 0 .. 1: how heavily the body has just landed; 1 right after a long fall, falling to 0 in about 0.3 s. Drawn only
@@ -482,8 +498,11 @@ class Player
     static constexpr float kGripReach = 0.4f;         // UNITS: metres in plan from the edge that was found to a grip line
     static constexpr float kHangDrop = 2.0f;          // UNITS: metres from the top down to the feet of a body that hangs
     static constexpr float kHangFrom = 0.2f;          // the parts of a grip climb: rising to hang until this,
-    static constexpr float kPullFrom = 0.4f;          //   hanging until this, then the pull up (and over from kOverFrom)
-    static constexpr float kOverFrom = 0.7f;
+    static constexpr float kPullFrom = 0.4f;          //   hanging until this, then the way up and over
+    static constexpr float kUpUntil = 0.65f;          // the parts of the way up and over: up the face until this,
+    static constexpr float kOverFrom = 0.45f;         //   over the edge from this
+    static constexpr float kClamberBase = 0.6f;       // a clamber takes clamberSeconds for a ledge of 1 m; of that this
+    static constexpr float kClamberPerMetre = 0.4f;   //   share whatever the height, and this for every metre of it
 
     static float Finite(float v, float fallback)
     {
@@ -766,6 +785,12 @@ class Player
     /// ledge up to gripHeight (see Grip). True when a clamber began.
     bool TryClamber(const Vec3& start, float ux, float uz, int layer, bool grip = false);
 
+    /// The part of the way up and over a climb has come at its part `t`: all of it for a clamber, from kPullFrom on for a
+    /// grip climb.
+    float ClimbPart(float t) const
+    {
+        return m_clGrip ? Clamp((t - kPullFrom) / (1.0f - kPullFrom), 0.0f, 1.0f) : t;
+    }
     /// One step of a clamber: up the face first, then over the edge; the last step puts the body on the top.
     void StepClamber(float h);
 
@@ -1008,6 +1033,7 @@ class Player
     Vec3 m_clFrom{};             // where the clamber began and where it ends (the feet)
     Vec3 m_clTo{};
     bool m_clGrip = false; // the clamber is a grip climb (see Grip)
+    Climb m_clNow; // its ledge (ClimbNow)
     Vec3 m_clHang{};       // the feet of the body while it hangs: just outside the edge, kHangDrop under its top
 };
 } // namespace dl

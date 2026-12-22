@@ -176,6 +176,37 @@ Affine TurnFromTo(const float from[3], const float to[3])
     return RotationAxis(axis, std::atan2(sinLength, cosLength));
 }
 
+void SetLimb(const SkinModel& model, std::vector<Affine>& globals, std::vector<Affine>& turns, int upper, int lower, int end,
+             const float target[3], const float pole[3], const float* bend, const Affine& endTurn)
+{
+    const auto at = [&globals](int j) { return globals[static_cast<std::size_t>(j)].m[3]; };
+    const float root[3] = {at(upper)[0], at(upper)[1], at(upper)[2]};
+    float joint[3];
+    float tip[3];
+    SolveTwoBone(root, at(lower), at(end), target, pole, joint, tip, bend);
+    // each bone turns round its own joint so it points at the next one's new place: the upper first
+    const auto point = [&](int bone, int next, const float to[3])
+    {
+        const float pivot[3] = {at(bone)[0], at(bone)[1], at(bone)[2]};
+        float now[3];
+        float then[3];
+        Sub(at(next), pivot, now);
+        Sub(to, pivot, then);
+        SetGlobal(model, globals, bone,
+                  Compose(globals[static_cast<std::size_t>(bone)], AboutPoint(TurnFromTo(now, then), pivot)), turns);
+        globals = PoseGlobals(model, turns);
+    };
+    point(upper, lower, joint);
+    point(lower, end, tip);
+    Affine last = endTurn;
+    for (int i = 0; i < 3; ++i)
+    {
+        last.m[3][i] = at(end)[i];
+    }
+    SetGlobal(model, globals, end, last, turns);
+    globals = PoseGlobals(model, turns);
+}
+
 bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
 {
     m_s = settings;
@@ -462,17 +493,6 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
             continue; // already there (no weight, flat ground)
         }
         const Affine footTurn = g[static_cast<std::size_t>(leg.foot)]; // its turn in the model, kept
-        float hip[3];
-        float knee[3];
-        float ankle[3];
-        float newKnee[3];
-        float newAnkle[3];
-        for (int i = 0; i < 3; ++i)
-        {
-            hip[i] = g[static_cast<std::size_t>(leg.upper)].m[3][i];
-            knee[i] = g[static_cast<std::size_t>(leg.lower)].m[3][i];
-            ankle[i] = now[i];
-        }
         // the way the knee faces: the model's front at rest carried by the thigh's turn since (row vectors: front *
         // rest^T * now, the turning rows only)
         const Affine& now3 = g[static_cast<std::size_t>(leg.upper)];
@@ -484,32 +504,8 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
                 faces[j] += leg.restUpper.m[i][2] * now3.m[i][j]; // front (0, 0, 1) * rest^T is rest's column 2
             }
         }
-        SolveTwoBone(hip, knee, ankle, target, pole, newKnee, newAnkle, faces);
-        // the thigh turns round the hip so its bone points at the new knee
-        float from[3];
-        float to[3];
-        Sub(knee, hip, from);
-        Sub(newKnee, hip, to);
-        SetGlobal(model, g, leg.upper,
-                  Compose(g[static_cast<std::size_t>(leg.upper)], AboutPoint(TurnFromTo(from, to), hip)), turns);
-        g = PoseGlobals(model, turns);
-        // the shin turns round the knee so its bone points at the new ankle
-        const float* kneeNow = g[static_cast<std::size_t>(leg.lower)].m[3];
-        const float* ankleNow = g[static_cast<std::size_t>(leg.foot)].m[3];
-        Sub(ankleNow, kneeNow, from);
-        Sub(newAnkle, kneeNow, to);
-        float pivot[3] = {kneeNow[0], kneeNow[1], kneeNow[2]};
-        SetGlobal(model, g, leg.lower,
-                  Compose(g[static_cast<std::size_t>(leg.lower)], AboutPoint(TurnFromTo(from, to), pivot)), turns);
-        g = PoseGlobals(model, turns);
         // the foot keeps the turn the clip gave it in the model (the sole as the clip set it), at the new ankle
-        Affine foot = footTurn;
-        for (int i = 0; i < 3; ++i)
-        {
-            foot.m[3][i] = g[static_cast<std::size_t>(leg.foot)].m[3][i];
-        }
-        SetGlobal(model, g, leg.foot, foot, turns);
-        g = PoseGlobals(model, turns);
+        SetLimb(model, g, turns, leg.upper, leg.lower, leg.foot, target, pole, faces, footTurn);
     }
 }
 

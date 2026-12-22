@@ -198,7 +198,20 @@ inline bool Player::TryClamber(const Vec3& start, float ux, float uz, int layer,
     m_clTo = target;
     m_clGrip = grip;
     m_clHang = {edge.x - ux * (m_s.radius + 0.05f), (std::max)(m_feet.y, top - kHangDrop), edge.z - uz * (m_s.radius + 0.05f)};
-    m_clamberTotal = grip ? m_s.gripSeconds : m_s.clamberSeconds;
+    // the edge itself, between the last look that saw no top and the first that did (halved to 3 mm)
+    float before = at - kClamberLook;
+    for (float after = at; after - before > 0.003f;)
+    {
+        const float middle = 0.5f * (before + after);
+        float y = 0.0f;
+        const bool on = m_town->FloorAt(start.x + ux * middle, start.z + uz * middle, top + kLipLevel, top - kLipLevel, layer, y);
+        (on ? after : before) = middle;
+    }
+    m_clNow.edge = {start.x + ux * before, top, start.z + uz * before};
+    m_clNow.aheadX = ux;
+    m_clNow.aheadZ = uz;
+    m_clNow.height = top - (grip ? m_clHang.y : m_feet.y);
+    m_clamberTotal = grip ? m_s.gripSeconds : m_s.clamberSeconds * (kClamberBase + kClamberPerMetre * m_clNow.height);
     m_clamber = m_clamberTotal;
     m_moveX = m_moveZ = m_vx = m_vz = m_vy = 0.0f;
     m_grounded = true;
@@ -211,24 +224,17 @@ inline void Player::StepClamber(float h)
 {
     m_clamber = m_clamber > h ? m_clamber - h : 0.0f;
     const float t = 1.0f - m_clamber / m_clamberTotal;
-    if (m_clGrip)
-    {
-        // rise to hang just outside the edge, hang, then pull up; over the edge in the last part
-        const float rise = Smooth(Clamp(t / kHangFrom, 0.0f, 1.0f));
-        const float pull = Smooth(Clamp((t - kPullFrom) / (0.9f - kPullFrom), 0.0f, 1.0f));
-        const float over = Smooth(Clamp((t - kOverFrom) / (1.0f - kOverFrom), 0.0f, 1.0f));
-        m_feet.y = m_clFrom.y + (m_clHang.y - m_clFrom.y) * rise + (m_clTo.y - m_clHang.y) * pull;
-        m_feet.x = m_clFrom.x + (m_clHang.x - m_clFrom.x) * rise + (m_clTo.x - m_clHang.x) * over;
-        m_feet.z = m_clFrom.z + (m_clHang.z - m_clFrom.z) * rise + (m_clTo.z - m_clHang.z) * over;
-    }
-    else
-    {
-        const float up = Smooth(Clamp(t / 0.65f, 0.0f, 1.0f));
-        const float over = Smooth(Clamp((t - 0.45f) / 0.55f, 0.0f, 1.0f));
-        m_feet.y = m_clFrom.y + (m_clTo.y - m_clFrom.y) * up;
-        m_feet.x = m_clFrom.x + (m_clTo.x - m_clFrom.x) * over;
-        m_feet.z = m_clFrom.z + (m_clTo.z - m_clFrom.z) * over;
-    }
+    const float way = ClimbPart(t);
+    const float up = Smooth(Clamp(way / kUpUntil, 0.0f, 1.0f));
+    const float over = Smooth(Clamp((way - kOverFrom) / (1.0f - kOverFrom), 0.0f, 1.0f));
+    // a grip climb first rises to hang just outside the edge, and hangs; then up the face and over the edge
+    const float rise = m_clGrip ? Smooth(Clamp(t / kHangFrom, 0.0f, 1.0f)) : 0.0f;
+    const Vec3 from = m_clGrip ? Vec3{m_clFrom.x + (m_clHang.x - m_clFrom.x) * rise, m_clFrom.y + (m_clHang.y - m_clFrom.y) * rise,
+                                      m_clFrom.z + (m_clHang.z - m_clFrom.z) * rise}
+                               : m_clFrom;
+    m_feet.y = from.y + (m_clTo.y - from.y) * up;
+    m_feet.x = from.x + (m_clTo.x - from.x) * over;
+    m_feet.z = from.z + (m_clTo.z - from.z) * over;
     if (m_clamber <= 0.0f)
     {
         m_feet = m_clTo;

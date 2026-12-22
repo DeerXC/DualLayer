@@ -134,6 +134,9 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     in.grounded = m.grounded;
     in.jumping = m.jumping;
     in.clambering = m.clambering;
+    in.hanging = m.hanging;
+    in.climb = m.climb.progress;
+    in.ledge = m.climb.height;
     in.landWeight = m.landWeight;
     in.dt = m.dt;
     in.speed = m.bodySpeed;
@@ -224,6 +227,14 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
                      feet, m.yaw, m.floor, m.dt);
+    // and the hands on the edge of a ledge, found once as the climb begins
+    if (m.clambering && !playerClimbs)
+    {
+        const float edge[3] = {m.climb.edge.x, m.climb.edge.y, m.climb.edge.z};
+        playerHands.Grab(edge, m.climb.aheadX, m.climb.aheadZ, m.drawn);
+    }
+    playerClimbs = m.clambering;
+    playerHands.Apply(playerSkin, turns, playerStates.HandWeight(0), playerStates.HandWeight(1), feet, m.yaw);
     playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
@@ -473,6 +484,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             ik.lockSpeed = config.GetFloat("motion", "ik_lock_speed", ik.lockSpeed);
             ik.stepSeconds = config.GetFloat("motion", "ik_step_seconds", ik.stepSeconds);
             ik.stepTurn = config.GetFloat("motion", "ik_step_turn", 45.0f) * 0.017453293f;
+            playerHands.Set(playerSkin);
             if (!playerFeet.Set(playerSkin, ik))
             {
                 DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");

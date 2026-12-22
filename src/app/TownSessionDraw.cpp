@@ -71,6 +71,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
             motion.grounded = m_player.Grounded();
             motion.jumping = m_player.Jumping();
             motion.clambering = m_player.Clambering();
+            motion.hanging = m_player.Hanging();
+            motion.climb = m_player.ClimbNow();
             motion.verticalSpeed = m_player.VerticalSpeed();
             motion.landWeight = m_player.LandWeight();
             motion.bodySpeed = m_player.Grounded() ? m_player.WalkSpeedNow() : 0.0f;
@@ -86,6 +88,22 @@ void TownSession::BuildDrawTable(const Frame& frame)
             motion.camera = m_camera.Position();
             motion.floor = [this, layer](float x, float z, float yTop, float yBottom, float& y) {
                 return m_moments.FloorAt(x, z, yTop, yBottom, layer, y);
+            };
+            if (!motion.clambering)
+            {
+                m_ledge = town::TriMesh();
+            }
+            else if (m_ledge.TriangleCount() == 0) // the first frame of a climb
+            {
+                m_ledge = m_town.DrawnNear(motion.climb.edge, 0.6f);
+            }
+            motion.drawn = [this, &motion](float x, float z, float yTop, float yBottom, float& y)
+            {
+                float stone = 0.0f; // what is drawn over the solid; a thing that is no part of the town has only the solid
+                const bool solid = motion.floor(x, z, yTop, yBottom, y);
+                const bool seen = m_ledge.HighestBelow(x, z, yTop, yBottom, stone);
+                y = seen && (!solid || stone > y) ? stone : y;
+                return solid || seen;
             };
             m_gpu.AnimatePlayerSkin(motion);
         }

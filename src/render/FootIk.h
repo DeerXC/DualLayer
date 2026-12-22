@@ -68,6 +68,12 @@ void SolveTwoBone(const float a[3], const float b[3], const float c[3], const fl
 /// round their cross product by the angle between them. Identity for parallel directions.
 Affine TurnFromTo(const float from[3], const float to[3]);
 
+/// Turns the limb upper - lower - end (thigh, shin, foot; upper arm, forearm, hand) of the pose `turns` so its end is at
+/// `target` (model space) or as near as it reaches, by SolveTwoBone; the end gets the turn of `endTurn` in the model.
+/// `globals` are the pose's (PoseGlobals), and are kept so.
+void SetLimb(const SkinModel& model, std::vector<Affine>& globals, std::vector<Affine>& turns, int upper, int lower, int end,
+             const float target[3], const float pole[3], const float* bend, const Affine& endTurn);
+
 struct FootIkSettings
 {
     float reachUp = 0.45f;      ///< UNITS: metres a foot is lifted at most (the step height)

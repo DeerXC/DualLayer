@@ -34,6 +34,44 @@ inline TriMesh TownData::BuildMesh(int state) const
     return mesh;
 }
 
+inline TriMesh TownData::DrawnNear(const Vec3& c, float r) const
+{
+    TriMesh mesh;
+    const auto add = [&](const Vec3& a, const Vec3& b, const Vec3& d)
+    {
+        const auto apart = [r](float p, float q, float s, float at)
+        { return std::fmin(p, std::fmin(q, s)) > at + r || std::fmax(p, std::fmax(q, s)) < at - r; };
+        if (!apart(a.x, b.x, d.x, c.x) && !apart(a.y, b.y, d.y, c.y) && !apart(a.z, b.z, d.z, c.z))
+        {
+            mesh.Add(a, b, d);
+        }
+    };
+    for (const Polygon& p : polygons)
+    {
+        if (p.kind == Kind::Water || p.kind == Kind::Collider || !InState(kBase, p.states))
+        {
+            continue;
+        }
+        for (std::uint32_t k = 1; k + 1 < p.count; ++k)
+        {
+            add(vertices[p.first], vertices[p.first + k], vertices[p.first + k + 1]);
+        }
+    }
+    for (const ArtMesh& m : art)
+    {
+        if ((m.flags & ArtMesh::kBothSides) != 0 || !InState(kBase, m.states) || IsGlass(materials[m.material]))
+        {
+            continue;
+        }
+        for (std::size_t i = 0; i + 2 < m.indices.size(); i += 3)
+        {
+            add(m.vertices[m.indices[i]].position, m.vertices[m.indices[i + 1]].position, m.vertices[m.indices[i + 2]].position);
+        }
+    }
+    mesh.Build();
+    return mesh;
+}
+
 inline bool TownData::Painted(const std::string& name)
 {
     static const char* const kPrefixes[] = {"stone", "rock",  "paving", "sand",   "plaster", "roof",

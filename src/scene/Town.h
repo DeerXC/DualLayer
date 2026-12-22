@@ -181,6 +181,11 @@ class TownData
     /// all four.
     BatchMesh Bake(int state) const;
 
+    /// What is drawn of the base within `r` metres of `c`, glass and sheets left out, as triangles in a grid: a coping's
+    /// lip or a stone's face stands some centimetres off the solid, which a foot hides and a hand on it does not. A walk
+    /// through the whole town (a few milliseconds), for once in a while.
+    TriMesh DrawnNear(const Vec3& c, float r) const;
+
     /// True when a body with its feet at `feet` is in the water: under a water polygon (seen from above) by more than
     /// `depth` metres.
     bool Submerged(const Vec3& feet, float depth = 0.3f) const

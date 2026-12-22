@@ -4,7 +4,7 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clipstates
 // What is checked, with the shipped graph (data/motion/player.graph) and clips built in memory. The ways: a jump goes into
 // the air at once and from the foot the gait has behind, a fall only after a moment (a frame off the ground at the lip of a
-// step does not); the ground after the air is a landing, which ends when its weight has died away; a clamber comes from
+// step does not); the ground after the air is a landing, which ends when its weight has died away; a climb comes from
 // any node. The fades: a change shows one frame on from the pose shown before it (no pop), half way the pose is half way,
 // at the end the new node's pose; a change in the middle of a fade starts from what was shown then; the IK's weight and
 // the landing's dip fade the same way. A clip played once starts at its sync frame and holds its last. A brake from a run
@@ -104,8 +104,11 @@ struct Figure
             clips.push_back(Move("turn" + side, 11, 0.0f, 0.0f, sign * 0.314159265f));
             clips.push_back(Move("shift" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("jump" + side, 6, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("climb" + side, 11, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("hop" + side, 11, 0.0f, 0.0f, 0.0f));
         }
-        clips.push_back(Move("clamber", 10, 0.0f, 0.0f, 0.0f));
+        clips.push_back(Move("jump_up", 6, 0.0f, 0.0f, 0.0f));
+        clips.push_back(Move("hang", 10, 0.0f, 0.0f, 0.0f));
         clips.push_back(Move("walk", 10, 0.0f, 0.0f, 0.0f));
         clips.back().loopMetres = 1.0f;
         clips.push_back(Move("run", 6, 0.0f, 0.0f, 0.0f));
@@ -123,6 +126,15 @@ struct Figure
     Figure& operator=(const Figure&) = delete;
     bool Shows(const char* node) const { return states.Node().name == node; }
 };
+
+// a frame on the ground at a run's speed: the leap after it is a run's (in the air the speed on the ground reads 0)
+void RunOneFrame(Figure& f)
+{
+    MotionInput in = Ground(0.016f);
+    in.speed = 4.0f;
+    in.wishSpeed = 2.0f; // (too little for a start)
+    CHECK(!f.states.Update(in) && f.Shows("ground"));
+}
 
 void TestTransitions()
 {
@@ -154,15 +166,47 @@ void TestTransitions()
     Figure leap;
     MotionInput off = Off(0.016f, true);
     off.cycle = 0.7f; // the right foot behind
+    RunOneFrame(leap);
     CHECK(leap.states.Update(off) && leap.Shows("jump_r"));
     CHECK(Near(leap.states.AirSeconds(), 0.016f));
-    // a clamber from any node, and the ground after it
+    Figure spot; // from standing, both legs push
+    CHECK(spot.states.Update(off) && spot.Shows("jump_up"));
+    // a high ledge from any node: the clip goes with the body's way up, the hands hold until they let go
     MotionInput climb = Off(0.016f, true);
     climb.clambering = true;
-    CHECK(leap.states.Update(climb) && leap.Shows("clamber"));
+    climb.ledge = 1.6f;
+    CHECK(leap.states.Update(climb) && leap.Shows("climb"));
     climb.grounded = true;
-    CHECK(!leap.states.Update(climb));
+    climb.climb = 0.3f;
+    for (int i = 0; i < 10; ++i)
+    {
+        CHECK(!leap.states.Update(climb));
+    }
+    CHECK(Near(leap.states.MoveFrame(), 3.0f) && leap.states.IkWeight() == 0.0f);
+    CHECK(leap.states.HandWeight(0) == 1.0f && leap.states.HandWeight(1) == 1.0f);
+    climb.climb = 0.8f;
+    leap.states.Update(climb);
+    CHECK(leap.states.HandWeight(0) < 1.0f && leap.states.HandWeight(0) > 0.5f); // eased away
     CHECK(leap.states.Update(Ground(0.016f)) && leap.Shows("ground"));
+    // a low one is a hop with one hand, the foot behind pushing; the keys still held, it goes on into a start
+    MotionInput low = Off(0.016f, true);
+    low.clambering = true;
+    low.grounded = true;
+    low.ledge = 0.8f;
+    low.cycle = 0.7f; // the right foot behind
+    CHECK(leap.states.Update(low) && leap.Shows("hop_r"));
+    leap.states.Update(low);
+    CHECK(leap.states.HandWeight(1) > 0.0f);
+    MotionInput on = Ground(0.016f);
+    on.wishSpeed = 4.4f;
+    CHECK(leap.states.Update(on) && leap.Shows("start_l"));
+    // from a grip she hangs first
+    Figure grip;
+    climb.climb = 0.0f;
+    climb.hanging = true;
+    CHECK(grip.states.Update(climb) && grip.Shows("hang"));
+    climb.hanging = false;
+    CHECK(grip.states.Update(climb) && grip.Shows("climb"));
 }
 
 void TestFades()
@@ -175,6 +219,7 @@ void TestFades()
     const ClipPose a = OneTurn(0.0f);
     const ClipPose b = OneTurn(1.0f);
     const ClipPose c = OneTurn(-1.0f);
+    RunOneFrame(f);
     CHECK(Near(AngleOf(states.Blend(a)), 0.0f)); // the first pose is shown as it is
     CHECK(Near(states.IkWeight(), 1.0f));
     // into the air: the first frame is already one frame on along the offset's curve, so nothing stands still for it
@@ -447,7 +492,8 @@ void TestSet()
     CHECK(graph.Parse("node ground clip=- clock=gait\nnode wave clip=wave clock=time\n", error));
     Figure f;
     CHECK(!f.states.Set(graph, f.gait, error) && error.find("wave") != std::string::npos);
-    CHECK(f.Shows("ground") && f.states.Update(Off(0.016f, true)) && f.Shows("jump_l")); // the old one still there
+    RunOneFrame(f);
+    CHECK(f.states.Update(Off(0.016f, true)) && f.Shows("jump_l")); // the old one still there
     dl::ClipStates none; // no graph: nothing is shown and nothing breaks
     CHECK(!none.Update(Ground(0.016f)) && none.Clip() == nullptr && Near(none.IkWeight(), 1.0f));
 }

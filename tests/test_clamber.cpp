@@ -72,6 +72,9 @@ struct Walk
     float endY = 0.0f;
     float endZ = 0.0f;
     float clamberSeconds = 0.0f;
+    float edgeY = 0.0f;       ///< UNITS: metres: the edge it holds (Player::ClimbNow)
+    float edgeZ = 1.0e9f;
+    float progress = 0.0f;    ///< the most of the way up that was said
     bool jumped = false;
     bool ended = false;       ///< the clamber was over by the end
     float worstInside = 0.0f; ///< UNITS: metres: how far into the wall (below its top) the body went at the most
@@ -117,6 +120,9 @@ Walk Run(const town::TriMesh& mesh, float topY, float seconds, bool jump = false
         if (body.Clambering())
         {
             w.clamberSeconds += kDt;
+            w.edgeY = body.ClimbNow().edge.y;
+            w.edgeZ = body.ClimbNow().edge.z;
+            w.progress = std::max(w.progress, body.ClimbNow().progress);
             wasClambering = true;
             if (f.z > 0.0f - 0.2f && f.y < topY - 0.05f)
             {
@@ -147,7 +153,10 @@ void TestLedges()
         CHECK(std::fabs(w.endY - h) < 0.03f); // stands on the top
         CHECK(w.endZ > 0.1f);                 // and on it, not in front of it
         CHECK(!w.jumped);                     // with no jump
-        CHECK(w.clamberSeconds > 0.5f && w.clamberSeconds < 0.7f);
+        const float seconds = 0.6f * (0.6f + 0.4f * h); // a higher ledge takes longer
+        CHECK(w.clamberSeconds > seconds - 0.05f && w.clamberSeconds < seconds + 0.05f);
+        CHECK(std::fabs(w.edgeZ) < 0.01f && std::fabs(w.edgeY - h) < 0.01f); // the edge the hands are set on
+        CHECK(w.progress > 0.9f);
         CHECK(w.ended);
         CHECK(w.worstInside < 0.05f); // up the face before over the edge
     }

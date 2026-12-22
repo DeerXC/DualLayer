@@ -8,6 +8,7 @@
 //          Brake   the body brakes in a fixed time, so the metres left are known each frame and the clip shows the frame
 //                  with as far to go to its end; the feet stay where the clip plants them. Once the body stands, the
 //                  clip plays on by time;
+//          Climb   the part of the clip that the body has come of its way up a ledge: one clip fits every height;
 //          Time    a turn back: the clip's heading is added to the one the body had when it began (ExtraYaw is the
 //                  difference from the drawn heading, which turns at once toward the keys).
 // Feet:    the graph's `foot` is the gait's: the left lands at 0 of the cycle, the right at 1/2; the nearer one picks
@@ -30,6 +31,9 @@ struct MotionInput
     bool grounded = true;
     bool jumping = false;     ///< left the ground by a jump (Player::Jumping)
     bool clambering = false;  ///< pulling itself onto a ledge or hanging from a grip (Player::Clambering)
+    bool hanging = false;     ///< hanging from a grip, before the way up (Player::Hanging)
+    float climb = 0.0f;       ///< 0 .. 1 of the way up a ledge (Player::ClimbNow)
+    float ledge = 0.0f;       ///< UNITS: metres: how high that ledge is
     float landWeight = 0.0f;  ///< 0 .. 1 (Player::LandWeight)
     float dt = 0.0f;          ///< UNITS: seconds
     float speed = 0.0f;       ///< UNITS: m/s on the ground (Player::WalkSpeedNow)
@@ -85,6 +89,9 @@ public:
     /// 0 .. 1: the weight of the foot IK (MotionNode::ik), faded with the changes.
     float IkWeight() const;
 
+    /// 0 .. 1: how far a hand (0 left, 1 right) is on the ledge's edge (MotionNode::hands), eased in and out.
+    float HandWeight(int side) const;
+
     /// UNITS: metres the hips sink this frame: the landing weight times landingDip, in a node with a dip, faded in and
     /// out with it.
     float Dip(float landWeight) const;
@@ -123,6 +130,7 @@ private:
     Offset m_riseOffset;
     Offset m_sideOffset;
     float m_ikFrom = 1.0f;        ///< the IK's weight frozen at the last change
+    float m_hands[2] = {0.0f, 0.0f}; ///< 0 .. 1, in a straight line of time (HandWeight eases it)
     float m_lastSpeed = 0.0f;     ///< UNITS: m/s: MotionInput::speed of the frame before (a start is from a stand)
     float m_moveFrame = 0.0f;     ///< the frame of the present move
     float m_moveTravel = 0.0f;    ///< UNITS: metres moved since the start began

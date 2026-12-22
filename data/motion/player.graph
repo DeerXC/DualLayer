@@ -5,13 +5,14 @@
 #          began), brake (as far to go to its end as the body has to its stop, then by time), time, loop, air
 #   ik     0: the feet are the clip's own, not set on the ground
 #   stance the leg the figure stands on from then on (which of the idle's twins is shown)
+#   hands  the hands that hold the ledge's edge: l, r or lr; letgo: how far through the climb (0 .. 1) they let go
 #   phase  the phase of the gait the clip ends at: the gait goes on with the same foot
 #   dip    1: the hips sink by the landing's weight
 # group NAME NODE,NODE..                              one name for several nodes
 # edge FROM[,FROM..]|* TO fade=SECONDS [CONDITION..]  every frame the first edge whose conditions all hold is taken
-#   grounded, jumping, clambering, back (keys against the motion), shift (a still body's turn to change legs), done (the
+#   grounded, jumping, clambering, hanging, back (keys against the motion), shift (a still body's turn to change legs), done (the
 #   clip has ended), fits (the brake is no longer than the clip): 0 or 1; air: seconds off the ground; land: the
-#   landing's weight; speed, last (the speed the frame before), wish (what the keys ask for): m/s
+#   landing's weight; ledge: metres of the ledge climbed; speed, last (the speed the frame before), wish (what the keys ask for): m/s
 #   stance (the leg stood on), foot (the foot landing nearest in the gait), behind (the foot behind the body): 0 left, 1
 #   right; quarter: the gait's key pose nearest, 0 the left foot lands, 1 the right passes, 2 the right lands, 3 the left
 #   passes
@@ -31,20 +32,31 @@ node shift_l     clip=shift_l     clock=time   stance=r
 node shift_r     clip=shift_r     clock=time   stance=l
 node jump_l      clip=jump_l      clock=air    phase=0.5 ik=0
 node jump_r      clip=jump_r      clock=air    phase=0.0 ik=0
+node jump_up     clip=jump_up     clock=air    phase=0.0 ik=0
 node landing     clip=-           clock=gait   dip=1
-node clamber     clip=clamber     clock=loop   ik=0
+node hang        clip=hang        clock=loop   ik=0 hands=lr
+node climb       clip=climb_l     clock=climb  ik=0 hands=lr letgo=0.40
+node hop_l       clip=hop_l       clock=climb  ik=0 hands=l  letgo=0.26
+node hop_r       clip=hop_r       clock=climb  ik=0 hands=r  letgo=0.26
 
 group start  start_l,start_r
 group stop   stop_l,stop_r,stop_pass_l,stop_pass_r
 group turn   turn_l,turn_r
 group shift  shift_l,shift_r
-group jump   jump_l,jump_r
+group jump   jump_l,jump_r,jump_up
+group climbs climb,hop_l,hop_r
 group moving ground,start
 group feet   ground,landing,start,stop,turn,shift
 
 # off the ground and back, before anything on it: the leg behind is the one that pushes
-edge *           clamber fade=0.12 clambering=1
-edge clamber     ground  fade=0.15 clambering=0
+edge climbs      start_l fade=0.12 clambering=0 wish>=2.5
+edge climbs,hang ground  fade=0.20 clambering=0
+edge feet,jump hang  fade=0.12 clambering=1 hanging=1
+edge feet,jump climb fade=0.10 clambering=1 ledge>=1.15
+edge feet,jump hop_l fade=0.08 clambering=1 behind=0
+edge feet,jump hop_r fade=0.08 clambering=1 behind=1
+edge hang        climb   fade=0.15 hanging=0
+edge feet        jump_up fade=0.06 grounded=0 jumping=1 last<1.5
 edge feet        jump_l  fade=0.08 grounded=0 jumping=1 behind=0
 edge feet        jump_r  fade=0.08 grounded=0 jumping=1 behind=1
 edge feet        jump_l  fade=0.18 grounded=0 air>=0.12 behind=0

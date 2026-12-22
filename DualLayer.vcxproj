@@ -120,6 +120,7 @@
     <ClCompile Include="src\render\ClipStates.cpp" />
     <ClCompile Include="src\render\MotionGraph.cpp" />
     <ClCompile Include="src\render\FootIk.cpp" />
+    <ClCompile Include="src\render\HandHold.cpp" />
     <ClCompile Include="src\render\Attention.cpp" />
     <ClCompile Include="src\render\Lean.cpp" />
     <ClCompile Include="src\render\Cloth.cpp" />
@@ -175,6 +176,7 @@
     <ClInclude Include="src\render\ClipStates.h" />
     <ClInclude Include="src\render\MotionGraph.h" />
     <ClInclude Include="src\render\FootIk.h" />
+    <ClInclude Include="src\render\HandHold.h" />
     <ClInclude Include="src\render\Attention.h" />
     <ClInclude Include="src\render\Lean.h" />
     <ClInclude Include="src\render\Cloth.h" />

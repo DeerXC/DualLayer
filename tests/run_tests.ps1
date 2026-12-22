@@ -77,6 +77,7 @@ $tests = @(
     @{ Name = "prop";      Sources = @("tests\test_prop.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "motiongraph"; Sources = @("tests\test_motiongraph.cpp", "src\render\MotionGraph.cpp"); Flags = @("/WX") },
     @{ Name = "footik";    Sources = @("tests\test_footik.cpp", "src\render\FootIk.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
+    @{ Name = "handhold";  Sources = @("tests\test_handhold.cpp", "src\render\HandHold.cpp", "src\render\FootIk.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "lean";      Sources = @("tests\test_lean.cpp", "src\render\Lean.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "attention"; Sources = @("tests\test_attention.cpp", "src\render\Attention.cpp", "src\render\Lean.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "trimesh";   Sources = @("tests\test_trimesh.cpp");                                                           Flags = @("/O2") },

@@ -673,10 +673,13 @@ void TestCollider()
     p.count = 4;
     t.polygons.push_back(p);
     float y = -1.0f;
+    CHECK(t.DrawnNear({0.0f, 0.0f, 0.0f}, 0.5f).TriangleCount() == 0); // a collider is not drawn
     CHECK(t.BuildMesh(town::TownData::kBase).HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
     CHECK(t.Bake(town::TownData::kBase).objects == 0 && t.Bake(town::TownData::kBase).indices.empty());
     t.polygons[0].kind = town::Kind::Solid;
     CHECK(t.Bake(town::TownData::kBase).objects == 1 && !t.Bake(town::TownData::kBase).indices.empty());
+    CHECK(t.DrawnNear({0.0f, 0.0f, 0.0f}, 0.5f).HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
+    CHECK(t.DrawnNear({0.0f, 50.0f, 0.0f}, 0.5f).TriangleCount() == 0); // only what is near
     // the prop states (docs/DESIGN.md 12.1): a polygon of all four is the base, one of fewer is a prop of each of its
     // states, in no other batch
     CHECK(t.Bake(dl::scene::kStateEvening).objects == 0 && t.Bake(dl::scene::kStateStorm).objects == 0);
