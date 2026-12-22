@@ -1,0 +1,358 @@
+"""keyed.py - the figure's motion from hand-set key poses: data/motion/<character>.toml to the clips the game plays.
+
+    python tools/skin/keyed.py build/skin/player.dls data/motion/player.toml build/skin/player.dla
+
+Nothing here is captured: the file holds the poses that tell a motion apart (a foot landing, the weight coming down, a
+leg passing, the push) as controls of the rig (rig.py) at their times, and curves run between them, as a hand-drawn
+motion is made of keys and in-betweens. The kinds:
+
+[loop.NAME]  a standing loop: every control a closed curve through its keys (phase 0 .. 1, value). The feet stand.
+
+[pose.NAME]  one pose, only for moves to enter from or leave to (it is not cooked): control = value.
+
+[gait.NAME]  a walk or run of `speed` m/s with `seconds` a loop, phase 0 the left foot's strike.
+        body     the pelvis, back and head over the whole loop.
+        limb     one arm and one foot, by the phase of its OWN stride: the left side reads it at p, the right at
+                 p + 1/2. `right` replaces keys of the right side, so the two sides need not be mirror images.
+        the foot stands for the share `duty`: from `contact` metres ahead it goes back under the body at exactly
+                 `speed`, so it is still on the ground by construction; then `swing` keys (phase, ahead, up) carry it
+                 round, leaving and landing with the ground's speed.
+
+[move.NAME]  a change between two of them: a start, a stop, a turn, a leap. `enter` and `leave` name a loop or a gait
+        and its phase: the pose AND its speed there are the first and last key of every control, so a move joins what
+        comes before and after it without a corner, whatever is changed in either. Only the controls the move is about
+        need keys of their own (seconds, value).
+        body     how the game moves the body meanwhile (`path`): "brake" from `speed` to 0 in `brake` seconds,
+                 "launch" to `speed` at `accel`, "back" the two in turn, "still". Cooked as the clip's travel, by which
+                 the game finds the frame.
+        feet     keys in the WORLD of the move's start (seconds, across, ahead, up, pitch, yaw): two keys at one place
+                 are a foot that stands there, however the body moves and turns over it (`turn`: keys of its heading).
+
+`like = NAME` in a move takes over whatever it does not say itself (its keys control by control).
+
+A name ending in _l has a twin _r made by mirroring the poses (rig.mirrored): one stop is keyed, both feet have one."""
+import argparse
+import pathlib
+import sys
+import tomllib
+
+import numpy as np
+
+import clips
+import cook
+import rig as rig_module
+
+FPS = 60
+STEP = 1.0e-3               # the step of a numerical derivative (a phase, or seconds)
+
+
+class KeyFileError(Exception):
+    """A key file that cannot be cooked."""
+
+
+def closed_curve(keys):
+    """A closed curve with an even second derivative (the periodic cubic spline) through (phase, value) keys; one key
+    is a constant, two are a cosine between them."""
+    keys = sorted((k[0] % 1.0, k[1]) for k in keys)
+    t = np.array([k[0] for k in keys], np.float64)
+    v = np.array([k[1] for k in keys], np.float64)
+    n = len(t)
+    if n == 1:
+        return lambda p: v[0]
+    if np.any(np.diff(t) <= 0.0):
+        raise KeyFileError("two keys of a closed curve at one phase: %s" % list(t))
+    if n == 2:
+        return lambda p: two_keys(t, v, p)
+    h = np.diff(np.append(t, t[0] + 1.0))
+    slope = np.diff(np.append(v, v[0])) / h
+    a, b = np.zeros((n, n)), np.zeros(n)
+    for i in range(n):
+        a[i, i - 1] += h[i - 1]
+        a[i, i] += 2.0 * (h[i - 1] + h[i])
+        a[i, (i + 1) % n] += h[i]
+        b[i] = 6.0 * (slope[i] - slope[i - 1])
+    m = np.linalg.solve(a, b)                       # the second derivative at every key
+
+    def at(p):
+        p = (p - t[0]) % 1.0 + t[0]
+        i = int(np.searchsorted(t, p, "right") - 1)
+        j, u = (i + 1) % n, p - t[i]
+        w = h[i] - u
+        return ((m[i] * w ** 3 + m[j] * u ** 3) / (6.0 * h[i]) + (v[i] / h[i] - m[i] * h[i] / 6.0) * w +
+                (v[j] / h[i] - m[j] * h[i] / 6.0) * u)
+    return at
+
+
+def two_keys(t, v, p):
+    """There and back between two keys, each way half a cosine."""
+    p = (p - t[0]) % 1.0
+    there = t[1] - t[0]
+    u = p / there if p < there else 1.0 - (p - there) / (1.0 - there)
+    return v[0] + (v[1] - v[0]) * 0.5 * (1.0 - np.cos(np.pi * u))
+
+
+def open_curve(t, v, first=None, last=None, still=()):
+    """A curve through keys at rising times `t`, its slope at a key the slope between its neighbours (Catmull-Rom),
+    `first` and `last` at the ends (None: toward the neighbour) and 0 at the keys `still`. Held outside."""
+    t, v = np.asarray(t, np.float64), np.asarray(v, np.float64)
+    if np.any(np.diff(t) <= 0.0):
+        raise KeyFileError("the times of a move's keys must rise: %s" % list(t))
+    d = np.zeros(len(t))
+    d[1:-1] = (v[2:] - v[:-2]) / (t[2:] - t[:-2])
+    d[0] = (v[1] - v[0]) / (t[1] - t[0]) if first is None else first
+    d[-1] = (v[-1] - v[-2]) / (t[-1] - t[-2]) if last is None else last
+    d[list(still)] = 0.0
+
+    def at(x):
+        x = float(np.clip(x, t[0], t[-1]))
+        i = int(np.clip(np.searchsorted(t, x, "right") - 1, 0, len(t) - 2))
+        h = t[i + 1] - t[i]
+        u = (x - t[i]) / h
+        return ((2 * u ** 3 - 3 * u ** 2 + 1) * v[i] + (u ** 3 - 2 * u ** 2 + u) * h * d[i] +
+                (3 * u ** 2 - 2 * u ** 3) * v[i + 1] + (u ** 3 - u ** 2) * h * d[i + 1])
+    return at
+
+
+class Loop:
+    """A standing loop: controls(phase)."""
+
+    def __init__(self, data):
+        self.seconds, self.speed = float(data["seconds"]), 0.0
+        self.curves = {k: closed_curve(v) for k, v in data["keys"].items()}
+
+    def controls(self, phase):
+        return {k: float(c(phase)) for k, c in self.curves.items()}
+
+
+def still_pose(values):
+    """A loop that holds one pose."""
+    return Loop({"seconds": 1.0, "keys": {k: [[0.0, v]] for k, v in values.items()}})
+
+
+class Gait:
+    """A walk or a run: controls(phase), phase 0 the left foot's strike."""
+
+    def __init__(self, data):
+        self.seconds, self.speed = round(float(data["seconds"]) * FPS) / FPS, float(data["speed"])   # whole frames
+        self.metres = self.seconds * self.speed
+        self.duty, self.contact = float(data["duty"]), float(data["contact"])
+        self.body = {k: closed_curve(v) for k, v in data["body"].items()}
+        limb = data["limb"]
+        self.limbs = {"l_": {k: closed_curve(v) for k, v in limb.items()},
+                      "r_": {k: closed_curve(v) for k, v in {**limb, **data.get("right", {})}.items()}}
+        swing = data["swing"]
+        t = [self.duty] + [k[0] for k in swing] + [1.0]
+        ground = -self.metres                        # the ground's speed under the body, metres a phase
+        self.ahead = open_curve(t, [self.contact + ground * self.duty] + [k[1] for k in swing] + [self.contact],
+                                ground, ground)
+        self.up = open_curve(t, [0.0] + [k[2] for k in swing] + [0.0], data.get("lift", 0.5), data.get("land", -0.5))
+
+    def controls(self, phase):
+        out = {k: float(c(phase)) for k, c in self.body.items()}
+        for prefix, p, sign in (("l_", phase % 1.0, -1.0), ("r_", (phase + 0.5) % 1.0, 1.0)):
+            for k, c in self.limbs[prefix].items():
+                out[prefix + k] = float(c(p))
+            for k in ("x", "yaw"):                  # keyed as "out", so both sides read the same keys
+                out[prefix + k] = sign * out.get(prefix + k, 0.0)
+            stands = p <= self.duty
+            out[prefix + "z"] = self.contact - self.metres * p if stands else float(self.ahead(p))
+            out[prefix + "y"] = 0.0 if stands else max(0.0, float(self.up(p)))
+        return out
+
+
+class Mirrored:
+    """The twin of a loop or a pose, for a move to enter from or leave to."""
+
+    def __init__(self, source):
+        self.source, self.seconds = source, source.seconds
+
+    def controls(self, phase):
+        return rig_module.mirrored(self.source.controls(phase))
+
+
+def body_path(move):
+    """(ahead(t), speed(t)) of the body in a move."""
+    kind, v = move.get("path", "still"), float(move.get("speed", 0.0))
+    brake, accel = float(move.get("brake", 0.24)), float(move.get("accel", 36.0))
+    up = v / accel if v else 0.0
+
+    def braking(t):
+        t = min(t, brake)
+        return v * t - v * t * t / (2.0 * brake), v * (1.0 - t / brake)
+
+    def launching(t):
+        return (0.5 * accel * t * t, accel * t) if t < up else (0.5 * accel * up * up + v * (t - up), v)
+    if kind == "still":
+        return lambda t: (0.0, 0.0)
+    if kind == "steady":
+        return lambda t: (v * t, v)
+    if kind == "brake":
+        return braking
+    if kind == "launch":
+        return launching
+    if kind == "back":
+        def back(t):
+            if t <= brake:
+                return braking(t)
+            z, s = launching(t - brake)
+            return braking(brake)[0] - z, -s
+        return back
+    raise KeyFileError("no path named %s" % kind)
+
+
+FOOT = ("x", "z", "y", "pitch", "yaw")
+
+
+class Move:
+    """A change between two loops or gaits: controls(t), t seconds from its start."""
+
+    def __init__(self, data, sources):
+        self.seconds = float(data["seconds"])
+        self.path = body_path(data)
+        self.turn = open_curve(*zip(*data["turn"]), 0.0, 0.0) if "turn" in data else (lambda t: 0.0)
+        ends = []
+        for key, t in (("enter", 0.0), ("leave", self.seconds)):
+            name, phase = data[key]
+            if name not in sources:
+                raise KeyFileError("no loop or gait named %s" % name)
+            source = sources[name]
+            now, later = source.controls(phase), source.controls(phase + STEP)
+            # its speed there, controls a second: by its own time standing, by the metres the body moves in a gait
+            rate = abs(self.path(t)[1]) / source.metres if isinstance(source, Gait) else 1.0 / source.seconds
+            ends.append((now, {k: (later[k] - now[k]) / STEP * rate for k in now}))
+        (a, da), (b, db) = ends
+        keys = data.get("keys", {})
+        feet = {p + f for p in ("l_", "r_") for f in FOOT}
+        for k in set(a) | set(b) | set(keys) | feet:     # a control an end does not have rests at its default there
+            for pose, slope in ends:
+                pose.setdefault(k, rig_module.DEFAULTS.get(k, 0.0))
+                slope.setdefault(k, 0.0)
+        self.curves = {}
+        for k in set(a) - feet:
+            own = keys.get(k, [])
+            t = [0.0] + [q[0] for q in own] + [self.seconds]
+            v = [a[k]] + [q[1] for q in own] + [b[k]]
+            self.curves[k] = open_curve(t, v, da[k], db[k])
+        self.feet = {p: self.foot(p, data.get("feet", {}).get(p[0], []), a, da, b, db) for p in ("l_", "r_")}
+
+    def to_world(self, x, z, t):
+        """A place in the figure's space at t, in the world of the move's start."""
+        yaw = np.radians(self.turn(t))
+        return x * np.cos(yaw) + z * np.sin(yaw), self.path(t)[0] - x * np.sin(yaw) + z * np.cos(yaw)
+
+    def foot(self, p, keys, a, da, b, db):
+        """The foot's five curves in the world of the move's start."""
+        rows = [(0.0, a, da)] + [None] * len(keys) + [(self.seconds, b, db)]
+        table, slopes = [], []
+        for row, key in zip(rows, [None] + list(keys) + [None]):
+            if key is not None:
+                table.append([float(q) for q in key])
+                continue
+            t, pose, slope = row
+            x, z = self.to_world(pose[p + "x"], pose[p + "z"], t)
+            table.append([t, x, z, pose[p + "y"], pose[p + "pitch"], pose[p + "yaw"] + self.turn(t)])
+            x1, z1 = self.to_world(pose[p + "x"] + slope[p + "x"] * STEP, pose[p + "z"] + slope[p + "z"] * STEP, t)
+            sx, sz = (x1 - x) / STEP, (z1 - z) / STEP + self.path(t)[1]
+            slopes.append([sx, sz] + [slope[p + f] for f in FOOT[2:]])
+        table = np.array(table)
+        still = [i for i in range(len(table)) for j in (i - 1, i + 1)
+                 if 0 <= j < len(table) and np.allclose(table[i, 1:4], table[j, 1:4], atol=1e-3)]
+        return [open_curve(table[:, 0], table[:, 1 + i], slopes[0][i], slopes[1][i], still if f != "pitch" else ())
+                for i, f in enumerate(FOOT)]
+
+    def controls(self, t):
+        out = {k: float(c(t)) for k, c in self.curves.items()}
+        yaw, (ahead, _) = np.radians(self.turn(t)), self.path(t)
+        for p, curves in self.feet.items():
+            x, z, y, pitch, turn = (float(c(t)) for c in curves)
+            z -= ahead
+            out[p + "x"] = x * np.cos(yaw) - z * np.sin(yaw)
+            out[p + "z"] = x * np.sin(yaw) + z * np.cos(yaw)
+            out[p + "y"], out[p + "pitch"], out[p + "yaw"] = max(0.0, y), pitch, turn - np.degrees(yaw)
+        return out
+
+
+def cook_frames(rig, poses, extra):
+    """A clip of the poses (controls, one a frame) with the numbers `extra`; and the longest reach of a leg."""
+    joints = rig.driven()
+    rise, side, quats, reach = [], [], [], 0.0
+    for controls in poses:
+        turns, up, across, r = rig.pose(controls)
+        q = [clips.quaternion_of(turns[j]) for j in joints]
+        if quats:                                   # the same sign as the frame before: no flip between frames
+            q = [a if np.dot(a, b) >= 0 else -a for a, b in zip(q, quats[-1])]
+        quats.append(q)
+        rise.append(up)
+        side.append(across)
+        reach = max(reach, r)
+    n = len(poses)
+    clip = {"frames": n, "fps": float(FPS), "loop": 0.0, "sync": 0, "tracks": [rig.joints[j]["name"] for j in joints],
+            "rise": rise, "side": side, "travel": [0.0] * n, "heading": [0.0] * n, "quats": quats}
+    clip.update(extra)
+    return clip, reach
+
+
+def read_motion(path):
+    """{name: Loop, Gait or Move} of a key file, in its order: loops, gaits, moves."""
+    data = tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    out = {}
+    try:
+        for name, d in data.get("loop", {}).items():
+            out[name] = Loop(d)
+        for name, d in data.get("gait", {}).items():
+            out[name] = Gait(d)
+        sources = {**out, **{name: still_pose(d) for name, d in data.get("pose", {}).items()}}
+        for name in [n for n in sources if n.endswith("_l")]:
+            sources[name[:-1] + "r"] = Mirrored(sources[name])
+        for name, d in data.get("move", {}).items():
+            if "like" in d:
+                base = data["move"][d["like"]]
+                d = {**base, **d, "keys": {**base.get("keys", {}), **d.get("keys", {})}}
+            out[name] = Move(d, sources)
+    except (KeyError, KeyFileError) as e:
+        raise KeyFileError("%s: %s: %s" % (path, name, e)) from e
+    return out
+
+
+def cook_motion(rig, motion):
+    """[(name, clip, reach)] of every motion and of the twins of the names in _l."""
+    out = []
+    for name, m in motion.items():
+        frames = int(round(m.seconds * FPS))
+        if isinstance(m, Move):
+            times = [k / FPS for k in range(frames + 1)]
+            poses = [m.controls(min(t, m.seconds)) for t in times]
+            ahead = np.maximum.accumulate([m.path(t)[0] for t in times])
+            extra = {"travel": list(ahead), "heading": [np.radians(m.turn(t)) for t in times]}
+        else:
+            poses = [m.controls(k / frames) for k in range(frames)]
+            extra = {"loop": m.speed * frames / FPS}
+        out.append((name, *cook_frames(rig, poses, extra)))
+        if name.endswith("_l"):
+            twin = dict(extra)
+            if "heading" in twin:
+                twin["heading"] = [-h for h in twin["heading"]]
+            out.append((name[:-1] + "r", *cook_frames(rig, [rig_module.mirrored(c) for c in poses], twin)))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("character", help="the cooked character (.dls) the motion is for")
+    ap.add_argument("keys", help="the key file (.toml)")
+    ap.add_argument("out", help="the clip file to write (.dla)")
+    args = ap.parse_args()
+    rig = rig_module.Rig(cook.read_dls(args.character)["joints"])
+    cooked = cook_motion(rig, read_motion(args.keys))
+    for name, c, reach in cooked:
+        print("keyed: %-14s %3d frames, %.2f m, feet keyed at most %.3f of a leg away" % (
+            name, c["frames"], max(c["loop"], c["travel"][-1]), reach))
+    clips.write_dla([(name, c) for name, c, _ in cooked], args.out)
+    print("keyed: wrote %s" % args.out)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyFileError, clips.ClipError, cook.CookError) as e:
+        sys.exit("keyed: %s" % e)
