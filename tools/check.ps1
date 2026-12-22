@@ -444,8 +444,10 @@ else
     {
         $written = @($shotPics | Where-Object { Test-Path $_ }).Count
         $reports = if (Test-Path $shotsOut) { @(Select-String -Path $shotsOut -Pattern "^\d+ seen \|").Count } else { 0 }
-        $ok = ($written -eq 2) -and ($reports -eq 2) -and ($proc.ExitCode -eq 0)
-        Add-Result "shots of a played run" (Verdict $ok) ("{0} of 2 pictures written, {1} of 2 reports, exit code {2}" -f $written, $reports, $proc.ExitCode)
+        # each shot has a device of its own, and each device waits once for its first Present (Device::WaitForFirstPresent)
+        $waits = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "first Present done").Count } else { 0 }
+        $ok = ($written -eq 2) -and ($reports -eq 2) -and ($waits -eq 2) -and ($proc.ExitCode -eq 0)
+        Add-Result "shots of a played run" (Verdict $ok) ("{0} of 2 pictures written, {1} of 2 reports, {2} of 2 first Presents waited for, exit code {3}" -f $written, $reports, $waits, $proc.ExitCode)
     }
 
     # The traveller's cloth on the GPU (--cloth-check, render/ModelsCloth.cpp): solved on the CPU and the GPU and compared,
@@ -513,8 +515,6 @@ else
         $soundSays = if ($soundLine) { $soundLine.Line -replace '^.*sound test: ', '' } else { "no result in the log" }
         Add-Result "sound test (--sound-test)" (Verdict ($proc.ExitCode -eq 0)) ("{0}; exit code {1}" -f $soundSays, $proc.ExitCode)
     }
-}
-
 
     # The report of a crash (--crash-test, core/CrashReport.h): the run writes to address 0 and must end with 0xC0000005, the
     # name of the function in the log's stack and a minidump beside the log.
@@ -535,6 +535,8 @@ else
         Add-Result "crash report (--crash-test)" (Verdict $ok) ("minidump written: {0}, the function named in the stack: {1}, exit code {2}" -f $dumped, $named, $proc.ExitCode)
         Remove-Item $dump -ErrorAction SilentlyContinue
     }
+}
+
 # ---- 4b. the map tool (tools/dlmap.py check): the island on paper, the harbour, the lint and the town file, about 10 s; -Quick only when the map changed
 Write-Host "== 4b. map tool" -ForegroundColor Cyan
 $mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|map/)' }).Count -gt 0)

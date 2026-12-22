@@ -292,6 +292,39 @@ void Device::EndFrame()
                      static_cast<unsigned>(m_device->GetDeviceRemovedReason()));
         m_lost = true; // TownSession sees Lost() and makes a new Device (Gpu::Recover); this object is not used again
     }
+    else if (!m_presented)
+    {
+        m_presented = true;
+        WaitForFirstPresent();
+    }
+}
+
+// WHY: with the first Present of a device the NVIDIA driver (seen with 32.0.16.2124) starts an object that follows the
+// foreground window, on a thread of its own, and lets the pointer to it be seen before the object is whole. A second
+// Present inside that moment reads a lock that is still null and the driver crashes (nvwgf2umx.dll+0x3883eb, +0x3884db
+// or +0x3888d5: three readers of that pointer). The first frames of a run are not held back by the screen, so the
+// second Present comes under a millisecond after the first. An event query is answered when everything before it is
+// done; past it the object was whole on each of 6000 devices tried, without it on 7 of 10. Once for each device; no
+// later frame waits. (Rejected: D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS closes the gap too, but
+// takes the driver's threads from every frame; a Sleep only guesses the time.)
+void Device::WaitForFirstPresent()
+{
+    D3D11_QUERY_DESC desc{};
+    desc.Query = D3D11_QUERY_EVENT;
+    ComPtr<ID3D11Query> done;
+    if (FAILED(m_device->CreateQuery(&desc, &done)))
+    {
+        DL_LOG_WARN("Device", "the event query could not be made: the first Present is not waited for");
+        return;
+    }
+    const ULONGLONG start = GetTickCount64();
+    m_context->End(done.Get()); // an event query has only an End
+    // S_FALSE is "not yet"; a lost device answers with an error, so the loop always ends. The first GetData flushes.
+    while (m_context->GetData(done.Get(), nullptr, 0, 0) == S_FALSE)
+    {
+        Sleep(0);
+    }
+    DL_LOG_INFO("Device", "first Present done after %llu ms", GetTickCount64() - start);
 }
 
 void Device::Shutdown()

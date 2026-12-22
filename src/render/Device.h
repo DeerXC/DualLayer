@@ -84,6 +84,8 @@ class Device
 
   private:
     bool CreateBackBufferView();
+    /// After the first Present of the device: returns when the driver and the GPU are through it (Device.cpp says why).
+    void WaitForFirstPresent();
 
     Microsoft::WRL::ComPtr<IDXGIFactory2> m_factory;
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
@@ -98,5 +100,6 @@ class Device
     int m_height = 0;
     bool m_vsync = true;
     bool m_lost = false;
+    bool m_presented = false; ///< the first Present is done and waited for
 };
 } // namespace dl

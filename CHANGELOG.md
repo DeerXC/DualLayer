@@ -314,6 +314,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The trunks of the plants bend in one closed curve; the two straight pieces left a slit at the knee (2026-12-23; `art/plants/look.py` `limb`).
 - Green on the paving: eleven pots, planters and tree pits at the market and the church, and small shrubs in the pots of the roof gardens (2026-12-23; DESIGN 6.13, `parts/tubs.py`).
 - A crash leaves a stack in the log and a minidump beside it, checked by `--crash-test` (2026-12-23; ARCHITECTURE Debugging, `core/CrashReport`).
+- The rare crash inside the graphics driver in long runs of shots is avoided: a new device waits once for its first `Present` (2026-12-23; ARCHITECTURE Device recovery, `Device::WaitForFirstPresent`).
 
 ## m1-models (done, 2026-11-17)
 

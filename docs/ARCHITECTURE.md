@@ -634,6 +634,11 @@ The town, the body and the camera live outside it and survive.
 The texture cache dies with `Models`; `Gpu::Init` adds the materials, the skinned test figure and the traveller again, and the files are read again from disk.
 F9 runs the same path for testing when `--reset-key` or `[debug] device_reset_key` allows it ([Build](BUILD.md), Keys).
 
+Every new device waits once, after its first `Present`, for an event query (`Device::WaitForFirstPresent`).
+The first `Present` makes the NVIDIA driver (seen with 32.0.16.2124) start an object on a thread of its own and publish the pointer to it before its lock is made; a second `Present` within that moment crashes inside `nvwgf2umx.dll`.
+A program of one window and one clear a frame crashes at the same address, so the fault is the driver's; it showed in long `--shots` runs because they make a device for every shot.
+Rejected: `D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS` (closes the gap, but takes the driver's threads from every frame); one device kept for all shots (the first shot, and every normal start, would still be at risk).
+
 ## Plants
 
 The trees and the shrubs (DESIGN 6.13) are instances: a prototype is one mesh, and a plant is one row of 48 bytes (its foot and turn, its green and size in A, its green in B and its prop states).
