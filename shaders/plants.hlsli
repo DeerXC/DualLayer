@@ -1,8 +1,13 @@
 // plants.hlsli - the plants of the island (docs/DESIGN.md 6.13): a prototype drawn many times, each copy moved by its row of the instance stream (render/Plants.h).
 // Stream:    slot 0 the corners of the prototype (PlantVertex), slot 1 one row for each plant (PlantInstance); render/ModelsPlants.cpp draws them.
-// Object:    `color` the colour of the wood in the moment drawn, `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point.
+// Object:    `color` the colour of the wood in the moment drawn, `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point; `params.y` the radius of the
+//            prototype's crown (metres), `params.z` 1 for a crown much taller than it is wide.
 // Light:     the steps of the town (scenelight.hlsli, lighting.hlsli), in one short function for the wood, the core and the cards. The normals of a card are those of the mass
 //            it covers, so the light falls on the crown as on a few round masses; the alpha of the leaf picture only cuts the card's outline.
+// Low sun:   seen against the light a crown would be one dark block. Two lights keep it in two bands: the sky is brightest over the horizon toward the sun and lights
+//            that side of every crown, in the sun or not; and the outline lets light through, since the way to the sun through a round mass of radius R is
+//            2 R (-n.l) long: short where the mass turns away from the sun, long in its middle (LeafBack). Rejected: the same extra light on the whole crown, which lifts
+//            the dark inside with it.
 // Shadow:    a card stands off the mass it belongs to, so its own neighbours would shade it in specks. The point that is looked up in the shadow map is moved PLANT_CLEAR
 //            metres out of the crown and toward the light: past the leaves round it, not past the next mass, the next tree or a wall.
 // Needs:     scenelight.hlsli and atmosphere.hlsli first, cbuffer Object, sceneSampler (s1). KEEP IN SYNC: the two structs of src/render/Plants.h.
@@ -15,6 +20,16 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
 #define LEAF_SKY 1.0      // leaves that look up catch this much more of the sky: a crown in the shade keeps a lit top
+
+#define LEAF_FAR 0.70     // the side of a crown away from the sun has this part of the sky's light: the sky there is the darker half
+#define LEAF_SIDE 0.42    // the sky over the horizon toward the sun: this part of its colour falls on the side of a crown that faces it ...
+#define LEAF_SIDE_CUT 0.52 // ... from this cosine to that sky
+#define LEAF_SIDE_HIGH 1.2 // the same two on a tall narrow crown (`params.z`) under a high sun, which only grazes its sides; the other crowns take their light on top
+#define LEAF_SIDE_CUT_HIGH 0.22
+#define LEAF_THIN 0.38    // a mass lets light through where its way to the sun is under this part of its width
+#define LEAF_BACK 1.10    // the part of the sun that comes through there, seen straight against the light ...
+#define LEAF_BACK_SKY 0.55 // ... and of the sky over the horizon
+#define LEAF_STAIN 0.90   // light that goes through or grazes leaves takes this much more of their own hue
 
 struct VSPlantIn
 {
@@ -61,6 +76,20 @@ VSPlantOut VSPlant(VSPlantIn input)
     return output;
 }
 
+// The light a crown takes from the side of a low sun, before its colour: the sky over the horizon there on the side that faces it, and what comes through the thin outline,
+// the more the straighter the eye looks at the sun. The sun's own part is asked of the shadow map past the whole crown (`params.y`: its radius), or the crown would
+// stand in its own shadow. `side`: the cosine to the sun, `width`: its change over a pixel.
+float3 LeafBack(float3 p, float3 n, float3 l, float3 v, float side, float width)
+{
+    const float3 glow = normalize(float3(l.x, 0.35, l.z)); // the middle of the bright part of the sky
+    const float high = smoothstep(0.5, 0.9, l.y);
+    const float facing = lerp(LEAF_SIDE, LEAF_SIDE_HIGH * params.z, high) * AAStep(lerp(LEAF_SIDE_CUT, LEAF_SIDE_CUT_HIGH, high), dot(n, glow), width);
+    const float against = saturate(0.5 - 0.5 * dot(v, glow));
+    const float through = AAStep(-LEAF_THIN, side, width) * against * against * (1.0 - high); // (no light comes from behind under a high sun)
+    const float sun = through > 0.0 ? MoonReach(p + l * (2.0 * params.y)) * CloudShade(p, l, time, styleLight.x) : 0.0;
+    return fogColor * (facing + LEAF_BACK_SKY * through) + lightColor * (LEAF_BACK * through * sun);
+}
+
 // The light of a plant at a pixel, through the air. `ndlWidth`: the change of the cosine to the sun over a pixel (taken before any branch).
 float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
 {
@@ -72,7 +101,7 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
     style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
     const float open = OcclusionSteps(input.skyLeaf.x, styleArt.y, styleArt.z, styleArt.w); // the shade in flat steps, as on a wall
     albedo = RainDarken(albedo, RainWetness(n.y, styleMore.z));
-    const float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * open * (1.0 + LEAF_SKY * input.skyLeaf.y * smoothstep(0.18, 0.30, n.y));
+    float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * open * (1.0 + LEAF_SKY * input.skyLeaf.y * smoothstep(0.18, 0.30, n.y));
     float sun = 1.0;
     if (gradeParams.z < 0.5 || gradeParams.z > 1.5) // (the debug view 1 has no shadows)
     {
@@ -81,7 +110,14 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
     }
     sun *= lerp(1.0, open, styleArt.x);
     const LampSum lamps = LampsAt(p, n, v, 0.0, 8.0);
-    const float3 through = albedo * lightColor * (LEAF_THROUGH * sun * input.skyLeaf.y);
+    float3 through = lightColor * (LEAF_THROUGH * sun);
+    if (input.skyLeaf.y > 0.5)
+    {
+        const float3 hue = albedo / max(max(albedo.r, albedo.g), max(albedo.b, 1.0e-4));
+        through += LeafBack(p, n, l, v, dot(n, l), style.toonEdge) * lerp(float3(1.0, 1.0, 1.0), hue, LEAF_STAIN) * open;
+        skyLight *= lerp(LEAF_FAR, 1.0, AAStep(-0.05, dot(n, normalize(float3(l.x, 0.0, l.z))), style.toonEdge));
+    }
+    through *= albedo * input.skyLeaf.y;
     const float3 shaded = through + StyleShade(albedo, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse * open, float3(0.0, 0.0, 0.0), styleToon.w, style);
     return ThroughAir(shaded, p, 0.0, input.position.xy, style);
 }
@@ -89,7 +125,7 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
 // The wood and the core.
 float4 PSPlant(VSPlantOut input) : SV_Target
 {
-    const float ndlWidth = fwidth(saturate(dot(normalize(input.worldNormal), normalize(toLight))));
+    const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     return float4(PlantShade(input, input.tone, ndlWidth), gradeMoment.x);
 }
 
@@ -98,7 +134,7 @@ float4 PSPlant(VSPlantOut input) : SV_Target
 float4 PSLeaf(VSPlantOut input) : SV_Target
 {
     const float4 leaf = leafPicture.Sample(sceneSampler, input.picture);
-    const float ndlWidth = fwidth(saturate(dot(normalize(input.worldNormal), normalize(toLight))));
+    const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     // a card seen edge on is a blade of stretched leaves: the cut rises there and its leaves shrink to nothing (the card's true normal, from its own plane)
     const float3 plane = normalize(cross(ddx(input.worldPosition), ddy(input.worldPosition)));
     const float cut = lerp(1.05, 0.5, smoothstep(0.08, 0.30, abs(dot(plane, normalize(input.worldPosition - eye)))));

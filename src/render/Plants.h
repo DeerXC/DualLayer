@@ -55,6 +55,26 @@ struct PlantShape
     std::vector<BatchCell> cells;      ///< the squares: firstIndex and indexCount count `plants`
 };
 
+/// How far a prototype goes from its foot, turned any way (metres at size 1).
+struct PlantExtent
+{
+    float reach = 0.0f; ///< from the axis
+    float low = 0.0f;
+    float high = 0.0f;
+};
+
+inline PlantExtent ExtentOf(const PlantShape& shape)
+{
+    PlantExtent e;
+    for (const PlantVertex& v : shape.vertices)
+    {
+        e.reach = std::max(e.reach, std::sqrt(v.position[0] * v.position[0] + v.position[2] * v.position[2]));
+        e.low = std::min(e.low, v.position[1]);
+        e.high = std::max(e.high, v.position[1]);
+    }
+    return e;
+}
+
 /// Sorts the plants of `shape` into squares of the ground of `size` metres (0 or less: one square), row by row, and gives each square the box round its plants.
 inline void SortPlants(PlantShape& shape, float size)
 {
@@ -63,15 +83,7 @@ inline void SortPlants(PlantShape& shape, float size)
     {
         return;
     }
-    float reach = 0.0f; // the prototype turned any way stays in this circle round its foot
-    float low = 0.0f;
-    float high = 0.0f;
-    for (const PlantVertex& v : shape.vertices)
-    {
-        reach = std::max(reach, std::sqrt(v.position[0] * v.position[0] + v.position[2] * v.position[2]));
-        low = std::min(low, v.position[1]);
-        high = std::max(high, v.position[1]);
-    }
+    const auto [reach, low, high] = ExtentOf(shape);
     const auto square = [size](const PlantInstance& p)
     {
         const auto along = [size](float x) { return size > 0.0f ? static_cast<int>(std::floor(x / size)) : 0; };

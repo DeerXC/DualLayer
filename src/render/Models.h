@@ -516,6 +516,8 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Buffer> indices;  ///< the solid triangles, then the cards
         UINT solidIndices = 0;
         UINT leafIndices = 0;
+        float radius = 0.0f; ///< UNITS: metres: the farthest a corner lies from the axis
+        float tall = 0.0f;   ///< 1: a spindle, over twice as high as it is wide (the cypress); 0: the rest
         DirectX::XMFLOAT4 woodA{};
         DirectX::XMFLOAT4 woodB{};
         std::vector<BatchCell> cells; ///< the squares and their ranges of plants
