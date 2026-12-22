@@ -276,13 +276,21 @@ float3 CharacterDiffuse(CharacterLighting light, float3 base, float3 shade)
            shade * light.lampsOnShade;
 }
 
+// The tights' mask, from a copy four times finer than the picture asks for: ten texels beside the seam of a leg VRoid lays
+// bare skin of another part, and from the third small copy on it ran in as a dashed line of skin down the shin. The mask is
+// smooth, so the finer copy does not shimmer.
+float2 TightsMask(float2 uv)
+{
+    return toonTightsTexture.SampleBias(colourSampler, uv, -2.0).rg;
+}
+
 // The tights over the skin (6.7), where this material's mask says: the skin as lit (`skin`) and the tights lit as a
 // figure is, their colour and its shade through the same ramp, mixed by their opacity (by view, thinned by the
 // stretch, moved by the weave close up); their sheen on top along the threads. The threads run along the leg, the
 // texture's up (VRoid lays the legs upright in the body texture), taken from the surface's own tangent frame.
 float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting light, float3 skin)
 {
-    const float2 mask = toonTightsTexture.Sample(colourSampler, input.colourUv).rg;
+    const float2 mask = TightsMask(input.colourUv).rg;
     const float3 colour = toonTights.rgb;
     const float3 tights = CharacterDiffuse(light, colour, colour * toonTightsShape.w);
     const float3 g = normalize(input.worldNormal);
@@ -321,7 +329,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     float cover = 0.0;
     if (toonTights.a > 0.5)
     {
-        cover = toonTightsTexture.Sample(colourSampler, input.colourUv).r;
+        cover = TightsMask(input.colourUv).r;
         toony = TightsToony(toonStep.x, toonEmissive.a, cover);
     }
     const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style, toony);
@@ -383,7 +391,7 @@ float4 PSOutline(CharacterOut input) : SV_Target
     float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     if (toonTights.a > 0.5) // over the tights the line is the skin seen through them as they are at the edge
     {
-        const float r = toonTightsTexture.Sample(colourSampler, input.colourUv).r;
+        const float r = TightsMask(input.colourUv).r;
         const float edge = toonTightsShape.y;
         lit = lerp(lit, lerp(lit, toonTights.rgb, edge), r);
         shade = lerp(shade, lerp(shade, toonTights.rgb * toonTightsShape.w, edge), r);
