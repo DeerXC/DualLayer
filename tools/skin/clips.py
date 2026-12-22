@@ -91,6 +91,17 @@ def turn_from_to(a, b):
     return (np.eye(3) + s * cross + (1.0 - c) * cross @ cross).T
 
 
+def turn_of_frames(a, across_a, b, across_b):
+    """The rotation for row vectors that takes direction a to b and the side of a that across_a is on to that of b. Unlike
+    the short way it leaves no twist to chance: past half a turn the short way swaps the front of a limb with its back."""
+    def frame(along, across):
+        along = np.asarray(along, np.float64) / np.linalg.norm(along)
+        across = across - np.dot(across, along) * along
+        across = across / np.linalg.norm(across)
+        return np.array([along, across, np.cross(along, across)])
+    return frame(a, across_a).T @ frame(b, across_b)
+
+
 def two_bone_knee(hip, knee, ankle, target, bend=None):
     """The knee of the chain hip - knee - ankle moved so the ankle reaches `target` (as near as the bones reach, on
     the line toward it): the law of cosines at the hip, the knee on the side of the line it was bent to, or toward
@@ -113,14 +124,23 @@ def set_legs(joints, frame_turns, rise, targets, foot_turns=None, bends=None):
     index = {jt["name"]: i for i, jt in enumerate(joints)}
     g = model_globals(joints, frame_turns, rise)
     local = [jt["local"][:3, :3] for jt in joints]
+    if bends:
+        at_rest = model_globals(joints, [np.eye(3)] * len(joints), 0.0)
+        rest, places = [m[:3, :3] for m in at_rest], [m[3] for m in at_rest]
     out = list(frame_turns)
     for side, target in targets.items():
         u, low, foot = index[side + "UpperLeg"], index[side + "LowerLeg"], index[side + "Foot"]
         hip, knee, ankle = g[u][3], g[low][3], g[foot][3]
         target = np.asarray(target, np.float64)
         new_knee = two_bone_knee(hip, knee, ankle, target, bends.get(side) if bends else None)
-        upper = g[u][:3, :3] @ turn_from_to(knee - hip, new_knee - hip)
-        lower = g[low][:3, :3] @ turn_from_to(ankle - knee, target - new_knee)
+        if bends and side in bends:         # the knee's hinge is across the way it bends to: thigh and shin turn with it
+            hinge = np.cross(bends[side], target - hip)
+            level = np.array([1.0, 0.0, 0.0])
+            upper = rest[u] @ turn_of_frames(places[low] - places[u], level, new_knee - hip, hinge)
+            lower = rest[low] @ turn_of_frames(places[foot] - places[low], level, target - new_knee, hinge)
+        else:
+            upper = g[u][:3, :3] @ turn_from_to(knee - hip, new_knee - hip)
+            lower = g[low][:3, :3] @ turn_from_to(ankle - knee, target - new_knee)
         sole = foot_turns[side] if foot_turns and side in foot_turns else g[foot][:3, :3]
         out[u] = upper @ g[joints[u]["parent"]][:3, :3].T @ local[u].T     # turn = G * G(parent)^T * localBind^T
         out[low] = lower @ upper.T @ local[low].T
