@@ -88,7 +88,7 @@ The game never states the sentence: it is written in the mother's hand on the ba
 | 17:30 | The mainland starts broadcasting the storm warning, "landfall around midnight", repeated every so often. Kochi hears only noise and takes it for the weather | evening (still repeating) |
 | About 18:00 | The wind rises, and the bunting pulls the aerial askew. Sora photographs Suzu on the quay in her stage dress, the bent aerial pole and the studio's door | evening |
 | 18:30 | The ferry leaves the mainland. Katsu hears the warning, but the island has not closed its harbour and the forecast says midnight, so he thinks it safe | not visited |
-| 18:45 | Sunset. Teru lights the lighthouse on time. Sora takes her last photo (E3) | evening |
+| 18:50 | Sunset. Teru lights the lighthouse on time. Sora takes her last photo (E3) | evening |
 | 18:55 | Sora puts the photos and the camera into a tin biscuit box and leaves it on her sister's bed (おねえちゃんへ). With a key she kept in secret she opens their mother's old studio by the quay, locks the door from inside, looks at her mother's photos in the darkroom and falls asleep | the evening stops at about 19:00 |
 | 19:15 | Sora does not come home for dinner. Teru leaves a note, 「ソラへ　うちにいなさい。父」, and goes out to look for her | not visited |
 | 19:30 | The last ferry comes in with Nagi aboard. No one meets her on the quay | opening |

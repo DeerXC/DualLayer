@@ -284,6 +284,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The sprint and its start on two lines: each ankle 5.5 cm from the middle and no part of the sole over it, the feet no longer crossing behind the body (2026-12-23, DESIGN 6.7, `tools/skin/clips.py` The tracks).
 - The traveller's motion keyed by hand on a control rig: idle, walk, run, sprint, starts, stops by the foot that is down, turns, changes of the leg stood on, leaps, the fall and the ledge; the retarget of captured clips and its correction tables removed (2026-12-23, DESIGN 6.7, `data/motion/player.toml`, `tools/skin/keyed.py`).
 - A motion graph read from a table in place of the switch of seven states, the foot that is down choosing the variant and handed back to the gait (2026-12-23, ARCHITECTURE, The motion graph, `data/motion/player.graph`).
+- The white ring round the evening sun narrower (cream from 17 degrees out): the near-white sky in the views toward the sun from 8.1 to 11.3 % of the picture down to 4.3 to 7 %, the other rings and the disc kept (2026-12-22, DESIGN 6.3, `shaders/sky.hlsli` SkyRingColour).
+- Sunset at 18:50 in the timetable of the day, as the sun of 6.11 sets (2026-12-22, DESIGN 1.5).
 
 ## m1-models (done, 2026-11-17)
 
