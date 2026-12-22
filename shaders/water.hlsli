@@ -106,12 +106,14 @@ float4 MarchReflection(float3 p, float3 r)
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and, on lying water, the lit lamps,
 // each in the same microfacet lobe of the slope variance `variance` along and across the view (the sun's disc and a lamp's glass
-// widen it a little, alike on both axes), painted in GlintSteps. `n` is the normal with the ripples a pixel draws.
-float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, bool lying)
+// widen it a little, alike on both axes), painted in GlintSteps. `n` is the normal with the ripples a pixel draws, `footprint` the
+// pixel's width on the water in metres (the steps' soft edge, GlintSoft).
+float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, bool lying, float footprint)
 {
+    const float soft = GlintSoft(footprint);
     // under cloud there is no image of the moon: the sky of the rain has no moon disc (RainGlint)
     const float disc = 0.5 * WATER_SUN_SPREAD;
-    float3 glow = lightColor * (WaterImage(n, v, l, variance + float2(disc, disc)) * waterGlow.x * RainGlint(styleMore.w));
+    float3 glow = lightColor * (WaterImage(n, v, l, variance + float2(disc, disc), soft) * waterGlow.x * RainGlint(styleMore.w));
     if (lying && waterGlow.y > 0.0)
     {
         // each lit lamp near enough, fading out to four times its own reach
@@ -127,7 +129,7 @@ float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, bool
             {
                 const float glass = WATER_LAMP_GLASS / metres;
                 const float spread = 0.125 * glass * glass;
-                lamps += lampTint[i].xyz * (reach * WaterImage(n, v, toLamp / metres, variance + float2(spread, spread)));
+                lamps += lampTint[i].xyz * (reach * WaterImage(n, v, toLamp / metres, variance + float2(spread, spread), soft));
             }
         }
         glow += lamps * (WATER_LAMP_BRIGHT * waterGlow.y);
@@ -208,6 +210,34 @@ float3 SeaCoastAt(float2 rest)
                   shoreDistance.SampleLevel(sceneSampler, uv + float2(0.0, shoreMap.w), 0.0) * seaGlow.w - metres);
 }
 
+#define SEA_MIRROR_TAPS_FROM 3.0 // the mirrored rays spread this many times the ray's step to the next pixel or more: four rays
+// The sky the sea mirrors along `mirrored` (unit, held over the horizon by SeaMirrorLift) for facets of the slope variance `variance`
+// along and across the view, `viewPixel` the size of a pixel on the sphere of rays. The facets spread the rays a pixel mirrors across
+// the view by twice their deviation (SeaMirrorSpread). Near, the drawn ripples turn the ray from pixel to pixel by more than that, the
+// neighbouring pixels sample the spread between them, and one ray is enough. Far out the drawn normal hardly changes and the lift holds
+// the ray at one height down a whole column: one ray mirrors each hard cut of the clouds (the toon steps of 6.3) as a block with
+// upright sides, a hundred pixels and more across. There the mirror is the mean of four rays over the lobe: across it, and over and
+// under the lifted height by a quarter of the lift.
+float3 SeaMirrorSky(float3 mirrored, float2 variance, float viewPixel)
+{
+    const float spread = SeaMirrorSpread(variance.y);
+    if (spread < SEA_MIRROR_TAPS_FROM * length(fwidth(mirrored)))
+    {
+        return SkyContent(mirrored, viewPixel, SKY_CLOUD_STEPS_SEA);
+    }
+    const float3 side = normalize(float3(-mirrored.z, 0.0, mirrored.x));
+    const float rise = 0.25 * SeaMirrorLift(variance.x);
+    float3 sum = float3(0.0, 0.0, 0.0);
+    [unroll]
+    for (int i = 0; i < 4; ++i)
+    {
+        const float across = ((float)i - 1.5) * 0.25 * spread; // -0.375 .. 0.375 of the spread
+        const float up = (i % 2 == 0) ? rise : -rise;
+        sum += SkyContent(normalize(mirrored + side * across + float3(0.0, up, 0.0)), viewPixel, SKY_CLOUD_STEPS_SEA);
+    }
+    return 0.25 * sum;
+}
+
 // The pixel of the sea (DESIGN 6.6) at p, its place at rest `rest`, seen along v (unit, toward the eye) with l toward the sun or the
 // moon; one function for the grid (WaterPS) and the far sea past it (shaders/models.hlsl PSSky), so where the grid ends the two give
 // the same colour. In this order: the normal (the swell, the waves of the coast and the ripples a pixel draws) and the slope variance
@@ -244,7 +274,8 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     // (SeaMirrorLift); a wave cannot turn the ray under it. Over the roughness the mirror is a little less at the horizon
     const float fresnel = WaterFresnelRough(saturate(dot(n, v)), variance.x + variance.y);
     const float3 r = reflect(-v, n);
-    float3 skyColour = SkyContent(normalize(float3(r.x, max(r.y, SeaMirrorLift(variance.x)), r.z)), viewPixel, SKY_CLOUD_STEPS_SEA);
+    const float3 mirrored = normalize(float3(r.x, max(r.y, SeaMirrorLift(variance.x)), r.z));
+    float3 skyColour = SeaMirrorSky(mirrored, variance, viewPixel);
     float4 image = float4(0.0, 0.0, 0.0, 0.0);
     if (town)
     {
@@ -256,7 +287,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
         skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the fog)
     }
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), bed, depth, v.y), skyColour, fresnel) +
-                    WaterLights(p, n, v, l, variance, true);
+                    WaterLights(p, n, v, l, variance, true, footprint);
     const float3 white = (skyUp * ambient + lightColor * 0.8) * 0.95; // a lying face's sky light
     const float foam = saturate(shore);
     colour = lerp(colour, white, foam) + inside;
@@ -368,7 +399,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         const float4 town = n.y > 0.5 ? MarchReflection(p, r) : float4(0.0, 0.0, 0.0, 0.0);
         const float3 skyColour = RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w) * (1.0 - town.a);
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
-        colour = lerp(body, skyColour, fresnel) + WaterLights(p, nn, v, l, variance, n.y > 0.5);
+        colour = lerp(body, skyColour, fresnel) + WaterLights(p, nn, v, l, variance, n.y > 0.5, viewPixel * length(p - eye));
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
         const float foam = saturate(streak * 0.8);
         colour = lerp(colour, white, foam);

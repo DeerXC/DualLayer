@@ -244,6 +244,13 @@ float SeaMirrorLift(float along)
     return max(2.0f * sqrt(2.0f * along), 0.004f);
 }
 
+// The angle (radians) over which the facets of slope variance `across` (one axis, across the view) spread the rays the sea mirrors
+// toward a pixel: a tilt of s turns the ray by 2 s, so twice the slopes' deviation.
+float SeaMirrorSpread(float across)
+{
+    return 2.0f * sqrt(across);
+}
+
 // The slope variance inside a pixel of footprint `foot` (SeaFootprint) that the normal does not draw, x along the view and y across it
 // (the axes of reflect.hlsli WaterLobe): of the swell's waves and the ripples each the part the pixel leaves out (1 - seen^2 of its
 // s^2 / 2) on the axes of its direction, and the capillary waves with the wind's spread (SEA_SPREAD_ACROSS of them across the wind

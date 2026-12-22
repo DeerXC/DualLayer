@@ -203,26 +203,40 @@ float WaterSpecular(float3 n, float3 v, float3 l, float2 variance)
 #define GLINT_HIGH 3.0f            // ... and the upper, three times it, so the bloom catches the core (the flare)
 #define GLINT_LOW_AT 0.06f         // the place in the lobe (WaterLobe, 1 its middle) from which the lower step is lit ...
 #define GLINT_HIGH_AT 0.45f        // ... and the upper (so the lower step of a low sun is 1.5 times its width across, the upper its core)
-#define GLINT_SOFT 0.01f           // the soft edge of a step, in the lobe's value (about a pixel where the image breaks into dashes)
+#define GLINT_SOFT 0.01f           // the soft edge of a step, in the lobe's value (about a pixel where the image breaks into dashes) ...
+#define GLINT_SOFT_FOOT 0.03f      // UNITS: metres: ... up to this footprint of a pixel (the water of the quay, out to about 30 m), and
+                                   // from it wider in proportion to the footprint (0.1 at 0.3 m, the far sea toward a low sun)
 #define GLINT_FULL 4.0f            // the mirrored light (WaterSpecular at the lobe's middle) from which the image is whole; under it fainter
 
 // A light's image on the water (DESIGN 6.6) painted from the microfacet lobe: its shape (WaterLobe) in two steps, none, GLINT_LOW,
 // GLINT_HIGH, so the path or pool has the lobe's outline; its strength the physical light at the lobe's middle (`centre`) up to
 // GLINT_FULL, so the steep pool seen from above (little Fresnel) is fainter than the path toward a low eye. The steps come after the
 // physical value: where the ripples are drawn the lobe moves from pixel to pixel, and the image breaks into dashes and dots.
-float GlintSteps(float lobe, float centre)
+float GlintSteps(float lobe, float centre, float soft)
 {
-    const float steps = GLINT_LOW * smoothstep(GLINT_LOW_AT - GLINT_SOFT, GLINT_LOW_AT + GLINT_SOFT, lobe) +
-                        (GLINT_HIGH - GLINT_LOW) * smoothstep(GLINT_HIGH_AT - GLINT_SOFT, GLINT_HIGH_AT + GLINT_SOFT, lobe);
+    // each edge no wider than the step under it, so the lower step never lights the lobe's outside (0)
+    const float low = min(soft, GLINT_LOW_AT);
+    const float high = min(soft, GLINT_HIGH_AT - GLINT_LOW_AT);
+    const float steps = GLINT_LOW * smoothstep(GLINT_LOW_AT - low, GLINT_LOW_AT + low, lobe) +
+                        (GLINT_HIGH - GLINT_LOW) * smoothstep(GLINT_HIGH_AT - high, GLINT_HIGH_AT + high, lobe);
     return steps * saturate(centre / GLINT_FULL);
 }
 
+// The half width of a step's soft edge (GlintSteps) for a pixel whose footprint on the water is `footprint` metres across. Far out a
+// pixel holds many ripples and the lobe is that of all their slopes: it changes slowly over the screen, and a step of one pixel's
+// width cuts it into large blocks with hard edges. The edge widens with the footprint, so the far image grades softly from step to
+// step while the near one, where the drawn ripples move the lobe from pixel to pixel, keeps its hard dashes.
+float GlintSoft(float footprint)
+{
+    return GLINT_SOFT * max(1.0f, footprint / GLINT_SOFT_FOOT);
+}
+
 // One light's image at the normal n seen along v: `l` toward the light (unit), `variance` the slope variance on the two axes with its
-// disc or glass.
-float WaterImage(float3 n, float3 v, float3 l, float2 variance)
+// disc or glass, `soft` the steps' soft edge (GlintSoft).
+float WaterImage(float3 n, float3 v, float3 l, float2 variance, float soft)
 {
     const float lobe = WaterLobe(n, v, l, variance);
-    return lobe > 0.0f ? GlintSteps(lobe, WaterSpecular(n, v, l, variance) / lobe) : 0.0f;
+    return lobe > 0.0f ? GlintSteps(lobe, WaterSpecular(n, v, l, variance) / lobe, soft) : 0.0f;
 }
 
 // ---- The body of the sea (DESIGN 6.6): what comes up out of the water. Light that enters is scattered back by the water and what

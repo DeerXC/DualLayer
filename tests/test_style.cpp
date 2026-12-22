@@ -3133,9 +3133,22 @@ void TestReflect()
     CHECK(WaterFresnelRough(0.1f, 0.01f) > WaterFresnelRough(0.5f, 0.01f));
     // the painted image: none outside the lobe's lower step, the lower step, the upper in its middle; fainter where the mirrored light
     // at the lobe's middle is under GLINT_FULL (the pool seen from above)
-    CHECK(GlintSteps(0.01f, GLINT_FULL) == 0.0f && Near(GlintSteps(0.25f, GLINT_FULL), GLINT_LOW, 1.0e-6f) &&
-          Near(GlintSteps(1.0f, GLINT_FULL), GLINT_HIGH, 1.0e-6f));
-    CHECK(Near(GlintSteps(1.0f, 0.5f * GLINT_FULL), 0.5f * GLINT_HIGH, 1.0e-6f) && GlintSteps(1.0f, 100.0f) == GLINT_HIGH);
+    const float sharp = GlintSoft(0.0f);
+    CHECK(GlintSteps(0.01f, GLINT_FULL, sharp) == 0.0f && Near(GlintSteps(0.25f, GLINT_FULL, sharp), GLINT_LOW, 1.0e-6f) &&
+          Near(GlintSteps(1.0f, GLINT_FULL, sharp), GLINT_HIGH, 1.0e-6f));
+    CHECK(Near(GlintSteps(1.0f, 0.5f * GLINT_FULL, sharp), 0.5f * GLINT_HIGH, 1.0e-6f) && GlintSteps(1.0f, 100.0f, sharp) == GLINT_HIGH);
+    // the steps' soft edge: as narrow as before on the near water (a footprint of a few centimetres, the quay's water out to about
+    // 30 m), wider in proportion to the footprint past it, so the far image grades from step to step; never so wide that the lower
+    // step lights the lobe's outside, nor that the steps lose their middles
+    CHECK(GlintSoft(0.0f) == GLINT_SOFT && GlintSoft(0.01f) == GLINT_SOFT && GlintSoft(GLINT_SOFT_FOOT) == GLINT_SOFT);
+    CHECK(GlintSoft(0.5f) > GlintSoft(0.2f) && GlintSoft(0.2f) > GlintSoft(GLINT_SOFT_FOOT));
+    CHECK(Near(GlintSoft(0.3f), 10.0f * GLINT_SOFT, 1.0e-6f));
+    const float far = GlintSoft(0.3f);
+    CHECK(GlintSteps(1.0e-4f, GLINT_FULL, GlintSoft(100.0f)) < 1.0e-3f);           // the outside unlit at any footprint
+    CHECK(Near(GlintSteps(GLINT_LOW_AT, GLINT_FULL, far), 0.5f * GLINT_LOW, 1.0e-6f)); // each edge centred on its step
+    CHECK(GlintSteps(GLINT_LOW_AT + 0.9f * GLINT_SOFT, GLINT_FULL, far) < 0.75f * GLINT_LOW &&
+          GlintSteps(GLINT_LOW_AT + 0.9f * GLINT_SOFT, GLINT_FULL, sharp) > 0.95f * GLINT_LOW); // graded far, a hard cut near
+    CHECK(Near(GlintSteps(0.3f, GLINT_FULL, far), GLINT_LOW, 1.0e-3f) && Near(GlintSteps(1.0f, GLINT_FULL, far), GLINT_HIGH, 1.0e-6f));
     // the shape of a light's image on the sea, from one lobe: the pixels lit at its lower step at least, seen from an eye `height`
     // metres up looking toward the light, on a sea of the set `set`, averaged over the phases of the waves. The drawn waves move the
     // lobe from pixel to pixel; on average the image is the lobe of all their slopes (the sum the footprint keeps), so the flat sea
