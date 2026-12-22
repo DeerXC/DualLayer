@@ -232,7 +232,7 @@ STYLE_FIX = (("walk", "leftUpperArm", "ahead", 1.0),     # the arms nearer the s
 STYLE_SWAY = {"walk": 4.0, "run": 2.5}
 SWAY_SPINE = 0.6            # share of the hips' roll the spine turns back
 # gait: (metres from the middle to each ankle on the ground, degrees its toes point out) (header, The tracks)
-TRACKS = {"walk": (0.065, 8.0), "run": (0.06, 6.0)}
+TRACKS = {"walk": (0.065, 8.0), "run": (0.06, 6.0), "sprint": (0.055, 5.0), "start": (0.06, 6.0)}
 LATERAL_KEEP = 0.5          # share of the clip's motion of a foot across that is kept round its line
 MIDLINE_MARGIN = 0.045      # metres: an ankle comes no nearer the middle (half a sole: the sole never crosses it)
 # the .dls's name: share of STYLE_SWAY, rows (clip, joint, axis, degrees) after STYLE_FIX (header, The character)

@@ -281,6 +281,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A change of state shows its first frame one frame on along the fade: begun at 0 it repeated the pose before, and the figure stood still for a frame at every start, stop and landing (2026-12-23, ARCHITECTURE, `ClipStates::Blend`).
 - A held foot lets go 5 mm before it stretches the leg past the clip (2 cm before): the knee's added kink from a stand into the sprint 9.4 to 3.2 degrees with the feet held as long (2026-12-23, ARCHITECTURE Foot IK, `FootIkSettings::lockStretch`).
 - The walk and the run on two lines: each ankle 6.5 cm (walk) and 6 cm (run) from the middle, the toes 8 and 6 degrees out, the knees over them, solved in the cooker; the fixed turns of `STYLE_FIX` that brought the knees in removed (2026-12-23, DESIGN 6.7, `tools/skin/clips.py` The tracks).
+- The sprint and its start on two lines: each ankle 5.5 cm from the middle and no part of the sole over it, the feet no longer crossing behind the body (2026-12-23, DESIGN 6.7, `tools/skin/clips.py` The tracks).
 
 ## m1-models (done, 2026-11-17)
 
