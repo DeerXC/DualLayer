@@ -58,6 +58,9 @@ $views = @(
     @{ Name = "church";     Start = "-33 24.8 4 1.79 -0.15" }          # the church square, east across the town
 )
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+# WHY an unknown name stops here: a run with no view left starts the game as for play, and it waits at its window until killed
+$unknown = @($Only | Where-Object { $views.Name -notcontains $_ })
+if ($unknown) { Write-Host ("no view {0}: the views are {1}" -f ($unknown -join ", "), ($views.Name -join ", ")) -ForegroundColor Red; exit 1 }
 if ($Only.Count -gt 0) { $views = @($views | Where-Object { $Only -contains $_.Name }) }
 
 if ($Build)
