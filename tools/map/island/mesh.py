@@ -22,6 +22,7 @@ class Mesh:
         self.V = []; self.C = []; self.E = []; self.K = []; self.S = []; self.R = []; self.X = []
         self.role = 'plaster'; self.solid = True; self.hidden = False
         self.marks = []             # (kind, key, x, y, z) of the things that have a name of their own (a tree, a prop): what tools/map/moved.py compares between two builds
+        self.doors = []             # (x, y, nx, ny): the middle of the foot of each door of a house and the way out of it
 
     def mark(self, kind, key, x, y, z):
         """Notes that the thing `key` of `kind` was made at (x, y, z). It draws nothing."""

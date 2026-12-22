@@ -246,7 +246,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         }
     }
     ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) && ParseRules(r) &&
-         ParsePlants(r);
+         ParsePlants(r) && ParseGrass(r);
     for (const ThingDef& t : things)
     {
         bool found = t.after.empty();
@@ -491,6 +491,35 @@ bool TownData::ParsePlants(R& r)
         p.yaw = at[3];
         p.size = at[4];
         plants.push_back(p);
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseGrass(R& r)
+{
+    std::uint32_t squares = 0;
+    std::uint32_t tufts = 0;
+    bool ok = r.U32(squares) && r.U32(tufts) && squares < 4096u && tufts < 65536u && r.Left() >= static_cast<std::size_t>(squares) * 4 + static_cast<std::size_t>(tufts) * sizeof(GrassTuft);
+    grass.squares.resize(ok ? squares : 0u);
+    std::uint64_t sum = 0;
+    for (std::uint32_t& count : grass.squares)
+    {
+        ok = ok && r.U32(count);
+        sum += count;
+    }
+    ok = ok && sum == tufts;
+    grass.tufts.resize(ok ? tufts : 0u);
+    ok = ok && r.Bytes(grass.tufts.data(), grass.tufts.size() * sizeof(GrassTuft));
+    std::size_t next = 0;
+    for (std::uint32_t k = 0; ok && k < squares; ++k)
+    {
+        for (std::uint32_t i = 0; i < grass.squares[k]; ++i, ++next)
+        {
+            const GrassTuft& t = grass.tufts[next];
+            ok = ok && std::isfinite(t.foot[0]) && std::isfinite(t.foot[1]) && std::isfinite(t.foot[2]) && t.height > 0.0f && t.height <= 1.0f &&
+                 (i == 0 || grass.tufts[next - 1].order <= t.order);
+        }
     }
     return ok;
 }

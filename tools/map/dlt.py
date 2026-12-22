@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 26): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 27): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -46,6 +46,10 @@ Little-endian, every number a float32 unless said otherwise:
         (u32), the vertices: position (3), unit normal (3), the place in the leaf picture (2: u, v down; -1 for the wood and the core), the share of the sky it
         sees (0..1), leaf (0 wood, 1 core or card); solid triangle count (u32), triangle count (u32), the indices (u32 each), the solid triangles first; then the
         plants (u32, under MAX_PLANTS): prototype (u8), prop states (u8), material of the leaves (u16), the place of the foot (3), yaw, size
+    grass (version 27: docs/DESIGN.md 6.13, src/render/Grass.h, town/tufts.py): squares (u32, under MAX_SQUARES), tufts (u32, under MAX_TUFTS); for each square how many
+        tufts it has (u32); then the tufts, square by square, 28 bytes each (GRASS_TUFT): the foot (3), the height of the blades; the ground's normal (3 signed bytes of
+        127ths), how light the clump is (the same); the way it leans (u8, 256 to a turn from +x toward +z), how far (u8, 255 to a radian), the radius (u8, 255 to
+        0.25 m), the order (u8, 255 to 1, rising inside a square); the seed (u32: 24 bits, then ears, on the top of a thing, in B only)
 """
 import math
 import os
@@ -55,7 +59,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 26
+VERSION = 27
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -65,6 +69,9 @@ VERBS = ("open", "push", "take", "give", "read")
 MAX_GRIPS, MAX_SHOTS = 256, 64
 MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of the day (src/scene/Ledger.h kMaxFacts)
 MAX_PLANT_SHAPES, MAX_PLANTS = 64, 65536           # the prototypes of the plants, and the plants
+MAX_SQUARES, MAX_TUFTS = 4096, 65536
+GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
+GRASS_EARS, GRASS_BED, GRASS_WILD = 1 << 24, 1 << 25, 1 << 26          # the bits of a tuft's seed over its 24
 GROUND_KINDS, MAX_GROUND = 8, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
 MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (and triangles) of one
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
@@ -110,6 +117,7 @@ class TownFile:
         self.rules = ([], [], [], [])  # (things, facts, results, rows of (thing, need, forbid, result)): island/rules.py cooked
         self.plant_shapes = []       # (name, material of the wood, vertices (n, 10), triangles (m, 3), how many are solid): the prototypes, in the game's axes
         self.plants = []             # (prototype, states, material of the leaves, foot (3), yaw, size)
+        self.grass = (np.zeros(0, np.uint32), np.zeros(0, GRASS_TUFT))      # (how many tufts each square has, the tufts), as town/tufts.py cooks them
         self.art_map = None          # the path of the occlusion map of the art meshes (a PNG), copied beside the town file by `write`
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
@@ -214,6 +222,10 @@ class TownFile:
         out += struct.pack("<I", len(self.plants))
         for shape, states, material, foot, yaw, size in self.plants:
             out += struct.pack("<BBH5f", shape, states, material, *foot, yaw, size)
+        squares, tufts = self.grass
+        if len(squares) >= MAX_SQUARES or len(tufts) >= MAX_TUFTS or int(squares.sum()) != len(tufts):
+            raise DltError("%d tufts of grass in %d squares" % (len(tufts), len(squares)))
+        out += struct.pack("<2I", len(squares), len(tufts)) + np.asarray(squares, "<u4").tobytes() + np.asarray(tufts, GRASS_TUFT).tobytes()
         return bytes(out)
 
     def write(self, path):
@@ -451,11 +463,22 @@ def read(path_or_bytes, geometry=False):
         if shape >= len(plant_shapes) or not 1 <= states <= ALL_STATES or mat >= len(materials) or not all(math.isfinite(v) for v in (x, y, z, yaw)) or not 0 < size < 100:
             raise DltError("a plant that the game refuses (prototype %d, states %d, material %d, size %g)" % (shape, states, mat, size))
         plants.append((shape, states, mat, (x, y, z), yaw, size))
+    n_squares, n_tufts = r.unpack("<2I")
+    if n_squares >= MAX_SQUARES or n_tufts >= MAX_TUFTS:
+        raise DltError("%d tufts of grass in %d squares" % (n_tufts, n_squares))
+    squares = np.frombuffer(bytes(r.take(4 * n_squares)), "<u4")
+    if int(squares.sum()) != n_tufts:
+        raise DltError("squares of grass of %d tufts, and %d tufts" % (int(squares.sum()), n_tufts))
+    tufts = np.frombuffer(bytes(r.take(GRASS_TUFT.itemsize * n_tufts)), GRASS_TUFT)
+    of = np.repeat(np.arange(n_squares), squares)
+    if n_tufts and (not np.isfinite(tufts["foot"]).all() or not ((tufts["height"] > 0) & (tufts["height"] <= 1)).all()
+                    or ((np.diff(tufts["order"].astype(int)) < 0) & (np.diff(of) == 0)).any()):
+        raise DltError("a tuft of grass that the game refuses (a number, a height or the order)")
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
                things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, shore=shore,
-               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, bytes=len(data))
+               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
     return out

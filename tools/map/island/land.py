@@ -174,6 +174,7 @@ PLANTS = dict(
             ('pine', 13.4, 17.2, 0.95),
             # low shrubs on the narrow verges of the keeper's path
             ('shrub', 4.4, 17.4, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.8, 16.4, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', 1.0, 11.2, 0.7), ('shrub', 12.4, 13.4, 0.65),
+            ('shrub', 41.4, 8.7, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             ('olive', 58.0, 13.0, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
     bare=((39.4, 8.6, 2.8),),      # the house of the upper lane seen from the top of the olive path
@@ -199,6 +200,42 @@ PLANTS = dict(
     # shrubs: one clump at most in each square of `cell` m, at the foot of rock and walls and along the ways: the best places of `habitat` over `least`, kept with the
     # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight
     shrubs=dict(cell=4.0, least=0.25, often=0.15, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
+
+# --- the grass (DESIGN 6.13, parts/grass.py): tufts of blades on the ground of the kind grass, metres and radians
+GRASS = dict(
+    seed=16,
+    square=8.0, per=40,        # the tufts are drawn by squares of this side; at most `per` x `per` tufts in one, one in each cell of 0.2 m
+    into_earth=0.30,           # a tuft may stand this far inside the edge of a way of earth, whose path is drawn 0.2 m narrower (GROUND earth_narrower): it hides the edge
+    edge=-0.20,                # the middle of a tuft lies at most this far outside the grass of the map, whose edge the shader moves; it folds the blades that then stand on another kind
+    house=0.08,                # from the plinth of a house
+    door=dict(wide=1.7, deep=1.5),      # the ground left bare before a door
+    doors=((-40.0, 18.1, 0.0, -1.0),),  # the doors that are no part of a house's plan, (x, y, the way out): the cellar's
+    front=1.7,                 # before the whole front of a house made by hand, whose door stands where its art puts it
+    find=0.8,                  # round a find
+    off=0.10,                  # a tuft stands on the ground as drawn; where the mesh lies further than this from the height field it stands on something else, and none grows
+    above=1.6,                 # over the sea, as the shrubs
+    slope=40.0,                # degrees
+    # what is drawn on the ground (rocks, kerbs, walls, props, paving laid as art) keeps the tufts off: its triangles between `under` and `over` m of the ground, in cells of `cell` m
+    cover=dict(cell=0.1, under=-0.05, over=0.5), thing=0.06,
+    bed=0.15,                  # from the rim of a terrace of the orchard or of the cellar's mound, solids with grass on their tops
+    # a clump: every tuft within its radius of one middle in a grid of `per` x `per` in a square. `radius`: in a thin and in a thick patch, more at a `foot` and along an `edge` of
+    # the grass; `spread`: the part of it that is drawn; one in `bare` is missing in a thin patch, fewer in a thick one. It is high in the middle and lower by `dome` at its rim, its blades lean
+    # out (`lean`) and all one way (`comb`): soft masses with calm ground between them
+    clump=dict(per=8, radius=(0.22, 0.48), foot=0.22, edge=0.50, spread=(0.7, 1.3), bare=0.45, lean=0.55, comb=0.20, dome=0.45, height=(0.75, 1.25)),
+    full=0.92,                 # the chance of a tuft in a clump
+    alone=(0.50, 4),           # a tuft with fewer than this many others within this many metres is left out: a lone one reads as a chip on the ground
+    patch=2.5,                 # the size of the patches of thick and high grass
+    foot=0.45,                 # the grass is higher and thicker at the foot of rock, walls and things, less by e over this
+    rim=dict(fall=0.25, lean=0.35),     # along an edge of the grass the blades lean out over it (radians), less by e over `fall`: they break its line
+    height=dict(low=0.19, high=0.40, foot=0.08, trodden=0.20, limits=(0.07, 0.60)),   # of a blade: in a thin and in a thick patch, more at a foot, the part lost beside a way
+    trodden=0.7,               # from the edge of a way: the grass is lower
+    ears=0.035,                # the part of the tufts of a thick patch that carry ears of seed
+    radius=0.17, least_radius=0.04, edge_reach=0.16,     # of the foot of a tuft, less where the grass is narrow: thin tufts on the verges
+    sink=0.02,                 # the foot lies this far in the ground
+    # the market square in B, when no one sweeps it: patches of tufts on the joints between the courses of its slabs (every `course` m), none within `axis` m of the hall's middle,
+    # where the steps of the few still go
+    joints=dict(patches=22, tufts=(4, 10), spread=(0.55, 0.45), course=0.6, axis=1.2, inset=0.5, up=0.015, height=(0.14, 0.30), radius=0.10),
+)
 
 # --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope; a step is a built dry-stone wall where its tread is wide enough (TERRACE_WALL below)
 TERRACES = [

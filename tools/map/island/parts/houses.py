@@ -80,6 +80,7 @@ def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay, ground_h, uppe
                 p0 = c - u * Dr['half'] + nrm * 0.04; p1 = c + u * Dr['half'] + nrm * 0.04
                 drawn(mesh, 'wood', (*p0, zb), (*p1, zb), (*p1, zb + Dr['h']), (*p0, zb + Dr['h']), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.2)), 0, 0.3)
                 door_at = c
+                mesh.doors.append((*c, *nrm))
                 continue
             if rng.random() > wp:
                 continue

@@ -13,9 +13,10 @@ import numpy as np
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
-from island.parts import beds, harbour, lighthouse, looks, planting, q2, q4, scenes
+from island.parts import beds, grass, harbour, lighthouse, looks, planting, q2, q4, scenes
 
 from . import art, png
+from .tufts import grass_of
 from .materials import Materials, accent, fit, hex_colour
 from .places import places_of, streets_of
 from .plan import plan_of
@@ -108,6 +109,8 @@ def make_town(record=None):
     sea(mats, soup)
     art_ground(soup, ground)                                           # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
+    stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], art_triangles()])     # what is drawn beside the ground, which grass keeps clear of
+    out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
     rock = np.zeros(len(V), bool)                                      # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
     rock[:n_ground] = True                                             # the map from the height field, not as buildings
     rock[n_ground:n_ground + len(ov)] = orole == M.ROLE_ID["rock"]

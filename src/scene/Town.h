@@ -3,7 +3,7 @@
 //            reader with the rules of Parse): the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day; 26: the plants. A change of the town is made in the map
+//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day; 26: the plants; 27: the grass. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // States:    one island in four prop states (docs/DESIGN.md 12.1, scene/SceneData.h): every polygon, art mesh, box of a
 //            thing, lamp, grip and way carries the mask of the states it is in. What is in all four is the base, what is
@@ -32,7 +32,8 @@
 // Rules:     version 24: the table of the rules of the day (docs/DESIGN.md 3.14, scene/Ledger.h), written from
 //            tools/map/island/rules.py.
 // Plants:    version 26: the prototypes of the plants and the plants as copies of them (docs/DESIGN.md 6.13, render/Plants.h), drawn as instances
-//            (BakePlants), never solid; the last section of the file.
+//            (BakePlants), never solid.
+// Grass:     version 27: the tufts of the grass (docs/DESIGN.md 6.13, render/Grass.h), square by square, as the renderer uploads them; the last section of the file.
 // Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
@@ -42,6 +43,7 @@
 //            the tests build it with g++ alone).
 #pragma once
 
+#include "render/Grass.h"
 #include "render/GroundMap.h"
 #include "render/Plants.h"
 #include "render/ShoreMap.h"
@@ -84,6 +86,7 @@ class TownData
     ledger::Table rules;               ///< the rules of the day (version 24)
     std::vector<PlantModel> plantModels; ///< the prototypes of the plants (version 26)
     std::vector<Plant> plants;           ///< the plants (version 26)
+    GrassField grass;                    ///< the grass (version 27)
 
     /// The shot of this name, or null.
     const Shot* FindShot(const char* name) const
@@ -155,6 +158,11 @@ class TownData
     /// 65536 plants, each a copy of one of them in at least one state, of a size over 0, its materials in the table.
     template <class Reader>
     bool ParsePlants(Reader& r);
+
+    /// The grass (version 27): fewer than 65536 tufts in fewer than 4096 squares, every number finite, a height over 0 and up to a metre, and the tufts of a square
+    /// in the order they are thinned by.
+    template <class Reader>
+    bool ParseGrass(Reader& r);
 
     /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const

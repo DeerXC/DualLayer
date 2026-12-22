@@ -316,6 +316,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A crash leaves a stack in the log and a minidump beside it, checked by `--crash-test` (2026-12-23; ARCHITECTURE Debugging, `core/CrashReport`).
 - The rare crash inside the graphics driver in long runs of shots is avoided: a new device waits once for its first `Present` (2026-12-23; ARCHITECTURE Device recovery, `Device::WaitForFirstPresent`).
 - One light for the town, the ground and the grass to come: `SurfaceShade` in `shaders/surface.hlsli`, the picture unchanged (2026-12-23; ARCHITECTURE Light).
+- Tufts of grass in the town file (version 27): about 8700 in clumps on the green, clear of ways, doors and finds, and in the joints of the market square in B (2026-12-23; DESIGN 6.13, `parts/grass.py`).
 
 ## m1-models (done, 2026-11-17)
 
