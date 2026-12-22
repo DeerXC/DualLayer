@@ -60,7 +60,7 @@
 //          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
 //          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
-//          water.hlsli (the waves, the reflections, the glints).
+//          water.hlsli (the waves, the reflections, the glints), surface.hlsli (the light of a point, for the town, the ground and the grass).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
 //          src/render/ModelsInternal.h (field for field; 672, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
@@ -168,6 +168,7 @@ struct VSOut
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
 #include "seaglow.hlsli"    // the glowing sea of the clear night: the stamps of its energy and the light of it (SeaGlowLight)
 #include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS)
+#include "surface.hlsli"    // the light of a point of the town or the ground (SurfaceShade)
 
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
 // moment whose grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.10).
@@ -277,7 +278,6 @@ float4 PSMain(VSOut input) : SV_Target
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
     const float3 v = normalize(eye - input.worldPosition);
-    const float3 h = normalize(l + v);
 
     if (input.knobs.x > 6.5)
     {
@@ -288,98 +288,43 @@ float4 PSMain(VSOut input) : SV_Target
         return WaterPS(input, n, l, v, viewPixel);
     }
 
-    float3 albedo = input.tone.rgb;
+    const StyleParams style = StyleAt(ndlWidth);
+    const bool city = input.tone.a > 0.5;
+    Surface surface;
     if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
     {
-        albedo = GroundAlbedo(input.worldPosition, groundPixel);
+        surface = GroundSurface(input.worldPosition, n, groundPixel, ndlWidth, city);
     }
-
-    // the city: the stone of this layer, in blocks of about 0.7 m that are a little uneven, with moss on what looks up
-    if (input.tone.a > 0.5)
+    else
     {
-        const float3 cell = floor(input.worldPosition * 1.4 + n * 0.01);
-        const float grain = frac(sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
-        albedo *= tint * lerp(1.0, lerp(0.62, 1.0, grain), weathering);
-        const float up = saturate(n.y * 2.0 - 1.0);
-        albedo = lerp(albedo, float3(0.035, 0.07, 0.03), up * weathering * 0.55 * grain);
+        surface.position = input.worldPosition;
+        surface.normal = n;
+        // the style: the stone painted by hand and damp near the water (the city only: what keeps its own colour is left as it is)
+        surface.albedo = city ? CityAlbedo(input.tone.rgb, input.worldPosition, n, style) : input.tone.rgb;
+        surface.shine = input.knobs.y;
+        surface.power = input.knobs.z;
+        surface.glow = input.knobs.w;
+        surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.Sample(artSampler, input.uv).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
+        surface.rim = city ? styleToon.w : 1.0;
+        surface.ndlWidth = ndlWidth;
+        // a window's glass (src/scene/SceneData.h kMatGlass, DESIGN 6.11): lit when its draw (knobs.y) is under the share of the set,
+        // with the set's warm light as its own; it has the faint shine of a plain surface
+        surface.glass = abs(input.knobs.x - 1.0) < 0.5;
+        if (surface.glass)
+        {
+            const float lit = WindowLit(input.knobs.y, windows.w);
+            surface.albedo = lerp(surface.albedo, windows.rgb, lit);
+            surface.glow = max(surface.glow, lit);
+            surface.shine = 0.04;
+        }
     }
-    // the style: the stone painted by hand and damp near the water (the city only: what keeps its own colour is left as it is)
-    StyleParams style = Style();
-    // the edge of a step of the sun is toon_edge pixels wide; a flat face has no change of the cosine, so its step is hard
-    style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
-    if (input.tone.a > 0.5)
-    {
-        const float nearWater = LowMist(input.worldPosition.y);
-        albedo = PaintAlbedo(albedo, input.worldPosition, n, nearWater, style);
-    }
-
-    // a window's glass (src/scene/SceneData.h kMatGlass, DESIGN 6.11): lit when its draw (knobs.y) is under the share of the set,
-    // with the set's warm light as its own; it has the faint shine of a plain surface
-    const bool glass = abs(input.knobs.x - 1.0) < 0.5;
-    float glow = input.knobs.w;
-    float shineStrength = input.knobs.y;
-    if (glass)
-    {
-        const float lit = WindowLit(input.knobs.y, windows.w);
-        albedo = lerp(albedo, windows.rgb, lit);
-        glow = max(glow, lit);
-        shineStrength = 0.04;
-    }
-
-    // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black
-    const float occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.Sample(artSampler, input.uv).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
-    // a face that looks up takes more of the sky's hue (skyFlat) than an upright one (skyUp): the night's ultramarine on the ground, the walls' own
-    // hues kept. It comes in from a tilt of 26 degrees (n.y 0.9) to flat, so the pitched roofs (30 degrees and more) keep their own colour too
-    const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0));
-    float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * occlusion;
-    const float diffuse = saturate(dot(n, l));
-    // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
-    const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(glow));
-    albedo = RainDarken(albedo, wetness);
-    // the sheen ends where the light leaves the face, in a cut one pixel wide (AAStep) just on the lit side
-    const float sheenEnd = max(ndlWidth, 1.0e-4);
-    const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(input.knobs.z, wetness), 1.0)) *
-                        RainSheenStrength(shineStrength, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd);
-    // the shadow of the sun or the moon and of the clouds, and the lamps of the moment (the debug views of gradeParams.z leave one of them out)
-    const int view = (int)(gradeParams.z + 0.5);
-    float sun = 1.0;
-    if (view != 1)
-    {
-        sun = ShadowAt(input.worldPosition, n, diffuse) * CloudShade(input.worldPosition, l, time, style.cloud);
-    }
-    sun *= lerp(1.0, occlusion, styleArt.x);
-    // the contact shadow under the traveller's feet (6.7): the sun, the sky and the lamps are taken by one amount, so
-    // what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was
-    const float3 lightFlat = float3(-l.x, 0.0, -l.z);
-    const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
-    const float open = 1.0 - ContactShade(input.worldPosition - contact.xyz, n.y, away, contact.w, contactShape.x,
-                                          contactShape.y, contactShape.z, contactShape.w);
-    sun *= open;
-    if (view == 3)
+    float sun;
+    const float3 shaded = SurfaceShade(surface, sun);
+    if ((int)(gradeParams.z + 0.5) == 3) // (the debug view of the shadow)
     {
         return float4(sun, sun, sun, gradeMoment.x);
     }
-    LampSum lamps = LampsAt(input.worldPosition, n, v, shineStrength, input.knobs.z);
-    lamps.diffuse *= occlusion * open;
-    skyLight *= open;
-    // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.
-    const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
-    float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, glow, lamps.diffuse, lamps.specular, rimScale, style);
-    // a glass that is not lit mirrors the sky of the moment (6.12): the sky on the mirrored ray, held a little over the horizon (the street
-    // it would mirror below is about as dark as the room behind), in the shade of what overhangs it
-    if (glass)
-    {
-        const float3 mirrored = reflect(-v, n);
-        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z)), 1.0) * occlusion;
-        shaded = lerp(GlassMirror(shaded, sky, saturate(dot(n, v))), shaded, saturate(glow));
-    }
-    shaded += RainReflect(skyZenith.rgb * (open * occlusion), wetness); // the sky as drawn, where the face sees it
-    if (view == 4)
-    {
-        shaded = albedo * lamps.diffuse + lamps.specular;
-    }
-    shaded += albedo * SeaSpillAt(input.worldPosition, n); // the glowing sea lights the foot of a quay or a hull a little
-    return float4(ThroughAir(shaded, input.worldPosition, glow, input.position.xy, style), gradeMoment.x);
+    return float4(ThroughAir(shaded, input.worldPosition, surface.glow, input.position.xy, style), gradeMoment.x);
 }
 
 // ---- materials (render/Material.h, render/ModelsMaterials.cpp)

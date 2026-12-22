@@ -1,0 +1,122 @@
+// surface.hlsli - the light of one point of a surface, from every light of the frame (docs/DESIGN.md 6.3, 6.10, 6.11): the sky, the sun or the moon in steps with
+//                 its shadow and the clouds', the contact shadow of the traveller, the lamps, the wet of the rain and the glow of the sea. One function for the
+//                 town, the ground and the grass on it (SurfaceShade), so that a blade takes the light of the ground it grows from. Rejected: a
+//                 shorter recipe of its own for the grass, which shows as a patch of another tone round every tuft, most at dusk and at night.
+// Ground:         GroundSurface is a point of the terrain: its colour from the map of the kinds (ground.hlsli), painted as the stone is. Read by PSMain and
+//                 by the vertex shader of the grass (grass.hlsli), so nothing here asks for a derivative: the caller hands over how much changes over a pixel.
+// Needs:          every part of shaders/models.hlsl before it (ground, scenelight, atmosphere, water).
+#ifndef DL_SURFACE_HLSLI
+#define DL_SURFACE_HLSLI
+
+struct Surface
+{
+    float3 position;
+    float3 normal;   // unit
+    float3 albedo;   // linear
+    float shine;     // the strength of its highlight
+    float power;     // how sharp the highlight is
+    float glow;      // light of its own
+    float occlusion; // how much of the sky it sees, in steps (OcclusionSteps)
+    float rim;       // the part of the rim of light it takes
+    float ndlWidth;  // how much the cosine to the sun changes over a pixel: the soft edge of a step of the sun
+    bool glass;      // a window's pane, which mirrors the sky where it is not lit
+};
+
+// The stone of the city: blocks of about 0.7 m that are a little uneven, with moss on what looks up, then painted by hand and damp near the water.
+float3 CityAlbedo(float3 albedo, float3 p, float3 n, StyleParams style)
+{
+    const float3 cell = floor(p * 1.4 + n * 0.01);
+    const float grain = frac(sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+    albedo *= tint * lerp(1.0, lerp(0.62, 1.0, grain), weathering);
+    const float up = saturate(n.y * 2.0 - 1.0);
+    albedo = lerp(albedo, float3(0.035, 0.07, 0.03), up * weathering * 0.55 * grain);
+    return PaintAlbedo(albedo, p, n, LowMist(p.y), style);
+}
+
+// The style of the frame for a surface whose cosine to the sun changes by `ndlWidth` over a pixel: the edge of a step of the sun is toon_edge pixels wide; a flat face
+// has no change of the cosine, so its step is hard.
+StyleParams StyleAt(float ndlWidth)
+{
+    StyleParams style = Style();
+    style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
+    return style;
+}
+
+// The terrain at a point. `pixel`: the size of a pixel there in metres; `city`: painted as the stone of the city is (the land; the bed of the sea is bare). KEEP IN SYNC: the shine of the ground's material (scene/TownBake.h AddPolygon).
+Surface GroundSurface(float3 p, float3 n, float pixel, float ndlWidth, bool city)
+{
+    Surface s;
+    s.position = p;
+    s.normal = n;
+    s.albedo = GroundAlbedo(p, pixel);
+    if (city)
+    {
+        s.albedo = CityAlbedo(s.albedo, p, n, StyleAt(ndlWidth));
+    }
+    s.shine = 0.04;
+    s.power = 8.0;
+    s.glow = 0.0;
+    s.occlusion = 1.0;
+    s.rim = city ? styleToon.w : 1.0; // the city has less rim than what keeps its own colour
+    s.ndlWidth = ndlWidth;
+    s.glass = false;
+    return s;
+}
+
+// The light the surface sends to the eye, before the air (ThroughAir). `sun`: what the shadow, the clouds and the contact shadow leave of the sun there. The debug
+// views of gradeParams.z leave a light out (1 the shadow, 2 the lamps) or keep only the lamps (4).
+float3 SurfaceShade(Surface s, out float sun)
+{
+    const float3 n = s.normal;
+    const float3 l = normalize(toLight);
+    const float3 v = normalize(eye - s.position);
+    const float3 h = normalize(l + v);
+    const StyleParams style = StyleAt(s.ndlWidth);
+    // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black.
+    // A face that looks up takes more of the sky's hue (skyFlat) than an upright one (skyUp): the night's ultramarine on the ground, the walls' own
+    // hues kept. It comes in from a tilt of 26 degrees (n.y 0.9) to flat, so the pitched roofs (30 degrees and more) keep their own colour too
+    const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0));
+    float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * s.occlusion;
+    const float diffuse = saturate(dot(n, l));
+    // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
+    const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(s.glow));
+    const float3 albedo = RainDarken(s.albedo, wetness);
+    // the sheen ends where the light leaves the face, in a cut one pixel wide (AAStep) just on the lit side
+    const float sheenEnd = max(s.ndlWidth, 1.0e-4);
+    const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(s.power, wetness), 1.0)) * RainSheenStrength(s.shine, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd);
+    // the shadow of the sun or the moon and of the clouds, and the lamps of the moment
+    const int view = (int)(gradeParams.z + 0.5);
+    sun = 1.0;
+    if (view != 1)
+    {
+        sun = ShadowAt(s.position, n, diffuse) * CloudShade(s.position, l, time, style.cloud);
+    }
+    sun *= lerp(1.0, s.occlusion, styleArt.x);
+    // the contact shadow under the traveller's feet (6.7): the sun, the sky and the lamps are taken by one amount, so
+    // what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was
+    const float3 lightFlat = float3(-l.x, 0.0, -l.z);
+    const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
+    const float open = 1.0 - ContactShade(s.position - contact.xyz, n.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
+    sun *= open;
+    LampSum lamps = LampsAt(s.position, n, v, s.shine, s.power);
+    lamps.diffuse *= s.occlusion * open;
+    skyLight *= open;
+    // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side
+    float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, s.glow, lamps.diffuse, lamps.specular, s.rim, style);
+    // a glass that is not lit mirrors the sky of the moment (6.12): the sky on the mirrored ray, held a little over the horizon (the street
+    // it would mirror below is about as dark as the room behind), in the shade of what overhangs it
+    if (s.glass)
+    {
+        const float3 mirrored = reflect(-v, n);
+        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z)), 1.0) * s.occlusion;
+        shaded = lerp(GlassMirror(shaded, sky, saturate(dot(n, v))), shaded, saturate(s.glow));
+    }
+    shaded += RainReflect(skyZenith.rgb * (open * s.occlusion), wetness); // the sky as drawn, where the face sees it
+    if (view == 4)
+    {
+        shaded = albedo * lamps.diffuse + lamps.specular;
+    }
+    return shaded + albedo * SeaSpillAt(s.position, n); // the glowing sea lights the foot of a quay or a hull a little
+}
+
+#endif

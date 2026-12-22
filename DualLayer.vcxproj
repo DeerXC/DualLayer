@@ -264,6 +264,7 @@
     <None Include="shaders\seaenergy.hlsl" />
     <None Include="shaders\overlay.hlsl" />
     <None Include="shaders\smaa.hlsl" />
+    <None Include="shaders\surface.hlsli" />
     <None Include="third_party\smaa\SMAA.hlsl" />
     <None Include="shaders\frame.hlsli" />
     <None Include="shaders\rain_drops.hlsl" />
