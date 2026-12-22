@@ -83,6 +83,23 @@ void TestRim()
     CHECK(MToonRim(0.5f, colour, 2.0f, 0.0f).z > MToonRim(0.5f, colour, 8.0f, 0.0f).z); // a higher power narrows it
 }
 
+void TestFigureLight()
+{
+    // the exposure: a dim light kept whole, a strong one under the most, brighter still brighter
+    CHECK(Near(FigureExposure(0.5f, 1.0f), 1.0f) && Near(FigureExposure(0.0f, 1.0f), 0.0f));
+    CHECK(2.4f * FigureExposure(2.4f, 1.0f) < 1.0f && 2.4f * FigureExposure(2.4f, 1.0f) > 1.2f * FigureExposure(1.2f, 1.0f));
+    // the rim: at the outline toward the light all of it, none on the side away, none inside its width
+    CHECK(Near(FigureRim(0.0f, 0.5f, 0.35f), 1.0f) && Near(FigureRim(0.0f, -0.5f, 0.35f), 0.0f));
+    CHECK(Near(FigureRim(0.7f, 1.0f, 0.35f), 0.0f) && FigureRim(0.25f, 1.0f, 0.35f) > 0.2f);
+    // the skin's edge: whole where the ramp is half way, gone in the light and in the shade
+    CHECK(Near(SkinEdge(0.0f, 0.0f, 0.9f, 0.25f), 1.0f));
+    CHECK(Near(SkinEdge(0.5f, 0.0f, 0.9f, 0.25f), 0.0f) && Near(SkinEdge(-0.5f, 0.0f, 0.9f, 0.25f), 0.0f));
+    // the hair's band: whole toward the eye whatever the tilt, none at the side and behind
+    const float3 v(0.0f, 0.0f, -1.0f);
+    CHECK(Near(HairBand(float3(0.0f, 0.6f, -0.8f), v), 1.0f) && Near(HairBand(float3(1.0f, 0.0f, 0.0f), v), 0.0f));
+    CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v), 0.0f));
+}
+
 void TestLightHue()
 {
     const float3 sunset(1.0f, 0.5f, 0.2f);
@@ -201,6 +218,9 @@ void TestConstants()
           Near(k.tightsShape[3], 0.21f));
     CHECK(Near(k.tightsFibre[0], 0.7f) && Near(k.tightsFibre[1], 50.0f) && Near(k.tightsFibre[2], 0.22f) &&
           Near(k.tightsFibre[3], 900.0f));
+    CHECK(Near(k.figure[0], look.rim) && Near(k.figure[1], look.rimWidth) && Near(k.figure[2], look.skinEdge));
+    CHECK(k.figure[3] == 0.0f); // no emission: no hair
+    CHECK(dl::MakeToonConstants(toon, dl::Shading::Face, look, 0.003f).figure[0] == 0.0f);
     CHECK(Near(k.emissive[3], 0.35f)); // the toony under the tights, in toonEmissive's spare w
 }
 
@@ -397,6 +417,7 @@ int main()
 {
     TestShading();
     TestRim();
+    TestFigureLight();
     TestLightHue();
     TestLampFade();
     TestMatcap();

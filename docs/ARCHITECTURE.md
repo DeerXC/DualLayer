@@ -397,6 +397,7 @@ A collider keeps the tail out at the nearest point that also keeps the bone's le
 One push can leave the tail inside: a capsule further along its axis, or another ball that overlaps the first (the balls of an arm), so the pushes go round all the chain's colliders again, four rounds at most.
 VRoid's hair joints hit at 0.1 to 1 cm while their strands lie 1 to 3 cm round the bone, so the cooker widens the hit radius to the strand's own thickness, never past the room at rest, and puts a ball in each ear for the hair (`tools/skin/cook.py` Hair): a swinging strand keeps its thickness off the head, the ears and the collar, and the hair at rest stays where VRoid put it.
 The chains are swung parents first, each against the pose as the chains before it left it, so a chain hanging from another's joint follows its swing.
+A joint of the hair stays within `[motion] hair_swing` of its rest, a cone as VRM's extension VRMC_springBone_limit has it: without it a leap gathered the locks to a knot or laid them over the face.
 The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the rest carried on: the inertia is a step's motion less the drag, so steps of another length would swing them otherwise (at 240 Hz a skirt settled twice as fast as at 60).
 A frame is held to 1/30 s, and a frame of 0 s (a map open) takes no step.
 A jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
@@ -471,6 +472,17 @@ Cut out at their alpha instead, as they were before, the lash line and the iris 
 The brows are then drawn once more at 0.4 of their opacity, pulled 6 cm toward the eye (`VSThroughHair`): more than the fringe stands off the brow, less than the head is deep, so they show through the hair and never from behind; a stencil of the hair would do the same and needs another depth format.
 The cut-out parts (hair, clothes) take alpha-to-coverage, as the leaves do.
 `cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and paints the catchlight, whose dot in VRoid's picture lies under the lash, and `--tuck` draws the body in by 8 mm under the skirt, which it showed through with the weight on one leg.
+The face at rest is baked from the file's own expressions (`[rest]`, `rest_face`): a share of "blink" lowers the lids and a share of "sad" lifts their inner ends; each expression keeps what is left of its way, so a blink still closes the eye and no further.
+
+`tools/skin/cast.py` paints into the textures the shade that is there in every light, as `[[cast]]` of the same file lists it.
+A shadow of one part on another is found at rest by a small shadow map of its own: the thrower drawn from the light's side into a grid of 0.8 mm cells, each texel of the receiver taken to its place on the surface and compared.
+The town's shadow map cannot do it, as a texel of it is wider than a lock of hair, and with the sun behind her it says nothing about her brow.
+Folds are strokes given in metres on the figure seen from the front or from behind, wide where the cloth is held and pointed at the end, with one hard edge; the fold side of a pleat is where the normal turns back against the way out from the body's axis.
+Rejected: a pass in the game that draws the hair again, moved along the light, as a stencil over the face; it follows the head's turn to the sun, but costs a pass, and the sun of this game stands low and mostly behind her.
+
+`FigureExposure` caps the light of the sun and the sky together on a figure at `[character] light_most`: noon throws 2.4 times on the town what a white blouse can show, and the skin, the blouse and every line on them were cut off.
+`FigureRim` lays a band of one strength along the outline on the light's side, not on the face (its sphere would ring the cheeks) and not on the hair (each strand had one, a tangle of grey threads).
+`SkinEdge` reddens the skin where it turns from light to shade; `HairBand` lets the painted band of light on the hair fade as the hair turns from the eye, which painted alone was an even ring.
 
 The outline is drawn after each figure: the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out along their normals by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
 The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.
@@ -485,7 +497,7 @@ A sheen runs down the leg (`TightsSheen`): the threads, the texture's up, which 
 A weave moves the opacity a little around itself close up, its swing no larger than the room left under 1 (`TightsCover`, so it never passes 1 and the average stays the opacity; near `edge` it swings the rim a little under and up to 1).
 It fades out once its finest stripes (the diagonals of its checkerboard, measured on the screen as the change of u + v and of u - v) are under 4 pixels, gone under 2, where they would only shimmer (`TightsWeave`, `TightsFootprint` from `ddx` and `ddy`).
 Under them the sun's ramp is softer (`TightsToony`): the skin's toony 0.9, a ramp 0.2 wide in cosine, lowered by the mask's R toward `[tights] toony` (0.5, a ramp 1.0 wide), so a low sun no longer lays the step down the side of the round leg as a line that shows through them.
-The lamps' ramps and the outline keep the material's toony, and the value rides in `toonEmissive.a`, a spare component of cbuffer Toon, so it keeps its nine float4.
+The lamps' ramps and the outline keep the material's toony, and the value rides in `toonEmissive.a`, a spare component of cbuffer Toon.
 The outline over them is the skin seen through them at that `edge`; the values are in `[tights]` and come back on F5 with `[character]`.
 
 The contact shadow (`ContactShade` in `PSMain`, `character_contact_*`, the feet sent as `contact` of cbuffer Frame) darkens the ground round the feet by one amount, as the occlusion map does, so what is left is the sky's colour.
@@ -516,7 +528,7 @@ What may be shown and what leads from one to another is a table, `data/motion/pl
 A node is a motion: its clip, the clock that finds the clip's frame, whether the foot IK works, the leg stood on afterwards and the phase of the gait it ends at.
 An edge goes from some nodes to one with a fade and conditions on named numbers of the body (speed, what the keys ask for, the metres left to brake, the foot landing next); every frame the first edge of the file that holds is taken, so the order of the lines is the precedence.
 It replaced a switch of seven states in which a second stop would have meant a change in five places; as a table it is one line for the node and one for each way in.
-`render/ClipStates.h` walks the graph and runs the clocks; `ground` is the speed blend and `landing` the same with the hips sunk by `Player::LandWeight` (`landing_dip`).
+`render/ClipStates.h` walks the graph and runs the clocks; `ground` is the speed blend and `landing` the same with the hips sunk by `Player::LandWeight` (`landing_dip`); the back folds over the hips by `landing_fold` through the spring of `Lean`, so it comes a little later and swings past upright.
 Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two leaps by the leg behind and a third from standing, two turns, a climb and two hops by the height of the ledge.
 A move that ends with a foot landing hands that phase to the gait's cycle (`ClipStates::TakePhase`, `ClipGait::SetCycle`); left before its end, the cycle is put as many metres before that phase as the body would still have moved.
 Air shows the leap by its time while rising and the fall's loop while falling, mixed by the vertical speed.

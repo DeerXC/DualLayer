@@ -303,6 +303,10 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The island in green: 22 pines, 25 olives, 9 cypresses and 64 shrubs (from 25 trees and 4 clumps), with shrubs by the keeper's path, the church square and the end of the quay (2026-12-23, DESIGN 6.13, `land.PLANTS`).
 - The skirt in a climb: friction on the thighs, the tether last, the lap drawn down a raised thigh, the body under it further off in depth (2026-12-23, ARCHITECTURE The skirt as cloth, `render/Cloth`).
 - The camera built again with rounded edges and a stepped lens, on the small of the back; the strap one width all round, its ends in the camera's lugs (2026-12-23, ARCHITECTURE The camera on its strap, `tools/skin/carry.py`).
+- Nagi's look at rest: lids a little down, a slate iris with light from below, a grey white of the eye (2026-12-23, DESIGN 6.7, `data/character/nagi.toml`).
+- Shade painted into the figure as it is cooked: fringe, chin, collar, strap, hem, the blouse's folds, the pleats (2026-12-23, ARCHITECTURE The light of a character, `tools/skin/cast.py`).
+- A figure's light capped at noon, a rim toward the light, a warm edge on the skin, the hair's band fading with the view (2026-12-23, ARCHITECTURE The light of a character, `shaders/character.hlsli`).
+- Landings with weight, the brake deeper, the leaps wider, the hands longer on a ledge (2026-12-23, `data/motion/player.toml`, `render/Lean`).
 
 ## m1-models (done, 2026-11-17)
 

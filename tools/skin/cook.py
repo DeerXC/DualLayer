@@ -115,6 +115,7 @@ from PIL import Image
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import carry  # noqa: E402
+import cast  # noqa: E402
 import glb  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -991,19 +992,20 @@ LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi
 
 def apply_look(materials, path):
     """Replaces MToon values of the materials by those of the TOML file `path`: a table for each part of a material's
-    name, the later table over the earlier one. A table that names no material or a key it does not know is an error.
-    `spots` is no value of MToon: it is kept for paint_catchlight."""
+    name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
+    `spots` and `ramp` are no values of MToon: they are kept for paint_catchlight and paint_ramp."""
     try:
         with open(path, "rb") as f:
             tables = tomllib.load(f)
     except (OSError, tomllib.TOMLDecodeError) as e:
         raise CookError("the look %s: %s" % (path, e))
+    whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}))}
     for part, keys in tables.items():
         named = [m for m in materials if part in m["name"]]
         if not named:
             raise CookError("%s: no material is named *%s*" % (path, part))
         for key, value in keys.items():
-            if key == "spots":
+            if key in ("spots", "ramp"):
                 for m in named:
                     m["toon"][key] = value
                 continue
@@ -1014,6 +1016,22 @@ def apply_look(materials, path):
                     "%s (%d)" % kv for kv in LOOK_KEYS.items())))
             for m in named:
                 (m if key == "factor" else m["toon"])[key] = [float(v) for v in numbers] if count > 1 else float(value)
+    return whole
+
+
+def rest_face(cooked, rest):
+    """Gives the figure a face of its own at rest: `rest` holds a weight for some expressions, whose moves are added to the
+    vertices for good by it. An expression along the same moves (the lids' "blink" and each eye's own) keeps what is left of
+    its way, so a blink still ends shut."""
+    by = {e["name"]: e for e in cooked["expressions"]}
+    for name, weight in rest.items():
+        if name not in by or not 0.0 <= weight <= 1.0:
+            raise CookError("the look's [rest] %s = %s: no such expression, or not 0 .. 1" % (name, weight))
+        for vertex, move in by[name]["moves"]:
+            cooked["positions"][vertex] += weight * np.asarray(move)
+        for e in cooked["expressions"]:
+            if e["name"].startswith(name):
+                e["moves"] = [(vertex, [v * (1.0 - weight) for v in move]) for vertex, move in e["moves"]]
 
 
 def paint_catchlight(cooked, images, material, spots):
@@ -1042,6 +1060,28 @@ def paint_catchlight(cooked, images, material, spots):
     images[cooked["materials"][material]["image"]] = (data.getvalue(), "png")
 
 
+def set_springs(cooked, springs):
+    """Puts `springs`, a table of stiffness and drag by the chains' name, over the file's."""
+    for name, values in springs.items():
+        chains = [s for s in cooked["springs"] if s["name"] == name]
+        if not chains or not set(values) <= {"stiffness", "drag"}:
+            raise CookError("the look's [springs.%s]: no such chain, or a value besides stiffness and drag" % name)
+        for joint in (j for chain in chains for j in chain["joints"]):
+            joint.update({key: float(v) for key, v in values.items()})
+
+
+def paint_ramp(images, index, ramp):
+    """Multiplies a picture by a colour that runs from ramp[0] at the top of what it shows to ramp[1] at its foot (linear):
+    an iris is darkest under the lid and takes its colour from the light it lets in below."""
+    data = np.asarray(Image.open(io.BytesIO(images[index][0])).convert("RGBA"))
+    rows = np.nonzero((data[..., 3] > 127).any(1))[0]
+    t = np.clip((np.arange(len(data)) - rows[0]) / max(rows[-1] - rows[0], 1), 0, 1)[:, None, None]
+    linear = (data[..., :3] / 255.0) ** 2.2 * (np.asarray(ramp[0]) * (1 - t) + np.asarray(ramp[1]) * t)
+    out = io.BytesIO()
+    Image.fromarray(np.dstack((np.round(255 * np.clip(linear, 0, 1) ** (1 / 2.2)).astype(np.uint8), data[..., 3]))).save(out, "PNG")
+    images[index] = (out.getvalue(), "png")
+
+
 def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck=None):
     """Cooks `source` into `out` and its textures beside it; the cooked dict. `tights`: the tights' mask (a PNG of
     tools/skin/tights.py), put on the body's material (is_body) as one more texture. `camera`: the camera and its
@@ -1051,10 +1091,14 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
     if tuck is not None:
         print("cook: %d vertices of the body drawn in under *%s*" % (tuck_under(cooked, tuck), tuck))
     if look is not None:
-        apply_look(cooked["materials"], look)
+        whole = apply_look(cooked["materials"], look)
+        rest_face(cooked, whole["rest"])
+        set_springs(cooked, whole["springs"])
         for k, m in enumerate(cooked["materials"]):
             if "spots" in m["toon"]:
                 paint_catchlight(cooked, images, k, m["toon"]["spots"])
+            if "ramp" in m["toon"]:
+                paint_ramp(images, m["image"], m["toon"]["ramp"])
     if tights is not None:
         try:
             data = pathlib.Path(tights).read_bytes()
@@ -1065,12 +1109,17 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         bodies = [m for m in cooked["materials"] if m["body"]]
         if not bodies:
             raise CookError("no body material (VRoid's ..._Body_..._SKIN) to put the tights' mask on")
-        images.append((data, "png"))
+        mask = np.asarray(Image.open(io.BytesIO(data)).convert("RGB"))
+        packed = io.BytesIO()                                       # the leg's seam drew a bare line down it
+        Image.fromarray(cast.past_seams(cooked, bodies[0]["name"], mask, 40)).save(packed, "PNG")
+        images.append((packed.getvalue(), "png"))
         for m in bodies:
             m["toon"]["tights_image"] = len(images) - 1
     if camera:
         carry.add(cooked, images)
         check_bind(cooked)
+    if look is not None:
+        cast.paint(cooked, images, whole["cast"])                    # after the camera: its strap throws a shadow too
     out = pathlib.Path(out).resolve()
     try:
         out.relative_to(ROOT)

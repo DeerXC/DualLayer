@@ -405,7 +405,7 @@ def add(cooked, images):
             "shift": -0.05, "toony": 0.95, "normal_image": -1, "normal_scale": 1.0, "emissive_image": -1,
             "emissive": [0.0, 0.0, 0.0], "matcap_image": -1, "matcap": [0.0, 0.0, 0.0], "outline_image": -1,
             "tights_image": -1}
-    cooked["materials"].append({"image": len(images) - 2, "factor": [1.0, 1.0, 1.0, 1.0], "alpha": cook.OPAQUE,
+    cooked["materials"].append({"name": "Camera", "image": len(images) - 2, "factor": [1.0, 1.0, 1.0, 1.0], "alpha": cook.OPAQUE,
                                 "cutoff": 0.5, "double": False, "shading": cook.CHARACTER, "toon": toon, "body": False})
     # the thighs hold it out of the legs; the spring is soft: it swings late, and its weight takes it back
     thighs = [k for k, c in enumerate(cooked["colliders"]) if cooked["joints"][c["joint"]]["name"] == "rightUpperLeg"]

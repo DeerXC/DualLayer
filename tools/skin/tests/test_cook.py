@@ -291,6 +291,18 @@ class Files(unittest.TestCase):
             with self.assertRaises(cook.CookError):
                 cook.apply_look([hair, skin], look)
 
+    def test_the_face_at_rest(self):
+        """A resting weight moves the vertices for good, and the expression from there still ends where it did."""
+        cooked = {"positions": np.zeros((2, 3)), "expressions": [
+            {"name": "blink", "moves": [(1, [0.0, -0.01, 0.0])]}, {"name": "happy", "moves": [(1, [0.0, 0.02, 0.0])]}]}
+        cook.rest_face(cooked, {"blink": 0.25})
+        np.testing.assert_allclose(cooked["positions"], [[0, 0, 0], [0, -0.0025, 0]])
+        np.testing.assert_allclose(cooked["expressions"][0]["moves"][0][1], [0, -0.0075, 0])
+        np.testing.assert_allclose(cooked["expressions"][1]["moves"][0][1], [0, 0.02, 0])
+        for bad in ({"wink": 0.1}, {"blink": 1.5}):
+            with self.assertRaises(cook.CookError):
+                cook.rest_face(cooked, bad)
+
     def test_the_body_tucked_in(self):
         """The body under the cloth moves in along its normal, the body at the hem and beyond the cloth stays."""
         y = [0.5, 1.0, 0.75, 0.5, 0.2]                              # two of the skirt, then the body's: under it, at its hem, below
@@ -314,6 +326,29 @@ class Files(unittest.TestCase):
         alpha = np.asarray(Image.open(io.BytesIO(images[1][0])))[..., 3]
         self.assertEqual((alpha[20, 15], alpha[20, 55], alpha[20, 25], alpha[2, 15]), (255, 255, 0, 0))
 
+    def test_the_springs(self):
+        cooked = {"springs": [{"name": "Hair", "joints": [{"drag": 0.4, "stiffness": 0.8}]},
+                              {"name": "Bust", "joints": [{"drag": 0.1, "stiffness": 0.7}]}]}
+        cook.set_springs(cooked, {"Hair": {"drag": 0.5}})
+        self.assertEqual(cooked["springs"][0]["joints"][0], {"drag": 0.5, "stiffness": 0.8})
+        self.assertEqual(cooked["springs"][1]["joints"][0]["drag"], 0.1)
+        for bad in ({"Tail": {"drag": 0.5}}, {"Hair": {"weight": 1}}):
+            with self.assertRaises(cook.CookError):
+                cook.set_springs(cooked, bad)
+
+    def test_the_ramp(self):
+        """The first colour at the top of what the picture shows, the last at its foot, clear parts not counted."""
+        picture = np.zeros((40, 8, 4), np.uint8)
+        picture[10:30] = (128, 128, 128, 255)
+        data = io.BytesIO()
+        Image.fromarray(picture).save(data, "PNG")
+        images = [(data.getvalue(), "png")]
+        cook.paint_ramp(images, 0, [[0.25, 1.0, 1.0], [1.0, 1.0, 0.25]])
+        out = np.asarray(Image.open(io.BytesIO(images[0][0]))).astype(int)
+        self.assertLess(out[10, 4, 0], 75)
+        self.assertGreater(out[29, 4, 0], 126)
+        self.assertLess(out[29, 4, 2], 75)
+
     def test_seen_through_the_hair(self):
         self.assertTrue(cook.shows_through("N00_000_00_FaceBrow_00_FACE"))
         self.assertFalse(cook.shows_through("N00_000_00_FaceEyeline_00_FACE") or cook.shows_through("N00_000_00_Face_00_SKIN"))
@@ -323,7 +358,7 @@ class Files(unittest.TestCase):
             js["materials"][0]["name"] = "N00_000_00_Body_00_SKIN"
         source = figure_file(self.folder.name, body)
         mask = pathlib.Path(self.folder.name) / "mask.png"
-        mask.write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(16))
+        Image.new("RGB", (8, 8), (90, 30, 0)).save(mask)
         with tempfile.TemporaryDirectory(dir=cook.ROOT / "build") as out:
             target = pathlib.Path(out) / "f.dls"
             cook.cook_file(source, target, tights=mask)
@@ -331,7 +366,7 @@ class Files(unittest.TestCase):
             toons = [m["toon"] for m in back["materials"]]
             self.assertTrue(toons[0]["tights_texture"].endswith("/f_3.png"))
             self.assertEqual([t["tights_texture"] for t in toons[1:]], ["", ""])
-            self.assertEqual((pathlib.Path(out) / "f_3.png").read_bytes(), mask.read_bytes())
+            self.assertEqual(Image.open(pathlib.Path(out) / "f_3.png").getpixel((4, 4)), (90, 30, 0))
             # no body material, or a mask that is no PNG: refused
             with self.assertRaises(cook.CookError):
                 cook.cook_file(self.path_without_body(), target, tights=mask)

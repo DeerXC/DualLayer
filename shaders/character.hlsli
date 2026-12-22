@@ -31,6 +31,46 @@ float3 MToonRim(float ndv, float3 colour, float power, float lift)
     return colour * pow(saturate(1.0f - ndv + lift), max(power, 1.0e-5f));
 }
 
+// What of the light a figure keeps (6.7): a share, so that the sun and the sky together (`full`, the luminance of both)
+// come to no more than `most`. The town is lit for its stone, and at noon it throws twice the light on it that a white
+// blouse can show: the blouse, the skin and the lines on both were cut off. Below 0.7 of `most` all of it is kept.
+float FigureExposure(float full, float most)
+{
+    const float knee = 0.7f * most;
+    const float over = max(full - knee, 0.0f);
+    const float room = max(most - knee, 1.0e-4f);
+    return (min(full, knee) + room * over / (over + room)) / max(full, 1.0e-4f);
+}
+
+// The rim the game gives a figure (6.7): a band of even strength along the outline, `width` wide in 1 - N.V, on the side
+// the light comes from (`ndl` the cosine to it), so a figure with the low sun behind it stands off the town. A power, as
+// MToon's rim has, fades over the whole form; this has an inner edge, as the drawn one does.
+float FigureRim(float ndv, float ndl, float width)
+{
+    const float across = saturate((1.0f - ndv - (1.0f - width)) / max(0.5f * width, 1.0e-4f));
+    const float toward = saturate((ndl + 0.3f) / 0.7f);
+    return across * across * (3.0f - 2.0f * across) * toward;
+}
+
+// The warm edge of skin between its light and its shade (6.7), where the light comes back out of it reddened: 1 in the
+// middle of a ramp `soft` less toony than the skin's own, 0 in the light and in the shade.
+float SkinEdge(float ndl, float shift, float toony, float soft)
+{
+    const float s = MToonShading(ndl, shift, max(toony - soft, 0.0f));
+    return 4.0f * s * (1.0f - s);
+}
+
+// How much of its painted band of light the hair shows where it faces the way `n`, seen along `v`: all of it toward the
+// eye, none at the sides, as a highlight moves with the eye. Painted alone it was one even ring round the head.
+float HairBand(float3 n, float3 v)
+{
+    const float3 a = float3(n.x, 0.0f, n.z);
+    const float3 b = float3(v.x, 0.0f, v.z);
+    const float facing = dot(a, b) / max(length(a) * length(b), 1.0e-4f);
+    const float t = saturate((facing - 0.1f) / 0.8f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
 // The light with only `keep` of its hue (0 .. 1): pulled toward its own grey (the luminance, Rec. 709), so its
 // brightness stays. 6.7: a figure is only partly tinted by the light of the moment (a sunset), so the skin stays a
 // natural skin colour. 1 gives the light back as it is.

@@ -46,6 +46,10 @@ struct CharacterLook
     /// 0 .. 1: how much of the hue of the light (sun, moon, sky, lamps) a figure takes, the face and the body alike
     /// (a share of its own for the face left a seam at the jaw, where the face meets the neck, which is the body's)
     float lightHue = 0.35f;
+    float lightMost = 1.0f; ///< 0.2 .. 8: the most light the sun and the sky together give a figure (FigureExposure)
+    float rim = 0.42f;      ///< 0 ..: the band of light along the outline toward the light, a share of that light
+    float rimWidth = 0.35f; ///< 0 .. 1: its width, in 1 - N.V
+    float skinEdge = 0.12f; ///< 0 ..: the red added where skin turns from light to shade, a share of the light
     TightsLook tights;   ///< [tights]
     ClothSettings cloth; ///< [cloth]: the skirt as cloth (render/Cloth.h)
 };
@@ -72,7 +76,7 @@ inline bool CharacterThree(const std::string& text, float out[3])
     return true;
 }
 
-/// [character] outline_px, outline_shade and light_hue, and [tights] (TightsLook's fields: colour as three numbers,
+/// [character] outline_px, outline_shade, light_hue, light_most, rim, rim_width and skin_edge, and [tights] (TightsLook's fields: colour as three numbers,
 /// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale, toony); a missing key keeps its default,
 /// nonsense is pulled into its range, and a colour that is not three numbers keeps the default. A `facing` above
 /// `edge` is lowered to `edge`, and `warning` (when given) says so: TightsOpacity would hold the whole leg
@@ -86,6 +90,10 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
     s.outlineShade =
         CharacterClamp(c.GetFloat("character", "outline_shade", d.outlineShade), 0.0f, 1.0f, d.outlineShade);
     s.lightHue = CharacterClamp(c.GetFloat("character", "light_hue", d.lightHue), 0.0f, 1.0f, d.lightHue);
+    s.lightMost = CharacterClamp(c.GetFloat("character", "light_most", d.lightMost), 0.2f, 8.0f, d.lightMost);
+    s.rim = CharacterClamp(c.GetFloat("character", "rim", d.rim), 0.0f, 4.0f, d.rim);
+    s.rimWidth = CharacterClamp(c.GetFloat("character", "rim_width", d.rimWidth), 0.0f, 1.0f, d.rimWidth);
+    s.skinEdge = CharacterClamp(c.GetFloat("character", "skin_edge", d.skinEdge), 0.0f, 1.0f, d.skinEdge);
     const TightsLook& dt = d.tights;
     TightsLook& t = s.tights;
     float colour[3];
@@ -154,19 +162,23 @@ struct ToonConstants
     /// x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: the hue kept
     float step[4];
     /// rgb: the emissive colour (times its texture), lit as a highlight; a: the most toony of the sun's ramp under
-    /// the tights ([tights] toony; its own float4's spare w, so the cbuffer keeps its nine float4)
+    /// the tights ([tights] toony; its own float4's spare w, so no float4 more)
     float emissive[4];
     float matcap[4];   ///< rgb: the matcap colour (0: no matcap texture); a: the rim's lighting mix
     float rim[4];      ///< rgb: the parametric rim colour; a: its Fresnel power
-    float outline[4];  ///< x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
+    float outline[4];  ///< x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade; w: the most light
     float tights[4];   ///< rgb: the tights' colour; a: 1 where the material has their mask, 0 none
     /// x: their opacity facing the eye; y: the most they close at the edge; z: the stretch's share; w: the shade's
     /// share of the colour
     float tightsShape[4];
     /// x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
     float tightsFibre[4];
+    /// x: the rim's strength (0 on the face, whose sphere would ring the cheeks, and on the hair, where every strand
+    /// had one: a tangle of grey threads); y: its width; z: the skin's warm edge
+    /// (0: no skin); w: 1 where the emission is the hair's band
+    float figure[4];
 };
-static_assert(sizeof(ToonConstants) == 144, "cbuffer Toon: nine float4");
+static_assert(sizeof(ToonConstants) == 160, "cbuffer Toon: ten float4");
 
 /// Whether the game draws its outline round a material (6.7): every MToon material that is not blended (the eyes,
 /// brows and lashes are), and of the face's materials (Shading::Face) only those with VRoid's outline width texture:
@@ -217,6 +229,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.outline[0] = toon.rimLift;
     k.outline[1] = DrawsOutline(toon, shading) ? outlinePerMetre : 0.0f;
     k.outline[2] = look.outlineShade;
+    k.outline[3] = look.lightMost;
     // the tights: only on a material with their mask (the body's skin); a mask that could not be read counts as none
     const TightsLook& t = look.tights;
     for (int i = 0; i < 3; ++i)
@@ -233,6 +246,10 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.tightsFibre[2] = t.weave;
     k.tightsFibre[3] = t.weaveScale;
     k.emissive[3] = t.toony;
+    k.figure[1] = look.rimWidth;
+    k.figure[2] = face || !toon.tightsTexture.empty() ? look.skinEdge : 0.0f;
+    k.figure[3] = toon.emissive[0] + toon.emissive[1] + toon.emissive[2] > 0.0f ? 1.0f : 0.0f;
+    k.figure[0] = face || k.figure[3] > 0.0f ? 0.0f : look.rim;
     return k;
 }
 

@@ -9,7 +9,7 @@
 // Passes: the picture draws a part with VSSkinned and PSCharacter (an MToon material) or PSTextured (a plain one);
 //         then, for the parts the game outlines, VSOutline and PSOutline with the front faces culled (an inverted
 //         hull). The shadow pass draws VSSkinned alone, or with PSCutoutShadow for a cutout material, and no outline.
-// KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (144 bytes); VSSkinnedIn with
+// KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (160 bytes); VSSkinnedIn with
 //         struct SkinnedVertex in src/render/SkinModel.h and the skinned input layout in src/render/ModelsShaders.cpp.
 #include "character.hlsli"
 
@@ -39,6 +39,7 @@ cbuffer Toon : register(b7)
     float4 toonTights;      // rgb: the tights' colour; a: 1 where the material has their mask (t14), 0 none
     float4 toonTightsShape; // x: their opacity facing the eye; y: at the edge; z: the stretch; w: the shade's share
     float4 toonTightsFibre; // x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
+    float4 toonFigure; // x: the rim's strength; y: its width; z: the skin's warm edge (0: no skin); w: 1 the hair's band
 };
 
 Texture2D toonShadeTexture : register(t8);     // sRGB: times toonShade
@@ -229,7 +230,9 @@ void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
             continue;
         }
         const float ndl = dot(n, d / max(dist, 1.0e-4));
-        const float3 received = lampTint[i].xyz * (LampAttenuation(dist, range) * LampBackFade(ndl));
+        // a face keeps half of a lamp behind it: warm at its edges alone, its middle was grey among warm arms
+        const float fade = lerp(LampBackFade(ndl), 1.0, 0.5 * faceSphere.w);
+        const float3 received = lampTint[i].xyz * (LampAttenuation(dist, range) * fade);
         const float shading = MToonShading(ndl, toonShade.w, toonStep.x);
         lit += received * shading;
         onShade += received * (1.0 - shading);
@@ -253,6 +256,10 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style, flo
     const float3 facing = lerp(skyDown, skyUp, n.y * 0.5 + 0.5); // what the sky gives a surface facing this way
     const float3 even = (skyDown + skyUp) * 0.5;                 // the same in every direction
     light.sky = LightHue(lerp(facing, even, toonStep.y) * ambient, toonStep.w);
+    const float3 luma = float3(0.2126, 0.7152, 0.0722);
+    const float kept = FigureExposure(dot(lightColor + even * ambient, luma), toonOutline.w);
+    light.light *= kept;
+    light.sky *= kept;
     float3 lampsLit;
     float3 lampsOnShade;
     CharacterLampsAt(p, n, lampsLit, lampsOnShade);
@@ -288,7 +295,7 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
         TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
         TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown)),
         toonTightsFibre.z);
-    return lerp(skin, tights + light.light * (light.shading * sheen), saturate(mask.r * opacity));
+    return lerp(skin, tights + (light.light * light.shading + 0.5 * light.sky) * sheen, saturate(mask.r * opacity));
 }
 
 // The alpha a figure's pixel leaves: the share of its samples a cut-out edge covers, a blended part's opacity, or the
@@ -311,9 +318,10 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const StyleParams style = Style();
     // under the tights the sun's ramp is softer (TightsToony): the cut of the skin drew a line down each leg
     float toony = toonStep.x;
+    float cover = 0.0;
     if (toonTights.a > 0.5)
     {
-        const float cover = toonTightsTexture.Sample(colourSampler, input.colourUv).r;
+        cover = toonTightsTexture.Sample(colourSampler, input.colourUv).r;
         toony = TightsToony(toonStep.x, toonEmissive.a, cover);
     }
     const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style, toony);
@@ -328,7 +336,11 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     // is a highlight (6.7), lit by what falls there: the sun or the moon where the ramp says lit, the lamps, and the sky,
     // so the crown keeps its band when she stands with her front in the shade
     const float3 emissive = toonEmissive.rgb * toonEmissiveTexture.Sample(colourSampler, input.colourUv).rgb;
-    shaded += emissive * (light.light * light.shading + light.lamps + light.sky);
+    const float band = lerp(1.0, HairBand(n, v), toonFigure.w);
+    shaded += emissive * band * (light.light * light.shading + light.lamps + light.sky);
+    const float ndl = dot(n, normalize(toLight));
+    shaded += base.rgb * float3(1.0, 0.25, 0.15) * light.light *
+              (toonFigure.z * light.sun * SkinEdge(ndl, toonShade.w, toony, 0.25));
     // MToon's rim: the matcap and the parametric rim, times as much of the light falling there as the mix says
     const float3 falling = light.light * light.shading + light.sky + light.lamps;
     const float3 rim = toonMatcap.rgb * toonMatcapTexture.Sample(colourSampler, MatcapUv(n, v)).rgb +
@@ -338,6 +350,11 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     {
         shaded = CharacterTights(input, n, v, light, shaded);
     }
+    // the game's rim, over the tights too: mostly the surface's colour, so navy stays cloth
+    // and no skin shines at the edge of the tights
+    const float3 surface = lerp(base.rgb, toonTights.rgb, cover);
+    shaded += lerp(surface, float3(1.0, 1.0, 1.0), 0.25) * (light.light * light.sun + 0.5 * light.sky) *
+              (toonFigure.x * FigureRim(saturate(dot(n, v)), ndl, toonFigure.y));
     if (view == 4) // the lamps alone: the skin and the tights over it in their light, as PSOutline draws the line
     {
         CharacterLighting lamps = light;

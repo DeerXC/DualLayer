@@ -3,22 +3,134 @@
 # needs under this game's low sun, where she mostly stands with her front in the shade.
 
 [_HAIR]                             # both hairs: VRoid gives them no shade tone (1, 1, 1), so the bob was one flat black shape
-factor = [1.8, 4.2, 11.0, 1.0]      # times the texture's near-black brown: a blue-black
-shade = [0.85, 2.1, 4.9]
+factor = [2.4, 5.4, 13.5, 1.0]      # times the texture's near-black brown: a blue-black
+shade = [1.3, 3.0, 6.8]
 shift = -0.05
 toony = 0.90
-emissive = [0.70, 0.90, 1.20]       # the band of light round the crown: cool, as the sky's
+emissive = [1.00, 1.25, 1.60]       # the band of light round the crown: cool, as the sky's
+
+[HairBack]                          # the cap under the locks: a light brown picture, which the factor above made a pale grey
+factor = [0.12, 0.22, 0.60, 1.0]    # patch wherever the hair flew up
+shade = [0.07, 0.13, 0.36]
+
+[springs.Hair]                      # the locks come to rest sooner: after a landing they flew over the mouth and apart in lumps
+drag = 0.55
+stiffness = 1.0
 
 [Tops]                              # warm off-white: VRoid's shade is a blue that turned the blouse lavender
-shade = [0.82, 0.74, 0.76]
+shade = [0.60, 0.56, 0.68]
 
 [_SKIN]                             # the face and the body alike, so no seam shows at the jaw
-shade = [0.95, 0.72, 0.76]
+factor = [0.90, 0.86, 0.85, 1.0]    # VRoid's near-white was cut off at noon, and the nose and the cheek with it
+shade = [0.86, 0.62, 0.66]
+
+[Face_00_SKIN]                      # the face is mostly in the shade under this sun: warmer there, or it is grey at night
+shade = [1.04, 0.80, 0.80]
+
+[rest]                              # the face at rest: the upper lids a little down, a level look instead of a wide one;
+blink = 0.12                        # and a little of "sad", which lifts the inner ends of the lids and brows: without it
+sad = 0.14                          # the lowered lid glared from the side
+
+[EyeIris]                           # VRoid's clear blue toned down to slate, deep under the lid, light coming in below
+ramp = [[0.60, 0.52, 0.38], [1.75, 1.60, 1.15]]
+
+[EyeWhite]                          # a grey under the lid: pure white joined the skin at noon
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
 
 [EyeHighlight]                      # the catchlight, painted anew: VRoid's is a dot under the lash, too small to be seen
-spots = [[0.36, 0.36, 0.15], [0.68, 0.72, 0.06]]    # x, y, radius in shares of the iris: the light, and what the ground gives back
-factor = [1.6, 1.6, 1.6, 1.0]
+spots = [[0.35, 0.47, 0.115]]       # x, y, radius in shares of the iris: one small light, so the eye is alive and quiet
+factor = [0.95, 1.0, 1.08, 1.0]
 
 [FaceBrow]                          # brown over blue-black hair: they are seen through the fringe, so of its colour
 factor = [0.12, 0.17, 0.36, 1.0]
 shade = [0.10, 0.14, 0.32]
+
+# The shade that is there in every light (tools/skin/cast.py): ways are toward the light, far and soft in metres, colour
+# what is left of the light, linear.
+[[cast]]                            # the fringe on the brow: close under its tips, and no lower than the upper lid, where it
+on = "Face_00_SKIN"                 # read as a bruise
+by = "_Hair_00_HAIR"
+ways = [[0.05, 0.66, 0.75]]
+far = 0.045
+soft = 0.0010
+above = 1.523
+colour = [0.74, 0.54, 0.56]
+
+[[cast]]                            # the chin on the neck
+on = "Body_00_SKIN"
+by = "Face_00_SKIN"
+ways = [[0.10, 0.90, 0.45]]
+far = 0.16
+soft = 0.002
+colour = [0.78, 0.60, 0.64]
+
+[[cast]]                            # the hair on the nape and the ears, seen between the locks from behind
+on = "Body_00_SKIN"
+by = "_Hair_00_HAIR"
+ways = [[0.0, 0.5, -0.86], [0.6, 0.5, -0.6], [-0.6, 0.5, -0.6]]
+far = 0.12
+soft = 0.004
+colour = [0.42, 0.34, 0.40]
+
+[[cast]]
+on = "Face_00_SKIN"
+by = "_Hair_00_HAIR"
+ways = [[0.0, 0.3, -0.95], [0.8, 0.3, -0.5], [-0.8, 0.3, -0.5]]
+far = 0.12
+soft = 0.004
+colour = [0.42, 0.34, 0.40]
+
+[[cast]]                            # the hem on the thighs, all round
+on = "Body_00_SKIN"
+by = "Bottoms"
+ways = [[0.0, 0.7, 0.7], [0.0, 0.7, -0.7], [0.7, 0.7, 0.0], [-0.7, 0.7, 0.0]]
+far = 0.12
+soft = 0.012
+colour = [0.55, 0.48, 0.50]
+
+[[cast]]                            # the blouse on itself: the collar and the scarf over the front, the bust over the waist
+on = "Tops"
+by = "Tops"
+within = 0.12
+ways = [[0.25, 0.80, 0.55], [0.25, 0.80, -0.55]]
+far = 0.05
+soft = 0.002
+colour = [0.71, 0.69, 0.79]
+
+[[cast]]                            # the strap on the blouse
+on = "Tops"
+by = "Camera"
+ways = [[0.35, 0.75, 0.55], [0.35, 0.75, -0.55]]
+far = 0.04
+soft = 0.0015
+colour = [0.71, 0.69, 0.79]
+
+# The blouse's folds: width, then x to her left and y up of each point, from where the cloth is held to where it runs out.
+# Two large, some smaller, no two sides alike.
+[[cast]]                            # from the front: the sides under the arms, from the armpits, the gather over the belt,
+on = "Tops"                         # the elbows, the cuffs
+side = "front"
+folds = [[0.020, 0.128, 1.306, 0.112, 1.220, 0.104, 1.130], [0.017, -0.128, 1.304, -0.110, 1.230, -0.106, 1.160],
+         [0.016, 0.140, 1.306, 0.098, 1.276, 0.062, 1.268], [0.012, -0.142, 1.300, -0.106, 1.262, -0.084, 1.256],
+         [0.020, 0.070, 1.100, 0.062, 1.150, 0.076, 1.196], [0.013, -0.052, 1.100, -0.060, 1.158],
+         [0.009, -0.020, 1.100, -0.014, 1.132],
+         [0.022, 0.150, 1.296, 0.210, 1.322, 0.300, 1.330], [0.018, -0.150, 1.296, -0.200, 1.318, -0.262, 1.324],
+         [0.018, 0.312, 1.318, 0.322, 1.352, 0.312, 1.388], [0.012, 0.340, 1.318, 0.352, 1.366],
+         [0.016, -0.326, 1.318, -0.316, 1.350, -0.330, 1.384],
+         [0.014, 0.446, 1.384, 0.430, 1.352], [0.014, -0.448, 1.332, -0.436, 1.362]]
+colour = [0.71, 0.69, 0.79]
+
+[[cast]]                            # and from behind: the shoulder blades, the small of the back, the sleeves
+on = "Tops"
+side = "back"
+folds = [[0.030, -0.124, 1.300, -0.114, 1.210, -0.110, 1.120], [0.022, 0.116, 1.105, 0.112, 1.190, 0.122, 1.260],
+         [0.020, 0.138, 1.292, 0.090, 1.240, 0.036, 1.226], [0.014, -0.140, 1.300, -0.100, 1.262, -0.066, 1.254],
+         [0.020, -0.064, 1.100, -0.050, 1.160, -0.058, 1.206], [0.013, 0.050, 1.100, 0.056, 1.152],
+         [0.022, 0.150, 1.296, 0.206, 1.320, 0.290, 1.328], [0.020, -0.150, 1.296, -0.206, 1.320, -0.274, 1.326],
+         [0.016, 0.318, 1.318, 0.324, 1.360], [0.016, -0.322, 1.318, -0.314, 1.362]]
+colour = [0.71, 0.69, 0.79]
+
+[[cast]]                            # the side of each pleat that turns back under the next
+on = "Bottoms"
+pleats = true
+colour = [0.56, 0.55, 0.64]
