@@ -31,6 +31,7 @@ struct LeanSettings
     float bankGain = 0.5f;     ///< share of the balancing lean shown in a turn (0: none, 1: as physics asks)
     float pitchGain = 0.3f;    ///< the same for a change of speed
     float bankMax = 0.24f;     ///< UNITS: radians, the most lean into a turn (about 14 degrees)
+    float fold = 1.8f;         ///< UNITS: radians the back folds ahead for each metre a landing sinks the hips
     float pitchMax = 0.14f;    ///< UNITS: radians, the most lean forward or back (about 8 degrees)
     float frequency = 10.0f;   ///< UNITS: rad/s, how quickly the lean follows (w0 of the spring)
     float damping = 0.55f;     ///< zeta: 1 comes to rest without swinging past, less sways
@@ -76,8 +77,9 @@ public:
 
     /// Moves the lean on by `dt` seconds for a body at `speed` (m/s) facing `yaw` (radians, as PlacePlayerSkin: a
     /// larger yaw turns toward the figure's right). `weight` 0 .. 1 fades the wished lean (0 in the air: it settles
-    /// upright).
-    void Update(float speed, float yaw, float dt, float weight);
+    /// upright). `sunk`: metres the hips are down by a landing; the back folds over them a little later, as the
+    /// spring follows, and comes up past upright: the weight goes through the body from below.
+    void Update(float speed, float yaw, float dt, float weight, float sunk = 0.0f);
 
     /// Turns the spine, chest and upper chest of `pose` by the present lean, the neck and head back by part of it.
     void Apply(const SkinModel& model, ClipPose& pose) const;

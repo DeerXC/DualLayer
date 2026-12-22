@@ -181,9 +181,10 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
         TurnFigure(playerSkin, target, playerGait.Hips(), playerStates.ExtraYaw());
     }
     ClipPose pose = playerStates.Blend(target);
-    // over it: the back leans into a turn and with a change of speed, on the ground only (the IK's weight)
+    // over it: the back leans into a turn and with a change of speed and folds over a landing, on the ground only (the IK's weight)
     // (by the heading shown: in a turn the clip's, not the drawn one that turns at once toward the keys)
-    playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.IkWeight());
+    playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.IkWeight(),
+                      playerStates.Dip(m.landWeight));
     playerLean.Apply(playerSkin, pose);
     // then what the figure attends to: a still body changes legs and glances; the head turns toward
     // the thing in reach, else toward a glance (the camera, or a point aside), and the eyes finish the look
@@ -458,6 +459,14 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         }
         playerFace = CharacterFace(playerSkin, 1u);
         playerSprings.Reset();
+        const float swing = std::clamp(config.GetFloat("motion", "hair_swing", 22.0f), 1.0f, 180.0f) * 0.01745329f;
+        for (SkinSpring& spring : playerSkin.springs)
+        {
+            for (SkinSpringJoint& joint : spring.joints)
+            {
+                joint.swingMost = spring.name == "Hair" ? swing : joint.swingMost;
+            }
+        }
         playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
         DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices", travellerFile.c_str(), playerSkin.joints.size(),
                     playerSkin.vertices.size());

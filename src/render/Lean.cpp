@@ -62,6 +62,7 @@ LeanSettings Clamped(const LeanSettings& s)
     LeanSettings c = s;
     c.bankGain = Held(s.bankGain, 0.0f, 2.0f, d.bankGain);
     c.pitchGain = Held(s.pitchGain, 0.0f, 2.0f, d.pitchGain);
+    c.fold = Held(s.fold, 0.0f, 5.0f, d.fold);
     c.bankMax = Held(s.bankMax, 0.0f, 0.6f, d.bankMax);
     c.pitchMax = Held(s.pitchMax, 0.0f, 0.6f, d.pitchMax);
     c.frequency = Held(s.frequency, 1.0f, 40.0f, d.frequency);
@@ -76,6 +77,7 @@ LeanSettings ReadLeanSettings(const Config& config)
     LeanSettings s;
     s.bankGain = config.GetFloat("motion", "lean_bank_gain", s.bankGain);
     s.pitchGain = config.GetFloat("motion", "lean_pitch_gain", s.pitchGain);
+    s.fold = config.GetFloat("motion", "landing_fold", s.fold);
     s.bankMax = config.GetFloat("motion", "lean_bank_max", s.bankMax);
     s.pitchMax = config.GetFloat("motion", "lean_pitch_max", s.pitchMax);
     s.frequency = config.GetFloat("motion", "lean_frequency", s.frequency);
@@ -116,7 +118,7 @@ void Lean::Restart()
     m_pitch = LeanSpring{};
 }
 
-void Lean::Update(float speed, float yaw, float dt, float weight)
+void Lean::Update(float speed, float yaw, float dt, float weight, float sunk)
 {
     if (!m_started || dt <= 0.0f)
     {
@@ -138,7 +140,7 @@ void Lean::Update(float speed, float yaw, float dt, float weight)
     // 2. the lean that balances them, as much of it as the gain shows, clamped
     weight = Clamp(weight, 0.0f, 1.0f);
     m_bankTarget = weight * Clamp(m_s.bankGain * std::atan(across / kGravity), -m_s.bankMax, m_s.bankMax);
-    m_pitchTarget = weight * Clamp(m_s.pitchGain * std::atan(along / kGravity), -m_s.pitchMax, m_s.pitchMax);
+    m_pitchTarget = weight * Clamp(m_s.pitchGain * std::atan(along / kGravity), -m_s.pitchMax, m_s.pitchMax) + m_s.fold * sunk;
     // 3. the springs follow
     m_bank.Step(m_bankTarget, m_s.frequency, m_s.damping, dt);
     m_pitch.Step(m_pitchTarget, m_s.frequency, m_s.damping, dt);

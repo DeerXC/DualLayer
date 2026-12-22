@@ -465,7 +465,7 @@ class Player
     static constexpr float kCoyoteSeconds = 0.08f;
     static constexpr float kMinBrake = 1.0f; // UNITS: m/s^2: a brake from almost no speed still ends
     static constexpr float kJumpBufferSeconds = 0.12f;
-    static constexpr float kLandWeightSeconds = 0.30f; // UNITS: seconds for LandWeight to fall from 1 to 0
+    static constexpr float kLandWeightSeconds = 0.42f; // UNITS: seconds for LandWeight to fall from 1 to 0
     static constexpr float kLaunchSeconds = 0.14f;     // UNITS: seconds of the push-off pose after a jump
     static constexpr float kAirDrag = 1.5f;            // UNITS: m/s^2 that the air takes from keys that are let go
     static constexpr float kAirOverspeedBrake = 18.0f; // UNITS: m/s^2 that takes a sprint down to airSpeedMax
@@ -954,7 +954,7 @@ class Player
                 }
                 if (drop > 0.6f)
                 {
-                    const float weight = 0.15f + 0.17f * drop;
+                    const float weight = 0.30f + 0.22f * drop;
                     m_landWeight = weight < 1.0f ? weight : 1.0f;
                 }
                 if (vyBeforeContact < -kImpactMin)

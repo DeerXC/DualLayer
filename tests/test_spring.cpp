@@ -220,6 +220,33 @@ void TestCollider()
     }
 }
 
+void TestCone()
+{
+    // gravity alone on a sideways bone: it hangs down free, and stops at the edge of a cone of 0.3 radians
+    for (const float most : {3.15f, 0.3f})
+    {
+        dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
+        for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+        {
+            sj.gravityPower = 2.0f;
+            sj.swingMost = most;
+        }
+        dl::SpringBones springs;
+        std::vector<dl::Affine> turns;
+        float tail[3];
+        float joint[3];
+        for (int frame = 0; frame < 600; ++frame)
+        {
+            turns.assign(model.joints.size(), dl::Affine{});
+            springs.Update(model, turns, dl::Affine{}, kDt);
+        }
+        TailOf(model, turns, dl::Affine{}, 1, tail);
+        JointOf(model, turns, dl::Affine{}, 1, joint);
+        CHECK(Near(Distance(tail, joint), 0.5f, 1.0e-3f));
+        CHECK(Near(std::atan2(joint[1] - tail[1], tail[0] - joint[0]), most < 1.0f ? most : 1.5708f, 0.02f));
+    }
+}
+
 void TestOverlap()
 {
     // a bone of 0.5 m from (0, 2, 0) at rest 30 degrees under the horizontal, its tail inside ball A (centred at 25
@@ -559,6 +586,7 @@ int main()
     TestRest();
     TestGravityAndStiffness();
     TestCollider();
+    TestCone();
     TestOverlap();
     TestCapsuleSlide();
     TestInertiaAndJump();

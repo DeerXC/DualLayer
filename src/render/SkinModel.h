@@ -156,6 +156,7 @@ struct SkinSpringJoint
     float gravityPower = 0.0f;       ///< metres a second
     float gravityDir[3] = {0, -1, 0}; ///< the world's axes (it does not turn with the figure), unit
     float drag = 0.5f;               ///< 0 .. 1: how much of last frame's motion is lost
+    float swingMost = 3.15f;         ///< radians: the bone stays within this of its rest direction (not in the file)
 };
 
 /// A shape a spring's tail is kept out of: a sphere round `offset`, or a capsule from `offset` to `tail`, both in the

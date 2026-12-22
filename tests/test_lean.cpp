@@ -291,6 +291,26 @@ void TestBack()
 
 } // namespace
 
+void TestLanding()
+{
+    // hips sunk 15 cm and let up over 0.3 s: the back folds after them, and swings past upright once
+    dl::Lean lean;
+    lean.Set(Back(), dl::LeanSettings{});
+    lean.Update(0.0f, 0.0f, 1.0f / 60.0f, 1.0f);
+    float most = 0.0f, least = 0.0f;
+    int when = 0;
+    for (int f = 0; f < 90; ++f)
+    {
+        lean.Update(0.0f, 0.0f, 1.0f / 60.0f, 1.0f, std::fmax(0.0f, 0.15f * (1.0f - static_cast<float>(f) / 18.0f)));
+        when = lean.Pitch() > most ? f : when;
+        most = std::fmax(most, lean.Pitch());
+        least = std::fmin(least, lean.Pitch());
+    }
+    CHECK(most > 0.08f && most < 0.27f);
+    CHECK(when >= 5 && when <= 15);
+    CHECK(least < 0.0f && least > -0.5f * most);
+}
+
 void TestRead()
 {
     // the keys as app/Gpu.cpp reads them: each one taken, held to its range, "nan" the default
@@ -320,6 +340,7 @@ void TestRead()
 
 int main()
 {
+    TestLanding();
     TestRead();
     TestSpring();
     TestBack();

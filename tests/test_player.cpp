@@ -801,7 +801,7 @@ void TestLanding()
         } while (!w.player.Grounded() && guard++ < 200);
         CHECK(w.player.Grounded() && !w.player.Recovering()); // a full jump of 1.6 m is not a fall
         CHECK(Near(w.player.LastDrop(), s.jumpHeight, 0.1f));
-        CHECK(w.player.LandWeight() > 0.3f && w.player.LandWeight() < 0.6f); // but the knees bend
+        CHECK(w.player.LandWeight() > 0.5f && w.player.LandWeight() < 0.7f); // but the knees bend
         w.Run(0.5f, Keys(1.0f));
         CHECK(Near(w.player.LandWeight(), 0.0f, 1e-6f)); // and it dies away
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));

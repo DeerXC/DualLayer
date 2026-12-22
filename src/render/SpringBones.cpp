@@ -157,6 +157,24 @@ Affine Blend(const Affine& a, const Affine& b, float t)
 
 } // namespace
 
+/// The bone `v` brought into the cone of `most` radians round the unit direction `axis`, its length kept.
+V3 InCone(const V3& v, const V3& axis, float most)
+{
+    const float length = Length(v);
+    const float along = Dot(v, axis);
+    if (along >= length * std::cos(most))
+    {
+        return v;
+    }
+    const V3 aside = v - axis * along;
+    const float off = Length(aside);
+    if (off < 1.0e-6f * length)
+    {
+        return axis * length; // straight against the axis: no side to go back by
+    }
+    return axis * (length * std::cos(most)) + aside * (length * std::sin(most) / off);
+}
+
 void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt)
 {
     if (model.springs.empty())
@@ -277,7 +295,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                                 restDirection * (sj.stiffness * kStepSeconds) +
                                 Of(sj.gravityDir) * (sj.gravityPower * kStepSeconds);
                 V3 next = now + move * share;
-                next = head + WithLength(next - head, length);
+                next = head + InCone(WithLength(next - head, length), restDirection, sj.swingMost);
                 // out of the colliders: the tail's sphere (hitRadius) is pushed out of each ball, and out of a
                 // capsule as out of the ball round the nearest point of its axis. One push can leave it inside: a
                 // capsule further along its axis, or another collider that overlaps this one (the balls of an arm).

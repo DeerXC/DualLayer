@@ -35,9 +35,9 @@ node jump_r      clip=jump_r      clock=air    phase=0.0 ik=0
 node jump_up     clip=jump_up     clock=air    phase=0.0 ik=0
 node landing     clip=-           clock=gait   dip=1
 node hang        clip=hang        clock=loop   ik=0 hands=lr
-node climb       clip=climb_l     clock=climb  ik=0 hands=lr letgo=0.40
-node hop_l       clip=hop_l       clock=climb  ik=0 hands=l  letgo=0.26
-node hop_r       clip=hop_r       clock=climb  ik=0 hands=r  letgo=0.26
+node climb       clip=climb_l     clock=climb  ik=0 hands=lr letgo=0.47
+node hop_l       clip=hop_l       clock=climb  ik=0 hands=l  letgo=0.44
+node hop_r       clip=hop_r       clock=climb  ik=0 hands=r  letgo=0.44
 
 group start  start_l,start_r
 group stop   stop_l,stop_r,stop_pass_l,stop_pass_r

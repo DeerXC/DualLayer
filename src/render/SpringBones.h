@@ -7,7 +7,8 @@
 //        + gravity direction * gravity power * step   pulled by gravity
 // in fixed steps of 1/60 s, as many as a frame's time holds (the inertia is a step's motion, so the step's length
 // changes the swing; SpringBones.cpp kStepSeconds)
-//   next = joint + |next - joint| set to the bone's length; then out of every collider of the chain, to the nearest
+//   next = joint + |next - joint| set to the bone's length, held in the cone round the rest direction (swingMost, as
+//   the extension VRMC_springBone_limit has it: a leap gathered the locks to a knot or laid them over the face); then out of every collider of the chain, to the nearest
 //   point that keeps the length (OutOfBall in SpringBones.cpp)
 // and the joint turns so that its bone points at `next` (the shortest turn from its rest direction).
 // A chain keeps its tails in the space of its centre joint (VRM's `center`) when it names one: the inertia is the
