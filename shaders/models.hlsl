@@ -29,7 +29,8 @@
 //          two-sided material: its back is lit as a front), then shades it as PSMain does.
 //          PSCutoutShadow does the same cut in the shadow pass, so a cut-out leaf casts the shadow of the leaf, not of its square.
 // Plants:  plants.hlsli: VSPlant moves a copy of a prototype by its row of the instance stream (render/Plants.h); PSPlant, PSLeaf and
-//          PSLeafShadow draw its solid part, its leaf cards (t21) and their shadow.
+//          PSLeafShadow draw its solid part, its leaf cards (t21) and their shadow. grass.hlsli: VSGrass makes the blades of a tuft from its row
+//          (render/Grass.h) and lights them as the ground, PSGrass adds the air.
 // Skinned: character_pass.hlsli: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints and
 //          hands the moved vertex to VSTextured; an MToon material is lit by PSCharacter (docs/DESIGN.md 6.7, character.hlsli), a
 //          plain one by PSTextured, and the game draws an outline round a figure (VSOutline, PSOutline).
@@ -293,7 +294,7 @@ float4 PSMain(VSOut input) : SV_Target
     Surface surface;
     if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
     {
-        surface = GroundSurface(input.worldPosition, n, groundPixel, ndlWidth, city);
+        surface = GroundSurface(input.worldPosition, n, GroundAlbedo(input.worldPosition, groundPixel), ndlWidth, city);
     }
     else
     {
@@ -307,6 +308,7 @@ float4 PSMain(VSOut input) : SV_Target
         surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.Sample(artSampler, input.uv).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
         surface.rim = city ? styleToon.w : 1.0;
         surface.ndlWidth = ndlWidth;
+        surface.wet = 1.0;
         // a window's glass (src/scene/SceneData.h kMatGlass, DESIGN 6.11): lit when its draw (knobs.y) is under the share of the set,
         // with the set's warm light as its own; it has the faint shine of a plain surface
         surface.glass = abs(input.knobs.x - 1.0) < 0.5;
@@ -391,3 +393,7 @@ void PSCutoutShadow(VSOut input)
 // The plants: instances of a few prototypes (VSPlant, PSPlant, PSLeaf, PSLeafShadow).
 #include "wind.hlsli" // where the wind moves a corner of a plant (WindArc, WindSwing, WindFlutter)
 #include "plants.hlsli"
+
+// The grass: tufts of blades made in the vertex shader (VSGrass, PSGrass).
+#include "grassblade.hlsli" // the shape of a blade, its bend and its share at a distance
+#include "grass.hlsli"

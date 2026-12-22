@@ -18,6 +18,8 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 
 #define GROUND_KINDS 8
 #define GROUND_GRASS 0
+#define GROUND_SAND 3
+#define GROUND_EARTH 4
 #define GROUND_GRASS_HIGH 8
 #define GROUND_SCRUB 9
 
@@ -81,14 +83,11 @@ float3 GroundKindColour(uint kind, float3 position, uint moment)
     return colour;
 }
 
-// The colour of the ground at a point (DESIGN 7.13, edges like a brush): the point is moved by smooth noise in world space,
-// as far as the brush there, and the map is read where it lands; the edge is where the two heaviest kinds weigh the same,
-// a crisp blend `groundSize.z` wide (or a pixel, `pixel` metres, when that is wider: no stair-step of pixels).
-float3 GroundAlbedo(float3 position, float pixel)
+// The two kinds at a point and how far it lies inside the first, in metres (0 on the edge between them), with the edge drawn like a brush (DESIGN 7.13): the point
+// is moved by smooth noise in world space, as far as the brush there, and the map is read where it lands; the edge is where the two heaviest kinds weigh the same.
+float GroundKinds(float3 position, out uint first, out uint second)
 {
-    const uint moment = gradeMoment.x > 0.5 ? 1 : 0;
     float brush;
-    uint first, second;
     float firstWeight, secondWeight;
     GroundAround(position.xz, brush, first, firstWeight, second, secondWeight);
     // two sizes of lumps, the second a third of the first and half as strong: -1 .. 1 on each axis
@@ -100,8 +99,24 @@ float3 GroundAlbedo(float3 position, float pixel)
     GroundAround(position.xz + wobble * brush, unused, first, firstWeight, second, secondWeight);
     // across a straight edge the difference of the two weights grows by 2 over one texel, so half of it times the texel is
     // the distance to the edge in metres (0 on it)
-    const float distance = 0.5 * (firstWeight - secondWeight) * groundPlace.w;
-    const float t = saturate(0.5 + distance / max(groundSize.z, pixel));
+    return 0.5 * (firstWeight - secondWeight) * groundPlace.w;
+}
+
+// How far a point lies inside the grass, in metres; under 0 it lies out on earth or sand beside it, and far under 0 anywhere else.
+float GroundGrass(float3 position)
+{
+    uint first, second;
+    const float inside = GroundKinds(position, first, second);
+    const bool soft = second == GROUND_GRASS && (first == GROUND_EARTH || first == GROUND_SAND);
+    return first == GROUND_GRASS ? inside : (soft ? -inside : -1000.0);
+}
+
+// The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, `pixel` metres, when that is wider: no stair-step of pixels).
+float3 GroundAlbedo(float3 position, float pixel)
+{
+    const uint moment = gradeMoment.x > 0.5 ? 1 : 0;
+    uint first, second;
+    const float t = saturate(0.5 + GroundKinds(position, first, second) / max(groundSize.z, pixel));
     return lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
 }
 

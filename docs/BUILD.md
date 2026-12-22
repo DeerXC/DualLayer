@@ -52,7 +52,7 @@ The options of the game, all optional:
 
 Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear" --out build/art/round` draws any number of views, `NAME LIGHTS [X Y Z YAW [PITCH]]` each, in one run of the Release game (`--shots`), or those of a file with `"@FILE"`; 12 pictures of 1920x1080 take about 24 s, where a run of `--shot` for each takes 35 s.
 
-Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at three fixed views in each of the four lightings and in the step into a photo (a switch held part open), and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
+Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at four fixed views in each of the four lightings and in the step into a photo (a switch held part open), and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
 Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
 
 A change of the renderer is judged by its numbers before and after; the frame rate in a window is the panel's.
@@ -155,7 +155,7 @@ The game draws only baked pieces, so `-Shots` bakes first (`git restore` the pie
 - `python tools/shots.py NAME --start X Y Z YAW [PITCH]` shoots one other view.
 - `.\tools\harbour.ps1 -Checks` runs step 4 without Blender, after a change of the plan alone.
 - `-Area market` (or any area of `spec.ART`) makes a piece of that area: `art/AREA/look.py` into `art/AREA_baked`. A new area starts with `.\tools\blender.ps1 -Area AREA -Preview -Out art/AREA_baked`, since the town, and so its blockout, needs a piece of every area.
-- The plants (DESIGN 6.13): `python art/plants/leaves.py` draws the leaf picture, `.\tools\blender.ps1 -Script art\plants\look.py` models the prototypes, then `dlmap build`. Where they grow and how many, and the pots and planters of the squares: `PLANTS` in `tools/map/island/land.py`.
+- The plants (DESIGN 6.13): `python art/plants/leaves.py` draws the leaf picture, `.\tools\blender.ps1 -Script art\plants\look.py` models the prototypes, then `dlmap build`. Where they grow and how many, and the pots and planters of the squares: `PLANTS` in `tools/map/island/land.py`. The grass has no art: `GRASS` in the same file, then `dlmap build`.
 - `tools/blender.ps1` clears hung background Blenders, times out and shows only the scripts' lines (the full log is `build/art/blender.log`).
 
 Conventions of the Blender side are in [Conventions](CONVENTIONS.md), Hand-made art.

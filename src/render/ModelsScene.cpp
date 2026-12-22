@@ -282,7 +282,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);
     // the grade of this picture in the last pass (its alpha: render/Grade.h), and the colours of its layer; the wind in its plants (6.13)
-    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, light.windStrength, 0.0f, 0.0f);
+    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / static_cast<float>(m_pictureHeight), 0.0f);
     return frame;
 }
 
@@ -397,6 +397,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
     DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum, &m_batchTriangles);
     DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.state)], m_drawCalls,
               &picture.cameraFrustum, &m_batchTriangles);
+    DrawGrass(context, picture); // ModelsGrass.cpp
     m_water.clear();
     m_halos.clear();
     for (const SceneObject& object : Objects())

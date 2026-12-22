@@ -5,7 +5,7 @@
 #   .\tools\perf.ps1 -Only first,church   some views
 #   .\tools\perf.ps1 -Label "cells"       a name for the run, written with the table to build\perf.log
 # WHY fixed views: a change of the renderer is judged by numbers before and after, so the views must not move. They are the
-#   first frame and two views over the whole town (the far views are where culling and LOD would show).
+#   first frame, two views over the whole town (the far views are where culling and LOD would show) and one into the grass.
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
 #   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The title bar's "gpu" is read from
 #   timestamp queries (render/GpuTimer.h).
@@ -55,7 +55,8 @@ $states = @(
 $views = @(
     @{ Name = "first";      Start = "" },                              # the town's own start on the pier
     @{ Name = "lighthouse"; Start = "1.4 37.3 14 3.18 -0.35" },        # the lighthouse door, down over the whole town
-    @{ Name = "church";     Start = "-33 24.8 4 1.79 -0.15" }          # the church square, east across the town
+    @{ Name = "church";     Start = "-33 24.8 4 1.79 -0.15" },         # the church square, east across the town
+    @{ Name = "olive";      Start = "39 12.4 5.6 0.95 0" }             # the top of the olive path: the most grass near the eye, and trees
 )
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 # WHY an unknown name stops here: a run with no view left starts the game as for play, and it waits at its window until killed
@@ -150,6 +151,7 @@ function Measure-View([string]$name, [string]$moment)
         Scene = & $num 'scene (\d+\.\d+)'
         Sky = & $num 'sky (\d+\.\d+)'
         SkyMap = & $num 'skymap (\d+\.\d+)'
+        Grass = & $num 'grass (\d+\.\d+)'
         Water = & $num 'water (\d+\.\d+)'
         Sea = & $num 'sea (\d+\.\d+)'
         Post = & $num 'post (\d+\.\d+)'
@@ -178,7 +180,7 @@ foreach ($view in $views)
         $rows += [pscustomobject]@{
             View = $view.Name; State = $state.Name
             "GPU ms" = $r.Gpu; Budget = "{0} {1}" -f $(if ($ok) { "within" } else { "OVER" }), $state.Ms
-            Shadow = $r.Shadow; Sky = $r.Sky; SkyMap = $r.SkyMap; Water = $r.Water; Sea = $r.Sea; Post = $r.Post; Smaa = $r.Smaa
+            Shadow = $r.Shadow; Sky = $r.Sky; SkyMap = $r.SkyMap; Grass = $r.Grass; Water = $r.Water; Sea = $r.Sea; Post = $r.Post; Smaa = $r.Smaa
             Draws = $r.Draws; Triangles = $r.Triangles
             "GPU MB" = if ($null -ne $r.GpuMB) { [math]::Round($r.GpuMB) } else { "n/a" }
             "Private MB" = [math]::Round($r.PrivateMB)

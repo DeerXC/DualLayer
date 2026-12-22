@@ -51,7 +51,7 @@ cbuffer Frame : register(b0)
     float4 contact;         // xyz: the feet of the traveller (world), w: the radius of their contact shadow in metres (0: none: first person, no figure)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); y: the
-                            // strength of the wind (the set's wind_strength; wind.hlsli), zw: unused
+                            // strength of the wind (the set's wind_strength; wind.hlsli), z: the size of a pixel one metre from the eye (metres), w: unused
     float4 waterGlow;       // x: the image of the sun or the moon on the water, y: the images of the lamps on it (the set of light: glint,
                             // water_lamps; water.hlsli WaterLights), z: the bearing the wind runs toward (radians from north toward
                             // east; the set's wind: the ripples spread round it, seawaves.hlsli SeaSpread), w: the level of the sea (metres)

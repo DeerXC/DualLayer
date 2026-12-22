@@ -54,6 +54,7 @@
 #include "render/BloomSettings.h"
 #include "render/CharacterLook.h"
 #include "render/GpuTimer.h"
+#include "render/Grass.h"
 #include "render/LayerRipple.h"
 #include "render/LightingSettings.h"
 #include "render/Lights.h"
@@ -236,6 +237,10 @@ class Models
     /// metres, and the leaf picture (data/plants/leaves.png). False when they could not be made: the island is then drawn bare. Call
     /// it after Init, again after a lost device.
     bool SetPlants(std::vector<PlantShape> shapes, const Image& leaves, float cellSize);
+
+    /// The grass of the town (render/Grass.h, docs/DESIGN.md 6.13). False when its buffers could not be made: the ground is then drawn bare. Call it after Init, again
+    /// after a lost device.
+    bool SetGrass(const GrassField& grass);
 
     /// A material for SetMaterialModels: its base colour texture is read now (once per file: render/TextureCache.h;
     /// a missing file is logged and drawn white). Returns its number. Call it after Init, again after a lost device.
@@ -457,6 +462,8 @@ class Models
     /// The plants the frustum sees, all prototypes (render/ModelsPlants.cpp); `triangles`: as DrawBatch, the picture only.
     void DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bool shadow, const Frustum& frustum, int& counter,
                     int* triangles = nullptr);
+    /// The grass near the eye that the frustum sees (render/ModelsGrass.cpp), after the ground.
+    void DrawGrass(ID3D11DeviceContext* context, const Picture& picture);
     bool CreateSkinResources();
     void DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
     /// cbuffer Toon and the toon textures of material `index`, a skinned MToon one (render/CharacterLook.h
@@ -530,6 +537,20 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_plantPixelShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafPixelShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafShadowShader;
+    // ---- the grass (render/Grass.h, ModelsGrass.cpp)
+    struct GpuGrass
+    {
+        Microsoft::WRL::ComPtr<ID3D11Buffer> tufts;   ///< slot 0: GrassTuft, one row a tuft
+        Microsoft::WRL::ComPtr<ID3D11Buffer> indices; ///< the near shape of a tuft, then the far one
+        UINT nearIndices = 0;
+        UINT farIndices = 0;
+        std::vector<BatchCell> cells;   ///< the squares and their ranges of tufts
+        std::vector<GrassTuft> rows;    ///< kept: how many of a square to draw is read from their order
+    };
+    GpuGrass m_grass;
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_grassVertexShader;
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_grassLayout;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_grassPixelShader;
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)

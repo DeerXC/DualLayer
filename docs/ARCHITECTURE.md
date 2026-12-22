@@ -653,6 +653,18 @@ The trees and the shrubs (DESIGN 6.13) are instances: a prototype is one mesh, a
 - Shadow: both parts are drawn into the map, the cards cut by the picture. A pixel of a card looks the map up `PLANT_CLEAR` metres out of the crown, or the leaves beside it would speckle it.
 - Tested: `tests/test_plants.cpp`; the counts, the crowns and the lines of sight in `tools/map/tests/test_island.py`.
 
+### Grass
+
+The grass (DESIGN 6.13) has no mesh: a tuft is one row of 28 bytes (`GrassTuft` in `render/Grass.h`), and `VSGrass` (`shaders/grass.hlsli`) makes the 8 blades of 7 corners from the row and `SV_VertexID`.
+
+- Made: `parts/grass.py` places the tufts on the map of the kinds of ground, `town/tufts.py` writes the rows, square by square of 8 m, into the town file (version 27). Every number is drawn for the whole grid, kept or not, so a change of the ground moves only the tufts near it.
+- Drawn: `ModelsGrass.cpp` sends each square in the frustum, nearest first, as a range of rows of one `DrawIndexedInstanced`; from 13 m on a blade is one triangle.
+- Thinned: the rows of a square are in an order whose every beginning is spread over the square. Far off only the first part is sent (`GrassCount`) and each blade is wider by as much, so as much ground is covered; a tuft that goes sinks into the ground first (`GrassAlive`). All of it ends at 32 m, where a blade would be a pixel or two of the ground's own colour and only flicker.
+- Lit: in the vertex shader, once for a blade, by the function that lights the ground (Light, above), so the shadow map and the map of the kinds are bound to that stage too. The pixel shader adds only the air.
+- Bent: a blade is an arc of constant length (`WindArc`); its own lean, the wind and the walker's legs are angles that are added. `shaders/grassblade.hlsli` is also C++ and `tests/test_grass.cpp` runs it.
+- Edges: opaque blades and the four samples of the picture, no blade under 1.7 pixels wide. No alpha, so no order and no discarded pixels.
+- Tested: `tests/test_grass.cpp`; the placement in `tools/map/tests/test_grass.py`.
+
 ## Hand-made art
 
 The generator is the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file ([Build](BUILD.md), Making a piece of the harbour).

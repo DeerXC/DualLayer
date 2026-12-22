@@ -19,6 +19,7 @@ struct Surface
     float occlusion; // how much of the sky it sees, in steps (OcclusionSteps)
     float rim;       // the part of the rim of light it takes
     float ndlWidth;  // how much the cosine to the sun changes over a pixel: the soft edge of a step of the sun
+    float wet;       // how much of the sheen of the rain it takes: 1 stone and soil, less for grass
     bool glass;      // a window's pane, which mirrors the sky where it is not lit
 };
 
@@ -42,13 +43,13 @@ StyleParams StyleAt(float ndlWidth)
     return style;
 }
 
-// The terrain at a point. `pixel`: the size of a pixel there in metres; `city`: painted as the stone of the city is (the land; the bed of the sea is bare). KEEP IN SYNC: the shine of the ground's material (scene/TownBake.h AddPolygon).
-Surface GroundSurface(float3 p, float3 n, float pixel, float ndlWidth, bool city)
+// The terrain at a point, of the colour `albedo` (ground.hlsli). `city`: painted as the stone of the city is (the land; the bed of the sea is bare). KEEP IN SYNC: the shine of the ground's material (scene/TownBake.h AddPolygon).
+Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool city)
 {
     Surface s;
     s.position = p;
     s.normal = n;
-    s.albedo = GroundAlbedo(p, pixel);
+    s.albedo = albedo;
     if (city)
     {
         s.albedo = CityAlbedo(s.albedo, p, n, StyleAt(ndlWidth));
@@ -59,6 +60,7 @@ Surface GroundSurface(float3 p, float3 n, float pixel, float ndlWidth, bool city
     s.occlusion = 1.0;
     s.rim = city ? styleToon.w : 1.0; // the city has less rim than what keeps its own colour
     s.ndlWidth = ndlWidth;
+    s.wet = 1.0;
     s.glass = false;
     return s;
 }
@@ -83,7 +85,7 @@ float3 SurfaceShade(Surface s, out float sun)
     const float3 albedo = RainDarken(s.albedo, wetness);
     // the sheen ends where the light leaves the face, in a cut one pixel wide (AAStep) just on the lit side
     const float sheenEnd = max(s.ndlWidth, 1.0e-4);
-    const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(s.power, wetness), 1.0)) * RainSheenStrength(s.shine, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd);
+    const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(s.power, wetness), 1.0)) * RainSheenStrength(s.shine, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd) * s.wet;
     // the shadow of the sun or the moon and of the clouds, and the lamps of the moment
     const int view = (int)(gradeParams.z + 0.5);
     sun = 1.0;
@@ -111,7 +113,7 @@ float3 SurfaceShade(Surface s, out float sun)
         const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z)), 1.0) * s.occlusion;
         shaded = lerp(GlassMirror(shaded, sky, saturate(dot(n, v))), shaded, saturate(s.glow));
     }
-    shaded += RainReflect(skyZenith.rgb * (open * s.occlusion), wetness); // the sky as drawn, where the face sees it
+    shaded += RainReflect(skyZenith.rgb * (open * s.occlusion), wetness) * s.wet; // the sky as drawn, where the face sees it
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;

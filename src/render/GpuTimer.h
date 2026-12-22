@@ -49,6 +49,7 @@ class GpuTimer
         kSea,       ///< the step of the glowing sea's energy (shaders/seaenergy.hlsl; inside kScene, before the pictures)
         kSky,       ///< the sky's pass (shaders/models.hlsl PSSky; inside kScene)
         kSkyMap,    ///< the map of the sky the sea mirrors, with its levels (ModelsSkyMap.cpp; inside kScene)
+        kGrass,     ///< the grass (ModelsGrass.cpp; inside kScene)
         kPartCount
     };
 

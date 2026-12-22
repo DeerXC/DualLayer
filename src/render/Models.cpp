@@ -120,6 +120,10 @@ void Models::Shutdown()
     m_plantPixelShader.Reset();
     m_leafPixelShader.Reset();
     m_leafShadowShader.Reset();
+    m_grass = GpuGrass{};
+    m_grassVertexShader.Reset();
+    m_grassLayout.Reset();
+    m_grassPixelShader.Reset();
     for (LayerTarget& target : m_targets)
     {
         target = LayerTarget{};

@@ -349,6 +349,10 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     {
         DL_LOG_ERROR("Gpu", "the plants could not be made: the island is drawn without them");
     }
+    if (!models.SetGrass(town.grass)) // (docs/DESIGN.md 6.13)
+    {
+        DL_LOG_ERROR("Gpu", "the grass could not be made: the ground is drawn bare");
+    }
     models.SetGround(town.ground); // the colours of the ground (docs/DESIGN.md 7.13)
     models.SetShore(town.shore);   // the distance of the sea from the coast, for its glow (docs/DESIGN.md 6.6)
     if (materialTest)

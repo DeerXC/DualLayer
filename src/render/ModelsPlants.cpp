@@ -13,30 +13,6 @@ using namespace DirectX;
 namespace dl
 {
 
-namespace
-{
-
-/// `bytes` of `data` into an immutable buffer.
-bool MakeBuffer(ID3D11Device* device, const void* data, std::size_t bytes, UINT bind, const char* name, ComPtr<ID3D11Buffer>& out)
-{
-    D3D11_BUFFER_DESC desc{};
-    desc.Usage = D3D11_USAGE_IMMUTABLE;
-    desc.BindFlags = bind;
-    desc.ByteWidth = static_cast<UINT>(bytes);
-    D3D11_SUBRESOURCE_DATA initial{};
-    initial.pSysMem = data;
-    const HRESULT hr = device->CreateBuffer(&desc, &initial, &out);
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Models", "%s could not be made (0x%08X)", name, static_cast<unsigned>(hr));
-        return false;
-    }
-    SetDebugName(out.Get(), name);
-    return true;
-}
-
-} // namespace
-
 bool Models::SetPlants(std::vector<PlantShape> shapes, const Image& leaves, float cellSize)
 {
     m_plants.clear();

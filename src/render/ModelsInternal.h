@@ -14,6 +14,7 @@
 //          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
 //          ModelsMaterials.cpp the models drawn with a material: textured shapes, base colour, cutout, two sides
 //          ModelsPlants.cpp   the plants: prototypes, instances, the leaf picture and the pass that draws them
+//          ModelsGrass.cpp    the grass: its tufts on the GPU and the pass that draws them
 //          ModelsSeaGlow.cpp  the energy of the glowing sea: its two textures and the step of a frame
 //          ModelsSkyMap.cpp   the map of the sky that the sea mirrors: its texture and the pass that draws it
 #include "render/Models.h"
@@ -86,7 +87,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun; y, z: its middle and deep tones, w: the cuts' width
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
-    DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl), y: the strength of the wind
+    DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl), y: the strength of the wind, z: the size of a pixel at one metre
     DirectX::XMFLOAT4 water;          // x: the image of the sun or moon on the water, y: the images of the lamps, z: the wind's bearing (radians), w: the sea level
     DirectX::XMFLOAT4 windows;        // rgb: the light of a lit window (its colour times its glow, linear), w: the share of the windows lit
     DirectX::XMFLOAT4 cloudRim;       // rgb: the rim of a cumulus round a low sun (sky_cloud_rim, linear, over the exposure), w: unused
@@ -169,6 +170,25 @@ constexpr float kRippleGlow = 0.5f;                // the ring adds this much of
 constexpr float kRippleOvershoot =
     1.5f; // the circle grows this many ring widths past the corner, so the ring leaves the screen
 
+/// `bytes` of `data` into an immutable buffer.
+inline bool MakeBuffer(ID3D11Device* device, const void* data, std::size_t bytes, UINT bind, const char* name, Microsoft::WRL::ComPtr<ID3D11Buffer>& out)
+{
+    D3D11_BUFFER_DESC desc{};
+    desc.Usage = D3D11_USAGE_IMMUTABLE;
+    desc.BindFlags = bind;
+    desc.ByteWidth = static_cast<UINT>(bytes);
+    D3D11_SUBRESOURCE_DATA initial{};
+    initial.pSysMem = data;
+    const HRESULT hr = device->CreateBuffer(&desc, &initial, &out);
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Models", "%s could not be made (0x%08X)", name, static_cast<unsigned>(hr));
+        return false;
+    }
+    SetDebugName(out.Get(), name);
+    return true;
+}
+
 /// What the passes of one picture share (Models::DrawObjects): made by BeginPicture, read by every pass; only the shadow
 /// pass changes it (shadowOn).
 struct Models::Picture
@@ -200,6 +220,9 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11InputLayout> plantLayout;   // PlantVertex and, per instance, PlantInstance
     Microsoft::WRL::ComPtr<ID3D11PixelShader> plantPS;       // PSPlant: the wood and the core of a crown
     Microsoft::WRL::ComPtr<ID3D11PixelShader> leafPS;        // PSLeaf: the cards, cut by the leaf picture
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> grassVS;      // models.hlsl (grass.hlsli) VSGrass: the blades of a tuft, an instance
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> grassLayout;   // GrassTuft, per instance
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> grassPS;       // PSGrass
     Microsoft::WRL::ComPtr<ID3D11PixelShader> leafShadowPS;  // PSLeafShadow: the cards in the shadow pass
     Microsoft::WRL::ComPtr<ID3D11PixelShader> skyPS;         // models.hlsl PSSky
     Microsoft::WRL::ComPtr<ID3D11PixelShader> skyMapPS;      // models.hlsl PSSkyMap: the sky the sea mirrors

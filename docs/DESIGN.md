@@ -589,7 +589,7 @@ Pitch and colours are data; mansards and dormers need a change of the generator.
 A full system of plants: trees, shrubs, flowers and grass that moves in the wind, drawn by GPU instancing and placed by map data; about 5 days.
 Rejected: a few hand-made trees, because green is what the picture lacks most.
 Their look (the colours, clumps painted as masses) follows the target picture (6.10).
-Made so far: the trees and the shrubs, in the wind; the grass and the flowers are still to come.
+Made so far: the trees, the shrubs and the grass, in the wind; the flowers are still to come.
 
 - A crown is a few round masses, as a painter blocks it in, under cards of leaves. A closed core in each mass hides what lies behind; the cards give the outline its leaves. A card is lit with the normals of the masses, so a hundred cards take the light as one round thing, in the same flat steps as the walls (6.10).
 - Rejected: smooth closed crowns without cards (clay: the first trees of the island were that and read as cut stones); cards with their own normals (every card its own light: noise).
@@ -603,6 +603,11 @@ Made so far: the trees and the shrubs, in the wind; the grass and the flowers ar
 - On the paving of the market and at the church a plant stands in a holder (`land.PLANTS` tubs, `parts/tubs.py`): clay pots with small cypresses to each side of the arch of the market hall and of the door of the bell tower, planters of boards against blank walls and at the edge over the quay, and one pine in a pit in an empty corner of each square, its crown above the heads. They are eleven and all by hand: a holder belongs to a door, a corner or an edge, which no rule on the ground knows. They are solid, and `test_island.py` keeps them on level paving, off the walls and out of the middle of the ways. Rejected: an olive in the pit of the market, whose crown begins at a walker's head and hid the arch; more of them in the open middle, where people walk and trade.
 - The pots of the scenes (the gardens on the roofs) hold small shrubs of the same prototypes. The balls of leaves with boxes for flowers that stood in them are gone.
 - Their trunks do not stop the body.
+- The grass is tufts of eight tapered blades, about 8700 of them (`land.GRASS`, `parts/grass.py`; `test_grass.py` and `test_grass.cpp` hold 5000 to 16000). They stand in clumps, high in the middle and lower at the rim, thicker at the foot of rock and walls and along the edges of the green, with calm ground between them; a few tufts carry ears of seed. Rejected: tufts spread evenly, which read as noise near the eye and as a lawn from the terrace above; a cone for each blade in the art, the first grass of the orchard, which read as thorns.
+- A blade has the colour and the light of the ground at its root (`SurfaceShade`), and its tip is lighter and a little yellower. So grass and ground are one mass, dry where the ground is dry, and the lift of the tips fades with the distance: from the lighthouse the ground keeps its calm fields. Rejected: a green of its own, whose tufts would stand on the ground as stickers.
+- Along an earth path the roots go a little over the edge of the green and the blades lean out over it, so grass breaks the drawn line. Nothing grows on paving, stairs, before a door or round a find.
+- The orchard's terraces and the joints of the market square show who keeps the island: in B the grass of the terraces stands 1.7 times as high, and tufts grow between the slabs that no one sweeps.
+- Grass bends in the same wind as the trees and lies down round the legs of the walker. It casts no shadow: a texel of the map is wider than a blade.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 
 ## 7. The map

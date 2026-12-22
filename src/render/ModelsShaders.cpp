@@ -80,6 +80,9 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSPlant", out.plantPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSLeaf", out.leafPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSLeafShadow", out.leafShadowPS);
+    ComPtr<ID3DBlob> grassBlob;
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSGrass", out.grassVS, &grassBlob);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSGrass", out.grassPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSky", out.skyPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSkyMap", out.skyMapPS);
     ok &= MakeVertexShader(m_device.Get(), kRippleShaderPath, "VSMain", out.fullScreenVS);
@@ -134,6 +137,13 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"GREEN", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenA), D3D11_INPUT_PER_INSTANCE_DATA, 1},
         {"GREEN", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenB), D3D11_INPUT_PER_INSTANCE_DATA, 1},
     };
+    // the grass has no corners of its own: one stream, a row a tuft (GrassTuft), its small numbers in bytes that arrive as -1 .. 1 and 0 .. 1
+    const D3D11_INPUT_ELEMENT_DESC grassLayout[] = {
+        {"FOOT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(GrassTuft, foot), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+        {"NORMAL", 0, DXGI_FORMAT_R8G8B8A8_SNORM, 0, offsetof(GrassTuft, normal), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+        {"SHAPE", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, offsetof(GrassTuft, facing), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+        {"SEED", 0, DXGI_FORMAT_R32_UINT, 0, offsetof(GrassTuft, seed), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+    };
     // a textured vertex is TexturedVertex: position (12 bytes), normal (12), the place in the texture (8)
     const D3D11_INPUT_ELEMENT_DESC texturedLayout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(TexturedVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
@@ -176,6 +186,12 @@ bool Models::BuildShaders(ShaderSet& out) const
         DL_LOG_ERROR("Models", "CreateInputLayout failed: the input of VSPlant and PlantVertex, PlantInstance do not match");
         ok = false;
     }
+    if (grassBlob && FAILED(m_device->CreateInputLayout(grassLayout, ARRAYSIZE(grassLayout), grassBlob->GetBufferPointer(), grassBlob->GetBufferSize(),
+                                                        &out.grassLayout)))
+    {
+        DL_LOG_ERROR("Models", "CreateInputLayout failed: the input of VSGrass and GrassTuft do not match");
+        ok = false;
+    }
     if (sceneBlob && FAILED(m_device->CreateInputLayout(layout, ARRAYSIZE(layout), sceneBlob->GetBufferPointer(),
                                                         sceneBlob->GetBufferSize(), &out.sceneLayout)))
     {
@@ -204,6 +220,9 @@ void Models::UseShaders(ShaderSet& set)
     m_plantPixelShader = std::move(set.plantPS);
     m_leafPixelShader = std::move(set.leafPS);
     m_leafShadowShader = std::move(set.leafShadowPS);
+    m_grassVertexShader = std::move(set.grassVS);
+    m_grassLayout = std::move(set.grassLayout);
+    m_grassPixelShader = std::move(set.grassPS);
     m_skyPixelShader = std::move(set.skyPS);
     m_skyMapShader = std::move(set.skyMapPS);
     m_rippleVertexShader = std::move(set.fullScreenVS);
@@ -239,6 +258,9 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_plantPixelShader.Get(), "Models.Plants.PS");
     SetDebugName(m_leafPixelShader.Get(), "Models.Plants.Leaf.PS");
     SetDebugName(m_leafShadowShader.Get(), "Models.Plants.LeafShadow.PS");
+    SetDebugName(m_grassVertexShader.Get(), "Models.Grass.VS");
+    SetDebugName(m_grassLayout.Get(), "Models.Grass.InputLayout");
+    SetDebugName(m_grassPixelShader.Get(), "Models.Grass.PS");
     SetDebugName(m_skyPixelShader.Get(), "Models.Sky.PS");
     SetDebugName(m_skyMapShader.Get(), "Models.SkyMap.PS");
     SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");
