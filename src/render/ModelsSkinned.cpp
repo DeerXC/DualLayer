@@ -268,6 +268,36 @@ bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float out
     return true;
 }
 
+// The blended parts of a figure, the eyes and the brows, over its opaque parts, in the order of the file (the white, the
+// iris, the highlight on it). Then the parts named throughHair once more, faintly and pulled toward the eye in front of
+// the fringe (VSThroughHair): the brows stay readable under the hair, as they are drawn by hand.
+void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const XMFLOAT3& faceCentre,
+                              float outlinePerMetre, int& counter)
+{
+    context->OMSetDepthStencilState(m_layerDepth.Get(), 0);
+    for (const bool throughHair : {false, true})
+    {
+        context->VSSetShader(throughHair ? m_throughHairVertexShader.Get() : m_skinnedVertexShader.Get(), nullptr, 0);
+        for (const SkinPart& part : model.parts)
+        {
+            const std::size_t index = static_cast<std::size_t>(part.material);
+            const GpuMaterial& gpu = m_materials[index];
+            if (gpu.material.alphaMode != AlphaMode::Blend || (throughHair && !gpu.material.throughHair))
+            {
+                continue;
+            }
+            if (!BindMaterial(context, index, false, faceCentre) || (gpu.toon && !BindToon(context, index, outlinePerMetre)))
+            {
+                break;
+            }
+            context->DrawIndexed(part.indexCount, part.firstIndex, 0);
+            ++counter;
+        }
+    }
+    context->VSSetShader(m_skinnedVertexShader.Get(), nullptr, 0);
+    context->OMSetDepthStencilState(m_depthState.Get(), 0);
+}
+
 // Every skinned model of this moment: its palette into cbuffer Joints and its world matrix into cbuffer Object once,
 // then one draw a part with the part's material (BindMaterial: the same state as the material models, so a skinned
 // cutout part casts the shadow of its cut too; an MToon part also its cbuffer Toon). In the picture the outline
@@ -380,6 +410,10 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         for (const SkinPart& part : model.parts)
         {
             const std::size_t material = static_cast<std::size_t>(part.material);
+            if (m_materials[material].material.alphaMode == AlphaMode::Blend)
+            {
+                continue; // after the opaque parts (DrawBlendedParts); the eyes and the brows cast no shadow of their own
+            }
             if (!BindMaterial(context, material, shadow, faceCentre) ||
                 (!shadow && m_materials[material].toon && !BindToon(context, material, outlinePerMetre)))
             {
@@ -387,6 +421,10 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             }
             context->DrawIndexed(part.indexCount, part.firstIndex, 0);
             ++counter;
+        }
+        if (!shadow)
+        {
+            DrawBlendedParts(context, model, faceCentre, outlinePerMetre, counter);
         }
         if (!outline)
         {

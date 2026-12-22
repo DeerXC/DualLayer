@@ -137,6 +137,7 @@ void Models::Shutdown()
     m_reflectWarned = false; // a new device may fail the copies again: the log says so again
     m_waterBlend.Reset();
     m_waterDepth.Reset();
+    m_layerDepth.Reset();
     for (BloomLevel& level : m_bloomLevels)
     {
         level = BloomLevel{};
@@ -205,6 +206,7 @@ void Models::Shutdown()
     m_skinnedLayout.Reset();
     m_toonBuffer.Reset();
     m_outlineVertexShader.Reset();
+    m_throughHairVertexShader.Reset();
     m_outlinePixelShader.Reset();
     m_rippleBuffer.Reset();
     m_ripplePixelShader.Reset();
@@ -311,6 +313,12 @@ bool Models::CreateStates()
     {
         hr = m_device->CreateDepthStencilState(&waterDepth, &m_waterDepth);
     }
+    // a figure's eyes: VRoid lays the highlight on the very triangles of the iris, so a layer at the same depth passes
+    waterDepth.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateDepthStencilState(&waterDepth, &m_layerDepth);
+    }
     D3D11_SAMPLER_DESC sampler{};
     sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
     sampler.AddressU =
@@ -402,6 +410,7 @@ bool Models::CreateStates()
     SetDebugName(m_coverageBlend.Get(), "Models.Coverage.BlendState");
     SetDebugName(m_waterBlend.Get(), "Models.Water.BlendState");
     SetDebugName(m_waterDepth.Get(), "Models.Water.DepthState");
+    SetDebugName(m_layerDepth.Get(), "Models.Layer.DepthState");
     SetDebugName(m_sampler.Get(), "Models.Ripple.Sampler");
     SetDebugName(m_artSampler.Get(), "Models.Art.Sampler");
     return true;

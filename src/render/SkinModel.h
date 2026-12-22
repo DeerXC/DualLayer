@@ -90,7 +90,7 @@ struct SkinFace
 struct SkinToon
 {
     bool mtoon = false;              ///< false: a plain glTF material; the fields keep the schema's defaults
-    bool blend = false;              ///< the file blends it (glTF BLEND); Material cuts it out at its cutoff for now
+    bool blend = false;              ///< the file blends it (glTF BLEND): the eyes, the brows; no outline is drawn round it
     std::string shadeTexture;        ///< sRGB, times shadeColour: the colour where the light does not reach
     float shadeColour[3] = {1, 1, 1};
     float shadingShift = 0.0f;       ///< added to N.L before the step: moves the line between light and shade

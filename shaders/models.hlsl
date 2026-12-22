@@ -385,7 +385,7 @@ float4 PSMain(VSOut input) : SV_Target
 cbuffer Material : register(b4)
 {
     float4 baseColourFactor; // linear rgb and alpha, times the texture
-    float4 materialAlpha;    // x: the cutoff (0: opaque, nothing is cut); y: 1 = alpha-to-coverage (CoverageOf); zw: unused
+    float4 materialAlpha;    // x: the cutoff (0: opaque, nothing is cut); y: 1 = alpha-to-coverage (CoverageOf); z: 1 = blended by its alpha; w: unused
     float4 faceSphere;       // xyz: the centre of the face's sphere in the world (render/SkinModel.h FaceCentre); w: 1 = the face
 };
 

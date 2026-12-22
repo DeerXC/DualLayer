@@ -24,7 +24,8 @@ namespace dl
 enum class AlphaMode
 {
     Opaque, ///< alpha is ignored
-    Cutout, ///< a pixel whose alpha is below the cutoff is thrown away (glTF MASK): hair, lashes, leaves
+    Cutout, ///< a pixel whose alpha is below the cutoff is thrown away (glTF MASK): hair, leaves
+    Blend,  ///< laid over what is behind it by its alpha (glTF BLEND), after the opaque parts: a figure's eyes and brows
 };
 
 /// The light a material is drawn with (docs/ARCHITECTURE.md Materials, Skinned characters). Not a field of glTF: the
@@ -43,6 +44,7 @@ struct Material
     AlphaMode alphaMode = AlphaMode::Opaque;
     float alphaCutoff = 0.5f;                   ///< 0 .. 1, used by Cutout only
     bool doubleSided = false;                   ///< false: the back faces are culled
+    bool throughHair = false;                   ///< Blend: also faintly seen through the hair in front (the brows)
     Shading shading = Shading::Town;
 };
 

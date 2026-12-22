@@ -113,7 +113,7 @@ CharacterOut VSSkinned(VSSkinnedIn input)
     output.position = o.position;
     output.worldPosition = o.worldPosition;
     output.worldNormal = o.worldNormal;
-    output.tone = o.tone;
+    output.tone = float4(o.tone.rgb, 1.0); // a figure is not the city's: the flag carries the share of its opacity instead
     output.knobs = o.knobs;
     output.uv = o.uv;
     output.colourUv = o.colourUv;
@@ -136,6 +136,21 @@ CharacterOut VSOutline(VSSkinnedIn input)
     // the w of a point in the clip space of a perspective is its depth along the view
     const float width = OutlineWidth(output.position.w, toonOutline.y, mask);
     output.worldPosition += normalize(output.worldNormal) * width;
+    output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
+    return output;
+}
+
+// The brows seen through the fringe: pulled toward the eye by more than the hair stands off the brow,
+// so they pass the depth test against it, and less than the head is deep, so they never show from behind. Their opacity
+// rides in the tone's alpha: faint, and gone as the face turns to its side, where they would lie over the cheek's edge.
+CharacterOut VSThroughHair(VSSkinnedIn input)
+{
+    const float pull = 0.06;  // UNITS: metres
+    const float faint = 0.4;  // of their own opacity
+    CharacterOut output = VSSkinned(input);
+    const float3 v = normalize(eye - output.worldPosition);
+    output.tone.a = faint * smoothstep(0.3, 0.7, dot(normalize(output.worldNormal), v));
+    output.worldPosition += v * pull;
     output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
     return output;
 }
@@ -261,9 +276,21 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     return lerp(skin, tights + light.light * (light.shading * sheen), saturate(mask.r * opacity));
 }
 
+// The alpha a figure's pixel leaves: the share of its samples a cut-out edge covers, a blended part's opacity, or the
+// moment of the last grade for an opaque one (the other two leave the picture's moment as it is).
+float CharacterAlpha(float alpha, float covered, float faint)
+{
+    if (materialAlpha.y > 0.5)
+    {
+        return covered;
+    }
+    return materialAlpha.z > 0.5 ? alpha * faint : gradeMoment.x;
+}
+
 float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
 {
     const float4 base = BaseColour(input.colourUv);
+    const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float3 n = CharacterNormal(input, front);
     const float3 v = normalize(eye - input.worldPosition);
     const StyleParams style = Style();
@@ -283,10 +310,10 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     float3 shaded = CharacterDiffuse(light, base.rgb, shade);
     // VRoid paints the hair's highlight as emission, which MToon adds unlit, so it would glow at night. In the game it
-    // is a highlight (6.7), lit by the direct light only: the sun or the moon where the ramp says lit, and the lamps.
-    // The sky is left out, as a highlight is the shine of a direct light: bright in the sun, gone in a shadow
+    // is a highlight (6.7), lit by what falls there: the sun or the moon where the ramp says lit, the lamps, and the sky,
+    // so the crown keeps its band when she stands with her front in the shade
     const float3 emissive = toonEmissive.rgb * toonEmissiveTexture.Sample(colourSampler, input.colourUv).rgb;
-    shaded += emissive * (light.light * light.shading + light.lamps);
+    shaded += emissive * (light.light * light.shading + light.lamps + light.sky);
     // MToon's rim: the matcap and the parametric rim, times as much of the light falling there as the mix says
     const float3 falling = light.light * light.shading + light.sky + light.lamps;
     const float3 rim = toonMatcap.rgb * toonMatcapTexture.Sample(colourSampler, MatcapUv(n, v)).rgb +
@@ -307,7 +334,8 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
             shaded = CharacterTights(input, n, v, lamps, shaded);
         }
     }
-    return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
+    return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style),
+                  CharacterAlpha(base.a, covered, input.tone.a));
 }
 
 // The outline's colour (6.7): the colour of the figure under it, toonOutline.z as bright, so it follows the light and
@@ -315,6 +343,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
 float4 PSOutline(CharacterOut input) : SV_Target
 {
     const float4 base = BaseColour(input.colourUv);
+    const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float3 n = normalize(input.worldNormal);
     const StyleParams style = Style();
     const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style, toonStep.x);
@@ -339,5 +368,6 @@ float4 PSOutline(CharacterOut input) : SV_Target
     {
         ink = lit * light.lamps + shade * light.lampsOnShade;
     }
-    return float4(ThroughAir(ink * toonOutline.z, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
+    return float4(ThroughAir(ink * toonOutline.z, input.worldPosition, 0.0, input.position.xy, style),
+                  CharacterAlpha(base.a, covered, input.tone.a));
 }

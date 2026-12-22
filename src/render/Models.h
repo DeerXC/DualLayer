@@ -468,6 +468,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_coverageBlend;     // a cut-out material: alpha-to-coverage
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // water: blended over what is behind it
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_waterDepth; // water: tested against the depth, not written
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes: as water, and at the same depth too
     std::vector<const scene::SceneObject*> m_water;               // the water of a frame, far to near (reused)
     std::vector<const scene::SceneObject*> m_halos;               // the halos of a frame (reused)
     // ---- light
@@ -576,12 +577,16 @@ class Models
         float yaw = 0.0f;
         unsigned states = scene::kAllStates;
     };
+    /// The eyes and the brows of a figure, after its opaque parts (ModelsSkinned.cpp).
+    void DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const DirectX::XMFLOAT3& faceCentre,
+                          float outlinePerMetre, int& counter);
     std::vector<GpuSkinned> m_skinnedModels;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;               // b5: cbuffer Joints, the joint palette
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_skinnedVertexShader; // VSSkinned
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_skinnedLayout;        // SkinnedVertex
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_toonBuffer;                // b7: cbuffer Toon, one material's MToon values
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_outlineVertexShader; // VSOutline
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_throughHairVertexShader; // VSThroughHair
     Microsoft::WRL::ComPtr<ID3D11ComputeShader> m_clothShader; // CSCloth
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_clothConstants;     // b0 of CSCloth: cbuffer ClothFrame
     /// Steps the GPU's cloth of `model` when a step waits (ModelsCloth.cpp), before its first pass of the frame.

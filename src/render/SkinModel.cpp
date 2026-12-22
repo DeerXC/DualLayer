@@ -398,16 +398,16 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         Material& material = model.materials[m];
         material.baseColorTexture = read.Text(kTextureBytes);
         ReadFloats(read, material.baseColorFactor, 4);
-        const std::uint32_t alpha = read.U32(); // 0 opaque, 1 cutout, 2 blend
-        // a blended material is cut out at its cutoff for now; its toon part remembers that it blends
-        material.alphaMode = alpha == 0 ? AlphaMode::Opaque : AlphaMode::Cutout;
+        const std::uint32_t alpha = read.U32(); // 0 opaque, 1 cutout, 2 blend, 3 blend and seen through the hair
+        material.alphaMode = alpha == 0 ? AlphaMode::Opaque : (alpha == 1 ? AlphaMode::Cutout : AlphaMode::Blend);
+        material.throughHair = alpha == 3;
         material.alphaCutoff = read.F32();
         material.doubleSided = read.U32() != 0;
         const std::uint32_t shading = read.U32();
         ReadToon(read, model.toons[m]);
-        model.toons[m].blend = alpha == 2;
+        model.toons[m].blend = alpha >= 2;
         const int outline = model.toons[m].outlineWidthMode;
-        if (alpha > 2 || shading > 2 || outline < 0 || outline > 2)
+        if (alpha > 3 || shading > 2 || outline < 0 || outline > 2)
         {
             error = "an alpha mode of " + std::to_string(alpha) + ", a shading of " + std::to_string(shading) +
                     " or an outline mode of " + std::to_string(outline);

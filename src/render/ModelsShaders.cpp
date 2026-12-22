@@ -96,6 +96,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ComPtr<ID3DBlob> skinnedBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSSkinned", out.skinnedVS, &skinnedBlob);
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSOutline", out.outlineVS); // its input is VSSkinned's
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSThroughHair", out.throughHairVS);         // the same
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSOutline", out.outlinePS);
     ok &= MakeComputeShader(m_device.Get(), kClothShaderPath, "CSCloth", out.clothCS);
     ok &= MakePixelShader(m_device.Get(), kSeaEnergyShaderPath, "PSStep", out.seaStepPS);
@@ -197,6 +198,7 @@ void Models::UseShaders(ShaderSet& set)
     m_skinnedVertexShader = std::move(set.skinnedVS);
     m_skinnedLayout = std::move(set.skinnedLayout);
     m_outlineVertexShader = std::move(set.outlineVS);
+    m_throughHairVertexShader = std::move(set.throughHairVS);
     m_outlinePixelShader = std::move(set.outlinePS);
     m_clothShader = std::move(set.clothCS);
     m_seaStepShader = std::move(set.seaStepPS);
@@ -226,6 +228,7 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_skinnedVertexShader.Get(), "Models.Skinned.VS");
     SetDebugName(m_skinnedLayout.Get(), "Models.Skinned.InputLayout");
     SetDebugName(m_outlineVertexShader.Get(), "Models.Outline.VS");
+    SetDebugName(m_throughHairVertexShader.Get(), "Models.ThroughHair.VS");
     SetDebugName(m_outlinePixelShader.Get(), "Models.Outline.PS");
     SetDebugName(m_seaStepShader.Get(), "Models.SeaGlow.Step.PS");
 }
