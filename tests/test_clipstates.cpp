@@ -120,21 +120,25 @@ void TestFades()
     const ClipPose c = OneTurn(-1.0f);
     CHECK(Near(AngleOf(states.Blend(a)), 0.0f)); // the first pose is shown as it is
     CHECK(Near(states.IkWeight(), 1.0f));
-    // into the air: at first the pose shown before, exactly
-    states.Update(Off(0.016f, true));
-    CHECK(Near(AngleOf(states.Blend(b)), 0.0f));
+    // into the air: the first frame is already one frame on along the offset's curve, so nothing stands still for it
+    const float dt = 0.016f;
+    states.Update(Off(dt, true));
+    const float first = AngleOf(states.Blend(b));
+    CHECK(Near(first, 1.0f - dl::InertialOffset(1.0f, 0.0f, s.fadeSeconds, dt), 1.0e-3f));
+    CHECK(first > 0.001f && first < 0.1f); // a small step, no jump
     CHECK(Near(states.IkWeight(), 1.0f));
-    // half way through the fade: half way (an offset at rest dies out as 1 - smootherstep, half of it at half time)
-    states.Update(Off(s.fadeSeconds * 0.5f, true));
+    // half way along the curve: half way (an offset at rest dies out as 1 - smootherstep, half of it at half time)
+    states.Update(Off(s.fadeSeconds * 0.5f - dt, true));
     const ClipPose half = states.Blend(b);
     CHECK(Near(AngleOf(half), 0.5f, 1.0e-3f));
     CHECK(Near(half.rise, 0.5f, 1.0e-3f));
-    CHECK(Near(states.IkWeight(), 0.5f, 1.0e-3f));
-    // a landing in the middle: it starts from what was shown, the pose and the IK's weight
-    states.Update(Ground(0.016f));
+    const float ik = states.IkWeight();
+    CHECK(ik > 0.5f && ik < 0.75f); // the weight's own fade is one frame behind
+    // a landing in the middle: it starts from what was shown, the pose (one frame on) and the IK's weight
+    states.Update(Ground(dt));
     CHECK(states.State() == MotionState::Landing);
-    CHECK(Near(AngleOf(states.Blend(c)), 0.5f, 1.0e-3f));
-    CHECK(Near(states.IkWeight(), 0.5f, 1.0e-3f));
+    CHECK(Near(AngleOf(states.Blend(c)), -1.0f + dl::InertialOffset(1.5f, 0.0f, s.landFadeSeconds, dt), 1.0e-3f));
+    CHECK(Near(states.IkWeight(), ik, 1.0e-3f));
     // and ends on the landing's pose with the IK on
     MotionInput landing = Ground(s.landFadeSeconds);
     landing.landWeight = 1.0f;
@@ -480,7 +484,7 @@ void TestInertial()
     dl::ClipStates states;
     states.Blend(OneTurn(0.0f));
     states.Update(Off(0.016f, true));
-    CHECK(Near(AngleOf(states.Blend(OneTurn(1.0f))), 0.0f)); // no jump at the change
+    CHECK(AngleOf(states.Blend(OneTurn(1.0f))) < 0.1f); // no jump at the change
     states.Update(Off(states.Settings().fadeSeconds, true));
     CHECK(Near(AngleOf(states.Blend(OneTurn(1.0f))), 1.0f));
 }

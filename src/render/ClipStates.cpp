@@ -296,6 +296,7 @@ void ClipStates::MeasureOffsets(const ClipPose& target)
     {
         m_riseOffset.v0 = (m_shown.rise - m_shownBefore.rise) / m_lastDt;
     }
+    m_firstDt = m_lastDt;
 }
 
 ClipPose ClipStates::Blend(const ClipPose& target)
@@ -308,7 +309,9 @@ ClipPose ClipStates::Blend(const ClipPose& target)
     ClipPose out = target;
     if (m_shownSet && m_fade < 1.0f && m_offsets.size() == target.turns.size())
     {
-        const float t = m_fade * m_fadeSeconds;
+        // one frame on from the change already in its first frame: at 0 the offset gave back the pose of the frame
+        // before, and the figure stood still for a frame at every change
+        const float t = m_fade * m_fadeSeconds + m_firstDt;
         for (std::size_t j = 0; j < out.turns.size(); ++j)
         {
             const Offset& o = m_offsets[j];

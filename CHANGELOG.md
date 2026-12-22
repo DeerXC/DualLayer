@@ -278,6 +278,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The white ring round the evening sun narrower (cream from 17 degrees out): the near-white sky in the views toward the sun from 8.5 to 11 % of the picture down to 4.3 to 7 %, the other rings and the disc kept (2026-12-22, DESIGN 6.3, `shaders/sky.hlsli` SkyRingColour).
 - The idle's shift of weight over a foot: the pelvis moves 2.5 cm over it and tilts round that hip, and the foot IK bends a knee the way the thigh faces; both knees went 6 cm sideways together before, 3 cm with the pelvis now (2026-12-22, ARCHITECTURE Motion, `render/Attention.h` Weight, `render/FootIk.h` step 3).
 - The moves' shallower crouch made in the cooker: the hips raised as far as both legs reach with 15 degrees of bend on a curve smoothed under that reach, the legs solved there; `ShallowCrouch`, `ClipPose::lift` and `[motion] move_crouch` removed; the knee's added kink at a start 13 to 5 degrees, from a stand into the sprint 20 to 5 (2026-12-22, ARCHITECTURE Moves, `tools/skin/clips.py` The crouch).
+- A change of state shows its first frame one frame on along the fade: begun at 0 it repeated the pose before, and the figure stood still for a frame at every start, stop and landing (2026-12-23, ARCHITECTURE, `ClipStates::Blend`).
 
 ## m1-models (done, 2026-11-17)
 

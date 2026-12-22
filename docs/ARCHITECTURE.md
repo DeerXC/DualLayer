@@ -504,6 +504,7 @@ A jump enters the air at once, a fall only after `air_delay`, so the lip of a st
 Every change is an inertialization: the new state's pose is shown at once, plus each joint's offset from it to what was shown at the change (a turn about one axis, and metres for the rise), and the offset dies out over `fade_seconds` (`land_fade_seconds` into a landing) along `InertialOffset`.
 That curve is a polynomial of the fifth degree that starts at the offset with the speed it was changing at over the frame before and ends at 0 with no speed and no acceleration; an offset at rest dies out as 1 - smootherstep, a speed away from 0 is taken as none, and a fast one toward 0 ends it sooner so it never overshoots.
 A change in the middle of a fade takes its offset from what was shown, so nothing jumps.
+The first frame shown after a change is already one frame along that curve; begun at 0, it repeated the pose of the frame before and the figure stood still for a frame at every change.
 It replaced a frozen pose slerped toward the new one: the freeze held the old motion still for 0.15 s (a stop began on a pose with no motion in it), and two live states sampled together would cost twice the work and stack when fades overlap; the offset needs one sample of the new state and an axis and two numbers a joint.
 The numbers are in `[motion]`.
 

@@ -148,6 +148,7 @@ private:
     bool m_shownSet = false;
     bool m_offsetsDue = false;    ///< a change happened: the next Blend measures the offsets
     float m_lastDt = 0.0f;
+    float m_firstDt = 0.0f; ///< UNITS: seconds of the frame of the change: the offsets are one frame on from the start
     std::vector<Offset> m_offsets; ///< one a joint
     Offset m_riseOffset;
     float m_ikFrom = 1.0f;        ///< the IK's weight frozen at the last change
