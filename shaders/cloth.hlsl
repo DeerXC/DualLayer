@@ -30,6 +30,7 @@ cbuffer ClothFrame : register(b0)
     float4 timing;  // x h (seconds of a substep), y seconds carried from the last frame, z dt, w inertia
     float4 gravity; // xyz model space; w damping (1 / s)
     float4 solve;   // x stretch compliance, y bend compliance, z max distance, w thickness
+    float4 rub;     // x friction on a capsule
     float4 move[4]; // the rows of the body's move in the world since the last frame (row vectors: p' = p M)
     float4 capsules[CLOTH_MAX_CAPSULES * 4]; // each: last from (xyz, radius), last to, from, to
     uint4 colours[(3 * (CLOTH_MAX_COLOURS + 1) + 3) / 4]; // where each colour starts: stretch, bend, then fold
@@ -217,6 +218,7 @@ void CSCloth(uint t : SV_GroupIndex)
     for (uint k = 1; k <= steps.x; ++k)
     {
         const float along = timing.z > 0.0 ? saturate((float(k) * h - timing.y) / timing.z) : 1.0;
+        const float alongBefore = timing.z > 0.0 ? saturate((float(k - 1) * h - timing.y) / timing.z) : 1.0;
         float3 target = float3(0.0, 0.0, 0.0);
         const float3 before = x;
         // predict: the free particles by their velocity and gravity, the pinned ones onto the body at this time
@@ -272,13 +274,6 @@ void CSCloth(uint t : SV_GroupIndex)
         if (mine && w > 0.0)
         {
             x = g_x[t];
-            // the tether: no further from the skinned place than its share of max_distance
-            const float3 off = x - target;
-            const float far = length(off);
-            if (far > reach && far > 1.0e-9)
-            {
-                x = target + off * (reach / far);
-            }
             // the backstop: over the plane of the body vertex under the particle (Cloth.h)
             const float4 under = clothBody[2 * n + counts.y + t];
             const float4 upNow = clothBody[3 * n + counts.y + t];
@@ -294,7 +289,7 @@ void CSCloth(uint t : SV_GroupIndex)
                     x += up * (keepOver - over);
                 }
             }
-            // the capsules, last: out to the radius plus the thickness
+            // the capsules: out to the radius plus the thickness, with friction (Cloth.cpp)
             for (uint c = 0; c < counts.z; ++c)
             {
                 const float4 lastFrom = capsules[4 * c];
@@ -322,8 +317,23 @@ void CSCloth(uint t : SV_GroupIndex)
                             away = float3(1.0, 0.0, 0.0); // a capsule of no length: a ball
                         }
                     }
-                    x = nearest + normalize(away) * keepOut;
+                    const float3 normal = normalize(away);
+                    const float3 pushed = nearest + normal * keepOut;
+                    const float depth = length(pushed - x);
+                    const float3 lastA = lerp(lastFrom.xyz, capsules[4 * c + 2].xyz, alongBefore);
+                    const float3 lastE = lerp(capsules[4 * c + 1].xyz, capsules[4 * c + 3].xyz, alongBefore);
+                    const float3 slip = pushed - before - lerp(a - lastA, e - lastE, u);
+                    const float3 slide = slip - normal * dot(slip, normal);
+                    const float slid = length(slide);
+                    x = pushed - slide * (slid > 1.0e-9 ? min(1.0, rub.x * depth / slid) : 0.0);
                 }
+            }
+            // the tether, last: no further from the skinned place than its share of max_distance
+            const float3 off = x - target;
+            const float far = length(off);
+            if (far > reach && far > 1.0e-9)
+            {
+                x = target + off * (reach / far);
             }
             g_x[t] = x;
             v = (x - before) * (1.0 / h);

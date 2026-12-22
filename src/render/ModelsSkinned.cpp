@@ -10,6 +10,7 @@
 // draws; a handful of people, each drawn on its own, need neither.
 #include "render/ModelsInternal.h"
 
+#include <algorithm>
 #include <cstring>
 
 using Microsoft::WRL::ComPtr;
@@ -27,8 +28,8 @@ namespace
 /// After the palette one uint4: the run of vertices a cloth moves (first, count, 0, 0).
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
-constexpr UINT kJointBufferBytes = kPaletteBytes + 16;
-static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run");
+constexpr UINT kJointBufferBytes = kPaletteBytes + 32;
+static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run and span");
 static_assert(kJointBufferBytes <= D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16, "a constant buffer holds 64 KB");
 
 } // namespace
@@ -200,6 +201,21 @@ void Models::SetSkinnedMoves(int index, const std::vector<float>& moves)
     }
     model.pendingMoves = moves;
     model.movesChanged = true;
+}
+
+void Models::SetSkinnedClothSpan(int index, const ClothMesh& mesh)
+{
+    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()) || mesh.rest.empty())
+    {
+        return;
+    }
+    float(&span)[2] = m_skinnedModels[static_cast<std::size_t>(index)].clothSpan;
+    span[0] = span[1] = mesh.rest[1];
+    for (std::size_t i = 1; i < mesh.rest.size(); i += 3)
+    {
+        span[0] = std::min(span[0], mesh.rest[i]);
+        span[1] = std::max(span[1], mesh.rest[i]);
+    }
 }
 
 void Models::SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count, const std::vector<float>& drawn)
@@ -386,6 +402,11 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         run[1] = model.clothView ? model.clothCount : 0u;
         run[2] = 0u;
         run[3] = 0u;
+        float* span = reinterpret_cast<float*>(run + 4);
+        span[0] = model.clothSpan[0];
+        span[1] = model.clothSpan[1];
+        span[2] = 0.0f;
+        span[3] = 0.0f;
         context->Unmap(m_jointBuffer.Get(), 0);
         const XMMATRIX world =
             XMMatrixRotationY(model.yaw) * XMMatrixTranslation(model.position.x, model.position.y, model.position.z);

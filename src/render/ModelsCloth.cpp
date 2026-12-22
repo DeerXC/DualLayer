@@ -1,7 +1,7 @@
 // ModelsCloth.cpp - the skirt's cloth solved on the GPU (render/Cloth.h, shaders/cloth.hlsl): its buffers, made once,
 // the body written each frame, and one dispatch of one thread group before the first pass that draws the figure.
 //
-// WHY the CPU still works out the body (the skinned places, the capsules, the schedule): 381 skinned places and six
+// WHY the CPU still works out the body (the skinned places, the capsules, the schedule): 381 skinned places and seven
 // capsules are a few microseconds, and the CPU's Cloth has them anyway; the GPU does what grows with the cloth, the
 // substeps. The output is a buffer the vertex shader reads as t15, as the CPU's cloth is, so the drawing is the same.
 #include "render/ModelsInternal.h"
@@ -32,6 +32,7 @@ struct ClothConstants
     float timing[4];
     float gravity[4];
     float solve[4];
+    float rub[4];
     float move[4][4];
     float capsules[kMaxCapsules * 4][4];
     std::uint32_t colours[(3 * (kMaxColours + 1) + 3) / 4 * 4];
@@ -261,6 +262,7 @@ void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& clo
     c.solve[1] = settings.bendCompliance;
     c.solve[2] = settings.maxDistance;
     c.solve[3] = settings.thickness;
+    c.rub[0] = settings.friction;
     for (int r = 0; r < 4; ++r)
     {
         for (int k = 0; k < 3; ++k)

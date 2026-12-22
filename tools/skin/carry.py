@@ -1,16 +1,20 @@
-"""carry.py - what the traveller carries: the instant camera at her hip on a strap across the body (docs/DESIGN.md 6.7),
+"""carry.py - what the traveller carries: the instant camera on her back on a strap across the body (docs/DESIGN.md 6.7),
 added to the cooked character by cook.py --camera.
 
 The strap. A strap under tension takes the shortest way round the body, so in the plane it lies in it is the convex hull
 of the body's section: it touches the shoulder, the chest and the hip and spans the hollows between them. The plane
-holds the line from the left shoulder to the right hip and the axis from back to front. Two sections are taken, one at
-each edge of the strap, so each edge lies on the body by itself and the strap leans with the surface.
+holds the line from the left shoulder to the right hip and the axis from back to front.
+Across, it is a flat ribbon of one width, square to its way and to the body's normal under it (strap): cut by two planes
+instead, its edges would stand far apart wherever the body is steep to them, as at the side of the hip.
 Every point of it is bound to the joints of the nearest cloth of the torso (the skirt's and the sleeve's own small joints
 counted as the hip's and the shoulder's), averaged along the strap, so it bends with the back and slides nowhere.
+It is open: its two ends narrow into dark tabs that sit in the camera's lugs, and the last of each moves with the camera.
 
-The camera. A rigid body of boxes and a lens, held by one new joint at the strap's lug behind the right hip, which is a
-spring of one bone (VRMC_springBone, as the hair is): it swings a little late in the run and settles after a stop. It
-hangs on the back of the hip, clear of the arm's swing at the side and of the thigh's in front.
+The camera. A rigid body held by one new joint of the lower back between its two lugs, which is a spring of one bone
+(VRMC_springBone, as the hair is): it swings a little late in the run and settles after a stop. It is worn slid round
+to the small of the back, as one does to run and climb: clear of the arm's swing, of the thigh and of the skirt; and it
+leans as the cloth under it does. A second
+joint at its bottom gives the skirt's cloth a capsule to stay behind (render/Cloth.cpp kCapsules).
 
 The colours are cells of one small picture, so the whole prop is one material and one draw.
 """
@@ -21,21 +25,28 @@ import zlib
 import numpy as np
 from PIL import Image
 
-WIDTH = 0.026                       # metres: the strap
+WIDTH = 0.024                       # metres: the strap
 THICK = 0.003
 CLEAR = 0.005                       # metres between the cloth and the strap
-SKIRT_CLEAR = 0.012                 # and round the hip, where the skirt's cloth moves under it
+SKIRT_CLEAR = 0.014                 # and round the hip, where the skirt's cloth moves under it
 SHOULDER = (-0.088, 1.36)           # x, y of the line it lies along, seen from the front: the left shoulder
 HIP = (0.135, 1.030)                # and the right hip
 POINTS = 96                         # along the strap
-LUG = np.array((0.058, 1.030))      # x, y the camera hangs from, at the back
-FACING = (0.30, 0.0, -1.0)          # the way the lens looks as it hangs: back and out
-SIZE = np.array((0.105, 0.085, 0.046))   # metres: the camera's body, across, up, deep
+LUG = np.array((0.072, 1.115))      # x, y the camera hangs from: up the back from the hip, clear of the arm and the skirt
+FACING = (0.20, 0.0, -1.0)          # the way the lens looks as it hangs: back and out
+SIZE = np.array((0.098, 0.078, 0.038))   # metres: the camera's body, across, up, deep
+OFF = 0.006                         # metres between the camera's back and the cloth under it
+RING = np.array((0.057, -0.014))    # x, y of its two lugs from the joint between them: the rings the strap ends in
+FOOT = (0.0, -0.064, 0.008)          # its bottom, a joint for the skirt's capsule from joint to joint
+TAB = 0.050                         # metres: the end of the strap that narrows, darkens and moves with the camera
+TAB_WIDTH = 0.012
+BUCKLE = 0.17                       # metres down the chest from the shoulder: the slide the length is set by
 
 #           base               shade (sRGB, 0 .. 255)
-COLOURS = {"strap": ((186, 92, 68), (146, 78, 76)), "edge": ((140, 62, 48), (108, 54, 54)),
-           "shell": ((250, 240, 222), (200, 188, 186)), "dark": ((58, 58, 68), (40, 40, 52)),
-           "glass": ((70, 92, 122), (34, 44, 70)), "metal": ((196, 192, 186), (140, 134, 142))}
+COLOURS = {"strap": ((168, 78, 62), (122, 58, 62)), "edge": ((140, 63, 54), (102, 48, 54)),
+           "shell": ((226, 216, 200), (168, 158, 168)), "dark": ((46, 52, 74), (30, 34, 54)),
+           "rubber": ((34, 36, 48), (22, 24, 36)), "glass": ((52, 76, 112), (26, 36, 62)),
+           "glint": ((206, 222, 236), (120, 140, 170)), "metal": ((176, 174, 176), (112, 110, 124))}
 CELL = 8                            # pixels: a colour's square in the picture
 
 
@@ -76,54 +87,75 @@ class Mesh:
         order = (0, 1, 2, 0, 2, 3) if np.dot(flat, np.mean(normals, axis=0)) > 0 else (0, 2, 1, 0, 3, 2)
         self.i += [first + k for k in order]
 
-    def box(self, centre, size, colour, bevel=0.0):
-        """A box; with `bevel`, its four edges along z cut at 45 degrees and rounded in the light."""
-        c, h = np.asarray(centre, float), np.asarray(size, float) / 2
-        x, y, b = h[0], h[1], bevel
-        ring = [(x, -y + b), (x, y - b), (x - b, y), (-x + b, y), (-x, y - b), (-x, -y + b), (-x + b, -y), (x - b, -y)]
-        if b == 0.0:
-            ring = [(x, -y), (x, y), (-x, y), (-x, -y)]
-        self.prism(c, ring, h[2], colour, smooth=False)
-
-    def prism(self, c, ring, depth, colour, smooth, cap=None):
-        """The ring (x, y round z) from -depth to depth along z with both caps."""
-        n = len(ring)
-        for k in range(n):
-            a, b = np.array(ring[k]), np.array(ring[(k + 1) % n])
-            out = np.array((b[1] - a[1], a[0] - b[0]))
-            out /= np.linalg.norm(out)
-            na = nb = (*out, 0)
-            if smooth:
-                na, nb = (*(a / np.linalg.norm(a)), 0), (*(b / np.linalg.norm(b)), 0)
-            self.quad([c + (*a, -depth), c + (*b, -depth), c + (*b, depth), c + (*a, depth)], colour, [na, nb, nb, na])
-        for side in (-1, 1):
+    def loft(self, centre, rings, colour, cap=None):
+        """A closed skin over rings of points [(x, y), ...] at depths z, back to front, its normals averaged over the
+        faces round each corner, so an edge of several rings is lit as a round one; flat caps close it."""
+        z = np.array([r[0] for r in rings])
+        at = np.array([np.column_stack((r[1], np.full(len(r[1]), d))) for r, d in zip(rings, z)])
+        rows, n = at.shape[:2]
+        faces = np.zeros_like(at)
+        for r in range(rows - 1):
+            for k in range(n):
+                a, b, c, d = at[r, k], at[r, (k + 1) % n], at[r + 1, (k + 1) % n], at[r + 1, k]
+                f = np.cross(c - a, d - b)
+                f *= np.sign(f @ ((a + b + c + d) / 4 - (0, 0, z.mean())) or 1.0)
+                for q in ((r, k), (r, (k + 1) % n), (r + 1, (k + 1) % n), (r + 1, k)):
+                    faces[q] += f
+        faces /= np.maximum(np.linalg.norm(faces, axis=2, keepdims=True), 1e-12)
+        c = np.asarray(centre, float)
+        for r in range(rows - 1):
+            for k in range(n):
+                q = ((r, k), (r, (k + 1) % n), (r + 1, (k + 1) % n), (r + 1, k))
+                self.quad([c + at[j] for j in q], colour, [faces[j] for j in q])
+        for row, side in ((0, -1), (rows - 1, 1)):
             for k in range(1, n - 1, 2):
-                q = [ring[0], ring[k], ring[k + 1], ring[(k + 2) % n]]
-                self.quad([c + (*v, side * depth) for v in q], cap or colour, [(0, 0, side)] * 4)
+                self.quad([c + at[row, j] for j in (0, k, k + 1, (k + 2) % n)], cap or colour, [(0, 0, side)] * 4)
 
-    def lens(self, centre, radius, depth, colour, cap=None):
-        turn = np.linspace(0, 2 * np.pi, 21)[:-1]
-        self.prism(np.asarray(centre, float), [(radius * np.cos(a), radius * np.sin(a)) for a in turn], depth, colour,
-                   smooth=True, cap=cap)
+    def block(self, centre, size, colour, corner, edge, cap=None):
+        """A rounded box: its four edges along z of radius `corner`, those round its front and back of radius `edge`."""
+        w, h, d = np.asarray(size, float) / 2
+
+        def ring(inset):
+            r = max(corner - inset, 0.0005)
+            turn = np.radians(np.arange(0, 360, 90)[:, None] + np.linspace(0, 90, 5)).ravel()
+            sx, sy = np.sign(np.cos(turn.reshape(4, 5).mean(1))), np.sign(np.sin(turn.reshape(4, 5).mean(1)))
+            middle = np.column_stack((sx * (w - inset - r), sy * (h - inset - r))).repeat(5, 0)
+            return middle + r * np.column_stack((np.cos(turn), np.sin(turn)))
+        bend = np.radians((90, 45, 0))
+        rings = [(-d + edge * (1 - np.sin(np.pi / 2 - a)), ring(edge * (1 - np.cos(np.pi / 2 - a)))) for a in bend]
+        self.loft(centre, rings + [(-z, r) for z, r in reversed(rings)], colour, cap)
+
+    def round(self, centre, steps, colour, cap=None):
+        """A turned shape: [(radius, z), ...] from back to front."""
+        turn = np.linspace(0, 2 * np.pi, 25)[:-1]
+        circle = np.column_stack((np.cos(turn), np.sin(turn)))
+        self.loft(centre, [(z, r * circle) for r, z in steps], colour, cap)
 
 
 def camera():
-    """The instant camera in its own axes: x across, y up, +z out of the lens, the lug (the origin) at its top's middle."""
+    """The instant camera in its own axes: x across, y up, +z out of the lens, the joint (the origin) between its lugs."""
     m = Mesh()
     w, h, d = SIZE
-    down = -h / 2 - 0.006
-    m.box((0, down, 0), (w, h, d), "shell", 0.010)
-    m.box((0, down - 0.012, d / 2 + 0.004), (w * 0.86, h * 0.52, 0.010), "dark", 0.006)      # the front plate
-    m.box((0, down - h / 2 + 0.006, d / 2 + 0.006), (w * 0.80, 0.007, 0.016), "metal")        # the slot a photo leaves by
-    m.box((0, down - h * 0.335, d / 2 + 0.0095), (w * 0.86, 0.005, 0.002), "strap")            # one stripe, the strap's red
-    m.lens((0, down - 0.006, d / 2 + 0.012), 0.021, 0.012, "dark")
-    m.lens((0, down - 0.006, d / 2 + 0.023), 0.0165, 0.003, "metal")
-    m.lens((0, down - 0.006, d / 2 + 0.0265), 0.0125, 0.001, "glass")
-    m.box((-w * 0.30, down + h * 0.32, d / 2 + 0.001), (0.026, 0.017, 0.006), "glass")        # the flash
-    m.box((w * 0.32, down + h * 0.32, d / 2 + 0.001), (0.015, 0.013, 0.006), "dark")          # the finder
-    m.box((w * 0.32, 0.002, 0), (0.026, 0.012, d * 0.7), "dark")                               # the finder's hump
+    y, f = -h / 2 + 0.006, d / 2                                       # the body's middle, and its front
+    m.block((0, y, 0), (w, h, d), "shell", 0.014, 0.006)
+    m.block((0, y - h * 0.30, f + 0.004), (w * 0.90, h * 0.34, 0.020), "dark", 0.006, 0.004)     # the step a photo leaves by
+    m.block((0, y - h * 0.40, f + 0.0142), (w * 0.72, 0.005, 0.002), "rubber", 0.001, 0.0005)     # its slot
+    m.block((0, y - h * 0.10, f + 0.0005), (w * 0.985, 0.006, 0.003), "strap", 0.001, 0.001)     # one stripe, the strap's red
+    lens = (0, y + 0.004, f)
+    m.round(lens, ((0.0270, -0.002), (0.0270, 0.006), (0.0255, 0.0075)), "dark")                  # the barrel, stepped
+    m.round(lens, ((0.0225, 0.007), (0.0225, 0.0145), (0.0210, 0.0160)), "rubber")
+    m.round(lens, ((0.0180, 0.0155), (0.0180, 0.0172), (0.0168, 0.0180)), "metal")
+    m.round(lens, ((0.0145, 0.0175), (0.0140, 0.0186), (0.0100, 0.0196)), "glass")
+    m.block((lens[0] - 0.0055, lens[1] + 0.0055, f + 0.0197), (0.006, 0.004, 0.001), "glint", 0.0015, 0.0003)
+    m.block((-w * 0.33, y + h * 0.32, f + 0.001), (0.026, 0.015, 0.005), "metal", 0.003, 0.0015)  # the flash
+    m.block((-w * 0.33, y + h * 0.32, f + 0.0036), (0.021, 0.010, 0.002), "glint", 0.002, 0.0008)
+    m.block((w * 0.34, y + h * 0.32, f + 0.001), (0.016, 0.014, 0.005), "dark", 0.003, 0.0015)    # the finder
+    m.block((w * 0.34, y + h * 0.32, f + 0.0036), (0.010, 0.008, 0.002), "glass", 0.002, 0.0008)
+    m.block((w * 0.36, y + h * 0.02, f + 0.0015), (0.010, 0.010, 0.006), "strap", 0.004, 0.0015)  # the shutter
+    m.block((0, y, -f), (w * 0.80, h * 0.78, 0.003), "dark", 0.006, 0.001)                        # the film's door
     for side in (-1, 1):
-        m.box((side * (w / 2 + 0.002), down + h * 0.30, 0), (0.006, 0.012, 0.014), "metal")     # the strap's lugs
+        m.block((side * (w / 2 + 0.002), RING[1], 0), (0.008, 0.009, 0.010), "metal", 0.002, 0.001)
+        m.block((side * RING[0], RING[1], 0), (0.003, 0.012, 0.018), "metal", 0.001, 0.001)
     return m
 
 
@@ -216,42 +248,106 @@ def evenly(ring, count):
     return np.stack([np.interp(at, far, closed[:, c]) for c in (0, 1)], 1)
 
 
+def smooth(a, passes):
+    """Rows averaged with their neighbours along an open line, its ends kept in place."""
+    for _ in range(passes):
+        a = np.concatenate((a[:1], (a[:-2] + 2 * a[1:-1] + a[2:]) / 4, a[-1:]))
+    return a
+
+
+def unit(a):
+    return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
+
+
 def strap(cooked, images):
-    """The strap's mesh and its vertices' joints and weights, and the place on it the camera hangs from."""
+    """The strap's mesh, its vertices' joints and weights (a column more than the figure has joints: the camera's), and
+    the camera's place: its joint and its axes, as rows."""
     tri, kept, _ = torso(cooked, images)
     corners = cooked["positions"][tri]
     top, low = np.array((*SHOULDER, 0.0)), np.array((*HIP, 0.0))
     origin = (top + low) / 2
-    along = (top - low) / np.linalg.norm(top - low)
+    along = unit(top - low)
     ahead = np.array((0.0, 0.0, 1.0))
-    normal = np.cross(ahead, along)
-    edges = [origin + s[:, :1] * ahead + s[:, 1:] * along + side * normal for side in (-WIDTH / 2, WIDTH / 2)
-             for s in [section(corners, origin, along, normal, side)]]
-    middle = (edges[0] + edges[1]) / 2
-    # each place's joints: those of the nearest cloth, averaged over its neighbours along the strap
+    ring = section(corners, origin, along, np.cross(ahead, along), 0.0)
+    ring = origin + ring[:, :1] * ahead + ring[:, 1:] * along
     used = np.unique(tri)
-    cloth = cooked["positions"][used]
-    near = used[[int(np.argmin(((cloth - p) ** 2).sum(1))) for p in middle]]
-    w = kept[near] / np.maximum(kept[near].sum(1, keepdims=True), 1e-6)
-    for _ in range(6):
-        w = (np.roll(w, 1, 0) + 2 * w + np.roll(w, -1, 0)) / 4
+    cloth, normals = cooked["positions"][used], unit(cooked["normals"][used].astype(float))
+
+    def near(p, count):
+        return np.argsort(((cloth - p) ** 2).sum(1))[:count]
+    # the camera: where the line passes the back of the hip, off the cloth there and leaning as it does
+    back = np.nonzero(ring[:, 2] < origin[2])[0]
+    at = back[np.argmin(((ring[back][:, :2] - LUG) ** 2).sum(1))]
+    z = unit(np.array(FACING))
+    under = [near(ring[at] + (0, -down, 0), 12) for down in (0.0, SIZE[1])]
+    lean = (cloth[under[0]].mean(0) - cloth[under[1]].mean(0)) @ z / SIZE[1]
+    z = unit(z + np.array((0.0, np.clip(lean, -0.35, 0.35), 0.0)))
+    x = unit(np.cross((0.0, 1.0, 0.0), z))
+    axes = np.array((x, np.cross(z, x), z))
+    pivot = ring[at] + z * (SIZE[2] / 2 + OFF)
+    # the strap: the line without the piece the camera takes, its two ends led into the lugs
+    ring = np.roll(ring, -at, 0)
+    step = np.linalg.norm(np.roll(ring, -1, 0) - ring, axis=1).mean()
+    cut = int(np.ceil((RING[0] + 0.012) / step))
+    line = ring[cut:len(ring) - cut + 1]
+    lugs = [pivot + side * RING[0] * axes[0] + RING[1] * axes[1] for side in (-1, 1)]
+    if np.linalg.norm(line[0] - lugs[0]) > np.linalg.norm(line[0] - lugs[1]):
+        lugs.reverse()
+    far = np.arange(len(line)) * step
+    ends = [np.clip(1 - far / (1.6 * TAB), 0, 1) ** 2, np.clip(1 - far[::-1] / (1.6 * TAB), 0, 1) ** 2]
+    line = line + ends[0][:, None] * (lugs[0] - line[0]) + ends[1][:, None] * (lugs[1] - line[-1])
+    line = smooth(line, 2)
+    # its way, the way out of the body (the mean normal of the cloth facing out of the ring), and across: one ribbon
+    way = unit(np.gradient(line, axis=0))
+    away = np.cross(way, np.cross(ahead, along))
+    away *= np.sign((away * (line - line.mean(0))).sum(1))[:, None]
+    out = []
+    for p, a in zip(line, away):
+        n = normals[near(p, 24)]
+        n = n[n @ a > 0.3]
+        out.append(n.mean(0) if len(n) else a)
+    out = unit(smooth(np.array(out), 16))
+    out = unit(out - (out * way).sum(1, keepdims=True) * way)
+    side = np.cross(way, out)
+    tab = np.maximum(np.clip(1 - far / TAB, 0, 1), np.clip(1 - far[::-1] / TAB, 0, 1))
+    half = (WIDTH + (TAB_WIDTH - WIDTH) * np.clip(1.4 * tab, 0, 1))[:, None] / 2
+    # off the cloth: over the highest of all its layers under the ribbon (the blouse's hem lies on the skirt)
+    faces = cooked["positions"][tri]
+    dots = np.concatenate((cloth, faces.mean(1), (faces + np.roll(faces, 1, 1)).reshape(-1, 3) / 2))
+    lack = np.zeros(len(line))
+    for k, p in enumerate(line):
+        d = dots[((dots - p) ** 2).sum(1) < 0.04 ** 2] - p
+        height = d @ out[k]
+        under_it = (np.abs(d @ side[k]) < WIDTH / 2 + 0.004) & (np.abs(d @ way[k]) < 0.012) & (height < 0.03)
+        if under_it.any():
+            lack[k] = max(0.0, height[under_it].max() + CLEAR)
+    lack = np.array([lack[max(k - 2, 0):k + 3].max() for k in range(len(lack))])[:, None]
+    line = line + smooth(lack * (1 - np.clip(2 * tab - 0.6, 0, 1))[:, None], 3) * out
+    # the joints: those of the nearest cloth, averaged over the neighbours along the strap; the ends the camera's
+    w = kept[used[[near(p, 1)[0] for p in line]]]
+    w = np.column_stack((smooth(w / np.maximum(w.sum(1, keepdims=True), 1e-6), 6), np.zeros(len(line))))
+    held = np.clip(1.5 * tab, 0, 1)[:, None]
+    w *= 1 - held
+    w[:, -1:] += held
     m, bound = Mesh(), []
-    tangent = np.roll(middle, -1, 0) - np.roll(middle, 1, 0)
-    out = np.cross(edges[1] - edges[0], tangent)
-    out /= np.linalg.norm(out, axis=1)[:, None]
-    out *= np.sign((out * (middle - middle.mean(0))).sum(1))[:, None]
-    a0, b0 = edges
-    a1, b1 = a0 + THICK * out, b0 + THICK * out
-    side = (b0 - a0) / np.linalg.norm(b0 - a0, axis=1)[:, None]
-    for k in range(POINTS):
-        n = (k + 1) % POINTS
-        for q, colour, normals in (((a1, b1), "strap", (out, out)), ((a0, a1), "edge", (-side, -side)),
-                                   ((b0, b1), "edge", (side, side))):
-            m.quad([q[0][k], q[0][n], q[1][n], q[1][k]], colour, [normals[0][k], normals[0][n], normals[1][n], normals[1][k]])
-            bound += [k, n, n, k]
-    back = middle[:, 2] < origin[2]
-    lug = middle[back][np.argmin(((middle[back][:, :2] - LUG) ** 2).sum(1))]
-    return m, w[bound], lug + (THICK / 2) * out[np.argmin(((middle - lug) ** 2).sum(1))]
+
+    def ribbon(first, last, wide, thick, face, edge):
+        a0, b0 = line - wide * side, line + wide * side
+        a1, b1 = a0 + thick * out, b0 + thick * out
+        for k in range(first, last):
+            n = k + 1
+            for q, colour, normal in (((a1, b1), face(k), out), ((a0, a1), edge, -side), ((b0, b1), edge, side)):
+                m.quad([q[0][k], q[0][n], q[1][n], q[1][k]], colour, [normal[k], normal[n], normal[n], normal[k]])
+                bound.extend((k, n, n, k))
+        for k, turn in ((first, -1), (last, 1)):
+            m.quad([a0[k], b0[k], b1[k], a1[k]], edge, [turn * way[k]] * 4)
+            bound.extend((k,) * 4)
+    leather = np.nonzero(tab > 0.15)[0]
+    ribbon(0, len(line) - 1, half, THICK, lambda k: "edge" if k in leather or k + 1 in leather else "strap", "edge")
+    front = np.nonzero(line[:, 2] > origin[2])[0]
+    slide = front[np.argmin(np.abs(line[front][:, 1] - (SHOULDER[1] - BUCKLE)))]
+    ribbon(slide, slide + 1, half + 0.003, THICK + 0.003, lambda k: "metal", "metal")
+    return m, w[bound], (pivot, axes)
 
 
 def quantized(w):
@@ -268,20 +364,22 @@ def add(cooked, images):
     """Adds the strap and the camera to the cooked character: a joint with its spring, a part, a material, two images."""
     import cook
     names = [j["name"] for j in cooked["joints"]]
-    hips = names.index("hips")
-    band, w, lug = strap(cooked, images)
-    z = np.array(FACING) / np.linalg.norm(FACING)
-    turn = np.array((np.cross((0, 1, 0), z), (0, 1, 0), z))           # rows: the camera's axes in the model's
-    pivot = lug + z * (SIZE[2] / 2 + 0.004)
+    spine = names.index("spine")
+    band, w, (pivot, turn) = strap(cooked, images)
     rest = cook.bind_globals(cooked["joints"])
     world = np.eye(4)
+    world[:3, :3] = turn
     world[3, :3] = pivot
     parent = np.eye(4)
-    parent[:, :3] = rest[hips][:, :3]
+    parent[:, :3] = rest[spine][:, :3]
     local = world @ np.linalg.inv(parent)
     joint = len(names)
-    cooked["joints"].append({"parent": hips, "name": "camera", "local": local[:, :3],
+    cooked["joints"].append({"parent": spine, "name": "camera", "local": local[:, :3],
                              "inverse": np.linalg.inv(world)[:, :3]})
+    foot = np.eye(4)
+    foot[3, :3] = FOOT
+    cooked["joints"].append({"parent": joint, "name": "cameraFoot", "local": foot[:, :3],
+                             "inverse": np.linalg.inv(foot @ world)[:, :3]})
     body = camera()
     p = np.concatenate((np.array(band.p), np.array(body.p) @ turn + pivot))
     n = np.concatenate((np.array(band.n), np.array(body.n) @ turn))
@@ -311,6 +409,6 @@ def add(cooked, images):
                                 "cutoff": 0.5, "double": False, "shading": cook.CHARACTER, "toon": toon, "body": False})
     # the thighs hold it out of the legs; the spring is soft: it swings late, and its weight takes it back
     thighs = [k for k, c in enumerate(cooked["colliders"]) if cooked["joints"][c["joint"]]["name"] == "rightUpperLeg"]
-    cooked["springs"].append({"name": "Camera", "centre": hips, "colliders": thighs, "joints": [
-        {"joint": joint, "tail": [0.0, -float(SIZE[1]), 0.0], "hit_radius": 0.03, "stiffness": 0.3,
-         "gravity_power": 0.35, "gravity_dir": [0.0, -1.0, 0.0], "drag": 0.2}]})
+    cooked["springs"].append({"name": "Camera", "centre": spine, "colliders": thighs, "joints": [
+        {"joint": joint, "tail": [0.0, -float(SIZE[1]), 0.0], "hit_radius": 0.03, "stiffness": 0.7,
+         "gravity_power": 0.35, "gravity_dir": [0.0, -1.0, 0.0], "drag": 0.35}]})

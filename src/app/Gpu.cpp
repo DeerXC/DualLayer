@@ -448,6 +448,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", clothError.c_str());
         }
         playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
+        models.SetSkinnedClothSpan(playerSkinIndex, playerClothMesh);
         // where the cloth is solved: [cloth] gpu 1 on the GPU, 0 on the CPU, 2 both, the GPU's drawn and compared
         playerClothGpu = clothCheck ? 2 : std::clamp(config.GetInt("cloth", "gpu", 1), 0, 2);
         if (playerClothGpu != 0 && !playerClothMesh.skinVertex.empty() &&

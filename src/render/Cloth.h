@@ -22,14 +22,18 @@
 //             crease folded through itself keeps too; a pressed pleat would turn inside out and show its dark back
 //   attach    |x - x_anchor| <= the path along the cloth at rest to the nearest pinned particle (long-range
 //             attachment): the hem never hangs further from the waist than the cloth is long
-//   tether    |x - s| <= [cloth] max_distance * skirt weight, s the particle as the bones would skin it
 //   backstop  n . (x - q) >= min([cloth] thickness, the gap at rest), q the body vertex under the particle and n its
 //             normal, both skinned and blended from the last frame's to this one's across the substeps (a body
 //             that moves a whole frame's way at once leaves particles past the reach), for a particle at most
 //             kBackstopReach under that: the body (a hip, the back of a thigh) stays under the cloth where no capsule
 //             reaches. The skirt is skinned mostly to the hips and the body to the legs, so a leg moved back by a
 //             clip pokes through even the skinned skirt.
-//   collide   out of every capsule by its radius plus [cloth] thickness (applied last: a hand always wins)
+//   collide   out of every capsule by its radius plus [cloth] thickness; the slide along it, against its own move, is
+//             taken back by up to [cloth] friction times that push (Coulomb's cone), so a raised thigh keeps the hem
+//             it lifts and the cloth does not run up to the hip
+//   tether    |x - s| <= [cloth] max_distance * skirt weight, s the particle as the bones would skin it. Applied last:
+//             at the lap, where the weight is small, the skinned place is right and the end of a thigh's capsule is
+//             not, and a push there would throw neighbours to either side of the leg and tear the cloth
 // Each kind of constraint is split into colours (no two constraints of one colour share a particle), solved colour by
 // colour; on the GPU a colour is solved in parallel (shaders/cloth.hlsl), and the CPU keeps the same order so that both
 // give the same result.
@@ -56,7 +60,8 @@ struct ClothSettings
     float bendCompliance = 2.0e-4f; ///< metres per newton: how soft the folds are (2e-4 keeps the pleats)
     float damping = 2.0f;           ///< 1 / seconds: the share of velocity lost per second
     float inertia = 0.3f;           ///< 0 .. 1: how much of the body's move in the world the cloth lags behind
-    float maxDistance = 0.10f;      ///< metres: how far a particle of skirt weight 1 may leave the skinned shape
+    float maxDistance = 0.07f;      ///< metres: how far a particle of skirt weight 1 may leave the skinned shape
+    float friction = 0.5f;          ///< the cloth on a capsule: the slide taken back, in depths it was pushed out by
     float thickness = 0.008f;       ///< metres: the cloth kept this far outside a capsule and over the body (backstop)
     float gravity = 9.81f;          ///< metres per second squared
 };
@@ -85,6 +90,7 @@ struct ClothCapsule
     int from = 0;
     int to = 0;
     float radius = 0.0f; ///< metres
+    float lap = 0.0f;    ///< a thigh: -1 the left one, 1 the right (Cloth::DrawOverThighs); 0 no thigh
 };
 
 constexpr std::uint32_t kNoUnder = 0xFFFFFFFFu; ///< a particle with no body under it (ClothMesh::under)
@@ -257,7 +263,11 @@ class Cloth
     float cutMetres = 0.3f;        ///< UNITS: metres a skinned particle may move in one frame (a cut between poses)
 
   private:
-    void Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along);
+    void DrawOverThighs(const ClothMesh& mesh, float thickness);
+    /// Moves the targets of the lap down a raised thigh: skinning leaves the hem at 22 cm of a thigh of 35 cm however far
+    /// it is raised, though the cloth over the bent hip has slack to give, so the hem would lie at the hip in a climb.
+    void DrawOverThighs(const ClothMesh& mesh);
+    void Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along, float alongBefore);
     void MakeDrawn(const ClothMesh& mesh);
 
     std::vector<float> m_x;          ///< per particle xyz

@@ -22,6 +22,7 @@ cbuffer Joints : register(b5)
 {
     row_major float3x4 jointPalette[256];
     uint4 clothRun;
+    float4 clothSpan; // x, y: the rest heights of the cloth's hem and top
 };
 
 cbuffer Toon : register(b7)
@@ -53,6 +54,8 @@ Buffer<float4> faceMoves : register(t13);
 // The cloth this frame (render/Cloth.h Cloth::Drawn): two float4 a vertex of the run, its place (w 1: moved by the
 // cloth, 0: skinned as it is, the waist band) and its normal, both in model space.
 Buffer<float4> clothDrawn : register(t15);
+
+static const float UNDER_CLOTH = 0.045; // UNITS: metres (VSSkinned)
 
 struct VSSkinnedIn
 {
@@ -123,6 +126,18 @@ CharacterOut VSSkinned(VSSkinnedIn input)
     float3 tangent = mul((float3x3)skin, input.tangent.xyz);
     tangent -= textured.normal * dot(textured.normal, tangent);
     output.worldTangent = float4(normalize(mul(tangent, (float3x3)world)), input.tangent.w);
+    // the body under the skirt gives way to it: its depth, and nothing else of it, lies UNDER_CLOTH further from the
+    // eye, so where a deeply bent hip comes through the cloth's coarse triangles the cloth is still what is seen. It
+    // comes in over the first centimetres above the hem, so the leg below keeps its own depth. (The body is the
+    // material with the tights' mask.)
+    if (toonTights.a > 0.5 && clothRun.y > 0)
+    {
+        const float up = input.position.y;
+        const float under = smoothstep(clothSpan.x, clothSpan.x + 0.05, up) * step(up, clothSpan.y);
+        const float3 away = normalize(output.worldPosition - eye) * (UNDER_CLOTH * under);
+        const float4 behind = mul(float4(output.worldPosition + away, 1.0), viewProjection);
+        output.position.z = behind.z / behind.w * output.position.w;
+    }
     return output;
 }
 

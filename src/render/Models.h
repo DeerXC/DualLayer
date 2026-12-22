@@ -262,6 +262,9 @@ class Models
     /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
     /// the weights changed: each call uploads the whole list.
     void SetSkinnedMoves(int index, const std::vector<float>& moves);
+    /// The heights the cloth of skinned model `index` hangs between at rest: the body there gives way to it in depth
+    /// (shaders/character_pass.hlsli VSSkinned).
+    void SetSkinnedClothSpan(int index, const ClothMesh& mesh);
     /// The cloth of skinned model `index` (render/Cloth.h Cloth::Drawn: eight floats a vertex of the run of `count`
     /// vertices from `first`; COPIED), drawn from the next frame on in place of the skinning of those vertices. The
     /// first call makes its buffer; a call of another run or length is ignored.
@@ -585,6 +588,7 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> clothView;
         std::uint32_t clothFirst = 0; ///< the run of vertices the cloth moves; count 0: none
         std::uint32_t clothCount = 0;
+        float clothSpan[2] = {0.0f, 0.0f}; ///< metres at rest: the hem and the top of the cloth
         std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
         bool clothChanged = false;
         // the cloth on the GPU (ModelsCloth.cpp): its inputs t0 .. t5 (t2, the body, written each frame), its state

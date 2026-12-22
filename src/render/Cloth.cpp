@@ -93,6 +93,10 @@ constexpr float kUnderAbove = 0.01f;   ///< metres: or how far over it, where th
 constexpr float kUnderAside = 0.015f;  ///< metres: how far from the particle's inward line
 constexpr float kUnderFacing = 0.3f;   ///< the least cosine between the body's normal and the particle's
 constexpr float kPinnedWeight = 0.02f;        ///< a particle with less skirt weight is the waist band: pinned
+constexpr float kLapSlide = 0.10f;            ///< UNITS: metres the lap's cloth is drawn down a thigh raised level
+constexpr float kLapHangs = -0.8f;            ///< the thigh's way up (its sine) from which it counts as raised
+constexpr float kLapSide = 0.05f;             ///< UNITS: metres each way of the middle where one leg's share fades
+constexpr float kLapFront = 0.08f;            ///< UNITS: metres before and behind the hips where the lap's share fades
 constexpr float kFrameSeconds = 1.0f / 60.0f; ///< the substeps count in this time ([cloth] substeps)
 
 /// The capsules: (from joint, to joint, the joint whose VRM colliders give the radius, the radius without them).
@@ -104,14 +108,16 @@ struct CapsuleOf
     const char* to;
     const char* sized;
     float radius;
+    float lap = 0.0f; // a thigh: the side of the lap it lifts, -1 the left (at -x), 1 the right
 };
 constexpr CapsuleOf kCapsules[] = {
-    {"leftUpperLeg", "leftLowerLeg", "leftUpperLeg", 0.078f},
-    {"rightUpperLeg", "rightLowerLeg", "rightUpperLeg", 0.078f},
+    {"leftUpperLeg", "leftLowerLeg", "leftUpperLeg", 0.078f, -1.0f},
+    {"rightUpperLeg", "rightLowerLeg", "rightUpperLeg", 0.078f, 1.0f},
     {"leftLowerArm", "leftHand", "leftLowerArm", 0.034f},
     {"rightLowerArm", "rightHand", "rightLowerArm", 0.034f},
     {"leftHand", "leftMiddleDistal", "leftHand", 0.029f},
     {"rightHand", "rightMiddleDistal", "rightHand", 0.029f},
+    {"camera", "cameraFoot", "camera", 0.036f}, // what she carries at the hip (tools/skin/carry.py)
 };
 
 /// One XPBD distance constraint, |x_a - x_b| = rest (or <= rest when `atMost`), one pass with lambda 0.
@@ -601,7 +607,7 @@ bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, 
                 radius = std::max(radius, collider.radius);
             }
         }
-        mesh.capsules.push_back({from, to, radius > 0.0f ? radius : c.radius});
+        mesh.capsules.push_back({from, to, radius > 0.0f ? radius : c.radius, c.lap});
     }
     out = std::move(mesh);
     return true;
@@ -612,6 +618,27 @@ void RemoveSprings(SkinModel& model, const char* springName)
     model.springs.erase(std::remove_if(model.springs.begin(), model.springs.end(),
                                        [springName](const SkinSpring& s) { return s.name == springName; }),
                         model.springs.end());
+}
+
+void Cloth::DrawOverThighs(const ClothMesh& mesh)
+{
+    for (std::size_t c = 0; c < mesh.capsules.size(); ++c)
+    {
+        const float outward = mesh.capsules[c].lap;
+        if (outward == 0.0f)
+        {
+            continue;
+        }
+        const V3 along = Unit(Get(m_caps, 2 * c + 1) - Get(m_caps, 2 * c));
+        const float raised = std::clamp((along.y - kLapHangs) / -kLapHangs, 0.0f, 1.0f);
+        for (std::size_t i = 0; i < mesh.skinVertex.size() && raised > 0.0f; ++i)
+        {
+            const float side = std::clamp(0.5f + outward * mesh.rest[3 * i] / (2.0f * kLapSide), 0.0f, 1.0f);
+            const float front = std::clamp(0.5f + mesh.rest[3 * i + 2] / (2.0f * kLapFront), 0.0f, 1.0f);
+            const float share = mesh.inverseMass[i] > 0.0f ? raised * side * front * mesh.maxDistance[i] : 0.0f;
+            Put(m_target, i, Get(m_target, i) + along * (kLapSlide * share));
+        }
+    }
 }
 
 void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world,
@@ -659,6 +686,7 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         m_lastTarget.clear();
         return;
     }
+    DrawOverThighs(mesh);
     SkinNormals(mesh, model, skin, m_skinned);
     m_lastUnder.swap(m_under);
     m_under.assign(6 * n, 0.0f);
@@ -743,7 +771,7 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
     }
     for (int k = 1; k <= plan.steps; ++k)
     {
-        Substep(mesh, settings, plan.h, SubstepAlong(plan, k));
+        Substep(mesh, settings, plan.h, SubstepAlong(plan, k), SubstepAlong(plan, k - 1));
     }
     for (std::size_t i = 0; i < n; ++i) // the waist band is where the bones put it now, so the body shows no seam
     {
@@ -761,7 +789,7 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
     MakeDrawn(mesh);
 }
 
-void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along)
+void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along, float alongBefore)
 {
     const std::size_t n = mesh.skinVertex.size();
     m_now.resize(3 * n);
@@ -811,16 +839,8 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
         {
             continue;
         }
-        // the tether: no further from the skinned place than its share of max_distance
         const V3 target = Get(m_now, i);
         V3 x = Get(m_x, i);
-        const float reach = settings.maxDistance * mesh.maxDistance[i];
-        const V3 off = x - target;
-        const float far = Length(off);
-        if (far > reach && far > 1.0e-9f)
-        {
-            x = target + off * (reach / far);
-        }
         // the backstop: over the plane of the body vertex under the particle
         if (i < mesh.under.size() && mesh.under[i] != kNoUnder)
         {
@@ -833,7 +853,7 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
                 x = x + up * (keepOver - over);
             }
         }
-        // the capsules, last: out to the radius plus the thickness, along the line from the nearest point of the axis
+        // the capsules: out to the radius plus the thickness, along the line from the nearest point of the axis
         for (std::size_t c = 0; c < mesh.capsules.size(); ++c)
         {
             const V3 a = Lerp(Get(m_lastCaps, 2 * c), Get(m_caps, 2 * c), along);
@@ -843,7 +863,31 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
             const float to[3] = {b.x, b.y, b.z};
             const float side[3] = {target.x, target.y, target.z};
             PushOutOfCapsule(place, from, to, mesh.capsules[c].radius + settings.thickness, side);
-            x = {place[0], place[1], place[2]};
+            const V3 pushed{place[0], place[1], place[2]};
+            const float depth = Length(pushed - x);
+            if (depth > 0.0f)
+            {
+                // friction: what the particle slid along the capsule in this step, against the capsule's own move at
+                // that place, is taken back by up to `friction` times the depth it was pushed out by
+                const V3 lastA = Lerp(Get(m_lastCaps, 2 * c), Get(m_caps, 2 * c), alongBefore);
+                const V3 lastB = Lerp(Get(m_lastCaps, 2 * c + 1), Get(m_caps, 2 * c + 1), alongBefore);
+                const float t = std::clamp(Dot(pushed - a, b - a) / std::max(Dot(b - a, b - a), 1.0e-12f), 0.0f, 1.0f);
+                const V3 carried = Lerp(a - lastA, b - lastB, t);
+                const V3 normal = (pushed - x) * (1.0f / depth);
+                V3 slip = pushed - Get(m_before, i) - carried;
+                slip = slip - normal * Dot(slip, normal);
+                const float slid = Length(slip);
+                x = pushed - slip * (slid > 1.0e-9f ? std::min(1.0f, settings.friction * depth / slid) : 0.0f);
+            }
+        }
+        // the tether, last: no further from the skinned place than its share of max_distance. Near the waist that is a
+        // centimetre or two, so a raised thigh's capsule cannot throw the cloth of the lap to either side of the leg
+        const float reach = settings.maxDistance * mesh.maxDistance[i];
+        const V3 off = x - target;
+        const float far = Length(off);
+        if (far > reach && far > 1.0e-9f)
+        {
+            x = target + off * (reach / far);
         }
         Put(m_x, i, x);
         // the velocity is what the step did
@@ -906,6 +950,7 @@ ClothSettings Sane(const ClothSettings& settings)
     s.inertia = pick(settings.inertia, d.inertia, 0.0f, 1.0f);
     s.maxDistance = pick(settings.maxDistance, d.maxDistance, 0.0f, 10.0f);
     s.thickness = pick(settings.thickness, d.thickness, 0.0f, 1.0f);
+    s.friction = pick(settings.friction, d.friction, 0.0f, 10.0f);
     s.gravity = pick(settings.gravity, d.gravity, -100.0f, 100.0f);
     return s;
 }

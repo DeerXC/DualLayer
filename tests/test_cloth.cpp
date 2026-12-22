@@ -29,6 +29,8 @@
 //  12. a capsule: a point inside goes out along the line from the axis; one on the axis toward its side, or any way
 //      square to the axis; one past an end out of the ball there
 //  13. the normal's turn: a quarter turn, a zero sum (the skinned normal kept), a turn right over and nearly over
+//  14. the lap: a thigh raised level draws the targets of its own side's front down it, and no pinned one; friction on
+//      the rising thigh carries the hem further along it than a slippery one does
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -397,9 +399,10 @@ void TestHand()
     float worst = std::numeric_limits<float>::max();
     for (int f = 0; f <= 90; ++f)
     {
-        // the forearm slides in toward the axis over a second, from x 0.4 to 0.25: the hand through the skirt
+        // the forearm slides in toward the axis over a second, from x 0.4 to 0.28: the hand into the skirt, no deeper than
+        // the tether lets the cloth give (max_distance; past that the tether wins)
         std::vector<dl::Affine> turns(kJoints);
-        turns[kLowerArm] = At(-0.15f * std::min(static_cast<float>(f) / 60.0f, 1.0f), 0.0f, 0.0f);
+        turns[kLowerArm] = At(-0.12f * std::min(static_cast<float>(f) / 60.0f, 1.0f), 0.0f, 0.0f);
         const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
         cloth.Update(mesh, model, skin, dl::Affine{}, kDt, settings);
         for (std::size_t c = 1; c < mesh.capsules.size(); ++c)
@@ -419,7 +422,7 @@ void TestHand()
     CHECK(worst > settings.thickness - 2.0e-3f);
     // and the hand did push: the skinned skirt has particles inside it
     std::vector<dl::Affine> turns(kJoints);
-    turns[kLowerArm] = At(-0.15f, 0.0f, 0.0f);
+    turns[kLowerArm] = At(-0.12f, 0.0f, 0.0f);
     const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
     float a[3], b[3];
     dl::JointPlace(model, skin, kHand, a);
@@ -853,8 +856,59 @@ void TestBackstop()
     CHECK(tethered);
 }
 
+void TestLap()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    // the thigh turned forward about x by `degrees`: what hung down points to +z at 90
+    const auto raised = [&model](float degrees)
+    {
+        const float a = degrees * kPi / 180.0f;
+        std::vector<dl::Affine> turns(kJoints);
+        dl::Affine& t = turns[kUpperLeg];
+        t.m[1][1] = std::cos(a);
+        t.m[1][2] = -std::sin(a);
+        t.m[2][1] = std::sin(a);
+        t.m[2][2] = std::cos(a);
+        return dl::SkinMatrices(model, turns);
+    };
+    dl::Cloth still;
+    still.Update(mesh, model, raised(90.0f), dl::Affine{}, kDt, dl::ClothSettings{});
+    float most = 0.0f;
+    bool others = true;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        const float moved = Distance(&still.Targets()[3 * i], &mesh.rest[3 * i]); // the skirt hangs on the hips here
+        most = std::max(most, moved);
+        others = others && (moved < 1.0e-6f || (mesh.inverseMass[i] > 0.0f && mesh.rest[3 * i] < 0.06f));
+    }
+    CHECK(most > 0.08f && most < 0.12f);
+    CHECK(others);
+    const auto carried = [&](float friction)
+    {
+        dl::ClothSettings settings;
+        settings.friction = friction;
+        dl::Cloth cloth;
+        for (int f = 0; f < 40; ++f)
+        {
+            cloth.Update(mesh, model, raised(std::min(3.0f * static_cast<float>(f), 90.0f)), dl::Affine{}, kDt, settings);
+        }
+        float furthest = 0.0f;
+        for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+        {
+            furthest = std::max(furthest, cloth.Particles()[3 * i + 2]);
+        }
+        return furthest;
+    };
+    const float slippery = carried(0.0f);
+    const float held = carried(1.0f);
+    std::printf("  the hem on the raised thigh: %.4f m ahead slippery, %.4f with friction\n", slippery, held);
+    CHECK(held > slippery + 1.0e-3f);
+}
+
 int main()
 {
+    TestLap();
     TestBuild();
     TestRest();
     TestGravity();

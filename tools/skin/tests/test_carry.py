@@ -37,7 +37,7 @@ def barrel():
     weights = np.zeros((n, 4), np.uint8)
     weights[:, 0] = 255
     return {"joints": joints, "materials": [{"toon": {}, "alpha": 0, "image": -1}], "parts": [{"material": 0, "first": 0, "count": len(i)}],
-            "positions": p, "normals": p.copy(), "tangents": np.zeros((n, 4)), "uvs": np.zeros((n, 2)),
+            "positions": p, "normals": p * (1.0, 0.0, 1.0), "tangents": np.zeros((n, 4)), "uvs": np.zeros((n, 2)),
             "joint_ids": np.array(ids, np.uint8), "weights": weights, "indices": np.array(i, np.uint32),
             "springs": [], "colliders": []}
 
@@ -57,6 +57,10 @@ class Carry(unittest.TestCase):
         self.assertTrue(waist.any())
         self.assertGreater(r[waist].min(), 0.09)             # a chord of the section, still outside the hollow's 0.09 m
         self.assertGreater(r[waist].mean(), 0.095)           # and well off it for the most part
+        # one width all along, but for the two tabs that end in the camera's lugs
+        band = np.array(mesh.p[:4 * (len(mesh.p) // 4)]).reshape(-1, 4, 3)
+        wide = np.linalg.norm(band[:, 3] - band[:, 0], axis=1)
+        self.assertAlmostEqual(np.median(wide[wide > 0.01]), carry.WIDTH, places=3)
         self.assertGreater(r[~waist & (p[:, 1] > 1.21)].min(), 0.12 * np.cos(np.pi / 24) - 1e-6)
 
     def test_a_clear_cloth_is_none(self):
@@ -76,8 +80,8 @@ class Carry(unittest.TestCase):
         self.assertTrue(all(data.startswith(b"\x89PNG") for data, _ in images))
         self.assertTrue((body["weights"][new].astype(int).sum(1) == 255).all())
         self.assertEqual(body["indices"].max() + 1, len(body["positions"]))
-        self.assertEqual(body["joints"][-1]["name"], "camera")
-        self.assertEqual(body["springs"][-1]["joints"][0]["joint"], len(body["joints"]) - 1)
+        self.assertEqual([j["name"] for j in body["joints"][-2:]], ["camera", "cameraFoot"])
+        self.assertEqual(body["springs"][-1]["joints"][0]["joint"], len(body["joints"]) - 2)
         np.testing.assert_allclose(np.linalg.norm(body["normals"][new], axis=1), 1.0, atol=1e-6)
         # the strap never moves with an arm, and the camera moves with its own joint alone
         arm = [j["name"] for j in body["joints"]].index("leftUpperArm")

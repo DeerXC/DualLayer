@@ -301,6 +301,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Leaves and petals in colour: caps of their own (leaves chroma 0.09, flowers 0.15; at the storm night 0.036 and 0.06) and a role `flower` apart from the leaves, so the geraniums are pink again and no longer grey-brown (2026-12-23, DESIGN 6.2, `tools/map/island/palette.py` ALBEDO).
 - Plants as instances: prototypes from Blender, a core of a few masses under leaf cards with the normals of the masses, drawn with `DrawIndexedInstanced` from a stream of 48 bytes a plant, the leaves cut by alpha-to-coverage over mips that keep their share of leaf; the town file at version 26; the lines of sight count the crowns (2026-12-23, DESIGN 6.13, ARCHITECTURE Plants).
 - The island in green: 22 pines, 25 olives, 9 cypresses and 64 shrubs (from 25 trees and 4 clumps), with shrubs by the keeper's path, the church square and the end of the quay (2026-12-23, DESIGN 6.13, `land.PLANTS`).
+- The skirt in a climb: friction on the thighs, the tether last, the lap drawn down a raised thigh, the body under it further off in depth (2026-12-23, ARCHITECTURE The skirt as cloth, `render/Cloth`).
+- The camera built again with rounded edges and a stepped lens, on the small of the back; the strap one width all round, its ends in the camera's lugs (2026-12-23, ARCHITECTURE The camera on its strap, `tools/skin/carry.py`).
 
 ## m1-models (done, 2026-11-17)
 

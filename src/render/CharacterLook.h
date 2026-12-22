@@ -124,6 +124,7 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
     k.damping = CharacterClamp(c.GetFloat("cloth", "damping", dc.damping), 0.0f, 60.0f, dc.damping);
     k.inertia = CharacterClamp(c.GetFloat("cloth", "inertia", dc.inertia), 0.0f, 1.0f, dc.inertia);
     k.maxDistance = CharacterClamp(c.GetFloat("cloth", "max_distance", dc.maxDistance), 0.0f, 1.0f, dc.maxDistance);
+    k.friction = CharacterClamp(c.GetFloat("cloth", "friction", dc.friction), 0.0f, 10.0f, dc.friction);
     k.thickness = CharacterClamp(c.GetFloat("cloth", "thickness", dc.thickness), 0.0f, 0.1f, dc.thickness);
     t.sheen = CharacterClamp(c.GetFloat("tights", "sheen", dt.sheen), 0.0f, 4.0f, dt.sheen);
     t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);

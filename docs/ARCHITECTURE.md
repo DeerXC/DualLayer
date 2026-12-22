@@ -407,8 +407,11 @@ A jump of more than 2 m in one frame, a pose that is not a number, or first pers
 At load `BuildSkirt` takes the part the springs called "Skirt" move (one run of vertices), welds its vertices by place into particles (381) and pins those the skirt's joints carry less than 2 % of (the waist band); `RemoveSprings` then takes those springs out.
 Each frame, after the springs and `SkinMatrices`, the cloth steps by XPBD in substeps of 1/480 s (`[cloth] substeps` in 1/60 s), one iteration each, every substep reading the body blended from the last frame's to this one's at its time.
 A substep predicts each free particle by its velocity and gravity, sets the pinned ones on the body, then solves.
-Each link is solved once: stretch along every edge, bending between the far corners across every shared edge, a fold at every crease, a long-range attachment to the nearest pinned particle (no further than the path along the cloth at rest), a tether to the skinned place (`[cloth] max_distance` times the skirt weight), a backstop over the body, and the capsules of the thighs, forearms and hands.
-The capsules come last so a hand always wins; the velocity is what the step did.
+Each link is solved once: stretch along every edge, bending between the far corners across every shared edge, a fold at every crease, a long-range attachment to the nearest pinned particle (no further than the path along the cloth at rest), a backstop over the body, the capsules of the thighs, forearms, hands and the camera, and a tether to the skinned place (`[cloth] max_distance` times the skirt weight); the velocity is what the step did.
+A capsule has friction (`[cloth] friction`): the slide of a particle along it in the step, less the capsule's own move there, is taken back by up to that many times the depth it was pushed out by (Coulomb's cone), so a rising thigh carries the hem.
+The tether comes last. While the capsules did, a thigh raised in a climb threw the cloth of the lap, which has millimetres of play, to either side of its round end: neighbours 1.7 cm apart at rest stood 19 cm apart; the worst edge in the sprint fell from 13 times its length to 5.
+Skinning leaves the hem at 22 cm of a thigh of 35 cm however far it is raised, so `DrawOverThighs` moves the lap's targets down a raised thigh by up to 10 cm; the least the hem covers in a climb went from 14 to 21 cm.
+In the picture the body between the skirt's hem and its top is written 4.5 cm further from the eye in depth alone (`VSSkinned`, `clothSpan`): where a deeply bent hip still comes through the cloth's 2 cm triangles, the cloth is what is seen.
 The compliance of a link makes it a spring whose stiffness does not depend on the step; one iteration a step keeps no lambda, as it is always 0 at the start of the only iteration.
 The links are split into colours that share no particle (`ColourLinks`, greedy: 9 colours of stretch, 8 of bend).
 A bend link keeps only the distance between two far corners, which a crease folded through itself keeps too: pressed by gravity, a pleat's narrow under-strip turned over and showed its back (about 20 triangles at the idle).
@@ -445,9 +448,11 @@ The prop is placed by an offset in the model's axes at rest from where the joint
 ### The camera on its strap
 
 `tools/skin/carry.py` adds them to the figure as it is cooked (`cook.py --camera`), as one part with one material whose colours are squares of a small picture.
-A strap under tension takes the shortest way round, which in the plane it lies in is the convex hull of the body's section; the hull is taken at each of its two edges, so the band leans with the surface, and every point has the joint weights of the nearest cloth, averaged along the strap.
+A strap under tension takes the shortest way round, which in the plane it lies in is the convex hull of the body's section. Across it is a flat ribbon of one width, square to its way and to the body's normal under it, over the highest layer of cloth there; cut by two parallel planes, as it first was, its edges stood 4.6 cm apart on the steep side of the hip, a red wedge. Every point has the joint weights of the nearest cloth, averaged along the strap.
 What a texture makes clear is left out of the section: VRoid's blouse carries the skirt of a coat that is not worn.
-The camera is held by a joint of its own under the hips, a spring of one bone like those of the hair, so it swings a little late and settles after a stop.
+Its two ends narrow into tabs in the camera's lugs, and move with it.
+The camera is held by a joint of its own on the lower back, a spring of one bone like those of the hair, so it swings a little late and settles after a stop; a second joint at its bottom gives the skirt a capsule to stay behind.
+Its shapes are rings of points joined (`Mesh.loft`), with normals averaged round each edge, so its edges are lit as round ones.
 A strap made by hand in Blender was rejected: it would be wrong after every change of the clothes.
 
 ### The light of a character
