@@ -170,9 +170,13 @@ PLANTS = dict(
         dict(name='westslope', kind='shrub', area=[(-46, -9), (-37, -9), (-37, -1), (-46, 0)], above=5.0, cell=2.6, keep=0.6),
         dict(name='quayend', kind='shrub', area=[(48.8, -28), (56, -28), (56, -14), (48.8, -14)], above=0.8, cell=2.8, keep=0.6)),
     # trees put by hand where a street or the quay wants one: (kind, x, y, size)
-    placed=(('pine', 49.2, -26.8, 1.1), ('pine', 52.8, -22.4, 1.0), ('pine', 13.4, 17.2, 0.95),
+    placed=(('pine', 48.0, -30.0, 1.05), ('pine', 55.0, -20.0, 1.0),       # one to each side of the slipway's crane as the quay sees it
+            ('pine', 13.4, 17.2, 0.95),
             # low shrubs on the narrow verges of the keeper's path
-            ('shrub', 4.4, 17.4, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.8, 16.4, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', 1.0, 11.2, 0.7), ('shrub', 12.4, 13.4, 0.65)),
+            ('shrub', 4.4, 17.4, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.8, 16.4, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', 1.0, 11.2, 0.7), ('shrub', 12.4, 13.4, 0.65),
+            ('olive', 58.0, 13.0, 1.0)),        # in place of the one taken from `bare`
+    # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
+    bare=((39.4, 8.6, 2.8),),      # the house of the upper lane seen from the top of the olive path
     tries=8,
     apart=0.75,                    # two crowns stand at least this part of the sum of their radii apart
     find=1.4,                      # metres from a find to a trunk, so nothing to be looked at is grown over

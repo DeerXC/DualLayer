@@ -308,6 +308,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A figure's light capped at noon, a rim toward the light, a warm edge on the skin, the hair's band fading with the view (2026-12-23, ARCHITECTURE The light of a character, `shaders/character.hlsli`).
 - Landings with weight, the brake deeper, the leaps wider, the hands longer on a ledge (2026-12-23, `data/motion/player.toml`, `render/Lean`).
 - The weight on one leg at rest, the hands clear of the skirt in every move, the knee between the arms in a climb; the band of light in the hair broken by locks (2026-12-23, `data/motion/player.toml`, `tools/skin/cook.py`).
+- Two trees stand clear of what a way shows: the olive before a house of the upper lane went to the terraces below, the pines of the quay's end to each side of the slipway's crane; the counts stay (2026-12-23, DESIGN 6.13, `land.PLANTS` `bare`, `placed`).
 
 ## m1-models (done, 2026-11-17)
 

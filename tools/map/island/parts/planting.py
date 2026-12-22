@@ -117,6 +117,8 @@ def grow(t, blds):
                 continue
             for _ in range(L.PLANTS['tries']):                                  # the first place of a few that fits: the ground is small and broken
                 x, y = x0 + g['cell'] * rng.random(), y0 + g['cell'] * rng.random()
+                if any(math.hypot(x - bx, y - by) < r for bx, by, r in L.PLANTS['bare']):
+                    continue
                 if T.height_at(H, x, y) >= g['above'] and (area is None or area.contains(Point(x, y))) and room.add(make(H, g['kind'], key, x, y, rng)):
                     break
     shrubs(room)
