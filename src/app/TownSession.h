@@ -160,6 +160,9 @@ class TownSession
     void PlayInput();
     /// --play: the reports of the frame `m_playFrame`, after it is drawn.
     void PlayReports(const Frame& frame);
+    /// The picture just drawn, read back before it is presented (a flip-model swap chain does not keep it after),
+    /// into `path` (PNG); what went wrong goes to the log.
+    void WritePicture(const std::string& path, const char* option, int frame);
     void PlayEnding(const Frame& frame);
 
     Window& m_window;

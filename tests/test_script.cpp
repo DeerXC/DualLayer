@@ -40,17 +40,19 @@ void TestParse()
                              "100 tap F\n"
                              "100 down W   # with D: along the pier\n"
                              "150 resize 1000 700\r\n"
+                             "180 picture build/a b.png\n"
                              "200 close\n";
     CHECK(dl::script::Parse(text, steps, error));
-    CHECK(steps.size() == 6);
-    if (steps.size() == 6)
+    CHECK(steps.size() == 7);
+    if (steps.size() == 7)
     {
         CHECK(steps[0].frame == 100 && steps[0].kind == Step::Kind::Down && steps[0].key == 'F'); // the tap's down ...
         CHECK(steps[1].frame == 100 && steps[1].kind == Step::Kind::Down && steps[1].key == 'W'); // ... before the W of the same frame
         CHECK(steps[2].frame == 100 + dl::script::kTapFrames && steps[2].kind == Step::Kind::Up && steps[2].key == 'F');
         CHECK(steps[3].frame == 120 && steps[3].kind == Step::Kind::Report && steps[3].label == "start of the walk");
         CHECK(steps[4].kind == Step::Kind::Resize && steps[4].width == 1000 && steps[4].height == 700);
-        CHECK(steps[5].frame == 200 && steps[5].kind == Step::Kind::Close);
+        CHECK(steps[5].frame == 180 && steps[5].kind == Step::Kind::Picture && steps[5].label == "build/a b.png");
+        CHECK(steps[6].frame == 200 && steps[6].kind == Step::Kind::Close);
     }
 
     const auto refused = [&](const std::string& bad, const char* says)
@@ -66,6 +68,7 @@ void TestParse()
     };
     refused("10 tap ESCAPE\n20 close\n", "line 1: no key called 'ESCAPE'");
     refused("10 report\n20 close\n", "line 1: report LABEL");
+    refused("10 picture\n20 close\n", "line 1: picture FILE");
     refused("10 close\nten tap W\n", "line 2: no frame");
     refused("-5 tap W\n20 close\n", "line 1: a frame of 0 or more");
     refused("10 resize 20 700\n20 close\n", "line 1: resize W H");

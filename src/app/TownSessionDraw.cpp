@@ -193,18 +193,15 @@ void TownSession::Render(const Frame& frame)
     m_gpu.timer.EndFrame(context);
     if (!m_shotPath.empty() && ++m_frameIndex == m_shotFrames)
     {
-        // before Present: a flip-model swap chain does not keep the back buffer after it
-        Image shot;
-        std::string error;
-        if (m_gpu.device->ReadBackBuffer(shot) && WriteImage(m_shotPath.c_str(), shot, error))
-        {
-            DL_LOG_INFO("Main", "--shot: frame %d written to %s", m_frameIndex, m_shotPath.c_str());
-        }
-        else
-        {
-            DL_LOG_ERROR("Main", "--shot: the frame was not written: %s", error.empty() ? "the back buffer could not be read" : error.c_str());
-        }
+        WritePicture(m_shotPath, "--shot", m_frameIndex);
         ++m_frameIndex; // past the count: Run ends the session after this frame
+    }
+    for (const script::Step& step : m_play)
+    {
+        if (step.kind == script::Step::Kind::Picture && step.frame == m_playFrame)
+        {
+            WritePicture(step.label, "--play", m_playFrame);
+        }
     }
     m_gpu.device->EndFrame();
     if (m_measureSeconds > 0.0)
@@ -212,6 +209,21 @@ void TownSession::Render(const Frame& frame)
         DwmFlush(); // --perf: wait for the panel as a shown window does (SetMeasure)
     }
     m_gpu.timer.Collect(context);
+}
+
+void TownSession::WritePicture(const std::string& path, const char* option, int frame)
+{
+    Image picture;
+    std::string error;
+    if (m_gpu.device->ReadBackBuffer(picture) && WriteImage(path.c_str(), picture, error))
+    {
+        DL_LOG_INFO("Main", "%s: frame %d written to %s", option, frame, path.c_str());
+    }
+    else
+    {
+        DL_LOG_ERROR("Main", "%s: the frame was not written: %s", option,
+                     error.empty() ? "the back buffer could not be read" : error.c_str());
+    }
 }
 
 void TownSession::UpdateTitle(const Frame& frame)

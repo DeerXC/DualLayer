@@ -264,6 +264,7 @@ void TownSession::PlayInput()
             }
             break;
         case script::Step::Kind::Report:
+        case script::Step::Kind::Picture: // once the frame is drawn (Render)
             break; // after the frame is drawn (PlayReports)
         }
     }

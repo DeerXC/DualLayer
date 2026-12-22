@@ -10,6 +10,7 @@
 //            FRAME tap KEY        down at FRAME, up 6 frames (0.1 s) later
 //            FRAME resize W H     the client area of the window becomes W x H pixels
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
+//            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME close          the window is closed as by its close button
 //          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, LEFT, RIGHT, UP, DOWN or F1 to F12.
 // Pure:    no Windows call; the key names become the virtual-key codes of winuser.h (tests/test_script.cpp).
@@ -36,6 +37,7 @@ struct Step
         Up,
         Resize,
         Report,
+        Picture,
         Close
     };
     int frame = 0;
@@ -43,7 +45,7 @@ struct Step
     int key = 0;       ///< Down, Up: the virtual-key code
     int width = 0;     ///< Resize
     int height = 0;    ///< Resize
-    std::string label; ///< Report
+    std::string label; ///< Report: its label; Picture: its file
 };
 
 /// The virtual-key code of a key name (see the format above), or 0 for a name that is not known.
@@ -151,9 +153,9 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             steps.push_back(step);
         }
-        else if (what == "report")
+        else if (what == "report" || what == "picture")
         {
-            step.kind = Step::Kind::Report;
+            step.kind = what == "report" ? Step::Kind::Report : Step::Kind::Picture;
             std::getline(words >> std::ws, step.label);
             while (!step.label.empty() && (step.label.back() == '\r' || step.label.back() == ' '))
             {
@@ -161,7 +163,7 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             if (step.label.empty())
             {
-                error = "line " + std::to_string(number) + ": report LABEL";
+                error = "line " + std::to_string(number) + (what == "report" ? ": report LABEL" : ": picture FILE");
                 return false;
             }
             steps.push_back(step);
