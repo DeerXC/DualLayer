@@ -52,7 +52,7 @@ constexpr std::uint32_t kGrassCorners = 7;  ///< of a blade. KEEP IN SYNC: GRASS
 constexpr float kGrassThinFrom = 9.0f;      ///< UNITS: metres
 constexpr float kGrassThinTo = 24.0f;       ///< UNITS: metres
 constexpr float kGrassLeast = 0.35f;
-constexpr float kGrassSink = 0.12f;
+constexpr float kGrassSink = 0.25f;
 constexpr float kGrassEnd = 32.0f;          ///< UNITS: metres: no grass from here
 constexpr float kGrassPlain = 13.0f;        ///< UNITS: metres: a square from here on is drawn with one triangle a blade, whose bend is under a pixel or two there
 

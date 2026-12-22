@@ -24,12 +24,12 @@
 #define GRASS_SUN float3(1.06, 1.0, 0.80) // the hue of the tip: toward yellow
 #define GRASS_EAR float3(1.32, 1.18, 1.00) // the ears: dry straw over the green
 #define GRASS_THROUGH 0.30    // the part of the sun that comes through a tip seen against it
-#define GRASS_SHADE 0.6       // a tip out of the sun is lifted this much more: a dark tuft before a pale wall would be a black comb
-#define GRASS_COOL 0.35       // the part of the yellow of tips and ears in B: at night all of a clump keeps one hue
+#define GRASS_SHADE 1.1       // a tip out of the sun is lifted this much more, as far as grass is drawn: dark blades before a pale wall are a black comb
+#define GRASS_MOONLIT 0.35    // the part of the lift under the moon, whose light is blue: it has no yellow to give, and a clump under a lamp of the night stays one mass
 #define GRASS_CLUMP 0.28      // the normal is turned this far out of the clump
-#define GRASS_WET 0.4         // the part of the rain's sheen it takes: blades hold no sheet of water, but grass without any stood dark on a lit street
-#define GRASS_CALM_FROM 8.0   // UNITS: metres: the lift of the tip and the turn of the normal fade from here: a thin blade of another tone than the ground would flicker
-#define GRASS_CALM_TO 20.0    // ... to here, where grass is the colour of the ground
+#define GRASS_WET 0.6         // the part of the rain's sheen it takes: blades hold no sheet of water, but with less of it they stood as dark chips on a lit wet slope
+#define GRASS_CALM_FROM 6.5   // UNITS: pixels: the lift of the tip and the turn of the normal fade where a blade is thinner than this: of another tone than the ground it would flicker
+#define GRASS_CALM_TO 2.8     // ... to here, where grass is the colour of the ground
 
 struct VSGrassIn
 {
@@ -108,20 +108,23 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     const float along = GrassAlong(corner, ear);
     const float3 p = root + GrassCorner(along, side * (0.5 * width * GrassAcross(corner, ear)), height, bend.x, bend.y);
 
-    // the light of the ground at the root
-    const float calm = 1.0 - smoothstep(GRASS_CALM_FROM, GRASS_CALM_TO, metres);
+    // the light of the ground at the root; the shadow is asked half way up the blade, or the foot of a stone or a slab would leave a whole tuft dark in the sun
+    const float calm = smoothstep(GRASS_CALM_TO, GRASS_CALM_FROM, GRASS_WIDTH / (gradeMoment.z * metres));
     const float3 n = normalize(ground + float3(clumpWay.x, 0.0, clumpWay.y) * (GRASS_CLUMP * input.shape.y * calm));
     Surface s = GroundSurface(root, n, GroundKindColour(GROUND_GRASS, root, moment), 0.0, true);
+    s.position.y += 0.5 * height;
     s.shine = 0.0; // no highlight: on the turned normal of a clump it would be a white chip under a lamp
     s.wet = GRASS_WET;
     float sun;
     const float3 shaded = SurfaceShade(s, sun);
-    const float tip = along * along * (3.0 - 2.0 * along) * calm;
+    const float up = along * along * (3.0 - 2.0 * along);
+    const float tip = up * calm;
     const float3 v = normalize(eye - root);
     const float3 l = normalize(toLight);
     const float against = saturate(-dot(normalize(float3(v.x, 0.0, v.z)), normalize(float3(l.x, 1.0e-4, l.z)))) * (1.0 - smoothstep(0.5, 0.9, l.y));
-    const float warm = moment == 1 ? GRASS_COOL : 1.0;
-    const float3 lift = (1.0 + tip * (GRASS_LIGHT * (1.0 + GRASS_SHADE * (1.0 - sun)) + GRASS_TONE * input.normal.w)) * lerp(float3(1.0, 1.0, 1.0), GRASS_SUN, tip * warm) * (1.0 - GRASS_DARK * (1.0 - along) * calm);
+    const float warm = saturate(6.0 * (1.0 - lightColor.b / max(lightColor.r, 1.0e-4))); // 1 the sun, 0 the moon
+    const float bright = tip * (GRASS_LIGHT + GRASS_TONE * input.normal.w) + along * GRASS_SHADE * (1.0 - sun) * warm;
+    const float3 lift = (1.0 + bright * lerp(GRASS_MOONLIT, 1.0, warm)) * lerp(float3(1.0, 1.0, 1.0), GRASS_SUN, tip * warm) * (1.0 - GRASS_DARK * (1.0 - along) * calm);
     const float3 straw = lerp(float3(1.0, 1.0, 1.0), GRASS_EAR, ear ? calm * along * warm : 0.0);
     float3 light = shaded + min(shaded, GRASS_SUNLIT * s.albedo) * (lift * straw - 1.0);
     light += s.albedo * lightColor * (GRASS_THROUGH * sun * tip * against * against);
