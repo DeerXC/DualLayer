@@ -13,7 +13,7 @@ from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landm
 
 
 def build_world():
-    """(t, blds): the carved ground with its ways, the buildings and the overlooks. The same plan always gives the same world."""
+    """(t, blds): the carved ground with its ways, the buildings, the overlooks and the plants. The same plan always gives the same world."""
     t = carve.run()
     paved, stairm = ground.way_masks(t)
     t['paved'] = paved; t['stairm'] = stairm; t['lane'] = paved | stairm      # the ground of the ways: a house never changes it
@@ -47,6 +47,7 @@ def build_world():
     t['boulders'] = boulders.places(t, blds, ground.kinds(t))                   # stones fallen at the foot of the rock (DESIGN 7.13)
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
+    t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
 
 
@@ -207,8 +208,6 @@ def objects(t, blds, sh, art=None):
     harbour.boats(m)
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, skip=art_replaces('lamps'))
-    planting.trees(m, t, 14, blds)
-    planting.olives(m, t, 17, blds)
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     terraces.terrace_walls(m, t['terrace_walls'])
@@ -240,5 +239,5 @@ def objects(t, blds, sh, art=None):
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none
-    sh.marks = m.marks
+    sh.marks = m.marks + [(p.kind, p.key, p.x, p.y, p.z) for p in t['plants']]
     return m.arrays()

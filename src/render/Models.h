@@ -59,6 +59,7 @@
 #include "render/Lights.h"
 #include "render/Material.h"
 #include "render/MeshData.h"
+#include "render/Plants.h"
 #include "render/RainSettings.h"
 #include "render/ShadowMath.h"
 #include "render/SkinModel.h"
@@ -230,6 +231,11 @@ class Models
     /// filtered (t18), for the glow of the shore (shaders/seaglow.hlsli). A town without one leaves none, and the sea's shore
     /// does not glow. Call it after Init, again after a lost device.
     void SetShore(const ShoreMap& shore);
+
+    /// The plants of the town (render/Plants.h, docs/DESIGN.md 6.13): each prototype with its plants, sorted into squares of `cellSize`
+    /// metres, and the leaf picture (data/plants/leaves.png). False when they could not be made: the island is then drawn bare. Call
+    /// it after Init, again after a lost device.
+    bool SetPlants(std::vector<PlantShape> shapes, const Image& leaves, float cellSize);
 
     /// A material for SetMaterialModels: its base colour texture is read now (once per file: render/TextureCache.h;
     /// a missing file is logged and drawn white). Returns its number. Call it after Init, again after a lost device.
@@ -444,6 +450,10 @@ class Models
                       const DirectX::XMFLOAT3& faceCentre = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f));
     /// Back to the pipeline of the objects after a pass of materials (the passes after it expect it).
     void RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow);
+    bool CreateLeafPicture(const Image& leaves);
+    /// The plants the frustum sees, all prototypes (render/ModelsPlants.cpp); `triangles`: as DrawBatch, the picture only.
+    void DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bool shadow, const Frustum& frustum, int& counter,
+                    int* triangles = nullptr);
     bool CreateSkinResources();
     void DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
     /// cbuffer Toon and the toon textures of material `index`, a skinned MToon one (render/CharacterLook.h
@@ -495,6 +505,25 @@ class Models
     std::array<GpuMesh, scene::kStateCount> m_stateBatches;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_batchVertexShader;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_batchLayout;
+    // ---- the plants (render/Plants.h, ModelsPlants.cpp)
+    struct GpuPlants ///< a prototype and its plants
+    {
+        Microsoft::WRL::ComPtr<ID3D11Buffer> vertices; ///< slot 0: PlantVertex
+        Microsoft::WRL::ComPtr<ID3D11Buffer> plants;   ///< slot 1: PlantInstance, one row a plant
+        Microsoft::WRL::ComPtr<ID3D11Buffer> indices;  ///< the solid triangles, then the cards
+        UINT solidIndices = 0;
+        UINT leafIndices = 0;
+        DirectX::XMFLOAT4 woodA{};
+        DirectX::XMFLOAT4 woodB{};
+        std::vector<BatchCell> cells; ///< the squares and their ranges of plants
+    };
+    std::vector<GpuPlants> m_plants;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_leafPicture; // t21, read with s1
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_plantVertexShader;
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_plantLayout;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_plantPixelShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafPixelShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafShadowShader;
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)

@@ -113,6 +113,13 @@ void Models::Shutdown()
     }
     m_batchLayout.Reset();
     m_batchVertexShader.Reset();
+    m_plants.clear();
+    m_leafPicture.Reset();
+    m_plantVertexShader.Reset();
+    m_plantLayout.Reset();
+    m_plantPixelShader.Reset();
+    m_leafPixelShader.Reset();
+    m_leafShadowShader.Reset();
     for (LayerTarget& target : m_targets)
     {
         target = LayerTarget{};

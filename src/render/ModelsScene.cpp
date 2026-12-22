@@ -417,6 +417,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
         }
         DrawObject(context, object, m_drawCalls);
     }
+    DrawPlants(context, picture, false, picture.cameraFrustum, m_drawCalls, &m_batchTriangles); // ModelsPlants.cpp
     DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
     DrawSkinnedModels(context, picture, false, m_drawCalls);  // ModelsSkinned.cpp
 }

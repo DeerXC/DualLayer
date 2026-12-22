@@ -245,7 +245,8 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
             ok = plan.sheet[k] < kPlanClassCount;
         }
     }
-    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) && ParseRules(r);
+    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) && ParseRules(r) &&
+         ParsePlants(r);
     for (const ThingDef& t : things)
     {
         bool found = t.after.empty();
@@ -433,6 +434,65 @@ bool TownData::ParseShore(R& r)
     shore.nz = nz;
     shore.distances.resize(static_cast<std::size_t>(nx) * nz);
     return r.Bytes(shore.distances.data(), shore.distances.size());
+}
+
+template <class R>
+bool TownData::ParsePlants(R& r)
+{
+    constexpr std::uint32_t kMaxVertices = 1u << 20;
+    const auto finite = [](const float* v, int n)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            if (!std::isfinite(v[i]))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    std::uint8_t models = 0;
+    bool ok = r.U8(models) && models < 64;
+    for (int i = 0; ok && i < models; ++i)
+    {
+        PlantModel m;
+        std::uint32_t nv = 0;
+        ok = r.Name(m.name) && r.U16(m.wood) && r.U32(nv) && m.wood < materials.size() && nv >= 3 && nv <= kMaxVertices &&
+             r.Left() >= static_cast<std::size_t>(nv) * sizeof(PlantVertex);
+        m.vertices.resize(ok ? nv : 0u);
+        for (PlantVertex& v : m.vertices)
+        {
+            float row[10] = {}; // the ten numbers of a PlantVertex, in its order
+            ok = ok && r.Floats(row, 10) && finite(row, 10);
+            std::memcpy(&v, row, sizeof(v));
+        }
+        std::uint32_t solid = 0;
+        std::uint32_t triangles = 0;
+        ok = ok && r.U32(solid) && r.U32(triangles) && triangles > 0 && triangles <= kMaxVertices && solid <= triangles &&
+             r.Left() >= static_cast<std::size_t>(triangles) * 12u;
+        m.solidIndices = solid * 3u;
+        m.indices.resize(ok ? triangles * 3u : 0u);
+        for (std::uint32_t& index : m.indices)
+        {
+            ok = ok && r.U32(index) && index < nv;
+        }
+        plantModels.push_back(std::move(m));
+    }
+    std::uint32_t n = 0;
+    ok = ok && r.U32(n) && n < 65536u;
+    plants.reserve(ok ? n : 0u);
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Plant p;
+        float at[5] = {}; // the foot, the turn, the size
+        ok = r.U8(p.model) && r.U8(p.states) && r.U16(p.material) && r.Floats(at, 5) && finite(at, 5) && p.model < plantModels.size() &&
+             p.states >= 1 && p.states <= scene::kAllStates && p.material < materials.size() && at[4] > 0.0f && at[4] < 100.0f;
+        p.foot = {at[0], at[1], at[2]};
+        p.yaw = at[3];
+        p.size = at[4];
+        plants.push_back(p);
+    }
+    return ok;
 }
 
 template <class R>

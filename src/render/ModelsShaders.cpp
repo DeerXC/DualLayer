@@ -75,6 +75,11 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSMain", out.sceneVS, &sceneBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSMain", out.scenePS);
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSBatched", out.batchVS, &batchBlob);
+    ComPtr<ID3DBlob> plantBlob;
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSPlant", out.plantVS, &plantBlob);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSPlant", out.plantPS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSLeaf", out.leafPS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSLeafShadow", out.leafShadowPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSky", out.skyPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSkyMap", out.skyMapPS);
     ok &= MakeVertexShader(m_device.Get(), kRippleShaderPath, "VSMain", out.fullScreenVS);
@@ -118,6 +123,17 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"COLOR", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, colorB), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(BatchVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
+    // a plant takes two streams: slot 0 the corners of the prototype (PlantVertex), slot 1 the row of the plant (PlantInstance), which
+    // moves on once an instance (the step rate 1), so every corner of one copy reads the same row
+    const D3D11_INPUT_ELEMENT_DESC plantLayout[] = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(PlantVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(PlantVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(PlantVertex, picture), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(PlantVertex, sky), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"PLACE", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, place), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+        {"GREEN", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenA), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+        {"GREEN", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenB), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+    };
     // a textured vertex is TexturedVertex: position (12 bytes), normal (12), the place in the texture (8)
     const D3D11_INPUT_ELEMENT_DESC texturedLayout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(TexturedVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
@@ -154,6 +170,12 @@ bool Models::BuildShaders(ShaderSet& out) const
         DL_LOG_ERROR("Models", "CreateInputLayout failed: the vertex of VSTextured and TexturedVertex do not match");
         ok = false;
     }
+    if (plantBlob && FAILED(m_device->CreateInputLayout(plantLayout, ARRAYSIZE(plantLayout), plantBlob->GetBufferPointer(),
+                                                        plantBlob->GetBufferSize(), &out.plantLayout)))
+    {
+        DL_LOG_ERROR("Models", "CreateInputLayout failed: the input of VSPlant and PlantVertex, PlantInstance do not match");
+        ok = false;
+    }
     if (sceneBlob && FAILED(m_device->CreateInputLayout(layout, ARRAYSIZE(layout), sceneBlob->GetBufferPointer(),
                                                         sceneBlob->GetBufferSize(), &out.sceneLayout)))
     {
@@ -177,6 +199,11 @@ void Models::UseShaders(ShaderSet& set)
     m_inputLayout = std::move(set.sceneLayout);
     m_batchVertexShader = std::move(set.batchVS);
     m_batchLayout = std::move(set.batchLayout);
+    m_plantVertexShader = std::move(set.plantVS);
+    m_plantLayout = std::move(set.plantLayout);
+    m_plantPixelShader = std::move(set.plantPS);
+    m_leafPixelShader = std::move(set.leafPS);
+    m_leafShadowShader = std::move(set.leafShadowPS);
     m_skyPixelShader = std::move(set.skyPS);
     m_skyMapShader = std::move(set.skyMapPS);
     m_rippleVertexShader = std::move(set.fullScreenVS);
@@ -207,6 +234,11 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_inputLayout.Get(), "Models.InputLayout");
     SetDebugName(m_batchVertexShader.Get(), "Models.Batch.VS");
     SetDebugName(m_batchLayout.Get(), "Models.Batch.InputLayout");
+    SetDebugName(m_plantVertexShader.Get(), "Models.Plants.VS");
+    SetDebugName(m_plantLayout.Get(), "Models.Plants.InputLayout");
+    SetDebugName(m_plantPixelShader.Get(), "Models.Plants.PS");
+    SetDebugName(m_leafPixelShader.Get(), "Models.Plants.Leaf.PS");
+    SetDebugName(m_leafShadowShader.Get(), "Models.Plants.LeafShadow.PS");
     SetDebugName(m_skyPixelShader.Get(), "Models.Sky.PS");
     SetDebugName(m_skyMapShader.Get(), "Models.SkyMap.PS");
     SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");

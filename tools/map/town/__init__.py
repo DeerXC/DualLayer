@@ -3,7 +3,7 @@ the lamps, the plan of the map and the rules of the day.
 
 The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). The island is built once, and every
 triangle is written in all four prop states (docs/DESIGN.md 12.1: the storm state is the same island under the light of the night); what the body can stand on is solid or terrain, what is only
-drawn (windows, planting, treads) is overlay.
+drawn (windows, treads) is overlay. The plants are instances of a few prototypes (plants.py).
 """
 import functools
 from pathlib import Path
@@ -19,6 +19,7 @@ from . import art, png
 from .materials import Materials, accent, fit, hex_colour
 from .places import places_of, streets_of
 from .plan import plan_of
+from .plants import plants_of
 
 MOMENT = {"A": dlt.INTACT, "B": dlt.STORM, "AB": dlt.ALL_STATES}   # the moments of a box of a thing as prop states
 ROOT = Path(__file__).resolve().parents[3]          # the repository: spec.ART names its files from there
@@ -130,6 +131,7 @@ def make_town(record=None):
     out.plan = plan_of(t, V, kinds, rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats)
+    plants_of(out, mats, t)
     return out
 
 

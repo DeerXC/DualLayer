@@ -338,6 +338,16 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         DL_LOG_ERROR("Gpu", "%s: the hand-made town is drawn without its occlusion", error.c_str());
     }
     models.SetArtMap(artMap);
+    // the plants and the picture of their leaves (docs/DESIGN.md 6.13): without it the island is drawn bare, and the log says why
+    Image leaves;
+    if (!town.plants.empty() && !ReadImage(town::kLeafPicture, leaves, error))
+    {
+        DL_LOG_ERROR("Gpu", "%s: the island is drawn without its plants", error.c_str());
+    }
+    else if (!models.SetPlants(town.BakePlants(), leaves, cell))
+    {
+        DL_LOG_ERROR("Gpu", "the plants could not be made: the island is drawn without them");
+    }
     models.SetGround(town.ground); // the colours of the ground (docs/DESIGN.md 7.13)
     models.SetShore(town.shore);   // the distance of the sea from the coast, for its glow (docs/DESIGN.md 6.6)
     if (materialTest)

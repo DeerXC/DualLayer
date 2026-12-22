@@ -3,14 +3,14 @@
 //            reader with the rules of Parse): the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day. A change of the town is made in the map
+//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day; 26: the plants. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // States:    one island in four prop states (docs/DESIGN.md 12.1, scene/SceneData.h): every polygon, art mesh, box of a
 //            thing, lamp, grip and way carries the mask of the states it is in. What is in all four is the base, what is
 //            in fewer a prop of each of its states (Bake, BuildMesh). The map tool writes all four on everything but the boxes of the
 //            things (drawn one by one, scene/Things.h), so the batches and solids of the states are empty today.
 //            Layer 1 (B) is the storm state, the same island under the light of the night (render/LightingSet.h LightingOfLayer).
-// Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
+// Kinds:     solid (walls, roofs, bridges...), terrain (the ground), overlay (paving, treads, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
 //            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
 //            never drawn).
@@ -30,7 +30,9 @@
 //            The terrain then takes its colour from it in the shader (Bake marks its vertices kMatGround), not from its material.
 // Shore:     version 25: the distance of the sea from the coast (docs/DESIGN.md 6.6, render/ShoreMap.h), for the glow of the shore.
 // Rules:     version 24: the table of the rules of the day (docs/DESIGN.md 3.14, scene/Ledger.h), written from
-//            tools/map/island/rules.py; the last section of the file.
+//            tools/map/island/rules.py.
+// Plants:    version 26: the prototypes of the plants and the plants as copies of them (docs/DESIGN.md 6.13, render/Plants.h), drawn as instances
+//            (BakePlants), never solid; the last section of the file.
 // Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
@@ -41,6 +43,7 @@
 #pragma once
 
 #include "render/GroundMap.h"
+#include "render/Plants.h"
 #include "render/ShoreMap.h"
 #include "render/StaticBatch.h"
 #include "scene/Ledger.h"
@@ -79,6 +82,8 @@ class TownData
     GroundMap ground;                  ///< the map of the kinds of ground (version 18; not Valid when the town has none)
     ShoreMap shore;                    ///< the distance of the sea from the coast (version 25; not Valid when the town has none)
     ledger::Table rules;               ///< the rules of the day (version 24)
+    std::vector<PlantModel> plantModels; ///< the prototypes of the plants (version 26)
+    std::vector<Plant> plants;           ///< the plants (version 26)
 
     /// The shot of this name, or null.
     const Shot* FindShot(const char* name) const
@@ -146,6 +151,11 @@ class TownData
     template <class Reader>
     bool ParseRules(Reader& r);
 
+    /// The plants (version 26): fewer than 64 prototypes, each of numbers and whole triangles with its solid ones inside its count, and fewer than
+    /// 65536 plants, each a copy of one of them in at least one state, of a size over 0, its materials in the table.
+    template <class Reader>
+    bool ParsePlants(Reader& r);
+
     /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const
     {
@@ -185,6 +195,9 @@ class TownData
     /// lip or a stone's face stands some centimetres off the solid, which a foot hides and a hand on it does not. A walk
     /// through the whole town (a few milliseconds), for once in a while.
     TriMesh DrawnNear(const Vec3& c, float r) const;
+
+    /// The plants for the renderer (render/Plants.h): each prototype with its copies, the colours of the materials linear.
+    std::vector<PlantShape> BakePlants() const;
 
     /// True when a body with its feet at `feet` is in the water: under a water polygon (seen from above) by more than
     /// `depth` metres.

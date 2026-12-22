@@ -299,6 +299,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Nagi's look: eyes and brows blended, a catchlight painted anew, brows through the fringe, blue-black hair with a shade tone, a warm shade on the blouse, the body drawn in under the skirt (2026-12-23, ARCHITECTURE The light of a character, `data/character/nagi.toml`).
 - `--play` takes pictures of named frames in one run (2026-12-23, `src/app/Script.h`).
 - Leaves and petals in colour: caps of their own (leaves chroma 0.09, flowers 0.15; at the storm night 0.036 and 0.06) and a role `flower` apart from the leaves, so the geraniums are pink again and no longer grey-brown (2026-12-23, DESIGN 6.2, `tools/map/island/palette.py` ALBEDO).
+- Plants as instances: prototypes from Blender, a core of a few masses under leaf cards with the normals of the masses, drawn with `DrawIndexedInstanced` from a stream of 48 bytes a plant, the leaves cut by alpha-to-coverage over mips that keep their share of leaf; the town file at version 26; the lines of sight count the crowns (2026-12-23, DESIGN 6.13, ARCHITECTURE Plants).
 
 ## m1-models (done, 2026-11-17)
 

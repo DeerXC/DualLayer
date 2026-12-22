@@ -143,6 +143,39 @@ PATH_EDGE = dict(ways=('olive', 'fallenhouse', 'muleroad', 'lighthouseroad', 'cl
 BOULDERS = dict(seed=61, spacing=0.9, share=0.8, reach=3.0, below=0.15, way=1.5, house=0.8, size=(0.25, 0.65), rough=0.22, flat=0.7, sink=0.4,
                 tone=(0.82, 1.05))
 
+# --- the plants (DESIGN 6.13; parts/planting.py places them, art/plants/look.py models them, tools/map/town/plants.py writes them for the game)
+# kinds: `shapes` how many prototypes; `crown` its radius and the heights of its base and top over the ground at size 1; `size` the smallest and the largest plant of
+# the kind as a part of that; `trunk` radius, height of the fork, how far it bends, limbs into every mass or into the middle one only (None: no trunk), its colour;
+# `tints` the greens of the leaves (sRGB, fitted by palette.ALBEDO); `slope` the steepest ground (degrees); `house`, `way`: metres from the trunk to a wall, to a way's edge
+PLANTS = dict(
+    seed=14,
+    kinds=dict(
+        pine=dict(shapes=3, crown=dict(r=2.0, base=3.0, top=5.6), size=(0.85, 1.25), trunk=dict(r=0.17, fork=2.9, bend=0.35, limbs=True, colour=(0.36, 0.26, 0.20)),
+                  tints=((0.31, 0.45, 0.25), (0.36, 0.49, 0.27)), slope=34.0, house=1.7, way=0.6),
+        olive=dict(shapes=3, crown=dict(r=1.5, base=1.15, top=3.3), size=(0.85, 1.15), trunk=dict(r=0.15, fork=1.1, bend=0.25, limbs=True, colour=(0.42, 0.36, 0.29)),
+                   tints=((0.53, 0.60, 0.46), (0.48, 0.56, 0.42)), slope=20.0, house=1.5, way=1.2),
+        cypress=dict(shapes=2, crown=dict(r=0.8, base=0.35, top=7.2), size=(0.8, 1.2), trunk=dict(r=0.14, fork=1.0, bend=0.0, limbs=False, colour=(0.36, 0.28, 0.22)),
+                     tints=((0.26, 0.39, 0.24), (0.29, 0.42, 0.25)), slope=48.0, house=1.6, way=0.8),
+        shrub=dict(shapes=3, crown=dict(r=0.85, base=-0.12, top=0.95), size=(0.7, 1.35), trunk=None,
+                   tints=((0.41, 0.52, 0.32), (0.46, 0.55, 0.38), (0.35, 0.47, 0.28)), slope=62.0, house=0.55, way=0.55)),
+    # groves: one tree at most in each square of `cell` m, kept with the chance `keep`: at the first of `tries` places that fits, inside `area` (None: anywhere), over `above` m
+    groves=(
+        dict(name='church', kind='cypress', area=[(-60, -5), (-24, -5), (-22, 1), (-40, 1), (-42, 0), (-48, 13), (-56, 10), (-62, 14)], above=5.0, cell=2.8, keep=0.4),
+        dict(name='terrace', kind='olive', area=[(35, -8), (47, -10), (58, 0), (64, 10), (60, 18), (48, 22), (36, 22)], above=3.0, cell=3.8, keep=0.4),
+        dict(name='vineyard', kind='olive', area=[(-62, 15), (-56, 15), (-44, 17), (-38, 24), (-30, 36), (-38, 40), (-50, 31), (-60, 21)], above=3.0, cell=3.6, keep=0.9),
+        dict(name='shoulder', kind='pine', area=None, above=17.0, cell=5.0, keep=0.35)),
+    # trees put by hand where a street or the quay wants one: (kind, x, y, size)
+    placed=(),
+    tries=8,
+    apart=0.75,                    # two crowns stand at least this part of the sum of their radii apart
+    find=1.4,                      # metres from a find to a trunk, so nothing to be looked at is grown over
+    square=8.5, lighthouse=6.5, bench=3.8,     # metres kept open round the church square, the lighthouse and a bench
+    fall=0.8,                      # metres the ground may fall under the middle of a shrub: more, and one side hangs in the air or the other lies buried
+    sight=0.4,                     # metres a crown stays under or beside a line of sight that an overlook promises (sight.promised)
+    # shrubs: one clump at most in each square of `cell` m, at the foot of rock and walls and along the ways: the best places of `habitat` over `least`, kept with the
+    # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight
+    shrubs=dict(cell=4.0, least=0.25, often=0.05, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
+
 # --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope; a step is a built dry-stone wall where its tread is wide enough (TERRACE_WALL below)
 TERRACES = [
     ([(34, -4), (46, -8), (54, 0), (55, 14), (48, 22), (38, 22), (36, 12)], 1.5),                                  # the olive terraces on the east slope
@@ -163,7 +196,7 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
                     # the ground's vertices within `slide` m of a wall are pulled in plan to its face or its back, so the step of the ground lies inside the wall: the
                     # grid of 0.5 m puts the step anywhere within 0.71 m of the line (a cell's diagonal); on a level tread the pull changes no height that is seen
                     slide=0.75,
-                    olive=0.8,                    # an olive's trunk stands at least this far from the line of a wall (planting.olives): clear of its face and its cap
+                    plant=0.8,                    # a plant stands at least this far from the line of a wall (parts/planting.py): clear of its face and its cap
                     tone=dict(face=0.9, cap=1.15, shade=0.7))     # of the stone colour (mesh.P): the face, the pale cap, the shaded foot
 # the hillside between gentle ground and cliff (too steep to walk or build on, too gentle to be a cliff) is stepped too, except beside a way
 STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, road_reach=3.5)

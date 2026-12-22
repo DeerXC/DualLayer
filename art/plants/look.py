@@ -1,0 +1,246 @@
+"""The prototypes of the plants (DESIGN 6.13), made in Blender: two or three shapes for each kind of land.PLANTS, each at its size 1. The game draws every plant of the
+island as an instance of one of them (render/Plants.h); tools/map/town/plants.py reads the file.
+
+    .\\tools\\blender.ps1 -Script art\\plants\\look.py            # writes art/plants_baked/plants.glb
+
+A crown is a few masses (ellipsoids), as a painter blocks it in. Each mass is drawn twice: a closed core a little under its surface, which hides what lies behind the
+crown, and cards of leaves over it. A card's normals are the mass's own at each of its corners, so a hundred cards take the light as the one round mass they
+cover, in two or three flat steps, and their own tilt is not seen in the light. Rejected: the cards' own normals (every card a light of its own: a crown of
+noise), and a smooth closed crown without cards (a clay model; its outline has no leaves).
+
+Written: one node for each shape, named KIND_N, with up to three materials: "wood" (the trunk), "core" and "leaves"; the normals as said; the first texture coordinates
+are the place in the leaf picture (leaves only; art/plants/leaves.py), the second hold how much of the sky the vertex sees in its u.
+"""
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
+sys.path.insert(0, os.path.join(ROOT, "tools", "map", "island"))
+import land                                    # noqa: E402  (tools/map/island/land.py PLANTS: the size of each kind's crown and how many shapes it has)
+
+OUT = os.path.join(ROOT, "art", "plants_baked", "plants.glb")
+TILES = dict(pine=(0, 0), olive=(1, 0), cypress=(0, 1), shrub=(1, 1))      # the square of each kind in the leaf picture: column, row from the top
+INSET = 0.004                                  # of the picture: a card keeps this far inside its square, so a mip mixes in no other leaf
+CORE = 0.66                                    # the core's size as a part of its mass
+# for each kind: `card` the side of a card (m), `cover` how many times the cards cover the masses' surface, `tilt` how far a card leans off the
+# surface (degrees, from and to: a card seen edge on is a line, so they lean every way), `up`: the leaf picture's top points up the crown
+CARDS = dict(pine=dict(card=0.90, cover=3.4, tilt=(15, 50), up=False),
+             olive=dict(card=0.66, cover=3.4, tilt=(15, 55), up=False),
+             cypress=dict(card=0.60, cover=3.6, tilt=(10, 35), up=True),
+             shrub=dict(card=0.44, cover=3.2, tilt=(15, 55), up=False))
+ROUND = dict(pine=0.5, olive=0.5, cypress=0.95, shrub=0.5)                                    # how much of a normal is the whole crown's, the rest the mass's: the crown reads as one before its masses do
+UNEVEN = 0.22                                  # each card's normals lean this much their own way, so the edge of the light runs along leaves
+SHADE = (0.45, 1.0)                            # the sky seen at the underside of a mass low in the crown, and on top
+
+
+# ---------------------------------------------------------------------------------------------------------------- the masses of a crown: (centre, radii) rows
+def pine_masses(rng):
+    """An umbrella pine: a flat dome of five or six masses round a higher middle one."""
+    n = int(rng.integers(4, 6))
+    turn = rng.uniform(0, 2 * math.pi)
+    out = [((0.0, 0.0, 0.55), (1.15, 1.15, 0.72))]
+    for k in range(n):
+        a = turn + 2 * math.pi * (k + rng.uniform(-0.15, 0.15)) / n
+        r = rng.uniform(0.95, 1.2)
+        s = rng.uniform(0.85, 1.05)
+        out.append(((r * math.cos(a), r * math.sin(a), rng.uniform(-0.1, 0.25)), (s, s, 0.62 * s)))
+    return out
+
+
+def olive_masses(rng):
+    """An olive: loose round masses at several heights round an open middle."""
+    turn = rng.uniform(0, 2 * math.pi)
+    out = [((rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0.62), (0.72, 0.72, 0.62))]
+    for k in range(4):
+        a = turn + 2 * math.pi * (k + rng.uniform(-0.2, 0.2)) / 4
+        r, s = rng.uniform(0.62, 0.85), rng.uniform(0.56, 0.74)
+        out.append(((r * math.cos(a), r * math.sin(a), rng.uniform(-0.25, 0.3)), (s, s, 0.86 * s)))
+    return out
+
+
+def cypress_masses(rng):
+    """A cypress: a spindle of long masses one over another, each a little off the axis."""
+    out = []
+    for z, r in ((0.9, 0.62), (2.1, 0.74), (3.4, 0.68), (4.7, 0.52), (5.9, 0.32)):
+        s = r * rng.uniform(0.94, 1.06)
+        out.append(((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), z), (s, s, 1.15)))
+    return out
+
+
+def shrub_masses(rng):
+    """A shrub: a big mass and two or three smaller against it, all on the ground."""
+    turn = rng.uniform(0, 2 * math.pi)
+    out = [((0.0, 0.0, 0.30), (0.52, 0.52, 0.46))]
+    n = int(rng.integers(2, 4))
+    for k in range(n):
+        a = turn + 2 * math.pi * (k + rng.uniform(-0.25, 0.25)) / n
+        s = rng.uniform(0.32, 0.44)
+        out.append(((0.5 * math.cos(a), 0.5 * math.sin(a), 0.55 * s), (s, s, 0.85 * s)))
+    return out
+
+
+MASSES = dict(pine=pine_masses, olive=olive_masses, cypress=cypress_masses, shrub=shrub_masses)
+
+
+def fitted(masses, crown):
+    """The masses moved and stretched so that together they fill the crown of land.PLANTS exactly: `r` from the trunk, from `base` to `top`."""
+    c, r = np.array([m[0] for m in masses]), np.array([m[1] for m in masses])
+    wide = max(float(np.hypot(p[0], p[1]) + q[0]) for p, q in zip(c, r))
+    low, high = (c[:, 2] - r[:, 2]).min(), (c[:, 2] + r[:, 2]).max()
+    across, up = crown["r"] / wide, (crown["top"] - crown["base"]) / (high - low)
+    c = np.stack([c[:, 0] * across, c[:, 1] * across, crown["base"] + (c[:, 2] - low) * up], 1)
+    return c, r * np.array([across, across, up])
+
+
+# --------------------------------------------------------------------------------------------------------------------------------- the parts of a shape
+class Part:
+    """Triangles of one material: for every corner its place, normal, place in the leaf picture (u, v up) and the sky it sees."""
+
+    def __init__(self):
+        self.p, self.n, self.uv, self.sky = [], [], [], []
+
+    def corner(self, p, n, uv, sky):
+        self.p.append(tuple(p)); self.n.append(tuple(np.asarray(n) / np.linalg.norm(n))); self.uv.append(uv); self.sky.append(float(sky))
+
+
+def inside(point, centres, radii, skip, share):
+    """True when the point lies in another mass than `skip`, drawn at `share` of its size."""
+    return any(k != skip and (((point - c) / (r * share)) ** 2).sum() < 1.0 for k, (c, r) in enumerate(zip(centres, radii)))
+
+
+def sky_at(point, k, centres, radii, crown):
+    """How much of the sky a point of mass k sees: less on the underside of its mass and low in the crown."""
+    in_mass = 0.5 + 0.5 * (point[2] - centres[k][2]) / radii[k][2]
+    in_crown = (point[2] - crown["base"]) / (crown["top"] - crown["base"])
+    return SHADE[0] + (SHADE[1] - SHADE[0]) * min(max(0.75 * in_mass + 0.35 * in_crown, 0.0), 1.0)
+
+
+def normal_at(point, k, centres, radii, crown, share):
+    """The normal of the crown at a point of mass k: between that of the mass and that of the one ellipsoid round the whole crown (`share` of it: ROUND)."""
+    of_mass = (point - centres[k]) / radii[k] ** 2
+    half = 0.5 * (crown["top"] - crown["base"])
+    of_crown = (point - np.array([0.0, 0.0, crown["base"] + 0.8 * half])) / np.array([crown["r"], crown["r"], half]) ** 2      # (its centre a little low: the top is broad)
+    return (1.0 - share) * of_mass / np.linalg.norm(of_mass) + share * of_crown / max(np.linalg.norm(of_crown), 1e-6)
+
+
+def core(part, kind, centres, radii, crown):
+    """The closed cores: a ball of 80 triangles in each mass, without the triangles that lie in another."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    faces = [[np.array(v.co) for v in f.verts] for f in bm.faces]
+    bm.free()
+    for k, (c, r) in enumerate(zip(centres, radii)):
+        for f in faces:
+            corners = [c + CORE * r * v for v in f]
+            if all(inside(q, centres, radii, k, CORE * 0.97) for q in corners):
+                continue
+            for q in corners:
+                part.corner(q, normal_at(q, k, centres, radii, crown, ROUND[kind]), (0.0, 0.0), sky_at(q, k, centres, radii, crown))
+
+
+def cards(part, kind, centres, radii, crown, rng):
+    """The cards of leaves: spread evenly over each mass (the golden angle), none where the mass lies in another, each a square that leans off the surface."""
+    look = CARDS[kind]
+    column, row = TILES[kind]
+    u0, u1 = 0.5 * column + INSET, 0.5 * (column + 1) - INSET
+    v0, v1 = 1.0 - 0.5 * (row + 1) + INSET, 1.0 - 0.5 * row - INSET              # Blender's v goes up, the picture's down (the exporter turns it round)
+    for k, (c, r) in enumerate(zip(centres, radii)):
+        area = 4 * math.pi * (((r[0] * r[1]) ** 1.6 + 2 * (r[0] * r[2]) ** 1.6) / 3) ** (1 / 1.6)       # of an ellipsoid (Thomsen)
+        n = int(round(look["cover"] * area / look["card"] ** 2))
+        for i in range(n):
+            z = 1.0 - 2.0 * (i + 0.5) / n
+            a = i * math.pi * (3.0 - math.sqrt(5.0)) + rng.uniform(-0.3, 0.3)
+            way = np.array([math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a), z])
+            at = c + 0.93 * r * way
+            if inside(at, centres, radii, k, 0.9):
+                continue
+            face = way / r
+            face /= np.linalg.norm(face)
+            top = np.array([0.0, 0.0, 1.0]) if look["up"] else rng.normal(size=3)
+            across = np.cross(top, face)
+            if np.linalg.norm(across) < 1e-3:
+                across = np.array([1.0, 0.0, 0.0])
+            across /= np.linalg.norm(across)
+            up = np.cross(face, across)
+            lean = math.radians(rng.uniform(*look["tilt"])) * (1 if look["up"] or rng.random() < 0.5 else -1)
+            up = up * math.cos(lean) + face * math.sin(lean)                    # the card turned about its own foot: its top stands off the mass
+            own = UNEVEN * rng.normal(size=3)
+            half = 0.5 * look["card"] * rng.uniform(0.85, 1.15)
+            corners = [(at - half * across - half * up, (u0, v0)), (at + half * across - half * up, (u1, v0)),
+                       (at + half * across + half * up, (u1, v1)), (at - half * across + half * up, (u0, v1))]
+            for j in (0, 1, 2, 0, 2, 3):
+                q, uv = corners[j]
+                part.corner(q, normal_at(q, k, centres, radii, crown, ROUND[kind]) + own, uv, sky_at(q, k, centres, radii, crown))
+
+
+def limb(part, a, b, ra, rb, sides=7):
+    """A round limb from a to b, open at both ends (they lie in the ground, in another limb or in a core)."""
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    u = np.cross(d, (1.0, 0.0, 0.0) if abs(d[0]) < 0.9 else (0.0, 1.0, 0.0))
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    ring = [math.cos(2 * math.pi * k / sides) * u + math.sin(2 * math.pi * k / sides) * v for k in range(sides)]
+    for k in range(sides):
+        n0, n1 = ring[k], ring[(k + 1) % sides]
+        for q, n in ((a + ra * n0, n0), (a + ra * n1, n1), (b + rb * n1, n1), (a + ra * n0, n0), (b + rb * n1, n1), (b + rb * n0, n0)):
+            part.corner(q, n, (0.0, 0.0), 0.8)
+
+
+def trunk(part, kind, centres, crown, rng):
+    """The wood: a bent trunk, and for a tree with an open crown a limb into each mass."""
+    w = land.PLANTS["kinds"][kind]["trunk"]
+    if not w:
+        return
+    low = np.array([0.0, 0.0, -0.3])
+    fork = np.array([rng.uniform(-1, 1) * w["bend"], rng.uniform(-1, 1) * w["bend"], w["fork"]])
+    knee = np.array([-0.5 * fork[0], 0.4 * fork[1], 0.45 * w["fork"]])
+    limb(part, low, knee, w["r"] * 1.25, w["r"] * 0.95)
+    limb(part, knee, fork, w["r"] * 0.95, w["r"] * 0.8)
+    for c in centres if w["limbs"] else centres[:1]:
+        limb(part, fork - 0.05 * w["fork"] * np.array([0, 0, 1]), c, w["r"] * 0.6, w["r"] * 0.3, sides=5)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- into Blender, and out
+def add_object(name, parts):
+    """One object with a material for each part that has triangles, its corner normals and its two sets of coordinates."""
+    used = [(m, p) for m, p in parts if p.p]
+    corners = [q for _m, p in used for q in p.p]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(corners, [], [(k, k + 1, k + 2) for k in range(0, len(corners), 3)])
+    for m, _p in used:
+        mesh.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
+    mesh.polygons.foreach_set("material_index", [i for i, (_m, p) in enumerate(used) for _ in range(len(p.p) // 3)])
+    mesh.uv_layers.new(name="leaf").data.foreach_set("uv", [x for _m, p in used for uv in p.uv for x in uv])
+    mesh.uv_layers.new(name="sky").data.foreach_set("uv", [x for _m, p in used for s in p.sky for x in (s, 0.0)])
+    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    mesh.normals_split_custom_set([n for _m, p in used for n in p.n])
+    ob = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    return len(mesh.polygons)
+
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for kind, plant in land.PLANTS["kinds"].items():
+        for i in range(1, plant["shapes"] + 1):
+            rng = np.random.default_rng([i, *map(ord, kind)])
+            wood, solid, leaves = Part(), Part(), Part()
+            centres, radii = fitted(MASSES[kind](rng), plant["crown"])
+            trunk(wood, kind, centres, plant["crown"], rng)
+            core(solid, kind, centres, radii, plant["crown"])
+            cards(leaves, kind, centres, radii, plant["crown"], rng)
+            total = add_object("%s_%d" % (kind, i), (("wood", wood), ("core", solid), ("leaves", leaves)))
+            print("plants: %s_%d  %d masses, %d triangles (%d cards)" % (kind, i, len(centres), total, len(leaves.p) // 6))
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_normals=True, export_texcoords=True, export_materials="EXPORT", export_yup=True)
+    print("plants: %s, %.0f KB" % (os.path.relpath(OUT, ROOT), os.path.getsize(OUT) / 1024))
+
+
+main()

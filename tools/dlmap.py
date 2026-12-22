@@ -142,9 +142,9 @@ def build_town(args):
         slice_csv.write(os.path.join(os.path.dirname(path), "slice.csv"), town.finds)
         with open(TOWN_SOURCE, "w", encoding="utf-8", newline="\n") as f:
             f.write(source_hash() + "\n")
-    print("%s: %d polygons (%d terrain, %d water), %d materials, %d places, %d lamps, %d thing(s), %.2f MB, in %.1f s" % (
+    print("%s: %d polygons (%d terrain, %d water), %d materials, %d places, %d lamps, %d thing(s), %d plants, %.2f MB, in %.1f s" % (
         os.path.relpath(path, REPO), summary["polygons"], summary["kinds"][dlt.TERRAIN], summary["kinds"][dlt.WATER], len(summary["materials"]), len(summary["places"]), summary["lamps"],
-        len(summary["things"]), size / 1e6, time.time() - t))
+        len(summary["things"]), len(summary["plants"]), size / 1e6, time.time() - t))
     if snap is not None:
         import moved
         snap["source"] = source_hash()

@@ -103,6 +103,7 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
         DrawBatch(context, picture, m_batch, m_shadowDraws, &shadowFrustum);
         DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.state)], m_shadowDraws,
                   &shadowFrustum);
+        DrawPlants(context, picture, true, shadowFrustum, m_shadowDraws); // ModelsPlants.cpp
         for (const SceneObject& object : Objects())
         {
             // what casts: the objects of this moment that are solid things, not water, not glow, not a halo

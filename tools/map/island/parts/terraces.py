@@ -72,7 +72,7 @@ def plan(t, blds):
 
 
 def near(pieces, reach):
-    """The ground within `reach` m of the line of a wall, as one prepared shape (what an olive keeps clear of, planting.olives)."""
+    """The ground within `reach` m of the line of a wall, as one prepared shape (what a plant keeps clear of, parts/planting.py)."""
     zone = unary_union([LineString(pc['p']).buffer(reach) for pc in pieces])
     shapely.prepare(zone)
     return zone

@@ -587,6 +587,15 @@ Pitch and colours are data; mansards and dormers need a change of the generator.
 A full system of plants: trees, shrubs, flowers and grass that moves in the wind, drawn by GPU instancing and placed by map data; about 5 days.
 Rejected: a few hand-made trees, because green is what the picture lacks most.
 Their look (the colours, clumps painted as masses) follows the target picture (6.10).
+Made so far: the trees and the shrubs, without wind; the grass and the flowers are still to come.
+
+- A crown is a few round masses, as a painter blocks it in, under cards of leaves. A closed core in each mass hides what lies behind; the cards give the outline its leaves. A card is lit with the normals of the masses, so a hundred cards take the light as one round thing, in the same flat steps as the walls (6.10).
+- Rejected: smooth closed crowns without cards (clay: the first trees of the island were that and read as cut stones); cards with their own normals (every card its own light: noise).
+- Two or three shapes for each kind (umbrella pine, olive, cypress, shrub), turned, sized and tinted plant by plant. Every plant is a copy of one of them on the GPU ([Architecture](ARCHITECTURE.md), Plants). Rejected: every plant's own triangles in the static batch, some 40 KB a plant and no wind later.
+- A little of the sun comes through the leaves, so a crown has a shaded side and never a black one.
+- Where they grow is a rule on the ground (`land.PLANTS`, `parts/planting.py`): olives on the terraces, pines on the shoulder, cypresses at the church, shrubs at the foot of rock and walls and beside the ways. No trunk stands in a way, a wall, a terrace wall or over a find, and no crown grows into a line of sight that the first frame or an overlook promises (7.10).
+- Their trunks do not stop the body.
+- The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 
 ## 7. The map
 

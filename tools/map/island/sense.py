@@ -57,6 +57,11 @@ def town_triangles(town, state):
         parts.append(pos[idx])
         role = np.concatenate([role, np.full(len(idx), role_of[mat])])
         kind = np.concatenate([kind, np.full(len(idx), ART, np.uint8)])
+    for m, tris in plant_triangles(town):               # (the wood and the core of each plant: its cards touch the core by the way they are made)
+        if m & state:
+            parts.append(tris)
+            role = np.concatenate([role, np.full(len(tris), 'foliage')])
+            kind = np.concatenate([kind, np.full(len(tris), OVERLAY, np.uint8)])
     corner = np.array([(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
     faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
     for m, c, half, yaw in town['box_list']:                            # the boxes of the things (a crate): they carry what stands on them
@@ -68,6 +73,16 @@ def town_triangles(town, state):
             kind = np.concatenate([kind, np.full(12, SOLID, np.uint8)])
     tri = np.concatenate(parts).astype(np.float64)[..., [0, 2, 1]]     # the game's (x, up, z) to the island's (x, y, up)
     return tri, role, kind
+
+
+def plant_triangles(town):
+    """(prop states, triangles (n, 3, 3) in the game's axes) of each plant of the town file: its prototype's solid part turned, sized and moved as the game's
+    vertex shader does (shaders/plants.hlsli PlantPlace)."""
+    for shape, states, _green, foot, yaw, size in town['plants']:
+        _name, _wood, vert, idx, solid = town['plant_shapes'][shape]
+        p = vert[idx[:solid], :3].astype(np.float64) * size
+        c, s = math.cos(yaw), math.sin(yaw)
+        yield states, np.stack([p[..., 0] * c + p[..., 2] * s, p[..., 1], -p[..., 0] * s + p[..., 2] * c], -1) + np.asarray(foot)
 
 
 def samples(tri, label, step):

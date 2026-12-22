@@ -26,7 +26,7 @@ def town(drawn, colliders=(), storm=()):
     and the boxes of `storm` in the night alone."""
     soup = [(states, kind, 0, tri[:, [0, 2, 1]].astype(np.float32)) for states, kind, boxes in (
         (dlt.ALL_STATES, sense.SOLID, drawn), (dlt.ALL_STATES, sense.COLLIDER, colliders), (dlt.STORM, sense.SOLID, storm)) for b in boxes for tri in b]
-    return dict(materials=['stone'], soup=soup, art_meshes=[], box_list=[])
+    return dict(materials=['stone'], soup=soup, art_meshes=[], box_list=[], plants=[])
 
 
 class Stands(unittest.TestCase):

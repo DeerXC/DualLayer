@@ -109,6 +109,36 @@ inline BatchMesh TownData::Bake(int state) const
     return mesh;
 }
 
+inline std::vector<PlantShape> TownData::BakePlants() const
+{
+    const auto linear = [](const float srgb[3], float out[3])
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            out[c] = batch_detail::SrgbToLinear(srgb[c]);
+        }
+    };
+    std::vector<PlantShape> shapes;
+    for (const PlantModel& m : plantModels)
+    {
+        PlantShape shape;
+        linear(materials[m.wood].a, shape.woodA);
+        linear(materials[m.wood].b, shape.woodB);
+        shape.vertices = m.vertices;
+        shape.indices = m.indices;
+        shape.solidIndices = m.solidIndices;
+        shapes.push_back(std::move(shape));
+    }
+    for (const Plant& p : plants)
+    {
+        PlantInstance row{{p.foot.x, p.foot.y, p.foot.z, p.yaw}, {0.0f, 0.0f, 0.0f, p.size}, {0.0f, 0.0f, 0.0f, static_cast<float>(p.states)}};
+        linear(materials[p.material].a, row.greenA);
+        linear(materials[p.material].b, row.greenB);
+        shapes[p.model].plants.push_back(row);
+    }
+    return shapes;
+}
+
 inline bool TownData::IsGlass(const Material& m)
 {
     return m.name.rfind("glass", 0) == 0;

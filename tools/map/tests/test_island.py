@@ -14,7 +14,8 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
 import town  # noqa: E402
-from island import checks, finds, lots, net, spec, terrain, ways, world  # noqa: E402
+from island import checks, finds, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
+from town import plants  # noqa: E402
 
 
 class IslandTest(unittest.TestCase):
@@ -60,14 +61,24 @@ class IslandTest(unittest.TestCase):
         t2["Hc"][(np.abs(terrain.GX - px) < 4) & (np.abs(terrain.GY - py) < 4)] += 3.0
 
         def far(t):
-            m = world.M.Mesh()
-            world.planting.trees(m, t, 14, self.blds)
-            v = m.arrays()[0].reshape(-1, 9)                                # a triangle a row
-            c = (v[:, 0:3] + v[:, 3:6] + v[:, 6:9]) / 3
-            return np.unique(np.round(v[np.hypot(c[:, 0] - px, c[:, 1] - py) > 20.0], 4), axis=0)
+            return sorted(p for p in world.planting.grow(t, self.blds) if np.hypot(p.x - px, p.y - py) > 20.0)
         a, b = far(self.t), far(t2)
         self.assertGreater(len(a), 0)
-        self.assertTrue(np.array_equal(a, b))
+        self.assertEqual(a, b)
+
+    def test_no_crown_hides_what_an_overlook_promises(self):
+        """What the first frame and the overlooks see of an island without plants they see with them (sight.promised, DESIGN 7.10)."""
+        bare = {k: v for k, v in self.t.items() if k != "plants"}
+        self.assertEqual(sight.promised(bare, self.blds), sight.promised(self.t, self.blds))
+
+    def test_the_prototypes_fill_their_crowns(self):
+        """Each prototype of art/plants/look.py keeps to the crown of land.PLANTS that the planting and the sight lines count with, but for the leaves that stand off it."""
+        for name, (v, _tri, _solid) in plants.prototypes().items():
+            crown, card = land.PLANTS["kinds"][name.split("_")[0]]["crown"], 0.6
+            leaf = v[v[:, 9] > 0.5]
+            self.assertLess(np.hypot(leaf[:, 0], leaf[:, 1]).max(), crown["r"] + card, name)
+            self.assertLess(leaf[:, 2].max(), crown["top"] + card, name)
+            self.assertGreater(leaf[:, 2].max(), crown["top"] - card, name)
 
     def test_a_find_goes_with_its_ground(self):
         """Raising the ground under one find by more than spec.FIND_REACH raises the find and its prop with it (finds.settle, DESIGN 7.10): a height written in the table would

@@ -1,9 +1,11 @@
 // TownTypes.h - the plain data of the town file (scene/Town.h): the constants of the file and the types that
 // TownData holds: materials, places, streets, the things and their boxes, shots,
-// lamps, the plan, polygons and art meshes. No functions but the plan's own cell lookups.
+// lamps, the plan, polygons, art meshes and plants. No functions but the plan's own cell lookups.
 #pragma once
 
+#include "render/Plants.h"
 #include "scene/SceneData.h"
+#include "scene/TriMesh.h"
 
 #include <cstdint>
 #include <string>
@@ -12,9 +14,11 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 25;
+inline constexpr std::uint32_t kVersion = 26;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
+/// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
+inline constexpr char kLeafPicture[] = "data/plants/leaves.png";
 /// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the
 /// town file has it (app/TownSession.cpp). Today the town file has none, and the first minute is silent; the first voice
 /// of the opening is a line of its table of beats (docs/DESIGN.md 5.1, beat 1; 12.1).
@@ -216,5 +220,26 @@ struct ArtMesh
     std::uint16_t material = 0;
     std::vector<ArtVertex> vertices;
     std::vector<std::uint32_t> indices;
+};
+
+/// A prototype of the plants (version 26, docs/DESIGN.md 6.13): its triangles, the solid ones first, at size 1 with its foot at the origin.
+struct PlantModel
+{
+    std::string name;
+    std::uint16_t wood = 0; ///< the material of its wood
+    std::uint32_t solidIndices = 0;
+    std::vector<PlantVertex> vertices;
+    std::vector<std::uint32_t> indices;
+};
+
+/// One plant: a copy of a prototype.
+struct Plant
+{
+    std::uint8_t model = 0;
+    std::uint8_t states = scene::kAllStates; ///< the prop states it is in, as a polygon's
+    std::uint16_t material = 0;              ///< the green of its leaves
+    Vec3 foot{};                             ///< UNITS: metres
+    float yaw = 0.0f;                        ///< UNITS: radians
+    float size = 1.0f;
 };
 } // namespace dl::town

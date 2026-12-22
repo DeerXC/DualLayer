@@ -28,6 +28,8 @@
 //          gives the share of the pixel it covers, for alpha-to-coverage: CoverageOf), turns the normal of a back face round (a
 //          two-sided material: its back is lit as a front), then shades it as PSMain does.
 //          PSCutoutShadow does the same cut in the shadow pass, so a cut-out leaf casts the shadow of the leaf, not of its square.
+// Plants:  plants.hlsli: VSPlant moves a copy of a prototype by its row of the instance stream (render/Plants.h); PSPlant, PSLeaf and
+//          PSLeafShadow draw its solid part, its leaf cards (t21) and their shadow.
 // Skinned: character_pass.hlsli: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints and
 //          hands the moved vertex to VSTextured; an MToon material is lit by PSCharacter (docs/DESIGN.md 6.7, character.hlsli), a
 //          plain one by PSTextured, and the game draws an outline round a figure (VSOutline, PSOutline).
@@ -440,3 +442,6 @@ void PSCutoutShadow(VSOut input)
 {
     BaseColour(input.colourUv);
 }
+
+// The plants: instances of a few prototypes (VSPlant, PSPlant, PSLeaf, PSLeafShadow).
+#include "plants.hlsli"

@@ -10,7 +10,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `src/` | the game: `core`, `scene`, `render`, `sound`, `app`, `main.cpp` |
 | `shaders/` | HLSL, read at start and again on F5, compiled when changed (Compiled shaders below) |
 | `config/` | `default.ini`, the tunable values ([Build](BUILD.md), Configuration) |
-| `data/` | `town.dlt`, the island as data; `town_ao.png`, the art's occlusion map; `slice.csv`, the finds for `test_route` and `test_slice`; `town.source`, their hash (these four written by the map tool, not in git); `test/`, the skinned test figure and its materials |
+| `data/` | `town.dlt`, the island as data; `town_ao.png`, the art's occlusion map; `slice.csv`, the finds for `test_route` and `test_slice`; `town.source`, their hash (these four written by the map tool, not in git); `plants/leaves.png`, the leaf picture of the plants; `test/`, the skinned test figure and its materials |
 | `data/*.tsv` | the tables of text: `text_ja.tsv` the Japanese lines, `talk.tsv` and `people.tsv` the talks, `beats.tsv` the opening and the ending, `sounds.tsv` the sounds, `portraits.tsv` the faces of the portrait cards, `lost.tsv`, `facts.tsv` and `help.tsv` the notebook's lists and the help's clues |
 | `tests/` | the logic tests, one program per file |
 | `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `test_textures.py` |
@@ -615,6 +615,18 @@ The town, the body and the camera live outside it and survive.
 The texture cache dies with `Models`; `Gpu::Init` adds the materials, the skinned test figure and the traveller again, and the files are read again from disk.
 F9 runs the same path for testing when `--reset-key` or `[debug] device_reset_key` allows it ([Build](BUILD.md), Keys).
 
+## Plants
+
+The trees and the shrubs (DESIGN 6.13) are instances: a prototype is one mesh, and a plant is one row of 48 bytes (its foot and turn, its green and size in A, its green in B and its prop states).
+
+- Made: `art/plants/look.py` (Blender) writes the prototypes into `art/plants_baked/plants.glb` at the sizes of `land.PLANTS`; `parts/planting.py` places the plants as rows; `town/plants.py` writes both into the town file (version 26).
+- Drawn: `ModelsPlants.cpp` binds the prototype at slot 0 and the rows at slot 1, stepped once an instance, and draws a run of plants with one `DrawIndexedInstanced`. `VSPlant` (`shaders/plants.hlsli`) turns, sizes and moves the corner.
+- Culled: the plants of a prototype are sorted into the squares of the static batch's size (`SortPlants`), so `VisibleCells` and `DrawRuns` of `render/Culling.h` serve them with ranges of plants in place of indices.
+- Order: the solid parts of every prototype first (wood and core), then the cards, so the depth of the cores turns away what is behind them.
+- Edges: the alpha of the leaf picture by alpha-to-coverage (Materials); the leaves of a card seen edge on shrink to nothing. The mips are made by `LeafMips`: the mean of a level loses thin leaves, so its alpha is scaled until each tile has the share of leaf of the picture itself.
+- Shadow: both parts are drawn into the map, the cards cut by the picture. A pixel of a card looks the map up `PLANT_CLEAR` metres out of the crown, or the leaves beside it would speckle it.
+- Tested: `tests/test_plants.cpp`; the counts, the crowns and the lines of sight in `tools/map/tests/test_island.py`.
+
 ## Hand-made art
 
 The generator is the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file ([Build](BUILD.md), Making a piece of the harbour).
@@ -676,11 +688,11 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 | `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour (`harbour.py`: the quay, the shut sea gate, the office and the hut), the church square (`church.py`), the questions (`q2.py`, `q4.py`), roofs, props (`scenes.py`, with the marks that are read); `looks.py`: what a thing is drawn as and called on the screen |
 | `island/ground.py`, `mesh.py`, `geo.py` | the ground's mesh (a restricted quadtree) and its control map of kinds; meshes of the solids; shared geometry |
 | `island/solids/`, `drawn.py`, `sense.py` | solids written once for the generator and the art; the drawn faces a prop is mounted on; the audit of sense (nothing in the air, lines held, stairs) |
-| `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |
+| `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground, the buildings and the crowns |
 | `island/palette.py` | the colours of each moment |
 | `island/numbers.py` | the measured sizes the design quotes (`dlmap numbers`) |
 | `plan/` | the paper plan of platforms, its checks and drawings (`python tools/map/plan`) |
-| `town/` | the island turned into the town of the game: materials fitted to the palette, places, the map plan |
+| `town/` | the island turned into the town of the game: materials fitted to the palette, places, the map plan, the art and the plants |
 | `dlt.py` | writes `data/town.dlt`, and reads it back with the rules of the game's parser |
 | `moved.py` | what moved between two builds (`dlmap moved`) |
 | `preview/` | a software renderer for studies of shape and sight (not the game) |

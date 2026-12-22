@@ -10,7 +10,7 @@ EYE = 1.65
 
 
 def occluders(t, blds):
-    """A height field of everything that blocks the view: ground, buildings (eave and roof), the lighthouse."""
+    """A height field of everything that blocks the view: ground, buildings (eave and roof), the crowns of the plants (none before they are planted), the lighthouse."""
     H = t['Hc']
     top = H.copy()
     for b in blds:
@@ -21,6 +21,11 @@ def occluders(t, blds):
         if plain_roof(b):                                                             # its pitched roof (DESIGN 6.12)
             roof = roof_rise(b)
         top[win] = np.where(m, np.maximum(top[win], b['eave'] + roof), top[win])
+    for p in t.get('plants', ()):                                                     # a crown blocks down to the ground: a height field has no under
+        r, _base, crown = p.crown()
+        win = T.window((p.x - r, p.y - r, p.x + r, p.y + r))
+        m = np.hypot(T.GX[win] - p.x, T.GY[win] - p.y) < r
+        top[win] = np.where(m, np.maximum(top[win], crown), top[win])
     lx, ly = spec.LIGHTHOUSE
     m = ((T.GX - lx) ** 2 + (T.GY - ly) ** 2) < 3.2 ** 2
     return np.where(m, np.maximum(top, spec.LIGHT['floor'] + 18.5), top)
@@ -51,6 +56,25 @@ def landmarks(t):
             'bell tower': (bx, by, spec.CHURCH_Z + 16.5),
             'harbour': [(14.0, -30.0, 0.5), (30.0, -33.0, 0.5), (0.0, -33.0, 0.5), (-14.0, -33.0, 0.5)],
             'market hall clock': (hx, hy, spec.SQUARE_Z + 10.0)}
+
+
+def promised(t, blds):
+    """The lines of sight that nothing may grow into: (eye, target) from the first frame and from each overlook to every landmark it sees."""
+    top = occluders(t, blds)
+    eyes = [spec.FIRST_FRAME] + [(o['xy'][0], o['xy'][1], o['z'] + 1.15) for o in t['overlooks'].values()]
+    points = [q for v in landmarks(t).values() for q in (v if isinstance(v, list) else [v])]
+    return [(eye, q) for eye in eyes for q in points if visible(top, eye, q)]
+
+
+def crosses(eye, target, x, y, r, top, stop=3.2):
+    """True when the line from the eye to the target passes over (x, y) within `r` metres and under the height `top`, but for its last `stop` metres. The line may
+    climb or fall, so its lower end over the circle counts."""
+    (ex, ey, ez), (tx, ty, tz) = eye, target
+    long = float(np.hypot(tx - ex, ty - ey))
+    along = ((x - ex) * (tx - ex) + (y - ey) * (ty - ey)) / long
+    aside = abs((x - ex) * (ty - ey) - (y - ey) * (tx - ex)) / long
+    lowest = min(ez + (tz - ez) * min(max(s, 0.0), long) / long for s in (along - r, along + r))
+    return -r < along < long - stop + r and aside < r and lowest < top
 
 
 def run(t, blds):

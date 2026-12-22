@@ -13,6 +13,7 @@
 //          ModelsRain.cpp     the rain of B
 //          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
 //          ModelsMaterials.cpp the models drawn with a material: textured shapes, base colour, cutout, two sides
+//          ModelsPlants.cpp   the plants: prototypes, instances, the leaf picture and the pass that draws them
 //          ModelsSeaGlow.cpp  the energy of the glowing sea: its two textures and the step of a frame
 //          ModelsSkyMap.cpp   the map of the sky that the sea mirrors: its texture and the pass that draws it
 #include "render/Models.h"
@@ -195,6 +196,11 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneLayout;   // MeshVertex
     Microsoft::WRL::ComPtr<ID3D11VertexShader> batchVS;      // models.hlsl VSBatched: the baked town
     Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> plantVS;      // models.hlsl (plants.hlsli) VSPlant: a plant, an instance
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> plantLayout;   // PlantVertex and, per instance, PlantInstance
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> plantPS;       // PSPlant: the wood and the core of a crown
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> leafPS;        // PSLeaf: the cards, cut by the leaf picture
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> leafShadowPS;  // PSLeafShadow: the cards in the shadow pass
     Microsoft::WRL::ComPtr<ID3D11PixelShader> skyPS;         // models.hlsl PSSky
     Microsoft::WRL::ComPtr<ID3D11PixelShader> skyMapPS;      // models.hlsl PSSkyMap: the sky the sea mirrors
     Microsoft::WRL::ComPtr<ID3D11VertexShader> fullScreenVS; // ripple.hlsl VSMain: one triangle over the screen

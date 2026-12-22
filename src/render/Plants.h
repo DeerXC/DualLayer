@@ -1,0 +1,213 @@
+// Plants.h - the plants of the island as instances (docs/DESIGN.md 6.13): a few prototypes, each one mesh on the GPU, and for every plant one short row that says where
+// a copy of a prototype stands, how it is turned and sized and which green it has. The vertex shader (shaders/plants.hlsli PlantPlace) moves the copy.
+// Memory:    a plant costs 48 bytes in place of the 40 KB of its own triangles in the static batch, and the CPU sends one draw for each run of plants.
+// Cells:     the plants of a prototype are sorted by the square of the ground they stand on, as the triangles of the batch are, so a square is a range of instances and
+//            the tests of render/Culling.h serve both: here firstIndex and indexCount of a BatchCell count plants.
+// Leaves:    the cards of a prototype come after its solid triangles (wood and the core of the crown), so the two parts are two ranges of one index buffer: the solid
+//            part is drawn with the plain states, the cards with the leaf picture and alpha-to-coverage.
+// Mips:      a leaf is where the picture's alpha is over one half. The mean of four texels moves alpha toward the middle, so thin leaves fall under one half
+//            level by level and a crown grows bare with the distance. LeafMips scales the alpha of each level until the same share of every tile is
+//            leaf as in the picture itself (Castano 2010, "Computing alpha mipmaps").
+// Plain data, no Windows, no Direct3D: tested without a window (tests/test_plants.cpp).
+#pragma once
+
+#include "render/StaticBatch.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+namespace dl
+{
+
+/// One corner of a prototype, at size 1, its foot at the origin. The same 40 bytes as in the town file (scene/TownFile.h).
+struct PlantVertex
+{
+    float position[3]; ///< UNITS: metres
+    float normal[3];   ///< unit; on a card the normal of the mass it covers (art/plants/look.py)
+    float picture[2];  ///< the place in the leaf picture, v down; -1 for the wood and the core
+    float sky;         ///< 0 .. 1: how much of the sky it sees
+    float leaf;        ///< 0: wood, 1: the crown, which takes the green of the plant
+};
+static_assert(sizeof(PlantVertex) == 40, "the input layout of the plants (render/ModelsShaders.cpp) assumes 40 bytes per vertex");
+
+/// One plant: the row of the instance stream.
+struct PlantInstance
+{
+    float place[4];   ///< xyz: its foot (metres, world space); w: its turn about Y (radians)
+    float greenA[4];  ///< rgb: the linear colour of its leaves in A; w: its size
+    float greenB[4];  ///< rgb: in B; w: the prop states it is in (a mask, scene/SceneData.h)
+};
+static_assert(sizeof(PlantInstance) == 48, "the input layout of the plants assumes 48 bytes per instance");
+
+/// A prototype and every plant that is a copy of it.
+struct PlantShape
+{
+    float woodA[3] = {}; ///< the linear colour of the wood in A
+    float woodB[3] = {};
+    std::vector<PlantVertex> vertices;
+    std::vector<std::uint32_t> indices;
+    std::uint32_t solidIndices = 0;    ///< indices [0, solidIndices): the wood and the core; the rest: the cards
+    std::vector<PlantInstance> plants; ///< sorted by square after SortPlants
+    std::vector<BatchCell> cells;      ///< the squares: firstIndex and indexCount count `plants`
+};
+
+/// Sorts the plants of `shape` into squares of the ground of `size` metres (0 or less: one square), row by row, and gives each square the box round its plants.
+inline void SortPlants(PlantShape& shape, float size)
+{
+    shape.cells.clear();
+    if (shape.plants.empty())
+    {
+        return;
+    }
+    float reach = 0.0f; // the prototype turned any way stays in this circle round its foot
+    float low = 0.0f;
+    float high = 0.0f;
+    for (const PlantVertex& v : shape.vertices)
+    {
+        reach = std::max(reach, std::sqrt(v.position[0] * v.position[0] + v.position[2] * v.position[2]));
+        low = std::min(low, v.position[1]);
+        high = std::max(high, v.position[1]);
+    }
+    const auto square = [size](const PlantInstance& p)
+    {
+        const auto along = [size](float x) { return size > 0.0f ? static_cast<int>(std::floor(x / size)) : 0; };
+        return std::pair<int, int>{along(p.place[2]), along(p.place[0])}; // z first: neighbours in x follow each other
+    };
+    std::stable_sort(shape.plants.begin(), shape.plants.end(),
+                     [&](const PlantInstance& a, const PlantInstance& b) { return square(a) < square(b); });
+    for (std::uint32_t i = 0; i < shape.plants.size(); ++i)
+    {
+        const PlantInstance& p = shape.plants[i];
+        const float scale = p.greenA[3];
+        const float lo[3] = {p.place[0] - reach * scale, p.place[1] + low * scale, p.place[2] - reach * scale};
+        const float hi[3] = {p.place[0] + reach * scale, p.place[1] + high * scale, p.place[2] + reach * scale};
+        if (i == 0 || square(p) != square(shape.plants[i - 1]))
+        {
+            BatchCell cell;
+            cell.firstIndex = i;
+            std::copy(lo, lo + 3, cell.lo);
+            std::copy(hi, hi + 3, cell.hi);
+            shape.cells.push_back(cell);
+        }
+        BatchCell& cell = shape.cells.back();
+        ++cell.indexCount;
+        for (int a = 0; a < 3; ++a)
+        {
+            cell.lo[a] = std::min(cell.lo[a], lo[a]);
+            cell.hi[a] = std::max(cell.hi[a], hi[a]);
+        }
+    }
+}
+
+// ---- the leaf picture
+
+/// One level of the leaf picture: RGBA, `side` x `side` texels.
+struct LeafLevel
+{
+    std::uint32_t side = 0;
+    std::vector<std::uint8_t> rgba;
+};
+
+constexpr std::uint32_t kLeafTiles = 2; ///< the picture holds 2 x 2 tiles, one for each kind of plant (art/plants/leaves.py)
+
+/// The share of the tile (tx, ty) of `level` whose alpha times `scale` is over one half: how much of it is leaf.
+inline float LeafShare(const LeafLevel& level, std::uint32_t tx, std::uint32_t ty, float scale)
+{
+    const std::uint32_t tile = level.side / kLeafTiles;
+    std::uint32_t leaf = 0;
+    for (std::uint32_t y = ty * tile; y < (ty + 1) * tile; ++y)
+    {
+        for (std::uint32_t x = tx * tile; x < (tx + 1) * tile; ++x)
+        {
+            const float alpha = static_cast<float>(level.rgba[(static_cast<std::size_t>(y) * level.side + x) * 4 + 3]);
+            leaf += alpha * scale > 127.5f ? 1u : 0u;
+        }
+    }
+    return static_cast<float>(leaf) / static_cast<float>(tile * tile);
+}
+
+/// The level under `above`, half its side: each texel the mean of four, a colour weighed by its alpha (the colour of a clear texel is nobody's).
+inline LeafLevel HalveLeaves(const LeafLevel& above)
+{
+    LeafLevel out;
+    out.side = above.side / 2;
+    out.rgba.resize(static_cast<std::size_t>(out.side) * out.side * 4);
+    for (std::uint32_t y = 0; y < out.side; ++y)
+    {
+        for (std::uint32_t x = 0; x < out.side; ++x)
+        {
+            float colour[3] = {};
+            float alpha = 0.0f;
+            for (std::uint32_t k = 0; k < 4; ++k)
+            {
+                const std::size_t at = (static_cast<std::size_t>(y * 2 + k / 2) * above.side + x * 2 + k % 2) * 4;
+                const float a = static_cast<float>(above.rgba[at + 3]) + 0.01f; // (the sum is never 0)
+                for (std::size_t c = 0; c < 3; ++c)
+                {
+                    colour[c] += a * static_cast<float>(above.rgba[at + c]);
+                }
+                alpha += a;
+            }
+            const std::size_t to = (static_cast<std::size_t>(y) * out.side + x) * 4;
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                out.rgba[to + c] = static_cast<std::uint8_t>(colour[c] / alpha + 0.5f);
+            }
+            out.rgba[to + 3] = static_cast<std::uint8_t>(std::min(alpha * 0.25f + 0.5f, 255.0f));
+        }
+    }
+    return out;
+}
+
+/// The mip chain of the leaf picture, `picture` first, down to tiles of 4 texels (a smaller level would mix the kinds). In every level each tile is leaf over the same
+/// share of its area as in the picture.
+inline std::vector<LeafLevel> LeafMips(LeafLevel picture)
+{
+    float share[kLeafTiles][kLeafTiles] = {};
+    for (std::uint32_t ty = 0; ty < kLeafTiles; ++ty)
+    {
+        for (std::uint32_t tx = 0; tx < kLeafTiles; ++tx)
+        {
+            share[ty][tx] = LeafShare(picture, tx, ty, 1.0f);
+        }
+    }
+    std::vector<LeafLevel> plain; // the means alone: each level is made from the one above before its alpha is scaled
+    plain.push_back(std::move(picture));
+    while (plain.back().side > kLeafTiles * 4)
+    {
+        plain.push_back(HalveLeaves(plain.back()));
+    }
+    for (std::size_t i = 1; i < plain.size(); ++i)
+    {
+        LeafLevel& level = plain[i];
+        const std::uint32_t tile = level.side / kLeafTiles;
+        for (std::uint32_t ty = 0; ty < kLeafTiles; ++ty)
+        {
+            for (std::uint32_t tx = 0; tx < kLeafTiles; ++tx)
+            {
+                float lo = 0.0f; // a larger scale makes more leaf: halve the interval round the share that is wanted
+                float hi = 16.0f;
+                for (int step = 0; step < 12; ++step)
+                {
+                    const float middle = 0.5f * (lo + hi);
+                    (LeafShare(level, tx, ty, middle) < share[ty][tx] ? lo : hi) = middle;
+                }
+                for (std::uint32_t y = ty * tile; y < (ty + 1) * tile; ++y)
+                {
+                    for (std::uint32_t x = tx * tile; x < (tx + 1) * tile; ++x)
+                    {
+                        std::uint8_t& alpha = level.rgba[(static_cast<std::size_t>(y) * level.side + x) * 4 + 3];
+                        alpha = static_cast<std::uint8_t>(std::min(static_cast<float>(alpha) * hi + 0.5f, 255.0f));
+                    }
+                }
+            }
+        }
+    }
+    return plain;
+}
+
+} // namespace dl
