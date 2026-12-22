@@ -66,6 +66,13 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(len(a), 0)
         self.assertEqual(a, b)
 
+    def test_the_island_is_green(self):
+        """The counts of DESIGN 6.13: about 50 trees and 60 shrubs, each kind among them."""
+        kinds = [p.kind for p in self.t["plants"]]
+        self.assertEqual(set(kinds), set(land.PLANTS["kinds"]))
+        self.assertTrue(45 <= len(kinds) - kinds.count("shrub") <= 65, kinds.count("shrub"))
+        self.assertTrue(50 <= kinds.count("shrub") <= 75, kinds.count("shrub"))
+
     def test_no_crown_hides_what_an_overlook_promises(self):
         """What the first frame and the overlooks see of an island without plants they see with them (sight.promised, DESIGN 7.10)."""
         bare = {k: v for k, v in self.t.items() if k != "plants"}

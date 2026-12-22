@@ -160,12 +160,19 @@ PLANTS = dict(
                    tints=((0.41, 0.52, 0.32), (0.46, 0.55, 0.38), (0.35, 0.47, 0.28)), slope=62.0, house=0.55, way=0.55)),
     # groves: one tree at most in each square of `cell` m, kept with the chance `keep`: at the first of `tries` places that fits, inside `area` (None: anywhere), over `above` m
     groves=(
-        dict(name='church', kind='cypress', area=[(-60, -5), (-24, -5), (-22, 1), (-40, 1), (-42, 0), (-48, 13), (-56, 10), (-62, 14)], above=5.0, cell=2.8, keep=0.4),
-        dict(name='terrace', kind='olive', area=[(35, -8), (47, -10), (58, 0), (64, 10), (60, 18), (48, 22), (36, 22)], above=3.0, cell=3.8, keep=0.4),
+        dict(name='church', kind='cypress', area=[(-60, -5), (-24, -5), (-22, 1), (-40, 1), (-42, 0), (-48, 13), (-56, 10), (-62, 14)], above=5.0, cell=2.8, keep=0.8),
+        dict(name='terrace', kind='olive', area=[(35, -8), (47, -10), (58, 0), (64, 10), (60, 18), (48, 22), (36, 22)], above=3.0, cell=3.8, keep=0.9),
         dict(name='vineyard', kind='olive', area=[(-62, 15), (-56, 15), (-44, 17), (-38, 24), (-30, 36), (-38, 40), (-50, 31), (-60, 21)], above=3.0, cell=3.6, keep=0.9),
-        dict(name='shoulder', kind='pine', area=None, above=17.0, cell=5.0, keep=0.35)),
+        dict(name='shoulder', kind='pine', area=None, above=17.0, cell=5.0, keep=0.7),
+        # shrubs where the walker looks and the rule of the shrubs below finds little: the keeper's path, the north of the church square, the west slope, the quay's end
+        dict(name='keeper', kind='shrub', area=[(-1, 12), (4, 11), (9, 10), (15, 10), (15, 21), (9, 22), (1, 21)], above=17.0, cell=2.1, keep=0.6),
+        dict(name='churchside', kind='shrub', area=[(-32, 8.5), (-28, 8.5), (-26, -1), (-22, -1), (-22, 14), (-32, 14)], above=17.0, cell=1.7, keep=0.9),
+        dict(name='westslope', kind='shrub', area=[(-46, -9), (-37, -9), (-37, -1), (-46, 0)], above=5.0, cell=2.6, keep=0.6),
+        dict(name='quayend', kind='shrub', area=[(48.8, -28), (56, -28), (56, -14), (48.8, -14)], above=0.8, cell=2.8, keep=0.6)),
     # trees put by hand where a street or the quay wants one: (kind, x, y, size)
-    placed=(),
+    placed=(('pine', 49.2, -26.8, 1.1), ('pine', 52.8, -22.4, 1.0), ('pine', 13.4, 17.2, 0.95),
+            # low shrubs on the narrow verges of the keeper's path
+            ('shrub', 4.4, 17.4, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.8, 16.4, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', 1.0, 11.2, 0.7), ('shrub', 12.4, 13.4, 0.65)),
     tries=8,
     apart=0.75,                    # two crowns stand at least this part of the sum of their radii apart
     find=1.4,                      # metres from a find to a trunk, so nothing to be looked at is grown over
@@ -174,7 +181,7 @@ PLANTS = dict(
     sight=0.4,                     # metres a crown stays under or beside a line of sight that an overlook promises (sight.promised)
     # shrubs: one clump at most in each square of `cell` m, at the foot of rock and walls and along the ways: the best places of `habitat` over `least`, kept with the
     # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight
-    shrubs=dict(cell=4.0, least=0.25, often=0.05, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
+    shrubs=dict(cell=4.0, least=0.25, often=0.15, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
 
 # --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope; a step is a built dry-stone wall where its tread is wide enough (TERRACE_WALL below)
 TERRACES = [

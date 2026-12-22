@@ -593,7 +593,8 @@ Made so far: the trees and the shrubs, without wind; the grass and the flowers a
 - Rejected: smooth closed crowns without cards (clay: the first trees of the island were that and read as cut stones); cards with their own normals (every card its own light: noise).
 - Two or three shapes for each kind (umbrella pine, olive, cypress, shrub), turned, sized and tinted plant by plant. Every plant is a copy of one of them on the GPU ([Architecture](ARCHITECTURE.md), Plants). Rejected: every plant's own triangles in the static batch, some 40 KB a plant and no wind later.
 - A little of the sun comes through the leaves, so a crown has a shaded side and never a black one.
-- Where they grow is a rule on the ground (`land.PLANTS`, `parts/planting.py`): olives on the terraces, pines on the shoulder, cypresses at the church, shrubs at the foot of rock and walls and beside the ways. No trunk stands in a way, a wall, a terrace wall or over a find, and no crown grows into a line of sight that the first frame or an overlook promises (7.10).
+- Where they grow is a rule on the ground (`land.PLANTS`, `parts/planting.py`): olives on the terraces, pines on the shoulder, cypresses at the church, shrubs at the foot of rock and walls and beside the ways, and a few places by hand where a walker looks. No trunk stands in a way, a wall, a terrace wall or over a find, and no crown grows into a line of sight that the first frame or an overlook promises (7.10).
+- About 50 trees and 60 shrubs (author, 2026-12-23; `test_island.py` holds the counts), from 25 and 4 clumps: most on the olive terraces and the shoulder, since the quay, the streets and the squares are paved and take none.
 - Their trunks do not stop the body.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 
