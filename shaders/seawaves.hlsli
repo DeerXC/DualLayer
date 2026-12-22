@@ -251,18 +251,27 @@ float SeaMirrorSpread(float across)
     return 2.0f * sqrt(across);
 }
 
+// The slope variance of the capillary waves, x along the view of the footprint `foot` and y across it, with the wind's spread
+// (SEA_SPREAD_ACROSS of it across the wind toward `wind`). No pixel draws them.
+float2 SeaCapillaryVariance(float strength, float wind, float4 foot)
+{
+    const float windCos = sin(wind) * foot.x + cos(wind) * foot.y; // the cosine between the wind and the way along the view
+    const float windAlong = windCos * windCos;
+    const float all = SEA_CAPILLARY * SeaChop(strength);
+    const float along = all * ((1.0f - SEA_SPREAD_ACROSS) * windAlong + SEA_SPREAD_ACROSS * (1.0f - windAlong));
+    return float2(along, all - along);
+}
+
 // The slope variance inside a pixel of footprint `foot` (SeaFootprint) that the normal does not draw, x along the view and y across it
 // (the axes of reflect.hlsli WaterLobe): of the swell's waves and the ripples each the part the pixel leaves out (1 - seen^2 of its
-// s^2 / 2) on the axes of its direction, and the capillary waves with the wind's spread (SEA_SPREAD_ACROSS of them across the wind
-// toward `wind`). It grows with the footprint and the drawn variance falls by as much.
+// s^2 / 2) on the axes of its direction, and the capillary waves (SeaCapillaryVariance). It grows with the
+// footprint and the drawn variance falls by as much.
 float2 SeaSlopeVariance(float strength, float wind, float height, float length, float heading, float4 foot)
 {
     const float chop = SeaChop(strength);
-    const float windCos = sin(wind) * foot.x + cos(wind) * foot.y; // the cosine between the wind and the way along the view
-    const float windAlong = windCos * windCos;
-    const float capillary = SEA_CAPILLARY * chop;
-    float along = capillary * ((1.0f - SEA_SPREAD_ACROSS) * windAlong + SEA_SPREAD_ACROSS * (1.0f - windAlong));
-    float across = capillary - along;
+    const float2 capillary = SeaCapillaryVariance(strength, wind, foot);
+    float along = capillary.x;
+    float across = capillary.y;
     for (int i = 0; i < SEA_WAVES; ++i)
     {
         const float4 w = SeaWaveOf(i, height, length, heading);

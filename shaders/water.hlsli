@@ -210,34 +210,6 @@ float3 SeaCoastAt(float2 rest)
                   shoreDistance.SampleLevel(sceneSampler, uv + float2(0.0, shoreMap.w), 0.0) * seaGlow.w - metres);
 }
 
-#define SEA_MIRROR_TAPS_FROM 3.0 // the mirrored rays spread this many times the ray's step to the next pixel or more: four rays
-// The sky the sea mirrors along `mirrored` (unit, held over the horizon by SeaMirrorLift) for facets of the slope variance `variance`
-// along and across the view, `viewPixel` the size of a pixel on the sphere of rays. The facets spread the rays a pixel mirrors across
-// the view by twice their deviation (SeaMirrorSpread). Near, the drawn ripples turn the ray from pixel to pixel by more than that, the
-// neighbouring pixels sample the spread between them, and one ray is enough. Far out the drawn normal hardly changes and the lift holds
-// the ray at one height down a whole column: one ray mirrors each hard cut of the clouds (the toon steps of 6.3) as a block with
-// upright sides, a hundred pixels and more across. There the mirror is the mean of four rays over the lobe: across it, and over and
-// under the lifted height by a quarter of the lift.
-float3 SeaMirrorSky(float3 mirrored, float2 variance, float viewPixel)
-{
-    const float spread = SeaMirrorSpread(variance.y);
-    if (spread < SEA_MIRROR_TAPS_FROM * length(fwidth(mirrored)))
-    {
-        return SkyContent(mirrored, viewPixel, SKY_CLOUD_STEPS_SEA);
-    }
-    const float3 side = normalize(float3(-mirrored.z, 0.0, mirrored.x));
-    const float rise = 0.25 * SeaMirrorLift(variance.x);
-    float3 sum = float3(0.0, 0.0, 0.0);
-    [unroll]
-    for (int i = 0; i < 4; ++i)
-    {
-        const float across = ((float)i - 1.5) * 0.25 * spread; // -0.375 .. 0.375 of the spread
-        const float up = (i % 2 == 0) ? rise : -rise;
-        sum += SkyContent(normalize(mirrored + side * across + float3(0.0, up, 0.0)), viewPixel, SKY_CLOUD_STEPS_SEA);
-    }
-    return 0.25 * sum;
-}
-
 // The pixel of the sea (DESIGN 6.6) at p, its place at rest `rest`, seen along v (unit, toward the eye) with l toward the sun or the
 // moon; one function for the grid (WaterPS) and the far sea past it (shaders/models.hlsl PSSky), so where the grid ends the two give
 // the same colour. In this order: the normal (the swell, the waves of the coast and the ripples a pixel draws) and the slope variance
@@ -269,13 +241,17 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     {
         shore = max(shore, smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, metres) * SeaOpenCrests(rest, away, foot.w, time, seaDeep.w));
     }
-    // the sea is a mirror of the whole sky (SkyContent: the clouds, the banks, the stars). Seen at a grazing angle only the facets that
+    // the sea is a mirror of the whole sky (the clouds, the banks, the stars). Seen at a grazing angle only the facets that
     // lean toward the eye show, so the rough sea mirrors the sky about two of its slopes' spreads along the view over the horizon
     // (SeaMirrorLift); a wave cannot turn the ray under it. Over the roughness the mirror is a little less at the horizon
     const float fresnel = WaterFresnelRough(saturate(dot(n, v)), variance.x + variance.y);
     const float3 r = reflect(-v, n);
     const float3 mirrored = normalize(float3(r.x, max(r.y, SeaMirrorLift(variance.x)), r.z));
-    float3 skyColour = SeaMirrorSky(mirrored, variance, viewPixel);
+    // the ripples the pixel cannot draw spread the rays it mirrors across the view: the map of the sky is read at the level of that
+    // spread. Near, all of them are drawn and the level is 0: the clouds keep their cuts, broken by the ripples from pixel to pixel.
+    // The capillary waves, never drawn anywhere, are left out of it: they would blur the near mirror too
+    const float ripplesLeft = max(variance.y - SeaCapillaryVariance(strength, waterGlow.z, foot).y, 0.0);
+    float3 skyColour = SkyMapAt(mirrored, SeaMirrorSpread(ripplesLeft), viewPixel);
     float4 image = float4(0.0, 0.0, 0.0, 0.0);
     if (town)
     {

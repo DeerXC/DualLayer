@@ -37,11 +37,16 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
     ID3D11SamplerState* compare =
         m_shadowSampler.Get(); // the shader declares the shadow sampler even when there are no shadows
     context->PSSetSamplers(0, 1, &compare);
-    // the noise of the cumulus (shaders/models.hlsl t16, t17, s4): read by the sky and by the sea, which mirrors it
+    // the noise of the cumulus (shaders/models.hlsl t16, t17, s4): read by the sky
     ID3D11ShaderResourceView* cloud[2] = {m_cloudBase.Get(), m_cloudDetail.Get()};
     ID3D11SamplerState* cloudSampler = m_cloudSampler.Get();
     context->PSSetShaderResources(16, 2, cloud);
     context->PSSetSamplers(4, 1, &cloudSampler);
+    // the map of the sky (t20, s5: ModelsSkyMap.cpp): read by the sea, which mirrors it
+    ID3D11ShaderResourceView* skyMap = m_skyMapView.Get();
+    ID3D11SamplerState* skyMapSampler = m_skyMapSampler.Get();
+    context->PSSetShaderResources(20, 1, &skyMap);
+    context->PSSetSamplers(5, 1, &skyMapSampler);
     // the energy of the glowing sea (t19, s1: ModelsSeaGlow.cpp): read by the water and by the faces just over it
     ID3D11ShaderResourceView* energy = m_seaEnergyView[m_seaEnergyNow].Get();
     ID3D11SamplerState* linear = m_sampler.Get();
@@ -120,6 +125,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     {
         return;
     }
+    DrawSkyMap(context, target); // ModelsSkyMap.cpp
     DrawSky(context);
     DrawOpaque(context, picture);
     // the picture at one sample for what reads it (the water, the halos, the rings): nothing after this writes depth
@@ -369,8 +375,8 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
 }
 
 // The sky behind the town, and the sea past its grid (shaders/models.hlsl PSSky): one triangle over the screen, before
-// anything else. The far sea reads what the sea's grid reads: the scene's maps (BindScenePipeline: the energy of the
-// glowing sea) and the map of the shore.
+// anything else. The far sea reads what the sea's grid reads: the scene's maps (BindScenePipeline: the map of the
+// sky, the energy of the glowing sea) and the map of the shore.
 void Models::DrawSky(ID3D11DeviceContext* context)
 {
     const GpuScope skyTime(m_timer, context, GpuTimer::kSky);

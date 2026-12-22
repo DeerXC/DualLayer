@@ -68,24 +68,26 @@ float3 SkyGradient(float altitude)
     return lerp(lerp(fogColor, skyZenith.rgb, up), fogColor * 0.62, down);
 }
 
-float3 AtmosphereColour(float3 ray)
+// The sky without its clouds and stars on the ray: the bands, the rings round a low sun and the halo of the sun or the moon. `disc` 0 .. 1
+// is how much of the bright core of the halo, which reads as the disc: none where the light's own image is drawn apart (the sea).
+float3 AtmosphereColour(float3 ray, float disc)
 {
     const float alignment = saturate(dot(ray, toLight));
     // Broad glow and a soft bright core; no noise or sky textures.
     // in the rain of B (6.11) the moon is behind cloud: a soft glow and no disc (styleMore.w is 0 in A and in the plain view)
-    const float halo = pow(alignment, 20.0) * 0.23 * RainMoonGlow(styleMore.w) + pow(alignment, SKY_SUN_CORE) * 0.37 * RainMoonCore(styleMore.w);
+    const float halo = pow(alignment, 20.0) * 0.23 * RainMoonGlow(styleMore.w) + pow(alignment, SKY_SUN_CORE) * 0.37 * disc * RainMoonCore(styleMore.w);
     // the horizon of the sky has the hue that the far land fades to (StyleSky, 6.10 S3c): no band of the colour of the model over the pale hills
     const float3 gradient = RainOvercast(StyleSky(SkyGradient(ray.y), ray.y, Style()), styleMore.w);
     // round a low sun the rings of the evening (6.3); none round a high sun or the moon
     return SkySunRings(gradient, ray, toLight) + lightColor * (skyForward.w * halo * smoothstep(-0.02, 0.10, ray.y));
 }
 
-// The sky on the ray `ray` (linear colour, before the shafts and the grade): the gradient and the halo, the clouds and the banks, and in B the
-// stars. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution); `cloudSteps` the samples of
-// the march through the clouds (SkyCloudMarch). Read by the sky and by the sea, which mirrors it (SeaShade).
-float3 SkyContent(float3 ray, float pixel, int cloudSteps)
+// The sky on the ray `ray` (linear colour, before the shafts and the grade) without its stars: the gradient and the halo, the clouds and
+// the banks, the overcast deck. `pixel` is the size of a pixel on the sphere of rays; `disc` as in AtmosphereColour. `open` (0 .. 1) is how
+// much of the stars behind it shows (StarsOn). Drawn on the screen (PSSky) and into the map of the sky (PSSkyMap), which the sea mirrors.
+float3 SkyContent(float3 ray, float pixel, float disc, out float open)
 {
-    const float3 bare = AtmosphereColour(ray);
+    const float3 bare = AtmosphereColour(ray, disc);
     float3 sky = bare;
     // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: the
     // layer of cumulus, then the banks over the horizon, the far one pale in the haze and the near one taller over it
@@ -103,7 +105,7 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
         // the cumulus: its shaded side takes 0.3 of the light its lit side takes (a pale grey-blue at noon, apart from the sky; at
         // sunset, when the lit side takes little, about the dark body itself); its rim round a low sun the set's own colour
         // (sky_cloud_rim), already divided by the exposure, so it reaches the grade as written and stays under the knee that greys
-        const float3 cloud = SkyCloudMarch(ray, toLight, skyCover, time, cloudSteps, low > 0.0);
+        const float3 cloud = SkyCloudMarch(ray, toLight, skyCover, time, low > 0.0);
         const float3 cloudShade = lerp(shade, lightColor, 0.3 * skyBand.y);
         // each cut of the cloud one pixel wide (AAStep): the change of the march's result over a pixel, taken after the march (inside
         // its loop and its branches the neighbouring pixels may not run the same code, and their derivatives are undefined)
@@ -117,13 +119,7 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, fogColor, 0.05, skyClouds);
         hidden = max(saturate(cloud.x * SKY_CLOUD_SKIN), max(farBank.x, nearBank.x)) * skyClouds;
     }
-    // the stars and a falling star of the clear night (none by day: `stars` is 0), behind the clouds, gone under an
-    // overcast sky
-    if (stars > 0.0)
-    {
-        const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
-        sky += (SkyStars(ray, pixel, time) + float3(0.82, 0.88, 1.0) * SkyFallingStar(ray, pixel, time)) * open;
-    }
+    open = (1.0 - hidden) * (1.0 - styleMore.w); // behind the clouds, gone under an overcast sky
     // the storm night: a deck of slate cloud over all of it (6.11), its cuts one pixel wide, wider by the spread of the deck inside
     // a pixel where the far deck is finer than a pixel (toward the horizon)
     if (styleMore.w > 0.0)
@@ -132,6 +128,29 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
         sky = SkyOvercastDeck(sky, bare, ray, toLight, deck.x, fwidth(deck.x) + deck.y, styleMore.w);
     }
     return sky;
+}
+
+// The stars and a falling star of the clear night on the ray, to be added to SkyContent, whose `open` says how much of them shows; none by
+// day (`stars` is 0). A star is a pixel or two at any resolution (`pixel` the size of a pixel on the sphere of rays).
+float3 StarsOn(float3 ray, float pixel, float open)
+{
+    if (stars * open <= 0.0)
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    return (SkyStars(ray, pixel, time) + float3(0.82, 0.88, 1.0) * SkyFallingStar(ray, pixel, time)) * (open * stars);
+}
+
+// The sky the sea mirrors on the ray `ray` (unit, over the horizon), the mean over rays spread by `spread` radians round it: one read of
+// the map of the sky at the level of that spread (sky.hlsli SkyMapLevel). WHY a map: the mean of a sky marched on the spot costs one march
+// a ray, and few rays leave the clouds' hard cuts in it; the levels of a texture are means already made. The stars, finer than a texel,
+// are drawn on the ray itself (`pixel` as in StarsOn). A texel of the next level covers four times the sky, so a star whose light is spread
+// over it is four times fainter.
+float3 SkyMapAt(float3 ray, float spread, float pixel)
+{
+    const float level = SkyMapLevel(spread);
+    const float4 sky = skyMap.SampleLevel(skyMapSampler, SkyMapUv(ray), level);
+    return sky.rgb + StarsOn(ray, pixel, sky.a * exp2(-2.0 * level));
 }
 
 float SceneFog(float3 worldPos, out float3 colour)

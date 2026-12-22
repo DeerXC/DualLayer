@@ -74,6 +74,7 @@
 #include "render/Planes.h"
 #include "render/RainSettings.h"
 #include "render/SeaEnergy.h"
+#include "render/SkyMap.h"
 #include "render/SmaaSettings.h"
 #include "scene/Town.h"
 #include "scene/TownEffects.h"
@@ -2567,10 +2568,10 @@ void TestSky()
     // aside it, which the windows below count (a sample of the shader's rim; the shipped sun of the evening is checked by TestLook)
     const float3 sun = normalize(float3(-0.7471f, 0.2419f, -0.6191f));
     const float cover = 0.4f;
-    const auto march = [&](const float3& r) { return SkyCloudMarch(r, sun, cover, 40.0f, SKY_CLOUD_STEPS, true); };
+    const auto march = [&](const float3& r) { return SkyCloudMarch(r, sun, cover, 40.0f, true); };
     // nothing under the horizon or with no cover; a ray that meets no cloud is the bare sky
     CHECK(Near3(march(float3(0.6f, -0.2f, 0.77f)), float3(0.0f, 0.0f, 0.0f), 0.0f));
-    CHECK(Near3(SkyCloudMarch(ray(0.3f, 1.0f), sun, 0.0f, 40.0f, SKY_CLOUD_STEPS, true), float3(0.0f, 0.0f, 0.0f), 0.0f));
+    CHECK(Near3(SkyCloudMarch(ray(0.3f, 1.0f), sun, 0.0f, 40.0f, true), float3(0.0f, 0.0f, 0.0f), 0.0f));
     const float3 sky(0.2f, 0.3f, 0.5f);
     CHECK(Near3(SkyCloudSteps(sky, ray(0.3f, 1.0f), float3(0.0f, 0.0f, 0.0f), float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f),
                               float3(0.5f, 0.5f, 0.6f), float3(1.0f, 0.6f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f),
@@ -3707,6 +3708,19 @@ void TestSeaWaves()
     CHECK(middleLeft.x > 2.0f * middleLeft.y);
     // the rough sea mirrors the sky over the horizon, by two slope deviations along the view
     CHECK(SeaMirrorLift(0.0f) > 0.0f && SeaMirrorLift(0.01f) > SeaMirrorLift(0.001f) && Near(SeaMirrorLift(0.005f), 0.2f, 1.0e-5f));
+    // what spreads the mirrored sky across the view is the ripples a pixel leaves out: none near (the clouds' cuts stay in the mirror),
+    // the more the farther, a tenth of a radian far away: many texels of the map of the sky
+    const auto ripplesLeft = [&](float footprint)
+    {
+        const float4 foot = SeaFootprint(low, footprint);
+        return SeaSlopeVariance(0.7f, 0.0f, 0.0f, 20.0f, 0.0f, foot).y - SeaCapillaryVariance(0.7f, 0.0f, foot).y;
+    };
+    CHECK(Near(ripplesLeft(0.0001f), 0.0f, 1.0e-7f) && ripplesLeft(0.05f) > ripplesLeft(0.01f) && ripplesLeft(2.0f) > ripplesLeft(0.05f));
+    std::printf("  sea mirror: level %.1f of the map of the sky at 1 cm a pixel, %.1f at 5 cm, %.1f at 2 m\n",
+                static_cast<double>(SkyMapLevel(SeaMirrorSpread(ripplesLeft(0.01f)))),
+                static_cast<double>(SkyMapLevel(SeaMirrorSpread(ripplesLeft(0.05f)))),
+                static_cast<double>(SkyMapLevel(SeaMirrorSpread(ripplesLeft(2.0f)))));
+    CHECK(SkyMapLevel(SeaMirrorSpread(ripplesLeft(2.0f))) > 3.0f);
     // the wind's spread (SeaSpread): the gain keeps the ripples' whole slope variance, and far away (every ripple left out) the slopes
     // across the wind are a small share of those along it
     double table = 0.0;
@@ -3785,6 +3799,45 @@ void TestSeaWaves()
             CHECK(OkHue(shallow) > 250.0f && OkHue(shallow) < 275.0f && OkChroma(shallow) > 0.06f && OkChroma(shallow) < 0.12f);
         }
     }
+}
+
+// ---- 6b. the map of the sky that the sea mirrors (docs/DESIGN.md 6.6, shaders/sky.hlsli SkyMapUv, render/SkyMap.h)
+void TestSkyMap()
+{
+    CHECK(SKY_MAP_WIDTH == dl::kSkyMapWidth && SKY_MAP_HEIGHT == dl::kSkyMapHeight);
+    CHECK(Near(SKY_MAP_TEXEL, 6.2831853f / static_cast<float>(SKY_MAP_WIDTH), 1.0e-6f));
+    // the levels asked for exist: each half the one before, whole texels to the last
+    CHECK((dl::kSkyMapWidth >> (dl::kSkyMapLevels - 1)) >= 1 && (dl::kSkyMapHeight >> (dl::kSkyMapLevels - 1)) >= 1);
+    // a ray goes to its place in the map and back, all round and from the horizon nearly to straight up; the place is inside the map
+    float worst = 0.0f;
+    bool inside = true;
+    for (int a = 0; a < 72; ++a)
+    {
+        for (int h = 0; h <= 40; ++h)
+        {
+            const float bearing = 0.0872665f * static_cast<float>(a) - 3.1f;
+            const float height = 0.0389f * static_cast<float>(h); // 0 .. 89 degrees
+            const float3 ray(std::sin(bearing) * std::cos(height), std::sin(height), std::cos(bearing) * std::cos(height));
+            const float2 uv = SkyMapUv(ray);
+            inside = inside && uv.x >= 0.0f && uv.x <= 1.0f && uv.y >= 0.0f && uv.y <= 1.0f;
+            worst = std::max(worst, length(SkyMapRay(uv) - ray));
+        }
+    }
+    CHECK(inside && worst < 0.1f * SKY_MAP_TEXEL);
+    // ... and straight up, where every bearing meets, is a number at the last row
+    const float2 up = SkyMapUv(float3(0.0f, 1.0f, 0.0f));
+    CHECK(up.x >= 0.0f && up.x <= 1.0f && Near(up.y, 1.0f, 1.0e-6f) && Near(SkyMapRay(up).y, 1.0f, 1.0e-6f));
+    // no seam: the two ends of the map are one bearing (the sampler wraps), just either side of it the rays are neighbours
+    CHECK(length(SkyMapRay(float2(0.0f, 0.3f)) - SkyMapRay(float2(1.0f, 0.3f))) < 1.0e-5f);
+    CHECK(SkyMapUv(normalize(float3(-0.001f, 0.1f, -1.0f))).x < 0.001f && SkyMapUv(normalize(float3(0.001f, 0.1f, -1.0f))).x > 0.999f);
+    // the rows lie closest at the horizon: a row over it is a small part of a texel's width, one at 45 degrees about a texel
+    const float row = 1.0f / static_cast<float>(SKY_MAP_HEIGHT);
+    const auto rowAngle = [&](float v) { return std::acos(std::min(dot(SkyMapRay(float2(0.5f, v)), SkyMapRay(float2(0.5f, v + row))), 1.0f)); };
+    CHECK(rowAngle(0.16f) < 0.5f * SKY_MAP_TEXEL && rowAngle(0.70f) < 2.0f * SKY_MAP_TEXEL);
+    // the level: the whole map where nothing spreads the rays, one level more for twice the spread, a texel of the level the spread
+    CHECK(SkyMapLevel(0.0f) == 0.0f && SkyMapLevel(0.5f * SKY_MAP_TEXEL) == 0.0f);
+    CHECK(Near(SkyMapLevel(2.0f * SKY_MAP_TEXEL), 1.0f, 1.0e-4f) && Near(SkyMapLevel(0.08f) - SkyMapLevel(0.04f), 1.0f, 1.0e-4f));
+    CHECK(Near(SKY_MAP_TEXEL * std::exp2(SkyMapLevel(0.05f)), 0.05f, 1.0e-4f));
 }
 
 // ---- 6c. the six walls of the plain houses in the four lightings (docs/DESIGN.md 6.2, 6.12): their values and hues spread
@@ -4047,6 +4100,7 @@ int main()
     TestRainWater();
     TestRainSettings();
     TestSky();
+    TestSkyMap();
     TestReflect();
     TestSeaGlow();
     TestSeaWaves();

@@ -48,6 +48,7 @@ class GpuTimer
         kSmaa,      ///< SMAA 1x over the graded picture (render/Smaa.h; after the scene, before the overlay)
         kSea,       ///< the step of the glowing sea's energy (shaders/seaenergy.hlsl; inside kScene, before the pictures)
         kSky,       ///< the sky's pass (shaders/models.hlsl PSSky; inside kScene)
+        kSkyMap,    ///< the map of the sky the sea mirrors, with its levels (ModelsSkyMap.cpp; inside kScene)
         kPartCount
     };
 

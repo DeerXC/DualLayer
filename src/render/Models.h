@@ -428,6 +428,7 @@ class Models
                    const Frustum* frustum = nullptr, int* triangles = nullptr);
     void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
     void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
+    void DrawSkyMap(ID3D11DeviceContext* context, const LayerTarget& target);
     void DrawSky(ID3D11DeviceContext* context);
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
     void DrawWater(ID3D11DeviceContext* context, const Picture& picture);
@@ -512,6 +513,12 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_cloudSampler;      // s4: wrapped, trilinear
     /// The two noise textures of the cumulus, made on the CPU (render/CloudNoise.h), and their sampler.
     bool CreateCloudNoise();
+    // ---- the map of the sky that the sea mirrors (render/SkyMap.h, ModelsSkyMap.cpp)
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_skyMapTarget;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_skyMapView; // t20: every level
+    Microsoft::WRL::ComPtr<ID3D11SamplerState> m_skyMapSampler;    // s5: wrapped across, clamped down, trilinear
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_skyMapShader;      // PSSkyMap
+    bool CreateSkyMap();
     /// A material as drawn: what the file said and its texture.
     struct GpuMaterial
     {

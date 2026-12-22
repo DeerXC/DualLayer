@@ -110,6 +110,7 @@
     <ClCompile Include="src\render\ModelsShadow.cpp" />
     <ClCompile Include="src\render\ModelsWater.cpp" />
     <ClCompile Include="src\render\ModelsSeaGlow.cpp" />
+    <ClCompile Include="src\render\ModelsSkyMap.cpp" />
     <ClCompile Include="src\render\Material.cpp" />
     <ClCompile Include="src\render\ModelsMaterials.cpp" />
     <ClCompile Include="src\render\ModelsCloth.cpp" />
@@ -149,6 +150,7 @@
     <ClInclude Include="src\render\GroundMap.h" />
     <ClInclude Include="src\render\ShoreMap.h" />
     <ClInclude Include="src\render\SeaEnergy.h" />
+    <ClInclude Include="src\render\SkyMap.h" />
     <ClInclude Include="src\render\Image.h" />
     <ClInclude Include="src\render\CloudNoise.h" />
     <ClInclude Include="src\render\LayerRipple.h" />

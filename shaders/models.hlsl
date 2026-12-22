@@ -85,6 +85,11 @@ float4 SkyCloudDetailAt(float3 uvw)
 }
 
 #include "sky.hlsli"
+
+// The map of the sky of the picture drawn now (sky.hlsli SkyMapUv; written by PSSkyMap, render/ModelsSkyMap.cpp), with its mip chain: what
+// the sea mirrors (atmosphere.hlsli SkyMapAt). The sampler wraps across (the bearing) and is clamped down (the height), trilinear.
+Texture2D skyMap : register(t20);
+SamplerState skyMapSampler : register(s5);
 #include "reflect.hlsli"
 
 // The picture and its depth as they were before the water (render/ModelsWater.cpp, CopyForReflection): what the water reflects.
@@ -237,14 +242,26 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
                                         float3(0.0, 0.0, 0.0), 0.0, false);
             return float4(max(sea, 0.0), gradeMoment.x);
         }
-        return float4(AtmosphereColour(ray), gradeMoment.x);
+        return float4(AtmosphereColour(ray, 1.0), gradeMoment.x);
     }
     // the size of one pixel on the sphere of rays: the step of the ray to the next pixel across (fwidth would add the steps across and
     // down, about one and a half pixels, and draw every star that much larger than tests/test_style.cpp counts it)
-    float3 sky = SkyContent(ray, length(ddx(ray)), SKY_CLOUD_STEPS);
+    const float skyPixel = length(ddx(ray));
+    float open;
+    float3 sky = SkyContent(ray, skyPixel, 1.0, open);
+    sky += StarsOn(ray, skyPixel, open);
     // the shafts of light seen against the open sky (through the gaps of the town), to the reach of the march
     sky += LightShafts(ray, SHAFT_REACH, position.xy);
     return float4(max(sky, 0.0), gradeMoment.x);
+}
+
+// The map of the sky (sky.hlsli SkyMapRay): SkyContent on the ray of each texel, without the disc of the sun or the moon, whose image on the
+// sea is drawn apart (water.hlsli WaterLights), and in alpha how much of the stars shows there (SkyMapAt draws them).
+float4 PSSkyMap(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
+{
+    float open;
+    const float3 sky = SkyContent(SkyMapRay(uv), SKY_MAP_TEXEL, 0.0, open);
+    return float4(max(sky, 0.0), open);
 }
 
 float4 PSMain(VSOut input) : SV_Target
@@ -351,7 +368,7 @@ float4 PSMain(VSOut input) : SV_Target
     if (glass)
     {
         const float3 mirrored = reflect(-v, n);
-        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z))) * occlusion;
+        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z)), 1.0) * occlusion;
         shaded = lerp(GlassMirror(shaded, sky, saturate(dot(n, v))), shaded, saturate(glow));
     }
     shaded += RainReflect(skyZenith.rgb * (open * occlusion), wetness); // the sky as drawn, where the face sees it

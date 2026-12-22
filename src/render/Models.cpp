@@ -48,7 +48,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     ShaderSet shaders;
     BuildShaders(shaders);
     if (!shaders.sceneVS || !shaders.scenePS || !shaders.sceneLayout || !shaders.batchVS || !shaders.batchLayout ||
-        !shaders.skyPS || !shaders.fullScreenVS || !shaders.ripplePS || !shaders.gradePS)
+        !shaders.skyPS || !shaders.skyMapPS || !shaders.fullScreenVS || !shaders.ripplePS || !shaders.gradePS)
     {
         Shutdown();
         return false;
@@ -83,7 +83,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");
     m_textures.Init(m_device.Get());
     if (!CreateStates() || !CreateRippleResources() || !CreatePostResources() || !CreateMeshes(m_segments) ||
-        !CreateMaterialResources() || !CreateSkinResources() || !CreateCloudNoise())
+        !CreateMaterialResources() || !CreateSkinResources() || !CreateCloudNoise() || !CreateSkyMap())
     {
         Shutdown();
         return false;
@@ -180,6 +180,10 @@ void Models::Shutdown()
     m_cloudBase.Reset();
     m_cloudDetail.Reset();
     m_cloudSampler.Reset();
+    m_skyMapTarget.Reset();
+    m_skyMapView.Reset();
+    m_skyMapSampler.Reset();
+    m_skyMapShader.Reset();
     m_materialModels.clear();
     m_skinnedModels.clear();
     m_clothShader.Reset();

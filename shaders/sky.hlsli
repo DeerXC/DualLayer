@@ -39,9 +39,8 @@
 #define SKY_CLOUD_REACH 14.0f
 // UNITS: 1 / kilometre: the light a cloud of full density takes per kilometre (the extinction coefficient of Beer-Lambert)
 #define SKY_CLOUD_EXTINCTION 8.0f
-// The samples of the march across the layer (SkyCloudMarch): the sky, and the sea, which mirrors the sky smaller and broken by waves
+// The samples of the march across the layer (SkyCloudMarch)
 #define SKY_CLOUD_STEPS 12
-#define SKY_CLOUD_STEPS_SEA 6
 // UNITS: kilometres: the side of one tile of the base noise (a heap of about a third of it), of the detail noise (its billows), and of
 // the weather map (a group of clouds and the gap beside it)
 #define SKY_CLOUD_BASE_TILE 10.0f
@@ -270,13 +269,12 @@ float SkyCloudRim(float3 p, float3 ray, float3 toLight, float cover, float time)
 // The ray of sight through the layer of cumulus: x how deep the ray goes into a cloud, the most of SkyCloudShape over the samples, held at
 // the skin (1 / SKY_CLOUD_SKIN): above 0 where the ray meets a cloud, 0 or below where it does not (a field that runs on across the
 // silhouette, so that its change over a pixel gives the edge its width: SkyCloudSteps); y the light of the first point of the cloud
-// (SkyCloudLightShare with the powder, 0 .. 1); z the strength of the rim (SkyCloudRim). `steps` samples across the layer (fewer for the
-// sea, which mirrors the sky) find the first point inside a cloud, and six halvings between it and the sample before it set it on the
-// cloud's surface (to a sixty-fourth of a step: a coarser point would stipple the line between the lit side and the shade); the samples go
-// on past it until one is at the skin, and a ray that meets nothing costs `steps` samples. None under 1.7 degrees over the horizon, where
-// the haze hides the layer.
+// (SkyCloudLightShare with the powder, 0 .. 1); z the strength of the rim (SkyCloudRim). SKY_CLOUD_STEPS samples across the layer find the
+// first point inside a cloud, and six halvings between it and the sample before it set it on the cloud's surface (to a sixty-fourth of a
+// step: a coarser point would stipple the line between the lit side and the shade); the samples go on past it until one is at the skin,
+// and a ray that meets nothing costs all of them. None under 1.7 degrees over the horizon, where the haze hides the layer.
 // The rim (SkyCloudRim) only when `rim`, round a low sun.
-float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int steps, bool rim)
+float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, bool rim)
 {
     if (ray.y < 0.03f || cover <= 0.0f)
     {
@@ -284,12 +282,12 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
     }
     const float near = SKY_CLOUD_FLOOR / ray.y;
     const float far = min(SKY_CLOUD_TOP / ray.y, near + SKY_CLOUD_REACH);
-    const float stride = (far - near) / (float)steps;
+    const float stride = (far - near) / (float)SKY_CLOUD_STEPS;
     const float skin = 1.0f / SKY_CLOUD_SKIN;
     float outside = near;  // the last sample outside a cloud
     float inside = -1.0f;  // the first sample inside one (none yet)
     float deepest = -1.0f; // the most of the shape over the samples so far
-    for (int i = 0; i <= steps; ++i)
+    for (int i = 0; i <= SKY_CLOUD_STEPS; ++i)
     {
         const float t = near + stride * (float)i;
         const float shape = SkyCloudShape(ray * t, cover, time);
@@ -576,6 +574,40 @@ float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float
     const float nearMoon = pow(saturate(dot(ray, toMoon)), 12.0f);
     const float3 deck = bare * (tone + 0.35f * edge * nearMoon);
     return lerp(sky, deck, saturate(amount));
+}
+
+// ---- The map of the sky (DESIGN 6.6): the sky over the horizon drawn once a picture into a texture with its mip chain, for the sea to
+// mirror (atmosphere.hlsli SkyMapAt, shaders/models.hlsl PSSkyMap, render/ModelsSkyMap.cpp). Across: the bearing of the ray, all round
+// (the texture wraps, so there is no seam). Down: the root of its angle over the horizon, 0 at the horizon and 1 straight up, so the rows
+// lie closest at the horizon, whose sky a low eye sees in the sea.
+#define SKY_MAP_WIDTH 1024      // UNITS: texels. KEEP IN SYNC: render/SkyMap.h kSkyMapWidth ...
+#define SKY_MAP_HEIGHT 256      // ... and kSkyMapHeight (tests/test_style.cpp checks both)
+#define SKY_MAP_TEXEL 0.006136f // UNITS: radians: a texel across at the horizon, 2 pi / SKY_MAP_WIDTH
+
+// The place of the ray `ray` (unit, over the horizon) in the map (texture coordinates).
+float2 SkyMapUv(float3 ray)
+{
+    const float flat = sqrt(ray.x * ray.x + ray.z * ray.z);
+    const float bearing = atan2(ray.x, ray.z + 1.0e-7f); // (straight up: any bearing, never 0 / 0)
+    const float height = atan2(max(ray.y, 0.0f), flat);
+    return float2(bearing / 6.2831853f + 0.5f, sqrt(height / 1.5707963f));
+}
+
+// The ray at the place `uv` of the map: SkyMapUv turned round.
+float3 SkyMapRay(float2 uv)
+{
+    const float bearing = (uv.x - 0.5f) * 6.2831853f;
+    const float height = 1.5707963f * uv.y * uv.y;
+    return float3(sin(bearing) * cos(height), sin(height), cos(bearing) * cos(height));
+}
+
+// The level of the map (0 the whole one, each next half as fine) that is the mean of the sky over rays spread by `spread` radians (their
+// deviation): a texel of level n is the mean of 2^n texels each way, and the linear filter between texels widens it to a deviation of half
+// a texel of that level. The level taken is where a texel is as wide as the spread, half the blur of a real sea: at the whole of it (a
+// texel twice the spread) the clouds in the noon sea seen from the lighthouse were a haze without form.
+float SkyMapLevel(float spread)
+{
+    return max(log2(max(spread, 1.0e-6f) / SKY_MAP_TEXEL), 0.0f);
 }
 
 #endif

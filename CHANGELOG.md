@@ -288,6 +288,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Sunset at 18:50 in the timetable of the day, as the sun of 6.11 sets (2026-12-22, DESIGN 1.5).
 - The storm night's cloud deck even at the horizon: the deck no longer holds a nearly level ray at one height (each column one value, a band of upright stripes over the horizon); the octaves a pixel's footprint on its plane holds go into their mean (2026-12-22, DESIGN 6.11, `shaders/sky.hlsli` SkyDeckFieldOn).
 - The far sea graded toward a low sun: where the mirrored rays spread over more than three pixels the sky in the sea is the mean of four rays over the lobe (the clouds' hard cuts were mirrored as upright blocks), and the glint's steps soften with the pixel's footprint past 3 cm (2026-12-22, DESIGN 6.6, `shaders/water.hlsli` SeaMirrorSky, `shaders/reflect.hlsli` GlintSoft).
+- The sea mirrors a map of the sky: the sky is drawn once a picture into a 1024 x 256 texture with its mip chain and each sea pixel reads the level its left-out ripples spread the rays over, in place of up to four marches through the clouds a pixel; the lighthouse evening from 6.18 ms to under 4.5, the shaders compiled in 7 s from about 42 (2026-12-23, ARCHITECTURE Sky, `render/ModelsSkyMap.cpp`, `shaders/sky.hlsli` SkyMapUv).
 
 ## m1-models (done, 2026-11-17)
 

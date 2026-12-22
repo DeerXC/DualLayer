@@ -76,6 +76,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSMain", out.scenePS);
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSBatched", out.batchVS, &batchBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSky", out.skyPS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSkyMap", out.skyMapPS);
     ok &= MakeVertexShader(m_device.Get(), kRippleShaderPath, "VSMain", out.fullScreenVS);
     ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "PSMain", out.ripplePS);
     ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "MaskPS", out.rippleMaskPS);
@@ -176,6 +177,7 @@ void Models::UseShaders(ShaderSet& set)
     m_batchVertexShader = std::move(set.batchVS);
     m_batchLayout = std::move(set.batchLayout);
     m_skyPixelShader = std::move(set.skyPS);
+    m_skyMapShader = std::move(set.skyMapPS);
     m_rippleVertexShader = std::move(set.fullScreenVS);
     m_ripplePixelShader = std::move(set.ripplePS);
     m_rippleMaskShader = std::move(set.rippleMaskPS);
@@ -204,6 +206,7 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_batchVertexShader.Get(), "Models.Batch.VS");
     SetDebugName(m_batchLayout.Get(), "Models.Batch.InputLayout");
     SetDebugName(m_skyPixelShader.Get(), "Models.Sky.PS");
+    SetDebugName(m_skyMapShader.Get(), "Models.SkyMap.PS");
     SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");
     SetDebugName(m_ripplePixelShader.Get(), "Models.Ripple.PS");
     SetDebugName(m_rippleMaskShader.Get(), "Models.Ripple.Mask");
