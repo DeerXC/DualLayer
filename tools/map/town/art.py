@@ -6,7 +6,7 @@ stay as colliders (world.objects); these meshes are drawn only (the town file's 
 The town has one occlusion map (Town.h kArtMap): `atlas` packs the maps of every piece into it, each a power of two square in a square of a power of two
 (a quadtree: the largest first, each into the smallest free square it fits, split into four until it is its size, so nothing is wasted while the sides
 add up), and moves each mapped mesh's coordinates into its square. Its side is held to spec.ART_MAP side: past it the build stops, as the next power of
-two would take four times the memory; `budget` says how full the map is, printed with every build.
+two would take four times the memory; `budget` says how full the map is, printed with every build. Each map loses the grain of its bake first (`ungrain`).
 
 glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file (a turn, so the winding
 is kept). A node's extras' "moment" (A, B or AB) says in which moments it stands: the island is built once, so a node of B alone is skipped. A material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
@@ -14,6 +14,7 @@ role of a material, which the game's painting goes by (Town.h Painted), comes fr
 """
 import json
 import struct
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
 
@@ -36,6 +37,7 @@ ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", 
            ("ground", "grass"), ("rock", "rock"))                                         # the art's ground: drawn as terrain (town art_ground), not as art
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 TYPES = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+GRAIN_ROWS = 128         # the rows `ungrain` takes at a time: what it works on stays in the processor's cache (twice as fast as a whole map at once)
 TURN = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])     # the file's (x, y, z) to the island's: x, -z, y
 
 
@@ -228,10 +230,39 @@ def budget(sides):
     return total, sum(s * s for s in sides) / float(total * total), total * total * 0.5 * 4 / 3 / 2 ** 20
 
 
+def ungrain(grey, reach, tone):
+    """The occlusion map `grey` without the grain of its bake (docs/ARCHITECTURE.md, Occlusion), its edges kept: a bilateral filter. Each texel becomes a
+    mean of the texels within `reach` of it, each weighed by how near it is and by how near its value is (`tone`, in steps of 255: how far apart two
+    values are still taken for one surface). Grain is small steps, so it is averaged away; an edge of the art, a contact, and the next island of the
+    map two texels off are big steps, so their weight is near nothing."""
+    wide = np.pad(grey, reach, mode="edge").astype(np.float32)
+    h, w = grey.shape
+    near = [(dy, dx) for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1) if dx * dx + dy * dy <= reach * reach]
+    out = np.empty_like(grey)
+    for y in range(0, h, GRAIN_ROWS):
+        n = min(GRAIN_ROWS, h - y)
+        here = wide[reach + y:reach + y + n, reach:reach + w]
+        total = np.zeros((n, w), np.float32)
+        weight = np.zeros((n, w), np.float32)
+        for dy, dx in near:
+            there = wide[reach + y + dy:reach + y + dy + n, reach + dx:reach + dx + w]
+            far = (dy * dy + dx * dx) / (reach / 2.0) ** 2                        # both distances in their own deviations; the reach is two of them
+            step = (there - here) * np.float32(1.0 / tone)
+            k = np.exp(np.float32(-0.5) * (step * step + np.float32(far)))
+            total += k * there
+            weight += k
+        out[y:y + n] = np.rint(total / weight)
+    return out
+
+
 def atlas(pieces):
     """The town's one occlusion map of `pieces` (from `baked`, of every area): (grey rows, the meshes with their coordinates moved into it)."""
 
-    maps = [(name, meshes, png.read_grey(ao)) for name, meshes, ao in pieces if ao is not None]
+    grain = spec.ART_MAP["grain"]
+    named = [(name, meshes, ao) for name, meshes, ao in pieces if ao is not None]
+    with ThreadPoolExecutor() as pool:                                          # a map a thread: NumPy leaves Python's lock while it works
+        greys = list(pool.map(lambda p: ungrain(png.read_grey(p[2]), grain["reach"], grain["tone"]), named))
+    maps = [(name, meshes, grey) for (name, meshes, _ao), grey in zip(named, greys)]
     for name, _m, grey in maps:
         if grey.shape[0] != grey.shape[1]:
             raise ArtError("the map of %s is not square" % name)

@@ -437,6 +437,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The wreck near: torn planks as thick as planks, ribs on a keel behind them, a metre of sand between its stern and the gate (2026-12-24; `parts/wreck.py` hole, `spec.py` WRECK).
 - Round sterns, so that a boat meets the water in a curve; the art's old line on the bollard of two berths is gone (2026-12-24; `parts/boats.py` STERN, `art/harbour/look.py` ROPED).
 - Under a roof whose ridge runs along the front, the wall goes up to the slope: the sky was seen between them from the lane behind the quay (2026-12-24; `art/harbour/planhouse.py` gable_along).
+- Clean edges of shade on the walls: the grain of the baked occlusion is taken out when the maps are packed, and the cut between two tones is four times as wide (2026-12-24; `town/art.py` ungrain, ARCHITECTURE, Occlusion).
 
 ## m1-models (done, 2026-11-17)
 

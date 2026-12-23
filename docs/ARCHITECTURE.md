@@ -778,6 +778,8 @@ An area may draw its own ground (`spec.ART` `ground`); the generator's ground in
 Each piece has its own map, baked with Cycles at `spec.ART_MAP` `texel` (about 3 cm a pixel) or at the piece's own coarser `texel_of`.
 The bake runs one pass per moment with only what stands in it visible, and grows each island 16 pixels so small mips do not mix in empty space.
 The cooker packs the maps into one (`data/town_ao.png`, squares of powers of two in a quadtree), never more than 8192 a side (`spec.ART_MAP`).
+It first takes out the grain of the bake (128 rays a pixel leave about 0.02 to 0.04 of noise) with a bilateral filter (`town/art.py` `ungrain`, `spec.ART_MAP` `grain`): a mean of the texels near by, each weighed by its distance and by how close its value is.
+Noise is small steps and averages away; a contact, or the next island two texels off, is a big step, has almost no weight and keeps its edge.
 The art's meshes share one material for each role and colour.
 
 ### In the game
@@ -786,6 +788,8 @@ The art meshes go into the static batch (no draw call of their own) with their o
 The map is read through WIC (`render/Image.cpp`); `Models::CreateArtMap` compresses it to BC4 at load, with mips made on the CPU, sampled anisotropic (t5, s2).
 Occlusion scales the sky light and the lamps; the sun takes 35% of it (`[lighting] occlusion_sun`).
 Its value is first rounded to the nearest of three flat tones, 1 and `[lighting] occlusion_middle` and `occlusion_deep` (`lighting.hlsli` `OcclusionSteps`), so a face shows 2 to 3 steps.
+The cut between two tones is `occlusion_edge` wide (0.16 of the map's value). A cut turns noise as large as itself into a torn outline: at 0.04 over the raw map every edge of shade was ragged. Wide cuts over a clean map leave soft edges with flat tones between them.
+Rejected: more rays in Blender (the noise falls only with their square root, so a quarter of it costs 16 times the bake of every piece), and a plain blur (it carries the dark of a hidden texel or of the next island onto a lit wall).
 Without a map a white 1x1 texel of `R8_UNORM` stands in.
 
 ### Proven unchanged

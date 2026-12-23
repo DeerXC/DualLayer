@@ -72,7 +72,7 @@ struct LightingSettings
     float occlusionSun = 0.35f; ///< 0 .. 1: how much of the occlusion map of the hand-made town also darkens the sun
     float occlusionMiddle = 0.72f; ///< 0 .. 1: the middle of the three tones of the occlusion map (OcclusionSteps; 0: the map as it is)
     float occlusionDeep = 0.50f;   ///< 0 .. 1: its deep tone, under the middle one
-    float occlusionEdge = 0.04f;   ///< 0 .. 0.2: the width of a cut between two tones, in the map's units
+    float occlusionEdge = 0.16f;   ///< 0 .. 0.2: the width of a cut between two tones, in the map's units
     float contactRadius = 0.35f;   ///< UNITS: metres: the radius of the contact shadow under the traveller's feet (0: none)
     float contactStrength = 0.75f; ///< 0 .. 1: how much of the light it takes at its middle (ContactShade)
     float contactSoftness = 0.6f;  ///< 0.05 .. 1: the part of the radius its edge fades over (1: a gradient from the middle)

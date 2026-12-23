@@ -107,6 +107,21 @@ class ArtTest(unittest.TestCase):
             if m.mapped:
                 self.assertTrue((m.uvs >= 0).all() and (m.uvs <= 1).all())
 
+    def test_ungrain(self):
+        """The grain of the bake goes and the edges stay: on a noisy half of 200 beside a noisy half of 60 (two walls of the map, or a wall and its
+        contact) the noise falls to a quarter or less, up to the edge itself, and neither half takes on the other's value."""
+        rng = np.random.default_rng(1)
+        flat = np.where(np.arange(64) < 32, 200.0, 60.0) * np.ones((64, 1))
+        grey = np.clip(np.rint(flat + rng.normal(0.0, 6.0, flat.shape)), 0, 255).astype(np.uint8)
+        grain = spec.ART_MAP["grain"]
+        off = art.ungrain(grey, grain["reach"], grain["tone"]) - flat
+        self.assertLess(off.std(), 6.0 / 4.0)
+        self.assertLess(abs(off[:, 28:32].mean()), 1.5)                                  # the four columns each side of the edge
+        self.assertLess(abs(off[:, 32:36].mean()), 1.5)
+        ramp = np.tile(np.linspace(100.0, 220.0, 64), (64, 1))                          # a soft shadow keeps its slope away from the border of the map
+        off = art.ungrain(np.rint(ramp).astype(np.uint8), grain["reach"], grain["tone"]) - ramp
+        self.assertLess(np.abs(off[:, 8:-8]).max(), 1.5)
+
     def test_atlas_budget(self):
         """The town's map is held to spec.ART_MAP side: four maps of 4096 fill 8192, a fifth would need 16384 and is refused; the real town is within it,
         and the budget says how full the map is and what it costs on the GPU."""

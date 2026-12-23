@@ -314,7 +314,7 @@ void TestSun()
     // eaves): each value is rounded to the nearest of 1, the middle tone and the deep one, the cuts halfway between them
     const dl::LightingSettings occ{};
     const float mid = occ.occlusionMiddle, deep = occ.occlusionDeep, edge = occ.occlusionEdge;
-    CHECK(deep > 0.3f && deep + 0.15f < mid && mid + 0.15f < 1.0f && edge > 0.0f && edge < 0.1f); // three tones apart
+    CHECK(deep > 0.3f && deep + 0.15f < mid && mid + 0.15f < 1.0f && edge > 0.0f && edge < mid - deep); // three tones apart, each wider than the cut beside it
     CHECK(OcclusionSteps(0.97f, mid, deep, edge) == 1.0f && OcclusionSteps(1.0f, mid, deep, edge) == 1.0f);
     CHECK(Near(OcclusionSteps(mid + 0.02f, mid, deep, edge), mid, 1.0e-6f) && Near(OcclusionSteps(mid - 0.02f, mid, deep, edge), mid, 1.0e-6f));
     CHECK(Near(OcclusionSteps(deep - 0.1f, mid, deep, edge), deep, 1.0e-6f) && Near(OcclusionSteps(0.0f, mid, deep, edge), deep, 1.0e-6f));
