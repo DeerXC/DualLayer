@@ -13,6 +13,9 @@
 //      broken sequence is one U+FFFD that still moves on; the table is sorted, a kana is 12 pixels wide and a Latin letter
 //      6, a character that is not baked is the box; with the face chosen, the height, the widths and the cells follow
 //      it, and text covers exactly the lit pixels at whole screen pixels per font pixel
+//   5. the pictures: the runs of one picture in the order they were added, neighbours merged, shapes and text a run of
+//      their own; the corners of the picture and of a part of it; a kept layer brings its pictures; a full batch drops a
+//      picture whole and starts no run for it
 //   3. the prompts: nothing unless the body walks; a shut thing in reach in the evening wins and says its verb (a mark
 //      is read in the storm night too), then the map; nothing for a thing in the storm night; every prompt text can be drawn by
 //      the font
@@ -213,6 +216,72 @@ void TestShapes()
     CHECK(b.Count() == 0 && !b.Full());
 }
 
+/// The runs as "first+count name, ..." in one line, and whether they cover the vertices without a gap.
+std::string Runs(const OverlayBatch& b)
+{
+    std::string line;
+    int next = 0;
+    for (const dl::OverlayRun& run : b.Runs())
+    {
+        CHECK(run.first == next && run.count > 0);
+        next = run.first + run.count;
+        line += (line.empty() ? "" : ", ") + std::to_string(run.first) + "+" + std::to_string(run.count) + " " +
+                (run.picture.empty() ? "-" : run.picture);
+    }
+    CHECK(next == b.Count());
+    return line;
+}
+
+void TestPictures()
+{
+    static OverlayBatch b;
+    const OverlayColor white{1.0f, 1.0f, 1.0f, 1.0f};
+    CHECK(b.Runs().empty());
+    // paper, picture, its number, then a second card with the same picture twice
+    b.AddRect(0.0f, 0.0f, 50.0f, 60.0f, white);
+    b.AddFrame(0.0f, 0.0f, 50.0f, 60.0f, 1.0f, white);
+    b.AddPicture(5.0f, 5.0f, 40.0f, 40.0f, "a.png");
+    b.AddLine(0.0f, 0.0f, 9.0f, 9.0f, 1.0f, white);
+    b.AddTriangle(0.0f, 0.0f, 9.0f, 0.0f, 0.0f, 9.0f, white);
+    b.AddPicture(5.0f, 65.0f, 40.0f, 40.0f, "photo:E1");
+    b.AddPicture(5.0f, 125.0f, 40.0f, 40.0f, "photo:E1");
+    b.AddPicture(5.0f, 185.0f, 40.0f, 40.0f, "a.png");
+    CHECK(Runs(b) == "0+30 -, 30+6 a.png, 36+9 -, 45+12 photo:E1, 57+6 a.png");
+    // the picture's corners lie at the rectangle's, each with its colour; a shape reads the corner of its white texel
+    for (int i = 30; i < 36; ++i)
+    {
+        const dl::OverlayVertex& v = b.Data()[i];
+        CHECK(v.u == (v.x == 5.0f ? 0.0f : 1.0f) && v.v == (v.y == 5.0f ? 0.0f : 1.0f) && v.r == 1.0f && v.a == 1.0f);
+    }
+    CHECK(b.Data()[0].u == 0.0f && b.Data()[2].u == 0.0f && b.Data()[2].v == 0.0f);
+    // a kept layer: its first run joins the last one of the same picture, the rest follow
+    static OverlayBatch target;
+    target.AddPicture(0.0f, 0.0f, 1.0f, 1.0f, "a.png");
+    target.AddRect(0.0f, 0.0f, 1.0f, 1.0f, white);
+    target.Append(b);
+    CHECK(Runs(target) == "0+6 a.png, 6+36 -, 42+6 a.png, 48+9 -, 57+12 photo:E1, 69+6 a.png");
+    // a part of the picture, tinted and half see-through; nothing for a size that is not above 0, and no empty run
+    b.Clear();
+    CHECK(b.Runs().empty());
+    b.AddPicture(0.0f, 0.0f, 0.0f, 10.0f, "a.png");
+    CHECK(b.Runs().empty() && b.Count() == 0);
+    b.AddPicture(10.0f, 20.0f, 30.0f, 40.0f, "a.png", {0.5f, 0.6f, 0.7f, 0.25f}, {0.1f, 0.2f, 0.6f, 0.9f});
+    for (int i = 0; i < 6; ++i)
+    {
+        const dl::OverlayVertex& v = b.Data()[i];
+        CHECK(v.u == (v.x == 10.0f ? 0.1f : 0.6f) && v.v == (v.y == 20.0f ? 0.2f : 0.9f));
+        CHECK(v.r == 0.5f && v.g == 0.6f && v.b == 0.7f && v.a == 0.25f);
+    }
+    // a full batch: the picture is dropped whole and leaves no run
+    b.Clear();
+    for (int i = 0; i < OverlayBatch::kMaxVertices / 6; ++i)
+    {
+        b.AddRect(0.0f, 0.0f, 1.0f, 1.0f, white);
+    }
+    b.AddPicture(0.0f, 0.0f, 1.0f, 1.0f, "a.png");
+    CHECK(b.Full() && b.Runs().size() == 1 && b.Runs()[0].count == b.Count());
+}
+
 void TestPrompts()
 {
     prompt::Input in;
@@ -337,6 +406,7 @@ int main()
     TestFont();
     TestBatch();
     TestShapes();
+    TestPictures();
     TestPrompts();
     TestFace12();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

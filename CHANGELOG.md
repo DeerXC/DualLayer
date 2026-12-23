@@ -376,6 +376,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Nagi's face is the one of the first night again, lowered lids and slate irises, and stays; no blush is added, her hair keeps VRoid's cut (2026-12-23; `data/character/nagi.toml`).
 - A body wedged between a slope and a wall for a second goes back to its last safe place (2026-12-23; `TownSession::ReturnFromFall`).
 - The glowing bands in the harbour basin are half as many for a low eye (2026-12-23; `SeaRollers` in `shaders/seaglow.hlsli`).
+- The overlay draws pictures in the order of its shapes and text, named by a file or by a texture of the game, a plain card for a missing one, and `--overlay-test` reads a page of them back (2026-12-23; `render/OverlayBatch.h`, ARCHITECTURE Pictures in the overlay).
 
 ## m1-models (done, 2026-11-17)
 

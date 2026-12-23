@@ -131,6 +131,7 @@
     <ClCompile Include="src\render\TextureCache.cpp" />
     <ClCompile Include="src\render\ViewfinderPass.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
+    <ClCompile Include="src\render\OverlayTest.cpp" />
     <ClCompile Include="src\render\Smaa.cpp" />
     <ClCompile Include="src\render\ShaderCache.cpp" />
     <ClCompile Include="src\render\ShaderCompiler.cpp" />

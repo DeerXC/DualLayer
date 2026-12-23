@@ -74,7 +74,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `sound/Sound`, `Mix.h`, `SoundList.h`, `Wav.h` | the sound on XAudio2: three buses (ambience, music, effects), a voice for every sound of `data/sounds.tsv` with its WAV or a test tone, the moments' ambience crossfaded at equal power, a point source by distance, the volumes of `[sound]` (DESIGN 10.8); the sums are plain C++ and tested, `--sound-test` runs the voices silent |
 | `render/PhotoTargets`, `PhotoLook.h`; `scene/PhotoQueue.h` | the live photos (DESIGN 12.1): a shared float picture of 512 x 512 with its depth and its own copies for the water, a kept sRGB texture for each photo, the grade of `shaders/photo.hlsl` (the moment's grade, then the look of `[photo]`), and the queue that redraws one changed photo a frame; the scene is not drawn into it yet |
 | `render/ViewfinderPass` | the camera at the eye over the finished picture: the dark, the frame lines, the grain and the photo, one triangle blended premultiplied |
-| `render/Subtitle.h`; `scene/Portraits.h` | a line of a talk as film subtitles (DESIGN 3.11): the layout from the window's size (the name above the line, the portrait card left of it) drawn into the overlay; the portraits each named person has (`data/portraits.tsv`, four faces each), a placeholder card until they are made and the overlay draws textures; not yet called by the session |
+| `render/Subtitle.h`; `scene/Portraits.h` | a line of a talk as film subtitles (DESIGN 3.11): the layout from the window's size (the name above the line, the portrait card left of it) drawn into the overlay; the portraits each named person has (`data/portraits.tsv`, four faces each), a placeholder card until they are made; not yet called by the session |
 | `render/NotebookPage.h`; `scene/NotebookPages.h` | the four pages of the notebook (DESIGN 4): from a `Day`, the list of the lost by where last seen (`data/lost.tsv`, a saved name fading the next time the list is shown), the album of the ten photos, what she knows (`data/facts.tsv`) and the map's page, laid out from the window's size; not yet called by the session |
 | `scene/Help.h` | help when stuck (DESIGN 10.9): from a `Day` and the seconds without progress, the first unread clue of the earliest open thread (`data/help.tsv`, a clue read when its known fact is), its line at level 1 or 2 and the map's circle; the seconds start again when the `Day` gains a fact or a flag; not yet called by the session |
 | `scene/Day.h` | all the progress of a game (flags, known facts, talks by moment, photos entered, things moved) and its save, `key = value` text read back by `core/Config` (DESIGN 4, 12.1) |
@@ -90,14 +90,14 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
 | `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Skirt`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt, and their drawing (Skinned characters below) |
-| `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
+| `render/Overlay`, `OverlayTest.cpp`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: shapes, text and pictures (Pictures in the overlay below), its test `--overlay-test`; prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
 | `render/Device`, `ShaderCompiler`, `ShaderCache`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time, the results kept on disk; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
 | `render/LightingSettings.h`, `LightingSet.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]`, the four sets of light `[light.*]` and `[rain]`; the timing of the switch's circle |
 | `render/StaticBatch.h`, `MeshData`, `GroundMap.h`, `ShoreMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground; the distance of the sea from the coast |
-| `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles |
+| `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles and the picture of each |
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
 | `scene/SceneData.h`, `TownEffects.h`, `MapMarkers.h` | an object drawn one by one; the sea and the return ring; the markers left on the map |
 
@@ -300,6 +300,31 @@ At the ripple's soft edge the two grades are mixed by alpha.
 Why: in eight bits a lamp and a sunlit wall are both near 1, so a bloom could not tell them apart; the halos, added before the shoulder, also keep their hue.
 One pass, timed as `post`.
 With `[render] smaa` (1; 0 off, read at start) the grade goes into a picture of eight bits instead of the screen, and `render/Smaa.cpp` draws SMAA 1x (`shaders/smaa.hlsl` over `third_party/smaa`) from it onto the screen before the overlay: luma edges of the gamma bytes (R8G8), blend weights by the search and area tables (RGBA8), then each pixel mixed with its neighbours in linear light; timed as `smaa`. It catches the stairs of cuts whose input jumps between pixels (a cloud's rim against its body), which `AAStep` cannot widen; `--shot` reads the back buffer after it and after the overlay.
+
+### Pictures in the overlay
+
+`OverlayBatch::AddPicture`, `render/Overlay`, `shaders/overlay.hlsl`; the fixed photos, the portraits and the album (DESIGN 3.11, 3.13).
+The calls a screen needs:
+
+```cpp
+overlay.LoadPicture("data/photos/n1.png");        // optional: read now, so that the album does not wait for the disk as it opens
+overlay.SetPicture("photo:E1", photos.Photo(6));  // a texture of the game by a name; again after a lost device
+
+batch.AddRect(card.x, card.y, card.w, card.h, paper);                                // the border is a rectangle under it
+batch.AddPicture(photo.x, photo.y, photo.w, photo.h, "data/photos/n1.png");          // a file ...
+batch.AddPicture(photo.x, photo.y, photo.w, photo.h, "photo:E1", {1, 1, 1, alpha});  // ... or the name; the tint's alpha fades it
+batch.AddPicture(x, y, w, h, "photo:E1", {}, {0.0f, 0.1f, 1.0f, 0.9f});              // a part of it: left, top, right, bottom of 0 .. 1
+batch.AddText(...);                                                                  // over it, because it is added later
+```
+
+The batch keeps the name of a picture and no texture, so it stays free of Direct3D, is tested without a window, and a layer kept over a lost device names nothing that is gone.
+Rejected: a pointer to the texture in the batch, which a lost device would leave pointing at a dead object.
+The list is cut into runs of one picture (`Runs`) and each run is one draw call in the order of the list, since a later thing covers an earlier one; sorting by picture would save calls and break that order.
+Shapes and text read a white texel, so one shader draws everything.
+A picture's view and the back buffer's are both sRGB: the shader works in linear light and a picture with a white tint keeps the bytes of its file.
+A photo of 512 pixels shown at 80 is read from its mips, between two levels (trilinear).
+A picture that is partly clear needs its clear pixels in the colour of its edge, because the filter mixes colour and alpha apart; photos and portraits are opaque.
+A file that cannot be read is a plain grey card, and the log says so once.
 
 ### Bloom
 
@@ -641,6 +666,7 @@ Rejected: bytecode compiled by the build into the exe or beside it, which would 
 When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times.
 The static batches are baked again from the town then: `Models` keeps no copy of them on the CPU, only their squares.
 The town, the body and the camera live outside it and survive.
+The overlay's pictures read from files are read again at their next draw; a texture named by `Overlay::SetPicture` is given again by its owner.
 The texture cache dies with `Models`; `Gpu::Init` adds the materials, the skinned test figure and the traveller again, and the files are read again from disk.
 F9 runs the same path for testing when `--reset-key` or `[debug] device_reset_key` allows it ([Build](BUILD.md), Keys).
 

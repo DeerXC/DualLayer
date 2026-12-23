@@ -11,7 +11,7 @@
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
 #         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
-#         then a short run opens in B with the ripple from A, and --photo-test grades two plain photos, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump
+#         then a short run opens in B with the ripple from A, --photo-test grades two plain photos, --overlay-test draws a page of pictures, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump
 #         4b the map tool: dlmap check, and the Python tests of the map (tools/map/tests, about 90 s; left out by -Quick), which find a bake of the art
 #         that is older than the plan   5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
@@ -468,6 +468,23 @@ else
         $photoLine = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "photo test: black") | Select-Object -Last 1 } else { $null }
         $photoSays = if ($photoLine) { $photoLine.Line -replace '^.*photo test: ', '' } else { "no result in the log" }
         Add-Result "photo test (--photo-test)" (Verdict ($proc.ExitCode -eq 0)) ("{0}; exit code {1}" -f $photoSays, $proc.ExitCode)
+    }
+
+    # The pictures of the overlay (--overlay-test, render/Overlay.h): a page read back from two devices one after the other. It
+    # quits with 0 when every check holds and logs each one that fails.
+    Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--overlay-test" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(60000))
+    {
+        $proc.Kill(); [void]$proc.WaitForExit(5000)
+        Add-Result "overlay test (--overlay-test)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
+    }
+    else
+    {
+        $overlayLine = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "overlay test: \d+ draw") | Select-Object -Last 1 } else { $null }
+        $overlaySays = if ($overlayLine) { $overlayLine.Line -replace '^.*overlay test: ', '' } else { "no result in the log" }
+        Add-Result "overlay test (--overlay-test)" (Verdict ($proc.ExitCode -eq 0)) ("{0}; exit code {1}" -f $overlaySays, $proc.ExitCode)
     }
 
     # The sound (--sound-test, sound/Sound.h): every voice of data/sounds.tsv played in each moment with the master at 0,

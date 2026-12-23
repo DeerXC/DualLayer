@@ -189,7 +189,7 @@ class TownSession
     static constexpr int kDrawCapacity = 1024;
     std::array<scene::SceneObject, kDrawCapacity> m_drawTable{};
     bool m_tableFullTold = false; ///< the warning of a full draw table is given once
-    std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 5.8 MB, too large for the stack
+    std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 7.7 MB, too large for the stack
     Respawn m_respawn;
 
     // ---- the state of the body

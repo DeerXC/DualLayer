@@ -253,7 +253,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 - The main characters have portraits, four each, taken in VRoid: neutral, smile, surprise, sorrow. The crowd has names only. No voices.
 - The faces in the engine blink and change expression with the line (6.7). No gestures: a talking idle stands in. Three to four idle animations, keyed like the rest of the motion (6.7): standing and breathing, talking, sitting, crouching at work.
 - The amount of text: 6 main characters, 3 moments, about 3 groups of about 3 lines make about 160; the crowd about 60, the opening and the ending about 40; about 260 lines in all. The author edits the Japanese.
-- The talk system is new: today it exists only as design. Today's interface (`OverlayBatch`) draws colour blocks and bitmap text only, so portraits, photos and the new text first need a path that draws textures (8.7).
+- The talk system is new: today it exists only as design. The interface (`OverlayBatch`) draws colour blocks, bitmap text and pictures ([Architecture](ARCHITECTURE.md), Pictures in the overlay).
 
 ### 3.12 The three moments
 

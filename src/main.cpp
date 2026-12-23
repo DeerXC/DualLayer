@@ -43,6 +43,9 @@
 //          --photo-test  the live photos' targets and grade alone, on a device of their own (no window): two plain
 //                        pictures graded and read back, 0 when they look as shaders/photo.hlsli says
 //                        (render/PhotoTargets.h)
+//          --overlay-test   a page of the overlay with pictures, on devices of its own (no window), read back: 0 when the
+//                        colours, the order and the missing card are right; the page is logs/overlay_test.png
+//                        (render/Overlay.h)
 //          --sound-test  the sound alone, silent (the master at 0): a voice for every sound of data/sounds.tsv runs
 //                        for 1.5 s (half a second in each moment), and the game closes with 0 when every one played
 //                        and the engine was not lost (sound/Sound.h); no window
@@ -508,6 +511,12 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
             const int photo = dl::RunPhotoTest();
             dl::log::Close();
             return photo;
+        }
+        if (std::strcmp(argv[i], "--overlay-test") == 0)
+        {
+            const int overlay = dl::RunOverlayTest();
+            dl::log::Close();
+            return overlay;
         }
     }
     const std::vector<Shot> shots = ParseShotArgs(argc, argv);

@@ -10,6 +10,7 @@
 
 #include <d3dcompiler.h>
 
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 
@@ -47,11 +48,12 @@ bool Overlay::BuildShaders(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11Ve
     {
         hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &pixelShader);
     }
-    // a vertex is OverlayVertex: a position in clip space after the copy (8 bytes), then a linear colour with alpha (16
-    // bytes)
+    // a vertex is OverlayVertex: a position in clip space after the copy (8 bytes), a linear colour with alpha (16 bytes),
+    // then the place in the picture (8 bytes)
     const D3D11_INPUT_ELEMENT_DESC layout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(OverlayVertex, x), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(OverlayVertex, r), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(OverlayVertex, u), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
     if (SUCCEEDED(hr))
     {
@@ -141,6 +143,24 @@ bool Overlay::Init(ID3D11Device* device)
         depth.DepthFunc = D3D11_COMPARISON_ALWAYS;
         hr = device->CreateDepthStencilState(&depth, &m_depthState);
     }
+    if (SUCCEEDED(hr))
+    {
+        D3D11_SAMPLER_DESC sampler{};
+        // WHY the mips too: a photo of 512 pixels is a card of 80 in a talk; read from its first level alone it would
+        // skip five pixels of six and glitter
+        sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+        sampler.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP; // no colour of the far side at an edge
+        sampler.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+        sampler.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+        sampler.ComparisonFunc = D3D11_COMPARISON_NEVER;
+        sampler.MaxLOD = D3D11_FLOAT32_MAX;
+        hr = device->CreateSamplerState(&sampler, &m_sampler);
+    }
+    m_files.Init(device);
+    if (SUCCEEDED(hr) && m_files.White() == nullptr)
+    {
+        hr = E_FAIL; // without the white texel no shape and no text would show
+    }
     if (FAILED(hr))
     {
         DL_LOG_ERROR("Overlay", "creating the overlay objects failed (0x%08X)", static_cast<unsigned>(hr));
@@ -151,12 +171,16 @@ bool Overlay::Init(ID3D11Device* device)
     SetDebugName(m_blendState.Get(), "Overlay.Blend");
     SetDebugName(m_rasterizerState.Get(), "Overlay.Rasterizer");
     SetDebugName(m_depthState.Get(), "Overlay.Depth");
+    SetDebugName(m_sampler.Get(), "Overlay.Sampler");
     DL_LOG_INFO("Overlay", "ready");
     return true;
 }
 
 void Overlay::Shutdown()
 {
+    m_pictures.clear();
+    m_files.Shutdown();
+    m_sampler.Reset();
     m_depthState.Reset();
     m_rasterizerState.Reset();
     m_blendState.Reset();
@@ -166,11 +190,49 @@ void Overlay::Shutdown()
     m_vertexShader.Reset();
 }
 
+void Overlay::SetPicture(const std::string& name, ID3D11ShaderResourceView* view)
+{
+    std::erase_if(m_pictures, [&name](const NamedPicture& p) { return p.name == name; });
+    if (view != nullptr)
+    {
+        m_pictures.push_back({name, view});
+    }
+}
+
+bool Overlay::LoadPicture(const std::string& path)
+{
+    return m_files.Get(path) != nullptr;
+}
+
+ID3D11ShaderResourceView* Overlay::PictureOf(const std::string& name)
+{
+    if (name.empty())
+    {
+        return m_files.White();
+    }
+    for (const NamedPicture& p : m_pictures)
+    {
+        if (p.name == name)
+        {
+            return p.view.Get();
+        }
+    }
+    return m_files.Get(name);
+}
+
 void Overlay::Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int width, int height)
 {
     if (context == nullptr || !m_vertexBuffer || batch.Count() <= 0 || width <= 0 || height <= 0)
     {
         return;
+    }
+    // the texture of every run, looked up before the buffer is filled: the corners of a picture that cannot be read take
+    // the colour of the plain card
+    const std::vector<OverlayRun>& runs = batch.Runs();
+    std::vector<ID3D11ShaderResourceView*> views;
+    for (const OverlayRun& run : runs)
+    {
+        views.push_back(PictureOf(run.picture));
     }
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context->Map(m_vertexBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
@@ -182,10 +244,18 @@ void Overlay::Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int 
     const float sx = 2.0f / static_cast<float>(width);
     const float sy = 2.0f / static_cast<float>(height);
     const OverlayVertex* in = batch.Data();
-    for (int i = 0; i < batch.Count(); ++i)
+    for (std::size_t k = 0; k < runs.size(); ++k)
     {
-        out[i] = OverlayVertex{in[i].x * sx - 1.0f,   1.0f - in[i].y * sy,   SrgbToLinear(in[i].r),
-                               SrgbToLinear(in[i].g), SrgbToLinear(in[i].b), in[i].a};
+        for (int i = runs[k].first; i < runs[k].first + runs[k].count; ++i)
+        {
+            OverlayColor c = {in[i].r, in[i].g, in[i].b, in[i].a};
+            if (views[k] == nullptr)
+            {
+                c = {kMissingPicture.r, kMissingPicture.g, kMissingPicture.b, in[i].a};
+            }
+            out[i] = OverlayVertex{in[i].x * sx - 1.0f, 1.0f - in[i].y * sy, SrgbToLinear(c.r), SrgbToLinear(c.g),
+                                   SrgbToLinear(c.b),   c.a,                 in[i].u,           in[i].v};
+        }
     }
     context->Unmap(m_vertexBuffer.Get(), 0);
 
@@ -201,8 +271,18 @@ void Overlay::Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int 
     context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
     context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
     context->PSSetShader(m_pixelShader.Get(), nullptr, 0);
-    context->Draw(static_cast<UINT>(batch.Count()), 0);
+    ID3D11SamplerState* sampler = m_sampler.Get();
+    context->PSSetSamplers(0, 1, &sampler);
+    for (std::size_t k = 0; k < runs.size(); ++k)
+    {
+        ID3D11ShaderResourceView* view = views[k] != nullptr ? views[k] : m_files.White();
+        context->PSSetShaderResources(0, 1, &view);
+        context->Draw(static_cast<UINT>(runs[k].count), static_cast<UINT>(runs[k].first));
+    }
 
+    // no picture stays bound: a live photo is a render target when it is drawn again
+    ID3D11ShaderResourceView* none = nullptr;
+    context->PSSetShaderResources(0, 1, &none);
     // back to the defaults for whatever is drawn next
     context->OMSetBlendState(nullptr, nullptr, 0xffffffff);
     context->OMSetDepthStencilState(nullptr, 0);

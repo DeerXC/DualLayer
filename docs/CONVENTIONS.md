@@ -36,7 +36,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 0.3 traces, about 1 lamps | `models.hlsl` |
 | Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain, 1 the glass of a window (its shine strength is its draw, `WindowDraw`), 4 the sea (drawn after everything solid; glow means opacity), 7 a halo. 2, 3, 5 and 6 are free | `scene/SceneData.h` |
 | Far plane | 300 m; the sea is sized by `town::kViewDistance`, which must not be smaller | `kFarPlane` in `render/Planes.h`, `static_assert` in `TownSession.cpp` |
-| Overlay | screen pixels, (0, 0) top left, +y down; sRGB colours with alpha; drawn last, no depth | `OverlayBatch.h` |
+| Overlay | screen pixels, (0, 0) top left, +y down; sRGB colours with alpha; a picture's (0, 0) is its top left; drawn last, no depth | `OverlayBatch.h` |
 
 ## Body and collision
 
