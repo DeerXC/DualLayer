@@ -43,6 +43,7 @@ struct LightingSettings
     float dampFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the stone is damp
     float dampDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which the damp ends
     float lampPool = 0.45f;   ///< 0.1 .. 1: the part of its range a lamp's pool of light reaches (1: the whole range, the old wide pools)
+    float lampLight[3] = {1.0f, 0.591f, 0.296f}; ///< LINEAR: the hue of the lamps' light on walls and ground (#FFCA94), their strength kept (LeanToHue)
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
@@ -130,6 +131,7 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.fogHeight = LightingClamp(in.fogHeight, 1.0f, 200.0f, d.fogHeight);
     s.fogStart = LightingClamp(in.fogStart, 0.0f, 500.0f, d.fogStart);
     s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
+    lighting_detail::Clamp3(s.lampLight, 0.0f, 1.0f, d.lampLight);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
     s.haloCore = LightingClamp(in.haloCore, 0.02f, 1.0f, d.haloCore);
@@ -179,6 +181,7 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.fogHeight = c.GetFloat("lighting", "fog_height", d.fogHeight);
     s.fogStart = c.GetFloat("lighting", "fog_start", d.fogStart);
     s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
+    lighting_detail::ReadColour(c, "lighting", "lamp_light", s.lampLight);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
     s.halos = c.GetBool("lighting", "halos", d.halos);

@@ -66,6 +66,8 @@ void TestAttenuation()
     CHECK(falling);
     CHECK(LampAttenuation(0.0f, 14.0f) > 0.0f && LampAttenuation(0.0f, 14.0f) < 1.0f); // softened, never infinite
     CHECK(LampAttenuation(2.0f, 0.0f) == 0.0f);                                        // a range of 0 is no light
+    // a wall a metre from a lantern has at most 2.6 times the light of the ground 3.4 m below it: a soft pool, no burnt patch (LAMP_SOFT)
+    CHECK(LampAttenuation(1.0f, 14.0f) < 2.6f * LampAttenuation(3.4f, 14.0f));
 }
 
 void TestLampShade()

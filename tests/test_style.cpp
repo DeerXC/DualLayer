@@ -3973,6 +3973,27 @@ void TestHouseWalls()
 // so the paving, the platforms and the pier in the moon keep the night's ultramarine (hue 250 to 275, chroma 0.06 to the 0.12
 // of 6.11) while the walls, upright, keep the greyer shade light of TestHouseWalls. The paving of the quay (palette.py GROUND)
 // and a grey stone; the other moments are printed (their ground keeps the hue of their walls' shade light).
+// ---- 6c2. a wall under a lamp keeps its hue (docs/DESIGN.md 6.11, 6.12): the pale mint of the palette under a strong lamp, in the hue the
+// lamps' light has on a surface ([lighting] lamp_light, shaders/scenelight.hlsli LampsAt). The amber of the glass itself (palette.py ACCENT)
+// makes it lemon: that is why the light has a hue of its own.
+void TestLampOnWall()
+{
+    dl::LightingSettings set;
+    CHECK(ShippedSettings(set));
+    const StyleParams style = StyleOf(set, ShippedSet(dl::kLightClear));
+    const float3 mint(Linear(0.67f), Linear(0.79f), Linear(0.71f));
+    const float3 amber(Linear(0xFD / 255.0f), Linear(0xCE / 255.0f), Linear(0x7A / 255.0f));
+    const float3 light = LeanToHue(amber * 1.5f, float3(set.lampLight[0], set.lampLight[1], set.lampLight[2]), 1.0f);
+    const float3 grey(0.2126f, 0.7152f, 0.0722f);
+    CHECK(Near(dot(light, grey), dot(amber * 1.5f, grey), 1.0e-4f)); // the hue alone moves
+    const auto seen = [&](const float3& lamp) { return SoftShoulder(StyleGrade(mint * lamp, style, 0.0f, 0.0f), set.knee); };
+    const float3 now = seen(light);
+    const float3 bare = seen(amber * 1.5f);
+    std::printf("  a mint wall under a lamp: L %.2f chroma %.3f hue %.0f; in the amber of the glass chroma %.3f hue %.0f\n", Show(OkLab(now).x),
+                Show(OkChroma(now)), Show(OkHue(now)), Show(OkChroma(bare)), Show(OkHue(bare)));
+    CHECK(OkChroma(now) < 0.8f * OkChroma(bare) && OkHue(light) > 50.0f && OkHue(light) < 80.0f);
+}
+
 void TestMoonlitGround()
 {
     dl::LightingSettings set;
@@ -4063,6 +4084,7 @@ int main()
     TestHighlight();
     TestRainMaths();
     TestRainWet();
+    TestLampOnWall();
     TestRainWater();
     TestRainSettings();
     TestSky();

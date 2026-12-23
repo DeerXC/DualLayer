@@ -365,6 +365,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     constants.count[0] = static_cast<float>(lamps.count);
     // the pool of a lamp reaches a part of its range (6.10 step 4); the plain view (key L) keeps the whole range
     constants.count[1] = (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
+    std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));
     D3D11_MAPPED_SUBRESOURCE mapped{};

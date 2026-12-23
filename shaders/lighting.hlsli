@@ -13,14 +13,19 @@
 #ifndef DL_LIGHTING_HLSLI
 #define DL_LIGHTING_HLSLI
 
-// How much of its strength a lamp gives at `dist` metres: the inverse square, softened near the lamp (+ 1.5 m^2) and multiplied by a
-// smooth window that is exactly 0 at `range` (saturate(1 - (d / r)^4)^2: no hard edge to the circle of light).
+#define LAMP_SOFT 6.0f   // UNITS: square metres: how broad the source is: the light near a lamp is held down by it, so a wall a metre from a
+                         // lantern has a soft pool and no white patch
+#define LAMP_GAIN 1.345f // ... made up at the height of a street lamp: (3.4^2 + LAMP_SOFT) / (3.4^2 + 1.5), the light on the ground under it
+
+// How much of its strength a lamp gives at `dist` metres: the inverse square, softened near the lamp (LAMP_SOFT) and multiplied by a
+// smooth window that is exactly 0 at `range` (saturate(1 - (d / r)^4)^2: no hard edge to the circle of light). Rejected: a softening of
+// 1.5, the heart of a small bulb: a wall a metre from a lantern then had five times the light of the ground under it and burnt out.
 float LampAttenuation(float dist, float range)
 {
     const float x = saturate(dist / max(range, 0.001f));
     const float x2 = x * x;
     const float window = saturate(1.0f - x2 * x2);
-    return window * window / (dist * dist + 1.5f);
+    return LAMP_GAIN * window * window / (dist * dist + LAMP_SOFT);
 }
 
 struct LampLight

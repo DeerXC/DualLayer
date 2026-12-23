@@ -178,6 +178,7 @@ Why in the config and not in the town file: a change of the light is tuned by ey
 
 `SelectLamps` picks the lamps that matter each frame, with flicker; how many is in [Conventions](CONVENTIONS.md), Rendering.
 It chooses from two lists, each with its own scale: the fixed lamps of the town and the moving ones, today the torch at the traveller's hand (`town::TorchLamp`, B only, `[lighting] torch`; DESIGN 3.7); the fixed lamps take the `lamps` of the set.
+On a surface the light falls with the square of the distance, softened by 6 m^2 (`LampAttenuation`, `LAMP_SOFT`), as from a lantern and no point: a wall a metre from a lamp has 2.5 times the light of the ground 3.4 m under it. It has the hue of `[lighting] lamp_light`, a peach (`LampsAt`); the glass, the glow in the air and the image on the water keep the amber of the palette. An amber with hardly any blue, multiplied channel by channel with a mint wall, makes it lemon.
 
 ### Style
 

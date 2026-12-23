@@ -87,6 +87,10 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
         sum.diffuse += one.diffuse;
         sum.specular += one.specular;
     }
+    // on a surface the light of every lamp has one hue, softer than the amber of the glass (LeanToHue keeps its brightness). The light
+    // multiplies the colour of the surface channel by channel, and an amber with hardly any blue made a mint wall lemon (6.12). The glass, the
+    // glow in the air and the image on the water keep the amber: they are the lamp itself
+    sum.diffuse = LeanToHue(sum.diffuse, lampLight.rgb, 1.0);
     return sum;
 }
 

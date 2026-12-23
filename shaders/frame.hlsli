@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 672 and 1040 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 672 and 1056 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI
@@ -76,6 +76,7 @@ cbuffer Lamps : register(b2)
     float4 lampCount;           // x: how many of the lamps below are on, y: the part of its range a lamp's pool reaches ([lighting] lamp_pool)
     float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
     float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear)
+    float4 lampLight;           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: unused
 };
 
 Texture2D<float> shadowMap : register(t0);
