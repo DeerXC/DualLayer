@@ -41,6 +41,7 @@
 #include "render/MapView.h"
 #include "render/OverlayBatch.h"
 #include "render/PhotoFan.h"
+#include "scene/BeatPlay.h"
 #include "scene/Camera.h"
 #include "scene/FramedShot.h"
 #include "scene/EyeFollow.h"
@@ -191,6 +192,12 @@ class TownSession
     int AddPeople(scene::SceneObject* table, int count) const;
     /// The line said now, as a film's subtitle.
     void DrawTalk();
+    void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
+    /// The scenes that play by themselves (TownSessionBeats.cpp): the start of the story, a frame of one, its picture.
+    void StartBeats();
+    void PlayBeats(Frame& frame);
+    void DrawBeats();
+    bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
     /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.
     Vec3 Hand() const;
     /// The body put at `at` in one frame, looking along it: what remembers the frames before starts again.
@@ -250,6 +257,9 @@ class TownSession
     talk::Talks m_talks;           ///< the people and all they can say
     stand::Stands m_stands;        ///< where they stand in each moment
     portraits::Portraits m_portraits;
+    beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it
+    beats::BeatPlay m_beat;       ///< the scene that plays by itself, if any
+    bool m_boxShut = false;       ///< the camera is still in the tin box: it cannot be raised
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes

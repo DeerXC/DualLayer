@@ -426,27 +426,33 @@ else
         Add-Result "ripple (--layer B)" (Verdict $ok) ("a ripple composite drawn: {0}, ends in B: {1}, {2} error(s), exit code {3}" -f $made, $inB, $rippleErrs, $proc.ExitCode)
     }
 
-    # The story (docs/DESIGN.md 3.1): from a step beside the spot of N1 the camera is raised, the photo matched and entered,
+    # The story (docs/DESIGN.md 3.1, 5.1): from a step beside the spot of N1, once the time card is gone, the camera is not
+    # raised while the tin box is shut; E opens the box, then the camera is raised, the photo matched and entered,
     # Tab held returns, and the save is written; a second run reads it. The start is set, so that a change of the walk or
     # of the gallery's rail does not move the aim; tests/test_walk.cpp holds the spot and the story's own start.
     $storyScript = Join-Path $playDir "play_story.txt"
     $storySave = Join-Path $playDir "story_save.txt"
     [IO.File]::WriteAllText($storyScript, @"
-60 down MOUSERIGHT
-90 report raised
-95 tap MOUSELEFT
-105 up MOUSERIGHT
-240 report noon
-250 down TAB
-320 up TAB
-470 report night
-480 close
+250 down MOUSERIGHT
+275 report shut
+280 up MOUSERIGHT
+290 tap E
+500 down MOUSERIGHT
+530 report raised
+535 tap MOUSELEFT
+545 up MOUSERIGHT
+680 report noon
+690 down TAB
+760 up TAB
+910 report night
+920 close
 "@.Replace("`r`n", "`n"))
     Remove-Item $storySave -ErrorAction SilentlyContinue
     $storySays = @()
     $storyErrs = 0
     $storyCodes = @()
     $storyText = ""
+    $boxFirst = $false
     foreach ($run in 1, 2)
     {
         $storyOut = Join-Path $playDir "play_story_out$run.txt"
@@ -458,12 +464,13 @@ else
         $says = if (Test-Path $storyOut) { [IO.File]::ReadAllText($storyOut) } else { "" }
         $storySays += ($says -match "raised \|.*moment night \| camera raised N1 matched") -and ($says -match "noon \|.*layer A.*moment noon") -and ($says -match "night \|.*layer B.*moment night")
         $logText = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+        if ($run -eq 1) { $boxFirst = ($says -match "shut \|") -and ($says -notmatch "shut \|[^\n]*camera raised") -and ($logText -match "the tin box is open") }
         $storyErrs += [regex]::Matches($logText, "\[ERROR\]").Count
         $storyText += $logText
     }
     $saved = ($storyText -match "story: a new game") -and ($storyText -match "story: goes on from the save")
-    $ok = $storySays[0] -and $storySays[1] -and $saved -and ($storyErrs -eq 0) -and (($storyCodes | Where-Object { $_ -ne 0 }).Count -eq 0)
-    Add-Result "into a photo and back" (Verdict $ok) ("raised, matched, noon, night: {0} and {1}; saved and read again: {2}; {3} error(s)" -f $storySays[0], $storySays[1], $saved, $storyErrs)
+    $ok = $boxFirst -and $storySays[0] -and $storySays[1] -and $saved -and ($storyErrs -eq 0) -and (($storyCodes | Where-Object { $_ -ne 0 }).Count -eq 0)
+    Add-Result "into a photo and back" (Verdict $ok) ("the box first: {4}; raised, matched, noon, night: {0} and {1}; saved and read again: {2}; {3} error(s)" -f $storySays[0], $storySays[1], $saved, $storyErrs, $boxFirst)
 
     # Shots of a played run (--shots with --play, main.cpp): every shot plays the script, whose close comes before the
     # shot's frame. The window is shared by the shots, so a close that shut it once left the second picture unwritten

@@ -1,0 +1,107 @@
+// test_beatplay.cpp - a sequence of beats as the picture shows it (src/scene/BeatPlay.h; no window, no GPU).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beatplay.cpp src/core/Config.cpp -o test_beatplay
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beatplay
+// What is checked:
+//   1. the real sequence of the gallery (data/beats.tsv): black and stopped from its first frame, the card 23:30, the
+//      picture back and the player free; the prompt only beside the tin box; its key counts only there, opens the box
+//      once and ends the sequence
+//   2. the line of the first return is said, fades and goes
+//   3. a fade runs evenly and lands on its end
+// Returns 1 when a check fails.
+#include "check.h"
+#include "scene/BeatPlay.h"
+
+#include <cmath>
+#include <cstdio>
+
+namespace
+{
+
+using dl::beats::BeatPlay;
+using dl::beats::Step;
+constexpr float kFrame = 1.0f / 60.0f;
+
+void Run(BeatPlay& play, float seconds, std::vector<const Step*>& out, const std::vector<std::string>& places = {},
+         const std::vector<std::string>& keys = {})
+{
+    for (float t = 0.0f; t < seconds; t += kFrame)
+    {
+        play.Update(kFrame, places, keys, out);
+    }
+}
+
+void TestReal()
+{
+    dl::talk::Talks people;
+    dl::beats::Beats beats;
+    std::string error;
+    CHECK(people.Load("data/people.tsv", "data/talk.tsv", error) && beats.Load("data/beats.tsv", people, error));
+    const dl::beats::Sequence* gallery = beats.Find("gallery");
+    const dl::beats::Sequence* back = beats.Find("first_return");
+    CHECK(gallery != nullptr && back != nullptr);
+    if (gallery == nullptr || back == nullptr)
+    {
+        return;
+    }
+    BeatPlay play;
+    std::vector<const Step*> out;
+    play.Start(*gallery);
+    play.Update(kFrame, {}, {}, out);
+    CHECK(play.Black() == 1.0f && play.Locked() && play.Card() == nullptr);
+    Run(play, 1.5f, out);
+    CHECK(play.Card() != nullptr && play.Card()->arg == "23:30" && play.Black() == 1.0f);
+    Run(play, 5.0f, out);
+    CHECK(play.Card() == nullptr && play.Black() == 0.0f && !play.Locked() && play.Prompt().empty());
+    Run(play, 0.1f, out, {}, {"use"}); // far from the box E is not its key
+    CHECK(play.Playing() && out.empty());
+    Run(play, 0.1f, out, {"tin_box"});
+    CHECK(play.Prompt() == "use");
+    Run(play, 0.1f, out);
+    CHECK(play.Prompt().empty()); // walked away
+    Run(play, 0.1f, out, {}, {"use"});
+    CHECK(play.Playing() && out.empty());
+    Run(play, 0.1f, out, {"tin_box"});
+    Run(play, 0.1f, out, {"tin_box"}, {"use"});
+    CHECK(!play.Playing() && play.Prompt().empty() && !play.Locked());
+    int opened = 0;
+    for (const Step* s : out)
+    {
+        opened += s->act == dl::beats::Act::Props && s->arg == "tin_box=open" ? 1 : 0;
+    }
+    CHECK(opened == 1);
+
+    play.Start(*back);
+    Run(play, 3.0f, out);
+    CHECK(play.Line() != nullptr && play.Line()->who == "nagi" && play.LineAlpha() == 1.0f && !play.Locked());
+    Run(play, BeatPlay::kLineSeconds, out);
+    CHECK(play.Line() == nullptr && !play.Playing());
+}
+
+void TestFade()
+{
+    dl::talk::Talks people;
+    dl::beats::Beats beats;
+    std::string error;
+    CHECK(beats.Parse("x\t0\t\tfade_out\t1\t\t\t\n", people, error));
+    BeatPlay play;
+    std::vector<const Step*> out;
+    play.Start(*beats.Find("x"));
+    play.Update(0.0f, {}, {}, out);
+    CHECK(play.Black() == 0.0f);
+    play.Update(0.5f, {}, {}, out);
+    CHECK(std::fabs(play.Black() - 0.5f) < 1e-5f);
+    play.Update(0.25f, {}, {}, out);
+    CHECK(std::fabs(play.Black() - 0.75f) < 1e-5f);
+    play.Update(0.5f, {}, {}, out);
+    CHECK(play.Black() == 1.0f);
+}
+
+} // namespace
+
+int main()
+{
+    TestReal();
+    TestFade();
+    std::printf("beatplay: %d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

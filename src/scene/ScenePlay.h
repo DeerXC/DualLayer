@@ -117,6 +117,12 @@ class ScenePlay
         return std::min(m_held / kReturnSeconds, 1.0f);
     }
 
+    /// Whether she has come back from a photo once, in this run or in the one saved.
+    bool Returned() const
+    {
+        return m_returned;
+    }
+
     Lesson Teaching() const
     {
         if (m_returned)

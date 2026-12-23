@@ -116,3 +116,18 @@ ending	5	key:aim	prompt	shutter
 ending	6	key:shutter	lock				
 ending	6		props	last_photo=developing			
 ending	6	time:3	line		nagi		あの夜を覚えているのは、私だけ
+
+# The slice (DESIGN 12.2) starts at beat 8 of the opening, on the gallery; the lessons of the camera follow the box
+# (scene/ScenePlay.h). To be taken out when the opening is played from its first beat.
+gallery	8		lock				
+gallery	8		fade_out	0			
+gallery	8	time:1	card	23:30			
+gallery	8	time:2	fade_in	1			
+gallery	8	time:1	free				
+gallery	8	place:tin_box	prompt	use			
+gallery	8	key:use	props	tin_box=open			
+gallery	8		shot	tin_close			
+
+# The first return to the night (DESIGN 10.6), on the gallery
+first_return	11	time:2	shot	church_light			
+first_return	11	time:0.5	line		nagi		教会に、灯りが……

@@ -207,7 +207,11 @@ void TownSession::Render(const Frame& frame)
             {
                 prompt = {prompt::Kind::Talk, 1.0f};
             }
-            if (m_story && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
+            if (m_beat.Prompt() == "use" && free)
+            {
+                prompt = {prompt::Kind::Open, 1.0f};
+            }
+            if (m_story && !m_boxShut && !m_shot.Active() && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
                 const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());
                 prompt = lesson != prompt::Kind::Count ? prompt::Shown{lesson, 1.0f} : prompt;
@@ -246,6 +250,7 @@ void TownSession::Render(const Frame& frame)
                 const MapScene scene = MakeMapScene(frame);
                 BuildMap(*m_hud, scene, ComputeMapFrame(m_gpu.device->Width(), m_gpu.device->Height(), scene), &m_mapCache);
             }
+            DrawBeats();
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");
             const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
             m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), finder.Raised(),

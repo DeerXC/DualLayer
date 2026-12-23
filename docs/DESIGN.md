@@ -1090,7 +1090,7 @@ The teaching photo teaches entering a photo, the fading when Sora is seen, "don'
 
 The first return to the night:
 
-1. She is back on the lighthouse gallery. In the dark town only the church is lit, and Nagi says to herself 「教会に、灯りが……」.
+1. She is back on the lighthouse gallery. In the dark town only the church is lit: the camera cuts to it, and Nagi says to herself 「教会に、灯りが……」.
 2. At the board at the church door, under the porch beside the door with its face to the square, a lantern on it, on the first reading, Nagi copies the names into her notebook; the notebook turns to the list by itself, and Q is prompted.
 3. A person in the shelter says 「船が戻らないの。港の無線も、夕方からずっと雑音で……」, and it becomes a known fact.
 4. The glow of the radio dial shows in the upper window of the harbour office, and the noise leaks into the street (10.8); light and sound lead the player to the log paper. The way passes the bent aerial and the torn bunting (8.8).

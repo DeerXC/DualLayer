@@ -1,0 +1,166 @@
+// BeatPlay.h - a sequence of beats as the picture shows it (docs/DESIGN.md 5, 12.2): the steps that scene/Beats.h gives
+// back are done here as far as they are a state of the screen (black, the card, the line, the prompt, the player
+// stopped); the things and the shots are given to the game, which has them (app/TownSessionBeats.cpp).
+// Black:  0 the picture, 1 black. A fade runs from where the black stands to its end in its own seconds; a card stays
+//         until a fade_in begins.
+// Line:   shown for kLineSeconds, or until the next one; the last fade of it takes kLineFade.
+// Prompt: shown until its key is pressed. Of a place: a prompt whose step waited for a place belongs to it, so it is
+//         shown, and its key counts, only while the player stands there.
+// Plain C++, no Windows: tested without a window (tests/test_beatplay.cpp).
+#pragma once
+
+#include "scene/Beats.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace dl::beats
+{
+
+class BeatPlay
+{
+  public:
+    static constexpr float kLineSeconds = 4.0f; // TUNE: 3 .. 6
+    static constexpr float kLineFade = 0.4f;
+
+    /// Plays `sequence`, which must outlive the play. The player walks until a step stops them.
+    void Start(const Sequence& sequence)
+    {
+        *this = BeatPlay{};
+        m_run.Start(sequence);
+    }
+
+    bool Playing() const
+    {
+        return m_run.Playing();
+    }
+
+    /// One frame: the places the player stands in and the keys pressed. The steps for the game (things, shots, sounds)
+    /// are added to `out` in order.
+    void Update(float dt, const std::vector<std::string>& places, const std::vector<std::string>& keys,
+                std::vector<const Step*>& out)
+    {
+        Fade(dt);
+        m_lineLeft = std::max(0.0f, m_lineLeft - dt);
+        m_here = m_place.empty() || std::find(places.begin(), places.end(), m_place) != places.end();
+        const bool answered = m_here && !m_prompt.empty() && std::find(keys.begin(), keys.end(), m_prompt) != keys.end();
+        std::vector<const Step*> steps;
+        m_run.Advance(dt, places, answered ? keys : std::vector<std::string>{}, steps);
+        if (answered)
+        {
+            m_prompt.clear();
+            m_place.clear();
+        }
+        for (const Step* s : steps)
+        {
+            Do(*s, out);
+        }
+    }
+
+    float Black() const
+    {
+        return m_black;
+    }
+
+    /// The time card on the black; null for none.
+    const Step* Card() const
+    {
+        return m_card;
+    }
+
+    /// The line said now; null for none.
+    const Step* Line() const
+    {
+        return m_lineLeft > 0.0f ? m_line : nullptr;
+    }
+
+    float LineAlpha() const
+    {
+        return std::min(1.0f, m_lineLeft / kLineFade);
+    }
+
+    /// The key told now ("use"), empty for none.
+    std::string Prompt() const
+    {
+        return m_here ? m_prompt : std::string();
+    }
+
+    /// Whether the player is stopped.
+    bool Locked() const
+    {
+        return m_locked;
+    }
+
+  private:
+    void Fade(float dt)
+    {
+        if (m_fadeLeft <= dt)
+        {
+            m_black = m_blackEnd;
+            m_fadeLeft = 0.0f;
+            return;
+        }
+        m_black += (m_blackEnd - m_black) * dt / m_fadeLeft;
+        m_fadeLeft -= dt;
+    }
+
+    void FadeTo(float end, float seconds)
+    {
+        m_blackEnd = end;
+        m_fadeLeft = seconds;
+        if (seconds <= 0.0f)
+        {
+            m_black = end;
+        }
+    }
+
+    void Do(const Step& s, std::vector<const Step*>& out)
+    {
+        switch (s.act)
+        {
+        case Act::Card:
+            m_card = &s;
+            FadeTo(1.0f, 0.0f); // a card is on black
+            break;
+        case Act::FadeOut:
+            FadeTo(1.0f, s.fade);
+            break;
+        case Act::FadeIn:
+            m_card = nullptr;
+            FadeTo(0.0f, s.fade);
+            break;
+        case Act::Line:
+            m_line = &s;
+            m_lineLeft = kLineSeconds;
+            break;
+        case Act::Prompt:
+            m_prompt = s.arg;
+            m_place = s.wait == Wait::Place ? s.waitName : std::string();
+            break;
+        case Act::Lock:
+        case Act::Free:
+            m_locked = s.act == Act::Lock;
+            break;
+        case Act::Shot:
+        case Act::Props:
+        case Act::Sound:
+            out.push_back(&s);
+            break;
+        }
+    }
+
+    BeatRun m_run;
+    float m_black = 0.0f;
+    float m_blackEnd = 0.0f;
+    float m_fadeLeft = 0.0f;
+    const Step* m_card = nullptr;
+    const Step* m_line = nullptr;
+    float m_lineLeft = 0.0f;
+    std::string m_prompt;
+    std::string m_place; ///< of the prompt; empty: anywhere
+    bool m_here = true;
+    bool m_locked = false;
+};
+
+} // namespace dl::beats

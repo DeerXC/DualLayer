@@ -180,11 +180,16 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
 void TownSession::DrawTalk()
 {
     const talk::Line* line = m_talk.Shown();
-    const talk::Person* speaker = m_talks.FindPerson(line->speaker);
+    DrawLine(line->speaker, line->face, line->text, m_talk.Alpha());
+}
+
+void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha)
+{
+    const talk::Person* speaker = m_talks.FindPerson(who);
     const subtitle::Layout layout = subtitle::Arrange(
         static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()),
-        speaker != nullptr ? speaker->shown : std::string(), line->text, m_portraits.Find(line->speaker, line->face) != nullptr);
-    subtitle::Draw(*m_hud, layout, line->speaker, line->face, m_talk.Alpha());
+        speaker != nullptr ? speaker->shown : std::string(), text, m_portraits.Find(who, face) != nullptr);
+    subtitle::Draw(*m_hud, layout, who, face, alpha);
 }
 
 } // namespace dl

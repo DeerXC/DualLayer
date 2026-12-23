@@ -30,6 +30,7 @@ void TownSession::StartStory(const std::filesystem::path& save)
         DL_LOG_WARN("Main", "the save is not read, a new game starts and the old file is kept as .bad: %s", error.c_str());
     }
     m_book.Settle(m_scene.Progress()); // what the save holds is not new
+    StartBeats();
     DL_LOG_INFO("Main", "story: %s", save.empty() ? "nothing is saved" : m_scene.Teaching() == ScenePlay::Lesson::None ? "goes on from the save" : "a new game");
 }
 
@@ -46,6 +47,7 @@ void TownSession::PlayScene(Frame& frame)
         }
     }
 
+    PlayBeats(frame);
     TalkToPeople(frame); // before the lines: a talk that runs has every press of E
     TieLines(frame);
 
@@ -54,7 +56,7 @@ void TownSession::PlayScene(Frame& frame)
     in.camera.raiseHeld = frame.raiseHeld;
     in.camera.shutterPressed = frame.shutterPressed;
     in.camera.allowed = frame.walking && m_player.Grounded() && m_sinking < 0.0f && !m_shove.Holding() && !m_shot.Active() &&
-                        !m_gpu.models.Switching() && !m_talk.Running();
+                        !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut;
     in.camera.feet = here.feet;
     in.camera.yaw = here.yaw;
     in.camera.pitch = here.pitch;
@@ -65,7 +67,12 @@ void TownSession::PlayScene(Frame& frame)
         return FitsInTown(m_player, m_moments, m_town, night) &&
                m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, night);
     };
+    const bool away = !m_scene.Returned();
     const ScenePlay::Output out = m_scene.Update(in);
+    if (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr)
+    {
+        m_beat.Start(*m_beats.Find("first_return"));
+    }
     // the pole of each moment, straight or bent by what hung on it before (Things::Set does nothing while it stays the same)
     for (const auto& [pole, moment] : {std::pair{"aerial evening", day::Moment::Evening}, std::pair{"aerial night", day::Moment::Night}})
     {
