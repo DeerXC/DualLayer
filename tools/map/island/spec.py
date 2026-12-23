@@ -318,7 +318,7 @@ BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of 
 # `heading`, the `heel` (its seaward side up) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, from the keel up, with their `splinter`;
 # the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, the columns `torn` open (column, from this row down);
 # the `planks` on the sand (x, y, z, length, angle, tilt); the `stones` of the ledge (x, y, radius, how flat, top), which stand in every prop state
-WRECK = dict(at=(-34.5, -27.0, 0.8), heading=-30.0, heel=-36.0, trim=6.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.58, 0.30, 0.22), inside=(0.74, 0.66, 0.54),
+WRECK = dict(at=(-34.5, -27.0, 0.85), heading=-30.0, heel=-36.0, trim=6.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.58, 0.30, 0.22), inside=(0.74, 0.66, 0.54),
              hole=((5, -1.0), (6, -1.0)), ends=((0.10, 0.22), (0.28, 0.08), (0.12, 0.30), (0.34, 0.16), (0.06, 0.24), (0.22, 0.05), (0.12, 0.14)), splinter=(0.05, 0.09, 0.03, 0.07),
              mast=((1.18, 0.0, 1.05), (-1.2, 3.8, 2.3)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
              sail={'from': 0.30, 'to': 0.97, 'wide': 1.9, 'fall': 1.2, 'fold': 0.14, 'sand': 0.09, 'cells': (14, 4), 'torn': ((4, 2), (5, 1), (9, 3), (12, 2)), 'colour': (0.70, 0.73, 0.73)},

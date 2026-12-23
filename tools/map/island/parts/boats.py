@@ -1,7 +1,7 @@
 """Boats, shaped as a hull is: the moored boats of the basin.
 
 A hull is lofted: `STATIONS` sections across its length, each a curve of four points on each side (the gunwale, the turn of the side, the turn of the bilge, the keel). The
-half-beam narrows to nothing at the bow and to a transom at the stern; the gunwale rises toward both ends (the sheer) and the keel lifts toward them. The upper strake
+half-beam narrows to nothing at the bow and to a transom at the stern; the gunwale rises toward both ends (the sheer) (`hull_section`). The upper strake
 is painted in the boat's colour, the bottom below it darker; an open boat shows its inside and its floor. Every face is wound counter-clockwise seen from outside, as
 Mesh.box winds its faces.
 """
@@ -12,7 +12,21 @@ from ..mesh import P
 from .blocks import tone
 
 STATIONS = 10
+FLOOR = 0.13                       # the floor over the waterline, a part of the depth: over the highest wave of the storm, since the sea is drawn through what lies under it
 SECTION = [(1.0, 1.0), (0.96, 0.35), (0.6, -0.75), (0.0, -1.0)]       # (part of the half-beam, part of the height: 1 the gunwale, -1 the keel) from the gunwale down
+
+
+def hull_section(t, beam, depth):
+    """The section of a hull at `t` (-1 the stern, 1 the bow): (the half-beam at the gunwale, the gunwale over the waterline, the keel under it). The keel rises
+    little toward the ends: at 0.35 m under the harbour's level it was 0.15 m under the game's sea, and a wave showed its straight edge."""
+    half = beam / 2 * (1 - max(t, 0.0) ** 2) * (1 - 0.3 * max(-t, 0.0) ** 2)
+    return half, depth * (0.4 + 0.12 * t * t + 0.06 * max(t, 0.0)), depth * (0.6 - 0.04 * t * t)
+
+
+def raked(t, b):
+    """Where the point of the section `t` at the part `b` of the height (SECTION) lies along the hull, -1 .. 1: the stem leans, its foot 0.12 of the half-length aft of its head,
+    so that the foam at the bow runs out in a point."""
+    return t * (1.0 - 0.06 * (1.0 - b)) if t > 0 else t
 
 
 def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=()):
@@ -27,10 +41,8 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=())
     rows = []                                                          # rows[i][j]: (u, half-beam, w) of point j of station i, from the stern
     for i in range(STATIONS + 1):
         t = -1.0 + 2.0 * i / STATIONS
-        half = beam / 2 * (1 - max(t, 0.0) ** 2) * (1 - 0.3 * max(-t, 0.0) ** 2)
-        gunwale = depth * (0.4 + 0.12 * t * t + 0.06 * max(t, 0.0))
-        keel = depth * 0.6 * (1 - 0.35 * t * t)
-        rows.append([(t * length / 2, half * a, b * gunwale if b > 0 else b * keel) for a, b in SECTION])
+        half, gunwale, keel = hull_section(t, beam, depth)
+        rows.append([(raked(t, b) * length / 2, half * a, b * gunwale if b > 0 else b * keel) for a, b in SECTION])
     # the outside: the strake (the first band) in the boat's colour, the bottom darker
     for i in range(STATIONS):
         for j in range(len(SECTION) - 1):
@@ -50,23 +62,24 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=())
     st = rows[0]
     ring = [place(u, h, w) for (u, h, w) in st] + [place(u, -h, w) for (u, h, w) in reversed(st)]
     centre = place(st[0][0], 0.0, 0.0)
-    for k in range(len(ring) - 1):
-        mesh.tri(centre, ring[k], ring[k + 1], col)
+    for k in range(len(ring)):
+        mesh.tri(centre, ring[k], ring[(k + 1) % len(ring)], col)
     # the inside: inner sides from the gunwale down to a floor, and the floor
-    floor = -0.15 * depth
+    floor = FLOOR * depth
+    low = [raked(-1.0 + 2.0 * i / STATIONS, 0.0) * length / 2 for i in range(STATIONS + 1)]      # along the hull: inside the stem, which leans in under the gunwale
     for i in range(STATIONS):
         for s in (1.0, -1.0):
             if (i, s) in gone:
                 continue
             g0, g1 = rows[i][0], rows[i + 1][0]
             A = place(g0[0], s * g0[1] * 0.92, g0[2]); B = place(g1[0], s * g1[1] * 0.92, g1[2])
-            C = place(g1[0], s * g1[1] * 0.7, floor); D = place(g0[0], s * g0[1] * 0.7, floor)
+            C = place(low[i + 1], s * g1[1] * 0.7, floor); D = place(low[i], s * g0[1] * 0.7, floor)
             if s > 0:                                                  # facing in: wound the other way from the outside
                 mesh.quad(B, A, D, C, inside)
             else:
                 mesh.quad(A, B, C, D, inside)
         f0, f1 = rows[i][0], rows[i + 1][0]
-        mesh.quad(place(f0[0], -f0[1] * 0.7, floor), place(f1[0], -f1[1] * 0.7, floor), place(f1[0], f1[1] * 0.7, floor), place(f0[0], f0[1] * 0.7, floor), inside)
+        mesh.quad(place(low[i], -f0[1] * 0.7, floor), place(low[i + 1], -f1[1] * 0.7, floor), place(low[i + 1], f1[1] * 0.7, floor), place(low[i], f0[1] * 0.7, floor), inside)
     # the rail along the gunwale: a thin rim seen from inside and above
     for i in range(STATIONS):
         for s in (1.0, -1.0):
@@ -87,7 +100,7 @@ def moored(mesh, x, y, a, col, k):
     b = spec.BOAT
     with mesh.part('wood', False):
         place = lofted_hull(mesh, (x, y, spec.WATER_Z), b['length'], b['beam'], b['depth'], a, col, tone(col, 0.45), tone(P['wood'], 0.9))
-        mesh.box(place(0.4, 0.0, 0.1), (0.25, b['beam'] * 0.8, 0.06), a, tone(P['wood'], 1.1))          # a thwart
+        mesh.box(place(0.4, 0.0, 0.26), (0.25, b['beam'] * 0.86, 0.06), a, tone(P['wood'], 1.1))          # a thwart
         if k % 2 == 0:
             cab = place(-1.4, 0.0, 0.0)
             mesh.box((cab[0], cab[1], 0.45), (1.1, 1.1, 0.9), a, (0.9, 0.88, 0.8), tone(col, 0.8))

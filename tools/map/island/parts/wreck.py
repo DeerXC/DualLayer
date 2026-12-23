@@ -11,7 +11,7 @@ import numpy as np
 
 from .. import spec
 from ..mesh import P, Mesh
-from .boats import SECTION, STATIONS, lofted_hull
+from .boats import SECTION, STATIONS, hull_section, lofted_hull, raked
 from .blocks import tone
 from .boulders import stone
 
@@ -40,14 +40,12 @@ def turned(points):
 def side(u, up, s):
     """The point of the hull's side `s` (1 port, -1 starboard) at `u` (-1 the stern, 1 the bow) and `up` (0 the keel .. 1 the gunwale), on the faces of
     boats.lofted_hull."""
-    half = SCALE['beam'] / 2 * (1 - max(u, 0.0) ** 2) * (1 - 0.3 * max(-u, 0.0) ** 2)
-    gunwale = SCALE['depth'] * (0.4 + 0.12 * u * u + 0.06 * max(u, 0.0))
-    keel = SCALE['depth'] * 0.6 * (1 - 0.35 * u * u)
+    half, gunwale, keel = hull_section(u, SCALE['beam'], SCALE['depth'])
     j = min(int((1.0 - up) * (len(SECTION) - 1)), len(SECTION) - 2)
     f = (1.0 - up) * (len(SECTION) - 1) - j
-    points = [(a * half, h * (gunwale if h > 0 else keel)) for a, h in SECTION[j:j + 2]]
-    v, w = ((1 - f) * p + f * q for p, q in zip(*points))
-    return u * SCALE['length'] / 2, s * v, w
+    points = [(raked(u, h) * SCALE['length'] / 2, a * half, h * (gunwale if h > 0 else keel)) for a, h in SECTION[j:j + 2]]
+    along, v, w = ((1 - f) * p + f * q for p, q in zip(*points))
+    return along, s * v, w
 
 
 def station(i):

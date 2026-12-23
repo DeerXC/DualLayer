@@ -428,6 +428,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Trees, boulders and the stones of the paths stand on the lowest ground under their foot, none on more than 45°, and the plants of the orchard on their terraces: 8 stood 1.2 m deep, 3 trees and 108 stones over the air (2026-12-24; DESIGN 6.13, `island/terrain.py` footing).
 - The rock behind the market no longer comes up through the floor of the keeper's cottage (2026-12-24; DESIGN 7.13, `art/market/terrain.py` clear_of).
 - The plinth course of the church runs round the outside only: drawn as one block, it lay 0.3 m over the whole floor and hid the flags; the audit of sense holds the floor of every room free (2026-12-24; DESIGN 7.10, `art/church/nave.py` course).
+- No sea in the boats and no straight edge under their bows: a floor over the highest wave, a keel that stays under the lowest, a closed stern (2026-12-24; `island/parts/boats.py` hull_section).
 
 ## m1-models (done, 2026-11-17)
 

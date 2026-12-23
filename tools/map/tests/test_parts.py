@@ -1,6 +1,7 @@
 """Tests of the parts library's solids (tools/map/island/solids/parts.py), from the project root:  python -m unittest discover -s tools/map/tests"""
 import math
 import os
+import re
 import sys
 import unittest
 
@@ -12,7 +13,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, church, ferry, lighthouse, radio_room, scenes, wreck  # noqa: E402
+from island.parts import aerial, boats, church, ferry, lighthouse, radio_room, scenes, wreck  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -122,6 +123,24 @@ class OfficeTest(unittest.TestCase):
         for t in things.values():
             for box in t["boxes"]:
                 self.assertLessEqual(len(box[6]), 32)
+
+
+class BoatTest(unittest.TestCase):
+    def test_no_wave_reaches_the_floor_or_leaves_the_keel(self):
+        """The sea has no hole where a boat floats: what lies under a wave has water on it, and a hull over a trough shows its lower edge. The waves are the swell of each
+        moment (config/default.ini), which moves by the sum of its parts at most (shaders/seawaves.hlsli kSeaWaves), about the game's sea (town/__init__.py)."""
+        root = os.path.join(os.path.dirname(__file__), "..", "..", "..")
+        with open(os.path.join(root, "config", "default.ini"), encoding="utf-8") as f:
+            swell = max(float(h) for h in re.findall(r"^swell = ([\d.]+)", f.read(), re.M))
+        with open(os.path.join(root, "shaders", "seawaves.hlsli"), encoding="utf-8") as f:
+            table = f.read().split("kSeaWaves[SEA_WAVES] = {")[1].split("};")[0]
+        wave = swell * sum(float(row.split(",")[2].rstrip("f) ")) for row in table.split("float3(")[1:])
+        sea, depth = -0.2, spec.BOAT["depth"]
+        self.assertGreater(boats.FLOOR * depth, sea + wave)
+        for t in np.linspace(-1.0, 1.0, 9):
+            half, gunwale, keel = boats.hull_section(t, spec.BOAT["beam"], depth)
+            self.assertLess(-keel, sea - wave)
+            self.assertGreater(gunwale, boats.FLOOR * depth + 0.2)
 
 
 class WreckTest(unittest.TestCase):
