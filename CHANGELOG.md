@@ -378,6 +378,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glowing bands in the harbour basin are half as many for a low eye (2026-12-23; `SeaRollers` in `shaders/seaglow.hlsli`).
 - The overlay draws pictures in the order of its shapes and text, named by a file or by a texture of the game, a plain card for a missing one, and `--overlay-test` reads a page of them back (2026-12-23; `render/OverlayBatch.h`, ARCHITECTURE Pictures in the overlay).
 - The white foam by day and in the storm goes by the island's distance without the mole, so no hard wedge stands at the mole's foot (2026-12-23; `IslandDistances` in `render/ShoreMap.h`).
+- A picture shows a `Scenery`, a prop state and a set of light, and the ripple goes between any two (2026-12-23; `scene/Scenery.h`, `Models::GoTo`, ARCHITECTURE The switch).
 
 ## m1-models (done, 2026-11-17)
 

@@ -109,7 +109,7 @@ VSPlantOut VSPlant(VSPlantIn input)
 {
     VSPlantOut output;
     const bool shown = ((uint)(input.greenB.w + 0.5) & (uint)(params.x + 0.5)) != 0;
-    const bool night = gradeMoment.x > 0.5;
+    const bool night = StormLook();
     const bool petal = input.skyLeaf.y >= 2.0;
     const bool card = input.picture.x >= 0.0;
     const bool torn = night && card && frac(input.skyLeaf.y) < 0.9 * (petal ? TORN_PETALS : TORN_LEAVES);

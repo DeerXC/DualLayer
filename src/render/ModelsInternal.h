@@ -74,7 +74,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: the value of the shaded side of a cloud (sky_cloud_shade)
     DirectX::XMFLOAT4X4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     DirectX::XMFLOAT4 shadow;    // x: one texel of the map (uv), y: depth bias, z: normal offset (metres), w: strength (0: none)
-    DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: unused
+    DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: 1 after the storm (frame.hlsli StormLook)
     DirectX::XMFLOAT4 grade2;    // x: the sun in bands, y: the rim, z: saturation, w: vignette (the style of the light)
     DirectX::XMFLOAT4 skyBand;   // x: the sine of the height at which the sky turns from its horizon to its zenith, y: the light on the clouds, z: the height the damp ends over, w: the metres before the fog begins
     DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: unused, z: the light shafts, w: their samples
@@ -86,7 +86,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun; y, z: its middle and deep tones, w: the cuts' width
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
-    DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl), y: the strength of the wind, z: the size of a pixel at one metre, w: the quality of the grass
+    DirectX::XMFLOAT4 gradeMoment;    // x: the grade the last pass gives this colour (Picture::grade; shaders/post.hlsl), y: the strength of the wind, z: the size of a pixel at one metre, w: the quality of the grass
     DirectX::XMFLOAT4 water;          // x: the image of the sun or moon on the water, y: the images of the lamps, z: the wind's bearing (radians), w: the sea level
     DirectX::XMFLOAT4 windows;        // rgb: the light of a lit window (its colour times its glow, linear), w: the share of the windows lit
     DirectX::XMFLOAT4 cloudRim;       // rgb: the rim of a cumulus round a low sun (sky_cloud_rim, linear, over the exposure), w: fog_sky
@@ -199,8 +199,8 @@ struct Models::Picture
     DirectX::XMMATRIX view;
     DirectX::XMMATRIX projection;
     DirectX::XMFLOAT3 eye{};     // UNITS: metres, world space
-    int layer = 0;               // the moment drawn: 0 A, 1 B
-    int state = 0;               // its prop state (scene::StateOfLayer): the batch of props drawn with the base
+    scene::Scenery scenery;      // what it shows: the prop state (whose batch of props is drawn with the base) and the light
+    int grade = 0;               // which of the two grades of the last pass it takes (its alpha: render/Grade.h): 0 on the screen, 1 behind the ripple
     unsigned stateBit = 1;       // its bit in SceneObject::states
     DirectX::XMFLOAT3 right{};   // camera right / projection x scale (the rays of the sky)
     DirectX::XMFLOAT3 up{};      // camera up / projection y scale

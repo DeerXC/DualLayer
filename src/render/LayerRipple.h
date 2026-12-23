@@ -1,15 +1,16 @@
-// LayerRipple.h - the timing of the switch between layer A and layer B: a circle that opens from one point of the
-// screen.
-// Owns:      which layer is outside the circle, which one is inside, and how far the circle has opened (0 .. 1). It
-//            knows nothing about Direct3D, so it is tested without a window; Models turns the numbers into pixels.
-// Rules:     idle          = the whole screen shows one layer (Outer), the circle is closed.
-//            Toggle        = the other layer starts to open as a circle from the centre (the ripple).
-//            Toggle again while it moves = the circle turns round and closes again; the picture never jumps.
-//            When the circle has covered the whole screen, the inner layer becomes the outer one and the ripple is
-//            over.
-// Layers:    0 = A, 1 = B.
+// LayerRipple.h - the timing of the change from one scenery to another: a circle that opens from one point of the screen.
+// Owns:      the scenery on the screen, the one it goes to, and how far the circle has opened (0 .. 1). It knows nothing
+//            about Direct3D, so it is tested without a window; Models turns the numbers into pixels.
+// Rules:     idle      = the whole screen shows one scenery: OnScreen and Target are the same.
+//            GoTo      = the circle opens and shows the Target inside, OnScreen outside. With 0 seconds: a cut.
+//            One change at a time: a GoTo while a ripple runs is refused, so a circle never changes what it shows.
+//            When the circle has covered the whole screen, the target is the scenery on the screen.
+// Rejected:  a circle that turns round and closes again (it made sense while there were two moments and one key): with any
+//            pair, the scenery asked for next need not be the one the circle came from.
 // Threading: main thread only.
 #pragma once
+
+#include "scene/Scenery.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,45 +21,31 @@ namespace dl
 class LayerRipple
 {
   public:
-    /// UNITS: seconds for the circle to open completely. 0 = no ripple, the layers change at once.
-    void SetSeconds(float seconds)
+    /// Goes to `target` in `seconds`; 0 (or less) is a cut. False, and nothing changes, while a ripple runs.
+    bool GoTo(const scene::Scenery& target, float seconds)
     {
-        m_seconds = std::clamp(seconds, 0.0f, 10.0f);
+        if (m_moving)
+        {
+            return false;
+        }
+        m_target = target;
+        if (m_onScreen == target || !(seconds > 0.0f)) // (a NaN is a cut)
+        {
+            m_onScreen = target;
+            return true;
+        }
+        m_seconds = seconds;
+        m_progress = 0.0f;
+        m_moving = true;
+        return true;
     }
 
-    float Seconds() const
+    /// Opens `target` to `progress` (0 .. 1) and keeps the circle there: Update moves it no further. For --shots and
+    /// --perf (tools/perf.ps1): the picture and the cost of a change are taken from a ripple that stands still.
+    void Hold(const scene::Scenery& target, float progress)
     {
-        return m_seconds;
-    }
-
-    /// Goes to the other layer. While a ripple runs, it turns the ripple round instead.
-    void Toggle()
-    {
-        if (m_seconds <= 0.0f)
-        {
-            m_outer = 1 - Target(); // a cut
-            Stop();
-            return;
-        }
-        if (!m_moving)
-        {
-            m_inner = 1 - m_outer;
-            m_direction = 1;
-            m_progress = 0.0f;
-            m_moving = true;
-        }
-        else
-        {
-            m_direction = -m_direction;
-        }
-    }
-
-    /// Opens the other layer to `progress` (0 .. 1) and keeps the circle there: Update moves it no further. For
-    /// --perf (tools/perf.ps1, the moment S): the cost of a switch is measured on a ripple that stands still.
-    void Hold(float progress)
-    {
-        m_inner = 1 - m_outer;
-        m_direction = 0;
+        m_target = target;
+        m_seconds = 0.0f;
         m_progress = std::clamp(progress, 0.0f, 1.0f);
         m_moving = true;
     }
@@ -66,25 +53,16 @@ class LayerRipple
     /// deltaSeconds: the time of the last frame.
     void Update(float deltaSeconds)
     {
-        if (!m_moving || m_direction == 0)
+        if (!m_moving || m_seconds <= 0.0f)
         {
             return; // idle, or held (Hold)
         }
-        if (m_seconds <= 0.0f) // the time was set to 0 while the ripple ran: finish at once
-        {
-            m_outer = Target();
-            Stop();
-            return;
-        }
-        m_progress += static_cast<float>(m_direction) * deltaSeconds / m_seconds;
+        m_progress += deltaSeconds / m_seconds;
         if (m_progress >= 1.0f)
         {
-            m_outer = m_inner; // the new layer has covered the screen
-            Stop();
-        }
-        else if (m_progress <= 0.0f)
-        {
-            Stop(); // the circle has closed again: the old layer is still the outer one
+            m_onScreen = m_target; // it has covered the screen
+            m_progress = 0.0f;
+            m_moving = false;
         }
     }
 
@@ -93,22 +71,16 @@ class LayerRipple
         return m_moving;
     }
 
-    /// The layer outside the circle (when idle: the layer on the screen).
-    int Outer() const
+    /// The scenery outside the circle (idle: the one on the screen).
+    const scene::Scenery& OnScreen() const
     {
-        return m_outer;
+        return m_onScreen;
     }
 
-    /// The layer inside the circle. Only meaningful while Active().
-    int Inner() const
+    /// The scenery inside the circle, the one the screen is going to show (idle: the one on the screen).
+    const scene::Scenery& Target() const
     {
-        return m_inner;
-    }
-
-    /// The layer the screen is going to show: the one the player asked for last.
-    int Target() const
-    {
-        return (m_moving && m_direction > 0) ? m_inner : m_outer;
+        return m_target;
     }
 
     /// How far the circle has opened, 0 .. 1, with an easing that is fast at the start and slow at the end (like a
@@ -120,18 +92,10 @@ class LayerRipple
     }
 
   private:
-    void Stop()
-    {
-        m_moving = false;
-        m_direction = 0;
-        m_progress = 0.0f;
-    }
-
-    int m_outer = 0;
-    int m_inner = 1;
-    int m_direction = 0; // +1 opening, -1 closing, 0 idle or held
-    float m_progress = 0.0f;
-    float m_seconds = 0.9f;
+    scene::Scenery m_onScreen;
+    scene::Scenery m_target;
+    float m_seconds = 0.0f;  // UNITS: seconds for the circle to open completely; 0 while it is held
+    float m_progress = 0.0f; // 0 .. 1: the part of those seconds that has passed
     bool m_moving = false;
 };
 

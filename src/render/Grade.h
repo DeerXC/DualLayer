@@ -1,7 +1,7 @@
 // Grade.h - the registers of the last pass of the picture (shaders/post.hlsl, docs/DESIGN.md 6.10): the grades of the
 // two pictures a switch shows, made from [lighting] and the set of light of each (render/LightingSet.h).
 // Why:       the scene is drawn into a float picture before the grade, and one pass grades it onto the screen. Which
-//            grade a pixel takes is written in its alpha (the switch shows both moments at once), so the pass
+//            grade a pixel takes is written in its alpha (the ripple shows both sceneries at once), so the pass
 //            carries both.
 // Rules:     the same numbers that the model shader used to read from cbuffer Frame for its grade: the exposure and the
 //            knee of [lighting], and of the style of each set (MakeStyle) the contrast, the saturation, the vignette,
@@ -26,8 +26,8 @@ static_assert(sizeof(GradeConstants) == 80, "cbuffer Grade of shaders/post.hlsl 
 /// The ordered dither of the grade, in linear light: under half a step of eight bits in the darks of the night.
 constexpr float kGradeDither = 0.002f;
 
-/// The registers for the two pictures: `first` the set of the picture whose alpha is 0 (the game's layer 0), `second` of
-/// the one whose alpha is 1. `plain`: the debug view "plain" of the key L.
+/// The registers for the two pictures: `first` the set of the picture whose alpha is 0 (the scenery on the screen),
+/// `second` of the one whose alpha is 1 (the one behind the ripple). `plain`: the debug view "plain" of the key L.
 inline GradeConstants MakeGrade(const LightingSettings& in, const LightingSet& first, const LightingSet& second,
                                 bool plain)
 {

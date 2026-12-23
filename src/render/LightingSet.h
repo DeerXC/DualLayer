@@ -108,13 +108,6 @@ struct LightingSet
     float rain = 0.0f; ///< 0 .. 1: how much of the rain of [rain] falls (0: dry, no wet look)
 };
 
-/// The set a picture of game layer `layer` is drawn in. The layer of the game (0 A, 1 B) is the evening or the storm
-/// night until the prop states of DESIGN 12.1 give the four moments; this is the one place that maps them.
-inline int LightingOfLayer(int layer)
-{
-    return layer == 0 ? kLightEvening : kLightNight;
-}
-
 /// The index of the set called `name` ("noon", "evening", "night", "clear"), -1 for another name.
 inline int LightingByName(const std::string& name)
 {

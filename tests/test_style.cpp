@@ -1069,10 +1069,8 @@ void TestLook()
     {
         return;
     }
-    // the light of each state as the game makes it: layer 0 is drawn in the evening, layer 1 in the storm night
-    // (LightingOfLayer)
-    const dl::LightingSet evening = ShippedSet(dl::LightingOfLayer(0));
-    const dl::LightingSet night = ShippedSet(dl::LightingOfLayer(1));
+    const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
+    const dl::LightingSet night = ShippedSet(dl::kLightNight);
     // the sun of the evening is low enough that a flat sunlit surface stands in the middle tone of the hard steps
     // (its cosine to the sun is the sun's height: between toon_low and toon_high, 8 to 31 degrees)
     const float3 toSunEvening(evening.toLight[0], evening.toLight[1], evening.toLight[2]);
@@ -1581,8 +1579,7 @@ void TestLightingSets()
           !dl::lighting_detail::ParseTriple("#12345G", v) && !dl::lighting_detail::ParseTriple("# 12345", v) &&
           !dl::lighting_detail::ParseTriple("#-00001", v) && !dl::lighting_detail::ParseTriple("#+FFFFF", v) &&
           v[0] == 7.0f); // six hex digits and nothing else: no space, no sign
-    // the game's layers are the evening and the storm night; --light takes the four names and nothing else
-    CHECK(dl::LightingOfLayer(0) == dl::kLightEvening && dl::LightingOfLayer(1) == dl::kLightNight);
+    // --light takes the four names and nothing else
     CHECK(dl::LightingByName("noon") == dl::kLightNoon && dl::LightingByName("clear") == dl::kLightClear &&
           dl::LightingByName("dawn") == -1 && dl::LightingByName("") == -1);
 }

@@ -53,10 +53,10 @@ bool Models::EnsureLayerTargets(UINT width, UINT height)
         return true;
     }
     static const char* const kNames[2][5] = {
-        {"Models.Ripple.Outer.Color", "Models.Ripple.Outer.RTV", "Models.Ripple.Outer.SRV", "Models.Ripple.Outer.Depth",
-         "Models.Ripple.Outer.DSV"},
-        {"Models.Ripple.Inner.Color", "Models.Ripple.Inner.RTV", "Models.Ripple.Inner.SRV", "Models.Ripple.Inner.Depth",
-         "Models.Ripple.Inner.DSV"},
+        {"Models.Ripple.OnScreen.Color", "Models.Ripple.OnScreen.RTV", "Models.Ripple.OnScreen.SRV",
+         "Models.Ripple.OnScreen.Depth", "Models.Ripple.OnScreen.DSV"},
+        {"Models.Ripple.Target.Color", "Models.Ripple.Target.RTV", "Models.Ripple.Target.SRV",
+         "Models.Ripple.Target.Depth", "Models.Ripple.Target.DSV"},
     };
     std::array<LayerTarget, 2> fresh;
     for (std::size_t i = 0; i < fresh.size(); ++i)
@@ -120,7 +120,7 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     ripple.ringWidth = m_rippleWidth;
     ripple.aspect = aspect;
     ripple.distortion = m_rippleDistortion;
-    const float* glow = LightingOf(m_ripple.Inner()).sunColour;
+    const float* glow = LightingOf(Target()).sunColour;
     ripple.glowColor = XMFLOAT3(glow[0] * kRippleGlow, glow[1] * kRippleGlow, glow[2] * kRippleGlow);
     // what pass 3 reads of a picture past the circle's edge: its soft edge (ripple.hlsl, a fifth of the ring), the bend
     // at the ring (at most `distortion`, in screen heights) and two texels of the linear sampler
@@ -137,18 +137,19 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
         return true;
     };
 
-    // ---- pass 1 and 2: each layer into its own picture ([0] outside the circle, [1] inside it). WHY the mask: a
+    // ---- pass 1 and 2: each scenery into its own picture ([0] the one on the screen, outside the circle, [1] the one
+    // behind the ripple, inside it). WHY the mask: a
     // switch drew the whole town twice, every pixel of the screen in both moments, and the frames of the second it
     // lasts cost twice the GPU time of the others (the drop that was seen). The mask puts the near plane in the depth
     // where a picture is not seen, so the depth test turns those pixels away before they are shaded: the pixels of a
     // switch cost about one picture again. The shadow maps and the vertices are still drawn for both moments.
-    const int layers[2] = {m_ripple.Outer(), m_ripple.Inner()};
-    for (std::size_t i = 0; i < 2; ++i)
+    const scene::Scenery sceneries[2] = {OnScreen(), Target()};
+    for (int i = 0; i < 2; ++i)
     {
-        const LayerTarget& target = m_targets[i];
-        const float* horizon = LightingOf(layers[i]).horizon;
-        // linear, before the grade; alpha the moment whose grade it takes (post.hlsl)
-        const float clear[4] = {horizon[0], horizon[1], horizon[2], layers[i] == 0 ? 0.0f : 1.0f};
+        const LayerTarget& target = m_targets[static_cast<std::size_t>(i)];
+        const float* horizon = LightingOf(sceneries[i]).horizon;
+        // linear, before the grade; alpha the grade it takes (post.hlsl)
+        const float clear[4] = {horizon[0], horizon[1], horizon[2], static_cast<float>(i)};
         context->ClearRenderTargetView(target.renderView.Get(), clear);
         context->ClearDepthStencilView(target.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
         context->RSSetViewports(1, &viewport);
@@ -162,7 +163,7 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
         ID3D11RenderTargetView* renderView = target.renderView.Get();
         context->OMSetRenderTargets(1, &renderView, target.depthView.Get());
         BindScenePipeline(context);
-        DrawObjects(context, view, projection, eye, layers[i], target);
+        DrawObjects(context, view, projection, eye, sceneries[i], i, target);
         ResolveColour(context, target, target.resolvedView.Get()); // pass 3 reads it at one sample
     }
 
@@ -173,7 +174,7 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     context->RSSetViewports(1, &viewport);
     if (!writeRipple(0.0f))
     {
-        return false; // the frame's picture is bound again and still only cleared: Draw shows the target layer instead
+        return false; // the frame's picture is bound again and still only cleared: Draw shows the target instead
     }
 
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);

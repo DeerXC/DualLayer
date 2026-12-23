@@ -72,7 +72,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     const float3 root = input.foot.xyz + float3(spread.x, -dot(spread, ground.xz) / max(ground.y, 0.3), spread.y);
     const float metres = distance(eye, root);
     float height = input.foot.w * (ear ? 1.55 + 0.4 * b.x : lerp(1.1, 0.72, out01) * (0.8 + 0.4 * b.x)) * GrassAlive(input.shape.w, metres, gradeMoment.w);
-    const uint moment = gradeMoment.x > 0.5 ? 1 : 0;
+    const uint moment = StormLook() ? 1 : 0;
     if ((input.seed & GRASS_BED) == 0u)
     {
         height *= GroundGrass(root) > -GRASS_OVER ? 1.0 : 0.0;

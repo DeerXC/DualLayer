@@ -360,7 +360,7 @@ void TestTorch()
     CHECK(out.count == dl::kMaxLamps && torches == 1);
     // no halo is drawn round it
     dl::scene::SceneObject table[2] = {};
-    CHECK(dl::town::AddHalos(torch, eye, 1.0f, 1.0f, 0.1f, 0.0f, table, 0, 2) == 0);
+    CHECK(dl::town::AddHalos(torch, eye, 0.1f, 0.0f, table, 0, 2) == 0);
 }
 
 // ---- 3. the shadow box
@@ -823,8 +823,9 @@ void TestLightsGoOut()
         CHECK(none.pos[i][0] < -38.0f); // the church's
     }
     static dl::scene::SceneObject table[200];
-    CHECK(tn::AddHalos({quay}, eye, 1.0f, 0.0f, 0.1f, 0.0f, table, 0, 200, 0.0f) == 1 &&
-          tn::AddHalos({quay}, eye, 1.0f, 0.0f, 0.1f, 0.0f, table, 0, 200, 1.0f) == 0);
+    CHECK(tn::AddHalos({quay}, eye, 0.1f, 0.0f, table, 0, 200) == 1);
+    CHECK(dl::HaloGlow(table[0], 1.0f, 0.0f) > 0.0f && dl::HaloGlow(table[0], 1.0f, 1.0f) == 0.0f); // its glow leaves with it
+    CHECK(dl::HaloGlow(table[0], 1.0f, dl::kLightsOn) > 0.0f);
 
     // the baked town: the glass of a lamp shines in the storm only when it never goes out; the church's windows never go out, the
     // others all do; nothing that shines is left without a moment
@@ -885,13 +886,11 @@ void TestHalos()
         CHECK(lit && chosen.count == std::min(static_cast<int>(close.size()) + 1, dl::kMaxLamps));
         CHECK(static_cast<int>(close.size()) + 1 <= dl::kMaxLamps); // one more lamp in the town and one is left out
     }
-    // near the first lamp of the quay: halos for the lamps within reach, once for each of the evening and the storm night they shine in
+    // near the first lamp of the quay: one halo for each lamp within reach, in the states the lamp shines in
     const dl::PointLight& first = lamps.front();
     const float eye[3] = {first.pos[0], first.pos[1], first.pos[2]};
-    const int n = tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200);
-    CHECK(n > 4 && n <= 2 * tn::kMaxHalos);
-    float inEvening = 0.0f, inNight = 0.0f;
-    int evenings = 0, nights = 0;
+    const int n = tn::AddHalos(lamps, eye, 0.1f, 0.0f, table, 0, 200);
+    CHECK(n > 4 && n <= tn::kMaxHalos);
     bool right = true;
     for (int i = 0; i < n; ++i)
     {
@@ -899,29 +898,20 @@ void TestHalos()
         right = right && o.shape == dl::scene::ShapeKind::Sphere && dl::scene::IsHalo(o.checker) &&
                 !dl::scene::IsSea(o.checker) && o.glow > 0.0f && o.scale[0] > 1.0f &&
                 o.shineStrength == 0.1f && // the core of the glow, read by the shader
-                (o.states == dl::scene::kEvening || o.states == dl::scene::kStorm) && o.colorSrgb[0] <= 1.0f &&
-                o.colorSrgb[0] >= 0.0f;
-        if (o.states == dl::scene::kEvening)
-        {
-            inEvening = std::max(inEvening, o.glow);
-            ++evenings;
-        }
-        else
-        {
-            inNight = std::max(inNight, o.glow);
-            ++nights;
-        }
+                o.states != 0u && o.colorSrgb[0] <= 1.0f && o.colorSrgb[0] >= 0.0f;
     }
-    CHECK(right && evenings > 0 && nights > 0 && inEvening < inNight); // each state with the strength it is given
+    CHECK(right);
+    CHECK(table[0].states == first.states && table[0].shininess == first.out);
+    // the strength is that of the picture's set of light (HaloGlow): twice the halo, twice the glow; 0 or less: not drawn
+    const float glow = dl::HaloGlow(table[0], 1.0f, dl::kLightsOn);
+    CHECK(glow > 0.0f && Near(dl::HaloGlow(table[0], 2.0f, dl::kLightsOn), 2.0f * glow, 1.0e-5f));
+    CHECK(dl::HaloGlow(table[0], 0.0f, dl::kLightsOn) == 0.0f && dl::HaloGlow(table[0], -1.0f, dl::kLightsOn) == 0.0f);
     CHECK(std::fabs(table[0].position[0] - first.pos[0]) < 1.0f); // the nearest first
-    // the strength of the evening at 0 turns its halos off; a full table keeps what it has; far away: none
-    const int onlyNight = tn::AddHalos(lamps, eye, 0.0f, 1.0f, 0.1f, 0.0f, table, 0, 200);
-    CHECK(onlyNight > 0 && onlyNight < n);
-    CHECK(tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 3) == 3);
-    CHECK(tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 5, 5) == 5 &&
-          tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, nullptr, 0, 5) == 0);
+    // a full table keeps what it has; far away: none
+    CHECK(tn::AddHalos(lamps, eye, 0.1f, 0.0f, table, 0, 3) == 3);
+    CHECK(tn::AddHalos(lamps, eye, 0.1f, 0.0f, table, 5, 5) == 5 && tn::AddHalos(lamps, eye, 0.1f, 0.0f, nullptr, 0, 5) == 0);
     const float far[3] = {1000.0f, 0.0f, 1000.0f};
-    CHECK(tn::AddHalos(lamps, far, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200) == 0);
+    CHECK(tn::AddHalos(lamps, far, 0.1f, 0.0f, table, 0, 200) == 0);
     // the halo of a lamp that flickers follows it
     dl::PointLight flame = lamps.front();
     flame.flicker = 0.2f;
@@ -930,7 +920,7 @@ void TestHalos()
     float lo = 100.0f, hi = 0.0f;
     for (float s = 0.0f; s < 20.0f; s += 0.1f)
     {
-        tn::AddHalos(one, eye, 0.0f, 1.0f, 0.1f, s, table, 0, 200);
+        tn::AddHalos(one, eye, 0.1f, s, table, 0, 200);
         lo = std::min(lo, table[0].glow);
         hi = std::max(hi, table[0].glow);
     }

@@ -79,12 +79,20 @@ inline float LampFlicker(float amount, float phase, float seconds)
                 0.2f * std::sin(seconds * 23.9f + phase * 2.3f + 0.7f));
 }
 
-/// Chooses at most kMaxLamps lamps of the moment `layer` (0 = A, 1 = B) from the fixed lamps of the town and the moving
+/// The strength of a halo (scene/Lamps.h AddHalos) in one picture: its flame, times the `strength` of the picture's set of
+/// light (its `halo`), times what is left of the lamp at `lightsOut` (LightLeft; the halo's shininess holds its moment). 0:
+/// not drawn. WHY per picture: the two pictures of a ripple may show one prop state in two lights.
+inline float HaloGlow(const scene::SceneObject& halo, float strength, float lightsOut)
+{
+    return halo.glow * std::max(strength, 0.0f) * LightLeft(halo.shininess, lightsOut);
+}
+
+/// Chooses at most kMaxLamps lamps of the prop state `state` (scene/SceneData.h) from the fixed lamps of the town and the moving
 /// ones (the torch), by how much each lights the surroundings of the camera at `eye`; their colour is multiplied by the
 /// fade, the flicker, `fixedScale` / `movingScale` and what is left of them at `lightsOut` (LightLeft). A scale of 0 or
 /// less turns that group off. The moving ones take
 /// their places first: the torch is the traveller's own light, and street lamps beside it must not put it out.
-inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, int layer,
+inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, int state,
                         const float eye[3], float fixedScale, float movingScale, float seconds, LampBatch& out,
                         float lightsOut = kLightsOn)
 {
@@ -100,7 +108,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     static thread_local std::vector<Pick> picks; // WHY kept: no allocation in the frame
     picks.clear();
     out = LampBatch{};
-    const unsigned bit = scene::LayerBit(layer);
+    const unsigned bit = scene::StateBit(state);
     const auto take = [&](const std::vector<PointLight>& list, float scale, bool isMoving)
     {
         for (const PointLight& l : list)

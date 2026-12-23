@@ -68,7 +68,7 @@ void Models::DrawObject(ID3D11DeviceContext* context, const SceneObject& object,
     const XMMATRIX world = XMMatrixScaling(object.scale[0], object.scale[1], object.scale[2]) *
                            XMMatrixRotationX(object.tilt) * XMMatrixRotationY(object.yaw) *
                            XMMatrixTranslation(object.position[0], object.position[1], object.position[2]);
-    // the city (an object of all four prop states that does not shine by itself) takes the stone of the layer; the key
+    // the city (an object of all four prop states that does not shine by itself) takes the stone of the light; the key
     // objects of fewer states and everything that glows keep their own colours
     const float city = (object.states == scene::kAllStates && object.glow <= 0.0f) ? 1.0f : 0.0f;
     const XMFLOAT4 color(batch_detail::SrgbToLinear(object.colorSrgb[0]), batch_detail::SrgbToLinear(object.colorSrgb[1]),
@@ -109,18 +109,17 @@ bool Models::WriteObject(ID3D11DeviceContext* context, const XMMATRIX& world, co
     return true;
 }
 
-// One picture of the moment `layer`, pass by pass. Each pass is a method in the file of its subject; they share the
+// One picture of `scenery`, pass by pass. Each pass is a method in the file of its subject; they share the
 // state of the picture (Picture, render/ModelsInternal.h): what the camera sees and whether the shadow map is drawn.
 void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection,
-                         const XMFLOAT3& eye, int layer, const LayerTarget& target)
+                         const XMFLOAT3& eye, const scene::Scenery& scenery, int grade, const LayerTarget& target)
 {
-    Picture picture = BeginPicture(view, projection, eye, layer);
+    Picture picture = BeginPicture(view, projection, eye, scenery, grade);
     WriteLamps(context, picture);
     if (picture.wantShadow)
     {
         DrawShadowPass(context, picture); // ModelsShadow.cpp
     }
-    // ---- the fixed city of this layer: one draw call
     if (!WriteFrame(context, MakeFrame(picture)))
     {
         return;
@@ -131,10 +130,10 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     // the picture at one sample for what reads it (the water, the halos, the rings): nothing after this writes depth
     CopyForReflection(context, target); // ModelsWater.cpp
     DrawWater(context);                 // ModelsWater.cpp
-    DrawHalos(context);
-    // ---- the rain of B (6.11): over everything of the picture, the water and the halos too; the drops read the
+    DrawHalos(context, picture);
+    // ---- the rain of its light (6.11): over everything of the picture, the water and the halos too; the drops read the
     // shadow and the lamps of the frame
-    DrawRain(context, layer, projection); // ModelsRain.cpp
+    DrawRain(context, LightingOf(scenery), projection); // ModelsRain.cpp
     if (picture.shadowOn)
     {
         ID3D11ShaderResourceView* none[1] =
@@ -144,15 +143,15 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
 }
 
 Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye,
-                                     int layer) const
+                                     const scene::Scenery& scenery, int grade) const
 {
     Picture picture;
     picture.view = view;
     picture.projection = projection;
     picture.eye = eye;
-    picture.layer = layer;
-    picture.state = scene::StateOfLayer(layer);
-    picture.stateBit = scene::StateBit(picture.state);
+    picture.scenery = scenery;
+    picture.grade = grade;
+    picture.stateBit = scene::StateBit(scenery.state);
     // ---- the camera axes (for the sky) and the light of this moment
     const XMMATRIX cameraAxes = XMMatrixTranspose(view);
     XMStoreFloat3(&picture.right, XMVectorScale(cameraAxes.r[0], 1.0f / XMVectorGetX(projection.r[0])));
@@ -162,7 +161,7 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
 
     // ---- the shadow box of the sun or the moon: round a point a little ahead of the camera, on the texel grid of the
     // map
-    const LightingSet& light = LightingOf(layer);
+    const LightingSet& light = LightingOf(scenery);
     XMFLOAT3 toLight{};
     XMStoreFloat3(&toLight, XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
     picture.wantShadow = m_lighting.shadows && m_shadowDsv && m_shadowSrv && toLight.y > 0.05f;
@@ -185,8 +184,7 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
 // The frame constants of a picture, from its set of light (render/LightingSet.h) and [lighting].
 Models::FrameConstants Models::MakeFrame(const Picture& picture) const
 {
-    const int layer = picture.layer;
-    const LightingSet& light = LightingOf(layer);
+    const LightingSet& light = LightingOf(picture.scenery);
     const XMFLOAT3& right = picture.right;
     const XMFLOAT3& up = picture.up;
     const XMFLOAT3& forward = picture.forward;
@@ -232,7 +230,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     const float normalOffset = wantShadow ? m_lighting.shadowNormal * fit.texelWorld : 0.0f;
     frame.shadow = XMFLOAT4(texel, depthBias, normalOffset, picture.shadowOn ? m_lighting.shadowStrength : 0.0f);
     frame.grade =
-        XMFLOAT4(m_lighting.exposure, m_lighting.knee, static_cast<float>(m_debugView), 0.0f);
+        XMFLOAT4(m_lighting.exposure, m_lighting.knee, static_cast<float>(m_debugView),
+                 picture.scenery.state == scene::kStateStorm ? 1.0f : 0.0f); // the colours after the storm (StormLook)
     // the style of the light of this set (render/LightingSettings.h); the debug view "plain" leaves it out
     const StyleConstants style = MakeStyle(m_lighting, light, m_debugView == kDebugViewPlain);
     std::memcpy(&frame.grade2, style.grade2, sizeof(style.grade2));
@@ -281,13 +280,13 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the fade of the glowing sea's energy (ModelsSeaGlow.cpp StepSeaGlow; the energy lies over the shore map)
     // as the lights of the island go out (5.1 beat 4) the same energy counts for more: the glow grows wider and fainter crests show, and
     // its brightest keeps the colour of the set
-    const float dark = std::max(LightsOutOf(layer), 0.0f);
+    const float dark = std::max(LightsOutOf(picture.scenery), 0.0f);
     frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, 0.0f, 0.0f);
     // the windows of the moment (6.11): the share lit and their light
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);
-    // the grade of this picture in the last pass (its alpha: render/Grade.h), and the colours of its layer; the wind in its plants (6.13)
-    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / static_cast<float>(m_pictureHeight), m_grassQuality);
+    // the grade of this picture in the last pass (its alpha: render/Grade.h); the wind in its plants (6.13)
+    frame.gradeMoment = XMFLOAT4(static_cast<float>(picture.grade), light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / static_cast<float>(m_pictureHeight), m_grassQuality);
     return frame;
 }
 
@@ -362,14 +361,14 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     if (m_lighting.pointLights)
     {
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
-        SelectLamps(m_fixedLamps, m_movingLamps, picture.layer, eyeAt,
-                    LightingOf(picture.layer).lamps, m_lighting.torch, m_time, lamps, LightsOutOf(picture.layer));
+        SelectLamps(m_fixedLamps, m_movingLamps, picture.scenery.state, eyeAt, LightingOf(picture.scenery).lamps,
+                    m_lighting.torch, m_time, lamps, LightsOutOf(picture.scenery));
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
     // the pool of a lamp reaches a part of its range (6.10 step 4); the plain view (key L) keeps the whole range
     constants.count[1] = (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
-    constants.count[2] = LightsOutOf(picture.layer);
+    constants.count[2] = LightsOutOf(picture.scenery);
     constants.count[3] = lamps.moving > 0 ? m_lighting.torchPool : 1.0f;
     std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
@@ -403,7 +402,7 @@ void Models::DrawSky(ID3D11DeviceContext* context)
 void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 {
     DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum, &m_batchTriangles);
-    DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.state)], m_drawCalls,
+    DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], m_drawCalls,
               &picture.cameraFrustum, &m_batchTriangles);
     DrawGrass(context, picture); // ModelsGrass.cpp
     m_sea = nullptr;
@@ -434,7 +433,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 // The halos (sorted out by DrawOpaque): the glow of each lamp in the air, added over everything. A halo ends its glow at the
 // first surface itself (shaders/atmosphere.hlsli HaloPS), so it reads the depth of the picture at one sample (the copy of
 // CopyForReflection) and needs no depth test. Back faces only.
-void Models::DrawHalos(ID3D11DeviceContext* context)
+void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
 {
     ID3D11ShaderResourceView* depthRead = m_reflectDepthView.Get();
     if (m_halos.empty() || depthRead == nullptr)
@@ -445,9 +444,16 @@ void Models::DrawHalos(ID3D11DeviceContext* context)
     context->OMSetBlendState(m_additiveBlend.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
     context->RSSetState(m_backFaceState.Get());
+    const float strength = LightingOf(picture.scenery).halo;
+    const float lightsOut = LightsOutOf(picture.scenery);
     for (const SceneObject* object : m_halos)
     {
-        DrawObject(context, *object, m_drawCalls);
+        SceneObject halo = *object;
+        halo.glow = HaloGlow(*object, strength, lightsOut);
+        if (halo.glow > 0.0f)
+        {
+            DrawObject(context, halo, m_drawCalls);
+        }
     }
     ID3D11ShaderResourceView* none[1] = {}; // the copy must not stay bound: the next picture writes it again
     context->PSSetShaderResources(4, 1, none);

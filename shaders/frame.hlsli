@@ -34,7 +34,7 @@ cbuffer Frame : register(b0)
     float4 skyZenith; // rgb: linear zenith; w: the value of the shaded side of a cloud, a part of the sky's (sky_cloud_shade)
     float4x4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
-    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: unused
+    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: 1 in the prop state after the storm (StormLook)
     float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
     float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
                             // (the set of light: sky_band), y: how much of the sun or the moon the clouds take
@@ -50,7 +50,7 @@ cbuffer Frame : register(b0)
     float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun); y, z: its middle and deep tones, w: the cuts' width (OcclusionSteps)
     float4 contact;         // xyz: the feet of the traveller (world), w: the radius of their contact shadow in metres (0: none: first person, no figure)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
-    float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); y: the
+    float4 gradeMoment;     // x: the grade the last pass gives what is drawn now (0 the picture on the screen, 1 the one behind the ripple), written to alpha (shaders/post.hlsl); y: the
                             // strength of the wind (the set's wind_strength; wind.hlsli), z: the size of a pixel one metre from the eye (metres), w: the quality of the grass, 0 .. 1 (grassblade.hlsli)
     float4 waterGlow;       // x: the image of the sun or the moon on the water, y: the images of the lamps on it (the set of light: glint,
                             // water_lamps; water.hlsli WaterLights), z: the bearing the wind runs toward (radians from north toward
@@ -75,6 +75,13 @@ cbuffer Frame : register(b0)
     float4 nightBlue;       // rgb: the blue a dim grey turns to at night ([lighting] night_blue, linear, luminance 1; lighting.hlsli NightBlue), w: how
                             // much of it (the set's look_night_blue, 0 by day)
 };
+
+// Whether the prop state drawn now is the one after the storm: the colours of B of the batch and the ground, the torn leaves, the
+// flattened grass. (The light is not asked: the calm of the ending is this state under the clear night.)
+bool StormLook()
+{
+    return gradeParams.w > 0.5;
+}
 
 cbuffer Lamps : register(b2)
 {

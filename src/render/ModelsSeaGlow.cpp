@@ -80,10 +80,11 @@ bool Models::CreateSeaGlowResources(const ShoreMap& shore)
 
 // One frame of the energy: the old energy fades by the set's sea_glow_fade and drifts with the swell, and the stamps of the
 // frame are added: the breaking waves of the coast (from the map of the shore) and the traveller's feet (seaenergy.hlsl PSStep).
-// The time is the frame's (Update), stepped once even when the frame draws more than one picture.
-void Models::StepSeaGlow(ID3D11DeviceContext* context, int layer)
+// The time is the frame's (Update), stepped once even when the frame draws more than one picture: in the light it goes to, or in
+// the light it leaves when only that one glows.
+void Models::StepSeaGlow(ID3D11DeviceContext* context)
 {
-    const LightingSet& light = LightingOf(layer);
+    const LightingSet& light = LightingOf(LightingOf(Target()).seaGlow > 0.0f ? Target() : OnScreen());
     const bool on = light.seaGlow > 0.0f && m_debugView != kDebugViewPlain && m_lighting.style > 0.0f;
     if (!on || !m_seaStepShader || !m_seaStepBuffer || !m_seaEnergyTarget[0] || !m_shoreMap)
     {

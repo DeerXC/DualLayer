@@ -67,10 +67,9 @@ bool Models::CreateRainResources()
     return true;
 }
 
-void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& projection)
+void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, const XMMATRIX& projection)
 {
     const bool plain = m_debugView == kDebugViewPlain;
-    const LightingSet& light = LightingOf(layer);
     if (!(light.rain > 0.0f) || plain || !m_rainBlend || !(m_lighting.style > 0.0f) || !(m_rain.amount > 0.0f))
     {
         return; // the rain is for a set with rain, and not in the plain view

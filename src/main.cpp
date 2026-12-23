@@ -191,7 +191,7 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
         }
         // a lighting is drawn in the layer whose light it is, the storm night in B; noon and the clear night in A,
         // the town before the storm (the props follow the layer: scene::StateOfLayer)
-        shot.layer = shot.moment == "B" || shot.light == dl::LightingOfLayer(1) ? 1 : 0;
+        shot.layer = shot.moment == "B" || shot.light == dl::kLightNight ? 1 : 0;
         shot.switching = shot.moment == "S";
         if (measure)
         {

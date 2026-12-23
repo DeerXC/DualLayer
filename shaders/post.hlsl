@@ -15,7 +15,8 @@
 //          b0 = Grade, b1 = Bloom, t2 = the multisampled depth (PSNearestDepth), t3 and b8 = the multisampled colour and the
 //          exposure (PSResolveColour). The vertex shader is ripple.hlsl
 //          VSMain (one triangle over the screen).
-// Moments: alpha says whose grade a pixel takes: 0 A, 1 B (cbuffer Frame gradeMoment). The switch shows both; between 0
+// Grades:  alpha says whose grade a pixel takes: 0 the picture on the screen, 1 the one behind the ripple (cbuffer Frame
+//          gradeMoment). With no ripple the two are the same. The ripple shows both; between 0
 //          and 1 (the soft edge of the ripple) the two grades are mixed.
 // Colour:  the screen is written through an sRGB view: the colour returned is linear. A small ordered dither in linear
 //          light keeps the slow gradients of the sky and the fog from showing bands on the eight-bit screen.
@@ -32,7 +33,7 @@ SamplerState linearClamp : register(s0);
 
 cbuffer Grade : register(b0)
 {
-    float4 moment[4]; // [0 .. 1] the grade of A, [2 .. 3] the grade of B, each:
+    float4 moment[4]; // [0 .. 1] the grade of alpha 0, [2 .. 3] of alpha 1, each:
                       //   x exposure, y knee of the shoulder, z contrast, w saturation;
                       //   x vignette, y how far a light over the knee goes to grey, z unused, w the black level
     float4 screen;    // x: the dither (linear light), yzw: unused
@@ -48,8 +49,8 @@ cbuffer Bloom : register(b1)
 {
     float4 bloomShape; // x: threshold of A, y: of B, z: radius (the weight of a level added above), w: exposure
     float4 bloomAdd;   // x: strength over the sum of the levels' weights (0: off), y: tint, z: knee (the soft start, a part of the threshold)
-    float4 bloomHueA;  // rgb: the hue of the light of A, luminance 1
-    float4 bloomHueB;  // rgb: the same for B
+    float4 bloomHueA;  // rgb: the hue of the light of alpha 0, luminance 1
+    float4 bloomHueB;  // rgb: the same for alpha 1
 };
 
 struct VSOut

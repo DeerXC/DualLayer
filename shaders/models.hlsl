@@ -6,15 +6,15 @@
 //          and t8 .. t13: the skinned characters (character_pass.hlsli; render/ModelsSkinned.cpp). t16, t17 and s4: the noise of the
 //          cumulus (sky.hlsli), bound with the scene's pipeline.
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour
-//          before the grade into a float picture (it may be far over 1), alpha the moment whose grade it takes (gradeMoment.x); the last pass
+//          before the grade into a float picture (it may be far over 1), alpha the grade it takes (gradeMoment.x); the last pass
 //          grades it onto the screen (shaders/post.hlsl). Do not apply a gamma curve or the grade here.
 //          Since M2 the light colour, the light direction and the sky colours come from the theme of the layer being drawn (themes are never mixed).
 // Faces:   the theme also brings fog (the colour of the background), the stone of the city (a tint) and its
 //          weathering (uneven blocks, moss on what looks up). Only the city takes them (color.a = 1): the key objects of one
 //          layer and everything that glows keep their own colours. Glowing things are seen through more of the fog.
 // Batched: the fixed town comes baked into one vertex buffer for both moments (render/StaticBatch.h): VSBatched takes
-//          the world position, normal, colour and parameters from the vertex (the colour and the glow of the moment it
-//          draws, gradeMoment.x), VSMain from the constant buffer Object. Both hand them to the same PSMain, so a baked
+//          the world position, normal, colour and parameters from the vertex (the colour and the glow before or after
+//          the storm, StormLook), VSMain from the constant buffer Object. Both hand them to the same PSMain, so a baked
 //          box looks exactly like a box drawn alone.
 // Water:   knobs.x 4 is the sea (src/scene/SceneData.h kMatSea), drawn after everything else that is solid (render/ModelsWater.cpp):
 //          its grid is moved by Gerstner waves (VSMain, seawaves.hlsli), it mirrors the sky and the town by the Fresnel term and the
@@ -173,7 +173,7 @@ struct VSOut
 #include "surface.hlsli"    // the light of a point of the town or the ground (SurfaceShade)
 
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
-// moment whose grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.10).
+// grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.10).
 
 VSOut VSMain(VSIn input)
 {
@@ -219,8 +219,8 @@ VSOut VSBatched(VSBatchIn input)
     output.position = mul(float4(input.position, 1.0), viewProjection);
     output.worldPosition = input.position;
     output.worldNormal = input.normal;
-    // the colour and the glow of the moment this picture draws (gradeMoment.x: 0 A, 1 B)
-    const bool inB = gradeMoment.x > 0.5;
+    // the colour and the glow of the prop state this picture draws: B after the storm, A before it
+    const bool inB = StormLook();
     output.tone = float4(inB ? input.colorB.rgb : input.color.rgb, input.color.a);
     output.knobs = float4(input.params.xyz, inB ? input.colorB.a : input.params.w);
     output.uv = input.uv;

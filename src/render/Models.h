@@ -1,8 +1,8 @@
-// Models.h - the renderer of the town: the island baked into one static batch and drawn in the light of either
-//            moment (A or B), the things, the traveller, the water, the sky and the passes over the picture (bloom,
+// Models.h - the renderer of the town: the island baked into one static batch and drawn in a scenery (a prop state and
+//            a set of light: scene/Scenery.h), the things, the traveller, the water, the sky and the passes over the picture (bloom,
 //            grade, rain, the ripple).
 // Owns:      the shaders, the input layouts, the constant buffers, the render states, the GPU meshes and textures,
-//            the look (theme) of each moment, and the ripple that switches between them. Meshes are made on the CPU
+//            the four sets of light, and the ripple that goes from one scenery to another. Meshes are made on the CPU
 //            (MeshData, the town file; tested without a window); this class only puts them on the GPU.
 // Shader:    compiled at run time from shaders/models.hlsl and shaders/ripple.hlsl (working directory = the project
 //            folder).
@@ -10,11 +10,12 @@
 //            puts back every state it changes (render targets, viewport, rasterizer, depth, blend, input assembler,
 //            shaders, and every slot the passes use: b0-b6, t0-t7, s0-s3; render/StateGuard.h), so the code that
 //            draws before or after it does not notice that it ran.
-// Layers:    every object carries a mask (A = 1, B = 2, both = 3). When one layer is on the screen, only its objects
-//            are drawn, into the float picture that the last pass grades onto the screen (render/ModelsPost.cpp). ToggleLayer starts a ripple (LayerRipple.h): for about a second
-//            BOTH layers are drawn into two off-screen pictures, each only on its side of the circle (a mask in the
-//            depth: ModelsRipple.cpp), and a circle that opens from the centre of the screen shows the new layer
-//            inside and the old one outside.
+// Scenery:   every object carries a mask of the prop states it is in (scene/SceneData.h). While one scenery is on the
+//            screen, only the objects of its state are drawn, into the float picture that the last pass grades onto the
+//            screen (render/ModelsPost.cpp). GoTo starts a ripple (LayerRipple.h): while it runs BOTH sceneries, the one on the
+//            screen and the one behind the ripple, are drawn into two off-screen pictures, each only on its side of the
+//            circle (a mask in the depth: ModelsRipple.cpp), and a circle that opens from the centre of the screen shows
+//            the new one inside and the old one outside.
 // Targets:   the two off-screen pictures are made with the frame's picture, not at the first switch (it stalled), and
 //            again when the window size changes; they live until Shutdown.
 // Objects:   a table of scene::SceneObject (scene/SceneData.h), given every frame by SetObjects and drawn one by one.
@@ -25,13 +26,13 @@
 // Skinned:   characters cooked by tools/skin/cook.py (render/SkinModel.h), added by AddSkinnedModel and posed by
 //            SetSkinnedPose; drawn after the material models with their materials, moved by VSSkinned and the joint
 //            palette (cbuffer Joints, b5), in the picture and in the shadow pass (ModelsSkinned.cpp).
-// Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer that both layers draw
-//            (render/StaticBatch.h: each vertex holds the colour of A and of B), given once by SetStaticTown.
+// Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer that every state draws
+//            (render/StaticBatch.h: each vertex holds the colour before the storm and after it), given once by SetStaticTown.
 //            The town's batch is sorted into squares of the ground; a pass draws only the squares its
 //            view can see (render/Culling.h): the camera, the shadow box.
 //            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
 // Light:     each picture is drawn in one of four sets of light (render/LightingSet.h, [light.*] in the config: the
-//            layer's own, LightingOfLayer, or the one --light forces). Its sun or moon casts shadows into a shadow map (an orthographic box that follows the
+//            scenery's, or the one --light forces). Its sun or moon casts shadows into a shadow map (an orthographic box that follows the
 //            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
 //            (render/Lights.h: the fixed lamps of the town and the moving one, the torch, at most kMaxLamps chosen
 //            every frame)
@@ -46,7 +47,7 @@
 // Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene (its sky, water
 //            and rain) and the HUD.
 // Keys:      app/TownSession.cpp reads the keyboard (app/Input.h; the focus rules live there) and calls
-//            ToggleWireframe / CycleDetail / ToggleLayer.
+//            ToggleWireframe / CycleDetail.
 // Threading: main thread only.
 #pragma once
 
@@ -101,7 +102,7 @@ class Models
 
     /// segments: how round the sphere, the cylinder and the torus are (clamped to 6 .. 128). Returns false (and logs
     /// why) if a shader does not compile or a resource cannot be created; nothing is left half-made.
-    /// The layer that is shown and a running ripple are NOT reset: after a lost device the scene comes back as it was.
+    /// The scenery that is shown and a running ripple are NOT reset: after a lost device the scene comes back as it was.
     bool Init(ID3D11Device* device, int segments);
     void Shutdown();
 
@@ -143,10 +144,9 @@ class Models
     {
         return m_lighting;
     }
-    /// The set of light a picture of game layer `layer` is drawn in: the forced one (ForceLighting), else the layer's
-    /// own (LightingOfLayer).
-    const LightingSet& LightingOf(int layer) const;
-    /// --light (main.cpp): every picture is drawn in set `index` (kLightNoon .. kLightClear); -1: each layer its own.
+    /// The set of light a picture of `scenery` is drawn in: the forced one (ForceLighting), else the scenery's own.
+    const LightingSet& LightingOf(const scene::Scenery& scenery) const;
+    /// --light (main.cpp): every picture is drawn in set `index` (kLightNoon .. kLightClear); -1: each in its own.
     /// Kept over a lost device and F5.
     void ForceLighting(int index)
     {
@@ -154,13 +154,13 @@ class Models
     }
 
     /// How far the lights of the island are out (render/IslandLights.h; DESIGN 5.1 beat 4): 0 all on .. 1 all out. The caller
-    /// moves it over some seconds; it holds for the clear night, whichever layer is drawn in it. Kept over a lost device.
+    /// moves it over some seconds; it holds for the clear night, whichever prop state is drawn in it. Kept over a lost device.
     void SetLightsOut(float out)
     {
         m_lightsOut = out > 0.0f ? (out < 1.0f ? out : 1.0f) : 0.0f; // (a NaN is 0)
     }
-    /// That number for a picture of game layer `layer`: kLightsOn in every other set of light.
-    float LightsOutOf(int layer) const;
+    /// That number for a picture of `scenery`: kLightsOn in every other set of light.
+    float LightsOutOf(const scene::Scenery& scenery) const;
 
     /// The lamps that stay where they are (the street lamps of the town: scene/Lamps.h), copied; survive a lost device.
     void SetStaticLamps(const std::vector<PointLight>& lamps)
@@ -196,13 +196,38 @@ class Models
     void ToggleWireframe();
     /// The next level of detail: 8, 16, 32, 64 segments, then round again to 8.
     void CycleDetail();
-    /// Goes to the other layer (A <-> B) with a ripple. Pressed again while the ripple runs, the ripple turns round.
+    /// Shows `target` in place of the scenery on the screen: a circle opens over it for `seconds` ([ripple] seconds:
+    /// RippleSeconds), 0 is a cut. False, and nothing changes, while a ripple runs. Any pair is allowed.
+    bool GoTo(const scene::Scenery& target, float seconds);
+    /// The time of a ripple from the config ([ripple] seconds).
+    float RippleSeconds() const
+    {
+        return m_rippleSeconds;
+    }
+    /// The scenery on the screen; while a ripple runs the one it leaves, outside the circle.
+    const scene::Scenery& OnScreen() const
+    {
+        return m_ripple.OnScreen();
+    }
+    /// The scenery the screen is going to show, inside the circle (no ripple: the one on the screen). Its prop state is the
+    /// one that is solid, so the world that opens up is solid at once.
+    const scene::Scenery& Target() const
+    {
+        return m_ripple.Target();
+    }
+    /// True while a ripple runs: the follow camera then keeps clear of the surfaces of both states
+    /// (TownSession::PlaceEye).
+    bool Switching() const
+    {
+        return m_ripple.Active();
+    }
+    /// A developer view: a ripple from the evening to the storm night, or back.
     void ToggleLayer();
 
     /// deltaSeconds: the time of the last frame (limited to 0.1 s: a stall must not make the shapes jump).
     void Update(float deltaSeconds);
 
-    /// The background colour for Device::BeginFrame: the layer on the screen (during a ripple the circle covers it).
+    /// The background colour for Device::BeginFrame: the scenery on the screen (during a ripple the circle covers it).
     /// Linear RGBA, alpha = 1.
     void ClearColor(float out[4]) const;
 
@@ -312,28 +337,14 @@ class Models
     /// the glowing sea (render/SeaEnergy.h SeaStirEnergy). Call it every frame; out of the water it stirs nothing.
     void SetWaterStir(const DirectX::XMFLOAT3& feet, float speed);
 
-    /// --perf, the moment S: the ripple to the other layer stands still at `progress` (LayerRipple::Hold).
-    void HoldRipple(float progress)
+    /// --perf and --shots: the ripple to `target` stands still at `progress` (LayerRipple::Hold).
+    void HoldRipple(const scene::Scenery& target, float progress)
     {
-        m_ripple.Hold(progress);
+        m_ripple.Hold(target, progress);
     }
 
-    /// True while a ripple runs: the follow camera then keeps clear of the surfaces of both moments
-    /// (TownSession::PlaceEye).
-    bool LayerSwitching() const
-    {
-        return m_ripple.Active();
-    }
-
-    /// The layer whose objects are solid: the one the screen is going to show (0 = A, 1 = B). During a ripple that is
-    /// the NEW layer, so the world that is opening up is solid at once.
-    int CollisionLayer() const
-    {
-        return m_ripple.Target();
-    }
-
-    /// For the title bar: "2 models | 32 segments | 1,234 triangles | solid | layer A". The layer is the one the screen
-    /// is going to show.
+    /// For the title bar: "2 models | 32 segments | 1,234 triangles | solid | layer A", B after the storm and A in every state
+    /// before it, of the scenery the screen is going to show.
     std::wstring StatusLine() const;
 
   private:
@@ -425,22 +436,22 @@ class Models
     /// Unbinds the copies of CopyForReflection from the water's slots.
     void UnbindReflection(ID3D11DeviceContext* context);
     bool CreateRainResources();
-    /// The drops of the rain over the picture of game layer `layer` that is bound (6.11), after everything else. The
+    /// The drops of the rain of `light` over the picture that is bound (6.11), after everything else. The
     /// frame buffer must hold the frame of that picture (the shadow map and the lamps are read from it). Nothing is drawn
     /// and nothing is changed for a set without rain (LightingSet::rain), in the plain view or when the rain is off.
-    void DrawRain(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& projection);
+    void DrawRain(ID3D11DeviceContext* context, const LightingSet& light, const DirectX::XMMATRIX& projection);
     int TriangleTotal() const;
     int VisibleModelCount() const;
 
     /// Sets everything the objects of the scene need (not the render target).
     void BindScenePipeline(ID3D11DeviceContext* context);
-    /// One picture of the moment `layer` into `target`, which is bound: the passes below, in this order
-    /// (render/ModelsScene.cpp).
+    /// One picture of `scenery` into `target`, which is bound: the passes below, in this order
+    /// (render/ModelsScene.cpp). `grade`: which of the two grades of the last pass it takes (0 OnScreen, 1 Target).
     void DrawObjects(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
-                     const DirectX::XMFLOAT3& eye, int layer, const LayerTarget& target);
+                     const DirectX::XMFLOAT3& eye, const scene::Scenery& scenery, int grade, const LayerTarget& target);
     // ---- the passes of one picture, each in the file of its subject (render/ModelsInternal.h lists them)
     Picture BeginPicture(const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
-                         const DirectX::XMFLOAT3& eye, int layer) const;
+                         const DirectX::XMFLOAT3& eye, const scene::Scenery& scenery, int grade) const;
     FrameConstants MakeFrame(const Picture& picture) const;
     bool WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame);
     void DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
@@ -451,7 +462,7 @@ class Models
     void DrawSky(ID3D11DeviceContext* context);
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
     void DrawWater(ID3D11DeviceContext* context);
-    void DrawHalos(ID3D11DeviceContext* context);
+    void DrawHalos(ID3D11DeviceContext* context, const Picture& picture);
     bool CreateMaterialResources();
     bool WriteObject(ID3D11DeviceContext* context, const DirectX::XMMATRIX& world, const DirectX::XMFLOAT4& color,
                      const DirectX::XMFLOAT4& params);
@@ -475,8 +486,8 @@ class Models
     /// MakeToonConstants); `outlinePerMetre` is the outline's width in this picture (OutlinePerMetre). False if the
     /// cbuffer could not be written.
     bool BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre);
-    /// Both layers into the two off-screen pictures, then the circle onto the back buffer. False if the pictures cannot
-    /// be made or the circle's constants cannot be written: Draw then shows the layer without a ripple.
+    /// Both sceneries into the two off-screen pictures, then the circle onto the back buffer. False if the pictures cannot
+    /// be made or the circle's constants cannot be written: Draw then shows the target without a ripple.
     bool DrawRipple(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
                     const DirectX::XMFLOAT3& eye);
 
@@ -500,7 +511,7 @@ class Models
     LightingSettings m_lighting;
     std::array<LightingSet, kLightingCount> m_sets{}; // the four sets of light, by kLightNoon .. kLightClear
     float m_lightsOut = 0.0f;                         // SetLightsOut
-    int m_forcedLighting = -1;                        // --light: the set of every picture; -1: LightingOfLayer
+    int m_forcedLighting = -1;                        // --light: the set of every picture; -1: the scenery's own
     RainSettings m_rain;
     GpuTimer* m_timer = nullptr;           // BORROWED: see SetTimer
     std::vector<PointLight> m_fixedLamps;  // the lamps of the town
@@ -690,9 +701,9 @@ class Models
     /// constant buffer of the step; made by SetShore, none without a map; false (logged: the sea has no glow) when they cannot be
     /// made. The step's shader is made with the others (BuildShaders).
     bool CreateSeaGlowResources(const ShoreMap& shore);
-    /// One step of the energy for the frame in the set of light of `layer` (seaenergy.hlsl): once a frame, before the pictures;
+    /// One step of the energy for the frame, in the light of the pictures that glows (seaenergy.hlsl): once a frame, before the pictures;
     /// nothing for a set without glow, in the plain view or without a map of the shore. It leaves its own target and viewport bound.
-    void StepSeaGlow(ID3D11DeviceContext* context, int layer);
+    void StepSeaGlow(ID3D11DeviceContext* context);
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_seaEnergyTarget[2];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_seaEnergyView[2];
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_seaStepBuffer;     // seaenergy.hlsl cbuffer Step (b0)
@@ -708,14 +719,14 @@ class Models
     LayerRipple m_ripple;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rippleVertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_ripplePixelShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rippleMaskShader; ///< ripple.hlsl MaskPS: each moment on its own side
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rippleMaskShader; ///< ripple.hlsl MaskPS: each scenery on its own side
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_skyPixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rippleBuffer;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCullState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_backFaceState; // back faces only: the halos, a figure's outline
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_noDepthState;
-    std::array<LayerTarget, 2> m_targets; // [0] = the picture outside the circle, [1] = the picture inside it
+    std::array<LayerTarget, 2> m_targets; // [0] = the scenery on the screen, [1] = the one behind the ripple
     // ---- the picture of the frame before the grade and the pass that grades it (render/ModelsPost.cpp)
     LayerTarget m_picture;
     UINT m_pictureWidth = 0;
@@ -741,6 +752,7 @@ class Models
     BloomSettings m_bloom;
     UINT m_targetWidth = 0;
     UINT m_targetHeight = 0;
+    float m_rippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen ([ripple] seconds)
     float m_rippleWidth = 0.07f;       // UNITS: screen heights, the width of the bright ring
     float m_rippleDistortion = 0.012f; // UNITS: screen (uv), how far the ring bends the picture
     DirectX::XMFLOAT2 m_rippleCenter = DirectX::XMFLOAT2(0.5f, 0.5f); // 0 .. 1 over the screen

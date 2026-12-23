@@ -99,7 +99,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/StaticBatch.h`, `MeshData`, `GroundMap.h`, `ShoreMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground; the distance of the sea from the coast |
 | `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles and the picture of each |
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
-| `scene/SceneData.h`, `TownEffects.h`, `MapMarkers.h` | an object drawn one by one; the sea and the return ring; the markers left on the map |
+| `scene/SceneData.h`, `Scenery.h`, `TownEffects.h`, `MapMarkers.h` | an object drawn one by one; what a picture shows, a prop state and a set of light; the sea and the return ring; the markers left on the map |
 
 ## One island
 
@@ -120,8 +120,10 @@ The picture draws them nearest first, so the depth test skips most hidden pixels
 ### The switch
 
 The game opens in A and stays there; the switch runs only in the developer views of [Build](BUILD.md): `--layer B` (a ripple from A at the start) and the switch held part open (S) of `--shots` and `--perf`.
-`LayerRipple` times it.
-During a ripple both moments are drawn into two off-screen pictures with their own depth and samples, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
+What a picture shows is a `Scenery` (`scene/Scenery.h`): a prop state and a set of light, two numbers because the props and the light change apart (the calm of the ending is the storm's props under the clear night).
+`Models::GoTo` goes from the scenery on the screen (`OnScreen`) to any other (`Target`), by a ripple or by a cut with 0 seconds; a second change is refused while a ripple runs (`LayerRipple` times it).
+Rejected: a ripple that turns round, because the scenery asked for next need not be the one it came from.
+During a ripple both sceneries are drawn into two off-screen pictures with their own depth and samples, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
 Before each picture a mask (`MaskPS`) puts the near plane into its depth where that picture is not seen, past a margin for the ring's soft edge and bend.
 The depth test then turns those pixels away before they are shaded, and the sky is drawn only where the mask leaves it, so each moment is shaded on its own side only.
 The two pictures are made with the frame's own picture, and again when the window size changes.
@@ -164,7 +166,7 @@ One island, four lightings (DESIGN 6.4): noon, the evening, the storm night and 
 A set holds every number that differs by moment: the sun or moon (direction, colour, strength), the sky and the shade it lights, the fog, the clouds and the shafts, the sea and its glints, the lamps and their halos, the grade of the moment (`look_*`), the bloom's threshold and the rain.
 What is the same in every moment stays in `[lighting]` (`render/LightingSettings.h`).
 `Models` holds the four sets; `MakeFrame`, the bloom, the grade, the rain and the ripple look up the set of each picture (`Models::LightingOf`) instead of testing the moment.
-A picture of the game's layer 0 is drawn in the evening and one of layer 1 in the storm night (`LightingOfLayer`, the one place of that map); `--light NAME` ([Build](BUILD.md)) draws every picture in one set.
+The set of a picture is the `light` of its `Scenery` (`SceneryOf` names it for each moment of a `Day`); `--light NAME` ([Build](BUILD.md)) draws every picture in one set.
 The colours are written as sRGB (`#RRGGBB` or three numbers) and kept linear.
 Why in the config and not in the town file: a change of the light is tuned by eye and reloaded live, where the 39 MB town file would be built again for each.
 
@@ -173,7 +175,7 @@ Why in the config and not in the town file: a change of the light is tuned by ey
 `SelectLamps` picks the lamps that matter each frame, with flicker; how many is in [Conventions](CONVENTIONS.md), Rendering.
 It chooses from two lists, each with its own scale: the fixed lamps of the town and the moving ones, today the torch at the traveller's hand (`town::TorchLamp`, B only, `[lighting] torch`; DESIGN 3.7), which take their places first; the fixed lamps take the `lamps` of the set. For the town the torch stands 2 m over the hand and shines `torch_pool` times as bright (`LampsAt`), a beam held at the ground: its pool is wide and even, and the figure takes only the light of the hand.
 The lights of the clear night go out by one number, `Models::SetLightsOut` (0 on .. 1 out; DESIGN 5.1 beat 4), which the caller moves over some seconds; no clock runs. What is left of a lamp stands beside its colour in the buffer: its image in the water, far brighter than the screen's white, takes the square of it more, or it would stand whole until the lamp is dark.
-Each light has a moment on that number (`OutMoment` in `render/IslandLights.h`): from its height, the summit at 0.1 and the quay last at 1, spread by a draw of its own, and it fades over 0.06 before it (`LightLeft`, in C++ for the lamps and their halos, in `shaders/lighting.hlsli` for the glass).
+Each light has a moment on that number (`OutMoment` in `render/IslandLights.h`): from its height, the summit at 0.1 and the quay last at 1, spread by a draw of its own, and it fades over 0.06 before it (`LightLeft`, in C++ for the lamps and, as each picture is drawn, for their halos (`HaloGlow`), in `shaders/lighting.hlsli` for the glass).
 `TimeLights` (`scene/Lamps.h`) writes the moment into the vertices of the baked town once: a lamp's glass takes that of the nearest lamp, a window that of its own height, the church's never. The prop states of a lamp in the town file say the rest (`spec.LAMP_NIGHTS`): one without the storm bit is dark in the storm, one without the festival bit from the start of the clear night.
 Rejected: a list of lamps changed at run time, because the glass and the windows are baked and would need the town uploaded again.
 On a surface the light falls with the square of the distance, softened by 6 m^2 (`LampAttenuation`, `LAMP_SOFT`), as from a lantern and no point: a wall a metre from a lamp has 2.5 times the light of the ground 3.4 m under it. It has the hue of `[lighting] lamp_light`, a peach (`LampsAt`); the glass, the glow in the air and the image on the water keep the amber of the palette. An amber with hardly any blue, multiplied channel by channel with a mint wall, makes it lemon.
@@ -294,7 +296,8 @@ On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` 
 
 `shaders/post.hlsl`, `render/ModelsPost.cpp` and `render/Grade.h` grade the picture onto the screen.
 Every pass above draws into one float picture (`R16G16B16A16_FLOAT`, the two pictures of the ripple too) with its light as it is, a lamp several times 1; nothing is graded on the way.
-Alpha holds the moment whose grade a pixel takes (`gradeMoment` of cbuffer Frame: 0 A, 1 B), kept by every blended pass (the water, halos and rain leave alpha alone), because the ripple shows both.
+Alpha holds which grade a pixel takes (`gradeMoment` of cbuffer Frame: 0 the scenery on the screen, 1 the one behind the ripple; the same when none runs), kept by every blended pass (the water, halos and rain leave alpha alone), because the ripple shows both.
+The colours after the storm go by the prop state instead (`StormLook` in `shaders/frame.hlsli`).
 One full-screen triangle then grades each pixel: the exposure, the style's contrast, saturation, highlight-to-grey, vignette and black level (`look_black`, a neutral light the darkest place keeps, DESIGN 6.2; `StyleGrade`), the soft shoulder, and an ordered dither against bands on eight bits.
 At the ripple's soft edge the two grades are mixed by alpha.
 Why: in eight bits a lamp and a sunlit wall are both near 1, so a bloom could not tell them apart; the halos, added before the shoulder, also keep their hue.

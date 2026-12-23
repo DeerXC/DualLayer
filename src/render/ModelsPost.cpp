@@ -132,7 +132,7 @@ bool Models::DrawBloom(ID3D11DeviceContext* context)
     const GpuScope postTime(m_timer, context, GpuTimer::kPost);
     // the numbers are written even when the bloom is off: the grade reads its strength (0) from them
     const BloomConstants constants =
-        MakeBloom(m_bloom, m_debugView == kDebugViewPlain, m_lighting.exposure, LightingOf(0), LightingOf(1));
+        MakeBloom(m_bloom, m_debugView == kDebugViewPlain, m_lighting.exposure, LightingOf(OnScreen()), LightingOf(Target()));
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context->Map(m_bloomBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {
@@ -189,7 +189,7 @@ void Models::DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* scr
                        bool bloom)
 {
     const GpuScope postTime(m_timer, context, GpuTimer::kPost);
-    const GradeConstants grade = MakeGrade(m_lighting, LightingOf(0), LightingOf(1), m_debugView == kDebugViewPlain);
+    const GradeConstants grade = MakeGrade(m_lighting, LightingOf(OnScreen()), LightingOf(Target()), m_debugView == kDebugViewPlain);
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context->Map(m_gradeBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {

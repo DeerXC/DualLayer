@@ -137,7 +137,7 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
         {
             VisibleCells(shape.cells, visible, shadow ? nullptr : eyeAt, m_cellOrder);
             if (m_cellOrder.empty() ||
-                !WriteObject(context, XMMatrixIdentity(), picture.layer == 0 ? shape.woodA : shape.woodB, XMFLOAT4(static_cast<float>(picture.stateBit), shape.radius, shape.pale, shape.height)))
+                !WriteObject(context, XMMatrixIdentity(), picture.scenery.state == scene::kStateStorm ? shape.woodB : shape.woodA, XMFLOAT4(static_cast<float>(picture.stateBit), shape.radius, shape.pale, shape.height)))
             {
                 continue;
             }

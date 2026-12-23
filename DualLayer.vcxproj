@@ -232,6 +232,7 @@
     <ClInclude Include="src\scene\TownEffects.h" />
     <ClInclude Include="src\scene\TriMesh.h" />
     <ClInclude Include="src\scene\SceneData.h" />
+    <ClInclude Include="src\scene\Scenery.h" />
     <ClInclude Include="src\scene\Beats.h" />
     <ClInclude Include="src\sound\Mix.h" />
     <ClInclude Include="src\sound\Sound.h" />

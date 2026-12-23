@@ -163,13 +163,13 @@ int TownSession::Run()
         if (m_mapOpen || m_bookOpen)
         {
             m_gpu.models.Update(0.0f); // the game stands still behind the paper
-            frame.solidLayer = m_gpu.models.CollisionLayer();
+            frame.solidLayer = m_gpu.models.Target().state;
         }
         else
         {
             UpdateCamera(frame);
             m_gpu.models.Update(frame.dt);
-            frame.solidLayer = m_gpu.models.CollisionLayer();
+            frame.solidLayer = m_gpu.models.Target().state;
             frame.feetBeforeMove = m_player.Feet();
             if (frame.walking)
             {
@@ -278,7 +278,7 @@ void TownSession::SetMeasure(double seconds)
 void TownSession::HoldSwitch()
 {
     // WHY 0.2: the circle then covers about a third of the screen: both moments are in sight, neither one nearly all
-    m_gpu.models.HoldRipple(0.2f);
+    m_gpu.models.HoldRipple(scene::SceneryOf(day::Moment::Night), 0.2f);
 }
 
 void TownSession::SetDone(const std::string& name)
@@ -617,7 +617,7 @@ void TownSession::PlaceEye(const Frame& frame)
     const float yaw = m_camera.Yaw();
     if (frame.orbit)
     {
-        const bool both = m_gpu.models.LayerSwitching();
+        const bool both = m_gpu.models.Switching();
         const Vec3 pivot{eye.x, eye.y - s.pivotDrop, eye.z};
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never

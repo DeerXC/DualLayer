@@ -70,15 +70,15 @@ bool Models::CreateGpuMesh(Shape shape, const MeshData& data)
     return true;
 }
 
-const LightingSet& Models::LightingOf(int layer) const
+const LightingSet& Models::LightingOf(const scene::Scenery& scenery) const
 {
-    const int index = m_forcedLighting >= 0 ? m_forcedLighting : LightingOfLayer(layer);
+    const int index = m_forcedLighting >= 0 ? m_forcedLighting : scenery.light;
     return m_sets[static_cast<std::size_t>(index)];
 }
 
-float Models::LightsOutOf(int layer) const
+float Models::LightsOutOf(const scene::Scenery& scenery) const
 {
-    return &LightingOf(layer) == &m_sets[kLightClear] ? m_lightsOut : kLightsOn;
+    return &LightingOf(scenery) == &m_sets[kLightClear] ? m_lightsOut : kLightsOn;
 }
 
 // The baked town straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are kept (the

@@ -151,12 +151,11 @@ inline void TorchLamp(const Vec3& hand, std::vector<PointLight>& out)
 }
 
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
-/// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, once for every moment it shines in: A with
-/// `strengthA`, B with `strengthB` (0 or less: none in that moment). Returns the new count.
-/// `outA`, `outB`: how far the island's lights are out in each (render/IslandLights.h).
-inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], float strengthA, float strengthB, float core,
-                    float seconds, scene::SceneObject* out, int count, int capacity,
-                    float outA = kLightsOn, float outB = kLightsOn)
+/// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, in the prop states the lamp shines in. Returns the new
+/// count. The strength of the picture's set of light and the lights of the island going out come in when it is drawn
+/// (render/Lights.h HaloGlow): its shininess holds the moment its lamp goes out.
+inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], float core, float seconds,
+                    scene::SceneObject* out, int count, int capacity)
 {
     if (out == nullptr || count < 0)
     {
@@ -183,34 +182,26 @@ inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], fl
     const std::size_t keep = std::min<std::size_t>(picks.size(), static_cast<std::size_t>(kMaxHalos));
     std::partial_sort(picks.begin(), picks.begin() + static_cast<std::ptrdiff_t>(keep), picks.end(),
                       [](const Pick& a, const Pick& b) { return a.d2 != b.d2 ? a.d2 < b.d2 : a.light < b.light; });
-    for (std::size_t i = 0; i < keep; ++i)
+    for (std::size_t i = 0; i < keep && count < capacity; ++i)
     {
         const PointLight& l = *picks[i].light;
         const float peak = std::max({l.color[0], l.color[1], l.color[2], 1.0e-4f});
-        for (int layer = 0; layer < 2; ++layer)
+        scene::SceneObject o{};
+        o.shape = scene::ShapeKind::Sphere;
+        o.position[0] = l.pos[0];
+        o.position[1] = l.pos[1];
+        o.position[2] = l.pos[2];
+        o.scale[0] = o.scale[1] = o.scale[2] = l.halo;
+        for (int c = 0; c < 3; ++c)
         {
-            const float strength =
-                (layer == 0 ? strengthA : strengthB) * LightLeft(l.out, layer == 0 ? outA : outB);
-            if ((l.states & scene::LayerBit(layer)) == 0u || !(strength > 0.0f) || count >= capacity)
-            {
-                continue;
-            }
-            scene::SceneObject o{};
-            o.shape = scene::ShapeKind::Sphere;
-            o.position[0] = l.pos[0];
-            o.position[1] = l.pos[1];
-            o.position[2] = l.pos[2];
-            o.scale[0] = o.scale[1] = o.scale[2] = l.halo;
-            for (int c = 0; c < 3; ++c)
-            {
-                o.colorSrgb[c] = lamps_detail::ToSrgb(l.color[c] / peak);
-            }
-            o.checker = scene::kMatHalo;
-            o.glow = strength * LampFlicker(l.flicker, l.phase, seconds);
-            o.shineStrength = core;
-            o.states = scene::LayerBit(layer);
-            out[count++] = o;
+            o.colorSrgb[c] = lamps_detail::ToSrgb(l.color[c] / peak);
         }
+        o.checker = scene::kMatHalo;
+        o.glow = LampFlicker(l.flicker, l.phase, seconds);
+        o.shineStrength = core;
+        o.shininess = l.out;
+        o.states = l.states;
+        out[count++] = o;
     }
     return count;
 }

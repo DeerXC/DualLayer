@@ -3,7 +3,7 @@
 //                and moved by a brush of noise (GroundAlbedo). Part of shaders/models.hlsl, which includes it; PSMain calls
 //                GroundAlbedo for the terrain (knobs.x -1, scene/SceneData.h kMatGround).
 // KEEP IN SYNC:  cbuffer Ground with struct GroundConstants in src/render/ModelsInternal.h (field for field, 368 bytes).
-// Needs:         shaders/lighting.hlsli (CloudNoise) and shaders/frame.hlsli (gradeMoment) first.
+// Needs:         shaders/lighting.hlsli (CloudNoise) and shaders/frame.hlsli (StormLook) first.
 #ifndef DL_GROUND_HLSLI
 #define DL_GROUND_HLSLI
 
@@ -114,7 +114,7 @@ float GroundGrass(float3 position)
 // The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, `pixel` metres, when that is wider: no stair-step of pixels).
 float3 GroundAlbedo(float3 position, float pixel)
 {
-    const uint moment = gradeMoment.x > 0.5 ? 1 : 0;
+    const uint moment = StormLook() ? 1 : 0;
     uint first, second;
     const float t = saturate(0.5 + GroundKinds(position, first, second) / max(groundSize.z, pixel));
     return lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);

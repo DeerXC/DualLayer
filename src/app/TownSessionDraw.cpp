@@ -43,7 +43,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         const Vec3 at = m_camera.Position();
         float groundY = 0.0f;
-        const bool found = m_moments.FloorAt(at.x, at.z, at.y + 1.0f, -40.0f, m_gpu.models.CollisionLayer(), groundY);
+        const bool found = m_moments.FloorAt(at.x, at.z, at.y + 1.0f, -40.0f, m_gpu.models.Target().state, groundY);
         m_gpu.models.SetCameraClearance(RainClearance(at.y, found, groundY, m_town.sea)); // over the floor, or the sea
     }
     const Vec3 feet = m_player.Feet();
@@ -79,7 +79,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
             motion.turningBack = m_player.TurningBack();
             motion.feet = feet;
             motion.yaw = m_avatarYaw;
-            const int layer = m_gpu.models.CollisionLayer();
+            const int layer = m_gpu.models.Target().state;
             const int seen = m_things.Reachable(m_player.Feet(), layer); // the thing E would use: she looks at it
             motion.lookSet = seen >= 0;
             motion.lookAt = seen >= 0 ? m_things.HandleOf(static_cast<std::size_t>(seen)) : Vec3{};
@@ -117,9 +117,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         const Vec3 at = m_camera.Position();
         const float eyeAt[3] = {at.x, at.y, at.z};
-        drawn = town::AddHalos(m_townLamps, eyeAt, m_gpu.models.LightingOf(0).halo, m_gpu.models.LightingOf(1).halo,
-                               light.haloCore, m_gpu.models.Time(), table, drawn, kDrawCapacity,
-                               m_gpu.models.LightsOutOf(0), m_gpu.models.LightsOutOf(1));
+        drawn = town::AddHalos(m_townLamps, eyeAt, light.haloCore, m_gpu.models.Time(), table, drawn, kDrawCapacity);
     }
     if (drawn >= kDrawCapacity && !m_tableFullTold)
     {
@@ -166,7 +164,7 @@ void TownSession::Render(const Frame& frame)
             std::snprintf(status, sizeof(status), "%s", m_town.NearestPlace(body.x, body.z));
             const bool active = frame.walking && m_sinking < 0.0f && !m_mapOpen && !m_bookOpen;
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
-            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.CollisionLayer(), active,
+            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,

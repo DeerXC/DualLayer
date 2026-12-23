@@ -39,7 +39,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     m_lighting = LightingSettings{}; // LoadLighting may change them and the sets from the config afterwards
     m_sets = {};
     m_rain = RainSettings{};
-    m_ripple.SetSeconds(kDefaultRippleSeconds);
+    m_rippleSeconds = kDefaultRippleSeconds;
     m_rippleWidth = kDefaultRippleWidth;
     m_rippleDistortion = kDefaultRippleDistortion;
     m_rippleCenter = XMFLOAT2(0.5f, 0.5f);
@@ -658,12 +658,12 @@ void Models::DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pix
 void Models::LoadRipple(const Config& config)
 {
     // the ripple: a value that makes no sense is pulled back into a range that works
-    m_ripple.SetSeconds(config.GetFloat("ripple", "seconds", kDefaultRippleSeconds));
+    m_rippleSeconds = std::clamp(config.GetFloat("ripple", "seconds", kDefaultRippleSeconds), 0.0f, 10.0f);
     m_rippleWidth = std::clamp(config.GetFloat("ripple", "width", kDefaultRippleWidth), 0.005f, 0.5f);
     m_rippleDistortion = std::clamp(config.GetFloat("ripple", "distortion", kDefaultRippleDistortion), 0.0f, 0.1f);
     m_rippleCenter = XMFLOAT2(std::clamp(config.GetFloat("ripple", "center_x", 0.5f), 0.0f, 1.0f),
                               std::clamp(config.GetFloat("ripple", "center_y", 0.5f), 0.0f, 1.0f));
-    DL_LOG_INFO("Models", "ripple %.2f s", m_ripple.Seconds());
+    DL_LOG_INFO("Models", "ripple %.2f s", static_cast<double>(m_rippleSeconds));
 }
 
 void Models::LoadLighting(const Config& config)
@@ -706,7 +706,7 @@ void Models::SetLighting(const LightingSettings& settings)
 
 void Models::ClearColor(float out[4]) const
 {
-    const float* clear = LightingOf(m_ripple.Outer()).horizon;
+    const float* clear = LightingOf(OnScreen()).horizon;
     out[0] = clear[0];
     out[1] = clear[1];
     out[2] = clear[2];
@@ -722,10 +722,21 @@ void Models::ToggleWireframe()
     m_wireframe = !m_wireframe;
 }
 
+bool Models::GoTo(const scene::Scenery& target, float seconds)
+{
+    if (!m_ripple.GoTo(target, seconds))
+    {
+        return false;
+    }
+    DL_LOG_INFO("Models", "going to prop state %d in the light %s, %.2f s", target.state,
+                kLightingNames[target.light], static_cast<double>(seconds));
+    return true;
+}
+
 void Models::ToggleLayer()
 {
-    m_ripple.Toggle();
-    DL_LOG_INFO("Models", "layer: going to %s", m_ripple.Target() == 0 ? "A" : "B");
+    const bool storm = OnScreen().state == scene::kStateStorm;
+    GoTo(scene::SceneryOf(storm ? day::Moment::Evening : day::Moment::Night), m_rippleSeconds);
 }
 
 void Models::CycleDetail()
@@ -787,37 +798,34 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
         return; // the log has said why; the screen keeps the clear colour of Device
     }
     // the ripple's two pictures with the frame's own: made at the first frame, they cost a stall of that frame. A
-    // failure here is not one of this frame: DrawRipple asks again and draws one layer if they still cannot be made
+    // failure here is not one of this frame: DrawRipple asks again and draws one picture if they still cannot be made
     EnsureLayerTargets(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height));
     // the energy of the glowing sea, once a frame before its pictures (ModelsSeaGlow.cpp); it binds a target of its own
-    StepSeaGlow(context, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
+    StepSeaGlow(context);
     context->RSSetViewports(1, &viewport);
-    // linear, before the grade; alpha the moment whose grade it takes (shaders/post.hlsl)
-    const int outer = m_ripple.Outer();
-    const float* horizon = LightingOf(outer).horizon;
-    const float clear[4] = {horizon[0], horizon[1], horizon[2], outer == 0 ? 0.0f : 1.0f};
+    const float* horizon = LightingOf(OnScreen()).horizon;
+    const float clear[4] = {horizon[0], horizon[1], horizon[2], 0.0f}; // linear, before the grade (alpha: shaders/post.hlsl)
     context->ClearRenderTargetView(m_picture.renderView.Get(), clear);
     context->ClearDepthStencilView(m_picture.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0); // 1.0 = the far plane
     ID3D11RenderTargetView* pictureView = m_picture.renderView.Get();
     context->OMSetRenderTargets(1, &pictureView, m_picture.depthView.Get());
 
-    if (!(m_ripple.Active() && DrawRipple(context, view, projection, eye)))
+    if (!(Switching() && DrawRipple(context, view, projection, eye)))
     {
-        // idle (or the pictures of the ripple could not be made): one layer
+        // idle, where the target is the scenery on the screen (or the pictures of the ripple could not be made): one picture
         BindScenePipeline(context);
-        DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer(),
-                    m_picture);
+        DrawObjects(context, view, projection, eye, Target(), 1, m_picture);
     }
     ResolveColour(context, m_picture, m_picture.resolvedView.Get()); // the bloom and the grade read the picture at one sample
     const bool bloom = DrawBloom(context);                 // ModelsPost.cpp
     DrawGrade(context, screenView.Get(), viewport, bloom); // ModelsPost.cpp
 }
 
-// The numbers of the title bar follow the layer the screen is going to show; the static batches count what the last
+// The numbers of the title bar follow the scenery the screen is going to show; the static batches count what the last
 // frame drew of them (their squares in view), the objects all of theirs.
 int Models::TriangleTotal() const
 {
-    const unsigned stateBit = scene::LayerBit(m_ripple.Target());
+    const unsigned stateBit = scene::StateBit(Target().state);
     int total = m_batchTriangles;
     for (const SceneObject& object : Objects())
     {
@@ -831,7 +839,7 @@ int Models::TriangleTotal() const
 
 int Models::VisibleModelCount() const
 {
-    const unsigned stateBit = scene::LayerBit(m_ripple.Target());
+    const unsigned stateBit = scene::StateBit(Target().state);
     int count = 0;
     for (const SceneObject& object : Objects())
     {
@@ -848,7 +856,7 @@ std::wstring Models::StatusLine() const
     wchar_t text[160];
     swprintf_s(text, L"%d models | %d draws | %d segments | %d triangles | %s | layer %s", VisibleModelCount(),
                m_drawCalls, m_segments, TriangleTotal(), m_wireframe ? L"wireframe" : L"solid",
-               m_ripple.Target() == 0 ? L"A" : L"B");
+               Target().state == scene::kStateStorm ? L"B" : L"A");
     return text;
 }
 

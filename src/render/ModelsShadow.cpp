@@ -101,7 +101,7 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
         // the squares in the shadow box: its four sides only, as the shadow raster does not clip depth
         const Frustum shadowFrustum = FrustumOf(picture.fit.viewProj, true);
         DrawBatch(context, picture, m_batch, m_shadowDraws, &shadowFrustum);
-        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.state)], m_shadowDraws,
+        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], m_shadowDraws,
                   &shadowFrustum);
         DrawPlants(context, picture, true, shadowFrustum, m_shadowDraws); // ModelsPlants.cpp
         for (const SceneObject& object : Objects())
