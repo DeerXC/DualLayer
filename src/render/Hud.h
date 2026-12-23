@@ -21,7 +21,7 @@ namespace dl
 
 /// Fills `hud` with the overlay of one frame. prompt: the row at the bottom ([KEY] VERB; kind Count: none), and the
 /// label of its thing on a row over it. status: the
-/// line at the top left. underwater: 0 .. 1, how deep the tint is. reticle: the dot.
+/// line at the top left (empty: none). underwater: 0 .. 1, how deep the tint is. reticle: the dot.
 inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Shown& shown, const char* status,
                      float underwater, bool reticle)
 {
@@ -43,9 +43,12 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
     }
     // the status line
     const float statusUnit = std::max(2.0f, std::floor(unit * 0.6f));
-    hud.AddRect(0.0f, 0.0f, OverlayBatch::TextWidth(status, statusUnit) + 4.0f * statusUnit,
-                OverlayBatch::TextHeight(statusUnit) + 3.0f * statusUnit, {0.0f, 0.0f, 0.0f, 0.35f});
-    hud.AddText(2.0f * statusUnit, 1.5f * statusUnit, statusUnit, status, {0.92f, 0.92f, 0.92f, 0.85f});
+    if (status[0] != 0)
+    {
+        hud.AddRect(0.0f, 0.0f, OverlayBatch::TextWidth(status, statusUnit) + 4.0f * statusUnit,
+                    OverlayBatch::TextHeight(statusUnit) + 3.0f * statusUnit, {0.0f, 0.0f, 0.0f, 0.35f});
+        hud.AddText(2.0f * statusUnit, 1.5f * statusUnit, statusUnit, status, {0.92f, 0.92f, 0.92f, 0.85f});
+    }
     // the prompt, one row at the bottom: [KEY] VERB
     if (shown.kind != pr::Kind::Count)
     {

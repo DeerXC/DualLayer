@@ -188,7 +188,8 @@ void TownSession::Render(const Frame& frame)
         if (!m_fromEye)
         {
             char status[160];
-            std::snprintf(status, sizeof(status), "%s", m_town.NearestPlace(body.x, body.z));
+            // the names of the map's data, for whoever builds it: the story shows none (the title of the window has it)
+            std::snprintf(status, sizeof(status), "%s", m_story ? "" : m_town.NearestPlace(body.x, body.z));
             const photo::Viewfinder& finder = m_scene.Camera();
             const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen();
             const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
