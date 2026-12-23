@@ -12,6 +12,7 @@
 // UNITS:     metres, seconds. Colours are LINEAR (the intensity is folded in: 1 is the light of the sun on a lit wall).
 #pragma once
 
+#include "render/IslandLights.h"
 #include "scene/SceneData.h"
 
 #include <algorithm>
@@ -36,6 +37,7 @@ struct PointLight
     float phase = 0.0f;   ///< radians: where its flicker is at time 0
     float halo =
         0.0f; ///< UNITS: metres: the diameter of the soft glow drawn round it (0: none; scene/Lamps.h AddHalos)
+    float out = kNeverOut; ///< the moment it goes out (render/IslandLights.h)
 };
 
 /// What goes to the GPU for one moment: the lamps as (x, y, z, range) and (r, g, b, 0), `count` of them.
@@ -77,10 +79,12 @@ inline float LampFlicker(float amount, float phase, float seconds)
 
 /// Chooses at most kMaxLamps lamps of the moment `layer` (0 = A, 1 = B) from the fixed lamps of the town and the moving
 /// ones (the torch), by how much each lights the surroundings of the camera at `eye`; their colour is multiplied by the
-/// fade, the flicker and `fixedScale` / `movingScale`. A scale of 0 or less turns that group off. The moving ones take
+/// fade, the flicker, `fixedScale` / `movingScale` and what is left of them at `lightsOut` (LightLeft). A scale of 0 or
+/// less turns that group off. The moving ones take
 /// their places first: the torch is the traveller's own light, and street lamps beside it must not put it out.
 inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, int layer,
-                        const float eye[3], float fixedScale, float movingScale, float seconds, LampBatch& out)
+                        const float eye[3], float fixedScale, float movingScale, float seconds, LampBatch& out,
+                        float lightsOut = kLightsOn)
 {
     struct Pick
     {
@@ -97,13 +101,10 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     const unsigned bit = scene::LayerBit(layer);
     const auto take = [&](const std::vector<PointLight>& list, float scale, bool isMoving)
     {
-        if (!(scale > 0.0f))
-        {
-            return;
-        }
         for (const PointLight& l : list)
         {
-            if ((l.states & bit) == 0u || !(l.range > 0.0f))
+            const float left = scale * LightLeft(l.out, lightsOut);
+            if (!(left > 0.0f) || (l.states & bit) == 0u || !(l.range > 0.0f))
             {
                 continue;
             }
@@ -116,9 +117,9 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
             {
                 continue;
             }
-            const float strength = std::max({l.color[0], l.color[1], l.color[2]}) * scale;
+            const float strength = std::max({l.color[0], l.color[1], l.color[2]}) * left;
             const float score = strength * fade * l.range * l.range / (d2 + l.range * l.range);
-            picks.push_back({isMoving, score, picks.size(), fade, scale, &l});
+            picks.push_back({isMoving, score, picks.size(), fade, left, &l});
         }
     };
     take(fixed, fixedScale, false);

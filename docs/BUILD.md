@@ -34,6 +34,7 @@ The options of the game, all optional:
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
 | `--layer A\|B` | the moment of a developer view: B ripples in from A at the start (without it, A) |
 | `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot`, `--shots` (S included) and `--perf` too |
+| `--lights-out N` | the clear night with the lights of the island N of the way out, 0 .. 1 (`src/render/IslandLights.h`); in the list of `--shots` and in `tools/views.py` the lighting `clear=0.5` |
 | `--size WxH` | makes the window's client W by H pixels in place of `[window] width` and `height` |
 | `--done NAME` | starts with that thing done in A |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |

@@ -76,6 +76,11 @@ const LightingSet& Models::LightingOf(int layer) const
     return m_sets[static_cast<std::size_t>(index)];
 }
 
+float Models::LightsOutOf(int layer) const
+{
+    return &LightingOf(layer) == &m_sets[kLightClear] ? m_lightsOut : kLightsOn;
+}
+
 // The baked town straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are kept (the
 // ranges and boxes the passes cull with); a lost device runs Gpu::Init again, which bakes the town again, so a copy
 // kept here would only hold the memory.

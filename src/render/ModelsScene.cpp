@@ -279,7 +279,10 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.seaShallow = XMFLOAT4(light.seaShallow[0] / exposure, light.seaShallow[1] / exposure, light.seaShallow[2] / exposure, light.seaFoam);
     frame.nightBlue = XMFLOAT4(style.night);
     // the fade of the glowing sea's energy (ModelsSeaGlow.cpp StepSeaGlow; the energy lies over the shore map)
-    frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 0.0f, 0.0f, 0.0f);
+    // as the lights of the island go out (5.1 beat 4) the same energy counts for more: the glow grows wider and fainter crests show, and
+    // its brightest keeps the colour of the set
+    const float dark = std::max(LightsOutOf(layer), 0.0f);
+    frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, 0.0f, 0.0f);
     // the windows of the moment (6.11): the share lit and their light
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);
@@ -360,12 +363,13 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     {
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
         SelectLamps(m_fixedLamps, m_movingLamps, picture.layer, eyeAt,
-                    LightingOf(picture.layer).lamps, m_lighting.torch, m_time, lamps);
+                    LightingOf(picture.layer).lamps, m_lighting.torch, m_time, lamps, LightsOutOf(picture.layer));
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
     // the pool of a lamp reaches a part of its range (6.10 step 4); the plain view (key L) keeps the whole range
     constants.count[1] = (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
+    constants.count[2] = LightsOutOf(picture.layer);
     std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));

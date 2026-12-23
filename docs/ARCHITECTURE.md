@@ -82,6 +82,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said at draw time in the language of `[text] language` (Japanese by default, from `data/text_ja.tsv`; `en` shows English) |
 | `render/Models`, `Models*.cpp`, `StateGuard` | the draw passes: one class, one file per pass; every state they change is put back by `StateGuard` |
 | `render/Material`, `TextureCache`, `TextureKey.h` | a material (base colour texture and factor, cutout, two sides) read from an ini section; colour textures read once each |
+| `render/IslandLights.h` | how far the lights of the island are out, and the moment each goes out |
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
@@ -178,6 +179,10 @@ Why in the config and not in the town file: a change of the light is tuned by ey
 
 `SelectLamps` picks the lamps that matter each frame, with flicker; how many is in [Conventions](CONVENTIONS.md), Rendering.
 It chooses from two lists, each with its own scale: the fixed lamps of the town and the moving ones, today the torch at the traveller's hand (`town::TorchLamp`, B only, `[lighting] torch`; DESIGN 3.7), which take their places first; the fixed lamps take the `lamps` of the set.
+The lights of the clear night go out by one number, `Models::SetLightsOut` (0 on .. 1 out; DESIGN 5.1 beat 4), which the caller moves over some seconds; no clock runs.
+Each light has a moment on that number (`OutMoment` in `render/IslandLights.h`): from its height, the summit at 0.1 and the quay last at 1, spread by a draw of its own, and it fades over 0.06 before it (`LightLeft`, in C++ for the lamps and their halos, in `shaders/lighting.hlsli` for the glass).
+`TimeLights` (`scene/Lamps.h`) writes the moment into the vertices of the baked town once: a lamp's glass takes that of the nearest lamp, a window that of its own height, the church's never. The prop states of a lamp in the town file say the rest (`spec.LAMP_NIGHTS`): one without the storm bit is dark in the storm, one without the festival bit from the start of the clear night.
+Rejected: a list of lamps changed at run time, because the glass and the windows are baked and would need the town uploaded again.
 On a surface the light falls with the square of the distance, softened by 6 m^2 (`LampAttenuation`, `LAMP_SOFT`), as from a lantern and no point: a wall a metre from a lamp has 2.5 times the light of the ground 3.4 m under it. It has the hue of `[lighting] lamp_light`, a peach (`LampsAt`); the glass, the glow in the air and the image on the water keep the amber of the palette. An amber with hardly any blue, multiplied channel by channel with a mint wall, makes it lemon.
 
 ### Style
@@ -259,7 +264,7 @@ The images do not know walls: a lamp behind a wall still lights the water.
 
 ### The glowing sea
 
-`render/SeaEnergy.h`; `render/ModelsSeaGlow.cpp`; `shaders/seaenergy.hlsl`; `shaders/seaglow.hlsli`; `SeaGlowAt`, `SeaSpillAt` in `shaders/water.hlsli`; `render/ShoreMap.h`; the set's `sea_glow`, `sea_glow_colour`, `sea_glow_fade` and `sea_deep`; DESIGN 6.6.
+`render/SeaEnergy.h`; `render/ModelsSeaGlow.cpp`; `shaders/seaenergy.hlsl`; `shaders/seaglow.hlsli`; `SeaGlowAt`, `SeaSpillAt` in `shaders/water.hlsli`; `render/ShoreMap.h`; the set's `sea_glow`, `sea_glow_dark` (what the energy counts for once the island's lights are out), `sea_glow_colour`, `sea_glow_fade` and `sea_deep`; DESIGN 6.6.
 The light of the clear night's sea is an energy on the water, held in a half-float texture that lies still over the map of the shore, two texels to each of the map's (0.25 m, `SeaEnergyGridOf`): every stamp falls near the coast, inside the map with open sea round it, so the energy has no edge that could be seen from anywhere.
 Once a frame, before the pictures, `StepSeaGlow` draws one triangle over the other of two such textures (ping-pong): each texel reads the last energy back along a slow drift with the swell, mixes in a little of its neighbours, keeps exp(-dt / `sea_glow_fade`) of it and adds the stamps of the frame (`SeaStamps`, `SeaStir`).
 The stamps: the waves of the coast break where they come nearer the coast than a line of breaking, read from the distance the map tool bakes into the town file (`tools/map/town` `shore_of`, version 25, t18); they come in sets with a moment of their own along the coast, a big wave breaks farther out and brighter, the smallest not at all, each crest breaks in pieces with gaps, and the light is strongest where it plunges and where it slaps the wall or the beach. The traveller's feet in the water stir it (a burst where they go in). Each stamp's brightness is log-normal (`SeaLuck`), and patches of plankton scale them all.

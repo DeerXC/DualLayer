@@ -66,7 +66,8 @@ cbuffer Frame : register(b0)
                             // the screen as named; reflect.hlsli SeaBody), w: the pale patches of broken water on the open sea (the set's
                             // sea_crests; seawaves.hlsli SeaOpenCrests)
     float4 seaEnergy;       // the energy of the glowing sea (render/SeaEnergy.h, t19, over the map of the shore: read through shoreMap): x the
-                            // seconds over which it falls by e (the set's sea_glow_fade), yzw unused
+                            // seconds over which it falls by e (the set's sea_glow_fade), y what it counts for
+                            // (1; the set's sea_glow_dark once the island's lights are out), zw unused
     float4 skyFlat;         // rgb: the sky light on a surface that looks straight up (render/LightingSettings.h SkyLightOf: it keeps more of the
                             // zenith's hue than skyUp, the set's sky_light_hue_flat), w: the brightness at
                             // which half of a grey turns to nightBlue ([lighting] night_dim)
@@ -77,7 +78,8 @@ cbuffer Frame : register(b0)
 
 cbuffer Lamps : register(b2)
 {
-    float4 lampCount;           // x: how many of the lamps below are on, y: the part of its range a lamp's pool reaches ([lighting] lamp_pool)
+    float4 lampCount;           // x: how many of the lamps below are on, y: the part of its range a lamp's pool reaches ([lighting] lamp_pool),
+                                // z: how far the island's lights are out (render/IslandLights.h: 0 on .. 1 out; -1: they stay)
     float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
     float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear)
     float4 lampLight;           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: unused

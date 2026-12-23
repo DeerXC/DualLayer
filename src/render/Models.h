@@ -153,6 +153,15 @@ class Models
         m_forcedLighting = index >= 0 && index < kLightingCount ? index : -1;
     }
 
+    /// How far the lights of the island are out (render/IslandLights.h; DESIGN 5.1 beat 4): 0 all on .. 1 all out. The caller
+    /// moves it over some seconds; it holds for the clear night, whichever layer is drawn in it. Kept over a lost device.
+    void SetLightsOut(float out)
+    {
+        m_lightsOut = out > 0.0f ? (out < 1.0f ? out : 1.0f) : 0.0f; // (a NaN is 0)
+    }
+    /// That number for a picture of game layer `layer`: kLightsOn in every other set of light.
+    float LightsOutOf(int layer) const;
+
     /// The lamps that stay where they are (the street lamps of the town: scene/Lamps.h), copied; survive a lost device.
     void SetStaticLamps(const std::vector<PointLight>& lamps)
     {
@@ -506,6 +515,7 @@ class Models
     // ---- light
     LightingSettings m_lighting;
     std::array<LightingSet, kLightingCount> m_sets{}; // the four sets of light, by kLightNoon .. kLightClear
+    float m_lightsOut = 0.0f;                         // SetLightsOut
     int m_forcedLighting = -1;                        // --light: the set of every picture; -1: LightingOfLayer
     RainSettings m_rain;
     GpuTimer* m_timer = nullptr;           // BORROWED: see SetTimer

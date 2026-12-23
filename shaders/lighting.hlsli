@@ -441,6 +441,21 @@ float WindowLit(float draw, float share)
     return draw < share ? 1.0f : 0.0f;
 }
 
+// The part of its light a light has whose moment of going out is `moment` when the island's lights are `gone` of the way out (DESIGN 5.1
+// beat 4): 1 before it, 0 from it on. KEEP IN SYNC: LightLeft and kOutFade in src/render/IslandLights.h.
+#define OUT_FADE 0.06f
+float LightLeft(float moment, float gone)
+{
+    return 1.0f - smoothstep(moment - OUT_FADE, moment, gone);
+}
+
+// The glass of a lamp of the warm colour `warm` with the part `left` of its light: out, a dark grey glass before an empty lantern (its
+// amber alone, dimmed, reads as a faint light).
+float3 LampGlass(float3 warm, float left)
+{
+    return lerp(float3(0.035f, 0.040f, 0.048f), warm, saturate(left));
+}
+
 // UNITS: 0 .. 1: how much of the sky a glass mirrors when seen straight on (the room behind it is dark, so the sky is most of
 // what the eye gets); toward a grazing view it mirrors all of it (Schlick's curve, (1 - cos)^5)
 #define GLASS_MIRROR 0.7f

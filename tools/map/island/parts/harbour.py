@@ -265,13 +265,13 @@ def lamps(mesh, skip=()):
 
 
 def town_lamps():
-    """Lights of the town as (x, y, z, range, intensity, flicker) (their colour is the warm accent of the palette, island/palette.py): the street lamps, the strings of the fair, the office."""
+    """Lights of the town as (x, y, z, range, intensity, flicker, the nights it is dark: spec.LAMP_NIGHTS) (their colour is the warm accent of the palette, island/palette.py): the street lamps, the strings of the fair, the office."""
     out = []
     for x, y in lamp_spots():                                         # the light in the lantern of each lamp of the quay
-        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05))
+        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05, ('storm', 'festival') if x in spec.LAMP_NIGHTS['festival_dark'] else ('storm',)))
     for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # the strings of fair lights over the quay
-        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08))
-    out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05))      # the lamp over the desk of the ground floor
+        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08, ('storm',)))
+    out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05, ('storm',)))      # the lamp over the desk of the ground floor
     return out
 
 

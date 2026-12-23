@@ -164,6 +164,7 @@
     <ClInclude Include="src\render\LightingSettings.h" />
     <ClInclude Include="src\render\BloomSettings.h" />
     <ClInclude Include="src\render\Grade.h" />
+    <ClInclude Include="src\render\IslandLights.h" />
     <ClInclude Include="src\render\Lights.h" />
     <ClInclude Include="src\render\MapView.h" />
     <ClInclude Include="src\render\MapTypes.h" />

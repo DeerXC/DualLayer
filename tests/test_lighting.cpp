@@ -18,6 +18,8 @@
 //   4. the settings: defaults, a nonsense value pulled in, the size a power of two, the config file
 //   5. the town: its lamps (prop states, positions), their conversion to point lights, the halos (a strength for the
 //      evening and one for the storm night, a cap, a distance)
+//   6. the lights of the island going out (render/IslandLights.h): the moments from the summit to the quay, the number of the
+//      shader and of C++, the lamps and the glass of the baked town at 0, on the way and at 1; the storm night without street lamps
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -765,6 +767,90 @@ void TestTownLamps()
     }
 }
 
+void TestLightsGoOut()
+{
+    namespace tn = dl::town;
+    // the moments: down the island from the summit to the quay, in 0.1 .. 1, one height spread by the draws
+    CHECK(Near(dl::OutMoment(60.0f, 0.0f), dl::kOutFirst, 1.0e-6f) && Near(dl::OutMoment(0.0f, 1.0f), 1.0f, 1.0e-6f));
+    CHECK(dl::OutMoment(42.0f, 1.0f) < dl::OutMoment(3.0f, 0.0f)); // the last of the summit before the first of the quay
+    CHECK(dl::OutMoment(27.0f, 0.5f) < dl::OutMoment(14.0f, 0.5f) && dl::OutMoment(3.0f, 0.2f) < dl::OutMoment(3.0f, 0.8f));
+    // what is left of a light: the same number in the shader and in C++, only falling; a set whose lights stay keeps them all
+    for (float moment : {dl::kOutBefore, 0.1f, 0.5f, 1.0f, dl::kNeverOut})
+    {
+        float last = 1.0f;
+        for (int i = 0; i <= 100; ++i)
+        {
+            const float gone = static_cast<float>(i) / 100.0f;
+            const float left = dl::LightLeft(moment, gone);
+            CHECK(Near(left, ::LightLeft(moment, gone), 1.0e-5f) && left <= last);
+            last = left;
+        }
+        CHECK(dl::LightLeft(moment, dl::kLightsOn) == 1.0f && (last == 0.0f) == (moment <= 1.0f));
+    }
+    CHECK(dl::LightLeft(dl::kOutFirst, 0.0f) == 1.0f && dl::LightLeft(dl::kOutBefore, 0.0f) == 0.0f);
+
+    // the lamps of the town: dark from the start are those the map leaves dark on the festival night; at 1 only those that burn
+    // through the storm are left, and these are the church's
+    const tn::TownData& t = Town();
+    const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
+    int dark = 0, stay = 0, storm = 0;
+    bool right = true;
+    for (const dl::PointLight& l : lamps)
+    {
+        const bool inStorm = (l.states & dl::scene::kStorm) != 0u;
+        dark += dl::LightLeft(l.out, 0.0f) == 0.0f ? 1 : 0;
+        stay += dl::LightLeft(l.out, 1.0f) > 0.0f ? 1 : 0;
+        storm += inStorm ? 1 : 0;
+        right = right && (dl::LightLeft(l.out, 0.0f) == 1.0f) == ((l.states & dl::scene::kFestival) != 0u);
+        right = right && (l.out == dl::kNeverOut) == inStorm && (!inStorm || (l.pos[0] < -38.0f && l.pos[1] > 24.0f));
+    }
+    std::printf("  lights out: %d lamps dark from the start, %d stay, %d burn in the storm\n", dark, stay, storm);
+    CHECK(right && dark <= 3 && stay == storm && storm == 2);
+    // the choice of a frame and the halos follow it
+    const dl::PointLight& quay = lamps[1];
+    const float eye[3] = {quay.pos[0], quay.pos[1], quay.pos[2]};
+    dl::LampBatch all, less, none;
+    dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, all);
+    dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, less, 0.85f);
+    dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, none, 1.0f);
+    CHECK(all.count > less.count && less.count > none.count);
+    for (int i = 0; i < none.count; ++i)
+    {
+        CHECK(none.pos[i][0] < -38.0f); // the church's
+    }
+    static dl::scene::SceneObject table[200];
+    CHECK(tn::AddHalos({quay}, eye, 1.0f, 0.0f, 0.1f, 0.0f, table, 0, 200, 0.0f) == 1 &&
+          tn::AddHalos({quay}, eye, 1.0f, 0.0f, 0.1f, 0.0f, table, 0, 200, 1.0f) == 0);
+
+    // the baked town: the glass of a lamp shines in the storm only when it never goes out; the church's windows never go out, the
+    // others all do; nothing that shines is left without a moment
+    dl::BatchMesh mesh = t.Bake(tn::TownData::kBase);
+    tn::TimeLights(mesh, lamps);
+    int glass = 0, church = 0, windows = 0, wrong = 0;
+    for (const dl::BatchVertex& v : mesh.vertices)
+    {
+        const bool never = v.params[2] == dl::kNeverOut;
+        if (v.params[0] == dl::scene::kMatLamp)
+        {
+            ++glass;
+            wrong += v.colorB[3] > 0.0f && !never ? 1 : 0;
+        }
+        else if (v.params[0] == dl::scene::kMatGlass)
+        {
+            ++windows;
+            church += never ? 1 : 0;
+            wrong += never && !(v.position[0] < -34.0f && v.position[1] > 24.0f && v.params[1] == 0.0f) ? 1 : 0;
+            wrong += !never && v.params[2] > 1.0f ? 1 : 0;
+        }
+        else
+        {
+            wrong += v.params[3] > 0.0f || v.colorB[3] > 0.0f ? 1 : 0;
+        }
+    }
+    std::printf("  lights out: %d vertices of the glass of lamps, %d of windows, %d of the church's\n", glass, windows, church);
+    CHECK(wrong == 0 && glass > 100 && church > 100 && windows > 4 * church);
+}
+
 void TestHalos()
 {
     namespace tn = dl::town;
@@ -864,6 +950,7 @@ int main()
     TestShadowGrazing();
     TestSettings();
     TestTownLamps();
+    TestLightsGoOut();
     TestHalos();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

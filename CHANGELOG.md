@@ -357,6 +357,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The clear night has a brighter, bluer sky and blue air on what stands far off; the fog's start and height belong to each set of light (2026-12-23; `[light.clear]`, `FogUnderSky`, DESIGN 6.3, 6.11).
 - 26 finds of the night alone, left from the ruined world, are gone from the table (2026-12-23; `tools/map/island/finds.py`).
 - The office's press, the corner house's supper and its lantern stand where the body reaches them in every light (2026-12-23; `tools/map/island/finds.py`; closes KI-51).
+- The lights of the island go out by one number, from the summit to the quay, and the glow of the sea rises; the storm has no street lamps (2026-12-23; `render/IslandLights.h`, DESIGN 6.11).
 
 ## m1-models (done, 2026-11-17)
 

@@ -624,7 +624,7 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None):
 
 def room_lamps(mesh, finds, faces):
     """The lamps of the rooms (spec.ROOM_LAMPS) and of the key buildings' doors (spec.DOOR_LAMPS): each a chain from the ceiling drawn over its place (a ray up: island/drawn.py), an iron cage
-    and its lit glass. ((x, y, z) of the light for each that hangs, the names of those with no ceiling). The rooms had no lamp of their own:
+    and its lit glass. ((x, y, z, name) of the light for each that hangs, the names of those with no ceiling). The rooms had no lamp of their own:
     a room 5 to 18 m from the nearest light read as a box (the author's review, 2026-12-14)."""
     R = spec.ROOM_LAMPS
     by = {f.id: f for f in finds}
@@ -643,7 +643,7 @@ def room_lamps(mesh, finds, faces):
         with mesh.part('iron', False):
             mesh.box((x, y, (z + 0.3 + top) / 2), (0.025, 0.025, top - z - 0.3), 0.0, P['dark'])          # the chain, from the ceiling
         lantern(mesh, x, y, z)
-        hung.append((x, y, z + 0.14))
+        hung.append((x, y, z + 0.14, name))
     D = spec.DOOR_LAMPS
     for name, at, (dx, dy), (nx, ny) in D['doors']:                         # the pair at a key building's door, each on its bracket from the drawn wall
         z = by[at].z + D['height']
@@ -657,7 +657,7 @@ def room_lamps(mesh, finds, faces):
             with mesh.part('iron', False):
                 mesh.box(((wall[0] + x) / 2, (wall[1] + y) / 2, z + 0.34), (D['arm'] + 0.06 if nx else 0.03, D['arm'] + 0.06 if ny else 0.03, 0.03), 0.0, P['dark'])
             lantern(mesh, x, y, z)
-            hung.append((x, y, z + 0.14))
+            hung.append((x, y, z + 0.14, name))
     return hung, none
 
 
@@ -672,14 +672,14 @@ def lantern(mesh, x, y, z):
 
 
 def room_lights(hung):
-    """The lights of the rooms' lamps as the town file has them, from what hangs (world.Shared.room_lamps): (x, y, z, range, intensity, flicker), one for
-    each lamp."""
+    """The lights of the rooms' lamps as the town file has them, from what hangs (world.Shared.room_lamps): (x, y, z, range, intensity, flicker,
+    the nights it is dark: spec.LAMP_NIGHTS), one for each lamp."""
     R = spec.ROOM_LAMPS
-    return [(x, y, z, R['range'], R['intensity'], 0.08) for x, y, z in hung]
+    return [(x, y, z, R['range'], R['intensity'], 0.08, () if name in spec.LAMP_NIGHTS['storm_lit'] else ('storm',)) for x, y, z, name in hung]
 
 
 def scene_lamps(finds, marks):
-    """The lights of the scenes, as the town file has them: (x, y, z, range, intensity, flicker); their colour is the palette's accent. A light is where its scene was
+    """The lights of the scenes, as the town file has them: (x, y, z, range, intensity, flicker, the nights it is dark); their colour is the palette's accent. A light is where its scene was
     put (`marks`, world.Shared.marks: the props as dress mounted them), not at the place of the table: a candle on a wall is lit on that wall."""
     at = {key: (x, y, z) for kind, key, x, y, z in marks if kind == 'prop'}
     out = []
@@ -687,7 +687,7 @@ def scene_lamps(finds, marks):
         if f.prop in LIT and f.id in at and f.args.get('candle', True):
             x, y, z = at[f.id]
             h, r, i = LIT[f.prop]
-            out.append((x, y, z + h, r, i, 0.12))
+            out.append((x, y, z + h, r, i, 0.12, ('storm',)))
     return out
 
 

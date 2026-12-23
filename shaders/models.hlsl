@@ -315,10 +315,17 @@ float4 PSMain(VSOut input) : SV_Target
         surface.glass = abs(input.knobs.x - 1.0) < 0.5;
         if (surface.glass)
         {
-            const float lit = WindowLit(input.knobs.y, windows.w);
+            const float lit = WindowLit(input.knobs.y, windows.w) * LightLeft(input.knobs.z, lampCount.z);
             surface.albedo = lerp(surface.albedo, windows.rgb, lit);
             surface.glow = max(surface.glow, lit);
             surface.shine = 0.04;
+            surface.power = 8.0;
+        }
+        else if (abs(input.knobs.x - 2.0) < 0.5) // the glass of a lamp (kMatLamp): it goes out with its lamp (knobs.z: its moment)
+        {
+            surface.glow *= LightLeft(input.knobs.z, lampCount.z);
+            surface.power = 8.0;
+            surface.albedo = LampGlass(surface.albedo, surface.glow / 0.9);
         }
     }
     float sun;

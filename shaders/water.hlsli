@@ -163,7 +163,7 @@ float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float sha
         energy *= lerp(SEA_STROKE_GAP, 1.0, SeaStrokes(rest.x, rest.y, time, foot));
     }
     energy += caps;
-    return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb) * SeaGlowAway(away);
+    return SeaGlowLight(energy * seaEnergy.y, SeaGrain(rest.x, rest.y, time, footprint), under * seaEnergy.y, seaGlow.rgb) * SeaGlowAway(away);
 }
 
 // The light the glowing sea throws on a face at p (normal n) just over the water (seaglow.hlsli SeaSpill): the energy of the water in
@@ -183,7 +183,7 @@ float3 SeaSpillAt(float3 p, float3 n)
     const float2 front = p.xz + n.xz * SEA_SPILL_REACH;
     const float metres = seaGlow.w > 0.0 ? shoreDistance.SampleLevel(sceneSampler, (front - shoreMap.xy) * shoreMap.zw, 0.0) * seaGlow.w
                                          : SEA_COAST_REACH * 2.0;
-    const float energy = SeaEnergyAt(front) + SEA_SPILL_HIT * SeaHitAt(p.xz, metres, 0.0);
+    const float energy = (SeaEnergyAt(front) + SEA_SPILL_HIT * SeaHitAt(p.xz, metres, 0.0)) * seaEnergy.y;
     return kSeaGlowCyan * (max(seaGlow.r, max(seaGlow.g, seaGlow.b)) * SeaSpill(energy, above, n.y));
 }
 

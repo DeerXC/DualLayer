@@ -124,7 +124,7 @@ def make_town(record=None):
     out.add_triangles(V, np.full(len(V), dlt.ALL_STATES, np.uint8), kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
-    out.lamps = [(x, z, y, r, accent("A"), i, f, dlt.ALL_STATES) for (x, y, z, r, i, f) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
+    out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
@@ -136,6 +136,11 @@ def make_town(record=None):
     art_of(out, mats)
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()))
     return out
+
+
+def lit_in(dark):
+    """The prop states a lamp burns in: all but the nights it is dark (spec.LAMP_NIGHTS)."""
+    return dlt.ALL_STATES & ~sum({"storm": dlt.STORM, "festival": dlt.FESTIVAL}[night] for night in dark)
 
 
 def ground_of(t, kinds):

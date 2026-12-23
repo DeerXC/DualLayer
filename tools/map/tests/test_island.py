@@ -288,6 +288,10 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them
+        states = [lamp[-1] for lamp in made.lamps]          # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
+        self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]))
+        self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]))
+        self.assertTrue(all(s & dlt.EVENING for s in states))
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")

@@ -14,8 +14,9 @@
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
+//          --lights-out N   how far the lights of the island are out on the clear night, 0 .. 1 (render/IslandLights.h)
 //          --shots LIST  many shots in one run: LIST is a text file of lines `FILE MOMENT N [X Y Z YAW [PITCH]]`
-//                        (FILE without spaces; MOMENT as for --perf; the numbers of --start, without them the town's
+//                        (FILE without spaces; MOMENT as for --perf, `clear=0.5` the clear night with --lights-out 0.5; the numbers of --start, without them the town's
 //                        start; # starts a note). The town is read once; each shot is drawn by GPU objects made for it
 //                        alone, so its picture is that of --shot. With either option the window is never shown: the
 //                        shots of tools/shots.py and tools/same.py do not take the screen or the focus while the author
@@ -147,6 +148,7 @@ struct Shot
     std::string moment;     ///< the MOMENT of the list's line (A, B, S or a lighting's name), as --perf OUT names it
     int layer = -1;         ///< 0 A, 1 B; -1: as --layer or the town says
     int light = -1;         ///< the set of light of every picture (kLightNoon ..), as --light; -1: as --light says
+    float lightsOut = 0.0f; ///< how far the island's lights are out: `clear=0.5` in a list
     bool switching = false; ///< the moment S: the switch from A held part open (layer is A)
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
     float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
@@ -173,10 +175,17 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
             continue; // an empty line, or a note
         }
         const bool read = static_cast<bool>(words >> shot.moment >> count);
-        shot.light = dl::LightingByName(shot.moment);
+        // `clear=0.5`: the clear night with the lights of the island half out (render/IslandLights.h)
+        const std::string::size_type equals = shot.moment.find('=');
+        const std::string light = shot.moment.substr(0, equals);
+        shot.light = dl::LightingByName(light);
+        if (equals != std::string::npos)
+        {
+            shot.lightsOut = static_cast<float>(std::atof(shot.moment.c_str() + equals + 1));
+        }
         if (!read || (shot.moment != "A" && shot.moment != "B" && shot.moment != "S" && shot.light < 0))
         {
-            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear N [X Y Z YAW [PITCH]]: %s", option,
+            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear[=OUT] N [X Y Z YAW [PITCH]]: %s", option,
                          line.c_str());
             continue;
         }
@@ -397,6 +406,10 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         {
             gpu.playerSkinFile = argv[++i];
         }
+        if (std::strcmp(argv[i], "--lights-out") == 0 && i + 1 < argc)
+        {
+            gpu.models.SetLightsOut(static_cast<float>(std::atof(argv[++i])));
+        }
         if (std::strcmp(argv[i], "--light") == 0 && i + 1 < argc)
         {
             gpu.light = dl::LightingByName(argv[++i]);
@@ -409,6 +422,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     if (shot != nullptr && shot->light >= 0)
     {
         gpu.light = shot->light; // a lighting named by the list's line, over --light
+        gpu.models.SetLightsOut(shot->lightsOut);
     }
     if (!gpu.Init(window, config, adapter))
     {

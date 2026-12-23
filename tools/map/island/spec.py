@@ -203,6 +203,10 @@ ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intens
 # `arm` out from the wall; the ray to the wall starts `out` before the place and goes `reach` in; the light reaches `range` with `intensity`.
 DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0, intensity=10.0,
                   doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0)), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0))))
+# The lamps that do not burn on a night (DESIGN 6.11, 10.2; the prop states of the town file). In the storm none does but those of the rooms of `storm_lit` (names of
+# ROOM_LAMPS): the church. On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
+# foot is seen beside darker stone; an empty tuple lights them all.
+LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary'), festival_dark=())
 BENCH = dict(back=(0.6, 1.0, 1.4, 1.8), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
@@ -285,11 +289,10 @@ ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.05
 # order in the town file: scene/SceneData.h WindowDraw); pieces of glass whose centres lie within `join` m are one window (the two leaves of an open window are about 1 m apart, the
 # next window 1.5 m or more). `night`: the glass that glows at the storm night, by piece: all of its windows (None), or the one nearest a point of the island
 # (x, y, z): the church (11.2), the upper front window of the harbour office over the quay, where the glow of the radio dial shows (10.6)
-WINDOWS = dict(join=1.2, night=dict(church=None, office=(2.0, -19.15, 6.7)))
+WINDOWS = dict(join=1.2, night=dict(church=None, tower=None, office=(2.0, -19.15, 6.7)))
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
-QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9, dark_b=(15.0,))  # the lamps of the quay (both moments; the one at the sea stair is broken
-# and dark in B, so that the lit ones lead west from the start, toward the middle of the quay): from x0 to x1 each `every` m, `back` m in from its
+QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9)  # the lamps of the quay: from x0 to x1 each `every` m, `back` m in from its
                                                                     # front, the lantern `height` m over the quay (blocks.street_lamp); their light is harbour.town_lamps
 # the dressed stone of the quay's face (island/parts/harbour.py quay_stone): blocks `block` m long in courses of `course` m, from `foot` under the water to the quay, set
 # `front` m in front of the line of the face (the ground's cells reach no further than that), a solid coping `lip` m over the quay and `coping` m deep; the weed `weed` m over
