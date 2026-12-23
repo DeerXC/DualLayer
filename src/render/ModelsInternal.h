@@ -95,8 +95,9 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 shoreMap;       // the shore map over the ground: x, z its south-west corner, 1 / its width, 1 / its depth (metres)
     DirectX::XMFLOAT4 seaDeep;        // rgb: the sea's own colour toward the horizon (sea_deep, linear, over the exposure), w: sea_crests
     DirectX::XMFLOAT4 seaEnergy;      // the energy of the glowing sea (render/SeaEnergy.h, over the shore map): x sea_glow_fade, yzw unused
-    DirectX::XMFLOAT4 skyFlat;        // rgb: linear: the sky light on a surface that looks straight up (SkyLightOf), w unused
+    DirectX::XMFLOAT4 skyFlat;        // rgb: linear: the sky light on a surface that looks straight up (SkyLightOf), w: night_dim
     DirectX::XMFLOAT4 seaShallow;     // rgb: the sea's own colour seen steeply (sea_shallow, linear, over the exposure), w: sea_foam
+    DirectX::XMFLOAT4 nightBlue;      // rgb: the blue of the night at a luminance of 1 (MakeStyle), w: look_night_blue
 };
 
 // KEEP IN SYNC: cbuffer Step in shaders/seaenergy.hlsl (field for field). Written once a frame (StepSeaGlow).

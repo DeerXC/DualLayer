@@ -212,7 +212,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
         SkyLightOf(light.skyTop, light.bounce, light.skyLight, light.skyLightHue, light.skyLightHueFlat);
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
     frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
-    frame.skyFlat = XMFLOAT4(sky.flat[0], sky.flat[1], sky.flat[2], 0.0f);
+    frame.skyFlat = XMFLOAT4(sky.flat[0], sky.flat[1], sky.flat[2], m_lighting.nightDim);
     frame.skyRight = XMFLOAT4(right.x, right.y, right.z, m_lighting.fogHeight);
     // the damp of the stone lies over the sea ([lighting] damp_from)
     frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, m_seaLevel + m_lighting.dampFrom);
@@ -277,6 +277,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.seaDeep = XMFLOAT4(light.seaDeep[0] / exposure, light.seaDeep[1] / exposure, light.seaDeep[2] / exposure,
                              plainWater ? 0.0f : light.seaCrests);
     frame.seaShallow = XMFLOAT4(light.seaShallow[0] / exposure, light.seaShallow[1] / exposure, light.seaShallow[2] / exposure, light.seaFoam);
+    frame.nightBlue = XMFLOAT4(style.night);
     // the fade of the glowing sea's energy (ModelsSeaGlow.cpp StepSeaGlow; the energy lies over the shore map)
     frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 0.0f, 0.0f, 0.0f);
     // the windows of the moment (6.11): the share lit and their light

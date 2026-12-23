@@ -19,7 +19,7 @@
 //          and 1 (the soft edge of the ripple) the two grades are mixed.
 // Colour:  the screen is written through an sRGB view: the colour returned is linear. A small ordered dither in linear
 //          light keeps the slow gradients of the sky and the fog from showing bands on the eight-bit screen.
-// KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 112 bytes), struct BloomConstants in
+// KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 80 bytes), struct BloomConstants in
 //               src/render/BloomSettings.h (64 bytes).
 #pragma warning(disable : 4000) // as common.hlsli
 #include "grade.hlsli"
@@ -35,8 +35,7 @@ cbuffer Grade : register(b0)
     float4 moment[4]; // [0 .. 1] the grade of A, [2 .. 3] the grade of B, each:
                       //   x exposure, y knee of the shoulder, z contrast, w saturation;
                       //   x vignette, y how far a light over the knee goes to grey, z unused, w the black level
-    float4 night[2];  // the blue of the night of A and of B: rgb the blue (linear, luminance 1), w how much of it (0 by day)
-    float4 screen;    // x: the dither (linear light), y: the brightness at which half of a grey turns to the night's blue, zw: unused
+    float4 screen;    // x: the dither (linear light), yzw: unused
 };
 
 // a slot no pass of the scene uses: the resolve runs in the middle of the scene (before the water) and leaves b0 .. b7 as they are
@@ -59,13 +58,10 @@ struct VSOut
     float2 uv : TEXCOORD0;
 };
 
-// The grade of the moment whose two registers start at `first` (grade.hlsli, shared with the live photos), after the blue of its night
-// (lighting.hlsli NightBlue; a live photo is of the noon or the evening, which have none).
+// The grade of the moment whose two registers start at `first` (grade.hlsli, shared with the live photos).
 float3 GradeOf(float3 c, int first, float2 ndc)
 {
-    const float exposure = moment[first].x;
-    const float4 blue = night[first / 2];
-    return GradeMoment(NightBlue(c * exposure, blue.rgb, screen.y, blue.w) / exposure, moment[first], moment[first + 1], ndc);
+    return GradeMoment(c, moment[first], moment[first + 1], ndc);
 }
 
 // ---- the bloom

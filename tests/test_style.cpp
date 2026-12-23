@@ -229,11 +229,11 @@ StyleParams StyleOf(const dl::LightingSettings& set, const dl::LightingSet& look
     return s;
 }
 
-// the light `c` after the blue of the night of the set `look` (shaders/post.hlsl GradeOf), before the grade: as it is by day
+// the light `c` after the blue of the night of the set `look` (shaders/surface.hlsli), where no lamp is near: as it is by day
 float3 NightOf(const dl::LightingSettings& set, const dl::LightingSet& look, const float3& c)
 {
-    const dl::GradeConstants g = dl::MakeGrade(set, look, look, false);
-    return NightBlue(c, float3(g.night[0][0], g.night[0][1], g.night[0][2]), g.screen[1], g.night[0][3]);
+    const dl::StyleConstants s = dl::MakeStyle(set, look, false);
+    return NightBlue(c, float3(s.night[0], s.night[1], s.night[2]), set.nightDim, s.night[3]);
 }
 
 // a style with every part on (the look of the evening at full strength)
@@ -4029,15 +4029,18 @@ void TestNightBlue()
     for (int m = 0; m < dl::kLightingCount; ++m)
     {
         const dl::LightingSet look = ShippedSet(m);
-        CHECK((look.nightBlue > 0.0f) == (m == dl::kLightClear)); // the photos are of noon and evening: their grade has none
+        CHECK((look.nightBlue > 0.0f) == (m == dl::kLightClear)); // the night's own: none by day
         const float3 warm(0.2f, 0.15f, 0.1f);
         CHECK(m == dl::kLightClear || Near3(NightOf(set, look, warm), warm, 0.0f)); // none of it: the light as it is
     }
     const dl::LightingSet clear = ShippedSet(dl::kLightClear);
-    const dl::GradeConstants g = dl::MakeGrade(set, clear, clear, false);
+    const dl::StyleConstants s = dl::MakeStyle(set, clear, false);
     const float3 weights(0.2126f, 0.7152f, 0.0722f);
-    CHECK(Near(dot(float3(g.night[0][0], g.night[0][1], g.night[0][2]), weights), 1.0f, 1.0e-2f)); // the blue has a luminance of 1
-    CHECK(dl::MakeGrade(set, clear, clear, true).night[0][3] == 0.0f);                              // the plain view has none
+    CHECK(Near(dot(float3(s.night[0], s.night[1], s.night[2]), weights), 1.0f, 1.0e-2f)); // the blue has a luminance of 1
+    CHECK(dl::MakeStyle(set, clear, true).night[3] == 0.0f);                              // the plain view has none
+    // near a lamp the eye is used to its light and the stone keeps its own colour; from the end of the lamp's range on it is all blue
+    CHECK(LampUsed(0.0f, 14.0f) == 1.0f && LampUsed(2.0f, 14.0f) == 1.0f && LampUsed(14.0f, 14.0f) == 0.0f);
+    CHECK(LampUsed(8.0f, 14.0f) > LampUsed(11.0f, 14.0f) && LampUsed(11.0f, 14.0f) > 0.0f);
     const auto screen = [&](const float3& c)
     { return SoftShoulder(StyleGrade(NightOf(set, clear, c), StyleOf(set, clear), 0.0f, 0.0f), set.knee); };
     float last = 1.0f; // a brighter grey turns less

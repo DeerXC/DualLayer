@@ -28,6 +28,14 @@ float LampAttenuation(float dist, float range)
     return LAMP_GAIN * window * window / (dist * dist + LAMP_SOFT);
 }
 
+// How far the eye at a place `dist` metres from a lit lamp of the range `range` is used to its light, 0 .. 1: whole up to LAMP_USED of the range,
+// none from the range on. There it sees with its cones and the stone keeps its own colour (NightBlue).
+#define LAMP_USED 0.15f
+float LampUsed(float dist, float range)
+{
+    return 1.0f - smoothstep(LAMP_USED * range, range, dist);
+}
+
 struct LampLight
 {
     float3 diffuse;  // what it adds to a surface that has an albedo (multiply by it)
@@ -341,11 +349,11 @@ float3 StyleShade(float3 albedo, float3 n, float3 l, float3 v, float3 skyLight, 
 }
 
 // The blue of the night (docs/DESIGN.md 6.11). In dim light the eye sees with its rods, which tell no colours apart, and the brain reads
-// what they send as blue; in bright light the cones see the colours. As a step of the picture (Krawczyk, Myszkowski and Seidel 2005) the
+// what they send as blue; in bright light the cones see the colours. As a step of the light (Krawczyk, Myszkowski and Seidel 2005) the
 // colour `c` (linear, after the exposure) goes toward `blue`, a colour of luminance 1, at its own brightness: by dim / (dim + brightness),
 // half of the way at a brightness of `dim`. Only what is nearly grey goes: from NIGHT_GREY of the saturation (largest less smallest over
 // largest) on it goes less, from NIGHT_COLOUR not at all, so the stone under the moon turns blue and the stone under a lamp, a flower and
-// the sky stay as they are. `amount` 0 (by day) gives `c` back.
+// a painted wall stay as they are. `amount` 0 (by day, or where the eye is used to a lamp: LampUsed) gives `c` back.
 #define NIGHT_GREY 0.20f
 #define NIGHT_COLOUR 0.60f
 float3 NightBlue(float3 c, float3 blue, float dim, float amount)

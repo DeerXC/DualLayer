@@ -144,6 +144,8 @@ float3 SurfaceShade(Surface s, out float sun)
         const float mirror = film * RainFilmMirror(dot(n, v));
         shaded = lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, n, v) * (mirror * s.occlusion);
     }
+    // bare stone in the dim light of the clear night turns blue, away from the lamps (6.11)
+    shaded = NightBlue(shaded * gradeParams.x, nightBlue.rgb, skyFlat.w, nightBlue.w * (1.0 - lamps.used)) / gradeParams.x;
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;

@@ -88,6 +88,7 @@ struct LightingSettings
 struct StyleConstants
 {
     float grade2[4];   ///< x: the sun in hard steps, y: the rim, z: saturation, w: vignette
+    float night[4];    ///< the blue of the night (6.11): rgb the blue at a luminance of 1, a: how much of it
     float light[4];    ///< x: the clouds, y: unused, z: the light shafts, w: their samples
     float hazeTint[4]; ///< rgb: the colour whose hue the sky leans to at the horizon, a: how far
     float misc[4];     ///< x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
@@ -267,6 +268,12 @@ inline StyleConstants MakeStyle(const LightingSettings& in, const LightingSet& l
     c.grade2[1] = s.rim * k;
     c.grade2[2] = 1.0f + (look.saturation - 1.0f) * s.saturation * k;
     c.grade2[3] = look.vignette * s.vignette * k;
+    const float blue = 0.2126f * s.nightBlue[0] + 0.7152f * s.nightBlue[1] + 0.0722f * s.nightBlue[2] + 1.0e-4f;
+    for (int i = 0; i < 3; ++i)
+    {
+        c.night[i] = s.nightBlue[i] / blue;
+    }
+    c.night[3] = look.nightBlue * k;
     c.light[0] = look.clouds * k;
     c.light[2] = (s.shafts && s.shadows) ? look.shafts * k : 0.0f;
     c.light[3] = static_cast<float>(s.shaftSteps);

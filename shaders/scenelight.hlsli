@@ -63,6 +63,7 @@ struct LampSum
 {
     float3 diffuse;
     float3 specular;
+    float used; // how far the eye is used to the light of the nearest lamp there, 0 .. 1 (lighting.hlsli LampUsed)
 };
 
 // How many lamps of the moment are lit in this frame: none in the debug view without lamps (gradeParams.z 2).
@@ -79,6 +80,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
     LampSum sum;
     sum.diffuse = float3(0.0, 0.0, 0.0);
     sum.specular = float3(0.0, 0.0, 0.0);
+    sum.used = 0.0;
     const int count = LitLampCount();
     [loop]
     for (int i = 0; i < count; ++i)
@@ -86,6 +88,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
         const LampLight one = LampShade(p, n, v, lampPos[i].xyz, lampPos[i].w * lampCount.y, lampTint[i].xyz, shine, power);
         sum.diffuse += one.diffuse;
         sum.specular += one.specular;
+        sum.used = max(sum.used, LampUsed(distance(lampPos[i].xyz, p), lampPos[i].w));
     }
     // on a surface the light of every lamp has one hue, softer than the amber of the glass (LeanToHue keeps its brightness). The light
     // multiplies the colour of the surface channel by channel, and an amber with hardly any blue made a mint wall lemon (6.12). The glass, the

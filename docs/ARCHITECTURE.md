@@ -182,7 +182,7 @@ On a surface the light falls with the square of the distance, softened by 6 m^2 
 
 ### Style
 
-Hard sun tones, cloud shadows, rim and a grade per set of light (contrast, saturation, vignette, black level); only the blue of the night (`NightBlue`, the last pass) moves a hue.
+Hard sun tones, cloud shadows, rim and a grade per set of light (contrast, saturation, vignette, black level); only the blue of the night (`NightBlue`, in `SurfaceShade`) moves a hue: a dim, nearly grey surface goes toward `night_blue` at its own brightness, by the set's `look_night_blue` (0 but on the clear night) and the less the nearer a lit lamp stands (`LampUsed`; DESIGN 6.11).
 The shade is lit by the sky's zenith as drawn, times the set's `sky_light`, keeping `sky_light_hue` of its hue on an upright face and `sky_light_hue_flat` on one that looks up (`render/LightingSettings.h` `SkyLightOf`).
 L cycles debug views.
 
@@ -281,7 +281,7 @@ A low sun gets rings of white, cream, peach and pink round it (`SkySunRings`); t
 Behind the deck the moon has neither disc nor glow of its own (`RainMoonCore`, `RainMoonGlow`): only the upper edges of the steps near it are brighter.
 `SkyContent` in `atmosphere.hlsli` puts it together for the sky and for the map of the sky.
 The map (`render/ModelsSkyMap.cpp`, `render/SkyMap.h`, `PSSkyMap`) is what the sea mirrors: the sky over the horizon drawn once a picture into a texture of half floats, 1024 texels round the horizon and 256 from it up, and averaged down into its mip chain by `GenerateMips`, a prefiltered environment map.
-Across lies the bearing (the sampler wraps, so there is no seam) and down the root of the angle over the horizon (`SkyMapUv`), so the rows lie closest at the horizon. The sun's and the moon's disc is left out of it: `WaterLights` draws their image. The stars, finer than a texel, are left out too: alpha holds how much of them shows, and the sea draws them on its own ray.
+Across lies the bearing (the sampler wraps, so there is no seam) and down the root of the angle over the horizon (`SkyMapUv`), so the rows lie closest at the horizon. The sun's and the moon's disc is left out of it: `WaterLights` draws their image. The stars are left out too: the finest ripples spread the light of a star over some hundreds of times its area, so the sea shows none.
 It is measured in angles, so a resize keeps it and a lost device makes it again. Timed as `skymap` in the title bar and in `tools/perf.ps1`.
 Under the horizon `PSSky` draws the far sea past the sea's grid (Waves of the sea) and leaves the rest to the grid.
 Pure functions, run as C++ by `test_style.cpp`.
@@ -296,7 +296,7 @@ On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` 
 `shaders/post.hlsl`, `render/ModelsPost.cpp` and `render/Grade.h` grade the picture onto the screen.
 Every pass above draws into one float picture (`R16G16B16A16_FLOAT`, the two pictures of the ripple too) with its light as it is, a lamp several times 1; nothing is graded on the way.
 Alpha holds the moment whose grade a pixel takes (`gradeMoment` of cbuffer Frame: 0 A, 1 B), kept by every blended pass (the water, halos and rain leave alpha alone), because the ripple shows both.
-One full-screen triangle then grades each pixel: the exposure, the blue of the night (`NightBlue`: a dim, nearly grey colour goes toward `night_blue` at its own brightness, by the set's `look_night_blue`, 0 but on the clear night; DESIGN 6.11), the style's contrast, saturation, highlight-to-grey, vignette and black level (`look_black`, a neutral light the darkest place keeps, DESIGN 6.2; `StyleGrade`), the soft shoulder, and an ordered dither against bands on eight bits.
+One full-screen triangle then grades each pixel: the exposure, the style's contrast, saturation, highlight-to-grey, vignette and black level (`look_black`, a neutral light the darkest place keeps, DESIGN 6.2; `StyleGrade`), the soft shoulder, and an ordered dither against bands on eight bits.
 At the ripple's soft edge the two grades are mixed by alpha.
 Why: in eight bits a lamp and a sunlit wall are both near 1, so a bloom could not tell them apart; the halos, added before the shoulder, also keep their hue.
 One pass, timed as `post`.
