@@ -1,0 +1,68 @@
+# The aerial's thread (docs/DESIGN.md 8.8, 10.6) from the tin box to the names gone, played by tools/check.ps1 as a new
+# game of the story. The walks between the places are left out (put); tests/test_route.cpp walks the ways.
+# the gallery: the tin box, then into N1 and back
+290 tap E
+500 down MOUSERIGHT
+535 tap MOUSELEFT
+545 up MOUSERIGHT
+680 report noon1
+690 down TAB
+760 up TAB
+1000 report back1
+# the church: the board, the person of the shelter
+1310 put -36.95 24.6 2.85 4.14 -0.17
+1400 tap E
+1440 report board
+1460 tap Q
+1480 put -42.7 24.42 7.4 1.8 0
+1570 tap E
+1640 tap E
+1700 report shelter
+# upstairs at the radio: the noise; the bent pole on the quay
+1760 put 3.7 5.0 -17.7 0.4 -0.3
+1850 tap E
+1900 report paper
+1910 put 2.85 1.02 -22.5 5.0 0
+1980 report pole
+# into E2: Kochi at the door in the evening, and back
+1990 put 5.2 1 -26.9 -0.803 0.34
+2050 down MOUSERIGHT
+2090 tap MOUSELEFT
+2100 up MOUSERIGHT
+2260 report evening
+2270 put -1.1 1.0 -22.0 0.5 0
+2340 tap E
+2420 tap E
+2470 tap E
+2520 tap E
+2570 tap E
+2620 tap E
+2720 report kochi
+2730 down TAB
+2800 up TAB
+2980 report back2
+# into N2: the line untied from the aerial and tied to the lamp pole, and back
+2990 put -2.5 1 -26.4 0.489 0.244
+3050 down MOUSERIGHT
+3090 tap MOUSELEFT
+3100 up MOUSERIGHT
+3260 report noon2
+3270 put 1.0 1.0 -23.0 0.15 0.1
+3360 tap E
+3390 down D
+3432 up D
+3460 tap E
+3490 report tied
+3500 down TAB
+3570 up TAB
+3750 report back3
+# the radio again: the warning, then the list
+3760 put 3.7 5.0 -17.7 0.4 -0.3
+3850 tap E
+3890 report clear
+3940 tap Q
+4040 tap D
+4070 tap D
+4140 tap Q
+4190 report end
+4200 close

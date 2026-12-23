@@ -472,6 +472,25 @@ else
     $ok = $boxFirst -and $storySays[0] -and $storySays[1] -and $saved -and ($storyErrs -eq 0) -and (($storyCodes | Where-Object { $_ -ne 0 }).Count -eq 0)
     Add-Result "into a photo and back" (Verdict $ok) ("the box first: {4}; raised, matched, noon, night: {0} and {1}; saved and read again: {2}; {3} error(s)" -f $storySays[0], $storySays[1], $saved, $storyErrs, $boxFirst)
 
+    # The aerial's thread from start to end in one game (docs/DESIGN.md 8.8): tests/play_aerial.txt reads the board, the log
+    # paper, sees the pole, meets Kochi, ties the line to the lamp pole and comes back. The save holds what came of it.
+    $threadSave = Join-Path $playDir "aerial_save.txt"
+    $threadOut = Join-Path $playDir "play_aerial_out.txt"
+    Remove-Item $logPath, $threadSave, $threadOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689", "--save", "`"$threadSave`"", "--play", "`"$(Join-Path $root 'tests\play_aerial.txt')`"", "`"$threadOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    $threadLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+    $threadDay = if (Test-Path $threadSave) { [IO.File]::ReadAllText($threadSave) } else { "" }
+    $missing = @()
+    foreach ($word in "aerial", "names_copied") { if ($threadDay -notmatch "(?m)^flags = .*\b$word\b") { $missing += $word } }
+    foreach ($word in "shelter_radio", "radio_noise", "aerial_bent", "bunting_tied", "aerial_askew", "kochi_noise") { if ($threadDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
+    if ($threadLog -notmatch "log paper clear: read") { $missing += "the clear log paper" }
+    $threadErrs = [regex]::Matches($threadLog, "\[ERROR\]").Count
+    $ok = ($missing.Count -eq 0) -and ($threadErrs -eq 0) -and ($proc.ExitCode -eq 0)
+    $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
+    Add-Result "the aerial's thread, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $threadErrs, $proc.ExitCode)
+
     # Shots of a played run (--shots with --play, main.cpp): every shot plays the script, whose close comes before the
     # shot's frame. The window is shared by the shots, so a close that shut it once left the second picture unwritten
     # (2026-12-17); both pictures must be written and OUT must hold the report of each shot.

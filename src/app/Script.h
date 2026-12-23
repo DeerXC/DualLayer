@@ -9,6 +9,8 @@
 //            FRAME up KEY         the key comes up
 //            FRAME tap KEY        down at FRAME, up 6 frames (0.1 s) later
 //            FRAME resize W H     the client area of the window becomes W x H pixels
+//            FRAME put X Y Z YAW PITCH   her feet there, turned and looking so (metres and radians, as --start): a run
+//                                 through the whole story need not walk across the island
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME close          the window is closed as by its close button
@@ -37,6 +39,7 @@ struct Step
         Down,
         Up,
         Resize,
+        Put,
         Report,
         Picture,
         Close
@@ -46,6 +49,7 @@ struct Step
     int key = 0;       ///< Down, Up: the virtual-key code
     int width = 0;     ///< Resize
     int height = 0;    ///< Resize
+    float place[5] = {}; ///< Put: x, y, z, yaw, pitch
     std::string label; ///< Report: its label; Picture: its file
 };
 
@@ -152,6 +156,19 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             {
                 error = "line " + std::to_string(number) + ": resize W H, each 64 or more";
                 return false;
+            }
+            steps.push_back(step);
+        }
+        else if (what == "put")
+        {
+            step.kind = Step::Kind::Put;
+            for (float& v : step.place)
+            {
+                if (!(words >> v))
+                {
+                    error = "line " + std::to_string(number) + ": put X Y Z YAW PITCH";
+                    return false;
+                }
             }
             steps.push_back(step);
         }

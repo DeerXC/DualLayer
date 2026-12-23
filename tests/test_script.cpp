@@ -73,6 +73,11 @@ void TestParse()
     refused("10 close\nten tap W\n", "line 2: no frame");
     refused("-5 tap W\n20 close\n", "line 1: a frame of 0 or more");
     refused("10 resize 20 700\n20 close\n", "line 1: resize W H");
+    refused("10 put 1 2 3 4\n20 close\n", "line 1: put X Y Z YAW PITCH");
+    std::vector<Step> put;
+    std::string none;
+    CHECK(Parse("10 put -1.5 2 3 0.5 -0.25\n20 close\n", put, none) && put[0].kind == Step::Kind::Put && put[0].place[0] == -1.5f &&
+          put[0].place[4] == -0.25f);
     refused("10 jump\n20 close\n", "line 1: nothing called 'jump'");
     refused("10 tap W\n", "the last step must be a close");
     refused("10 close\n10 tap W\n", "the last step must be a close"); // the tap's up comes after the close

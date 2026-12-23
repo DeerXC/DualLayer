@@ -256,6 +256,9 @@ void TownSession::PlayInput()
         case script::Step::Kind::Resize:
             m_window.ResizeClient(step.width, step.height); // WM_SIZE now: the resize of this frame (ConsumeResized)
             break;
+        case script::Step::Kind::Put:
+            PutBody({{step.place[0], step.place[1], step.place[2]}, step.place[3], step.place[4]});
+            break;
         case script::Step::Kind::Close:
             // WHY not under a shot or a measure: the window is shared by every shot of --shots, and a closed one ends
             // the run before the next shot is written; the shot's own frame ends this session (Run)
