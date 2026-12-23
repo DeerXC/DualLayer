@@ -26,6 +26,7 @@ ROWS = (1.114, 1.095, 1.076, 1.045, 1.010, 0.970, 0.928, 0.886, 0.844, 0.802, 0.
 CAGE = 2 * PLEATS                   # columns of the cage
 BAND = 2                            # rows of quads that are the waistband: flat, and carried by the hips (render/Skirt.cpp)
 HEM = (0.212, 0.158, 0.184, -0.006) # metres: half the hem's width, its depth ahead and behind, and its middle's z
+HIDDEN = (0.875, 1.085, 0.22)       # metres: the body from the top of the thighs to the waistband, and how far aside
 CLEAR = 0.007                       # metres between the body and the fold
 WAY = 0.020                         # metres round a place over which VRoid's weights are averaged
 
@@ -213,6 +214,26 @@ def drop(cooked, vertices):
         e["moves"] = [(int(number[v]), d) for v, d in e["moves"] if keep[v]]
 
 
+def hide(cooked):
+    """Takes out the triangles of the body that the skirt covers in every pose (HIDDEN): in the fold of a raised hip the skin
+    comes up as high as the waistband, and no shape of the skirt is outside it there."""
+    low, high, wide = HIDDEN
+    place = cooked["positions"]
+    under = (place[:, 1] > low) & (place[:, 1] < high) & (np.abs(place[:, 0]) < wide)
+    runs, first, gone = [], 0, 0
+    for part in cooked["parts"]:
+        run = cooked["indices"][part["first"]:part["first"] + part["count"]].reshape(-1, 3)
+        if cooked["materials"][part["material"]]["body"]:
+            keep = ~under[run].all(1)
+            gone += int((~keep).sum())
+            run = run[keep]
+        runs.append(run)
+        part["first"], part["count"] = first, run.size
+        first += run.size
+    cooked["indices"] = np.concatenate(runs).ravel()
+    print("skirt: %d triangles of the body under it taken out" % gone)
+
+
 def replace(cooked, images, name="Bottoms"):
     """Puts the pleated skirt in the place of the part whose material's name holds `name`."""
     [index] = [k for k, p in enumerate(cooked["parts"]) if name in cooked["materials"][p["material"]]["name"]]
@@ -248,5 +269,6 @@ def replace(cooked, images, name="Bottoms"):
     images.append((picture(), "png"))
     material["image"] = material["toon"]["shade_image"] = len(images) - 1
     material["toon"]["normal_image"] = material["toon"]["emissive_image"] = -1
+    hide(cooked)
     print("skirt: %d pleats, %d vertices, %d triangles, a cage of %d" % (
         PLEATS, len(p), len(tri), particles.size // 3))

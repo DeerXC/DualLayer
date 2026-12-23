@@ -421,14 +421,16 @@ VRoid's skirt is a smooth cone with its pleats painted on, so `tools/skin/skirt.
 Under the pleats is a cage, a closed grid of 13 rows by 48 columns that the cooker lays along the creases and writes after the figure's vertices; no part draws it. At load `BuildSkirt` binds each drawn vertex to the nearest triangle of the cage by three shares and an offset in the frame of the surface there (`BindToCage`), and `RemoveSprings` takes the skirt's springs out.
 A pressed pleat keeps its shape and turns about the waistband. So what the legs do to a column of the cage is one number, the angle it is lifted by, in an upright plane through the waistband that turns with the hips.
 Each frame every vertex of the hips and the thighs within 6.6 cm of the plane is seen from the point the column hangs at: its angle from straight down, less the angle of the pleat at rest at the same distance, is what it asks for, and the most of them counts.
-Close to the waistband, in the fold of the hip, that angle says little, so nothing nearer than 12 cm asks and what is further asks for all of it from 20 cm; and no column is lifted further than a thigh is raised toward its side.
+Close to the waistband, in the fold of the hip, that angle says little, so nothing nearer than 9 cm asks and what is further asks for all of it from 16 cm; and no column is lifted further than a thigh is raised toward its side.
 `Spread` then takes the lift round the ring: level for two columns to each side of the highest and falling off past them, and the mean over five columns. The mean of what is level over its whole width is not lower, so the smoothing puts no leg through.
-Each link of a column has a damped spring toward its angle at rest, moved by the body's change of speed (`[skirt] inertia`), or toward the lifted one, whichever is further out, and stops at the lifted one. The spring is linear, so a frame takes its exact solution: no substeps, and the same fall at every frame rate. A leg that comes up takes the skirt along; one that goes down leaves it to swing after.
+Each link of a column has a damped spring toward its angle at rest, moved by the body's change of speed (`[skirt] inertia`) and by the air she runs into (`[skirt] air`), and stops at the lifted one.
+The air is what lays the front on the thighs: without it the swing of the cloth is slower than a run's stride, and the front stood open like an umbrella over a leg that had long gone down. The spring is linear, so a frame takes its exact solution: no substeps, and the same fall at every frame rate. A leg that comes up takes the skirt along; one that goes down leaves it to swing after.
 A drawn vertex takes the place its shares give plus its offset, and its normal in the frame of the surface; `VSSkinned` reads both from t15 for the run named after the palette in cbuffer Joints.
-In the picture the body between the skirt's hem and its top is written 4.5 cm further from the eye in depth alone (`VSSkinned`, `clothSpan`), so where a bent hip comes through between two columns the skirt is what is seen.
+In the picture the body between the skirt's hem and its top is written 4.5 cm further from the eye in depth alone (`VSSkinned`, `clothSpan`), so where a bent hip comes through between two columns the skirt is what is seen; and the cooker takes out the body's triangles from the top of the thighs to the waistband (`skirt.py` `hide`), as in the fold of a raised hip the skin comes up as high as the band and no skirt is outside it.
+The motion has its part in it: a thigh raised level with the hips pitched far ahead stands over the waistband, so the sprint leans from the back (`player.toml`).
 The skirt was cloth before: 624 particles solved by XPBD in eight substeps on the GPU, with capsules for the legs, a backstop on the body, a tether to the skinned place and a ceiling at the waist. The length of the cloth, the leg and the waist each moved a particle their own way in every step, so where they disagreed it twitched, and it hung on a raised thigh as a sack. Tried on the way: the angle of each link as a string drawn over the leg, which has no twitch but the same sack.
 The cost on the test machine is logged every 600 frames ("skirt: ... ms a frame on the CPU").
-`tests/test_skirt.cpp` checks the build, the pose at rest, a raised thigh, a swing, three frame rates, inertia and the resets.
+`tests/test_skirt.cpp` checks the build, the pose at rest, a raised thigh, a swing, three frame rates, inertia, the air and the resets.
 
 ### The gaze
 
@@ -482,16 +484,16 @@ The shade of the face is drawn, as a face lit by its normals has a nose, lids an
 It joins them into one picture: between two shapes each texel gets the turn at which the edge passes it, from its distances to both (signed distance fields), so the edge travels smoothly.
 The game compares that turn with the sun's own round the head (`FaceTurn`), the picture mirrored for a sun on the other side, and gives the difference to the same ramp as every other surface (`FaceCosine`, `FigureCosine`).
 A sun nearly ahead is taken as standing at least 68 degrees aside, since a sun straight ahead leaves no shape, and the light of the sky and the lamps keeps a faint shape of its own (`FaceForm`), as she mostly stands with the sun behind her.
-Where the sun crosses the middle the first fades out and the second lies half on each side, so the change of side is no jump.
-
-`tools/skin/cast.py` paints into the textures the shade that is there in every light, as `[[cast]]` of the same file lists it.
-A shadow of one part on another is found at rest by a small shadow map of its own: the thrower drawn from the light's side into a grid of 0.8 mm cells, each texel of the receiver taken to its place on the surface and compared.
 The lamps are one light to the face, from the mean of their directions by strength, through the same drawn shade: each with an edge of its own they cut the face into strips.
 From 80 to 144 degrees round the head the edge would run over the middle of the face and split it into two skins; the turn shown (`FaceTurnShown`) passes over them while the light goes 18 degrees.
-The town's shadow map cannot do it, as a texel of it is wider than a lock of hair, and with the sun behind her it says nothing about her brow.
+Where the sun crosses the middle the first fades out and the second lies half on each side, so the change of side is no jump.
 The neck is lit with the face: the blue of the body's mask says where it is (`faceshade.py` `neck`), and there the light is the one that falls 14 cm before it, on a sheet that looks where the head does (`NeckAt`).
 Lit by its own round it had a stripe down each side, the head's shadow from the town's map broke off in steps, and with the shadow painted under the chin three colours met on it, worst at night.
 What is left is one painted shape, everything over a line round the neck that goes along the jaw a little lower (`cast.under`). Thrown by the chin and the locks themselves the shape was a row of scallops with a lit hole under the jaw.
+
+`tools/skin/cast.py` paints into the textures the shade that is there in every light, as `[[cast]]` of the same file lists it.
+A shadow of one part on another is found at rest by a small shadow map of its own: the thrower drawn from the light's side into a grid of 0.8 mm cells, each texel of the receiver taken to its place on the surface and compared.
+The town's shadow map cannot do it, as a texel of it is wider than a lock of hair, and with the sun behind her it says nothing about her brow.
 Folds are strokes given in metres on the figure seen from the front or from behind, wide where the cloth is held and pointed at the end, with one hard edge; tints (the blush, the tip of the nose, the lower lip) are soft spots placed the same way (`tint`).
 Rejected: a pass in the game that draws the hair again, moved along the light, as a stencil over the face; it follows the head's turn to the sun, but costs a pass, and the sun of this game stands low and mostly behind her.
 

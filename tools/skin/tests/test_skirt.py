@@ -47,6 +47,15 @@ class Skirt(unittest.TestCase):
         self.assertGreater(np.sum(n * p * (1, 0, 1), 1)[faces].mean(), 0.05)
         self.assertTrue(((uv >= 0) & (uv <= 1)).all())
 
+    def test_the_body_under_it_is_taken_out(self):
+        square = [[0, 0.95, 0], [0.1, 0.95, 0], [0, 1.0, 0], [0, 0.85, 0]]      # a triangle under it, one that reaches out
+        cooked = {"positions": np.array(square), "indices": np.array([0, 1, 2, 0, 1, 3, 0, 1, 2]),
+                  "materials": [{"body": True}, {"body": False}],
+                  "parts": [{"material": 0, "first": 0, "count": 6}, {"material": 1, "first": 6, "count": 3}]}
+        skirt.hide(cooked)
+        self.assertEqual(cooked["indices"].tolist(), [0, 1, 3, 0, 1, 2])
+        self.assertEqual([(q["first"], q["count"]) for q in cooked["parts"]], [(0, 3), (3, 3)])
+
 
 if __name__ == "__main__":
     unittest.main()

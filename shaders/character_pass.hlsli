@@ -17,7 +17,7 @@
 // 256 at most (kMaxJoints). row_major float3x4: three registers a joint, each a row of the matrix written for column
 // vectors (p' = M p); the fourth row of an affine matrix is always (0, 0, 0, 1), so it is not sent. 256 x 48 bytes =
 // 12 KB, well inside the 64 KB of a constant buffer.
-// After it the run of vertices a cloth moves (render/Cloth.h; the skirt): x its first vertex, y how many (0: none).
+// After it the run of vertices a cloth moves (the skirt, render/Skirt.h): x its first vertex, y how many (0: none).
 cbuffer Joints : register(b5)
 {
     row_major float3x4 jointPalette[256];
@@ -53,7 +53,7 @@ Texture2D toonTightsTexture : register(t14);   // linear: the tights' mask (R wh
 // The face's expressions this frame (render/CharacterFace.h SumMoves): one float4 a vertex of the model, xyz where its
 // expressions move it at rest, in model space (w unused); all 0 with no expression. Read by the vertex shaders.
 Buffer<float4> faceMoves : register(t13);
-// The cloth this frame (render/Cloth.h Cloth::Drawn): two float4 a vertex of the run, its place (w 1: moved by the
+// The cloth this frame (render/Skirt.h Skirt::Drawn): two float4 a vertex of the run, its place (w 1: moved by the
 // cloth, 0: skinned as it is, the waist band) and its normal, both in model space.
 Buffer<float4> clothDrawn : register(t15);
 

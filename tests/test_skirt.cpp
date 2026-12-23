@@ -302,7 +302,7 @@ void TestRaised()
             CHECK(std::fabs(std::hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) - std::hypot(mesh.length[i], mesh.aside[i])) < 1.0e-4f);
         }
         // column 3 is ahead on the raised side (x = r cos, z = r sin), column 11 behind on the other
-        CHECK(Hangs(mesh, cage, 3) > Hangs(mesh, still.Cage(), 3) + 0.7f * (degrees - 20.0f)); // it hangs clear of her by about 20 degrees
+        CHECK(Hangs(mesh, cage, 3) > Hangs(mesh, still.Cage(), 3) + 0.7f * (degrees - 25.0f)); // it hangs clear of her by about 25 degrees
         CHECK(Hangs(mesh, cage, 3) < degrees + 15.0f);
         CHECK(std::fabs(Hangs(mesh, cage, 11) - Hangs(mesh, still.Cage(), 11)) < 15.0f);
         for (std::size_t i = 0; i < 3 * kColumns; ++i)
@@ -371,6 +371,8 @@ void TestInertia()
     const dl::SkinModel model = Figure();
     const dl::SkirtMesh mesh = Mesh(model);
     const std::vector<dl::Affine> skin(model.joints.size());
+    dl::SkirtSettings still;
+    still.air = 0.0f;
     dl::Skirt skirt;
     float z = 0.0f;
     float speed = 0.0f;
@@ -379,11 +381,28 @@ void TestInertia()
     {
         speed = std::min(3.0f, speed + 6.0f * kDt);
         z += speed * kDt;
-        skirt.Update(mesh, model, skin, At(0, 0, z), kDt, dl::SkirtSettings{});
+        skirt.Update(mesh, model, skin, At(0, 0, z), kDt, still);
         back = std::max(back, Hangs(mesh, skirt.Cage(), 12) - Hangs(mesh, mesh.rest, 12)); // column 12 is straight behind
     }
     CHECK(back > 1.0f);
     CHECK(Apart(skirt.Cage(), mesh.rest) < 0.005f);
+}
+
+// A steady run: the air she runs into holds the front in, against the body, and the back a little out.
+void TestAir()
+{
+    const dl::SkinModel model = Figure();
+    const dl::SkirtMesh mesh = Mesh(model);
+    const std::vector<dl::Affine> skin(model.joints.size());
+    dl::Skirt skirt;
+    for (int f = 0; f < 240; ++f)
+    {
+        skirt.Update(mesh, model, skin, At(0, 0, 6.0f * kDt * static_cast<float>(f)), kDt, dl::SkirtSettings{});
+    }
+    const float front = Hangs(mesh, skirt.Cage(), 4) - Hangs(mesh, mesh.rest, 4); // column 4 is straight ahead
+    const float back = Hangs(mesh, skirt.Cage(), 12) - Hangs(mesh, mesh.rest, 12);
+    CHECK(front <= 0.1f);
+    CHECK(back > 3.0f && back < 20.0f);
 }
 
 void TestResets()
@@ -416,6 +435,7 @@ int main()
     TestSmooth();
     TestRates();
     TestInertia();
+    TestAir();
     TestResets();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

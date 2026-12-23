@@ -94,11 +94,11 @@ constexpr float kRound = 0.07f;    ///< UNITS: metres: how round the body is acr
 constexpr float kBeside = 0.066f;  ///< UNITS: metres: a vertex further than this from a column's plane is another's
 constexpr float kPast = 0.08f;     ///< UNITS: metres past the end of the cloth over which what it would lie on lets go
 constexpr float kLetGo = 1.2f;     ///< UNITS: radians less that what lets go asks for
-constexpr float kTouch = 0.12f;    ///< UNITS: metres from where a column hangs: a vertex nearer than this asks nothing ..
-constexpr float kFull = 0.20f;     ///< .. and one further than this all it needs
+constexpr float kTouch = 0.09f;    ///< UNITS: metres from where a column hangs: a vertex nearer than this asks nothing ..
+constexpr float kFull = 0.16f;     ///< .. and one further than this all it needs
 constexpr std::size_t kWays = 16;  ///< places down a pleat at which SkirtMesh::way is kept
 constexpr float kNone = -1.2f;     ///< UNITS: radians: the angle that asks nothing
-constexpr float kSoft = 0.12f;     ///< UNITS: radians: how round a link goes from its own angle to the body's
+constexpr float kSoft = 0.08f;     ///< UNITS: radians: how round a link goes from its own angle to the body's
 constexpr float kFall = 0.17f;     ///< UNITS: radians a column: how fast the cloth beside a lifted column comes down ..
 constexpr float kFallFrom = 3.0f;  ///< .. from about this many columns away
 constexpr int kLevel = 2;          ///< columns to each side lifted as high as the one the body lifts
@@ -107,7 +107,9 @@ constexpr float kMostPush = 6.0f;  ///< UNITS: metres a second squared: a landin
 constexpr float kWidth = 0.4f;     ///< UNITS: radians to each side of a raised thigh that it lifts whole
 constexpr float kMost = 1.55f;     ///< UNITS: radians: what a thigh raised over the waist lifts the skirt to: the rest is its weight
 constexpr float kFree = 0.25f;     ///< UNITS: radians the hips may turn a pleat out with no thigh raised toward it
-constexpr float kThrown = 0.35f;   ///< how much of the speed the body gives a pleat it keeps when it leaves: air holds the rest
+constexpr float kAirSeconds = 0.12f; ///< UNITS: seconds over which the speed the air sees is averaged
+constexpr float kTrails = 0.4f;     ///< the share of the air's press that lifts the hem behind her: the skirt is its own lee there
+constexpr float kThrown = 0.15f;   ///< how much of the speed the body gives a pleat it keeps when it leaves: air holds the rest
 constexpr float kGravity = 9.81f;  ///< UNITS: metres a second squared
 
 /// The larger of the two, with the corner between them rounded over about `soft`.
@@ -485,6 +487,12 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     push = push * std::min(1.0f, kMostPush / std::max(Length(push), 1.0e-6f));
     push = {Dot(push, Turned(world, {1.0f, 0.0f, 0.0f})), Dot(push, Turned(world, {0.0f, 1.0f, 0.0f})),
             Dot(push, Turned(world, {0.0f, 0.0f, 1.0f}))};
+    // the air she runs into: it lays the front on the thighs, which otherwise stands open over a leg that has gone down
+    const float follow = fresh ? 1.0f : 1.0f - std::exp(-dt / kAirSeconds);
+    m_air[0] += (speed.x - m_air[0]) * follow;
+    m_air[2] += (speed.z - m_air[2]) * follow;
+    const V3 blown{-m_air[0], 0.0f, -m_air[2]};
+    const V3 air = V3{Dot(blown, Turned(world, {1.0f, 0.0f, 0.0f})), 0.0f, Dot(blown, Turned(world, {0.0f, 0.0f, 1.0f}))} * settings.air;
     m_lastPlace[0] = place.x;
     m_lastPlace[1] = place.y;
     m_lastPlace[2] = place.z;
@@ -567,11 +575,11 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
             const float toward = std::acos(std::clamp(Dot(Unit(t - plumb * Dot(t, plumb)), away[c]), -1.0f, 1.0f));
             most = std::max(most, std::min(raised, kMost) * std::cos(std::max(0.0f, toward - kWidth)));
         }
-        lift[c] = -Larger(-lift[c], -std::max(most - shape[kWays - 1], kFree), kSoft);
+        lift[c] = -Larger(-lift[c], -std::max(most, kFree), kSoft);
     }
     Spread(lift);
 
-    // each link: toward the further out of its own angle and the body's, and never under the body's
+    // each link: toward its own angle, and never under the body's
     const float w = 2.0f * kPi * std::max(settings.swing, 0.1f);
     const float z = std::clamp(settings.damping, 0.05f, 0.99f);
     const float turn = w * std::sqrt(1.0f - z * z);
@@ -585,8 +593,9 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         {
             const std::size_t i = (mesh.band + 1 + r) * columns + c;
             const float least = mesh.angle[i] + lift[c];
-            const float to = Larger(mesh.angle[i] + Dot(push, away[c]) * hangs / kGravity, least, kSoft);
-            float now = to;
+            const float pressed = std::max(Dot(air, away[c]), 0.0f) * kTrails + std::min(Dot(air, away[c]), 0.0f);
+            const float to = mesh.angle[i] + (Dot(push, away[c]) / kGravity + pressed) * hangs;
+            float now = std::max(to, least);
             float then = 0.0f;
             if (!fresh && std::isfinite(m_angle[i]) && std::isfinite(m_speed[i]))
             {
@@ -597,7 +606,8 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
                 then = fade * (v * cosine - (z * w * v + w * w * off) * sine);
                 if (now < least) // the body carries it
                 {
-                    then = std::max(then, (least - m_angle[i]) / dt * kThrown);
+                    const float carried = (least - m_angle[i]) / dt;
+                    then = carried > 0.0f ? carried * kThrown : carried;
                     now = least;
                 }
             }

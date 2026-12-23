@@ -128,6 +128,7 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
     k.swing = CharacterClamp(c.GetFloat("skirt", "swing", dk.swing), 0.1f, 10.0f, dk.swing);
     k.damping = CharacterClamp(c.GetFloat("skirt", "damping", dk.damping), 0.05f, 0.99f, dk.damping);
     k.inertia = CharacterClamp(c.GetFloat("skirt", "inertia", dk.inertia), 0.0f, 1.0f, dk.inertia);
+    k.air = CharacterClamp(c.GetFloat("skirt", "air", dk.air), 0.0f, 0.5f, dk.air);
     k.clearance = CharacterClamp(c.GetFloat("skirt", "clearance", dk.clearance), 0.0f, 0.05f, dk.clearance);
     t.sheen = CharacterClamp(c.GetFloat("tights", "sheen", dt.sheen), 0.0f, 4.0f, dt.sheen);
     t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);

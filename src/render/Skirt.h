@@ -28,9 +28,10 @@ namespace dl
 struct SkirtSettings
 {
     float hang = 0.8f;        ///< 0 the skirt keeps to the hips, 1 it hangs straight down however they tip
-    float swing = 1.9f;       ///< 1 / seconds: swings a second of the cloth on its own
+    float swing = 2.3f;       ///< 1 / seconds: swings a second of the cloth on its own
     float damping = 0.45f;    ///< 0 swings for ever, 1 falls back without a swing
     float inertia = 0.35f;    ///< 0 .. 1: how much of the body's change of speed the hem lags behind
+    float air = 0.10f;        ///< UNITS: radians a metre a second: how far the air of her own way presses the hem back
     float clearance = 0.009f; ///< metres from the body to the cloth
 };
 
@@ -107,6 +108,7 @@ class Skirt
     std::vector<float> m_drawn;
     float m_lastPlace[3] = {}; ///< the waist in the world a frame ago
     float m_lastSpeed[3] = {};
+    float m_air[3] = {};       ///< UNITS: m/s: her speed in the world as the air has it, without the bob of the steps
 };
 
 } // namespace dl
