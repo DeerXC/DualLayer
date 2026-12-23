@@ -144,14 +144,12 @@ float3 StarsOn(float3 ray, float pixel, float open)
 
 // The sky the sea mirrors on the ray `ray` (unit, over the horizon), the mean over rays spread by `spread` radians round it: one read of
 // the map of the sky at the level of that spread (sky.hlsli SkyMapLevel). WHY a map: the mean of a sky marched on the spot costs one march
-// a ray, and few rays leave the clouds' hard cuts in it; the levels of a texture are means already made. The stars, finer than a texel,
-// are drawn on the ray itself (`pixel` as in StarsOn). A texel of the next level covers four times the sky, so a star whose light is spread
-// over it is four times fainter.
-float3 SkyMapAt(float3 ray, float spread, float pixel)
+// a ray, and few rays leave the clouds' hard cuts in it; the levels of a texture are means already made. The map holds no stars: even on
+// the calm night the finest ripples (SEA_CAPILLARY) spread the light of a star over an area some hundreds of times its own, too thin to see,
+// and drawn on the ray of each pixel a star was a scatter of white dots on the water.
+float3 SkyMapAt(float3 ray, float spread)
 {
-    const float level = SkyMapLevel(spread);
-    const float4 sky = skyMap.SampleLevel(skyMapSampler, SkyMapUv(ray), level);
-    return sky.rgb + StarsOn(ray, pixel, sky.a * exp2(-2.0 * level));
+    return skyMap.SampleLevel(skyMapSampler, SkyMapUv(ray), SkyMapLevel(spread)).rgb;
 }
 
 // How much of the light of the point `worldPos` the fog takes on its way to the eye (lighting.hlsli FogAmount), 0 .. the set's fog_most.

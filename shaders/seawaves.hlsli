@@ -364,19 +364,24 @@ float SeaCrests(float x, float z, float metres, float t, float height, float len
 // ---- The strokes of a light in the water (DESIGN 6.6: short horizontal dashes)
 #define SEA_STROKE_LONG 1.6f   // UNITS: metres: the length of a stroke, across the view ...
 #define SEA_STROKE_WIDE 0.20f  // UNITS: metres: ... and its width along it (a low eye sees it thinner still)
-#define SEA_STROKE_PIXELS 4.0f // the pixels a cell of the noise is high on the screen: farther the strokes grow by octaves, nearer ...
-#define SEA_STROKE_FINEST -3.0f // ... they shrink, by this many octaves at the most
-#define SEA_STROKE_CUT 0.54f   // the noise over which there is a stroke: about a third of the water
+#define SEA_STROKE_PIXELS 3.0f // the pixels a cell of the noise is high on the screen: farther the strokes grow by octaves, nearer ...
+#define SEA_STROKE_FINEST -4.0f // ... they shrink, by this many octaves at the most
+#define SEA_STROKE_CUT 0.58f   // the noise over which there is a stroke: about a quarter of the water
 #define SEA_STROKE_EDGE 0.05f  // the soft edge of a stroke, in the noise's value
+#define SEA_STROKE_BEND 1.8f   // how far a slower noise moves the noise along and across, in its cells: strokes long and short, gaps wide and narrow
+#define SEA_STROKE_GROUP 0.28f // ... and how far it lifts and lowers the noise: many strokes in one place, few in the next
 #define SEA_STROKE_DRIFT 0.12f // UNITS: metres a second: two layers of the noise run apart, so the strokes grow, part and close
 
 // The noise of the strokes at `u` metres along them and `w` across them at the time t, for strokes `size` times as large as the nearest.
 float SeaStrokeNoise(float u, float w, float t, float size)
 {
-    const float a = u / (SEA_STROKE_LONG * size);
-    const float b = w / (SEA_STROKE_WIDE * size);
+    float a = u / (SEA_STROKE_LONG * size);
+    float b = w / (SEA_STROKE_WIDE * size);
+    const float slow = CloudNoise(0.23f * a + 1.9f, 0.31f * b - 6.3f) - 0.5f;
+    a += 2.0f * SEA_STROKE_BEND * slow;
+    b += SEA_STROKE_BEND * (CloudNoise(0.41f * a - 4.4f, 0.17f * b + 2.7f) - 0.5f);
     const float drift = t * SEA_STROKE_DRIFT / SEA_STROKE_WIDE;
-    return 0.5f * (CloudNoise(a + 3.7f, b + drift) + CloudNoise(1.37f * a - 8.1f, 1.37f * b - drift));
+    return 0.5f * (CloudNoise(a + 3.7f, b + drift) + CloudNoise(1.37f * a - 8.1f, 1.37f * b - drift)) + SEA_STROKE_GROUP * slow;
 }
 
 // Whether the water at the place at rest (x, z) lies in a stroke at the time t, 0 .. 1: flat pieces of the surface between the ripples,

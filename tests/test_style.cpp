@@ -3578,7 +3578,7 @@ void TestSeaWaves()
                         Show(metres), way == 0 ? "z" : "x", Show(static_cast<float>(in) / all), Show(static_cast<float>(edge) / all), Show(bar),
                         Show(static_cast<float>(alongCuts) / static_cast<float>(std::max(acrossCuts, 1))));
             CHECK(static_cast<float>(in) > 0.15f * all && static_cast<float>(in) < 0.5f * all);
-            CHECK(bar > 2.0f && bar < 14.0f && alongCuts > 3 * acrossCuts);
+            CHECK(bar > 2.0f && bar < 10.0f && alongCuts > 3 * acrossCuts);
         }
     }
     // the crests of the swell along one front (the line of the phase of the band's middle): arcs a few metres long with gaps between,

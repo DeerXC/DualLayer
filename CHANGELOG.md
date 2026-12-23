@@ -349,6 +349,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The winch of the sea gate is gone from the west quay, and the office's landing no longer looks like a ledge to jump to (2026-12-23; `spec.GATE_STAND`, `art/harbour/office.py`, DESIGN 3.7, 12.1).
 - The storm's zenith is held to the chroma of its rule, 0.02 to 0.03 (2026-12-23; `tests/test_style.cpp` TestLightingSets, DESIGN 6.11).
 - The blue of the clear night falls near a lit lamp, so the quay keeps its stone's colour and the tower and the cliff are the bluest (2026-12-23; `shaders/surface.hlsli`, `LampUsed`, DESIGN 6.11).
+- The sea mirrors no stars, its strokes of light differ in length and gaps, and the stars gather less (2026-12-23; `shaders/seawaves.hlsli`, `shaders/sky.hlsli`, DESIGN 6.6, 6.11).
 
 ## m1-models (done, 2026-11-17)
 

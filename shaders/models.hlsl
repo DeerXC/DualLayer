@@ -260,19 +260,19 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 }
 
 // The map of the sky (sky.hlsli SkyMapRay): SkyContent on the ray of each texel, without the disc of the sun or the moon, whose image on the
-// sea is drawn apart (water.hlsli WaterLights), and in alpha how much of the stars shows there (SkyMapAt draws them).
+// sea is drawn apart (water.hlsli WaterLights), and without the stars (SkyMapAt).
 float4 PSSkyMap(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 {
     float open;
     const float3 sky = SkyContent(SkyMapRay(uv), SKY_MAP_TEXEL, 0.0, open);
-    return float4(max(sky, 0.0), open);
+    return float4(max(sky, 0.0), 1.0);
 }
 
 float4 PSMain(VSOut input) : SV_Target
 {
     // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.10)
     const float ndlWidth = fwidth(saturate(dot(normalize(input.worldNormal), normalize(toLight))));
-    // ... and the size of a pixel on the sphere of rays of the view: a flat mirror keeps it, so the stars in the sea are as fine as in the sky
+    // ... and the size of a pixel on the sphere of rays of the view
     const float viewPixel = length(fwidth(normalize(input.worldPosition - eye)));
     // ... and the size of a pixel on the ground, in metres (the least width of an edge between kinds of ground)
     const float groundPixel = length(fwidth(input.worldPosition.xz));

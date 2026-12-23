@@ -127,6 +127,7 @@ float SeaEnergyAt(float2 place)
     return all(uv >= 0.0) && all(uv <= 1.0) ? seaEnergyMap.SampleLevel(sceneSampler, uv, 0.0) : 0.0;
 }
 
+#define SEA_HIT_PIECE 0.6 // UNITS: metres: the pieces of a waterline that a crest wets and leaves dark
 // The flash where the last crest of the swell met something standing in the water at the place at rest `rest`, `metres` from the coast,
 // under `shallow` metres of water (seaglow.hlsli SeaHit): none on the coast itself, which has its breakers.
 float SeaHitAt(float2 rest, float metres, float shallow)
@@ -136,7 +137,9 @@ float SeaHitAt(float2 rest, float metres, float shallow)
     const float omega = sqrt(SEA_GRAVITY * swell.z);
     const float since = frac((1.5707963 - phase) / 6.2831853) * 6.2831853 / omega; // the phase falls with the time: back to the crest
     const float luck = SeaLuck(rest.x, rest.y, SeaCrestIndex(phase + omega * since));
-    return SeaHit(shallow, since, luck, seaEnergy.x) * smoothstep(0.5, 1.5, metres);
+    // each crest wets a hull in some places and leaves others dark: an even row of flashes along the waterline reads as a stripe
+    const float touch = smoothstep(0.35, 0.65, CloudNoise(rest.x / SEA_HIT_PIECE + luck * 3.0, rest.y / SEA_HIT_PIECE - luck * 5.0));
+    return SeaHit(shallow, since, luck, seaEnergy.x) * touch * smoothstep(0.5, 1.5, metres);
 }
 
 #define SEA_STROKE_GAP 0.12 // the part of the glow's energy between the strokes
@@ -231,7 +234,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     {
         shore = max(shore, smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, metres) * SeaOpenCrests(rest, away, foot.w, time, seaDeep.w));
     }
-    // the sea is a mirror of the whole sky (the clouds, the banks, the stars). Seen at a grazing angle only the facets that
+    // the sea is a mirror of the whole sky (the clouds, the banks). Seen at a grazing angle only the facets that
     // lean toward the eye show, so the rough sea mirrors the sky about two of its slopes' spreads along the view over the horizon
     // (SeaMirrorLift); a wave cannot turn the ray under it. Over the roughness the mirror is a little less at the horizon
     const float fresnel = WaterFresnelRough(saturate(dot(n, v)), variance.x + variance.y);
@@ -241,7 +244,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     // spread. Near, all of them are drawn and the level is 0: the clouds keep their cuts, broken by the ripples from pixel to pixel.
     // The capillary waves, never drawn anywhere, are left out of it: they would blur the near mirror too
     const float ripplesLeft = max(variance.y - SeaCapillaryVariance(strength, waterGlow.z, foot).y, 0.0);
-    float3 skyColour = SkyMapAt(mirrored, SeaMirrorSpread(ripplesLeft), viewPixel);
+    float3 skyColour = SkyMapAt(mirrored, SeaMirrorSpread(ripplesLeft));
     float4 image = float4(0.0, 0.0, 0.0, 0.0);
     if (town)
     {
