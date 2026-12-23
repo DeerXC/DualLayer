@@ -1,0 +1,11 @@
+# ties.tsv - what can be untied in one place and tied in another (docs/DESIGN.md 3.6, 8.8); read by src/scene/Ties.h.
+# Columns, split by one tab:
+#   line    the line's name in the save (letters, digits, _)
+#   place   end: the end that never comes loose; any other name: a place its other end can be tied to, by that name in the save.
+#           The first place of a line is where the festival people tied it, and tie it again when it is left loose (8.8)
+#   knot    x y z in metres, the game's axes (y up); ? while the map has no place for it: the line is then not in the game
+#   facts   the place facts of tools/map/island/rules.py FACTS that hold for a line tied there, split by a comma
+# The two poles stand on the quay by the harbour office; their places come with their models.
+bunting_line	end	?	
+bunting_line	aerial	?	the aerial's line, tied down, open sky
+bunting_line	lamp_pole	?	tied down, open sky

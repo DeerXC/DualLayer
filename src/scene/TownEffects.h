@@ -1,5 +1,5 @@
-// TownEffects.h - the two effects of the town loop that are drawn as objects: the sea round the eye and the ring that
-// marks a return after a fall.
+// TownEffects.h - what the town loop draws as objects of its own: the sea round the eye, the ring that marks a return
+// after a fall, and a line of bunting.
 // Sea:       one grid before the storm and one after it (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
 //            than the far plane; past its square and the far plane the sky's pass draws the sea on to the horizon with the
 //            grid's own shading (shaders/seawaves.hlsli SeaGridHolds, water.hlsli SeaShade), so the sea has no edge. The
@@ -7,6 +7,7 @@
 //            steps of kSeaSnap) does not slide them.
 // Ring:      a flat torus that spreads on the floor for kRespawnRingSeconds after the body came back to the last place
 //            it stood on.
+// Bunting:   a line of flags between two ends (scene/Ties.h), built every frame.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_effects.cpp).
 // UNITS: metres, seconds.
 #pragma once
@@ -14,6 +15,7 @@
 #include "scene/Camera.h" // Vec3
 #include "scene/SceneData.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace dl::town
@@ -77,6 +79,63 @@ inline int AddRespawnRing(const Vec3& at, float since, scene::SceneObject* out, 
     o.glow = 1.2f * (1.0f - t);
     o.states = scene::kAllStates;
     out[count++] = o;
+    return count;
+}
+
+/// A line of bunting from `from` to `to`: a rope that sags, with a flag every kFlagGap metres that turns a little in the wind at
+/// `seconds`; drawn in the prop states `states`. Built every frame from its two ends, as one of them can be in her hand.
+/// Returns the new count.
+inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity)
+{
+    constexpr float kFlagGap = 0.45f; // UNITS: metres
+    constexpr float kSag = 0.07f;     // the dip in the middle, a part of the length
+    constexpr float kFlags[3][3] = {{0.78f, 0.22f, 0.20f}, {0.86f, 0.66f, 0.24f}, {0.30f, 0.46f, 0.68f}}; // art/market/hall.py FLAGS
+    const float dx = to.x - from.x;
+    const float dy = to.y - from.y;
+    const float dz = to.z - from.z;
+    const float length = std::sqrt(dx * dx + dy * dy + dz * dz);
+    const int pieces = std::clamp(static_cast<int>(length / kFlagGap), 1, 60);
+    const auto at = [&](int k) // a parabola: for a small sag the same curve as a hanging rope
+    {
+        const float t = static_cast<float>(k) / static_cast<float>(pieces);
+        return Vec3{from.x + dx * t, from.y + dy * t - 4.0f * kSag * length * t * (1.0f - t), from.z + dz * t};
+    };
+    for (int k = 0; k < pieces && count + 2 <= capacity; ++k)
+    {
+        const Vec3 a = at(k);
+        const Vec3 b = at(k + 1);
+        const float x = b.x - a.x;
+        const float y = b.y - a.y;
+        const float z = b.z - a.z;
+        const float piece = std::max(std::sqrt(x * x + y * y + z * z), 1.0e-4f);
+        scene::SceneObject rope{};
+        rope.shape = scene::ShapeKind::Cube;
+        rope.position[0] = 0.5f * (a.x + b.x);
+        rope.position[1] = 0.5f * (a.y + b.y);
+        rope.position[2] = 0.5f * (a.z + b.z);
+        rope.scale[0] = rope.scale[1] = 0.018f;
+        rope.scale[2] = piece;
+        rope.tilt = -std::asin(y / piece); // a positive tilt turns +z down
+        rope.yaw = std::atan2(x, z);
+        rope.colorSrgb[0] = 0.62f;
+        rope.colorSrgb[1] = 0.54f;
+        rope.colorSrgb[2] = 0.42f;
+        rope.states = states;
+        out[count++] = rope;
+
+        scene::SceneObject flag = rope;
+        flag.position[1] -= 0.14f;
+        flag.scale[0] = 0.012f;
+        flag.scale[1] = 0.26f;
+        flag.scale[2] = 0.22f;
+        flag.tilt = 0.0f;
+        flag.yaw += 0.35f * std::sin(2.6f * seconds + 1.7f * static_cast<float>(k));
+        for (int c = 0; c < 3; ++c)
+        {
+            flag.colorSrgb[c] = kFlags[k % 3][c];
+        }
+        out[count++] = flag;
+    }
     return count;
 }
 

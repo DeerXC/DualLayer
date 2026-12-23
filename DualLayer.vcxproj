@@ -244,6 +244,7 @@
     <ClInclude Include="src\scene\PhotoQueue.h" />
     <ClInclude Include="src\scene\PhotoSpots.h" />
     <ClInclude Include="src\scene\ScenePlay.h" />
+    <ClInclude Include="src\scene\Ties.h" />
     <ClInclude Include="src\scene\Viewfinder.h" />
     <ClInclude Include="src\render\Subtitle.h" />
     <ClInclude Include="src\render\NotebookPage.h" />

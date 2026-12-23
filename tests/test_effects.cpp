@@ -6,6 +6,7 @@
 //      the level asked for, wider than the far plane round any eye, moving in steps (so the pattern of the waves does
 //      not slide), drawn as the sea material; nothing when the table is full
 //   2. the ring of a return: only while it lasts, growing and fading, in all four states; nothing for a full table
+//   3. the bunting: a rope from end to end without a gap, hanging in the middle; whole pieces only in a full table
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -68,10 +69,44 @@ void TestRing()
 
 } // namespace
 
+/// The end of a rope piece, by the renderer's order (render/ModelsScene.cpp): stretched along z, tilted, turned, placed.
+Vec3 EndOf(const SceneObject& o, float side)
+{
+    const float half = 0.5f * side * o.scale[2];
+    return {o.position[0] + half * std::cos(o.tilt) * std::sin(o.yaw), o.position[1] - half * std::sin(o.tilt),
+            o.position[2] + half * std::cos(o.tilt) * std::cos(o.yaw)};
+}
+
+bool Same(const Vec3& a, const Vec3& b)
+{
+    return Near(a.x, b.x, 1e-3f) && Near(a.y, b.y, 1e-3f) && Near(a.z, b.z, 1e-3f);
+}
+
+void TestBunting()
+{
+    static SceneObject out[128] = {};
+    const Vec3 from{-1.0f, 4.0f, 2.0f};
+    const Vec3 to{5.0f, 2.0f, -3.0f};
+    const int n = tn::AddBunting(from, to, dl::scene::kNoon, 0.7f, out, 0, 128);
+    CHECK(n > 10 && n % 2 == 0);
+    CHECK(Same(EndOf(out[0], -1.0f), from) && Same(EndOf(out[n - 2], 1.0f), to));
+    float lowest = 1e9f;
+    for (int k = 0; k < n; k += 2) // rope, flag, rope, flag ..
+    {
+        CHECK(k == 0 || Same(EndOf(out[k - 2], 1.0f), EndOf(out[k], -1.0f))); // no gap in the rope
+        CHECK(out[k].states == dl::scene::kNoon && out[k + 1].states == dl::scene::kNoon);
+        lowest = std::fmin(lowest, out[k].position[1]);
+    }
+    CHECK(lowest < 2.6f && lowest > 1.8f); // it hangs
+    CHECK(tn::AddBunting(from, to, dl::scene::kNoon, 0.0f, out, 0, 7) == 6); // no room: whole pairs only
+    CHECK(tn::AddBunting(from, from, dl::scene::kNoon, 0.0f, out, 0, 128) == 2 && std::isfinite(out[0].yaw + out[0].tilt));
+}
+
 int main()
 {
     TestSea();
     TestRing();
+    TestBunting();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

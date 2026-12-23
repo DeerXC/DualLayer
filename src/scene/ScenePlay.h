@@ -9,13 +9,17 @@
 //            (ruins, water), she goes to where she entered the last photo (DESIGN 3.1), which is a place of the night.
 // Lessons:   the raise, the shutter and the hold of Tab are each explained until they are done once (DESIGN 10.6). A save
 //            is written by a return, so whoever has one has done all three: no mark of its own is saved.
+// Lines:     what she ties where (scene/Ties.h). With a line in her hands the camera stays down; leaving the moment
+//            lets it go. The storm's results are worked out on each return, before the save.
 // Saving:    on each return to the night, by itself (DESIGN 4). With no path (a shot, a played script) nothing is
 //            read or written, so a test run never touches the player's save.
 // UNITS:     metres, seconds, radians.
 #pragma once
 
 #include "scene/Day.h"
+#include "scene/Ledger.h"
 #include "scene/PhotoSpots.h"
+#include "scene/Ties.h"
 #include "scene/Viewfinder.h"
 
 #include <algorithm>
@@ -63,12 +67,25 @@ class ScenePlay
         day::Moment to = day::Moment::Night;  ///< to this one
         bool place = false;                   ///< and the body goes to `at`; false: it stays where it is
         Place at;
-        std::string error; ///< the save could not be written; empty: it was, or nothing was to be saved
+        std::string error; ///< the save could not be written, or the rules not read; empty: nothing went wrong
     };
 
     photo::PhotoSpots& Spots()
     {
         return m_spots;
+    }
+    tie::Ties& Ties()
+    {
+        return m_ties;
+    }
+    const tie::Ties& Ties() const
+    {
+        return m_ties;
+    }
+    /// The table of the day (BORROWS: the town outlives the play). Without one a return works nothing out.
+    void SetRules(const ledger::Table* rules)
+    {
+        m_rules = rules;
     }
     const photo::Viewfinder& Camera() const
     {
@@ -117,6 +134,7 @@ class ScenePlay
     /// `here`: play goes on in that moment.
     void Follow(day::Moment moment, const Place& here)
     {
+        m_ties.LetGo(m_moment, m_day);
         m_left = here; // a return from it needs a place that is not the origin of the map
         m_moment = moment;
         m_held = 0.0f;
@@ -148,6 +166,8 @@ class ScenePlay
     {
         in.camera.moment = m_moment;
         Output out;
+        const bool free = in.camera.allowed;
+        in.camera.allowed = free && m_ties.Held() == nullptr; // both hands are on the line
         const photo::Spot* entered = m_camera.Update(in.camera, m_spots);
         if (entered != nullptr)
         {
@@ -165,15 +185,20 @@ class ScenePlay
             out.at = {entered->stand, entered->yaw, entered->pitch};
             return out;
         }
-        const bool holding = in.returnHeld && in.camera.allowed && m_moment != day::Moment::Night;
+        const bool holding = in.returnHeld && free && m_moment != day::Moment::Night;
         m_held = holding ? m_held + in.camera.dt : 0.0f;
         if (m_held < kReturnSeconds)
         {
             return out;
         }
         m_held = 0.0f;
+        m_ties.LetGo(m_moment, m_day);
         m_moment = day::Moment::Night;
         m_returned = true;
+        if (m_rules != nullptr)
+        {
+            tie::Storm(m_ties, *m_rules, m_day, out.error);
+        }
         out.go = true;
         out.to = m_moment;
         out.place = in.fitsNight && !in.fitsNight();
@@ -195,6 +220,8 @@ class ScenePlay
     day::Moment m_moment = day::Moment::Night; ///< a game starts, and goes on, in the night (DESIGN 4)
     photo::PhotoSpots m_spots;
     photo::Viewfinder m_camera;
+    tie::Ties m_ties;
+    const ledger::Table* m_rules = nullptr;
     Place m_left;        ///< where she stood in the night as she entered the last photo from it
     float m_held = 0.0f; ///< UNITS: seconds Tab has been held
     bool m_returned = false; ///< she has come back from a photo once, in this run or in the one saved

@@ -5,6 +5,7 @@
 
 #include "app/TownRules.h"
 #include "core/Log.h"
+#include "scene/TownEffects.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,7 +31,7 @@ void TownSession::StartStory(const std::filesystem::path& save)
     DL_LOG_INFO("Main", "story: %s", save.empty() ? "nothing is saved" : m_scene.Teaching() == ScenePlay::Lesson::None ? "goes on from the save" : "a new game");
 }
 
-void TownSession::PlayScene(const Frame& frame)
+void TownSession::PlayScene(Frame& frame)
 {
     const ScenePlay::Place here{m_player.Feet(), m_camera.Yaw(), m_camera.Pitch()};
     // F8, --layer and a start of the town's own show a moment that no photo led to: play goes on in that one
@@ -42,6 +43,8 @@ void TownSession::PlayScene(const Frame& frame)
             break;
         }
     }
+
+    TieLines(frame);
 
     ScenePlay::Input in;
     in.camera.dt = frame.dt;
@@ -93,6 +96,63 @@ void TownSession::PlayScene(const Frame& frame)
     // noon then change place on the same pixels. The way back opens round the figure as she stands.
     m_eyeHeld = out.to != day::Moment::Night ? 1.0f : 0.0f;
     DL_LOG_INFO("Main", "to the %s, %s", day::MomentWord(out.to), out.place ? "put at a place" : "where she stands");
+}
+
+void TownSession::TieLines(Frame& frame)
+{
+    tie::Ties& ties = m_scene.Ties();
+    const Vec3 feet = m_player.Feet();
+    if (ties.Update(feet, m_scene.Moment(), m_scene.Progress()))
+    {
+        DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
+    }
+    if (!frame.usePressed || !frame.walking || m_sinking >= 0.0f || m_shove.Holding() || !m_things.Held().empty() ||
+        m_scene.Camera().Raised() > 0.0f)
+    {
+        return;
+    }
+    const tie::Act act = ties.Use(feet, m_scene.Moment(), m_scene.Progress());
+    if (act != tie::Act::None)
+    {
+        DL_LOG_INFO("Stage", "a line %s in the %s", act == tie::Act::Untie ? "untied" : "tied", day::MomentWord(m_scene.Moment()));
+    }
+    if (act != tie::Act::None || ties.Held() != nullptr)
+    {
+        frame.usePressed = false; // spent, or the hands are full: no other use of it this frame
+    }
+}
+
+Vec3 TownSession::Hand() const
+{
+    const Vec3 feet = m_player.Feet();
+    const float sy = std::sin(m_avatarYaw);
+    const float cy = std::cos(m_avatarYaw);
+    return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
+}
+
+int TownSession::AddLines(scene::SceneObject* table, int count, bool shown) const
+{
+    Vec3 hand = Hand();
+    if (shown)
+    {
+        m_gpu.PlayerHand(m_player.Feet(), m_avatarYaw, hand);
+    }
+    const tie::Ties& ties = m_scene.Ties();
+    for (const tie::Line& line : ties.All())
+    {
+        // both moments, each for its own states: during a ripple both are on the screen. The night has only what is left of it.
+        for (const day::Moment moment : {day::Moment::Noon, day::Moment::Evening})
+        {
+            if (line.placed)
+            {
+                const bool held = ties.Held() == &line && moment == m_scene.Moment();
+                const Vec3 to = held ? hand : line.Tied(m_scene.Progress(), moment).knot;
+                count = town::AddBunting(line.end, to, 1u << scene::SceneryOf(moment).state, m_gpu.models.Time(), table, count,
+                                         kDrawCapacity);
+            }
+        }
+    }
+    return count;
 }
 
 float TownSession::AtEye() const

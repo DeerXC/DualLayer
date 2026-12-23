@@ -382,6 +382,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Solids, things, prompts and the developer views go by the prop state in place of two moments: four sets of solids, a place of return that stands in all four, F8 for the ripple, `FROM>TO` in the lists of views (2026-12-23; `scene/Moments.h`, ARCHITECTURE One island).
 - The first frame looks up or down as the town file and `--start` say in first person too (2026-12-23; `src/app/TownSession.cpp`).
 - Into a photo and back in the running game: a game starts at night on the lighthouse gallery, the right button raises the camera, the photo N1 lines up, the shutter enters noon, Tab held returns and saves (2026-12-23, DESIGN 3.1 and 10.6, `app/TownSessionScene.cpp`, `tools/photos.py`).
+- A line untied in one place and tied in another, and the night's result by the rules of the day: the bunting of the aerial thread as logic, prompts and a drawn line; its places on the quay come with the poles (2026-12-23; DESIGN 3.6, 8.8, `scene/Ties.h`, `data/ties.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

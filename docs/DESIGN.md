@@ -205,7 +205,7 @@ For each person saved, that name disappears from the board at the church door an
 | Act | What it is | Code |
 |---|---|---|
 | Push a heavy thing | E grabs and pushes. Blocks and a handcart, on level ground only | `Shove`, kept |
-| Untie, tie | E. Rope, bunting, canvas: untied in one place and tied in another | new, small |
+| Untie, tie | E. Rope, bunting, canvas: untied in one place and tied in another; let go of, or carried off past its length, it is tied to its first place again by the festival people (8.8) | `Ties`, `data/ties.tsv` |
 | Carry a small thing | one in the hand at a time (a lamp under glass and the like) | |
 
 The **place facts** (open sky, under the eaves, below the tide line, bearing a load) are map data, and the table of rules reads them.

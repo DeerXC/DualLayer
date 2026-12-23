@@ -87,6 +87,11 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "no photo can be entered: %s", error.c_str());
     }
+    if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "no line can be untied: %s", error.c_str());
+    }
+    m_scene.SetRules(&m_town.rules);
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
     m_townLamps = town::TownLamps(m_town);

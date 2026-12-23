@@ -116,17 +116,15 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
+    drawn = AddLines(table, drawn, skinShown); // after the pose: a line in her hand ends at the hand of this frame
     // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a
     // safe place is no stride)
     const float stride = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
     m_gpu.models.SetWaterStir(DirectX::XMFLOAT3(feet.x, feet.y, feet.z),
                               frame.dt > 0.0f ? std::min(stride / frame.dt, 10.0f) : 0.0f);
     // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every
-    // lamp near. The hand is a fixed place ahead of the right shoulder.
-    const float sy = std::sin(m_avatarYaw);
-    const float cy = std::cos(m_avatarYaw);
-    const Vec3 hand{feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
-    town::TorchLamp(hand, m_movingLamps);
+    // lamp near.
+    town::TorchLamp(Hand(), m_movingLamps);
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     if (light.halos)
@@ -185,6 +183,14 @@ void TownSession::Render(const Frame& frame)
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
+            if (free && finder.Raised() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
+            {
+                const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
+                prompt = act == tie::Act::Untie ? prompt::Shown{prompt::Kind::Untie, 1.0f}
+                         : act == tie::Act::Tie ? prompt::Shown{prompt::Kind::Tie, 1.0f}
+                         : m_scene.Ties().Held() != nullptr ? prompt::Shown{} // her hands are full: E does nothing else
+                                                             : prompt;
+            }
             if (m_story && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
                 const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());

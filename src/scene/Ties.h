@@ -1,0 +1,347 @@
+// Ties.h - a line untied in one place and tied in another (docs/DESIGN.md 3.6, 8.8), and what the storm makes of where
+// it was tied (3.14).
+// Line:     one end is fixed, the other is tied to one of a few places (data/ties.tsv). Untied, it is in her hands; tied,
+//           the place goes into the Day with the moment (Day::Move), so noon carries into the evening and the night
+//           by the one rule of Day::Where and nothing is kept here but what her hands hold.
+// Left:     a line let go of without a new place (she leaves the moment, or walks off farther than the line is long)
+//           is tied by the festival people to its first place, the tallest pole: the try that fails in 8.8. So a line is
+//           always tied somewhere, and there is no state of a line lying about.
+// Aerial:   the wind rises between the moments, so what hangs on the aerial in one moment has bent it by the next: at noon
+//           it is straight, in the evening bent by noon's line, at night by noon's or the evening's. Untying it in the
+//           evening is therefore too late.
+// Rules:    Storm() reads the table of the day (scene/Ledger.h) for the aerial and gives the thread's flag. It is worked
+//           out anew on each return to the night, so tying the line back undoes the rescue, with no history.
+// Plain C++, no Windows: tested without a window (tests/test_ties.cpp). UNITS: metres.
+#pragma once
+
+#include "scene/Camera.h"
+#include "scene/Day.h"
+#include "scene/Ledger.h"
+#include "scene/Tsv.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace dl::tie
+{
+
+inline constexpr float kReach = 1.6f; ///< UNITS: metres on the ground from the feet to a knot, as for a handle (Things.h)
+inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to which a knot is reached with the arms up
+inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
+
+inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
+
+struct Place
+{
+    std::string name;
+    Vec3 knot{};
+    std::vector<std::string> facts;
+
+    bool Has(const char* fact) const
+    {
+        return std::find(facts.begin(), facts.end(), fact) != facts.end();
+    }
+};
+
+struct Line
+{
+    std::string name;
+    bool placed = false; ///< every knot has its numbers: the line is in the game
+    Vec3 end{};          ///< the fixed end
+    std::vector<Place> places;
+
+    const Place* Find(const std::string& place) const
+    {
+        for (const Place& p : places)
+        {
+            if (p.name == place)
+            {
+                return &p;
+            }
+        }
+        return nullptr;
+    }
+    /// Where the line is tied in `moment`: where the Day says, else the first place.
+    const Place& Tied(const day::Day& day, day::Moment moment) const
+    {
+        const Place* p = Find(day.Where(name, moment));
+        return p != nullptr ? *p : places.front();
+    }
+};
+
+enum class Act
+{
+    None,
+    Untie,
+    Tie
+};
+
+class Ties
+{
+  public:
+    /// The lines, from the text of data/ties.tsv. On a fault: false, `error` names the line of the file, and the lines of
+    /// before are kept.
+    bool Parse(const std::string& table, std::string& error)
+    {
+        std::vector<Line> lines;
+        std::vector<int> unplaced; // by line: how many knots have no numbers yet
+        const bool ok = tsv::EachRow(
+            table,
+            [&](const std::vector<std::string>& cells, int number)
+            {
+                if (cells.size() != 4)
+                {
+                    return tsv::Fail(error, number, "a row has four columns: line, place, knot, facts");
+                }
+                if (!day::IsName(cells[0]) || !day::IsName(cells[1]))
+                {
+                    return tsv::Fail(error, number, "a line and a place are named with letters, digits and _");
+                }
+                Vec3 knot{};
+                const bool placed = cells[2] != "?";
+                if (placed && !Numbers(cells[2], knot))
+                {
+                    return tsv::Fail(error, number, "a knot is x y z, or ?");
+                }
+                if (lines.empty() || lines.back().name != cells[0])
+                {
+                    if (cells[1] != "end")
+                    {
+                        return tsv::Fail(error, number, "a line starts with its row `end`");
+                    }
+                    for (const Line& l : lines)
+                    {
+                        if (l.name == cells[0])
+                        {
+                            return tsv::Fail(error, number, "the rows of a line stand together");
+                        }
+                    }
+                    lines.push_back({cells[0], false, knot, {}});
+                    unplaced.push_back(placed ? 0 : 1);
+                    return cells[3].empty() || tsv::Fail(error, number, "the fixed end has no facts");
+                }
+                if (cells[1] == "end" || lines.back().Find(cells[1]) != nullptr)
+                {
+                    return tsv::Fail(error, number, "a place is named once in a line");
+                }
+                lines.back().places.push_back({cells[1], knot, Facts(cells[3])});
+                unplaced.back() += placed ? 0 : 1;
+                return true;
+            });
+        if (!ok)
+        {
+            return false;
+        }
+        for (std::size_t i = 0; i < lines.size(); ++i)
+        {
+            if (lines[i].places.size() < 2)
+            {
+                error = lines[i].name + ": a line can be tied to two places at least";
+                return false;
+            }
+            lines[i].placed = unplaced[i] == 0;
+        }
+        m_lines = lines;
+        m_held = -1;
+        return true;
+    }
+
+    bool Load(const char* path, std::string& error)
+    {
+        std::string text;
+        return tsv::ReadFile(path, text, error) && Parse(text, error);
+    }
+
+    const std::vector<Line>& All() const
+    {
+        return m_lines;
+    }
+
+    /// The line in her hands; nullptr: none.
+    const Line* Held() const
+    {
+        return m_held < 0 ? nullptr : &m_lines[static_cast<std::size_t>(m_held)];
+    }
+
+    /// What E would do for a body with its feet at `feet`: nothing in the night, where no act changes anything (DESIGN 3.3).
+    Act Offer(const Vec3& feet, day::Moment moment, const day::Day& day) const
+    {
+        int line = -1;
+        const Place* place = nullptr;
+        return Nearest(feet, moment, day, line, place);
+    }
+
+    /// E: unties or ties, as Offer says; the act done.
+    Act Use(const Vec3& feet, day::Moment moment, day::Day& day)
+    {
+        int line = -1;
+        const Place* place = nullptr;
+        const Act act = Nearest(feet, moment, day, line, place);
+        if (act == Act::Untie)
+        {
+            m_held = line;
+        }
+        else if (act == Act::Tie)
+        {
+            TieTo(*place, moment, day);
+        }
+        return act;
+    }
+
+    /// Once a frame: a line held by a body that walked off too far slips out of her hands (LetGo). True when it did.
+    bool Update(const Vec3& feet, day::Moment moment, day::Day& day)
+    {
+        const Line* held = Held();
+        if (held == nullptr)
+        {
+            return false;
+        }
+        float longest = 0.0f;
+        for (const Place& p : held->places)
+        {
+            longest = std::max(longest, Ground(held->end, p.knot));
+        }
+        return Ground(held->end, feet) > longest + kSlack && LetGo(moment, day);
+    }
+
+    /// The hands are emptied without a knot of hers: the festival people tie the line to its first place. True when there
+    /// was a line in them.
+    bool LetGo(day::Moment moment, day::Day& day)
+    {
+        const Line* held = Held();
+        if (held == nullptr)
+        {
+            return false;
+        }
+        TieTo(held->places.front(), moment, day);
+        return true;
+    }
+
+  private:
+    std::vector<Line> m_lines;
+    int m_held = -1; ///< an index into m_lines; -1: the hands are empty
+
+    static float Ground(const Vec3& a, const Vec3& b)
+    {
+        return std::hypot(a.x - b.x, a.z - b.z);
+    }
+
+    Act Nearest(const Vec3& feet, day::Moment moment, const day::Day& day, int& line, const Place*& place) const
+    {
+        Act act = Act::None;
+        float best = kReach;
+        for (std::size_t i = 0; i < m_lines.size() && moment != day::Moment::Night; ++i)
+        {
+            const Line& l = m_lines[i];
+            const bool inHand = m_held == static_cast<int>(i);
+            if (!l.placed || (m_held >= 0 && !inHand))
+            {
+                continue; // the hands are full of another line
+            }
+            for (const Place& p : l.places)
+            {
+                const float up = p.knot.y - feet.y;
+                const float off = Ground(p.knot, feet);
+                if (off > best || up < 0.0f || up > kRise || (!inHand && &p != &l.Tied(day, moment)))
+                {
+                    continue;
+                }
+                best = off;
+                act = inHand ? Act::Tie : Act::Untie;
+                line = static_cast<int>(i);
+                place = &p;
+            }
+        }
+        return act;
+    }
+
+    void TieTo(const Place& place, day::Moment moment, day::Day& day)
+    {
+        const Line& l = *Held();
+        if (l.Tied(day, moment).name != place.name) // back where it was: no act, and noon still carries into this moment
+        {
+            day.Move(l.name, moment, place.name);
+        }
+        m_held = -1;
+    }
+
+    static bool Numbers(const std::string& text, Vec3& out)
+    {
+        std::istringstream in(text);
+        std::string rest;
+        return static_cast<bool>(in >> out.x >> out.y >> out.z) && !(in >> rest) && std::isfinite(out.x) && std::isfinite(out.y) &&
+               std::isfinite(out.z);
+    }
+
+    static std::vector<std::string> Facts(const std::string& text)
+    {
+        std::vector<std::string> out;
+        std::istringstream in(text);
+        std::string fact;
+        while (std::getline(in, fact, ','))
+        {
+            const std::size_t from = fact.find_first_not_of(' ');
+            if (from != std::string::npos)
+            {
+                out.push_back(fact.substr(from, fact.find_last_not_of(' ') - from + 1));
+            }
+        }
+        return out;
+    }
+};
+
+/// Something has hung on the aerial in a moment before `moment`, and the wind has bent it.
+inline bool AerialBent(const Ties& ties, const day::Day& day, day::Moment moment)
+{
+    for (const Line& l : ties.All())
+    {
+        const bool noon = l.Tied(day, day::Moment::Noon).Has(kAerialFact);
+        const bool evening = l.Tied(day, day::Moment::Evening).Has(kAerialFact);
+        if ((moment != day::Moment::Noon && noon) || (moment == day::Moment::Night && evening))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// The night after the storm, worked out from the Day by the table of the day (DESIGN 3.14): the flag `aerial` of the thread
+/// is set when the radio is received and cleared when it is noise. False, with `error`, when the table does not name what
+/// is asked of it; the Day is then as it was.
+inline bool Storm(const Ties& ties, const ledger::Table& rules, day::Day& day, std::string& error)
+{
+    const auto index = [&error](const std::vector<std::string>& names, const char* name)
+    {
+        const std::size_t i = static_cast<std::size_t>(std::find(names.begin(), names.end(), name) - names.begin());
+        if (i == names.size())
+        {
+            error = std::string("the rules of the day do not name ") + name;
+        }
+        return i;
+    };
+    const std::size_t aerial = index(rules.things, "the aerial");
+    const std::size_t line = index(rules.facts, kAerialFact);
+    const std::size_t received = index(rules.results, "received");
+    if (aerial >= rules.things.size() || line >= rules.facts.size() || line >= ledger::kMaxFacts || received >= rules.results.size())
+    {
+        return false;
+    }
+    const ledger::Facts facts =
+        AerialBent(ties, day, day::Moment::Night) ? static_cast<ledger::Facts>(1u << line) : ledger::Facts{0};
+    const auto result = ledger::Apply(rules, aerial, facts);
+    if (result && *result == received)
+    {
+        day.Set("aerial");
+    }
+    else
+    {
+        day.Clear("aerial");
+    }
+    return true;
+}
+
+} // namespace dl::tie

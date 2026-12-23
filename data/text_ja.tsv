@@ -10,13 +10,15 @@ LET GO	手を離す
 GIVE	渡す
 READ	読む
 MAP	地図
-# placeholders until the author's words come: the camera, the shutter and the way back (docs/DESIGN.md 10.6)
+# placeholders until the author's words come: the tying, the camera, the shutter and the way back (docs/DESIGN.md 10.6)
 HOLD RIGHT BUTTON	右ボタン長押し
 CAMERA	カメラ
 LEFT BUTTON	左ボタン
 SHUTTER	シャッター
 HOLD TAB	Tab 長押し
 BACK TO THE NIGHT	夜に戻る
+UNTIE	ほどく
+TIE	結ぶ
 
 # the fixed words of the screen (scene/Words.h)
 HANDS FULL	手がふさがっている

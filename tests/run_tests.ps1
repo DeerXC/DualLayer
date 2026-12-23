@@ -107,6 +107,7 @@ $tests = @(
     @{ Name = "sound";     Sources = @("tests\test_sound.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "photo";     Sources = @("tests\test_photo.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "viewfinder"; Sources = @("tests\test_viewfinder.cpp", "src\core\Config.cpp");                              Flags = @("/WX") },
+    @{ Name = "ties";      Sources = @("tests\test_ties.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "subtitle";  Sources = @("tests\test_subtitle.cpp", "src\core\Config.cpp");                                    Flags = @("/WX") },
     @{ Name = "pages";     Sources = @("tests\test_pages.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "help";      Sources = @("tests\test_help.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },

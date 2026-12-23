@@ -26,6 +26,8 @@ enum class Kind
     Raise,   ///< the camera to the eye
     Shutter, ///< a photo lines up with the world: into it
     Return,  ///< back to the night
+    Untie,   ///< a line where it is tied (scene/Ties.h)
+    Tie,     ///< the line in her hands, to the place in reach
     Count
 };
 
@@ -64,6 +66,10 @@ constexpr Text TextOf(Kind k)
         return {"LEFT BUTTON", "SHUTTER"};
     case Kind::Return:
         return {"HOLD TAB", "BACK TO THE NIGHT"};
+    case Kind::Untie:
+        return {"E", "UNTIE"};
+    case Kind::Tie:
+        return {"E", "TIE"};
     case Kind::Count:
         break;
     }

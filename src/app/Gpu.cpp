@@ -264,6 +264,20 @@ void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
                           shown ? scene::kAllStates : 0u, playerSkinPose);
 }
 
+bool Gpu::PlayerHand(const Vec3& feet, float yaw, Vec3& out) const
+{
+    float inModel[3] = {};
+    if (playerSkinIndex < 0 || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, "rightHand"), inModel))
+    {
+        return false;
+    }
+    const float at[3] = {feet.x, feet.y, feet.z};
+    float inWorld[3] = {};
+    TransformPoint(PlacedAt(at, yaw), inModel, inWorld);
+    out = {inWorld[0], inWorld[1], inWorld[2]};
+    return true;
+}
+
 bool Gpu::Init(const Window& window, const Config& config, int adapter)
 {
     if (!device->Init(window.Handle(), window.Width(), window.Height(), adapter,

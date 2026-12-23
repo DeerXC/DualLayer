@@ -159,7 +159,14 @@ class TownSession
     void UpdateCamera(const Frame& frame);
     /// The viewfinder, the shutter and the way back (scene/ScenePlay.h), and what they ask for: the moment on the screen
     /// and the place of the body.
-    void PlayScene(const Frame& frame);
+    void PlayScene(Frame& frame);
+    /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it.
+    void TieLines(Frame& frame);
+    /// The lines as they hang at noon and in the evening, the one in her hands from her hand (the
+    /// figure's while it is `shown`, else the place of Hand). The new count of `table`.
+    int AddLines(scene::SceneObject* table, int count, bool shown) const;
+    /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.
+    Vec3 Hand() const;
     /// The body put at `at` in one frame, looking along it: what remembers the frames before starts again.
     void PutBody(const ScenePlay::Place& at);
     /// 0 .. 1: how far the view is at her eye: the raised camera, or the view kept there after the shutter.

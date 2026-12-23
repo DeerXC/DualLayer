@@ -119,6 +119,9 @@ struct Gpu
     /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing when no
     /// traveller was read.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);
+    /// UNITS: metres, world: the traveller's right hand as posed now, standing at `feet` and facing `yaw`. False, `out`
+    /// unchanged, with no traveller or no such joint.
+    bool PlayerHand(const Vec3& feet, float yaw, Vec3& out) const;
 
     bool Init(const Window& window, const Config& config, int adapter);
     /// WHY this order: every object must be released before Device::Shutdown reports leaks.

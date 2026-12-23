@@ -1,7 +1,8 @@
 // Day.h - all the progress of a game in one place (docs/DESIGN.md 4 and 12.1): the flags of the threads and favours,
 // the known facts, whom Nagi talked with in which moment, the photos entered and where the things that move were
 // left. The props shown, the conditions of talk (scene/Talk.h), the list, help and the ending ask only a Day.
-// The moments stand still (3.12), so no time of day is kept: a Day is a set of facts that only grows. A move keeps the
+// The moments stand still (3.12), so no time of day is kept: a Day is a set of facts that only grows, but for the flag of
+// a thread, which is a result: it is worked out again on each return to the night and may be cleared (scene/Ties.h). A move keeps the
 // moment it was made in, as a change carries forward only (3.3): a thing stands where its latest move of that moment
 // or an earlier one left it, in the order noon, evening, night.
 // Saving: one slot, written on each return to the night as text of key = value lines that a person can open and read,
@@ -167,6 +168,12 @@ class Day
         }
         m_flags.insert(name);
         return true;
+    }
+
+    /// The flag `name` is not set any more: what it stood for was undone.
+    void Clear(const std::string& name)
+    {
+        m_flags.erase(name);
     }
 
     bool Has(const std::string& name) const
