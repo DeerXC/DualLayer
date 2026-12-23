@@ -18,6 +18,7 @@ from .boulders import stone
 W = spec.WRECK
 SCALE = {k: spec.BOAT[k] * W['scale'] for k in ('length', 'beam', 'depth')}
 PLANK = tone(P['wood'], 0.9)
+PLANK_THICK = 0.045
 
 
 def reef(mesh):
@@ -52,23 +53,44 @@ def station(i):
     return -1.0 + 2.0 * i / STATIONS
 
 
+def inner(u, up, s):
+    """The point of the planks' inner side behind side(u, up, s)."""
+    along, v, w = side(u, up, s)
+    return along, v - s * PLANK_THICK * min(1.0, abs(v) / 0.2), w + PLANK_THICK * (1.0 - up)
+
+
 def hole(m):
-    """What is left where the planks are broken in: their ends, long and short, from both sides, and the ribs that stood behind them."""
+    """What is left where the planks are broken in: their ends, long and short, from both sides, each as thick as a plank and torn across in teeth; behind them the
+    keel, which held, and the ribs that stand on it, broken at their own heights."""
     s = W['hole'][0][1]
     u0, u1 = station(min(i for i, _s in W['hole'])), station(max(i for i, _s in W['hole']) + 1)
-    n = len(W['ends'])
-    for k, (a, b) in enumerate(W['ends']):                              # from the keel up; how far each end reaches in, a share of the hole
-        low, high = (k + 0.04) / n, (k + 0.96) / n
-        colour = W['strake'] if high > 1.0 - 1.0 / (len(SECTION) - 1) else W['bottom']
+    n, teeth = len(W['ends']), W['splinter']
+    pale = tone(PLANK, 1.35)                                            # the wood inside a torn plank
+    bilge = 1.0 / (len(SECTION) - 1)
+    for i in sorted(i for i, _s in W['hole']):                          # the planks under the bilge held
+        a, b = station(i), station(i + 1)
+        m.quad(side(a, 0.0, s), side(b, 0.0, s), side(b, bilge, s), side(a, bilge, s), W['bottom'])
+    for k, (a, b) in enumerate(W['ends']):                              # from the bilge up; how far each end reaches in, a share of the hole
+        ups = bilge + (1.0 - bilge) * np.linspace((k + 0.03) / n, (k + 0.97) / n, len(teeth))
+        colour = W['strake'] if ups[-1] > 1.0 - 1.0 / (len(SECTION) - 1) else W['bottom']
         for edge, reach in ((u0, a), (u1, -b)):
-            tip = edge + reach * (u1 - u0)
-            m.quad(side(edge, low, s), side(tip, low, s), side(tip, high, s), side(edge, high, s), colour)
-            torn = tip + math.copysign(W['splinter'][k % len(W['splinter'])], reach)       # and a point at the end, at the one edge or the other
-            m.tri(side(tip, low, s), side(torn, low + (0.2 + 0.6 * (k % 2)) * (high - low), s), side(tip, high, s), colour)
-    for u in np.linspace(u0, u1, 5)[1:-1]:
-        rib = [np.multiply(side(u, up, s), (1.0, 0.96, 1.0)) for up in (0.03, 0.34, 0.66, 0.97)]
-        for p, q, r in zip(rib, rib[1:], (0.05, 0.045, 0.012)):           # broken to a point at the top
-            m.tube(p, q, 0.05, r, tone(PLANK, 0.75), n=4)
+            tips = [edge + reach * (u1 - u0) + math.copysign(teeth[(j * (1 + k % 2) + k) % len(teeth)], reach) for j in range(len(teeth))]
+            for (t0, up0), (t1, up1) in zip(zip(tips, ups), zip(tips[1:], ups[1:])):
+                m.quad(side(edge, up0, s), side(t0, up0, s), side(t1, up1, s), side(edge, up1, s), colour)
+                m.quad(inner(edge, up1, s), inner(t1, up1, s), inner(t0, up0, s), inner(edge, up0, s), W['inside'])
+                m.quad(side(t0, up0, s), inner(t0, up0, s), inner(t1, up1, s), side(t1, up1, s), pale)
+            for tip, up in ((tips[0], ups[0]), (tips[-1], ups[-1])):    # the long edges
+                m.quad(side(edge, up, s), inner(edge, up, s), inner(tip, up, s), side(tip, up, s), tone(colour, 0.7))
+    dark = tone(PLANK, 0.75)
+    keel = [(x, 0.0, w + 0.05) for x, _v, w in (side(u, 0.0, s) for u in (u0 - 0.1, u1 + 0.1))]
+    m.tube(*keel, 0.09, 0.09, dark, n=6)
+    for u, top in zip(np.linspace(u0, u1, len(W['ribs']) + 2)[1:-1], W['ribs']):
+        rib = [(x, v * 0.86, w + 0.09 * (1.0 - up)) for up in (0.0, 0.17, 0.34, 0.5, 0.67, top) for x, v, w in (side(u, up, s),)]
+        for p, q in zip(rib, rib[1:]):
+            m.tube(p, q, 0.05, 0.05, dark, n=5)
+        lean = np.subtract(rib[-1], rib[-2]) / np.linalg.norm(np.subtract(rib[-1], rib[-2]))
+        for off, high in ((-0.02, 0.10), (0.02, 0.05)):                 # the torn wood on the break
+            m.tube(np.add(rib[-1], (off, 0.0, 0.0)), np.add(rib[-1], (off, 0.0, 0.0)) + lean * high, 0.025, 0.012, pale, n=4)
 
 
 def broken_hull(m):
@@ -132,4 +154,4 @@ def boat(mesh):
     sail(mesh)
     with mesh.part('wood', False):
         for x, y, z, long, angle, tilt in W['planks']:
-            mesh.box((x, y, z), (long, 0.17, 0.035), math.radians(angle), W['strake'] if tilt else PLANK, tilt=(math.radians(tilt), 0.0))
+            mesh.box((x, y, z), (long, 0.17, PLANK_THICK), math.radians(angle), W['strake'] if tilt else PLANK, tilt=(math.radians(tilt), 0.0))
