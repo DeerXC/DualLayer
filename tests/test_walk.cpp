@@ -1,5 +1,5 @@
 // test_walk.cpp - the real body on the stairs and on the edges of the ways (docs/DESIGN.md 7.4, 7.10; CHANGELOG 2026-12-05).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_walk.cpp -o test_walk
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_walk.cpp src/core/Config.cpp -o test_walk
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only walk
 // Reads data/town.dlt (python tools/dlmap.py build). What the other tests do not hold; 1 and 2 the author found in the game:
 //   1. every stair of the town is walked from its foot to its head by the real body, in the evening (the sea stair, the keeper's stair and the cliff stair each stopped the
