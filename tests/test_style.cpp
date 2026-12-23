@@ -1497,8 +1497,8 @@ void TestLightingSets()
         // a coral or gold rim of a clear colour (the grey of a light over the knee kept off it: chroma over 0.10)
         CHECK(OkHue(rim) > 20.0f && OkHue(rim) < 85.0f && OkChroma(rim) > 0.10f && OkLab(rim).x > OkLab(shaded).x + 0.1f);
     }
-    // the storm night: no stars; a near-grey blue of chroma 0.02 to 0.03 in its middle tones (L 0.32 to 0.36) over the
-    // whole sky; sky and land about as bright
+    // the storm night: no stars; a near-grey blue of chroma 0.02 to 0.03 in its middle tones (L 0.32 to 0.36): the zenith keeps
+    // that chroma, the paler horizon a little under it, and the two lie a little either side of that lightness
     const dl::LightingSet storm = ShippedSet(dl::kLightNight);
     CHECK(storm.stars == 0.0f);
     for (const bool zenith : {true, false})
@@ -1507,6 +1507,8 @@ void TestLightingSets()
         CHECK(OkChroma(sky) > 0.015f && OkChroma(sky) < 0.035f && OkLab(sky).x > 0.28f && OkLab(sky).x < 0.40f);
         CHECK(OkHue(sky) > 220.0f && OkHue(sky) < 280.0f); // still a blue
     }
+    const float3 stormTop = skySeen(dl::kLightNight, true);
+    CHECK(OkChroma(stormTop) > 0.02f && OkChroma(stormTop) < 0.03f);
     // the clear night: a bright ultramarine (hue 250 to 265, chroma 0.06 to 0.12) brighter than the land, the zenith and the
     // band over the horizon alike; the zenith at the saturated end of the range (over 0.10)
     const float3 clearTop = skySeen(dl::kLightClear, true);
