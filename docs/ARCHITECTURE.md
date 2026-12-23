@@ -429,8 +429,10 @@ A drawn vertex takes the place its shares give plus its offset, and its normal i
 In the picture the body between the skirt's hem and its top is written 4.5 cm further from the eye in depth alone (`VSSkinned`, `clothSpan`), so where a bent hip comes through between two columns the skirt is what is seen; and the cooker takes out the body's triangles from the top of the thighs to the waistband (`skirt.py` `hide`), as in the fold of a raised hip the skin comes up as high as the band and no skirt is outside it.
 The motion has its part in it: a thigh raised level with the hips pitched far ahead stands over the waistband, so the sprint leans from the back (`player.toml`).
 The skirt was cloth before: 624 particles solved by XPBD in eight substeps on the GPU, with capsules for the legs, a backstop on the body, a tether to the skinned place and a ceiling at the waist. The length of the cloth, the leg and the waist each moved a particle their own way in every step, so where they disagreed it twitched, and it hung on a raised thigh as a sack. Tried on the way: the angle of each link as a string drawn over the leg, which has no twitch but the same sack.
+`render/HandRoom` then turns the upper arms out so far that wrist, knuckles and finger tips have 2.5 cm to the skirt's nearest link: the skirt hangs by the legs alone, so the arms can follow it. It is measured on the pose before it, so it does not feed on itself.
+The hands were cleared by keys before; the next motion, or a fade between two, had one in the cloth again.
 The cost on the test machine is logged every 600 frames ("skirt: ... ms a frame on the CPU").
-`tests/test_skirt.cpp` checks the build, the pose at rest, a raised thigh, a swing, three frame rates, inertia, the air and the resets.
+`tests/test_skirt.cpp` checks the build, the pose at rest, a raised thigh, a swing, three frame rates, inertia, the air, the hands and the resets.
 
 ### The gaze
 

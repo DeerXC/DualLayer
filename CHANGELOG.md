@@ -305,6 +305,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The camera built again with rounded edges and a stepped lens, on the small of the back; the strap one width all round, its ends in the camera's lugs (2026-12-23, ARCHITECTURE The camera on its strap, `tools/skin/carry.py`).
 - Nagi's look at rest: lids a little down, a slate iris with light from below, a grey white of the eye (2026-12-23, DESIGN 6.7, `data/character/nagi.toml`).
 - Nagi's face, neck and hair: the lamps as one light through the drawn shade, no edge down the middle of the face, the neck lit as one sheet with one painted shadow; the lids' lines, the fringe and the hair drawn anew (2026-12-23, ARCHITECTURE The light of a character, `tools/skin/faceshade.py`, `tools/skin/cook.py`).
+- The hands stay outside the skirt in every motion: a layer after the skirt turns the arms out (2026-12-23, ARCHITECTURE The skirt, `render/HandRoom`).
 - A jump out of a stand bends the knees first; the arms open over a landing; the sprint leans from the back, the walk's chest is up, the stop is calmer, the strap lies over the waistband (2026-12-23, DESIGN 3.7, `data/motion/player.toml`, `render/Lean`).
 - The skirt follows a thigh down: the air she runs into lays its front on the legs, and the body it covers is not drawn (2026-12-23, ARCHITECTURE The skirt, `render/Skirt`).
 - Shade painted into the figure as it is cooked: fringe, chin, collar, strap, hem, the blouse's folds, the pleats (2026-12-23, ARCHITECTURE The light of a character, `tools/skin/cast.py`).

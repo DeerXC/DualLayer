@@ -234,6 +234,10 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     {
         const auto start = std::chrono::steady_clock::now();
         playerSkirt.Update(playerSkirtMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), m.dt, models.SkirtLook());
+        if (playerHands.Apply(playerSkirtMesh, playerSkirt.Cage(), playerSkin, turns, m.dt)) // the skirt hangs by the legs alone
+        {
+            playerSkinPose = SkinMatrices(playerSkin, turns);
+        }
         playerSkirtMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
         if (++playerSkirtFrames == 600)
         {
@@ -413,6 +417,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         if (BuildSkirt(playerSkin, "Skirt", playerSkirtMesh, skirtError))
         {
             RemoveSprings(playerSkin, "Skirt");
+            playerHands.Set(playerSkin);
             DL_LOG_INFO("Gpu", "traveller's skirt: %u columns of %u links over %zu vertices of the body",
                         playerSkirtMesh.columns, playerSkirtMesh.rows - 1 - playerSkirtMesh.band, playerSkirtMesh.body.size());
         }

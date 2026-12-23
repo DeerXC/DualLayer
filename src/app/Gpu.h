@@ -21,6 +21,7 @@
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
 #include "render/SkinModel.h"
+#include "render/HandRoom.h"
 #include "render/Skirt.h"
 #include "render/SpringBones.h"
 #include "scene/Camera.h" // Vec3
@@ -73,6 +74,7 @@ struct Gpu
     SpringBones playerSprings; ///< the traveller's hair and tie, swinging after the clips (with clips)
     SkirtMesh playerSkirtMesh; ///< its skirt as built from the model (render/Skirt.h); no vertices: the springs swing it
     Skirt playerSkirt;         ///< that skirt's shape and swing, after the springs (with clips)
+    HandRoom playerHands;      ///< keeps the hands outside it
     double playerSkirtMs = 0.0; ///< the CPU's time on it since the last line of the log
     int playerSkirtFrames = 0;
     std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
@@ -95,9 +97,9 @@ struct Gpu
         bool jumping = false;
         float verticalSpeed = 0.0f; ///< UNITS: m/s, up
         float landWeight = 0.0f;    ///< 0 .. 1
+        bool squatting = false;     ///< the knees bend for a jump out of a stand (Player::Squat)
         float bodySpeed = 0.0f;     ///< UNITS: m/s: the body's speed on the ground (Player::WalkSpeedNow), unsmoothed
         float wishSpeed = 0.0f;     ///< UNITS: m/s the keys ask for (Player::WishSpeed; 0: no key)
-        bool squatting = false;     ///< the knees bend for a jump out of a stand (Player::Squat)
         float brakeLeft = 0.0f;     ///< UNITS: metres the brake still takes the body (Player::BrakeLeft)
         bool turningBack = false;   ///< the keys point back while the body brakes (Player::TurningBack)
         Vec3 feet{};                ///< where the model stands (the shown feet)

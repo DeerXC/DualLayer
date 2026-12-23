@@ -1,6 +1,7 @@
 // test_skirt.cpp - tests of the skirt that follows the legs (render/Skirt.h; no window, no GPU), on a model built in code:
 // hips, two thighs as tubes with a knee under each, and a flared skirt of 8 rings of 16 columns with its cage.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_skirt.cpp src/render/Skirt.cpp src/render/SkinModel.cpp
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_skirt.cpp src/render/Skirt.cpp src/render/HandRoom.cpp
+//       src/render/FootIk.cpp src/render/SkinModel.cpp
 //       src/render/Material.cpp src/core/Config.cpp -o test_skirt
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only skirt
 // What is checked:
@@ -11,10 +12,12 @@
 //      that side goes out and up with it, the far side stays within 15 degrees, the waistband does not move
 //   4. a swing taken in small steps is smooth: no link turns faster than a few times the thigh; let go, it falls back to rest
 //   5. the same after a second at 30, 60 and 144 frames a second
-//   6. started into a walk, the hem lags behind; at an even speed it hangs as standing
+//   6. started into a walk, the hem lags behind; at an even speed it hangs as standing, but for the air, which holds the front in
+//      and the back a little out; a hand that hangs inside it is moved out, and back when the skirt is gone
 //   7. a jump of the figure and numbers that are none set the skirt where the pose puts it
 // Returns 1 when a check fails.
 #include "check.h"
+#include "render/HandRoom.h"
 #include "render/Skirt.h"
 
 #include <algorithm>
@@ -405,6 +408,68 @@ void TestAir()
     CHECK(back > 3.0f && back < 20.0f);
 }
 
+// An arm that hangs with its hand inside the skirt is turned out until the hand has its room, and comes back after; one
+// that hangs clear of it is left alone.
+void TestHands()
+{
+    dl::SkinModel model = Figure();
+    const dl::SkirtMesh mesh = Mesh(model);
+    const char* names[4] = {"leftUpperArm", "leftHand", "rightUpperArm", "rightHand"};
+    const float places[4][3] = {{0.16f, 1.35f, 0.0f}, {0.05f, 0.80f, 0.0f}, {-0.16f, 1.35f, 0.0f}, {-0.60f, 0.80f, 0.0f}};
+    const std::size_t first = model.joints.size();
+    for (int k = 0; k < 4; ++k)
+    {
+        dl::SkinJoint j;
+        const bool hand = k % 2 == 1;
+        j.name = names[k];
+        j.parent = hand ? static_cast<int>(first) + k - 1 : 0;
+        const float from[3] = {hand ? places[k - 1][0] : 0.0f, hand ? places[k - 1][1] : 0.0f, 0.0f};
+        j.localBind = At(places[k][0] - from[0], places[k][1] - from[1], places[k][2]);
+        j.inverseBind = At(-places[k][0], -places[k][1], -places[k][2]);
+        model.joints.push_back(j);
+    }
+    dl::HandRoom hands;
+    CHECK(hands.Set(model));
+    const std::vector<dl::Affine> pose(model.joints.size());
+    // the skirt at the height of the hand, on the hand's side
+    float wall = 0.0f;
+    for (std::size_t i = 0; i < mesh.rest.size() / 3; ++i)
+    {
+        if (std::fabs(mesh.rest[3 * i + 1] - 0.80f) < 0.04f)
+        {
+            wall = std::max(wall, mesh.rest[3 * i]);
+        }
+    }
+    CHECK(wall > 0.06f && wall < 0.3f); // the hand hangs inside it
+    std::vector<dl::Affine> turns;
+    float before = places[1][0];
+    float jump = 0.0f;
+    for (int f = 0; f < 60; ++f)
+    {
+        turns = pose;
+        CHECK(hands.Apply(mesh, mesh.rest, model, turns, kDt));
+        const float x = dl::PoseGlobals(model, turns)[first + 1].m[3][0];
+        jump = std::max(jump, std::fabs(x - before));
+        before = x;
+    }
+    const std::vector<dl::Affine> posed = dl::PoseGlobals(model, turns);
+    CHECK(posed[first + 1].m[3][0] > std::min(wall, places[1][0] + 0.10f)); // out of it, or as far as an arm is moved
+    CHECK(jump < 0.07f);
+    CHECK(std::fabs(posed[first + 3].m[3][0] - places[3][0]) < 1.0e-5f); // the other hand hangs beside it
+    // the skirt gone up: the arm is back in its pose after a while
+    std::vector<float> high = mesh.rest;
+    for (std::size_t i = 0; i < high.size() / 3; ++i)
+    {
+        high[3 * i + 1] += 1.0f;
+    }
+    for (int f = 0; f < 120; ++f)
+    {
+        turns = pose;
+        hands.Apply(mesh, high, model, turns, kDt);
+    }
+    CHECK(std::fabs(dl::PoseGlobals(model, turns)[first + 1].m[3][0] - places[1][0]) < 1.0e-3f);
+}
+
 void TestResets()
 {
     const dl::SkinModel model = Figure();
@@ -436,6 +501,7 @@ int main()
     TestRates();
     TestInertia();
     TestAir();
+    TestHands();
     TestResets();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
