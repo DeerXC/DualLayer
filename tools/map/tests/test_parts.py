@@ -13,7 +13,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, ferry, lighthouse, radio_room, scenes, wreck  # noqa: E402
+from island.parts import aerial, boats, church, ferry, harbour, lighthouse, radio_room, scenes, wreck  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -141,6 +141,41 @@ class BoatTest(unittest.TestCase):
             half, gunwale, keel = boats.hull_section(t, spec.BOAT["beam"], depth)
             self.assertLess(-keel, sea - wave)
             self.assertGreater(gunwale, boats.FLOOR * depth + 0.2)
+
+
+class BerthTest(unittest.TestCase):
+    """The boats that lie in the harbour in the storm night of a mended aerial (spec.BERTHS and the outer ones)."""
+
+    @staticmethod
+    def plan(x, y, way):
+        b, t = spec.BOAT, np.linspace(-1.0, 1.0, 11)
+        half = np.array([boats.hull_section(s, b["beam"], b["depth"])[0] for s in t])
+        u, v = np.concatenate([t, t[::-1]]) * b["length"] / 2, np.concatenate([half, -half[::-1]])
+        return Polygon(np.stack([x + u * math.cos(way) - v * math.sin(way), y + u * math.sin(way) + v * math.cos(way)], axis=1))
+
+    def setUp(self):
+        by_day = harbour.day_spots(range(len(harbour.BOAT_SPOTS) + len(spec.FAIR_BOATS)))
+        self.outer = {k: self.plan(x, y, a) for k, x, y, a in by_day if k not in spec.BERTHS}
+        self.night = {**self.outer, **{k: self.plan(x, y, a) for k, x, y, a in harbour.berths()}}
+        self.day = {k: self.plan(x, y, a) for k, x, y, a in by_day}
+
+    def test_no_boat_touches_another_or_the_quay(self):
+        for hulls in (self.day, self.night):
+            for i in hulls:
+                self.assertTrue(all(hulls[i].distance(hulls[j]) > 0.05 for j in hulls if j < i), i)
+                self.assertTrue(all(y < terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3 for x, y in hulls[i].exterior.coords), i)
+
+    def test_the_ropes_hold_at_both_ends_and_cross_no_boat(self):
+        """From a turn on a bollard over the coping to the stern or the bow of the boat's own hull."""
+        for boat in harbour.berths():
+            for post, line in zip(spec.BERTHS[boat[0]][2:], harbour.moorings(*boat)):
+                turn, edge, end = line
+                self.assertIn(post, spec.ART["harbour"]["bollards"])
+                self.assertAlmostEqual(math.hypot(turn[0] - post, turn[1] - terrain.quay_face(post) - 0.7), spec.ROPE["round"])
+                self.assertGreater(edge[2], spec.QUAY_Z + spec.QUAY_STONE["lip"])
+                self.assertLess(self.night[boat[0]].distance(Point(*end[:2])), 0.02)
+                path = LineString([p[:2] for p in line])
+                self.assertTrue(all(path.distance(hull) > 0.3 for k, hull in self.night.items() if k != boat[0]))
 
 
 class WreckTest(unittest.TestCase):

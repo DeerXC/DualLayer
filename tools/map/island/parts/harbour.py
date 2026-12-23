@@ -10,7 +10,7 @@ from ..mesh import COLOUR_STEP, P, plaster
 from ..solids import gate, hut as HS, office as OS
 from . import looks
 from .blocks import bollard, centre_half, emit_block, street_lamp, timber_pile, tone
-from .boats import moored
+from .boats import cleats, moored, rope
 from .houses import KIND_PLASTER, drawn, windows
 
 yf = T.quay_face
@@ -222,11 +222,62 @@ BOAT_SPOTS = [(-14, -33.0, 0.15), (-5, -35.0, -0.1), (2, -36.5, 0.3), (21, -34.5
 BOAT_COLOURS = [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.88, 0.82, 0.68), (0.30, 0.50, 0.36), (0.9, 0.7, 0.2)]
 
 
-def boats(mesh):
-    """Boats moored in the basin and the fair's boats along the pier (drawn, not stood on). They are out in the night of a broken aerial (town/__init__.py of_the_night)."""
-    fair = [(x, y, -math.pi / 2) for x, y in spec.FAIR_BOATS]
-    for k, (x, y, a) in enumerate(BOAT_SPOTS + fair):
+def day_spots(numbers):
+    """(number, x, y, the way of the bow) of the boats of `numbers`, where they lie by day: in the basin, and after them the fair's along the pier, bow to the sea."""
+    spots = BOAT_SPOTS + [(x, y, -math.pi / 2) for x, y in spec.FAIR_BOATS]
+    return [(k, *spots[k]) for k in numbers]
+
+
+def float_all(mesh, boats):
+    for k, x, y, a in boats:
         moored(mesh, x, y, a, BOAT_COLOURS[k % len(BOAT_COLOURS)], k)
+
+
+def berths():
+    """(number, x, y, the way of the bow) of the boats called back to the quay (spec.BERTHS): along its face."""
+    along = lambda x: math.atan2(yf(x + 1.0) - yf(x - 1.0), 2.0)
+    return [(k, x, yf(x) - off, along(x)) for k, (x, off, _s, _b) in spec.BERTHS.items()]
+
+
+def moorings(k, x, y, a):
+    """The two ropes of a boat at the quay, as points: from a turn on the bollard over the edge of the coping to the stern and the bow."""
+    R, top = spec.ROPE, spec.QUAY_Z + spec.QUAY_STONE['lip']
+    out = []
+    for post, end in zip(spec.BERTHS[k][2:], cleats(x, y, a)):
+        middle = np.array([post, yf(post) + 0.7])
+        way = np.array(end[:2]) - middle
+        way /= np.linalg.norm(way)
+        turn = middle + way * R['round']
+        s = np.linspace(0.0, 4.0, 401)[:, None]                         # to the outer edge of the coping, where the rope bends down
+        path = turn + way * s
+        edge = path[int(np.argmax([y < yf(x) - spec.QUAY_STONE['front'] - COPING_PROUD for x, y in path]))]
+        out.append([(*turn, spec.QUAY_Z + R['high']), (*edge, top + R['over']), end])
+    return out
+
+
+def boats(mesh):
+    """The boats that lie in one place in every moment they are there: the outer ones of the basin and the fair's, tied to the heads of the pier's piles. Drawn, not stood
+    on, as all the boats are; they are out in the night of a broken aerial (town/__init__.py of_the_night)."""
+    fair = range(len(BOAT_SPOTS), len(BOAT_SPOTS) + len(spec.FAIR_BOATS))
+    float_all(mesh, day_spots([k for k in range(len(BOAT_SPOTS)) if k not in spec.BERTHS] + list(fair)))
+    for _k, x, y, a in day_spots(fair):
+        side = math.copysign(1.1, x - spec.PIER_X)
+        for end in cleats(x, y, a):
+            pile = yf(spec.PIER_X) - 3.0 * round((yf(spec.PIER_X) - end[1]) / 3.0)
+            rope(mesh, [(spec.PIER_X + side + math.copysign(0.15, side), pile, 0.62), end])
+
+
+def by_day(mesh):
+    """The boats of spec.BERTHS where they lie at noon, in the evening and in the festival night."""
+    float_all(mesh, day_spots(spec.BERTHS))
+
+
+def berthed(mesh):
+    """The same boats in the storm night, called back in time: along the quay, each held by two ropes."""
+    float_all(mesh, berths())
+    for boat in berths():
+        for line in moorings(*boat):
+            rope(mesh, line)
 
 
 def slipway_z(y):

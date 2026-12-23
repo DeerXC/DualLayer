@@ -97,9 +97,9 @@ def noon_only(out, mats):
 
 
 def of_the_night(out, mats):
-    """What depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, and the
-    wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    for make, states in ((harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN)):
+    """What depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
+    them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
+    for make, states in ((harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN)):
         m = M.Mesh()
         make(m)
         V, C, _e, _k, _s, role, solid = m.arrays()

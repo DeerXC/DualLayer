@@ -152,7 +152,7 @@ NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.
                                                                      # cork each float_every metres on it
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
-FAIR_BOATS = [(11.4, -30.5), (11.4, -35.3), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
+FAIR_BOATS = [(11.4, -30.5), (11.4, -35.6), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
@@ -314,6 +314,10 @@ AERIAL = dict(foot=(1.6, -21.55), length=9.0, radius=0.10, split=2.4, knot=1.6, 
 # the water; no stone across the pier and the slipway (`gaps`, x from .. to)
 QUAY_STONE = dict(block=1.3, course=0.55, foot=-0.65, front=0.8, lip=0.05, coping=1.0, weed=0.35, gaps=((8.0, 10.4), (39.6, 43.8)))
 BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
+# the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
+# the line of the face to the middle of the boat) and the bollards that hold its stern and its bow (x). The other boats keep their places (harbour.BOAT_SPOTS)
+BERTHS = {7: (-16.4, 4.4, -20.0, -13.5), 0: (-10.0, 4.4, -13.5, -7.0), 1: (-3.4, 4.8, -7.0, -0.5), 2: (3.0, 5.0, -0.5, 6.0)}
+ROPE = dict(r=0.018, sag=0.07, round=0.19, high=0.33, over=0.03)      # a mooring rope: its radius, its sag (a part of its length), the radius and the height of its turn on a bollard, how far over the coping it runs
 # the wrecked boat of the night of a broken aerial (parts/wreck.py, DESIGN 8.8), on the beach west of the sea gate: `scale` times spec.BOAT, its waterline's middle `at`, the bow's
 # `heading`, the `heel` (its seaward side up) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, from the keel up, with their `splinter`;
 # the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, the columns `torn` open (column, from this row down);

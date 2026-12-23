@@ -7,11 +7,14 @@ Mesh.box winds its faces.
 """
 import math
 
+import numpy as np
+
 from .. import spec
 from ..mesh import P
 from .blocks import tone
 
 STATIONS = 10
+HEMP = (0.50, 0.44, 0.34)          # the ropes
 FLOOR = 0.13                       # the floor over the waterline, a part of the depth: over the highest wave of the storm, since the sea is drawn through what lies under it
 SECTION = [(1.0, 1.0), (0.96, 0.35), (0.6, -0.75), (0.0, -1.0)]       # (part of the half-beam, part of the height: 1 the gunwale, -1 the keel) from the gunwale down
 
@@ -93,6 +96,32 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=())
             else:
                 mesh.quad(A, B, C, D, tone(col, 1.15))
     return place
+
+
+def rope(mesh, points):
+    """A mooring rope through `points`: over the stone it is taut, the last span hangs free and sags by spec.ROPE sag."""
+    R = spec.ROPE
+    with mesh.part('cloth', False):
+        for k, (p, q) in enumerate(zip(points, points[1:])):
+            p, q = np.asarray(p, float), np.asarray(q, float)
+            long = float(np.linalg.norm(q - p))
+            n = max(3, int(long / 0.45))
+            sag = R['sag'] * long if k == len(points) - 2 else 0.0
+            s = np.linspace(0.0, 1.0, n + 1)[:, None]
+            line = p + (q - p) * s - np.array([0.0, 0.0, sag]) * 4 * s * (1 - s)
+            for a, b in zip(line, line[1:]):
+                mesh.tube(a, b, R['r'], R['r'], HEMP, n=4, cap=False)
+
+
+def cleats(x, y, a):
+    """Where the ropes of a boat hold (its stern, its bow): on the middle of the transom and on the stem, at the gunwale."""
+    b = spec.BOAT
+    out = []
+    for t in (-0.98, 0.94):
+        _half, gunwale, _keel = hull_section(t, b['beam'], b['depth'])
+        u = t * b['length'] / 2
+        out.append((x + u * math.cos(a), y + u * math.sin(a), spec.WATER_Z + gunwale))
+    return out
 
 
 def moored(mesh, x, y, a, col, k):
