@@ -10,7 +10,7 @@
 // left foot lifts that ankle by the step and leaves the right; a step down lowers the hips by its depth, sets the left
 // ankle on it and bends the right knee forward with the ankle where it was; weight 0 changes nothing; over the swing
 // speed a swinging foot is left to the clip while the planted one is lifted; a landing's dip lowers the hips while
-// the ankles stay on the floor; coming down from the air the ankles are the clip's as they land. The lock holds a foot that is low and still in the world, lets go past lockRelease, by
+// the ankles stay on the floor; coming down from the air the ankles are the clip's as they land; feet that a pose has under the ground are put on it. The lock holds a foot that is low and still in the world, lets go past lockRelease, by
 // a fast move of the clip's ankle in the world and before it would pull a bent knee straight, with no jump.
 // Returns 1 when a check fails.
 #include "check.h"
@@ -407,6 +407,24 @@ void TestComingDown()
     }
 }
 
+// a pose whose feet are under the ground, as half way between a crouch and a stand: they are put on it, the hips stay
+void TestSunk()
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const float feet[3] = {0.0f, 0.0f, 0.0f};
+    std::vector<Affine> turns(model.joints.size());
+    turns[kHips].m[3][1] = -0.10f;
+    ik.Apply(model, turns, -0.10f, 0.0f, 1.0f, 0.0f, feet, 0.0f, ProbeOf(Floor{}), 1.0f / 60.0f);
+    const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+    CHECK(Near(Place(g, kHips)[1], 0.9f));
+    CHECK(Place(g, kLeftFoot)[1] > 0.08f && Place(g, kLeftFoot)[1] < 0.101f);
+    CHECK(Place(g, kRightFoot)[1] > 0.08f && Place(g, kRightFoot)[1] < 0.101f);
+    CHECK(Place(g, kLeftLower)[2] > 0.05f); // the knee gives
+    CheckLengths(g);
+}
+
 void TestLegs()
 {
     const dl::SkinModel model = Legs();
@@ -485,6 +503,7 @@ int main()
     TestTwoBone();
     TestLegs();
     TestComingDown();
+    TestSunk();
     TestLock();
     TestLockStretch(1.0f);
     TestLockStretch(0.3f);

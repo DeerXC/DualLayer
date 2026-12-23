@@ -7,6 +7,7 @@
 // Method:  per frame, after the clip pose:
 //          1. where each ankle (and the toes) would be, from the clip; the floor under each, through `probe`; how much
 //             higher or lower that floor is than the body's feet (`lift`, eased, clamped to reachUp / reachDown).
+//             An ankle or toes lower than they are in a foot that stands are raised by the difference first.
 //          2. the hips go down by the lower foot's drop (and by the landing's dip), so the leg that must reach down
 //             can; the other leg then bends more. Then further where a leg would still have to be straighter than
 //             lockKneeMin of bend (or than the clip has it) to reach its target (hips held over a lower floor).
@@ -130,6 +131,7 @@ private:
         int foot = -1;
         int toes = -1;
         float restAnkle = 0.0f; ///< UNITS: metres: the ankle's height at rest (model space, the soles at 0)
+        float restToes = 0.0f;  ///< UNITS: metres: the toe joint's
         Affine restUpper;       ///< the thigh's turn at rest (model space), for the way its knee faces
     };
     /// UNITS: seconds the way back of a foot that let go takes: a step's, else lockReturnSeconds.

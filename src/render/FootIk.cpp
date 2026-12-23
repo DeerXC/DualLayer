@@ -10,6 +10,8 @@ namespace dl
 namespace
 {
 
+constexpr float kSoleGives = 0.015f; ///< UNITS: metres a clip may roll a foot under its height at rest before it is raised
+
 float Dot(const float a[3], const float b[3])
 {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -233,6 +235,7 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
             return false;
         }
         leg.restAnkle = rest[static_cast<std::size_t>(leg.foot)].m[3][1];
+        leg.restToes = leg.toes >= 0 ? rest[static_cast<std::size_t>(leg.toes)].m[3][1] : 0.0f;
         leg.restUpper = rest[static_cast<std::size_t>(leg.upper)];
     }
     m_ready = m_hips >= 0;
@@ -320,6 +323,11 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         // landing and pressed the feet into the ground
         const float want = found && weight > 0.0f ? std::clamp(floor - feet[1], -m_s.reachDown, m_s.reachUp) : 0.0f;
         m_lift[k] = m_first ? want : m_lift[k] + (want - m_lift[k]) * footEase;
+        // no lower than a foot that stands: half way through a fade out of a crouch the hips of one pose and the legs of the
+        // other put it into the ground
+        const float toes = leg.toes >= 0 ? g[static_cast<std::size_t>(leg.toes)].m[3][1] : leg.restToes;
+        const float sunk = std::max(leg.restAnkle - clipAnkle[k][1], leg.restToes - toes) - kSoleGives;
+        clipAnkle[k][1] += std::max(sunk, 0.0f);
         const float over = clipAnkle[k][1] - leg.restAnkle;
         const float planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
         w[k] = weight * (1.0f - swing + swing * planted);
