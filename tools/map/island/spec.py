@@ -437,7 +437,7 @@ REWARD = {
     'masonwall': "the mason's wall in the olive terraces, his mark on its cap (Q2, a reward of exploring)",
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
     'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar, the child's paper lantern at their foot (Q4 clue)",
-    'keeperpath': "the keeper's cottage: the child's room, the chalk map marked 銇层伩銇ゃ亶銇?(a clue of Q4)",
+    'keeperpath': "the keeper's cottage: the child's room, the chalk map marked ひみつきち (a clue of Q4)",
     'church_in': 'the nave: the pews and the altar (a story)',
 }
 

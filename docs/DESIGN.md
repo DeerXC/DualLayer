@@ -1144,7 +1144,7 @@ The body's numbers are in `config/default.ini`; the furthest jump is measured by
 Performance, on the author's computer (a laptop with an RTX 5060) at 1920×1080: the GPU takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo, which gives about 60 fps on a mid-range desktop card.
 `tools/perf.ps1` measures a few fixed views at 1920×1080 in each of the four lightings and in the step into a photo, and says each time within the budget or over it.
 A low-quality switch serves weak computers: half-resolution rendering, MSAA down to 2× or off, no screen-space reflections and no depth of field.
-Today a frame takes 2.2 to 4.7 ms at 1920×1080 (noon the least, the storm night the most), and 4.5 to 5.8 ms in the step into a photo.
+Today a frame takes 2.5 to 4.4 ms at 1920×1080 (noon the least, the evening and the storm night the most), and 4.9 to 6.1 ms in the step into a photo.
 
 ## 12. Order of work
 
