@@ -37,7 +37,7 @@ struct RainSettings
     float glow = 1.0f;       ///< 0 .. 2: how much the lamps light the drops near them
     float wet = 1.0f;        ///< 0 .. 1: the wet look of stone (darker, a sheen, the sky
                              ///< reflected)
-    float overcast = 1.0f;   ///< 0 .. 1: the sky under cloud (a slate deck over all of it at 1, 6.11), and the moon as a soft glow
+    float overcast = 1.0f;   ///< 0 .. 1: the sky under cloud (a slate deck over all of it at 1, 6.11), and the moon only a brighter edge of it
     float fog = 0.08f;       ///< 0 .. 1: how much thicker the fog is in rain
 
     // light, distance and height (6.11)

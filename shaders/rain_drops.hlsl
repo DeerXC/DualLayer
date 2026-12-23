@@ -17,6 +17,7 @@
 // KEEP IN SYNC:     struct RainDropConstants in src/render/RainSettings.h (field for field; 160 bytes, ten registers).
 #include "common.hlsli"
 #include "frame.hlsli"
+#include "lighting.hlsli" // CloudNoise, which the film of water on stone (rain.hlsli RainFilm) reads
 #include "rain.hlsli"
 
 cbuffer RainDrops : register(b3)

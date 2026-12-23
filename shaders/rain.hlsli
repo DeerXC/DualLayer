@@ -198,6 +198,37 @@ float3 RainReflect(float3 sky, float wetness)
     return sky * (0.3f * saturate(wetness));
 }
 
+#define RAIN_FILM_SIZE 5.0f   // UNITS: metres: the size of the places where more or less water stands on level stone ...
+#define RAIN_FILM_LEAST 0.45f // ... and the film between them, a part of that in them
+#define RAIN_FILM_DARK 0.25f  // the part of the stone's own light the water takes
+#define RAIN_FILM_LAMP 0.30f  // the strength of a lamp's image on the film ...
+#define RAIN_FILM_LONG 0.014f // ... and its spread, the slope variance of the film along the view ...
+#define RAIN_FILM_WIDE 0.0015f // ... and across it: seen low over the ground the image is a long streak toward the eye
+
+// How much of a film of water stands on the stone at (x, z), 0 .. 1: on level ground only (`ny`: the y of its normal), everywhere there in
+// the rain, more of it in broad places without an edge, `wetness` that of the face (RainWetness). The film is a dark mirror: the stone
+// under it is darker, and the sky and the lamps lie on it.
+float RainFilm(float x, float z, float ny, float wetness)
+{
+    const float level = saturate((ny - 0.96f) * 40.0f);
+    const float n = CloudNoise(x / RAIN_FILM_SIZE + 5.3f, z / RAIN_FILM_SIZE - 2.9f);
+    return saturate(wetness) * level * lerp(RAIN_FILM_LEAST, 1.0f, smoothstep(0.2f, 0.8f, n));
+}
+
+// The part of what the film mirrors that the eye sees, at the cosine `nv` of the view on it: Schlick's curve with a lower power, for the
+// tilted grains of wet stone mirror toward the eye before a level film would; never the whole of it.
+float RainFilmMirror(float nv)
+{
+    return 0.14f + 0.56f * pow(1.0f - saturate(nv), 2.5f);
+}
+
+// What the grain of the stone leaves of a lamp's streak at (x, z), 0.25 .. 1: the film dips between the grains, a hand wide and less.
+float RainFilmGrain(float x, float z)
+{
+    const float n = 0.5f * (CloudNoise(x * 9.0f, z * 9.0f) + CloudNoise(x * 21.0f + 4.7f, z * 21.0f - 8.3f));
+    return lerp(0.25f, 1.0f, smoothstep(0.35f, 0.65f, n));
+}
+
 // The highlight of a wet face: a little shine where the surface had none, and a sharper one.
 float RainSheenStrength(float shine, float wetness)
 {
@@ -217,7 +248,8 @@ float3 RainOvercast(float3 sky, float overcast)
     return lerp(sky, flat, saturate(overcast) * 0.65f);
 }
 
-// The moon behind cloud is a soft glow and not a disc: the sharp core goes, the broad glow grows.
+// The moon behind the cloud of the storm (6.11) is only a brighter edge of cloud (sky.hlsli SkyOvercastDeck): its disc goes, and the broad
+// glow round it, which the deck multiplied and showed as a round light.
 float RainMoonCore(float overcast)
 {
     return 1.0f - saturate(overcast);
@@ -225,7 +257,7 @@ float RainMoonCore(float overcast)
 
 float RainMoonGlow(float overcast)
 {
-    return 1.0f + 0.6f * saturate(overcast);
+    return 1.0f - smoothstep(0.0f, 0.4f, saturate(overcast));
 }
 
 // ---- the sea and the lamps in the rain (docs/DESIGN.md 6.11) ----------------------------------------------------------------------

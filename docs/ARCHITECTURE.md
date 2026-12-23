@@ -278,6 +278,7 @@ The set's `sky_cloud_cover` is the coverage of the layer, grouped by the weather
 Low banks come from 3D value noise read on the direction round the horizon (no seam), squashed upright and lit by reading the density again toward the light; their two tones are the cumulus's, mixed with the bare sky of the same ray, so a bank melts into the rings of the evening and into the cyan of the noon horizon.
 Stars come from a hashed grid of rows and cells round the sky (`SkyStars`), each star whole inside its cell with a hashed place, size and tint, more of them where a slow noise is high, with a falling star per hashed period, as strong as the lighting set's `stars` (the clear night).
 A low sun gets rings of white, cream, peach and pink round it (`SkySunRings`); the overcast of the rain lays a slate deck in four steps over the whole sky (`SkyOvercastDeck`, 2D value noise on a plane 900 m up; toward the horizon each octave a pixel's footprint on the plane holds a cell of goes into its mean and widens the cuts, `SkyDeckFieldOn`).
+Behind the deck the moon has neither disc nor glow of its own (`RainMoonCore`, `RainMoonGlow`): only the upper edges of the steps near it are brighter.
 `SkyContent` in `atmosphere.hlsli` puts it together for the sky and for the map of the sky.
 The map (`render/ModelsSkyMap.cpp`, `render/SkyMap.h`, `PSSkyMap`) is what the sea mirrors: the sky over the horizon drawn once a picture into a texture of half floats, 1024 texels round the horizon and 256 from it up, and averaged down into its mip chain by `GenerateMips`, a prefiltered environment map.
 Across lies the bearing (the sampler wraps, so there is no seam) and down the root of the angle over the horizon (`SkyMapUv`), so the rows lie closest at the horizon. The sun's and the moon's disc is left out of it: `WaterLights` draws their image. The stars, finer than a texel, are left out too: alpha holds how much of them shows, and the sea draws them on its own ray.
@@ -287,6 +288,7 @@ Pure functions, run as C++ by `test_style.cpp`.
 
 ### Rain
 
+On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` in `shaders/rain.hlsli`, `SurfaceShade`): the stone under it darker, over it the map of the sky at a coarse level and each lamp in a long narrow lobe (`FilmLamps`, the sea's `WaterLobe`), broken by the grain of the stone; it mirrors no building (screen-space reflections on wet ground are not in it, DESIGN 12.1).
 `shaders/rain_drops.hlsl` draws the rain of B: instanced quads made from vertex ids, fixed in the world, kept off by the shelter read from the moon's shadow map.
 
 ### The last pass

@@ -65,6 +65,26 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     return s;
 }
 
+// The lamps of the moment in the film of water on the stone at p: each in the lobe of the film (reflect.hlsli WaterLobe), as the sea has
+// them, over twice the range of its light: the place that mirrors a lamp lies between it and the eye, often outside the lamp's own pool.
+float3 FilmLamps(float3 p, float3 n, float3 v)
+{
+    float3 sum = float3(0.0, 0.0, 0.0);
+    const int count = LitLampCount();
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        const float3 toLamp = lampPos[i].xyz - p;
+        const float metres = length(toLamp);
+        const float reach = saturate(1.0 - metres / (lampPos[i].w * 2.0));
+        if (reach > 0.0)
+        {
+            sum += lampTint[i].xyz * (reach * reach * WaterLobe(n, v, toLamp / metres, float2(RAIN_FILM_LONG, RAIN_FILM_WIDE)));
+        }
+    }
+    return sum * (RAIN_FILM_LAMP * RainFilmGrain(p.x, p.z));
+}
+
 // The light the surface sends to the eye, before the air (ThroughAir). `sun`: what the shadow, the clouds and the contact shadow leave of the sun there. The debug
 // views of gradeParams.z leave a light out (1 the shadow, 2 the lamps) or keep only the lamps (4).
 float3 SurfaceShade(Surface s, out float sun)
@@ -100,6 +120,7 @@ float3 SurfaceShade(Surface s, out float sun)
     const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
     const float open = 1.0 - ContactShade(s.position - contact.xyz, n.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
     sun *= open;
+    const float film = wetness > 0.0 ? RainFilm(s.position.x, s.position.z, n.y, wetness) * s.wet : 0.0;
     LampSum lamps = LampsAt(s.position, n, v, s.shine, s.power);
     lamps.diffuse *= s.occlusion * open;
     skyLight *= open;
@@ -114,6 +135,15 @@ float3 SurfaceShade(Surface s, out float sun)
         shaded = lerp(GlassMirror(shaded, sky, saturate(dot(n, v))), shaded, saturate(s.glow));
     }
     shaded += RainReflect(skyZenith.rgb * (open * s.occlusion), wetness) * s.wet; // the sky as drawn, where the face sees it
+    if (film > 0.0)
+    {
+        // the film of water on level stone: the stone darker, over it the sky in the way the eye meets it there (the map of the sky at a level
+        // that blurs it as wet stone does) and the streaks of the lamps
+        const float3 r = reflect(-v, n);
+        const float3 sky = skyMap.SampleLevel(skyMapSampler, SkyMapUv(float3(r.x, max(r.y, 0.02), r.z)), 3.0).rgb * (open * s.occlusion);
+        const float mirror = film * RainFilmMirror(dot(n, v));
+        shaded = lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, n, v) * (mirror * s.occlusion);
+    }
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;

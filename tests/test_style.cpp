@@ -2194,10 +2194,22 @@ void TestRainWet()
           dot(flat, grey) <= dot(night, grey) + 1.0e-6f); // greyer, a little darker
     CHECK(Near3(RainOvercast(night, 5.0f), flat, 0.0f) && RainOvercast(night, 0.5f).z < night.z &&
           RainOvercast(night, 0.5f).z > flat.z);
-    CHECK(RainMoonCore(0.0f) == 1.0f && RainMoonCore(1.0f) == 0.0f && RainMoonGlow(0.0f) == 1.0f &&
-          Near(RainMoonGlow(1.0f), 1.6f, 1.0e-6f));
+    // the film of water on the level stone (6.11): none in the dry and none on a slope or a wall, everywhere on level ground in the rain
+    // and never the same everywhere; a low eye sees more of what it mirrors
+    float thin = 1.0f;
+    float thick = 0.0f;
+    for (int i = 0; i < 400; ++i)
+    {
+        const float f = RainFilm(1.7f * static_cast<float>(i % 20), 1.7f * static_cast<float>(i / 20), 1.0f, 1.0f);
+        thin = std::min(thin, f);
+        thick = std::max(thick, f);
+    }
+    CHECK(thin >= RAIN_FILM_LEAST - 1.0e-4f && thick > 0.9f && thick <= 1.0f);
+    CHECK(RainFilm(3.0f, 4.0f, 1.0f, 0.0f) == 0.0f && RainFilm(3.0f, 4.0f, 0.9f, 1.0f) == 0.0f && RainFilm(3.0f, 4.0f, 0.0f, 1.0f) == 0.0f);
+    CHECK(RainFilmMirror(0.15f) > 2.0f * RainFilmMirror(0.6f) && RainFilmMirror(0.0f) < 0.75f);
+    CHECK(RainMoonCore(0.0f) == 1.0f && RainMoonCore(1.0f) == 0.0f && RainMoonGlow(0.0f) == 1.0f && RainMoonGlow(1.0f) == 0.0f);
     CHECK(RainMoonCore(0.6f) < RainMoonCore(0.3f) &&
-          RainMoonGlow(0.6f) > RainMoonGlow(0.3f)); // a soft glow in place of the disc
+          RainMoonGlow(0.6f) == 0.0f); // no round light behind the deck, only its brighter edges
 
     // ---- the look of the storm night in the rain, against the numbers of 6.10 (the same flat face as TestLook: the light of the
     // model, the palette)

@@ -452,7 +452,7 @@ Rule 2: the light gives the moment; the buildings give the colour.
 
 Walls are pale plaster, clean, with only large stains of low frequency.
 Stone walls, rough stone and earth roads are drawn finer than walls.
-The rain darkens every wet surface of the night.
+The rain darkens every wet surface of the night; on level stone a film of water stands, a dark mirror in which a low eye sees the sky and the streaks of the lamps.
 
 ### 6.3 Light, sky and distance
 

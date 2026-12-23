@@ -498,8 +498,8 @@ float3 SkyRingColour(float angle)
     const float3 peach = float3(0.95f, 0.58f, 0.42f);
     const float3 pink = float3(0.84f, 0.48f, 0.55f);
     float3 ring = lerp(white, cream, smoothstep(0.10f, 0.30f, angle));
-    ring = lerp(ring, peach, smoothstep(0.54f, 0.62f, angle));
-    return lerp(ring, pink, smoothstep(0.94f, 1.04f, angle));
+    ring = lerp(ring, peach, smoothstep(0.50f, 0.68f, angle));
+    return lerp(ring, pink, smoothstep(0.80f, 1.20f, angle));
 }
 
 // The sky round a low sun (6.3, the evening): the rings of SkyRingColour laid over the sky `sky` (linear colour), whole up to about 60
@@ -518,7 +518,7 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 
 // UNITS: metres: the height of the plane of the overcast deck over the island
 #define SKY_DECK_HEIGHT 900.0f
-#define SKY_DECK_SCALE 0.00072f // the noise's units a metre of the deck's plane (a cell of its first octave about 1.4 km)
+#define SKY_DECK_SCALE 0.00115f // the noise's units a metre of the deck's plane (a cell of its first octave about 870 m)
 #define SKY_DECK_KEEP 0.25f     // an octave whole while a pixel's footprint is under this part of its cell ...
 #define SKY_DECK_LOSE 1.0f      // ... and gone into its mean (0.5) from a whole cell
 
@@ -559,7 +559,7 @@ float2 SkyDeckFieldOn(float3 ray, float time, float pixel)
     const float y = max(ray.y, 1.0e-3f); // the deck is drawn over the horizon only (SkyOvercastDeck); level, all its octaves are gone
     const float k = SKY_DECK_HEIGHT / y * SKY_DECK_SCALE;
     const float2 field = SkyDeckField(ray.x * k + time * 0.0018f, ray.z * k + time * 0.00066f, pixel * k / y);
-    return float2(saturate((field.x - 0.5f) * 2.2f + 0.5f), field.y * 2.2f);
+    return float2(saturate((field.x - 0.5f) * 2.6f + 0.5f), field.y * 2.6f);
 }
 
 // The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the `field` of
@@ -587,7 +587,7 @@ float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float
     }
     const float tone = 0.55f * pow(1.6f, steps); // the four steps, each 1.6 times the one under it
     const float nearMoon = pow(saturate(dot(ray, toMoon)), 12.0f);
-    const float3 deck = bare * (tone + 0.35f * edge * nearMoon);
+    const float3 deck = bare * (tone + 0.7f * edge * nearMoon);
     return lerp(sky, deck, saturate(amount));
 }
 

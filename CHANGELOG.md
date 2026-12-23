@@ -338,6 +338,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Every star of the clear night is seen whole, in groups with gaps, a few tinted; the lit windows are a paler amber (2026-12-23; `shaders/sky.hlsli` SkyStars, DESIGN 6.11).
 - The lamps' images in the water and the glow of the sea break into short strokes with gaps; the clear night's sea is ultramarine without violet (2026-12-23; `SeaStrokes`, DESIGN 6.6, ARCHITECTURE, Reflections in the water).
 - The noon sea from the lighthouse has no dark dashes and no net, and the soft shade on walls no specks (2026-12-23; `shaders/water.hlsli` MarchReflection, `SeaShown`, `shaders/models.hlsl` ART_MAP_BIAS).
+- The storm's level stone is a dark wet mirror of the sky and the lamps, its sky has more cloud in the same four steps and no round glow of the moon; the evening's paving is less violet and its sky has no seam (2026-12-23; `RainFilm`, `SkyDeckFieldOn`, DESIGN 6.2, 6.11, ARCHITECTURE).
 
 ## m1-models (done, 2026-11-17)
 
