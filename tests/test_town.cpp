@@ -711,6 +711,50 @@ void TestCollider()
           t.Bake(dl::scene::kStateFestival).objects == 1 && t.Bake(dl::scene::kStateStorm).objects == 0);
 }
 
+void TestNights()
+{
+    // the two nights (docs/DESIGN.md 8.8): what the aerial decides on is a part of the base batch with its mask, in no batch
+    // of a state, and solid in its night only
+    namespace scene = dl::scene;
+    const unsigned mended = scene::StateBit(scene::kNightMended);
+    const unsigned broken = scene::StateBit(scene::kNightBroken);
+    CHECK(scene::IsPolygonMask(scene::kIntact | mended) && scene::IsPolygonMask(broken) && scene::IsPolygonMask(scene::kAllStates));
+    CHECK(!scene::IsPolygonMask(0u) && !scene::IsPolygonMask(scene::kStorm | mended) && !scene::IsPolygonMask(mended | broken) && !scene::IsPolygonMask(64u));
+    town::TownData t;
+    t.materials.push_back(town::Material{});
+    const Vec3 floor[4] = {{-5.0f, 0.0f, -5.0f}, {-5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, -5.0f}};
+    for (const unsigned states : {scene::kIntact | mended, broken, scene::kAllStates})
+    {
+        town::Polygon p;
+        p.kind = town::Kind::Solid;
+        p.states = static_cast<std::uint8_t>(states);
+        p.first = static_cast<std::uint32_t>(t.vertices.size());
+        p.count = 4;
+        t.vertices.insert(t.vertices.end(), floor, floor + 4);
+        t.polygons.push_back(p);
+    }
+    const dl::BatchMesh base = t.Bake(town::TownData::kBase);
+    CHECK(base.objects == 3 && base.parts.size() == 2);
+    for (const dl::BatchPart& part : base.parts)
+    {
+        for (int state = 0; state < scene::kStateCount; ++state)
+        {
+            for (const bool night : {false, true})
+            {
+                const bool boats = part.states != broken;
+                const bool seen = state == scene::kStateStorm ? boats == night : boats;
+                CHECK(((part.states & scene::StateBits(state, night)) != 0u) == seen);
+            }
+        }
+    }
+    for (int state = 0; state < scene::kStateCount; ++state)
+    {
+        CHECK(t.Bake(state).indices.empty());
+        CHECK((t.BuildMesh(state).TriangleCount() > 0) == scene::IsIntact(state));
+    }
+    CHECK(t.BuildMesh(scene::kNightMended).TriangleCount() == 2 && t.BuildMesh(scene::kNightBroken).TriangleCount() == 2);
+}
+
 void TestArt()
 {
     // version 13: an art mesh is drawn (with its own normals and its place in the occlusion map), never solid; a sheet is
@@ -913,6 +957,7 @@ int main()
     TestData();
     TestTriMesh();
     TestCollider();
+    TestNights();
     TestArt();
     TestPainted();
     TestDrawn();

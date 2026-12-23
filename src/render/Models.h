@@ -263,6 +263,13 @@ class Models
     /// every picture of that state (docs/DESIGN.md 12.1). After Init, as SetStaticTown.
     bool SetStateProps(int state, BatchMesh mesh, float cellSize);
 
+    /// Which of the two nights the pictures of the storm state show (docs/DESIGN.md 8.8): the squares of the static batch that
+    /// are in one night only (scene::IsSwitched) follow it. The owner says it every frame (scene/Things.h Mended).
+    void SetMended(bool mended)
+    {
+        m_mended = mended;
+    }
+
     /// The occlusion map of the hand-made town (scene/Town.h kArtMap): its red channel, kept as a one-channel texture
     /// and read as a value (linear, not sRGB), with mipmaps made on the GPU. An empty image (none, or it could not be
     /// read) leaves a white map: no occlusion. Call it after Init, again after a lost device.
@@ -530,6 +537,7 @@ class Models
     // ---- the static batches: the base, drawn by every picture, and the props of each prop state (docs/DESIGN.md 12.1)
     GpuMesh m_batch;
     std::array<GpuMesh, scene::kStateCount> m_stateBatches;
+    bool m_mended = false; ///< the night of a mended aerial (SetMended)
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_batchVertexShader;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_batchLayout;
     // ---- the plants (render/Plants.h, ModelsPlants.cpp)

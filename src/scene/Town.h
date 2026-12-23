@@ -3,13 +3,14 @@
 //            reader with the rules of Parse): the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day; 26: the plants; 27: the grass; 28: the flowers; 30: no grips. A change of the town is made in the map
+//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day; 26: the plants; 27: the grass; 28: the flowers; 30: no grips; 31: the two nights. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // States:    one island in four prop states (docs/DESIGN.md 12.1, scene/SceneData.h): every polygon, art mesh, box of a
 //            thing, lamp and way carries the mask of the states it is in. What is in all four is the base, what is
 //            in fewer a prop of each of its states (Bake, BuildMesh). The map tool writes all four on everything but the boxes of the
-//            things (drawn one by one, scene/Things.h) and the day ferry, the whole batch and solid of noon; those of the
-//            other states are empty.
+//            things (drawn one by one, scene/Things.h), the day ferry, the whole batch and solid of noon, and what the night
+//            of the aerial decides on (scene::IsSwitched): polygons drawn from squares of their own in the base batch, one store
+//            for all the states they are in. The batches of the other states are empty.
 //            "A" below is the island before the storm (scene::kIntact), "B" after it.
 // Kinds:     solid (walls, roofs, bridges...), terrain (the ground), overlay (paving, treads, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
@@ -180,7 +181,8 @@ class TownData
     static constexpr int kBase = -1;
 
     /// The solid of the island: its solid, terrain and collider polygons, as triangles in a grid. `state` as Bake's:
-    /// kBase the base, a state its solid props.
+    /// kBase the base, a state its solid props; scene::kNightMended or kNightBroken what is solid in that night only
+    /// (scene/Things.h adds it).
     TriMesh BuildMesh(int state) const;
     /// [state]: the solid props of each prop state (scene/Moments.h).
     std::array<TriMesh, scene::kStateCount> BuildProps() const;
@@ -192,8 +194,8 @@ class TownData
     static bool Painted(const std::string& name);
 
     /// The drawn town: the polygons but the water and the colliders, and the art meshes, in one batch. `state` kBase:
-    /// the base, what is in all four prop states; a state (scene::kStateEvening ..): its props, what is in it and not in
-    /// all four.
+    /// the base, what is in all four prop states, and as its parts what the night of the aerial decides on
+    /// (scene::IsSwitched); a state (scene::kStateEvening ..): its other props, what is in it and not in all four.
     BatchMesh Bake(int state) const;
 
     /// The plants for the renderer (render/Plants.h): each prototype with its copies, the colours of the materials linear.

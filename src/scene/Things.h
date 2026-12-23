@@ -173,6 +173,7 @@ class Things
         m_offset.assign(n, Vec3{});
         m_goal.assign(n, Vec3{});
         m_mover.assign(n, {});
+        m_night = {town.BuildMesh(scene::kNightBroken), town.BuildMesh(scene::kNightMended)};
         for (std::size_t i = 0; i < n; ++i)
         {
             FindMovers(i);
@@ -375,6 +376,23 @@ class Things
         return m_after[i] < 0 || m_open[static_cast<std::size_t>(m_after[i])] != m_afterShut[i];
     }
 
+    /// The night's pole: straight when the day mended the aerial (scene/Ties.h AerialBent), bent when it did not.
+    static constexpr const char* kNightPole = "aerial night";
+
+    /// Which of the two nights the storm left (docs/DESIGN.md 8.8): the one of a mended aerial while its pole stands straight.
+    /// What of the town is in one night only follows it: its solid (ApplyTo) and its picture (render/Models.h SetMended).
+    bool Mended() const
+    {
+        for (std::size_t i = 0; i < m_open.size(); ++i)
+        {
+            if (m_town->things[i].name == kNightPole)
+            {
+                return m_open[i];
+            }
+        }
+        return false;
+    }
+
     /// True when the mark has been read.
     bool IsRead(std::size_t i) const
     {
@@ -386,7 +404,7 @@ class Things
         return m_lastRead;
     }
 
-    /// Gives `moments` the solids of the things as they are now (all but thing `except`: a thing to push asks what stands round it).
+    /// Gives `moments` the solids of the things as they are now, and what of the town is solid in this night only (all but thing `except`: a thing to push asks what stands round it).
     void ApplyTo(Moments& moments, int except = -1) const
     {
         for (int state = 0; state < scene::kStateCount; ++state)
@@ -408,6 +426,11 @@ class Things
                 {
                     list.push_back(&moving);
                 }
+            }
+            const TriMesh& night = m_night[Mended() ? 1 : 0];
+            if (state == scene::kStateStorm && night.TriangleCount() > 0)
+            {
+                list.push_back(&night);
             }
             moments.SetExtra(state, list);
         }
@@ -678,6 +701,7 @@ class Things
     std::vector<int> m_after; ///< the index of the thing that this one comes after, or -1
     std::vector<bool> m_afterShut; ///< it is there while that thing is shut, and not once it is open
     std::vector<TriMesh> m_mesh; ///< [thing][shut, open][prop state] (Slot), without the movers
+    std::array<TriMesh, 2> m_night; ///< [broken, mended]: what of the town is solid in that night only
     std::vector<TriMesh> m_moving; ///< [thing][prop state] (MovingSlot): the movers of a thing to push, where they stand now
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started
     std::vector<Vec3> m_goal;      ///< ... and from where it started to its goal

@@ -180,8 +180,8 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     {
         Polygon p;
         std::uint8_t kind = 0;
-        ok = r.U8(p.states) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 && p.states >= 1 &&
-             p.states <= scene::kAllStates && p.count >= 3 && p.material < materials.size();
+        ok = r.U8(p.states) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 &&
+             scene::IsPolygonMask(p.states) && p.count >= 3 && p.material < materials.size();
         p.kind = static_cast<Kind>(kind);
         p.first = static_cast<std::uint32_t>(vertices.size());
         for (int k = 0; ok && k < p.count; ++k)

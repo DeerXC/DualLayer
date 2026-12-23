@@ -202,6 +202,7 @@ struct Models::Picture
     scene::Scenery scenery;      // what it shows: the prop state (whose batch of props is drawn with the base) and the light
     int grade = 0;               // which of the two grades of the last pass it takes (its alpha: render/Grade.h): 0 on the screen, 1 behind the ripple
     unsigned stateBit = 1;       // its bit in SceneObject::states
+    unsigned townBits = 1;       // the same and the night's, for the squares of the town (scene::StateBits)
     DirectX::XMFLOAT3 right{};   // camera right / projection x scale (the rays of the sky)
     DirectX::XMFLOAT3 up{};      // camera up / projection y scale
     DirectX::XMFLOAT3 forward{}; // camera forward

@@ -116,6 +116,11 @@ What is in fewer is a prop of each of its states: a small batch for each state (
 A picture draws the base and the batch of its state, the shadow pass the same; during a ripple each side draws its own state's batch.
 The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`), the way of the stall stair, shut in the storm night, and the day ferry (`town/__init__.py noon_only`, DESIGN 5.1).
 The ferry is the whole batch and solid of noon; those of the other three states are empty.
+
+There are two storm nights, one after a mended aerial and one after a broken one (DESIGN 8.8). A polygon that depends on it has a bit of its own for each in the place of the storm's (`kNightMended`, `kNightBroken`, town file 31; `town/__init__.py of_the_night`).
+Such polygons are stored once, at the end of the base batch (`BatchMesh::parts`), in squares that carry their mask; a picture leaves out the squares that its state and its night do not have (`StateBits`), so the boats, there in three states and one night, take one store.
+Which night it is follows from the pole of the night, straight or bent (`Things::Mended`): the renderer is told every frame (`Models::SetMended`), and `Things::ApplyTo` adds the solid of that night.
+Rejected: a fifth prop state, because every mask, light and test of the four would have to name it; a copy of the boats in the batch of each state, 2 MB a state.
 A stands for the three states before the storm (`kIntact`) and B for the storm night after it: the same island with the material colours of B.
 
 ### Squares of the batch

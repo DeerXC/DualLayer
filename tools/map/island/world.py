@@ -211,7 +211,6 @@ def objects(t, blds, sh, art=None):
     else:
         harbour.sea_gate(m)
     harbour.gate_iron(m)
-    harbour.boats(m)
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, skip=art_replaces('lamps'))
     aerial.irons(m)

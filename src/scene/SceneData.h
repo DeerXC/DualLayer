@@ -43,6 +43,31 @@ inline constexpr unsigned kFestival = StateBit(kStateFestival);
 inline constexpr unsigned kAllStates = kEvening | kStorm | kNoon | kFestival;
 inline constexpr unsigned kIntact = kNoon | kEvening | kFestival; ///< the town before the storm (what stands in A)
 
+// ---- the two nights (docs/DESIGN.md 8.8): what the storm left depends on the aerial. A polygon of the town that is in
+// one of them only has the bit of that night in its mask in the place of kStorm (town file version 31). No picture and no
+// body is ever in these numbers: the state stays kStateStorm, and which night it is comes from Things::Mended.
+inline constexpr int kNightMended = 4; ///< the aerial was mended: the harbour heard the warning
+inline constexpr int kNightBroken = 5; ///< it was not
+
+/// The bits of a mask that a picture or a body of `state` meets.
+constexpr unsigned StateBits(int state, bool mended)
+{
+    return StateBit(state) | (state == kStateStorm ? StateBit(mended ? kNightMended : kNightBroken) : 0u);
+}
+
+/// Whether the mask is one that the night decides on (its polygons change with the aerial).
+constexpr bool IsSwitched(unsigned states)
+{
+    return states > kAllStates;
+}
+
+/// The masks a polygon of the town may have: some of the four states, or one night of the two in the place of kStorm.
+constexpr bool IsPolygonMask(unsigned states)
+{
+    const unsigned night = states & ~kIntact;
+    return states != 0u && (night == 0u || night == kStorm || night == StateBit(kNightMended) || night == StateBit(kNightBroken));
+}
+
 /// Whether `state` is one of the four and in the mask `states`.
 constexpr bool HasState(unsigned states, int state)
 {

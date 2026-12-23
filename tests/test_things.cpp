@@ -18,7 +18,8 @@
 //   4. the things to push of the town (the mason's block, the crate of apples) reach their goals by hand
 //   5. the looks (tools/map/island/parts/looks.py): a part turns with its box; the marks are drawn as their parts, and
 //      the look of the crate of apples, which is solid, lies inside its box
-//   6. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
+//   6. the two nights: the night's pole says which of them it is, and what is solid in one of them only
+//   7. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
 //      undo
 // Returns 1 when a check fails.
 
@@ -31,6 +32,7 @@
 #include "scene/TriMesh.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -603,6 +605,49 @@ float QuayMid(float x)
     return QuayFace(x) + 3.3f;
 }
 
+void TestNights()
+{
+    // the two nights (docs/DESIGN.md 8.8): the night's pole says which one it is, and what of the town is solid in the night of
+    // a broken aerial only stops the body in that one, beside the things as they are
+    namespace scene = dl::scene;
+    town::TownData t;
+    t.materials.push_back(town::Material{});
+    const Vec3 wall[4] = {{-5.0f, 0.0f, 0.0f}, {-5.0f, 2.0f, 0.0f}, {5.0f, 2.0f, 0.0f}, {5.0f, 0.0f, 0.0f}};
+    t.vertices.assign(wall, wall + 4);
+    town::Polygon wreck;
+    wreck.kind = town::Kind::Collider;
+    wreck.states = static_cast<std::uint8_t>(scene::StateBit(scene::kNightBroken));
+    wreck.count = 4;
+    t.polygons.push_back(wreck);
+    town::ThingDef pole;
+    pole.name = town::Things::kNightPole;
+    pole.boxes.push_back(Box(0, scene::kStorm, {20.0f, 1.0f, 0.0f}, {0.1f, 1.0f, 0.1f}));
+    pole.boxes.push_back(Box(1, scene::kStorm, {20.0f, 1.0f, 0.0f}, {0.1f, 1.0f, 0.1f}));
+    t.things.push_back(pole);
+    const town::TriMesh island = t.BuildMesh(town::TownData::kBase);
+    const std::array<town::TriMesh, scene::kStateCount> props = t.BuildProps();
+    town::Moments moments(&island, props);
+    town::Things things;
+    things.Init(t);
+    things.ApplyTo(moments);
+    const auto stopped = [&moments](int state)
+    {
+        Vec3 ball{0.0f, 1.0f, 0.2f};
+        return moments.PushOut(ball, 0.35f, state) > 0.0f;
+    };
+    CHECK(!things.Mended() && stopped(scene::kStateStorm) && !stopped(scene::kStateNoon) && !stopped(scene::kStateEvening));
+    CHECK(things.Set(town::Things::kNightPole, true, moments) && things.Mended() && !stopped(scene::kStateStorm));
+    CHECK(things.Set(town::Things::kNightPole, false, moments) && !things.Mended() && stopped(scene::kStateStorm));
+
+    // the boats of the harbour (tools/map/town/__init__.py of_the_night): there before the storm and in the night of a mended aerial
+    int boats = 0;
+    for (const town::Polygon& p : Town().polygons)
+    {
+        boats += p.states == (scene::kIntact | scene::StateBit(scene::kNightMended)) ? 1 : 0;
+    }
+    CHECK(boats > 1000);
+}
+
 void TestQuay()
 {
     const town::TownData& t = Town();
@@ -937,6 +982,7 @@ int main(int argc, char** argv)
     g_showWay = argc > 1 && std::string(argv[1]) == "way"; // test_things way: print the way found to a place that the test says is closed
     TestRules();
     TestData();
+    TestNights();
     TestQuay();
     TestShoveRules();
     TestPushedHome();

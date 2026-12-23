@@ -978,6 +978,7 @@ The teaching thread.
 
 The pole stands on the quay before the office, 9 m high in bands of cream and red, its line tied at the height of a hand; the other end hangs from a ring on the corner house.
 In the evening the wind has bent it toward that ring. In the storm night a bent pole is wound with torn bunting, whenever the line was untied; a mended one stands straight and clean.
+In that night the twelve fishing boats lie in the harbour as they did by day; in the night of a bent pole the harbour is empty. Every other state is the same either way.
 
 ### 8.9 The sea watch
 

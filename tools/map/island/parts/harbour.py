@@ -223,7 +223,7 @@ BOAT_COLOURS = [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.88, 0.82, 0.68), (0.3
 
 
 def boats(mesh):
-    """Boats moored in the basin and the fair's boats along the pier (drawn, not stood on)."""
+    """Boats moored in the basin and the fair's boats along the pier (drawn, not stood on). They are out in the night of a broken aerial (town/__init__.py of_the_night)."""
     fair = [(x, y, -math.pi / 2) for x, y in spec.FAIR_BOATS]
     for k, (x, y, a) in enumerate(BOAT_SPOTS + fair):
         moored(mesh, x, y, a, BOAT_COLOURS[k % len(BOAT_COLOURS)], k)

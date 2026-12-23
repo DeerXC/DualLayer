@@ -2,7 +2,7 @@
 the lamps, the plan of the map and the rules of the day.
 
 The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). The island is built once, and every
-triangle but the day ferry's (noon_only) is written in all four prop states (docs/DESIGN.md 12.1: the storm state is the same island under the light of the night); what the body can stand on is solid or terrain, what is only
+triangle but the day ferry's (noon_only) and those the night of the aerial decides on (of_the_night) is written in all four prop states (docs/DESIGN.md 12.1: the storm state is the same island under the light of the night); what the body can stand on is solid or terrain, what is only
 drawn (windows, treads) is overlay. The plants are instances of a few prototypes (plants.py).
 """
 import functools
@@ -96,6 +96,17 @@ def noon_only(out, mats):
     out.add_triangles(V, np.full(len(V), dlt.NOON, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
 
 
+def of_the_night(out, mats):
+    """What depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial. The
+    game stores them once and draws them by their mask (src/scene/TownBake.h Bake)."""
+    m = M.Mesh()
+    harbour.boats(m)
+    V, C, _e, _k, _s, role, solid = m.arrays()
+    kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9       # a hull has triangles of no area at its bow
+    kinds = np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8)
+    out.add_triangles(to_game(V[kept]), np.full(kept.sum(), dlt.INTACT | dlt.NIGHT_MENDED, np.uint8), kinds[kept], mats.many(role, C)[kept])
+
+
 def make_town(record=None):
     """The `dlt.TownFile` of the island. A dict given as `record` receives the snapshot of the island that moved.py compares between two builds."""
     t, blds = world.build_world()
@@ -151,6 +162,7 @@ def make_town(record=None):
     out.plan = plan_of(t, V, kinds, rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats)
+    of_the_night(out, mats)
     noon_only(out, mats)                                               # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()))
     return out

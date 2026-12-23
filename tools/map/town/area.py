@@ -18,7 +18,7 @@ import struct
 
 import numpy as np
 
-from dlt import ALL_STATES, COLLIDER, INTACT, OVERLAY, SOLID, STORM, TERRAIN, WATER
+from dlt import ALL_STATES, COLLIDER, INTACT, OVERLAY, POLYGON_MASKS, SOLID, STORM, TERRAIN, WATER
 
 KIND_NAMES = {SOLID: "solid", TERRAIN: "terrain", OVERLAY: "overlay", WATER: "water", COLLIDER: "collider"}
 MOMENT_NAMES = {INTACT: "A", STORM: "B", ALL_STATES: "AB"}   # the prop states of a triangle, by the name of its moments
@@ -27,8 +27,8 @@ WAY_LIFT = 0.03           # UNITS: metres: a ribbon of a way over its line, so t
 
 
 def moment_name(mask):
-    """The name of a mask of prop states in a mesh's name: A, B or AB for the three that name moments, "m" and the mask for any other (every mask of 1 to
-    15 gets a mesh, so no triangle is left out of the area)."""
+    """The name of a mask of prop states in a mesh's name: A, B or AB for the three that name moments, "m" and the mask for any other (every mask that a
+    polygon may have gets a mesh, so no triangle is left out of the area)."""
     return MOMENT_NAMES.get(mask, "m%d" % mask)
 
 
@@ -139,14 +139,14 @@ def export(town, x0, y0, x1, y1):
     rock = np.array([n.startswith("rock ") for n in names])[heads[:, 2]]
     steep = np.array([n == "ground rock" for n in names])[heads[:, 2]]     # the ground the art draws as rock (town make_town)
     for own, oname in ((ground & ~steep, "ground"), (steep, "steep"), (rock, "rock")):   # what the art draws (spec.ART ground): meshes of their own
-        for moment in range(1, ALL_STATES + 1):
+        for moment in sorted(POLYGON_MASKS):
             pick = inside & own & (heads[:, 1] == COLLIDER) & (heads[:, 0] == moment)
             if pick.any():
                 name = "%s_%s" % (oname, moment_name(moment))
                 glb.add_mesh(name, to_gltf(tris[pick]), colour_a[heads[pick, 2]])
                 summary[name] = int(pick.sum())
     for kind, kname in KIND_NAMES.items():
-        for moment in range(1, ALL_STATES + 1):
+        for moment in sorted(POLYGON_MASKS):
             pick = inside & (heads[:, 1] == kind) & (heads[:, 0] == moment) & ~((kind == COLLIDER) & (ground | steep | rock))
             if pick.any():
                 name = "%s_%s" % (kname, moment_name(moment))

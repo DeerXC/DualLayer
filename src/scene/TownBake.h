@@ -7,6 +7,7 @@
 #include "scene/Town.h"
 
 #include <cmath>
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -61,9 +62,18 @@ inline bool TownData::Painted(const std::string& name)
 inline BatchMesh TownData::Bake(int state) const
 {
     BatchMesh mesh;
+    std::map<std::uint8_t, std::vector<const Polygon*>> switched; // [mask]: what the night decides on, a part each
     for (const Polygon& p : polygons)
     {
-        if (p.kind != Kind::Water && p.kind != Kind::Collider && InState(state, p.states))
+        if (p.kind == Kind::Water || p.kind == Kind::Collider)
+        {
+            continue;
+        }
+        if (scene::IsSwitched(p.states))
+        {
+            switched[p.states].push_back(&p);
+        }
+        else if (InState(state, p.states))
         {
             AddPolygon(mesh, p);
         }
@@ -77,6 +87,17 @@ inline BatchMesh TownData::Bake(int state) const
             AddArt(mesh, m, window);
         }
         window += glass ? 1 : 0;
+    }
+    for (const auto& [states, list] : switched)
+    {
+        if (state == kBase) // once, in the batch that every picture draws
+        {
+            mesh.parts.push_back({static_cast<std::uint32_t>(mesh.indices.size()), states});
+            for (const Polygon* p : list)
+            {
+                AddPolygon(mesh, *p);
+            }
+        }
     }
     return mesh;
 }

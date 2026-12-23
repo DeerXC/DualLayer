@@ -130,6 +130,26 @@ void TestCells()
           one.cells[0].hi[0] > 20.0f);
     dl::AppendMesh(one, Quad(0.0f));
     CHECK(one.cells.empty()); // joined: to be sorted again
+
+    // what only some prop states draw: squares of its own after the others, with its mask, also where a square of the rest is
+    dl::BatchMesh night;
+    AddTriangle(night, 20.0f, 3.0f);
+    AddTriangle(night, 3.0f, 3.0f);
+    night.parts.push_back({6, 29u});
+    AddTriangle(night, 5.0f, 8.0f);
+    AddTriangle(night, -3.0f, -20.0f);
+    night.parts.push_back({12, 32u});
+    AddTriangle(night, 3.0f, 3.0f);
+    dl::SortIntoCells(night, 16.0f);
+    const unsigned masks[] = {~0u, ~0u, 29u, 29u, 32u};
+    CHECK(night.cells.size() == 5 && night.indices.size() == 15);
+    for (std::size_t i = 0; i < night.cells.size(); ++i)
+    {
+        CHECK(night.cells[i].states == masks[i] && night.cells[i].firstIndex == i * 3);
+    }
+    dl::SortIntoCells(night, 0.0f);
+    CHECK(night.cells.size() == 3); // one of everything, one for each part
+
     dl::BatchMesh none;
     dl::SortIntoCells(none, 16.0f);
     CHECK(none.cells.empty());

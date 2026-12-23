@@ -152,6 +152,7 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     picture.scenery = scenery;
     picture.grade = grade;
     picture.stateBit = scene::StateBit(scenery.state);
+    picture.townBits = scene::StateBits(scenery.state, m_mended);
     // ---- the camera axes (for the sky) and the light of this moment
     const XMMATRIX cameraAxes = XMMatrixTranspose(view);
     XMStoreFloat3(&picture.right, XMVectorScale(cameraAxes.r[0], 1.0f / XMVectorGetX(projection.r[0])));
@@ -335,7 +336,10 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
     else
     {
         const auto visible = [&](const BatchCell& cell)
-        { return frustum == nullptr || !BoxOutside(*frustum, cell.lo, cell.hi); };
+        {
+            return (cell.states & picture.townBits) != 0u &&
+                   (frustum == nullptr || !BoxOutside(*frustum, cell.lo, cell.hi));
+        };
         // the picture nearest first (render/Culling.h: early depth); the shadow in the buffer's order
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
         VisibleCells(batch.cells, visible, triangles != nullptr ? eyeAt : nullptr, m_cellOrder);

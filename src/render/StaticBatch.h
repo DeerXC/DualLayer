@@ -43,6 +43,14 @@ struct BatchCell
     std::uint32_t indexCount = 0;
     float lo[3] = {}; ///< UNITS: metres, world space
     float hi[3] = {};
+    unsigned states = ~0u; ///< the prop states it is drawn in, a mask (BatchPart); every bit: in all of them
+};
+
+/// Triangles of a batch that are drawn in some prop states only: from `firstIndex` to the next part or the end.
+struct BatchPart
+{
+    std::uint32_t firstIndex = 0;
+    unsigned states = ~0u;
 };
 
 struct BatchMesh
@@ -50,6 +58,7 @@ struct BatchMesh
     std::vector<BatchVertex> vertices;
     std::vector<std::uint32_t> indices;
     int objects = 0;                ///< how many polygons were baked into it
+    std::vector<BatchPart> parts;   ///< at the end of the indices, what only some prop states draw; before them, what all draw
     std::vector<BatchCell> cells;   ///< the squares, in the order of the indices (SortIntoCells); empty: not sorted
 };
 
@@ -63,7 +72,7 @@ inline float SrgbToLinear(float c)
 
 } // namespace batch_detail
 
-/// Adds `more` at the end of `into` (its indices moved past the vertices already there).
+/// Adds `more` at the end of `into` (its indices moved past the vertices already there); neither has parts.
 inline void AppendMesh(BatchMesh& into, const BatchMesh& more)
 {
     const std::uint32_t first = static_cast<std::uint32_t>(into.vertices.size());
@@ -79,6 +88,7 @@ inline void AppendMesh(BatchMesh& into, const BatchMesh& more)
 /// Sorts the triangles of `mesh` into squares of the ground (x, z) of `size` metres, row by row (z, then x), and fills
 /// `mesh.cells`. The vertices are not moved, only the order of the triangles; a stable sort keeps the order of the
 /// triangles inside a square, so the same town gives the same batch. A size of 0 or less makes one cell of everything.
+/// Each of the parts has squares of its own after the others, so that a pass can leave them out by their mask.
 inline void SortIntoCells(BatchMesh& mesh, float size)
 {
     mesh.cells.clear();
@@ -90,6 +100,8 @@ inline void SortIntoCells(BatchMesh& mesh, float size)
     // the square of each triangle as one number that sorts row by row: z first, then x (offset to stay positive, so
     // that neighbours in x follow each other and can be drawn in one call)
     std::vector<std::pair<std::int64_t, std::uint32_t>> order(triangles); // (square, triangle)
+    constexpr std::int64_t kPart = std::int64_t{1} << 56; // past every square: the parts follow each other
+    std::size_t part = 0;                                 // how many parts have begun: 0, what every state draws
     for (std::size_t t = 0; t < triangles; ++t)
     {
         std::int64_t key = 0;
@@ -107,7 +119,11 @@ inline void SortIntoCells(BatchMesh& mesh, float size)
             const std::int64_t iz = static_cast<std::int64_t>(std::floor(cz / size));
             key = iz * (std::int64_t{1} << 32) + (ix + (std::int64_t{1} << 30));
         }
-        order[t] = {key, static_cast<std::uint32_t>(t)};
+        while (part < mesh.parts.size() && t * 3 >= mesh.parts[part].firstIndex)
+        {
+            ++part;
+        }
+        order[t] = {key + static_cast<std::int64_t>(part) * kPart, static_cast<std::uint32_t>(t)};
     }
     std::stable_sort(order.begin(), order.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
@@ -125,6 +141,10 @@ inline void SortIntoCells(BatchMesh& mesh, float size)
                 cell.lo[a] = 1.0e30f;
                 cell.hi[a] = -1.0e30f;
             }
+            for (const BatchPart& p : mesh.parts) // the last part that begins at or before this triangle
+            {
+                cell.states = order[i].second * 3u >= p.firstIndex ? p.states : cell.states;
+            }
             mesh.cells.push_back(cell);
         }
         BatchCell& cell = mesh.cells.back();
@@ -141,7 +161,7 @@ inline void SortIntoCells(BatchMesh& mesh, float size)
         }
         cell.indexCount += 3;
     }
-    mesh.indices = std::move(sorted);
+    mesh.indices = std::move(sorted); // the parts stay where they were: a part is sorted within itself
 }
 
 } // namespace dl

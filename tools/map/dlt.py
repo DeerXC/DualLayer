@@ -1,13 +1,14 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 30): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 31): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
-(the magic and the version, the counts under their limits, a polygon of 3 to 255 vertices on a material that exists, a mask of prop states 1 to 15, the plan as large as its size says, no byte
+(the magic and the version, the counts under their limits, a polygon of 3 to 255 vertices on a material that exists, a mask of prop states of POLYGON_MASKS, the plan as large as its size says, no byte
 after the end), and `tests/test_town.cpp` reads the real file the same way.
 
 The town holds one island in four prop states (docs/DESIGN.md 12.1): a mask of four bits, EVENING 1, STORM 2, NOON 4, FESTIVAL 8 (src/scene/SceneData.h). The map
-tool writes ALL_STATES in every polygon, street, lamp, and art mesh but the day ferry's polygons (NOON); a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
-STORM.
+tool writes ALL_STATES in every polygon, street, lamp, and art mesh but the day ferry's polygons (NOON) and those of the two nights; a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
+STORM. Version 31: a polygon that depends on whether the aerial was mended has NIGHT_MENDED 16 or NIGHT_BROKEN 32 in the place of STORM: it is in the storm
+state of that night only (the boats of the harbour, the wreck: town/__init__.py of_the_night). Only polygons have these two bits.
 
 Little-endian, every number a float32 unless said otherwise:
 
@@ -57,12 +58,14 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 30
+VERSION = 31
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
 INTACT = NOON | EVENING | FESTIVAL               # the town before the storm: what stands in A
 ALL_STATES = NOON | EVENING | FESTIVAL | STORM
+NIGHT_MENDED, NIGHT_BROKEN = 16, 32              # the storm state of one night only: the aerial mended, or not
+POLYGON_MASKS = tuple(before | night for night in (0, STORM, NIGHT_MENDED, NIGHT_BROKEN) for before in range(ALL_STATES + 1) if not before & STORM and before | night)
 VERBS = ("open", "push", "take", "give", "read")
 MAX_SHOTS = 64
 MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of the day (src/scene/Ledger.h kMaxFacts)
@@ -127,7 +130,7 @@ class TownFile:
         return self.index[name]
 
     def add_triangles(self, tris, states, kinds, materials):
-        """Triangles of the town: `tris` (m, 3, 3), and for each its prop states (a mask, 1 to 15), kind (0 to 4) and material index, as arrays of m."""
+        """Triangles of the town: `tris` (m, 3, 3), and for each its prop states (a mask of POLYGON_MASKS), kind (0 to 4) and material index, as arrays of m."""
         tris = np.asarray(tris, np.float32).reshape(-1, 3, 3)
         head = np.stack([np.asarray(states, np.uint8), np.asarray(kinds, np.uint8), np.asarray(materials, np.uint16)], axis=1) if len(tris) else np.zeros((0, 3), np.uint16)
         self.tris.append(tris)
@@ -300,12 +303,12 @@ def read(path_or_bytes, geometry=False):
     if n >= MAX_POLYGONS:
         raise DltError("%d polygons" % n)
     kinds = np.zeros(5, np.int64)
-    masks = np.zeros(ALL_STATES + 1, np.int64)
+    masks = np.zeros(max(POLYGON_MASKS) + 1, np.int64)
     tri_only = True
     soup, art_meshes, lamp_list, box_list = [], [], [], []
     for _ in range(n):
         m, k, mat, c = r.unpack("<BBHB")
-        if k > COLLIDER or not 1 <= m <= ALL_STATES or c < 3 or mat >= len(materials):
+        if k > COLLIDER or m not in POLYGON_MASKS or c < 3 or mat >= len(materials):
             raise DltError("a polygon that the game refuses (states %d, kind %d, material %d, %d vertices)" % (m, k, mat, c))
         verts = np.frombuffer(bytes(r.take(12 * c)), "<f4")
         if not np.isfinite(verts).all():

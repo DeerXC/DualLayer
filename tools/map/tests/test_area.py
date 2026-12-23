@@ -53,6 +53,20 @@ def small_town():
     return t
 
 
+class MaskTest(unittest.TestCase):
+    def test_a_polygon_is_in_one_night_or_in_both(self):
+        """A polygon may have the bit of one of the two nights in the place of the storm's (dlt.POLYGON_MASKS), never two of the three."""
+        def summary(mask):
+            t = small_town()
+            t.add_triangles(np.zeros((1, 3, 3), np.float32), np.array([mask]), np.array([dlt.OVERLAY]), np.array([0]))
+            t.plan = (1.0, 0.0, 0.0, 1, 1, np.zeros((1, 1), np.uint8))
+            return dlt.read(t.to_bytes())
+        for mask in (dlt.INTACT | dlt.NIGHT_MENDED, dlt.NIGHT_BROKEN):
+            self.assertEqual(summary(mask)["masks"][mask - 1], 1)      # (the counts start at mask 1)
+        for mask in (0, dlt.STORM | dlt.NIGHT_MENDED, dlt.NIGHT_MENDED | dlt.NIGHT_BROKEN, 64):
+            self.assertRaises(dlt.DltError, summary, mask)
+
+
 class AreaTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
