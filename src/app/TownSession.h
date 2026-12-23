@@ -196,6 +196,8 @@ class TownSession
     Vec3 m_safe{};           ///< the last place the body stood still on: where a fall comes back to
     float m_stood = 0.0f;    ///< UNITS: seconds the body has stood on the ground without a break
     float m_sinking = -1.0f; ///< UNITS: seconds left of sinking in water before it comes back; negative: not sinking
+    Vec3 m_lastFeet{};       ///< where the solid body was a frame ago
+    float m_wedged = 0.0f;   ///< UNITS: seconds it has been neither standing nor falling
     int m_falls = 0;
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
     town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a jump (scene/EyeFollow.h)

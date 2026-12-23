@@ -374,6 +374,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The picture of the viewfinder: the dark, the frame lines, the grain and the photo over the world, a pass not yet called by the game (2026-12-23; `render/ViewfinderPass.h`, `shaders/viewfinder.hlsl`).
 - The skirt's sides hang while its front lies on a raised thigh: a lifted pleat takes along only those near it (2026-12-23; ARCHITECTURE The skirt, `Spread`).
 - Nagi's face is the one of the first night again, lowered lids and slate irises, and stays; no blush is added, her hair keeps VRoid's cut (2026-12-23; `data/character/nagi.toml`).
+- A body wedged between a slope and a wall for a second goes back to its last safe place (2026-12-23; `TownSession::ReturnFromFall`).
 
 ## m1-models (done, 2026-11-17)
 

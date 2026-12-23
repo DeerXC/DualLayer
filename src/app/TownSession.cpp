@@ -33,6 +33,8 @@ constexpr float kDefaultLandDip =
     // land_dip, 0 = off
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
+constexpr float kWedgedSpeed = 0.2f;    // UNITS: metres a second: slower than this in the air is no fall and no top of a jump
+constexpr float kWedgedSeconds = 1.0f;  // UNITS: seconds of it after which the body goes back to its last safe place
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
 static_assert(kFarPlane <= town::kViewDistance,
               "scene/TownEffects.h kViewDistance must reach the far plane: the sea is sized by it");
@@ -550,9 +552,16 @@ void TownSession::ReturnFromFall(const Frame& frame)
         back = back || m_sinking < 0.0f;
     }
     back = back || m_player.Feet().y < m_town.sea - 3.0f || m_player.JustRespawned();
+    // wedged between a steep face and a wall: neither standing nor falling, so no key gets it out
+    const Vec3 feet = m_player.SolidFeet();
+    const float moved = std::hypot(feet.x - m_lastFeet.x, feet.y - m_lastFeet.y, feet.z - m_lastFeet.z);
+    m_lastFeet = feet;
+    m_wedged = !m_player.Grounded() && moved < kWedgedSpeed * frame.dt ? m_wedged + frame.dt : 0.0f;
+    back = back || m_wedged > kWedgedSeconds;
     if (back)
     {
         m_sinking = -1.0f;
+        m_wedged = 0.0f;
         m_player.SetSpawn(m_safe);
         m_player.Respawn();
         m_respawn = Respawn{m_player.Feet(), 0.0f};
