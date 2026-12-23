@@ -416,6 +416,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Two storm nights in the town file, of a mended and of a broken aerial: the fishing boats are out in the second (2026-12-24; DESIGN 8.8, ARCHITECTURE One island).
 - The wrecked boat of the night of a broken aerial and the ledge it struck, on the beach west of the sea gate (2026-12-24; DESIGN 8.8, `island/parts/wreck.py`).
 - The notice that closes the harbour, at the office's door in the night of a mended aerial (2026-12-24; DESIGN 8.8, `island/parts/radio_room.py` notice).
+- The noise on the log paper is drawn as the thin line of a needle (2026-12-24; DESIGN 8.8, `island/parts/radio_room.py` paper).
 
 ## m1-models (done, 2026-11-17)
 

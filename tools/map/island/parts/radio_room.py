@@ -111,16 +111,16 @@ def radio_box():
 
 
 def paper(clear):
-    """The log paper on the table, its top to the north, as the one who sits before the radio reads it. Noise: rows of strokes that say nothing, up and down. Clear: even
+    """The log paper on the table, its top to the north, as the one who sits before the radio reads it. Noise: rows that a needle drew, thin lines up and down that say nothing. Clear: even
     lines and a red bar under the heading."""
     out = [(CUBE, (0.0, 0.0, 0.0), (0.30, 0.42, 0.006), 0.0, 0.0, tone(PAPER, 0.75), 0.0), (CUBE, (0.0, 0.165, 0.004), (0.20, 0.016, 0.003), 0.0, 0.0, INK, 0.0)]
     if clear:
         out.append((CUBE, (0.0, 0.125, 0.004), (0.24, 0.022, 0.003), 0.0, 0.0, (0.66, 0.20, 0.14), 0.0))
         return out + [(CUBE, (-0.5 * (0.24 - w), 0.07 - 0.045 * k, 0.004), (w, 0.012, 0.003), 0.0, 0.0, INK, 0.0) for k, w in enumerate((0.24, 0.22, 0.24, 0.17, 0.23, 0.12))]
-    high = (0.5, 1.3, 0.8, 1.9, 0.6, 1.5, 1.0)                        # strokes from half to twice their length, in no rhythm
-    for row, count in enumerate((6, 6, 3, 6)):                        # the third row breaks off
-        for k in range(count):
-            out.append((CUBE, (-0.10 + 0.04 * k, 0.09 - 0.07 * row, 0.004), (0.036 * high[(3 * row + k) % 7], 0.008, 0.003), 0.9 if (k + row) % 2 else -0.9, 0.0, INK, 0.0))
+    high = (0.55, 1.0, 0.35, 0.8, 0.5, 1.0, 0.7, 0.3, 0.9, 0.45)      # the trace of a needle: each row one thin line up and down, its peaks high and low in no rhythm
+    for row, count in enumerate((6, 6, 6, 5)):                        # the last row breaks off
+        points = [(-0.115 + 0.038 * k, 0.095 - 0.075 * row + (0.03 if k % 2 else -0.03) * high[(3 * row + k) % 10], 0.004) for k in range(count + 1)]
+        out += [rod(a, b, 0.0022, INK) for a, b in zip(points, points[1:])]
     return out
 
 
