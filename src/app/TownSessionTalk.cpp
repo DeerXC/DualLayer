@@ -23,7 +23,7 @@ void TownSession::LoadTalks()
 const stand::Stand* TownSession::PersonInReach(bool free) const
 {
     if (!free || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
-        m_scene.Camera().Raised() > 0.0f || m_gpu.models.Switching())
+        m_scene.Camera().Reach() > 0.0f || m_gpu.models.Switching())
     {
         return nullptr;
     }

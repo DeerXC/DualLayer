@@ -191,11 +191,11 @@ void TownSession::Render(const Frame& frame)
             std::snprintf(status, sizeof(status), "%s", m_town.NearestPlace(body.x, body.z));
             const photo::Viewfinder& finder = m_scene.Camera();
             const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen();
-            const bool active = free && finder.Raised() <= 0.0f; // the camera in her hands: E does nothing
+            const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
-            if (free && finder.Raised() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
+            if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
             {
                 const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
                 prompt = act == tie::Act::Untie ? prompt::Shown{prompt::Kind::Untie, 1.0f}

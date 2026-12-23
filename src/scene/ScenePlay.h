@@ -131,7 +131,7 @@ class ScenePlay
         {
             return Lesson::Shutter;
         }
-        return m_camera.Raised() > 0.0f ? Lesson::None : Lesson::Raise;
+        return m_camera.Reach() > 0.0f ? Lesson::None : Lesson::Raise;
     }
 
     /// The screen went to `moment` by something else than a photo or a return (a developer's key or start), the body at

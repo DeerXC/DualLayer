@@ -499,7 +499,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     Player::Input move;
     move.moveForward = sinking ? 0.0f : frame.keys.moveForward;
     move.moveRight = sinking ? 0.0f : frame.keys.moveRight;
-    const bool aiming = m_scene.Camera().Raised() > 0.0f; // the camera in her hands: small steps, no jump, nothing opened
+    const bool aiming = m_scene.Camera().Reach() > 0.0f; // the camera in her hands: small steps, no jump, nothing opened
     move.jumpPressed = frame.jumpPressed && !sinking && !aiming;
     move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && m_config.GetBool("player", "sprint", true);
     move.stroll = m_stroll || aiming;
@@ -523,7 +523,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     if (!m_shove.Holding())
     {
         // E at a thing to push, in A: grip it, the body square in front of the face
-        if (!frame.usePressed || sinking || m_scene.Camera().Raised() > 0.0f || !scene::IsIntact(frame.solidState) || !m_player.Grounded())
+        if (!frame.usePressed || sinking || m_scene.Camera().Reach() > 0.0f || !scene::IsIntact(frame.solidState) || !m_player.Grounded())
         {
             return false;
         }

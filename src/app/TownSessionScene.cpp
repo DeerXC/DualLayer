@@ -115,7 +115,7 @@ void TownSession::TieLines(Frame& frame)
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
     }
     if (!frame.usePressed || !frame.walking || m_sinking >= 0.0f || m_shove.Holding() || !m_things.Held().empty() ||
-        m_scene.Camera().Raised() > 0.0f)
+        m_scene.Camera().Reach() > 0.0f)
     {
         return;
     }
