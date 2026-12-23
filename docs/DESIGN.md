@@ -262,7 +262,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 | | Night (00:30, after the storm) | Noon (the festival's opening to the afternoon) | Evening (about an hour before sunset, 6.11) |
 |---|---|---|---|
 | Weather and light | rain; no street lamps, only the torch and lightning; wreckage and a mud line where the water drew back | clear, hard sunlight, bunting | the gold and violet of sunset, far clouds pressing in, the wind rattling the bunting |
-| People | few: the survivors in the church, Teru searching the lower town | the most: the market, the committee, Gou at the stair, Suzu practising, Sora photographing | people getting ready to watch the sea; Kochi at the radio; Sora already locked in the studio |
+| People | few: the survivors in the church, Teru searching the lower town | the most: the market, the committee, Gou at the stair, Suzu practising, Sora photographing | people getting ready to watch the sea; Kochi at the office's door; Sora already locked in the studio |
 | Role | the base: results seen, clues found, the walk to the next photo spot | most of the small wrong decisions (the bunting, the prop, Suzu) | the changes of noon checked; the warning repeating; the finale |
 | Mood | loss, quiet, searching | bustle, happiness that does not know | unease, a countdown |
 
@@ -1029,7 +1029,7 @@ Each person is a line through the three moments.
 | Sora | has just taken a photo and walks away (cannot be talked to) | locked in the studio | absent |
 | Teru | helps carry crates at the market: 「帰ってたのか。ソラには会ったか？」 | below the lighthouse, having just lit it | searching the lower town for Sora |
 | Suzu | practising on the gallery of the market hall | on the stage on the quay, in her stage dress | on the list (in the church once the sea watch is done) |
-| Kochi | the harbour office | at the radio | the harbour office (once the aerial is done) or the church |
+| Kochi | at the desk of the harbour office | outside the office's ground floor door, near the leaning aerial pole (the stair to the radio is locked by day) | at the radio upstairs (once the aerial is done) or in the church |
 | Gou | at the stair, pushing in the prop | at the stair | on the list, or in the church once the stair is done |
 | The crowd (about 15) | the market and the quay, a line or two each | getting ready to watch the sea | in the church |
 
