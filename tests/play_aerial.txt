@@ -32,7 +32,7 @@
 6350 tap MOUSELEFT
 6360 up MOUSERIGHT
 6520 report evening
-6530 put -1.1 1.0 -22.0 0.5 0
+6530 put -1.4 1.0 -23.2 0.69 0
 6600 tap E
 6680 tap E
 6730 tap E

@@ -9,7 +9,7 @@
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
 sora	noon	7.8 38.85 18.2	345	stand	
 kochi	noon	0.6 1.02 -16.85	180	sit	
-kochi	evening	0.4 1.0 -21.2	200	stand	
-kochi	night	2.85 5.0 -17.08	0	sit	aerial
+kochi	evening	-0.4 1.0 -22.0	200	stand	
+kochi	night	2.85 5.0 -17.04	0	sit	aerial
 kochi	night	-46.56 24.42 5.4	270	sit	!aerial
 shelter	night	-41.6 24.42 6.3	137	stand	!aerial
