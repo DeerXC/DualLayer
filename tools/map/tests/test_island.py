@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
-from island.parts import tubs  # noqa: E402
+from island.parts import planting, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -154,6 +154,23 @@ class IslandTest(unittest.TestCase):
                 p = np.array([x - out[1] * along * size, y + out[0] * along * size, z + up * size])
                 self.assertTrue(any(behind(p, t, out) for t in wall), (kind, x, y, along, up))
             self.assertFalse(any(poly.buffer(-0.3).contains(Point(x + 0.3 * out[0], y + 0.3 * out[1])) for poly in houses), (kind, x, y))
+
+    def test_no_climber_covers_what_is_read(self):
+        """No leaf of a plant on a wall or in a pot (land.FLOWERS), by hand or of the art, comes within 0.15 m of a thing that is read: an ivy lay over half of the chalk
+        drawing on the bell tower, whose prompt showed all the same."""
+        shapes = plants.prototypes()
+        grown = []
+        for p in planting.flowers(town.art_marks()):
+            v, tri, _solid = shapes["%s_%d" % (p.kind, p.shape + 1)]
+            c, s = math.cos(p.yaw), math.sin(p.yaw)
+            grown.append((v[tri, :3] * p.size) @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + (p.x, p.y, p.z))
+        tri = np.concatenate(grown)
+        for name, verb, _handle, boxes, *_rest in town.things_of(self.t, self.blds, town.Materials(dlt.TownFile())):
+            for _state, _states, _mat, c, half, _yaw, _parts in boxes if verb == "read" else ():
+                r = math.hypot(half[0], half[2])
+                at, reach = np.array([c[0], c[2], c[1]]), np.array([r, r, half[1]]) + 0.15
+                over = ((tri.min(axis=1) < at + reach) & (tri.max(axis=1) > at - reach)).all(axis=1)
+                self.assertFalse(over.any(), name)
 
     def test_a_find_goes_with_its_ground(self):
         """Raising the ground under one find by more than spec.FIND_REACH raises the find and its prop with it (finds.settle, DESIGN 7.10): a height written in the table would

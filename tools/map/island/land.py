@@ -220,7 +220,7 @@ FLOWERS = dict(
     # by hand, on bare walls: (kind, x, y, z of the foot, the way the wall faces in degrees from x, size, the colour of the flowers)
     placed=(('ivy', 1.42, -3.9, 10.2, -4.9, 0.8, 0),        # the gable at the west end of the market square, over the steps
             ('ivy', 18.02, -19.0, 2.0, 178.3, 0.75, 0),       # the wall beside the quay's stair
-            ('ivy', -34.45, 10.6, 24.4, 0.0, 1.15, 0),       # the east wall of the bell tower
+            ('ivy', -34.45, 11.15, 24.4, 0.0, 0.65, 0),      # the east wall of the bell tower, north of the chalk drawing on it
             ('ivy', -40.9, 9.08, 24.3, 90.0, 1.0, 0)),       # the foot of the church's north wall
 )
 
