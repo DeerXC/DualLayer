@@ -44,11 +44,19 @@ def plots(name, cell, bounds=(T.X0, T.Y0, T.X1, T.Y1)):
             yield '%s %d %d' % (name, i, j), x0 + i * cell, y0 + j * cell, seeded(L.PLANTS['seed'], name, i, j)
 
 
+def soil(H, x, y):
+    """The height of the soil at points (arrays): the drawn ground, or the top of a terrace of the orchard, a solid that stands on ground cut down under it (roofs.orchard)."""
+    z = T.surface(H, x, y)
+    for o in spec.ORCHARD:
+        z = np.where((x >= o['x0']) & (x <= o['x1']) & (y >= o['y0']) & (y <= o['y1']), o['top'], z)
+    return z
+
+
 def under(H, kind, x, y, size):
-    """The heights of the ground a plant stands on: at its trunk; for a shrub, which has no trunk to bridge the fall of a slope, under the middle of its crown too."""
+    """The footing of a plant (terrain.footing): the lowest soil under it and its slope: under the foot of a trunk; for a shrub, which has none, under the middle of its crown."""
     k = L.PLANTS['kinds'][kind]
-    r = 0.5 * k['crown']['r'] * size if not k['trunk'] else 0.0
-    return [T.height_at(H, x + dx, y + dy) for dx, dy in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r))]
+    r = L.PLANTS['root'] if k['trunk'] else 0.5 * k['crown']['r'] * size
+    return T.footing(lambda px, py: soil(H, px, py), x, y, r)
 
 
 def make(H, kind, key, x, y, rng, size=None):
@@ -56,7 +64,7 @@ def make(H, kind, key, x, y, rng, size=None):
     k = L.PLANTS['kinds'][kind]
     drawn = float(rng.uniform(*k['size']))
     size = size or drawn
-    z = min(under(H, kind, x, y, size))
+    z, _steep = under(H, kind, x, y, size)
     return Plant(kind, key, float(x), float(y), float(z), float(rng.uniform(0, 2 * math.pi)), size, int(rng.integers(k['shapes'])), int(rng.integers(len(k['tints']))))
 
 
@@ -87,8 +95,7 @@ class Room:
             return False
         if self.walls.distance(at) < k['house'] or self.ways.distance(at) < k['way'] or self.finds.contains(at) or self.terraces.contains(at):
             return False
-        ground = under(self.t['Hc'], plant.kind, plant.x, plant.y, plant.size)
-        if max(ground) - min(ground) > L.PLANTS['fall']:
+        if under(self.t['Hc'], plant.kind, plant.x, plant.y, plant.size)[1] > L.STEEP:
             return False
         r, base, top = plant.crown()
         if plant.kind != 'shrub' and (self.open.contains(at) or self.views.contains(at)):

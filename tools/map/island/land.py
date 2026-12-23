@@ -129,6 +129,9 @@ ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.08, 5.0, 8.5), (0.37, 1.6,
 DETAIL = dict(seed=53, waves=((2.5, 0.15), (5.0, 0.35)), gentle=(20.0, 32.0),
               way=(0.5, 2.5), house=(1.0, 2.0), terrace=(0.0, 1.0), art=(0.0, 2.0), shore=(0.3, 1.5))
 
+# --- a tree and a loose stone stand on the lowest ground under their foot, and on none steeper than this many degrees across it (terrain.footing)
+STEEP = 45.0
+
 # --- the edges of the paths of the hills (DESIGN 7.13, parts/edges.py path_edges): the earth ways outside the town, `ways`, have no walls but within
 # `shrine` m of a shrine set in one; where the ground falls `fall` m or more within `reach` m of the edge, a kerb of dry stones of radius `kerb`, the next one
 # `gap` m on and by chance `miss` none, `out` m past the edge; elsewhere a loose stone of radius loose[1] by chance loose[0] for each `step` m and side,
@@ -148,7 +151,7 @@ BOULDERS = dict(seed=61, spacing=0.9, share=0.8, reach=3.0, below=0.15, way=1.5,
 # the kind as a part of that; `trunk` radius, height of the fork, how far it bends, limbs into every mass or into the middle one only (None: no trunk), its colour;
 # `tints` the greens of the leaves (sRGB, fitted by palette.ALBEDO); `slope` the steepest ground (degrees); `house`, `way`: metres from the trunk to a wall, to a way's edge
 PLANTS = dict(
-    seed=14,
+    seed=14, root=0.35,      # metres from the middle of a trunk that its foot takes
     kinds=dict(
         pine=dict(shapes=3, crown=dict(r=2.0, base=3.0, top=5.6), size=(0.85, 1.25), trunk=dict(r=0.17, fork=2.9, bend=0.35, limbs=True, colour=(0.36, 0.26, 0.20)),
                   tints=((0.31, 0.45, 0.25), (0.36, 0.49, 0.27)), slope=34.0, house=1.7, way=0.6),
@@ -173,11 +176,12 @@ PLANTS = dict(
     placed=(('pine', 48.0, -30.0, 1.05), ('pine', 55.0, -20.0, 1.0),       # one to each side of the slipway's crane as the quay sees it
             ('pine', 13.4, 17.2, 0.95),
             # low shrubs on the narrow verges of the keeper's path
-            ('shrub', 4.4, 17.4, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.8, 16.4, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', 1.0, 11.2, 0.7), ('shrub', 12.4, 13.4, 0.65),
+            ('shrub', 4.4, 17.0, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.6, 15.8, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', 1.0, 11.2, 0.7), ('shrub', 12.4, 13.4, 0.65),
             ('shrub', 41.4, 8.7, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             ('olive', 58.0, 13.0, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
-    bare=((39.4, 8.6, 2.8),),      # the house of the upper lane seen from the top of the olive path
+    bare=((39.4, 8.6, 2.8),        # the house of the upper lane seen from the top of the olive path
+          (42.3, 16.0, 1.2)),      # a block of rock beside the olive path, which a trunk would grow through
     # plants on the paving, each in a holder (parts/tubs.py): (kind, x, y, size, holder, the way its long side runs in degrees from x). By walls, corners and the edges of a
     # square, clear of a door's axis, of the ways and of the views
     tubs=(('cypress', 12.2, -3.95, 0.32, 'pot', 0), ('cypress', 17.8, -3.95, 0.32, 'pot', 0),       # the market hall, to each side of its arch
@@ -195,7 +199,6 @@ PLANTS = dict(
     apart=0.75,                    # two crowns stand at least this part of the sum of their radii apart
     find=1.4,                      # metres from a find to a trunk, so nothing to be looked at is grown over
     square=8.5, lighthouse=6.5, bench=3.8,     # metres kept open round the church square, the lighthouse and a bench
-    fall=0.8,                      # metres the ground may fall under the middle of a shrub: more, and one side hangs in the air or the other lies buried
     sight=0.4,                     # metres a crown stays under or beside a line of sight that an overlook promises (sight.promised)
     # shrubs: one clump at most in each square of `cell` m, at the foot of rock and walls and along the ways: the best places of `habitat` over `least`, kept with the
     # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight

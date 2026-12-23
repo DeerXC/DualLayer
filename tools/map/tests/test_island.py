@@ -172,6 +172,25 @@ class IslandTest(unittest.TestCase):
                 over = ((tri.min(axis=1) < at + reach) & (tri.max(axis=1) > at - reach)).all(axis=1)
                 self.assertFalse(over.any(), name)
 
+    def test_trees_and_stones_stand_on_the_ground_under_all_of_their_foot(self):
+        """No plant, boulder or stone of a path hangs over its low side or stands on ground steeper than land.STEEP; every plant by hand found its place."""
+        H = self.t["Hc"]
+        ground = lambda x, y: terrain.surface(H, x, y)
+        paths = [(*item[1], item[2]) for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "stone"]
+        soil = [p for p in self.t["plants"] if not p.key.startswith("tub")]
+        feet = [(p.x, p.y, p.z, planting.under(H, p.kind, p.x, p.y, p.size)) for p in soil]
+        feet += [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r, _seed in self.t["boulders"]]
+        kerb = [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r in paths]           # a kerb stone may lie lower, on the level of its way
+        for x, y, z, (low, steep) in feet + kerb:
+            self.assertLessEqual(z, low + 0.001, (x, y))
+            self.assertLessEqual(steep, land.STEEP, (x, y))
+        for x, y, z, (low, _steep) in feet:
+            self.assertAlmostEqual(z, low, places=3, msg=(x, y))
+        for p in soil:                                                     # what stands in the orchard grows from the top of a terrace, over the ground cut down under it
+            if any(o["x0"] < p.x < o["x1"] and o["y0"] < p.y < o["y1"] for o in spec.ORCHARD):
+                self.assertIn(p.z, [o["top"] for o in spec.ORCHARD], p.key)
+        self.assertEqual(sum(p.key.startswith("placed") for p in soil), len(land.PLANTS["placed"]))
+
     def test_the_walls_beside_a_flight_meet_at_every_turn(self):
         """Two cheeks that go on from each other share the two corners between them and the height of their tops (edges.mitred), and none is turned inside out."""
         cheeks = [item for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "cheek"]

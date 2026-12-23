@@ -24,7 +24,7 @@ ICO_F = ((0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (
 
 
 def places(t, blds, kinds):
-    """The boulders: a list of (x, y, z, size, seed): z the ground under the middle, size the radius in metres, seed the stone's own chance."""
+    """The boulders: a list of (x, y, z, size, seed): z the lowest ground under it (terrain.footing), size the radius in metres, seed the stone's own chance."""
     b = L.BOULDERS
     s = L.GROUND['texel']
     rock = kinds == G.KIND['rock']
@@ -50,9 +50,10 @@ def places(t, blds, kinds):
             r = size * (1.0 - 0.5 * d / b['reach'])
             if not (0 <= cj < T.NY and 0 <= ci < T.NX) or not t['land'][cj, ci] or way[cj, ci] < b['way'] + r or contains_xy(houses, px, py):
                 continue     # (its own size and `way` m off a way: a stone of 0.8 m one metre off a way stood at its edge as a slab)
-            z = float(T.height_at(H, px, py))
-            above = float(T.height_at(H, XF[iy[jy, jx], ix[jy, jx]], YF[iy[jy, jx], ix[jy, jx]]))
-            if above - z < b['below']:
+            at = np.array([px, XF[iy[jy, jx], ix[jy, jx]]]), np.array([py, YF[iy[jy, jx], ix[jy, jx]]])
+            here, above = T.surface(H, *at)
+            z, steep = T.footing(lambda qx, qy: T.surface(H, qx, qy), px, py, r)
+            if above - here < b['below'] or steep > L.STEEP:
                 continue
             out.append((float(px), float(py), z, r, seed))
     return out

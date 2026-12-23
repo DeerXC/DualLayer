@@ -270,6 +270,13 @@ def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
         iy_, ix_ = T.cell(q[0], q[1])
         return 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and bool(t['land'][iy_, ix_])
 
+    def lay(q, r, top, solid):
+        """A stone on the lowest ground under it and not over `top`; none on ground too steep to hold one (land.STEEP). Its chance is drawn all the same, so the others keep theirs."""
+        seed = int(rng.integers(1 << 30))
+        low, steep = T.footing(lambda x, y: T.surface(H, x, y), q[0], q[1], r)
+        if steep <= land.STEEP:
+            out.append(('stone', (q[0], q[1], min(top, low)), r, seed, solid))
+
     s = 0.0
     while s < along[-1]:
         i = min(int(np.searchsorted(along, s)), len(p) - 1)
@@ -287,12 +294,12 @@ def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
                 q = edge + nrm * sg * (r * 0.8 + e['out'])
                 under = float(T.surface(H, q[0], q[1]))                                           # a kerb stone lies on the ground at the way's edge: where
                 if rng.random() >= e['miss'] and clear(q, r) and zc - under <= e['drop']:        # that has already fallen away, there is none (it hung over the drop)
-                    out.append(('stone', (q[0], q[1], min(zc, under)), r, int(rng.integers(1 << 30)), True))
+                    lay(q, r, zc, True)
             elif rng.random() < e['loose'][0]:
                 r = rng.uniform(*e['loose'][1])
                 q = edge + nrm * sg * (r + rng.uniform(*e['off'])) + u * rng.uniform(-0.4, 0.4) * e['step']
                 if clear(q, r):
-                    out.append(('stone', (q[0], q[1], float(T.surface(H, q[0], q[1]))), r, int(rng.integers(1 << 30)), False))
+                    lay(q, r, math.inf, False)
         s += rng.uniform(*e['gap']) if kerb else e['step']
     return out
 

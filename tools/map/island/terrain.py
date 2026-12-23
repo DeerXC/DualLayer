@@ -65,6 +65,14 @@ def surface(H, x, y):
     return (H[iy, ix] * (1 - u) * (1 - v) + H[iy, ix + 1] * u * (1 - v) + H[iy + 1, ix] * (1 - u) * v + H[iy + 1, ix + 1] * u * v)
 
 
+def footing(ground, x, y, r):
+    """What a tree or a stone whose foot reaches `r` m from (x, y) stands on: (the lowest of `ground` under it, how steep it lies across the foot in degrees).
+    `ground(x, y)` gives the heights of arrays of points, as `surface` does. Put by the height of one point, a foot hangs on the low side of a slope."""
+    turn = np.arange(8) * np.pi / 4
+    z = ground(np.r_[x, x + r * np.cos(turn)], np.r_[y, y + r * np.sin(turn)])
+    return float(z.min()), float(np.degrees(np.arctan2(z.max() - z.min(), 2.0 * r)))
+
+
 def inside(poly, margin=0.0):
     """The cells of the grid inside a polygon (grown by margin)."""
     shape = poly.buffer(margin) if margin else poly
