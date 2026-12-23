@@ -15,9 +15,9 @@ namespace
 {
 
 constexpr std::array<const char*, static_cast<std::size_t>(GraphValue::Count)> kGraphValueNames = {
-    "grounded", "jumping", "clambering", "hanging", "ledge", "back", "shift", "done", "fits", "air", "land", "speed", "last", "wish",
+    "grounded", "jumping", "back", "shift", "done", "fits", "air", "land", "speed", "last", "wish",
     "stance",   "foot",    "behind",     "quarter"};
-constexpr std::array<const char*, 7> kClockNames = {"gait", "travel", "brake", "time", "loop", "climb", "air"}; // MotionClock
+constexpr std::array<const char*, 5> kClockNames = {"gait", "travel", "brake", "time", "air"}; // MotionClock
 
 template <std::size_t N>
 int IndexOf(const std::array<const char*, N>& names, const std::string& name)
@@ -75,15 +75,6 @@ bool ReadNode(std::istringstream& words, MotionNode& node, std::string& why)
         else if (split && name == "dip" && numeric)
         {
             node.dip = number != 0.0f;
-        }
-        else if (split && name == "hands" && (value == "l" || value == "r" || value == "lr"))
-        {
-            node.hands[0] = value != "r";
-            node.hands[1] = value != "l";
-        }
-        else if (split && name == "letgo" && numeric && number >= 0.0f && number <= 1.0f)
-        {
-            node.letGo = number;
         }
         else if (split && name == "phase" && numeric && number >= 0.0f && number <= 1.0f)
         {

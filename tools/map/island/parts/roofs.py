@@ -1,6 +1,6 @@
-"""The second street of the harbour (docs/DESIGN.md 7.5, 7.12): what stands on the roofs and between the levels, as solids the body climbs.
+"""The second street of the harbour (docs/DESIGN.md 7.5, 7.12): what stands on the roofs and between the levels, as solids the body goes up.
 
-    crate_ladder   the fair's crates stacked from the quay to the roof of the second shed (each 1.5 m over the last: the clamber)
+    crate_ladder   the fair's crates stacked from the quay to the roof of the second shed (each 1.1 m over the last: a jump)
     net_poles      tarred poles hung with nets round the back and the west of the roof of the first shed
     hung_net, rope_with_floats   how a net hangs: strips in folds from a sagging rope with cork floats
     loft           the net loft, a hut on the roof of the first shed: its walls, a pitched roof, a door toward the roofs
@@ -17,7 +17,7 @@ from .blocks import Frame, tone
 
 
 def crate_ladder(mesh, shed, rng):
-    """The fair's crates, stacked against the front of the second shed: two blocks, 1.5 m and 1.5 m, and the roof 1.3 m over the last."""
+    """The fair's crates, stacked against the front of the second shed: three blocks 1.1 m apart, and the roof 1.0 m over the last."""
     f = Frame(shed)
     for k, c in enumerate(spec.CRATES):
         col = tone(P['wood'], 0.9 + 0.1 * k)

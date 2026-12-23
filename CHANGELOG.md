@@ -360,6 +360,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lights of the island go out by one number, from the summit to the quay, and the glow of the sea rises; the storm has no street lamps (2026-12-23; `render/IslandLights.h`, DESIGN 6.11).
 - The clear night's low sky and far sea lie nearer in tone, so the horizon reads as night (2026-12-23; `[light.clear]`, DESIGN 6.11).
 - Three of the quay's six street lamps are out at 19:30, for the glowing sea (2026-12-23; `spec.LAMP_NIGHTS`, DESIGN 6.11).
+- Climbing is gone: no clamber, no grips, no hands on a ledge; what is over 1.35 m is a wall, and the crates to the shed's roof are four jumps of 1.1 m (2026-12-23; DESIGN 3.7, 7.4, `scene/Player.h`, `spec.CRATES`, town file version 30).
+- The legs in the air turn without a snap (2026-12-23; `tools/skin/keyed.py` settle_legs, ARCHITECTURE The keyed motion).
 
 ## m1-models (done, 2026-11-17)
 

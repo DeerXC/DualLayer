@@ -60,8 +60,8 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `app/Gpu` | every GPU object, made and lost together |
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of the island |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
-| `scene/Moments.h` | the solid of the island, shared by both moments, with the solid props of each moment's prop state, the things of each as they stand, and the marked grips |
-| `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up, clamber, grip |
+| `scene/Moments.h` | the solid of the island, shared by both moments, with the solid props of each moment's prop state and the things of each as they stand |
+| `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
 | `scene/Lamps.h` | the lamps of the town and the torch as the renderer wants them; their halos |
@@ -86,7 +86,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
-| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk`, `HandHold` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground, the hands on a ledge's edge |
+| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -101,7 +101,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 
 ## One island
 
-The island is one world in four prop states (DESIGN 12.1): every polygon, art mesh, box of a thing, lamp, grip and way of the town file carries the mask of the states it is in ([Conventions](CONVENTIONS.md), Rendering).
+The island is one world in four prop states (DESIGN 12.1): every polygon, art mesh, box of a thing, lamp and way of the town file carries the mask of the states it is in ([Conventions](CONVENTIONS.md), Rendering).
 What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase)`) and one collision mesh (`TownData::BuildMesh(kBase)`), shared by both moments.
 The town's water polygons are not drawn (the sea round the eye is, `scene/TownEffects.h`): they only say where a body is in the water (`TownData::Submerged`).
 What is in fewer is a prop of each of its states: a small batch for each state (`Bake(state)`, `Models::SetStateProps`) and a solid for each layer's state (`BuildMesh(state)`, the extra solids of `Moments`).
@@ -148,15 +148,6 @@ Coyote time and a jump buffer forgive a late or early jump.
 
 Walking into a riser lifts the body onto the floor beyond it (`StepUp`).
 The solid body rises in one step; the view eases after it in 0.07 s, so a stair looks like a ramp.
-
-### Clamber
-
-When a step up fails, `TryClamber` looks for a level top up to 2.0 m along the walk, checks that the body can pass over the edge, then carries it up in 0.6 s for a metre and 0.4 of that for every metre more or less (`tests/test_clamber.cpp`).
-`ClimbNow` tells the figure how far the way is, the ledge's height and the place of its edge, found to 3 mm by halving.
-
-### Grip
-
-A ledge whose top edge is marked as a grip (`Player.h` Grip, `Moments::GripAt`) is caught by a body that jumps into it, up to 3.0 m over where the jump began; the body hangs a moment, then pulls itself up and over.
 
 ## Light
 
@@ -427,14 +418,14 @@ A jump of more than 2 m in one frame, a pose that is not a number, or first pers
 
 `render/Cloth` moves the traveller's skirt as cloth in place of its six spring chains, whose gaps let the hands through (DESIGN 6.7).
 VRoid's skirt is a smooth cone with its pleats painted on, so `tools/skin/skirt.py` (`cook.py --skirt`) puts a new one in its place: 24 knife pleats of 1680 vertices, fitted to her waist and hips and flared to the hem, with the stripes and the shade of each fold in one picture.
-The pleats are not what is simulated. As particles, their three layers a few millimetres apart crossed each other in every climb, and dark slivers showed.
+The pleats are not what is simulated. As particles, their three layers a few millimetres apart crossed each other at every raised thigh, and dark slivers showed.
 The cloth is a cage under them, a closed grid of 13 rows by 48 columns (624 particles) that the cooker lays along the creases and writes after the figure's vertices with the skirt's own weights; no part draws it.
 At load `BuildSkirt` binds each drawn vertex to the nearest triangle of the cage: three particles, their shares and an offset in the frame of the surface there (`BindToCage`); it pins the particles the skirt's joints carry less than 2 % of (the waist band), and `RemoveSprings` takes the skirt's springs out.
 Each frame, after the springs and `SkinMatrices`, the cloth steps by XPBD in substeps of 1/480 s (`[cloth] substeps` in 1/60 s), one iteration each, every substep reading the body blended from the last frame's to this one's at its time.
 A substep predicts each free particle by its velocity and gravity, sets the pinned ones on the body, then solves.
 Each link is solved once: stretch down every column, a soft link round, across and over two cells, a range for the width of each cell, a long-range attachment to the nearest pinned particle (no further than the path along the cloth at rest), a backstop over the body, the capsules of the thighs, forearms, hands and the camera, a ceiling at the waist, and a tether to the skinned place (`[cloth] max_distance` times the skirt weight); the velocity is what the step did.
 A capsule has friction (`[cloth] friction`): the slide of a particle along it in the step, less the capsule's own move there, is taken back by up to that many times the depth it was pushed out by (Coulomb's cone), so a rising thigh carries the hem.
-The tether comes last. While the capsules did, a thigh raised in a climb threw the cloth of the lap, which has millimetres of play, to either side of its round end: neighbours 1.7 cm apart at rest stood 19 cm apart; the worst edge in the sprint fell from 13 times its length to 5.
+The tether comes last. While the capsules did, a raised thigh threw the cloth of the lap, which has millimetres of play, to either side of its round end: neighbours 1.7 cm apart at rest stood 19 cm apart; the worst edge in the sprint fell from 13 times its length to 5.
 Skinning leaves the hem at 22 cm of a thigh of 35 cm however far it is raised, so `DrawOverThighs` moves the lap's targets down a raised thigh by up to 10 cm; the least the hem covers in a climb went from 14 to 21 cm.
 In the picture the body between the skirt's hem and its top is written 4.5 cm further from the eye in depth alone (`VSSkinned`, `clothSpan`): where a deeply bent hip still comes through the cloth's 2 cm triangles, the cloth is what is seen.
 The compliance of a link makes it a spring whose stiffness does not depend on the step; one iteration a step keeps no lambda, as it is always 0 at the start of the only iteration.
@@ -564,7 +555,7 @@ A node is a motion: its clip, the clock that finds the clip's frame, whether the
 An edge goes from some nodes to one with a fade and conditions on named numbers of the body (speed, what the keys ask for, the metres left to brake, the foot landing next); every frame the first edge of the file that holds is taken, so the order of the lines is the precedence.
 It replaced a switch of seven states in which a second stop would have meant a change in five places; as a table it is one line for the node and one for each way in.
 `render/ClipStates.h` walks the graph and runs the clocks; `ground` is the speed blend and `landing` the same with the hips sunk by `Player::LandWeight` (`landing_dip`); the back folds over the hips by `landing_fold` through the spring of `Lean`, so it comes a little later and swings past upright.
-Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two leaps by the leg behind and a third from standing, two turns, a climb and two hops by the height of the ledge.
+Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two leaps by the leg behind and a third from standing, and two turns.
 A move that ends with a foot landing hands that phase to the gait's cycle (`ClipStates::TakePhase`, `ClipGait::SetCycle`); left before its end, the cycle is put as many metres before that phase as the body would still have moved.
 Air shows the leap by its time while rising and the fall's loop while falling, mixed by the vertical speed.
 A jump enters the air at once, a fall only after 0.12 s, so the lip of a step is no fall.
@@ -604,18 +595,6 @@ The point is the thing in reach, what E would use (`Things::Reachable`); with no
 `IdleLife` begins after 0.5 s standing still with no key: every 4 to 8 s (the author's choice) the weight goes over to the other leg (`shift_l`, `shift_r` of the graph, each foot taking its new place in a small slide) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
 The draws come from a fixed linear congruential sequence, so a test and a recorded play repeat.
 
-### The hands on a ledge
-
-`render/HandHold.h` keeps the hands still on the edge while the body passes them.
-One clip serves ledges of every height, because the clock `climb` finds its frame by the share of the way done and the body's rise is the game's; but a clip's hands are right for one height, and a hand that slides on an edge is seen at once.
-When the climb begins, `Grab` looks for the edge ahead of each shoulder, so a wall met at an angle has both hands on it, and keeps the two places in the world.
-Each frame `Apply` solves each arm as two bones (`SetLimb`, the solver of the legs) with the wrist at its place.
-Where the wrist is from the edge follows the shoulder's height over it (`Rolled`, `Wrist`): below the edge the hand hangs, 3.5 cm before the wall with the fingers over the top; as the shoulder rises past the edge the wrist goes up first and then in, so it never cuts the corner, and the palm presses.
-On its way there a wrist under the edge is kept before the wall, and past the straight arm the hold fades (`Reach`): the body has risen out of its hands.
-It looks in the town as drawn (`TownData::DrawnNear`, the triangles within 0.6 m, gathered once a climb in 7 ms): a coping stands 6 cm out of the solid the body walks on and 6 cm over it, enough to bury a hand to the wrist.
-The fingers follow the wrist (`Bent`): while it hangs, the knuckles are at the edge and the fingers bend over it onto the top; as it rolls over they straighten and press.
-The graph names the hands of a node and how far through the climb they let go at the latest (`hands`, `letgo`).
-
 ### Foot IK
 
 `render/FootIk.h` is a layer over the clips.
@@ -624,7 +603,7 @@ Each foot is lifted or let down by how far that floor is from the body's feet (e
 Then each leg (thigh, shin) is solved as two bones by the law of cosines (`SolveTwoBone`): in the triangle hip, knee, ankle with sides thigh, shin and the reach, cos A = (thigh^2 + reach^2 - shin^2) / (2 thigh reach) is the angle at the hip.
 The knee bends the way the clip's thigh faces it (the thigh's front at rest, turned with it), so a leg nearly straight bends forward however its target lies.
 The thigh and shin are turned onto the new knee and ankle (`TurnFromTo`, said back in each joint's own axes through `turn = global (localBind global(parent))^-1`), the foot keeping its turn in the model.
-Its weight fades with the states (off in the air and a clamber); over `ik_swing_speed` only the planted foot is moved (the author's choice).
+Its weight fades with the states (off in the air); over `ik_swing_speed` only the planted foot is moved (the author's choice).
 A foot fully planted in the clip is held where it was put down in the world, so the stride never slides when the clip's speed or turn differs from the body's (the gait cycle already runs by metres moved, which matches the stride to the speed; the lock takes out what is left, in a blend of two gaits and in a turn).
 Planted is low and still: the clip's ankle under 5 cm over its rest height and moving under `ik_lock_speed` (0.5 m/s) in the world, its place a frame ago and now put in the world at the present heading so the figure's turn is no motion; held by height alone, the walk's low swing and its sliding heel strike were pinned and the knee bent or pulled straight until the release let it spring back, a twitch at every step.
 It lets go when the clip lifts or moves the foot or its ankle is more than `ik_lock_release` (0.10 m) from the held place, and goes back to the clip's ankle in `ik_lock_return_seconds` (0.10 s, 1 - smootherstep), shown to its end before the foot is held again; a jump of the body past three times that (a respawn) lets go at once.
@@ -776,7 +755,7 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 
 Each file in `tests/` is its own program, built from the command in its header; none needs a window or a GPU.
 `tests/run_tests.ps1` runs them side by side, one step a core, the slow `route` first; the commands are in [Build](BUILD.md), Tests.
-`test_route.cpp` plays the island with a solver: a flood over cells of one prop state that walks, jumps and clambers.
+`test_route.cpp` plays the island with a solver: a flood over cells of one prop state that walks and jumps.
 The evening is flooded from the start on the quay and the storm night from the lighthouse gallery; noon is checked as the evening's copy, and the photo spots that move between states are not in the data yet.
 It plays in stages (the evening, the night, each thread with finds from the gallery to its clues and its act) with two bodies, the intended one and a maximal one, and reports any way round an act.
 

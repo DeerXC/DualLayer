@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 27): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 30): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -6,7 +6,7 @@ the game. A file that `read` accepts is a file that the game's parser accepts: t
 after the end), and `tests/test_town.cpp` reads the real file the same way.
 
 The town holds one island in four prop states (docs/DESIGN.md 12.1): a mask of four bits, EVENING 1, STORM 2, NOON 4, FESTIVAL 8 (src/scene/SceneData.h). The map
-tool writes ALL_STATES in every polygon, street, lamp, art mesh and grip; a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
+tool writes ALL_STATES in every polygon, street, lamp, and art mesh; a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
 STORM.
 
 Little-endian, every number a float32 unless said otherwise:
@@ -28,8 +28,6 @@ Little-endian, every number a float32 unless said otherwise:
         vertex count (u32), the vertices: position (3), unit normal (3), the place in the occlusion map (2: u, v in 0..1, v down); index count (u32, a multiple of 3), the
         indices (u32, each under the vertex count), each triangle clockwise seen from the side its normals face (the game's front). The occlusion map is
         data/town_ao.png beside the file (ART_MAP), there when an art mesh takes it
-    grips (u32, version 14: the marked ledges that a jump catches, docs/DESIGN.md 3.7): a x, y (the top), z, b x, z, prop states (u8); at least
-        0.2 m long
     shots (u32, version 17: the framed shots, docs/DESIGN.md 3.7, scene/FramedShot.h): name, the eye (3), the point it looks at (3), at least 1 m apart
     ground (version 18: the map of the kinds of ground, docs/DESIGN.md 7.13, src/render/GroundMap.h): texel, x0, z0 (float32), nx, nz (u16), kind count (u8: GROUND_KINDS, or 0
         and nx = nz = 0 for a town without one: its terrain then keeps its material's colour); for each kind its colour in A (3), in B (3) (sRGB); the grass high on
@@ -59,14 +57,14 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 29
+VERSION = 30
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
 INTACT = NOON | EVENING | FESTIVAL               # the town before the storm: what stands in A
 ALL_STATES = NOON | EVENING | FESTIVAL | STORM
 VERBS = ("open", "push", "take", "give", "read")
-MAX_GRIPS, MAX_SHOTS = 256, 64
+MAX_SHOTS = 64
 MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of the day (src/scene/Ledger.h kMaxFacts)
 MAX_PLANT_SHAPES, MAX_PLANTS = 64, 65536           # the prototypes of the plants, and the plants
 MAX_SQUARES, MAX_TUFTS = 4096, 65536
@@ -109,7 +107,6 @@ class TownFile:
         self.lamps = []              # (x, y, z, range, colour, intensity, flicker, states)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet)
         self.art = []                # (states, flags, material, positions (n, 3), normals (n, 3), uvs (n, 2), indices (m, 3)), in the game's axes
-        self.grips = []              # ((ax, top, az), (bx, bz), states): the marked ledges
         self.shots = []              # (name, eye (3), at (3)): the framed shots, in the game's axes
         self.ground = None           # (texel, x0, z0, colours A (GROUND_KINDS + 2, 3), colours B, slow (6), texels (nz, nx, 2) uint8: kind, brush): the map of the
         #                              kinds of ground; the two colours after the kinds are the grass high and the scrub, `slow` the six numbers after them (see above)
@@ -181,9 +178,6 @@ class TownFile:
             vert = np.concatenate([np.asarray(pos, "<f4"), np.asarray(nrm, "<f4"), np.asarray(uv, "<f4")], axis=1)
             idx = np.asarray(idx, "<u4").reshape(-1)
             out += struct.pack("<BBHI", states, flags, material, len(vert)) + vert.tobytes() + struct.pack("<I", len(idx)) + idx.tobytes()
-        out += struct.pack("<I", len(self.grips))
-        for (ax, top, az), (bx, bz), states in self.grips:
-            out += struct.pack("<5fB", ax, top, az, bx, bz, states)
         out += struct.pack("<I", len(self.shots))
         for name, eye, at in self.shots:
             out += _name(name) + struct.pack("<6f", *eye, *at)
@@ -383,13 +377,6 @@ def read(path_or_bytes, geometry=False):
         art_triangles += ni // 3
         if geometry:
             art_meshes.append((states, mat, vert[:, :3], idx.reshape(-1, 3)))
-    n_grips = r.unpack("<I")[0]
-    if n_grips >= MAX_GRIPS:
-        raise DltError("%d grips" % n_grips)
-    for _ in range(n_grips):
-        ax, top, az, bx, bz, states = r.unpack("<5fB")
-        if not 1 <= states <= ALL_STATES or not all(math.isfinite(v) for v in (ax, top, az, bx, bz)) or (bx - ax) ** 2 + (bz - az) ** 2 < 0.04:
-            raise DltError("a grip that the game refuses (states %d, from (%g, %g) to (%g, %g))" % (states, ax, az, bx, bz))
     n_shots = r.unpack("<I")[0]
     if n_shots >= MAX_SHOTS:
         raise DltError("%d shots" % n_shots)
@@ -477,7 +464,7 @@ def read(path_or_bytes, geometry=False):
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, shore=shore,
+               things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, shots=shots, ground=ground, shore=shore,
                rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)

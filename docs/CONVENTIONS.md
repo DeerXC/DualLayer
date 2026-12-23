@@ -28,7 +28,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Static batch | the island is baked into world-space vertices (80 bytes: the colour and glow of A and of B), one base buffer for both moments, one small buffer for the props of each prop state | `StaticBatch.h`, `TownData::Bake` |
 | Plants | a prototype in metres with its foot at the origin (`PlantVertex`, 40 bytes) and a row for each plant (`PlantInstance`, 72 bytes), turned about Y as `XMMatrixRotationY` | `render/Plants.h`, `shaders/plants.hlsli` |
 | Grass | a row for each tuft (`GrassTuft`, 28 bytes), its foot in the world; directions in the plan are turns from +x toward +z; the blades are made from `SV_VertexID` (blade = id / 7, corner = id % 7) | `render/Grass.h`, `shaders/grassblade.hlsli` |
-| Prop states | four bits on every object and on each polygon, art mesh, plant, box, lamp, grip and way of the town file: evening 1, storm night 2, noon 4, festival night 8, all 15 (the map tool: 15 on all but the boxes of a thing that changes, 13 before the storm and 2 after it, and the way of the stall stair, 13). Layer 0 (A) or 1 (B) becomes a state only by `StateOfLayer`, a light only by `LightingOfLayer` | `scene/SceneData.h`, `render/LightingSet.h` |
+| Prop states | four bits on every object and on each polygon, art mesh, plant, box, lamp and way of the town file: evening 1, storm night 2, noon 4, festival night 8, all 15 (the map tool: 15 on all but the boxes of a thing that changes, 13 before the storm and 2 after it, and the way of the stall stair, 13). Layer 0 (A) or 1 (B) becomes a state only by `StateOfLayer`, a light only by `LightingOfLayer` | `scene/SceneData.h`, `render/LightingSet.h` |
 | Ripple | during a switch each moment is drawn into its own float picture (`R16G16B16A16_FLOAT`) with its own depth, shaded only on its own side of the circle (a mask in the depth); the ripple shader only chooses between them. The circle is measured in screen heights | `Models::DrawRipple` |
 | Light | a lamp's colour times its strength (1 is the sun's light on a wall); falloff is `1 / (d^2 + 6)` times `saturate(1 - (d/r)^4)^2` and a gain (`LampAttenuation`); at most 32 lamps in a picture, the torch before the others | `lighting.hlsli`, `Lights.h` |
 | Shadow map | 2048², an orthographic box of radius 60 m ahead of the camera, snapped to texels; 3 x 3 comparison taps, depth bias and normal offset | `ShadowMath.h`, `[lighting] shadow_radius` (`LightingSettings.h`) |
@@ -43,7 +43,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Item | Rule | Where |
 |---|---|---|
 | Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera follows behind (`[camera]`, `scene/FollowCamera.h`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
-| Feel | walk, stroll, sprint, jump, gravity, the clamber and the grip are set in `[player]`; coyote time and the code defaults are at the top of `Player.h` | `config/default.ini` |
+| Feel | walk, stroll, sprint, jump and gravity are set in `[player]`; coyote time and the code defaults are at the top of `Player.h` | `config/default.ini` |
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s, so nothing is passed through | `Player::Update` |
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
 | Stairs | a step up to 0.45 m is walked; a stair is stood on as the ramp under its noses | `[player] step_height` |

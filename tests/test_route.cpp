@@ -3,11 +3,10 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
 // The solver: a flood over cells of 0.5 m of one prop state. From a cell the body walks to a neighbour (a step up of at most 0.45 m, or a jump up
-// of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway); it clambers onto a
-// ledge whose top is up to 2.0 m over the cell it stands on and at least 0.5 m deep, where the whole body fits (the clamber of Player.h: a jump
-// adds nothing to it); never in the air. The water is not walked. A handle is reached in the evening within its reach.
+// of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and
+// halfway); never in the air. The water is not walked. A handle is reached in the evening within its reach.
 // The grid is split by state (7.10): the evening and the storm night are flooded each on its own. Noon is the evening's copy today (every
-// polygon, way, grip and box of a thing is in noon exactly when it is in the evening), so the evening's flood is noon's; the festival night is
+// polygon, way and box of a thing is in noon exactly when it is in the evening), so the evening's flood is noon's; the festival night is
 // not played. The night is one state: the solver walks the solid and not the ways (the stall stair's way is closed in the night, 7.3), so
 // the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
 // spots are not in the data yet, so the evening is flooded from the start on the quay and the night from the lighthouse gallery.
@@ -75,9 +74,6 @@ bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
 // a jump onto a ledge: the jump of the body less 0.15 m for the arc (the main path asks 1.2 m, optional routes 1.3 m:
 // docs/DESIGN.md 11). main() fails when the jump of the controller is less than this.
-constexpr float kClamber = 2.0f;  // the clamber of Player.h (clamberHeight)
-constexpr float kGrip = 3.0f;     // a jump that catches a marked ledge (Player.h gripHeight, Grip)
-constexpr float kGripReach = 0.75f; // UNITS: metres from the cell of the top to the grip line (half a cell to the face, and the diagonal)
 constexpr float kStep = 1.35f;
 // Maximal: the whole jump and more (Player::Settings::jumpHeight is 1.5 m; there is no climb). The solver's numbers are
 // above the controller's on purpose: a way round that the solver does not find is not there for the real body either
@@ -102,7 +98,6 @@ class Solver
           m_props{t.BuildMesh(dl::scene::StateOfLayer(kEvening)), t.BuildMesh(dl::scene::StateOfLayer(kNight))},
           m_moments(&m_island, {&m_props[0], &m_props[1]}), m_max(body == Body::Maximal)
     {
-        m_moments.SetGrips(&t.grips);
         m_things.Init(t);
         m_things.ApplyTo(m_moments);
         RebuildPlates();
@@ -238,7 +233,7 @@ class Solver
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
         return m_layer == kEvening && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
     }
-    /// Prints the way the flood found to near `p`: its clambers and jumps and every 8th cell.
+    /// Prints the way the flood found to near `p`: its jumps and every 8th cell.
     void Way(const Vec3& p) const
     {
         int best = -1;
@@ -312,7 +307,7 @@ class Solver
         int i, j;
         float y;
         int parent = -1;
-        char how = 'w'; ///< w walk, j running jump (Maximal only), c clamber
+        char how = 'w'; ///< w walk, j running jump (Maximal only)
     };
     int m_layer = kEvening; ///< the state of the flood (Flood)
     int m_current = -1;
@@ -702,29 +697,6 @@ class Solver
                 Visit(n.i + di, n.j + dj, y);
             }
         }
-        // the clamber: a ledge whose top is more than a step and at most 2.0 m over the cell, at least 0.5 m deep, where the whole body fits;
-        // up to 3.0 m when the top lies on a grip (the jump that catches it)
-        for (int dir = 0; dir < 4; ++dir)
-        {
-            const float ux = static_cast<float>(dir == 0) - static_cast<float>(dir == 1);
-            const float uz = static_cast<float>(dir == 2) - static_cast<float>(dir == 3);
-            float y = 0.0f;
-            const float nx = x + ux * kCell;
-            const float nz = z + uz * kCell;
-            const bool clamber = Floor(nx, nz, n.y + kClamber, n.y + kStep + 0.05f, m_layer, y) && y > n.y + 0.45f + 0.04f;
-            if (!clamber && !(Floor(nx, nz, n.y + kGrip, n.y + kClamber, m_layer, y) && m_moments.GripAt(nx, y, nz, m_layer, kGripReach)))
-            {
-                continue;
-            }
-            float deep = 0.0f;
-            if (!Floor(nx + ux * kCell, nz + uz * kCell, y + 0.05f, y - 0.05f, m_layer, deep) ||
-                !Fits(nx, y + 0.05f, nz, m_layer) || !Fits(nx + ux * kCell, y + 0.05f, nz + uz * kCell, m_layer))
-            {
-                continue;
-            }
-            m_how = 'c';
-            Visit(n.i + (dir == 0) - (dir == 1), n.j + (dir == 2) - (dir == 3), y);
-        }
         if (m_max && AtEdge(n))
         {
             m_edges.push_back(n); // the arcs are tried when the walking has found all it can (Flood): a landing that is walked to needs no arc
@@ -907,7 +879,7 @@ bool Gallery(const std::vector<Find>& finds, Vec3& at)
     return false;
 }
 
-/// True when noon is the evening's copy: every polygon, way, grip and box of a thing is in noon exactly when it is in the evening. The flood of the evening
+/// True when noon is the evening's copy: every polygon, way and box of a thing is in noon exactly when it is in the evening. The flood of the evening
 /// is then noon's too.
 bool NoonIsEvening(const town::TownData& t)
 {
@@ -920,10 +892,6 @@ bool NoonIsEvening(const town::TownData& t)
     for (const town::Street& w : t.streets)
     {
         ok = ok && same(static_cast<unsigned>(w.kind) >> 2); // bits 2-5 of a street: the states it is open in
-    }
-    for (const town::Grip& g : t.grips)
-    {
-        ok = ok && same(g.states);
     }
     for (const town::ThingDef& d : t.things)
     {
@@ -992,7 +960,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(FindsReached(s, finds, "family", tally, "the evening, the family thread"));
     TALLY(s.Reached(office, 1.5f) && s.Reached(slip, 1.5f) && s.Reached(lane, 1.5f));
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f)); // the sea stair and the mule road lead up to the plateau
-    TALLY(s.Reached(shed, 1.5f));                             // the sheds by their ballast stones: a clamber of 1.6 m, then 1.4 m more
+    TALLY(s.Reached(shed, 1.5f));                             // the sheds by their ballast stones
     TALLY(s.Reached(gate, 1.5f));                             // the west quay by the gate
     TALLY(!s.Reached(upper, 1.2f));                           // the upper room: its landing is 4.0 m over the quay
     TALLY(s.Reached(below, 0.4f) && s.Reached(inPortal, 0.4f) && s.Reached(beyond, 0.4f)); // the stall stair stands, open under its portal
@@ -1152,8 +1120,6 @@ int main(int argc, char** argv)
         return 0;
     }
     CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never jumps what the real body cannot
-    CHECK(kClamber <= kBody.clamberHeight + 1.0e-4f);   // nor clambers what the real body cannot
-    CHECK(kGrip <= kBody.gripHeight + 1.0e-4f);         // nor catches a grip higher than it can
     CHECK(dl::scene::StateOfLayer(kEvening) == dl::scene::kStateEvening && dl::scene::StateOfLayer(kNight) == dl::scene::kStateStorm);
     Town(); // loaded here, once: the threads below only read it
     CHECK(NoonIsEvening(Town())); // noon is walked as the evening's copy (the flood of the evening is noon's)

@@ -17,7 +17,7 @@
 //   7. the water: under a water is in the water, over it is not
 //   8. the step up of the body (src/scene/PlayerLedges.h StepUp): a stair of risers of 0.19 m is walked up and down without a
 //      jump and at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
-//      0.1 m); a ledge of 0.40 m is a step, of 0.60 to 2.0 m a clamber, of 2.3 m a wall; no step where a beam leaves no room
+//      0.1 m); a ledge of 0.40 m is a step, of 0.60 m and more a wall to the walk; no step where a beam leaves no room
 //      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp
 //   9. the squares of the batch (src/render/StaticBatch.h, Culling.h): the town's batch sorted into squares of 16 m
 //      keeps every triangle; from the views of tools/perf.ps1 no triangle of a square that is culled can be seen (each
@@ -528,9 +528,8 @@ void TestStepUp()
     CHECK(up.eyeStep < 0.1f); // shown smoothly: a riser of 0.19 m is not one jump of the camera
     const StepWalk down = WalkUp(stair, 3.0f, -1.0f, {0.0f, 1.9f, 6.0f});
     CHECK(down.endZ < -2.0f && down.airFrames < 30);
-    // single ledges: 0.40 m is a step, 0.60 m, 1.2 m and 2.0 m are ledges that the body pulls itself up onto (the clamber: no jump), 2.3 m
-    // and 3.0 m are walls
-    for (const auto& [height, climbs] : {std::pair<float, bool>{0.40f, true}, {0.60f, true}, {1.2f, true}, {2.0f, true}, {2.3f, false}, {3.0f, false}})
+    // single ledges: 0.40 m is a step; from 0.60 m on a ledge stops the walk (up to the height of the jump it is jumped onto)
+    for (const auto& [height, climbs] : {std::pair<float, bool>{0.40f, true}, {0.60f, false}, {1.2f, false}, {3.0f, false}})
     {
         town::TriMesh ledge;
         AddBlock(ledge, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
@@ -557,8 +556,8 @@ void TestStepUp()
     std::printf("  step up: in 1.5 s the body walks %.2f m on the level and %.2f m up the stair\n",
                 static_cast<double>(level.endZ + 2.0f), static_cast<double>(climb.endZ + 2.0f));
     CHECK(climb.endZ + 2.0f > 0.85f * (level.endZ + 2.0f));
-    // a bank of 60 degrees, 3 m high: no level floor within the step or the clamber, so it is neither (a low bank whose top is within
-    // the step is stepped onto, as a kerb is, one up to 2 m with a level top is clambered)
+    // a bank of 60 degrees, 3 m high: no level floor within the step, so it is none (a low bank whose top is within
+    // the step is stepped onto, as a kerb is)
     town::TriMesh bank;
     AddBlock(bank, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
     const Vec3 b0{-3.0f, 0.0f, 0.0f}, b1{3.0f, 0.0f, 0.0f}, b2{3.0f, 3.0f, 1.732f}, b3{-3.0f, 3.0f, 1.732f};
@@ -673,13 +672,10 @@ void TestCollider()
     p.count = 4;
     t.polygons.push_back(p);
     float y = -1.0f;
-    CHECK(t.DrawnNear({0.0f, 0.0f, 0.0f}, 0.5f).TriangleCount() == 0); // a collider is not drawn
     CHECK(t.BuildMesh(town::TownData::kBase).HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
     CHECK(t.Bake(town::TownData::kBase).objects == 0 && t.Bake(town::TownData::kBase).indices.empty());
     t.polygons[0].kind = town::Kind::Solid;
     CHECK(t.Bake(town::TownData::kBase).objects == 1 && !t.Bake(town::TownData::kBase).indices.empty());
-    CHECK(t.DrawnNear({0.0f, 0.0f, 0.0f}, 0.5f).HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
-    CHECK(t.DrawnNear({0.0f, 50.0f, 0.0f}, 0.5f).TriangleCount() == 0); // only what is near
     // the prop states (docs/DESIGN.md 12.1): a polygon of all four is the base, one of fewer is a prop of each of its
     // states, in no other batch
     CHECK(t.Bake(dl::scene::kStateEvening).objects == 0 && t.Bake(dl::scene::kStateStorm).objects == 0);

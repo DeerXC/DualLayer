@@ -213,8 +213,7 @@ Not made: free physics, throwing, an inventory, timers.
 ### 3.7 Player and camera
 
 - Movement has weight. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. One jump height, with coyote time and a jump buffer.
-- The clamber: walking into a ledge up to 2.0 m high with a top at least 0.5 m deep pulls the body up (0.6 s for a metre, 0.8 s for two, no key). A jump adds nothing to it. No wall climbing.
-- The grip is the one place a jump matters. A ledge whose edge is marked (pale worn stone, iron rings) is caught by jumping into it, up to 3.0 m over where the jump began; the body hangs a moment, then pulls itself up (about 1.1 s). An unmarked ledge over 2.0 m stays closed, to the jump as well: the mark is a promise, so it is put only where a way is meant.
+- There is no climbing. A step of up to 0.45 m is walked, a ledge of up to 1.35 m is jumped onto, and what is higher is a wall. Rejected (2026-12-23): pulling the body up onto ledges of up to 2 m and catching marked ones in a jump. The solver of the ways reached the same places with both turned off, and neither the hands nor the skirt looked right in it.
 - Flat roofs and planks are walked; tiled roofs are not.
 - Stairs are walked without a jump (steps up to 0.45 m), and the view eases over them.
 - No fall damage. Falling into the water, or pressing R, returns her to the last safe place.
@@ -525,15 +524,14 @@ Rule 6, the people.
 - Far townspeople are simple (outlined, two steps, no features drawn), in clothes of low chroma (sage green, slate, brown, wine red, grey-violet).
 - Everything that moves reads VRoid's data: spring bones (hair and ribbons swing, with colliders), the skirt as cloth that the hands cannot pass through, expressions (blinking at idle, an expression for each line in talk, the mouth moving while speaking), the gaze (the eyes look at the player).
 - How a character moves is keyed by hand, pose by pose, for that character (author, 2026-12-23). Captured clips retargeted and corrected in tables were tried from 2026-12-10 to 2026-12-23: every correction (a shorter stride, feet on two lines, a shallower crouch, held poses) moved a fault to another place, the poses stayed another person's, and a motion that was missing could not be made. Keys cost more work and each pose is judged by eye; in return a pose can be told apart and explained. Nagi is cool and brisk: quiet standing and walking, with the weight on one leg and small movements; a clear pose and a quick rhythm in the run, the stop and the turn, and no large twists. A stop throws the next foot ahead and leans back against it, whatever foot was down when the keys were let go; a start drives off the standing leg; standing long, she changes legs. The body answers the keys at once and the clip follows the body. The keys are in `data/motion/player.toml`, and what leads from one motion to another in `data/motion/player.graph` (ARCHITECTURE, Clips and The motion graph).
-- A climb is the one motion that has to fit a thing of any height. The body is carried by the walking body, the clip runs by how far that is and not by time, and the hands are set on the real edge: hanging from it first, the wrist before the wall, then rolled over it and pressing, let go when the arm is straight. A low ledge takes one hand, one over 1.15 m both. Clips of their own for each height were rejected, because the island has ledges of every height between 0.5 and 2 m.
 - What VRoid does not make well, such as hats, is made in Blender and hung on the bones of the hand and the head. The camera and its strap are the exception, built by `tools/skin/carry.py`: a strap has to follow the body it lies on, so it is computed from it and is right again after every change of the clothes.
 - The looks were decided on 2026-12-16. At the end of August everyone wears summer clothes.
 - Nagi is the author's VRoid model: a short-sleeved blouse in warm off-white, a navy tie with two off-white stripes, a navy neckerchief; a navy pleated skirt with its hem at mid-thigh; black tights, drawn by the game's tights shader over the model's bare legs; dark loafers; a near-black bob to the chin and blue eyes.
-- Nagi wears navy and off-white only; the one accent is the camera strap worn across the body (brick red), the instant camera slid round to the small of her back, as one wears it to run and climb: from behind, where the player sees her, it is the first thing seen, and it hangs clear of the skirt and of the arms' swing.
+- Nagi wears navy and off-white only; the one accent is the camera strap worn across the body (brick red), the instant camera slid round to the small of her back, as one wears it to run: from behind, where the player sees her, it is the first thing seen, and it hangs clear of the skirt and of the arms' swing.
 - Nagi's colours over her VRoid file are in `data/character/nagi.toml`, because VRoid's defaults fail in a low sun, where her front is mostly in the shade: hair without a shade tone was one flat black shape, and the blue shade turned the warm off-white to lavender. The hair is a blue-black with a cool band of light; the brows show faintly through the fringe, as they are drawn by hand.
 - Her look at rest is level and a little tired: the lids slightly down, the iris a slate dark under the lid and lighter below, one catchlight and a trace of light across from it. VRoid's clear blue eyes, wide open, read as lively, which she is not. Rejected: lids lower still, which glared from the side.
 - What a painter puts there in any light is painted in: the fringe on the brow, the chin on the neck, the folds of the blouse, the hem on the thighs. The shade of her face is drawn too, for each side the light comes from: a clean jaw, the side of the nose, one lit triangle under the far eye. Rejected: the face lit by its own form, whose nose and lids broke the shadow into patches.
-- Her skirt has 24 real knife pleats, which open over a raised thigh and close again. Rejected: pleats painted on a smooth cone, which stretched like rubber in a climb.
+- Her skirt has 24 real knife pleats, which open over a raised thigh and close again. Rejected: pleats painted on a smooth cone, which stretched like rubber over a raised thigh.
 - Sora is made by the author in VRoid, saved from Nagi's project: the skin, blue eyes, near-black hair and shading are her sister's. About 127 cm and about five heads tall. A proportion test of 20 to 30 minutes comes first: cooked into the game beside Nagi, to judge whether she reads as eight. Their mother's instant camera hangs on her chest (a Blender prop).
 - Clothes for every character use VRoid's templates only, the look made by sliders, colours and patterns painted on the texture. A look of two layers is painted on one template, or templates are stacked in one item.
 - Clothes are shortened by sliders. A cut by transparency alone leaves black under the cut, which becomes a dark edge at a distance.
@@ -682,10 +680,8 @@ Rejected: the old way up, pushing the ballast crate to jump onto a 4 m platform,
 | Top over the ground below | Reads as | Used for |
 |---|---|---|
 | up to 0.45 m | a step | kerbs, stairs |
-| 0.45 to 2.0 m | a ledge: climbed | garden walls, terraces, crates, low roofs |
-| 2.0 to 2.6 m | not used | nothing is built here |
-| 2.6 to 3.0 m, edge marked | a grip: jumped to | the few ledges a way is meant to climb (3.7) |
-| over 2.6 m, or no top | a wall: closed | house walls, cliffs |
+| 0.45 to 1.35 m | a ledge: jumped onto | garden walls, crates, low roofs |
+| over 1.35 m, or no top | a wall: closed | house walls, terraces, cliffs |
 
 What closes a way is only what the island has on that one day (a shut gate, nets hung across a passage) and the stall stair, down in the night.
 
@@ -753,7 +749,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - The treads of a stair are drawn on the ramp that the body walks (`parts/blocks.py flight_treads`, `land.STAIR`). A tread's edge is where the ground along the line crosses a whole number of risers, so every riser is equal and a level stretch comes out as a landing. On a curve the treads are wedges that meet, and a flight is as narrow as its narrowest place within 1.5 m, so its sides are lines.
 - Rejected for the stairs: straight flights with level landings at every turn, because they need new ways and new ground under them; treads level with their upper edge, because the feet on the ramp would sink half a riser into each.
 - A bench stands only where the ground under its legs and seat is level (`spec.BENCH`).
-- The route solver walks the geometry with the step, the jump, the clamber and the switch, and fails on any way round an act (`tests/test_route.cpp`). Its grid is split by state: noon, evening, the night with the stair down, the night with the stair standing. It enters a photo only at the 10 spots and returns to the night anywhere (3.1).
+- The route solver walks the geometry with the step, the jump and the switch, and fails on any way round an act (`tests/test_route.cpp`). Its grid is split by state: noon, evening, the night with the stair down, the night with the stair standing. It enters a photo only at the 10 spots and returns to the night anywhere (3.1).
 - The solver's stages are the four threads: each starts on the lighthouse gallery in the night and walks to its clues, its spot and the place of its act.
 - Every random draw of the generator is seeded by what it makes (`geo.seeded`): a house by its place, a row of lots by its lane and side, a cell by the cell, a find by its id, a piece by its name. An index in a list, or a generator shared with other things, is never used. So a change of the ground or of one house moves only what it touches (`test_island.py`).
 - `dlmap build` compares the island with the one built before it and reports what was added, removed or moved by 1 cm or more, by district (`tools/map/moved.py`; `dlmap moved` for the list).
@@ -803,7 +799,7 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 - Edges are drawn like a brush: a crisp line along the map's filtered edge, moved by a little noise in world space, about 0.3 m on an earth path, less on paving and least on a stair or the quay. The brush of a texel is the smallest of the kinds near it.
 - Paths: paving in the town and on the quay; outside the town a way of earth, a little narrower than the way and looser at its edge; stairs of stone.
 - Slow variation only: the grass warm low and greyer high, with patches of scrub of about 10 m. Each kind has one colour in each lighting from the palette (`palette.py`), and their values step evenly (scrub, grass, earth, paving), so they part even without colour.
-- A terrace's riser is a dry-stone wall on a line of equal height (`island/parts/terraces.py`, `land.TERRACE_WALL`): a face battered 10%, a shaded foot, a pale cap 0.1 m over the upper tread. The body stands on the cap and climbs the wall as a ledge (7.4).
+- A terrace's riser is a dry-stone wall on a line of equal height (`island/parts/terraces.py`, `land.TERRACE_WALL`): a face battered 10%, a shaded foot, a pale cap 0.1 m over the upper tread. The body stands on the cap; the riser itself is a wall (7.4).
 - The ground's vertices within 0.75 m of a terrace wall are pulled to its face or its back, so the 0.6 m wall holds the whole step. Where a tread is narrower than about 0.7 m no wall is built, and the step stays a riser of the ground.
 - A house of the plan stands on a stone plinth and leaves the ground as it is (`island/parts/houses.py` plinth_line, `land.PLINTH`). The plinth is a face 0.12 m outside the walls, from under the lowest ground near it up to 0.6 m over the floor or the highest ground beside it, in a stone darker than the paving.
 - Where the ground lies more than 2.5 m under the floor, the house stands on a foot of rock battered 8%, with the plinth on it. The check of the plan holds that every plinth goes into the ground all round.
@@ -1103,7 +1099,7 @@ Uncoached play stays the test: whether a new player finds the way alone.
 | propped by timber, or propped by stone | breaks, or stands |
 | marks of the water on a wall, the mud line of the night | the surge reaches here |
 | a lamp under the eaves or under glass | rain does not put it out |
-| a wall whose top is below the head | can be climbed |
+| a wall whose top is below the chest | can be jumped onto |
 | a lit window at night | someone is there; something was saved |
 | the words on a photo's back | what Sora was thinking and where she went |
 | Sora's chalk drawings | Sora was here (7.7) |
@@ -1280,7 +1276,7 @@ The map, the ground and the buildings:
 - The key buildings stand out by their door lanterns only (7.13); their trim and silhouette by hand are not done.
 - Lamps in the belfry and the bell cellar, and open windows on the cottage and the hall (their window holes must first be cut through), are not done.
 - A pure black slab in the nave, seen in passing, is not looked into.
-- The clamber: how it looks and feels. Tiled roofs can still be stood on (KI-43).
+- Tiled roofs can still be stood on (KI-43).
 
 ## Appendix: retired numbers
 

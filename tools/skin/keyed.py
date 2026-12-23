@@ -23,8 +23,7 @@ motion is made of keys and in-betweens. The kinds:
         comes before and after it without a corner, whatever is changed in either. Only the controls the move is about
         need keys of their own (seconds, value).
         body     how the game moves the body meanwhile (`path`): "brake" from `speed` to 0 in `brake` seconds,
-                 "launch" to `speed` at `accel`, "back" the two in turn, "climb" `height` up a wall and `over` its edge
-                 (Player::StepClamber), "still". Cooked as the clip's travel, by which the game finds the frame.
+                 "launch" to `speed` at `accel`, "back" the two in turn, "still". Cooked as the clip's travel, by which the game finds the frame.
         feet     keys in the WORLD of the move's start (seconds, across, ahead, up, pitch, yaw): two keys at one place
                  are a foot that stands there, however the body moves and turns over it (`turn`: keys of its heading).
 
@@ -47,8 +46,6 @@ import cook
 import rig as rig_module
 
 FPS = 60
-CLIMB_UP_UNTIL = 0.65       # the parts of a climb: Player's kUpUntil and kOverFrom
-CLIMB_OVER_FROM = 0.45
 LEG = ("UpperLeg", "LowerLeg", "Foot", "Toes")
 SETTLE = 40.0               # how much a leg in the air is smoothed: a swing of 2 pi SETTLE^(1/4) frames is halved
 SETTLE_LOW = 0.10           # metres: under this a foot in the air is held to its keys more and more, down to the ground
@@ -216,17 +213,7 @@ def body_path(move):
             z, s = launching(t - brake)
             return braking(brake)[0] - z, -s
         return back
-    if kind == "climb":
-        part = 1.0 - CLIMB_OVER_FROM
-        return lambda t: (float(move["over"]) * smooth((t / float(move["seconds"]) - CLIMB_OVER_FROM) / part), 0.0)
     raise KeyFileError("no path named %s" % kind)
-
-
-def body_climb(move):
-    """up(t): metres the game lifts the body in a climb, up the face first (scene/PlayerLedges.h, StepClamber)."""
-    if move.get("path") != "climb":
-        return lambda t: 0.0
-    return lambda t: float(move["height"]) * smooth(t / float(move["seconds"]) / CLIMB_UP_UNTIL)
 
 
 def smooth(x):
@@ -242,7 +229,7 @@ class Move:
 
     def __init__(self, data, sources):
         self.seconds = float(data["seconds"])
-        self.path, self.climb = body_path(data), body_climb(data)
+        self.path = body_path(data)
         self.turn = open_curve(*zip(*data["turn"]), 0.0, 0.0) if "turn" in data else (lambda t: 0.0)
         ends = []
         for key, t in (("enter", 0.0), ("leave", self.seconds)):
@@ -293,7 +280,7 @@ class Move:
                 continue
             t, pose, slope = row
             x, z = self.to_world(pose[p + "x"], pose[p + "z"], t)
-            table.append([t, x, z, pose[p + "y"] + self.climb(t), pose[p + "pitch"], pose[p + "yaw"] + self.turn(t)])
+            table.append([t, x, z, pose[p + "y"], pose[p + "pitch"], pose[p + "yaw"] + self.turn(t)])
             x1, z1 = self.to_world(pose[p + "x"] + slope[p + "x"] * STEP, pose[p + "z"] + slope[p + "z"] * STEP, t)
             sx, sz = (x1 - x) / STEP, (z1 - z) / STEP + self.path(t)[1]
             slopes.append([sx, sz] + [slope[p + f] for f in FOOT[2:]])
@@ -311,8 +298,7 @@ class Move:
             z -= ahead
             out[p + "x"] = x * np.cos(yaw) - z * np.sin(yaw)
             out[p + "z"] = x * np.sin(yaw) + z * np.cos(yaw)
-            up = self.climb(t)                      # on a wall a foot may be under the body's own
-            out[p + "y"], out[p + "pitch"], out[p + "yaw"] = max(-up, y - up), pitch, turn - np.degrees(yaw)
+            out[p + "y"], out[p + "pitch"], out[p + "yaw"] = max(0.0, y), pitch, turn - np.degrees(yaw)
         return out
 
 

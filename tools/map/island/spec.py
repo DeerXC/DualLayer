@@ -70,7 +70,7 @@ HOUSE_SEED = 1
 QUAY_HOUSE = dict(depth=8.5, shed=7.0,              # the depth of a house of the quay row and of a boat shed
                   eave={1: 4.3, 2: 6.8, 3: 10.0})   # the eave over the quay of a house of the row by its storeys, where lots.QUAY_ROW names none
 # no tiled roof can be reached from the ground (DESIGN 2, principle 3, 7.1; lots.clear_roofs): its eave is at least `margin` over the highest walkable ground within
-# `reach` of its outline, more than a body steps (1.35 m) and clambers (2.0 m); a house whose eave lies more than `below` under that ground is left as it is
+# `reach` of its outline, more than a body jumps (1.35 m); a house whose eave lies more than `below` under that ground is left as it is
 ROOF_CLEAR = dict(margin=2.2, reach=1.2, below=3.0)
 HOUSE = dict(storey=3.0,                                  # the height of a storey: a house has (eave - floor) / storey of them, at least one (lots.B)
              window=dict(bay=2.0, side_bay=2.4,           # one window in each bay of a wall, `bay` wide on the front, `side_bay` on a side wall
@@ -140,7 +140,8 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
             bench=(-1.5, -1.12, 4.1, 5.8, 0.45), basket=(0.92, 1.48, 5.92, 6.48, 0.5))   # the net loft: a hut on the roof of the first shed (its
 # frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof two slopes of `pitch` degrees to a ridge along the front, reaching `eave` over the walls (DESIGN 6.12); inside, the mending bench
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
-CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.5), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=4.0)]      # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof
+CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.1), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=3.2),
+          dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (a jump)
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, toward the second roof
@@ -309,7 +310,7 @@ SHEDROOF_Z = 5.3
 # --- the mole that closes the harbour (control points of a spline)
 MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34, -42.0), (44, -38.0), (50, -33.5), (54, -29.0), (57.5, -26.5)]
 MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen over it from the quay and the pier (it was 2.3 and hid the sea);
-                                   # 0.6 m over the rocks of the east cove, a clear clamber (1.5 was 0.50 m: neither a step nor a clamber)
+                                   # 0.6 m over the rocks of the east cove, a clear ledge (1.5 was 0.50 m: neither a step nor a ledge)
 MOLE_FOOT = -1.3                   # its foot in the water
 # --- the fair's lines (parts/fair.py hung, DESIGN 7.10): each (end, end, sag); an end is where the line should end: it becomes a hook on the wall drawn within
 # FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. Over the church square

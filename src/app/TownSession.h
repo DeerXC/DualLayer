@@ -200,7 +200,6 @@ class TownSession
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
     town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a jump (scene/EyeFollow.h)
     float m_avatarYaw = 0.0f; ///< the heading the traveller is drawn at (it turns towards the body's)
-    town::TriMesh m_ledge;           ///< the drawn stone round the ledge being climbed, for the hands (TownData::DrawnNear)
     float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the traveller runs at (smoothed)
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
     float m_viewDistance = 3.0f; ///< UNITS: metres, the follow camera's distance the wheel has set ([camera] view_distance)

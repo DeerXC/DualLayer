@@ -112,7 +112,7 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, jump, drop off a roof | weight without float; one jump height; a long fall costs a short recovery |
 | E-39 | Push | in A grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
-| E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more are not |
+| E-40 | Ledges | jump at ledges and walls of several heights | ledges up to 1.35 m are jumped onto; higher ones are walls |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 | E-49 | First minute | start the game and wait | on the pier no line shows; the notebook mark appears |

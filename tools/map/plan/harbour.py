@@ -103,10 +103,9 @@ def slice_plan(made=None):
     shed2 = Platform('shed2', s2['poly'], SHEDS, H, 'roof', 'the roof of the second boat shed')
     shed3 = Platform('shed3', s3['poly'], SHEDS, H, 'roof', 'the roof of the east shed')
     roof_stair = Platform('roof_stair', rect(34.6, -15.5, 36.4, -11.4).difference(built).difference(lane.poly), ([(35.5, -11.4), (35.5, -15.5)], [6.5, SHEDS]), H, 'stair', name='the little stair down to the shed roofs')
-    cr1, cr2 = spec.CRATES
-    crate1 = Platform('crate1', uv(s2, cr1['u0'], cr1['u1'], cr1['v0'], cr1['v1']), cr1['top'], H, 'block', "the fair's crates, the first step of the ladder")
-    crate2 = Platform('crate2', uv(s2, cr2['u0'], cr2['u1'], cr2['v0'], cr2['v1']), cr2['top'], H, 'block', 'the second crates, against the shed')
-    P += [sea_roof, shed1, loft, shed2, shed3, roof_stair, crate1, crate2]
+    crates = [Platform(f'crate{k + 1}', uv(s2, c['u0'], c['u1'], c['v0'], c['v1']), c['top'], H, 'block', "the fair's crates, the ladder to the roof of the second shed")
+              for k, c in enumerate(spec.CRATES)]
+    P += [sea_roof, shed1, loft, shed2, shed3, roof_stair] + crates
     E += [Edge('shed1', 'loft', 'door', tuple(Frame(s1).pt(0, l['v0'])), name='the door of the net loft'),
           Edge('roof_stair', 'shed3', 'step', (35.5, -15.3), name='the foot of the little stair')]
 
@@ -136,6 +135,7 @@ def slice_plan(made=None):
     terr[2].exit = 'the olive slope'
     P += [hall_in, hall_u, hall_stair, stall_low, stall, st_east, st_west] + terr
     E += [Edge('hall_stair', 'hall_u', 'step', (15.0, 2.9)), Edge('hall_stair', 'hall_lane', 'step', (15.0, 5.0))]
+    E += [Edge('st_east', t.id, 'step', (o['x0'], o['y0'])) for t, o in zip(terr, spec.ORCHARD)]     # each terrace runs level into the slope beside the stair
 
     acts = [Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]
     island, _blds = made or world.build_world()                               # the church district reads the ways of the built island

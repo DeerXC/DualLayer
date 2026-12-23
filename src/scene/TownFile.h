@@ -245,7 +245,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
             ok = plan.sheet[k] < kPlanClassCount;
         }
     }
-    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) && ParseRules(r) &&
+    ok = ok && ParseArt(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) && ParseRules(r) &&
          ParsePlants(r) && ParseGrass(r);
     for (const ThingDef& t : things)
     {
@@ -321,27 +321,6 @@ bool TownData::ParseArt(R& r)
             ok = ok && r.U32(index) && index < nv;
         }
         art.push_back(std::move(m));
-    }
-    return ok;
-}
-
-template <class R>
-bool TownData::ParseGrips(R& r)
-{
-    std::uint32_t n = 0;
-    bool ok = r.U32(n) && n < 256u;
-    grips.reserve(ok ? n : 0u);
-    for (std::uint32_t i = 0; ok && i < n; ++i)
-    {
-        Grip g;
-        ok = r.F32(g.a.x) && r.F32(g.a.y) && r.F32(g.a.z) && r.F32(g.b.x) && r.F32(g.b.z) && r.U8(g.states) &&
-             g.states >= 1 && g.states <= scene::kAllStates && std::isfinite(g.a.x) && std::isfinite(g.a.y) && std::isfinite(g.a.z) &&
-             std::isfinite(g.b.x) && std::isfinite(g.b.z);
-        g.b.y = g.a.y;
-        const float dx = g.b.x - g.a.x;
-        const float dz = g.b.z - g.a.z;
-        ok = ok && dx * dx + dz * dz >= 0.04f;
-        grips.push_back(g);
     }
     return ok;
 }

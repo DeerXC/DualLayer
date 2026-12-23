@@ -275,7 +275,6 @@ struct World
           props{t.BuildMesh(dl::scene::StateOfLayer(0)), t.BuildMesh(dl::scene::StateOfLayer(1))},
           moments(&island, {&props[0], &props[1]})
     {
-        moments.SetGrips(&t.grips);
         things.Init(t);
         things.ApplyTo(moments);
         radius = Player().GetSettings().radius;

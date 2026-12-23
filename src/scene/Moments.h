@@ -4,8 +4,6 @@
 // Extra:     the solid props of the moment's prop state (scene/TownBake.h BuildMesh), and the things that change
 //            (scene/Things.h), which add small solids to a moment (SetExtra): the boxes of their state now. They are
 //            solid as the town's own triangles are.
-// Grips:     the marked ledges of the town (version 14, docs/DESIGN.md 3.7): a line along the top of a ledge, in one
-//            moment or both. GripAt says whether a point lies on one.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_player.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -22,14 +20,6 @@
 
 namespace dl::town
 {
-/// A marked ledge (docs/DESIGN.md 3.7): the line from a to b along its top edge (a.y == b.y, the top).
-struct Grip
-{
-    Vec3 a{};
-    Vec3 b{};
-    std::uint8_t states = 0; ///< the prop states it is in (scene/SceneData.h)
-};
-
 class Moments
 {
   public:
@@ -57,47 +47,6 @@ class Moments
         {
             extra.push_back(props); // WHY only when it has any: no extra keeps PushOut on its one-mesh path
         }
-    }
-    /// The grips of the town (TownData::grips). They must outlive this.
-    void SetGrips(const std::vector<Grip>* grips)
-    {
-        m_grips = grips;
-    }
-    /// True when a grip of `layer` passes within `reach` of (x, z) in plan, with its top within `level` of y; `nearest`
-    /// (when given) gets the point of that grip nearest to (x, z), at its top.
-    bool GripAt(float x, float y, float z, int layer, float reach, float level = 0.1f, Vec3* nearest = nullptr) const
-    {
-        if (m_grips == nullptr || (layer != 0 && layer != 1))
-        {
-            return false;
-        }
-        for (const Grip& g : *m_grips)
-        {
-            if (std::fabs(g.a.y - y) > level)
-            {
-                continue;
-            }
-            const float ex = g.b.x - g.a.x;
-            const float ez = g.b.z - g.a.z;
-            const float len2 = ex * ex + ez * ez;
-            float t = len2 > 1.0e-8f ? ((x - g.a.x) * ex + (z - g.a.z) * ez) / len2 : 0.0f;
-            t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
-            const float dx = x - (g.a.x + ex * t);
-            const float dz = z - (g.a.z + ez * t);
-            if (dx * dx + dz * dz > reach * reach)
-            {
-                continue;
-            }
-            if ((g.states & scene::LayerBit(layer)) != 0u)
-            {
-                if (nearest != nullptr)
-                {
-                    *nearest = {g.a.x + ex * t, g.a.y, g.a.z + ez * t};
-                }
-                return true;
-            }
-        }
-        return false;
     }
     /// Moves the centre `c` of a ball of radius `r` out of what is solid in `layer`. Returns how far it moved.
     float PushOut(Vec3& c, float r, int layer) const
@@ -222,6 +171,5 @@ class Moments
     const TriMesh* m_island = nullptr;
     std::array<const TriMesh*, 2> m_props{};            ///< [layer]: the solid props of its prop state
     std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: the solids of the things, and the props
-    const std::vector<Grip>* m_grips = nullptr;
 };
 } // namespace dl::town

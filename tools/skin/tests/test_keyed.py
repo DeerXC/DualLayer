@@ -182,7 +182,7 @@ class Motion(OnTheFigure):
                 for track, quat in zip(c["tracks"], q):
                     turns[self.rig.index[track]] = clips.rows_of(quat)
                 g = clips.model_globals(self.joints, turns, rise)
-                if name not in ("fall", "hang") and not name.startswith(("jump", "climb", "hop")):
+                if name != "fall" and not name.startswith("jump"):
                     self.assertGreater(min(p[1] for s in ("left", "right") for p in self.sole(g, s)), -0.005, name)
                 knee, ankle = (g[i][3] for i in (shin, self.rig.index["leftFoot"]))
                 front = np.array([0, 0, 1.0]) @ self.rig.rest[thigh].T @ g[thigh][:3, :3]
@@ -203,8 +203,6 @@ class Motion(OnTheFigure):
     def test_no_thigh_snaps(self):
         """Degrees a second of a thigh over the hips; a sprinter's is about 800."""
         for name, c, _ in keyed.cook_motion(self.rig, keyed.read_motion(ROOT / "data/motion/player.toml")):
-            if name.startswith(("climb", "hop")):                    # a leg set over an edge
-                continue
             quats = np.array(c["quats"])
             for side in ("left", "right"):
                 q = quats[:, c["tracks"].index(side + "UpperLeg")]

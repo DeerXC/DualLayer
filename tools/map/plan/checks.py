@@ -17,7 +17,7 @@ from shapely.geometry import Point
 
 from island.checks import known_open
 
-from .model import BAND, CLIMB, CONTACT, GRADE_DEG, GRIP, STEP, TOUCH
+from .model import CONTACT, GRADE_DEG, JUMP, STEP, TOUCH
 
 SAMPLE = 0.25          # metres between two samples along a contact
 KNOWN_OPEN = {'every dead end gives something (7.7)': ('loft', "the net loft: its things to find are B's, built with Part B"),
@@ -52,14 +52,14 @@ def contact_heights(a, b):
 def classify(dz):
     """What a difference in height says (7.4), seen from the lower side going up."""
     dz = abs(dz)
-    return 'step' if dz <= STEP else 'climb' if dz <= CLIMB else 'band' if dz < BAND else 'wall'
+    return 'step' if dz <= STEP else 'jump' if dz <= JUMP else 'wall'
 
 
 def contacts(plan):
-    """The joins the outlines make: [(a, b, kind, point)], kind step or climb (both ways) or drop (from the higher, one way); and the faults [(text)]."""
+    """The joins the outlines make: [(a, b, kind, point)], kind step or jump (both ways) or drop (from the higher, one way)."""
     P = plan.platforms
     declared = {frozenset((e.a, e.b)) for e in plan.edges}
-    out, faults = [], []
+    out = []
     for a, b in itertools.combinations(P, 2):
         if not a.contact or not b.contact or frozenset((a.id, b.id)) in declared or a.poly.distance(b.poly) >= TOUCH or stacked(a, b):
             continue
@@ -70,12 +70,9 @@ def contacts(plan):
         for pt, za, zb in cs:
             kinds[classify(za - zb)].append((pt, za, zb))
         best = None
-        for k in ('step', 'climb'):
+        for k in ('step', 'jump'):
             if len(kinds[k]) * SAMPLE >= CONTACT:
                 best = k; break
-        if kinds['band']:
-            pt, za, zb = kinds['band'][len(kinds['band']) // 2]
-            faults.append(f"{a.id} and {b.id} touch with a top {abs(za - zb):.2f} m high at ({pt[0]:.1f}, {pt[1]:.1f}): 2.0 to 2.6 m says nothing (7.4)")
         if best:
             pt, za, zb = kinds[best][len(kinds[best]) // 2]
             out.append((a.id, b.id, best, pt))
@@ -83,7 +80,7 @@ def contacts(plan):
             pt, za, zb = kinds['wall'][len(kinds['wall']) // 2]
             hi, lo = (a.id, b.id) if za > zb else (b.id, a.id)
             out.append((hi, lo, 'drop', pt))
-    return out, faults
+    return out
 
 
 def check_edge(plan, e):
@@ -95,14 +92,12 @@ def check_edge(plan, e):
     dz = a.z_at(*e.at) - b.z_at(*e.at)
     if e.kind in ('step', 'door') and abs(dz) > STEP + 1e-6:
         return f"{e.kind} {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a step"
-    if e.kind == 'climb' and not (STEP < abs(dz) <= CLIMB + 1e-6):
-        return f"climb {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a ledge (0.45 to 2.0)"
-    if e.kind == 'grip' and not (CLIMB < abs(dz) <= GRIP + 1e-6):
-        return f"grip {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a grip (2.0 to 3.0)"
+    if e.kind == 'jump' and not (STEP < abs(dz) <= JUMP + 1e-6):
+        return f"jump {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a ledge (0.45 to 1.35)"
     if e.kind == 'drop' and dz <= STEP:
         return f"drop {e.a}-{e.b} at {e.at}: {e.a} is not higher by more than a step"
-    if e.kind == 'wall' and abs(dz) <= BAND and not e.name.startswith(('parapet', 'wall of')):
-        return f"wall {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m does not close a way (over 2.6 m, a parapet, or the wall of a building)"
+    if e.kind == 'wall' and abs(dz) <= JUMP and not e.name.startswith(('parapet', 'wall of')):
+        return f"wall {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m does not close a way (over 1.35 m, a parapet, or the wall of a building)"
     return ''
 
 
@@ -110,7 +105,7 @@ def ways_graph(plan):
     """Every way between platforms: (a, b, kind, after) for each direction it can be walked."""
     walls = {frozenset((e.a, e.b)) for e in plan.edges if e.kind == 'wall'}
     out = []
-    cs, _ = contacts(plan)
+    cs = contacts(plan)
     for a, b, kind, _pt in cs:
         if frozenset((a, b)) in walls:
             continue
@@ -183,8 +178,7 @@ def run(plan, coverage_radius=12.0):
     add('every slope is within its grade (11)', not steep, ', '.join(steep))
     efaults = [f for f in (check_edge(plan, e) for e in plan.edges) if f]
     add('every declared edge agrees with the heights (7.4)', not efaults, '; '.join(efaults))
-    cs, cfaults = contacts(plan)
-    add('no top between 2.0 and 2.6 m where floors touch (7.4)', not cfaults, '; '.join(cfaults))
+    cs = contacts(plan)
     same = []
     for a, b in itertools.combinations(plan.platforms, 2):
         if stacked(a, b):

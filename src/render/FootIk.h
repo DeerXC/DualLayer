@@ -18,7 +18,7 @@
 //             the model. WHY the thigh's front and not the plane of hip, knee and target: a leg nearly straight (the
 //             idle's, 4 degrees) has almost no plane of its own, and with a target a few cm aside the plane turned
 //             sideways and the knee bent out to the side (both knees 6.5 cm across in a shift of weight).
-//          The weight (ClipStates::IkWeight) fades all of it out in the air and in a clamber. Over `swingSpeed`, only
+//          The weight (ClipStates::IkWeight) fades all of it out in the air. Over `swingSpeed`, only
 //          the planted foot is moved, the swinging one is the clip's (the author's choice, 2026-12-10): a fast stride's
 //          swing must not be pulled about by the steps it passes over.
 // Lock:    a foot that is fully planted in the clip is held where it was put down in the world, so it never slides

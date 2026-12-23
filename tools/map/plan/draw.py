@@ -16,7 +16,7 @@ NORM = Normalize(-1, 16)
 ACT_EDGE = '#e07b00'           # the outline of a floor that an act makes, and the line of the sections
 FIND_COLOUR = dict(view='#ffd400', story='#9b6bd6', clue='#e0245e', reward='#ff7ab6', act='#18a058', person='#00a3c4', mark='#7a7a7a', way='#ffffff',
                    landmark='#333333', favour='#7bd35b')
-EDGE_MARK = dict(step=('o', '#ffffff'), door=('s', '#ffffff'), stair=('P', '#dddddd'), ladder=('|', '#c56a1b'), climb=('^', '#18a058'),
+EDGE_MARK = dict(step=('o', '#ffffff'), door=('s', '#ffffff'), stair=('P', '#dddddd'), ladder=('|', '#c56a1b'), jump=('^', '#18a058'),
                  drop=('v', '#e0245e'), plank=('_', '#c56a1b'))
 
 
@@ -38,7 +38,7 @@ def panel(ax, plan, flags):
                                 hatch='////' if p.after else None, alpha=0.95))
         if p.after:
             ax.add_patch(poly_patch(p.poly, fc='none', ec=ACT_EDGE, lw=1.8, zorder=3, ls='--'))
-    cs, _ = checks.contacts(plan)
+    cs = checks.contacts(plan)
     for a, b, kind, pt in cs:
         if by[a].exists(flags) and by[b].exists(flags):
             m, c = EDGE_MARK[kind]
