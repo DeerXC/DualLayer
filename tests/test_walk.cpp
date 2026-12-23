@@ -1,15 +1,17 @@
 // test_walk.cpp - the real body on the stairs and on the edges of the ways (docs/DESIGN.md 7.4, 7.10; CHANGELOG 2026-12-05).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_walk.cpp -o test_walk
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only walk
-// Reads data/town.dlt (python tools/dlmap.py build). Two things that the other tests do not hold, and that the author found in the game:
+// Reads data/town.dlt (python tools/dlmap.py build). What the other tests do not hold; 1 and 2 the author found in the game:
 //   1. every stair of the town is walked from its foot to its head by the real body, in the evening (the sea stair, the keeper's stair and the cliff stair each stopped the
 //      body in the first blockout, with the checks of the plan all passing: they hold the logic of the way, not whether a body can climb it);
 //   2. a body standing on the ground at the middle of a way, and at its edge, with no key held, stays: the share of the 1.5 s tests in which it slides more than 0.4 m and ends 0.2 m lower
 //      is at most kSlideShare (the ground at the edge of a way is not too steep to stand on).
+//   3. a body put on the spot of a photo (data/photos.tsv) stands there, in the photo's town and in the storm night: it is not in a wall and does not slide or fall.
 // Prints what it found, so that a failure says where. Returns 1 when a check fails.
 
 #include "check.h"
 #include "scene/Moments.h"
+#include "scene/PhotoSpots.h"
 #include "scene/Player.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
@@ -47,6 +49,35 @@ struct World
     World(const World&) = delete;
     World& operator=(const World&) = delete;
 };
+
+/// A body put on every placed spot of a photo and left alone for a second in both layers: how many moved more than 5 cm.
+int MovedOffSpots(const World& w, const dl::photo::PhotoSpots& spots)
+{
+    int moved = 0;
+    for (const dl::photo::Spot& s : spots.All())
+    {
+        for (int layer = 0; s.placed && layer < 2; ++layer)
+        {
+            Player body;
+            body.SetTown(&w.moments);
+            body.Place({s.stand.x, s.stand.y + body.GetSettings().eyeHeight, s.stand.z});
+            for (int i = 0; i < 60; ++i)
+            {
+                body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
+            }
+            const Vec3 at = body.Feet();
+            const float off = std::sqrt((at.x - s.stand.x) * (at.x - s.stand.x) + (at.y - s.stand.y) * (at.y - s.stand.y) +
+                                        (at.z - s.stand.z) * (at.z - s.stand.z));
+            if (off > 0.05f || !body.Grounded())
+            {
+                std::printf("photo %s, layer %d: the body moved %.2f m, to %.2f %.2f %.2f\n", s.id.c_str(), layer,
+                            static_cast<double>(off), static_cast<double>(at.x), static_cast<double>(at.y), static_cast<double>(at.z));
+                ++moved;
+            }
+        }
+    }
+    return moved;
+}
 
 /// Walks the body along the points of a street; returns the index of the point it could not reach (or the count when it walked all).
 std::size_t WalkAlong(const World& w, const std::vector<Vec3>& pts, Vec3& stoppedAt)
@@ -216,6 +247,9 @@ int main()
     World w(t);
     TestStairs(w, t);
     TestEdges(w, t);
+    dl::photo::PhotoSpots spots;
+    CHECK(spots.Load("data/photos.tsv", error));
+    CHECK(MovedOffSpots(w, spots) == 0);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
