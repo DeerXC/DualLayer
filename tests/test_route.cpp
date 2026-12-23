@@ -12,6 +12,8 @@
 // the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
 // spots are not in the data yet, so the evening is flooded from the start on the quay and the night from the lighthouse gallery.
 // Ways: test_route [every] x y z [names of the things done] prints the way found to (x, y, z) in the evening;
+// test_route night fx fy fz x y z prints the way of the night from (fx, fy, fz) with no jump, cell by cell (`walk` of a
+// --play script takes it);
 // test_route probe x y z ... prints the floor and the fit there in the evening and in the night.
 // The stages, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a running jump
 // over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
@@ -231,8 +233,23 @@ class Solver
         {
             return false;
         }
+        // the head comes after the cell nearest the foot, so that Way leads over the stair
+        float nearest = 1.0e9f;
+        for (std::size_t k = 0; k < m_all.size(); ++k)
+        {
+            const float d = std::fabs(X(m_all[k].i) - foot.x) + std::fabs(Z(m_all[k].j) - foot.z) + std::fabs(m_all[k].y - foot.y);
+            if (d < nearest)
+            {
+                nearest = d;
+                m_current = static_cast<int>(k);
+            }
+        }
         Visit(Ix(head.x), Iz(head.z), head.y);
         return true;
+    }
+    void OnFoot()
+    {
+        m_onFoot = true;
     }
     /// The prop state of the last flood (kEvening, kNight).
     int State() const
@@ -339,6 +356,7 @@ class Solver
     int m_current = -1;
     std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may jump from, waiting for the walking to be done (Flood)
     char m_how = 'w';
+    bool m_onFoot = false; ///< no jump and no drop: the way a player takes who follows the stairs (OnFoot)
 
     const town::TownData& m_t;
     town::TriMesh m_island;
@@ -691,7 +709,8 @@ class Solver
     void Expand(const Node& n)
     {
         const float x = X(n.i), z = Z(n.j);
-        const float step = m_max ? kStepMax : kStep;
+        const float step = m_onFoot ? 0.45f : m_max ? kStepMax : kStep;
+        const float drop = m_onFoot ? 1.0f : 30.0f;
         // a walk to a neighbour; a jump up onto a ledge reaches 1 m (two cells), over a gap at the height of the ledge
         for (int dj = -2; dj <= 2; ++dj)
         {
@@ -705,7 +724,11 @@ class Solver
                 const float nx = x + static_cast<float>(di) * kCell;
                 const float nz = z + static_cast<float>(dj) * kCell;
                 float y = 0.0f;
-                if (!Floor(nx, nz, n.y + step, n.y - 30.0f, m_state, y))
+                if (!Floor(nx, nz, n.y + step, n.y - drop, m_state, y))
+                {
+                    continue;
+                }
+                if (!near && m_onFoot)
                 {
                     continue;
                 }
@@ -1181,6 +1204,24 @@ int main(int argc, char** argv)
         Solver s(Town(), body);
         apply(s, 5, argv);
         s.Probe(static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3])), static_cast<float>(std::atof(argv[4])));
+        return 0;
+    }
+    if (argc >= 8 && std::string(argv[1]) == "night")
+    {
+        // test_route night FX FY FZ x y z [thing ...]: the way of the night from one place to another, cell by cell
+        Solver s(Town(), body);
+        apply(s, 8, argv);
+        const auto place = [&](int k)
+        { return Vec3{static_cast<float>(std::atof(argv[k])), static_cast<float>(std::atof(argv[k + 1])), static_cast<float>(std::atof(argv[k + 2]))}; };
+        s.OnFoot();
+        s.Flood(place(2), kNight);
+        if (!s.Reached(place(5), 0.8f))
+        {
+            std::printf("not reached on foot\n");
+            return 1;
+        }
+        g_every = 1;
+        s.Way(place(5));
         return 0;
     }
     if (argc >= 5 && std::string(argv[1]) == "every")

@@ -73,6 +73,7 @@ void TestParse()
     refused("10 close\nten tap W\n", "line 2: no frame");
     refused("-5 tap W\n20 close\n", "line 1: a frame of 0 or more");
     refused("10 resize 20 700\n20 close\n", "line 1: resize W H");
+    refused("10 walk\n20 close\n", "line 1: walk FILE");
     refused("10 put 1 2 3 4\n20 close\n", "line 1: put X Y Z YAW PITCH");
     std::vector<Step> put;
     std::string none;

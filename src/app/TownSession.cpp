@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 
 namespace dl
 {
@@ -263,6 +264,9 @@ void TownSession::PlayInput()
         case script::Step::Kind::Put:
             PutBody({{step.place[0], step.place[1], step.place[2]}, step.place[3], step.place[4]});
             break;
+        case script::Step::Kind::Walk:
+            StartWalk(step.label);
+            break;
         case script::Step::Kind::Close:
             // WHY not under a shot or a measure: the window is shared by every shot of --shots, and a closed one ends
             // the run before the next shot is written; the shot's own frame ends this session (Run)
@@ -276,6 +280,61 @@ void TownSession::PlayInput()
             break; // after the frame is drawn (PlayReports)
         }
     }
+    PlayWalk();
+}
+
+void TownSession::StartWalk(const std::string& file)
+{
+    m_walkWay.clear();
+    m_walkAt = 0;
+    m_walkFrom = m_playFrame;
+    m_walkMoved = m_playFrame;
+    std::ifstream in(file);
+    Vec3 p{};
+    std::string how; // each line as `test_route night` prints it: how the cell was reached, then where it is
+    while (in >> how >> p.x >> p.y >> p.z)
+    {
+        m_walkWay.push_back(p);
+    }
+    if (m_walkWay.empty())
+    {
+        DL_LOG_ERROR("Main", "--play: no points to walk in %s", file.c_str());
+        return;
+    }
+    input::SetPlayedKey('W', true);
+}
+
+void TownSession::PlayWalk()
+{
+    constexpr float kThere = 0.25f;   // UNITS: metres: a point is passed this near (the points are cells of 0.5 m)
+    constexpr int kStillFrames = 180; // 3 s without a point passed: she is held up
+    if (m_walkWay.empty())
+    {
+        return;
+    }
+    const Vec3 feet = m_player.Feet();
+    while (m_walkAt < m_walkWay.size() && std::hypot(m_walkWay[m_walkAt].x - feet.x, m_walkWay[m_walkAt].z - feet.z) < kThere)
+    {
+        ++m_walkAt;
+        m_walkMoved = m_playFrame;
+    }
+    const bool there = m_walkAt == m_walkWay.size();
+    if (there || m_playFrame - m_walkMoved > kStillFrames)
+    {
+        if (there)
+        {
+            DL_LOG_INFO("Main", "--play: walked there in %d frames", m_playFrame - m_walkFrom);
+        }
+        else
+        {
+            DL_LOG_WARN("Main", "--play: she stands still at %.2f %.2f %.2f, before point %zu of %zu", feet.x, feet.y, feet.z, m_walkAt + 1, m_walkWay.size());
+        }
+        input::SetPlayedKey('W', false);
+        m_walkWay.clear();
+        return;
+    }
+    const Vec3& to = m_walkWay[m_walkAt];
+    m_camera.SetPose(m_camera.Position(), std::atan2(to.x - feet.x, to.z - feet.z), m_camera.Pitch());
 }
 
 void TownSession::PlayReports(const Frame& frame)

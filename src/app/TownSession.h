@@ -227,6 +227,8 @@ class TownSession
     std::wstring StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const;
     /// --play: the steps of the frame `m_playFrame` that come before the keys are read (keys, resize, close).
     void PlayInput();
+    void StartWalk(const std::string& file); ///< --play: she walks along the points of `file` from this frame on
+    void PlayWalk();                         ///< --play: turns her to the next point of the walk, ends it
     /// --play: the reports of the frame `m_playFrame`, after it is drawn.
     void PlayReports(const Frame& frame);
     /// The picture just drawn, read back before it is presented (a flip-model swap chain does not keep it after),
@@ -346,6 +348,10 @@ class TownSession
     std::vector<script::Step> m_play; ///< --play: the steps of the script, by frame; empty in a normal run
     std::size_t m_playInput = 0;      ///< --play: the next step of PlayInput
     std::size_t m_playReport = 0;     ///< --play: the next step of PlayReports
+    std::vector<Vec3> m_walkWay;      ///< --play: the points she is walked along (empty: she is not)
+    std::size_t m_walkAt = 0;         ///< the next of them
+    int m_walkFrom = 0;               ///< the frame the walk began
+    int m_walkMoved = 0;              ///< the frame the last point was passed
     int m_playFrame = 0;              ///< --play: frames run so far
     std::FILE* m_playOut = nullptr;   ///< --play: the file of the reports (closed in the destructor)
 

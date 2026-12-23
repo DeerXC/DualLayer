@@ -11,6 +11,8 @@
 //            FRAME resize W H     the client area of the window becomes W x H pixels
 //            FRAME put X Y Z YAW PITCH   her feet there, turned and looking so (metres and radians, as --start): a run
 //                                 through the whole story need not walk across the island
+//            FRAME walk FILE              from then on W is held and she is turned along the way of FILE (printed by test_route night);
+//                                 the log says when she is there, or where she stands still
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME close          the window is closed as by its close button
@@ -40,6 +42,7 @@ struct Step
         Up,
         Resize,
         Put,
+        Walk,
         Report,
         Picture,
         Close
@@ -50,7 +53,7 @@ struct Step
     int width = 0;     ///< Resize
     int height = 0;    ///< Resize
     float place[5] = {}; ///< Put: x, y, z, yaw, pitch
-    std::string label; ///< Report: its label; Picture: its file
+    std::string label; ///< Report: its label; Picture, Walk: its file
 };
 
 /// The virtual-key code of a key name (see the format above), or 0 for a name that is not known.
@@ -172,9 +175,9 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             steps.push_back(step);
         }
-        else if (what == "report" || what == "picture")
+        else if (what == "report" || what == "picture" || what == "walk")
         {
-            step.kind = what == "report" ? Step::Kind::Report : Step::Kind::Picture;
+            step.kind = what == "report" ? Step::Kind::Report : what == "walk" ? Step::Kind::Walk : Step::Kind::Picture;
             std::getline(words >> std::ws, step.label);
             while (!step.label.empty() && (step.label.back() == '\r' || step.label.back() == ' '))
             {
@@ -182,7 +185,7 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             if (step.label.empty())
             {
-                error = "line " + std::to_string(number) + (what == "report" ? ": report LABEL" : ": picture FILE");
+                error = "line " + std::to_string(number) + (what == "report" ? ": report LABEL" : ": " + what + " FILE");
                 return false;
             }
             steps.push_back(step);

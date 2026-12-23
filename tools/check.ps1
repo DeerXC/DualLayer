@@ -476,6 +476,10 @@ else
     # paper, sees the pole, meets Kochi, ties the line to the lamp pole and comes back. The save holds what came of it.
     $threadSave = Join-Path $playDir "aerial_save.txt"
     $threadOut = Join-Path $playDir "play_aerial_out.txt"
+    # her two long walks, along the ways of the map as it is now (the logic tests of step 2 left the program)
+    $routeExe = Join-Path $root "build\tests\test_route.exe"
+    $ways = @{ "way_church.txt" = "-2.14 58.4 11.34 -36.95 24.6 2.85"; "way_radio.txt" = "-36.95 24.6 2.85 3.7 5.0 -17.7" }
+    foreach ($way in $ways.Keys) { & $routeExe night $ways[$way].Split(" ") | Set-Content (Join-Path $playDir $way) -Encoding ascii }
     Remove-Item $logPath, $threadSave, $threadOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689", "--save", "`"$threadSave`"", "--play", "`"$(Join-Path $root 'tests\play_aerial.txt')`"", "`"$threadOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
@@ -485,6 +489,7 @@ else
     $missing = @()
     foreach ($word in "aerial", "names_copied") { if ($threadDay -notmatch "(?m)^flags = .*\b$word\b") { $missing += $word } }
     foreach ($word in "shelter_radio", "radio_noise", "aerial_bent", "bunting_tied", "aerial_askew", "kochi_noise") { if ($threadDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
+    if ([regex]::Matches($threadLog, "walked there in").Count -ne 2) { $missing += "a walk to its end" }
     if ($threadLog -notmatch "log paper clear: read") { $missing += "the clear log paper" }
     $threadErrs = [regex]::Matches($threadLog, "\[ERROR\]").Count
     $ok = ($missing.Count -eq 0) -and ($threadErrs -eq 0) -and ($proc.ExitCode -eq 0)
