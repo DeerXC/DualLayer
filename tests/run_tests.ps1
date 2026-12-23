@@ -97,7 +97,7 @@ $tests = @(
     @{ Name = "town";      Sources = @("tests\test_town.cpp");                                                               Flags = @("/O2") },
     @{ Name = "things";    Sources = @("tests\test_things.cpp");                                                             Flags = @("/O2") },
     @{ Name = "slice";     Sources = @("tests\test_slice.cpp");                                                              Flags = @("/O2") },
-    @{ Name = "walk";      Sources = @("tests\test_walk.cpp");                                                               Flags = @("/O2") },
+    @{ Name = "walk";      Sources = @("tests\test_walk.cpp", "src\core\Config.cpp"); Flags = @("/O2") },
     @{ Name = "route";     Sources = @("tests\test_route.cpp");                                                              Flags = @("/O2"); Slow = $true },
     @{ Name = "notebook";  Sources = @("tests\test_notebook.cpp");                                                           Flags = @("/O2") },
     @{ Name = "text";      Sources = @("tests\test_text.cpp");                                                               Flags = @("/WX") },

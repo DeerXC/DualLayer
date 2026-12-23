@@ -32,6 +32,11 @@
 //                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB) and the
 //                        title bar, which holds the GPU time per pass, the draws and the triangles. The window is never
 //                        shown, as with --shots
+//          --story       a game of the story (docs/DESIGN.md 12.2): at night on the lighthouse gallery ([story] start), with
+//                        the lessons and the save. A run with no option that places the start is one; a played run is
+//                        one only with this option, and with --start it begins there instead
+//          --save FILE   the save of the story in place of %LOCALAPPDATA%\DualLayer\save.txt; a played run saves only with it
+//          --from-eye    with --shot or --shots: from her eye through the viewfinder's lens, no figure and no overlay (tools/photos.py)
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it)
 //          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
 //          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of
@@ -86,6 +91,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -379,6 +385,81 @@ void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defau
     }
 }
 
+bool HasArg(int argc, char** argv, const char* option)
+{
+    for (int i = 1; i < argc; ++i)
+    {
+        if (std::strcmp(argv[i], option) == 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// True for a game of the story: asked for by --story, or a run without an option that looks at something else.
+/// WHY not in every run: the shots, the measures and the played check look at a place of the town in a moment they name.
+bool IsStory(int argc, char** argv, bool shots, bool played)
+{
+    if (shots)
+    {
+        return false;
+    }
+    if (HasArg(argc, argv, "--story"))
+    {
+        return true;
+    }
+    for (const char* other : {"--start", "--layer", "--material-test", "--skin-test", "--skin-file"})
+    {
+        if (HasArg(argc, argv, other))
+        {
+            return false;
+        }
+    }
+    return !played;
+}
+
+/// [story] start of the config over the town's own start. False, logged, when it is not five numbers.
+bool ApplyStoryStart(const dl::Config& config, dl::town::TownData& town)
+{
+    std::istringstream numbers(config.GetString("story", "start", ""));
+    dl::Vec3 feet{};
+    float yaw = 0.0f;
+    float pitch = 0.0f;
+    if (!(numbers >> feet.x >> feet.y >> feet.z >> yaw >> pitch))
+    {
+        DL_LOG_ERROR("Main", "[story] start is not X Y Z YAW PITCH: the story starts where the town says");
+        return false;
+    }
+    town.spawn = feet;
+    town.spawnYaw = yaw;
+    town.spawnPitch = pitch;
+    return true;
+}
+
+/// Where the story is saved: --save, else the player's own folder; empty (nothing is saved) for a played run without it.
+std::filesystem::path SavePath(int argc, char** argv, bool played)
+{
+    for (int i = 1; i + 1 < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--save") == 0)
+        {
+            return argv[i + 1];
+        }
+    }
+    wchar_t folder[MAX_PATH] = {}; // WHY the wide call: the folder has the name of the person, in any script
+    const DWORD length = played ? 0 : GetEnvironmentVariableW(L"LOCALAPPDATA", folder, MAX_PATH);
+    if (length == 0 || length >= MAX_PATH)
+    {
+        if (!played)
+        {
+            DL_LOG_WARN("Main", "LOCALAPPDATA is not set: the story is not saved");
+        }
+        return {};
+    }
+    return std::filesystem::path(folder) / "DualLayer" / "save.txt";
+}
+
 /// The town on GPU objects of its own: the game until its window closes, or one shot (`shot` not null). Returns the
 /// exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips remember time, the scenery,
 /// its ripple and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
@@ -438,7 +519,16 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     int code = 0;
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
-        if (shot != nullptr && !shot->moment.empty())
+        if (HasArg(argc, argv, "--from-eye"))
+        {
+            session->SetFromEye();
+        }
+        if (IsStory(argc, argv, shot != nullptr, play != nullptr))
+        {
+            gpu.models.GoTo(dl::scene::SceneryOf(dl::day::Moment::Night), 0.0f); // a game goes on in the night
+            session->StartStory(SavePath(argc, argv, play != nullptr));
+        }
+        else if (shot != nullptr && !shot->moment.empty())
         {
             gpu.models.GoTo(shot->scenery, 0.0f);
             if (!(shot->target == shot->scenery))
@@ -567,7 +657,11 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
                 town.materials.size(), town.places.size(), town.things.size());
     const float defaultPitch = config.GetFloat("camera", "pitch", -0.15f);
-    ApplyStartArgs(argc, argv, town, defaultPitch);
+    if (IsStory(argc, argv, !shots.empty(), playOut != nullptr))
+    {
+        ApplyStoryStart(config, town);
+    }
+    ApplyStartArgs(argc, argv, town, defaultPitch); // over the story's
 
     int code = 0;
     if (shots.empty())

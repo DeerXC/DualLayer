@@ -12,7 +12,8 @@
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME close          the window is closed as by its close button
-//          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, LEFT, RIGHT, UP, DOWN or F1 to F12.
+//          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, LEFT, RIGHT, UP, DOWN, F1 to F12, or MOUSELEFT and
+//               MOUSERIGHT, the buttons of the mouse (its movement is not played: the arrow keys turn the camera).
 // Pure:    no Windows call; the key names become the virtual-key codes of winuser.h (tests/test_script.cpp).
 #pragma once
 
@@ -70,7 +71,8 @@ inline int KeyCode(const std::string& name)
         int code;
     };
     static const Named kNamed[] = {{"SPACE", 0x20}, {"TAB", 0x09},  {"SHIFT", 0x10}, {"CONTROL", 0x11},
-                                   {"LEFT", 0x25},  {"UP", 0x26},   {"RIGHT", 0x27}, {"DOWN", 0x28}};
+                                   {"LEFT", 0x25},  {"UP", 0x26},   {"RIGHT", 0x27}, {"DOWN", 0x28},
+                                   {"MOUSELEFT", 0x01}, {"MOUSERIGHT", 0x02}};
     for (const Named& n : kNamed)
     {
         if (name == n.name)

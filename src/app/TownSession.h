@@ -10,7 +10,8 @@
 //           L looks at the light in parts (everything, no shadows, no lamps, only the shadow
 //           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
-//           level of detail, Q / E down / up (flying), F8 a ripple from the evening to the storm night or back. F9 (only with [debug] device_reset_key = 1) throws the GPU
+//           level of detail, Q / E down / up (flying), F8 a ripple from the evening to the storm night or back, the right button holds
+//           the camera to the eye, the left one presses its shutter, Tab held goes back to the night (docs/DESIGN.md 3.1). F9 (only with [debug] device_reset_key = 1) throws the GPU
 //           objects away and builds them again: the test of the recovery.
 // Map:      M opens the plan of the island over the frozen game; the mouse is free; E puts a marker where the pointer
 //           is (or takes the one there away), M or Esc closes it. Time stands still while it is open.
@@ -28,7 +29,7 @@
 //           its reports of the state go to a file (tools/check.ps1 step 4).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
 // Files:    TownSession.cpp (the start, the loop, the keys, the camera, the body), TownSessionMap.cpp
-//           (the map and the notebook), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
+//           (the map and the notebook), TownSessionScene.cpp (the camera, the photos and the moments), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
 //           rules of the town in app/TownRules.h.
 #pragma once
 
@@ -46,6 +47,7 @@
 #include "scene/Notebook.h"
 #include "scene/Player.h"
 #include "scene/SceneData.h"
+#include "scene/ScenePlay.h"
 #include "scene/Scenery.h"
 #include "scene/Shove.h"
 #include "scene/Things.h"
@@ -55,6 +57,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -92,6 +95,12 @@ class TownSession
     /// --perf and --shots, the moment FROM>TO (main.cpp): the ripple to `target` stands still part open for the whole run,
     /// both sceneries on the screen.
     void HoldSwitch(const scene::Scenery& target);
+    /// A game of the story (main.cpp): the lessons are given, and the progress is read from `save` and written there on
+    /// each return to the night (scene/ScenePlay.h OpenSave; an empty path: neither).
+    void StartStory(const std::filesystem::path& save);
+    /// --from-eye: the picture alone from her eye through the viewfinder's lens, no figure and no overlay: what the photos
+    /// are cut from (tools/photos.py).
+    void SetFromEye() { m_fromEye = true; }
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
     /// --play SCRIPT OUT (main.cpp): time goes in fixed steps of 1/60 s, as for a shot; the keys are the script's
@@ -114,6 +123,9 @@ class TownSession
         bool jumpPressed = false;  ///< Space went down in this frame
         bool usePressed = false;   ///< E went down
         bool resetPressed = false; ///< R went down
+        bool raiseHeld = false;    ///< the right button is down, the mouse in the game's hands
+        bool shutterPressed = false; ///< the left button went down (the click that captures the mouse is none)
+        bool returnHeld = false;   ///< Tab is down
         bool walking = false;      ///< the body walks (not flying, not without collision)
         bool thirdPerson = false;  ///< [player] third_person
         bool orbit = false;        ///< walking in third person: the camera orbits the body
@@ -145,6 +157,13 @@ class TownSession
     void PlaceMarker(const Frame& frame);
     MapScene MakeMapScene(const Frame& frame) const;
     void UpdateCamera(const Frame& frame);
+    /// The viewfinder, the shutter and the way back (scene/ScenePlay.h), and what they ask for: the moment on the screen
+    /// and the place of the body.
+    void PlayScene(const Frame& frame);
+    /// The body put at `at` in one frame, looking along it: what remembers the frames before starts again.
+    void PutBody(const ScenePlay::Place& at);
+    /// 0 .. 1: how far the view is at her eye: the raised camera, or the view kept there after the shutter.
+    float AtEye() const;
     void MoveBody(const Frame& frame);
     void WalkAndUse(const Frame& frame);
     bool Shoving(const Frame& frame, bool sinking);
@@ -192,6 +211,15 @@ class TownSession
     bool m_tableFullTold = false; ///< the warning of a full draw table is given once
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 7.7 MB, too large for the stack
     Respawn m_respawn;
+
+    // ---- the scene side (docs/DESIGN.md 3.1, 4)
+    ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
+    bool m_story = false;      ///< a game of the story: the lessons are given
+    bool m_fromEye = false;    ///< --from-eye
+    float m_finderWarm = 0.0f; ///< 0 .. 1: at a match the finder's frame turns warm and the view settles onto the photo's, eased
+    float m_eyeHeld = 0.0f;    ///< 0 .. 1: the view kept at her eye while the moment of a photo opens, then let go
+    CameraPose m_finderPose{}; ///< the photo's own view: the eye on its spot, looking along it
+    CameraPose m_aimPose{};    ///< the player's own aim of the last frame, under that settling
 
     // ---- the state of the body
     Vec3 m_safe{};           ///< the last place the body stood still on: where a fall comes back to
@@ -264,6 +292,8 @@ class TownSession
     bool m_stroll = false; ///< Ctrl turned the walk on: the body walks at strollSpeed instead of jogging
     bool m_resetDown = false;
     bool m_useDown = false;
+    bool m_shutterDown = false;
+    bool m_mouseReady = false; ///< the mouse was captured already a frame ago: its buttons are the game's
     bool m_lightDown = false;
     bool m_mapDown = false;
     bool m_bookDown = false;

@@ -1,5 +1,5 @@
 // TownSession.cpp - TownSession (app/TownSession.h): the start, the frame loop, the keys, the camera and the body.
-// The map and the notebook are in TownSessionMap.cpp, the picture and the title bar in TownSessionDraw.cpp, the free
+// The map and the notebook are in TownSessionMap.cpp, the photos and the moments in TownSessionScene.cpp, the picture and the title bar in TownSessionDraw.cpp, the free
 // rules of the town in TownRules.cpp.
 #include "app/TownSession.h"
 
@@ -81,6 +81,11 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
         text::Lines().Use(loaded);
         OverlayBatch::SetFace(loaded ? Face::Dot12 : Face::Small);
         DL_LOG_INFO("Main", "text: %s (%zu lines of Japanese)", loaded ? "Japanese" : "English", text::Lines().Rows().size());
+    }
+    m_scene.SetSettings(photo::ReadViewfinder(m_config));
+    if (std::string error; !m_scene.Spots().Load("data/photos.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "no photo can be entered: %s", error.c_str());
     }
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
@@ -167,6 +172,7 @@ int TownSession::Run()
         else
         {
             UpdateCamera(frame);
+            PlayScene(frame); // before the picture and the body: both are of the new moment in the frame of the shutter
             m_gpu.models.Update(frame.dt);
             frame.solidState = m_gpu.models.Target().state;
             frame.feetBeforeMove = m_player.Feet();
@@ -327,6 +333,8 @@ void TownSession::ReloadConfig()
     m_gpu.models.LoadLighting(m_config);
     m_gpu.models.ReloadShaders(); // a shader that does not compile keeps the old ones (the log says why)
     m_gpu.overlay.ReloadShaders(m_gpu.device->GetDevice());
+    m_gpu.finder.ReloadShaders(m_gpu.device->GetDevice());
+    m_scene.SetSettings(photo::ReadViewfinder(m_config));
     LogShaderCache();
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);
@@ -344,11 +352,15 @@ double TownSession::NextFrameSeconds()
 
 bool TownSession::Orbiting() const
 {
-    return m_walk && m_collide && m_config.GetBool("player", "third_person", true);
+    return m_walk && m_collide && !m_fromEye && m_config.GetBool("player", "third_person", true);
 }
 
 void TownSession::LookWithMouse(float notches)
 {
+    if (m_finderWarm > 0.0f) // the player turns the own aim, not the settled view: turning away leaves the match
+    {
+        m_camera.SetPose(m_aimPose.eye, m_aimPose.yaw, m_aimPose.pitch);
+    }
     const bool framed = m_shot.Active();
     if (framed) // under a framed shot the mouse turns the player's own view, and any turn hands that view back at once
     {
@@ -419,8 +431,15 @@ void TownSession::ReadKeys(Frame& frame)
         m_gpu.models.SetDebugView(m_lightView);
         DL_LOG_INFO("Main", "light: %s", kLightViewNames[m_lightView]);
     }
+    // the buttons of the mouse count while the game has the mouse; the click that hands it over is not a shutter
+    const bool mouse = !m_play.empty() || m_mouseReady;
+    const bool shutter = input::PressedOnce(VK_LBUTTON, m_shutterDown, focused); // read always: it remembers the button
+    frame.raiseHeld = focused && mouse && input::IsDown(VK_RBUTTON);
+    frame.shutterPressed = shutter && mouse;
+    frame.returnHeld = focused && input::IsDown(VK_TAB);
+    m_mouseReady = m_window.MouseCaptured();
     frame.walking = m_walk && m_collide;
-    frame.thirdPerson = m_config.GetBool("player", "third_person", true);
+    frame.thirdPerson = !m_fromEye && m_config.GetBool("player", "third_person", true);
     frame.orbit = Orbiting();
 }
 
@@ -469,9 +488,10 @@ void TownSession::WalkAndUse(const Frame& frame)
     Player::Input move;
     move.moveForward = sinking ? 0.0f : frame.keys.moveForward;
     move.moveRight = sinking ? 0.0f : frame.keys.moveRight;
-    move.jumpPressed = frame.jumpPressed && !sinking;
-    move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && m_config.GetBool("player", "sprint", true);
-    move.stroll = m_stroll;
+    const bool aiming = m_scene.Camera().Raised() > 0.0f; // the camera in her hands: small steps, no jump, nothing opened
+    move.jumpPressed = frame.jumpPressed && !sinking && !aiming;
+    move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && m_config.GetBool("player", "sprint", true);
+    move.stroll = m_stroll || aiming;
     m_player.Update(move, m_camera.Forward(), frame.solidState, frame.dt);
     const Vec3 wish = m_player.WishDirection();
     if (wish.x * wish.x + wish.z * wish.z > 0.5f)
@@ -480,7 +500,7 @@ void TownSession::WalkAndUse(const Frame& frame)
         const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
         m_avatarYaw = TurnHeading(m_avatarYaw, targetYaw, frame.dt, 22.0f, most);
     }
-    if (frame.usePressed && !sinking)
+    if (frame.usePressed && !sinking && !aiming)
     {
         HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_notebook, m_words, m_wordsLeft);
     }
@@ -492,7 +512,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     if (!m_shove.Holding())
     {
         // E at a thing to push, in A: grip it, the body square in front of the face
-        if (!frame.usePressed || sinking || !scene::IsIntact(frame.solidState) || !m_player.Grounded())
+        if (!frame.usePressed || sinking || m_scene.Camera().Raised() > 0.0f || !scene::IsIntact(frame.solidState) || !m_player.Grounded())
         {
             return false;
         }
@@ -649,8 +669,30 @@ void TownSession::PlaceEye(const Frame& frame)
     {
         m_pull = 0.0f;
         m_swing = 0.0f;
-        m_fovDeg = follow::FreeFovDeg(s); // the wheel's lens belongs to the orbit; returning, it is as it was
+        m_fovDeg = m_fromEye ? photo::kFinderFovDeg : follow::FreeFovDeg(s); // the wheel's lens belongs to the orbit; returning, it is as it was
         m_camera.SetPose(eye, yaw, playerPitch);
+    }
+    if (const float raised = AtEye(); raised > 0.0f)
+    {
+        // the camera goes to her eye: from the orbit in a straight line, turned back to where the player looks
+        const Vec3 from = m_camera.Position();
+        m_swing *= 1.0f - raised;
+        m_fovDeg += (photo::kFinderFovDeg - m_fovDeg) * raised;
+        m_camera.SetPose({from.x + (eye.x - from.x) * raised, from.y + (eye.y - from.y) * raised, from.z + (eye.z - from.z) * raised},
+                         yaw, playerPitch - m_swing);
+        if (raised >= 1.0f)
+        {
+            m_avatarYaw = yaw; // not seen now; lowered, she faces what she looked at
+        }
+        // At a match the view settles onto the photo's spot. WHY: the match allows 1.2 m, and at that distance the railing
+        // in front of her is far off its place in the photo while the harbour lines up; settled, both do, and the shutter
+        // changes the moment without a jump of the picture. The body stays where it stands.
+        m_aimPose = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
+        if (m_finderWarm > 0.0f)
+        {
+            const CameraPose view = Mix(m_aimPose, m_finderPose, m_finderWarm * raised);
+            m_camera.SetPose(view.eye, view.yaw, view.pitch);
+        }
     }
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
     {

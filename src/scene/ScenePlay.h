@@ -7,6 +7,8 @@
 // Entering:  the photo decides where she appears (DESIGN 3, rule 2): on its spot, looking along it.
 // Back:      Tab held for `returnSeconds`. She stays where she stands; where the night has no room for her there
 //            (ruins, water), she goes to where she entered the last photo (DESIGN 3.1), which is a place of the night.
+// Lessons:   the raise, the shutter and the hold of Tab are each explained until they are done once (DESIGN 10.6). A save
+//            is written by a return, so whoever has one has done all three: no mark of its own is saved.
 // Saving:    on each return to the night, by itself (DESIGN 4). With no path (a shot, a played script) nothing is
 //            read or written, so a test run never touches the player's save.
 // UNITS:     metres, seconds, radians.
@@ -29,6 +31,15 @@ class ScenePlay
 {
   public:
     static constexpr float kReturnSeconds = 1.0f; ///< DESIGN 3.1: hold Tab for about 1 s
+
+    /// The act to explain now, if any.
+    enum class Lesson
+    {
+        None,
+        Raise,
+        Shutter,
+        Return
+    };
 
     /// Where the body is put and where it looks.
     struct Place
@@ -85,6 +96,32 @@ class ScenePlay
         return std::min(m_held / kReturnSeconds, 1.0f);
     }
 
+    Lesson Teaching() const
+    {
+        if (m_returned)
+        {
+            return Lesson::None;
+        }
+        if (m_moment != day::Moment::Night)
+        {
+            return Lesson::Return;
+        }
+        if (m_camera.Matched())
+        {
+            return Lesson::Shutter;
+        }
+        return m_camera.Raised() > 0.0f ? Lesson::None : Lesson::Raise;
+    }
+
+    /// The screen went to `moment` by something else than a photo or a return (a developer's key or start), the body at
+    /// `here`: play goes on in that moment.
+    void Follow(day::Moment moment, const Place& here)
+    {
+        m_left = here; // a return from it needs a place that is not the origin of the map
+        m_moment = moment;
+        m_held = 0.0f;
+    }
+
     /// Where the save is, read now when there is one. False, with `error`, when there is one that cannot be read: the
     /// Day is then a new one, and the unreadable file is kept beside the save as `path` + ".bad", as the next return
     /// writes a new save over `path`.
@@ -98,6 +135,7 @@ class ScenePlay
         }
         if (m_day.LoadFile(path, error))
         {
+            m_returned = true;
             return true;
         }
         std::filesystem::path aside = path;
@@ -135,6 +173,7 @@ class ScenePlay
         }
         m_held = 0.0f;
         m_moment = day::Moment::Night;
+        m_returned = true;
         out.go = true;
         out.to = m_moment;
         out.place = in.fitsNight && !in.fitsNight();
@@ -158,6 +197,7 @@ class ScenePlay
     photo::Viewfinder m_camera;
     Place m_left;        ///< where she stood in the night as she entered the last photo from it
     float m_held = 0.0f; ///< UNITS: seconds Tab has been held
+    bool m_returned = false; ///< she has come back from a photo once, in this run or in the one saved
     std::filesystem::path m_path;
 };
 

@@ -297,6 +297,33 @@ void TestThereAndBack()
     CHECK(moved.go && moved.place && moved.at.feet.x == 0.5f && moved.at.feet.z == 0.5f); // where the night was left
 }
 
+void TestLessons()
+{
+    using Lesson = ScenePlay::Lesson;
+    ScenePlay play;
+    std::string error;
+    CHECK(play.Spots().Parse(Table(), error) && play.Teaching() == Lesson::Raise);
+    Viewfinder::Input camera = At(0, 0, 90);
+    for (int i = 0; i < 30; ++i)
+    {
+        Play(play, camera);
+    }
+    CHECK(play.Teaching() == Lesson::None); // raised, nothing lined up: the finder hints at nothing
+    CHECK(!Play(play, At(0, 0, 0)).go && play.Teaching() == Lesson::Shutter);
+    CHECK(Shoot(play, At(0, 0, 0)).go && play.Teaching() == Lesson::Return);
+    CHECK(Return(play, At(0, 0, 0, false)).go && play.Teaching() == Lesson::None);
+    Play(play, At(0, 0, 0));
+    CHECK(play.Teaching() == Lesson::None); // each is explained once
+
+    // a developer's key showed the evening: Tab leads back from there, to where she stood when the night has no room
+    ScenePlay other;
+    CHECK(other.Spots().Parse(Table(), error));
+    other.Follow(Moment::Evening, {{7, 1, 7}, 0.0f, 0.0f});
+    CHECK(other.Moment() == Moment::Evening);
+    const ScenePlay::Output back = Return(other, At(9, 9, 0, false), false);
+    CHECK(back.go && back.to == Moment::Night && back.place && back.at.feet.x == 7.0f);
+}
+
 void TestSave()
 {
     const std::filesystem::path folder = "build/tests/viewfinder";
@@ -314,6 +341,7 @@ void TestSave()
     {
         ScenePlay play;
         CHECK(play.OpenSave(path, error) && play.Progress().Entered("N1") && play.Moment() == Moment::Night);
+        CHECK(play.Teaching() == ScenePlay::Lesson::None);
     }
     {
         std::ofstream(path, std::ios::binary) << "[day]\nversion = 1\n"; // cut short
@@ -345,6 +373,7 @@ int main()
     TestShutter();
     TestSettings();
     TestThereAndBack();
+    TestLessons();
     TestSave();
     std::printf("viewfinder: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

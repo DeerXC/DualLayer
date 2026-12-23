@@ -280,6 +280,12 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
             SetMouseCaptured(true);
         }
         return 0;
+    case WM_RBUTTONDOWN: // raising the camera needs the mouse to turn it (docs/DESIGN.md 3.1)
+        if (m_captureAllowed)
+        {
+            SetMouseCaptured(true);
+        }
+        return 0;
     case WM_ACTIVATE:
         if (LOWORD(wParam) == WA_INACTIVE)
         {

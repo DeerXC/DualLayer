@@ -25,6 +25,7 @@ void TestKeys()
     CHECK(dl::script::KeyCode("SPACE") == 0x20 && dl::script::KeyCode("TAB") == 0x09);       // VK_SPACE, VK_TAB
     CHECK(dl::script::KeyCode("SHIFT") == 0x10 && dl::script::KeyCode("CONTROL") == 0x11);   // VK_SHIFT, VK_CONTROL
     CHECK(dl::script::KeyCode("LEFT") == 0x25 && dl::script::KeyCode("DOWN") == 0x28);       // VK_LEFT, VK_DOWN
+    CHECK(dl::script::KeyCode("MOUSELEFT") == 0x01 && dl::script::KeyCode("MOUSERIGHT") == 0x02); // VK_LBUTTON, VK_RBUTTON
     CHECK(dl::script::KeyCode("F1") == 0x70 && dl::script::KeyCode("F9") == 0x78 && dl::script::KeyCode("F12") == 0x7B);
     CHECK(dl::script::KeyCode("F13") == 0 && dl::script::KeyCode("F09") == 0 && dl::script::KeyCode("F") == 'F');
     CHECK(dl::script::KeyCode("ESCAPE") == 0 && dl::script::KeyCode("") == 0 && dl::script::KeyCode("+") == 0);

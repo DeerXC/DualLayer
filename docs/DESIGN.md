@@ -164,6 +164,7 @@ The game never explains why it works; the rules are clear and stay the same.
 - From far away the viewfinder shows only its frame and hints at nothing.
 - Within about 20 m, facing roughly along the photo's view, the photo from the album is laid over the picture, half transparent, more opaque the closer the position and the direction.
 - At the right spot the photo and the world line up, the frame turns warm, and the sound of that moment (the bell, voices) leaks in; only then does the shutter work.
+- At a match the view settles onto the photo's exact spot, so what is near (a railing) lines up as well as the harbour behind it, and the shutter changes the moment without a jump. Rejected: a match of a few centimetres, because holding still on the spot is no puzzle.
 - On the shutter the two pictures are composited in the shape of the viewfinder, and she steps into the moment (the composite of today's ripple switch).
 - The overlay is the photo itself. Rejected: the moment rendered live in the viewfinder every frame, because it costs half a day more, doubles the GPU cost while the camera is raised, and looks little different.
 - Going back, she returns to where she stands; if that place is under water or in ruins in the night (the check before a switch), she returns to where she entered the photo.

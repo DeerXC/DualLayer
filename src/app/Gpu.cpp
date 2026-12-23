@@ -281,6 +281,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     {
         smaa.Init(device->GetDevice(), &timer); // a failure is logged: the picture is drawn without it
     }
+    finder.Init(device->GetDevice()); // a failure is logged: the camera is then raised without its frame
     LogShaderCache(); // every shader of the game is made by now
     models.LoadRipple(config);   // the ripple between the moments: [ripple] in the config
     models.LoadLighting(config); // the shadows, the lamps, the exposure and the four sets of light of the config
@@ -497,6 +498,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
 void Gpu::Shutdown()
 {
     overlay.Shutdown();
+    finder.Shutdown();
     smaa.Shutdown();
     models.Shutdown();
     timer.Shutdown();

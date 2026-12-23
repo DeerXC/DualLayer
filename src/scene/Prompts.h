@@ -3,7 +3,8 @@
 //            (OPEN, GRAB, TAKE, GIVE or READ, as its verb says; only in the past, because in the present a handle does
 //            nothing, except a mark, which is read in either moment). Last, and only when there is nothing for E:
 //            M MAP, offered to a player who has walked a while and has not opened the map yet. Nothing while the body
-//            does not walk or is sinking.
+//            does not walk or is sinking. The camera's three (Raise, Shutter, Return) are chosen by scene/ScenePlay.h, each until
+//            it is done once (docs/DESIGN.md 10.6); one for E goes before them.
 // Plain logic, no Windows, no Direct3D: tested without a window (tests/test_overlay.cpp). The caller reads the state of
 // the game into an Input; this file knows nothing of the town.
 #pragma once
@@ -22,6 +23,9 @@ enum class Kind
     Give,   ///< a paper in the hands, to the person who wants it
     Read,   ///< a mark
     Map,    ///< M: the plan of the island
+    Raise,   ///< the camera to the eye
+    Shutter, ///< a photo lines up with the world: into it
+    Return,  ///< back to the night
     Count
 };
 
@@ -54,6 +58,12 @@ constexpr Text TextOf(Kind k)
         return {"E", "READ"};
     case Kind::Map:
         return {"M", "MAP"};
+    case Kind::Raise:
+        return {"HOLD RIGHT BUTTON", "CAMERA"};
+    case Kind::Shutter:
+        return {"LEFT BUTTON", "SHUTTER"};
+    case Kind::Return:
+        return {"HOLD TAB", "BACK TO THE NIGHT"};
     case Kind::Count:
         break;
     }

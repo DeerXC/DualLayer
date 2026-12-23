@@ -121,7 +121,12 @@ void TestEveryLine()
     }
     for (int k = 0; k < static_cast<int>(dl::prompt::Kind::Count); ++k)
     {
-        EachPart(dl::prompt::TextOf(static_cast<dl::prompt::Kind>(k)).verb, t, missing);
+        const dl::prompt::Text text = dl::prompt::TextOf(static_cast<dl::prompt::Kind>(k));
+        EachPart(text.verb, t, missing);
+        if (std::string(text.key).size() > 1) // a letter stays a letter
+        {
+            EachPart(text.key, t, missing);
+        }
     }
     for (const char* w : dl::words::kAll)
     {

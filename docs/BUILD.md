@@ -33,6 +33,8 @@ The options of the game, all optional:
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
 | `--layer A\|B` | the moment of a developer view: B ripples in from A at the start (without it, A) |
+| `--story` | a game of the story: at night on the lighthouse gallery (`[story] start`), with the key lessons and the save. A shown run with no option that places the start is one without it; a played run (`--play`) is one only with it, and with `--start` it begins there |
+| `--save FILE` | the story's save in place of `%LOCALAPPDATA%\DualLayer\save.txt`; a played run reads and writes one only with it |
 | `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot` too, and for the lines A, B and S of `--shots` and `--perf` |
 | `--lights-out N` | the clear night with the lights of the island N of the way out, 0 .. 1 (`src/render/IslandLights.h`); in the list of `--shots` and in `tools/views.py` the lighting `clear=0.5` |
 | `--size WxH` | makes the window's client W by H pixels in place of `[window] width` and `height` |
@@ -41,6 +43,7 @@ The options of the game, all optional:
 | `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`): each line names a scenery (noon, evening, night, clear, calm) with its own props and light, or `FROM>TO`, the ripple between two held part open (S is evening>night) |
 | `--perf LIST OUT` | measures the views of a list file in one run, without showing the window (`tools/perf.ps1`) |
 | `--play SCRIPT OUT` | plays the game hidden in fixed steps from a script of keys, resizes and reports (`src/app/Script.h`) and writes each report of the state to OUT: the game check of `tools/check.ps1` |
+| `--from-eye` | with `--shot` or `--shots`: from her eye through the viewfinder's lens, no figure and no overlay (`tools/photos.py`) |
 | `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin` |
 | `--skin-test` | stands the skinned test figure beside the start; `--skin-file FILE` stands a cooked character in its place |
 | `--skin-face NAME` | with `--skin-test`: the figure shows the expression NAME; the committed test figure has `surprised` and `nose`, a cooked character of `--skin-file` has VRoid's (`blink`, `happy` and the others) |
@@ -53,6 +56,8 @@ The options of the game, all optional:
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
 Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear" --out build/art/round` draws any number of views, `NAME LIGHTS [X Y Z YAW [PITCH]]` each, in one run of the Release game (`--shots`), or those of a file with `"@FILE"`; 12 pictures of 1920x1080 take about 24 s, where a run of `--shot` for each takes 35 s.
+
+Photos: `python tools/photos.py [N1 ...]` draws the photos that have a spot in `data/photos.tsv` into `data/photos/`; again after a change of the island or the light that is seen from a spot.
 
 Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at four fixed views in each of the four lightings and in the step into a photo (a switch held part open), or with `-Pairs` in the ripple from each state to each other one, and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
 Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
@@ -83,6 +88,9 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Shift | sprint |
 | Space | jump |
 | E | use what the prompt names: open, push, take, give or read |
+| right button (held) | raise the camera to the eye |
+| left button | the shutter: into a photo when it lines up with the world and the frame is warm |
+| Tab (held 1 s) | from a photo's moment back to the night |
 | J | notebook |
 | M | map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | R | back to the last place the body stood still on |

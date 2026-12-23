@@ -28,6 +28,22 @@ namespace
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
 
+prompt::Kind LessonPrompt(ScenePlay::Lesson lesson)
+{
+    switch (lesson)
+    {
+    case ScenePlay::Lesson::Raise:
+        return prompt::Kind::Raise;
+    case ScenePlay::Lesson::Shutter:
+        return prompt::Kind::Shutter;
+    case ScenePlay::Lesson::Return:
+        return prompt::Kind::Return;
+    case ScenePlay::Lesson::None:
+        break;
+    }
+    return prompt::Kind::Count;
+}
+
 } // namespace
 
 void TownSession::BuildDrawTable(const Frame& frame)
@@ -90,7 +106,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
             m_gpu.AnimatePlayerSkin(motion);
         }
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
-        skinShown = m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0;
+        skinShown = m_boom * (1.0f - AtEye()) >= 0.85f && m_gpu.playerSkinIndex >= 0;
     }
     else
     {
@@ -159,16 +175,25 @@ void TownSession::Render(const Frame& frame)
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Smaa");
             m_gpu.smaa.End(context);
         }
+        if (!m_fromEye)
         {
             char status[160];
             std::snprintf(status, sizeof(status), "%s", m_town.NearestPlace(body.x, body.z));
-            const bool active = frame.walking && m_sinking < 0.0f && !m_mapOpen && !m_bookOpen;
+            const photo::Viewfinder& finder = m_scene.Camera();
+            const bool free = frame.walking && m_sinking < 0.0f && !m_mapOpen && !m_bookOpen;
+            const bool active = free && finder.Raised() <= 0.0f; // the camera in her hands: E does nothing
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
-            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
+            prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
+            if (m_story && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
+            {
+                const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());
+                prompt = lesson != prompt::Kind::Count ? prompt::Shown{lesson, 1.0f} : prompt;
+            }
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
                      !frame.orbit && !m_mapOpen && !m_bookOpen);
+            AddHoldRing(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Returning());
             if (!m_mapOpen)
             {
                 AddWords(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_things.Held().c_str(), m_words.c_str(),
@@ -186,6 +211,9 @@ void TownSession::Render(const Frame& frame)
             }
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");
             const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
+            m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), finder.Raised(),
+                              finder.Shown() != nullptr ? finder.Shown()->id : std::string(), finder.Opacity(), m_finderWarm,
+                              m_gpu.models.Time());
             m_gpu.overlay.Draw(m_gpu.device->GetContext(), *m_hud, m_gpu.device->Width(), m_gpu.device->Height());
         }
     }
@@ -267,16 +295,19 @@ std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, co
 {
     const Vec3 body = frame.walking ? m_player.Eye() : m_camera.Position();
     const wchar_t* mode = m_collide ? (m_walk ? L"collide | walk" : L"collide | fly") : L"noclip";
-    wchar_t text[640];
+    const photo::Viewfinder& finder = m_scene.Camera();
+    wchar_t text[768];
     swprintf_s(text,
                L"%s | %d x %d | %s%s | body %.1f %.1f %.1f | %s | %s | town: %hs | "
-               L"holding %hs | notebook %d page(s) | falls %d | light %hs%s%s%s",
+               L"holding %hs | notebook %d page(s) | falls %d | light %hs%s%s%s | moment %hs%hs%hs%hs",
                m_gpu.device->AdapterName().c_str(), m_gpu.device->Width(), m_gpu.device->Height(), speed, gpuText,
                static_cast<double>(body.x), static_cast<double>(body.y), static_cast<double>(body.z),
                m_gpu.models.StatusLine().c_str(), mode, m_town.NearestPlace(body.x, body.z),
                m_things.Held().empty() ? "nothing" : m_things.Held().c_str(), m_notebook.OpenPages(), m_falls,
                kLightViewNames[m_lightView], m_mapOpen ? L" | map" : L"", m_bookOpen ? L" | notebook" : L"",
-               m_window.MouseCaptured() ? L"" : (m_mapOpen ? L"" : L" | click for mouse look"));
+               m_window.MouseCaptured() ? L"" : (m_mapOpen ? L"" : L" | click for mouse look"), day::MomentWord(m_scene.Moment()),
+               finder.Raised() >= 1.0f ? " | camera raised " : "", finder.Shown() != nullptr ? finder.Shown()->id.c_str() : "",
+               finder.Matched() ? " matched" : "");
     return text;
 }
 

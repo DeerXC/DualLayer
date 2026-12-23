@@ -91,6 +91,7 @@
     <ClCompile Include="src\app\TownSession.cpp" />
     <ClCompile Include="src\app\TownSessionDraw.cpp" />
     <ClCompile Include="src\app\TownSessionMap.cpp" />
+    <ClCompile Include="src\app\TownSessionScene.cpp" />
     <ClCompile Include="src\app\TownRules.cpp" />
     <ClCompile Include="src\core\Assert.cpp" />
     <ClCompile Include="src\core\Config.cpp" />

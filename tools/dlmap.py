@@ -214,7 +214,7 @@ def cmd_play(args):
     if exe is None or not sys.platform.startswith("win"):
         print("start the game from the repository folder: build\\x64\\Release\\DualLayer.exe (build it with tools\\check.ps1 -Fast)")
         return 2 if sys.platform.startswith("win") else 0
-    subprocess.Popen([exe], cwd=REPO)                         # the working directory has shaders/, config/ and data/ (as under the debugger)
+    subprocess.Popen([exe, "--layer", "A"], cwd=REPO)         # --layer A: the town's own start, not the story's; the working directory has shaders/, config/ and data/ (as under the debugger)
     print("started %s; the log is logs/dual.log" % os.path.relpath(exe, REPO))
     return 0
 

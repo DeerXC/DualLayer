@@ -10,9 +10,11 @@
 // Prints what it found, so that a failure says where. Returns 1 when a check fails.
 
 #include "check.h"
+#include "core/Config.h"
 #include "scene/Moments.h"
 #include "scene/PhotoSpots.h"
 #include "scene/Player.h"
+#include "scene/Scenery.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
@@ -20,6 +22,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -49,27 +52,33 @@ struct World
     World& operator=(const World&) = delete;
 };
 
-/// A body put on every placed spot of a photo and left alone for a second in both layers: how many moved more than 5 cm.
-int MovedOffSpots(const World& w, const dl::photo::PhotoSpots& spots)
+/// A body put on every placed spot of a photo and left alone for a second, in the state of the photo's moment and in the
+/// night she comes back to: how many moved more than 5 cm.
+int MovedOffSpots(const World& w, const std::vector<dl::photo::Spot>& spots)
 {
     int moved = 0;
-    for (const dl::photo::Spot& s : spots.All())
+    for (const dl::photo::Spot& s : spots)
     {
-        for (int layer = 0; s.placed && layer < 2; ++layer)
+        for (const dl::day::Moment moment : {s.moment, dl::day::Moment::Night})
         {
+            if (!s.placed)
+            {
+                break;
+            }
+            const int state = dl::scene::SceneryOf(moment).state;
             Player body;
             body.SetTown(&w.moments);
             body.Place({s.stand.x, s.stand.y + body.GetSettings().eyeHeight, s.stand.z});
             for (int i = 0; i < 60; ++i)
             {
-                body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
+                body.Update({}, {0.0f, 0.0f, 1.0f}, state, kDt);
             }
             const Vec3 at = body.Feet();
             const float off = std::sqrt((at.x - s.stand.x) * (at.x - s.stand.x) + (at.y - s.stand.y) * (at.y - s.stand.y) +
                                         (at.z - s.stand.z) * (at.z - s.stand.z));
             if (off > 0.05f || !body.Grounded())
             {
-                std::printf("photo %s, layer %d: the body moved %.2f m, to %.2f %.2f %.2f\n", s.id.c_str(), layer,
+                std::printf("photo %s, state %d: the body moved %.2f m, to %.2f %.2f %.2f\n", s.id.c_str(), state,
                             static_cast<double>(off), static_cast<double>(at.x), static_cast<double>(at.y), static_cast<double>(at.z));
                 ++moved;
             }
@@ -248,7 +257,19 @@ int main()
     TestEdges(w, t);
     dl::photo::PhotoSpots spots;
     CHECK(spots.Load("data/photos.tsv", error));
-    CHECK(MovedOffSpots(w, spots) == 0);
+    CHECK(MovedOffSpots(w, spots.All()) == 0);
+    {
+        // the start of the story, a place to stand in the night like a photo's spot
+        dl::Config config;
+        config.LoadFile("config/default.ini");
+        std::istringstream numbers(config.GetString("story", "start", ""));
+        dl::photo::Spot start;
+        start.id = "[story] start";
+        start.moment = dl::day::Moment::Night;
+        start.placed = static_cast<bool>(numbers >> start.stand.x >> start.stand.y >> start.stand.z >> start.yaw >> start.pitch);
+        CHECK(start.placed);
+        CHECK(MovedOffSpots(w, {start}) == 0);
+    }
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

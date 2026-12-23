@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dl
@@ -53,15 +54,16 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
         const pr::Text text = pr::TextOf(shown.kind);
         const float a = shown.alpha;
         const float pad = 2.0f * unit;
-        const float keyWidth = OverlayBatch::TextWidth(text.key, unit) + 2.0f * pad;
-        const char* verb = text::Say(text.verb); // the key stays a key; the verb is said in the language of the screen
+        const char* key = text::Say(text.key); // a letter has no row and stays as it is; a button of the mouse has a name
+        const float keyWidth = OverlayBatch::TextWidth(key, unit) + 2.0f * pad;
+        const char* verb = text::Say(text.verb);
         const float verbWidth = OverlayBatch::TextWidth(verb, unit);
         const float rowHeight = OverlayBatch::TextHeight(unit) + 2.0f * pad;
         const float total = keyWidth + 3.0f * unit + verbWidth;
         const float x = std::floor(0.5f * (w - total));
         hud.AddRect(x - 2.0f * unit, y - pad, total + 4.0f * unit, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
         hud.AddFrame(x, y - pad, keyWidth, rowHeight, std::max(1.0f, std::floor(unit * 0.5f)), {1.0f, 0.86f, 0.45f, a});
-        hud.AddText(x + pad, y, unit, text.key, {1.0f, 0.86f, 0.45f, a});
+        hud.AddText(x + pad, y, unit, key, {1.0f, 0.86f, 0.45f, a});
         hud.AddText(x + keyWidth + 3.0f * unit, y, unit, verb, {1.0f, 1.0f, 1.0f, a});
         if (shown.label != nullptr && shown.label[0] != 0)
         {
@@ -73,6 +75,36 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
             const float lx = std::floor(0.5f * (w - labelWidth));
             hud.AddRect(lx - 2.0f * unit, ly, labelWidth + 4.0f * unit, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
             hud.AddText(lx, ly + pad, unit, label, {1.0f, 0.86f, 0.45f, a});
+        }
+    }
+}
+
+/// The ring that fills while Tab is held (docs/DESIGN.md 10.6), over the row of the prompt: `part` 0 .. 1 of the way round,
+/// clockwise from the top. Nothing at 0.
+inline void AddHoldRing(OverlayBatch& hud, int width, int height, float part)
+{
+    if (part <= 0.0f)
+    {
+        return;
+    }
+    constexpr int kSides = 48; // the circle in short lines: at this size no corner is seen
+    const float w = static_cast<float>(width);
+    const float h = static_cast<float>(height);
+    const float radius = 0.024f * h;
+    const float thickness = std::max(2.0f, 0.006f * h);
+    const auto at = [&](int k)
+    {
+        const float turn = 6.2831853f * static_cast<float>(k) / static_cast<float>(kSides);
+        return std::pair<float, float>{0.5f * w + radius * std::sin(turn), 0.912f * h - radius * std::cos(turn)};
+    };
+    for (int k = 0; k < kSides; ++k)
+    {
+        const auto [x0, y0] = at(k);
+        const auto [x1, y1] = at(k + 1);
+        hud.AddLine(x0, y0, x1, y1, 2.0f * thickness, {0.0f, 0.0f, 0.0f, 0.6f}); // the dark under it: seen on any picture
+        if (static_cast<float>(k) < part * static_cast<float>(kSides))
+        {
+            hud.AddLine(x0, y0, x1, y1, thickness, {1.0f, 0.86f, 0.45f, 1.0f});
         }
     }
 }

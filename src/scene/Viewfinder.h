@@ -24,6 +24,10 @@
 namespace dl::photo
 {
 
+/// The lens of the viewfinder and of the photos' pictures, vertical. One number and not a setting: a photo lines up with
+/// the world only through the lens it was taken with. KEEP IN SYNC: tools/photos.py draws through it (--from-eye).
+inline constexpr float kFinderFovDeg = 55.0f; ///< UNITS: degrees
+
 /// [viewfinder] of the config.
 struct ViewfinderSettings
 {
