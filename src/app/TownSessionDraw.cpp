@@ -51,13 +51,12 @@ prompt::Kind LessonPrompt(ScenePlay::Lesson lesson)
 
 void TownSession::BuildDrawTable(const Frame& frame)
 {
-    // what is drawn one by one: the town is in the static batch; here the sea, the things, the ring of a return and the
+    // what is drawn one by one: the town is in the static batch; here the sea, the things and the
     // halos
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const Vec3 cameraAt = m_camera.Position();
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt); // looks near, boxes far
-    drawn = town::AddRespawnRing(m_respawn.at, m_respawn.since, table, drawn, kDrawCapacity);
     // how high the camera is over the ground below it: the rain is thinned from the air (docs/DESIGN.md 6.11)
     {
         const Vec3 at = m_camera.Position();

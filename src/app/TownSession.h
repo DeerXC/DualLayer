@@ -142,13 +142,6 @@ class TownSession
         Vec3 feetBeforeMove{};     ///< where the feet were before the body moved (the gait of the avatar)
     };
 
-    /// Where and when the body came back to the last place it stood still on (the ring on the floor).
-    struct Respawn
-    {
-        Vec3 at{};
-        float since = -1.0f; ///< UNITS: seconds since the last respawn; negative before the first
-    };
-
     // ---- the steps of a frame, in order
     bool RecoverDevice(bool resetTest);
     void ReloadConfig();
@@ -264,7 +257,6 @@ class TownSession
     std::array<scene::SceneObject, kDrawCapacity> m_drawTable{};
     bool m_tableFullTold = false; ///< the warning of a full draw table is given once
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 7.7 MB, too large for the stack
-    Respawn m_respawn;
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye

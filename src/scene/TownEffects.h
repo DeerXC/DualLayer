@@ -1,12 +1,9 @@
-// TownEffects.h - what the town loop draws as objects of its own: the sea round the eye, the ring that marks a return
-// after a fall, a line of bunting with its knot and the placeholder of a person.
+// TownEffects.h - what the town loop draws as objects of its own: the sea round the eye, a line of bunting with its knot and the placeholder of a person.
 // Sea:       one grid before the storm and one after it (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
 //            than the far plane; past its square and the far plane the sky's pass draws the sea on to the horizon with the
 //            grid's own shading (shaders/seawaves.hlsli SeaGridHolds, water.hlsli SeaShade), so the sea has no edge. The
 //            waves move its vertices (shaders/seawaves.hlsli, scene::kMatSea). The waves are a function of the place in the world, so the grid moving under the eye (in
 //            steps of kSeaSnap) does not slide them.
-// Ring:      a flat torus that spreads on the floor for kRespawnRingSeconds after the body came back to the last place
-//            it stood on.
 // Bunting:   a line of flags between two ends (scene/Ties.h), built every frame.
 // Person:    a cloak, a head and a nose: the placeholder of a person who talks, until the characters are made.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_effects.cpp).
@@ -30,7 +27,6 @@ inline constexpr float kSeaHalf = kViewDistance + 60.0f;
 /// UNITS: metres: the plane moves in steps of this. KEEP IN SYNC: shaders/seawaves.hlsli SEA_SNAP
 inline constexpr float kSeaSnap = 20.0f;
 inline constexpr float kSinkSeconds = 0.55f;             ///< UNITS: seconds a body sinks in water before it comes back
-inline constexpr float kRespawnRingSeconds = 0.8f;       ///< UNITS: seconds the ring of a return lasts
 
 /// Adds the sea at `level` (metres), as far as the eye can see on every side (the island has sea all round), to
 /// out[count ..). Returns the new count. Its colours are the set of light's (shaders/reflect.hlsli SeaBody).
@@ -56,31 +52,6 @@ inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capac
         o.states = masks[k];
         out[count++] = o;
     }
-    return count;
-}
-
-/// Adds, for kRespawnRingSeconds after a return (`since` >= 0), a ring that spreads on the floor from `at`.
-inline int AddRespawnRing(const Vec3& at, float since, scene::SceneObject* out, int count, int capacity)
-{
-    if (out == nullptr || count < 0 || count >= capacity || since < 0.0f || since >= kRespawnRingSeconds)
-    {
-        return count;
-    }
-    const float t = since / kRespawnRingSeconds;
-    scene::SceneObject o{};
-    o.shape = scene::ShapeKind::Torus;
-    o.position[0] = at.x;
-    o.position[1] = at.y + 0.1f;
-    o.position[2] = at.z;
-    o.scale[0] = 0.6f + 4.0f * t;
-    o.scale[1] = 0.15f;
-    o.scale[2] = 0.6f + 4.0f * t;
-    o.colorSrgb[0] = 0.85f;
-    o.colorSrgb[1] = 0.80f;
-    o.colorSrgb[2] = 1.00f;
-    o.glow = 1.2f * (1.0f - t);
-    o.states = scene::kAllStates;
-    out[count++] = o;
     return count;
 }
 

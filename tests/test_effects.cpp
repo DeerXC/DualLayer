@@ -5,8 +5,7 @@
 //   1. the sea: two planes, one in the states before the storm (noon, evening, festival) and one in the storm night, at
 //      the level asked for, wider than the far plane round any eye, moving in steps (so the pattern of the waves does
 //      not slide), drawn as the sea material; nothing when the table is full
-//   2. the ring of a return: only while it lasts, growing and fading, in all four states; nothing for a full table
-//   3. the bunting: a rope from end to end without a gap, hanging in the middle; whole pieces only in a full table
+//   2. the bunting: a rope from end to end without a gap, hanging in the middle; whole pieces only in a full table
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -49,22 +48,6 @@ void TestSea()
     CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 3, 4, level) == 4); // room for one: the plane before the storm only
     CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 4, 4, level) == 4);
     CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, nullptr, 0, 4, level) == 0);
-}
-
-void TestRing()
-{
-    SceneObject out[2] = {};
-    const Vec3 at{1.0f, 2.0f, 3.0f};
-    CHECK(tn::AddRespawnRing(at, -1.0f, out, 0, 2) == 0);                   // not started
-    CHECK(tn::AddRespawnRing(at, tn::kRespawnRingSeconds, out, 0, 2) == 0); // over
-    CHECK(tn::AddRespawnRing(at, 0.1f, out, 2, 2) == 2);                    // no room
-    CHECK(tn::AddRespawnRing(at, 0.1f, out, 0, 2) == 1);
-    const SceneObject early = out[0];
-    CHECK(early.shape == ShapeKind::Torus && early.states == kAllStates);
-    CHECK(Near(early.position[0], 1.0f, 1e-6f) && Near(early.position[1], 2.1f, 1e-6f) &&
-          Near(early.position[2], 3.0f, 1e-6f));
-    CHECK(tn::AddRespawnRing(at, 0.6f, out, 0, 2) == 1);
-    CHECK(out[0].scale[0] > early.scale[0] && out[0].glow < early.glow); // it grows and fades
 }
 
 } // namespace
@@ -134,7 +117,6 @@ void TestBunting()
 int main()
 {
     TestSea();
-    TestRing();
     TestPerson();
     TestKnot();
     TestBunting();

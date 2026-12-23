@@ -198,7 +198,6 @@ int TownSession::Run()
             {
                 PushFlyingCamera(frame);
             }
-            m_respawn.since += frame.dt;
             m_wordsLeft = std::max(0.0f, m_wordsLeft - frame.dt);
             m_traces.Update(frame.dt);
             m_walkSeconds += frame.walking && m_sinking < 0.0f ? frame.dt : 0.0f;
@@ -676,7 +675,6 @@ void TownSession::ReturnFromFall(const Frame& frame)
         m_wedged = 0.0f;
         m_player.SetSpawn(m_safe);
         m_player.Respawn();
-        m_respawn = Respawn{m_player.Feet(), 0.0f};
         m_landDip = 0.0f;
         m_boom = 0.0f;
         m_eyeFollow.Reset(m_player.Eye().y);
