@@ -344,6 +344,7 @@ void TestTorch()
         scaled = scaled && Near(out.color[i][0], wanted, 1.0e-4f);
     }
     CHECK(scaled);
+    CHECK(out.moving == 1 && out.pos[0][1] == torch[0].pos[1]); // the first of them, as the shader takes it (scenelight.hlsli LampsAt)
     dl::SelectLamps(fixed, torch, 1, eye, 2.0f, 0.0f, 0.0f, out);
     CHECK(out.count == 1 && out.pos[0][0] == 4.0f);
     dl::SelectLamps(fixed, torch, 0, eye, 2.0f, 0.5f, 0.0f, out);
@@ -680,11 +681,12 @@ void TestSettings()
     bad.exposure = -3.0f;
     bad.knee = 1.5f;
     bad.torch = 1.0e9f;
+    bad.torchPool = 0.0f;
     bad.haloCore = -2.0f;
     const dl::LightingSettings fixed = dl::Sanitize(bad);
     CHECK(fixed.shadowSize == 2048 && fixed.shadowRadius == d.shadowRadius && fixed.shadowStrength == 1.0f &&
           fixed.exposure == 0.1f);
-    CHECK(fixed.knee == 0.98f && fixed.torch == 8.0f && fixed.haloCore == 0.02f);
+    CHECK(fixed.knee == 0.98f && fixed.torch == 8.0f && fixed.torchPool == 1.0f && fixed.haloCore == 0.02f);
     CHECK(dl::LightingShadowSize(0) == 2048 && dl::LightingShadowSize(-5) == 2048 &&
           dl::LightingShadowSize(100) == 512 && dl::LightingShadowSize(512) == 512 &&
           dl::LightingShadowSize(1500) == 1024 && dl::LightingShadowSize(4096) == 4096 &&
@@ -813,6 +815,7 @@ void TestLightsGoOut()
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, all);
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, less, 0.85f);
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, none, 1.0f);
+    CHECK(all.moving == 0); // no torch among the lamps of the town
     CHECK(all.count > less.count && less.count > none.count);
     for (int i = 0; i < none.count; ++i)
     {

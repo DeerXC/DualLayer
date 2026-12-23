@@ -35,6 +35,7 @@ struct LightingSettings
     // ---- the point lights
     bool pointLights = true;
     float torch = 0.35f;  ///< the torch at the traveller's hand (scene/Lamps.h TorchLamp) on what is near: a small pool
+    float torchPool = 5.5f; ///< 1 .. 16: how many times brighter it lights the town than the figure that holds it
     // ---- the sky and the air (what differs by moment is in the sets of render/LightingSet.h)
     float dampFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the stone is damp
     float dampDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which the damp ends
@@ -125,6 +126,7 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.shadowBias = LightingClamp(in.shadowBias, 0.0f, 20.0f, d.shadowBias);
     s.shadowNormal = LightingClamp(in.shadowNormal, 0.0f, 10.0f, d.shadowNormal);
     s.torch = LightingClamp(in.torch, 0.0f, 8.0f, d.torch);
+    s.torchPool = LightingClamp(in.torchPool, 1.0f, 16.0f, d.torchPool);
     s.dampFrom = LightingClamp(in.dampFrom, 0.0f, 20.0f, d.dampFrom);
     s.dampDepth = LightingClamp(in.dampDepth, 1.0f, 60.0f, d.dampDepth);
     s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
@@ -175,6 +177,7 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.shadowNormal = c.GetFloat("lighting", "shadow_normal", d.shadowNormal);
     s.pointLights = c.GetBool("lighting", "point_lights", d.pointLights);
     s.torch = c.GetFloat("lighting", "torch", d.torch);
+    s.torchPool = c.GetFloat("lighting", "torch_pool", d.torchPool);
     s.dampFrom = c.GetFloat("lighting", "damp_from", d.dampFrom);
     s.dampDepth = c.GetFloat("lighting", "damp_depth", d.dampDepth);
     s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
