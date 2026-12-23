@@ -401,6 +401,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The game is saved as it is closed in the night too; the played thread walks from the gallery to the church and the radio (2026-12-24; DESIGN 4, `tests/play_aerial.txt`).
 - The story's screen shows no name of the map's data and no ring after a fall; N1, N2 and E2 are taken again (2026-12-24; `src/render/Hud.h`, `data/photos/`).
 - Esc puts the photos of a talk away and keeps the mouse on the view; the full check plays the mouse: clicks, turn, wheel, tabs (2026-12-24; `tests/play_mouse.txt`).
+- In a talk she turns to the other one, a line breaks at a pause, and [E] is told over the raised photos until one was shown (2026-12-24; `src/render/Subtitle.h` WrapEven, `src/scene/Prompts.h`).
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 - A keyed landing at rest, a way down for each leap, the stop, the turn and both jumps keyed again (2026-12-23; DESIGN 6.7, ARCHITECTURE Skinned characters, `data/motion/player.toml`, `player.graph`).

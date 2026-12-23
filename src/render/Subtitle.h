@@ -103,6 +103,47 @@ inline float DotScale(float dots)
     return OverlayBatch::FaceNow() == Face::Dot12 ? dots * 12.0f / 7.0f : dots;
 }
 
+/// Wraps `line` into rows of at most `cells` cells. Where the last row would hold less than a third of the longest (a few signs
+/// alone), the rows are drawn in, still as many: to the widest cut that ends each row but the last on a sign of a pause, or
+/// else until they are even.
+inline std::vector<std::string> WrapEven(const std::string& line, std::size_t cells)
+{
+    const std::vector<std::string> full = WrapText(line, cells);
+    const auto wide = [](const std::string& row) { return OverlayBatch::Cells(row.c_str()); };
+    if (full.size() < 2 || wide(full.back()) * 3 >= wide(full.front()))
+    {
+        return full;
+    }
+    const auto pauses = [](const std::vector<std::string>& rows)
+    {
+        for (std::size_t i = 0; i + 1 < rows.size(); ++i)
+        {
+            const std::string end = rows[i].size() >= 3 ? rows[i].substr(rows[i].size() - 3) : rows[i];
+            // the pauses of Japanese, in UTF-8: a comma, a full stop, a closing bracket, an ellipsis
+            if (end != "\xE3\x80\x81" && end != "\xE3\x80\x82" && end != "\xE3\x80\x8D" && end != "\xE2\x80\xA6")
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    std::vector<std::string> even = full;
+    for (std::size_t less = cells - 1; less >= 8; --less)
+    {
+        std::vector<std::string> rows = WrapText(line, less);
+        if (rows.size() != full.size())
+        {
+            break;
+        }
+        if (pauses(rows))
+        {
+            return rows;
+        }
+        even = std::move(rows);
+    }
+    return even;
+}
+
 /// The boxes of a subtitle in a window of `width` x `height`: `name` shown above (empty: none), `line` wrapped into
 /// rows, and a card when `card`.
 inline Layout Arrange(float width, float height, const std::string& name, const std::string& line, bool card)
@@ -119,7 +160,7 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
     l.rowHeight = std::round(lineHeight * 1.35f); // every position on a whole pixel (Draw's dots edge to edge)
     const std::size_t cells =
         static_cast<std::size_t>(std::max(8.0f, std::floor(width * kTextWidth / OverlayBatch::CellWidth(l.lineScale))));
-    l.rows = WrapText(line, cells);
+    l.rows = WrapEven(line, cells);
     float textWidth = 0.0f;
     for (const std::string& r : l.rows)
     {

@@ -185,6 +185,21 @@ void TestCaption(const dl::talk::Talks& talks)
     CHECK(crowd.gradientTop < crowd.name.y);
 }
 
+void TestEven()
+{
+    using dl::subtitle::WrapEven;
+    CHECK(WrapEven("ab cd", 10).size() == 1);
+    const std::vector<std::string> full = WrapEven("aaaa bbbb cccc dddd", 10); // two full rows stay as they are
+    CHECK(full.size() == 2 && full[0] == "aaaa bbbb" && full[1] == "cccc dddd");
+    const std::vector<std::string> even = WrapEven("aaaa bbbb cccc dddd eeee f", 24); // one letter alone: drawn in
+    CHECK(even.size() == 2 && even[0].size() < 20 && even[1].size() > 8);
+    // A A A A , A A A A A . .   at 20 cells the last row would be one sign; the cut goes to the comma
+    const std::string a = "\xE3\x81\x82";
+    const std::string comma = "\xE3\x80\x81";
+    const std::vector<std::string> pause = WrapEven(a + a + a + a + a + a + comma + a + a + a + a, 20);
+    CHECK(pause.size() == 2 && pause[0] == a + a + a + a + a + a + comma && pause[1] == a + a + a + a);
+}
+
 void TestFits(const dl::talk::Talks& talks)
 {
     int tooLong = 0;
@@ -444,6 +459,7 @@ int main()
     TestSizes();
     TestSmallFace();
     TestCaption(talks);
+    TestEven();
     TestFits(talks);
     TestDraw(talks);
     TestPortraits(talks);
