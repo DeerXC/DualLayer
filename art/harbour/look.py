@@ -110,7 +110,7 @@ HOUSES[3].joined[-1] = ARCHES[2].top - PAD
 
 # the palette and the fading of B are the kit's (kit.py), shared by every area
 from kit import (PAINT, BARE_LIME, DOOR, GLASS, STONE, ROPE, LAMP_GLASS, CRATE, CRATE_B, NET, FLOAT, BENCH, STEP, STEP_NOSE,  # noqa: E402
-                 TILE, TILE_DARK, IRON, IRON_GREY, GERANIUM, BOUGAINVILLEA, LEAF, LEAF_DARK, TRUNK, POT, CLOTHS, faded)
+                 TILE, TILE_DARK, IRON, IRON_GREY, POT, CLOTHS, faded)
 STORM = spec.ART["harbour"]["storm"]  # B: the storm's line over the quay, the harbour's (the same night, the same sea)
 
 
@@ -120,11 +120,10 @@ def materials():
              glass=kit.flat("glass", GLASS), stone=kit.flat("stone", STONE), tile=kit.flat("tile", TILE),
              tile_b=kit.flat("tile_b", TILE_DARK), roof_under=kit.flat("roof_under", TILE_DARK, both=True), pot=kit.flat("pot", POT),
              iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY),
-             geranium=kit.flat("geranium", GERANIUM), bougainvillea=kit.flat("bougainvillea", BOUGAINVILLEA),
              step=kit.flat("step", STEP), step_nose=kit.flat("step_nose", STEP_NOSE),
              rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE),
              crate_b=kit.flat("crate_b", CRATE_B), net=kit.flat("net", NET), float=kit.flat("float", FLOAT), bench=kit.flat("bench", BENCH),
-             void=kit.flat("glass_void", kit.VOID), leaf=kit.flat("leaf", LEAF), leaf_dark=kit.flat("leaf_dark", LEAF_DARK), trunk=kit.flat("trunk", TRUNK),
+             void=kit.flat("glass_void", kit.VOID),
              base_tide=kit.flat("base_tide", second.TIDE_MARK))
     for name, colour in CLOTHS.items():
         M[name] = kit.flat(name, colour, both=True)
@@ -216,8 +215,8 @@ def store_front(b, M, house, arches, doors, rng, moment="A"):
         b.box(M["stone"], u0, u1, -0.04, 0.0, z0, z1)
     b.box(M["stone"], du - dw / 2 - 0.1, du + dw / 2 + 0.1, -0.30, 0.1, -0.05, 0.12)               # a step
     if moment == "A":
-        kit.potted(b, M, du - dw / 2 - 0.45, -0.35, 0.0, rng, 0.24, None)
-        kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, rng, 0.18)
+        kit.potted(b, M, du - dw / 2 - 0.45, -0.35, 0.0, 0.24, "shrub")
+        kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, 0.18)
     b.box(M["trim"], cu - r - 0.2, cu + r + 0.2, -0.02, 0.0, spring + r + 0.45, spring + r + 0.85)    # a board over the arch, for the store's name
     kit.wall_lamp(b, M, cu + r + 0.5, house.ground_h)
 
@@ -270,7 +269,7 @@ def build_house(M, house):
             if moment == "B" and house.name in FALLEN_BALCONY:                   # its iron went (rust): it lies under where it hung, against the shut shop
                 kit.balcony_fallen(b, Mm, worn, bu0, bu1, bz, (bu0 + 0.3, bu0 + 2.9), 0.0, random.Random(house.seed + 11))
             else:
-                kit.balcony(b, Mm, bu0, bu1, bz, rng=rng if moment == "A" else None)
+                kit.balcony(b, Mm, bu0, bu1, bz, pots=moment == "A")
         if house.ground == "shop":
             shop_front(b, Mm, house, arches, rng, moment)
         else:
@@ -287,10 +286,10 @@ def build_house(M, house):
         else:
             kit.downpipe(b, Mm, -house.w / 2 + 0.12, h)
         if moment == "A" and house.vine is not None:
-            kit.bougainvillea(b, Mm, house.vine, 0.0, 0.0, house.ground_h + 1.9, rng, spread=1.0)
+            b.plant("bougainvillea", house.vine, 0.0, 0.0, (house.ground_h + 0.65) / 4.9)                          # its crest under the sills of the first floor
         if moment == "A" and house.laundry is not None:
             kit.laundry(b, Mm, -house.w / 2 + 0.4, house.w / 2 - 0.4, house.ground_h + house.laundry * house.storey - 0.25, rng, list(CLOTHS))
-        b.objects("%s_%s" % (house.name, moment), smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"), moment=moment)
+        b.objects("%s_%s" % (house.name, moment), moment=moment)
 
 
 def crown_line(A, side):
@@ -374,7 +373,7 @@ def build_arch(M, A):
     b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)               # a lantern hung from the crown of the vault
     b.tube(M["iron"], (0.0, d / 2, crown - 1.0), (0.0, d / 2, crown - 0.6), 0.16, n=6, r2=0.1)
     b.sphere(M["paint"], (0.0, d / 2, crown - 0.9), 0.1)
-    b.objects(A.way, smooth=("leaf", "geranium", "bougainvillea"), moment=A.moment)
+    b.objects(A.way, moment=A.moment)
 
 
 def passage_frame():

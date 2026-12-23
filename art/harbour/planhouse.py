@@ -63,7 +63,7 @@ def materials(house, moment):
     key = "%s_%s" % (house.tag, moment)
     return dict(paint=kit.flat("paint", kit.PAINT), casing=kit.flat("casing", kit.PAINT), glass=kit.flat("glass", kit.GLASS), void=kit.flat("glass_void", kit.VOID),
                 stone=kit.flat("stone", kit.STONE), iron=kit.flat("iron", kit.IRON), iron_grey=kit.flat("iron_grey", kit.IRON_GREY),
-                pot=kit.flat("pot", kit.POT), leaf=kit.flat("leaf", kit.LEAF), geranium=kit.flat("geranium", kit.GERANIUM),
+                pot=kit.flat("pot", kit.POT),
                 step=kit.flat("step", kit.STEP),
                 wash=kit.flat("wash_" + key, of(house.wash)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(house.wash))),
                 trim=kit.flat("trim_" + key, of(house.trim)), door=kit.flat("door_" + key, of(house.trim)),
@@ -363,7 +363,7 @@ def window(b, Mm, u, z, w, h, state, rng, box=False, void=False):
         b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
     kit.shutters(b, Mm, u, z, w, h, REVEAL, FRAME, state, rng)
     if box:
-        kit.flower_box(b, Mm, u, z, rng)
+        kit.flower_box(b, Mm, u, z)
 
 
 def chimney(b, Mm, house):
@@ -459,5 +459,5 @@ def build_house(house):
         else:
             roof(top, Mm, house, moment)
         for face, b in builders.items():
-            b.objects("%s_%s_%s" % (house.tag, face, moment), smooth=("leaf", "geranium"), moment=moment)
+            b.objects("%s_%s_%s" % (house.tag, face, moment), moment=moment)
         top.objects("%s_roof_%s" % (house.tag, moment), moment=moment)

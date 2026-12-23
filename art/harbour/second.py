@@ -43,7 +43,8 @@ class Building:
 
 
 class Walked(Building):
-    """A house of two floors whose roof terrace is a way (plan.ROOF_HOUSES): `balcony` puts doors onto a balcony across its first floor."""
+    """A house of two floors whose roof terrace is a way (plan.ROOF_HOUSES): `balcony` puts doors onto a balcony across its first floor, `vine` a bougainvillea over its
+    parapet there."""
 
     def __init__(self, name, tag, seed, balcony=False, vine=None):
         p = plan.ROOF_HOUSES[tag]
@@ -52,7 +53,7 @@ class Walked(Building):
         self.balcony, self.vine = balcony, vine
 
 
-WALKED = [Walked("corner", "corner", 61), Walked("sea_roof", "sea_roof", 67, balcony=True, vine=1.7)]
+WALKED = [Walked("corner", "corner", 61), Walked("sea_roof", "sea_roof", 67, balcony=True, vine=0.7)]
 SHEDS = [Building("shed1", "shed1", plan.SHEDS["shed1"], plan.SHED_D, 71), Building("shed2", "shed2", plan.SHEDS["shed2"], plan.SHED_D, 73),
          Building("shed3", "shed3", plan.SHEDS["shed3"], plan.SHED_D, 79)]
 MOMENT = {"corner": "A", "sea_roof": "AB", "shed1": "AB", "shed2": "A", "shed3": "A"}       # the moments each stands in: the corner house and the second and
@@ -112,7 +113,7 @@ def walked_house(M, H, reveal, win_w):
     for k, (x, z, ww, h, f) in enumerate(windows):
         planhouse.window(b, M, x, z, ww, h, ("shut" if (k + H.seed) % 4 == 3 else "open") if H.shutters else None, rng, box=not H.balcony)
     if H.balcony:
-        kit.balcony(b, M, -w / 2 + 0.35, w / 2 - 0.35, PAD + gh, rng=rng)
+        kit.balcony(b, M, -w / 2 + 0.35, w / 2 - 0.35, PAD + gh, pots=True)
     dv = A["depth"]                                                                                      # the doors at the back of the arch, a fanlight over them
     b.box(M["trim"], -r, r, dv - 0.06, dv, PAD - 0.02, spring)
     for s in (-1, 1):
@@ -156,11 +157,11 @@ def walked_house(M, H, reveal, win_w):
         b.box(M["terrace_joint"], -w / 2 + t / 2, w / 2 - t / 2, v - j, v + j, top + 0.012, top + 0.014)
     kit.downpipe(b, M, w / 2 - 0.22, top + 0.3, foot=PAD)
     kit.wall_lamp(b, M, -r - 0.45, PAD + 3.0)
-    kit.potted(b, M, r + 0.4, -0.3, PAD, rng, 0.22)
-    kit.potted(b, M, -r - 0.4, -0.3, PAD, rng, 0.18, None)
+    kit.potted(b, M, r + 0.4, -0.3, PAD, 0.22)
+    kit.potted(b, M, -r - 0.4, -0.3, PAD, 0.18, "shrub")
     if H.vine is not None:
-        kit.bougainvillea(b, M, H.vine, 0.0, PAD, top - 0.4, rng, spread=0.8)
-    b.objects(H.name, smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"), moment=moment)
+        b.plant("crest", H.vine, -t / 2 - 0.02, top + ph + P["coping"])                          # over the parapet, above the doors of the balcony
+    b.objects(H.name, moment=moment)
     if "B" in moment:
         storm_line(M, H.frame, H.name, ((-w / 2, -r), (r, w / 2)), PAD + 0.9)
 

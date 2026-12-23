@@ -59,6 +59,7 @@ class Builder:
     def __init__(self, frame):
         self.frame = frame
         self.meshes = {}
+        self.plants = []
 
     def bm(self, mat):
         if mat not in self.meshes:
@@ -86,9 +87,19 @@ class Builder:
     def sphere(self, mat, c, r, subdiv=1):
         bmesh.ops.create_icosphere(self.bm(mat), subdivisions=subdiv, radius=r, matrix=Matrix.Translation(c))
 
+    def plant(self, kind, u, v, z, size=1.0, turn=0.0):
+        """A plant of the game's (DESIGN 6.13; island/land.py FLOWERS or PLANTS kinds) with its foot at (u, v, z): no mesh, a mark that the town file makes an instance of. `turn`: about the vertical."""
+        self.plants.append((kind, (u, v, z), size, turn))
+
     def objects(self, name, smooth=(), moment="AB"):
-        """One object for each material, in the frame; `moment` ('A', 'B' or 'AB') is the moments it is in (tools/art/export.py)."""
+        """One object for each material, in the frame, and an empty for each plant; `moment` ('A', 'B' or 'AB') is the moments they are in (tools/art/export.py)."""
         out = []
+        for kind, at, size, turn in self.plants:
+            ob = bpy.data.objects.new("plant_" + name, None)
+            ob.matrix_world = self.frame @ Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z")
+            ob["plant"], ob["size"], ob["front"], ob["moment"] = kind, size, name, moment
+            bpy.context.scene.collection.objects.link(ob)
+        self.plants = []
         for mat, bm in self.meshes.items():
             me = bpy.data.meshes.new("%s_%s" % (name, mat.name))
             bm.to_mesh(me); bm.free()
@@ -126,12 +137,7 @@ ROOF_UNDER = (0.58, 0.42, 0.34)                                    # the undersi
 TILE_DARK = (0.52, 0.28, 0.20)
 IRON = (0.08, 0.08, 0.09)
 IRON_GREY = (0.34, 0.33, 0.31)
-GERANIUM = (0.80, 0.14, 0.17)
-BOUGAINVILLEA = (0.74, 0.16, 0.48)
 VOID = (0.07, 0.07, 0.09)             # B: a window's hole without its glass, the dark of the room behind
-LEAF = (0.24, 0.40, 0.18)
-LEAF_DARK = (0.16, 0.30, 0.14)
-TRUNK = (0.32, 0.24, 0.17)
 POT = (0.70, 0.42, 0.28)
 CLOTHS = {"cloth_white": (0.92, 0.91, 0.88), "cloth_blue": (0.34, 0.48, 0.66), "cloth_rose": (0.86, 0.60, 0.58)}
 
@@ -238,7 +244,7 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, 
         b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
     shutters(b, Mm, u, z, w, h, reveal, frame, state, rng)
     if box:
-        flower_box(b, Mm, u, z, rng)
+        flower_box(b, Mm, u, z)
 
 
 def shutters(b, Mm, u, z, w, h, reveal, frame, state, rng):
@@ -269,16 +275,10 @@ def shutters(b, Mm, u, z, w, h, reveal, frame, state, rng):
             part(0.06, lw - 0.06, zz, zz + 0.08, math.radians(-38))
 
 
-def flower_box(b, Mm, u, z, rng):
-    """A box of geraniums under a window's sill."""
+def flower_box(b, Mm, u, z):
+    """A box of geraniums under a window's sill: the plants are the game's (land.FLOWERS)."""
     b.box(Mm["pot"], u - 0.52, u + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
-    for k in range(20):
-        a = k * 2.399
-        pu = u - 0.44 + (k / 19) * 0.88 + rng.uniform(-0.03, 0.03)
-        pv = -0.21 + 0.09 * math.sin(a)
-        b.sphere(Mm["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
-        if k % 2 == 0:
-            b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
+    b.plant("geraniums", u, -0.2, z + 0.17)
 
 
 # What twelve winters leave on a wall that nobody paints (B: rot and growth): placed where each has its cause, never spread over the
@@ -342,25 +342,6 @@ def downpipe(b, M, u, h, foot=0.0, out=0.12):
         b.box(M["iron"], u - 0.02, u + 0.02, -out, 0.0, z, z + 0.04)
 
 
-def bougainvillea(b, M, u0, v, z0, z1, rng, spread=0.8):
-    """A bougainvillea climbing a corner: a twisted trunk and clouds of leaves and magenta flowers, thicker as it climbs and falling over at the top."""
-    pts = [Vector((u0 + 0.1 * math.sin(k * 1.7), v - 0.08, z0 + (z1 - z0) * k / 6)) for k in range(7)]
-    for a, c in zip(pts, pts[1:]):
-        b.tube(M["trunk"], a, c, 0.05, n=6, r2=0.04)
-    for k in range(22):                                                                                        # clumps, each a cloud of leaves with flowers on its sunny side
-        t = rng.random() ** 0.5
-        cz = z0 + 0.9 + (z1 - z0 - 0.9) * t
-        cu = u0 + rng.uniform(-spread, spread) * (0.25 + 0.75 * t)
-        cv = v - rng.uniform(0.1, 0.35) * (0.5 + t)
-        size = rng.uniform(0.25, 0.42) * (0.6 + 0.6 * t)
-        for _ in range(9):
-            o = Vector((rng.gauss(0, 1), rng.gauss(0, 0.6), rng.gauss(0, 0.8))).normalized() * size * rng.random() ** 0.5
-            b.sphere(M["leaf_dark"], (cu + o.x, min(cv + o.y, -0.06), cz + o.z), rng.uniform(0.10, 0.17), subdiv=1)
-        for _ in range(8):
-            o = Vector((rng.gauss(0, 1), -abs(rng.gauss(0, 0.6)), rng.gauss(0, 0.8) + 0.3)).normalized() * size
-            b.sphere(M["bougainvillea"], (cu + o.x, min(cv + o.y - 0.05, -0.08), cz + o.z), rng.uniform(0.07, 0.12), subdiv=1)
-
-
 def laundry(b, M, u0, u1, z, rng, colours):
     """A line across a front between two hooks, sagging, with cloths pegged on it."""
     n = 12
@@ -378,7 +359,7 @@ def laundry(b, M, u0, u1, z, rng, colours):
         u += cw + rng.uniform(0.1, 0.3)
 
 
-def balcony(b, M, u0, u1, z, depth=0.75, rng=None):
+def balcony(b, M, u0, u1, z, depth=0.75, pots=False):
     """A balcony on a floor: a stone slab on two iron brackets and a railing of round bars between a rail and a foot rail, with pots on its slab."""
     b.box(M["stone"], u0, u1, -depth, 0.0, z - 0.12, z)
     b.box(M["stone"], u0 + 0.03, u1 - 0.03, -depth + 0.03, 0.0, z - 0.17, z - 0.12)
@@ -397,10 +378,10 @@ def balcony(b, M, u0, u1, z, depth=0.75, rng=None):
         for k in range(n + 1):
             p = (a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n)
             b.tube(M["iron"], (p[0], p[1], z + 0.08), (p[0], p[1], top), 0.009, n=4)
-    if rng is not None:
+    if pots:
         for k in range(3):
-            u = u0 + 0.35 + k * (u1 - u0 - 0.7) / 2 + rng.uniform(-0.1, 0.1)
-            potted(b, M, u, -depth + 0.25, z, rng, 0.14, "geranium" if k != 1 else None)
+            potted(b, M, u0 + 0.4 + k * (u1 - u0 - 0.8) / 2, -depth + 0.25, z, 0.14, "geranium" if k != 1 else "shrub")
+        b.plant("ivyfall", u1 - 0.9, -depth, z)                                                          # over the edge of the slab, between two pots
 
 
 def balcony_fallen(b, M, worn, u0, u1, z, lie, foot, rng, depth=0.75):
@@ -431,15 +412,11 @@ def balcony_fallen(b, M, worn, u0, u1, z, lie, foot, rng, depth=0.75):
         b.tube(M["iron"], p, p + side, 0.009, n=4)
 
 
-def potted(b, M, u, v, z, rng, r=0.22, flower="geranium"):
-    """A terracotta pot of radius `r` with a cloud of leaves over it, flowering or not."""
+def potted(b, M, u, v, z, r=0.22, plant="geranium"):
+    """A terracotta pot of radius `r` with a plant of the game in it (land.FLOWERS: "geranium", or "ivyfall" that hangs over its rim), or a small shrub of land.PLANTS ("shrub")."""
     b.tube(M["pot"], (u, v, z), (u, v, z + r * 1.6), r * 0.75, n=10, r2=r)
     b.tube(M["pot"], (u, v, z + r * 1.5), (u, v, z + r * 1.75), r * 1.08, n=10)
-    for _ in range(10):
-        o = Vector((rng.gauss(0, 1), rng.gauss(0, 1), abs(rng.gauss(0, 1)))).normalized() * r * rng.uniform(0.4, 1.3)
-        b.sphere(M["leaf"], (u + o.x, v + o.y, z + r * 2.0 + o.z), r * rng.uniform(0.35, 0.55), subdiv=1)
-        if flower and rng.random() < 0.5:
-            b.sphere(M[flower], (u + o.x * 1.2, v + o.y * 1.2, z + r * 2.1 + o.z * 1.2), r * 0.25, subdiv=1)
+    b.plant(plant, u, v, z + r * 1.7, r / 0.2 if plant != "shrub" else r * 1.5, u * 7.0)                    # (each turned its own way)
 
 
 def drape(b, mat, a, c, out, length, rng, folds=2.5, cols=8, rows=6, depth=0.07, fan=0.0):

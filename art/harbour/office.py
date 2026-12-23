@@ -554,7 +554,7 @@ def build(M, reveal, frame_w):
                     b.box(Mm["quoin"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -Q["out"], 0.0, z, z + Q["h"])
                     z += Q["h"] + Q["gap"]
                     k += 1
-            b.objects("office_%s_face_%s" % (name, moment), smooth=("leaf", "geranium"), moment=moment)
+            b.objects("office_%s_face_%s" % (name, moment), moment=moment)
         # ---- the gables over the east and west walls, and the roof
         b = kit.Builder(F["south"])
         for s in (-1, 1):
@@ -598,7 +598,7 @@ def build(M, reveal, frame_w):
             b.tube(Mm["timber"], (gd[0] + 0.12, -0.28, PAD + 0.14), (gd[1] - 0.12, 0.0, door_top - 0.25), 0.1, n=6)
             hang = Matrix.Translation((ud[0] - 0.35, -0.05, sill + O["upper_h"] / 2)) @ Matrix.Rotation(0.1, 4, "Y")   # swung back on the wall beside the hole
             b.cube(Mm["trim"], hang, (0.6, 0.04, O["upper_h"] - 0.3))
-        b.objects("office_front_" + moment, smooth=("leaf", "geranium"), moment=moment)
+        b.objects("office_front_" + moment, moment=moment)
         r = kit.Builder(F["south"])                                                                        # ---- inside: the two rooms
         rooms(r, Mm, moment, xm)
         r.objects("office_rooms_" + moment, moment=moment)

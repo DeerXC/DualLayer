@@ -321,6 +321,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The first grass, cones in the art of the orchard, the market square and the cellar's mound, is gone; the mound has walls on all sides, and grass leans over the edges of the earth paths (2026-12-23; DESIGN 6.13).
 - The grass takes its lift from the light: calmer at night and under a lamp, no dark comb before a pale wall (2026-12-23, DESIGN 6.13)
 - Flowers and climbers as plants of the game: bougainvillea, geraniums in boxes and pots, ivy, with leaves the storm tears; five climbers on bare walls; town file version 28 (2026-12-23; DESIGN 6.13, ARCHITECTURE Plants).
+- The balls of leaves and flowers of the harbour, the houses and the market are gone: 48,000 triangles, and 59 plants of the game in their places (2026-12-23; DESIGN 6.13).
 
 ## m1-models (done, 2026-11-17)
 

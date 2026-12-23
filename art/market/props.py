@@ -27,8 +27,7 @@ BASKET = (0.70, 0.56, 0.34)
 def materials(moment):
     M = {"timber": kit.flat("timber_stall_" + moment, TIMBER), "timber_dark": kit.flat("timber_stall_dark_" + moment, kit.faded(TIMBER)),
          "basket": kit.flat("crate_basket_" + moment, BASKET), "crate": kit.flat("crate_market_" + moment, kit.CRATE),
-         "crate_b": kit.flat("crate_market_b_" + moment, kit.CRATE_B), "pot": kit.flat("pot_market_" + moment, kit.POT),
-         "leaf": kit.flat("leaf_market_" + moment, kit.LEAF), "geranium": kit.flat("geranium_market_" + moment, kit.GERANIUM)}
+         "crate_b": kit.flat("crate_market_b_" + moment, kit.CRATE_B), "pot": kit.flat("pot_market_" + moment, kit.POT)}
     for k, c in enumerate(STRIPES):
         M["cloth%d" % k] = kit.flat("cloth_stall%d_%s" % (k, moment), c, both=True)
     for k, c in enumerate(FRUIT):
@@ -87,7 +86,7 @@ def square(moment):
         if moment == "A":
             stall(b, M, x, y, z, k, rng)
             if k % 2 == 0:
-                kit.potted(b, M, x - COUNTER[0] / 2 - 0.4, y - 0.3, z, rng, r=0.2)
+                kit.potted(b, M, x - COUNTER[0] / 2 - 0.4, y - 0.3, z, 0.2)
         elif k % 2 == 1:
             stall_left(b, M, x, y, z + 0.015, rng)
     b.objects("stalls_" + moment, moment=moment)

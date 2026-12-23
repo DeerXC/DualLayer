@@ -78,14 +78,14 @@ class ArtTest(unittest.TestCase):
         self.assertGreater(agree / total, 0.99, agree / total)
 
     def test_occlusion_map(self):
-        """The walls take the map and lie in it; the small parts (leaves, louvres, iron) do not."""
+        """The walls take the map and lie in it; the small parts (iron, louvres) do not."""
         by_role = {}
         for m in self.piece:
             by_role.setdefault(m.role, set()).add(m.mapped)
             if m.mapped:
                 self.assertTrue((m.uvs >= 0).all() and (m.uvs <= 1).all())
         self.assertEqual(by_role[M.ROLE_ID["plaster"]], {True})
-        self.assertEqual(by_role[M.ROLE_ID["foliage"]], {False})
+        self.assertEqual(by_role[M.ROLE_ID["iron"]], {False})
         for name, meshes, ao in self.pieces:
             self.assertEqual(ao is not None, any(m.mapped for m in meshes), name)    # a piece with a mapped mesh has its map, and only such a piece
 

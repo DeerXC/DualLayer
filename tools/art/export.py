@@ -94,6 +94,21 @@ def bake(objects):
     return baked
 
 
+def plant_marks():
+    """An empty for each plant that the art stands in a pot or on a wall (kit.Builder plant), its place in its extras (x, y, z on the island's axes, the turn about the vertical): the
+    town file draws it as an instance (town/art.py marks)."""
+    out = []
+    for ob in [o for o in bpy.context.scene.objects if o.type == "EMPTY" and "plant" in o]:
+        new = bpy.data.objects.new(ob.name + "_x", None)
+        for key in ("plant", "size", "front", "moment"):
+            new[key] = ob[key]
+        new["piece"] = ob.get("piece", "")
+        new["place"] = [*ob.matrix_world.translation, ob.matrix_world.to_euler().z]
+        bpy.context.scene.collection.objects.link(new)
+        out.append(new)
+    return out
+
+
 def occluders(path):
     """The blockout's solids and ground, imported to hide the sky from the art while it is baked; the objects, to be removed before the export."""
     before = set(bpy.context.scene.objects)
@@ -300,13 +315,15 @@ def main():
     if only is not None and not only <= set(pieces):
         fail("no such piece: %s (the pieces: %s)" % (", ".join(sorted(only - set(pieces))), ", ".join(pieces)))
     objects = drawn_meshes()
+    bpy.context.view_layer.update()
+    marks = plant_marks()
     baked = bake(objects)
     for ob in objects:                                          # the sources and the cutters do not go into the file
         bpy.data.objects.remove(ob)
     for ob in list(bpy.context.scene.objects):
-        if ob not in baked:
+        if ob not in baked and ob not in marks:
             bpy.data.objects.remove(ob)
-    stray = sorted({ob.name for ob in baked if ob["piece"] not in pieces})
+    stray = sorted({ob.name for ob in baked + marks if ob["piece"] not in pieces})
     if stray:
         fail("meshes in no piece: %s" % ", ".join(stray[:5]))
     lap("built (%d meshes)" % len(baked))
@@ -327,7 +344,7 @@ def main():
             unwrap(maps, side)
             bake_occlusion(maps, ao_png, side)                  # every mesh of the scene occludes; only this piece's are written
             lap("%s: %d m2, %d px baked" % (name, area, side))
-        export_piece(mine, glb)
+        export_piece(mine + [ob for ob in marks if ob["piece"] == name], glb)
         tris = {m: 0 for m in MOMENTS}
         for ob in mine:
             ob.data.calc_loop_triangles()
