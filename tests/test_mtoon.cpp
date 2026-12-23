@@ -106,6 +106,16 @@ void TestFaceTurn()
     CHECK(Near(FaceTurn(1.0f, 0.0f), 0.0f) && Near(FaceTurn(-1.0f, 0.0f), 1.0f, 1.0e-3f));
     CHECK(Near(FaceTurn(0.0f, 0.4f), 0.5f) && Near(FaceTurn(0.0f, -0.4f), 0.5f)); // whichever side, however high the light
     CHECK(Near(FaceTurn(0.3f, 0.3f), 0.25f));
+    // the turns at which the edge would run down the middle of the face are passed over, without a jump or a way back
+    CHECK(Near(FaceTurnShown(0.3f, 0.3f), 0.25f) && Near(FaceTurnShown(-1.0f, 0.0f), 1.0f, 1.0e-3f));
+    CHECK(FaceTurnShown(0.0f, 1.0f) < 0.45f && FaceTurnShown(-0.5f, 0.866f) > 0.79f);
+    for (int k = 1; k <= 180; ++k)
+    {
+        const float a = static_cast<float>(k) * 3.14159265f / 180.0f;
+        const float b = a - 3.14159265f / 180.0f;
+        const float step = FaceTurnShown(std::cos(a), std::sin(a)) - FaceTurnShown(std::cos(b), std::sin(b));
+        CHECK(step >= -1.0e-4f && step < 0.035f);
+    }
     CHECK(FaceTurn(0.0f, 0.0f) >= 0.0f && FaceTurn(0.0f, 0.0f) <= 1.0f); // a light straight overhead is a number too
     CHECK(Near(FaceCosine(0.4f, 0.4f), 0.0f) && FaceCosine(0.5f, 0.4f) > 0.0f && FaceCosine(0.3f, 0.4f) < 0.0f);
     CHECK(Near(FaceCosine(1.0f, 0.0f), 1.0f) && Near(FaceCosine(0.0f, 1.0f), -1.0f));

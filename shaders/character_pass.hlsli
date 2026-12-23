@@ -210,15 +210,27 @@ struct CharacterLighting
     float3 lampsOnShade; // the rest of their light (it lights the shade colour)
 };
 
+// The neck (the blue of the body's mask, tools/skin/faceshade.py `neck`) is lit as a sheet that looks where the
+// head does, in the light that falls before her: its own round, the head's shadow from the town's map and the drawn shadow
+// under the chin met there in three colours. What is left is the drawn one, the same shape in every light.
+static const float NECK_AHEAD = 0.14; // metres before the neck: clear of the chin
+float NeckAt(float2 uv)
+{
+    return toonTights.a > 0.5 ? toonTightsTexture.Sample(colourSampler, uv).b : 0.0;
+}
+
 // The lamps on a figure: each through the same ramp as the sun (MToonShading, its cosine moved by the shading shift),
 // so a lamp at night also gives two tones, and faded on the side away from it as MToon fades an added light
 // (LampBackFade); each as far-reaching as the town's lamp (LampAttenuation), without the painted rings and the warmth
 // of a pool, which would lay hard bands across the clothes. MToon also halves an added light; that is left out, as the
 // lamps' strength is set for the town and a figure under one should be as bright as the ground beside it.
-void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
+static const float LAMPS_LEAST = 0.378; // of 180 degrees: a lamp ahead is drawn as if it stood this far round (FACE_LEAST)
+void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3 lit, out float3 onShade)
 {
     lit = float3(0.0, 0.0, 0.0);
     onShade = float3(0.0, 0.0, 0.0);
+    float3 together = float3(0.0, 0.0, 0.0);  // on a face: all that is received ..
+    float3 from = float3(0.0, 0.0, 0.0);      // .. and the way it comes from, each lamp by its strength
     const int count = LitLampCount();
     [loop]
     for (int i = 0; i < count; ++i)
@@ -231,13 +243,38 @@ void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
             continue;
         }
         const float ndl = dot(n, d / max(dist, 1.0e-4));
-        // a face keeps half of a lamp behind it: warm at its edges alone, its middle was grey among warm arms
-        const float fade = lerp(LampBackFade(ndl), 1.0, 0.5 * faceSphere.w);
+        // a face, and the neck with it (`asFace`), keeps half of a lamp behind it: warm at its edges alone, its middle was grey among warm arms
+        const float fade = lerp(LampBackFade(ndl), 1.0, 0.5 * asFace);
         const float3 received = lampTint[i].xyz * (LampAttenuation(dist, range) * fade);
         const float shading = MToonShading(ndl, toonShade.w, toonStep.x);
         lit += received * shading;
         onShade += received * (1.0 - shading);
+        together += received;
+        from += d / max(dist, 1.0e-4) * dot(received, float3(0.2126, 0.7152, 0.0722));
     }
+    if (asFace > 0.0)
+    {
+        // the lamps as one light through the drawn shade: each with its own edge on the round of the head, one of them split
+        // the face down the nose. The more they come from all sides, the less shade there is
+        const float aside = dot(from, faceSide.xyz);
+        const float turn = max(FaceTurnShown(dot(from, faceAhead.xyz), aside), LAMPS_LEAST);
+        const float drawn = MToonShading(FaceCosine(aside >= 0.0 ? falls.x : falls.y, turn), toonShade.w, toonStep.x);
+        const float oneSided = length(from) / max(dot(together, float3(0.2126, 0.7152, 0.0722)), 1.0e-4);
+        const float shading = lerp(1.0, drawn, smoothstep(0.3, 0.7, oneSided));
+        lit = lerp(lit, together * shading, asFace);
+        onShade = lerp(onShade, together * (1.0 - shading), asFace);
+    }
+}
+
+// The turns of a light at which a point of the face falls into the shade (tools/skin/faceshade.py): for one on the head's +x
+// side and, read mirrored, for one on the other. The neck falls into it as the middle of the face does.
+float2 FaceFalls(float2 uv)
+{
+    if (faceAhead.w < 0.5)
+    {
+        return float2(0.5, 0.5);
+    }
+    return float2(toonTightsTexture.Sample(colourSampler, uv).r, toonTightsTexture.Sample(colourSampler, float2(1.0 - uv.x, uv.y)).r);
 }
 
 // The cosine of a figure's surface to the light: the normal's, but on the face its drawn shade's (FaceCosine). The picture is
@@ -254,29 +291,30 @@ float FigureCosine(float3 n, float2 uv)
     const float falls = toonTightsTexture.Sample(colourSampler, float2(aside >= 0.0 ? uv.x : 1.0 - uv.x, uv.y)).r;
     // a sun before her took every form out of the face: a little aside, it is drawn as if it stood at FACE_LEAST
     const float least = FACE_LEAST * saturate(abs(aside) * 5.0);
-    return FaceCosine(falls, max(FaceTurn(dot(l, faceAhead.xyz), aside), least));
+    return FaceCosine(falls, max(FaceTurnShown(dot(l, faceAhead.xyz), aside), least));
 }
 
-// What the light from all round, the sky's and the lamps', leaves of itself on the face (6.7): the shade drawn for a light at FACE_LEAST, faint, on the
+// What the light from all round, the sky's and the lamps', leaves of itself on the face (6.7): the shade drawn for a light at FORM_AT, faint, on the
 // side away from the sun. In the shade nothing else gave the face a form, and she mostly stands with it there. With the sun
 // behind her both sides have half of it, so the shape is there and no change of side is a jump.
-static const float3 FORM_SHADE = float3(0.74, 0.60, 0.66);
+static const float FORM_AT = 0.445; // of 180 degrees
+static const float3 FORM_SHADE = float3(0.76, 0.62, 0.66);
 float3 FaceForm(float2 uv)
 {
     if (faceAhead.w < 0.5)
     {
         return float3(1.0, 1.0, 1.0);
     }
-    const float right = saturate(0.5 + 2.5 * dot(normalize(toLight), faceSide.xyz)); // the share of a light from this side
+    const float right = saturate(0.5 + 5.0 * dot(normalize(toLight), faceSide.xyz)); // the share of a light from this side
     const float a = toonTightsTexture.Sample(colourSampler, uv).r;
     const float b = toonTightsTexture.Sample(colourSampler, float2(1.0 - uv.x, uv.y)).r;
-    const float lit = lerp(MToonShading(FaceCosine(b, FACE_LEAST), toonShade.w, toonStep.x),
-                           MToonShading(FaceCosine(a, FACE_LEAST), toonShade.w, toonStep.x), right);
+    const float lit = lerp(MToonShading(FaceCosine(b, FORM_AT), toonShade.w, toonStep.x),
+                           MToonShading(FaceCosine(a, FORM_AT), toonShade.w, toonStep.x), right);
     return lerp(FORM_SHADE, float3(1.0, 1.0, 1.0), lit);
 }
 
 // `ndl`: FigureCosine. `toony`: the sun's ramp's (toonStep.x, softened under the tights by PSCharacter); the lamps keep the material's own.
-CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, StyleParams style, float toony)
+CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFace, float2 falls, StyleParams style, float toony)
 {
     CharacterLighting light;
     const float3 l = normalize(toLight);
@@ -285,6 +323,11 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, StyleParams
     {
         light.sun = ShadowAt(p, n, saturate(dot(n, l))) * CloudShade(p, l, time, style.cloud);
     }
+    float3 lampsLit;
+    float3 lampsOnShade;
+    CharacterLampsAt(p, n, asFace, falls, lampsLit, lampsOnShade);
+    light.lamps = LightHue(lampsLit, toonStep.w);
+    light.lampsOnShade = LightHue(lampsOnShade, toonStep.w);
     // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
     light.shading = MToonShading(ndl, toonShade.w, toony) * light.sun;
     light.light = LightHue(lightColor, toonStep.w);
@@ -295,11 +338,6 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, StyleParams
     const float kept = FigureExposure(dot(lightColor + even * ambient, luma), toonOutline.w);
     light.light *= kept;
     light.sky *= kept;
-    float3 lampsLit;
-    float3 lampsOnShade;
-    CharacterLampsAt(p, n, lampsLit, lampsOnShade);
-    light.lamps = LightHue(lampsLit, toonStep.w);
-    light.lampsOnShade = LightHue(lampsOnShade, toonStep.w);
     return light;
 }
 
@@ -367,8 +405,13 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
         cover = TightsMask(input.colourUv).r;
         toony = TightsToony(toonStep.x, toonEmissive.a, cover);
     }
-    const float ndl = FigureCosine(n, input.colourUv);
-    CharacterLighting light = CharacterLightingAt(input.worldPosition, n, ndl, style, toony);
+    const float neck = NeckAt(input.colourUv);
+    const float3 litAt = input.worldPosition + faceAhead.xyz * (NECK_AHEAD * neck);
+    const float3 litN = normalize(lerp(n, faceAhead.xyz, neck));
+    const float3 l = normalize(toLight);
+    // as the middle of the face: lit until the light has gone a quarter round the head
+    const float ndl = lerp(FigureCosine(n, input.colourUv), FaceCosine(0.5, FaceTurnShown(dot(l, faceAhead.xyz), dot(l, faceSide.xyz))), neck);
+    CharacterLighting light = CharacterLightingAt(litAt, litN, ndl, max(faceSphere.w, neck), FaceFalls(input.colourUv), style, toony);
     const float3 form = FaceForm(input.colourUv);
     light.sky *= form;
     light.lampsOnShade *= form;
@@ -401,7 +444,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     // and no skin shines at the edge of the tights
     const float3 surface = lerp(base.rgb, toonTights.rgb, cover);
     // a surface that lies flat to the sky and is seen along it is all rim: the lap of the skirt in a climb was a grey sheet
-    const float edge = 1.0 - 0.9 * smoothstep(0.35, 0.8, n.y);
+    const float edge = (1.0 - 0.9 * smoothstep(0.35, 0.8, n.y)) * (1.0 - neck);
     shaded += edge * lerp(surface, float3(1.0, 1.0, 1.0), 0.25) * (light.light * light.sun + 0.5 * light.sky) *
               (toonFigure.x * FigureRim(saturate(dot(n, v)), ndl, toonFigure.y));
     if (view == 4) // the lamps alone: the skin and the tights over it in their light, as PSOutline draws the line
@@ -427,7 +470,7 @@ float4 PSOutline(CharacterOut input) : SV_Target
     const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float3 n = normalize(input.worldNormal);
     const StyleParams style = Style();
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, FigureCosine(n, input.colourUv), style, toonStep.x);
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, FigureCosine(n, input.colourUv), faceSphere.w, FaceFalls(input.colourUv), style, toonStep.x);
     float3 lit = base.rgb;
     float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     if (toonTights.a > 0.5) // over the tights the line is the skin seen through them as they are at the edge

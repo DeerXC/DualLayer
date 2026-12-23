@@ -17,6 +17,7 @@ import io
 
 import numpy as np
 from PIL import Image
+from scipy.interpolate import PchipInterpolator
 
 GRID = 0.0008       # metres: a cell of the depth grid
 BIAS = 0.002        # metres a thrower has to stand off, so a surface throws nothing on itself
@@ -136,6 +137,20 @@ def fold(cooked, images, on, side, lines):
     return gather(r, c, dark * smooth(0.05, 0.35, to_eye * v[:, 5]), size)
 
 
+def under(cooked, images, on, line, axis, soft):
+    """All of the skin over a line drawn round the body: (degrees from straight ahead, metres up), the same on both sides,
+    round the upright axis at z = `axis`. The shadow of the head on the neck: thrown by the real chin and the real locks
+    it was a row of scallops with a lit hole under the jaw."""
+    turns, heights = np.array(line, float).T
+    place = cooked["positions"].astype(float)
+    # degrees and metres change quickly where the axis is near, so the texel's own place is asked, not the corners' turns
+    r, c, v, size = on_surface(cooked, images, on, place)
+    turn = np.degrees(np.arctan2(np.abs(v[:, 0]), v[:, 2] - axis))
+    edge = PchipInterpolator(turns, heights)(np.clip(turn, turns[0], turns[-1]))
+    aside = smooth(0.0, 0.01, 0.12 - np.abs(v[:, 0]))               # no hand and no arm that hangs beside
+    return gather(r, c, smooth(-soft, soft, v[:, 1] - edge) * aside, size)
+
+
 def tint(cooked, images, on, spots):
     """Soft spots of colour on the front of the figure: [x, y, half its width, half its height, soft], metres at rest; one off
     the middle is on both sides. `soft` 1 fades from its middle, 0 is flat to a drawn edge."""
@@ -188,7 +203,7 @@ def paint(cooked, images, casts):
     """Paints the shades `casts`, tables of: on (a part of the material's name), colour (linear: what is left of the
     light in the shade), and one of: by (the part that throws), ways (toward the light, one or more), far (metres the
     shadow reaches), soft (metres), above (if given: the height it ends at, soft over 6 mm), within
-    (metres to each side of the body's middle); folds (strokes) and side;
+    (metres to each side of the body's middle); folds (strokes) and side; under (a line), axis and soft;
     spots (tint)."""
     for cast in casts:
         on = cast["on"]
@@ -199,12 +214,14 @@ def paint(cooked, images, casts):
             r, c, v, size = on_surface(cooked, images, on, place)
             ends = smooth(-0.003, 0.003, v[:, 1] - cast.get("above", -1.0)) * smooth(-0.01, 0.01, cast.get("within", 9.0) - v[:, 0])
             share = share * gather(r, c, ends, size)[0]
+        elif "under" in cast:
+            share, used = under(cooked, images, on, cast["under"], cast["axis"], cast["soft"])
         elif "folds" in cast:
             share, used = fold(cooked, images, on, cast["side"], cast["folds"])
         else:
             share, used = tint(cooked, images, on, cast["spots"])
         print("cast: %s on *%s*: %.1f %% of its texture" % (
-            cast.get("by", "folds" if "folds" in cast else "spots"), on, 100 * (share > 0.5).sum() / max(used.sum(), 1)))
+            cast.get("by") or next(k for k in ("under", "folds", "spots") if k in cast), on, 100 * (share > 0.5).sum() / max(used.sum(), 1)))
         share = spread(share, used)[..., None]
         _, materials = triangles(cooked, on)
         for index in {cooked["materials"][m]["image"] for m in materials}:

@@ -10,6 +10,11 @@ texel (shaders/character.hlsli FaceTurn): a clean drawn edge at any distance, fo
 
 The masks are drawn on the face unrolled round the vertical axis of the head: degrees from its middle, + on the side the
 light is on, and metres up. A light on the other side reads the picture mirrored, as VRoid's face is laid out mirrored.
+
+The neck has no shade of its own either (`neck`): a soft stripe down each side by its round, the head's shadow from the
+town's map in broken steps and the drawn one under the chin met there in three colours. The body's mask says where the
+neck is, and there the shader lights it as a sheet that looks where the head does, in the light that falls
+before her: what is left is the one drawn shadow (nagi.toml, the chin on the neck).
 """
 import io
 
@@ -78,7 +83,7 @@ def add(cooked, images, name="Face_00_SKIN"):
     table = turns()
     column = np.clip(((turn + WIDE) * DEGREE).astype(int), 0, table.shape[1] - 1)
     row = np.clip(((HIGH - v[:, 1]) * METRE).astype(int), 0, table.shape[0] - 1)
-    at = table[row, column] * cast.smooth(-0.75, -0.35, v[:, 4])    # under the chin no light arrives
+    at = table[row, column] * cast.smooth(-0.97, -0.85, v[:, 4])    # flat under the chin no light arrives
     picture, used = np.zeros(size), np.zeros(size, bool)
     picture[r, c] = at / 180.0
     used[r, c] = True
@@ -90,3 +95,19 @@ def add(cooked, images, name="Face_00_SKIN"):
         if name in m["name"]:
             m["toon"]["mask_image"] = len(images) - 1
     print("faceshade: the shade of %d turns of the light on *%s*" % (len(KEYS), name))
+
+
+def neck(cooked, images, name="Body_00_SKIN"):
+    """Where the neck is, into the blue of the body's mask."""
+    import cook  # it imports this module
+    joints = cook.bind_globals(cooked["joints"])
+    low = joints[[j["name"] for j in cooked["joints"]].index("neck")][3, 1]
+    index = [m["toon"]["mask_image"] for m in cooked["materials"] if name in m["name"]][0]
+    r, c, v, size = cast.on_surface(cooked, images, name, cooked["positions"].astype(float))
+    share = cast.smooth(low - 0.045, low - 0.015, v[:, 1]) * cast.smooth(0.0, 0.01, 0.12 - np.abs(v[:, 0]))
+    mask = np.asarray(Image.open(io.BytesIO(images[index][0])).convert("RGB")).copy()
+    picture = cast.spread(*cast.gather(r, c, share, size))
+    mask[..., 2] = np.round(255 * np.asarray(Image.fromarray(picture.astype(np.float32)).resize(mask.shape[1::-1])))
+    data = io.BytesIO()
+    Image.fromarray(mask).save(data, "PNG")
+    images[index] = (data.getvalue(), "png")

@@ -51,6 +51,15 @@ float FaceTurn(float ahead, float aside)
     return acos(clamp(ahead / max(sqrt(ahead * ahead + aside * aside), 1.0e-4f), -1.0f, 1.0f)) / 3.14159265f;
 }
 
+// The turn the face is drawn for. While a light goes round the side of the head the edge runs over the middle of the face and
+// splits it in two skins, half and half, which no picture is drawn with: the turns from 80 to 144 degrees are passed over
+// while the light goes 18, from a shade beside the nose to one over all but the far edge of the cheek.
+float FaceTurnShown(float ahead, float aside)
+{
+    const float turn = FaceTurn(ahead, aside);
+    return lerp(min(turn, 0.444f), max(turn, 0.80f), smoothstep(0.52f, 0.62f, turn));
+}
+
 // The drawn shade as a cosine for MToonShading, so the ramp's shift and toony mean on the face what they mean elsewhere: 0
 // where the light's `turn` is the texel's own (`falls`), growing to each side as a cosine does at its middle.
 float FaceCosine(float falls, float turn)
@@ -77,13 +86,14 @@ float SkinEdge(float ndl, float shift, float toony, float soft)
 }
 
 // How much of its painted band of light the hair shows where it faces the way `n`, seen along `v`: all of it toward the
-// eye, none at the sides, as a highlight moves with the eye. Painted alone it was one even ring round the head.
+// eye, none at the sides, as a highlight moves with the eye. Painted alone it was one even ring round the head. The
+// change is short, so the band ends at a lock or on a drawn edge, and never fades out over a wide one.
 float HairBand(float3 n, float3 v)
 {
     const float3 a = float3(n.x, 0.0f, n.z);
     const float3 b = float3(v.x, 0.0f, v.z);
     const float facing = dot(a, b) / max(length(a) * length(b), 1.0e-4f);
-    const float t = saturate((facing - 0.1f) / 0.8f);
+    const float t = saturate((facing - 0.45f) / 0.2f);
     return t * t * (3.0f - 2.0f * t);
 }
 

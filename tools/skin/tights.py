@@ -16,7 +16,7 @@ The mask, an RGB PNG of the textures' size:
   G  their thinning by stretch: how much thinner than their thickest they are there, 1 - a / a_full, a_full being the
      THICKEST_PERCENTILE of a where they are at all; 0 where VRoid painted them even, however sheer. Painted further
      by hand (the knees, the front of the thighs)
-  B  0
+  B  0; the cooker puts the neck there (faceshade.py neck)
 cook.py --tights puts it on the body's material; the game's character shader draws the tights by it.
 
 Refused: textures of two sizes, a LEGWEAR that does not differ from BARE, or a pair that differs by more than the

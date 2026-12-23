@@ -326,21 +326,78 @@ class Files(unittest.TestCase):
         alpha = np.asarray(Image.open(io.BytesIO(images[1][0])))[..., 3]
         self.assertEqual((alpha[20, 15], alpha[20, 55], alpha[20, 25], alpha[2, 15]), (255, 255, 0, 0))
 
-    def test_the_broken_band(self):
-        """The band is no longer level nor of one strength, never brighter, and the same at every cook."""
-        picture = np.zeros((120, 100, 3), np.uint8)
-        picture[50:70] = 200
-        data = io.BytesIO()
-        Image.fromarray(picture).save(data, "PNG")
+    def lock(self, drop, ahead):
+        """A lock as VRoid writes it: two sheets of 5 rows of three, square to the end, then a cap at each end; it falls by
+        `drop` metres from 1.7 and its tip hangs `ahead` (z)."""
+        places, uvs, corners = [], [], []
+        for side in (1, -1):
+            first = len(places)
+            for row in range(5):
+                for k in (-1, 0, 1):
+                    places.append((0.01 * k * side, 1.7 - drop * row / 4, ahead * row / 4 + 0.002 * side * (k == 0)))
+                    uvs.append((0.1 + 0.1 * k, row / 4))
+            for row in range(4):
+                for k in (0, 1):
+                    a = first + 3 * row + k
+                    corners += [(a, a + 1, a + 3), (a + 1, a + 4, a + 3)]
+        for row in (0, 4):                                          # the caps: edge, ridge, edge, ridge
+            first = len(places)
+            for k in (0, 1, 2, 16):
+                places.append(places[3 * row + k])
+                uvs.append((0.1, row / 4))
+            corners += [(first, first + 1, first + 2), (first, first + 2, first + 3)]
+        positions = np.array(places)
+        return {"positions": positions, "normals": np.tile([0.0, 0.0, 1.0], (len(positions), 1)), "uvs": np.array(uvs),
+                "indices": np.array(corners).reshape(-1), "materials": [{"name": "Hair_00_HAIR"}],
+                "parts": [{"material": 0, "first": 0, "count": 3 * len(corners)}]}
+
+    def test_the_fringe(self):
+        """A lock of the fringe ends in a point at its height, its root where it was; one further back is left alone."""
+        cooked = self.lock(0.2, 0.08)
+        old = cooked["positions"].copy()
+        self.assertEqual(cook.cut_fringe(cooked, "Hair", [[-0.1, 1.55], [0.1, 1.55]]), 1)
+        np.testing.assert_allclose(cooked["positions"][:3], old[:3], atol=1e-9)
+        tips = cooked["positions"][[12, 13, 14, 27, 28, 29, 34, 35, 36, 37]]
+        np.testing.assert_allclose(np.ptp(tips, 0), 0, atol=1e-9)
+        self.assertAlmostEqual(tips[0, 1], 1.55, places=6)
+        self.assertEqual(cook.cut_fringe(self.lock(0.2, 0.01), "Hair", [[-0.1, 1.55], [0.1, 1.55]]), 0)
+
+    def test_the_hair(self):
+        """A lock lies inside one column from edge to edge, root above tip; the band is in its place, broken at the edges of
+        the columns, and the same at every cook."""
+        cooked = self.lock(0.2, 0.08)
+        cook.wrap_hair(cooked, "Hair")
+        u, v = cooked["uvs"][:15].T
+        self.assertEqual(len(set(np.floor(cooked["uvs"][:, 0] * cook.HAIR_COLUMNS))), 1)
+        self.assertAlmostEqual(np.ptp(u), 0.92 / cook.HAIR_COLUMNS)
+        self.assertTrue((np.diff(v[::3]) > 0).all())
+        look = {"root": [30, 30, 50], "middle": [40, 45, 70], "tip": [80, 90, 130], "deep": [20, 20, 30], "band": [0.35, 0.02, 0.05]}
         outs = []
         for _ in range(2):
-            images = [(data.getvalue(), "png")]
-            cook.break_band(images, 0, 0.8)
-            outs.append(np.asarray(Image.open(io.BytesIO(images[0][0]))).astype(int)[..., 0])
-        np.testing.assert_array_equal(outs[0], outs[1])
-        self.assertGreater(len(set(outs[0].argmax(0))), 3)
-        self.assertGreater(len(set(outs[0].max(0))), 3)
-        self.assertLessEqual(outs[0].max(), 200)
+            images = [None, None]
+            cook.paint_hair(images, 0, 1, look)
+            outs.append([np.asarray(Image.open(io.BytesIO(data))).astype(int) for data, _ in images])
+        np.testing.assert_array_equal(outs[0][1], outs[1][1])
+        colour, band = outs[0][0][..., :3].sum(2), outs[0][1][..., 0]
+        self.assertGreater(colour[-1].mean(), colour[0].mean())
+        self.assertGreater(band.max(1)[int(0.35 * len(band))], 250)
+        self.assertEqual((band[0].max(), band[-1].max(), band[:, 0].max() > 100), (0, 0, False))
+
+    def test_the_lids(self):
+        """A line is drawn where it lies on the face, on both eyes, and what was in the picture before is gone."""
+        places = np.array([(x, y, 0.0) for s in (1, -1) for x, y in ((0.02 * s, 1.50), (0.08 * s, 1.50), (0.08 * s, 1.54), (0.02 * s, 1.54))])
+        uvs = np.array([(0.05, 0.9), (0.45, 0.9), (0.45, 0.1), (0.05, 0.1), (0.95, 0.9), (0.55, 0.9), (0.55, 0.1), (0.95, 0.1)])
+        cooked = {"positions": places, "uvs": uvs, "indices": np.array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]),
+                  "materials": [{"name": "Eyeline", "image": 0}], "parts": [{"material": 0, "first": 0, "count": 12}]}
+        data = io.BytesIO()
+        Image.new("RGBA", (128, 64), (255, 0, 0, 255)).save(data, "PNG")
+        images = [(data.getvalue(), "png")]
+        cook.paint_lids(cooked, images, 0, [[[20, 40, 60], [0.03, 1.52, 0.004], [0.07, 1.52, 0.004]]])
+        out = np.asarray(Image.open(io.BytesIO(images[0][0])))
+        self.assertEqual(out.shape, (128, 256, 4))
+        for column in (64, 192):                                    # the middle of each eye
+            self.assertEqual(tuple(out[64, column]), (20, 40, 60, 255))
+            self.assertEqual(out[30, column, 3], 0)
 
     def test_the_ears(self):
         cooked = {"positions": np.array([[0.10, 0, -0.02], [-0.10, 0, -0.02], [0.10, 0, 0.02], [0.05, 0, -0.02]]),

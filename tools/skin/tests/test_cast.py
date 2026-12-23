@@ -44,6 +44,16 @@ class Shadows(unittest.TestCase):
         behind, _ = cast.shadow(cooked, images, "Wall", "Roof", [0, 1, -1], 0.2, 0.0005)
         self.assertEqual(behind.max(), 0.0)             # turned from the light
 
+    def test_a_line_round_the_body_shades_all_over_it(self):
+        cooked, images = scene()
+        # the axis is 5 cm behind the wall, so the wall's middle is straight ahead and its edge 45 degrees aside
+        cooked["positions"][:, 2] += 0.05
+        share, _ = cast.under(cooked, images, "Wall", [[0, 0.03], [45, 0.07]], 0.0, 0.0005)
+        self.assertGreater(share[60, 50], 0.9)          # 4 cm up in the middle, over the line
+        self.assertLess(share[75, 50], 0.1)             # 2.5 cm up, under it
+        self.assertLess(share[40, 97], 0.1)             # 6 cm up at the edge, where the line is higher
+        self.assertGreater(share[25, 2], 0.9)           # 7.5 cm up at the other edge: the same on both sides
+
     def test_the_picture_is_darkened_there_alone(self):
         cooked, images = scene()
         cast.paint(cooked, images, [{"on": "Wall", "by": "Roof", "ways": [[0, 1, 1]], "far": 0.2, "soft": 0.0005,
