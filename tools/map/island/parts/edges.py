@@ -131,6 +131,7 @@ def plan_stairs_walls(t, blds):
                 reach = [half, half]
             clip.append(tuple(reach))
         out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip))
+        cheeks = {-1: [], 1: []}      # by side: (its item, the points of the way it runs between)
         s_ = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
         while s_ < d[-1] - 1.5 and w['w'] >= 1.8:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
             i = min(int(np.searchsorted(d, s_)), len(p) - 1); j = min(int(np.searchsorted(d, s_ + 1.2)), len(p) - 1)
@@ -148,9 +149,12 @@ def plan_stairs_walls(t, blds):
                 if far.any() and (np.hypot(*(p[far] - q).T) < half + 0.3).any():
                     continue
                 if not foot.contains(Point(*q)):
-                    out.append(('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(s_ / 1.2) % 3),
-                                (z[i] + 0.85, z[j] + 0.85)))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
+                    cheeks[sg].append((i, j, nrm * sg, min(reach, half) + 0.18,
+                                       ('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(s_ / 1.2) % 3),
+                                        (z[i] + 0.85, z[j] + 0.85))))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
             s_ += 1.2
+        for row in cheeks.values():
+            out += mitred(p, row)
     for w in ways:                 # walls beside the lanes; beside a path of the hills, a kerb or loose stones (path_edges)
         if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('nocarve'):
             continue
@@ -189,6 +193,24 @@ def plan_stairs_walls(t, blds):
                 else:
                     continue
                 out.append(('wall', (q[0], q[1], (top + bot) / 2), (L + 0.1, 0.32, top - bot), math.atan2(tv[1], tv[0]), 1.0))
+    return out
+
+
+def mitred(p, row):
+    """The cheeks `row` of one side of a flight along the points `p`, each with its two ends added: (the middle of the end, the vector across it, one metre of the wall's
+    thickness long). Two that follow each other meet in one plane, the half of the angle between them, as stones are cut for a corner: with square ends they
+    parted by up to 0.8 m on the outer side of a turn. Where the houses leave the two a different room they meet at
+    the wider, so no joint stands farther into the way than its two walls (at the narrower, the block at the portal of the stall stair could not be pushed). On the inner side of a sharp turn the cuts can
+    pass each other: that cheek is left out, and the two beside it cross."""
+    out = []
+    for k, (i, j, n, off, item) in enumerate(row):
+        ends = []
+        for at, other in ((i, row[k - 1] if k and row[k - 1][1] == i else None), (j, row[k + 1] if k + 1 < len(row) and row[k + 1][0] == j else None)):
+            across = n if other is None else (n + other[2]) / (1.0 + n @ other[2])
+            ends.append((p[at] + across * (off if other is None else max(off, other[3])), across))
+        if (ends[1][0] - ends[0][0]) @ (p[j] - p[i]) <= 0.0:
+            return mitred(p, row[:k] + row[k + 1:])
+        out.append(item + (ends,))
     return out
 
 
@@ -297,28 +319,30 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
             continue
         kind, c, size, ang, tone = item[:5]
         if kind == 'cheek':
-            cheek(mesh, c, size, ang, item[5], tuple(np.array(stone) * tone), tread)
+            cheek(mesh, c[2] - size[2] / 2, size[1], item[6], item[5], tuple(np.array(stone) * tone), tread)
             continue
         with mesh.part('stone', True):
             mesh.box(c, size, ang, stone, tread)
 
 
-def cheek(mesh, c, size, ang, tops, col, capcol):
-    """A cheek wall beside a flight: a solid whose top slopes from tops[0] to tops[1] along its length, as the flight beside it does (a box each 1.2 m stepped up
-    in square blocks, against the line of the stair), and a coping drawn over it, a little wider and lighter, sloped the same way."""
-    L, wd, h = size
-    u = np.array([math.cos(ang), math.sin(ang)])
-    a, b = np.array(c[:2]) - u * L / 2, np.array(c[:2]) + u * L / 2
-    base = c[2] - h / 2
+def cheek(mesh, base, thick, ends, tops, col, capcol):
+    """A cheek wall beside a flight, `thick` m, between its two `ends` (mitred): a solid whose top slopes from tops[0] to tops[1] along its length, as the flight beside it does (a
+    box each 1.2 m stepped up in square blocks, against the line of the stair), and a coping drawn over it, a little wider and lighter, sloped the same way."""
+    (a, na), (b, nb) = ends
+    if (b - a) @ (-na[1], na[0]) > 0.0:                                                        # `across` looks to the left of the way or to its right, by the side of the flight
+        na, nb = -na, -nb
+    w = thick / 2
     with mesh.part('stone', True):
-        mesh.wedge(a, b, wd, tops[0], tops[1], base, col, col)
-    n = np.array([-u[1], u[0]]) * (wd / 2 + 0.04)
+        mesh.ramp((a - na * w, a + na * w), (b - nb * w, b + nb * w), tops[0], tops[1], base, col, col)
+    w = thick / 2 + 0.04
     za, zb, t = tops[0] + 0.08, tops[1] + 0.08, 0.1
-    a0, a1, b0, b1 = a - n, a + n, b - n, b + n
+    a0, a1, b0, b1 = a - na * w, a + na * w, b - nb * w, b + nb * w
     with mesh.part('stone', False):
         mesh.quad((*a0, za), (*a1, za), (*b1, zb), (*b0, zb), capcol)                          # the top of the coping
         mesh.quad((*a0, za - t), (*b0, zb - t), (*b0, zb), (*a0, za), capcol)                  # its two sides
         mesh.quad((*b1, zb - t), (*a1, za - t), (*a1, za), (*b1, zb), capcol)
+        mesh.quad((*a1, za - t), (*a0, za - t), (*a0, za), (*a1, za), capcol)                  # and its two ends
+        mesh.quad((*b0, zb - t), (*b1, zb - t), (*b1, zb), (*b0, zb), capcol)
 
 
 BLOCK = {'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across

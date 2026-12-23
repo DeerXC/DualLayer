@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
-from island.parts import planting, tubs  # noqa: E402
+from island.parts import edges, planting, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -171,6 +171,20 @@ class IslandTest(unittest.TestCase):
                 at, reach = np.array([c[0], c[2], c[1]]), np.array([r, r, half[1]]) + 0.15
                 over = ((tri.min(axis=1) < at + reach) & (tri.max(axis=1) > at - reach)).all(axis=1)
                 self.assertFalse(over.any(), name)
+
+    def test_the_walls_beside_a_flight_meet_at_every_turn(self):
+        """Two cheeks that go on from each other share the two corners between them and the height of their tops (edges.mitred), and none is turned inside out."""
+        cheeks = [item for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "cheek"]
+        joints = 0
+        for one, two in zip(cheeks, cheeks[1:]):
+            (a, na), (b, nb) = one[6]
+            self.assertGreater((b - a) @ (math.cos(one[3]), math.sin(one[3])), 0.0, one[1])
+            (c, nc), (d, _nd) = two[6]
+            if np.linalg.norm(c - b) < 0.6 and (b - a) @ (d - c) > 0.0 and abs(two[5][0] - one[5][1]) < 0.3:
+                joints += 1
+                self.assertTrue(np.allclose([b - 0.15 * nb, b + 0.15 * nb], [c - 0.15 * nc, c + 0.15 * nc]), one[1])
+                self.assertAlmostEqual(one[5][1], two[5][0])
+        self.assertGreater(joints, 150)
 
     def test_a_find_goes_with_its_ground(self):
         """Raising the ground under one find by more than spec.FIND_REACH raises the find and its prop with it (finds.settle, DESIGN 7.10): a height written in the table would
