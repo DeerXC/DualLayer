@@ -112,12 +112,12 @@ float3 SkyContent(float3 ray, float pixel, float disc, out float open)
         // its loop and its branches the neighbouring pixels may not run the same code, and their derivatives are undefined)
         sky = SkyCloudSteps(sky, ray, cloud, fwidth(cloud), sunlit, cloudShade, cloudRim.rgb, fogColor, low, skyClouds);
         const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
-        const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
-        const float3 bankLit = lightColor * (1.25 * skyBand.y) + fogColor * 0.25;
+        const float3 bankShade = lerp(shade, bare, 0.4);
+        const float3 bankLit = lerp(lerp(shade, sunlit, 0.35), bare, 0.4);
         const float3 bankRim = rimLight * 2.0;
-        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, bankRim, fogColor, 0.3, skyClouds);
+        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, bankRim, bare, 0.45, skyClouds);
         const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
-        sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, fogColor, 0.05, skyClouds);
+        sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, bare, 0.25, skyClouds);
         hidden = max(saturate(cloud.x * SKY_CLOUD_SKIN), max(farBank.x, nearBank.x)) * skyClouds;
     }
     open = (1.0 - hidden) * (1.0 - styleMore.w); // behind the clouds, gone under an overcast sky
