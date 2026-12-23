@@ -402,6 +402,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A keyed landing in the run, and a lower knee in the standing jump (2026-12-23; ARCHITECTURE Skinned characters, `data/motion/player.toml`, `player.graph`).
 - The way to the radio room: the stair of the harbour office locked by day and blown open in the storm night, the radio with its lit dial, the log paper with the noise or the warning (2026-12-23; DESIGN 7.3, 8.8, `island/parts/radio_room.py`).
 - The board at the church door with its lists of names, the tin box on the lighthouse gallery, shut and open, and the aisle of the nave level: ground stood 0.75 m through its floor; things out of the picture are no longer drawn (2026-12-23; DESIGN 5.1, 10.6, `parts/church.py`, `parts/lighthouse.py`, `render/Culling.h`).
+- The day ferry of noon, coming alongside outside the mole, the first prop of one state in the batch and the solid of its state (2026-12-23; DESIGN 5.1, `parts/ferry.py`, `spec.py` DAY_FERRY).
 
 ## m1-models (done, 2026-11-17)
 

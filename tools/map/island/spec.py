@@ -353,6 +353,19 @@ MOLE_WALL = dict(height=0.9, thick=0.5, run=3, every=7, phase=2, cap=0.14, pier=
 # the fair's paper lanterns along the mole (A): poles on its harbour side `span` m apart, `pole` m high, between x[0] and x[1]; the rope sags `sag` m
 MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)
 
+# --- the day ferry (parts/ferry.py; DESIGN 5.1), at noon only: coming alongside the outer side of the mole, its bow turned a little toward it. `c` the middle of its
+# waterline, `heading` in degrees from east toward north; between it and the mole stay more than the 4.4 m of the pier's end, so no jump boards it. UNITS: metres over
+# the water, u from its middle toward the bow
+DAY_FERRY = dict(c=(18.0, -54.3), heading=9.5, length=22.0, beam=5.6, draught=1.0, boot=0.45, deck=1.35, bulwark=0.75, sheer=0.6, stripe=0.42, rake=1.9,
+                 white=(0.98, 0.97, 0.92), accent=(0.16, 0.62, 0.64), roof=0.12,
+                 saloon=dict(u=(-6.4, 4.4), half=1.95, h=2.25, windows=9, aft=-9.0), wheelhouse=dict(u=(1.0, 3.9), half=1.45, h=2.1),
+                 funnel=(-1.4, 0.62, 2.3), mast=2.4,                                   # the funnel: its u, its radius, its height
+                 benches=(-3.6, -5.0, -6.4, -7.8), fenders=(-7.5, -3.5, 0.5, 4.0),
+                 # the sheets under the water that its foam breaks on, from forward aft, each row (where, how wide, the height at the hull); where: of the bow wave t, 1 the
+                 # stem and -1 the stern, of the wash u; `edge` the height of the outer side, `deep` how far it falls from there
+                 wash=dict(edge=-0.8, deep=-4.0, bow=((1.0, 0.0, -0.3), (0.95, 0.35, -0.24), (0.85, 0.8, -0.24), (0.6, 1.2, -0.3), (0.3, 1.2, -0.4), (0.0, 0.7, -0.6), (-0.2, 0.0, -0.8)),
+                           stern=((-10.6, 2.6, -0.24), (-13.0, 3.2, -0.28), (-16.0, 3.4, -0.36), (-19.5, 2.4, -0.5), (-23.0, 0.0, -0.8))))
+
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
 GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc
 GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32)

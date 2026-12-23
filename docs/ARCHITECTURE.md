@@ -111,7 +111,8 @@ What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase
 The town's water polygons are not drawn (the sea round the eye is, `scene/TownEffects.h`): they only say where a body is in the water (`TownData::Submerged`).
 What is in fewer is a prop of each of its states: a small batch for each state (`Bake(state)`, `Models::SetStateProps`) and a solid for each state (`TownData::BuildProps`, the extra solids of `Moments`).
 A picture draws the base and the batch of its state, the shadow pass the same; during a ripple each side draws its own state's batch.
-The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`) and the way of the stall stair, shut in the storm night, so the batches and solids of the states are empty today.
+The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`), the way of the stall stair, shut in the storm night, and the day ferry (`town/__init__.py noon_only`, DESIGN 5.1).
+The ferry is the whole batch and solid of noon; those of the other three states are empty.
 A stands for the three states before the storm (`kIntact`) and B for the storm night after it: the same island with the material colours of B.
 
 ### Squares of the batch
@@ -807,7 +808,7 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 Each file in `tests/` is its own program, built from the command in its header; none needs a window or a GPU.
 `tests/run_tests.ps1` runs them side by side, one step a core, the slow `route` first; the commands are in [Build](BUILD.md), Tests.
 `test_route.cpp` plays the island with a solver: a flood over cells of one prop state that walks and jumps.
-The evening is flooded from the start on the quay and the storm night from the lighthouse gallery; noon is checked as the evening's copy, and the photo spots that move between states are not in the data yet.
+The evening is flooded from the start on the quay and the storm night from the lighthouse gallery; noon is checked as the evening's copy but for the day ferry, which no jump reaches, and the photo spots that move between states are not in the data yet.
 It plays in stages (the evening, the night, each thread with finds from the gallery to its clues and its act) with two bodies, the intended one and a maximal one, and reports any way round an act.
 
 ## Debugging

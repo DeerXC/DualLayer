@@ -276,7 +276,7 @@ The tin box holds all 10 photos from the start, 6 of noon and 4 of evening, each
 
 | No. | Moment and place | In the photo | Back | Used in |
 |---|---|---|---|---|
-| N1 | noon, the lighthouse gallery | the harbour, the day ferry coming alongside | ここから船が見える | teaching: the first entry |
+| N1 | noon, the lighthouse gallery | the harbour, the day ferry coming alongside the outer side of the mole (the sea gate is shut) | ここから船が見える | teaching: the first entry |
 | N2 | noon, the quay | bunting, one end tied to the aerial pole | おまつり はじまった！ | aerial |
 | N3 | noon, the gallery of the market hall | Suzu in everyday clothes, practising | スズちゃん れんしゅう | sea watch |
 | N4 | noon, the stair | Gou pushing timber under the cracked lintel | ゴウさん いそがしい | stair |

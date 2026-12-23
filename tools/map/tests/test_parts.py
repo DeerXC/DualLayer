@@ -6,8 +6,12 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from shapely.geometry import LineString, Point, Polygon  # noqa: E402
+
 from island import spec  # noqa: E402
-from island.parts import aerial, church, lighthouse, radio_room  # noqa: E402
+from island.geo import spline  # noqa: E402
+from island.mesh import COLLIDER  # noqa: E402
+from island.parts import aerial, church, ferry, lighthouse, radio_room  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -104,6 +108,30 @@ class OfficeTest(unittest.TestCase):
         for t in things.values():
             for box in t["boxes"]:
                 self.assertLessEqual(len(box[6]), 32)
+
+
+class FerryTest(unittest.TestCase):
+    def test_the_ferry_lies_off_the_mole(self):
+        """The hull clears the outer side of the mole by the pier end's gap at the least, yet near enough to throw a rope; its bow is nearer than its stern."""
+        hull = Polygon(ferry.deck_outline())
+        mole = LineString(spline(spec.MOLE, 60)).buffer(spec.MOLE_WIDTH / 2, cap_style="flat")
+        self.assertTrue(hull.is_valid)
+        self.assertGreater(hull.distance(mole), 4.4)
+        self.assertLess(hull.distance(mole), 6.0)
+        f, half = ferry.Berth(), spec.DAY_FERRY["length"] / 2
+        self.assertLess(Point(f.at(half, 0, 0)[:2]).distance(mole), Point(f.at(-half, 0, 0)[:2]).distance(mole))
+
+    def test_the_sheets_of_the_wash_stay_under_the_water(self):
+        """The foam is the sea's own (it breaks over less than 0.6 m of water): the sheets nowhere come up to the sea's level (-0.2 m), and their outer side is
+        past that depth."""
+        wash = spec.DAY_FERRY["wash"]
+        for row in (wash["bow"], wash["stern"]):
+            self.assertLess(max(w for _where, _out, w in row), -0.2)
+        self.assertLessEqual(wash["edge"], -0.8)
+
+    def test_its_solids_are_never_drawn(self):
+        solid = ferry.day_ferry().arrays()[6]
+        self.assertEqual(set(solid.tolist()), {0, COLLIDER})
 
 
 class NightThingsTest(unittest.TestCase):

@@ -6,7 +6,8 @@
 // of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and
 // halfway); never in the air. The water is not walked. A handle is reached in the evening within its reach.
 // The grid is split by state (7.10): the evening and the storm night are flooded each on its own. Noon is the evening's copy today (every
-// polygon, way and box of a thing is in noon exactly when it is in the evening, but for the aerial's, bent in one and straight in the other), so the evening's flood is noon's; the festival night is
+// polygon, way and box of a thing is in noon exactly when it is in the evening, but for the aerial's, bent in one and straight in the
+// other, and the day ferry's, which no jump reaches: NoonOutOfReach), so the evening's flood is noon's; the festival night is
 // not played. The night is one state: the solver walks the solid and not the ways (the stall stair's way is closed in the night, 7.3), so
 // the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
 // spots are not in the data yet, so the evening is flooded from the start on the quay and the night from the lighthouse gallery.
@@ -904,8 +905,67 @@ bool Gallery(const std::vector<Find>& finds, Vec3& at)
     return false;
 }
 
+/// A polygon of noon alone: the day ferry's (docs/DESIGN.md 5.1), the one thing of the town with that mask.
+bool OfNoonAlone(const town::Polygon& p)
+{
+    return p.states == dl::scene::kNoon;
+}
+
+/// True when no body gets onto what is solid at noon alone: from every solid of the base that rises over the water it is farther than the
+/// furthest running jump and the 0.5 m of a closed gap (docs/DESIGN.md 11), measured between the boxes of the polygons on the plan, which is
+/// never more than between the polygons.
+bool NoonOutOfReach(const town::TownData& t)
+{
+    struct Box
+    {
+        float x0 = 1.0e9f;
+        float x1 = -1.0e9f;
+        float z0 = 1.0e9f;
+        float z1 = -1.0e9f;
+        float top = -1.0e9f;
+    };
+    const auto box = [&t](const town::Polygon& p)
+    {
+        Box b;
+        for (int k = 0; k < p.count; ++k)
+        {
+            const Vec3& v = t.vertices[p.first + static_cast<std::uint32_t>(k)];
+            b.x0 = std::min(b.x0, v.x);
+            b.x1 = std::max(b.x1, v.x);
+            b.z0 = std::min(b.z0, v.z);
+            b.z1 = std::max(b.z1, v.z);
+            b.top = std::max(b.top, v.y);
+        }
+        return b;
+    };
+    std::vector<Box> ship;
+    std::vector<Box> base;
+    for (const town::Polygon& p : t.polygons)
+    {
+        if (p.kind == town::Kind::Solid || p.kind == town::Kind::Terrain || p.kind == town::Kind::Collider)
+        {
+            (OfNoonAlone(p) ? ship : base).push_back(box(p));
+        }
+    }
+    constexpr float kDrop = 0.5f; // UNITS: metres: the parapet of the mole, the highest take-off there, is 0.4 m over the ferry's bulwark
+    const float closed = dl::reach::JumpReach(dl::Player::Settings{}, -kDrop) + 0.5f;
+    for (const Box& b : base)
+    {
+        for (const Box& s : ship)
+        {
+            const float dx = std::max({0.0f, b.x0 - s.x1, s.x0 - b.x1});
+            const float dz = std::max({0.0f, b.z0 - s.z1, s.z0 - b.z1});
+            if (b.top > 0.0f && dx * dx + dz * dz < closed * closed)
+            {
+                return false;
+            }
+        }
+    }
+    return !ship.empty();
+}
+
 /// True when noon is the evening's copy: every polygon, way and box of a thing is in noon exactly when it is in the evening. The flood of the evening
-/// is then noon's too. The aerial is left out: it is straight at noon and bent in the evening (docs/DESIGN.md 8.8), and its foot, all that a
+/// is then noon's too. The day ferry is left out (NoonOutOfReach: it changes no way). The aerial is left out: it is straight at noon and bent in the evening (docs/DESIGN.md 8.8), and its foot, all that a
 /// body meets on the 6 m of the quay, stands in the same place.
 bool NoonIsEvening(const town::TownData& t)
 {
@@ -913,7 +973,7 @@ bool NoonIsEvening(const town::TownData& t)
     bool ok = true;
     for (const town::Polygon& p : t.polygons)
     {
-        ok = ok && same(p.states);
+        ok = ok && (OfNoonAlone(p) || same(p.states));
     }
     for (const town::Street& w : t.streets)
     {
@@ -1148,6 +1208,7 @@ int main(int argc, char** argv)
     CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never jumps what the real body cannot
     Town(); // loaded here, once: the threads below only read it
     CHECK(NoonIsEvening(Town())); // noon is walked as the evening's copy (the flood of the evening is noon's)
+    CHECK(NoonOutOfReach(Town()));
     Tally intended;
     Tally maximal;
     std::size_t intendedCells = 0;

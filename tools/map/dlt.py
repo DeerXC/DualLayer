@@ -6,7 +6,7 @@ the game. A file that `read` accepts is a file that the game's parser accepts: t
 after the end), and `tests/test_town.cpp` reads the real file the same way.
 
 The town holds one island in four prop states (docs/DESIGN.md 12.1): a mask of four bits, EVENING 1, STORM 2, NOON 4, FESTIVAL 8 (src/scene/SceneData.h). The map
-tool writes ALL_STATES in every polygon, street, lamp, and art mesh; a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
+tool writes ALL_STATES in every polygon, street, lamp, and art mesh but the day ferry's polygons (NOON); a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
 STORM.
 
 Little-endian, every number a float32 unless said otherwise:
