@@ -145,8 +145,12 @@ def faces(grid):
                 for r in range(low - top):
                     for c in range(wide - 1):
                         a, b, d, e = at[r, c], at[r, c + 1], at[r + 1, c], at[r + 1, c + 1]
-                        for corners, keys in (((a, d, b), ((r, c), (r + 1, c), (r, c + 1))),
-                                              ((b, d, e), ((r, c + 1), (r + 1, c), (r + 1, c + 1)))):
+                        # the way back runs against the face it lies under: cut along the other diagonal, both bend alike. Cut
+                        # the same way they crossed when the cloth twisted, a dark tooth on the face at every row
+                        cut = ((a, d, b), ((r, c), (r + 1, c), (r, c + 1))), ((b, d, e), ((r, c + 1), (r + 1, c), (r + 1, c + 1)))
+                        if strip is back:
+                            cut = ((a, d, e), ((r, c), (r + 1, c), (r + 1, c + 1))), ((a, e, b), ((r, c), (r + 1, c + 1), (r, c + 1)))
+                        for corners, keys in cut:
                             f = np.cross(corners[1] - corners[0], corners[2] - corners[0])
                             for key in keys:
                                 normal[key] += f

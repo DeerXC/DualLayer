@@ -55,6 +55,17 @@ class Skirt(unittest.TestCase):
         self.assertGreater(np.sum(n * p * (1, 0, 1), 1)[faces].mean(), 0.05)
         self.assertTrue(((uv >= 0) & (uv <= 1)).all())
 
+    def test_faces_and_folds_are_cut_the_same_way(self):
+        p, n, uv, tri = skirt.faces(self.grid)
+        ways = []
+        for a, b in zip(tri[0::2], tri[1::2]):          # the two of a quad share its diagonal
+            i, j = sorted(set(a) & set(b), key=lambda k: p[k][1])
+            if p[j][1] < skirt.ROWS[skirt.BAND] - 1e-6:         # under the row in which the flat band becomes folds
+                turn = np.arctan2(p[j][0], p[j][2]) - np.arctan2(p[i][0], p[i][2])
+                ways.append(np.sign((turn + np.pi) % (2 * np.pi) - np.pi))
+        self.assertEqual(len(ways), 3 * skirt.PLEATS * (len(skirt.ROWS) - 2 - skirt.BAND))
+        self.assertEqual(set(ways), {ways[0]})
+
     def test_the_body_under_it_is_taken_out(self):
         square = [[0, 0.95, 0], [0.1, 0.95, 0], [0, 1.0, 0], [0, 0.85, 0]]      # a triangle under it, one that reaches out
         cooked = {"positions": np.array(square), "indices": np.array([0, 1, 2, 0, 1, 3, 0, 1, 2]),

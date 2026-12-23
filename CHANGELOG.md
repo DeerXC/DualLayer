@@ -409,6 +409,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The board at the church door with its lists of names, the tin box on the lighthouse gallery, shut and open, and the aisle of the nave level: ground stood 0.75 m through its floor; things out of the picture are no longer drawn (2026-12-23; DESIGN 5.1, 10.6, `parts/church.py`, `parts/lighthouse.py`, `render/Culling.h`).
 - The day ferry of noon, coming alongside outside the mole, the first prop of one state in the batch and the solid of its state (2026-12-23; DESIGN 5.1, `parts/ferry.py`, `spec.py` DAY_FERRY).
 - The weight of the keyed motion solved as it is cooked, arms that swing with a fall, a landing and a brake, and a bent forearm that no longer grows (2026-12-24; ARCHITECTURE Skinned characters, `tools/skin/dynamics.py`, `render/ArmSway.h`).
+- Pleats that no longer cut through each other in a turn, and a bent arm that drives in the run (2026-12-24; ARCHITECTURE Skinned characters, `tools/skin/skirt.py`).
 
 ## m1-models (done, 2026-11-17)
 
