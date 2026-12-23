@@ -16,8 +16,8 @@
 // over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
 //   0. the evening, nothing done: from the start the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast
 //      stones, the west quay by the sea gate, the office, the stall stair, the belfry, the lamp room, the handles of the stair's act and every
-//      find of the evening are reached; the upper room of the office is not
-//   1. the night, nothing done, from the gallery: the plateau, the belfry and the finds of no thread are reached; the upper room is not
+//      find of the evening are reached; the radio room of the office is not (its stair is locked by day)
+//   1. the night, nothing done, from the gallery: the plateau, the belfry, the finds of no thread and the radio room (its log paper) are reached
 //   2. the family thread (8.11): from the gallery to its clues of the night, with no act of another thread done
 //   3. the stair thread (8.10): from the gallery to its clues of the night; the stall stair is down under its portal; a crate of apples
 //      under the lintel changes nothing, the mason's block stands it up
@@ -193,7 +193,7 @@ class Solver
                     std::fflush(stdout);
                 }
             }
-            if (m_edges.empty())
+            if (m_edges.empty() && !Climb())
             {
                 break;
             }
@@ -206,6 +206,32 @@ class Solver
                 LongJumps(n);
             }
         }
+    }
+    /// The stair of the harbour office (tools/map/island/spec.py OFFICE stair) rises 40 degrees, too steep for the lattice, whose body fits on 32: where the flood has
+    /// come to its foot, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does.
+    bool Climb()
+    {
+        const Vec3 foot{-1.5f, 1.0f, -20.0f}, head{4.5f, 5.0f, -20.0f};
+        if (Reached(head, 0.6f) || !Reached(foot, 0.6f))
+        {
+            return false;
+        }
+        dl::Player body;
+        body.SetTown(&m_moments);
+        body.SetSpawn({foot.x, foot.y + 0.1f, foot.z});
+        body.Respawn();
+        for (int i = 0; i < 60 * 6 && std::fabs(body.Feet().x - head.x) > 0.2f; ++i)
+        {
+            dl::Player::Input in;
+            in.moveForward = i < 30 ? 0.0f : 1.0f; // it comes to stand first
+            body.Update(in, {1.0f, 0.0f, 0.0f}, m_state, 1.0f / 60.0f);
+        }
+        if (std::fabs(body.Feet().x - head.x) > 0.2f || std::fabs(body.Feet().y - head.y) > 0.2f)
+        {
+            return false;
+        }
+        Visit(Ix(head.x), Iz(head.z), head.y);
+        return true;
     }
     /// The prop state of the last flood (kEvening, kNight).
     int State() const
@@ -226,11 +252,11 @@ class Solver
         }
         return false;
     }
-    /// A handle is used standing within reach of it, in the evening (a flood of kEvening).
+    /// A handle is used standing within reach of it, in the evening (a flood of kEvening); a mark is read in the night too.
     bool HandleReached(int thing) const
     {
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
-        return m_state == kEvening && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
+        return (m_state == kEvening || d.verb == town::Verb::Read) && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
     }
     /// Prints the way the flood found to near `p`: its jumps and every 8th cell.
     void Way(const Vec3& p) const
@@ -962,7 +988,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f)); // the sea stair and the mule road lead up to the plateau
     TALLY(s.Reached(shed, 1.5f));                             // the sheds by their ballast stones
     TALLY(s.Reached(gate, 1.5f));                             // the west quay by the gate
-    TALLY(!s.Reached(upper, 1.2f));                           // the upper room: its landing is 4.0 m over the quay
+    TALLY(!s.Reached(upper, 1.2f));                           // the radio room: the gate of its stair is locked by day (tools/map/island/parts/radio_room.py)
     TALLY(s.Reached(below, 0.4f) && s.Reached(inPortal, 0.4f) && s.Reached(beyond, 0.4f)); // the stall stair stands, open under its portal
     TALLY(s.Reached(belfry, 1.2f) && s.Reached(lampRoom, 1.2f));
     TALLY(s.HandleReached(apples) && s.HandleReached(block)); // the stair's act is done in the evening (8.10: at noon or in the evening)
@@ -972,7 +998,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     Report(s, "the night, nothing done", tally);
     TALLY(FindsReached(s, finds, "", tally, "the night, of no thread"));
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f) && s.Reached(belfry, 1.2f));
-    TALLY(!s.Reached(upper, 1.2f));
+    TALLY(s.Reached(upper, 1.2f) && s.HandleReached(id("log paper noise"))); // the storm has blown the gate and the upper door open
 
     // stage 2, the family thread (docs/DESIGN.md 8.11): from the gallery to its clues of the night, with no act of another thread done
     TALLY(FindsReached(s, finds, "family", tally, "the night, the family thread"));

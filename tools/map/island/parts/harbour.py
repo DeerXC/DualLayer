@@ -272,27 +272,29 @@ def town_lamps():
     for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # the strings of fair lights over the quay
         out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08, ('storm',)))
     out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05, ('storm',)))      # the lamp over the desk of the ground floor
+    x, depth, up, reach, strength = O['radio']['light']
+    out.append((x, O['y0'] + depth, OS.SILL_Z + up, reach, strength, 0.04, ()))   # the dial of the radio upstairs, in every state (spec.LAMP_NIGHTS storm_lit)
     return out
 
 
 def office(mesh, rng):
-    """The harbour office: its solids (solids/office.py: the walls with their two doors, the landing, the stair of A with its rail
-    and gate, the floors, the desk, what fills the doors, the hood, the roof) as its colliders, in the plan's colours, and the windows the plan paints."""
+    """The harbour office: its solids (solids/office.py: the walls with their two doors, the landing, the stair with its rail
+    and screen, the floors, the desk, the hood, the roof) as its colliders, in the plan's colours, and the windows the plan paints."""
     x0, x1, y0, d = O['x0'], O['x1'], O['y0'], O['depth']
     y1 = y0 + d
     col = plaster((0.90, 0.80, 0.64), rng)
-    shade = {'ground floor': 0.8, 'barred': 0.9}
+    shade = {'ground floor': 0.8}
     with mesh.part('plaster'):
         for b in OS.walls():
             emit_block(mesh, b, col)
     with mesh.part('stone'):
-        for b in OS.landing() + OS.stair_solids('A'):
+        for b in OS.landing() + OS.stair_solids():
             emit_block(mesh, b, P['stone'])
     centre, size, pitch = OS.hood()
     with mesh.part('roof'):
         mesh.box(centre, size, 0.0, P['roof'][2], tilt=(0.0, pitch))
     with mesh.part('iron'):
-        for b in OS.rail('A'):
+        for b in OS.rail():
             emit_block(mesh, b, IRON)
     with mesh.part('wood'):
         for b in OS.floors():
@@ -308,9 +310,6 @@ def office(mesh, rng):
     with mesh.part('plaster'):
         for g in gables:
             mesh.tri(*g, col, 0, 0.8)
-    with mesh.part('wood'):
-        for b in OS.doors('A'):
-            emit_block(mesh, b, tuple(np.array(P['wood']) * shade[b.what]))
     glass = P['glass']
     for (xa, za, h) in O['windows']:                                         # windows on the south wall
         drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + h), (xa - 0.5, y0 - 0.04, za + h), glass, 0, 0.2, 0.3)

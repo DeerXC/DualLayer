@@ -580,7 +580,7 @@ Three of the six street lamps of the quay are out in that half hour (`spec.LAMP_
 The moon stands where the hour puts it over an island at about 33 degrees north at the end of August: twelve days old (93% lit, round in the sky's soft halo), 28 degrees up in the south-east (bearing 141) at 20:00, the middle of the opening's hour, and 31 degrees up in the south-south-west (213) at 00:30, behind the storm's cloud. A full moon was rejected: at 20:00 it stands 15 degrees up in the east-south-east, and the town would lie in long shadow through the opening.
 The sun stands where the hour puts it over the same island on the same day: at 12:00, the noon's bell, 66 degrees up toward 167, nearly south; for the evening at 17:45, 13 degrees up in the west (273), the hour of the evening (17:30 to 18:55, 1.5) whose sun keeps flat ground in the middle tone of the light's steps and the sky's rings of a low sun. It sets at 18:50 toward 282. The sun of 18:45 was rejected: 0.3 degrees up, it leaves the town flat and dim and the rings faint.
 After the island puts out its lights at 20:00 (5.1, beat 4), and in the ending, only the church and the windows of what was saved are lit (10.2, 10.7).
-The lights go out from the summit down to the quay, one by one within a quarter, and the windows with the lamps; the glow of the sea rises with it. All of it follows one number, 0 on to 1 out, that the scene moves (ARCHITECTURE, Lamps). In the storm no lamp burns but those inside the church, whose windows they light.
+The lights go out from the summit down to the quay, one by one within a quarter, and the windows with the lamps; the glow of the sea rises with it. All of it follows one number, 0 on to 1 out, that the scene moves (ARCHITECTURE, Lamps). In the storm no lamp burns but the dial of the radio (10.6) and those inside the church, whose windows they light.
 Rejected: a light set of its own for 20:00, because the step between two sets is one cut and the lights go out one after the other; a clock that runs by itself, because the beat is set off by a place (5.1).
 
 ### 6.12 Buildings
@@ -674,7 +674,8 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 | the fallen house's slope (`fallenhouse`), the path of the market ruin (`m_ruin`) | closed (a house across each) | removed |
 
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so the long way round of the night already exists.
-The stone stair hung on the wall of the harbour office is open in all three moments and leads to the radio room upstairs.
+The stone stair hung on the wall of the harbour office stands in all three moments and leads to the radio room upstairs.
+By day it is locked: a chained gate at its foot and a screen beside it, and the upper door shut. In the storm night the wind has blown the gate and the door open, so the radio room is reached at night and only then.
 Rejected: the old way up, pushing the ballast crate to jump onto a 4 m platform, because the radio room should be no jumping puzzle.
 
 ### 7.4 Heights that speak
@@ -823,7 +824,7 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 
 | Place | Made from | To make | Estimate (days) |
 |---|---|---|---|
-| The harbour office, the radio room upstairs | the office (`office`) | the chart table replaced by a radio set and log paper; the upper door reached by the stair | 0.5 |
+| The harbour office, the radio room upstairs | the office (`office`) | a radio set and the log paper on the table of the upper room; the upper door reached by the stair | 0.5 |
 | The aerial pole and the street lamp pole | the quay beside the office | a new aerial pole; two places to tie the bunting line | 0.5 |
 | The stage of the sea watch | the quay | the evening's stage, and the night's broken stage | 0.5 |
 | The photo studio (new) | a house of the quay's row beside the fish shop, replaced (the street stays; the ground is low, and the surge reaches it) | the five steps of `docs/BUILD.md`; read at a glance from outside (photos in the window, a sign); the darkroom: a red light, a line of drying photos, the old family photo | 4 |

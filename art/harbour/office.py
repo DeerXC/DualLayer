@@ -1,9 +1,8 @@
 """The harbour office (DESIGN 8.8; island/parts/harbour.py office), the one civic building of the quay: a pale block of two floors under a roof whose
 ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing is
-plain stone. In A the fair is on: the door stands open, the upper door is barred with
-planks, the shutters are folded back, and a stone stair hangs on the front up to the landing, its foot shut by an iron gate and screen. In B the office
-has been shut for twelve years: the stair has fallen (stubs of its upper treads in the wall, the scar of the rest, slabs on the quay), the storm's line is
-on its walls inside and out, the door and a beam lie across its doorway, the upper door is open with one leaf swung back, the shutters are closed or gone.
+plain stone. A stone stair hangs on the front up to the landing, an iron screen beside its foot; the gate and the upper door are things of the town file, locked
+by day and blown open in the storm night (island/parts/radio_room.py). In A the door of the ground floor stands open and the shutters are folded back. In B the
+office has been shut for twelve years: the storm's line is on its walls inside and out, the door and a beam lie across its doorway, the shutters are closed or gone.
 
 Its look follows DESIGN 6.12 in the colours of spec.QUAY_LOOK: a mint wall with the mouldings of the plain houses (a light stone base course, a string
 course at the upper floor, quoins, a cornice over the painted shadow of the eave), windows of white panes on stone sills, the grey teal of the doors,
@@ -21,6 +20,7 @@ import random
 from mathutils import Matrix, Vector
 
 from island import spec
+from island.parts import radio_room as RR
 from island.solids import office as OS
 from island.solids import parts as SP
 
@@ -46,6 +46,7 @@ BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
 LIT = (0.98, 0.80, 0.50)
 RUG = ((0.46, 0.22, 0.18), (0.42, 0.35, 0.28), (0.20, 0.30, 0.36))    # the rugs of the upper room: field, border, the globe's sea
 BRASS = (0.72, 0.56, 0.24)
+RADIO, RADIO_PANEL = (0.40, 0.46, 0.42), (0.62, 0.64, 0.56)                # the radio's enamel, and its panel a step lighter
 
 
 def frames():
@@ -76,11 +77,6 @@ def front(blk, xm):
     return (blk.x0 - xm, blk.x1 - xm, blk.y0 - O["y0"], blk.y1 - O["y0"], blk.z0, blk.z1)
 
 
-# where the stair's slabs lie on the quay in B (u, v, turn, tilt in the front's frame), and the length of its rail among them: placed for this front
-DEBRIS = ((-1.6, -0.7, 0.3, 0.06), (-0.7, -1.5, -0.5, -0.1), (0.4, -0.9, 1.2, 0.18), (1.3, -1.9, 0.1, 0.0), (2.0, -0.6, -0.9, 0.08))
-RAIL_DOWN = ((-1.2, -2.0, 0.03), (0.9, -2.4, 0.05))          # its ends, z over the quay
-
-
 def landing(b, Mm, xm, sill):
     """The stone landing on its corbels (the plan's blocks, both moments) and the tiled hood over the door: parts of the library."""
     P.landing(b, Mm, front(OS.landing()[0], xm), [xc - xm for xc in SP.corbel_us(O["landing"])], sill)
@@ -88,31 +84,80 @@ def landing(b, Mm, xm, sill):
     P.hood(b, Mm, H["x"][0] - xm, H["x"][1] - xm, sill + H["z"], H["out"], math.radians(H["pitch"]), H["t"])
 
 
-def stair(b, Mm, rng, moment, xm):
-    """The stair, its rail and its gate (A, shut for the fair), or what is left of them (B: the stair's scar, stubs and slabs, a length of the rail on the
-    stones, the stumps of the landing's rail): parts of the library, each standing or fallen by its age in spec."""
+def stair(b, Mm, xm):
+    """The stair, its rail and the fixed screen beside its gate: parts of the library. The gate's leaf and the upper door move, so they are things of the town file
+    (island/parts/radio_room.py)."""
     T = treads()
     st, rh = O["stair"], O["rail"]["h"]
     out = st["out"]
     la, lb = O["landing"]["x"][0] - xm, O["landing"]["x"][1] - xm
     lv, sill = -O["landing"]["out"] + 0.025, PAD + O["sill"]
-    P.stair(b, Mm, st, T, moment, rng, PAD, debris=DEBRIS)
-    if P.standing(O["rail"], moment):
-        v = -out + 0.025
-        P.railing(b, Mm, [(T[k][0] + 0.06, v, T[k][2]) for k in range(0, len(T), 3)],                     # the stair's: a post on every third tread
-                  [((T[0][0] + 0.06, v, T[0][2]), (T[-1][1], v, T[-1][2]))], rh)
-        P.railing(b, Mm, [(la + (lb - la) * k / 4, lv, sill) for k in range(5)],                          # the landing's, and its end over the stair
-                  [((la, lv, sill), (lb, lv, sill)), ((la + 0.025, lv, sill), (la + 0.025, -out, sill))], rh)
-    else:
-        (ua, va, za), (uc, vc, zc) = RAIL_DOWN
-        b.tube(Mm["iron"], (ua, va, PAD + za), (uc, vc, PAD + zc), 0.02, n=5)              # a length of the rail, rusted, on the stones
-        P.stumps(b, Mm, [(la + 0.04, lv, sill), (lb - 0.04, lv, sill)])
-    if P.standing(O["gate"], moment):
-        foot, top = st["foot"] - xm, PAD + O["gate"]["h"]
-        end = T[O["gate"]["screen"] - 1][1]
-        P.gate(b, Mm, ((foot - 0.025, -out), (foot - 0.025, 0.0)), PAD, top)
-        P.gate(b, Mm, ((foot, -out + 0.025), (end, -out + 0.025)), PAD, top)                               # the screen along the first treads
-        P.lock(b, Mm, foot, PAD)
+    P.stair(b, Mm, st, T)
+    v = -out + 0.025
+    P.railing(b, Mm, [(T[k][0] + 0.06, v, T[k][2]) for k in range(0, len(T), 3)],                         # the stair's: a post on every third tread
+              [((T[0][0] + 0.06, v, T[0][2]), (T[-1][1], v, T[-1][2]))], rh)
+    P.railing(b, Mm, [(la + (lb - la) * k / 4, lv, sill) for k in range(5)],                              # the landing's, and its end over the stair
+              [((la, lv, sill), (lb, lv, sill)), ((la + 0.025, lv, sill), (la + 0.025, -out, sill))], rh)
+    foot, top = st["foot"] - xm, PAD + O["gate"]["h"]
+    P.gate(b, Mm, ((foot, v), (T[O["gate"]["screen"] - 1][1], v)), PAD, top)                                # the screen along the first treads
+
+
+def radio(b, Mm, z1, xm):
+    """The radio on the table (spec.OFFICE radio), its face to the south: a case of enamelled steel on four feet, the panel, the ring of the dial and the slot of the scale (what
+    shines in them is the thing `radio`), the cloth of the loudspeaker behind its slats, three knobs; the earphones and the microphone beside it, and the wire of the aerial up
+    to the front wall, where its bracket is outside (spec.AERIAL lead)."""
+    R = O["radio"]
+    (a, c), (v0, v1), h = (R["x"][0] - xm, R["x"][1] - xm), R["v"], R["h"]
+    case, panel, dark = Mm["radio"], Mm["radio_panel"], Mm["iron"]
+    for u in (a + 0.05, c - 0.11):
+        for v in (v0 + 0.04, v1 - 0.1):
+            b.box(dark, u, u + 0.06, v, v + 0.06, z1, z1 + 0.03)
+    b.box(case, a, c, v0, v1, z1 + 0.03, z1 + h - 0.03)
+    b.box(case, a + 0.03, c - 0.03, v0 + 0.03, v1 - 0.03, z1 + h - 0.03, z1 + h)                           # its top a step in, the edge softened
+    b.box(panel, a + 0.03, c - 0.03, v0 - 0.008, v0, z1 + 0.06, z1 + h - 0.05)
+    dx, _dy, dz = RR.dial()
+    b.tube(Mm["brass"], (dx - xm, v0, dz), (dx - xm, v0 - 0.022, dz), 0.125, n=20)
+    su, sz = c - 0.30, z1 + 0.36
+    b.box(dark, su - 0.215, su + 0.215, v0 - 0.012, v0 - 0.008, sz - 0.04, sz + 0.04)
+    b.box(dark, su - 0.215, su + 0.02, v0 - 0.012, v0 - 0.008, z1 + 0.09, z1 + 0.29)                        # the loudspeaker
+    for k in range(5):
+        b.box(panel, su - 0.215, su + 0.02, v0 - 0.02, v0 - 0.012, z1 + 0.105 + 0.038 * k, z1 + 0.122 + 0.038 * k)
+    for (u, z, r) in ((su + 0.09, z1 + 0.235, 0.028), (su + 0.175, z1 + 0.235, 0.028), (su + 0.132, z1 + 0.135, 0.045)):
+        b.tube(dark, (u, v0 - 0.008, z), (u, v0 - 0.045, z), r, n=12)
+        b.box(panel, u - 0.003, u + 0.003, v0 - 0.049, v0 - 0.045, z, z + 0.85 * r)                          # its pointer
+    for k in range(4):                                                                                    # a row of switches under the scale
+        su_ = su - 0.19 + 0.055 * k
+        b.tube(dark, (su_, v0 - 0.008, z1 + 0.305), (su_, v0 - 0.03, z1 + 0.313), 0.007, n=6)
+    for u in (a + 0.016, c - 0.016):                                                                      # a handle at each end of the face, a screw at each corner of the panel
+        for z in (z1 + 0.17, z1 + 0.29):
+            b.tube(Mm["iron_grey"], (u, v0, z), (u, v0 - 0.04, z), 0.0075, n=6)
+        b.tube(Mm["iron_grey"], (u, v0 - 0.04, z1 + 0.16), (u, v0 - 0.04, z1 + 0.30), 0.0075, n=6)
+    for u in (a + 0.05, c - 0.05):
+        for z in (z1 + 0.08, z1 + h - 0.07):
+            b.tube(dark, (u, v0 - 0.008, z), (u, v0 - 0.012, z), 0.0075, n=8)
+    # the earphones lie before it, the microphone stands on its foot at the other end
+    eu, ev = a - 0.02, v0 - 0.17
+    for s in (-1, 1):
+        b.tube(dark, (eu + 0.075 * s, ev, z1), (eu + 0.075 * s, ev, z1 + 0.035), 0.042, n=12)
+    arc = [(eu + 0.075 * math.cos(t), ev + 0.13 * math.sin(t), z1 + 0.025) for t in (0.0, 0.7, 1.2, 1.94, 2.44, math.pi)]
+    for p, q in zip(arc, arc[1:]):
+        b.tube(Mm["iron_grey"], p, q, 0.009, n=5)
+    mu, mv = c + 0.14, v0 + 0.02
+    b.tube(dark, (mu, mv, z1), (mu, mv, z1 + 0.025), 0.06, n=12)
+    b.tube(Mm["iron_grey"], (mu, mv, z1 + 0.025), (mu, mv - 0.01, z1 + 0.2), 0.009, n=6)
+    b.tube(dark, (mu, mv + 0.012, z1 + 0.225), (mu, mv - 0.045, z1 + 0.24), 0.033, n=12)
+    def cable(pts, r):                                                                                    # through its points in one curve
+        line = [Vector(p) for p in pts]
+        for _ in range(2):                                                                                # its corners cut twice
+            line = line[:1] + [x for p, q in zip(line, line[1:]) for x in (p.lerp(q, 0.25), p.lerp(q, 0.75))] + line[-1:]
+        for p, q in zip(line, line[1:]):
+            b.tube(dark, p, q, r, n=5)
+    cable([(eu + 0.115, ev, z1 + 0.012), (eu + 0.2, ev - 0.03, z1 + 0.006), (eu + 0.3, v0 - 0.08, z1 + 0.006), (eu + 0.33, v0 - 0.004, z1 + 0.05)], 0.004)
+    cable([(mu, mv + 0.05, z1 + 0.012), (mu + 0.01, mv + 0.16, z1 + 0.006), (mu - 0.06, mv + 0.2, z1 + 0.006), (c, mv + 0.18, z1 + 0.07)], 0.004)
+    lu, lz = spec.AERIAL["lead"][0] - xm, spec.AERIAL["lead"][2] - 0.1
+    # the aerial's wire hangs along the slope of the roof and over the back of the case into it
+    cable([(c - 0.1, v1 - 0.002, z1 + 0.3), (c - 0.1, v1 + 0.07, z1 + 0.36), (c - 0.09, v1 + 0.04, z1 + h + 0.12), (0.5 * (c + lu), 2.2, z1 + h + 0.22), (lu, 1.2, lz - 0.45), (lu, O["wall"], lz)], 0.006)
+    b.box(Mm["iron_grey"], lu - 0.05, lu + 0.05, O["wall"], O["wall"] + 0.03, lz - 0.06, lz + 0.06)
 
 
 def materials(M, moment):
@@ -133,6 +178,7 @@ def materials(M, moment):
                 rug_edge=kit.flat("office_rug_edge_" + s, RUG[1] if s == "A" else kit.faded(RUG[1])),
                 globe=kit.flat("office_globe", RUG[2]), brass=kit.flat("office_brass", BRASS),
                 spines=[kit.flat("office_spine_%d_%s" % (k, s), c if s == "A" else kit.faded(c)) for k, c in enumerate(SPINES)],
+                radio=kit.flat("office_radio_" + s, of(RADIO)), radio_panel=kit.flat("office_radio_panel_" + s, of(RADIO_PANEL)),
                 belt_red=kit.flat("office_belt_red_" + s, BELT[0] if s == "A" else kit.faded(BELT[0])),
                 belt_white=kit.flat("office_belt_white_" + s, BELT[1] if s == "A" else kit.faded(BELT[1])))
 
@@ -360,14 +406,14 @@ def rooms(b, Mm, moment, xm):
         for vv in (f0, back):
             b.tube(timber, (uc, vv, eave + (f0 + ov) * tanp - 0.06), (uc, d / 2, under - 0.02), 0.06, n=4)
         uc += 1.2
-    # ---- the upper room's things: large pieces on the walls, the chart table the focus, rugs that make two places of the floor
+    # ---- the upper room's things: large pieces on the walls, the table with the radio the focus, rugs that make two places of the floor
     def rug(u0, u1, v0, v1):
         b.box(Mm["rug_edge"], u0, u1, v0, v1, sill + 0.006, sill + 0.016)
         b.box(Mm["rug"], u0 + 0.18, u1 - 0.18, v0 + 0.18, v1 - 0.18, sill + 0.016, sill + 0.02)
         b.box(Mm["rug_edge"], u0 + 0.5, u1 - 0.5, v0 + 0.5, v1 - 0.5, sill + 0.02, sill + 0.023)
         b.box(Mm["rug"], u0 + 0.58, u1 - 0.58, v0 + 0.58, v1 - 0.58, sill + 0.023, sill + 0.026)
 
-    # the chart table (the plan's) by the door: a thick top on an apron and six turned legs, a chart spread on it, the lamp, lit in B; two chairs, a stool
+    # the table (the plan's) by the door: a thick top on an apron and six turned legs, the radio on it, the lamp; two chairs, a stool
     a0, a1, c0, c1, z0, z1 = blk["table"]
     rug(a0 - 0.9, min(a1 + 0.6, e1 - 0.12), c0 - 0.8, c1 + 1.1)
     b.box(wood, a0 - 0.05, a1 + 0.05, c0 - 0.05, c1 + 0.05, z1 - 0.07, z1)
@@ -376,13 +422,11 @@ def rooms(b, Mm, moment, xm):
         for c in (c0 + 0.1, c1 - 0.2):
             b.box(wood, a, a + 0.1, c, c + 0.1, z0, z1 - 0.22)
     b.box(timber, a0 + 0.12, a1 - 0.12, (c0 + c1) / 2 - 0.04, (c0 + c1) / 2 + 0.04, z0 + 0.14, z0 + 0.2)
-    b.box(Mm["chart"], a0 + 0.15, a0 + 1.55, c0 + 0.12, c1 - 0.12, z1, z1 + 0.006)
-    b.box(Mm["chart_sea"], a0 + 0.5, a0 + 1.45, c0 + 0.2, c1 - 0.35, z1 + 0.006, z1 + 0.009)
-    for (a, c, k) in ((a0 + 0.22, c1 - 0.3, 0), (a0 + 1.3, c0 + 0.18, 2)):          # ledgers that hold its corners down
-        b.box(Mm["spines"][k], a, a + 0.3, c, c + 0.22, z1 + 0.006, z1 + 0.07)
+    radio(b, Mm, z1, xm)
+    b.box(Mm["spines"][0], a1 - 0.45, a1 - 0.15, c1 - 0.32, c1 - 0.1, z1, z1 + 0.06)                         # a ledger, and beside it the sheets not yet written on
     if moment == "A":
-        b.box(Mm["paper"], a1 - 0.75, a1 - 0.3, c0 + 0.12, c0 + 0.5, z1, z1 + 0.04)
-    chair(b, wood, (a0 + a1) / 2 - 0.5, c1 + 0.5, sill, turn=-0.1)
+        b.box(Mm["paper"], a1 - 0.95, a1 - 0.65, c1 - 0.5, c1 - 0.1, z1, z1 + 0.03)
+    chair(b, wood, sum(O["radio"]["x"]) / 2 - xm, c0 - 0.42, sill, turn=math.pi)                            # before the radio, its back to the windows of the front
     chair(b, wood, (a0 + a1) / 2 + 0.55, c1 + 0.55, sill, turn=0.25)
     su, sv = a0 - 0.5, c0 + 0.5                                                   # a three-legged stool at its end
     b.tube(wood, (su, sv, sill + 0.44), (su, sv, sill + 0.5), 0.19, n=10)
@@ -577,7 +621,7 @@ def build(M, reveal, frame_w):
             for (u0, u1, zz0, zz1) in ((a - 0.16, a, z_, top), (c, c + 0.16, z_, top), (a - 0.16, c + 0.16, top, top + 0.16)):
                 b.box(Mm["tone"], u0, u1, -0.008, 0.0, zz0, zz1)
         landing(b, Mm, xm, sill)
-        stair(b, Mm, rng, moment, xm)
+        stair(b, Mm, xm)
         g0, g1 = gd[0] - 0.25, gd[1] + 0.25                                                               # the sign over the door
         sign = Matrix.Translation(((g0 + g1) / 2, -0.04, door_top + 0.42))
         if moment == "B":
@@ -586,17 +630,14 @@ def build(M, reveal, frame_w):
         b.cube(Mm["tone"], sign @ Matrix.Translation((0.0, -0.022, 0.0)), (g1 - g0 - 0.16, 0.01, 0.2))
         kit.wall_lamp(b, Mm, gd[0] - 0.3, PAD + 3.0)
         if moment == "A":
-            # the door open, its leaf swung in against the west jamb; the upper door barred with planks inside its hole
-            kit.plank_doors(b, Mm, Mm["trim"], ud[0] + 0.02, ud[1] - 0.02, 0.1, sill + 0.01, up_top - 0.02, rng)
+            # the door open, its leaf swung in against the west jamb
             leaf = Matrix.Translation((gd[0] + 0.03, W + (gd[1] - gd[0]) / 2, PAD + O["door_h"] / 2 - 0.01))
             b.cube(Mm["trim"], leaf, (0.05, gd[1] - gd[0] - 0.04, O["door_h"] - 0.04))
         else:
-            # the door and a beam fallen across the doorway, inside the plan's block of them; the upper door open, one leaf hanging
+            # the door and a beam fallen across the doorway, one leaning on the other
             leaf = Matrix.Translation(((gd[0] + gd[1]) / 2, -0.1, PAD + O["door_h"] / 2 - 0.03)) @ Matrix.Rotation(-0.2, 4, "X")
             b.cube(Mm["trim"], leaf, (gd[1] - gd[0] - 0.12, 0.05, O["door_h"] - 0.1))
             b.tube(Mm["timber"], (gd[0] + 0.12, -0.28, PAD + 0.14), (gd[1] - 0.12, 0.0, door_top - 0.25), 0.1, n=6)
-            hang = Matrix.Translation((ud[0] - 0.35, -0.05, sill + O["upper_h"] / 2)) @ Matrix.Rotation(0.1, 4, "Y")   # swung back on the wall beside the hole
-            b.cube(Mm["trim"], hang, (0.6, 0.04, O["upper_h"] - 0.3))
         b.objects("office_front_" + moment, moment=moment)
         r = kit.Builder(F["south"])                                                                        # ---- inside: the two rooms
         rooms(r, Mm, moment, xm)

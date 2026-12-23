@@ -2,7 +2,7 @@
 // down a slip, a thing taken and given to a person, a mark read.
 // Data:      each thing comes from the model (data/town.dlt, scene/Town.h ThingDef): a handle and boxes, each box in
 //            one or both moments and in one state (shut or open), and, for a thing that exists only after another is
-//            open, the name of that one (`after`).
+//            open, the name of that one (`after`; with a ! before it, for a thing that is there while the other is shut).
 // Verbs:     what the prompt says: OPEN (a gate), PUSH (a crate), TAKE (a paper: it goes to the hands, one thing at a
 //            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
@@ -166,6 +166,7 @@ class Things
         m_open.assign(n, false);
         m_read.assign(n, false);
         m_after.assign(n, -1);
+        m_afterShut.assign(n, false);
         m_lastRead.clear();
         m_mesh.assign(n * 2 * scene::kStateCount, TriMesh{});
         m_moving.assign(n * scene::kStateCount, TriMesh{});
@@ -178,9 +179,13 @@ class Things
         }
         for (std::size_t i = 0; i < n; ++i)
         {
-            for (std::size_t k = 0; k < n && !town.things[i].after.empty(); ++k)
+            const std::string& after = town.things[i].after;
+            m_afterShut[i] = !after.empty() && after[0] == '!';
+            for (std::size_t k = 0; k < n && !after.empty(); ++k)
             {
-                m_after[i] = town.things[k].name == town.things[i].after ? static_cast<int>(k) : m_after[i];
+                m_after[i] = after.compare(m_afterShut[i] ? 1u : 0u, std::string::npos, town.things[k].name) == 0
+                                 ? static_cast<int>(k)
+                                 : m_after[i];
             }
             if (!IsSolid(town.things[i].verb))
             {
@@ -359,14 +364,15 @@ class Things
         return verb != Verb::Take && verb != Verb::Read;
     }
 
-    /// True when the thing is there at all: it has no `after`, or the thing it comes after is open.
+    /// True when the thing is there at all: it has no `after`, or the thing it comes after is open (with a ! before the
+    /// name: is shut, as the log paper with the noise is there while the aerial is bent).
     bool Exists(std::size_t i) const
     {
         if (i >= m_after.size())
         {
             return false;
         }
-        return m_after[i] < 0 || m_open[static_cast<std::size_t>(m_after[i])];
+        return m_after[i] < 0 || m_open[static_cast<std::size_t>(m_after[i])] != m_afterShut[i];
     }
 
     /// True when the mark has been read.
@@ -657,6 +663,7 @@ class Things
     std::vector<bool> m_open;
     std::vector<bool> m_read;
     std::vector<int> m_after; ///< the index of the thing that this one comes after, or -1
+    std::vector<bool> m_afterShut; ///< it is there while that thing is shut, and not once it is open
     std::vector<TriMesh> m_mesh; ///< [thing][shut, open][prop state] (Slot), without the movers
     std::vector<TriMesh> m_moving; ///< [thing][prop state] (MovingSlot): the movers of a thing to push, where they stand now
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started

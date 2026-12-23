@@ -250,9 +250,10 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     for (const ThingDef& t : things)
     {
         bool found = t.after.empty();
+        const std::string after = t.after.substr(!t.after.empty() && t.after[0] == '!' ? 1u : 0u);
         for (const ThingDef& u : things)
         {
-            found = found || u.name == t.after;
+            found = found || u.name == after;
         }
         ok = ok && found; // what a thing comes after is a thing of the town
     }

@@ -249,6 +249,10 @@ void TestRules()
         tl.things.push_back(gate);
         tl.things.push_back(late);
         tl.things.push_back(block);
+        town::ThingDef early = Def("early", town::Verb::Read, {60.0f, 1.0f, 0.0f}, "", "EARLY.");
+        early.after = "!gate"; // there while the gate is shut, in the place of the late one
+        early.boxes.push_back(Box(0, kNight, {60.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
+        tl.things.push_back(early);
         town::Things t4;
         t4.Init(tl);
         town::Moments m4;
@@ -256,14 +260,16 @@ void TestRules()
         const Vec3 atLate{60.0f, 0.0f, 0.5f};
         const Vec3 b4[3] = {{60.0f, 0.35f, 0.5f}, {60.0f, 0.95f, 0.5f}, {60.0f, 1.55f, 0.5f}};
         CHECK(!t4.Exists(1) && !t4.Exists(2) && t4.Exists(0) && t4.Reachable(atLate, 0) == -1);
+        CHECK(t4.Exists(3) && t4.Reachable(atLate, 1) == 3);
         CHECK(t4.Use(atLate, b4, 3, 0.35f, 0, m4, tr4) == TR::Nothing && !t4.IsRead(1));
         dl::scene::SceneObject o4[16] = {};
-        CHECK(t4.AddDraw(o4, 0, 16, tr4) == 2); // the gate (one box in both states): not the late thing
+        CHECK(t4.AddDraw(o4, 0, 16, tr4) == 3); // the gate (one box in both states) and the early thing: not the late one
         t4.ApplyTo(m4);
         Vec3 c{70.0f, 1.0f, 3.7f}; // 0.2 m from the face of the block
         CHECK(m4.PushOut(c, 0.3f, 0) == 0.0f); // the block of the late thing is not solid yet
         const Vec3 atGate{50.0f, 0.0f, 0.5f};
         CHECK(t4.Use(atGate, b4, 3, 0.35f, 0, m4, tr4) == TR::Opened && t4.Exists(1) && t4.Exists(2));
+        CHECK(!t4.Exists(3) && t4.Reachable(atLate, 1) == 1);
         CHECK(t4.Reachable(atLate, 0) == 1 && t4.Use(atLate, b4, 3, 0.35f, 0, m4, tr4) == TR::Read);
         CHECK(t4.IsRead(1) && !t4.IsRead(0) && t4.LastRead() == "Q2" && t4.Text() == "LATE.");
         c = {70.0f, 1.0f, 3.7f};
@@ -476,7 +482,8 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 22); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two
+    CHECK(t.things.size() == 27); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
+                                  // the way to the radio room and what is in it (tools/map/island/parts/radio_room.py)
     struct Want
     {
         const char* name;
@@ -495,6 +502,8 @@ void TestData()
                          {"child's lantern", town::Verb::Read, "Q4", ""},
                          {"keeper's log", town::Verb::Read, "Q4", ""},
                          {"chalk map", town::Verb::Read, "Q4", ""},
+                         {"log paper noise", town::Verb::Read, "", "!aerial night"},
+                         {"log paper clear", town::Verb::Read, "", "aerial night"},
                          {"chalk 3", town::Verb::Read, "Q4", ""},
                          {"chalk 4", town::Verb::Read, "Q4", ""},
                          {"chalk 5", town::Verb::Read, "Q4", ""}};

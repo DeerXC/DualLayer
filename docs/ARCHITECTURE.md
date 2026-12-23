@@ -140,6 +140,8 @@ E at a thing in A changes it in A and B together; in B only marks are read.
 The mark of a changed thing is one for all states, so a thing opened in the evening is open at noon too: `Things` holds what is changed now, and the moment a change was made in belongs to `Day`.
 An opening that would close on the body is refused.
 A thing with no line of text is used by no hand: a condition of the day sets it (`Things::Set`), with no trace. The aerial (DESIGN 8.8, `island/parts/aerial.py`) is two of them, one for the evening and one for the storm night: shut is bent, open is straight.
+The gate of the office's stair, its upper door and the radio's dial are such things as well (`island/parts/radio_room.py`): each has a box for the days and one for the storm night, so the way up is open in one state with no state on a mesh.
+A name after `!` in `after` is there while the other thing is shut: the log paper with the noise gives way to the one with the warning when the aerial of the night stands straight.
 Rejected: a baked piece for each shape, because the static batches are made once for each prop state and could follow a condition only by a batch of their own.
 
 ## Collision and the walking body
@@ -184,7 +186,7 @@ Why in the config and not in the town file: a change of the light is tuned by ey
 It chooses from two lists, each with its own scale: the fixed lamps of the town and the moving ones, today the torch at the traveller's hand (`town::TorchLamp`, B only, `[lighting] torch`; DESIGN 3.7), which take their places first; the fixed lamps take the `lamps` of the set. For the town the torch stands 2 m over the hand and shines `torch_pool` times as bright (`LampsAt`), a beam held at the ground: its pool is wide and even, and the figure takes only the light of the hand.
 The lights of the clear night go out by one number, `Models::SetLightsOut` (0 on .. 1 out; DESIGN 5.1 beat 4), which the caller moves over some seconds; no clock runs. What is left of a lamp stands beside its colour in the buffer: its image in the water, far brighter than the screen's white, takes the square of it more, or it would stand whole until the lamp is dark.
 Each light has a moment on that number (`OutMoment` in `render/IslandLights.h`): from its height, the summit at 0.1 and the quay last at 1, spread by a draw of its own, and it fades over 0.06 before it (`LightLeft`, in C++ for the lamps and, as each picture is drawn, for their halos (`HaloGlow`), in `shaders/lighting.hlsli` for the glass).
-`TimeLights` (`scene/Lamps.h`) writes the moment into the vertices of the baked town once: a lamp's glass takes that of the nearest lamp, a window that of its own height, the church's never. The prop states of a lamp in the town file say the rest (`spec.LAMP_NIGHTS`): one without the storm bit is dark in the storm, one without the festival bit from the start of the clear night.
+`TimeLights` (`scene/Lamps.h`) writes the moment into the vertices of the baked town once: a lamp's glass takes that of the nearest lamp, a window that of its own height, those of the church and of the radio room never. The prop states of a lamp in the town file say the rest (`spec.LAMP_NIGHTS`): one without the storm bit is dark in the storm, one without the festival bit from the start of the clear night.
 Rejected: a list of lamps changed at run time, because the glass and the windows are baked and would need the town uploaded again.
 On a surface the light falls with the square of the distance, softened by 6 m^2 (`LampAttenuation`, `LAMP_SOFT`), as from a lantern and no point: a wall a metre from a lamp has 2.5 times the light of the ground 3.4 m under it. It has the hue of `[lighting] lamp_light`, a peach (`LampsAt`); the glass, the glow in the air and the image on the water keep the amber of the palette. An amber with hardly any blue, multiplied channel by channel with a mint wall, makes it lemon.
 
@@ -742,7 +744,7 @@ dlt.py, scene/TownFile.h      the town file: the art meshes and the colliders
 A hand-made building has its solids written once, in `tools/map/island/solids/`.
 A module there turns spec's numbers into blocks (role, what, extent) and imports nothing but spec, so the generator (which emits them as `Kind::Collider`) and the look script (which draws stone and timber on them) read the same shape.
 What recurs on fronts is a part: `solids/parts.py` for the blocks that are walked on or stop the body, `art/harbour/parts.py` for its drawing, both from one dict in spec.
-B is a part's `age`: "fallen" leaves no solid and draws the scar, the stubs and the debris; `missing` is a share of small pieces gone.
+In B a share of a part's small pieces is gone (`missing`).
 
 ### What the plan keeps
 

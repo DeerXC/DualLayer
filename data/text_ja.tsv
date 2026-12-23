@@ -64,6 +64,10 @@ stone block	石材
 apple crate	りんご箱
 paper lantern	紙ちょうちん
 aerial	アンテナ
+gate	門
+door	扉
+radio	無線機
+log paper	記録用紙
 keeper's log	灯台守の日誌
 chalk drawing	チョークの絵
 
@@ -92,3 +96,6 @@ CHALK: THE LITTLE HOUSE, A BOAT, AND NOW A TOWER. THE CHILD WALKED THIS WAY.	チ
 CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.	墓地の壁にチョーク：塔、階段、×で消された扉。子どもは入り口を探していた。
 A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.	木箱の足もとに、消えた紙ちょうちん。小さな誰かが、ここにいた。
 THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR THE CHILD. I DID NOT LIGHT THE LAMP. AT DAWN I FOUND THE CHILD UNDER THE BELL STAIR.	灯台守の日誌、最後の行：子どもを探しに下りた。灯りはともさなかった。夜明けに、鐘楼の階段の下で子どもを見つけた。
+# placeholders until the author's words come: the log paper of the radio room (docs/DESIGN.md 8.8)
+THE LOG: 17:30 NOISE. 18:00 NOISE. 19:00 NOISE. NOTHING ELSE.	記録用紙：「17:30　ザーーー。18:00　ザーーー。19:00　ザーーー……」雑音ばかりだ。
+THE LOG: 17:30 STORM WARNING FROM THE MAINLAND, LANDFALL AROUND MIDNIGHT. ALL BOATS CALLED BACK. THE FESTIVAL ENDS BY NINE.	記録用紙：「17:30　本土より暴風警報。上陸は深夜ごろ。漁船はすべて呼び戻した。祭りは九時まで。」

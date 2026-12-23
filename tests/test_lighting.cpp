@@ -746,7 +746,7 @@ void TestTownLamps()
         const tn::Lamp& l = t.lamps[i];
         const float lin = dl::batch_detail::SrgbToLinear(l.color[1]) * l.intensity;
         same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].states == l.states &&
-               lights[i].range == l.range && lights[i].pos[1] == l.at.y && lights[i].halo == tn::kLampHalo;
+               lights[i].range == l.range && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength ? 0.0f : tn::kLampHalo);
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
     CHECK(same && phases);
@@ -767,6 +767,14 @@ void TestTownLamps()
               l.diffuse.y > l.diffuse.z); // warm: red over green over blue
         CHECK(shown.x < 1.0f && shown.x > 0.2f);
     }
+}
+
+/// What stays lit in the storm: the inside of the church, and the upper room of the harbour office with the dial of its radio.
+bool StaysLit(const float p[3])
+{
+    const bool church = p[0] < -34.0f && p[1] > 24.0f;
+    const bool radio = p[0] > -3.0f && p[0] < 6.2f && p[1] > 5.0f && p[1] < 9.6f && p[2] > -19.7f && p[2] < -11.1f;
+    return church || radio;
 }
 
 void TestLightsGoOut()
@@ -792,7 +800,7 @@ void TestLightsGoOut()
     CHECK(dl::LightLeft(dl::kOutFirst, 0.0f) == 1.0f && dl::LightLeft(dl::kOutBefore, 0.0f) == 0.0f);
 
     // the lamps of the town: dark from the start are those the map leaves dark on the festival night; at 1 only those that burn
-    // through the storm are left, and these are the church's
+    // through the storm are left: the two of the church and the radio's
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
     int dark = 0, stay = 0, storm = 0;
@@ -804,10 +812,10 @@ void TestLightsGoOut()
         stay += dl::LightLeft(l.out, 1.0f) > 0.0f ? 1 : 0;
         storm += inStorm ? 1 : 0;
         right = right && (dl::LightLeft(l.out, 0.0f) == 1.0f) == ((l.states & dl::scene::kFestival) != 0u);
-        right = right && (l.out == dl::kNeverOut) == inStorm && (!inStorm || (l.pos[0] < -38.0f && l.pos[1] > 24.0f));
+        right = right && (l.out == dl::kNeverOut) == inStorm && (!inStorm || StaysLit(l.pos));
     }
     std::printf("  lights out: %d lamps dark from the start, %d stay, %d burn in the storm\n", dark, stay, storm);
-    CHECK(right && dark <= 3 && stay == storm && storm == 2);
+    CHECK(right && dark <= 3 && stay == storm && storm == 3);
     // the choice of a frame and the halos follow it
     const dl::PointLight& quay = lamps[1];
     const float eye[3] = {quay.pos[0], quay.pos[1], quay.pos[2]};
@@ -820,15 +828,15 @@ void TestLightsGoOut()
     CHECK(all.count > less.count && less.count > none.count);
     for (int i = 0; i < none.count; ++i)
     {
-        CHECK(none.pos[i][0] < -38.0f); // the church's
+        CHECK(StaysLit(none.pos[i]));
     }
     static dl::scene::SceneObject table[200];
     CHECK(tn::AddHalos({quay}, eye, 0.1f, 0.0f, table, 0, 200) == 1);
     CHECK(dl::HaloGlow(table[0], 1.0f, 0.0f) > 0.0f && dl::HaloGlow(table[0], 1.0f, 1.0f) == 0.0f); // its glow leaves with it
     CHECK(dl::HaloGlow(table[0], 1.0f, dl::kLightsOn) > 0.0f);
 
-    // the baked town: the glass of a lamp shines in the storm only when it never goes out; the church's windows never go out, the
-    // others all do; nothing that shines is left without a moment
+    // the baked town: the glass of a lamp shines in the storm only when it never goes out; the church's windows and the one over the radio never go
+    // out, the others all do; nothing that shines is left without a moment
     dl::BatchMesh mesh = t.Bake(tn::TownData::kBase);
     tn::TimeLights(mesh, lamps);
     int glass = 0, church = 0, windows = 0, wrong = 0;
@@ -844,7 +852,7 @@ void TestLightsGoOut()
         {
             ++windows;
             church += never ? 1 : 0;
-            wrong += never && !(v.position[0] < -34.0f && v.position[1] > 24.0f && v.params[1] == 0.0f) ? 1 : 0;
+            wrong += never && !(StaysLit(v.position) && v.params[1] == 0.0f) ? 1 : 0;
             wrong += !never && v.params[2] > 1.0f ? 1 : 0;
         }
         else
@@ -852,7 +860,7 @@ void TestLightsGoOut()
             wrong += v.params[3] > 0.0f || v.colorB[3] > 0.0f ? 1 : 0;
         }
     }
-    std::printf("  lights out: %d vertices of the glass of lamps, %d of windows, %d of the church's\n", glass, windows, church);
+    std::printf("  lights out: %d vertices of the glass of lamps, %d of windows, %d of them stay\n", glass, windows, church);
     CHECK(wrong == 0 && glass > 100 && church > 100 && windows > 4 * church);
 }
 
@@ -884,7 +892,16 @@ void TestHalos()
             lit = lit || chosen.pos[i][1] == torch[0].pos[1];
         }
         CHECK(lit && chosen.count == std::min(static_cast<int>(close.size()) + 1, dl::kMaxLamps));
-        CHECK(static_cast<int>(close.size()) + 1 <= dl::kMaxLamps); // one more lamp in the town and one is left out
+        // the lamps that shine together in a state, the torch in the storm: one more in the evening and one is left out
+        for (unsigned int bit = 1u; bit <= dl::scene::kAllStates; bit <<= 1)
+        {
+            int together = (torch[0].states & bit) != 0u ? 1 : 0;
+            for (const dl::PointLight& l : lamps)
+            {
+                together += (l.states & bit) != 0u ? 1 : 0;
+            }
+            CHECK(together <= dl::kMaxLamps);
+        }
     }
     // near the first lamp of the quay: one halo for each lamp within reach, in the states the lamp shines in
     const dl::PointLight& first = lamps.front();

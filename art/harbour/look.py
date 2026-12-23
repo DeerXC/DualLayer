@@ -434,18 +434,15 @@ def quay_props():
 def build_quay(M):
     """The props of the quay along the row: the bollards (a line from three of them to the water, a coil of rope by three) and the lamps, in both
     moments as the plan's are; benches against the shop and the cafe, fish crates and heaps of net
-    before the two boat stores, in A only (the living past). The lamp at the sea stair is broken in B (spec.QUAY_LAMPS dark_b)."""
+    before the two boat stores, in A only (the living past)."""
     rng = random.Random(53)
-    both, past, now = kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4))
+    both, past = kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4))
     z = PAD
     for kind, x, y, extra in quay_props():
         if kind == "bollard":
             kit.bollard(both, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x in ROPED else None)
             if x in COILED:
                 kit.coil(past, M, x + 0.75, y + 0.35, z)
-        elif kind == "lamp" and x in spec.QUAY_LAMPS["dark_b"]:                                         # the lamp at the sea stair: lit in A, broken in B
-            kit.quay_lamp(past, M, x, y, z, plan.LAMP_H)
-            kit.quay_lamp(now, M, x, y, z, plan.LAMP_H, broken=True)
         elif kind == "lamp":
             kit.quay_lamp(both, M, x, y, z, plan.LAMP_H)
         elif kind == "bench":
@@ -456,7 +453,6 @@ def build_quay(M):
             kit.net_heap(past, M, x, y, z, rng)
     both.objects("quay")
     past.objects("quay_a", smooth=("net", "float"), moment="A")
-    now.objects("quay_b", moment="B")
 
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for

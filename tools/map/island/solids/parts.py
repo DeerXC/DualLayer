@@ -1,5 +1,5 @@
 """The parts library of the hand-made buildings (docs/ARCHITECTURE.md, Hand-made art): the pieces that recur on their fronts, each turned from its numbers
-in spec (one dict a part, its `age` what twelve years did to it in B) into the blocks that are walked on or stop the body. The look script draws the same
+in spec (one dict a part) into the blocks that are walked on or stop the body. The look script draws the same
 part on the same blocks with the same numbers (art/harbour/parts.py), so a new building is mostly a list of parts.
 
 A part is placed on a face: a wall's outer plane, given by the side it looks to and where that plane is. On a face, u runs along the wall (left to right
@@ -28,11 +28,6 @@ def block(face, role, what, u0, u1, v0, v1, z0, z1):
     raise ValueError("a face looks to the four sides of the compass, not %r" % (face.side,))
 
 
-def standing(part, moment):
-    """Whether the part stands in the moment: in B not when its age says it has fallen."""
-    return moment == "A" or part.get("age", {}).get("b") != "fallen"
-
-
 def treads(stair, to_u, height, base_z):
     """The treads of a stair along a wall from its foot (stair["foot"]) to `to_u`, rising `height` from `base_z`: (u from, u to, top z), each rising
     height / n."""
@@ -41,11 +36,8 @@ def treads(stair, to_u, height, base_z):
     return [(foot + k * run, foot + (k + 1) * run, base_z + rise * (k + 1)) for k in range(n)]
 
 
-def hung_stair(face, part, to_u, height, base_z, moment):
-    """A stair hung on the wall: each tread a block resting on the one below, coming `out` from the face. None in a moment it has fallen in (its stubs
-    in B are only drawn)."""
-    if not standing(part, moment):
-        return []
+def hung_stair(face, part, to_u, height, base_z):
+    """A stair hung on the wall: each tread a block resting on the one below, coming `out` from the face."""
     return [block(face, "stone", "tread", a, b, -part["out"], 0.0, top - part["t"], top) for a, b, top in treads(part, to_u, height, base_z)]
 
 
@@ -66,11 +58,9 @@ def stone_landing(face, part, top_z):
     return out
 
 
-def railing(face, part, spans, moment):
+def railing(face, part, spans):
     """A railing as solids: each span a thin wall `h` high, ("u", u0, u1, v, z) along the face or ("v", u, v0, v1, z) out from it, `thick` deep toward
     the face or toward +u, from z up."""
-    if not standing(part, moment):
-        return []
     h, t = part["h"], part["thick"]
     out = []
     for kind, a, b, c, z in spans:
@@ -81,14 +71,10 @@ def railing(face, part, spans, moment):
     return out
 
 
-def iron_gate(face, part, thick, at_u, out, base_z, screen_to, moment):
-    """A gate across the foot of a stair, at `at_u` from the face to `out` from it, `thick` deep away from the stair; and a screen as high along the
-    stair's open side to `screen_to`, so that the stair is not climbed past it."""
-    if not standing(part, moment):
-        return []
-    top = base_z + part["h"]
-    return [block(face, "iron", "gate", at_u - thick, at_u, -out, 0.0, base_z, top),
-            block(face, "iron", "screen", at_u, screen_to, -out, -out + thick, base_z, top)]
+def gate_screen(face, part, thick, at_u, out, base_z, screen_to):
+    """The screen beside a gate at `at_u` across the foot of a stair, as high as the gate, along the stair's open side to `screen_to`, so that the stair is not climbed past
+    the gate. The gate's leaf moves, so it is a thing (parts/radio_room.py)."""
+    return [block(face, "iron", "screen", at_u, screen_to, -out, -out + thick, base_z, base_z + part["h"])]
 
 
 def tiled_hood(face, part, sill_z):

@@ -81,8 +81,8 @@ def slice_plan(made=None):
     P += [quay_w, heap, quay_e, pier, gangway, mole, slip, hut, hut_step]
     E += [Edge('heap', 'passage', 'step', (pw['foot'][0], pw['foot'][1] - 0.3))]
 
-    # --- the harbour office: the ground floor is open (the desk); the upper room is barred and its landing shut off by the gate at the foot of the stair
-    # hung on the front, so neither is a floor of the plan
+    # --- the harbour office: the ground floor is open (the desk); the stair hung on the front is locked by day and open only in the storm night
+    # (island/parts/radio_room.py), so the landing and the upper room are no floors of the plan
     o = spec.OFFICE
     office_g = Platform('office_g', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), QUAY, H, 'room', name='the harbour office, ground floor')
     P += [office_g]

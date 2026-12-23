@@ -14,7 +14,7 @@
 namespace dl
 {
 inline constexpr float kLightsOn = -1.0f; ///< the number of a set of light whose lamps do not go out
-inline constexpr float kNeverOut = 2.0f;  ///< the moment of a light that stays (the church)
+inline constexpr float kNeverOut = 2.0f;  ///< the moment of a light that stays (the church, the office's radio)
 inline constexpr float kOutBefore = 0.0f; ///< the moment of a lamp that is out on the clear night from the start
 inline constexpr float kOutFirst = 0.1f;  ///< the moment of the summit's first light; the quay's last is 1. TUNE
 inline constexpr float kOutSpread = 0.3f; ///< the part of the way over which the lights of one height leave. TUNE

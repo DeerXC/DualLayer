@@ -277,7 +277,8 @@ LABELS = {
     'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man', 'keeper searching': 'keeper',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
-    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
+    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'office gate': 'gate', 'office door': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
+    'log paper clear': 'log paper', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
     **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
 }
 

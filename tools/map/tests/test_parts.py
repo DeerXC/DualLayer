@@ -1,4 +1,5 @@
 """Tests of the parts library's solids (tools/map/island/solids/parts.py), from the project root:  python -m unittest discover -s tools/map/tests"""
+import math
 import os
 import sys
 import unittest
@@ -6,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from island import spec  # noqa: E402
-from island.parts import aerial  # noqa: E402
+from island.parts import aerial, radio_room  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -56,15 +57,7 @@ class AerialTest(unittest.TestCase):
                 self.assertLessEqual(len(box[6]), 32)
 
 
-class AgeTest(unittest.TestCase):
-    def test_a_fallen_part_has_no_solids_in_b(self):
-        O = spec.OFFICE
-        self.assertTrue(office.stair_solids("A"))
-        self.assertEqual(office.stair_solids("B"), [])
-        self.assertTrue(office.rail("A"))
-        self.assertEqual(office.rail("B"), [])
-        self.assertTrue(parts.standing(O["landing"], "B"))                 # stone lasts: the landing has no age
-
+class OfficeTest(unittest.TestCase):
     def test_the_stair_climbs_to_the_landing(self):
         O = spec.OFFICE
         T = office.stair_treads()
@@ -81,6 +74,36 @@ class AgeTest(unittest.TestCase):
             self.assertAlmostEqual(c.z1, slab.z0)
             self.assertTrue(slab.x0 <= c.x0 and c.x1 <= slab.x1)
             self.assertEqual(c.y1, slab.y1)                                # on the wall
+
+    def test_the_storm_opens_the_way_up(self):
+        """By day the gate closes the foot of the stair and the leaves close the upper door; in the storm night a body 0.7 m wide passes between what is left of both."""
+        O = spec.OFFICE
+        day, night = ({name: [b for b in boxes if b[1] == moment] for name, boxes in (("gate", radio_room.gate_boxes()), ("door", radio_room.door_boxes()))} for moment in "AB")
+
+        def corners(box):
+            (x, y, _z), (hu, hv, _h), yaw = box[3], box[4], box[5]
+            return [(x + a * hu * math.cos(yaw) - b * hv * math.sin(yaw), y + a * hu * math.sin(yaw) + b * hv * math.cos(yaw)) for a in (-1, 1) for b in (-1, 1)]
+        ys = [y for _x, y in corners(day["gate"][0])]
+        self.assertAlmostEqual(max(ys) - min(ys), O["stair"]["out"])
+        self.assertLess(max(y for _x, y in corners(night["gate"][0])), O["y0"] - O["stair"]["out"])        # outside the stair and its screen
+        u0, u1 = O["upper"]
+        west, east = ([x for x, _y in corners(b)] for b in night["door"])
+        self.assertGreater(min(east) - max(west), 0.9)  # 0.1 m of air on each side of the body
+        self.assertLess(sum(max(xs) - min(xs) for xs in ([x for x, _y in corners(b)] for b in day["door"])) - (u1 - u0), 0.0)
+
+    def test_the_papers_of_the_radio_room(self):
+        """Two papers in one place: the noise while the aerial of the night is bent, the warning once it is straight; both and the radio on the table."""
+        things = {t["name"]: t for t in radio_room.room_things()}
+        noise, clear = things["log paper noise"], things["log paper clear"]
+        self.assertEqual((noise["after"], clear["after"]), ("!aerial night", "aerial night"))
+        self.assertEqual(noise["handle"], clear["handle"])
+        a, b, c, d, _h = spec.OFFICE["upper_room"]["table"]
+        for t in (noise, clear, things["radio"]):
+            (x, y, _z), half = t["boxes"][0][3], t["boxes"][0][4]
+            self.assertTrue(a <= x - half[0] and x + half[0] <= b and c <= y - spec.OFFICE["y0"] - half[1] and y - spec.OFFICE["y0"] + half[1] <= d)
+        for t in things.values():
+            for box in t["boxes"]:
+                self.assertLessEqual(len(box[6]), 32)
 
 
 if __name__ == "__main__":

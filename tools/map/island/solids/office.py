@@ -1,6 +1,6 @@
 """The harbour office's solids (DESIGN 8.8; spec.OFFICE): the walls with their two doors, the stone landing 4.0 m over the quay on its corbels, the
-stair of A hung on the front with its rail, gate and screen, the floors, the desk, the furniture of the two rooms and their lamps, what fills the doors in each
-moment, the hood and the roof.
+stair hung on the front with its rail and screen, the floors, the desk, the furniture of the two rooms and their lamps, the hood and the roof. What opens (the gate at
+the foot of the stair, the upper door) is a thing of the town file (parts/radio_room.py).
 
 parts/harbour.py office emits them as the office's colliders; art/harbour/office.py draws on them. The front is the south wall, its outer face on y0, the
 back edge of the quay; "out" is toward the sea (-y).
@@ -18,7 +18,7 @@ FRONT = parts.Face("south", O["y0"])     # the front, the south wall's outer fac
 
 
 def stair_treads():
-    """The treads of the stair (A): (x from, x to, top z), from the foot to the landing, each rising sill / n."""
+    """The treads of the stair: (x from, x to, top z), from the foot to the landing, each rising sill / n."""
     return parts.treads(O["stair"], O["landing"]["x"][0], O["sill"], QUAY_Z)
 
 
@@ -43,25 +43,25 @@ def walls():
 
 
 def landing():
-    """The landing (both moments) and its two corbels."""
+    """The landing and its two corbels."""
     return parts.stone_landing(FRONT, O["landing"], SILL_Z)
 
 
-def stair_solids(moment):
-    """A: the treads, each resting on the one below. B: none (its stubs are only drawn)."""
-    return parts.hung_stair(FRONT, O["stair"], O["landing"]["x"][0], O["sill"], QUAY_Z, moment)
+def stair_solids():
+    """The treads, each resting on the one below."""
+    return parts.hung_stair(FRONT, O["stair"], O["landing"]["x"][0], O["sill"], QUAY_Z)
 
 
-def rail(moment):
-    """A: the rail along the open side of the stair and of the landing, the gate shut at the foot and its screen along the first treads."""
+def rail():
+    """The rail along the open side of the stair and of the landing, and the screen of the gate along the first treads."""
     st, la, lb = O["stair"], *O["landing"]["x"]
     out, lo = st["out"], O["landing"]["out"]
     T = stair_treads()
     spans = [("u", a, b, -out, top) for a, b, top in T]
     spans += [("u", la, lb, -lo, SILL_Z), ("v", la, -lo, -out, SILL_Z)]
     g = O["gate"]
-    return (parts.railing(FRONT, O["rail"], spans, moment)
-            + parts.iron_gate(FRONT, g, O["rail"]["thick"], st["foot"], out, QUAY_Z, T[g["screen"] - 1][1], moment))
+    return (parts.railing(FRONT, O["rail"], spans)
+            + parts.gate_screen(FRONT, g, O["rail"]["thick"], st["foot"], out, QUAY_Z, T[g["screen"] - 1][1]))
 
 
 def floors():
@@ -90,16 +90,6 @@ def room_lamp(room):
     """The warm lamp of a room (spec.OFFICE `room`['lamp']): (x, y, z) of its flame."""
     x, v, h = O[room]["lamp"]
     return x, O["y0"] + v, (QUAY_Z if room == "ground_room" else SILL_Z) + h
-
-
-def doors(moment):
-    """A: the upper door barred, its hole filled. B: the door and a beam fallen across the ground door, 0.3 m out from the wall to 0.3 m in."""
-    y0 = O["y0"]
-    if moment == "A":
-        u0, u1 = O["upper"]
-        return [Block("wood", "barred", u0, u1, y0, y0 + WALL, SILL_Z, SILL_Z + O["upper_h"])]
-    d0, d1 = O["door"]
-    return [Block("wood", "fallen door", d0 + 0.05, d1 - 0.05, y0 - 0.4, y0 + 0.2, QUAY_Z, QUAY_Z + O["door_h"])]
 
 
 def hood():

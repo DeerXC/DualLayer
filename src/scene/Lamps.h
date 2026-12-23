@@ -33,6 +33,7 @@ inline constexpr int kMaxHalos = 36;       ///< lamps that get halos in a frame 
 // 1.8 m across: 0.1 to 0.15 of the picture's height (DESIGN 6.3) for a lamp 12 to 17 m from the camera, with the lens
 // of 55 degrees.
 inline constexpr float kLampHalo = 2.4f;
+inline constexpr float kHaloStrength = 5.0f; ///< a lamp weaker than this has no halo: the dial of a radio lights its room, not the air
 
 // The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in B only. It is a point light
 // until the small beam is made (the renderer has point lights only).
@@ -56,7 +57,7 @@ inline float ToSrgb(float linear)
 
 /// The lamps of the town file as point lights, their sRGB colour made linear and multiplied by their strength. A phase
 /// of the flicker of its own for each, from where it stands. When it goes out on the clear night: never when it burns through
-/// the storm (the church), from the start when the map leaves it dark on the festival night, else by its height.
+/// the storm (the church, the office's radio), from the start when the map leaves it dark on the festival night, else by its height.
 inline std::vector<PointLight> TownLamps(const TownData& town)
 {
     std::vector<PointLight> out;
@@ -75,7 +76,7 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         l.states = lamp.states;
         l.flicker = lamp.flicker;
         l.phase = 6.2831853f * std::fmod(std::fabs(lamp.at.x * 12.9898f + lamp.at.z * 78.233f), 1.0f);
-        l.halo = kLampHalo;
+        l.halo = lamp.intensity < kHaloStrength ? 0.0f : kLampHalo;
         const float draw = scene::WindowDraw(static_cast<int>(out.size()));
         l.out = (l.states & scene::kStorm) != 0u      ? kNeverOut
                 : (l.states & scene::kFestival) == 0u ? kOutBefore
@@ -90,7 +91,7 @@ inline constexpr float kChurchReach = 16.0f; ///< UNITS: metres over the plan: f
 
 /// Writes into the baked town when each of its lights goes out (render/IslandLights.h), in the place of the shininess: the glass
 /// of a lamp (what shines and is no window) becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp
-/// is; a window has the moment of its height and its draw, but those of the church (the windows that glow in the storm round a
+/// is; a window has the moment of its height and its draw, but those of the church and of the radio room (they glow in the storm round a
 /// lamp that stays) are lit first (a draw of 0) and never go out.
 inline void TimeLights(BatchMesh& mesh, const std::vector<PointLight>& lamps)
 {

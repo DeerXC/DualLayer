@@ -17,7 +17,7 @@ Little-endian, every number a float32 unless said otherwise:
     places (u32): name, x, y, z
     streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-5 the prop states the way is open in), width, point count (u16), the points (x, y, z)
     polygons (u32): prop states (u8), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water, 4 collider: solid, never drawn), material (u16), vertex count (u8), the vertices
-    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing), text (name), label (name: what the
+    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing, there once that one is open; with a ! before it, while it is shut), text (name), label (name: what the
         prompt calls it), handle (3), box count (u16), the boxes: state (u8),
         prop states (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
         1 sphere, 2 cylinder), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
@@ -355,7 +355,7 @@ def read(path_or_bytes, geometry=False):
     if sheet.max(initial=0) > PLAN_STREET:
         raise DltError("a class of the plan that is not one")
     for name, after in afters:                                   # a thing comes after a thing of the town
-        if after and after not in things:
+        if after and after.removeprefix("!") not in things:
             raise DltError("thing %s comes after %s, which is not a thing" % (name, after))
     n_art = r.unpack("<I")[0]
     if n_art >= MAX_ART:
