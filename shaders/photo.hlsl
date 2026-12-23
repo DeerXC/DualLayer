@@ -18,7 +18,7 @@ Texture2D picture : register(t0);
 cbuffer Photo : register(b0)
 {
     float4 grade[2]; // the grade of the photo's moment: [0] x exposure, y knee, z contrast, w saturation;
-                     // [1] x vignette (0 for a photo), y how far a light over the knee goes to grey, z the dither
+                     // [1] x vignette (0 for a photo), y how far a light over the knee goes to grey, z the dither, w the black level
     float4 look;     // x lift, y saturation, z warmth, w vignette (PhotoLook)
 };
 

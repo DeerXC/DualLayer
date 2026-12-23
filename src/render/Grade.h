@@ -18,7 +18,7 @@ namespace dl
 struct GradeConstants
 {
     float moment[4][4]; ///< [0 .. 1] the picture of alpha 0, [2 .. 3] of alpha 1: (exposure, knee, contrast,
-                        ///< saturation), (vignette, highlight, 0, 0)
+                        ///< saturation), (vignette, highlight, 0, black level)
     float screen[4];    ///< x: the dither in linear light (the slow gradients of the sky on an eight-bit screen)
 };
 static_assert(sizeof(GradeConstants) == 80, "cbuffer Grade of shaders/post.hlsl is 5 registers of 16 bytes");
@@ -44,6 +44,7 @@ inline GradeConstants MakeGrade(const LightingSettings& in, const LightingSet& f
         m[0][3] = style.grade2[2]; // the saturation
         m[1][0] = style.grade2[3]; // the vignette
         m[1][1] = style.more[1];   // how far a light over the knee goes to grey
+        m[1][3] = plain ? 0.0f : sets[i]->black * s.style; // the black level
     }
     g.screen[0] = kGradeDither;
     return g;

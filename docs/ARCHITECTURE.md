@@ -181,7 +181,7 @@ It chooses from two lists, each with its own scale: the fixed lamps of the town 
 
 ### Style
 
-Hard sun tones, cloud shadows, rim and a grade per set of light (contrast, saturation, vignette; it moves no hue).
+Hard sun tones, cloud shadows, rim and a grade per set of light (contrast, saturation, vignette, black level; it moves no hue).
 The shade is lit by the sky's zenith as drawn, times the set's `sky_light`, keeping `sky_light_hue` of its hue on an upright face and `sky_light_hue_flat` on one that looks up (`render/LightingSettings.h` `SkyLightOf`).
 L cycles debug views.
 
@@ -292,7 +292,7 @@ Pure functions, run as C++ by `test_style.cpp`.
 `shaders/post.hlsl`, `render/ModelsPost.cpp` and `render/Grade.h` grade the picture onto the screen.
 Every pass above draws into one float picture (`R16G16B16A16_FLOAT`, the two pictures of the ripple too) with its light as it is, a lamp several times 1; nothing is graded on the way.
 Alpha holds the moment whose grade a pixel takes (`gradeMoment` of cbuffer Frame: 0 A, 1 B), kept by every blended pass (the water, halos and rain leave alpha alone), because the ripple shows both.
-One full-screen triangle then grades each pixel: the exposure, the style's contrast, saturation, highlight-to-grey and vignette (`StyleGrade`), the soft shoulder, and an ordered dither against bands on eight bits.
+One full-screen triangle then grades each pixel: the exposure, the style's contrast, saturation, highlight-to-grey, vignette and black level (`look_black`, a neutral light the darkest place keeps, DESIGN 6.2; `StyleGrade`), the soft shoulder, and an ordered dither against bands on eight bits.
 At the ripple's soft edge the two grades are mixed by alpha.
 Why: in eight bits a lamp and a sunlit wall are both near 1, so a bloom could not tell them apart; the halos, added before the shoulder, also keep their hue.
 One pass, timed as `post`.

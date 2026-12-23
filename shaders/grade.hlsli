@@ -1,11 +1,11 @@
 // grade.hlsli - the grade of a moment, shared by the screen (post.hlsl PSGrade) and the live photos (photo.hlsl), so a
 //             photo of the evening is graded exactly as the evening on the screen, and a change of the curve reaches
 //             both (docs/DESIGN.md 6.10, 12.1).
-// Steps:    the exposure, the style's contrast, saturation and vignette and the grey of a light over the knee
+// Steps:    the exposure, the style's contrast, saturation, vignette and black level and the grey of a light over the knee
 //           (lighting.hlsli StyleGrade), then the soft shoulder (SoftShoulder); last, before the eight-bit target, a
 //           small ordered dither in linear light, so slow gradients show no bands.
 // Registers: a moment's grade is two float4 (render/Grade.h, render/PhotoLook.h): first x exposure, y knee of the
-//           shoulder, z contrast, w saturation; second x vignette, y how far a light over the knee goes to grey.
+//           shoulder, z contrast, w saturation; second x vignette, y how far a light over the knee goes to grey, w the black level.
 #include "lighting.hlsli"
 
 // The colour `c` (linear, as the scene wrote it) graded as the moment of `first` and `second`, at `ndc` on the target
@@ -17,6 +17,7 @@ float3 GradeMoment(float3 c, float4 first, float4 second, float2 ndc)
     s.saturation = first.w;
     s.vignette = second.x;
     s.highlight = second.y;
+    s.black = second.w;
     return SoftShoulder(StyleGrade(c * first.x, s, ndc.x, ndc.y), first.y);
 }
 

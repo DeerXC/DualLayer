@@ -472,6 +472,7 @@ H is the height of the picture.
 
 The air is one fog, thick at the sea and thin on the heights, with a clear stretch before the eye and a limit to what it takes; its colour is the sky at the horizon behind the thing seen (ARCHITECTURE, The fog).
 Rejected: an even fog with a low mist and a third fog for the distance, because three curves with a colour formula of their own veiled the middle distance and left the harbour clear from above; a rate of loss per colour channel, because over 200 m of island it is six numbers for a difference hardly seen; the fog over the open sea, because it takes the hard horizon of 6.6.
+The black level of 6.2 is a number of the grade: the clear air before the eye lifts nothing.
 
 ### 6.4 The same island, four lightings
 

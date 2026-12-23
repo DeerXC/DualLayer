@@ -222,6 +222,7 @@ StyleParams StyleOf(const dl::LightingSettings& set, const dl::LightingSet& look
     s.farTint = float3(c.hazeTint[0], c.hazeTint[1], c.hazeTint[2]);
     s.farAmount = c.hazeTint[3];
     s.highlight = c.more[1];
+    s.black = look.black * set.style;
     s.toonEdge = 0.0f; // a flat face has no change of the cosine over a pixel: its steps are hard
     s.toonSteps = float3(c.toon[0], c.toon[1], c.toon[2]);
     return s;
@@ -1135,6 +1136,17 @@ void TestLook()
     CHECK(LStar(wallLit) > 44.0f && LStar(groundLit) > 32.0f);
     // and the darks are not black
     CHECK(LStar(wallShade) >= 15.0f && LStar(roofShade) >= 8.0f);
+    // the black level (6.2): a place without any light still shows a neutral grey (chroma under 0.015) of OKLab L 0.10 or
+    // more in every set, so what has some light is lighter than that; a white stays white
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const float3 black = SoftShoulder(StyleGrade(float3(0.0f, 0.0f, 0.0f), StyleOf(set, ShippedSet(i)), 0.0f, 0.0f), set.knee);
+        CHECK(OkLab(black).x >= 0.099f && OkLab(black).x <= 0.25f && OkChroma(black) < 0.015f);
+    }
+    StyleParams lifted = Neutral();
+    lifted.black = 0.003f;
+    CHECK(Near3(StyleGrade(float3(1.0f, 1.0f, 1.0f), lifted, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), 1.0e-6f));
+    CHECK(Near3(StyleGrade(float3(0.0f, 0.0f, 0.0f), lifted, 0.0f, 0.0f), float3(0.003f, 0.003f, 0.003f), 1.0e-7f));
     // ---- the storm night: the open ground is not pale, the route reads in the moon alone, the deepest dark is not below L* 12
     const float3 groundNight = Seen(set, night, paving, up, 1.0f);
     const float3 groundCast = Seen(set, night, paving, up, 1.0f - set.shadowStrength); // in the shadow of a house
@@ -1260,6 +1272,7 @@ void TestLightingSets()
                         {"look_contrast", &dl::LightingSet::contrast},
                         {"look_vignette", &dl::LightingSet::vignette},
                         {"look_highlight", &dl::LightingSet::highlight},
+                        {"look_black", &dl::LightingSet::black},
                         {"bloom_threshold", &dl::LightingSet::bloomThreshold},
                         {"rain", &dl::LightingSet::rain}};
     struct Triple

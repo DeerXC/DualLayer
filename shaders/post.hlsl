@@ -34,7 +34,7 @@ cbuffer Grade : register(b0)
 {
     float4 moment[4]; // [0 .. 1] the grade of A, [2 .. 3] the grade of B, each:
                       //   x exposure, y knee of the shoulder, z contrast, w saturation;
-                      //   x vignette, y how far a light over the knee goes to grey, zw unused
+                      //   x vignette, y how far a light over the knee goes to grey, z unused, w the black level
     float4 screen;    // x: the dither (linear light), yzw: unused
 };
 

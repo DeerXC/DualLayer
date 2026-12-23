@@ -94,6 +94,7 @@ struct LightingSet
     float contrast = 1.0f;       ///< 0.5 .. 2: 1 = as it is (above 1: deeper darks and lighter lights)
     float vignette = 0.0f;       ///< 0 .. 1: how much darker the corners are
     float highlight = 0.0f;      ///< 0 .. 1: how far a light over the knee goes to the grey of its brightness
+    float black = 0.0f;          ///< LINEAR: 0 .. 0.05: the neutral light the darkest place of the picture keeps (6.2)
     float bloomThreshold = 1.0f; ///< 0 .. 8: the light after the exposure at which a pixel starts to glow ([bloom])
     // ---- the weather
     float rain = 0.0f; ///< 0 .. 1: how much of the rain of [rain] falls (0: dry, no wet look)
@@ -269,6 +270,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.contrast = Clamp(s.contrast, 0.5f, 2.0f, d.contrast);
     s.vignette = Clamp(s.vignette, 0.0f, 1.0f, d.vignette);
     s.highlight = Clamp(s.highlight, 0.0f, 1.0f, d.highlight);
+    s.black = Clamp(s.black, 0.0f, 0.05f, d.black);
     s.bloomThreshold = Clamp(s.bloomThreshold, 0.0f, 8.0f, d.bloomThreshold);
     s.rain = Clamp(s.rain, 0.0f, 1.0f, d.rain);
     return s;
@@ -326,6 +328,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.contrast = c.GetFloat(k, "look_contrast", d.contrast);
     s.vignette = c.GetFloat(k, "look_vignette", d.vignette);
     s.highlight = c.GetFloat(k, "look_highlight", d.highlight);
+    s.black = c.GetFloat(k, "look_black", d.black);
     s.bloomThreshold = c.GetFloat(k, "bloom_threshold", d.bloomThreshold);
     s.rain = c.GetFloat(k, "rain", d.rain);
     return Sanitize(s);

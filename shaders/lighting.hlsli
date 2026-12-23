@@ -155,6 +155,7 @@ struct StyleParams
     float3 farTint;   // the colour whose hue the sky leans to at the horizon (StyleSky); only its hue counts
     float farAmount;  // 0 .. 1: how far
     float highlight;  // 0 .. 1: how far a light that is over the knee goes toward the grey of its own brightness (StyleGrade)
+    float black;      // 0 .. 1: the light the darkest place of the picture keeps (StyleGrade): a neutral veil, as of the air in the eye
     float toonEdge;   // UNITS: cosine: the soft edge of a step of the sun (ToonRampEdge); 0: hard. The pixel shader sets it from fwidth
     float3 toonSteps; // x, y: the cosines of the two steps of the sun, z: the part of the sun between them (ToonRampEdge)
 };
@@ -352,7 +353,7 @@ float3 StyleContrast(float3 c, float contrast)
     return float3(pow(max(c.x, 0.0f) / k, contrast) * k, pow(max(c.y, 0.0f) / k, contrast) * k, pow(max(c.z, 0.0f) / k, contrast) * k);
 }
 
-// The grade of the picture: the contrast, the colour pushed away from grey by `saturation`, and the corners darkened by `vignette` (ndcX and ndcY: the place on the screen, -1 .. 1). With the defaults
+// The grade of the picture: the contrast, the colour pushed away from grey by `saturation`, the corners darkened by `vignette` and the darks lifted to `black` (ndcX and ndcY: the place on the screen, -1 .. 1). With the defaults
 // of a plain light (amounts 0, saturation 1, vignette 0) the colour is returned as it is.
 float3 StyleGrade(float3 c0, StyleParams s, float ndcX, float ndcY)
 {
@@ -369,7 +370,8 @@ float3 StyleGrade(float3 c0, StyleParams s, float ndcX, float ndcY)
     const float own = dot(g, grey);
     g = lerp(g, float3(own, own, own), toGrey);
     const float corner = smoothstep(0.55f, 1.45f, sqrt(ndcX * ndcX + ndcY * ndcY));
-    return g * (1.0f - s.vignette * corner);
+    // the black level (docs/DESIGN.md 6.2): black becomes the grey `black`, white stays, and between them everything moves less and less
+    return lerp(g * (1.0f - s.vignette * corner), float3(1.0f, 1.0f, 1.0f), s.black);
 }
 
 // How much of the light the air scatters toward the eye, by the cosine between the ray of sight and the direction to the light: a floor
