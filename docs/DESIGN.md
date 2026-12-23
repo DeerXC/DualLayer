@@ -981,6 +981,7 @@ In the evening the wind has bent it toward that ring. In the storm night a bent 
 In that night the twelve fishing boats lie in the harbour as they did by day; in the night of a bent pole the harbour is empty. Every other state is the same either way.
 The wreck is one of those boats, on its side with a hole in its planks and its mast over the side; the ledge it struck stands in every state (`island/parts/wreck.py`, `spec.py` WRECK).
 Rejected: a reef under the lighthouse, because no sea lies there; a new reef off the pier's end, because the boat is half as large there from the gallery.
+The notice hangs beside the ground floor's door, on the side from which the quay comes.
 
 ### 8.9 The sea watch
 

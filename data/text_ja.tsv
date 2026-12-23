@@ -69,6 +69,7 @@ gate	門
 door	扉
 radio	無線機
 log paper	記録用紙
+notice	貼り紙
 church board	教会の掲示板
 tin box	ブリキの箱
 keeper's log	灯台守の日誌
@@ -102,5 +103,7 @@ THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR THE CHILD. I DID NOT LI
 # placeholders until the author's words come: the log paper of the radio room (docs/DESIGN.md 8.8)
 THE LOG: 17:30 NOISE. 18:00 NOISE. 19:00 NOISE. NOTHING ELSE.	記録用紙：「17:30　ザーーー。18:00　ザーーー。19:00　ザーーー……」雑音ばかりだ。
 THE LOG: 17:30 STORM WARNING FROM THE MAINLAND, LANDFALL AROUND MIDNIGHT. ALL BOATS CALLED BACK. THE FESTIVAL ENDS BY NINE.	記録用紙：「17:30　本土より暴風警報。上陸は深夜ごろ。漁船はすべて呼び戻した。祭りは九時まで。」
+# a placeholder: the paper at the door of the harbour office (docs/DESIGN.md 8.8)
+A PAPER BY THE DOOR: STORM WARNING. THE HARBOUR IS CLOSED. NO BOAT GOES OUT.	戸口の貼り紙：「暴風警報につき、港を閉める。船は出さぬこと。」
 # a placeholder: the lists of names on the board at the church door (docs/DESIGN.md 10.6)
 THE LISTS ON THE CHURCH BOARD: THE NAMES OF THOSE WHO HAVE NOT COME BACK.	教会の掲示板：まだ帰らない人たちの名前が、書き出されている。

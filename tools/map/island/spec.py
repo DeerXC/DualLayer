@@ -402,6 +402,9 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # the radio on the table of the upper room (x from, to; depth from the front, from, to; high), its face to the south; `light`, what its dial gives the
               # room (x, depth, over the floor, range, strength; too weak for a halo, src/scene/Lamps.h); the log paper beside it (x, depth)
               radio=dict(x=(2.4, 3.3), v=(2.75, 3.2), h=0.46, light=(3.3, 1.7, 1.5, 7.0, 4.0)), log=(3.95, 2.68),
+              # the paper that closes the harbour, beside the door of the ground floor in the night of a mended aerial (parts/radio_room.py notice): the middle of the sheet
+              # over the quay, wide, high
+              notice=dict(x=-2.72, z=1.4, w=0.34, h=0.46),
               # the tiled hood over the upper door (x from, to; out from the wall; its top at the wall over the sill; degrees; thick): it reaches 0.6 m past the
               # landing, so a fall from the roof lands on it, never on the landing
               hood=dict(x=(3.6, 6.2), out=1.9, z=2.7, pitch=20.0, t=0.12),

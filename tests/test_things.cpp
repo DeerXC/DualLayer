@@ -484,8 +484,8 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 29); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
-                                  // the way to the radio room and what is in it (tools/map/island/parts/radio_room.py), the church board and the tin box
+    CHECK(t.things.size() == 30); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
+                                  // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board and the tin box
     struct Want
     {
         const char* name;
@@ -506,6 +506,7 @@ void TestData()
                          {"chalk map", town::Verb::Read, "Q4", ""},
                          {"log paper noise", town::Verb::Read, "", "!aerial night"},
                          {"log paper clear", town::Verb::Read, "", "aerial night"},
+                         {"harbour notice", town::Verb::Read, "", "aerial night"},
                          {"church board", town::Verb::Read, "", ""},
                          {"chalk 3", town::Verb::Read, "Q4", ""},
                          {"chalk 4", town::Verb::Read, "Q4", ""},
@@ -959,14 +960,19 @@ void TestLooks()
         const int everything = all.AddDraw(table, 0, 2048, traces);
         int worst = 0;
         std::string where;
-        for (const town::ThingDef& d : t.things)
+        for (const bool mended : {false, true}) // what is there in the one night and in the other
         {
-            const Vec3 eye{d.handle.x, d.handle.y + 1.5f, d.handle.z};
-            const int n = all.AddDraw(table, 0, 2048, traces, &eye);
-            if (n > worst)
+            town::Moments moments;
+            all.Set(town::Things::kNightPole, mended, moments);
+            for (const town::ThingDef& d : t.things)
             {
-                worst = n;
-                where = d.name;
+                const Vec3 eye{d.handle.x, d.handle.y + 1.5f, d.handle.z};
+                const int n = all.AddDraw(table, 0, 2048, traces, &eye);
+                if (n > worst)
+                {
+                    worst = n;
+                    where = d.name + (mended ? ", mended" : "");
+                }
             }
         }
         const Vec3 start{t.spawn.x, t.spawn.y + 1.5f, t.spawn.z};

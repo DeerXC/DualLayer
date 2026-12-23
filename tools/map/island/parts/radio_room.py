@@ -2,6 +2,7 @@
 
 The stone stair stands in every state. By day the gate at its foot is chained and the upper door shut; the storm night has blown both open. They are things of the town file
 with no line of text, so no hand uses them: each has a box for the days and one for the storm night, and the solids of a state follow its boxes (src/scene/Things.h).
+The notice that the harbour is closed hangs at the door below in the night of a mended aerial.
 The radio is a thing for the light of its dial (art/harbour/office.py draws its body); the log paper is two things in one place, the noise while the aerial of the night is
 bent and the warning once it stands straight (parts/aerial.py).
 """
@@ -123,14 +124,28 @@ def paper(clear):
     return out
 
 
-# the lines of the log paper (their Japanese in data/text_ja.tsv)
+def notice():
+    """The paper that closes the harbour, on the wall beside the office's door, written in haste with a broad brush: a red bar, two large lines, three small ones and the seal."""
+    w, h = O["notice"]["w"], O["notice"]["h"]
+    red = (0.66, 0.20, 0.14)
+
+    def mark(u, v, long, high, colour):
+        return (CUBE, (u * w, -0.006, v * h), (long * w, 0.004, high * h), 0.0, 0.0, colour, 0.0)
+    return [(CUBE, (0.0, 0.0, 0.0), (w, 0.008, h), 0.0, 0.0, tone(PAPER, 0.85), 0.0), mark(0.0, 0.42, 0.86, 0.05, red),
+            mark(0.0, 0.27, 0.78, 0.11, INK), mark(-0.04, 0.10, 0.70, 0.11, INK), mark(-0.03, -0.09, 0.72, 0.03, INK), mark(-0.08, -0.18, 0.62, 0.03, INK),
+            mark(-0.14, -0.27, 0.50, 0.03, INK), mark(0.30, -0.33, 0.20, 0.15, red)]
+
+
+# the lines of the log paper and of the notice (their Japanese in data/text_ja.tsv)
 NOISE = "THE LOG: 17:30 NOISE. 18:00 NOISE. 19:00 NOISE. NOTHING ELSE."
 CLEAR = "THE LOG: 17:30 STORM WARNING FROM THE MAINLAND, LANDFALL AROUND MIDNIGHT. ALL BOATS CALLED BACK. THE FESTIVAL ENDS BY NINE."
+CLOSED = "A PAPER BY THE DOOR: STORM WARNING. THE HARBOUR IS CLOSED. NO BOAT GOES OUT."
 
 
 def room_things():
-    """The gate of the stair, the upper door, the radio and the two log papers, as things of the town file."""
+    """The gate of the stair, the upper door, the radio, the two log papers and the notice at the door below, as things of the town file."""
     lx, lv = O["log"]
+    N = O["notice"]
     at = (lx, O["y0"] + lv, table_z() + 0.004)
     front = O["y0"] + O["upper_room"]["table"][2]                     # the south edge of the table, where the reader stands
 
@@ -140,4 +155,6 @@ def room_things():
     def log(name, after, text, clear):
         return dict(name=name, verb="read", handle=(lx, front - 0.1, OS.SILL_Z + 1.0), boxes=[(0, "B", "mark", at, (0.15, 0.21, 0.004), 0.08, paper(clear))], item="", after=after, text=text)
     return [fixed("office gate", gate_boxes()), fixed("office door", door_boxes()), fixed("radio", [radio_box()]),
-            log("log paper noise", "!aerial night", NOISE, False), log("log paper clear", "aerial night", CLEAR, True)]
+            log("log paper noise", "!aerial night", NOISE, False), log("log paper clear", "aerial night", CLEAR, True),
+            dict(name="harbour notice", verb="read", handle=(N["x"], O["y0"] - 0.5, spec.QUAY_Z + 1.0), item="", after="aerial night", text=CLOSED,
+                 boxes=[(0, "B", "mark", (N["x"], O["y0"] - 0.012, spec.QUAY_Z + N["z"]), (0.5 * N["w"], 0.01, 0.5 * N["h"]), 0.0, notice())])]
