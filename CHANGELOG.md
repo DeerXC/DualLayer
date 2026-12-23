@@ -432,6 +432,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The boats called back lie in a row at the quay on two ropes each; the fair's are tied to the pier (2026-12-24; DESIGN 8.8, `spec.py` BERTHS).
 - The wreck stands clear of the gate: a pale hull, a snapped mast over the line of the sea, the sail toward the quay (2026-12-24; DESIGN 8.8, `spec.py` WRECK).
 - One olive less on the upper terrace of the orchard, which hid the harbour (2026-12-24; `island/land.py` PLANTS bare).
+- The mooring ropes hold by turns round a bollard or a pile and round a post in the boat; thinner, and bent round the edge of the quay in a curve (2026-12-24; `parts/boats.py` rope, `spec.py` ROPE).
 
 ## m1-models (done, 2026-11-17)
 

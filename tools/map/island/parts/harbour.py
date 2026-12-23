@@ -10,7 +10,7 @@ from ..mesh import COLOUR_STEP, P, plaster
 from ..solids import gate, hut as HS, office as OS
 from . import looks
 from .blocks import bollard, centre_half, emit_block, street_lamp, timber_pile, tone
-from .boats import cleats, moored, rope
+from .boats import POST, cleats, moored, rope, tangent, turns
 from .houses import KIND_PLASTER, drawn, windows
 
 yf = T.quay_face
@@ -222,6 +222,10 @@ BOAT_SPOTS = [(-14, -33.0, 0.15), (-5, -35.0, -0.1), (2, -36.5, 0.3), (21, -34.5
 BOAT_COLOURS = [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.88, 0.82, 0.68), (0.30, 0.50, 0.36), (0.9, 0.7, 0.2)]
 
 
+FAIR = range(len(BOAT_SPOTS), len(BOAT_SPOTS) + len(spec.FAIR_BOATS))      # the numbers of the fair's boats, after the basin's
+PILE_TURN = 0.15 + spec.ROPE['r']                                         # the radius of the turns on a pile of the pier
+
+
 def day_spots(numbers):
     """(number, x, y, the way of the bow) of the boats of `numbers`, where they lie by day: in the basin, and after them the fair's along the pier, bow to the sea."""
     spots = BOAT_SPOTS + [(x, y, -math.pi / 2) for x, y in spec.FAIR_BOATS]
@@ -240,31 +244,45 @@ def berths():
 
 
 def moorings(k, x, y, a):
-    """The two ropes of a boat at the quay, as points: from a turn on the bollard over the edge of the coping to the stern and the bow."""
+    """The two ropes of a boat at the quay, as points: from the turns on the bollard over the edge of the coping to the turns on the post at the stern and at the bow."""
     R, top = spec.ROPE, spec.QUAY_Z + spec.QUAY_STONE['lip']
     out = []
-    for post, end in zip(spec.BERTHS[k][2:], cleats(x, y, a)):
-        middle = np.array([post, yf(post) + 0.7])
-        way = np.array(end[:2]) - middle
+    for post, end, high in zip(spec.BERTHS[k][2:], cleats(x, y, a), R['high']):
+        turn = np.array(tangent((post, yf(post) + 0.7), end, R['round']))
+        end = (*tangent(end, turn, POST + R['r']), end[2])
+        way = np.array(end[:2]) - turn
         way /= np.linalg.norm(way)
-        turn = middle + way * R['round']
         s = np.linspace(0.0, 4.0, 401)[:, None]                         # to the outer edge of the coping, where the rope bends down
         path = turn + way * s
         edge = path[int(np.argmax([y < yf(x) - spec.QUAY_STONE['front'] - COPING_PROUD for x, y in path]))]
-        out.append([(*turn, spec.QUAY_Z + R['high']), (*edge, top + R['over']), end])
+        out.append([(*turn, spec.QUAY_Z + high), (*edge, top + R['over']), end])
     return out
+
+
+def pier_moorings(k, x, y, a):
+    """The two ropes of a boat at the pier: (the head of the pile, the points from the turns on it to those on the post, the post)."""
+    out = []
+    for end in cleats(x, y, a):
+        pile = (spec.PIER_X + math.copysign(1.1, x - spec.PIER_X), yf(spec.PIER_X) - 3.0 * round((yf(spec.PIER_X) - end[1]) / 3.0), 0.64)
+        start = (*tangent(pile, end, PILE_TURN), pile[2])
+        out.append((pile, [start, (*tangent(end, start, POST + spec.ROPE['r']), end[2])], end))
+    return out
+
+
+def tie(mesh, post, radius, line, end, sag):
+    """A rope along the points `line` with its turns at both ends: round `post` (`radius` from its middle) and round the boat's post `end`."""
+    turns(mesh, post, radius)
+    turns(mesh, end, POST + spec.ROPE['r'])
+    rope(mesh, line, sag)
 
 
 def boats(mesh):
     """The boats that lie in one place in every moment they are there: the outer ones of the basin and the fair's, tied to the heads of the pier's piles. Drawn, not stood
     on, as all the boats are; they are out in the night of a broken aerial (town/__init__.py of_the_night)."""
-    fair = range(len(BOAT_SPOTS), len(BOAT_SPOTS) + len(spec.FAIR_BOATS))
-    float_all(mesh, day_spots([k for k in range(len(BOAT_SPOTS)) if k not in spec.BERTHS] + list(fair)))
-    for _k, x, y, a in day_spots(fair):
-        side = math.copysign(1.1, x - spec.PIER_X)
-        for end in cleats(x, y, a):
-            pile = yf(spec.PIER_X) - 3.0 * round((yf(spec.PIER_X) - end[1]) / 3.0)
-            rope(mesh, [(spec.PIER_X + side + math.copysign(0.15, side), pile, 0.62), end])
+    float_all(mesh, day_spots([k for k in range(len(BOAT_SPOTS)) if k not in spec.BERTHS] + list(FAIR)))
+    for boat in day_spots(FAIR):
+        for pile, line, end in pier_moorings(*boat):
+            tie(mesh, pile, PILE_TURN, line, end, spec.ROPE['slack'])
 
 
 def by_day(mesh):
@@ -276,8 +294,8 @@ def berthed(mesh):
     """The same boats in the storm night, called back in time: along the quay, each held by two ropes."""
     float_all(mesh, berths())
     for boat in berths():
-        for line in moorings(*boat):
-            rope(mesh, line)
+        for post, line, end in zip(spec.BERTHS[boat[0]][2:], moorings(*boat), cleats(*boat[1:])):
+            tie(mesh, (post, yf(post) + 0.7, line[0][2]), spec.ROPE['round'], line, end, spec.ROPE['sag'])
 
 
 def slipway_z(y):

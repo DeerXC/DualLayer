@@ -166,7 +166,7 @@ class BerthTest(unittest.TestCase):
                 self.assertTrue(all(y < terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3 for x, y in hulls[i].exterior.coords), i)
 
     def test_the_ropes_hold_at_both_ends_and_cross_no_boat(self):
-        """From a turn on a bollard over the coping to the stern or the bow of the boat's own hull."""
+        """From the turns on a bollard over the coping to the post at the stern or the bow of the boat's own hull."""
         for boat in harbour.berths():
             for post, line in zip(spec.BERTHS[boat[0]][2:], harbour.moorings(*boat)):
                 turn, edge, end = line
@@ -176,6 +176,23 @@ class BerthTest(unittest.TestCase):
                 self.assertLess(self.night[boat[0]].distance(Point(*end[:2])), 0.02)
                 path = LineString([p[:2] for p in line])
                 self.assertTrue(all(path.distance(hull) > 0.3 for k, hull in self.night.items() if k != boat[0]))
+
+    def test_the_ropes_run_over_the_gunwale(self):
+        """Where a rope crosses the edge of its own boat, it hangs over the wood."""
+        b = spec.BOAT
+        tied = [(boat, line, spec.ROPE["sag"]) for boat in harbour.berths() for line in harbour.moorings(*boat)]
+        tied += [(boat, line, spec.ROPE["slack"]) for boat in harbour.day_spots(harbour.FAIR) for _pile, line, _end in harbour.pier_moorings(*boat)]
+        self.assertEqual(len(tied), 2 * (len(spec.BERTHS) + len(spec.FAIR_BOATS)))
+        for boat, line, sag in tied:
+            hull, (_k, x, y, way) = self.night[boat[0]], boat
+            with self.subTest(boat=boat[0]):
+                m = Mesh()
+                boats.rope(m, line, sag)
+                over = [p for p in m.arrays()[0].reshape(-1, 3) if hull.exterior.distance(Point(*p[:2])) < 0.12]
+                self.assertTrue(over)
+                for px, py, pz in over:
+                    t = ((px - x) * math.cos(way) + (py - y) * math.sin(way)) / (b["length"] / 2)
+                    self.assertGreater(pz, spec.WATER_Z + boats.hull_section(max(-1.0, min(1.0, t)), b["beam"], b["depth"])[1])
 
 
 class WreckTest(unittest.TestCase):

@@ -15,6 +15,8 @@ from .blocks import tone
 
 STATIONS = 10
 HEMP = (0.50, 0.44, 0.34)          # the ropes
+POSTS = (-0.9, 0.84)              # where the two posts for the ropes stand along the hull (-1 the stern, 1 the bow)
+POST = 0.045                       # their radius
 FLOOR = 0.13                       # the floor over the waterline, a part of the depth: over the highest wave of the storm, since the sea is drawn through what lies under it
 SECTION = [(1.0, 1.0), (0.96, 0.35), (0.6, -0.75), (0.0, -1.0)]       # (part of the half-beam, part of the height: 1 the gunwale, -1 the keel) from the gunwale down
 
@@ -98,30 +100,48 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=())
     return place
 
 
-def rope(mesh, points):
-    """A mooring rope through `points`: over the stone it is taut, the last span hangs free and sags by spec.ROPE sag."""
+def rope(mesh, points, sag):
+    """A mooring rope through `points`: over the stone it is taut and bends round the edge in a curve, the last span hangs free and sags by `sag`, a part of its length."""
     R = spec.ROPE
+    points = [np.asarray(p, float) for p in points]
+    a, end = points[-2:]
+    long = float(np.linalg.norm(end - a))
+    s = np.linspace(0.0, 1.0, max(6, int(long / 0.3)) + 1)[:, None]
+    hung = a + (end - a) * s - np.array([0.0, 0.0, sag * long]) * 4 * s * (1 - s)
+    if len(points) == 3:                                               # round the corner: a curve from a point before the edge to one of the hanging rope behind it
+        back = points[0] - a
+        before, t = a + back / np.linalg.norm(back) * R['bend'], np.linspace(0.0, 1.0, 5)[:, None]
+        hung = np.concatenate([points[:1], (1 - t) ** 2 * before + 2 * t * (1 - t) * a + t * t * hung[1], hung[2:]])
     with mesh.part('cloth', False):
-        for k, (p, q) in enumerate(zip(points, points[1:])):
-            p, q = np.asarray(p, float), np.asarray(q, float)
-            long = float(np.linalg.norm(q - p))
-            n = max(3, int(long / 0.45))
-            sag = R['sag'] * long if k == len(points) - 2 else 0.0
-            s = np.linspace(0.0, 1.0, n + 1)[:, None]
-            line = p + (q - p) * s - np.array([0.0, 0.0, sag]) * 4 * s * (1 - s)
-            for a, b in zip(line, line[1:]):
-                mesh.tube(a, b, R['r'], R['r'], HEMP, n=4, cap=False)
+        for p, q in zip(hung, hung[1:]):
+            mesh.tube(p, q, R['r'], R['r'], HEMP, n=5, cap=False)
+
+
+def turns(mesh, c, radius):
+    """Two turns of rope round a post: `c` the middle of the upper one, where the line leaves."""
+    r = spec.ROPE['r']
+    ring = [(c[0] + radius * math.cos(k * math.pi / 5), c[1] + radius * math.sin(k * math.pi / 5)) for k in range(11)]
+    with mesh.part('cloth', False):
+        for z in (c[2], c[2] - 2 * r):
+            for p, q in zip(ring, ring[1:]):
+                mesh.tube((*p, z), (*q, z), r, r, HEMP, n=5, cap=False)
 
 
 def cleats(x, y, a):
-    """Where the ropes of a boat hold (its stern, its bow): on the middle of the transom and on the stem, at the gunwale."""
+    """The posts of a boat that its ropes go round (its stern's, its bow's): the middle, at the height of the turn."""
     b = spec.BOAT
     out = []
-    for t in (-0.98, 0.94):
-        _half, gunwale, _keel = hull_section(t, b['beam'], b['depth'])
+    for t in POSTS:
         u = t * b['length'] / 2
-        out.append((x + u * math.cos(a), y + u * math.sin(a), spec.WATER_Z + gunwale))
+        out.append((x + u * math.cos(a), y + u * math.sin(a), spec.WATER_Z + hull_section(t, b['beam'], b['depth'])[1] + 0.15))
     return out
+
+
+def tangent(middle, toward, radius):
+    """Where a line from the point `toward` touches the circle of `radius` round `middle` (x, y), so that a rope leaves its turns along them."""
+    d = np.subtract(toward[:2], middle[:2])
+    way = math.atan2(d[1], d[0]) + math.acos(radius / math.hypot(*d))
+    return middle[0] + radius * math.cos(way), middle[1] + radius * math.sin(way)
 
 
 def moored(mesh, x, y, a, col, k):
@@ -130,6 +150,8 @@ def moored(mesh, x, y, a, col, k):
     with mesh.part('wood', False):
         place = lofted_hull(mesh, (x, y, spec.WATER_Z), b['length'], b['beam'], b['depth'], a, col, tone(col, 0.45), tone(P['wood'], 0.9))
         mesh.box(place(0.4, 0.0, 0.26), (0.25, b['beam'] * 0.86, 0.06), a, tone(P['wood'], 1.1))          # a thwart
+        for px, py, turn in cleats(x, y, a):                                                             # the posts for the ropes, from the floor to over the gunwale
+            mesh.tube((px, py, spec.WATER_Z + FLOOR * b['depth']), (px, py, turn + 0.07), POST, POST, tone(P['wood'], 0.7), n=6)
         if k % 2 == 0:
             cab = place(-1.4, 0.0, 0.0)
             mesh.box((cab[0], cab[1], 0.45), (1.1, 1.1, 0.9), a, (0.9, 0.88, 0.8), tone(col, 0.8))

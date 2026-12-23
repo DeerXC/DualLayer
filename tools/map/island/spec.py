@@ -317,7 +317,9 @@ BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of 
 # the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
 # the line of the face to the middle of the boat) and the bollards that hold its stern and its bow (x). The other boats keep their places (harbour.BOAT_SPOTS)
 BERTHS = {7: (-16.4, 4.4, -20.0, -13.5), 0: (-10.0, 4.4, -13.5, -7.0), 1: (-3.4, 4.8, -7.0, -0.5), 2: (3.0, 5.0, -0.5, 6.0)}
-ROPE = dict(r=0.018, sag=0.07, round=0.19, high=0.33, over=0.03)      # a mooring rope: its radius, its sag (a part of its length), the radius and the height of its turn on a bollard, how far over the coping it runs
+# a mooring rope: its radius, its sag at the quay and at the pier, where the boats lie close (parts of its length), the radius and the heights (a stern's, a bow's) of its turns on a bollard, how
+# far over the coping it runs and how far from the edge its bend begins
+ROPE = dict(r=0.014, sag=0.055, slack=0.07, round=0.185, high=(0.34, 0.27), over=0.05, bend=0.3)
 # the wrecked boat of the night of a broken aerial (parts/wreck.py, DESIGN 8.8), on the beach west of the sea gate: `scale` times spec.BOAT, its waterline's middle `at`, the bow's
 # `heading`, the `heel` (its seaward side up) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, from the keel up, with their `splinter`;
 # the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, the columns `torn` open (column, from this row down);
