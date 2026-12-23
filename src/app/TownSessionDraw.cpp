@@ -222,8 +222,9 @@ void TownSession::Render(const Frame& frame)
             }
             if (m_talk.Running())
             {
-                // E goes on with the talk, and the line is all there is to read; Q is told until it is done once
-                prompt = m_photosRaised || m_fan.OnScreen() ? prompt::Shown{} : prompt::Shown{prompt::Kind::Photos, 1.0f};
+                // E goes on with the talk, and the line is all there is to read; Q, and E over the raised photos, are told until done once
+                prompt = m_photosRaised || m_fan.OnScreen() ? prompt::Shown{}
+                                                              : prompt::Shown{prompt::Kind::Photos, 1.0f};
             }
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
@@ -234,6 +235,10 @@ void TownSession::Render(const Frame& frame)
                 // the photos have the place of the line, which comes back as they go
                 m_fan.Draw(*m_hud, m_book.Photos(m_scene.Progress()), static_cast<float>(m_gpu.device->Width()),
                            static_cast<float>(m_gpu.device->Height()));
+                if (m_fan.Raised() && !m_photoShown)
+                {
+                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {prompt::Kind::ShowPhoto, 1.0f});
+                }
             }
             if (m_talk.Shown() != nullptr && !m_fan.Raised() && !m_fan.Showing())
             {

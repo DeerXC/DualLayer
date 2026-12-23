@@ -19,36 +19,14 @@
 namespace dl
 {
 
-/// Fills `hud` with the overlay of one frame. prompt: the row at the bottom ([KEY] VERB; kind Count: none), and the
-/// label of its thing on a row over it. status: the
-/// line at the top left (empty: none). underwater: 0 .. 1, how deep the tint is. reticle: the dot.
-inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Shown& shown, const char* status,
-                     float underwater, bool reticle)
+/// Adds the prompt `shown` (kind Count: none), with the label of its thing over it. BuildHud adds it under everything; over
+/// the photos of a hand, which rise from the same place, it is added after them.
+inline void AddPrompt(OverlayBatch& hud, int width, int height, const prompt::Shown& shown)
 {
     namespace pr = prompt;
-    hud.Clear();
     const float w = static_cast<float>(width);
     const float h = static_cast<float>(height);
-    // under water: the view is tinted deep green-blue and darker
-    if (underwater > 0.0f)
-    {
-        hud.AddRect(0.0f, 0.0f, w, h, {0.03f, 0.20f, 0.26f, 0.55f * underwater});
-    }
     const float unit = std::max(2.0f, std::floor(h / 320.0f)); // one font pixel, in screen pixels
-    // the dot in the middle of the view: what E looks at
-    const float dot = std::max(2.0f, std::floor(unit * 0.8f));
-    if (reticle)
-    {
-        hud.AddRect(std::floor(0.5f * (w - dot)), std::floor(0.5f * (h - dot)), dot, dot, {1.0f, 1.0f, 1.0f, 0.75f});
-    }
-    // the status line
-    const float statusUnit = std::max(2.0f, std::floor(unit * 0.6f));
-    if (status[0] != 0)
-    {
-        hud.AddRect(0.0f, 0.0f, OverlayBatch::TextWidth(status, statusUnit) + 4.0f * statusUnit,
-                    OverlayBatch::TextHeight(statusUnit) + 3.0f * statusUnit, {0.0f, 0.0f, 0.0f, 0.35f});
-        hud.AddText(2.0f * statusUnit, 1.5f * statusUnit, statusUnit, status, {0.92f, 0.92f, 0.92f, 0.85f});
-    }
     // the prompt, one row at the bottom: [KEY] VERB
     if (shown.kind != pr::Kind::Count)
     {
@@ -79,6 +57,38 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
             hud.AddText(lx, ly + pad, unit, label, {1.0f, 0.86f, 0.45f, a});
         }
     }
+}
+
+/// Fills `hud` with the overlay of one frame. prompt: the row at the bottom ([KEY] VERB; kind Count: none), and the
+/// label of its thing on a row over it. status: the
+/// line at the top left (empty: none). underwater: 0 .. 1, how deep the tint is. reticle: the dot.
+inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Shown& shown, const char* status,
+                     float underwater, bool reticle)
+{
+    hud.Clear();
+    const float w = static_cast<float>(width);
+    const float h = static_cast<float>(height);
+    // under water: the view is tinted deep green-blue and darker
+    if (underwater > 0.0f)
+    {
+        hud.AddRect(0.0f, 0.0f, w, h, {0.03f, 0.20f, 0.26f, 0.55f * underwater});
+    }
+    const float unit = std::max(2.0f, std::floor(h / 320.0f)); // one font pixel, in screen pixels
+    // the dot in the middle of the view: what E looks at
+    const float dot = std::max(2.0f, std::floor(unit * 0.8f));
+    if (reticle)
+    {
+        hud.AddRect(std::floor(0.5f * (w - dot)), std::floor(0.5f * (h - dot)), dot, dot, {1.0f, 1.0f, 1.0f, 0.75f});
+    }
+    // the status line
+    const float statusUnit = std::max(2.0f, std::floor(unit * 0.6f));
+    if (status[0] != 0)
+    {
+        hud.AddRect(0.0f, 0.0f, OverlayBatch::TextWidth(status, statusUnit) + 4.0f * statusUnit,
+                    OverlayBatch::TextHeight(statusUnit) + 3.0f * statusUnit, {0.0f, 0.0f, 0.0f, 0.35f});
+        hud.AddText(2.0f * statusUnit, 1.5f * statusUnit, statusUnit, status, {0.92f, 0.92f, 0.92f, 0.85f});
+    }
+    AddPrompt(hud, width, height, shown);
 }
 
 /// The ring that fills while Tab is held (docs/DESIGN.md 10.6), over the row of the prompt: `part` 0 .. 1 of the way round,

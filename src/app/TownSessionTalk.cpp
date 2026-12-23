@@ -123,6 +123,7 @@ void TownSession::ShowPhoto()
         return;
     }
     m_sound.Play("photo_show");
+    m_photoShown = true;
     const Vec3 her = m_player.Feet();
     const Vec3 at = m_talk.At();
     const float dx = at.x - her.x;

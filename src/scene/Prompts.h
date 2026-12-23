@@ -28,6 +28,7 @@ enum class Kind
     Return,  ///< back to the night
     Untie,   ///< a line where it is tied (scene/Ties.h)
     Tie,     ///< the line in her hands, to the place in reach
+    ShowPhoto, ///< the one chosen of the raised photos, to the other one of the talk
     Photos,  ///< the photos in her hand, to show one in a talk (render/PhotoFan.h)
     Notebook, ///< the notebook, told once after the names were copied (DESIGN 10.6)
     Talk,    ///< a person who has something to say (scene/TalkPlay.h)
@@ -73,6 +74,8 @@ constexpr Text TextOf(Kind k)
         return {"E", "UNTIE"};
     case Kind::Tie:
         return {"E", "TIE"};
+    case Kind::ShowPhoto:
+        return {"E", "SHOW A PHOTO"};
     case Kind::Photos:
         return {"Q", "SHOW A PHOTO"};
     case Kind::Notebook:

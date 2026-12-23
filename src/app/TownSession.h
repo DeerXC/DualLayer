@@ -279,6 +279,7 @@ class TownSession
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
+    bool m_photoShown = false;   ///< one was shown once: its key is told no more
     bool m_escDown = false;
     bool m_story = false;      ///< a game of the story: the lessons are given
     bool m_fromEye = false;    ///< --from-eye

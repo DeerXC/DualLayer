@@ -594,6 +594,13 @@ void TownSession::WalkAndUse(const Frame& frame)
         const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
         m_avatarYaw = TurnHeading(m_avatarYaw, targetYaw, frame.dt, 22.0f, most);
     }
+    else if (m_talk.Running())
+    {
+        // she stands and talks: to the other one, whichever way she came from
+        const Vec3 feet = m_player.Feet();
+        const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f;
+        m_avatarYaw = TurnHeading(m_avatarYaw, std::atan2(m_talk.At().x - feet.x, m_talk.At().z - feet.z), frame.dt, 6.0f, most);
+    }
     if (frame.usePressed && !sinking && !aiming)
     {
         const std::string read =
