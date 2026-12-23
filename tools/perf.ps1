@@ -3,14 +3,15 @@
 #   .\tools\perf.ps1                      every view in each state, with the Release exe as it is
 #   .\tools\perf.ps1 -Build               build Release first
 #   .\tools\perf.ps1 -Only first,church   some views
+#   .\tools\perf.ps1 -Pairs -Only first   the ripple from each state to each other one, held part open, in place of the states
 #   .\tools\perf.ps1 -Label "cells"       a name for the run, written with the table to build\perf.log
 # WHY fixed views: a change of the renderer is judged by numbers before and after, so the views must not move. They are the
 #   first frame, two views over the whole town (the far views are where culling and LOD would show) and one into the grass.
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
 #   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The title bar's "gpu" is read from
 #   timestamp queries (render/GpuTimer.h).
-# The states: the four lightings (render/LightingSet.h kLightingNames), each in the props of its layer (src/main.cpp
-#   ReadRunList: the storm night in B's props, noon, the evening and the clear night in A's, the town before the storm),
+# The states: the four lightings (render/LightingSet.h kLightingNames), each with its prop state (src/scene/Scenery.h
+#   SceneryByName),
 #   and the step into a photo (the switch from the evening to the storm night held part open, both drawn).
 # WHY a verdict and no failure: a laptop's GPU times move with its heat and power plan, so a line over the budget is
 #   said (and summed up at the end) for the author to judge; the run itself succeeds. A view that is not measured at all
@@ -29,6 +30,7 @@
 param(
     [switch]$Build,
     [string[]]$Only = @(),
+    [switch]$Pairs,
     [string]$Label = "",
     [int]$Settle = 8
 )
@@ -50,6 +52,11 @@ $states = @(
     @{ Name = "clear";   Moment = "clear";   Ms = $budget.PlayMs },  # the clear night
     @{ Name = "photo";   Moment = "S";       Ms = $budget.PhotoMs }  # the step into a photo, held part open
 )
+if ($Pairs)
+{
+    $names = "noon", "evening", "night", "clear"
+    $states = foreach ($from in $names) { foreach ($to in $names) { if ($from -ne $to) { @{ Name = "$from>$to"; Moment = "$from>$to"; Ms = $budget.PhotoMs } } } }
+}
 
 # name, start (feet x y z, yaw, pitch: the game's axes, y up, radians); every view is run in every state
 $views = @(

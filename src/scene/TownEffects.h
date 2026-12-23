@@ -1,6 +1,6 @@
 // TownEffects.h - the two effects of the town loop that are drawn as objects: the sea round the eye and the ring that
 // marks a return after a fall.
-// Sea:       one grid per layer (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
+// Sea:       one grid before the storm and one after it (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
 //            than the far plane; past its square and the far plane the sky's pass draws the sea on to the horizon with the
 //            grid's own shading (shaders/seawaves.hlsli SeaGridHolds, water.hlsli SeaShade), so the sea has no edge. The
 //            waves move its vertices (shaders/seawaves.hlsli, scene::kMatSea). The waves are a function of the place in the world, so the grid moving under the eye (in

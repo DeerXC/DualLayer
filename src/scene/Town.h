@@ -9,7 +9,7 @@
 //            thing, lamp and way carries the mask of the states it is in. What is in all four is the base, what is
 //            in fewer a prop of each of its states (Bake, BuildMesh). The map tool writes all four on everything but the boxes of the
 //            things (drawn one by one, scene/Things.h), so the batches and solids of the states are empty today.
-//            Layer 1 (B) is the storm state, the same island under the light of the night (render/LightingSet.h LightingOfLayer).
+//            "A" below is the island before the storm (scene::kIntact), "B" after it.
 // Kinds:     solid (walls, roofs, bridges...), terrain (the ground), overlay (paving, treads, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
 //            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
@@ -53,6 +53,7 @@
 #include "scene/TownTypes.h"
 #include "scene/TriMesh.h"
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -67,7 +68,7 @@ class TownData
     Vec3 spawn{};
     float spawnYaw = 0.0f;
     float spawnPitch = 0.0f; ///< radians, + looks up: the first frame (tests/test_firstminute.cpp)
-    int startLayer = 0;      ///< the moment the game starts in (0 A, 1 B)
+    int startState = 0;      ///< the prop state the game starts in (scene/SceneData.h)
     std::vector<Material> materials;
     std::vector<Place> places;
     std::vector<Street> streets;
@@ -178,8 +179,10 @@ class TownData
     static constexpr int kBase = -1;
 
     /// The solid of the island: its solid, terrain and collider polygons, as triangles in a grid. `state` as Bake's:
-    /// kBase the base, a state its solid props (scene/Moments.h adds them to the layer of that state).
+    /// kBase the base, a state its solid props.
     TriMesh BuildMesh(int state) const;
+    /// [state]: the solid props of each prop state (scene/Moments.h).
+    std::array<TriMesh, scene::kStateCount> BuildProps() const;
 
     /// True for the materials that are painted by hand in the style of the light (docs/DESIGN.md 6.9): the stone of the
     /// walls and the streets, the plaster, the clay tile, the ground and the rubble. Wood, cloth, paint, metal, light,

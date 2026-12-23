@@ -58,13 +58,13 @@ follow::Settings FollowSettingsFrom(const Config& config)
     return follow::Held(s, kMinFovYDegrees, kMaxFovYDegrees);
 }
 
-bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int layer)
+bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int state)
 {
     const float r = player.GetSettings().radius;
     for (int i = 0; i < 3; ++i)
     {
         Vec3 c = player.Ball(i);
-        if (moments.PushOut(c, r - 0.03f, layer) > 0.005f)
+        if (moments.PushOut(c, r - 0.03f, state) > 0.005f)
         {
             return false;
         }
@@ -73,9 +73,9 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
 }
 
 void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
-               const Player& player, int solidLayer, town::Notebook& notebook, std::string& words, float& wordsLeft)
+               const Player& player, int solidState, town::Notebook& notebook, std::string& words, float& wordsLeft)
 {
-    const int which = things.Reachable(player.Feet(), solidLayer);
+    const int which = things.Reachable(player.Feet(), solidState);
     if (which < 0)
     {
         return;
@@ -84,7 +84,7 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
     const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
     const town::ThingDef& def = town.things[static_cast<std::size_t>(which)];
     const char* name = def.name.c_str();
-    const TR result = things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidLayer, moments, traces);
+    const TR result = things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidState, moments, traces);
     if (!things.Text().empty())
     {
         words = things.Text();
@@ -127,14 +127,14 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
     }
 }
 
-prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int layer,
+prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int state,
                            bool active, bool offerMap, bool gripping)
 {
     prompt::Input in;
     in.active = active;
-    in.layer = layer;
+    in.state = state;
     in.gripping = gripping;
-    const int handle = things.Reachable(player.Feet(), layer);
+    const int handle = things.Reachable(player.Feet(), state);
     // a thing to push is gripped again on its goal too: it can be pulled off it
     if (handle >= 0 && (!things.Open(static_cast<std::size_t>(handle)) || things.IsPush(static_cast<std::size_t>(handle))))
     {

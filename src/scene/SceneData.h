@@ -23,9 +23,9 @@ enum class ShapeKind
 };
 
 // ---- the prop states (docs/DESIGN.md 12.1): one world in four states, each with its own props. A state is a bit of a
-// mask on every object and in the town file (tools/map/dlt.py). Evening and the storm night hold bits 0 and 1, the bits
-// of the game's layers 0 and 1 (StateOfLayer), so a mask written for those two layers keeps its meaning.
-inline constexpr int kStateEvening = 0;  ///< the evening moment (today's layer 0, A)
+// mask on every object and in the town file (tools/map/dlt.py). What a picture shows is a state with a set of light
+// (scene/Scenery.h).
+inline constexpr int kStateEvening = 0;  ///< the evening moment
 inline constexpr int kStateStorm = 1;    ///< the night after the storm: the night explored, the opening's storm, the ending
 inline constexpr int kStateNoon = 2;     ///< the noon moment
 inline constexpr int kStateFestival = 3; ///< the festival night: only the opening's 19:30 to 20:30
@@ -43,17 +43,16 @@ inline constexpr unsigned kFestival = StateBit(kStateFestival);
 inline constexpr unsigned kAllStates = kEvening | kStorm | kNoon | kFestival;
 inline constexpr unsigned kIntact = kNoon | kEvening | kFestival; ///< the town before the storm (what stands in A)
 
-/// The prop state the game's layer `layer` draws: 0 the evening, 1 the storm night. The one place of that map, as
-/// render/LightingSet.h LightingOfLayer is of its light.
-constexpr int StateOfLayer(int layer)
+/// Whether `state` is one of the four and in the mask `states`.
+constexpr bool HasState(unsigned states, int state)
 {
-    return layer == 0 ? kStateEvening : kStateStorm;
+    return state >= 0 && state < kStateCount && (states & StateBit(state)) != 0u;
 }
 
-/// The bit of the prop state of layer `layer`, the test of a mask: (mask & LayerBit(layer)) != 0.
-constexpr unsigned LayerBit(int layer)
+/// Whether `state` is one before the storm: the town stands, and a hand can change it (scene/Things.h).
+constexpr bool IsIntact(int state)
 {
-    return StateBit(StateOfLayer(layer));
+    return HasState(kIntact, state);
 }
 
 // The torus lies flat in the XZ plane round the Y axis (render/MeshData.h). At scale 1:

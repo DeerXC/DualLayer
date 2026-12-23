@@ -4,7 +4,7 @@
 //   g++ -std=c++20 -Wall -Wextra -I src tests/test_ripple.cpp -o test_ripple
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 // Header-only: there is no .cpp to add to the project. What is checked:
-//   1. the sceneries of the moments of a Day and of the festival night, all different
+//   1. the sceneries of the moments of a Day and of the festival night, all different, and their names
 //   2. every pair of them, both ways: idle -> open -> done; the scenery entered becomes the one on the screen
 //   3. two sceneries that share their props or their light are two sceneries; going to the one on the screen is no ripple
 //   4. 0 seconds is a cut
@@ -31,7 +31,7 @@ namespace
 
 /// The three moments of a Day, the festival night, and the calm of the ending (the storm's props, the clear night's light).
 const std::vector<Scenery> kAll = {SceneryOf(Moment::Noon), SceneryOf(Moment::Evening), SceneryOf(Moment::Night),
-                                   dl::scene::kFestivalNight, {dl::scene::kStateStorm, dl::kLightClear}};
+                                   dl::scene::kFestivalNight, dl::scene::kCalm};
 
 bool Near(float a, float b, float eps = 1e-4f)
 {
@@ -59,6 +59,14 @@ void TestSceneries()
             CHECK(!(kAll[i] == kAll[k]));
         }
     }
+    const char* const names[] = {"noon", "evening", "night", "clear", "calm"};
+    for (std::size_t i = 0; i < kAll.size(); ++i)
+    {
+        Scenery s;
+        CHECK(dl::scene::SceneryByName(names[i], s) && s == kAll[i]);
+    }
+    Scenery kept = dl::scene::kCalm;
+    CHECK(!dl::scene::SceneryByName("dawn", kept) && !dl::scene::SceneryByName("", kept) && kept == dl::scene::kCalm);
     CHECK(dl::LayerRipple{}.OnScreen() == SceneryOf(Moment::Evening)); // the game opens in the evening
 }
 

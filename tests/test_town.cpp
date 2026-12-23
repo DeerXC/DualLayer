@@ -121,7 +121,7 @@ void TestData()
     CHECK(quay != nullptr && std::hypot(quay->at.x - t.spawn.x, quay->at.z - t.spawn.z) < 20.0f);
     // nothing is "the next thing to do": the island is open and knowledge is the only key (docs/DESIGN.md 3.4); the game starts in the
     // evening at the quay, facing the sea gate and the lighthouse
-    CHECK(dl::scene::StateOfLayer(t.startLayer) == dl::scene::kStateEvening);
+    CHECK(t.startState == dl::scene::kStateEvening);
     CHECK(t.spawnPitch > 0.0f && t.spawnPitch < 0.4f && t.plan.Valid());
     CHECK(Near(t.sea, -0.2f, 1e-4f)); // the game's sea lies under the water of the harbour
 }
@@ -247,17 +247,16 @@ void TestDrawn()
 struct Walker
 {
     town::TriMesh island;
-    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
+    std::array<town::TriMesh, dl::scene::kStateCount> props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
     town::Things things; ///< the things of the town in their first state: a fill in a portal (the stall stair in the storm night) and the gate are solids too
     Player body;
-    int layer = 0; ///< the game's layer: 0 the evening, 1 the storm night (scene::StateOfLayer)
+    int state = 0; ///< the prop state its body meets (scene/SceneData.h)
     int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
     explicit Walker(const town::TownData& t)
         : island(t.BuildMesh(town::TownData::kBase)),
-          props{t.BuildMesh(dl::scene::StateOfLayer(0)), t.BuildMesh(dl::scene::StateOfLayer(1))},
-          moments(&island, {&props[0], &props[1]})
+          props(t.BuildProps()), moments(&island, props)
     {
         things.Init(t);
         things.ApplyTo(moments);
@@ -272,7 +271,7 @@ struct Walker
         body.Respawn();
         for (int i = 0; i < 30; ++i)
         {
-            body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
+            body.Update({}, {0.0f, 0.0f, 1.0f}, state, kDt);
         }
     }
 
@@ -343,7 +342,7 @@ struct Walker
                 in.jumpPressed = hopLeft > 0.7f - kDt * 1.5f;
                 hopLeft -= kDt;
             }
-            body.Update(in, {(cb * dx - sb * dz) / d, 0.0f, (sb * dx + cb * dz) / d}, layer, kDt);
+            body.Update(in, {(cb * dx - sb * dz) / d, 0.0f, (sb * dx + cb * dz) / d}, state, kDt);
         }
         return false;
     }
@@ -352,21 +351,22 @@ struct Walker
 void TestStart()
 {
     const town::TownData& t = Town();
-    for (int layer = 0; layer < 2; ++layer) // the evening, the storm night
+    for (int state = 0; state < dl::scene::kStateCount; ++state)
     {
         Walker w(t);
-        w.layer = layer;
+        w.state = state;
         w.PlaceAt(t.spawn);
         CHECK(w.body.Grounded() && Near(w.body.Feet().y, t.spawn.y, 0.1f) && !t.Submerged(w.body.Feet()));
+        CHECK(w.moments.Supports(w.body.Feet(), w.body.GetSettings().radius, state)); // a safe place in every state
         Player::Input in;
         in.moveForward = 1.0f;
         for (int i = 0; i < 48; ++i)
         {
-            w.body.Update(in, {0.0f, 0.0f, 1.0f}, layer, kDt);
+            w.body.Update(in, {0.0f, 0.0f, 1.0f}, state, kDt);
         }
         for (int i = 0; i < 40; ++i)
         {
-            w.body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
+            w.body.Update({}, {0.0f, 0.0f, 1.0f}, state, kDt);
         }
         CHECK(w.body.Feet().z - t.spawn.z > 1.8f && Near(w.body.Feet().y, t.spawn.y, 0.2f));
     }
@@ -689,14 +689,24 @@ void TestCollider()
           t.BuildMesh(dl::scene::kStateEvening).TriangleCount() == 0);
     {
         const town::TriMesh island = t.BuildMesh(town::TownData::kBase);
-        const std::array<town::TriMesh, 2> props{t.BuildMesh(dl::scene::StateOfLayer(0)),
-                                                 t.BuildMesh(dl::scene::StateOfLayer(1))};
-        const town::Moments moments(&island, {&props[0], &props[1]});
-        Vec3 evening{0.0f, 0.2f, 0.0f};
-        Vec3 night = evening;
-        CHECK(moments.PushOut(evening, 0.35f, 0) == 0.0f && moments.PushOut(night, 0.35f, 1) > 0.0f);
+        const std::array<town::TriMesh, dl::scene::kStateCount> props = t.BuildProps();
+        const town::Moments moments(&island, props);
+        for (int state = 0; state < dl::scene::kStateCount; ++state)
+        {
+            Vec3 ball{0.0f, 0.2f, 0.0f};
+            CHECK((moments.PushOut(ball, 0.35f, state) > 0.0f) == (state == dl::scene::kStateStorm));
+        }
     }
     t.polygons[0].states = dl::scene::kIntact;
+    {
+        const std::array<town::TriMesh, dl::scene::kStateCount> props = t.BuildProps();
+        const town::Moments moments(nullptr, props); // solid in the three states before the storm
+        for (int state = 0; state < dl::scene::kStateCount; ++state)
+        {
+            Vec3 ball{0.0f, 0.2f, 0.0f};
+            CHECK((moments.PushOut(ball, 0.35f, state) > 0.0f) == dl::scene::IsIntact(state));
+        }
+    }
     CHECK(t.Bake(dl::scene::kStateNoon).objects == 1 && t.Bake(dl::scene::kStateEvening).objects == 1 &&
           t.Bake(dl::scene::kStateFestival).objects == 1 && t.Bake(dl::scene::kStateStorm).objects == 0);
 }

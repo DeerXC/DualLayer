@@ -327,8 +327,8 @@ class Player
     }
 
     /// lookForward: where the camera looks (only its direction on the ground counts; straight up or down gives no
-    /// walking). layer: 0 = A, 1 = B, the moment whose solid the body meets.
-    void Update(const Input& input, const Vec3& lookForward, int layer, float dtSeconds)
+    /// walking). state: the prop state whose solid the body meets.
+    void Update(const Input& input, const Vec3& lookForward, int state, float dtSeconds)
     {
         m_respawned = false;
         if (!(dtSeconds > 0.0f) || !std::isfinite(dtSeconds))
@@ -336,11 +336,11 @@ class Player
             return;
         }
         const float dt = dtSeconds > kMaxFrameSeconds ? kMaxFrameSeconds : dtSeconds;
-        if (layer != m_lastLayer)
+        if (state != m_lastState)
         {
             // a switch: a floor that went away with the moment gives no late jump (only one that was walked off does)
-            m_coyote = m_lastLayer >= 0 ? 0.0f : m_coyote;
-            m_lastLayer = layer;
+            m_coyote = m_lastState >= 0 ? 0.0f : m_coyote;
+            m_lastState = state;
         }
 
         if (input.jumpPressed)
@@ -402,12 +402,12 @@ class Player
         const float h = dt / static_cast<float>(steps);
         for (int i = 0; i < steps && !m_respawned; ++i)
         {
-            Step(h, wishX, wishZ, jumpSpeed, layer);
+            Step(h, wishX, wishZ, jumpSpeed, state);
         }
         // the shown body follows the solid one (Shown); never more than a step behind
         m_shown = Clamp(m_shown * std::exp(-dt / kShownSeconds), -m_s.stepHeight, m_s.stepHeight);
         m_shown = std::fabs(m_shown) < 1.0e-4f ? 0.0f : m_shown;
-        UpdateLandingSoon(layer);
+        UpdateLandingSoon(state);
     }
 
   private:
@@ -476,15 +476,15 @@ class Player
     }
     /// How near the ground is, while the body falls: the floor below the feet (the same solid that the body meets) and
     /// the speed of the fall give the time to the contact.
-    void UpdateLandingSoon(int layer)
+    void UpdateLandingSoon(int state)
     {
         m_landingSoon = 0.0f;
-        if (m_grounded || m_vy >= -0.5f || m_town == nullptr || (layer != 0 && layer != 1))
+        if (m_grounded || m_vy >= -0.5f || m_town == nullptr || !scene::HasState(scene::kAllStates, state))
         {
             return;
         }
         float floorY = 0.0f;
-        if (!m_town->FloorAt(m_feet.x, m_feet.z, m_feet.y + 0.05f, m_feet.y - 3.0f, layer, floorY))
+        if (!m_town->FloorAt(m_feet.x, m_feet.z, m_feet.y + 0.05f, m_feet.y - 3.0f, state, floorY))
         {
             return;
         }
@@ -509,12 +509,12 @@ class Player
         bool pushed = false;
     };
 
-    /// The ball at `centre`, pushed out of the solid of `layer`.
-    BallResult ResolveBall(const Vec3& centre, int layer) const
+    /// The ball at `centre`, pushed out of the solid of `state`.
+    BallResult ResolveBall(const Vec3& centre, int state) const
     {
         BallResult r;
         r.position = centre;
-        if (m_town != nullptr && m_town->PushOut(r.position, m_s.radius, layer) > kTouch)
+        if (m_town != nullptr && m_town->PushOut(r.position, m_s.radius, state) > kTouch)
         {
             r.pushed = true;
         }
@@ -524,15 +524,15 @@ class Player
     /// Adds to the wall push the part of the push on the ball at `centre` that comes from walls and from slopes too
     /// steep to stand on. Each contact is asked on its own (Moments::WallPush), so that a floor and a wall touched
     /// together are told apart.
-    void AddWallPush(const Vec3& centre, int layer)
+    void AddWallPush(const Vec3& centre, int state)
     {
         if (m_town != nullptr)
         {
-            m_town->WallPush(centre, m_s.radius, layer, kGroundFacing, m_wallX, m_wallZ);
+            m_town->WallPush(centre, m_s.radius, state, kGroundFacing, m_wallX, m_wallZ);
         }
     }
 
-    /// Pushes the three balls out of the solids of `layer`; each push moves the whole body. A few rounds, because a
+    /// Pushes the three balls out of the solids of `state`; each push moves the whole body. A few rounds, because a
     /// push of one ball can put another one into something. `wall`: add the wall part of every push to m_wallX /
     /// m_wallZ. `upright` (a body on the ground, not in the air): ground (a push that faces up by at least
     /// kGroundFacing) pushes straight up, by depth / n.y: that is the height that takes a ball of depth `depth` along
@@ -540,7 +540,7 @@ class Player
     /// depth * n.y * sin(angle) every step (a standing body slid). A wall or a slope that is too steep still pushes
     /// along its normal (a slide). A body in the air always takes the push along the normal: it lands as before, and
     /// the round edge of a ledge it only grazes still pushes it off (the reach of the jump, tests/reach.h).
-    void ResolveBody(int layer, bool wall, bool upright)
+    void ResolveBody(int state, bool wall, bool upright)
     {
         for (int round = 0; round < 8; ++round)
         {
@@ -548,12 +548,12 @@ class Player
             for (int i = 0; i < kBalls; ++i)
             {
                 const Vec3 centre = BallCentre(m_feet, i);
-                const BallResult r = ResolveBall(centre, layer);
+                const BallResult r = ResolveBall(centre, state);
                 if (r.pushed)
                 {
                     if (wall)
                     {
-                        AddWallPush(centre, layer);
+                        AddWallPush(centre, state);
                     }
                     const float px = r.position.x - centre.x;
                     const float py = r.position.y - centre.y;
@@ -580,12 +580,12 @@ class Player
     }
 
     /// True when something solid is just below the feet and faces up.
-    bool StandsOnSomething(int layer) const
+    bool StandsOnSomething(int state) const
     {
         Vec3 lowered = m_feet;
         lowered.y -= kProbe;
         const Vec3 centre = BallCentre(lowered, 0);
-        const BallResult r = ResolveBall(centre, layer);
+        const BallResult r = ResolveBall(centre, state);
         if (!r.pushed)
         {
             return false;
@@ -601,17 +601,17 @@ class Player
     /// snap (kSnapDown, or the step height when it is more): the feet are lowered straight down in small steps until
     /// the probe finds ground that faces up, then settled on it. When there is no such ground within the reach, nothing
     /// changes (an edge: the body falls).
-    bool SnapToGround(int layer)
+    bool SnapToGround(int state)
     {
         const Vec3 before = m_feet;
         const float reach = m_s.stepHeight > kSnapDown ? m_s.stepHeight : kSnapDown;
         for (float down = kSnapStep; down <= reach + 1.0e-4f; down += kSnapStep)
         {
             m_feet.y = before.y - down;
-            if (StandsOnSomething(layer))
+            if (StandsOnSomething(state))
             {
-                ResolveBody(layer, false, true); // settle on it: the probe found it a few centimetres below
-                if (StandsOnSomething(layer) && m_feet.y < before.y)
+                ResolveBody(state, false, true); // settle on it: the probe found it a few centimetres below
+                if (StandsOnSomething(state) && m_feet.y < before.y)
                 {
                     return true;
                 }
@@ -627,17 +627,17 @@ class Player
     /// than a centimetre and not more than the step, and that is level enough to stand on. Then the body is lifted onto
     /// it (it must fit there: a beam or a low ceiling refuses it), the move is made again from there, and the body is
     /// held on the lip (HoldOnLip) until its round foot is over the step. True when it went up.
-    bool StepUp(const Vec3& start, float dx, float dz, int layer);
+    bool StepUp(const Vec3& start, float dx, float dz, int state);
 
     /// True when the ground between the front of the foot and the floor of a step rises somewhere by a riser (more than
     /// kRiserRise over kRiserSpacing: steeper than 45 degrees), and not by a slope: a ramp of the town is at most 32.
-    bool RiserBetween(const Vec3& start, float ux, float uz, float along, float lip, int layer) const;
+    bool RiserBetween(const Vec3& start, float ux, float uz, float along, float lip, int state) const;
 
     /// While the body is on the lip of a step that it went up (StepUp), its round foot does not yet touch the floor of
     /// the step: it is held at the height of that floor for as long as the floor is under the front of its foot or
     /// where StepUp looked for it (a stair with treads narrower than the foot is held along the noses of its steps).
     /// Ends (false) when the foot stands by itself or the floor is no longer there.
-    bool HoldOnLip(int layer);
+    bool HoldOnLip(int state);
 
     /// Moves the speed on the ground toward (targetX, targetZ) by at most the acceleration of this moment. In the air
     /// the target gives only the direction (and the speed, when it is more than the body has): the body keeps its
@@ -715,7 +715,7 @@ class Player
         m_moveX += dx * (most / gap);
         m_moveZ += dz * (most / gap);
     }
-    void Step(float h, float wishX, float wishZ, float jumpSpeed, int layer)
+    void Step(float h, float wishX, float wishZ, float jumpSpeed, int state)
     {
         const bool stood = m_grounded;
         bool jumpedNow = false;
@@ -777,7 +777,7 @@ class Player
         const Vec3 moved = m_feet;
         m_wallX = 0.0f;
         m_wallZ = 0.0f;
-        ResolveBody(layer, true, stood && !jumpedNow); // on the ground: its push is straight up
+        ResolveBody(state, true, stood && !jumpedNow); // on the ground: its push is straight up
 
         // the push points away from what was hit: take the part of the speed that goes into it away (a floor ends a
         // fall, a ceiling ends a rise, a slope turns the fall into a slide)
@@ -815,21 +815,21 @@ class Player
         }
         // a riser, a kerb or a lip that the walk met: up onto it without a jump, and the walk keeps its speed
         const float beforeStep = m_feet.y;
-        if (stood && !jumpedNow && wallPush > 1.0e-5f && StepUp(start, moveDx, moveDz, layer))
+        if (stood && !jumpedNow && wallPush > 1.0e-5f && StepUp(start, moveDx, moveDz, state))
         {
             m_moveX = keptMoveX;
             m_moveZ = keptMoveZ;
             m_vy = 0.0f;
             m_shown -= m_feet.y - beforeStep; // shown where it was: the rise is eased in (Shown)
         }
-        const bool stands = m_vy <= 0.01f && StandsOnSomething(layer);
+        const bool stands = m_vy <= 0.01f && StandsOnSomething(state);
         if (stands || jumpedNow)
         {
             m_lip = false;
         }
-        m_grounded = stands || (stood && m_vy <= 0.01f && HoldOnLip(layer));
+        m_grounded = stands || (stood && m_vy <= 0.01f && HoldOnLip(state));
         const float beforeSnap = m_feet.y;
-        if (!m_grounded && stood && !jumpedNow && m_vy <= 0.01f && SnapToGround(layer))
+        if (!m_grounded && stood && !jumpedNow && m_vy <= 0.01f && SnapToGround(state))
         {
             m_shown += beforeSnap - m_feet.y; // a step down is eased too
             m_grounded = true;
@@ -903,7 +903,7 @@ class Player
     float m_vy = 0.0f;
     float m_vz = 0.0f;
     float m_coyote = 0.0f;
-    int m_lastLayer = -1; ///< the moment of the last Update (a switch takes the coyote time away)
+    int m_lastState = -1; ///< the prop state of the last Update (a switch takes the coyote time away)
     float m_jumpBuffer = 0.0f;
     float m_squat = 0.0f; ///< UNITS: seconds left of the bend of the knees before a jump
     float m_airSeconds = 0.0f;

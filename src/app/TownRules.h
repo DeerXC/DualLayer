@@ -22,20 +22,20 @@ constexpr float kWordsSeconds = 7.0f; // UNITS: seconds a line read or heard sta
 /// The follow camera's numbers from [camera] (docs/DESIGN.md 3.7), each kept in a range that still frames the figure.
 follow::Settings FollowSettingsFrom(const Config& config);
 
-/// True when the body fits in `layer` of the town: none of its three balls overlaps a surface of that layer (a hair
+/// True when the body fits in the town's prop state `state`: none of its three balls overlaps a surface of it (a hair
 /// less than its radius, so that standing on a floor fits) and its feet are not under the island's one water.
-bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int layer);
+bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int state);
 
-/// What E does when it is pressed on the ground: a thing of the past within reach (it opens, is taken or given in A
-/// only, the causal rule; its trace comes up in B; a mark is read in either moment). Every outcome goes to the log; a
+/// What E does when it is pressed on the ground: a thing of the past within reach (it opens, is taken or given before
+/// the storm only, the causal rule; its trace comes up after it; a mark is read in every state). Every outcome goes to the log; a
 /// refusal never changes the state. The line of the thing goes to `words`, and what a mark says is written in the
 /// notebook under its question.
 void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
-               const Player& player, int solidLayer, town::Notebook& notebook, std::string& words, float& wordsLeft);
+               const Player& player, int solidState, town::Notebook& notebook, std::string& words, float& wordsLeft);
 
 /// The prompt of the town: the state of the game read into scene/Prompts.h. `active`: the body walks and is not
-/// sinking. `layer`: the moment on the screen (0 = A). `offerMap`: the player has not opened the map yet.
-prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int layer,
+/// sinking. `state`: the prop state on the screen. `offerMap`: the player has not opened the map yet.
+prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int state,
                            bool active, bool offerMap, bool gripping);
 
 } // namespace dl

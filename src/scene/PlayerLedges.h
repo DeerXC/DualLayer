@@ -11,7 +11,7 @@
 namespace dl
 {
 
-inline bool Player::StepUp(const Vec3& start, float dx, float dz, int layer)
+inline bool Player::StepUp(const Vec3& start, float dx, float dz, int state)
 {
     const float along = std::sqrt(dx * dx + dz * dz);
     if (!(m_s.stepHeight > 0.0f) || along < 1.0e-5f || m_town == nullptr)
@@ -26,7 +26,7 @@ inline bool Player::StepUp(const Vec3& start, float dx, float dz, int layer)
     float under = 0.0f;
     const float nearX = start.x + ux * m_s.radius * 0.6f;
     const float nearZ = start.z + uz * m_s.radius * 0.6f;
-    if (m_town->FloorAt(nearX, nearZ, start.y + m_s.stepHeight, start.y - 0.3f, layer, under) &&
+    if (m_town->FloorAt(nearX, nearZ, start.y + m_s.stepHeight, start.y - 0.3f, state, under) &&
         under > start.y + kLipFlat)
     {
         return false;
@@ -41,19 +41,19 @@ inline bool Player::StepUp(const Vec3& start, float dx, float dz, int layer)
         const float pz = start.z + uz * reach;
         float y = 0.0f;
         float ahead = 0.0f;
-        if (m_town->FloorAt(px, pz, start.y + m_s.stepHeight, start.y + kLipFlat, layer, y) &&
-            m_town->FloorAt(px + ux * kLipProbe, pz + uz * kLipProbe, y + kLipLevel, y - kLipLevel, layer, ahead))
+        if (m_town->FloorAt(px, pz, start.y + m_s.stepHeight, start.y + kLipFlat, state, y) &&
+            m_town->FloorAt(px + ux * kLipProbe, pz + uz * kLipProbe, y + kLipLevel, y - kLipLevel, state, ahead))
         {
             lip = y; // (a floor that is not level over kLipProbe is a slope too steep to be a step: a roof, a bank)
         }
     }
-    if (lip < -1.0e8f || !RiserBetween(start, ux, uz, along, lip, layer))
+    if (lip < -1.0e8f || !RiserBetween(start, ux, uz, along, lip, state))
     {
         return false;
     }
     m_feet = {start.x, lip + 0.002f, start.z};
     const float raised = m_feet.y;
-    ResolveBody(layer, false, true);
+    ResolveBody(state, false, true);
     if (m_feet.y < raised - 0.01f)
     {
         m_feet = blocked; // no room over the step
@@ -61,7 +61,7 @@ inline bool Player::StepUp(const Vec3& start, float dx, float dz, int layer)
     }
     m_feet.x += dx;
     m_feet.z += dz;
-    ResolveBody(layer, false, true);
+    ResolveBody(state, false, true);
     const float gained = (m_feet.x - start.x) * ux + (m_feet.z - start.z) * uz;
     const float wanted = made + 0.25f * along < 0.95f * along ? made + 0.25f * along : 0.95f * along;
     if (m_feet.y < start.y + 0.01f || gained < wanted) // further than the plain move, or nearly all the way
@@ -76,14 +76,14 @@ inline bool Player::StepUp(const Vec3& start, float dx, float dz, int layer)
     return true;
 }
 
-inline bool Player::RiserBetween(const Vec3& start, float ux, float uz, float along, float lip, int layer) const
+inline bool Player::RiserBetween(const Vec3& start, float ux, float uz, float along, float lip, int state) const
 {
     float last = start.y;
     const float farthest = m_s.radius + along + kLipProbe + kLipSpacing * static_cast<float>(kLipLooks - 1);
     for (float d = m_s.radius * 0.6f; d <= farthest + 1.0e-4f; d += kRiserSpacing)
     {
         float y = 0.0f;
-        if (!m_town->FloorAt(start.x + ux * d, start.z + uz * d, lip + 0.01f, start.y - 0.3f, layer, y))
+        if (!m_town->FloorAt(start.x + ux * d, start.z + uz * d, lip + 0.01f, start.y - 0.3f, state, y))
         {
             continue;
         }
@@ -96,7 +96,7 @@ inline bool Player::RiserBetween(const Vec3& start, float ux, float uz, float al
     return false;
 }
 
-inline bool Player::HoldOnLip(int layer)
+inline bool Player::HoldOnLip(int state)
 {
     if (!m_lip || m_town == nullptr)
     {
@@ -110,7 +110,7 @@ inline bool Player::HoldOnLip(int layer)
         float y = 0.0f;
         const float x = m_feet.x + m_lipX * d;
         const float z = m_feet.z + m_lipZ * d;
-        found = m_town->FloorAt(x, z, m_lipY + kLipLevel, m_lipY - kLipLevel, layer, y);
+        found = m_town->FloorAt(x, z, m_lipY + kLipLevel, m_lipY - kLipLevel, state, y);
     }
     if (!found || m_feet.y > m_lipY + kLipLevel)
     {
@@ -123,7 +123,7 @@ inline bool Player::HoldOnLip(int layer)
     m_feet.y = m_lipY;
     for (int i = 0; i < kBalls; ++i)
     {
-        if (ResolveBall(BallCentre(m_feet, i), layer).pushed)
+        if (ResolveBall(BallCentre(m_feet, i), state).pushed)
         {
             m_feet.y = pushed;
             break;

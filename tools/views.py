@@ -4,9 +4,10 @@ starts the game once and reads the town once, where a run of --shot for each sta
     python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear"       # NAME LIGHTS [X Y Z YAW [PITCH]] for each view
     python tools/views.py "@build/art/round.txt" --out build/art/round --size 1920x1080  # the views from a file, one a line; # starts a note
 
-LIGHTS are names of lightings (noon, evening, night, clear; clear=0.5: the lights of the island half out), or A, B, S, with commas between; the numbers are those of --start (feet x, height,
-island y, yaw, pitch), left out for the town's own start. A picture goes to OUT/NAME_LIGHT.png. It is that of a run of its own with --shot 120,
---light and, for the storm night, --layer B: each has GPU objects of its own and time in fixed steps (src/main.cpp, --shots).
+LIGHTS are names of sceneries (src/scene/Scenery.h SceneryByName: noon, evening, night, clear, calm; clear=0.5: the lights of the island half out), or
+FROM>TO, the ripple between two of them held part open (S: evening>night), with commas between; the numbers are those of --start (feet x, height,
+island y, yaw, pitch), left out for the town's own start. A picture goes to OUT/NAME_LIGHT.png (FROM-TO for a ripple).
+Each has GPU objects of its own and time in fixed steps (src/main.cpp, --shots).
 """
 import argparse
 import re
@@ -15,7 +16,7 @@ import time
 
 from shots import EXE, ROOT, game_shots
 
-MOMENTS = ("noon", "evening", "night", "clear", "A", "B", "S")   # src/main.cpp ReadRunList
+MOMENTS = ("noon", "evening", "night", "clear", "calm", "A", "B", "S")   # src/main.cpp ReadMoment
 
 
 def jobs_of(lines, folder):
@@ -27,9 +28,9 @@ def jobs_of(lines, folder):
             continue
         lights = words[1].split(",") if len(words) > 1 else []
         start = words[2:]
-        if not lights or not {re.sub(r"^clear=[\d.]+$", "clear", light) for light in lights} <= set(MOMENTS) or len(start) not in (0, 4, 5):
+        if not lights or not {name for light in lights for name in re.sub(r"=[\d.]+$", "", light).split(">")} <= set(MOMENTS) or len(start) not in (0, 4, 5):
             raise SystemExit("views: not NAME LIGHTS [X Y Z YAW [PITCH]]: %s" % line)
-        jobs += [(folder / ("%s_%s.png" % (words[0], light)), light, start) for light in lights]
+        jobs += [(folder / ("%s_%s.png" % (words[0], light.replace(">", "-"))), light, start) for light in lights]
     names = [out for out, _, _ in jobs]
     if len(set(names)) != len(names):
         raise SystemExit("views: two views of one name and light would write one file")

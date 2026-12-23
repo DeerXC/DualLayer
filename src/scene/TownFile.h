@@ -140,7 +140,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     std::uint8_t start = 0;
     bool ok = r.F32(sea) && r.F32(spawn.x) && r.F32(spawn.y) && r.F32(spawn.z) && r.F32(spawnYaw) &&
               r.F32(spawnPitch) && r.U8(start) && start <= 1;
-    startLayer = start;
+    startState = start;
     std::uint32_t n = 0;
     ok = ok && r.U32(n) && n < 1024u;
     for (std::uint32_t i = 0; ok && i < n; ++i)

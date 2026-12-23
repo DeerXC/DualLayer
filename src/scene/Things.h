@@ -8,6 +8,9 @@
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
 //            but that it has been read, which the notebook uses; a mark that has been read is in the
 //            notebook and claims E no more).
+// States:    A is the town before the storm (noon, the evening, the festival night: scene::kIntact), B the night after it. A
+//            thing is used in A and only marked in B. LIMIT: `Open` is one mark for all of A, so what is opened in the evening is
+//            open at noon too; the moment a change was made in is the Day's (scene/Day.h).
 // Rule:      the causal rule. E at the handle, in A, standing, opens the thing; it opens in A and in B at once (what is
 //            done in A leaves its trace in B). Nothing in B opens anything: at the handle in B, E does nothing, except
 //            that a mark is read in either moment. An opening that would put a box of A where the body is, is refused.
@@ -154,7 +157,7 @@ class Things
         Grip,        ///< a thing to push, in A: it is moved by hand from here (scene/Shove.h), nothing has changed yet
     };
 
-    /// Builds the solids of every thing in every state and moment. `town` must outlive this.
+    /// Builds the solids of every thing, shut and open, in every prop state. `town` must outlive this.
     void Init(const TownData& town)
     {
         m_town = &town;
@@ -163,8 +166,8 @@ class Things
         m_read.assign(n, false);
         m_after.assign(n, -1);
         m_lastRead.clear();
-        m_mesh.assign(n * 4, TriMesh{});
-        m_moving.assign(n * 2, TriMesh{});
+        m_mesh.assign(n * 2 * scene::kStateCount, TriMesh{});
+        m_moving.assign(n * scene::kStateCount, TriMesh{});
         m_offset.assign(n, Vec3{});
         m_goal.assign(n, Vec3{});
         m_mover.assign(n, {});
@@ -185,11 +188,11 @@ class Things
             const std::vector<ThingBox>& boxes = town.things[i].boxes;
             for (std::size_t k = 0; k < boxes.size(); ++k)
             {
-                for (int layer = 0; layer < 2; ++layer)
+                for (int state = 0; state < scene::kStateCount; ++state)
                 {
-                    if ((boxes[k].states & scene::LayerBit(layer)) != 0u && !m_mover[i][k]) // a mover is in m_moving, where it stands now
+                    if (scene::HasState(boxes[k].states, state) && !m_mover[i][k]) // a mover is in m_moving, where it stands now
                     {
-                        AddBox(m_mesh[Slot(i, boxes[k].state, layer)], boxes[k]);
+                        AddBox(m_mesh[Slot(i, boxes[k].state, state)], boxes[k]);
                     }
                 }
             }
@@ -229,7 +232,7 @@ class Things
         const Vec3& d = m_offset[i];
         return {h.x + d.x, h.y + d.y, h.z + d.z};
     }
-    /// Whether the thing can stand `by` (x and z) from where it stands: the floor of A is under every corner of each mover of A within
+    /// Whether the thing can stand `by` (x and z) from where it stands: the floor of each state of A is under every corner of each mover of A within
     /// kPushSill of its bottom (level ground: no tread up, no edge down), the ground of B under each mover of B within kPushRuin, and
     /// nothing of A stands in a mover of A there. On true, `to` is the offset it would have (its height as the floor there takes it).
     bool Slide(std::size_t i, const Vec3& by, Moments& moments, Vec3& to)
@@ -251,16 +254,17 @@ class Things
             {
                 continue;
             }
-            for (int layer = 0; layer < 2 && ok; ++layer)
+            for (int state = 0; state < scene::kStateCount && ok; ++state)
             {
-                if ((boxes[k].states & scene::LayerBit(layer)) == 0u)
+                if (!scene::HasState(boxes[k].states, state))
                 {
                     continue;
                 }
                 float r = 0.0f;
-                ok = layer == 0 ? Rests(Moved(boxes[k], to), moments, 0, kPushSill, kPushSill, true, r) // level ground in A
-                                : Rests(Moved(boxes[k], to), moments, 1, kPushRuin, 2.0f * boxes[k].half.y, false, r); // in B ground under it, or rubble round it
-                if (ok && layer == 0 && firstMover)
+                const bool intact = scene::IsIntact(state);
+                ok = intact ? Rests(Moved(boxes[k], to), moments, state, kPushSill, kPushSill, true, r) // level ground in A
+                            : Rests(Moved(boxes[k], to), moments, state, kPushRuin, 2.0f * boxes[k].half.y, false, r); // in B ground under it, or rubble round it
+                if (ok && intact && firstMover)
                 {
                     rise = r; // the floor of A carries the thing; B's only has to be there
                     firstMover = false;
@@ -270,9 +274,12 @@ class Things
         to.y += rise;
         for (std::size_t k = 0; k < boxes.size() && ok; ++k)
         {
-            if (m_mover[i][k] && (boxes[k].states & scene::kEvening) != 0u)
+            for (int state = 0; state < scene::kStateCount && ok; ++state)
             {
-                ok = Free(Moved(boxes[k], to), moments, 0);
+                if (m_mover[i][k] && scene::IsIntact(state) && scene::HasState(boxes[k].states, state))
+                {
+                    ok = Free(Moved(boxes[k], to), moments, state);
+                }
             }
         }
         ApplyTo(moments);
@@ -375,7 +382,7 @@ class Things
     /// Gives `moments` the solids of the things as they are now (all but thing `except`: a thing to push asks what stands round it).
     void ApplyTo(Moments& moments, int except = -1) const
     {
-        for (int layer = 0; layer < 2; ++layer)
+        for (int state = 0; state < scene::kStateCount; ++state)
         {
             std::vector<const TriMesh*> list;
             for (std::size_t i = 0; i < m_open.size(); ++i)
@@ -384,18 +391,18 @@ class Things
                 {
                     continue;
                 }
-                const TriMesh& m = m_mesh[Slot(i, m_open[i] ? 1 : 0, layer)];
+                const TriMesh& m = m_mesh[Slot(i, m_open[i] ? 1 : 0, state)];
                 if (m.TriangleCount() > 0)
                 {
                     list.push_back(&m);
                 }
-                const TriMesh& moving = m_moving[i * 2 + static_cast<std::size_t>(layer)];
+                const TriMesh& moving = m_moving[MovingSlot(i, state)];
                 if (!m_open[i] && moving.TriangleCount() > 0)
                 {
                     list.push_back(&moving);
                 }
             }
-            moments.SetExtra(layer, list);
+            moments.SetExtra(state, list);
         }
     }
 
@@ -405,20 +412,20 @@ class Things
         return Nearest(feet, -1);
     }
 
-    /// The same, for the moment `layer` on the screen: a mark is only there in the moment that has a box of it, and only
-    /// a mark is used in B.
-    int Reachable(const Vec3& feet, int layer) const
+    /// The same, for the prop state on the screen: a mark is only there in a state that has a box of it, and only a mark is
+    /// used in B.
+    int Reachable(const Vec3& feet, int state) const
     {
-        return Nearest(feet, layer);
+        return Nearest(feet, state);
     }
 
     /// E: uses the thing in reach: in A it opens (a take or a give as its verb says), in B only a mark is read.
     /// `balls` are the centres of the body's balls, `radius` their radius.
-    Result Use(const Vec3& feet, const Vec3* balls, int ballCount, float radius, int layer, Moments& moments,
+    Result Use(const Vec3& feet, const Vec3* balls, int ballCount, float radius, int state, Moments& moments,
                Traces& traces)
     {
         m_text.clear();
-        const int i = Nearest(feet, layer);
+        const int i = Nearest(feet, state);
         if (i < 0)
         {
             return Result::Nothing;
@@ -434,13 +441,13 @@ class Things
         }
         if (def.verb == Verb::Push) // gripped and moved by hand (scene/Shove.h), open or not: it can be pulled off its goal again
         {
-            return layer == 0 ? Result::Grip : Result::OnlyInPast;
+            return scene::IsIntact(state) ? Result::Grip : Result::OnlyInPast;
         }
         if (m_open[k])
         {
             return Result::AlreadyOpen;
         }
-        if (layer != 0)
+        if (!scene::IsIntact(state))
         {
             return Result::OnlyInPast;
         }
@@ -454,7 +461,7 @@ class Things
             m_text = Part(def.text, 1);
             return Result::NeedsItem;
         }
-        const TriMesh& opened = m_mesh[Slot(k, 1, 0)];
+        const TriMesh& opened = m_mesh[Slot(k, 1, state)];
         for (int b = 0; b < ballCount && opened.TriangleCount() > 0; ++b)
         {
             Vec3 c = balls[b];
@@ -525,7 +532,8 @@ class Things
     }
 
     /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
-    /// is null) and else in the colour of its material in its moment; the trace on the boxes of B of an opened thing.
+    /// is null) and else in the colour of its material; one object for the states of A it is in and one for B, whose colours
+    /// differ and which carries the trace of an opened thing.
     /// Returns the new count.
     int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& traces, const Vec3* eye = nullptr) const
     {
@@ -540,18 +548,19 @@ class Things
             {
                 continue;
             }
-            const std::uint8_t state = m_open[i] ? 1 : 0;
+            const std::uint8_t open = m_open[i] ? 1 : 0;
             for (std::size_t k = 0; k < t.boxes.size(); ++k)
             {
-                if (t.boxes[k].state != state)
+                if (t.boxes[k].state != open)
                 {
                     continue;
                 }
                 // a mover where it stands now; the open state's boxes stand where the plan put them
                 const ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], m_offset[i]) : t.boxes[k];
-                for (int layer = 0; layer < 2; ++layer)
+                for (const unsigned side : {scene::kIntact, scene::kStorm})
                 {
-                    if ((b.states & scene::LayerBit(layer)) == 0u || count >= capacity)
+                    const unsigned states = b.states & side;
+                    if (states == 0u || count >= capacity)
                     {
                         continue;
                     }
@@ -561,8 +570,8 @@ class Things
                     const float reach = LookDistance(b);
                     if (b.parts.empty() || dx * dx + dy * dy + dz * dz > reach * reach)
                     {
-                        scene::SceneObject o = Box(b, layer);
-                        if (layer == 1 && m_open[i])
+                        scene::SceneObject o = Box(b, states);
+                        if (side == scene::kStorm && m_open[i])
                         {
                             traces.Mark(static_cast<int>(i), o);
                         }
@@ -575,8 +584,8 @@ class Things
                         {
                             break;
                         }
-                        scene::SceneObject o = Part(b, part, layer);
-                        if (layer == 1 && m_open[i])
+                        scene::SceneObject o = Part(b, part, states);
+                        if (side == scene::kStorm && m_open[i])
                         {
                             traces.Mark(static_cast<int>(i), o);
                         }
@@ -589,8 +598,8 @@ class Things
     }
 
     /// A part of the look of a box: its place turned with the box (the turn of the model: x' = x cos - z sin,
-    /// z' = x sin + z cos) and moved to the centre of the box; its own turn added to the box's.
-    static scene::SceneObject Part(const ThingBox& b, const ThingPart& p, int layer)
+    /// z' = x sin + z cos) and moved to the centre of the box; its own turn added to the box's. In the prop states `states`.
+    static scene::SceneObject Part(const ThingBox& b, const ThingPart& p, unsigned states)
     {
         scene::SceneObject o{};
         o.shape = p.shape == 1 ? scene::ShapeKind::Sphere : p.shape == 2 ? scene::ShapeKind::Cylinder : scene::ShapeKind::Cube;
@@ -610,7 +619,7 @@ class Things
         o.glow = p.glow;
         o.shineStrength = 0.08f;
         o.shininess = 16.0f;
-        o.states = scene::LayerBit(layer);
+        o.states = states;
         o.yaw = -(b.yaw + p.yaw); // as Box: the turn of a SceneObject goes the other way round Y
         return o;
     }
@@ -623,8 +632,8 @@ class Things
     std::vector<bool> m_open;
     std::vector<bool> m_read;
     std::vector<int> m_after; ///< the index of the thing that this one comes after, or -1
-    std::vector<TriMesh> m_mesh; ///< [thing][state][layer], without the movers
-    std::vector<TriMesh> m_moving; ///< [thing][layer]: the movers of a thing to push, where they stand now
+    std::vector<TriMesh> m_mesh; ///< [thing][shut, open][prop state] (Slot), without the movers
+    std::vector<TriMesh> m_moving; ///< [thing][prop state] (MovingSlot): the movers of a thing to push, where they stand now
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started
     std::vector<Vec3> m_goal;      ///< ... and from where it started to its goal
     std::vector<std::vector<bool>> m_mover; ///< [thing][box]: a box that moves with a thing to push
@@ -647,7 +656,7 @@ class Things
         }
         for (const ThingBox& b : boxes)
         {
-            if (b.state == 1 && (b.states & first.states & scene::kEvening) != 0u)
+            if (b.state == 1 && (b.states & first.states & scene::kIntact) != 0u)
             {
                 m_goal[i] = {b.centre.x - first.centre.x, b.centre.y - first.centre.y, b.centre.z - first.centre.z};
                 break;
@@ -657,14 +666,14 @@ class Things
 
     void BuildMoving(std::size_t i)
     {
-        for (int layer = 0; layer < 2; ++layer)
+        for (int state = 0; state < scene::kStateCount; ++state)
         {
-            TriMesh& m = m_moving[i * 2 + static_cast<std::size_t>(layer)];
+            TriMesh& m = m_moving[MovingSlot(i, state)];
             m = TriMesh{};
             const std::vector<ThingBox>& boxes = m_town->things[i].boxes;
             for (std::size_t k = 0; k < boxes.size(); ++k)
             {
-                if (m_mover[i][k] && (boxes[k].states & scene::LayerBit(layer)) != 0u)
+                if (m_mover[i][k] && scene::HasState(boxes[k].states, state))
                 {
                     AddBox(m, Moved(boxes[k], m_offset[i]));
                 }
@@ -687,10 +696,10 @@ class Things
         return std::fabs(to.x - g.x) < 0.01f && std::fabs(to.z - g.z) < 0.01f;
     }
 
-    /// Box `b` has the floor of `layer` under its middle, its four corners and the middles of its sides (85 % of the way out), each from `below`
+    /// Box `b` has the floor of the prop state `state` under its middle, its four corners and the middles of its sides (85 % of the way out), each from `below`
     /// under its bottom to `over` over it; with `level`, nothing else stands under its top there (97 % out: a tread or a kerb it would run into,
     /// which the round balls of Free miss at the corners). `rise`: how far the highest floor is over its bottom (it stands on that one).
-    static bool Rests(const ThingBox& b, const Moments& moments, int layer, float below, float over, bool level, float& rise)
+    static bool Rests(const ThingBox& b, const Moments& moments, int state, float below, float over, bool level, float& rise)
     {
         const float c = std::cos(b.yaw);
         const float s = std::sin(b.yaw);
@@ -704,13 +713,13 @@ class Things
                 const float u = b.half.x * static_cast<float>(ku);
                 const float v = b.half.z * static_cast<float>(kv);
                 float y = 0.0f;
-                if (level && moments.FloorAt(b.centre.x + 0.97f * (u * c - v * s), b.centre.z + 0.97f * (u * s + v * c), top, bottom + over, layer, y))
+                if (level && moments.FloorAt(b.centre.x + 0.97f * (u * c - v * s), b.centre.z + 0.97f * (u * s + v * c), top, bottom + over, state, y))
                 {
                     return false;
                 }
                 const float x = b.centre.x + 0.85f * (u * c - v * s); // the floor a little further in: the ground's grid rounds the edge of a way
                 const float z = b.centre.z + 0.85f * (u * s + v * c);
-                if (!moments.FloorAt(x, z, bottom + over, bottom - below, layer, y))
+                if (!moments.FloorAt(x, z, bottom + over, bottom - below, state, y))
                 {
                     return false;
                 }
@@ -721,9 +730,9 @@ class Things
         return true;
     }
 
-    /// Nothing solid of `layer` stands in box `b`: balls that fill it (to 1 cm of its sides and 3 cm of its top; its bottom 8 cm left out, which
+    /// Nothing solid of the prop state `state` stands in box `b`: balls that fill it (to 1 cm of its sides and 3 cm of its top; its bottom 8 cm left out, which
     /// is on the floor) touch nothing.
-    static bool Free(const ThingBox& b, const Moments& moments, int layer)
+    static bool Free(const ThingBox& b, const Moments& moments, int state)
     {
         const float r = std::fmax(0.08f, std::fmin(0.2f, std::fmin(std::fmin(b.half.x, b.half.z), b.half.y) - 0.04f));
         const float c = std::cos(b.yaw);
@@ -747,9 +756,8 @@ class Things
                 for (float w : steps(b.half.y, 0.08f, 0.03f))
                 {
                     Vec3 ball{b.centre.x + u * c - v * s, b.centre.y + w, b.centre.z + u * s + v * c};
-                    if (moments.PushOut(ball, r, layer) > 0.01f)
+                    if (moments.PushOut(ball, r, state) > 0.01f)
                     {
-                        
                         return false;
                     }
                 }
@@ -758,9 +766,9 @@ class Things
         return true;
     }
 
-    /// The thing whose handle is nearest to the feet and in reach; with `layer` 0 or 1 only a thing that is used or read in that
-    /// moment counts (-1: any).
-    int Nearest(const Vec3& feet, int layer) const
+    /// The thing whose handle is nearest to the feet and in reach; in a prop state only a thing that is used or read in it
+    /// counts (-1: any).
+    int Nearest(const Vec3& feet, int state) const
     {
         if (m_town == nullptr)
         {
@@ -779,13 +787,13 @@ class Things
             {
                 continue; // (a mark that has been read is in the notebook: E is free again)
             }
-            if (layer == 1 && t.verb != Verb::Read)
+            if (state == scene::kStateStorm && t.verb != Verb::Read)
             {
                 continue; // nothing in B is used
             }
-            if (layer >= 0 && t.verb == Verb::Read && !HasBoxIn(i, layer))
+            if (state >= 0 && t.verb == Verb::Read && !HasBoxIn(i, state))
             {
-                continue; // a mark of the other moment is not here
+                continue; // a mark of another state is not here
             }
             best = static_cast<int>(i);
             bestD2 = d2;
@@ -793,11 +801,11 @@ class Things
         return best;
     }
 
-    bool HasBoxIn(std::size_t thing, int layer) const
+    bool HasBoxIn(std::size_t thing, int state) const
     {
         for (const ThingBox& b : m_town->things[thing].boxes)
         {
-            if ((b.states & scene::LayerBit(layer)) != 0u)
+            if (scene::HasState(b.states, state))
             {
                 return true;
             }
@@ -822,9 +830,15 @@ class Things
         return text.substr(from, end == std::string::npos ? std::string::npos : end - from);
     }
 
-    static std::size_t Slot(std::size_t thing, int state, int layer)
+    /// The place in m_mesh of a thing, shut (open 0) or open (1), in a prop state.
+    static std::size_t Slot(std::size_t thing, int open, int state)
     {
-        return thing * 4 + static_cast<std::size_t>(state) * 2 + static_cast<std::size_t>(layer);
+        return (thing * 2 + static_cast<std::size_t>(open)) * scene::kStateCount + static_cast<std::size_t>(state);
+    }
+    /// The place in m_moving of the movers of a thing in a prop state.
+    static std::size_t MovingSlot(std::size_t thing, int state)
+    {
+        return thing * scene::kStateCount + static_cast<std::size_t>(state);
     }
 
     /// The 8 corners of a box (bottom 0..3, top 4..7), turned like the model's rect.
@@ -855,7 +869,8 @@ class Things
         }
     }
 
-    scene::SceneObject Box(const ThingBox& b, int layer) const
+    /// The box as a cube, in the prop states `states` (all of A, or B).
+    scene::SceneObject Box(const ThingBox& b, unsigned states) const
     {
         scene::SceneObject o{};
         o.shape = scene::ShapeKind::Cube;
@@ -868,11 +883,11 @@ class Things
         const Material& m = m_town->materials[b.material];
         for (int k = 0; k < 3; ++k)
         {
-            o.colorSrgb[k] = layer == 0 ? m.a[k] : m.b[k];
+            o.colorSrgb[k] = states == scene::kStorm ? m.b[k] : m.a[k];
         }
         o.shineStrength = 0.08f;
         o.shininess = 16.0f;
-        o.states = scene::LayerBit(layer);
+        o.states = states;
         // WHY minus: the model turns x toward +z by its angle (rect); a SceneObject's yaw turns the other way round Y
         // (DirectX, left-handed). All the boxes of the model so far have yaw 0; tests/test_things.cpp keeps it so.
         o.yaw = -b.yaw;

@@ -1,4 +1,4 @@
-// TriMesh.h - a solid made of triangles: the town of the model (scene/Town.h), one per layer.
+// TriMesh.h - a solid made of triangles: the town of the model (scene/Town.h), its base and the props of each state.
 // Grid:      the triangles are filed in a grid of square cells over the ground plane (x, z), kCell metres each; a
 //            triangle is filed in every cell its box over the ground touches. A query looks only at the cells round a
 //            ball.

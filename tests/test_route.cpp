@@ -80,9 +80,9 @@ constexpr float kStep = 1.35f;
 constexpr float kStepMax = 1.75f;
 // the body of the game: the running jump of the maximal body comes from these (reach.h)
 const dl::Player::Settings kBody{};
-// the states the solver floods, as the game's layers that Moments and Things take (scene::StateOfLayer; main checks the map)
-constexpr int kEvening = 0; // the evening
-constexpr int kNight = 1;   // the storm night
+// the prop states the solver floods (scene/SceneData.h)
+constexpr int kEvening = dl::scene::kStateEvening;
+constexpr int kNight = dl::scene::kStateStorm;
 
 enum class Body
 {
@@ -95,8 +95,7 @@ class Solver
   public:
     explicit Solver(const town::TownData& t, Body body = Body::Intended)
         : m_t(t), m_island(t.BuildMesh(town::TownData::kBase)),
-          m_props{t.BuildMesh(dl::scene::StateOfLayer(kEvening)), t.BuildMesh(dl::scene::StateOfLayer(kNight))},
-          m_moments(&m_island, {&m_props[0], &m_props[1]}), m_max(body == Body::Maximal)
+          m_props(t.BuildProps()), m_moments(&m_island, m_props), m_max(body == Body::Maximal)
     {
         m_things.Init(t);
         m_things.ApplyTo(m_moments);
@@ -165,8 +164,8 @@ class Solver
         return -1;
     }
 
-    /// Floods from `from` in the state of `layer` (kEvening, kNight).
-    void Flood(const Vec3& from, int layer)
+    /// Floods from `from` in the prop state `state` (kEvening, kNight).
+    void Flood(const Vec3& from, int state)
     {
         m_seen.clear();
         m_open.clear();
@@ -174,9 +173,9 @@ class Solver
         m_edges.clear();
         m_current = -1;
         m_how = 'w';
-        m_layer = layer;
+        m_state = state;
         float y = 0.0f;
-        if (Floor(from.x, from.z, from.y + 0.5f, from.y - 3.0f, layer, y))
+        if (Floor(from.x, from.z, from.y + 0.5f, from.y - 3.0f, state, y))
         {
             Visit(Ix(from.x), Iz(from.z), y);
         }
@@ -208,10 +207,10 @@ class Solver
             }
         }
     }
-    /// The layer of the last flood (kEvening, kNight).
-    int Layer() const
+    /// The prop state of the last flood (kEvening, kNight).
+    int State() const
     {
-        return m_layer;
+        return m_state;
     }
     /// True when the flood came within `r` metres (on the ground plane) and 2 m (up and down) of `p`.
     bool Reached(const Vec3& p, float r = 1.0f) const
@@ -231,7 +230,7 @@ class Solver
     bool HandleReached(int thing) const
     {
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
-        return m_layer == kEvening && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
+        return m_state == kEvening && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
     }
     /// Prints the way the flood found to near `p`: its jumps and every 8th cell.
     void Way(const Vec3& p) const
@@ -278,18 +277,18 @@ class Solver
     }
     void Probe(float x, float y, float z)
     {
-        for (const int layer : {kEvening, kNight})
+        for (const int state : {kEvening, kNight})
         {
             float f = 0.0f;
-            const bool has = Floor(x, z, y + 0.5f, y - 3.0f, layer, f);
-            std::printf("  %s: floor %d %.2f fits %d steep? sub %d\n", layer == kEvening ? "evening" : "night", has ? 1 : 0,
-                        static_cast<double>(f), Fits(x, f + 0.05f, z, layer) ? 1 : 0,
+            const bool has = Floor(x, z, y + 0.5f, y - 3.0f, state, f);
+            std::printf("  %s: floor %d %.2f fits %d steep? sub %d\n", state == kEvening ? "evening" : "night", has ? 1 : 0,
+                        static_cast<double>(f), Fits(x, f + 0.05f, z, state) ? 1 : 0,
                         m_t.Submerged({x, f + 0.05f, z}) ? 1 : 0);
             for (int i = 0; i < 3; ++i)
             {
                 Vec3 c{x, f + 0.05f + m_radius + 0.02f + 0.6f * static_cast<float>(i), z};
                 const Vec3 c0 = c;
-                const float d = m_moments.PushOut(c, m_radius - 0.03f, layer);
+                const float d = m_moments.PushOut(c, m_radius - 0.03f, state);
                 std::printf("     ball %d pushed %.3f to %.2f %.2f %.2f (from %.2f)\n", i, static_cast<double>(d),
                             static_cast<double>(c.x), static_cast<double>(c.y), static_cast<double>(c.z),
                             static_cast<double>(c0.y));
@@ -309,14 +308,14 @@ class Solver
         int parent = -1;
         char how = 'w'; ///< w walk, j running jump (Maximal only)
     };
-    int m_layer = kEvening; ///< the state of the flood (Flood)
+    int m_state = kEvening; ///< the state of the flood (Flood)
     int m_current = -1;
     std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may jump from, waiting for the walking to be done (Flood)
     char m_how = 'w';
 
     const town::TownData& m_t;
     town::TriMesh m_island;
-    std::array<town::TriMesh, 2> m_props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
+    std::array<town::TriMesh, dl::scene::kStateCount> m_props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments m_moments;
     town::Things m_things;
     town::Traces m_traces;
@@ -437,12 +436,12 @@ class Solver
         return mesh.HighestBelow(x, z, y1, y0, y) && !Steep(mesh, x, z, y); // a slope the body slides off (Player.h: about 53 degrees)
     }
 
-    /// The highest floor between y0 and y1 that the body would stand on in `layer`: the town's own, the props of the layer's state (as
+    /// The highest floor between y0 and y1 that the body would stand on in `state`: the town's own, the props of the state (as
     /// Moments::FloorAt scans them) or the top of a box of a thing.
-    bool Floor(float x, float z, float y1, float y0, int layer, float& y) const
+    bool Floor(float x, float z, float y1, float y0, int state, float& y) const
     {
         bool found = StaticFloor(x, z, y1, y0, y);
-        const town::TriMesh& props = m_props[static_cast<std::size_t>(layer)];
+        const town::TriMesh& props = m_props[static_cast<std::size_t>(state)];
         float h = 0.0f;
         if (props.HighestBelow(x, z, y1, y0, h) && !Steep(props, x, z, h) && (!found || h > y))
         {
@@ -451,7 +450,7 @@ class Solver
         }
         // the things are floors too (their boxes are in the moments' extra solids): a ray down through PushOut is
         // costly, so the boxes are looked at directly
-        for (const Plate& p : m_plates[layer])
+        for (const Plate& p : m_plates[state])
         {
             const float dx = x - p.cx, dz = z - p.cz;
             const float lu = dx * p.cs + dz * p.sn;
@@ -471,25 +470,25 @@ class Solver
     {
         float cx, cz, cs, sn, hu, hz, top;
     };
-    std::vector<Plate> m_plates[2]; ///< [kEvening], [kNight]
+    std::vector<Plate> m_plates[dl::scene::kStateCount]; ///< [state]
 
     void RebuildPlates()
     {
-        for (int layer = 0; layer < 2; ++layer)
+        for (int state = 0; state < dl::scene::kStateCount; ++state)
         {
-            m_plates[layer].clear();
+            m_plates[state].clear();
             for (std::size_t k = 0; k < m_t.things.size(); ++k)
             {
                 if (!m_things.Exists(k) || !town::Things::IsSolid(m_t.things[k].verb))
                 {
                     continue;
                 }
-                const std::uint8_t state = m_things.Open(k) ? 1 : 0;
+                const std::uint8_t open = m_things.Open(k) ? 1 : 0;
                 for (const town::ThingBox& b : m_t.things[k].boxes)
                 {
-                    if (b.state == state && (b.states & dl::scene::LayerBit(layer)) != 0u)
+                    if (b.state == open && dl::scene::HasState(b.states, state))
                     {
-                        m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z,
+                        m_plates[state].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z,
                                                    b.centre.y + b.half.y});
                     }
                 }
@@ -513,9 +512,9 @@ class Solver
         return g > 1.33f;
     }
 
-    /// Whether the whole body fits with its feet at (x, y, z) in `layer`: found once for each such place until a thing is done (a flood asks about the same
+    /// Whether the whole body fits with its feet at (x, y, z) in `state`: found once for each such place until a thing is done (a flood asks about the same
     /// place from every side of it: the middle of two cells is one place for both).
-    bool Fits(float x, float y, float z, int layer) const
+    bool Fits(float x, float y, float z, int state) const
     {
         const float qx = (x - m_x0) * 4.0f, qz = (z - m_z0) * 4.0f; // quarters of a cell: the cells and the middles between them
         const long long ix = std::llround(qx), iz = std::llround(qz);
@@ -525,14 +524,14 @@ class Solver
         {
             std::uint32_t bits = 0;
             std::memcpy(&bits, &y, sizeof(bits));
-            key = (((static_cast<std::uint64_t>(ix) * 8192u + static_cast<std::uint64_t>(iz)) * 2u + static_cast<std::uint64_t>(layer)) << 32) | bits;
+            key = (((static_cast<std::uint64_t>(ix) * 8192u + static_cast<std::uint64_t>(iz)) * static_cast<std::uint64_t>(dl::scene::kStateCount) + static_cast<std::uint64_t>(state)) << 32) | bits;
             const auto hit = m_fits.find(key);
             if (hit != m_fits.end())
             {
                 return hit->second;
             }
         }
-        const bool ok = FitsNow(x, y, z, layer);
+        const bool ok = FitsNow(x, y, z, state);
         if (onGrid)
         {
             m_fits.emplace(key, ok);
@@ -541,12 +540,12 @@ class Solver
     }
     mutable std::unordered_map<std::uint64_t, bool> m_fits;
 
-    bool FitsNow(float x, float y, float z, int layer) const
+    bool FitsNow(float x, float y, float z, int state) const
     {
         for (int i = 0; i < 3; ++i)
         {
             Vec3 c{x, y + m_radius + 0.06f + 0.6f * static_cast<float>(i), z}; // 0.06: clear of a stair of 32 degrees
-            if (m_moments.PushOut(c, m_radius - 0.03f, layer) > 0.005f)
+            if (m_moments.PushOut(c, m_radius - 0.03f, state) > 0.005f)
             {
                 return false;
             }
@@ -575,7 +574,7 @@ class Solver
         {
             return;
         }
-        if (!Fits(X(i), y + 0.05f, Z(j), m_layer))
+        if (!Fits(X(i), y + 0.05f, Z(j), m_state))
         {
             return;
         }
@@ -595,7 +594,7 @@ class Solver
         for (const auto& o : off)
         {
             float y = 0.0f;
-            if (!Floor(x + o[0], z + o[1], n.y + 0.5f, n.y - 0.6f, m_layer, y))
+            if (!Floor(x + o[0], z + o[1], n.y + 0.5f, n.y - 0.6f, m_state, y))
             {
                 return true;
             }
@@ -621,7 +620,7 @@ class Solver
                 const float nx = x + static_cast<float>(di) * kCell;
                 const float nz = z + static_cast<float>(dj) * kCell;
                 float y = 0.0f;
-                if (!Floor(nx, nz, n.y + kBody.jumpHeight, n.y - 30.0f, m_layer, y) ||
+                if (!Floor(nx, nz, n.y + kBody.jumpHeight, n.y - 30.0f, m_state, y) ||
                     dist > dl::reach::JumpReach(kBody, y - n.y))
                 {
                     continue;
@@ -630,7 +629,7 @@ class Solver
                 {
                     continue; // a place that the flood has already is not worth the arc
                 }
-                if (!Fits(nx, y + 0.05f, nz, m_layer))
+                if (!Fits(nx, y + 0.05f, nz, m_state))
                 {
                     continue; // a landing under the water or in a wall (Visit would refuse it after the arc): the arc is not worth it either
                 }
@@ -651,7 +650,7 @@ class Solver
                     }
                     const float t = static_cast<float>(k) / static_cast<float>(samples);
                     const float height = n.y + rise * t + bump * 4.0f * t * (1.0f - t);
-                    clear = Fits(x + (nx - x) * t, height, z + (nz - z) * t, m_layer);
+                    clear = Fits(x + (nx - x) * t, height, z + (nz - z) * t, m_state);
                 }
                 if (clear)
                 {
@@ -679,7 +678,7 @@ class Solver
                 const float nx = x + static_cast<float>(di) * kCell;
                 const float nz = z + static_cast<float>(dj) * kCell;
                 float y = 0.0f;
-                if (!Floor(nx, nz, n.y + step, n.y - 30.0f, m_layer, y))
+                if (!Floor(nx, nz, n.y + step, n.y - 30.0f, m_state, y))
                 {
                     continue;
                 }
@@ -688,8 +687,8 @@ class Solver
                     continue; // the far cells only for a jump up
                 }
                 const float top = std::max(n.y, y) + 0.05f;
-                if (!Fits((x + nx) * 0.5f, top, (z + nz) * 0.5f, m_layer) ||
-                    (!near && !Fits(x, n.y + step, z, m_layer)))
+                if (!Fits((x + nx) * 0.5f, top, (z + nz) * 0.5f, m_state) ||
+                    (!near && !Fits(x, n.y + step, z, m_state)))
                 {
                     continue;
                 }
@@ -815,7 +814,7 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::st
     int reached = 0;
     for (const Find& f : finds)
     {
-        if ((!f.after.empty() && !s.Done(f.after)) || f.thread != thread || (f.states & dl::scene::LayerBit(s.Layer())) == 0u)
+        if ((!f.after.empty() && !s.Done(f.after)) || f.thread != thread || !dl::scene::HasState(f.states, s.State()))
         {
             continue;
         }
@@ -951,7 +950,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     }
 
     // stage 0: the evening, nothing done, from the start on the quay (the game starts in the evening)
-    TALLY(dl::scene::StateOfLayer(t.startLayer) == dl::scene::kStateEvening);
+    TALLY(t.startState == dl::scene::kStateEvening);
     s.Flood(t.spawn, kEvening);
     Report(s, "the evening, nothing done", tally);
     firstStageCells = s.Size();
@@ -1013,15 +1012,15 @@ int main(int argc, char** argv)
         }
     };
     // the floods of the tools: the evening from the start on the quay, the night from the gallery (as the stages)
-    const auto flood = [](Solver& s, int layer)
+    const auto flood = [](Solver& s, int state)
     {
         Vec3 from = Town().spawn;
-        if (layer != kEvening && !Gallery(ReadFinds(), from))
+        if (state != kEvening && !Gallery(ReadFinds(), from))
         {
             std::printf("FAIL: data/slice.csv has no find 'gallery view', the start of the night\n");
             std::exit(1); // a flood from anywhere else would answer for a night that was not walked
         }
-        s.Flood(from, layer);
+        s.Flood(from, state);
     };
     if (argc >= 4 && std::string(argv[1]) == "along")
     {
@@ -1060,12 +1059,12 @@ int main(int argc, char** argv)
         const Vec3 p{static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3])), static_cast<float>(std::atof(argv[4]))};
         const float radius = static_cast<float>(std::atof(argv[5]));
         apply(s, 6, argv);
-        for (const int layer : {kEvening, kNight})
+        for (const int state : {kEvening, kNight})
         {
-            flood(s, layer);
+            flood(s, state);
             for (const float r : {radius, 0.55f, 0.3f})
             {
-                std::printf("  %s, radius %.2f: %d\n", layer == kEvening ? "evening" : "night", static_cast<double>(r), s.Reached(p, r) ? 1 : 0);
+                std::printf("  %s, radius %.2f: %d\n", state == kEvening ? "evening" : "night", static_cast<double>(r), s.Reached(p, r) ? 1 : 0);
             }
         }
         s.Near(p, radius, 2.0f);
@@ -1079,12 +1078,12 @@ int main(int argc, char** argv)
         apply(s, 2, argv);
         const std::vector<Find> finds = ReadFinds();
         Tally t;
-        for (const int layer : {kEvening, kNight})
+        for (const int state : {kEvening, kNight})
         {
-            flood(s, layer);
+            flood(s, state);
             for (const char* thread : {"", "stair", "family"})
             {
-                FindsReached(s, finds, thread, t, layer == kEvening ? "the evening" : "the night");
+                FindsReached(s, finds, thread, t, state == kEvening ? "the evening" : "the night");
             }
         }
         std::printf("%s", t.log.c_str());
@@ -1120,7 +1119,6 @@ int main(int argc, char** argv)
         return 0;
     }
     CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never jumps what the real body cannot
-    CHECK(dl::scene::StateOfLayer(kEvening) == dl::scene::kStateEvening && dl::scene::StateOfLayer(kNight) == dl::scene::kStateStorm);
     Town(); // loaded here, once: the threads below only read it
     CHECK(NoonIsEvening(Town())); // noon is walked as the evening's copy (the flood of the evening is noon's)
     Tally intended;

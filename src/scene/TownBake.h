@@ -14,6 +14,16 @@
 namespace dl::town
 {
 
+inline std::array<TriMesh, scene::kStateCount> TownData::BuildProps() const
+{
+    std::array<TriMesh, scene::kStateCount> props;
+    for (int state = 0; state < scene::kStateCount; ++state)
+    {
+        props[static_cast<std::size_t>(state)] = BuildMesh(state);
+    }
+    return props;
+}
+
 inline TriMesh TownData::BuildMesh(int state) const
 {
     TriMesh mesh;

@@ -6,7 +6,8 @@
 // Args:    --adapter N   choose the N-th adapter listed in the log (overrides [render] adapter)
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
-//          --layer A|B   start in that moment, for a developer view (the town starts in A)
+//          --layer A|B   A the evening, B the storm night, which ripples in from A at the start: a developer view (the town
+//                        starts in A)
 //          --light noon|evening|night|clear   every picture is drawn in that set of light (render/LightingSet.h,
 //                        [light.NAME] of the config), whatever the moment; a developer view of the four lightings
 //          --size WxH    the window's client size in place of [window] width and height (tools/perf.ps1 measures at
@@ -22,9 +23,10 @@
 //                        shots of tools/shots.py and tools/same.py do not take the screen or the focus while the author
 //                        works
 //          --perf LIST OUT   the cost of views in one hidden run (tools/perf.ps1): LIST is a text file of lines
-//                        `NAME MOMENT SECONDS [X Y Z YAW [PITCH]]`, MOMENT A, B, S (in A with the switch to B held part
-//                        open, both moments drawn as in every switch: TownSession::HoldSwitch) or the name of a
-//                        lighting (the view as --light NAME draws it: in B for the storm night, else in A); each view
+//                        `NAME MOMENT SECONDS [X Y Z YAW [PITCH]]`, MOMENT the name of a scenery (scene/Scenery.h SceneryByName:
+//                        noon, evening, night, clear, calm; A is evening, B night) or two of them, FROM>TO: the ripple from
+//                        one to the other held part open, both drawn as in every change (TownSession::HoldSwitch; S is
+//                        evening>night); each view
 //                        runs on GPU objects of its own for SECONDS of the clock (time runs as in a normal run, each
 //                        frame waits for the panel as a shown window does: TownSession::SetMeasure), then one line is
 //                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB) and the
@@ -145,18 +147,35 @@ struct Shot
     std::string path;
     int frames = 120;
     double seconds = 0.0;   ///< --perf: how long the view runs before it is measured; 0 for a picture
-    std::string moment;     ///< the MOMENT of the list's line (A, B, S or a lighting's name), as --perf OUT names it
-    int layer = -1;         ///< 0 A, 1 B; -1: as --layer or the town says
-    int light = -1;         ///< the set of light of every picture (kLightNoon ..), as --light; -1: as --light says
+    std::string moment;     ///< the MOMENT of the list's line, as --perf OUT names it; empty: as --layer or the town says
+    dl::scene::Scenery scenery; ///< what it shows (with a moment)
+    dl::scene::Scenery target;  ///< what the ripple held part open goes to; the same as `scenery`: no ripple
+    bool ownLight = false;  ///< the moment names its light, over --light (A, B and S do not)
     float lightsOut = 0.0f; ///< how far the island's lights are out: `clear=0.5` in a list
-    bool switching = false; ///< the moment S: the switch from A held part open (layer is A)
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
     float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
 };
 
-/// The lines of a --shots or --perf LIST: `FILE MOMENT N [X Y Z YAW [PITCH]]`, MOMENT A, B, S (the switch held part
-/// open) or the name of a lighting, N the frames of a shot or the seconds of a measure. A line that cannot be read is
-/// said in the log and left out.
+/// Reads shot.moment into the shot's sceneries (the MOMENT of --perf above); false for anything else.
+bool ReadMoment(Shot& shot)
+{
+    shot.ownLight = shot.moment != "A" && shot.moment != "B" && shot.moment != "S";
+    std::string text = shot.moment == "A" ? "evening" : shot.moment == "B" ? "night" : shot.moment == "S" ? "evening>night" : shot.moment;
+    // `clear=0.5`: the clear night with the lights of the island half out (render/IslandLights.h)
+    const std::string::size_type equals = text.find('=');
+    if (equals != std::string::npos)
+    {
+        shot.lightsOut = static_cast<float>(std::atof(text.c_str() + equals + 1));
+        text.erase(equals);
+    }
+    const std::string::size_type to = text.find('>');
+    const std::string first = text.substr(0, to);
+    const std::string second = to == std::string::npos ? first : text.substr(to + 1);
+    return dl::scene::SceneryByName(first, shot.scenery) && dl::scene::SceneryByName(second, shot.target);
+}
+
+/// The lines of a --shots or --perf LIST: `FILE MOMENT N [X Y Z YAW [PITCH]]`, N the frames of a shot or the seconds of a
+/// measure. A line that cannot be read is said in the log and left out.
 void ReadRunList(const char* path, const char* option, bool measure, std::vector<Shot>& shots)
 {
     std::ifstream list(path);
@@ -174,25 +193,12 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
         {
             continue; // an empty line, or a note
         }
-        const bool read = static_cast<bool>(words >> shot.moment >> count);
-        // `clear=0.5`: the clear night with the lights of the island half out (render/IslandLights.h)
-        const std::string::size_type equals = shot.moment.find('=');
-        const std::string light = shot.moment.substr(0, equals);
-        shot.light = dl::LightingByName(light);
-        if (equals != std::string::npos)
+        if (!(words >> shot.moment >> count) || !ReadMoment(shot))
         {
-            shot.lightsOut = static_cast<float>(std::atof(shot.moment.c_str() + equals + 1));
-        }
-        if (!read || (shot.moment != "A" && shot.moment != "B" && shot.moment != "S" && shot.light < 0))
-        {
-            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear[=OUT] N [X Y Z YAW [PITCH]]: %s", option,
-                         line.c_str());
+            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear|calm[>TO][=OUT] N [X Y Z YAW [PITCH]]: %s",
+                         option, line.c_str());
             continue;
         }
-        // a lighting is drawn in the layer whose light it is, the storm night in B; noon and the clear night in A,
-        // the town before the storm (the props follow the layer: scene::StateOfLayer)
-        shot.layer = shot.moment == "B" || shot.light == dl::kLightNight ? 1 : 0;
-        shot.switching = shot.moment == "S";
         if (measure)
         {
             shot.seconds = count;
@@ -338,7 +344,7 @@ void WriteMeasure(const char* outPath, const Shot& shot, dl::Window& window)
     }
 }
 
-/// The start of one shot over the town's (as --start and --layer change it: ApplyStartArgs).
+/// The start of one shot over the town's (as --start changes it: ApplyStartArgs).
 void ApplyShotStart(const Shot& shot, dl::town::TownData& town, float defaultPitch)
 {
     if (shot.startCount >= 4)
@@ -346,10 +352,6 @@ void ApplyShotStart(const Shot& shot, dl::town::TownData& town, float defaultPit
         town.spawn = {shot.start[0], shot.start[1], shot.start[2]};
         town.spawnYaw = shot.start[3];
         town.spawnPitch = shot.startCount == 5 ? shot.start[4] : defaultPitch;
-    }
-    if (shot.layer >= 0)
-    {
-        town.startLayer = shot.layer;
     }
 }
 
@@ -371,14 +373,15 @@ void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defau
         }
         if (std::strcmp(argv[i], "--layer") == 0 && i + 1 < argc)
         {
-            town.startLayer = (argv[i + 1][0] == 'A' || argv[i + 1][0] == 'a') ? 0 : 1;
+            const bool evening = argv[i + 1][0] == 'A' || argv[i + 1][0] == 'a';
+            town.startState = evening ? dl::scene::kStateEvening : dl::scene::kStateStorm;
         }
     }
 }
 
 /// The town on GPU objects of its own: the game until its window closes, or one shot (`shot` not null). Returns the
-/// exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips remember time, the ripple of
-/// the layer and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
+/// exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips remember time, the scenery,
+/// its ripple and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
 int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adapter, const dl::town::TownData& town,
             int argc, char** argv, const Shot* shot, const char* perfOut, const std::vector<dl::script::Step>* play,
             const char* playOut, bool playAppend)
@@ -418,9 +421,9 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
             }
         }
     }
-    if (shot != nullptr && shot->light >= 0)
+    if (shot != nullptr && shot->ownLight)
     {
-        gpu.light = shot->light; // a lighting named by the list's line, over --light
+        gpu.light = -1; // the light of the scenery named by the list's line, over --light
         gpu.models.SetLightsOut(shot->lightsOut);
     }
     if (!gpu.Init(window, config, adapter))
@@ -435,9 +438,17 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     int code = 0;
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
-        if (town.startLayer == 1)
+        if (shot != nullptr && !shot->moment.empty())
         {
-            gpu.models.ToggleLayer(); // a developer view of B (--layer B, a shot of B): the ripple from A at the start
+            gpu.models.GoTo(shot->scenery, 0.0f);
+            if (!(shot->target == shot->scenery))
+            {
+                session->HoldSwitch(shot->target);
+            }
+        }
+        else if (town.startState == dl::scene::kStateStorm)
+        {
+            gpu.models.ToggleLayer(); // --layer B: the ripple from the evening at the start
         }
         if (shot != nullptr && shot->seconds > 0.0)
         {
@@ -446,10 +457,6 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         else if (shot != nullptr)
         {
             session->SetShot(shot->path, shot->frames);
-        }
-        if (shot != nullptr && shot->switching)
-        {
-            session->HoldSwitch();
         }
         for (int i = 1; i + 1 < argc; ++i)
         {
@@ -573,13 +580,11 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     const dl::Vec3 spawn = town.spawn;
     const float spawnYaw = town.spawnYaw;
     const float spawnPitch = town.spawnPitch;
-    const int startLayer = town.startLayer;
     for (std::size_t k = 0; k < shots.size() && code == 0; ++k)
     {
         town.spawn = spawn;
         town.spawnYaw = spawnYaw;
         town.spawnPitch = spawnPitch;
-        town.startLayer = startLayer;
         ApplyShotStart(shots[k], town, defaultPitch);
         dl::Config shotConfig = config;
         dl::Camera shotCamera = camera;

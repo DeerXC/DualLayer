@@ -45,7 +45,7 @@ struct Gpu
     GpuTimer timer;             ///< how long the GPU takes for the parts of a frame (the title bar shows it)
     const town::TownData& town; // BORROWS: the town outlives the GPU objects
     bool materialTest = false;  ///< --material-test (main.cpp): Init places the test models of the materials
-    int light = -1;             ///< --light (main.cpp): the set of light of every picture (kLightNoon ..); -1: by layer
+    int light = -1;             ///< --light (main.cpp): the set of light of every picture (kLightNoon ..); -1: by its scenery
     bool skinTest = false;      ///< --skin-test (main.cpp): Init places the skinned test figure
     std::string skinFile;       ///< --skin-file: a cooked character in its place, at rest; empty: the test figure
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)
@@ -121,7 +121,7 @@ struct Gpu
     bool Init(const Window& window, const Config& config, int adapter);
     /// WHY this order: every object must be released before Device::Shutdown reports leaks.
     void Shutdown();
-    /// A new device, made from nothing. What the models remember (layer, ripple, wireframe) is kept; the level of
+    /// A new device, made from nothing. What the models remember (scenery, ripple, wireframe) is kept; the level of
     /// detail goes back to [models] segments.
     bool Recover(const Window& window, const Config& config, int adapter);
 };

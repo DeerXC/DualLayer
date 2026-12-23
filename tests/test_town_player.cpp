@@ -21,20 +21,25 @@ static void Quad(TriMesh& mesh, Vec3 a, Vec3 b, Vec3 c, Vec3 d)
 
 int main()
 {
-    // a wall of the storm night only (layer 1, scene::StateOfLayer): an extra solid of that layer (as a thing of the town is),
-    // over no island; layer 0 is the evening
+    // a wall of the storm night only : an extra solid of that prop state (as a thing of the town is),
+    // over no island
     TriMesh b;
     Quad(b, {-2, -1, -2}, {2, -1, -2}, {2, 3, -2}, {-2, 3, -2});
     b.Build();
     Moments m(nullptr);
-    m.SetExtra(1, {&b});
+    m.SetExtra(scene::kStateStorm, {&b});
     const Vec3 eye{0, 1, 0};
     const Vec3 forward{0, 0, 1};
-    CHECK(CameraClearDistance(m, eye, forward, 4, 0, false) == 4.0f);
-    const float blocked = CameraClearDistance(m, eye, forward, 4, 1, false);
+    constexpr int kEvening = scene::kStateEvening;
+    constexpr int kNight = scene::kStateStorm;
+    constexpr int kNoon = scene::kStateNoon;
+    CHECK(CameraClearDistance(m, eye, forward, 4, kEvening, kEvening) == 4.0f);
+    const float blocked = CameraClearDistance(m, eye, forward, 4, kNight, kNight);
     CHECK(blocked > 1.5f && blocked < 1.81f);
-    CHECK(CameraClearDistance(m, eye, forward, 4, 0, true) == blocked);
-    CHECK(CameraClearDistance(m, {0, 1, -2}, forward, 4, 1, false) == 0.0f);
+    CHECK(CameraClearDistance(m, eye, forward, 4, kEvening, kNight) == blocked);
+    CHECK(CameraClearDistance(m, eye, forward, 4, kNight, kNoon) == blocked);
+    CHECK(CameraClearDistance(m, eye, forward, 4, kNoon, kEvening) == 4.0f); // a ripple between two states without the wall
+    CHECK(CameraClearDistance(m, {0, 1, -2}, forward, 4, kNight, kNight) == 0.0f);
     std::printf("town_player: %d passed, %d failed\n", g_passed, g_failed);
     return g_failed != 0 ? 1 : 0;
 }

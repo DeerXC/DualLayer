@@ -47,9 +47,9 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s, so nothing is passed through | `Player::Update` |
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
 | Stairs | a step up to 0.45 m is walked; a stair is stood on as the ramp under its noses | `[player] step_height` |
-| Solids | the island is one solid in both moments; a box of a thing exists only in its moment, and during a ripple the opening moment counts | `scene/Moments.h` |
+| Solids | the island is one solid in all four prop states; a solid prop and a box of a thing exist only in their states, and during a ripple the state it goes to counts | `scene/Moments.h` |
 | Water | never solid; feet under it sink the body briefly, then return it | `TownData::Submerged` |
-| Return | a fall, water or R returns to the last place the body stood still, standing in both moments | `TownSession::ReturnFromFall` |
+| Return | a fall, water or R returns to the last place the body stood still, standing in all four prop states | `TownSession::ReturnFromFall` |
 
 ## Code and data
 

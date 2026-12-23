@@ -76,7 +76,7 @@ float RunUpLoss()
 
 /// The solid of a test room: boxes and ramps as triangles. A box is given by its centre and size. What stands in the
 /// evening and the storm night is the island of the room; what stands in one of them only is an extra solid of its
-/// layer (0 the evening, 1 the storm night: scene::StateOfLayer), as the things of the town are (scene/Moments.h
+/// prop state (0 the evening, 1 the storm night: scene/SceneData.h), as the things of the town are (scene/Moments.h
 /// SetExtra).
 struct Room
 {
@@ -143,7 +143,7 @@ struct World
 {
     std::unique_ptr<Room> own;
     Player player;
-    int layer = 0; // the game's layer: 0 the evening, 1 the storm night (scene::StateOfLayer)
+    int state = 0; // the prop state: 0 the evening, 1 the storm night (scene/SceneData.h)
 
     explicit World(const Room* room = nullptr)
     {
@@ -164,7 +164,7 @@ struct World
         const int frames = static_cast<int>(std::lround(seconds / dt));
         for (int i = 0; i < frames; ++i)
         {
-            player.Update(input, look, layer, dt);
+            player.Update(input, look, state, dt);
             input.jumpPressed = false; // a key goes down once
         }
     }
@@ -200,10 +200,10 @@ void TestStanding()
     CHECK(Near(w.player.Eye().y, kFloor + w.player.GetSettings().eyeHeight, 0.005f));
     CHECK(Near(w.player.VerticalSpeed(), 0.0f, 0.5f));
     CHECK(Near(w.player.Feet().x, 0.0f, 1e-3f) && Near(w.player.Feet().z, -3.0f, 1e-3f)); // it did not drift
-    for (int layer = 0; layer < 2; ++layer) // a fall from a height ends on the floor, in the evening and the storm night
+    for (int state = 0; state < 2; ++state) // a fall from a height ends on the floor, in the evening and the storm night
     {
         World f;
-        f.layer = layer;
+        f.state = state;
         f.player.Place({0.0f, 6.0f, -3.0f});
         f.Run(0.2f);
         CHECK(!f.player.Grounded()); // still in the air
@@ -409,7 +409,7 @@ void TestEdge()
     }
 }
 
-void TestLayers()
+void TestStates()
 {
     // the room: the floor, a red cube in the evening (1.6 m), a grey block in the evening (1.3 x 1.4 x 1.3 m), a steep
     // ramp (60 degrees) in the storm night
@@ -429,7 +429,7 @@ void TestLayers()
         a.Run(1.0f, Keys(1.0f), east);
         CHECK(a.player.Feet().x < -3.3f - 0.5f);
         World b(&room); // ... free in the storm night
-        b.layer = 1;
+        b.state = 1;
         b.PlaceFeet({-6.0f, kFloor, kRowZ});
         b.Run(1.0f, Keys(1.0f), east);
         CHECK(b.player.Feet().x > -3.3f + 0.3f);
@@ -440,7 +440,7 @@ void TestLayers()
         w.PlaceFeet({-3.3f, cubeTop + 0.2f, kRowZ});
         w.Run(1.0f);
         CHECK(w.player.Grounded() && Near(w.player.Feet().y, cubeTop, 0.01f));
-        w.layer = 1;
+        w.state = 1;
         w.Run(0.1f);
         CHECK(!w.player.Grounded() && w.player.VerticalSpeed() < -1.0f);
         w.Run(1.5f);
@@ -449,7 +449,7 @@ void TestLayers()
     {
         // a steep side is not a place to stand: on a ramp of 60 degrees (the storm night) the body is not grounded and slides off
         World w(&room);
-        w.layer = 1;
+        w.state = 1;
         w.PlaceFeet({0.0f, kFloor + 1.0f, 5.0f + 1.0f * run + 0.05f}); // a little above the middle of the slope
         int groundedFrames = 0;
         float fastest = 0.0f;
@@ -915,14 +915,14 @@ void TestRampsAndSteps()
     }
 }
 
-/// True when none of the three balls of the body overlaps a solid of `layer` by more than a little.
-bool BodyIsClear(const Room& room, const Player& p, int layer)
+/// True when none of the three balls of the body overlaps a solid of `state` by more than a little.
+bool BodyIsClear(const Room& room, const Player& p, int state)
 {
     for (int i = 0; i < 3; ++i)
     {
         const Vec3 c = p.Ball(i);
         Vec3 pushed = c;
-        if (room.moments.PushOut(pushed, p.GetSettings().radius, layer) > 4e-3f)
+        if (room.moments.PushOut(pushed, p.GetSettings().radius, state) > 4e-3f)
         {
             return false;
         }
@@ -963,11 +963,11 @@ void TestRandomRun()
         }
         if (i % 700 == 0)
         {
-            w.layer = 1 - w.layer; // the state changes, often while the body is inside the other state's objects
+            w.state = 1 - w.state; // the state changes, often while the body is inside the other state's objects
         }
         input.jumpPressed = next() < 0.01f;
         const float dt = 1.0f / 200.0f + next() * (1.0f / 20.0f - 1.0f / 200.0f);
-        w.player.Update(input, look, w.layer, dt);
+        w.player.Update(input, look, w.state, dt);
         const Vec3 f = w.player.Feet();
         if (!(std::isfinite(f.x) && std::isfinite(f.y) && std::isfinite(f.z) &&
               std::isfinite(w.player.VerticalSpeed()) && std::isfinite(w.player.WalkSpeedNow())))
@@ -978,7 +978,7 @@ void TestRandomRun()
         {
             ++respawns;
         }
-        else if (!BodyIsClear(room, w.player, w.layer))
+        else if (!BodyIsClear(room, w.player, w.state))
         {
             ++unclear;
         }
@@ -1014,8 +1014,8 @@ void TestBadInput()
     w.player.Update(Keys(1.0f), {notANumber, 0.0f, 1.0f}, 0, kDt);
     CHECK(std::isfinite(w.player.Feet().x) && std::isfinite(w.player.Feet().y) && std::isfinite(w.player.Feet().z));
     CHECK(Near(w.player.Feet().x, before.x, 1e-3f) && Near(w.player.Feet().z, before.z, 1e-3f));
-    World bad; // a layer that is no state: nothing is solid, the body falls and comes back at the spawn point
-    bad.layer = 7;
+    World bad; // a number that is no state: nothing is solid, the body falls and comes back at the spawn point
+    bad.state = 7;
     bad.Run(3.0f);
     CHECK(std::isfinite(bad.player.Feet().y));
     World stall; // a huge frame (a stall) is cut to 0.1 s: the body stays on the floor and does not tunnel
@@ -1161,7 +1161,7 @@ int main()
     TestWalking();
     TestJumping();
     TestEdge();
-    TestLayers();
+    TestStates();
     TestFeel();
     TestRampsAndSteps();
     TestJumpReach();

@@ -8,6 +8,8 @@
 // the game into an Input; this file knows nothing of the town.
 #pragma once
 
+#include "scene/SceneData.h"
+
 namespace dl::prompt
 {
 
@@ -62,7 +64,7 @@ constexpr Text TextOf(Kind k)
 struct Input
 {
     bool active = false;     ///< the body walks and is not sinking: E means something
-    int layer = 0;           ///< the moment on the screen: 0 = A (the past), 1 = B
+    int state = scene::kStateEvening; ///< the prop state on the screen: a thing is used before the storm only, a mark is read in any
     Kind thing = Kind::Count; ///< the prompt of a still shut thing (or a mark) within reach; Count for none
     bool offerMap = false;    ///< the player has walked a while and has never opened the map
     bool gripping = false;    ///< a thing to push is held (scene/Shove.h)
@@ -86,7 +88,7 @@ constexpr Shown Choose(const Input& in)
     {
         return {Kind::LetGo, 1.0f};
     }
-    if (in.thing != Kind::Count && (in.layer == 0 || in.thing == Kind::Read))
+    if (in.thing != Kind::Count && (scene::IsIntact(in.state) || in.thing == Kind::Read))
     {
         return {in.thing, 1.0f};
     }

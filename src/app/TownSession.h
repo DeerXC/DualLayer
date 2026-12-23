@@ -10,7 +10,7 @@
 //           L looks at the light in parts (everything, no shadows, no lamps, only the shadow
 //           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
-//           level of detail, Q / E down / up (flying). F9 (only with [debug] device_reset_key = 1) throws the GPU
+//           level of detail, Q / E down / up (flying), F8 a ripple from the evening to the storm night or back. F9 (only with [debug] device_reset_key = 1) throws the GPU
 //           objects away and builds them again: the test of the recovery.
 // Map:      M opens the plan of the island over the frozen game; the mouse is free; E puts a marker where the pointer
 //           is (or takes the one there away), M or Esc closes it. Time stands still while it is open.
@@ -46,6 +46,7 @@
 #include "scene/Notebook.h"
 #include "scene/Player.h"
 #include "scene/SceneData.h"
+#include "scene/Scenery.h"
 #include "scene/Shove.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
@@ -88,9 +89,9 @@ class TownSession
     /// laptop) and the GPU, never idle, times its passes some per cent slower than in the shown window of a normal
     /// run. Paced to the panel (180 a second there) the GPU times match those of the shown window.
     void SetMeasure(double seconds);
-    /// --perf and --shots, the moment S (main.cpp): the switch from A to B stands still part open for the whole run,
-    /// both moments on the screen.
-    void HoldSwitch();
+    /// --perf and --shots, the moment FROM>TO (main.cpp): the ripple to `target` stands still part open for the whole run,
+    /// both sceneries on the screen.
+    void HoldSwitch(const scene::Scenery& target);
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
     /// --play SCRIPT OUT (main.cpp): time goes in fixed steps of 1/60 s, as for a shot; the keys are the script's
@@ -116,7 +117,7 @@ class TownSession
         bool walking = false;      ///< the body walks (not flying, not without collision)
         bool thirdPerson = false;  ///< [player] third_person
         bool orbit = false;        ///< walking in third person: the camera orbits the body
-        int solidLayer = 0;        ///< the moment whose solid the body meets now
+        int solidState = 0;        ///< the prop state whose solid the body meets now (Models::Target)
         Vec3 feetBeforeMove{};     ///< where the feet were before the body moved (the gait of the avatar)
     };
 
@@ -154,7 +155,7 @@ class TownSession
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the
-    /// layer, the mode, the place, what is held, the notebook, the falls, the light. tools/check.ps1 reads it.
+    /// layer (A before the storm, B after it), the mode, the place, what is held, the notebook, the falls, the light. tools/check.ps1 reads it.
     std::wstring StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const;
     /// --play: the steps of the frame `m_playFrame` that come before the keys are read (keys, resize, close).
     void PlayInput();
@@ -172,9 +173,9 @@ class TownSession
     const town::TownData& m_town;
 
     // ---- the world
-    town::TriMesh m_island;  ///< the solid of the town, the same in both moments (the base of the prop states)
-    std::array<town::TriMesh, 2> m_props; ///< [layer]: the solid props of its prop state (docs/DESIGN.md 12.1)
-    town::Moments m_moments; ///< both moments: the island and the props, with the things as they are now
+    town::TriMesh m_island;  ///< the solid of the town, the same in all prop states (their base)
+    std::array<town::TriMesh, scene::kStateCount> m_props; ///< [state]: its solid props (docs/DESIGN.md 12.1)
+    town::Moments m_moments; ///< the four states: the island and the props, with the things as they are now
     Player m_player;
     town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
@@ -256,6 +257,7 @@ class TownSession
     bool m_wireDown = false;
     bool m_detailDown = false;
     bool m_collideDown = false;
+    bool m_layerDown = false;
     bool m_walkDown = false;
     bool m_jumpDown = false;
     bool m_strollDown = false;

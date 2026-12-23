@@ -295,23 +295,26 @@ void TestPrompts()
         CHECK(prompt::Choose(held).kind == prompt::Kind::LetGo);
         CHECK(std::string(prompt::TextOf(prompt::Kind::Push).verb) == "GRAB" && std::string(prompt::TextOf(prompt::Kind::LetGo).verb) == "LET GO");
     }
-    // a shut thing in reach, in the evening (layer 0) only, with the prompt of its verb; a mark is read in the storm night
-    // (layer 1) too
+    // a shut thing in reach, before the storm only, with the prompt of its verb; a mark is read in the storm night
+    // too
     const prompt::Kind verbs[4] = {prompt::Kind::Open, prompt::Kind::Push, prompt::Kind::Take, prompt::Kind::Give};
     for (const prompt::Kind v : verbs)
     {
         in.thing = v;
-        in.layer = 0;
+        in.state = dl::scene::kStateEvening;
         CHECK(prompt::Choose(in).kind == v && Near(prompt::Choose(in).alpha, 1.0f));
-        in.layer = 1;
+        in.state = dl::scene::kStateStorm;
         CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
     }
+    in.thing = prompt::Kind::Open;
+    in.state = dl::scene::kStateNoon; // noon is as the evening
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
     in.thing = prompt::Kind::Read;
-    in.layer = 0;
+    in.state = dl::scene::kStateEvening;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Read);
-    in.layer = 1;
+    in.state = dl::scene::kStateStorm;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Read && Near(prompt::Choose(in).alpha, 1.0f));
-    in.layer = 0;
+    in.state = dl::scene::kStateEvening;
     in.thing = prompt::Kind::Open;
     in.active = false; // sinking or flying: E means nothing
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);

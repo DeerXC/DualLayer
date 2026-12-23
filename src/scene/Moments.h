@@ -1,9 +1,11 @@
-// Moments.h - the solid of the town in both moments: one mesh of the island that both share (the base of the prop
-//            states, docs/DESIGN.md 12.1), and the extra solids of each moment.
-// PushOut:   a ball is pushed out of the island and the extra solids of its moment.
-// Extra:     the solid props of the moment's prop state (scene/TownBake.h BuildMesh), and the things that change
-//            (scene/Things.h), which add small solids to a moment (SetExtra): the boxes of their state now. They are
-//            solid as the town's own triangles are.
+// Moments.h - the solid of the town in its four prop states: one mesh of the island that all share (the base,
+//            docs/DESIGN.md 12.1), and the extra solids of each state.
+// State:     every question names the prop state it is asked in (scene/SceneData.h kStateEvening ..). In a number that is
+//            no state nothing is solid.
+// PushOut:   a ball is pushed out of the island and the extra solids of the state.
+// Extra:     the solid props of the state (scene/TownBake.h BuildProps), and the things that change (scene/Things.h),
+//            which add small solids to a state (SetExtra): their boxes as they are now. They are solid as the town's own
+//            triangles are.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_player.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -24,38 +26,44 @@ class Moments
 {
   public:
     Moments() = default;
-    /// `island`: the solid of the town, the same in both moments (null: none); `props`: the solid props of the prop
-    /// state of each layer (null: none). They must outlive this.
-    explicit Moments(const TriMesh* island, std::array<const TriMesh*, 2> props = {}) : m_island(island), m_props(props)
+    /// `island`: the solid of the town, the same in all states (null: none). It must outlive this.
+    explicit Moments(const TriMesh* island) : m_island(island)
     {
-        SetExtra(0, {});
-        SetExtra(1, {});
+    }
+    /// The same with the solid props of each state (TownData::BuildProps). They must outlive this.
+    Moments(const TriMesh* island, const std::array<TriMesh, scene::kStateCount>& props) : m_island(island)
+    {
+        for (int state = 0; state < scene::kStateCount; ++state)
+        {
+            m_props[static_cast<std::size_t>(state)] = &props[static_cast<std::size_t>(state)];
+            SetExtra(state, {});
+        }
     }
 
-    /// The solids of the things in `layer` as they are now (scene/Things.h ApplyTo), beside the props of its state.
-    /// They must outlive this.
-    void SetExtra(int layer, const std::vector<const TriMesh*>& meshes)
+    /// The solids of the things in `state` as they are now (scene/Things.h ApplyTo), beside the props of the state. They
+    /// must outlive this.
+    void SetExtra(int state, const std::vector<const TriMesh*>& meshes)
     {
-        if (layer != 0 && layer != 1)
+        if (!IsState(state))
         {
             return;
         }
-        std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(layer)];
+        std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(state)];
         extra = meshes;
-        const TriMesh* props = m_props[static_cast<std::size_t>(layer)];
+        const TriMesh* props = m_props[static_cast<std::size_t>(state)];
         if (props != nullptr && props->TriangleCount() > 0)
         {
             extra.push_back(props); // WHY only when it has any: no extra keeps PushOut on its one-mesh path
         }
     }
-    /// Moves the centre `c` of a ball of radius `r` out of what is solid in `layer`. Returns how far it moved.
-    float PushOut(Vec3& c, float r, int layer) const
+    /// Moves the centre `c` of a ball of radius `r` out of what is solid in `state`. Returns how far it moved.
+    float PushOut(Vec3& c, float r, int state) const
     {
-        if (layer != 0 && layer != 1)
+        if (!IsState(state))
         {
             return 0.0f;
         }
-        const std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(layer)];
+        const std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(state)];
         if (extra.empty())
         {
             return m_island != nullptr ? m_island->PushOut(c, r) : 0.0f;
@@ -82,15 +90,15 @@ class Moments
         return std::sqrt(tri::Dot(moved, moved));
     }
 
-    /// The part of the push on a ball that comes from contacts that are not ground: for every triangle of this moment
+    /// The part of the push on a ball that comes from contacts that are not ground: for every triangle of the state
     /// that the ball overlaps, whose push points up by less than `groundFacing` of its length (a wall, or a slope too
     /// steep to stand on), the push of that contact on the ground plane is added to (wx, wz). Each contact is asked on
     /// its own: the push of a floor that is touched in the same step must not be mixed in, or a wall that is pressed on
     /// while the body rests on a floor would be taken for ground (the sum of a push up and a push back points up when
     /// the floor is the deeper one).
-    void WallPush(const Vec3& c, float r, int layer, float groundFacing, float& wx, float& wz) const
+    void WallPush(const Vec3& c, float r, int state, float groundFacing, float& wx, float& wz) const
     {
-        if (layer != 0 && layer != 1)
+        if (!IsState(state))
         {
             return;
         }
@@ -120,19 +128,19 @@ class Moments
                               });
         };
         look(m_island);
-        for (const TriMesh* m : m_extra[static_cast<std::size_t>(layer)])
+        for (const TriMesh* m : m_extra[static_cast<std::size_t>(state)])
         {
             look(m);
         }
     }
 
     /// True when a ball of radius `r` resting with its lowest point at `feet` has something under it that faces up (the
-    /// floor it stands on), in `layer`.
-    bool Supports(const Vec3& feet, float r, int layer) const
+    /// floor it stands on), in `state`.
+    bool Supports(const Vec3& feet, float r, int state) const
     {
         Vec3 c{feet.x, feet.y + r - 0.08f, feet.z};
         const Vec3 before = c;
-        if (PushOut(c, r, layer) <= 1.0e-4f)
+        if (PushOut(c, r, state) <= 1.0e-4f)
         {
             return false;
         }
@@ -142,12 +150,12 @@ class Moments
         return dy > 0.6f * std::sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /// The highest floor visible and solid in this moment, including changing things.
-    bool FloorAt(float x, float z, float y1, float y0, int layer, float& y) const
+    /// The highest floor visible and solid in the state, including changing things.
+    bool FloorAt(float x, float z, float y1, float y0, int state, float& y) const
     {
-        if (layer != 0 && layer != 1)
+        if (!IsState(state))
         {
-            return false; // a moment that does not exist has no floor (it indexed past the end before)
+            return false;
         }
         bool found = false;
         const auto scan = [&](const TriMesh* mesh)
@@ -160,7 +168,7 @@ class Moments
             }
         };
         scan(m_island);
-        for (const TriMesh* mesh : m_extra[static_cast<std::size_t>(layer)])
+        for (const TriMesh* mesh : m_extra[static_cast<std::size_t>(state)])
         {
             scan(mesh);
         }
@@ -168,8 +176,13 @@ class Moments
     }
 
   private:
+    static bool IsState(int state)
+    {
+        return state >= 0 && state < scene::kStateCount;
+    }
+
     const TriMesh* m_island = nullptr;
-    std::array<const TriMesh*, 2> m_props{};            ///< [layer]: the solid props of its prop state
-    std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: the solids of the things, and the props
+    std::array<const TriMesh*, scene::kStateCount> m_props{};            ///< [state]: its solid props
+    std::array<std::vector<const TriMesh*>, scene::kStateCount> m_extra; ///< [state]: the solids of the things, and the props
 };
 } // namespace dl::town

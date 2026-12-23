@@ -38,7 +38,7 @@ def views_of(piece):
 
 
 def game_shots(jobs, listing, size=None):
-    """Draws [(out, moment, start)] in one run of the exe (--shots, the list written to `listing`); a moment is A, B, S or the name of a lighting, a
+    """Draws [(out, moment, start)] in one run of the exe (--shots, the list written to `listing`); a moment is A, B, S, the name of a scenery or FROM>TO, a
     start is the numbers of --start, empty for the town's own; `size` is "WxH", None for the size of the config. Returns the outs the exe did not
     write (logs/dual.log says why)."""
     lines = []

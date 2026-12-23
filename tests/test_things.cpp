@@ -65,8 +65,8 @@ const town::TownData& Town()
 
 // ---- 1. the rules, on things of their own
 
-// `states`: the prop states of a box (scene/SceneData.h): the evening, the storm night or both. The game's Things and Moments
-// take a layer: 0 the evening, 1 the storm night (scene::StateOfLayer).
+// `states`: the prop states of a box (scene/SceneData.h): the evening, the storm night or both. Things and
+// Moments take the number of a state: 0 the evening (kStateEvening), 1 the storm night (kStateStorm).
 constexpr std::uint8_t kEvening = dl::scene::kEvening;
 constexpr std::uint8_t kNight = dl::scene::kStorm;
 constexpr std::uint8_t kBoth = kEvening | kNight;
@@ -128,16 +128,16 @@ void TestRules()
     town::Traces traces;
     things.ApplyTo(moments);
     const Vec3 balls[3] = {{0.5f, 0.35f, 0.5f}, {0.5f, 0.95f, 0.5f}, {0.5f, 1.55f, 0.5f}};
-    const auto use = [&](Vec3 feet, int layer) { return things.Use(feet, balls, 3, 0.35f, layer, moments, traces); };
-    const auto blocked = [&](int layer)
+    const auto use = [&](Vec3 feet, int state) { return things.Use(feet, balls, 3, 0.35f, state, moments, traces); };
+    const auto blocked = [&](int state)
     {
         Vec3 c{0.0f, 1.0f, 2.8f};
-        return moments.PushOut(c, 0.35f, layer) > 0.01f;
+        return moments.PushOut(c, 0.35f, state) > 0.01f;
     };
     const Vec3 feet{0.5f, 0.0f, 0.5f};
     CHECK(blocked(0) && blocked(1));
     CHECK(things.InReach(feet) == 0 && things.InReach({5.0f, 0.0f, 0.0f}) == -1);
-    CHECK(use(feet, 1) == TR::Nothing); // in the storm night (layer 1) a door's handle is not reachable at all: nothing is used there
+    CHECK(use(feet, 1) == TR::Nothing); // in the storm night a door's handle is not reachable at all: nothing is used there
     CHECK(use({5.0f, 0.0f, 0.0f}, 0) == TR::Nothing);
     CHECK(use(feet, 0) == TR::Opened && things.Open(0) && things.Text() == "THE DOOR OPENS.");
     CHECK(!blocked(0) && !blocked(1)); // open in both states; in the storm night its slab lies at the feet
@@ -171,7 +171,7 @@ void TestRules()
     const Vec3 atPaper{10.0f, 0.0f, 0.3f};
     CHECK(things.InReach(atPaper) == 1);
     CHECK(things.InReach({10.0f, 0.0f, 0.9f}) == 2);
-    // a take: the paper to the hands, in the evening (layer 0); the box of the paper is gone (state 1 has none of it)
+    // a take: the paper to the hands, in the evening; the box of the paper is gone (state 1 has none of it)
     CHECK(use(atPaper, 1) == TR::Nothing); // not in the storm night
     CHECK(use(atPaper, 0) == TR::Taken && things.Held() == "paper" && things.Open(1) && things.Text() == "A PAPER.");
     CHECK(use({10.0f, 0.0f, 0.9f}, 0) == TR::HandsFull && things.Held() == "paper" && !things.Open(2) && things.Text() == "HANDS FULL");
@@ -197,6 +197,42 @@ void TestRules()
     CHECK(use({30.0f, 0.0f, 0.5f}, 1) == TR::Nothing && !things.Open(4) && things.IsRead(4) && things.IsRead(5)); // read: it claims E no more
     CHECK(things.Reachable({30.0f, 0.0f, 0.5f}, 1) == -1 && things.Reachable({30.0f, 0.0f, 0.5f}, 0) == -1);
     CHECK(things.Reachable(atKeeper, 1) == -1 && things.Reachable(atKeeper, 0) == 3); // the storm night: only a mark is within reach
+    // the states before the storm are used alike: a door of all four states opens at noon, for every state at once; the festival
+    // night finds it open, the storm night uses nothing; its box is drawn once for the states before the storm and once after
+    {
+        town::TownData ta;
+        ta.materials.push_back(town::Material{});
+        town::ThingDef gate = Def("gate", town::Verb::Open, {40.0f, 1.0f, 0.0f}, "", "OPEN.");
+        gate.boxes.push_back(Box(0, dl::scene::kAllStates, {40.0f, 1.0f, 3.0f}, {1.0f, 1.0f, 0.1f}));
+        gate.boxes.push_back(Box(1, dl::scene::kNoon, {40.0f, 3.0f, 3.0f}, {1.0f, 0.2f, 0.1f}));
+        ta.things.push_back(gate);
+        town::Things t6;
+        t6.Init(ta);
+        town::Moments m6;
+        t6.ApplyTo(m6);
+        const auto solid = [&](int state, float y)
+        {
+            Vec3 c{40.0f, y, 2.7f};
+            return m6.PushOut(c, 0.3f, state) > 0.01f;
+        };
+        dl::scene::SceneObject o6[8] = {};
+        town::Traces tr6;
+        CHECK(t6.AddDraw(o6, 0, 8, tr6) == 2 && o6[0].states == dl::scene::kIntact && o6[1].states == dl::scene::kStorm);
+        for (int state = 0; state < dl::scene::kStateCount; ++state)
+        {
+            CHECK(solid(state, 1.0f));
+        }
+        CHECK(!solid(-1, 1.0f) && !solid(dl::scene::kStateCount, 1.0f)); // no state: nothing is solid
+        const Vec3 atGate{40.0f, 0.0f, 0.5f};
+        const Vec3 b6[1] = {{40.0f, 1.0f, 0.5f}};
+        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateStorm, m6, tr6) == TR::Nothing);
+        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateNoon, m6, tr6) == TR::Opened);
+        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateFestival, m6, tr6) == TR::AlreadyOpen);
+        for (int state = 0; state < dl::scene::kStateCount; ++state)
+        {
+            CHECK(!solid(state, 1.0f) && solid(state, 3.0f) == (state == dl::scene::kStateNoon)); // its lintel is of noon only
+        }
+    }
     // a thing that comes after another is not there before it is open: not in reach, not drawn, not solid; then it is
     {
         town::TownData tl;
@@ -264,7 +300,7 @@ bool g_showWay = false; ///< test_things way: print the way that Reaches found (
 struct World
 {
     town::TriMesh island;
-    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
+    std::array<town::TriMesh, dl::scene::kStateCount> props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
     town::Things things;
     town::Traces traces;
@@ -272,8 +308,7 @@ struct World
 
     explicit World(const town::TownData& t)
         : island(t.BuildMesh(town::TownData::kBase)),
-          props{t.BuildMesh(dl::scene::StateOfLayer(0)), t.BuildMesh(dl::scene::StateOfLayer(1))},
-          moments(&island, {&props[0], &props[1]})
+          props(t.BuildProps()), moments(&island, props)
     {
         things.Init(t);
         things.ApplyTo(moments);
@@ -294,21 +329,21 @@ struct World
         }
         return -1;
     }
-    /// E at the handle of the thing, standing there in `layer` (0 the evening, 1 the storm night).
-    TR UseAt(const char* name, int layer = 0)
+    /// E at the handle of the thing, standing there in `state` (0 the evening, 1 the storm night).
+    TR UseAt(const char* name, int state = 0)
     {
         const town::ThingDef& d = Town().things[static_cast<std::size_t>(Find(name))];
         const Vec3 feet{d.handle.x, d.handle.y - 1.0f, d.handle.z};
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
-        return things.Use(feet, none, 1, radius, layer, moments, traces);
+        return things.Use(feet, none, 1, radius, state, moments, traces);
     }
 
-    bool Fits(const Vec3& feet, int layer) const
+    bool Fits(const Vec3& feet, int state) const
     {
         for (int i = 0; i < 3; ++i)
         {
             Vec3 c{feet.x, feet.y + radius + 0.02f + 0.6f * static_cast<float>(i), feet.z};
-            if (moments.PushOut(c, radius - 0.03f, layer) > 0.005f)
+            if (moments.PushOut(c, radius - 0.03f, state) > 0.005f)
             {
                 return false;
             }
@@ -316,10 +351,10 @@ struct World
         return !Town().Submerged(feet);
     }
 
-    /// Every place the body walks to from `from` in `layer` inside the box [x0, x1] x [z0, z1]: a step up of at
+    /// Every place the body walks to from `from` in `state` inside the box [x0, x1] x [z0, z1]: a step up of at
     /// most 1.2 m (the jump of the main path), any drop that lands; cells of 0.5 m. True when it comes within 1 m of
     /// `to`.
-    bool Reaches(const Vec3& from, const Vec3& to, int layer, float x0, float x1, float z0, float z1) const
+    bool Reaches(const Vec3& from, const Vec3& to, int state, float x0, float x1, float z0, float z1) const
     {
         const float cell = 0.5f;
         const int nx = static_cast<int>((x1 - x0) / cell) + 1;
@@ -353,7 +388,7 @@ struct World
             open.push_back({i, j, y, static_cast<int>(all.size()) - 1});
         };
         float y0 = 0.0f;
-        if (!moments.FloorAt(from.x, from.z, from.y + 0.5f, from.y - 2.0f, layer, y0))
+        if (!moments.FloorAt(from.x, from.z, from.y + 0.5f, from.y - 2.0f, state, y0))
         {
             return false;
         }
@@ -389,13 +424,13 @@ struct World
                 const float nx2 = x + static_cast<float>(di[k]) * cell;
                 const float nz2 = z + static_cast<float>(dj[k]) * cell;
                 float y = 0.0f;
-                if (!moments.FloorAt(nx2, nz2, n.y + 1.2f, n.y - 12.0f, layer, y) || y < Town().sea - 3.0f)
+                if (!moments.FloorAt(nx2, nz2, n.y + 1.2f, n.y - 12.0f, state, y) || y < Town().sea - 3.0f)
                 {
                     continue;
                 }
                 // the way between: the body fits halfway at the higher of the two floors, and where it lands
                 const Vec3 mid{(x + nx2) * 0.5f, std::max(n.y, y) + 0.05f, (z + nz2) * 0.5f};
-                if (!Fits(mid, layer) || !Fits({nx2, y + 0.05f, nz2}, layer))
+                if (!Fits(mid, state) || !Fits({nx2, y + 0.05f, nz2}, state))
                 {
                     continue;
                 }
@@ -410,7 +445,7 @@ struct World
 void TestData()
 {
     const town::TownData& t = Town();
-    CHECK(dl::scene::StateOfLayer(t.startLayer) == dl::scene::kStateEvening); // the game starts in the evening
+    CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
     CHECK(t.things.size() == 20); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth
     struct Want
     {
@@ -578,10 +613,10 @@ void TestShoveRules()
     Vec3 to{};
     CHECK(things.Slide(0, {0.5f, 0.0f, 0.0f}, moments, to) && std::fabs(to.x - 0.5f) < 1.0e-4f && std::fabs(to.y) < 0.01f);
     CHECK(!things.MoveTo(0, to, moments, traces) && !things.Open(0));
-    const auto solidAt = [&](float x, float z, int layer) // a ball just over the top of a crate at (x, z)
+    const auto solidAt = [&](float x, float z, int state) // a ball just over the top of a crate at (x, z)
     {
         Vec3 c{x, 1.1f, z};
-        return moments.PushOut(c, 0.2f, layer) > 0.05f;
+        return moments.PushOut(c, 0.2f, state) > 0.05f;
     };
     CHECK(solidAt(0.5f, 0.0f, 0) && solidAt(0.5f, 0.0f, 1) && !solidAt(-0.3f, 0.0f, 1)); // the stone of the storm night went with it
     CHECK(!things.Slide(0, {0.0f, 0.0f, 1.2f}, moments, to));  // into the tread: refused
@@ -737,7 +772,7 @@ void TestLooks()
     part.at = {1.0f, 0.5f, 0.0f};
     part.size = {0.2f, 0.3f, 0.2f};
     part.yaw = 0.5f;
-    const dl::scene::SceneObject o = town::Things::Part(box, part, 1);
+    const dl::scene::SceneObject o = town::Things::Part(box, part, dl::scene::kStorm);
     CHECK(std::fabs(o.position[0] - 10.0f) < 1e-4f && std::fabs(o.position[1] - 2.5f) < 1e-4f && std::fabs(o.position[2] - 21.0f) < 1e-4f);
     CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.states == dl::scene::kStorm);
     const town::TownData& t = Town();

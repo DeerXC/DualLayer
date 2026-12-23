@@ -48,12 +48,11 @@ const town::TownData& Town()
 struct Meshes
 {
     town::TriMesh island;
-    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
+    std::array<town::TriMesh, dl::scene::kStateCount> props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
     Meshes()
         : island(Town().BuildMesh(town::TownData::kBase)),
-          props{Town().BuildMesh(dl::scene::StateOfLayer(0)), Town().BuildMesh(dl::scene::StateOfLayer(1))},
-          moments(&island, {&props[0], &props[1]})
+          props(Town().BuildProps()), moments(&island, props)
     {
     }
     Meshes(const Meshes&) = delete;
@@ -116,7 +115,7 @@ View FirstFrame(const Meshes& m)
     v.pivot = {v.eye.x, v.eye.y - s.pivotDrop, v.eye.z};
     const Vec3 level{v.pivot.x, v.pivot.y + dl::follow::Lift(s, s.distance, dl::follow::RestFovDeg(s)), v.pivot.z};
     const float pull = dl::follow::Pull(
-        s, town::CameraClearDistance(m.moments, level, dl::follow::Forward(v.yaw, playerPitch), s.distance, t.startLayer, false));
+        s, town::CameraClearDistance(m.moments, level, dl::follow::Forward(v.yaw, playerPitch), s.distance, t.startState, t.startState));
     v.fov = dl::follow::FovDeg(s, pull);
     v.pitch = dl::follow::ViewPitch(s, playerPitch, pull);
     const Vec3 forward = dl::follow::Forward(v.yaw, v.pitch);
@@ -124,7 +123,7 @@ View FirstFrame(const Meshes& m)
     for (int pass = 0; pass < 2; ++pass) // the lift follows the boom, the boom the lift: twice is settled to a millimetre
     {
         const Vec3 centre{v.pivot.x, v.pivot.y + dl::follow::Lift(s, boom, v.fov), v.pivot.z};
-        boom = town::CameraClearDistance(m.moments, centre, forward, s.distance, t.startLayer, false);
+        boom = town::CameraClearDistance(m.moments, centre, forward, s.distance, t.startState, t.startState);
         v.camera = town::Along(centre, forward, -boom);
     }
     return v;
@@ -220,7 +219,7 @@ void TestFirstFrame()
 
 void TestOpening()
 {
-    CHECK(dl::scene::StateOfLayer(Town().startLayer) == dl::scene::kStateEvening); // the game opens in the evening
+    CHECK(Town().startState == dl::scene::kStateEvening); // the game opens in the evening
 }
 
 } // namespace

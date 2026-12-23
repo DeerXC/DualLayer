@@ -33,12 +33,12 @@ The options of the game, all optional:
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
 | `--layer A\|B` | the moment of a developer view: B ripples in from A at the start (without it, A) |
-| `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot`, `--shots` (S included) and `--perf` too |
+| `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot` too, and for the lines A, B and S of `--shots` and `--perf` |
 | `--lights-out N` | the clear night with the lights of the island N of the way out, 0 .. 1 (`src/render/IslandLights.h`); in the list of `--shots` and in `tools/views.py` the lighting `clear=0.5` |
 | `--size WxH` | makes the window's client W by H pixels in place of `[window] width` and `height` |
 | `--done NAME` | starts with that thing done in A |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |
-| `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`; the moment S holds a switch part open, the name of a lighting draws the line as `--light` does) |
+| `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`): each line names a scenery (noon, evening, night, clear, calm) with its own props and light, or `FROM>TO`, the ripple between two held part open (S is evening>night) |
 | `--perf LIST OUT` | measures the views of a list file in one run, without showing the window (`tools/perf.ps1`) |
 | `--play SCRIPT OUT` | plays the game hidden in fixed steps from a script of keys, resizes and reports (`src/app/Script.h`) and writes each report of the state to OUT: the game check of `tools/check.ps1` |
 | `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin` |
@@ -54,7 +54,7 @@ The options of the game, all optional:
 
 Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear" --out build/art/round` draws any number of views, `NAME LIGHTS [X Y Z YAW [PITCH]]` each, in one run of the Release game (`--shots`), or those of a file with `"@FILE"`; 12 pictures of 1920x1080 take about 24 s, where a run of `--shot` for each takes 35 s.
 
-Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at four fixed views in each of the four lightings and in the step into a photo (a switch held part open), and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
+Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at four fixed views in each of the four lightings and in the step into a photo (a switch held part open), or with `-Pairs` in the ripple from each state to each other one, and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
 Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
 
 A change of the renderer is judged by its numbers before and after; the frame rate in a window is the panel's.
@@ -90,6 +90,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug: wireframe / level of detail |
+| F8 | debug: a ripple from the evening to the storm night, or back |
 | F5 | reload `config/default.ini` and read the shaders again, compiling those that changed (a shader that does not compile keeps the old one) |
 | F9 | debug: rebuild every GPU object (with `--reset-key` or `[debug] device_reset_key = 1`) |
 

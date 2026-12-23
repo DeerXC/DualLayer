@@ -18,7 +18,7 @@ Demo video: not yet published.
 
 - Own engine code: rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath, with no game engine; the one third-party file is a bitmap font ([Architecture](docs/ARCHITECTURE.md)).
 - One picture in floats: the scene is kept in a 16-bit float picture and graded in one last pass, with bloom, lamp halos, glints and reflections on the water marched in screen space.
-- A switch between two moments: a ripple composites two full renders of the island, each lit as its own moment; the game opens in A, and the switch runs in developer views; the photos of the new design enter their moments through it (DESIGN 3.1).
+- A switch between any two of the island's moments (noon, evening, the storm night, the clear night): a ripple composites two full renders, each with its own props and light; the game opens in A, and the switch runs in developer views; the photos of the new design enter their moments through it (DESIGN 3.1).
 - A map tool with one entry: `python tools/dlmap.py` holds the island as data (ground, ways, houses, finds), checks the plan (the net as a graph, grades, joins, sight lines, an audit of physical sense), writes the game's town file and starts the game on it. The file is read back by the same rules as the game's parser.
 - Tests without a GPU: 53 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked.
 

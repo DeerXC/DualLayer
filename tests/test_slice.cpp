@@ -82,14 +82,10 @@ struct World
 {
     town::TriMesh island;
     std::array<town::TriMesh, dl::scene::kStateCount> props; ///< [state]: its solid props, as app/TownSession.cpp builds them
-    /// [state]: the island and the props of that state in layer 0, where the body is stood (the game's Moments holds the two
-    /// states of its layers; a find of noon or of the festival is stood on in its own state here)
-    std::array<town::Moments, dl::scene::kStateCount> moments;
+    town::Moments moments;
     explicit World(const town::TownData& t)
         : island(t.BuildMesh(town::TownData::kBase)),
-          props{t.BuildMesh(0), t.BuildMesh(1), t.BuildMesh(2), t.BuildMesh(3)},
-          moments{town::Moments(&island, {&props[0], nullptr}), town::Moments(&island, {&props[1], nullptr}),
-                  town::Moments(&island, {&props[2], nullptr}), town::Moments(&island, {&props[3], nullptr})}
+          props(t.BuildProps()), moments(&island, props)
     {
     }
     World(const World&) = delete;
@@ -98,7 +94,7 @@ struct World
     /// The highest floor under (x, z) within [y0, y1] in the evening: the island and the evening's props, as the game stands on them.
     bool Floor(float x, float z, float y1, float y0, float& y) const
     {
-        return moments[dl::scene::kStateEvening].FloorAt(x, z, y1, y0, 0, y);
+        return moments.FloorAt(x, z, y1, y0, dl::scene::kStateEvening, y);
     }
 };
 
@@ -122,12 +118,12 @@ const town::TownData& Town()
 bool Stand(const World& w, int state, float x, float up, float z, float& feetY)
 {
     Player body;
-    body.SetTown(&w.moments[static_cast<std::size_t>(state)]);
+    body.SetTown(&w.moments);
     body.SetSpawn({x, up + 0.4f, z});
     body.Respawn();
     for (int i = 0; i < 40; ++i)
     {
-        body.Update({}, {0.0f, 0.0f, 1.0f}, 0, kDt);
+        body.Update({}, {0.0f, 0.0f, 1.0f}, state, kDt);
     }
     feetY = body.Feet().y;
     return body.Grounded() && std::fabs(body.Feet().x - x) < 0.6f && std::fabs(body.Feet().z - z) < 0.6f;
@@ -231,12 +227,12 @@ void TestQuayEdge(const World& w)
             CHECK(std::fabs(FloorAt(w, x, face - in, 3.0f) - 1.05f) < 0.08f);
         }
         Player body;
-        body.SetTown(&w.moments[dl::scene::kStateEvening]);
+        body.SetTown(&w.moments);
         body.SetSpawn({x, 1.2f, face - 0.9f});
         body.Respawn();
         for (int i = 0; i < 90; ++i)
         {
-            body.Update({}, {0.0f, 0.0f, -1.0f}, 0, kDt);
+            body.Update({}, {0.0f, 0.0f, -1.0f}, dl::scene::kStateEvening, kDt);
         }
         const Vec3 f = body.Feet();
         CHECK(std::fabs(f.z - (face - 0.9f)) < 0.05f && std::fabs(f.y - 1.05f) < 0.08f);

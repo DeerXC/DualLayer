@@ -59,12 +59,12 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
                          const town::TownData& town)
     : m_window(window), m_gpu(gpu), m_config(config), m_camera(camera), m_adapter(adapter), m_town(town),
       m_island(town.BuildMesh(town::TownData::kBase)),
-      m_props{town.BuildMesh(scene::StateOfLayer(0)), town.BuildMesh(scene::StateOfLayer(1))},
-      m_moments(&m_island, {&m_props[0], &m_props[1]}),
+      m_props(town.BuildProps()), m_moments(&m_island, m_props),
       m_hud(std::make_unique<OverlayBatch>())
 {
-    DL_LOG_INFO("Main", "town solid: %d triangles; props %d in A, %d in B", m_island.TriangleCount(),
-                m_props[0].TriangleCount(), m_props[1].TriangleCount());
+    DL_LOG_INFO("Main", "town solid: %d triangles; props %d in the evening, %d after the storm, %d at noon, %d in the festival night",
+                m_island.TriangleCount(), m_props[scene::kStateEvening].TriangleCount(), m_props[scene::kStateStorm].TriangleCount(),
+                m_props[scene::kStateNoon].TriangleCount(), m_props[scene::kStateFestival].TriangleCount());
     ApplyPlayerConfig(m_config, m_player);
     m_viewDistance = FollowSettingsFrom(m_config).distance; // the wheel's distance starts at [camera] view_distance
     m_viewEased = m_viewDistance;
@@ -163,13 +163,13 @@ int TownSession::Run()
         if (m_mapOpen || m_bookOpen)
         {
             m_gpu.models.Update(0.0f); // the game stands still behind the paper
-            frame.solidLayer = m_gpu.models.Target().state;
+            frame.solidState = m_gpu.models.Target().state;
         }
         else
         {
             UpdateCamera(frame);
             m_gpu.models.Update(frame.dt);
-            frame.solidLayer = m_gpu.models.Target().state;
+            frame.solidState = m_gpu.models.Target().state;
             frame.feetBeforeMove = m_player.Feet();
             if (frame.walking)
             {
@@ -275,10 +275,10 @@ void TownSession::SetMeasure(double seconds)
     m_measureSeconds = std::max(0.5, seconds);
 }
 
-void TownSession::HoldSwitch()
+void TownSession::HoldSwitch(const scene::Scenery& target)
 {
-    // WHY 0.2: the circle then covers about a third of the screen: both moments are in sight, neither one nearly all
-    m_gpu.models.HoldRipple(scene::SceneryOf(day::Moment::Night), 0.2f);
+    // WHY 0.2: the circle then covers about a third of the screen: both sceneries are in sight, neither one nearly all
+    m_gpu.models.HoldRipple(target, 0.2f);
 }
 
 void TownSession::SetDone(const std::string& name)
@@ -391,6 +391,10 @@ void TownSession::ReadKeys(Frame& frame)
     {
         m_gpu.models.CycleDetail();
     }
+    if (input::PressedOnce(VK_F8, m_layerDown, focused))
+    {
+        m_gpu.models.ToggleLayer();
+    }
     if (input::PressedOnce('N', m_collideDown, focused))
     {
         m_collide = !m_collide;
@@ -469,7 +473,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     move.jumpPressed = frame.jumpPressed && !sinking;
     move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && m_config.GetBool("player", "sprint", true);
     move.stroll = m_stroll;
-    m_player.Update(move, m_camera.Forward(), frame.solidLayer, frame.dt);
+    m_player.Update(move, m_camera.Forward(), frame.solidState, frame.dt);
     const Vec3 wish = m_player.WishDirection();
     if (wish.x * wish.x + wish.z * wish.z > 0.5f)
     {
@@ -479,7 +483,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     }
     if (frame.usePressed && !sinking)
     {
-        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidLayer, m_notebook, m_words, m_wordsLeft);
+        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_notebook, m_words, m_wordsLeft);
     }
 }
 
@@ -489,11 +493,11 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     if (!m_shove.Holding())
     {
         // E at a thing to push, in A: grip it, the body square in front of the face
-        if (!frame.usePressed || sinking || frame.solidLayer != 0 || !m_player.Grounded())
+        if (!frame.usePressed || sinking || !scene::IsIntact(frame.solidState) || !m_player.Grounded())
         {
             return false;
         }
-        const int which = m_things.Reachable(m_player.Feet(), 0);
+        const int which = m_things.Reachable(m_player.Feet(), frame.solidState);
         if (which < 0 || !m_things.IsPush(static_cast<std::size_t>(which)))
         {
             return false;
@@ -510,8 +514,8 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
         DL_LOG_INFO("Stage", "%s: gripped", m_town.things[static_cast<std::size_t>(which)].name.c_str());
         return true; // the E that gripped is spent: read again below, it would let go in the same frame
     }
-    // E, a jump or the other moment lets go (a thing settling onto its goal gets there first)
-    const bool letGo = frame.usePressed || frame.jumpPressed || frame.solidLayer != 0 || sinking;
+    // E, a jump or the night after the storm lets go (a thing settling onto its goal gets there first)
+    const bool letGo = frame.usePressed || frame.jumpPressed || !scene::IsIntact(frame.solidState) || sinking;
     if (letGo && !m_shove.Settling())
     {
         m_shove.Drop();
@@ -577,12 +581,16 @@ void TownSession::ReturnFromFall(const Frame& frame)
             DL_LOG_INFO("Main", "fell: back at the %s", m_town.NearestPlace(m_safe.x, m_safe.z));
         }
     }
-    // the last place it stood still on, out of the water, standing in both moments: a return there never ends in a
-    // wall or in the air, in whichever moment the view is
+    // the last place it stood still on, out of the water, standing in all four prop states: a return there never ends in a
+    // wall or in the air, whichever the screen shows by then
     m_stood = m_player.Grounded() && m_sinking < 0.0f ? m_stood + frame.dt : 0.0f;
-    const float radius = m_player.GetSettings().radius;
-    if (m_stood > 0.5f && FitsInTown(m_player, m_moments, m_town, 0) && FitsInTown(m_player, m_moments, m_town, 1) &&
-        m_moments.Supports(m_player.Feet(), radius, 0) && m_moments.Supports(m_player.Feet(), radius, 1))
+    bool safe = m_stood > 0.5f;
+    for (int state = 0; state < scene::kStateCount && safe; ++state)
+    {
+        safe = FitsInTown(m_player, m_moments, m_town, state) &&
+               m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, state);
+    }
+    if (safe)
     {
         m_safe = m_player.Feet();
     }
@@ -617,14 +625,14 @@ void TownSession::PlaceEye(const Frame& frame)
     const float yaw = m_camera.Yaw();
     if (frame.orbit)
     {
-        const bool both = m_gpu.models.Switching();
+        const int left = m_gpu.models.OnScreen().state; // during a ripple the state that is left; else the solid one
         const Vec3 pivot{eye.x, eye.y - s.pivotDrop, eye.z};
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
         // changes the measure that made it swing.
         const Vec3 level{pivot.x, pivot.y + follow::Lift(s, s.distance, follow::RestFovDeg(s)), pivot.z};
         const float levelClear = town::CameraClearDistance(m_moments, level, follow::Forward(yaw, playerPitch),
-                                                           s.distance, frame.solidLayer, both);
+                                                           s.distance, frame.solidState, left);
         m_pull += (follow::Pull(s, levelClear) - m_pull) * (1.0f - std::exp(-s.pullEase * frame.dt));
         m_fovDeg = follow::FovDeg(s, m_pull);
         const float viewPitch = follow::ViewPitch(s, playerPitch, m_pull);
@@ -634,7 +642,7 @@ void TownSession::PlaceEye(const Frame& frame)
         const Vec3 centre{pivot.x, pivot.y + follow::Lift(s, m_boom, m_fovDeg), pivot.z};
         const Vec3 direction = follow::Forward(yaw, viewPitch);
         const float clear =
-            town::CameraClearDistance(m_moments, centre, direction, s.distance, frame.solidLayer, both);
+            town::CameraClearDistance(m_moments, centre, direction, s.distance, frame.solidState, left);
         m_boom = (std::min)(clear, m_boom + 10.0f * frame.dt);
         m_camera.SetPose(town::Along(centre, direction, -m_boom), yaw, viewPitch);
     }
@@ -660,7 +668,7 @@ void TownSession::PushFlyingCamera(const Frame& frame)
     Vec3 c = m_camera.Position();
     // the same ball as the walking body: [collision] radius, its default in scene/Player.h
     const float radius = std::clamp(m_config.GetFloat("collision", "radius", Player::Settings{}.radius), 0.05f, 1.0f);
-    if (m_moments.PushOut(c, radius, frame.solidLayer) > 0.0f)
+    if (m_moments.PushOut(c, radius, frame.solidState) > 0.0f)
     {
         m_camera.SetPose(c, m_camera.Yaw(), m_camera.Pitch());
     }

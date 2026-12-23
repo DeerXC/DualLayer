@@ -60,7 +60,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `app/Gpu` | every GPU object, made and lost together |
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of the island |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
-| `scene/Moments.h` | the solid of the island, shared by both moments, with the solid props of each moment's prop state and the things of each as they stand |
+| `scene/Moments.h` | the solid of the island, shared by the four prop states, with the solid props of each state and the things of each as they stand |
 | `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
@@ -104,11 +104,12 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 ## One island
 
 The island is one world in four prop states (DESIGN 12.1): every polygon, art mesh, box of a thing, lamp and way of the town file carries the mask of the states it is in ([Conventions](CONVENTIONS.md), Rendering).
-What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase)`) and one collision mesh (`TownData::BuildMesh(kBase)`), shared by both moments.
+What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase)`) and one collision mesh (`TownData::BuildMesh(kBase)`), shared by all four.
 The town's water polygons are not drawn (the sea round the eye is, `scene/TownEffects.h`): they only say where a body is in the water (`TownData::Submerged`).
-What is in fewer is a prop of each of its states: a small batch for each state (`Bake(state)`, `Models::SetStateProps`) and a solid for each layer's state (`BuildMesh(state)`, the extra solids of `Moments`).
+What is in fewer is a prop of each of its states: a small batch for each state (`Bake(state)`, `Models::SetStateProps`) and a solid for each state (`TownData::BuildProps`, the extra solids of `Moments`).
 A picture draws the base and the batch of its state, the shadow pass the same; during a ripple each side draws its own state's batch.
-The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`) and the way of the stall stair, shut in the storm night, so the batches and solids of the states are empty today, and the second moment index (B) is the storm state: the same island in the storm night's light, with its fog and rain, and the material colours of B.
+The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`) and the way of the stall stair, shut in the storm night, so the batches and solids of the states are empty today.
+A stands for the three states before the storm (`kIntact`) and B for the storm night after it: the same island with the material colours of B.
 
 ### Squares of the batch
 
@@ -119,9 +120,10 @@ The picture draws them nearest first, so the depth test skips most hidden pixels
 
 ### The switch
 
-The game opens in A and stays there; the switch runs only in the developer views of [Build](BUILD.md): `--layer B` (a ripple from A at the start) and the switch held part open (S) of `--shots` and `--perf`.
+The game opens in A and stays there; the switch runs only in the developer views of [Build](BUILD.md): `--layer B` (a ripple from the evening at the start), F8, and the ripple between any two sceneries held part open (`FROM>TO`) in `--shots` and `--perf`.
 What a picture shows is a `Scenery` (`scene/Scenery.h`): a prop state and a set of light, two numbers because the props and the light change apart (the calm of the ending is the storm's props under the clear night).
 `Models::GoTo` goes from the scenery on the screen (`OnScreen`) to any other (`Target`), by a ripple or by a cut with 0 seconds; a second change is refused while a ripple runs (`LayerRipple` times it).
+The body meets the solids of the scenery it goes to (`Target().state`) from the first frame of the change; a place to return to is one where it stands in all four states.
 Rejected: a ripple that turns round, because the scenery asked for next need not be the one it came from.
 During a ripple both sceneries are drawn into two off-screen pictures with their own depth and samples, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
 Before each picture a mask (`MaskPS`) puts the near plane into its depth where that picture is not seen, past a margin for the ring's soft edge and bend.
@@ -132,6 +134,7 @@ The two pictures are made with the frame's own picture, and again when the windo
 
 A thing from the town file has a verb (open, push, take, give, read), its moments and its boxes in each state.
 E at a thing in A changes it in A and B together; in B only marks are read.
+The mark of a changed thing is one for all states, so a thing opened in the evening is open at noon too: `Things` holds what is changed now, and the moment a change was made in belongs to `Day`.
 An opening that would close on the body is refused.
 
 ## Collision and the walking body
