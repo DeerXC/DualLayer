@@ -181,7 +181,8 @@ PLANTS = dict(
             ('olive', 58.0, 13.0, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
     bare=((39.4, 8.6, 2.8),        # the house of the upper lane seen from the top of the olive path
-          (42.3, 16.0, 1.2)),      # a block of rock beside the olive path, which a trunk would grow through
+          (42.3, 16.0, 1.2),       # a block of rock beside the olive path, which a trunk would grow through
+          (37.4, 1.1, 2.4)),       # the harbour seen from the head of the orchard's stair, over the upper terrace
     # plants on the paving, each in a holder (parts/tubs.py): (kind, x, y, size, holder, the way its long side runs in degrees from x). By walls, corners and the edges of a
     # square, clear of a door's axis, of the ways and of the views
     tubs=(('cypress', 12.2, -3.95, 0.32, 'pot', 0), ('cypress', 17.8, -3.95, 0.32, 'pot', 0),       # the market hall, to each side of its arch

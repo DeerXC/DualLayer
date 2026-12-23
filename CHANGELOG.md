@@ -431,6 +431,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - No sea in the boats and no straight edge under their bows: a floor over the highest wave, a keel that stays under the lowest, a closed stern (2026-12-24; `island/parts/boats.py` hull_section).
 - The boats called back lie in a row at the quay on two ropes each; the fair's are tied to the pier (2026-12-24; DESIGN 8.8, `spec.py` BERTHS).
 - The wreck stands clear of the gate: a pale hull, a snapped mast over the line of the sea, the sail toward the quay (2026-12-24; DESIGN 8.8, `spec.py` WRECK).
+- One olive less on the upper terrace of the orchard, which hid the harbour (2026-12-24; `island/land.py` PLANTS bare).
 
 ## m1-models (done, 2026-11-17)
 
