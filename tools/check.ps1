@@ -491,6 +491,7 @@ else
     foreach ($word in "aerial", "names_copied") { if ($threadDay -notmatch "(?m)^flags = .*\b$word\b") { $missing += $word } }
     foreach ($word in "shelter_radio", "radio_noise", "aerial_bent", "bunting_tied", "aerial_askew", "kochi_noise") { if ($threadDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
     if ([regex]::Matches($threadLog, "walked there in").Count -ne $ways.Count) { $missing += "a walk to its end" }
+    if ([regex]::Matches($threadLog, "the aerial stands: the night is shown").Count -ne 1) { $missing += "the view of the mended aerial, once" }
     if ($threadLog -notmatch "log paper clear: read") { $missing += "the clear log paper" }
     $threadErrs = [regex]::Matches($threadLog, "\[ERROR\]").Count
     $ok = ($missing.Count -eq 0) -and ($threadErrs -eq 0) -and ($proc.ExitCode -eq 0)

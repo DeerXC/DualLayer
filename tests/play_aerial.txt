@@ -58,13 +58,13 @@
 8570 up TAB
 8750 report back3
 # the radio again: the warning, then the list
-8760 walk build/check/way_back.txt
-9090 put 3.7 5.0 -17.7 0.4 -0.3
-9180 tap E
-9220 report clear
-9270 tap Q
-9370 tap D
-9400 tap D
+8960 walk build/check/way_back.txt
+9290 put 3.7 5.0 -17.7 0.4 -0.3
+9380 tap E
+9420 report clear
 9470 tap Q
-9520 report end
-9530 close
+9570 tap D
+9600 tap D
+9670 tap Q
+9720 report end
+9730 close

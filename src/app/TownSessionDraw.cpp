@@ -198,7 +198,7 @@ void TownSession::Render(const Frame& frame)
             if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
             {
                 const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
-                prompt = act == tie::Act::Untie ? prompt::Shown{prompt::Kind::Untie, 1.0f}
+                prompt = act == tie::Act::Untie ? (m_justTied ? prompt::Shown{} : prompt::Shown{prompt::Kind::Untie, 1.0f})
                          : act == tie::Act::Tie ? prompt::Shown{prompt::Kind::Tie, 1.0f}
                          : m_scene.Ties().Held() != nullptr ? prompt::Shown{} // her hands are full: E does nothing else
                                                              : prompt;
@@ -216,7 +216,7 @@ void TownSession::Render(const Frame& frame)
                 const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());
                 prompt = lesson != prompt::Kind::Count ? prompt::Shown{lesson, 1.0f} : prompt;
             }
-            if (m_offerBook && free && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
+            if (m_offerBook && active && !m_shot.Active() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
                 prompt = {prompt::Kind::Notebook, 1.0f};
             }

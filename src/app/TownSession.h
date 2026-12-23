@@ -278,6 +278,7 @@ class TownSession
     bool m_wasMatched = false;    ///< the viewfinder lined up in the frame before
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
+    bool m_justTied = false;       ///< a knot she has just made: to untie it is not told before she has stepped away
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
     bool m_photoShown = false;   ///< one was shown once: its key is told no more
     bool m_escDown = false;

@@ -26,6 +26,8 @@ constexpr float kSheetLeave = 0.15f;  // UNITS: metres she walks before the view
 constexpr float kChurchOut = 8.0f;    // UNITS: metres: the eye of the view of the church stands off the box, toward the church. TUNE
 constexpr float kChurchUp = 1.5f;     // above the box
 constexpr float kChurchAt = 4.5f;     // it looks at the front this far above the board at the door
+constexpr Vec3 kPoleEye{-13.0f, 3.5f, -1.5f}; // UNITS: metres from the hand of the aerial's pole: the eye that shows it mended. TUNE
+constexpr Vec3 kPoleAt{3.0f, 2.8f, -5.0f};    // and what it looks at
 
 } // namespace
 
@@ -116,6 +118,14 @@ void TownSession::PlayBeats(Frame& frame)
             const float away = std::max(0.01f, std::hypot(church.x - box.x, church.z - box.z));
             const Vec3 eye{box.x + kChurchOut * (church.x - box.x) / away, box.y + kChurchUp, box.z + kChurchOut * (church.z - box.z) / away};
             m_shot.Start(LookAt(eye, {church.x, church.y + kChurchAt, church.z}), 0.01f, beats::BeatPlay::kLineSeconds, 0.01f);
+        }
+        else if (Vec3 pole; s->act == beats::Act::Shot && s->arg == "aerial_night" && ThingAt("aerial night", pole))
+        {
+            // along the quay from the west: the whole pole, and the boats behind it. Cuts, as she may stand anywhere
+            const Vec3 eye{pole.x + kPoleEye.x, pole.y + kPoleEye.y, pole.z + kPoleEye.z};
+            const Vec3 at{pole.x + kPoleAt.x, pole.y + kPoleAt.y, pole.z + kPoleAt.z};
+            m_shot.Start(LookAt(eye, at), 0.01f, beats::BeatPlay::kLineSeconds, 0.01f);
+            DL_LOG_INFO("Stage", "the aerial stands: the night is shown");
         }
         else if (s->act == beats::Act::Sound)
         {

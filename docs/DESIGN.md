@@ -981,6 +981,7 @@ The teaching thread.
 The pole stands on the quay before the office, 9 m high in bands of cream and red, its line tied at the height of a hand; the other end hangs from a ring on the corner house.
 In the evening the wind has bent it toward that ring. In the storm night a bent pole is wound with torn bunting, whenever the line was untied; a mended one stands straight and clean.
 In that night the twelve fishing boats lie in the harbour as they did by day; in the night of a bent pole the harbour is empty. Every other state is the same either way.
+A return that finds the pole straight where it was bent before shows it for 4 s from along the quay, the boats behind it, while she stands, and hands the view back. Rejected: no such view, because the pole can be out of sight where she comes back, and nothing would tell that the act has worked.
 The wreck is one of those boats, on its side with a hole in its planks and its mast over the side; the ledge it struck stands in every state (`island/parts/wreck.py`, `spec.py` WRECK).
 Rejected: a reef under the lighthouse, because no sea lies there; a new reef off the pier's end, because the boat is half as large there from the gallery.
 The notice hangs beside the ground floor's door, on the side from which the quay comes.

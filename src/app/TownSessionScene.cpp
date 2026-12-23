@@ -80,10 +80,15 @@ void TownSession::PlayScene(Frame& frame)
                m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, night);
     };
     const bool away = !m_scene.Returned();
+    const bool bent = !m_scene.Progress().Has("aerial");
     const ScenePlay::Output out = m_scene.Update(in);
     if (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr)
     {
         m_beat.Start(*m_beats.Find("first_return"));
+    }
+    else if (m_story && bent && m_scene.Progress().Has("aerial") && m_beats.Find("aerial_saved") != nullptr)
+    {
+        m_beat.Start(*m_beats.Find("aerial_saved")); // the return that shows what the line tied elsewhere has done
     }
     FollowStorm(); // the evening's pole follows the line as it is tied
 
@@ -129,6 +134,7 @@ void TownSession::TieLines(Frame& frame)
     {
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
     }
+    m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
     if (!frame.usePressed || !frame.walking || m_sinking >= 0.0f || m_shove.Holding() || !m_things.Held().empty() ||
         m_scene.Camera().Reach() > 0.0f)
     {
@@ -138,6 +144,7 @@ void TownSession::TieLines(Frame& frame)
     if (act != tie::Act::None)
     {
         m_sound.Play(act == tie::Act::Untie ? "untie" : "tie");
+        m_justTied = act == tie::Act::Tie;
         DL_LOG_INFO("Stage", "a line %s in the %s", act == tie::Act::Untie ? "untied" : "tied", day::MomentWord(m_scene.Moment()));
     }
     if (act != tie::Act::None || ties.Held() != nullptr)
