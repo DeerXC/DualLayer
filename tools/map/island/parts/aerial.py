@@ -84,7 +84,7 @@ def foot_parts(bent):
 
 def head_parts(bent):
     """The rest of the mast, the iron topmast, the two yards with their white insulators, the wires between them and the lead to the office. Bent, the lead has torn off and
-    hangs from the yard in a curl."""
+    hangs from the yard."""
     a, s, end, r = A["split"], A["stiff"], A["length"], A["radius"]
     out = mast(a, s, 2, r * 0.9, r * 0.85, bent) + mast(s, end, 5, 0.065, 0.045, bent, 2 if bent else 1)
     out += [rod(point(s - 0.25, bent), point(s + 0.12, bent), r + 0.03, IRON), ball(point(end, bent), 0.15, CREAM)]
@@ -98,71 +98,88 @@ def head_parts(bent):
     low = tips[0][0]                                                      # the end of the lower yard on the side away from the pull
     wall = np.array(A["lead"])
     if bent:                                                              # torn off at the wall
-        line = [low + d for d in ((0, 0, 0), (0.10, -0.04, -0.7), (0.05, 0.02, -1.5), (0.11, 0.04, -1.80), (0.22, 0.05, -1.95), (0.34, 0.03, -1.90), (0.37, 0.0, -1.75))]
+        line = [low + d for d in ((0, 0, 0), (0.10, -0.04, -0.7), (0.05, 0.02, -1.5), (0.09, 0.03, -1.75), (0.14, 0.04, -1.87), (0.21, 0.04, -1.96))]
     else:                                                                 # it sags a little on its way to the wall
         line = [low + (wall - low) * f - (0, 0, 0.6 * f * (1 - f)) for f in (0.0, 0.25, 0.5, 0.75, 1.0)]
     return out + [rod(p, q, 0.014, IRON) for p, q in zip(line, line[1:])]
 
 
-def cloth(p, way, falls, wide, colour):
-    """A torn flag that the wind holds out from p toward `way` (radians round the upright), as strips edge to edge: `falls` how long each one is and how far it hangs under the
-    level. Its outer edge is torn into two points of unequal length."""
+def rag(p, way, fall, long, wide, colour, wave=1.0):
+    """A torn flag that the wind holds out from p toward `way` (radians round the upright), hanging `fall` under the level: strips edge to edge that ripple to one side and the
+    other, `long` in all and `wide`, and two tails of unequal length where it is torn."""
+    n = max(2, round(long / 0.09))
     out = []
-    level = np.array([math.cos(way), math.sin(way), 0.0])
-    side = np.array([0.0, 0.0, 1.0])
-    for k, (long, down) in enumerate(falls):
-        d = level * math.cos(down) - side * math.sin(down)
-        up = level * math.sin(down) + side * math.cos(down)                # along the edge the strips share, across the flag
-        last = k == len(falls) - 1
-        for off, width, reach in (((0.27, 0.32, 1.0), (-0.26, 0.24, 0.55)) if last else ((0.0, 1.0, 1.0),)):
-            _s, at, _size, yaw, tilt, _c, _g = rod(p, p + d * long * reach, 0.01, colour)
-            out.append((CUBE, tuple(at + up * off * wide), (0.012, width * wide, long * reach + 0.012), yaw, tilt, tone(colour, 0.92 - 0.10 * k), 0.0))
-        p = p + d * long
+    for k in range(n + 1):
+        turn = way + wave * (0.30 if k % 2 else -0.22)
+        level = np.array([math.cos(turn), math.sin(turn), 0.0])
+        d, up = (level * math.cos(f) + np.array([0.0, 0.0, -math.sin(f)]) for f in (fall, fall - 0.5 * math.pi))
+        width = wide * (1.0 - 0.04 * k)
+        for off, across, reach, spread in (((0.0, 1.0, long / n, 0.0),) if k < n else ((0.30, 0.38, 0.75 * wide, -0.10), (-0.27, 0.44, 1.25 * wide, 0.14))):
+            q = p + off * width * up
+            e = d * math.cos(spread) - up * math.sin(spread)
+            _s, at, _size, yaw, tilt, _c, _g = rod(q, q + reach * e, 0.01, colour)
+            out.append((CUBE, at, (0.010, across * width, reach + 0.006), yaw, tilt, tone(colour, 1.0 if k % 2 else 0.93), 0.0))
+        p = p + long / n * d
     return out
 
 
-ROPE_TURN = 10                           # the straight pieces of one turn of the rope
+ROPE_TURN = 14                           # the straight pieces of one turn of the rope
+TURNS = 4.43
+# the loose end's way from the foot (x, y) and over the quay: clear of the shoe, over the edge of the stone and along the quay
+LOOSE = ((-0.24, -0.30, 0.62), (-0.27, -0.42, 0.20), (-0.40, -0.53, 0.0), (-0.62, -0.50, 0.0), (-0.80, -0.37, 0.0), (-1.04, -0.36, 0.0))
 
 
 def wound(first, last, turns, start):
-    """The points of the rope round the bent mast, from `first` to `last` metres along it in `turns` turns that crowd toward the knot, from the angle `start`."""
+    """The points of the rope round the bent mast, from `first` to `last` metres along it in `turns` turns, a little uneven but always downward, from the angle `start`."""
     out = []
     n = round(turns * ROPE_TURN)
     r = A["radius"] + 0.012
     for k in range(n + 1):
         f = k / n
-        s = first + (last - first) * (f + 0.06 * math.sin(2 * math.pi * f) + 0.012 * math.sin(2 * math.pi * 3 * f))
+        s = first + (last - first) * (f + 0.05 * math.sin(2 * math.pi * f))
         t = start + 2 * math.pi * turns * f
         across, along = across_mast(s, True), np.array([-toward()[1], toward()[0], 0.0])
         out.append(point(s, True) + r * (math.cos(t) * across + math.sin(t) * along))
     return out
 
 
+def curve_through(before, points, n):
+    """A curve through the points that comes from `before`, `n` straight pieces between each two (Catmull and Rom's: at each point it runs along the line between its two neighbours)."""
+    p = [before, *points, 2 * points[-1] - points[-2]]
+    out = [points[0]]
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        for k in range(1, n + 1):
+            t = k / n
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out
+
+
 def torn_parts():
-    """What the storm has left of the bunting on the bent mast, as the looks of three boxes: the rope wound round it; its loose end, which runs on from the last turn down to the
-    stones, with what lies there; and the rags of flags held under its turns."""
+    """What the storm has left of the bunting on the bent mast, as the looks of four boxes: the rope wound round it, in two; its loose end, which runs on from the last turn
+    down to the stones, with what lies there; and the rags of flags, all held out by the one wind."""
     pull = math.atan2(toward()[1], toward()[0])
-    turns = wound(A["knot"] + 0.45, A["knot"] - 0.55, 3.1, 1.2 - 2 * math.pi * 3.1)               # its last turn ends on the side of the sea
+    turns = wound(A["knot"] + 0.30, A["knot"] - 0.50, TURNS, 1.2 - 2 * math.pi * TURNS)      # its last turn ends on the side of the sea
+    tuck = point(A["knot"] + 0.31, True)                                  # its upper end begins inside the mast, on the side of the houses
     x, y = A["foot"]
     floor = spec.QUAY_Z + 0.016
-    loose = [turns[-1]] + [np.array([x + dx, y + dy, floor + up]) for dx, dy, up in (       # clear of the shoe, over the edge of the stone and along the quay
-        (-0.24, -0.20, 0.86), (-0.23, -0.27, 0.62), (-0.20, -0.32, 0.38), (-0.19, -0.37, 0.14), (-0.24, -0.45, 0.0), (-0.40, -0.52, 0.0), (-0.60, -0.48, 0.0),
-        (-0.74, -0.36, 0.0), (-0.94, -0.33, 0.0))]
-    rope = [rod(p, q + 0.008 * (q - p) / np.linalg.norm(q - p), 0.017, ROPE) for p, q in zip(turns, turns[1:])]
-    end = [rod(p, q, 0.017, ROPE) for p, q in zip(loose, loose[1:])]
-    end += cloth(loose[2], pull + 0.3, ((0.12, 0.7), (0.10, 1.1), (0.10, 1.35)), 0.16, FLAGS[2])
-    for at, turn, colour in ((loose[7], 2.0, FLAGS[0]), (loose[9], 3.4, FLAGS[1])):       # two that lie on the stones, crumpled
-        for d, rise, slope, long in ((0.05, 0.008, 0.0, 0.11), (0.14, 0.035, 0.6, 0.10), (0.22, 0.03, -0.7, 0.09)):
-            place = (at[0] + d * math.cos(turn), at[1] + d * math.sin(turn), floor + rise)
-            end.append((CUBE, place, (0.17, long, 0.012), turn - math.pi / 2, slope, tone(colour, 0.8), 0.0))
+    on = turns[-1] - turns[-2]
+    on = on / np.linalg.norm(on)                                           # the way it goes on in, off the mast
+    loose = curve_through(turns[-1] - 0.12 * on, [turns[-1], turns[-1] + 0.10 * on - (0.0, 0.0, 0.05)] + [np.array([x + dx, y + dy, floor + up]) for dx, dy, up in LOOSE], 3)
+    for p in loose:
+        p[2] = max(p[2], floor)
+    rope = [rod(p, q + 0.008 * (q - p) / np.linalg.norm(q - p), 0.017, ROPE) for p, q in zip([tuck] + turns, turns)]
+    end = [rod(p, q + 0.006 * (q - p) / np.linalg.norm(q - p), 0.017, ROPE) for p, q in zip(loose, loose[1:])]
+    for at, turn, colour in ((loose[15], 2.0, FLAGS[0]), (loose[-2], 3.4, FLAGS[1])):       # two that lie on the stones under the rope, crumpled
+        for d, rise, slope, long in ((0.02, 0.003, 0.0, 0.11), (0.11, 0.010, 0.16, 0.10), (0.19, 0.010, -0.16, 0.09)):
+            place = (at[0] + d * math.cos(turn), at[1] + d * math.sin(turn), floor - 0.016 + rise)
+            end.append((CUBE, place, (0.13, long, 0.006), turn - math.pi / 2, slope, tone(colour, 0.8), 0.0))
     rags = []
-    for k, (f, away, first, long, wide) in enumerate(((0.10, -0.25, 0.35, 0.15, 0.20), (0.32, 0.35, 0.70, 0.09, 0.16), (0.47, -0.05, 0.15, 0.19, 0.24), (0.66, 0.6, 0.90, 0.07, 0.15),
-                                                      (0.88, -0.45, 0.55, 0.13, 0.19))):
-        at = turns[round(f * (len(turns) - 1))]
-        s = min(np.linspace(1.0, 2.1, 111), key=lambda v: abs(point(v, True)[2] - at[2]))
-        rags += cloth(point(s, True) + 0.7 * A["radius"] * np.array([math.cos(pull + away), math.sin(pull + away), 0.0]), pull + away,
-                      ((long + 0.03, first), (long, first + 0.35), (0.9 * long, first + 0.75)), wide, FLAGS[k % 3])
-    return rope, end, rags
+    for k, (s, away, fall, long, wide, wave) in enumerate(((1.88, -0.12, 0.30, 0.36, 0.14, 1.0), (1.70, 0.25, 0.62, 0.18, 0.12, -1.0), (1.54, -0.25, 0.45, 0.36, 0.15, -1.0),
+                                                           (1.36, 0.10, 0.75, 0.27, 0.12, 1.0), (1.20, -0.10, 0.55, 0.36, 0.13, 1.0))):
+        out = 0.8 * A["radius"] * np.array([math.cos(pull + away), math.sin(pull + away), 0.0])
+        rags += rag(point(s, True) + out, pull + away, fall, long, wide, FLAGS[k % 3], wave)
+    half = len(rope) // 2
+    return rope[:half], rope[half:], end, rags
 
 
 def irons(mesh):

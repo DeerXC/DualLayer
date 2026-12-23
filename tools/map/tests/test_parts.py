@@ -45,7 +45,7 @@ class AerialTest(unittest.TestCase):
 
     def test_the_rope_lies_on_the_mast(self):
         """Each point of the rope is its own thickness off the mast, and the loose end begins where the last turn stops."""
-        turns = aerial.wound(2.05, 1.05, 3.1, 0.0)
+        turns = aerial.wound(1.9, 1.1, aerial.TURNS, 0.0)
         for p in turns:
             gap = min(float(((p - aerial.point(0.01 * k, True)) ** 2).sum()) ** 0.5 for k in range(90, 220))
             self.assertAlmostEqual(gap, spec.AERIAL["radius"] + 0.012, delta=0.005)
