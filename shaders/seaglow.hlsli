@@ -53,6 +53,8 @@ float SeaSpreadPart(float dt)
 #define SEA_ROLL_FROM 14.0f     // UNITS: metres: ... and ending from here ...
 #define SEA_ROLL_TO 24.0f       // ... to here (the baked distance ends at 25.5 m)
 #define SEA_ROLL_PIECE 12.0f    // UNITS: metres: the stretches of such a crest that spill, their ends thinning out
+#define SEA_ROLL_CUT 0.4f       // the noise over which a crest spills, seen from above (0 .. 1: higher, fewer and shorter stretches) ...
+#define SEA_ROLL_CUT_LOW 0.55f  // ... and for a low eye: about half the light
 #define SEA_ROLL_BEND 2.2f      // UNITS: radians of phase: how far a slow noise bends the crests, so they are no copies of the coast's line ...
 #define SEA_ROLL_BEND_SIZE 18.0f // UNITS: metres: ... over patches this large
 #define SEA_CAP_LIGHT 1.1f      // the energy of a crest of the swell that spills on the open sea: faint
@@ -167,8 +169,10 @@ float SeaTrail(float since, float omega, float fade, float shown)
 // (`fade`: the set's sea_glow_fade; `along`: the longest side of a pixel on the water, metres). They are the waves of the coast
 // (SeaCoastPhase) out past those that break (SeaBreakers), so the bands lie along the beach, the quay and the mole, strong near it and
 // thinning out to sea. Stateless: the light behind a crest is written from the time since it passed (SeaTrail). Each crest spills in
-// stretches of its own (a noise of the place, read elsewhere for each crest), more in the patches of the plankton.
-float SeaRollers(float x, float z, float metres, float t, float fade, float along)
+// stretches of its own (a noise of the place, read elsewhere for each crest), more in the patches of the plankton. For a low eye
+// (`high`: SeaFromAbove) about half of those stretches stay dark: seen along the water the bands lie close over each other, and in the
+// basin all of them were a page of even lines.
+float SeaRollers(float x, float z, float metres, float t, float fade, float along, float high)
 {
     if (metres <= 0.0f || metres >= SEA_ROLL_TO)
     {
@@ -179,7 +183,8 @@ float SeaRollers(float x, float z, float metres, float t, float fade, float alon
     const float phase = 3.1415927f - SeaCoastPhase(metres, t) + bend; // turned, so that it falls with the time as the swell's does
     const float since = SeaSince(phase, omega);
     const float index = SeaCrestIndex(phase + omega * since);
-    const float piece = smoothstep(0.4f, 0.75f, SeaNoise(x / SEA_ROLL_PIECE + index * 5.13f, z / SEA_ROLL_PIECE - index * 2.31f));
+    const float cut = lerp(SEA_ROLL_CUT_LOW, SEA_ROLL_CUT, high);
+    const float piece = smoothstep(cut, cut + 0.35f, SeaNoise(x / SEA_ROLL_PIECE + index * 5.13f, z / SEA_ROLL_PIECE - index * 2.31f));
     const float reach = exp(-metres / SEA_ROLL_REACH) * (1.0f - smoothstep(SEA_ROLL_FROM, SEA_ROLL_TO, metres));
     return SEA_ROLL_LIGHT * reach * piece * SeaPatch(x, z) * SeaTrail(since, omega, fade, SeaShown(SEA_COAST_LENGTH, along));
 }

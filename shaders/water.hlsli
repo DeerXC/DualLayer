@@ -161,7 +161,7 @@ float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float sha
     const float hit = SeaHitAt(rest, metres, shallow);
     const float high = SeaFromAbove(v.y * away);
     const float caps = SeaCaps(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, seaEnergy.x, foot.w);
-    float energy = SeaEnergyAt(rest) + hit + SeaRollers(rest.x, rest.y, metres, time, seaEnergy.x, foot.w);
+    float energy = SeaEnergyAt(rest) + hit + SeaRollers(rest.x, rest.y, metres, time, seaEnergy.x, foot.w, high);
     if (energy > 0.0)
     {
         energy *= lerp(lerp(SEA_STROKE_GAP, 1.0, high), 1.0, SeaStrokes(rest.x, rest.y, time, foot));

@@ -3333,6 +3333,7 @@ void TestSeaStamps()
     CHECK(coreShare > 0.15f && coreShare < 0.35f && whiteShare > 0.04f && whiteShare < 0.15f);
     // the crests that run in to the coast (SeaRollers): most light near it, less farther out, none past SEA_ROLL_TO nor on the land
     float out[3] = {};
+    float outLow = 0.0f; // the nearest band again, for a low eye
     for (int k = 0; k < 60000; ++k)
     {
         const float x = 0.37f * static_cast<float>(k % 600);
@@ -3341,12 +3342,15 @@ void TestSeaStamps()
         for (int band = 0; band < 3; ++band)
         {
             const float m = metres + 8.0f * static_cast<float>(band);
-            out[band] += SeaRollers(x, m, m, t, fade, 0.05f) / 60000.0f;
+            out[band] += SeaRollers(x, m, m, t, fade, 0.05f, 1.0f) / 60000.0f;
         }
+        outLow += SeaRollers(x, metres, metres, t, fade, 0.05f, 0.0f) / 60000.0f;
     }
     std::printf("  sea glow: the crests running in, mean energy %.3f within 8 m, %.3f to 16 m, %.3f to 24 m\n", out[0], out[1], out[2]);
     CHECK(out[0] > 2.0f * out[1] && out[1] > 4.0f * out[2] && out[2] > 0.0f);
-    CHECK(SeaRollers(3.0f, 4.0f, 0.0f, 7.0f, fade, 0.05f) == 0.0f && SeaRollers(3.0f, 4.0f, SEA_ROLL_TO, 7.0f, fade, 0.05f) == 0.0f);
+    std::printf("  sea glow: a low eye sees %.0f%% of the crests running in\n", 100.0f * outLow / out[0]);
+    CHECK(outLow > 0.4f * out[0] && outLow < 0.6f * out[0]); // a low eye sees about half of it
+    CHECK(SeaRollers(3.0f, 4.0f, 0.0f, 7.0f, fade, 0.05f, 1.0f) == 0.0f && SeaRollers(3.0f, 4.0f, SEA_ROLL_TO, 7.0f, fade, 0.05f, 1.0f) == 0.0f);
     // the open sea (no coast near): mostly dark, a few faint crests spilling, drawn without history (SeaCaps); the same share lit where
     // a pixel covers a third of a metre far away as near, so the far sea has its bands too
     const auto openSea = [&](float footprint, float& brightest) {
