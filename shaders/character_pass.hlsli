@@ -428,7 +428,8 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     // so the crown keeps its band when she stands with her front in the shade
     const float3 emissive = toonEmissive.rgb * toonEmissiveTexture.Sample(colourSampler, input.colourUv).rgb;
     const float band = lerp(1.0, HairBand(n, v), toonFigure.w);
-    shaded += emissive * band * (light.light * light.shading + light.lamps + light.sky);
+    const float3 onBand = light.light * light.shading + light.lamps + light.sky;
+    shaded += emissive * band * lerp(1.0, HairBandLift(onBand), toonFigure.w) * onBand;
     shaded += base.rgb * float3(1.0, 0.25, 0.15) * light.light *
               (toonFigure.z * light.sun * SkinEdge(ndl, toonShade.w, toony, 0.25));
     // MToon's rim: the matcap and the parametric rim, times as much of the light falling there as the mix says

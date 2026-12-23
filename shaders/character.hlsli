@@ -97,6 +97,14 @@ float HairBand(float3 n, float3 v)
     return t * t * (3.0f - 2.0f * t);
 }
 
+// How many times the band of light is lifted in the light `light`: once in daylight, and more as it gets dark, at most
+// twice. Lit in proportion the band was gone in the evening, under what the eye tells from the hair beside it.
+float HairBandLift(float3 light)
+{
+    const float grey = dot(light, float3(0.2126f, 0.7152f, 0.0722f));
+    return clamp(pow(max(grey, 1.0e-3f), -0.5f), 1.0f, 2.0f);
+}
+
 // The light with only `keep` of its hue (0 .. 1): pulled toward its own grey (the luminance, Rec. 709), so its
 // brightness stays. 6.7: a figure is only partly tinted by the light of the moment (a sunset), so the skin stays a
 // natural skin colour. 1 gives the light back as it is.

@@ -995,11 +995,12 @@ def tuck_under(cooked, cloth):
     return moved
 
 
-FRINGE_AHEAD = 0.045    # metres (z): a lock whose tip hangs further ahead is of the fringe (cut_fringe)
-TAPER_FROM = 0.70       # of a lock's length: from here a lock of the fringe narrows to its point
-HAIR_COLUMNS = 8        # locks side by side in the picture of the hair (wrap_hair): even ones light, odd ones dark
+FRINGE_AHEAD = 0.045    # metres (z): a lock whose tip hangs further ahead is of the fringe (cut_hair)
+FRINGE_TAPER = (0.70, 0.8)      # of a lock's length: from here a lock of the fringe runs to its point, and the power it does so by
+HEM_TAPER = (0.92, 0.50)        # the same for the locks of the bob: full to near the end
+NARROWEST = 0.0100      # metres: a lock narrower than this all the way is dropped
+HAIR_PICTURE = (4096, 768)      # texels: the locks side by side, half a millimetre a texel across
 HAIR_GROUP = 32.0       # degrees round the head: the locks within share a tone, so the bob reads as a few large groups
-BAND_TURN = 75.0        # degrees from the crown: down to here the picture of the hair goes by the angle, so its band lies level
 LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi": 1}    # and how many numbers each takes
 
 
@@ -1222,109 +1223,133 @@ def hair_locks(cooked, name):
             across[part] = (np.round(2 * (u[part] - low) / max(high - low, 1e-6)) - 1) * (-1 if n == 1 else 1)
             line[part] = 3 * n + across[part] + 1 if n < 2 else 1 - n
             start += len(one)
-        locks.append({"vertices": v, "row": row, "share": way / way[-1], "across": across, "line": line, "middle": middle})
+        locks.append({"vertices": v, "row": row, "share": way / max(way[-1], 1e-9), "across": across, "line": line, "middle": middle})
     return locks
 
 
-def cut_fringe(cooked, name, line):
-    """Cuts the locks before the face (their tips further ahead than FRINGE_AHEAD) anew: `line` is [x, y] in metres, the
-    height a tip ends at by where it hung. A lock keeps its way and is drawn along the shorter part of it, and from
-    TAPER_FROM on it narrows to a point. VRoid's ended square, on the lashes."""
-    line = np.asarray(line, float)
-    done = 0
+def cut_hair(cooked, name, fringe):
+    """Cuts the locks anew. Those before the face (their tips further ahead than FRINGE_AHEAD) by `fringe`: rows of the x
+    where a tip hung, the height it ends at, how far it is drawn aside (metres) and how wide it is (1: as it was). A lock
+    keeps its way and is drawn along the shorter part of it. Every lock runs to a point from FRINGE_TAPER or HEM_TAPER on:
+    VRoid's ended square on the lashes, or in threads thinner than a pixel at the hem. A lock narrower than NARROWEST all
+    the way was no more than a dotted line, and is drawn together at its root. The numbers of locks cut and dropped."""
+    fringe = np.asarray(fringe, float)
+    cut = dropped = 0
     for lock in hair_locks(cooked, name):
-        middle, share, row = lock["middle"], lock["share"], lock["row"]
-        if middle[-1, 2] < FRINGE_AHEAD:
-            continue
-        end = np.interp(middle[-1, 0], line[:, 0], line[:, 1])
-        kept = np.interp(-end, -middle[:, 1], share)                # the locks fall all the way, so a height is met once
-        along = lambda at, values: np.stack([np.interp(at, share, values[:, k]) for k in range(3)], 1)
+        middle, share, row, line = lock["middle"], lock["share"], lock["row"], lock["line"]
         off = cooked["positions"][lock["vertices"]] - middle[row]
         half = np.array([np.linalg.norm(off[row == r], axis=1).max() for r in range(len(share))])
-        at = share * kept
-        point = np.clip((share - TAPER_FROM) / (1 - TAPER_FROM), 0, 1)
-        most = np.interp(TAPER_FROM * kept, share, half) * (1 - point) ** 0.8
-        narrow = np.where(point > 0, np.minimum(1, most / np.maximum(np.interp(at, share, half), 1e-6)), 1)[:, None]
-        new = along(at, middle)
+        if 2 * half.max() < NARROWEST:
+            v = lock["vertices"]                                    # and held as one point there: its joints swing apart
+            cooked["positions"][v] = middle[0]
+            for key in ("normals", "joint_ids", "weights"):
+                cooked[key][v] = cooked[key][v[np.argmin(row)]]
+            dropped += 1
+            continue
+        kept, aside, wide, (start, power) = 1.0, 0.0, 1.0, HEM_TAPER
+        if middle[-1, 2] >= FRINGE_AHEAD:
+            end, aside, wide = (np.interp(middle[-1, 0], fringe[:, 0], fringe[:, k]) for k in (1, 2, 3))
+            kept = np.interp(-end, -middle[:, 1], share)            # the locks fall all the way, so a height is met once
+            start, power = FRINGE_TAPER
+            cut += 1
+        along = lambda at, values: np.stack([np.interp(at, share, values[:, k]) for k in range(3)], 1)
+        narrow = (1 - np.clip((share - start) / (1 - start), 0, 1)) ** power * (1 + (wide - 1) * share)
+        new = along(share * kept, middle)
+        new[:, 0] += aside * share ** 2
         moved = new[row]
-        for one in np.unique(lock["line"][lock["line"] >= 0]):
-            on = np.nonzero(lock["line"] == one)[0]
+        for one in np.unique(line[line >= 0]):
+            on = np.nonzero(line == one)[0]
             on = on[np.argsort(row[on])]
-            moved[on] += (along(at, off[on]) * narrow)[row[on]]
-        moved[lock["line"] == -1] += off[lock["line"] == -1]        # the crown stays; the cap of the tip is the point
+            moved[on] += (along(np.minimum(share, start) * kept, off[on]) * narrow[:, None])[row[on]]
+        moved[line == -1] += off[line == -1]                        # the crown stays; the cap of the tip is the point
         cooked["positions"][lock["vertices"]] = moved
-        done += 1
-    return done
+    return cut, dropped
 
 
-def wrap_hair(cooked, name):
-    """Lays the locks out anew on their picture: HAIR_COLUMNS columns side by side, a lock on one of them, from edge to edge,
-    neighbours on different ones, a group of neighbours (HAIR_GROUP) on the light or the dark ones; and down it so that the band of light lies level round the head: to BAND_TURN from the
-    crown the picture's upper half goes by the angle, from there to its foot by the way that is left to the lock's tip.
-    VRoid's went by the lock's length, so on every length the band hung at another height."""
-    locks = hair_locks(cooked, name)
+def light_band(look, about, turn):
+    """How much of the band of light falls at `about` (degrees round the head, 0 ahead, + to her left) and `turn` (degrees from
+    the crown, by the height alone: on the ridges of the locks an angle would stand higher, a row of peaks). `look`: `band` [its height, its breadth, the reach of its teeth] in degrees and `pieces` [from, to] round the
+    head. A piece swells from a point to its breadth and back; its upper edge is one arc, its lower one has a few wide teeth.
+    A second, fainter tone lies under it."""
+    height, broad, reach = look["band"]
+    dice, out = np.random.default_rng(5), np.zeros(np.broadcast(about, turn).shape)
+    for first, last in look["pieces"]:
+        q = ((about - first) % 360) / (last - first)
+        swell = np.clip(1 - np.abs(2 * q - 1) ** 2.5, 0, 1) * (q < 1)
+        teeth = max(2, round((last - first) / 18))                  # one to 18 degrees: some 30 mm of the bob
+        knots = np.linspace(0, 1, teeth + 1)
+        knots[1:-1] += dice.uniform(-0.25, 0.25, teeth - 1) / teeth
+        down = np.zeros(out.shape)
+        for a, b in zip(knots, knots[1:]):
+            top = a + (b - a) * dice.uniform(0.3, 0.7)
+            tooth = np.clip(np.where(q < top, (q - a) / (top - a), (b - q) / (b - top)), 0, 1)
+            down = np.maximum(down, tooth ** 1.4 * dice.uniform(0.35, 1.0))
+        level = height + 2.5 * (2 * q - 1) ** 2                     # degrees the ends hang lower: the skull's curve
+        upper = level - 0.5 * broad * swell
+        lower = level + (0.5 * broad + reach * down) * swell
+        soft = 0.35                                                 # degrees: the edge, a texel or two
+        above = cast.smooth(-soft, soft, turn - upper) * (swell > 0.02)
+        out = np.maximum(out, above * np.maximum(cast.smooth(-soft, soft, lower - turn),
+                                                 0.2 * cast.smooth(-soft, soft, lower + 0.5 * broad * swell - turn)))
+    return out
+
+
+def paint_hair(cooked, images, material, look):
+    """Lays the locks out side by side on a picture of their own, each a strip as wide as the lock, root above tip, and paints
+    it with the band of light (the emission). `look`: root, middle, tip the colours down a lock and `deep` the one between
+    the locks (sRGB 0 .. 255), and the band (light_band). A lock is a few strands with hard edges, dark toward its own edges;
+    neighbours within HAIR_GROUP share a tone, light or dark. The band is found from each texel's place on the head, so it
+    goes round it as one shape across the locks. The strands are drawn by a fixed seed: the same picture at every cook."""
+    m = cooked["materials"][material]
+    locks = hair_locks(cooked, m["name"])
     every = np.concatenate([lock["vertices"] for lock in locks])
     low, high = cooked["positions"][every].min(0), cooked["positions"][every].max(0)
     centre, half = 0.5 * (low + high), 0.5 * (high - low)
     centre[1], half[1] = high[1] - half[0], half[0]                 # the crown is round, the bob below it hangs
-    for n, lock in enumerate(locks):
-        out = (lock["middle"] - centre) / half
-        turn = np.degrees(np.arctan2(np.hypot(out[:, 0], out[:, 2]), out[:, 1]))
-        turn = np.maximum.accumulate(turn)
-        met = np.interp(BAND_TURN, turn, lock["share"]) if turn[-1] > BAND_TURN else 1.0
-        down = np.where(lock["share"] <= met, 0.5 * turn / BAND_TURN,
-                        0.5 + 0.5 * (lock["share"] - met) / max(1 - met, 1e-6))
-        v = lock["vertices"]
-        tip = out[-1]
-        group = int(np.floor(np.degrees(np.arctan2(tip[0], tip[2])) / HAIR_GROUP + 100.3))
-        column = 2 * (n % (HAIR_COLUMNS // 2)) + group % 2
-        cooked["uvs"][v, 0] = (column + 0.5 + 0.46 * lock["across"]) / HAIR_COLUMNS
-        cooked["uvs"][v, 1] = np.clip(down, 0.002, 0.998)[lock["row"]]
-    cooked["tangents"] = tangents(cooked["positions"], cooked["normals"], cooked["uvs"], cooked["indices"])
-
-
-def paint_hair(images, base, light, look):
-    """Paints the picture of the hair (`base`) and of its band of light (`light`) for the layout of wrap_hair. `look`: root,
-    middle, tip the colours down a lock and `deep` the one between the locks (sRGB 0 .. 255); `band` [middle, half of its
-    height, the reach of its teeth] in shares of the picture. A column is one lock: a few strands, each in a tone of its own
-    with a hard edge, dark toward the lock's edges; the band crosses them as one zigzag with a second, fainter tone under it.
-    The strands are drawn by a fixed seed: the same picture at every cook."""
-    height, width = 1024, 128                                       # texels of a column: a lock is some 60 pixels wide near by
-    y = ((np.arange(height) + 0.5) / height)[:, None]
-    x = ((np.arange(width) + 0.5) / width - 0.5)[None] / 0.46       # -1 .. 1 from edge to edge, as wrap_hair lays it
+    width, height = HAIR_PICTURE
+    gutter = 3                                                      # texels beside a strip, for the filter
+    size = np.array([np.ptp(cooked["positions"][lock["vertices"]] - lock["middle"][lock["row"]], axis=0).max() for lock in locks])
+    size = 12 + np.floor(size / size.sum() * (width - len(locks) * (12 + 2 * gutter))).astype(int)
     root, middle, tip, deep = (np.asarray(look[k], float) / 255 for k in ("root", "middle", "tip", "deep"))
     mix = lambda a, b, share: a + (b - a) * np.clip(share, 0, 1)[..., None]
-    dice, columns, bands = np.random.default_rng(11), [], []
-    centre, half, reach = look["band"]
-    for column in range(HAIR_COLUMNS):
-        c = mix(root[None, None], middle, cast.smooth(0.05, 0.45, y))
-        c = np.broadcast_to(mix(c, tip, cast.smooth(0.64, 1.0, y)), (height, width, 3)).copy()
-        c *= (1.08, 0.80)[column % 2] * (1 + 0.05 * dice.uniform(-1, 1))                   # the group's tone, and its own
-        # strands: edges across the lock, each leaning a little; every other one darker
-        edges = np.sort(np.array([-0.35, 0.30]) + dice.uniform(-0.15, 0.15, 2))
-        lean = dice.uniform(-0.10, 0.10, 2)
-        parity = sum(cast.smooth(-0.025, 0.025, x - e - k * (y - 0.5)) * (1 if n % 2 == 0 else -1)
-                     for n, (e, k) in enumerate(zip(edges, lean)))
-        fades = cast.smooth(0.10, 0.35, y)                          # at the crown the strands have run together
-        c = mix(c, deep, 0.30 * parity * fades)
-        c = mix(c, deep, 0.55 * cast.smooth(0.84, 1.0, np.abs(x)) * (1 - 0.6 * cast.smooth(0.8, 1.0, y)))
-        columns.append(c)
-        # the band: three teeth of unequal length down, low ones up; thinner toward the lock's edges and on a dark lock
-        knots = np.array([-1.0, -0.33, 0.33, 1.0]) + np.append(0, np.append(dice.uniform(-0.2, 0.2, 2), 0))
-        up, down = np.zeros(width), np.zeros(width)
-        for a, b in zip(knots, knots[1:]):
-            top, inside = a + (b - a) * dice.uniform(0.35, 0.65), (x[0] >= a) & (x[0] < b)
-            tooth = np.where(x[0] < top, (x[0] - a) / (top - a), (b - x[0]) / (b - top)) ** 2     # hollow: a point of hair
-            up[inside] = (tooth * dice.uniform(0.05, 0.35))[inside]
-            down[inside] = (tooth * dice.uniform(0.2, 1.0))[inside]
-        room = np.clip(1.0 - np.abs(x[0]) ** 3, 0, 1) * (1.0, 0.6)[column % 2]
-        moved = centre + (0.5 * dice.uniform(-1, 1) + 0.7 * (column % 2)) * half
-        edge = 1.5 / height
-        inside = lambda k: cast.smooth(-edge, edge, y - (moved - (half + reach * up) * room * k)) * \
-            cast.smooth(-edge, edge, moved + (half + reach * down) * room * k - y)
-        bands.append(np.broadcast_to(np.maximum(inside(1.0) * (room > 0.1), 0.22 * inside(1.9)), (height, width)))
-    images[base] = png(np.dstack((np.concatenate(columns, 1), np.ones((height, width * HAIR_COLUMNS)))))
-    images[light] = png(np.repeat(np.concatenate(bands, 1)[..., None], 3, 2))
+    y = (np.arange(height) + 0.5) / height
+    colour, light = np.zeros((height, width, 3)) + deep, np.zeros((height, width))
+    dice, left = np.random.default_rng(11), 0
+    for lock, broad in zip(locks, size):
+        v, share, row = lock["vertices"], lock["share"], lock["row"]
+        cooked["uvs"][v, 0] = (left + gutter + broad * (0.5 + 0.5 * lock["across"])) / width
+        cooked["uvs"][v, 1] = np.clip(share[row], 0.002, 0.998)
+        # where the texels lie on the head: the edges and the middle of each row, and between them straight
+        out = (cooked["positions"][v] - centre) / half
+        ridge = max((k for k in (1, 4) if (lock["line"] == k).any()), key=lambda k: np.linalg.norm(out[lock["line"] == k], axis=1).mean())
+        sheet = lock["line"] // 3 == ridge // 3                     # the outer one: it is the one seen
+        sides = [np.stack([out[(row == r) & sheet & (lock["across"] == k)].mean(0) for r in range(len(share))]) for k in (-1, 0, 1)]
+        x = (np.arange(broad + 2 * gutter) + 0.5 - gutter) / broad * 2 - 1
+        at = [np.stack([np.interp(y, share, side[:, k]) for k in range(3)], 1)[:, None] for side in sides]
+        on = np.clip(x, -1, 1)[None, :, None]
+        place = np.where(on < 0, at[1] + (at[0] - at[1]) * -on, at[1] + (at[2] - at[1]) * on)
+        turn = np.degrees(np.arctan2(np.hypot(place[..., 0], place[..., 2]), place[..., 1]))
+        about = np.degrees(np.arctan2(place[..., 0], place[..., 2]))
+        down = y[:, None]
+        c = mix(root, middle, cast.smooth(8.0, 65.0, turn))
+        c = mix(c, tip, cast.smooth(0.64, 1.0, down) * np.ones(len(x)))
+        group = int(np.floor(np.degrees(np.arctan2(out[-1, 0], out[-1, 2])) / HAIR_GROUP + 100.3)) % 2
+        c = c * (1.08, 0.80)[group] * (1 + 0.05 * dice.uniform(-1, 1))
+        parity = 0
+        for n, edge in enumerate((-0.35, 0.30)):                    # two edges across: three strands, the middle one darker
+            edge, lean = edge + dice.uniform(-0.15, 0.15), dice.uniform(-0.10, 0.10)
+            parity = parity + (1 - 2 * n) * cast.smooth(-0.04, 0.04, x - edge - lean * (down - 0.5))
+        c = mix(c, deep, 0.30 * parity * cast.smooth(15.0, 50.0, turn))         # at the crown the strands have run together
+        c = mix(c, deep, 0.55 * cast.smooth(0.84, 1.0, np.abs(x)) * (1 - 0.6 * cast.smooth(0.8, 1.0, down)))
+        strip = slice(left, left + len(x))
+        colour[:, strip] = c
+        level = np.degrees(np.arccos(np.clip(place[..., 1], -1, 1)))
+        light[:, strip] = light_band(look, about, level + dice.uniform(-0.4, 0.4))         # each lock a little off the next
+        left += len(x)
+    cooked["tangents"] = tangents(cooked["positions"], cooked["normals"], cooked["uvs"], cooked["indices"])
+    images[m["image"]] = png(np.dstack((colour, np.ones((height, width)))))
+    images[m["toon"]["emissive_image"]] = png(np.repeat(light[..., None], 3, 2))
+    m["toon"]["normal_image"] = -1                                  # VRoid's strands, laid out for its own coordinates
 
 
 def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck=None,
@@ -1352,11 +1377,9 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
             if "lids" in m["toon"]:
                 paint_lids(cooked, images, k, m["toon"]["lids"])
             if "fringe" in m["toon"]:
-                print("cook: %d locks of the fringe cut" % cut_fringe(cooked, m["name"], m["toon"]["fringe"]))
+                print("cook: %d locks of the fringe cut, %d threads dropped" % cut_hair(cooked, m["name"], m["toon"]["fringe"]))
             if "hair" in m["toon"]:
-                wrap_hair(cooked, m["name"])
-                paint_hair(images, m["image"], m["toon"]["emissive_image"], m["toon"]["hair"])
-                m["toon"]["normal_image"] = -1                      # VRoid's strands, laid out for its own coordinates
+                paint_hair(cooked, images, k, m["toon"]["hair"])
             if "ramp" in m["toon"]:
                 paint_ramp(images, m["image"], m["toon"]["ramp"])
     if tights is not None:

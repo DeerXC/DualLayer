@@ -3,20 +3,21 @@
 # needs under this game's low sun, where she mostly stands with her front in the shade.
 
 [_Hair_00_HAIR]                     # the locks, painted anew (sRGB): a blue-black, lighter to the tips, and one zigzag of light
-hair = { root = [33, 35, 52], middle = [42, 46, 68], tip = [74, 88, 122], deep = [22, 23, 36], band = [0.345, 0.013, 0.095] }
+hair = { root = [33, 35, 52], middle = [42, 46, 68], tip = [74, 88, 122], deep = [22, 23, 36], band = [52.0, 5.0, 5.0], pieces = [[-62, -12], [-6, 12], [20, 72], [82, 140], [148, 167], [174, 205], [214, 286]] }
 factor = [1.0, 1.0, 1.0, 1.0]
 shade = [0.50, 0.50, 0.58]
 shift = -0.05
 toony = 0.90
-emissive = [0.26, 0.36, 0.58]       # the band of light: cool, as the sky's
-# x, y in metres: where the tips of the fringe end, by where they hung. Over the eyes above the lashes, one longer group
-# between them, and beside the eyes in steps down to the long locks of the sides.
-fringe = [[-0.067, 1.522], [-0.064, 1.541], [-0.055, 1.543], [-0.043, 1.528], [-0.036, 1.543], [-0.024, 1.527], [-0.011, 1.514],
-          [-0.002, 1.522], [0.009, 1.512], [0.060, 1.529], [0.066, 1.533], [0.068, 1.521], [0.070, 1.486]]
+emissive = [0.21, 0.30, 0.51]       # the band of light: cool, as the sky's
+# The fringe: where a tip hung (x), the height it ends at, how far it is drawn aside (metres), its width (1: as it was).
+# Beside the eye a pair, over it a wide lock with two short ones, between the eyes three with the one long lock.
+fringe = [[-0.067, 1.513, 0.000, 1.5], [-0.064, 1.528, 0.000, 1.4], [-0.055, 1.541, 0.006, 0.9], [-0.043, 1.523, -0.001, 1.4],
+          [-0.036, 1.543, -0.004, 1.0], [-0.024, 1.522, 0.003, 1.1], [-0.011, 1.504, 0.000, 1.0], [-0.002, 1.521, -0.003, 1.0],
+          [0.009, 1.515, 0.000, 1.2], [0.060, 1.531, 0.000, 1.4], [0.066, 1.538, 0.000, 1.4], [0.068, 1.533, 0.000, 1.4], [0.070, 1.486, 0.000, 1.5]]
 
 [HairBack]                          # the cap under the locks: a light brown picture, which the factor above made a pale grey
-factor = [0.12, 0.22, 0.60, 1.0]    # patch wherever the hair flew up
-shade = [0.07, 0.13, 0.36]
+factor = [0.13, 0.35, 1.30, 1.0]    # patch wherever the hair flew up
+shade = [0.065, 0.175, 0.75]
 shift = -0.05
 
 [ears]                              # laid against the head: their tips came through the locks as specks of skin
@@ -43,7 +44,7 @@ blink = 0.12                        # and a little of "sad", which lifts the inn
 sad = 0.14                          # the lowered lid glared from the side
 
 [EyeIris]                           # painted anew (sRGB): a cool grey blue, darker than VRoid's clear one, dark under the lid,
-iris = { top = [27, 32, 62], middle = [48, 77, 131], foot = [104, 152, 201], glow = [169, 210, 236], edge = [18, 24, 52], pupil = [12, 14, 32], size = 0.32 }
+iris = { top = [27, 32, 62], middle = [48, 77, 131], foot = [92, 152, 211], glow = [150, 210, 248], edge = [18, 24, 52], pupil = [12, 14, 32], size = 0.32 }
 
 [EyeWhite]                          # a grey under the lid: pure white joined the skin at noon
 ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
@@ -59,9 +60,7 @@ lids = [
     [[150, 98, 100], [0.028, 1.5215, 0.0002], [0.037, 1.5252, 0.0006], [0.047, 1.5268, 0.0007], [0.058, 1.5258, 0.0005], [0.066, 1.5228, 0.0001]],    # the fold over the lid
     [[128, 84, 88], [0.028, 1.4990, 0.0002], [0.040, 1.4968, 0.0008], [0.050, 1.4976, 0.0011], [0.058, 1.5016, 0.0011], [0.0625, 1.5070, 0.0012]],     # the lower lid, soft
     [[44, 26, 36], [0.0585, 1.5025, 0.0001], [0.0612, 1.5062, 0.0009], [0.0635, 1.5110, 0.0024], [0.0655, 1.5180, 0.0044]],     # the outer corner, closed
-    [[44, 26, 36], [0.0555, 1.4998, 0.0012], [0.0585, 1.4988, 0.0008], [0.0615, 1.4985, 0.0001]],      # one lash below
-    [[24, 20, 32], [0.0240, 1.5102, 0.0002], [0.030, 1.5128, 0.0030], [0.038, 1.5157, 0.0050], [0.048, 1.5180, 0.0060], [0.057, 1.5192, 0.0056], [0.0635, 1.5190, 0.0046], [0.0690, 1.5184, 0.0026], [0.0750, 1.5184, 0.0001]],    # the upper line and its wing: highest over the iris and level outside, a calm eye
-    [[24, 20, 32], [0.0640, 1.5174, 0.0026], [0.0680, 1.5158, 0.0013], [0.0712, 1.5153, 0.0001]]]      # a lash under the wing
+    [[24, 20, 32], [0.0240, 1.5102, 0.0002], [0.030, 1.5128, 0.0030], [0.038, 1.5157, 0.0050], [0.048, 1.5180, 0.0060], [0.057, 1.5192, 0.0056], [0.0635, 1.5190, 0.0046], [0.0690, 1.5184, 0.0026], [0.0750, 1.5184, 0.0001]]]    # the upper line and its wing: highest over the iris and level outside, a calm eye
 
 [FaceBrow]                          # brown over blue-black hair: they are seen through the fringe, so of its colour
 factor = [0.12, 0.17, 0.36, 1.0]
@@ -74,9 +73,9 @@ on = "Face_00_SKIN"                 # read as a bruise
 by = "_Hair_00_HAIR"
 ways = [[0.05, 0.50, 0.90]]
 far = 0.060
-soft = 0.0010
+soft = 0.0060
 above = 1.523
-colour = [0.80, 0.60, 0.61]
+colour = [0.87, 0.80, 0.84]
 
 [[cast]]                            # the skin under the fringe, all of it a little in the shade
 on = "Face_00_SKIN"
@@ -112,7 +111,7 @@ on = "Body_00_SKIN"                 # edge goes along the jaw, a little lower, a
 under = [[0, 1.3965], [45, 1.4000], [90, 1.4090], [120, 1.4120], [150, 1.350], [180, 1.330]]
 axis = -0.027
 soft = 0.0009
-colour = [0.80, 0.62, 0.62]
+colour = [0.73, 0.62, 0.73]
 
 [[cast]]                            # the hem on the thighs, all round
 on = "Body_00_SKIN"

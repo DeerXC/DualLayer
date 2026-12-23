@@ -476,7 +476,7 @@ Cut out at their alpha instead, as they were before, the lash line and the iris 
 The brows are then drawn once more at 0.4 of their opacity, pulled 6 cm toward the eye (`VSThroughHair`): more than the fringe stands off the brow, less than the head is deep, so they show through the hair and never from behind; a stencil of the hair would do the same and needs another depth format.
 The cut-out parts (hair, clothes) take alpha-to-coverage, as the leaves do.
 `cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and paints the eyes anew: the iris (`paint_iris`: dark under the lid, a pupil, a pale crescent below), the catchlight, whose dot in VRoid's picture lies under the lash, and the lines of the lids, drawn from strokes in metres on the face (`paint_lids`), so a line runs on round the outer corner where VRoid's strip folds.
-The fringe is cut anew (`cut_fringe`: VRoid's locks ended square, on the lashes), and the hair is laid out by the angle from the crown and painted lock by lock (`wrap_hair`, `paint_hair`), so its band of light lies level round the head; by the length of each lock it hung at another height on every one.
+The locks are cut anew (`cut_hair`: VRoid's ended square, on the lashes, or in threads under a pixel at the hem) and laid out each on a strip of its own picture (`paint_hair`), where the band of light is found from each texel's place on the head (`light_band`), so it goes round as one shape; by the length of each lock it hung at another height on every one.
 `--tuck` draws the body in by 8 mm under the skirt, which it showed through with the weight on one leg.
 The face at rest is baked from the file's own expressions (`[rest]`, `rest_face`): a share of "blink" lowers the lids and a share of "sad" lifts their inner ends; each expression keeps what is left of its way, so a blink still closes the eye and no further.
 The ears are laid against the head (`[ears]`, `flatten_ears`): their tips came through the locks as specks of skin.
@@ -501,7 +501,7 @@ Rejected: a pass in the game that draws the hair again, moved along the light, a
 
 `FigureExposure` caps the light of the sun and the sky together on a figure at `[character] light_most`: noon throws 2.4 times on the town what a white blouse can show, and the skin, the blouse and every line on them were cut off.
 `FigureRim` lays a band of one strength along the outline on the light's side, not on the face (its sphere would ring the cheeks) and not on the hair (each strand had one, a tangle of grey threads).
-`SkinEdge` reddens the skin where it turns from light to shade; `HairBand` lets the painted band of light on the hair fade as the hair turns from the eye, which painted alone was an even ring (its teeth are the cooker's, `paint_hair`).
+`SkinEdge` reddens the skin where it turns from light to shade; `HairBand` lets the painted band of light on the hair fade as the hair turns from the eye, which painted alone was an even ring (its pieces and teeth are the cooker's, `light_band`), and `HairBandLift` keeps it seen in the evening.
 
 The outline is drawn after each figure: the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out along their normals by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
 The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.

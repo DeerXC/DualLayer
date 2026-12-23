@@ -97,6 +97,8 @@ void TestFigureLight()
     // the hair's band: whole toward the eye whatever the tilt, none at the side and behind
     const float3 v(0.0f, 0.0f, -1.0f);
     CHECK(Near(HairBand(float3(0.0f, 0.6f, -0.8f), v), 1.0f) && Near(HairBand(float3(1.0f, 0.0f, 0.0f), v), 0.0f));
+    CHECK(Near(HairBandLift(float3(1.2f, 1.2f, 1.2f)), 1.0f) && Near(HairBandLift(float3(0.25f, 0.25f, 0.25f)), 2.0f));
+    CHECK(Near(HairBandLift(float3(0.0f, 0.0f, 0.0f)), 2.0f)); // no light, no band: it is twice nothing
     CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v), 0.0f));
 }
 
