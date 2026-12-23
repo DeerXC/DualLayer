@@ -48,6 +48,7 @@ void TownSession::PlayScene(Frame& frame)
     }
 
     PlayBeats(frame);
+    LearnClues();
     TalkToPeople(frame); // before the lines: a talk that runs has every press of E
     TieLines(frame);
 

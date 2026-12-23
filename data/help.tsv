@@ -11,12 +11,12 @@
 #   exact   the line at level 2, naming the place
 # Empty lines are not written yet: the page shows the fact's name. DESIGN quotes only the two lines of the first row.
 
-# the aerial (8.8). No place: the spot of N2 (the quay, 3.13: the quay is many places), Kochi in the evening
+# the aerial (8.8). The pole of N2 stands beside the office, and Kochi is at its door in the evening
 aerial	radio_noise	the upper room of the office	港のほうで、何か聞こえた気がする	港務所の二階、無線室をまだ見ていない
 aerial	aerial_bent	harbour office		
-aerial	bunting_tied			
+aerial	bunting_tied	harbour office		
 aerial	aerial_askew	harbour office		
-aerial	kochi_noise			
+aerial	kochi_noise	harbour office		
 
 # the sea watch (8.9). No place: the harbour wall, the spot of E1 (the quay)
 sea_watch	storm_marks			

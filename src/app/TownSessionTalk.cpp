@@ -17,7 +17,7 @@ void TownSession::LoadTalks()
 {
     std::string error;
     if (!m_talks.Load("data/people.tsv", "data/talk.tsv", error) || !m_portraits.Load("data/portraits.tsv", m_talks, error) ||
-        !m_stands.Load("data/stands.tsv", m_talks, error))
+        !m_stands.Load("data/stands.tsv", m_talks, error) || !m_clues.Load("data/clues.tsv", error))
     {
         DL_LOG_ERROR("Main", "the talks are not read: %s", error.c_str());
     }
@@ -175,6 +175,28 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
         }
     }
     return count;
+}
+
+void TownSession::LearnClues()
+{
+    const Vec3 feet = m_player.Feet();
+    const auto close = [&](const std::string& name)
+    {
+        for (std::size_t i = 0; i < m_town.things.size(); ++i)
+        {
+            if (m_town.things[i].name == name && !m_things.Open(i) && m_things.HasBoxIn(i, m_gpu.models.Target().state))
+            {
+                const Vec3 at = m_things.HandleOf(i);
+                return std::hypot(feet.x - at.x, feet.z - at.z) < clue::kCloseMetres && std::fabs(feet.y + 1.0f - at.y) < 3.0f;
+            }
+        }
+        return false;
+    };
+    for (const std::string& fact : m_clues.Learn(m_scene.Progress(), m_readNow, close))
+    {
+        DL_LOG_INFO("Stage", "a clue: %s", fact.c_str());
+    }
+    m_readNow.clear();
 }
 
 void TownSession::DrawTalk()

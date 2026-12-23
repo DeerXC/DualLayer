@@ -241,6 +241,7 @@
     <ClInclude Include="src\scene\SceneData.h" />
     <ClInclude Include="src\scene\Scenery.h" />
     <ClInclude Include="src\scene\Beats.h" />
+    <ClInclude Include="src\scene\Clues.h" />
     <ClInclude Include="src\scene\BeatPlay.h" />
     <ClInclude Include="src\sound\Mix.h" />
     <ClInclude Include="src\sound\Sound.h" />

@@ -107,6 +107,7 @@ $tests = @(
     @{ Name = "day";       Sources = @("tests\test_day.cpp", "src\core\Config.cpp");                                         Flags = @("/WX") },
     @{ Name = "talk";      Sources = @("tests\test_talk.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "talkplay";  Sources = @("tests\test_talkplay.cpp", "src\core\Config.cpp");                                    Flags = @("/WX") },
+    @{ Name = "clues";     Sources = @("tests\test_clues.cpp");                                                                 Flags = @("/WX") },
     @{ Name = "beats";     Sources = @("tests\test_beats.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "beatplay";    Sources = @("tests\test_beatplay.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "sound";     Sources = @("tests\test_sound.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },

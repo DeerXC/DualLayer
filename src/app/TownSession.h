@@ -42,6 +42,7 @@
 #include "render/OverlayBatch.h"
 #include "render/PhotoFan.h"
 #include "scene/BeatPlay.h"
+#include "scene/Clues.h"
 #include "scene/Camera.h"
 #include "scene/FramedShot.h"
 #include "scene/EyeFollow.h"
@@ -192,6 +193,7 @@ class TownSession
     int AddPeople(scene::SceneObject* table, int count) const;
     /// The line said now, as a film's subtitle.
     void DrawTalk();
+    void LearnClues(); ///< from what she has read, entered and stands close to
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
     /// The scenes that play by themselves (TownSessionBeats.cpp): the start of the story, a frame of one, its picture.
     void StartBeats();
@@ -255,6 +257,8 @@ class TownSession
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
     talk::Talks m_talks;           ///< the people and all they can say
+    clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)
+    std::string m_readNow;         ///< the thing read since the last look at the clues
     stand::Stands m_stands;        ///< where they stand in each moment
     portraits::Portraits m_portraits;
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it

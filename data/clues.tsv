@@ -1,0 +1,14 @@
+# What shows Nagi a clue that no one tells her (docs/DESIGN.md 4, 8.8 to 8.11; scene/Clues.h checks the rows). A row is
+# two columns split by tabs:
+#   fact   the known fact it becomes (a row of data/facts.tsv)
+#   shown  read:THING    the thing of the map is read (E)
+#          photo:ID      the photo is entered (a row of data/photos.tsv)
+#          near:THING    she comes close to the thing while it is as the storm left it (shut: Things::Set opens it when
+#                        the past was mended)
+# A fact with several rows is known by any of them. What a talk teaches is in data/talk.tsv (learn:NAME).
+
+# the aerial (8.8)
+radio_noise	read:log paper noise
+aerial_bent	near:aerial night
+bunting_tied	photo:N2
+aerial_askew	photo:E2

@@ -655,6 +655,19 @@ class Things
         return o;
     }
 
+    /// Whether the thing has a box, so a body to be seen, in the prop state.
+    bool HasBoxIn(std::size_t thing, int state) const
+    {
+        for (const ThingBox& b : m_town->things[thing].boxes)
+        {
+            if (scene::HasState(b.states, state))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
   private:
     const TownData* m_town = nullptr;
     std::string m_held;
@@ -835,18 +848,6 @@ class Things
             bestD2 = d2;
         }
         return best;
-    }
-
-    bool HasBoxIn(std::size_t thing, int state) const
-    {
-        for (const ThingBox& b : m_town->things[thing].boxes)
-        {
-            if (scene::HasState(b.states, state))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 
     /// Part `n` of a text of parts separated by '|' (the last part again when there is no such part).

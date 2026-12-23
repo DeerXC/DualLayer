@@ -1,0 +1,112 @@
+// Clues.h - the clues that a thing shows (docs/DESIGN.md 8.8 to 8.11): data/clues.tsv says which thing read, which photo
+// entered or which thing come close to becomes which known fact. What a person says is in the talks (scene/Talk.h).
+// Threading: none. Plain C++, no Windows: tested without a window (tests/test_clues.cpp).
+#pragma once
+
+#include "scene/Day.h"
+#include "scene/Tsv.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace dl::clue
+{
+
+constexpr float kCloseMetres = 4.0f; ///< UNITS: metres on the ground at which a thing is seen for what it is. TUNE: 2 .. 6
+
+enum class By
+{
+    Read,
+    Photo,
+    Near
+};
+
+struct Clue
+{
+    std::string fact;
+    By by = By::Read;
+    std::string name; ///< of the thing or the photo
+};
+
+class Clues
+{
+  public:
+    /// Reads the table; false with the line's fault in `error`, and nothing is changed.
+    bool Parse(const std::string& table, std::string& error)
+    {
+        std::vector<Clue> rows;
+        const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+                                     { return Add(rows, cells, number, error); });
+        if (ok)
+        {
+            m_rows = rows;
+        }
+        return ok;
+    }
+
+    bool Load(const char* path, std::string& error)
+    {
+        std::string text;
+        return tsv::ReadFile(path, text, error) && Parse(text, error);
+    }
+
+    const std::vector<Clue>& All() const
+    {
+        return m_rows;
+    }
+
+    /// What `day` learns by now, as it is written into it: from the thing `read` in this frame (empty: none), from the
+    /// photos entered, and from the things that `isNear` (a name to a bool) says she is close to. Gives back the new facts.
+    template <typename NearFn>
+    std::vector<std::string> Learn(day::Day& day, const std::string& read, NearFn isNear) const
+    {
+        std::vector<std::string> out;
+        for (const Clue& c : m_rows)
+        {
+            if (day.Knows(c.fact))
+            {
+                continue;
+            }
+            const bool shown = c.by == By::Read ? c.name == read : c.by == By::Photo ? day.Entered(c.name) : isNear(c.name);
+            if (shown && day.Learn(c.fact))
+            {
+                out.push_back(c.fact);
+            }
+        }
+        return out;
+    }
+
+  private:
+    static bool Add(std::vector<Clue>& rows, const std::vector<std::string>& cells, int number, std::string& error)
+    {
+        if (cells.size() != 2)
+        {
+            return tsv::Fail(error, number, "a row has two columns: fact, shown");
+        }
+        if (!day::IsName(cells[0]))
+        {
+            return tsv::Fail(error, number, "fact is not a name: " + cells[0]);
+        }
+        const std::size_t colon = cells[1].find(':');
+        const std::string word = cells[1].substr(0, colon);
+        Clue c;
+        c.fact = cells[0];
+        c.name = colon == std::string::npos ? std::string() : cells[1].substr(colon + 1);
+        if ((word != "read" && word != "photo" && word != "near") || c.name.empty())
+        {
+            return tsv::Fail(error, number, "shown is read:THING, photo:ID or near:THING");
+        }
+        c.by = word == "read" ? By::Read : word == "photo" ? By::Photo : By::Near;
+        if (c.by == By::Photo && std::find(day::Photos().begin(), day::Photos().end(), c.name) == day::Photos().end())
+        {
+            return tsv::Fail(error, number, "no photo " + c.name);
+        }
+        rows.push_back(c);
+        return true;
+    }
+
+    std::vector<Clue> m_rows;
+};
+
+} // namespace dl::clue
