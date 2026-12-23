@@ -129,6 +129,7 @@
     <ClCompile Include="src\render\SpringBones.cpp" />
     <ClCompile Include="src\render\StateGuard.cpp" />
     <ClCompile Include="src\render\TextureCache.cpp" />
+    <ClCompile Include="src\render\ViewfinderPass.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
     <ClCompile Include="src\render\Smaa.cpp" />
     <ClCompile Include="src\render\ShaderCache.cpp" />
@@ -191,6 +192,7 @@
     <ClInclude Include="src\render\CharacterLook.h" />
     <ClInclude Include="src\render\ByteReader.h" />
     <ClInclude Include="src\render\TextureCache.h" />
+    <ClInclude Include="src\render\ViewfinderPass.h" />
     <ClInclude Include="src\render\TextureKey.h" />
     <ClInclude Include="src\render\Font12.h" />
     <ClInclude Include="src\render\Font5x7.h" />
@@ -280,6 +282,7 @@
     <None Include="shaders\rain.hlsli" />
     <None Include="shaders\post.hlsl" />
     <None Include="shaders\ripple.hlsl" />
+    <None Include="shaders\viewfinder.hlsl" />
     <None Include="config\default.ini" />
     <None Include="tools\check.ps1" />
     <None Include=".editorconfig" />
