@@ -316,7 +316,9 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
                 found = true;
             }
         }
-        const float want = found ? std::clamp(floor - feet[1], -m_s.reachDown, m_s.reachUp) : 0.0f;
+        // none in the air (weight 0): followed there, the floor coming up from below was still in the lift at the
+        // landing and pressed the feet into the ground
+        const float want = found && weight > 0.0f ? std::clamp(floor - feet[1], -m_s.reachDown, m_s.reachUp) : 0.0f;
         m_lift[k] = m_first ? want : m_lift[k] + (want - m_lift[k]) * footEase;
         const float over = clipAnkle[k][1] - leg.restAnkle;
         const float planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
