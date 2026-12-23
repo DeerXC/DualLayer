@@ -17,6 +17,7 @@
 #include "render/FootIk.h"
 #include "scene/Player.h"
 #include "render/Attention.h"
+#include "render/ArmFollow.h"
 #include "render/Lean.h"
 #include "render/SkinClip.h"
 #include "render/CharacterFace.h"
@@ -69,6 +70,7 @@ struct Gpu
     ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/keyed.py); not Ready: the base pose
     ClipStates playerStates;   ///< what is shown now by the motion graph, and the changes ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
+    ArmFollow playerArms;      ///< the arms a little behind the pose ([motion] arm_late, hand_late)
     Lean playerLean;           ///< the back leaned into turns and changes of speed ([motion] lean_*)
     HeadLook playerLook;       ///< the head turned toward what is in reach or a glance (render/Attention.h)
     IdleLife playerIdle;       ///< the breath, the weight from foot to foot and the glances of a still body
