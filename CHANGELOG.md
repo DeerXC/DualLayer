@@ -380,6 +380,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The white foam by day and in the storm goes by the island's distance without the mole, so no hard wedge stands at the mole's foot (2026-12-23; `IslandDistances` in `render/ShoreMap.h`).
 - A picture shows a `Scenery`, a prop state and a set of light, and the ripple goes between any two (2026-12-23; `scene/Scenery.h`, `Models::GoTo`, ARCHITECTURE The switch).
 - Solids, things, prompts and the developer views go by the prop state in place of two moments: four sets of solids, a place of return that stands in all four, F8 for the ripple, `FROM>TO` in the lists of views (2026-12-23; `scene/Moments.h`, ARCHITECTURE One island).
+- The first frame looks up or down as the town file and `--start` say in first person too (2026-12-23; `src/app/TownSession.cpp`).
 
 ## m1-models (done, 2026-11-17)
 

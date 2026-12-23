@@ -90,8 +90,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_player.SetSpawn(m_town.spawn);
     m_player.Respawn();
     // the first frame: where the town file says (docs/DESIGN.md 10.6)
-    const bool third = m_config.GetBool("player", "third_person", true);
-    m_camera.SetPose(m_player.Eye(), m_town.spawnYaw, third ? m_town.spawnPitch : 0.0f);
+    m_camera.SetPose(m_player.Eye(), m_town.spawnYaw, m_town.spawnPitch);
     m_safe = m_town.spawn;
     m_eyeFollow.Reset(m_player.Eye().y);
     m_avatarYaw = m_town.spawnYaw;
