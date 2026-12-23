@@ -330,6 +330,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - One height fog in closed form in place of the even fog, the low mist and the far fog, in the colour of the sky at the horizon; the far sea one deep colour; `fog_height`, `fog_start`, `fog_most` (2026-12-23; DESIGN 6.3, ARCHITECTURE, The fog).
 - The black level is a number of the grade, `look_black` (2026-12-23; DESIGN 6.2, 6.3).
 - Lamps light walls and ground from a broad source in one peach hue, `lamp_light`; the glass keeps its amber (2026-12-23; DESIGN 6.11, ARCHITECTURE, Lamps).
+- The light shafts of the evening are a trace: no veil of dots over the gate in the first view (2026-12-23; DESIGN 6.3).
 
 ## m1-models (done, 2026-11-17)
 

@@ -467,7 +467,7 @@ H is the height of the picture.
 | Clouds | two flat steps, painted as the cloud reference paints them. At noon brighter than the sky, edges fairly hard, no warm rim, the shaded side toward cyan. At sunset darker than the sky, slate-violet bodies with a coral or gold rim on the sun's side. In the storm slate grey over the whole sky, in 3 to 4 close steps |
 | Cast shadows | hard and clean (an edge within 0.01H), their depth by 6.2. If the edges flicker while walking, cascaded shadows are needed (not in the budget) |
 | Glow | lamps about 0.1 to 0.15H, more saturated from white through yellow to orange, in the lamp's own colour (`tint` 0); bright windows and the sunset sky have a soft glow; dark parts stay clean |
-| Light shafts | a trace only, seen against the light; at night left to the torch and the rain |
+| Light shafts | a trace only, seen against the light (`shafts` 0.2 or less by day): a strong one is a veil over the dark things before the sun, with the grain of its samples; at night left to the torch and the rain |
 | Rim light | by moment: wide and soft by day and at sunset, thin and hard at night |
 
 The air is one fog, thick at the sea and thin on the heights, with a clear stretch before the eye and a limit to what it takes; its colour is the sky at the horizon behind the thing seen (ARCHITECTURE, The fog).
