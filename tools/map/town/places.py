@@ -23,7 +23,7 @@ def named_places(t):
             ("tops of the boat sheds", 35.0, -16.5, spec.SHEDROOF_Z), ("the net loft", float(lx), float(ly), spec.SHEDROOF_Z), ("harbour office", 0.5 * (o["x0"] + o["x1"]) + 1.0, o["y0"] + 4.0, spec.QUAY_Z),
             ("the upper room of the office", 0.5 * (o["x0"] + o["x1"]), o["y0"] + 4.0, spec.QUAY_Z + o["sill"]), ("slipway", *on("slip", 41.7, T.quay_face(41.7) - 0.5)),
             ("warehouse lane", *on("lowlane", 24.0, -9.6)), ("pier end", px, py, spec.QUAY_Z),
-            ("the sea gate", spec.WINCH_XY[0] - 0.8, spec.WINCH_XY[1], spec.QUAY_Z), ("the lock keeper's hut", spec.HUT["c"][0] + spec.HUT["w"] / 2 + 0.6, spec.HUT["c"][1], 1.6),
+            ("the sea gate", *spec.GATE_STAND, spec.QUAY_Z), ("the lock keeper's hut", spec.HUT["c"][0] + spec.HUT["w"] / 2 + 0.6, spec.HUT["c"][1], 1.6),
             ("the market hall", *on("hallin", 15.0, 0.8)), ("the lighthouse door", *on("lighthouseroad", *spec.LIGHTHOUSE_DOOR)), ("the church", *on("church_in", -45.0, 4.0)),
             ("the north landing", *on("cliffpath_n", 4.0, 49.5))]
 

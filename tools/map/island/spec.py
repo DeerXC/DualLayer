@@ -400,7 +400,7 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
 # of the finds), the high shelf on the north wall (u of its middle, its top, its size along u and v; drawn only), the line the storm's sea left inside in B (`tide`
 # over the floor) and his low shelf of drowned things on that line (u, v; the finds' 'hut shelf')
 HUT_ROOM = dict(table=(0.4, 2.2), shelf=-1.0, shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85))
-WINCH_XY = (-22.6, -27.2)                                # the winch of the gate on the west quay
+GATE_STAND = (-23.4, -27.2)                              # where a body stands to look at the sea gate, on the west quay
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
 # The sea gate (solids/gate.py), shut: two square stone piers, an iron truss between their caps carrying the pulleys, the portcullis hung on two chains with a
 # counterweight on each pier's harbour face (+x), so that what lifts the gate is seen. pier: half side, top; cap: proud of the pier, thick; truss: its two
@@ -425,7 +425,7 @@ OVERLOOKS = [
 
 # --- what waits at a dead end (DESIGN 7.3, 7.7, 7.10)
 REWARD = {
-    'quay_w': "the lock keeper's hut, the winch and the shut sea gate",
+    'quay_w': "the lock keeper's hut and the shut sea gate",
     'pier': "the fisherman mending his net and the fair's boats along the pier (a story)",
     'slip': 'the old cradle and the fair\'s crates at the slip head (a story)',
     'hallin': 'the market hall inside: ledgers on the counter (Q2 clue, a story)',

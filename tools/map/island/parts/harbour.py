@@ -1,5 +1,5 @@
 """The harbour: the pier, the gangway to the mole, the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay and the lights of the
-town; the sea gate, shut, with its winch; the harbour office and the lock keeper's hut, the two rooms of the harbour that are walked (docs/DESIGN.md 8.8).
+town; the sea gate, shut; the harbour office and the lock keeper's hut, the two rooms of the harbour that are walked (docs/DESIGN.md 8.8).
 """
 import math
 import numpy as np
@@ -270,15 +270,6 @@ def town_lamps():
         out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08))
     out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05))      # the lamp over the desk of the ground floor
     return out
-
-
-def winch(mesh):
-    """The winch of the sea gate on the west quay (iron, beside the lock keeper's hut)."""
-    wx, wy = spec.WINCH_XY
-    with mesh.part('iron'):
-        mesh.box((wx, wy, QUAY_Z + 0.5), (0.6, 0.6, 1.0), 0.0, (0.24, 0.22, 0.21))
-    with mesh.part('iron', False):
-        mesh.box((wx, wy, QUAY_Z + 1.06), (0.9, 0.12, 0.12), 0.0, (0.24, 0.22, 0.21))      # the handle, on the drum
 
 
 def office(mesh, rng):

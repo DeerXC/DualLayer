@@ -954,7 +954,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const Vec3 office = PlaceOf("harbour office");
     const Vec3 slip = PlaceOf("slipway");
     const Vec3 lane = PlaceOf("warehouse lane");
-    const Vec3 gate = PlaceOf("the sea gate");                 // the west quay at the winch of the gate
+    const Vec3 gate = PlaceOf("the sea gate");                 // the west quay, by the gate
     const Vec3 upper = PlaceOf("the upper room of the office");
     const Vec3 belfry{-37.9f, 37.65f, 9.4f};   // the belfry floor of the bell tower (tools/map/island/spec.py TOWER, 7.6): the best view of the game
     const Vec3 lampRoom{-1.32f, 58.4f, 14.0f}; // the lamp room of the lighthouse, at the door to the gallery (tools/map/island/spec.py LIGHT)

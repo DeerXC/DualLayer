@@ -19,32 +19,18 @@ def kept(rng, missing):
     return missing <= 0.0 or rng.random() >= missing
 
 
-def ring(b, mat, u, v, z, r=0.12, bar=0.035):
-    """An iron ring hanging flat against a face (in the u-z plane at v), its top at z: `r` its radius, `bar` the radius of its iron (a ring a hand
-    goes through, seen from the quay below)."""
-    pts = [(u + r * math.sin(2 * math.pi * k / 8), v - bar, z - r + r * math.cos(2 * math.pi * k / 8)) for k in range(9)]
-    for a, c in zip(pts, pts[1:]):
-        b.tube(mat, a, c, bar, n=5)
-
-
 def corbel(b, M, u, top, steps=(0.5, 0.35, 0.2), half=0.2, tall=0.3, narrow=0.03):
     """A stepped stone corbel under `top`, each step further out than the one under it (its first step as far out as its solid)."""
     for k, out in enumerate(steps):
         b.box(M["stone"], u - half + narrow * k, u + half - narrow * k, -out, 0.0, top - tall * (k + 1), top - tall * k)
 
 
-def landing(b, M, grip, slab, corbel_us, sill, worn=0.3, ring_every=0.7):
-    """A stone landing on its solid (`slab`: u0, u1, v0, v1, z0, z1 in the wall's frame), its edge a grip of pale worn stone (`worn` deep into its top)
-    with iron rings under it every `ring_every` metres (DESIGN 3.7), on stepped corbels at `corbel_us`."""
+def landing(b, M, slab, corbel_us, sill):
+    """A stone landing on its solid (`slab`: u0, u1, v0, v1, z0, z1 in the wall's frame), on stepped corbels at `corbel_us`."""
     la, lb, v0, v1, z0, z1 = slab
-    lo, lt = -v0, z1 - z0
-    b.box(M["stone"], la, lb, -lo + worn, v1, z0, z1)
-    b.box(grip, la, lb, -lo - 0.004, -lo + worn, sill - lt - 0.004, sill + 0.004)                     # the grip: worn pale by hands, its edge
-    n = max(2, int(round((lb - la) / ring_every)))
-    for k in range(n):
-        ring(b, M["iron"], la + (k + 0.5) * (lb - la) / n, -lo - 0.004, sill - lt - 0.02)
+    b.box(M["stone"], la, lb, v0, v1, z0, z1)
     for u in corbel_us:
-        corbel(b, M, u, sill - lt)
+        corbel(b, M, u, sill - (z1 - z0))
 
 
 def hood(b, M, ha, hb, top, out, pitch, t, rng=None, missing=0.0):

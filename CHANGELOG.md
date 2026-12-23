@@ -346,6 +346,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - check.ps1 runs the Python tests of the map, and -Fast no longer fails when nothing had to be built; same.py reads the art again (2026-12-23; `tools/check.ps1`, `tools/same.py`, `tools/dlmap.py`, BUILD, Tests).
 - The torch keeps a place among the 32 lamps, whatever lamps stand round it, and dense rain repeats no pattern (2026-12-23; `render/Lights.h`, `render/RainSettings.h`).
 - Code nothing drew or started is gone: the canal, falls, foam and wet band of the water shader, the ending and the first line written in code (2026-12-23; `shaders/water.hlsli`, `app/TownSession.cpp`, CONVENTIONS, DESIGN 12.1).
+- The winch of the sea gate is gone from the west quay, and the office's landing no longer looks like a ledge to jump to (2026-12-23; `spec.GATE_STAND`, `art/harbour/office.py`, DESIGN 3.7, 12.1).
 
 ## m1-models (done, 2026-11-17)
 

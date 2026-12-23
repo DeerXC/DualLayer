@@ -178,7 +178,6 @@ def objects(t, blds, sh, art=None):
             harbour.hut(m, np.random.default_rng(6))
     else:
         harbour.hut(m, np.random.default_rng(6))
-    harbour.winch(m)
     fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
     if 'hall' in art_replaces('pieces'):
         with m.collider():

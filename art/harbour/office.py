@@ -1,6 +1,6 @@
 """The harbour office (DESIGN 8.8; island/parts/harbour.py office), the one civic building of the quay: a pale block of two floors under a roof whose
-ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing's edge
-is drawn as the mark of a grip (DESIGN 3.7): pale worn stone with two iron rings under it. In A the fair is on: the door stands open, the upper door is barred with
+ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing is
+plain stone. In A the fair is on: the door stands open, the upper door is barred with
 planks, the shutters are folded back, and a stone stair hangs on the front up to the landing, its foot shut by an iron gate and screen. In B the office
 has been shut for twelve years: the stair has fallen (stubs of its upper treads in the wall, the scar of the rest, slabs on the quay), the storm's line is
 on its walls inside and out, the door and a beam lie across its doorway, the upper door is open with one leaf swung back, the shutters are closed or gone.
@@ -81,9 +81,9 @@ DEBRIS = ((-1.6, -0.7, 0.3, 0.06), (-0.7, -1.5, -0.5, -0.1), (0.4, -0.9, 1.2, 0.
 RAIL_DOWN = ((-1.2, -2.0, 0.03), (0.9, -2.4, 0.05))          # its ends, z over the quay
 
 
-def landing(b, Mm, grip, xm, sill):
-    """The stone landing on its corbels (the plan's blocks, both moments), its edge the grip, and the tiled hood over the door: parts of the library."""
-    P.landing(b, Mm, grip, front(OS.landing()[0], xm), [xc - xm for xc in SP.corbel_us(O["landing"])], sill)
+def landing(b, Mm, xm, sill):
+    """The stone landing on its corbels (the plan's blocks, both moments) and the tiled hood over the door: parts of the library."""
+    P.landing(b, Mm, front(OS.landing()[0], xm), [xc - xm for xc in SP.corbel_us(O["landing"])], sill)
     H = O["hood"]
     P.hood(b, Mm, H["x"][0] - xm, H["x"][1] - xm, sill + H["z"], H["out"], math.radians(H["pitch"]), H["t"])
 
@@ -505,7 +505,6 @@ def build(M, reveal, frame_w):
     up_top = sill + O["upper_h"]
     front_windows = [(x - xm, z, h) for (x, z, h) in O["windows"]]
     la, lb = O["landing"]["x"][0] - xm, O["landing"]["x"][1] - xm
-    grip = kit.flat("stone_grip", (0.90, 0.88, 0.82))                                               # the one look of a grip on the island
     rise = (d / 2) * math.tan(math.radians(O["pitch"]))
 
     def win_cut(u, z, h):
@@ -577,7 +576,7 @@ def build(M, reveal, frame_w):
         for (a, c, z_, top) in ((gd[0], gd[1], PAD, door_top), (ud[0], ud[1], sill, up_top)):            # surrounds of the wall's tone
             for (u0, u1, zz0, zz1) in ((a - 0.16, a, z_, top), (c, c + 0.16, z_, top), (a - 0.16, c + 0.16, top, top + 0.16)):
                 b.box(Mm["tone"], u0, u1, -0.008, 0.0, zz0, zz1)
-        landing(b, Mm, grip, xm, sill)
+        landing(b, Mm, xm, sill)
         stair(b, Mm, rng, moment, xm)
         g0, g1 = gd[0] - 0.25, gd[1] + 0.25                                                               # the sign over the door
         sign = Matrix.Translation(((g0 + g1) / 2, -0.04, door_top + 0.42))

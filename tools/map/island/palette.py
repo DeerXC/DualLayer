@@ -11,7 +11,7 @@ Read by the exporter (tools/map/town):
 # --- the colours of materials. Chroma in OKLab units (0 grey, about 0.3 the most a screen shows).
 ALBEDO = {
     "A": dict(
-        chroma=0.050,                      # the most chroma a material keeps (Part C sets the caps by role of 6.2)
+        chroma=0.050,                      # the most chroma a material keeps (6.2; the roles below have caps of their own)
         chroma_of=dict(trim=0.080,         # roles allowed more: the trim (doors, shutters at the eye), the one contrast of hue on a building (6.12), about a tenth of it;
                        roof=0.100,         # the roofs, dark and saturated (6.2: 0.06 to 0.10)
                        foliage=0.090, flower=0.150)),      # leaves, and petals: the only strong colour of the island (6.2)
