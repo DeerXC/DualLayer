@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, church, ferry, grass, harbour, lighthouse, looks, planting, q2, q4, radio_room, scenes
+from island.parts import aerial, beds, church, ferry, grass, harbour, lighthouse, looks, planting, q2, q4, radio_room, scenes, wreck
 
 from . import art, png
 from .tufts import grass_of
@@ -97,14 +97,15 @@ def noon_only(out, mats):
 
 
 def of_the_night(out, mats):
-    """What depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial. The
-    game stores them once and draws them by their mask (src/scene/TownBake.h Bake)."""
-    m = M.Mesh()
-    harbour.boats(m)
-    V, C, _e, _k, _s, role, solid = m.arrays()
-    kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9       # a hull has triangles of no area at its bow
-    kinds = np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8)
-    out.add_triangles(to_game(V[kept]), np.full(kept.sum(), dlt.INTACT | dlt.NIGHT_MENDED, np.uint8), kinds[kept], mats.many(role, C)[kept])
+    """What depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, and the
+    wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
+    for make, states in ((harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN)):
+        m = M.Mesh()
+        make(m)
+        V, C, _e, _k, _s, role, solid = m.arrays()
+        kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
+        kinds = np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8)
+        out.add_triangles(to_game(V[kept]), np.full(kept.sum(), states, np.uint8), kinds[kept], mats.many(role, C)[kept])
 
 
 def make_town(record=None):

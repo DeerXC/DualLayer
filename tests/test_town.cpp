@@ -178,14 +178,15 @@ void TestDrawn()
         std::printf("  drawn: %zu triangles, %zu vertices\n", drawn.indices.size() / 3, drawn.vertices.size());
         CHECK(drawn.indices.size() > 5000 * 3 && drawn.indices.size() % 3 == 0);
         // the front of every triangle faces along its normal (the static batch culls back faces). The art meshes come
-        // last (TownBake.h Bake) with their own smooth normals: there the three normals together are the measure, and a
+        // last (TownBake.h Bake; after them only what one night decides on) with their own smooth normals: there the three normals together are the measure, and a
         // few slivers of the booleans may lean the other way
         std::size_t artIndices = 0;
         for (const town::ArtMesh& m : t.art)
         {
             artIndices += m.indices.size() * ((m.flags & town::ArtMesh::kBothSides) != 0 ? 2u : 1u);
         }
-        const std::size_t artFrom = drawn.indices.size() - artIndices;
+        const std::size_t artTo = drawn.parts.empty() ? drawn.indices.size() : drawn.parts.front().firstIndex;
+        const std::size_t artFrom = artTo - artIndices;
         int wrong = 0;
         int artWrong = 0;
         for (std::size_t i = 0; i + 2 < drawn.indices.size(); i += 3)
@@ -196,7 +197,7 @@ void TestDrawn()
             const Vec3 n = dl::tri::Cross(
                 Vec3{b.position[0] - a.position[0], b.position[1] - a.position[1], b.position[2] - a.position[2]},
                 Vec3{c.position[0] - a.position[0], c.position[1] - a.position[1], c.position[2] - a.position[2]});
-            if (i < artFrom)
+            if (i < artFrom || i >= artTo)
             {
                 const float along = n.x * a.normal[0] + n.y * a.normal[1] + n.z * a.normal[2];
                 wrong += along < -1.0e-6f ? 1 : 0;

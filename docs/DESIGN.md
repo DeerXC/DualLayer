@@ -969,7 +969,7 @@ The teaching thread.
 
 | Part | Content |
 |---|---|
-| The night | the harbour is empty; a wrecked boat lies on the reef below the lighthouse. Fishermen's names are on the list |
+| The night | the harbour is empty; a wrecked boat lies against a small reef on the beach west of the sea gate, in sight from the lighthouse gallery and from the end of the quay. Fishermen's names are on the list |
 | Clues | night: the log paper in the radio room holds only a run of noise (ザー). Night: the bent aerial pole on the quay, wound with torn bunting. N2: the bunting tied to the aerial pole. E2: the pole pulled askew by the wind. Kochi in the evening: 「最近ザーザーうるさくてな。天気のせいだろ」 |
 | The act | at noon, untie the bunting line from the aerial pole and tie it to the street lamp pole beside it |
 | First tries that fail | 1: telling people a storm comes tonight; the sky is clear, and no one believes it. 2: untying without tying it elsewhere; festival people find the bunting on the ground and tie it again to the nearest tall pole, which is the aerial. 3: untying in the evening; the aerial is already bent, and untying it brings no signal back |
@@ -979,6 +979,8 @@ The teaching thread.
 The pole stands on the quay before the office, 9 m high in bands of cream and red, its line tied at the height of a hand; the other end hangs from a ring on the corner house.
 In the evening the wind has bent it toward that ring. In the storm night a bent pole is wound with torn bunting, whenever the line was untied; a mended one stands straight and clean.
 In that night the twelve fishing boats lie in the harbour as they did by day; in the night of a bent pole the harbour is empty. Every other state is the same either way.
+The wreck is one of those boats, on its side with a hole in its planks and its mast over the side; the ledge it struck stands in every state (`island/parts/wreck.py`, `spec.py` WRECK).
+Rejected: a reef under the lighthouse, because no sea lies there; a new reef off the pier's end, because the boat is half as large there from the gallery.
 
 ### 8.9 The sea watch
 

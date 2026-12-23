@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, terraces, tubs
+from .parts import aerial, boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, terraces, tubs, wreck
 
 
 def build_world():
@@ -219,6 +219,7 @@ def objects(t, blds, sh, art=None):
     edges.aprons(m, t, blds)
     terraces.terrace_walls(m, t['terrace_walls'])
     boulders.boulder_meshes(m, t['boulders'])
+    wreck.reef(m)
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's
     edges.emit(m, t, art=art_replaces('pieces'))
     edges.benches(m, t)

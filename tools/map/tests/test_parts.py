@@ -6,12 +6,13 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import numpy as np  # noqa: E402
 from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 
-from island import spec  # noqa: E402
+from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
-from island.mesh import COLLIDER  # noqa: E402
-from island.parts import aerial, church, ferry, lighthouse, radio_room  # noqa: E402
+from island.mesh import COLLIDER, Mesh  # noqa: E402
+from island.parts import aerial, church, ferry, lighthouse, radio_room, wreck  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -108,6 +109,22 @@ class OfficeTest(unittest.TestCase):
         for t in things.values():
             for box in t["boxes"]:
                 self.assertLessEqual(len(box[6]), 32)
+
+
+class WreckTest(unittest.TestCase):
+    def test_it_lies_in_the_sand_and_its_ledge_stands_on_the_bed(self):
+        """The keel is in the sand where the beach is and never under it by more than half a metre; every stone of the ledge reaches the bed."""
+        t, _ = world.build_world()
+        m = Mesh()
+        wreck.boat(m)
+        V, _c, _e, _k, _s, _r, solid = m.arrays()
+        self.assertEqual(set(solid.tolist()), {0, COLLIDER})
+        hull = V[solid == COLLIDER].reshape(-1, 3)
+        gap = np.array([z - terrain.height_at(t["Hc"], x, y) for x, y, z in hull])
+        self.assertLess(gap.min(), -0.1)
+        self.assertGreater(gap.min(), -0.5)
+        for x, y, r, flat, top in spec.WRECK["stones"]:
+            self.assertLess(top - 2 * r * flat, terrain.height_at(t["Hc"], x, y))
 
 
 class FerryTest(unittest.TestCase):

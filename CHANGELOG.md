@@ -414,6 +414,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Small flaws of the slice's way: the storm's wood a grey brown, the board's paper and roof, the ferry's hull and ropes, a net in a heap on the pier, no bank in the hall's passage (2026-12-24; DESIGN 6.2, `island/palette.py`).
 - The audit of sense finds a loose thing buried in a house's wall (2026-12-24; DESIGN 7.10, `island/sense.py` in_a_wall).
 - Two storm nights in the town file, of a mended and of a broken aerial: the fishing boats are out in the second (2026-12-24; DESIGN 8.8, ARCHITECTURE One island).
+- The wrecked boat of the night of a broken aerial and the ledge it struck, on the beach west of the sea gate (2026-12-24; DESIGN 8.8, `island/parts/wreck.py`).
 
 ## m1-models (done, 2026-11-17)
 

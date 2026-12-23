@@ -15,9 +15,10 @@ STATIONS = 10
 SECTION = [(1.0, 1.0), (0.96, 0.35), (0.6, -0.75), (0.0, -1.0)]       # (part of the half-beam, part of the height: 1 the gunwale, -1 the keel) from the gunwale down
 
 
-def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside):
+def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=()):
     """A hull whose waterline is centred at c (x, y, z), `length` along the direction `ang`, `beam` across, `depth` from the keel to the gunwale amidships, the bow toward
-    +ang; `col` the upper strake, `bottom` the hull under it, `inside` its floor and inner sides."""
+    +ang; `col` the upper strake, `bottom` the hull under it, `inside` its floor and inner sides; `gone` the panels that are
+    missing, each (station from the stern, side: 1 port, -1 starboard)."""
     ca, sa = math.cos(ang), math.sin(ang)
 
     def place(u, v, w):
@@ -35,6 +36,8 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside):
         for j in range(len(SECTION) - 1):
             colour = col if j == 0 else bottom
             for s in (1.0, -1.0):
+                if (i, s) in gone:
+                    continue
                 A = place(rows[i][j + 1][0], s * rows[i][j + 1][1], rows[i][j + 1][2])
                 B = place(rows[i + 1][j + 1][0], s * rows[i + 1][j + 1][1], rows[i + 1][j + 1][2])
                 C = place(rows[i + 1][j][0], s * rows[i + 1][j][1], rows[i + 1][j][2])
@@ -53,6 +56,8 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside):
     floor = -0.15 * depth
     for i in range(STATIONS):
         for s in (1.0, -1.0):
+            if (i, s) in gone:
+                continue
             g0, g1 = rows[i][0], rows[i + 1][0]
             A = place(g0[0], s * g0[1] * 0.92, g0[2]); B = place(g1[0], s * g1[1] * 0.92, g1[2])
             C = place(g1[0], s * g1[1] * 0.7, floor); D = place(g0[0], s * g0[1] * 0.7, floor)
@@ -65,6 +70,8 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside):
     # the rail along the gunwale: a thin rim seen from inside and above
     for i in range(STATIONS):
         for s in (1.0, -1.0):
+            if (i, s) in gone:
+                continue
             g0, g1 = rows[i][0], rows[i + 1][0]
             A = place(g0[0], s * g0[1], g0[2]); B = place(g1[0], s * g1[1], g1[2])
             C = place(g1[0], s * g1[1] * 0.92, g1[2]); D = place(g0[0], s * g0[1] * 0.92, g0[2])
