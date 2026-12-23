@@ -334,6 +334,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glow at the quay's foot has a limit and keeps its colours; the storm's foam is grey and broken, `sea_foam` (2026-12-23; DESIGN 6.6, ARCHITECTURE, The glowing sea).
 - The low banks of cloud take the tones of the cumulus and melt into the sky behind them: no white wall at noon, no brown band in the evening (2026-12-23; DESIGN 6.3, ARCHITECTURE, Sky).
 - The evening's sun is stronger and more golden and its shade lighter; the clear night's moon and shade a step lighter (2026-12-23; `config/default.ini`, DESIGN 6.2).
+- Dim bare stone of the clear night turns ultramarine in the grade, `look_night_blue`; lamp light and painted walls keep their colours (2026-12-23; DESIGN 6.11, ARCHITECTURE, The last pass).
 
 ## m1-models (done, 2026-11-17)
 

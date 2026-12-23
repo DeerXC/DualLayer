@@ -20,6 +20,8 @@
 //      or three numbers, nonsense pulled in, the layer's set and the names of --light
 //   4b. the tone-mapped resolve of a pixel's samples (KarisWeight): a flat colour unchanged, a lamp over a dark roof nearer the
 //      roof than the plain mean
+//   4c. the blue of the night (NightBlue): none by day, the brightness kept, bare stone under the moon in the ultramarine of 6.11,
+//      stone under a lamp as it was (TestNightBlue)
 //   9. a very bright light (a lamp on a pale ground) is pulled toward the grey of its own brightness by
 //      StyleGrade, so that it is not one flat orange whatever its brightness
 //   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings and the sets of light that config/default.ini really
@@ -226,6 +228,13 @@ StyleParams StyleOf(const dl::LightingSettings& set, const dl::LightingSet& look
     s.toonEdge = 0.0f; // a flat face has no change of the cosine over a pixel: its steps are hard
     s.toonSteps = float3(c.toon[0], c.toon[1], c.toon[2]);
     return s;
+}
+
+// the light `c` after the blue of the night of the set `look` (shaders/post.hlsl GradeOf), before the grade: as it is by day
+float3 NightOf(const dl::LightingSettings& set, const dl::LightingSet& look, const float3& c)
+{
+    const dl::GradeConstants g = dl::MakeGrade(set, look, look, false);
+    return NightBlue(c, float3(g.night[0][0], g.night[0][1], g.night[0][2]), g.screen[1], g.night[0][3]);
 }
 
 // a style with every part on (the look of the evening at full strength)
@@ -919,7 +928,7 @@ void TestSettings()
     const dl::StyleConstants s = dl::MakeStyle(nonsense, evening, false);
     CHECK(std::isfinite(s.grade2[0]) && s.light[3] >= 4.0f && s.light[3] <= 32.0f);
 
-    // the look of each set (the grade moves no hue: 6.10, the colour of a state is its palette and the shade the sky's)
+    // the look of each set (the colour of a state is its palette and the shade the sky's: of the grade only the blue of the night moves a hue)
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
         const dl::LightingSet look = ShippedSet(i);
@@ -978,7 +987,7 @@ float3 Seen(const dl::LightingSettings& set, const dl::LightingSet& look, const 
     const float3 l = normalize(float3(look.toLight[0], look.toLight[1], look.toLight[2]));
     const float3 none(0, 0, 0);
     const float3 c = StyleShade(albedo, n, l, n, skyLight, lightColor, sun, 0.0f, 0.0f, none, none, 1.0f, style);
-    return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee);
+    return SoftShoulder(StyleGrade(NightOf(set, look, c * set.exposure), style, 0.0f, 0.0f), set.knee);
 }
 
 // What a lit hillside at the height of the sea looks like at `metres` in a set of light: its fog in the colour of the sky at the horizon
@@ -989,7 +998,7 @@ float3 SeenFar(const dl::LightingSettings& set, const dl::LightingSet& look, flo
     const float3 horizon(look.horizon[0], look.horizon[1], look.horizon[2]);
     const float3 haze = StyleSky(horizon, 0.0f, style);
     const float fog = FogAmount(0.0f, 0.0f, metres, look.fog, set.fogHeight, set.fogStart, look.fogMost);
-    return SoftShoulder(StyleGrade(lerp(surface, haze, fog) * set.exposure, style, 0.0f, 0.0f), set.knee);
+    return SoftShoulder(StyleGrade(NightOf(set, look, lerp(surface, haze, fog) * set.exposure), style, 0.0f, 0.0f), set.knee);
 }
 
 // how far a colour is from grey: (largest - smallest) / largest of the three
@@ -1274,6 +1283,7 @@ void TestLightingSets()
                         {"look_vignette", &dl::LightingSet::vignette},
                         {"look_highlight", &dl::LightingSet::highlight},
                         {"look_black", &dl::LightingSet::black},
+                        {"look_night_blue", &dl::LightingSet::nightBlue},
                         {"bloom_threshold", &dl::LightingSet::bloomThreshold},
                         {"rain", &dl::LightingSet::rain}};
     struct Triple
@@ -1404,7 +1414,7 @@ void TestLightingSets()
         const dl::LightingSet set = ShippedSet(index);
         const StyleParams style = StyleOf(settings, set);
         const float overcast = dl::MakeWet(rainSettings, set.rain, false).overcast;
-        return SoftShoulder(StyleGrade(RainOvercast(sky, overcast) * settings.exposure, style, 0.0f, 0.0f), settings.knee);
+        return SoftShoulder(StyleGrade(NightOf(settings, set, RainOvercast(sky, overcast) * settings.exposure), style, 0.0f, 0.0f), settings.knee);
     };
     // the bare sky at the sine of the height `altitude` (shaders/atmosphere.hlsli SkyGradient and StyleSky), as seen
     const auto skyAt = [&](int index, float altitude)
@@ -3977,6 +3987,51 @@ void TestHouseWalls()
 // so the paving, the platforms and the pier in the moon keep the night's ultramarine (hue 250 to 275, chroma 0.06 to the 0.12
 // of 6.11) while the walls, upright, keep the greyer shade light of TestHouseWalls. The paving of the quay (palette.py GROUND)
 // and a grey stone; the other moments are printed (their ground keeps the hue of their walls' shade light).
+// ---- 4c. the blue of the night (docs/DESIGN.md 6.11; shaders/lighting.hlsli NightBlue), with the numbers of config/default.ini
+void TestNightBlue()
+{
+    dl::LightingSettings set;
+    CHECK(ShippedSettings(set));
+    for (int m = 0; m < dl::kLightingCount; ++m)
+    {
+        const dl::LightingSet look = ShippedSet(m);
+        CHECK((look.nightBlue > 0.0f) == (m == dl::kLightClear)); // the photos are of noon and evening: their grade has none
+        const float3 warm(0.2f, 0.15f, 0.1f);
+        CHECK(m == dl::kLightClear || Near3(NightOf(set, look, warm), warm, 0.0f)); // none of it: the light as it is
+    }
+    const dl::LightingSet clear = ShippedSet(dl::kLightClear);
+    const dl::GradeConstants g = dl::MakeGrade(set, clear, clear, false);
+    const float3 weights(0.2126f, 0.7152f, 0.0722f);
+    CHECK(Near(dot(float3(g.night[0][0], g.night[0][1], g.night[0][2]), weights), 1.0f, 1.0e-2f)); // the blue has a luminance of 1
+    CHECK(dl::MakeGrade(set, clear, clear, true).night[0][3] == 0.0f);                              // the plain view has none
+    const auto screen = [&](const float3& c)
+    { return SoftShoulder(StyleGrade(NightOf(set, clear, c), StyleOf(set, clear), 0.0f, 0.0f), set.knee); };
+    float last = 1.0f; // a brighter grey turns less
+    for (int i = 0; i < 8; ++i)
+    {
+        const float v = 0.03f * std::pow(1.6f, static_cast<float>(i));
+        const float3 blue = NightOf(set, clear, float3(v, v, v));
+        CHECK(Near(dot(blue, weights), v, 0.02f * v)); // the brightness stays: only the hue and the chroma move
+        CHECK(OkChroma(blue) / OkLab(blue).x <= last + 1.0e-4f);
+        last = OkChroma(blue) / OkLab(blue).x;
+    }
+    // the bare stone of the quay under the moon, OKLab L 0.3 to 0.6: the ultramarine of 6.11
+    for (const float v : {0.027f, 0.064f, 0.125f, 0.216f})
+    {
+        const float3 seen = screen(float3(v, v, v));
+        std::printf("  night blue: a grey of %.3f is L %.2f chroma %.3f hue %.0f\n", Show(v), Show(OkLab(seen).x),
+                    Show(OkChroma(seen)), Show(OkHue(seen)));
+        CHECK(OkChroma(seen) >= (v < 0.05f ? 0.04f : 0.055f) && OkChroma(seen) <= 0.12f && OkHue(seen) >= 250.0f && OkHue(seen) <= 268.0f);
+    }
+    // the same stone under a lamp keeps the lamp's peach, bright or at the edge of the pool
+    const float3 lamp(set.lampLight[0], set.lampLight[1], set.lampLight[2]);
+    for (const float v : {0.1f, 0.3f, 0.8f})
+    {
+        const float3 pool = lamp * v;
+        CHECK(Near3(NightOf(set, clear, pool), pool, 1.0e-6f));
+    }
+}
+
 // ---- 6c2. a wall under a lamp keeps its hue (docs/DESIGN.md 6.11, 6.12): the pale mint of the palette under a strong lamp, in the hue the
 // lamps' light has on a surface ([lighting] lamp_light, shaders/scenelight.hlsli LampsAt). The amber of the glass itself (palette.py ACCENT)
 // makes it lemon: that is why the light has a hue of its own.
@@ -4088,6 +4143,7 @@ int main()
     TestHighlight();
     TestRainMaths();
     TestRainWet();
+    TestNightBlue();
     TestLampOnWall();
     TestRainWater();
     TestRainSettings();

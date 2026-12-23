@@ -350,6 +350,26 @@ float3 StyleShade(float3 albedo, float3 n, float3 l, float3 v, float3 skyLight, 
     return plain + lightColor * rim;
 }
 
+// The blue of the night (docs/DESIGN.md 6.11). In dim light the eye sees with its rods, which tell no colours apart, and the brain reads
+// what they send as blue; in bright light the cones see the colours. As a step of the picture (Krawczyk, Myszkowski and Seidel 2005) the
+// colour `c` (linear, after the exposure) goes toward `blue`, a colour of luminance 1, at its own brightness: by dim / (dim + brightness),
+// half of the way at a brightness of `dim`. Only what is nearly grey goes: from NIGHT_GREY of the saturation (largest less smallest over
+// largest) on it goes less, from NIGHT_COLOUR not at all, so the stone under the moon turns blue and the stone under a lamp, a flower and
+// the sky stay as they are. `amount` 0 (by day) gives `c` back.
+#define NIGHT_GREY 0.20f
+#define NIGHT_COLOUR 0.60f
+float3 NightBlue(float3 c, float3 blue, float dim, float amount)
+{
+    const float brightness = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
+    const float peak = max(c.x, max(c.y, c.z));
+    const float least = min(c.x, min(c.y, c.z));
+    const float saturation = (peak - least) / max(peak, 1.0e-5f);
+    const float over = brightness / dim;
+    const float rods = 1.0f / (1.0f + over * over);
+    const float grey = 1.0f - smoothstep(NIGHT_GREY, NIGHT_COLOUR, saturation);
+    return lerp(c, blue * brightness, amount * rods * grey);
+}
+
 // The contrast of the picture: the colour is raised to the power `contrast` round the middle grey of 0.18 (linear), so that what is
 // darker than that gets darker and what is lighter gets lighter; 1 leaves it as it is. Per channel, so that a colour keeps its hue.
 float3 StyleContrast(float3 c, float contrast)

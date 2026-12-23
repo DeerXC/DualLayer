@@ -47,6 +47,8 @@ struct LightingSettings
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
+    float nightBlue[3] = {0.05f, 0.12f, 0.38f}; ///< LINEAR: the blue a dim grey turns to at night (NightBlue); only its hue and chroma count
+    float nightDim = 0.3f; ///< LINEAR: 0.01 .. 4: the brightness at which half of a grey is that blue
     // The glow of a lit lamp in the air (DESIGN 6.3), in the lamp's own colour; its size: scene/Lamps.h kLampHalo
     bool halos = true;     ///< a soft glow round a lit lamp
     float haloCore = 0.1f; ///< UNITS: metres: the bright heart of the glow in the air (shaders/lighting.hlsli HaloScatter)
@@ -132,6 +134,8 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.fogStart = LightingClamp(in.fogStart, 0.0f, 500.0f, d.fogStart);
     s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
     lighting_detail::Clamp3(s.lampLight, 0.0f, 1.0f, d.lampLight);
+    lighting_detail::Clamp3(s.nightBlue, 0.0f, 1.0f, d.nightBlue);
+    s.nightDim = LightingClamp(in.nightDim, 0.01f, 4.0f, d.nightDim);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
     s.haloCore = LightingClamp(in.haloCore, 0.02f, 1.0f, d.haloCore);
@@ -182,6 +186,8 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.fogStart = c.GetFloat("lighting", "fog_start", d.fogStart);
     s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
     lighting_detail::ReadColour(c, "lighting", "lamp_light", s.lampLight);
+    lighting_detail::ReadColour(c, "lighting", "night_blue", s.nightBlue);
+    s.nightDim = c.GetFloat("lighting", "night_dim", d.nightDim);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
     s.halos = c.GetBool("lighting", "halos", d.halos);

@@ -88,7 +88,7 @@ struct LightingSet
     float windows = 0.0f;                          ///< 0 .. 1: the share of the windows lit (0: every glass mirrors the sky)
     float windowColour[3] = {1.0f, 0.6f, 0.25f};   ///< LINEAR: the colour of a lit window
     float windowGlow = 1.0f;                       ///< 0 .. 4: its strength (1 = the colour as it is)
-    // ---- the grade of the moment (the look beyond the palette: no number here moves the hue of a colour of the scene)
+    // ---- the grade of the moment (the look beyond the palette: only nightBlue moves a hue of the scene, that of a dim grey)
     float hazeTint[3] = {1.0f, 1.0f, 1.0f}; ///< linear: the colour whose hue the sky at the horizon leans to (its brightness kept)
     float damp = 0.5f;           ///< 0 .. 2: the damp of the stone near the water, as a part of [lighting] damp
     float saturation = 1.0f;     ///< 0.5 .. 2: 1 = as it is
@@ -96,6 +96,7 @@ struct LightingSet
     float vignette = 0.0f;       ///< 0 .. 1: how much darker the corners are
     float highlight = 0.0f;      ///< 0 .. 1: how far a light over the knee goes to the grey of its brightness
     float black = 0.0f;          ///< LINEAR: 0 .. 0.05: the neutral light the darkest place of the picture keeps (6.2)
+    float nightBlue = 0.0f;      ///< 0 .. 1: how much of the night's blue a dim grey takes ([lighting] night_blue; 6.11)
     float bloomThreshold = 1.0f; ///< 0 .. 8: the light after the exposure at which a pixel starts to glow ([bloom])
     // ---- the weather
     float rain = 0.0f; ///< 0 .. 1: how much of the rain of [rain] falls (0: dry, no wet look)
@@ -273,6 +274,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.vignette = Clamp(s.vignette, 0.0f, 1.0f, d.vignette);
     s.highlight = Clamp(s.highlight, 0.0f, 1.0f, d.highlight);
     s.black = Clamp(s.black, 0.0f, 0.05f, d.black);
+    s.nightBlue = Clamp(s.nightBlue, 0.0f, 1.0f, d.nightBlue);
     s.bloomThreshold = Clamp(s.bloomThreshold, 0.0f, 8.0f, d.bloomThreshold);
     s.rain = Clamp(s.rain, 0.0f, 1.0f, d.rain);
     return s;
@@ -332,6 +334,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.vignette = c.GetFloat(k, "look_vignette", d.vignette);
     s.highlight = c.GetFloat(k, "look_highlight", d.highlight);
     s.black = c.GetFloat(k, "look_black", d.black);
+    s.nightBlue = c.GetFloat(k, "look_night_blue", d.nightBlue);
     s.bloomThreshold = c.GetFloat(k, "bloom_threshold", d.bloomThreshold);
     s.rain = c.GetFloat(k, "rain", d.rain);
     return Sanitize(s);
