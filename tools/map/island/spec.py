@@ -152,7 +152,7 @@ NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.
                                                                      # cork each float_every metres on it
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
-FAIR_BOATS = [(11.4, -30.5), (11.4, -35.6), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
+FAIR_BOATS = [(11.4, -30.2), (11.4, -35.6), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane

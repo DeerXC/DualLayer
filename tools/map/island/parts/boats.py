@@ -1,7 +1,7 @@
 """Boats, shaped as a hull is: the moored boats of the basin.
 
 A hull is lofted: `STATIONS` sections across its length, each a curve of four points on each side (the gunwale, the turn of the side, the turn of the bilge, the keel). The
-half-beam narrows to nothing at the bow and to a transom at the stern; the gunwale rises toward both ends (the sheer) (`hull_section`). The upper strake
+half-beam narrows to nothing at the bow and to a transom, round from side to side, at the stern; the gunwale rises toward both ends (the sheer) (`hull_section`). The upper strake
 is painted in the boat's colour, the bottom below it darker; an open boat shows its inside and its floor. Every face is wound counter-clockwise seen from outside, as
 Mesh.box winds its faces.
 """
@@ -17,6 +17,7 @@ STATIONS = 10
 HEMP = (0.50, 0.44, 0.34)          # the ropes
 POSTS = (-0.9, 0.84)              # where the two posts for the ropes stand along the hull (-1 the stern, 1 the bow)
 POST = 0.045                       # their radius
+STERN = 0.05                       # how far the middle of the stern bulges aft of its corners, a part of the length
 FLOOR = 0.13                       # the floor over the waterline, a part of the depth: over the highest wave of the storm, since the sea is drawn through what lies under it
 SECTION = [(1.0, 1.0), (0.96, 0.35), (0.6, -0.75), (0.0, -1.0)]       # (part of the half-beam, part of the height: 1 the gunwale, -1 the keel) from the gunwale down
 
@@ -63,12 +64,15 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=())
                     mesh.quad(B, A, D, C, colour)
                 else:
                     mesh.quad(A, B, C, D, colour)
-    # the transom: the stern section, closed
-    st = rows[0]
-    ring = [place(u, h, w) for (u, h, w) in st] + [place(u, -h, w) for (u, h, w) in reversed(st)]
-    centre = place(st[0][0], 0.0, 0.0)
-    for k in range(len(ring)):
-        mesh.tri(centre, ring[k], ring[(k + 1) % len(ring)], col)
+    # the transom: the stern section, closed in a curve that bulges aft (STERN), so that it meets the water in a curve too; under the strake in the colour of the bottom
+    columns = [[(u - STERN * length * (1.0 - q * q), q * h, w) for u, h, w in rows[0]] for q in np.linspace(1.0, -1.0, 7)]
+    for left, right in zip(columns, columns[1:]):
+        for j in range(len(SECTION) - 1):
+            mesh.quad(place(*left[j]), place(*left[j + 1]), place(*right[j + 1]), place(*right[j]), col if j == 0 else bottom)
+        mesh.quad(*(place(u, v * k, g) for (u, v, _w), k, g in ((left[0], 0.7, FLOOR * depth), (right[0], 0.7, FLOOR * depth), ((rows[0][0][0], right[0][1], 0), 0.7, FLOOR * depth),
+                                                                ((rows[0][0][0], left[0][1], 0), 0.7, FLOOR * depth))), inside)      # and the floor behind it
+        rim = [place(u + sign * 0.04 * beam, v * k, w) for (u, v, w), sign, k in ((left[0], 0, 1.0), (right[0], 0, 1.0), (right[0], 1, 0.92), (left[0], 1, 0.92))]
+        mesh.quad(*rim, tone(col, 1.15))                               # the rail goes on round it
     # the inside: inner sides from the gunwale down to a floor, and the floor
     floor = FLOOR * depth
     low = [raked(-1.0 + 2.0 * i / STATIONS, 0.0) * length / 2 for i in range(STATIONS + 1)]      # along the hull: inside the stem, which leans in under the gunwale

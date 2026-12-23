@@ -412,7 +412,7 @@ def in_front(house, u, out):
     return house.front[0] + c * u + sn * out, house.front[1] + sn * u - c * out
 
 
-ROPED = (-13.5, 12.5, 32.0)        # the bollards a boat is moored to: a line from each to the water
+ROPED = (12.5, 32.0)               # the bollards with a line down to the water; those that hold a boat have its ropes from the island (spec.BERTHS)
 COILED = (-20.0, 6.0, 38.5)        # a coil of rope beside these
 
 
@@ -432,7 +432,7 @@ def quay_props():
 
 
 def build_quay(M):
-    """The props of the quay along the row: the bollards (a line from three of them to the water, a coil of rope by three) and the lamps, in both
+    """The props of the quay along the row: the bollards (a line from two of them to the water, a coil of rope by three) and the lamps, in both
     moments as the plan's are; benches against the shop and the cafe, fish crates and heaps of net
     before the two boat stores, in A only (the living past)."""
     rng = random.Random(53)
