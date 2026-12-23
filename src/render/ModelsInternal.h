@@ -87,7 +87,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun; y, z: its middle and deep tones, w: the cuts' width
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
-    DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl), y: the strength of the wind, z: the size of a pixel at one metre
+    DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl), y: the strength of the wind, z: the size of a pixel at one metre, w: the quality of the grass
     DirectX::XMFLOAT4 water;          // x: the image of the sun or moon on the water, y: the images of the lamps, z: the wind's bearing (radians), w: the sea level
     DirectX::XMFLOAT4 windows;        // rgb: the light of a lit window (its colour times its glow, linear), w: the share of the windows lit
     DirectX::XMFLOAT4 cloudRim;       // rgb: the rim of a cumulus round a low sun (sky_cloud_rim, linear, over the exposure), w: unused
@@ -218,6 +218,7 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
     Microsoft::WRL::ComPtr<ID3D11VertexShader> plantVS;      // models.hlsl (plants.hlsli) VSPlant: a plant, an instance
     Microsoft::WRL::ComPtr<ID3D11InputLayout> plantLayout;   // PlantVertex and, per instance, PlantInstance
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> plantNearPS;   // PSPlantNear: the same beside the eye, where they fade
     Microsoft::WRL::ComPtr<ID3D11PixelShader> plantPS;       // PSPlant: the wood and the core of a crown
     Microsoft::WRL::ComPtr<ID3D11PixelShader> leafPS;        // PSLeaf: the cards, cut by the leaf picture
     Microsoft::WRL::ComPtr<ID3D11VertexShader> grassVS;      // models.hlsl (grass.hlsli) VSGrass: the blades of a tuft, an instance

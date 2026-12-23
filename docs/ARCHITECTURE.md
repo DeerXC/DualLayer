@@ -651,6 +651,7 @@ The trees, the shrubs, the flowers and the climbers (DESIGN 6.13) are instances:
 - Culled: the plants of a prototype are sorted into the squares of the static batch's size (`SortPlants`), so `VisibleCells` and `DrawRuns` of `render/Culling.h` serve them with ranges of plants in place of indices. The box of a square is wider than its plants by the most the wind can move them (`SwayOf` in `render/Plants.h`).
 - Order: the solid parts of every prototype first (wood and core), then the cards, so the depth of the cores turns away what is behind them.
 - Edges: the alpha of the leaf picture by alpha-to-coverage (Materials); the leaves of a card seen edge on shrink to nothing. The mips are made by `LeafMips`: the mean of a level loses thin leaves, so its alpha is scaled until each tile has the share of leaf of the picture itself.
+- Near: the wood and the cores of the squares within 2.2 m of the eye are drawn by `PSPlantNear`, which gives their share of the samples as a card does; the others keep the plain shader and the early depth test.
 - Shadow: both parts are drawn into the map, the cards cut by the picture. A pixel of a card looks the map up `PLANT_CLEAR` metres out of the crown, or the leaves beside it would speckle it.
 - Tested: `tests/test_plants.cpp`; the counts, the crowns and the lines of sight in `tools/map/tests/test_island.py`.
 
@@ -660,7 +661,7 @@ The grass (DESIGN 6.13) has no mesh: a tuft is one row of 28 bytes (`GrassTuft` 
 
 - Made: `parts/grass.py` places the tufts on the map of the kinds of ground, `town/tufts.py` writes the rows, square by square of 8 m, into the town file (version 27). Every number is drawn for the whole grid, kept or not, so a change of the ground moves only the tufts near it.
 - Drawn: `ModelsGrass.cpp` sends each square in the frustum, nearest first, as a range of rows of one `DrawIndexedInstanced`; from 13 m on a blade is one triangle.
-- Thinned: the rows of a square are in an order whose every beginning is spread over the square. Far off only the first part is sent (`GrassCount`) and each blade is wider by as much, so as much ground is covered; a tuft that goes sinks into the ground first (`GrassAlive`). All of it ends at 32 m, where a blade would be a pixel or two of the ground's own colour and only flicker.
+- Thinned: the rows of a square are in an order whose every beginning is spread over the square. Far off only the first part is sent (`GrassCount`) and each blade is wider by as much, so as much ground is covered; a tuft that goes sinks into the ground first (`GrassAlive`). All of it ends at 32 m, where a blade would be a pixel or two of the ground's own colour and only flicker. `[render] grass_quality` lowers the share and the distances together (`SetGrassQuality`).
 - Lit: in the vertex shader, once for a blade, by the function that lights the ground (Light, above), so the shadow map and the map of the kinds are bound to that stage too. The pixel shader adds only the air.
 - Bent: a blade is an arc of constant length (`WindArc`); its own lean, the wind and the walker's legs are angles that are added. `shaders/grassblade.hlsli` is also C++ and `tests/test_grass.cpp` runs it.
 - Edges: opaque blades and the four samples of the picture, no blade under 1.7 pixels wide. No alpha, so no order and no discarded pixels.

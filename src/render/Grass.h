@@ -56,16 +56,23 @@ constexpr float kGrassSink = 0.25f;
 constexpr float kGrassEnd = 32.0f;          ///< UNITS: metres: no grass from here
 constexpr float kGrassPlain = 13.0f;        ///< UNITS: metres: a square from here on is drawn with one triangle a blade, whose bend is under a pixel or two there
 
-/// How many of the `count` tufts of a square have a height over 0 at `metres` from the eye (the nearest point of its box): those whose order is under the share of that distance.
-inline std::uint32_t GrassCount(const GrassTuft* tufts, std::uint32_t count, float metres)
+/// The part of its distances the grass keeps at a quality over 0 (shaders/grassblade.hlsli GrassReach).
+inline float GrassReachOf(float quality)
 {
-    if (metres >= kGrassEnd)
+    return 0.5f + 0.5f * quality;
+}
+
+/// How many of the `count` tufts of a square have a height over 0 at `metres` from the eye (the nearest point of its box): those whose order is under the share of that distance.
+inline std::uint32_t GrassCount(const GrassTuft* tufts, std::uint32_t count, float metres, float quality)
+{
+    metres /= GrassReachOf(quality);
+    if (quality <= 0.0f || metres >= kGrassEnd)
     {
         return 0;
     }
     float s = std::clamp((metres - kGrassThinFrom) / (kGrassThinTo - kGrassThinFrom), 0.0f, 1.0f);
     s = s * s * (3.0f - 2.0f * s);
-    const float share = (1.0f + (kGrassLeast - 1.0f) * s) * (1.0f + kGrassSink); // shaders/grassblade.hlsli GrassAlive
+    const float share = quality * (1.0f + (kGrassLeast - 1.0f) * s) * (1.0f + kGrassSink); // shaders/grassblade.hlsli GrassAlive
     const GrassTuft* end = std::lower_bound(tufts, tufts + count, share, [](const GrassTuft& t, float limit) { return static_cast<float>(t.order) / 255.0f < limit; });
     return static_cast<std::uint32_t>(end - tufts);
 }

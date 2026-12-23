@@ -81,6 +81,8 @@ inline PlantExtent ExtentOf(const PlantShape& shape)
     return e;
 }
 
+constexpr float kPlantWhole = 2.2f; ///< UNITS: metres: nearer to the eye a plant fades, its core first. KEEP IN SYNC: CORE_WHOLE of shaders/plants.hlsli
+
 // The most the wind does to a plant, in a wind of 1. KEEP IN SYNC: WIND_LEAN, WIND_SWING and WIND_FLUTTER of shaders/wind.hlsli (tests/test_plants.cpp moves plants
 // with the shader's own functions and checks that none leaves its box).
 constexpr float kWindLean = 0.30f * 1.031f; ///< UNITS: radians: the turn of the top along the wind and a quarter of it across

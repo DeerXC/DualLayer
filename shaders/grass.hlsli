@@ -71,7 +71,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     const float2 spread = outward * (out01 * input.shape.z * GRASS_RADIUS);
     const float3 root = input.foot.xyz + float3(spread.x, -dot(spread, ground.xz) / max(ground.y, 0.3), spread.y);
     const float metres = distance(eye, root);
-    float height = input.foot.w * (ear ? 1.55 + 0.4 * b.x : lerp(1.1, 0.72, out01) * (0.8 + 0.4 * b.x)) * GrassAlive(input.shape.w, metres);
+    float height = input.foot.w * (ear ? 1.55 + 0.4 * b.x : lerp(1.1, 0.72, out01) * (0.8 + 0.4 * b.x)) * GrassAlive(input.shape.w, metres, gradeMoment.w);
     const uint moment = gradeMoment.x > 0.5 ? 1 : 0;
     if ((input.seed & GRASS_BED) == 0u)
     {
@@ -104,7 +104,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     float2 side = float2(cos(6.2831853 * a.w), sin(6.2831853 * a.w));
     side = dot(side, screen) < 0.0 ? -side : side;
     side = normalize(side + screen * 0.8);
-    const float width = GrassWidth(metres, gradeMoment.z) * (0.75 + 0.5 * b.y) * (height > 0.0 ? 1.0 : 0.0);
+    const float width = GrassWidth(metres, gradeMoment.z, gradeMoment.w) * (0.75 + 0.5 * b.y) * (height > 0.0 ? 1.0 : 0.0);
     const float along = GrassAlong(corner, ear);
     const float3 p = root + GrassCorner(along, side * (0.5 * width * GrassAcross(corner, ear)), height, bend.x, bend.y);
 

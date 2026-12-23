@@ -282,7 +282,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);
     // the grade of this picture in the last pass (its alpha: render/Grade.h), and the colours of its layer; the wind in its plants (6.13)
-    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / static_cast<float>(m_pictureHeight), 0.0f);
+    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / static_cast<float>(m_pictureHeight), m_grassQuality);
     return frame;
 }
 

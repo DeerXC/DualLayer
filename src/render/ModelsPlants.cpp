@@ -4,6 +4,7 @@
 
 #include "render/Plants.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <utility>
 
@@ -147,12 +148,27 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
             context->IASetIndexBuffer(shape.indices.Get(), DXGI_FORMAT_R32_UINT, 0);
             const UINT count = cards ? shape.leafIndices : shape.solidIndices;
             const UINT first = cards ? shape.solidIndices : 0;
-            const std::uint32_t drawn = DrawRuns(shape.cells, m_cellOrder,
-                                                 [&](std::uint32_t firstPlant, std::uint32_t plants)
-                                                 {
-                                                     context->DrawIndexedInstanced(count, plants, first, 0, firstPlant);
-                                                     ++counter;
-                                                 });
+            const auto draw = [&](std::uint32_t firstPlant, std::uint32_t plants)
+            {
+                context->DrawIndexedInstanced(count, plants, first, 0, firstPlant);
+                ++counter;
+            };
+            std::uint32_t drawn = 0;
+            if (!cards && !shadow) // the squares beside the eye come first in the order: their wood and cores fade (PSPlantNear)
+            {
+                const auto past = std::find_if(m_cellOrder.begin(), m_cellOrder.end(), [&](std::uint32_t i) { return BoxDistance(shape.cells[i], eyeAt) >= kPlantWhole; });
+                m_cellNear.assign(m_cellOrder.begin(), past);
+                m_cellOrder.erase(m_cellOrder.begin(), past);
+                if (!m_cellNear.empty())
+                {
+                    context->PSSetShader(m_plantNearPixelShader.Get(), nullptr, 0);
+                    context->OMSetBlendState(m_coverageBlend.Get(), nullptr, 0xffffffff);
+                    drawn += DrawRuns(shape.cells, m_cellNear, draw);
+                    context->PSSetShader(m_plantPixelShader.Get(), nullptr, 0);
+                    context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
+                }
+            }
+            drawn += DrawRuns(shape.cells, m_cellOrder, draw);
             if (triangles != nullptr)
             {
                 *triangles += static_cast<int>(drawn * (count / 3));

@@ -42,7 +42,7 @@ bool Models::SetGrass(const GrassField& grass)
 // light of a blade, so it reads what the pixel shader of the ground reads: the shadow map and the map of the kinds of ground.
 void Models::DrawGrass(ID3D11DeviceContext* context, const Picture& picture)
 {
-    if (m_grass.cells.empty() || !m_groundMap)
+    if (m_grass.cells.empty() || !m_groundMap || m_grassQuality <= 0.0f)
     {
         return;
     }
@@ -69,14 +69,8 @@ void Models::DrawGrass(ID3D11DeviceContext* context, const Picture& picture)
     for (const std::uint32_t i : m_cellOrder)
     {
         const BatchCell& cell = m_grass.cells[i];
-        float d2 = 0.0f; // to the nearest point of the box
-        for (int a = 0; a < 3; ++a)
-        {
-            const float d = std::max({cell.lo[a] - eye[a], eye[a] - cell.hi[a], 0.0f});
-            d2 += d * d;
-        }
-        const float metres = std::sqrt(d2);
-        const UINT count = GrassCount(m_grass.rows.data() + cell.firstIndex, cell.indexCount, metres);
+        const float metres = BoxDistance(cell, eye);
+        const UINT count = GrassCount(m_grass.rows.data() + cell.firstIndex, cell.indexCount, metres, m_grassQuality);
         if (count == 0)
         {
             continue;

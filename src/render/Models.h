@@ -76,6 +76,7 @@
 #include <d3d11_1.h>
 #include <wrl/client.h>
 
+#include <algorithm>
 #include <array>
 #include <string>
 #include <vector>
@@ -107,6 +108,9 @@ class Models
     /// The samples of a pixel of the pictures ([render] msaa: 1 off, 4 the default), lowered to what the device can do
     /// for the picture and its depth; the pictures are made again at the next frame. Call it after Init.
     void SetSamples(int requested);
+
+    /// How much of the grass is drawn, 0 .. 1 (render/Grass.h): for a slow GPU. The trees and the flowers do not change: they hold the picture together.
+    void SetGrassQuality(float quality) { m_grassQuality = std::clamp(quality, 0.0f, 1.0f); }
     /// F5: compiles every shader of shaders/ again and uses the new ones. All or nothing: when one does not compile,
     /// the log has the compiler's message, every old shader stays and the result is false.
     bool ReloadShaders();
@@ -535,6 +539,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_plantVertexShader;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_plantLayout;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_plantPixelShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_plantNearPixelShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafPixelShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafShadowShader;
     // ---- the grass (render/Grass.h, ModelsGrass.cpp)
@@ -553,6 +558,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_grassPixelShader;
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
+    std::vector<std::uint32_t> m_cellNear;  ///< those beside the eye, of the plants
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
@@ -679,6 +685,8 @@ class Models
     int m_objectCount = 0;
     bool m_wireframe = false;
     float m_time = 0.0f; // seconds since the start (always runs): the waves of the water
+
+    float m_grassQuality = 1.0f; ///< SetGrassQuality
 
     // ---- the samples of a pixel (SetSamples)
     UINT m_samples = 1;

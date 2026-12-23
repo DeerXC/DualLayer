@@ -78,6 +78,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ComPtr<ID3DBlob> plantBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSPlant", out.plantVS, &plantBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSPlant", out.plantPS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSPlantNear", out.plantNearPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSLeaf", out.leafPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSLeafShadow", out.leafShadowPS);
     ComPtr<ID3DBlob> grassBlob;
@@ -220,6 +221,7 @@ void Models::UseShaders(ShaderSet& set)
     m_plantVertexShader = std::move(set.plantVS);
     m_plantLayout = std::move(set.plantLayout);
     m_plantPixelShader = std::move(set.plantPS);
+    m_plantNearPixelShader = std::move(set.plantNearPS);
     m_leafPixelShader = std::move(set.leafPS);
     m_leafShadowShader = std::move(set.leafShadowPS);
     m_grassVertexShader = std::move(set.grassVS);
@@ -258,6 +260,7 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_plantVertexShader.Get(), "Models.Plants.VS");
     SetDebugName(m_plantLayout.Get(), "Models.Plants.InputLayout");
     SetDebugName(m_plantPixelShader.Get(), "Models.Plants.PS");
+    SetDebugName(m_plantNearPixelShader.Get(), "Models.Plants.Near.PS");
     SetDebugName(m_leafPixelShader.Get(), "Models.Plants.Leaf.PS");
     SetDebugName(m_leafShadowShader.Get(), "Models.Plants.LeafShadow.PS");
     SetDebugName(m_grassVertexShader.Get(), "Models.Grass.VS");

@@ -6,6 +6,8 @@
 //              after every bend.
 // Distance:    far off fewer tufts are drawn (GrassShare), each blade wider by as much, so as much of the ground is covered as near the eye (Cook, Halstead, Planck and Ryu 2007,
 //              "Stochastic simplification of aggregate detail"). A tuft that goes sinks into the ground over the last part of its share (GrassAlive): none pops.
+// Quality:     one number 0 .. 1 for a slow GPU (config grass_quality): that part of the tufts is drawn, wider by as much, and all distances shrink with it (GrassReach), so at
+//              a half the grass ends at 24 m. Half the tufts keep the look, as the blades that are left cover for the others.
 // Needs:       wind.hlsli first. No register, no buffer: also C++ (tests/test_grass.cpp). KEEP IN SYNC: src/render/Grass.h (kGrass...).
 #ifndef DL_GRASSBLADE_HLSLI
 #define DL_GRASSBLADE_HLSLI
@@ -28,23 +30,29 @@
 #define GRASS_PUSH_REACH 0.55f // UNITS: metres: ... and how far out
 #define GRASS_PUSH_HIGH 0.45f  // UNITS: metres: feet higher over the root, or lower, press nothing
 
-// The part of the tufts drawn `metres` from the eye.
-float GrassShare(float metres)
+// The part of its distances the grass keeps at a quality over 0.
+float GrassReach(float quality)
 {
-    return lerp(1.0f, GRASS_LEAST, smoothstep(GRASS_THIN_FROM, GRASS_THIN_TO, metres));
+    return 0.5f + 0.5f * quality;
+}
+
+// The part of the tufts drawn `metres` from the eye.
+float GrassShare(float metres, float quality)
+{
+    return quality * lerp(1.0f, GRASS_LEAST, smoothstep(GRASS_THIN_FROM, GRASS_THIN_TO, metres / GrassReach(quality)));
 }
 
 // How high a tuft of the given order (0 .. 1) stands there, 0 .. 1 of its height. 0: it is not drawn.
-float GrassAlive(float order, float metres)
+float GrassAlive(float order, float metres, float quality)
 {
-    const float share = saturate((GrassShare(metres) * (1.0f + GRASS_SINK) - order) / GRASS_SINK);
-    return share * (1.0f - smoothstep(GRASS_END_FROM, GRASS_END, metres)) * smoothstep(GRASS_EYE, GRASS_EYE_FROM, metres);
+    const float share = saturate((GrassShare(metres, quality) * (1.0f + GRASS_SINK) - order) / GRASS_SINK);
+    return share * (1.0f - smoothstep(GRASS_END_FROM, GRASS_END, metres / GrassReach(quality))) * smoothstep(GRASS_EYE, GRASS_EYE_FROM, metres);
 }
 
 // The width of a blade at its root there. `pixel`: the size of a pixel at one metre.
-float GrassWidth(float metres, float pixel)
+float GrassWidth(float metres, float pixel, float quality)
 {
-    return max(GRASS_WIDTH * min(1.0f / GrassShare(metres), GRASS_WIDEN), GRASS_PIXELS * pixel * metres);
+    return max(GRASS_WIDTH * min(1.0f / GrassShare(metres, quality), GRASS_WIDEN), GRASS_PIXELS * pixel * metres);
 }
 
 // How far up the blade a corner lies (0 the root, 1 the tip), and how far to the side, in half widths. An ear of seed is a thin stalk with a wide head near its top.

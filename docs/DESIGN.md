@@ -612,7 +612,10 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 - On a wall the normals of the masses turn a third of the way to the open, so a climber takes the light of its wall with a few lumps in it.
 - The colours: the magenta of the bougainvillea stays a step under what 6.2 allows, since it is the strongest colour of the quay; the geraniums are pink, rose or coral, one for a house front. Ivy has no flowers and stands where a wall is bare: over the steps of the market, by the stair of the quay, on the bell tower and at the foot of the church.
 - They grow where the art has made the pot, the box or the wall for them, clear of doors, windows and signs; the few by hand each stand against a drawn wall (`test_island.py`).
-- The storm has torn them: in B one card of leaves in seven is gone, and half of the petals show the green under them. The crowns of the trees lose the same leaves.
+- The storm has torn them: in B one card of leaves in ten is gone, and half of the petals show the green under them. The crowns of the trees lose the same leaves.
+- In the storm a crown leans down the wind all the time and swings about that lean, its leaves are darker and those that look up mirror a little of the sky. No model of its own: a broken tree would have to be broken in the calm of the ending too.
+- A plant that comes nearer to the eye than 1.8 m fades and is gone at 0.8 m, wood and leaves, the core just before them, since the camera behind the walker backs into crowns and a leaf there would cover half the picture. Its shadow stays.
+- For a slow GPU `grass_quality` in the config draws a part of the tufts, wider and nearer to the eye. The trees and the flowers keep to one quality, because they hold the picture together.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 
 ## 7. The map

@@ -181,6 +181,7 @@ def core(part, crown):
 def cards(part, look, crown, rng):
     """The cards of leaves: spread evenly over each mass (the golden angle), none where the mass lies in another, each a square that leans off the surface."""
     centres, radii = crown.centres, crown.radii
+    storm = np.random.default_rng(len(centres))                                  # its own draws, so the storm does not move a card
     for k, (c, r) in enumerate(zip(centres, radii)):
         area = 4 * math.pi * (((r[0] * r[1]) ** 1.6 + 2 * (r[0] * r[2]) ** 1.6) / 3) ** (1 / 1.6)       # of an ellipsoid (Thomsen)
         n = int(round(look["cover"] * area / look["card"] ** 2))
@@ -195,7 +196,7 @@ def cards(part, look, crown, rng):
             column, row = TILES[look["petals"] if flower else look["leaves"]]
             u0, u1 = TILE * column + INSET, TILE * (column + 1) - INSET
             v0, v1 = 1.0 - TILE * (row + 1) + INSET, 1.0 - TILE * row - INSET    # Blender's v goes up, the picture's down (the exporter turns it round)
-            leaf = (2.0 if flower else 1.0) + 0.9 * rng.random()
+            leaf = (2.0 if flower else 1.0) + 0.9 * storm.random()
             face = way / r
             face /= np.linalg.norm(face)
             top = np.array([0.0, 0.0, 1.0]) if look["up"] else rng.normal(size=3)

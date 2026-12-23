@@ -19,6 +19,7 @@
 #include "render/StaticBatch.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -87,6 +88,18 @@ inline bool BoxOutside(const Frustum& f, const float lo[3], const float hi[3])
     return false;
 }
 
+/// The distance from the eye to the nearest point of a square's box, 0 inside it (metres).
+inline float BoxDistance(const BatchCell& cell, const float eye[3])
+{
+    float d2 = 0.0f;
+    for (int a = 0; a < 3; ++a)
+    {
+        const float d = std::max({cell.lo[a] - eye[a], eye[a] - cell.hi[a], 0.0f});
+        d2 += d * d;
+    }
+    return std::sqrt(d2);
+}
+
 /// The squares that `visible(cell)` keeps, as indices into `cells`, into `out`. With an `eye`, the nearest first (by the
 /// distance from the eye to the nearest point of each box; a square the eye is in comes first); without one, in the
 /// order of the index buffer.
@@ -105,19 +118,7 @@ void VisibleCells(const std::vector<BatchCell>& cells, Visible visible, const fl
     {
         return;
     }
-    const auto distance = [&](std::uint32_t i)
-    {
-        float d2 = 0.0f;
-        for (int a = 0; a < 3; ++a)
-        {
-            const float below = cells[i].lo[a] - eye[a];
-            const float above = eye[a] - cells[i].hi[a];
-            const float d = below > 0.0f ? below : (above > 0.0f ? above : 0.0f);
-            d2 += d * d;
-        }
-        return d2;
-    };
-    std::stable_sort(out.begin(), out.end(), [&](std::uint32_t x, std::uint32_t y) { return distance(x) < distance(y); });
+    std::stable_sort(out.begin(), out.end(), [&](std::uint32_t x, std::uint32_t y) { return BoxDistance(cells[x], eye) < BoxDistance(cells[y], eye); });
 }
 
 /// Calls draw(firstIndex, indexCount) for the squares `order` names, in that order, joining a square to the one before

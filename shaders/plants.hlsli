@@ -14,6 +14,9 @@
 //            the dark inside with it.
 // Shadow:    a card stands off the mass it belongs to, so its own neighbours would shade it in specks. The point that is looked up in the shadow map is moved PLANT_CLEAR
 //            metres out of the crown and toward the light: past the leaves round it, not past the next mass, the next tree or a wall.
+// Near:      between PLANT_WHOLE and PLANT_NEAR from the eye a plant fades, so a crown the camera backs into never fills the picture: the core first, then on the cards the cut of the
+//            alpha rises and the leaves shrink away; the wood and the core have no alpha, so PSPlantNear gives their share of the pixel's samples, with a pattern over the pixels between
+//            the few steps that four samples have. It is a shader of its own: with alpha-to-coverage on, the depth test comes after the shading. The shadow does not fade.
 // Wind:      the corner is moved by wind.hlsli before it is drawn, in the picture and in the shadow map alike, by the time and the wind of the frame.
 // Needs:     scenelight.hlsli, atmosphere.hlsli and wind.hlsli first, cbuffer Object, sceneSampler (s1). KEEP IN SYNC: the two structs of src/render/Plants.h.
 #ifndef DL_PLANTS_HLSLI
@@ -21,9 +24,13 @@
 
 Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: leaf over one half (its mips: render/Plants.h LeafMips)
 
-#define TORN_LEAVES 0.14 // the part of the leaves the storm has taken
+#define TORN_LEAVES 0.10 // the part of the leaves the storm has taken
 #define TORN_PETALS 0.55
 #define TIED_SWING 0.35  // a climber swings by this part of what a crown in the open does: a wall is behind it
+#define PLANT_NEAR 0.8    // UNITS: metres from the eye: nearer than this nothing of a plant is drawn ...
+#define PLANT_WHOLE 1.8   // ... and from here all of it
+#define CORE_NEAR 1.8     // the same two for the core: it goes before the leaves over it, or it would show as a shell
+#define CORE_WHOLE 2.2    // KEEP IN SYNC: render/Plants.h kPlantWhole
 #define PLANT_CLEAR 0.55 // UNITS: metres
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
@@ -37,6 +44,7 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define LEAF_THIN 0.38    // a mass lets light through where its way to the sun is under this part of its width
 #define LEAF_BACK 1.10    // the part of the sun that comes through there, seen straight against the light ...
 #define LEAF_BACK_SKY 0.55 // ... and of the sky over the horizon
+#define LEAF_WET 0.6      // the part of the sheen of the rain on a leaf that looks up
 #define LEAF_STAIN 0.90   // light that goes through or grazes leaves takes this much more of their own hue
 
 struct VSPlantIn
@@ -125,7 +133,8 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
     StyleParams style = Style();
     style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
     const float open = OcclusionSteps(input.skyLeaf.x, styleArt.y, styleArt.z, styleArt.w); // the shade in flat steps, as on a wall
-    albedo = RainDarken(albedo, RainWetness(n.y, styleMore.z));
+    const float wetness = RainWetness(n.y, styleMore.z);
+    albedo = RainDarken(albedo, wetness);
     float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * open * (1.0 + LEAF_SKY * input.skyLeaf.y * smoothstep(0.18, 0.30, n.y));
     float sun = 1.0;
     if (gradeParams.z < 0.5 || gradeParams.z > 1.5) // (the debug view 1 has no shadows)
@@ -143,6 +152,7 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
         skyLight *= lerp(LEAF_FAR, 1.0, AAStep(-0.05, dot(n, normalize(float3(l.x, 0.0, l.z))), style.toonEdge));
     }
     through *= albedo * input.skyLeaf.y;
+    through += RainReflect(skyZenith.rgb * open, wetness) * (LEAF_WET * input.skyLeaf.y);
     const float3 shaded = through + StyleShade(albedo, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse * open, float3(0.0, 0.0, 0.0), styleToon.w, style);
     return ThroughAir(shaded, p, 0.0, input.position.xy, style);
 }
@@ -154,6 +164,23 @@ float4 PSPlant(VSPlantOut input) : SV_Target
     return float4(PlantShade(input, input.tone, ndlWidth), gradeMoment.x);
 }
 
+// How much of a plant is drawn at a pixel: 0 at the eye, 1 from PLANT_WHOLE on.
+float PlantNear(float3 p)
+{
+    return smoothstep(PLANT_NEAR, PLANT_WHOLE, distance(p, eye));
+}
+
+// The wood and the core of the plants beside the eye.
+float4 PSPlantNear(VSPlantOut input) : SV_Target
+{
+    const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
+    const float pattern = frac(52.9829189 * frac(dot(input.position.xy, float2(0.06711056, 0.00583715)))); // (interleaved gradient noise, Jimenez 2014)
+    const float core = smoothstep(CORE_NEAR, CORE_WHOLE, distance(input.worldPosition, eye));
+    const float covered = saturate((input.skyLeaf.y > 0.5 ? core : PlantNear(input.worldPosition)) * 1.25 - 0.25 * pattern);
+    clip(covered - 0.01);
+    return float4(PlantShade(input, input.tone, ndlWidth), covered);
+}
+
 // The cards: the share of the pixel's samples the leaf covers goes out in alpha (alpha-to-coverage, as CoverageOf in models.hlsl). Both sides of a card take the light
 // of the front: its normal is the mass's, and the mass has one outside.
 float4 PSLeaf(VSPlantOut input) : SV_Target
@@ -162,9 +189,10 @@ float4 PSLeaf(VSPlantOut input) : SV_Target
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     // a card seen edge on is a blade of stretched leaves: the cut rises there and its leaves shrink to nothing (the card's true normal, from its own plane)
     const float3 plane = normalize(cross(ddx(input.worldPosition), ddy(input.worldPosition)));
-    const float cut = lerp(1.05, 0.5, smoothstep(0.12, 0.36, abs(dot(plane, normalize(input.worldPosition - eye)))));
+    // beside the eye the cut goes well past 1, or the steep edge of a leaf would stay as a dotted line
+    const float cut = lerp(1.05, 0.5, smoothstep(0.12, 0.36, abs(dot(plane, normalize(input.worldPosition - eye))))) + 1.1 * (1.0 - PlantNear(input.worldPosition));
     const float covered = saturate((leaf.a - cut) / max(fwidth(leaf.a), 1.0e-4) + 0.5);
-    clip(covered - 0.01); // a pixel with no leaf in it is not lit
+    clip(min(covered, PlantNear(input.worldPosition) - 0.04) - 0.01); // a pixel with no leaf in it is not lit
     return float4(PlantShade(input, input.tone * leaf.rgb, ndlWidth), covered);
 }
 

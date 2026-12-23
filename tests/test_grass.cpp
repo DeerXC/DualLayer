@@ -83,18 +83,22 @@ void TestCount()
     {
         tufts.push_back(At(0.0f, 0.0f, 0.3f, i));
     }
-    std::uint32_t last = 256;
-    for (float metres = 0.0f; metres < 60.0f; metres += 0.25f)
+    for (const float quality : {1.0f, 0.5f})
     {
-        const std::uint32_t count = dl::GrassCount(tufts.data(), 256, metres);
-        CHECK(count <= last); // farther, never more
-        last = count;
-        for (std::uint32_t i = count; i < 256; ++i)
+        std::uint32_t last = 256;
+        for (float metres = 0.0f; metres < 60.0f; metres += 0.25f)
         {
-            CHECK(GrassAlive(static_cast<float>(i) / 255.0f, metres) == 0.0f);
+            const std::uint32_t count = dl::GrassCount(tufts.data(), 256, metres, quality);
+            CHECK(count <= last); // farther, never more
+            last = count;
+            for (std::uint32_t i = count; i < 256; ++i)
+            {
+                CHECK(GrassAlive(static_cast<float>(i) / 255.0f, metres, quality) == 0.0f);
+            }
         }
     }
-    CHECK(dl::GrassCount(tufts.data(), 256, 0.0f) == 256 && dl::GrassCount(tufts.data(), 256, 60.0f) == 0);
+    CHECK(dl::GrassCount(tufts.data(), 256, 0.0f, 1.0f) == 256 && dl::GrassCount(tufts.data(), 256, 60.0f, 1.0f) == 0);
+    CHECK(dl::GrassCount(tufts.data(), 256, 0.0f, 0.5f) < 170 && dl::GrassCount(tufts.data(), 256, 24.5f, 0.5f) == 0 && dl::GrassCount(tufts.data(), 256, 0.0f, 0.0f) == 0); // the low quality
 }
 
 void TestDistance()
@@ -107,14 +111,14 @@ void TestDistance()
         for (int i = 0; i < 256; ++i)
         {
             const float order = (static_cast<float>(i) + 0.5f) / 256.0f;
-            covered += GrassAlive(order, metres) * GrassWidth(metres, pixel) / GRASS_WIDTH / 256.0f;
-            jump = std::max(jump, std::fabs(GrassAlive(order, metres + 0.05f) - GrassAlive(order, metres)));
+            covered += GrassAlive(order, metres, 1.0f) * GrassWidth(metres, pixel, 1.0f) / GRASS_WIDTH / 256.0f;
+            jump = std::max(jump, std::fabs(GrassAlive(order, metres + 0.05f, 1.0f) - GrassAlive(order, metres, 1.0f)));
         }
         CHECK(covered > 0.8f && covered < 1.45f);
         CHECK(jump * 0.4f / (pixel * metres) < 1.0f); // a blade of 0.4 m grows or sinks by under a pixel
-        CHECK(GrassWidth(metres, pixel) >= GRASS_PIXELS * pixel * metres);
+        CHECK(GrassWidth(metres, pixel, 1.0f) >= GRASS_PIXELS * pixel * metres);
     }
-    CHECK(GrassAlive(0.0f, GRASS_END) == 0.0f && GrassAlive(0.0f, GRASS_EYE) == 0.0f && GrassAlive(1.0f, 4.0f) == 1.0f);
+    CHECK(GrassAlive(0.0f, GRASS_END, 1.0f) == 0.0f && GrassAlive(0.0f, GRASS_EYE, 1.0f) == 0.0f && GrassAlive(1.0f, 4.0f, 1.0f) == 1.0f);
 }
 
 void TestBlade()

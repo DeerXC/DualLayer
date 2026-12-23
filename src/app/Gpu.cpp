@@ -304,6 +304,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     timer.Init(device->GetDevice()); // a device without timestamp queries is not an error: the title bar says gpu n/a
     models.SetTimer(&timer);
     models.SetSamples(config.GetInt("render", "msaa", 4)); // the pictures' samples a pixel (DESIGN 12.1)
+    models.SetGrassQuality(config.GetFloat("render", "grass_quality", 1.0f));
     if (ReadSmaaOn(config))
     {
         smaa.Init(device->GetDevice(), &timer); // a failure is logged: the picture is drawn without it

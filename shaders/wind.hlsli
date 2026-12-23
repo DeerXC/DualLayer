@@ -12,7 +12,7 @@
 #define WIND_GUST_LONG 16.0f  // UNITS: metres: a gust along the wind ...
 #define WIND_GUST_WIDE 26.0f  // ... and across it
 #define WIND_GUST_SPEED 7.0f  // UNITS: metres a second: how fast the gusts pass
-#define WIND_LULL 0.60f       // the part of the wind that blows between the gusts
+#define WIND_LULL 0.75f       // the part of the wind that blows between the gusts
 #define WIND_LEAN 0.30f       // UNITS: radians: the most the top of a plant turns over in a wind of 1; it goes with the square of the wind, as the push of the air does
 #define WIND_BEAT 4.6f        // the swing of a plant 1 m high (radians a second); a taller one swings slower, by the root of its height, as a pendulum does
 #define WIND_SWING 0.100f     // UNITS: metres: the most a part of a crown swings in a wind of 1, along each of the wind and the height
@@ -41,7 +41,7 @@ float2 WindCurve(float wind, float t, float phase, float height)
 {
     const float most = WIND_LEAN * wind * wind / height;
     const float beat = WIND_BEAT / sqrt(height);
-    return float2(most * (0.62f + 0.38f * sin(beat * t + phase)), 0.25f * most * sin(0.65f * beat * t + 1.9f * phase));
+    return float2(most * (0.75f + 0.25f * sin(beat * t + phase)), 0.25f * most * sin(0.65f * beat * t + 1.9f * phase));
 }
 
 // `p` (metres from the foot, y up) on a plant bent to `curve`: the axis is an arc of a circle that leaves the foot upright, what stands off the axis turns with it.
