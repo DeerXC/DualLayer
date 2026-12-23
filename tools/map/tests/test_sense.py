@@ -11,6 +11,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
 from island import sense, spec, terrain as T  # noqa: E402
+from island.solids.rooms import Room  # noqa: E402
 
 LOW = -100.0      # UNITS: metres: the ground of these tests, far under every piece
 
@@ -75,6 +76,14 @@ class Stands(unittest.TestCase):
         soup['materials'] = ['wood']
         found = sense.in_a_wall(sense.Town(soup, spec.WATER_Z, self.H, dlt.EVENING), [house])
         self.assertEqual([(f[0], round(f[1], 1)) for f in found], [('fill1', 1.0)])
+
+    def test_a_layer_over_the_floor_of_a_room_is_found(self):
+        room = Room('nave', 0.0, 0.0, 10.0, 6.0, self.z)
+        flags, walls = box(0.0, 0.0, self.z - 0.1, 10.0, 6.0, 0.13), box(-0.5, -0.5, self.z - 0.1, 11.0, 0.6, 5.0)
+        course = box(-0.5, -0.5, self.z - 0.5, 11.0, 7.0, 0.8)          # a course of the outer wall drawn as one block over the whole room
+        for drawn, found in (([flags, walls], []), ([flags, walls, course], [('nave', 1.0, 0.3)])):
+            tri, role, _kind = sense.town_triangles(town(drawn), dlt.NOON)
+            self.assertEqual([(name, round(share, 2), round(high, 2)) for name, share, high in sense.over_a_floor(tri, role, [room])], found)
 
     def test_the_water_holds(self):
         boat = box(0.0, 0.0, spec.WATER_Z - 0.3, 2.0, 1.0, 0.8)     # its lowest point under the water's face

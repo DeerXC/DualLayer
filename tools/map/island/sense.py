@@ -1,7 +1,7 @@
 """The audit of sense: what in the built town could not exist or be used (docs/DESIGN.md 7.10).
 
 It reads the town file as the game draws it in each moment that is played (the generator's polygons and the art's meshes of that moment's prop state,
-tools/map/dlt.py) with the plan of the island, and holds every drawn piece to four rules:
+tools/map/dlt.py) with the plan of the island, and holds every drawn piece to five rules:
     stands   what is drawn is carried, through what it touches, down to the ground or the water. A collider is never drawn, so it carries nothing: a hook on a
              wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (a rule that asks each
              piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house, but on one the plan names as a floor (a terrace, a walked roof).
@@ -9,6 +9,7 @@ tools/map/dlt.py) with the plan of the island, and holds every drawn piece to fo
     hangs    a line (a rope, a wire, a row of flags) is held at both ends, and clears the heads on a way under it.
     steps    the risers of a flight are equal and its goings within what a foot takes; on a curve its treads meet edge to edge and keep a foot's hold at
              their narrow side; their sides are lines (a flight narrows to pass a house, it does not zigzag) and they lie in no house.
+    floors   the floor of a room lies open: nothing of the building or of the ground is drawn over it, higher than a flag and lower than a step.
 `python tools/dlmap.py sense` prints the findings by rule; `python tools/dlmap.py check` fails on a finding of a rule of GATE.
 """
 import math
@@ -22,6 +23,7 @@ from shapely import contains_xy
 
 from . import terrain as T
 from .checks import MOMENTS
+from .solids.rooms import entered_rooms
 
 # UNITS: metres and degrees
 RULES = dict(
@@ -37,10 +39,11 @@ RULES = dict(
     roof=0.3,                    # on a roof: this far under the eave of the house it stands over, or higher
     riser=(0.15, 0.19), going=(0.20, 0.65),                # what a foot takes (out of doors a long tread is a pace and a step, a mule path's; a short one is cut in a cliff)
     landing=0.8, inner=0.15, waist=2,     # a tread longer than `landing` is one; on a curve a tread keeps `inner` at its narrow side; a flight's width turns from narrowing to widening `waist` times at most
+    floor=dict(built=('stone', 'rock', 'ground', 'plaster'), over=(0.05, 0.4), share=0.05, step=0.1),      # over a floor: at these heights, on this share of it, asked every `step`
     even=0.01,                   # risers and goings of one flight differ by no more than this
 )
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, ART = 0, 1, 2, 3, 4, 5      # the kinds of the town file's polygons, and the art's meshes
-GATE = ('air', 'roof', 'wall', 'line', 'steps')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
+GATE = ('air', 'roof', 'wall', 'line', 'steps', 'floor')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
 def town_triangles(town, state):
@@ -281,6 +284,29 @@ def in_a_wall(tw, blds):
     return out
 
 
+def over_a_floor(tri, role, rooms, rules=RULES['floor']):
+    """Rule `floors`: the rooms (solids/rooms.py) with something of the building or the ground drawn over their floor: (room, the share of the floor it covers, how high it lies)."""
+    out = []
+    lo, hi = rules['over']
+    built = tri[np.isin(role, rules['built'])]
+    n = np.cross(built[:, 1] - built[:, 0], built[:, 2] - built[:, 0])
+    flat = np.abs(n[:, 2]) > 0.3 * np.linalg.norm(n, axis=1)               # no wall
+    built, n = built[flat], n[flat]
+    for r in rooms:
+        x, y = np.meshgrid(np.arange(r.x0 + rules['step'] / 2, r.x1, rules['step']), np.arange(r.y0 + rules['step'] / 2, r.y1, rules['step']))
+        top = np.zeros(x.shape)
+        least, most = built.min(axis=1), built.max(axis=1)
+        near = (most[:, 0] > r.x0) & (least[:, 0] < r.x1) & (most[:, 1] > r.y0) & (least[:, 1] < r.y1) & (most[:, 2] > r.floor + lo) & (least[:, 2] < r.floor + hi)
+        for t, m in zip(built[near], n[near]):
+            side = [(q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) for p, q in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))]
+            z = t[0, 2] - ((x - t[0, 0]) * m[0] + (y - t[0, 1]) * m[1]) / m[2] - r.floor
+            over = ((np.min(side, axis=0) >= 0) | (np.max(side, axis=0) <= 0)) & (z > lo) & (z < hi)
+            top = np.where(over, np.maximum(top, z), top)
+        if (top > 0).mean() > rules['share']:
+            out.append((r.name, float((top > 0).mean()), float(top.max())))
+    return out
+
+
 def hung_lines(tw, ways):
     """Rule `hangs`: every line with (x, y, z of its middle, its length, the ends that nothing holds, its lowest height over a way under it or None)."""
     r = tw.rules['line']
@@ -370,10 +396,10 @@ def named(x, y, finds, reach=3.0):
 
 
 def findings(town, t, blds, plan, sea, drawn_by_art=()):
-    """The findings of the four rules, as lines of text, and their number by kind ('air', 'roof', 'wall', 'line', 'steps'). The rules `stands`, `seen` and `hangs` are
+    """The findings of the five rules, as lines of text, and their number by kind (GATE). The rules `stands`, `seen` and `hangs` are
     asked of each moment that is played on its own (checks.MOMENTS): a prop of one moment does not carry a prop of another. A finding of several
     moments is told once, with the moments it is found in."""
-    out, count = [], dict(air=0, roof=0, wall=0, line=0, steps=0)
+    out, count = [], dict(air=0, roof=0, wall=0, line=0, steps=0, floor=0)
     found = {}                                                             # (kind, line) -> the moments it is found in
     for moment, state in MOMENTS:
         tw = Town(town, sea, t['Hc'], state)
@@ -394,9 +420,12 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
                 found.setdefault(('line', '    %7.1f %7.1f %6.1f  %4.1f m long%s%s  (%s)' % (
                     x, y, z, length, ', free at ' + ' and '.join(str(tuple(float(v) for v in f)) for f in free) if free else '',
                     ', %.2f m over a way' % head if head is not None and head < tw.rules['line']['head'] else '', named(x, y, t['finds']))), []).append(moment)
+        for name, share, high in over_a_floor(tw.tri, tw.role, entered_rooms()):
+            found.setdefault(('floor', '    %-13s %3d%% of its floor, up to %.2f m over it' % (name, round(100 * share), high)), []).append(moment)
     for kind, title in (('air', 'stands: %d groups of pieces in the air'), ('roof', 'stands: %d loose things on a roof'),
                         ('wall', 'seen: %d loose things inside a wall'),
-                        ('line', 'hangs: %d lines with a free end or under a head')):
+                        ('line', 'hangs: %d lines with a free end or under a head'),
+                        ('floor', 'floors: %d rooms with a layer over their floor')):
         lines = [(line, moments) for (k, line), moments in found.items() if k == kind]
         count[kind] = len(lines)
         out.append('  ' + title % len(lines))

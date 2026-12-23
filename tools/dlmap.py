@@ -262,7 +262,7 @@ def cmd_check(args):
         from island import sense, spec, world
         _lines, count = sense.findings(dlt.read(TOWN_FILE, geometry=True), t, blds, world.shared(t, blds).plan, spec.WATER_Z, world.art_replaces('flights'))
         row("sense", ["%d findings of the rule '%s': python tools/dlmap.py sense" % (count[k], k) for k in sense.GATE if count[k]], None,
-            "nothing drawn in the air, no line with a free end (island/sense.py); open: " + (", ".join("%d %s" % (n, k) for k, n in count.items() if k not in sense.GATE and n) or "none"))
+            "nothing drawn in the air, no line with a free end, no layer over a floor (island/sense.py); open: " + (", ".join("%d %s" % (n, k) for k, n in count.items() if k not in sense.GATE and n) or "none"))
     width = max(len(r[0]) for r in rows)
     print()
     for name, n, verdict, note in rows:

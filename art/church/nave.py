@@ -26,6 +26,7 @@ PITCH = math.radians(spec.HOUSE["roof"]["pitch"][1] + 1.0)       # a degree over
 OVER = spec.HOUSE["roof"]["over"] + 0.12
 RISE = (C["d"] / 2 + OVER) * math.tan(PITCH)                       # the ridge over the eave line, measured from the roof's edge
 WIN = spec.CHURCH_WINDOWS
+JAMB = 0.2                                                         # the width of the door's jambs
 NATURAL = ("s_out", "n_in", "e_out")
 
 LIME = {"A": (0.88, 0.80, 0.66), "B": (0.72, 0.70, 0.65)}
@@ -109,13 +110,21 @@ def walls(b, Mm, moment):
                 lu, lv = (0.5, 0.28) if k % 2 == 0 else (0.28, 0.5)
                 sx, sy = (1 if x == X0 else -1), (1 if y == Y0 else -1)
                 b.box(Mm["dressed"], min(x, x + sx * lu) - 0.02, max(x, x + sx * lu) + 0.02, min(y, y + sy * lv) - 0.02, max(y, y + sy * lv) + 0.02, z, z + 0.36)
-    b.box(Mm["dressed"], X0 - 0.06, X1 + 0.06, Y0 - 0.06, Y1 + 0.06, PAD - 0.6, PAD + 0.3)   # the plinth course, round the outside
+    course(b, Mm["dressed"])
     for x, s in ((X0, 1), (X1, -1)):                                           # the gables: outside and in
         for xx, wind in ((x, s < 0), (x + s * TH, s > 0)):
             m = Mm["lime"] if xx == x else Mm["inner"]
             bm = b.bm(m)
             pts = [(xx, Y0, EAVE), (xx, Y1, EAVE), (xx, CY, EAVE + RISE - OVER * math.tan(PITCH))]
             bm.faces.new([bm.verts.new(p) for p in (pts if wind else pts[::-1])])
+
+
+def course(b, mat):
+    """The plinth course: a bar along the foot of each wall, `out` proud of it and `into` it, so the floor inside stays free. It ends at the jambs of the door."""
+    out, into, z0, z1 = 0.06, 0.1, PAD - 0.6, PAD + 0.3
+    x0, x1, y0, y1 = X0 - out, X1 + out, Y0 - out, Y1 + out
+    for box in ((x0, x1, y0, Y0 + into), (x0, x1, Y1 - into, y1), (x0, X0 + into, Y0 + into, Y1 - into), (X1 - into, x1, Y0 + into, CH.DA - JAMB), (X1 - into, x1, CH.DB + JAMB, Y1 - into)):
+        b.box(mat, *box, z0, z1)
 
 
 def windows(b, Mm):
@@ -154,7 +163,7 @@ def door(b, Mm, moment):
     """The door: jambs and a lintel of dressed stone, a half-round tympanum over the lintel in a ring of voussoirs; two leaves open inward."""
     da, db, dh = CH.DA, CH.DB, CH.DH
     cy, r = 0.5 * (da + db), 0.5 * (db - da)
-    for y0, y1 in ((da - 0.2, da), (db, db + 0.2)):
+    for y0, y1 in ((da - JAMB, da), (db, db + JAMB)):
         b.box(Mm["dressed"], X1 - 0.02, X1 + 0.06, y0, y1, PAD, PAD + dh)
     b.box(Mm["dressed"], X1 - 0.02, X1 + 0.08, da - 0.25, db + 0.25, PAD + dh, PAD + dh + 0.22)
     z = PAD + dh + 0.22
