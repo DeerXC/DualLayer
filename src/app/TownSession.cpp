@@ -528,6 +528,7 @@ void TownSession::WalkAndUse(const Frame& frame)
             CopyNames();
         }
         m_readNow = read;
+        LookAtSheet(read);
     }
 }
 

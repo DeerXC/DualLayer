@@ -19,6 +19,10 @@ constexpr char kTinBox[] = "tin box"; // the thing of the map
 constexpr float kTinReach = 1.4f;     // UNITS: metres from the feet to the box, on the ground. TUNE: 1 .. 2
 constexpr float kCloseBack = 0.55f;   // UNITS: metres: the eye of the close view stands off the box, toward her
 constexpr float kCloseUp = 0.75f;     // and above it
+constexpr float kSheetThick = 0.02f;  // UNITS: metres: half the height of a box that is a sheet lying flat
+constexpr float kSheetBack = 0.25f;   // UNITS: metres: the eye that reads it, toward her and above it
+constexpr float kSheetUp = 0.55f;
+constexpr float kSheetLeave = 0.15f;  // UNITS: metres she walks before the view is hers again
 constexpr float kChurchOut = 8.0f;    // UNITS: metres: the eye of the view of the church stands off the box, toward the church. TUNE
 constexpr float kChurchUp = 1.5f;     // above the box
 constexpr float kChurchAt = 4.5f;     // it looks at the front this far above the board at the door
@@ -57,6 +61,15 @@ bool TownSession::ThingAt(const char* name, Vec3& at) const
 
 void TownSession::PlayBeats(Frame& frame)
 {
+    if (m_atSheet)
+    {
+        const Vec3 now = m_player.Feet();
+        if (m_shot.Active() && std::hypot(now.x - m_sheetFeet.x, now.z - m_sheetFeet.z) > kSheetLeave)
+        {
+            m_shot.HandBack(); // she walks on: the view goes with her
+        }
+        m_atSheet = m_shot.Active();
+    }
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
         return;
@@ -121,6 +134,25 @@ void TownSession::PlayBeats(Frame& frame)
         frame.raiseHeld = false;
         frame.shutterPressed = false;
         frame.returnHeld = false;
+    }
+}
+
+void TownSession::LookAtSheet(const std::string& read)
+{
+    for (const town::ThingDef& thing : m_town.things)
+    {
+        if (read.empty() || thing.name != read || thing.boxes.empty() || thing.boxes[0].half.y > kSheetThick)
+        {
+            continue; // a mark on a wall is before her eyes; a sheet on a table is behind her back
+        }
+        const Vec3 at = thing.boxes[0].centre;
+        const Vec3 feet = m_player.Feet();
+        const float away = std::max(0.01f, std::hypot(feet.x - at.x, feet.z - at.z));
+        const Vec3 eye{at.x + kSheetBack * (feet.x - at.x) / away, at.y + kSheetUp, at.z + kSheetBack * (feet.z - at.z) / away};
+        m_shot.Start(LookAt(eye, at), 0.4f, 3.0f, 0.5f);
+        m_atSheet = true;
+        m_sheetFeet = feet;
+        return;
     }
 }
 

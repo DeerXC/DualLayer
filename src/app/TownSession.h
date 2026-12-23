@@ -201,6 +201,7 @@ class TownSession
     void StartBeats();
     void PlayBeats(Frame& frame);
     void DrawBeats();
+    void LookAtSheet(const std::string& read); ///< a sheet that lies flat is shown from above as it is read
     /// The sound of the running game (TownSessionSound.cpp).
     void StartSound();
     void SetSoundVolumes();
@@ -269,6 +270,8 @@ class TownSession
     portraits::Portraits m_portraits;
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it
     beats::BeatPlay m_beat;       ///< the scene that plays by itself, if any
+    bool m_atSheet = false;       ///< the view is on a sheet she reads (LookAtSheet)
+    Vec3 m_sheetFeet{};           ///< where she stood as it began
     bool m_boxShut = false;       ///< the camera is still in the tin box: it cannot be raised
     sound::SoundList m_sounds;    ///< data/sounds.tsv
     sound::Sources m_sources;     ///< which thing each point sound comes from
