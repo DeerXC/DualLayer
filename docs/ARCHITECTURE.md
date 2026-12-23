@@ -477,8 +477,8 @@ The eyes and the brows blend (glTF BLEND) and are drawn after the opaque parts, 
 Cut out at their alpha instead, as they were before, the lash line and the iris had stepped edges.
 The brows are then drawn once more at 0.4 of their opacity, pulled 6 cm toward the eye (`VSThroughHair`): more than the fringe stands off the brow, less than the head is deep, so they show through the hair and never from behind; a stencil of the hair would do the same and needs another depth format.
 The cut-out parts (hair, clothes) take alpha-to-coverage, as the leaves do.
-`cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and paints the eyes anew: the iris (`paint_iris`: dark under the lid, a pupil, a pale crescent below), the catchlight, whose dot in VRoid's picture lies under the lash, and the lines of the lids, drawn from strokes in metres on the face (`paint_lids`), so a line runs on round the outer corner where VRoid's strip folds.
-The locks are cut anew (`cut_hair`: VRoid's ended square, on the lashes, or in threads under a pixel at the hem) and laid out each on a strip of its own picture (`paint_hair`), where the band of light is found from each texel's place on the head (`light_band`), so it goes round as one shape; by the length of each lock it hung at another height on every one.
+`cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and changes the eyes: the lids a little lower at rest (`rest_face`), the iris toned down from the lid to its foot (`paint_ramp`), and the catchlight painted anew (`paint_catchlight`), whose dot in VRoid's picture lies under the lash.
+The locks keep VRoid's cut and are laid out each on a strip of its own picture (`paint_hair`), where the band of light is found from each texel's place on the head (`light_band`), so it goes round as one shape; by the length of each lock it hung at another height on every one.
 `--tuck` draws the body in by 8 mm under the skirt, which it showed through with the weight on one leg.
 The face at rest is baked from the file's own expressions (`[rest]`, `rest_face`): a share of "blink" lowers the lids and a share of "sad" lifts their inner ends; each expression keeps what is left of its way, so a blink still closes the eye and no further.
 The ears are laid against the head (`[ears]`, `flatten_ears`): their tips came through the locks as specks of skin.
@@ -498,7 +498,7 @@ What is left is one painted shape, everything over a line round the neck that go
 `tools/skin/cast.py` paints into the textures the shade that is there in every light, as `[[cast]]` of the same file lists it.
 A shadow of one part on another is found at rest by a small shadow map of its own: the thrower drawn from the light's side into a grid of 0.8 mm cells, each texel of the receiver taken to its place on the surface and compared.
 The town's shadow map cannot do it, as a texel of it is wider than a lock of hair, and with the sun behind her it says nothing about her brow.
-Folds are strokes given in metres on the figure seen from the front or from behind, wide where the cloth is held and pointed at the end, with one hard edge; tints (the blush, the tip of the nose, the lower lip) are soft spots placed the same way (`tint`).
+Folds are strokes given in metres on the figure seen from the front or from behind, wide where the cloth is held and pointed at the end, with one hard edge.
 Rejected: a pass in the game that draws the hair again, moved along the light, as a stencil over the face; it follows the head's turn to the sun, but costs a pass, and the sun of this game stands low and mostly behind her.
 
 `FigureExposure` caps the light of the sun and the sky together on a figure at `[character] light_most`: noon throws 2.4 times on the town what a white blouse can show, and the skin, the blouse and every line on them were cut off.

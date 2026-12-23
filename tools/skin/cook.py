@@ -113,9 +113,7 @@ import sys
 import tomllib
 
 import numpy as np
-from PIL import Image, ImageDraw
-from scipy.interpolate import PchipInterpolator
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from PIL import Image
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
@@ -995,16 +993,12 @@ def tuck_under(cooked, cloth):
     return moved
 
 
-FRINGE_AHEAD = 0.045    # metres (z): a lock whose tip hangs further ahead is of the fringe (cut_hair)
-FRINGE_TAPER = (0.70, 0.8)      # of a lock's length: from here a lock of the fringe runs to its point, and the power it does so by
-HEM_TAPER = (0.92, 0.50)        # the same for the locks of the bob: full to near the end
-NARROWEST = 0.0100      # metres: a lock narrower than this all the way is dropped
 HAIR_PICTURE = (4096, 768)      # texels: the locks side by side, half a millimetre a texel across
 HAIR_GROUP = 32.0       # degrees round the head: the locks within share a tone, so the bob reads as a few large groups
 LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi": 1}    # and how many numbers each takes
 
 
-PAINTS = ("spots", "ramp", "iris", "lids", "fringe", "hair")     # no values of MToon: kept for the paint_* below
+PAINTS = ("spots", "ramp", "hair")     # no values of MToon: kept for the paint_* below
 
 
 def apply_look(materials, path):
@@ -1118,81 +1112,6 @@ def png(rgba):
     return data.getvalue(), "png"
 
 
-def paint_iris(images, index, look):
-    """Paints both irises anew inside the shape VRoid's picture gives them. `look` (sRGB 0 .. 255): top, middle and foot of
-    the colour, `edge` the ring round it, `pupil`, `glow` the light that gathers at the foot; and `size`, the pupil's radius in
-    shares of the iris. Drawn eyes read by a few large shapes: dark under the lid, a clear pupil, a pale crescent below."""
-    old = np.asarray(Image.open(io.BytesIO(images[index][0])).convert("RGBA")) / 255.0
-    out = old.copy()
-    colour = {k: np.asarray(v, float) / 255 for k, v in look.items() if k != "size"}
-    width = old.shape[1] // 2
-    for left in (0, width):
-        inside = old[:, left:left + width, 3] > 0.5
-        row, column = np.nonzero(inside)
-        high, wide = np.ptp(row) + 1, np.ptp(column) + 1
-        y, x = np.mgrid[0:old.shape[0], 0:width] + 0.5
-        x, y = 2 * (x - column.min()) / wide - 1, 2 * (y - row.min()) / high - 1      # -1 .. 1 across and down the iris
-        r = np.hypot(x, y)
-        over = lambda base, top, share: base + (top - base) * np.clip(share, 0, 1)[..., None]
-        c = over(colour["top"][None, None], colour["middle"], cast.smooth(-0.75, 0.05, y))
-        c = over(c, colour["foot"], cast.smooth(0.0, 0.85, y))
-        spokes = 0.5 + 0.5 * np.cos(np.arctan2(x, y) * 26 + 1.7 * np.cos(np.arctan2(x, y) * 7))
-        c = over(c, colour["foot"], 0.22 * spokes * cast.smooth(0.42, 0.62, r) * (1 - cast.smooth(0.70, 0.88, r)))
-        crescent = cast.smooth(0.50, 0.66, r) * (1 - cast.smooth(0.74, 0.86, r)) * cast.smooth(0.25, 0.75, y / np.maximum(r, 1e-3))
-        c = over(c, colour["glow"], 0.75 * crescent)
-        c = over(c, colour["edge"], cast.smooth(0.80, 0.94, r))
-        size = look["size"]
-        c = over(c, colour["pupil"], 1 - cast.smooth(size - 0.05, size + 0.05, np.hypot(x, y / 1.15)))
-        c = over(c, colour["edge"], 0.85 * (1 - cast.smooth(-0.95, -0.30, y)))      # the lid's shadow
-        out[:, left:left + width, :3] = c
-    images[index] = png(out)
-
-
-def stroke(points, steps=12):
-    """The outline of a drawn line through `points` [x, y, width], smooth between them: a closed run of corners."""
-    points = np.asarray(points, float)
-    along = np.concatenate(([0], np.cumsum(np.hypot(*np.diff(points[:, :2], axis=0).T))))
-    at = np.concatenate([np.linspace(a, b, steps, endpoint=False) for a, b in zip(along, along[1:])] + [along[-1:]])
-    x, y, width = PchipInterpolator(along, points)(at).T
-    side = np.stack((-np.gradient(y, at), np.gradient(x, at)), 1)
-    side *= 0.5 * width[:, None] / np.maximum(np.hypot(*side.T), 1e-9)[:, None]
-    middle = np.stack((x, y), 1)
-    return np.concatenate((middle + side, (middle - side)[::-1]))
-
-
-def paint_lids(cooked, images, material, lids):
-    """Draws the lines of the lids anew on VRoid's strips for them, clear elsewhere. `lids`: strokes, the later over the
-    earlier, each [[r, g, b] (sRGB 0 .. 255), then [x, y, width] in metres on her left eye seen from the front, the face at
-    rest]; the other eye is its mirror. Each texel is taken to its place on the face and looked up in the drawing, so a line
-    runs on round the outer corner, where the strip folds. VRoid's own was brown, open at that corner and frayed at its ends."""
-    m = cooked["materials"][material]
-    size = tuple(2 * k for k in Image.open(io.BytesIO(images[m["image"]][0])).size)     # twice as fine: a tip is a texel wide
-    images[m["image"]] = png(np.zeros((size[1], size[0], 4)))
-    row, column, place, _ = cast.on_surface(cooked, images, m["name"], cooked["positions"].astype(float))
-    fine = 40000                                                    # pixels of the drawing to a metre
-    left, foot, right, top = 0.0, 1.47, 0.11, 1.56                  # metres: what the drawing holds
-    ink = np.zeros((int((top - foot) * fine), int((right - left) * fine), 4))
-    for colour, *points in lids:
-        shape = Image.new("L", (ink.shape[1], ink.shape[0]))
-        corners = (stroke(points) - (left, top)) * (fine, -fine)
-        ImageDraw.Draw(shape).polygon([tuple(corner) for corner in corners], fill=255)
-        cover = gaussian_filter(np.asarray(shape) / 255.0, 2.0)[..., None]                   # an edge half a texel soft
-        ink[..., :3] = ink[..., :3] * (1 - cover) + np.asarray(colour) / 255.0 * cover
-        ink[..., 3:] = ink[..., 3:] * (1 - cover) + cover
-    solid = ink[..., 3] > 0.02
-    ink[..., :3] /= np.maximum(ink[..., 3:], 0.02)
-    near = distance_transform_edt(~solid, return_distances=False, return_indices=True)
-    ink[..., :3] = ink[..., :3][tuple(near)]                        # the clear parts in the colour of the line beside them
-    at = ((top - place[:, 1]) * fine, (np.abs(place[:, 0]) - left) * fine)
-    out, used = np.zeros((size[1], size[0], 4)), np.zeros((size[1], size[0]), bool)
-    out[row, column] = np.stack([map_coordinates(ink[..., k], at, order=1, mode="nearest") for k in range(4)], 1)
-    used[row, column] = True
-    far, near = distance_transform_edt(~used, return_indices=True)
-    out = out[tuple(near)]                                          # past the strip's edge the same, for the filter
-    out[..., 3] *= far < 12
-    images[m["image"]] = png(out)
-
-
 def hair_locks(cooked, name):
     """The locks of VRoid's hair: for each its vertices, their share of the way from root to tip (0 .. 1), their place across
     (-1, 0, 1: the edges and the ridge) and the lock's middle line, a point a row. VRoid writes a lock as four pieces: two
@@ -1225,45 +1144,6 @@ def hair_locks(cooked, name):
             start += len(one)
         locks.append({"vertices": v, "row": row, "share": way / max(way[-1], 1e-9), "across": across, "line": line, "middle": middle})
     return locks
-
-
-def cut_hair(cooked, name, fringe):
-    """Cuts the locks anew. Those before the face (their tips further ahead than FRINGE_AHEAD) by `fringe`: rows of the x
-    where a tip hung, the height it ends at, how far it is drawn aside (metres) and how wide it is (1: as it was). A lock
-    keeps its way and is drawn along the shorter part of it. Every lock runs to a point from FRINGE_TAPER or HEM_TAPER on:
-    VRoid's ended square on the lashes, or in threads thinner than a pixel at the hem. A lock narrower than NARROWEST all
-    the way was no more than a dotted line, and is drawn together at its root. The numbers of locks cut and dropped."""
-    fringe = np.asarray(fringe, float)
-    cut = dropped = 0
-    for lock in hair_locks(cooked, name):
-        middle, share, row, line = lock["middle"], lock["share"], lock["row"], lock["line"]
-        off = cooked["positions"][lock["vertices"]] - middle[row]
-        half = np.array([np.linalg.norm(off[row == r], axis=1).max() for r in range(len(share))])
-        if 2 * half.max() < NARROWEST:
-            v = lock["vertices"]                                    # and held as one point there: its joints swing apart
-            cooked["positions"][v] = middle[0]
-            for key in ("normals", "joint_ids", "weights"):
-                cooked[key][v] = cooked[key][v[np.argmin(row)]]
-            dropped += 1
-            continue
-        kept, aside, wide, (start, power) = 1.0, 0.0, 1.0, HEM_TAPER
-        if middle[-1, 2] >= FRINGE_AHEAD:
-            end, aside, wide = (np.interp(middle[-1, 0], fringe[:, 0], fringe[:, k]) for k in (1, 2, 3))
-            kept = np.interp(-end, -middle[:, 1], share)            # the locks fall all the way, so a height is met once
-            start, power = FRINGE_TAPER
-            cut += 1
-        along = lambda at, values: np.stack([np.interp(at, share, values[:, k]) for k in range(3)], 1)
-        narrow = (1 - np.clip((share - start) / (1 - start), 0, 1)) ** power * (1 + (wide - 1) * share)
-        new = along(share * kept, middle)
-        new[:, 0] += aside * share ** 2
-        moved = new[row]
-        for one in np.unique(line[line >= 0]):
-            on = np.nonzero(line == one)[0]
-            on = on[np.argsort(row[on])]
-            moved[on] += (along(np.minimum(share, start) * kept, off[on]) * narrow[:, None])[row[on]]
-        moved[line == -1] += off[line == -1]                        # the crown stays; the cap of the tip is the point
-        cooked["positions"][lock["vertices"]] = moved
-    return cut, dropped
 
 
 def light_band(look, about, turn):
@@ -1372,12 +1252,6 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         for k, m in enumerate(cooked["materials"]):
             if "spots" in m["toon"]:
                 paint_catchlight(cooked, images, k, m["toon"]["spots"])
-            if "iris" in m["toon"]:
-                paint_iris(images, m["image"], m["toon"]["iris"])
-            if "lids" in m["toon"]:
-                paint_lids(cooked, images, k, m["toon"]["lids"])
-            if "fringe" in m["toon"]:
-                print("cook: %d locks of the fringe cut, %d threads dropped" % cut_hair(cooked, m["name"], m["toon"]["fringe"]))
             if "hair" in m["toon"]:
                 paint_hair(cooked, images, k, m["toon"]["hair"])
             if "ramp" in m["toon"]:

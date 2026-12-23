@@ -82,13 +82,6 @@ class Drawn(unittest.TestCase):
         out = cast.past_seams(cooked, "Wall", mask, 4)
         self.assertEqual((out[20, 52, 0], out[20, 60, 0], out[20, 20, 0]), (200, 0, 200))
 
-    def test_a_spot_is_on_both_sides_and_fades(self):
-        cooked, images = scene()
-        share, _ = cast.tint(cooked, images, "Wall", [[0.03, 0.05, 0.01, 0.01, 1.0]])
-        self.assertGreater(min(share[50, 20], share[50, 79]), 0.9)
-        self.assertTrue(0.1 < share[50, 74] < 0.9)
-        self.assertEqual(share[50, 50], 0.0)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 """cast.py - the shade that is there in every light, painted into the figure's textures as it is cooked (cook.py --look;
 docs/DESIGN.md 6.7): shadows one part throws on another (the fringe on the brow, the chin on the neck, the hem on the
-thighs), the folds of the blouse, and the tints of the face.
+thighs) and the folds of the blouse.
 
 The game's shadow map is made for the town: a texel of it is wider than a lock of hair, and with the sun behind her it
 says nothing about her brow. In drawn pictures these shadows are there in every light, because they say what lies over
@@ -11,7 +11,6 @@ The shadow is soft over a pixel or two of the grid, as each texel is asked for a
 
 VRoid's blouse is white and smooth, so its folds are drawn as a painter would: strokes given on the figure seen from the
 front or from behind, wide where the cloth is held and pointed at the end, one edge hard and one soft (`fold`).
-VRoid's face is one flat colour, so its tints are painted too: soft spots of it (`tint`), as the blush and the lips.
 """
 import io
 
@@ -151,18 +150,6 @@ def under(cooked, images, on, line, axis, soft):
     return gather(r, c, smooth(-soft, soft, v[:, 1] - edge) * aside, size)
 
 
-def tint(cooked, images, on, spots):
-    """Soft spots of colour on the front of the figure: [x, y, half its width, half its height, soft], metres at rest; one off
-    the middle is on both sides. `soft` 1 fades from its middle, 0 is flat to a drawn edge."""
-    values = np.concatenate((cooked["positions"], cooked["normals"]), 1).astype(float)
-    r, c, v, size = on_surface(cooked, images, on, values)
-    dark = np.zeros(len(r))
-    for x, y, wide, high, soft in spots:
-        far = np.hypot((np.abs(v[:, 0]) - abs(x)) / wide, (v[:, 1] - y) / high)
-        dark = np.maximum(dark, 1 - smooth(1 - max(soft, 0.12), 1.0, far))
-    return gather(r, c, dark * smooth(-0.1, 0.2, v[:, 5]), size)
-
-
 def spread(share, used):
     """Carries the shadow SEAM texels past the triangles' edges."""
     for _ in range(SEAM):
@@ -203,8 +190,7 @@ def paint(cooked, images, casts):
     """Paints the shades `casts`, tables of: on (a part of the material's name), colour (linear: what is left of the
     light in the shade), and one of: by (the part that throws), ways (toward the light, one or more), far (metres the
     shadow reaches), soft (metres), above (if given: the height it ends at, soft over 6 mm), within
-    (metres to each side of the body's middle); folds (strokes) and side; under (a line), axis and soft;
-    spots (tint)."""
+    (metres to each side of the body's middle); folds (strokes) and side; under (a line), axis and soft."""
     for cast in casts:
         on = cast["on"]
         if "by" in cast:
@@ -216,12 +202,10 @@ def paint(cooked, images, casts):
             share = share * gather(r, c, ends, size)[0]
         elif "under" in cast:
             share, used = under(cooked, images, on, cast["under"], cast["axis"], cast["soft"])
-        elif "folds" in cast:
-            share, used = fold(cooked, images, on, cast["side"], cast["folds"])
         else:
-            share, used = tint(cooked, images, on, cast["spots"])
+            share, used = fold(cooked, images, on, cast["side"], cast["folds"])
         print("cast: %s on *%s*: %.1f %% of its texture" % (
-            cast.get("by") or next(k for k in ("under", "folds", "spots") if k in cast), on, 100 * (share > 0.5).sum() / max(used.sum(), 1)))
+            cast.get("by") or next(k for k in ("under", "folds") if k in cast), on, 100 * (share > 0.5).sum() / max(used.sum(), 1)))
         share = spread(share, used)[..., None]
         _, materials = triangles(cooked, on)
         for index in {cooked["materials"][m]["image"] for m in materials}:

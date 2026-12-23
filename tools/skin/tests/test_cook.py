@@ -352,25 +352,6 @@ class Files(unittest.TestCase):
                 "parts": [{"material": 0, "first": 0, "count": 3 * len(corners)}],
                 "joint_ids": np.arange(4 * len(positions)).reshape(-1, 4), "weights": np.full((len(positions), 4), 64)}
 
-    def test_the_cut(self):
-        """A lock of the fringe ends in a point at its height, drawn aside, its root where it was; one further back keeps its
-        length and is a point too; a thread is dropped."""
-        cooked = self.lock(0.2, 0.08)
-        old, tips = cooked["positions"].copy(), [12, 13, 14, 27, 28, 29, 34, 35, 36, 37]
-        self.assertEqual(cook.cut_hair(cooked, "Hair", [[-0.1, 1.55, 0.004, 1.0], [0.1, 1.55, 0.004, 1.0]]), (1, 0))
-        np.testing.assert_allclose(cooked["positions"][:3], old[:3], atol=1e-9)
-        np.testing.assert_allclose(np.ptp(cooked["positions"][tips], 0), 0, atol=1e-9)
-        np.testing.assert_allclose(cooked["positions"][12, :2], (0.004, 1.55), atol=1e-6)
-        cooked = self.lock(0.2, 0.01)
-        self.assertEqual(cook.cut_hair(cooked, "Hair", [[0.0, 1.55, 0.0, 1.0]]), (0, 0))
-        np.testing.assert_allclose(cooked["positions"][tips, 1], 1.5, atol=1e-9)
-        np.testing.assert_allclose(np.ptp(cooked["positions"][tips], 0), 0, atol=1e-9)
-        cooked = self.lock(0.2, 0.01)
-        cooked["positions"][:, 0] *= 0.1
-        self.assertEqual(cook.cut_hair(cooked, "Hair", [[0.0, 1.55, 0.0, 1.0]]), (0, 1))
-        for key in ("positions", "normals", "joint_ids"):           # one point in every pose, whatever its joints do
-            np.testing.assert_allclose(np.ptp(cooked[key], 0), 0, atol=1e-9)
-
     def test_the_band(self):
         """A piece of the band is whole in its middle, comes to nothing at its ends and is not beyond them; its upper edge is
         one arc: it only rises to the middle and falls from it."""
@@ -399,22 +380,6 @@ class Files(unittest.TestCase):
         colour = outs[0][0][..., :3].sum(2)
         self.assertGreater(colour[-1].mean(), colour[0].mean())
         self.assertGreater(outs[0][1].max(), 250)
-
-    def test_the_lids(self):
-        """A line is drawn where it lies on the face, on both eyes, and what was in the picture before is gone."""
-        places = np.array([(x, y, 0.0) for s in (1, -1) for x, y in ((0.02 * s, 1.50), (0.08 * s, 1.50), (0.08 * s, 1.54), (0.02 * s, 1.54))])
-        uvs = np.array([(0.05, 0.9), (0.45, 0.9), (0.45, 0.1), (0.05, 0.1), (0.95, 0.9), (0.55, 0.9), (0.55, 0.1), (0.95, 0.1)])
-        cooked = {"positions": places, "uvs": uvs, "indices": np.array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]),
-                  "materials": [{"name": "Eyeline", "image": 0}], "parts": [{"material": 0, "first": 0, "count": 12}]}
-        data = io.BytesIO()
-        Image.new("RGBA", (128, 64), (255, 0, 0, 255)).save(data, "PNG")
-        images = [(data.getvalue(), "png")]
-        cook.paint_lids(cooked, images, 0, [[[20, 40, 60], [0.03, 1.52, 0.004], [0.07, 1.52, 0.004]]])
-        out = np.asarray(Image.open(io.BytesIO(images[0][0])))
-        self.assertEqual(out.shape, (128, 256, 4))
-        for column in (64, 192):                                    # the middle of each eye
-            self.assertEqual(tuple(out[64, column]), (20, 40, 60, 255))
-            self.assertEqual(out[30, column, 3], 0)
 
     def test_the_ears(self):
         cooked = {"positions": np.array([[0.10, 0, -0.02], [-0.10, 0, -0.02], [0.10, 0, 0.02], [0.05, 0, -0.02]]),
