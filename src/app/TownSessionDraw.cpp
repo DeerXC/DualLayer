@@ -99,6 +99,11 @@ void TownSession::BuildDrawTable(const Frame& frame)
             const int seen = m_things.Reachable(m_player.Feet(), state); // the thing E would use: she looks at it
             motion.lookSet = seen >= 0;
             motion.lookAt = seen >= 0 ? m_things.HandleOf(static_cast<std::size_t>(seen)) : Vec3{};
+            if (m_talk.Running()) // she looks at the one she talks with
+            {
+                motion.lookSet = true;
+                motion.lookAt = {m_talk.At().x, m_talk.At().y + 1.5f, m_talk.At().z};
+            }
             motion.camera = m_camera.Position();
             motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
                 return m_moments.FloorAt(x, z, yTop, yBottom, state, y);
@@ -117,6 +122,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     drawn = AddLines(table, drawn, skinShown); // after the pose: a line in her hand ends at the hand of this frame
+    drawn = AddPeople(table, drawn);
     // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a
     // safe place is no stride)
     const float stride = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
@@ -191,16 +197,28 @@ void TownSession::Render(const Frame& frame)
                          : m_scene.Ties().Held() != nullptr ? prompt::Shown{} // her hands are full: E does nothing else
                                                              : prompt;
             }
+            if (PersonInReach(free) != nullptr)
+            {
+                prompt = {prompt::Kind::Talk, 1.0f};
+            }
             if (m_story && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
                 const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());
                 prompt = lesson != prompt::Kind::Count ? prompt::Shown{lesson, 1.0f} : prompt;
             }
+            if (m_talk.Running())
+            {
+                prompt = {}; // E goes on with the talk, and the line is all there is to read
+            }
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
                      !frame.orbit && !m_book.IsOpen());
             AddHoldRing(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Returning());
-            if (!m_book.IsOpen())
+            if (m_talk.Shown() != nullptr)
+            {
+                DrawTalk();
+            }
+            else if (!m_book.IsOpen())
             {
                 AddWords(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_things.Held().c_str(), m_words.c_str(),
                          std::min(1.0f, m_wordsLeft));

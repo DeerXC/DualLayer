@@ -1,5 +1,5 @@
 // TownEffects.h - what the town loop draws as objects of its own: the sea round the eye, the ring that marks a return
-// after a fall, and a line of bunting.
+// after a fall, a line of bunting and the placeholder of a person.
 // Sea:       one grid before the storm and one after it (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
 //            than the far plane; past its square and the far plane the sky's pass draws the sea on to the horizon with the
 //            grid's own shading (shaders/seawaves.hlsli SeaGridHolds, water.hlsli SeaShade), so the sea has no edge. The
@@ -8,6 +8,7 @@
 // Ring:      a flat torus that spreads on the floor for kRespawnRingSeconds after the body came back to the last place
 //            it stood on.
 // Bunting:   a line of flags between two ends (scene/Ties.h), built every frame.
+// Person:    a cloak, a head and a nose: the placeholder of a person who talks, until the characters are made.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_effects.cpp).
 // UNITS: metres, seconds.
 #pragma once
@@ -17,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace dl::town
 {
@@ -79,6 +81,46 @@ inline int AddRespawnRing(const Vec3& at, float since, scene::SceneObject* out, 
     o.glow = 1.2f * (1.0f - t);
     o.states = scene::kAllStates;
     out[count++] = o;
+    return count;
+}
+
+/// The placeholder of a person at `feet`, the head turned to `headYaw` (the nose shows where), `height` metres tall, in the prop
+/// states `states`. Returns the new count.
+inline int AddPerson(const Vec3& feet, float headYaw, float height, const float (&color)[3], unsigned states,
+                     scene::SceneObject* out, int count, int capacity)
+{
+    constexpr float kHead = 0.24f; // UNITS: metres
+    if (count + 3 > capacity)
+    {
+        return count;
+    }
+    const float body = height - kHead;
+    scene::SceneObject cloak{};
+    cloak.shape = scene::ShapeKind::Cylinder;
+    cloak.position[0] = feet.x;
+    cloak.position[1] = feet.y + 0.5f * body;
+    cloak.position[2] = feet.z;
+    cloak.scale[0] = cloak.scale[2] = 0.42f;
+    cloak.scale[1] = body;
+    std::copy(std::begin(color), std::end(color), cloak.colorSrgb);
+    cloak.states = states;
+    scene::SceneObject head = cloak;
+    head.shape = scene::ShapeKind::Sphere;
+    head.position[1] = feet.y + body + 0.5f * kHead;
+    head.scale[0] = head.scale[1] = head.scale[2] = kHead;
+    head.colorSrgb[0] = 0.86f;
+    head.colorSrgb[1] = 0.70f;
+    head.colorSrgb[2] = 0.58f;
+    scene::SceneObject nose = head;
+    nose.shape = scene::ShapeKind::Cube;
+    nose.position[0] += 0.5f * kHead * std::sin(headYaw);
+    nose.position[2] += 0.5f * kHead * std::cos(headYaw);
+    nose.scale[0] = nose.scale[1] = 0.035f;
+    nose.scale[2] = 0.06f;
+    nose.yaw = headYaw;
+    out[count++] = cloak;
+    out[count++] = head;
+    out[count++] = nose;
     return count;
 }
 

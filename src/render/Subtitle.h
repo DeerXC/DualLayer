@@ -6,9 +6,9 @@
 //          the group's text edge, and the card's bottom lines up with the last row's. Sizes follow the window's
 //          height, so a window of any size shows the same picture.
 // Card:    an instant photo's paper is narrow on three sides and wide below (88 x 107: the picture a square, the
-//          paper under it about a quarter of the height). Until the portraits are made, and until the overlay can
-//          draw a texture (DESIGN 8.7), the picture is a placeholder: a muted colour of the person, a little lighter
-//          or darker by the face, and the face's word pencilled on the paper below.
+//          paper under it about a quarter of the height). Until the portraits are made the picture is a
+//          placeholder: a muted colour of the person, a little lighter or darker by the face, and the face's word
+//          pencilled on the paper below.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
 // Plain C++, no Windows: the layout is tested without a window (tests/test_subtitle.cpp).
 #pragma once

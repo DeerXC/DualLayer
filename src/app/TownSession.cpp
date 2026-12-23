@@ -96,6 +96,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "no line can be untied: %s", error.c_str());
     }
+    LoadTalks();
     m_scene.SetRules(&m_town.rules);
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
@@ -344,6 +345,7 @@ void TownSession::ReloadConfig()
     m_gpu.finder.ReloadShaders(m_gpu.device->GetDevice());
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
+    LoadTalks();
     LogShaderCache();
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);

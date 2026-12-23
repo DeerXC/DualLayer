@@ -46,10 +46,13 @@
 #include "scene/MapMarkers.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
+#include "scene/Portraits.h"
 #include "scene/SceneData.h"
 #include "scene/ScenePlay.h"
 #include "scene/Scenery.h"
 #include "scene/Shove.h"
+#include "scene/Stands.h"
+#include "scene/TalkPlay.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
@@ -168,6 +171,17 @@ class TownSession
     /// The lines as they hang at noon and in the evening, the one in her hands from her hand (the
     /// figure's while it is `shown`, else the place of Hand). The new count of `table`.
     int AddLines(scene::SceneObject* table, int count, bool shown) const;
+    /// The people, what they say and where they stand, read anew (the start and F5). A fault goes to the log and what was read
+    /// before stays.
+    void LoadTalks();
+    /// The person E would talk to, nullptr: none, or her hands are not free (`free`: she walks and no book is open).
+    const stand::Stand* PersonInReach(bool free) const;
+    /// E beside a person, or the next line of a talk: the press is spent on it. Walking off ends the talk.
+    void TalkToPeople(Frame& frame);
+    /// The people of the three moments, placeholders until the characters are made, their heads to her. The new count.
+    int AddPeople(scene::SceneObject* table, int count) const;
+    /// The line said now, as a film's subtitle.
+    void DrawTalk();
     /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.
     Vec3 Hand() const;
     /// The body put at `at` in one frame, looking along it: what remembers the frames before starts again.
@@ -224,6 +238,10 @@ class TownSession
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
+    talk::Talks m_talks;           ///< the people and all they can say
+    stand::Stands m_stands;        ///< where they stand in each moment
+    portraits::Portraits m_portraits;
+    talk::TalkPlay m_talk;         ///< the talk that runs, if any
     bool m_story = false;      ///< a game of the story: the lessons are given
     bool m_fromEye = false;    ///< --from-eye
     float m_finderWarm = 0.0f; ///< 0 .. 1: at a match the finder's frame turns warm and the view settles onto the photo's, eased

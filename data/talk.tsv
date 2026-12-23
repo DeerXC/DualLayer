@@ -2,7 +2,7 @@
 # moment, when, then, speaker, face, line, split by tabs; person, moment, when and then on an entry's first row only.
 # When Nagi talks to someone, the first of that person's entries whose conditions hold is said. tools/font/bake.py
 # bakes the glyphs of the lines; tests/test_talk.cpp checks every name, every flag a talk waits on and every glyph.
-# A start for the author's text: the lines DESIGN 3.11 quotes.
+# A start for the author's text: the lines DESIGN quotes.
 
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each.
@@ -18,5 +18,8 @@ remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考�
 # word passed on, read from the threads' flags
 word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだって
 word.teru	teru	night	flag:aerial		teru		港が閉まったって
+# lines of the threads that DESIGN quotes (8.8 the aerial, 9 Teru at the market)
+noise.kochi	kochi	evening		learn:kochi_noise	kochi		最近ザーザーうるさくてな。天気のせいだろ
+sora.teru	teru	noon			teru		帰ってたのか。ソラには会ったか？
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		今はまだ……

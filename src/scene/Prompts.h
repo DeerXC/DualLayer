@@ -28,6 +28,7 @@ enum class Kind
     Return,  ///< back to the night
     Untie,   ///< a line where it is tied (scene/Ties.h)
     Tie,     ///< the line in her hands, to the place in reach
+    Talk,    ///< a person who has something to say (scene/TalkPlay.h)
     Count
 };
 
@@ -70,6 +71,8 @@ constexpr Text TextOf(Kind k)
         return {"E", "UNTIE"};
     case Kind::Tie:
         return {"E", "TIE"};
+    case Kind::Talk:
+        return {"E", "TALK"};
     case Kind::Count:
         break;
     }

@@ -32,8 +32,10 @@ void TownSession::BookKeys(const Frame& frame)
     m_book.Update(frame.dt, day);
     if (!m_book.IsOpen())
     {
-        // not under the raised camera and not in the ripple: both belong to the moment on the screen
-        if ((q || m) && frame.walking && m_sinking < 0.0f && m_scene.Camera().Raised() <= 0.0f && !m_gpu.models.Switching())
+        // not under the raised camera and not in the ripple: both belong to the moment on the screen; not in a talk, whose Q
+        // is to raise the photos (docs/DESIGN.md 3.11)
+        if ((q || m) && frame.walking && m_sinking < 0.0f && m_scene.Camera().Raised() <= 0.0f && !m_gpu.models.Switching() &&
+            !m_talk.Running())
         {
             OpenBook(m);
         }

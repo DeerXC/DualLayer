@@ -1,0 +1,14 @@
+# stands.tsv - where the people stand (docs/DESIGN.md 3.11, 9); read by src/scene/Stands.h.
+# Columns, split by one tab:
+#   person  a name of data/people.tsv
+#   moment  night, noon or evening
+#   stand   the feet: x y z in metres, the game's axes (y up); ? while the map has no place: the person is then not there
+#   yaw     degrees, 0 north, 90 east, as in data/photos.tsv; ? with the place
+#   idle    what they do: stand, talk, sit or crouch
+#   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
+# The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
+sora	noon	?	?	stand	
+kochi	noon	?	?	sit	
+kochi	evening	?	?	stand	
+kochi	night	?	?	sit	aerial
+kochi	night	?	?	sit	!aerial

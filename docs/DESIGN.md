@@ -245,6 +245,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 | Doubts and can be persuaded | told of a storm tonight, each disbelieves in their own way; shown something checkable, they doubt, believe and act | belief |
 | Passes word on | in a later moment someone talks about it (「スズちゃん、今年は教会の前で歌うんだって」「港が閉まったって」) | conditions of other people's lines, read from the flags |
 
+- A talk that Nagi walks away from is not noted: no flag, no known fact, and a first meeting stays a first meeting. Rejected: noting it at its first line, because she would then know a clue nobody told her.
 - Talk is data. An entry holds who speaks, in which moment, its conditions (flags, the photo shown, known facts, a first meeting or not), a few lines (speaker, the portrait's expression, the text), and the effect when it is done (a flag set, a known fact added). The first entry whose conditions hold is used.
 - The data is in `data/talk.tsv`, outside the code (12.1). Word passed on, remembered words and belief are all the same conditions.
 - The interface is made of three materials only: instant-photo paper, notebook paper and Nagi's handwriting.

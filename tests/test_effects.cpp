@@ -82,6 +82,17 @@ bool Same(const Vec3& a, const Vec3& b)
     return Near(a.x, b.x, 1e-3f) && Near(a.y, b.y, 1e-3f) && Near(a.z, b.z, 1e-3f);
 }
 
+void TestPerson()
+{
+    dl::scene::SceneObject out[4]{};
+    const float grey[3] = {0.5f, 0.5f, 0.5f};
+    CHECK(tn::AddPerson({2.0f, 1.0f, 3.0f}, 1.5707963f, 1.6f, grey, dl::scene::kNoon, out, 0, 4) == 3);
+    CHECK(std::fabs(out[0].position[1] - 0.5f * out[0].scale[1] - 1.0f) < 1e-4f);                // the cloak on the floor
+    CHECK(std::fabs(out[1].position[1] + 0.5f * out[1].scale[1] - 2.6f) < 1e-4f);                // the head at its height
+    CHECK(out[2].position[0] > 2.1f && std::fabs(out[2].position[2] - 3.0f) < 1e-4f);            // the nose to the east
+    CHECK(tn::AddPerson({}, 0.0f, 1.6f, grey, dl::scene::kNoon, out, 2, 4) == 2);                // no room: nothing of them
+}
+
 void TestBunting()
 {
     static SceneObject out[128] = {};
@@ -106,6 +117,7 @@ int main()
 {
     TestSea();
     TestRing();
+    TestPerson();
     TestBunting();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

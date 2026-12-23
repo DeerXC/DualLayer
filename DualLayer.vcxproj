@@ -92,6 +92,7 @@
     <ClCompile Include="src\app\TownSessionDraw.cpp" />
     <ClCompile Include="src\app\TownSessionMap.cpp" />
     <ClCompile Include="src\app\TownSessionScene.cpp" />
+    <ClCompile Include="src\app\TownSessionTalk.cpp" />
     <ClCompile Include="src\app\TownRules.cpp" />
     <ClCompile Include="src\core\Assert.cpp" />
     <ClCompile Include="src\core\Config.cpp" />
@@ -245,6 +246,8 @@
     <ClInclude Include="src\scene\PhotoSpots.h" />
     <ClInclude Include="src\scene\ScenePlay.h" />
     <ClInclude Include="src\scene\Ties.h" />
+    <ClInclude Include="src\scene\Stands.h" />
+    <ClInclude Include="src\scene\TalkPlay.h" />
     <ClInclude Include="src\scene\Viewfinder.h" />
     <ClInclude Include="src\render\Subtitle.h" />
     <ClInclude Include="src\render\NotebookPage.h" />

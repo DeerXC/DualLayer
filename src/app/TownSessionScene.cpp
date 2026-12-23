@@ -45,6 +45,7 @@ void TownSession::PlayScene(Frame& frame)
         }
     }
 
+    TalkToPeople(frame); // before the lines: a talk that runs has every press of E
     TieLines(frame);
 
     ScenePlay::Input in;
@@ -52,7 +53,7 @@ void TownSession::PlayScene(Frame& frame)
     in.camera.raiseHeld = frame.raiseHeld;
     in.camera.shutterPressed = frame.shutterPressed;
     in.camera.allowed = frame.walking && m_player.Grounded() && m_sinking < 0.0f && !m_shove.Holding() && !m_shot.Active() &&
-                        !m_gpu.models.Switching();
+                        !m_gpu.models.Switching() && !m_talk.Running();
     in.camera.feet = here.feet;
     in.camera.yaw = here.yaw;
     in.camera.pitch = here.pitch;

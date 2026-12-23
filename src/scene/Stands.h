@@ -1,0 +1,166 @@
+// Stands.h - where the people stand in each moment (docs/DESIGN.md 3.11): data/stands.tsv read and checked, and who is there
+// as a Day stands. The moments stand still (3.12), so a person has one place in a moment and a row is a place, no walk.
+// Condition: one flag of a thread or a favour. The night is the only moment whose people change by what she did; more than
+//          one flag a row was rejected, as the order of the rows already says which one wins.
+// Gaps:    a row whose place is ? is kept and nobody stands there.
+// Plain C++, no Windows: tested without a window (tests/test_talkplay.cpp).
+// UNITS: metres; degrees in the file, radians here.
+#pragma once
+
+#include "scene/Camera.h"
+#include "scene/Day.h"
+#include "scene/Talk.h"
+#include "scene/Tsv.h"
+
+#include <algorithm>
+#include <cmath>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace dl::stand
+{
+
+enum class Idle
+{
+    Stand,
+    Talk,
+    Sit,
+    Crouch,
+};
+
+struct Stand
+{
+    std::string person;
+    day::Moment moment = day::Moment::Noon;
+    bool placed = false;
+    Vec3 feet{};
+    float yaw = 0.0f; ///< UNITS: radians
+    Idle idle = Idle::Stand;
+    std::string flag; ///< "": always
+    bool negated = false;
+};
+
+/// How far the head of someone at `feet`, whose body faces `yaw`, turns toward Nagi at `her` (DESIGN 3.11): at most 60 degrees to
+/// a side, all of it within 2.5 m and none beyond 4.5 m. Let go again when she is behind, where the nearer side changes from
+/// one to the other. No memory: it moves smoothly because she does. UNITS: radians, positive to the right.
+inline float HeadTurn(const Vec3& feet, float yaw, const Vec3& her)
+{
+    constexpr float kMost = 1.0472f;
+    constexpr float kPi = 3.14159265f;
+    const float dx = her.x - feet.x;
+    const float dz = her.z - feet.z;
+    const float turn = std::remainder(std::atan2(dx, dz) - yaw, 2.0f * kPi);
+    const float close = std::clamp((4.5f - std::hypot(dx, dz)) / 2.0f, 0.0f, 1.0f);
+    const float ahead = std::clamp((kPi - std::fabs(turn)) / (kPi - 2.0f * kMost), 0.0f, 1.0f); // 1 up to 120 degrees
+    return std::clamp(turn, -kMost, kMost) * close * close * (3.0f - 2.0f * close) * ahead;
+}
+
+class Stands
+{
+  public:
+    /// The rows, from the text of data/stands.tsv, every name checked against `people`. On a fault: false, `error` names
+    /// the line, and the rows of before are kept.
+    bool Parse(const std::string& table, const talk::Talks& people, std::string& error)
+    {
+        std::vector<Stand> rows;
+        const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+                                     { return Add(rows, cells, number, people, error); });
+        if (ok)
+        {
+            m_rows = rows;
+        }
+        return ok;
+    }
+
+    bool Load(const char* path, const talk::Talks& people, std::string& error)
+    {
+        std::string text;
+        return tsv::ReadFile(path, text, error) && Parse(text, people, error);
+    }
+
+    const std::vector<Stand>& All() const
+    {
+        return m_rows;
+    }
+
+    /// The people there in `moment` as `day` stands: for each the first row whose condition holds, if it has a place.
+    std::vector<const Stand*> There(day::Moment moment, const day::Day& day) const
+    {
+        std::vector<const Stand*> out;
+        std::vector<std::string> done;
+        for (const Stand& s : m_rows)
+        {
+            const bool holds = s.flag.empty() || day.Has(s.flag) != s.negated;
+            if (s.moment != moment || !holds || std::find(done.begin(), done.end(), s.person) != done.end())
+            {
+                continue;
+            }
+            done.push_back(s.person);
+            if (s.placed)
+            {
+                out.push_back(&s);
+            }
+        }
+        return out;
+    }
+
+  private:
+    std::vector<Stand> m_rows;
+
+    static bool Add(std::vector<Stand>& rows, const std::vector<std::string>& cells, int number, const talk::Talks& people,
+                    std::string& error)
+    {
+        if (cells.size() != 6)
+        {
+            return tsv::Fail(error, number, "a stand has six columns: person, moment, stand, yaw, idle, when");
+        }
+        Stand s;
+        s.person = cells[0];
+        if (people.FindPerson(s.person) == nullptr || s.person == talk::kPlayer)
+        {
+            return tsv::Fail(error, number, "no person " + s.person + " to meet in data/people.tsv");
+        }
+        if (!day::MomentOf(cells[1], s.moment))
+        {
+            return tsv::Fail(error, number, "a moment is night, noon or evening");
+        }
+        if (cells[2] != "?" || cells[3] != "?")
+        {
+            std::istringstream place(cells[2] + " " + cells[3]);
+            std::string rest;
+            if (!(place >> s.feet.x >> s.feet.y >> s.feet.z >> s.yaw) || (place >> rest) ||
+                !std::isfinite(s.feet.x + s.feet.y + s.feet.z + s.yaw))
+            {
+                return tsv::Fail(error, number, "a place is x y z and a yaw, or ? and ?");
+            }
+            s.yaw *= 0.017453293f;
+            s.placed = true;
+        }
+        const char* idles[] = {"stand", "talk", "sit", "crouch"};
+        const auto* idle = std::find(std::begin(idles), std::end(idles), cells[4]);
+        if (idle == std::end(idles))
+        {
+            return tsv::Fail(error, number, "an idle is stand, talk, sit or crouch");
+        }
+        s.idle = static_cast<Idle>(idle - std::begin(idles));
+        s.negated = !cells[5].empty() && cells[5][0] == '!';
+        s.flag = cells[5].substr(s.negated ? 1 : 0);
+        const std::vector<std::string>& flags = day::Threads();
+        if ((s.negated || !s.flag.empty()) && std::find(flags.begin(), flags.end(), s.flag) == flags.end())
+        {
+            return tsv::Fail(error, number, "no flag of a thread or a favour is called " + s.flag);
+        }
+        for (const Stand& other : rows)
+        {
+            if (other.person == s.person && other.moment == s.moment && (other.flag.empty() || (other.flag == s.flag && other.negated == s.negated)))
+            {
+                return tsv::Fail(error, number, "a row before it is always used first");
+            }
+        }
+        rows.push_back(s);
+        return true;
+    }
+};
+
+} // namespace dl::stand
