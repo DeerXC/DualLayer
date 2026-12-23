@@ -9,10 +9,13 @@ import functools
 from pathlib import Path
 
 import numpy as np
+import shapely
+from shapely.geometry import LineString
 
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
+from island.geo import spline
 from island.parts import beds, grass, harbour, lighthouse, looks, planting, q2, q4, scenes
 
 from . import art, png
@@ -156,9 +159,13 @@ def ground_of(t, kinds):
 def shore_of(t):
     """The distance of the sea from the coast (dlt.TownFile.shore, docs/DESIGN.md 6.6): the terrain's distance to the coast polygon (terrain.ground d_out) at
     each point of its grid, in steps of land.SHORE metres, held at 255. The texels' centres are the grid's points, so the map's edge lies half a point outside
-    land.BOX; the island's y is the game's z. The glowing sea reads it, so the glow of the shore follows the island's outline, and what stands in the water has none."""
+    land.BOX; the island's y is the game's z. The glowing sea reads it, so the glow of the shore follows the island's outline and
+    the mole's, on whose stone the sea breaks as on the coast; posts and hulls, which stand in the water, are not in it."""
     step = L.SHORE["step"]
-    distances = np.minimum(np.rint(t["d_out"] / step), 255).astype(np.uint8)
+    mole = LineString(spline(spec.MOLE, 60)).buffer(spec.MOLE_WIDTH / 2, cap_style="flat")
+    rows, cols = np.indices(t["d_out"].shape)
+    metres = np.minimum(t["d_out"], shapely.distance(shapely.points(T.X0 + cols * T.RES, T.Y0 + rows * T.RES), mole))
+    distances = np.minimum(np.rint(metres / step), 255).astype(np.uint8)
     return (T.RES, T.X0 - 0.5 * T.RES, T.Y0 - 0.5 * T.RES, step, distances)
 
 

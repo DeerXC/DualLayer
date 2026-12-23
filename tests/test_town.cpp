@@ -847,14 +847,16 @@ void TestShore()
     const float east = s.x0 + s.texel * static_cast<float>(s.nx);
     const float north = s.z0 + s.texel * static_cast<float>(s.nz);
     CHECK(s.Valid() && s.x0 < -80.0f && s.z0 < -65.0f && east > 75.0f && north > 65.0f);
-    // the middle of the quay's face is at z -26 for x 11: 3 m behind it is land, 10 m in front of it is 10 m out
+    // the middle of the quay's face is at z -26 for x 11: 3 m behind it is land, 5 m in front of it is 5 m out
     CHECK(s.MetresAt(11.0f, -23.0f) == 0.0f);
-    std::printf("  shore: %d x %d texels of %.2f m; 10 m off the quay %.2f m\n", s.nx, s.nz, static_cast<double>(s.texel),
-                static_cast<double>(s.MetresAt(11.0f, -36.0f)));
-    CHECK(std::fabs(s.MetresAt(11.0f, -36.0f) - 10.0f) < 0.5f && s.MetresAt(-500.0f, 0.0f) == 255.0f * s.step);
+    std::printf("  shore: %d x %d texels of %.2f m; 5 m off the quay %.2f m\n", s.nx, s.nz, static_cast<double>(s.texel),
+                static_cast<double>(s.MetresAt(11.0f, -31.0f)));
+    CHECK(std::fabs(s.MetresAt(11.0f, -31.0f) - 5.0f) < 0.5f && s.MetresAt(-500.0f, 0.0f) == 255.0f * s.step);
+    // the mole is coast too (the sea breaks on its stone), and past it the distance grows out to the open sea
+    CHECK(s.MetresAt(11.0f, -45.0f) == 0.0f && std::fabs(s.MetresAt(11.0f, -41.0f) - 2.0f) < 0.7f);
     bool rising = true;
     float last = 0.0f;
-    for (float z = -26.5f; z > -60.0f; z -= 0.5f)
+    for (float z = -47.5f; z > -69.0f; z -= 0.5f)
     {
         const float d = s.MetresAt(11.0f, z);
         rising = rising && d >= last;

@@ -147,23 +147,24 @@ float SeaHitAt(float2 rest, float metres, float shallow)
 // The glow of the sea from inside (seaglow.hlsli, DESIGN 6.6) at the place at rest `rest`, seen along v, `footprint` metres a pixel,
 // `metres` from the coast, over `shallow` metres of water above what stands in it (the depth behind the water): the energy there with
 // the grain of its sparkles, the energy read under the surface along the view (it slides against the surface as the eye moves: a glow
-// in the water, not on it), the flash where the last crest of the swell met a post or a hull (SeaHitAt), and the rare crests breaking
-// on the open sea (SeaCaps); the light in the water, but for that under it, gathered into the strokes of the
-// sea (SeaStrokes, `foot` the pixel's SeaFootprint); fainter `away` metres from the eye (SeaGlowAway).
+// in the water, not on it), the flash where the last crest of the swell met a post or a hull (SeaHitAt), and the crests that spill
+// off the coast (SeaRollers) and on the open sea (SeaCaps); for a low eye the light near the coast gathered into the strokes of
+// the sea (SeaStrokes, `foot` the pixel's SeaFootprint; SeaFromAbove); fainter `away` metres from the eye (SeaGlowAway).
 float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow, float away, float4 foot)
 {
     const float lean = 1.0 / max(v.y, 0.2); // metres along the water a metre down, as a part of v's own
     const float2 down = -v.xz * lean * SEA_UNDER_DEPTH;
     const float under = 0.65 * SeaEnergyAt(rest + down) + 0.35 * SeaEnergyAt(rest + down * 2.0);
     const float hit = SeaHitAt(rest, metres, shallow);
-    const float caps = SeaCaps(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, seaEnergy.x, footprint);
-    float energy = SeaEnergyAt(rest) + hit;
+    const float high = SeaFromAbove(v.y * away);
+    const float caps = SeaCaps(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, seaEnergy.x, foot.w);
+    float energy = SeaEnergyAt(rest) + hit + SeaRollers(rest.x, rest.y, metres, time, seaEnergy.x, foot.w);
     if (energy > 0.0)
     {
-        energy *= lerp(SEA_STROKE_GAP, 1.0, SeaStrokes(rest.x, rest.y, time, foot));
+        energy *= lerp(lerp(SEA_STROKE_GAP, 1.0, high), 1.0, SeaStrokes(rest.x, rest.y, time, foot));
     }
     energy += caps;
-    return SeaGlowLight(energy * seaEnergy.y, SeaGrain(rest.x, rest.y, time, footprint), under * seaEnergy.y, seaGlow.rgb) * SeaGlowAway(away);
+    return SeaGlowLight(energy * seaEnergy.y, SeaGrain(rest.x, rest.y, time, footprint), under * seaEnergy.y, seaGlow.rgb) * SeaGlowAway(away, high);
 }
 
 // The light the glowing sea throws on a face at p (normal n) just over the water (seaglow.hlsli SeaSpill): the energy of the water in

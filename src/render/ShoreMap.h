@@ -2,10 +2,10 @@
 
 // ShoreMap.h - the distance of the sea from the coast, for the glow of the shore on the clear night (docs/DESIGN.md 6.6).
 // Data:    written by the map tool into the town file (version 25, tools/map/dlt.py, tools/map/town shore_of: the
-//          terrain's distance to the coast polygon in steps of island/land.py SHORE), read by scene/Town.h, uploaded by
+//          terrain's distance to the coast polygon or the mole in steps of island/land.py SHORE), read by scene/Town.h, uploaded by
 //          render/ModelsMeshes.cpp SetShore as an R8_UNORM texture that the water reads filtered (a distance between two
 //          texels is the mean of theirs).
-// Why:     the glow of the shore is a band of the sea near the island's outline. Measured from the depth of the picture
+// Why:     the glow of the shore is a band of the sea near the outline of the island and its mole. Measured from the depth of the picture
 //          behind the water, the band widened at a grazing view and ringed every post and pile of the quay; the outline
 //          drawn once does neither (posts are not in it) and holds still when the camera moves.
 // Plain data, no Direct3D: tested without a window (tests/test_town.cpp).

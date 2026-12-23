@@ -3297,7 +3297,7 @@ void TestSeaStamps()
         {
             for (int j = 0; j < 40; ++j)
             {
-                const float x = i * 1.5f;
+                const float x = i * 4.5f; // 180 m: several patches of the plankton
                 const float metres = j * 0.25f;
                 float& e = energy[static_cast<std::size_t>(i * 40 + j)];
                 e = e * keep + SeaStamps(x, metres, metres, t) * dt;
@@ -3331,8 +3331,24 @@ void TestSeaStamps()
     std::printf("  sea glow: of the coast's lit water %.1f%% turns toward the core, %.1f%% is white\n", 100.0f * coreShare, 100.0f * whiteShare);
     // a clear white-cyan core in the strongest breakers and the wash, but no whole area white
     CHECK(coreShare > 0.15f && coreShare < 0.35f && whiteShare > 0.04f && whiteShare < 0.15f);
-    // the open sea (no coast near): mostly dark, a few faint crests breaking, drawn without history (SeaCaps); the same share lit where
-    // a pixel covers a third of a metre far away as near, so the far sea has its flashes too
+    // the crests that run in to the coast (SeaRollers): most light near it, less farther out, none past SEA_ROLL_TO nor on the land
+    float out[3] = {};
+    for (int k = 0; k < 60000; ++k)
+    {
+        const float x = 0.37f * static_cast<float>(k % 600);
+        const float metres = 8.0f * (static_cast<float>(k % 1000) + 0.5f) / 1000.0f;
+        const float t = 50.0f + 0.013f * static_cast<float>(k);
+        for (int band = 0; band < 3; ++band)
+        {
+            const float m = metres + 8.0f * static_cast<float>(band);
+            out[band] += SeaRollers(x, m, m, t, fade, 0.05f) / 60000.0f;
+        }
+    }
+    std::printf("  sea glow: the crests running in, mean energy %.3f within 8 m, %.3f to 16 m, %.3f to 24 m\n", out[0], out[1], out[2]);
+    CHECK(out[0] > 2.0f * out[1] && out[1] > 4.0f * out[2] && out[2] > 0.0f);
+    CHECK(SeaRollers(3.0f, 4.0f, 0.0f, 7.0f, fade, 0.05f) == 0.0f && SeaRollers(3.0f, 4.0f, SEA_ROLL_TO, 7.0f, fade, 0.05f) == 0.0f);
+    // the open sea (no coast near): mostly dark, a few faint crests spilling, drawn without history (SeaCaps); the same share lit where
+    // a pixel covers a third of a metre far away as near, so the far sea has its bands too
     const auto openSea = [&](float footprint, float& brightest) {
         int darkCount = 0;
         int counted = 0;
@@ -3341,7 +3357,7 @@ void TestSeaStamps()
             const float t = 300.0f + 0.5f * static_cast<float>(f);
             for (int k = 0; k < 80 * 80; ++k)
             {
-                const float x = 200.0f + static_cast<float>(k % 80) * 2.0f; // 160 m: several gusts of the wind
+                const float x = 200.0f + static_cast<float>(k % 80) * 2.0f; // 160 m: some gusts of the wind
                 const float z = -150.0f + static_cast<float>(k / 80) * 2.0f;
                 const float e = SeaCaps(x, z, 25.5f, t, height, length, heading, fade, footprint);
                 darkCount += e < dark ? 1 : 0;
@@ -3372,6 +3388,34 @@ void TestSeaStamps()
     }
     std::printf("  sea glow: the open sea's largest change in a frame %.3f\n", jump);
     CHECK(jump > 0.0f && jump < 0.25f);
+    // no row of even dots: along one crest the light keeps its level over metres (an arc is long), and ends softly
+    float step = 0.0f;
+    for (int k = 0; k < 20000; ++k)
+    {
+        const float x = 200.0f + static_cast<float>(k % 200) * 0.7f;
+        const float z = -150.0f + static_cast<float>(k / 200) * 0.7f;
+        const float ax = std::cos(heading); // a metre along the fronts of the swell
+        const float az = -std::sin(heading);
+        step = std::max(step, std::fabs(SeaCaps(x + ax, z + az, 25.5f, 301.0f, height, length, heading, fade, 0.01f) -
+                                        SeaCaps(x, z, 25.5f, 301.0f, height, length, heading, fade, 0.01f)));
+    }
+    std::printf("  sea glow: the open sea's largest change over a metre of a crest %.3f\n", step);
+    CHECK(step < 0.3f);
+    // the noise under the bands: neighbouring cells agree on the corner they share, far from the origin too; spread over 0 .. 1
+    float seam = 0.0f;
+    float least = 1.0f;
+    float most = 0.0f;
+    for (int k = -400; k < 400; ++k)
+    {
+        const float x = static_cast<float>(k);
+        const float z = 0.37f * static_cast<float>(k);
+        seam = std::max(seam, std::fabs(SeaNoise(x - 0.001f, z) - SeaNoise(x + 0.001f, z)));
+        least = std::min(least, SeaNoise(x, z));
+        most = std::max(most, SeaNoise(x, z));
+    }
+    CHECK(seam < 0.01f && least >= 0.0f && least < 0.1f && most > 0.9f && most <= 1.0f);
+    // the high eye: sees the far glow better than the low one
+    CHECK(SeaFromAbove(2.0f) == 0.0f && SeaFromAbove(58.0f) == 1.0f && SeaGlowAway(120.0f, 1.0f) > 1.5f * SeaGlowAway(120.0f, 0.0f));
     // the traveller: nothing out of the water, a little standing in it, more walking, a burst where the feet go in
     CHECK(dl::SeaStirEnergy(0.2f, 0.0f, 1.0f, dt, false) == 0.0f && dl::SeaStirEnergy(-3.0f, 0.0f, 1.0f, dt, true) == 0.0f);
     CHECK(dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true) > 0.0f &&
@@ -3477,8 +3521,8 @@ void TestSeaGlow()
     CHECK(spreadNear > 2.0f && spreadMid < spreadNear && spreadFar < spreadMid && spreadFar > 0.3f);
     CHECK(SeaGrainLevel(0.002f) == 0.0f && SeaGrainLevel(0.2f) > SeaGrainLevel(0.03f));
     // the glow is whole near the eye and fainter far away, into the haze of the night
-    CHECK(SeaGlowAway(5.0f) == 1.0f && SeaGlowAway(SEA_GLOW_NEAR) == 1.0f && SeaGlowAway(100.0f) < SeaGlowAway(50.0f) &&
-          SeaGlowAway(300.0f) < 0.25f && SeaGlowAway(300.0f) > 0.1f);
+    CHECK(SeaGlowAway(5.0f, 0.0f) == 1.0f && SeaGlowAway(SEA_GLOW_NEAR, 0.0f) == 1.0f && SeaGlowAway(100.0f, 0.0f) < SeaGlowAway(50.0f, 0.0f) &&
+          SeaGlowAway(300.0f, 0.0f) < 0.25f && SeaGlowAway(300.0f, 0.0f) > 0.1f);
     // a faint glow is mostly sparkles, a core almost even: the same energy and grain give less spread at the core
     const float3 faintSpot = SeaGlowLight(0.2f, 4.0f, 0.0f, core);
     const float3 faintGap = SeaGlowLight(0.2f, 0.0f, 0.0f, core);

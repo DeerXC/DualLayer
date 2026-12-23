@@ -367,6 +367,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Climbing is gone: no clamber, no grips, no hands on a ledge; what is over 1.35 m is a wall, and the crates to the shed's roof are four jumps of 1.1 m (2026-12-23; DESIGN 3.7, 7.4, `scene/Player.h`, `spec.CRATES`, town file version 30).
 - The legs in the air turn without a snap (2026-12-23; `tools/skin/keyed.py` settle_legs, ARCHITECTURE The keyed motion).
 - The skirt lifted by the legs: each column of its cage turns whole about the waistband by the most a thigh asks for, in place of the cloth on the GPU, which twitched and wrapped the thigh (2026-12-23, DESIGN 6.7, ARCHITECTURE The skirt, `render/Skirt.h`).
+- The glowing sea seen from the heights: bent bands of light along the coast and the mole, long faint arcs on the open sea in place of rows of dots (2026-12-23; `shaders/seaglow.hlsli`, DESIGN 6.6).
 
 ## m1-models (done, 2026-11-17)
 
