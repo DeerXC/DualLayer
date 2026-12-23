@@ -346,7 +346,7 @@ For the program it is a table: each name belongs to a flag.
 - The album holds 5 by 2 instant photos, drawn the same way as the photos shown in the hand; a click turns one over to its back.
 - What she knows: one **known fact** per line, recorded by itself and read as a condition of talk, in Nagi's handwriting (a second open-source font, baked with the glyph atlas of 3.11).
 - Rejected: a map on a screen of its own, because one key and one book make one interface less. No score and no counter.
-- When a line is added, a small notebook icon appears in a corner with the start of the line and the sound of a pencil, for about 3 s; the new line keeps a pencil dot until the player has seen it. Rejected: the whole line in the middle of the screen, because it interrupts the picture. Today's "J NOTEBOOK *" and its line of 7 s give way to this.
+- When a line is added, a small notebook icon appears in a corner with the start of the line and the sound of a pencil, for about 3 s; the new line keeps a pencil dot until the player has seen it. Rejected: the whole line in the middle of the screen, because it interrupts the picture.
 - Saving: one slot, saved by itself on each return to the night: the flags of the threads and favours, the known facts, whom she talked with in which moment. The moments stand still, so no time of day is saved. The format: 12.1.
 - The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes.
 

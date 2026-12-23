@@ -91,8 +91,8 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | right button (held) | raise the camera to the eye |
 | left button | the shutter: into a photo when it lines up with the world and the frame is warm |
 | Tab (held 1 s) | from a photo's moment back to the night |
-| J | notebook |
-| M | map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
+| Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over |
+| M | the notebook's map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | R | back to the last place the body stood still on |
 | Esc | free the mouse; a second Esc quits |
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
@@ -123,9 +123,9 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-38 | Body | walk, sprint, stop, jump, drop off a roof | weight without float; one jump height; a long fall costs a short recovery |
 | E-39 | Push | in A grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
 | E-40 | Ledges | jump at ledges and walls of several heights | ledges up to 1.35 m are jumped onto; higher ones are walls |
-| E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
+| E-42 | Notebook | press Q, turn with A and D, click the tabs and a photo, press M | the list, the album with N1's picture, what she knows, the map; a photo shows its back; Q or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
-| E-49 | First minute | start the game and wait | on the pier no line shows; the notebook mark appears |
+| E-49 | First minute | start the game and wait | no line shows and the corner is empty |
 | E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side |
 
 ## The map tool

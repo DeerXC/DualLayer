@@ -20,11 +20,24 @@ BACK TO THE NIGHT	夜に戻る
 UNTIE	ほどく
 TIE	結ぶ
 
+# placeholders until the author's words come: the pages of the notebook and the headings of the list (scene/NotebookPages.h,
+# data/lost.tsv)
+lost that night	あの夜の行方不明者
+the album	アルバム
+what she knows	わかったこと
+the map	島の地図
+list	一覧
+album	写真
+knows	手がかり
+map	地図
+the boats	漁船
+the quay	岸壁
+the stair	階段
+the fish shop	魚屋
+
 # the fixed words of the screen (scene/Words.h)
 HANDS FULL	手がふさがっている
 HOLDING:	持ち物：
-J NOTEBOOK *	J 手帳 *
-NOTEBOOK   J CLOSE	手帳　　J 閉じる
 ZOOM +	拡大
 ZOOM -	縮小
 CENTER	中央
@@ -32,12 +45,6 @@ MARK	印
 TYPE	種類
 ZOOM	拡大・縮小
 CLOSE	閉じる
-
-# the notebook (scene/Notebook.h)
-WHY COULD NOBODY GET UP?	なぜ誰も上がれなかったのか
-THE STALL STAIR IS BURIED UNDER ITS LINTEL.	屋台の階段が、まぐさ石の下に埋もれている。
-WHY WAS THE LIGHTHOUSE DARK?	灯台はなぜ暗かったのか
-THE LIGHTHOUSE IS DARK.	灯台が暗い。
 
 # what the prompt calls each thing (island/parts/looks.py LABELS)
 fisherman	漁師

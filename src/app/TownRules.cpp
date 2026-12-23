@@ -73,7 +73,7 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
 }
 
 void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
-               const Player& player, int solidState, town::Notebook& notebook, std::string& words, float& wordsLeft)
+               const Player& player, int solidState, std::string& words, float& wordsLeft)
 {
     const int which = things.Reachable(player.Feet(), solidState);
     if (which < 0)
@@ -109,10 +109,6 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
         break;
     case TR::Read:
         DL_LOG_INFO("Stage", "%s: read", name);
-        if (notebook.Add(def.item, words))
-        {
-            DL_LOG_INFO("Stage", "the notebook has a new line under %s", def.item.c_str());
-        }
         break;
     case TR::OnlyInPast:
         DL_LOG_INFO("Stage", "%s: nothing done in the present changes it", name);

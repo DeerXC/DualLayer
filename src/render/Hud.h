@@ -7,7 +7,6 @@
 
 #include "core/Text.h"
 #include "render/OverlayBatch.h"
-#include "scene/Notebook.h"
 #include "scene/Prompts.h"
 #include "scene/Words.h"
 
@@ -220,9 +219,7 @@ inline std::vector<std::string> WrapText(const std::string& text, std::size_t ce
 // WHY not `small`: <windows.h> (rpcndr.h) defines `small` as `char`, so a variable of that name does not compile in the game (it did in the tests, which do not include it).
 /// What the hands hold (top right) and the last line read or heard (above the prompt): the words of the marks, the
 /// people and the things of the town (scene/Things.h). `held` "" : nothing. `line` "" : none; `lineAlpha` 0 .. 1 fades it.
-/// `unread`: the notebook has a line that has not been looked at: a noteUnit mark under the hands says so (J opens it).
-inline void AddWords(OverlayBatch& hud, int width, int height, const char* held, const char* line, float lineAlpha,
-                     bool unread = false)
+inline void AddWords(OverlayBatch& hud, int width, int height, const char* held, const char* line, float lineAlpha)
 {
     const float w = static_cast<float>(width);
     const float h = static_cast<float>(height);
@@ -235,14 +232,6 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
         const float x = w - tw - 4.0f * noteUnit;
         hud.AddRect(x - 2.0f * noteUnit, 0.0f, tw + 4.0f * noteUnit, OverlayBatch::TextHeight(noteUnit) + 3.0f * noteUnit, {0.0f, 0.0f, 0.0f, 0.35f});
         hud.AddText(x, 1.5f * noteUnit, noteUnit, text.c_str(), {1.0f, 0.86f, 0.45f, 0.9f});
-    }
-    if (unread)
-    {
-        const char* text = text::Say(words::kNotebookUnread);
-        const float tw = OverlayBatch::TextWidth(text, noteUnit);
-        const float y = OverlayBatch::TextHeight(noteUnit) + 4.5f * noteUnit;
-        hud.AddRect(w - tw - 6.0f * noteUnit, y, tw + 4.0f * noteUnit, OverlayBatch::TextHeight(noteUnit) + 3.0f * noteUnit, {0.0f, 0.0f, 0.0f, 0.30f});
-        hud.AddText(w - tw - 4.0f * noteUnit, y + 1.5f * noteUnit, noteUnit, text, {1.0f, 0.86f, 0.45f, 0.85f});
     }
     if (line != nullptr && line[0] != '\0' && lineAlpha > 0.0f)
     {
@@ -261,63 +250,6 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
         {
             hud.AddText(x0, y0 + rowH * static_cast<float>(k), noteUnit, rows[k].c_str(), {1.0f, 1.0f, 1.0f, lineAlpha});
         }
-    }
-}
-
-/// The notebook, as a page over the view (J): the pages that are open, each with its question and its lines.
-inline void AddNotebook(OverlayBatch& hud, int width, int height, const town::Notebook& book)
-{
-    const float w = static_cast<float>(width);
-    const float h = static_cast<float>(height);
-    const float unit = std::max(2.0f, std::floor(h / 320.0f));
-    const float noteUnit = std::max(2.0f, std::floor(unit * 0.7f));
-    const float pad = 4.0f * noteUnit;
-    const float pw = std::min(w - 2.0f * pad, 90.0f * OverlayBatch::CellWidth(noteUnit));
-    const float x = std::floor(0.5f * (w - pw));
-    const float y = pad;
-    hud.AddRect(x, y, pw, h - 2.0f * pad, {0.93f, 0.89f, 0.78f, 0.93f});
-    hud.AddFrame(x, y, pw, h - 2.0f * pad, std::max(1.0f, noteUnit * 0.5f), {0.35f, 0.27f, 0.18f, 1.0f});
-    const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((pw - 2.0f * pad) / OverlayBatch::CellWidth(noteUnit))));
-    const float rowH = OverlayBatch::TextHeight(noteUnit) + 2.0f * noteUnit;
-    float cy = y + pad;
-    const float limit = y + h - 2.0f * pad - pad - rowH;
-    hud.AddText(x + pad, cy, noteUnit, text::Say(words::kNotebookHead), {0.35f, 0.27f, 0.18f, 1.0f});
-    cy += 2.0f * rowH;
-    for (std::size_t p = 0; p < town::kNotePageCount; ++p)
-    {
-        if (!book.IsOpen(p))
-        {
-            continue;
-        }
-        std::vector<std::string> rows = WrapText(text::Say(town::kNotePages[p].title), chars);
-        std::vector<std::string> lines;
-        lines.push_back(text::Say(town::kNotePages[p].first));
-        for (const std::string& l : book.Lines(p))
-        {
-            lines.push_back(text::Say(l.c_str()));
-        }
-        for (const std::string& r : rows)
-        {
-            if (cy > limit)
-            {
-                return;
-            }
-            hud.AddText(x + pad, cy, noteUnit, r.c_str(), {0.60f, 0.20f, 0.12f, 1.0f});
-            cy += rowH;
-        }
-        for (const std::string& l : lines)
-        {
-            for (const std::string& r : WrapText("- " + l, chars))
-            {
-                if (cy > limit)
-                {
-                    return;
-                }
-                hud.AddText(x + pad, cy, noteUnit, r.c_str(), {0.15f, 0.12f, 0.10f, 1.0f});
-                cy += rowH;
-            }
-        }
-        cy += rowH;
     }
 }
 

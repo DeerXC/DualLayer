@@ -332,7 +332,7 @@ else
             $onPier = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-State "start") -match $quayPlaces)
             Add-Result "starts on the pier" (Verdict $onPier) ("eye height {0}, the harbour in the state" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
             Add-Result "walking is the default (Q-15)" (Verdict (Says "start" "| walk")) "the state says walk"
-            Add-Result "empty hands, a notebook (first minute)" (Verdict ((Says "start" "holding nothing") -and (Says "start" "notebook 1 page"))) "the state says holding nothing and one page of the notebook (the dark lighthouse)"
+            Add-Result "empty hands, a notebook (first minute)" (Verdict ((Says "start" "holding nothing") -and (Says "start" "knows 0"))) "the state says holding nothing, and no fact is known yet"
             Add-Result "light on (E-21)" (Verdict (Says "start" "light full")) "the state says light full (the shadows, the lamps and the shoulder are in the picture)"
             $p1 = Get-Body "walked"
             if ($p0 -and $p1)

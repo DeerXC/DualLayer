@@ -1,11 +1,12 @@
-// MapView.h - the map: the plan of the island on a sheet of paper (docs/DESIGN.md 10.4). Drawn into an OverlayBatch, so
+// MapView.h - the map: the plan of the island on a page of the notebook (render/Book.h, docs/DESIGN.md 10.4). Drawn into an OverlayBatch, so
 //            it needs no new pass.
 // Shapes:    the plan is a grid of 0.5 m cells, but the map never shows the cells: every ink is drawn as a smooth
 //            shape (the grid is averaged over 2 x 2 cells and cut along the half level, so a staircase of cells
 //            becomes a straight edge and a corner is cut).
 // Ink:       the whole island is inked from the first frame: Nagi grew up there and knows all of it. No ring and no
 //            mark of a place to go to (the design's rings for the places that a clue speaks of are not built).
-// Holds:     the player (an arrow that points the way the camera looks), the things that change in the
+// Holds:     the spots of the photos she has entered and, when help names a place, a circle there (docs/DESIGN.md 10.9),
+//            both in pencil; the player (an arrow that points the way the camera looks), the things that change in the
 //            state they are in (not the papers and the marks: they are what the player has to find), the markers the
 //            player left (six shapes, scene/MapMarkers.h). Never: a corner minimap, a list,
 //            or what to do. No words but the keys and the buttons.
@@ -34,6 +35,9 @@
 
 namespace dl
 {
+inline constexpr float kButtonGap = 0.02f;  ///< between the plan and its buttons, a part of the plan's size
+inline constexpr float kButtonPart = 0.25f; ///< a button's width, a part of the plan's size
+
 /// Where the paper goes and what part of the plan it shows. `valid` is false without a town or a screen. With a plan
 /// the window shows the whole plan (zoom 1), or a part of it (zoom up to 4), never beyond the plan's edge and its
 /// margin.
@@ -45,8 +49,6 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
     {
         return f;
     }
-    f.screenW = width;
-    f.screenH = height;
     const town::Plan& plan = s.town->plan;
     const float zoom = std::isfinite(s.zoom) ? std::clamp(s.zoom, 1.0f, md::kMaxZoom) : 1.0f;
     if (plan.Valid())
@@ -111,9 +113,12 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
         f.wx0 = 0.5f * (x0 + x1) - 0.5f * f.extent;
         f.wz1 = 0.5f * (z0 + z1) + 0.5f * f.extent;
     }
-    f.size = std::floor(0.80f * static_cast<float>(std::min(width, height)));
-    f.px = std::floor(0.5f * (static_cast<float>(width) - f.size));
-    f.py = std::floor(0.5f * (static_cast<float>(height) - f.size) - 0.03f * static_cast<float>(height));
+    f.page = s.page.w > 0.0f ? s.page : MapPage{0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)};
+    // the plan and the column of buttons side by side in the page, the keys under them
+    const float column = kButtonGap + kButtonPart + 0.10f; // and a margin on both sides
+    f.size = std::floor(std::min(0.86f * f.page.h, f.page.w / (1.0f + column)));
+    f.px = std::floor(f.page.x + 0.5f * (f.page.w - f.size * (1.0f + kButtonGap + kButtonPart)));
+    f.py = std::floor(f.page.y + 0.048f * f.page.h);
     f.valid = f.size > 8.0f;
     return f;
 }
@@ -121,13 +126,9 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
 /// Where button `k` is: x, y, width, height in pixels.
 inline void MapOptionRect(const MapFrame& f, int k, float& x, float& y, float& w, float& h)
 {
-    w = std::max(120.0f, f.size * 0.27f);
-    h = std::max(26.0f, f.size * 0.052f);
-    x = f.px + f.size + 14.0f;
-    if (f.screenW > 0 && x + w > static_cast<float>(f.screenW) - 6.0f)
-    {
-        x = std::max(0.0f, static_cast<float>(f.screenW) - 6.0f - w);
-    }
+    w = f.size * kButtonPart;
+    h = std::max(20.0f, f.size * 0.052f);
+    x = f.px + f.size * (1.0f + kButtonGap);
     y = f.py + 22.0f + static_cast<float>(k) * (h + 8.0f);
 }
 
@@ -150,10 +151,8 @@ inline int MapOptionAt(const MapFrame& f, float sx, float sy)
     return -1;
 }
 
-/// Draws the map over the picture: the dimmed screen, the paper with the ink of the plan, the marks, the buttons and
-/// the keys at its foot. With a `cache` the ink is made again only when it changes.
-inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, const MapFrame& f,
-                     MapCache* cache = nullptr)
+/// Draws the map on its page: the ground with the ink of the plan, the marks, the buttons and the keys at its foot. With a `cache` the ink is made again only when it changes.
+inline void BuildMap(OverlayBatch& b, const MapScene& s, const MapFrame& f, MapCache* cache = nullptr)
 {
     namespace md = map_detail;
     if (!f.valid || s.town == nullptr)
@@ -164,9 +163,7 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
     const town::Plan& plan = s.town->plan;
     const auto onPaper = [&](float x, float y, float m)
     { return x >= f.px - m && x <= f.px + f.size + m && y >= f.py - m && y <= f.py + f.size + m; };
-    // the room is dimmed, the paper has a shadow and a cream ground
-    b.AddRect(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), {0.0f, 0.0f, 0.0f, 0.55f});
-    b.AddRect(f.px + 6.0f, f.py + 6.0f, f.size, f.size, {0.0f, 0.0f, 0.0f, 0.35f});
+    // the plan's own ground, a little darker than the page (render/NotebookPage.h draws the page)
     b.AddRect(f.px, f.py, f.size, f.size, {0.94f, 0.90f, 0.80f, 0.97f});
     // the ink
     if (plan.Valid())
@@ -255,6 +252,35 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
             arrow(1.0f, {0.60f, 0.10f, 0.08f, 1.0f});
         }
     }
+    // her pencil, over the arrow: the photos entered (she stands on a photo's spot as she comes back from it), and the place
+    // of help when stuck
+    {
+        const float pencil = std::max(1.0f, 0.5f * u);
+        const float text = std::max(1.0f, std::floor(0.8f * u));
+        for (const MapSpot& spot : s.spots)
+        {
+            float x = 0.0f;
+            float y = 0.0f;
+            f.ToScreen(spot.x, spot.z, x, y);
+            if (onPaper(x, y, -12.0f * u))
+            {
+                constexpr float kRing = 12.0f; // wider than the arrow (10.8)
+                md::DrawPencilRing(b, x, y, kRing * u, 2.0f * pencil);
+                const float w = OverlayBatch::TextWidth(spot.id.c_str(), text);
+                const float h = OverlayBatch::TextHeight(text);
+                const float left = x + kRing * u + w + 3.0f * text < f.px + f.size ? x + (kRing + 1.0f) * u : x - (kRing + 1.0f) * u - w;
+                b.AddRect(left - text, y - 0.5f * h - text, w + 2.0f * text, h + 2.0f * text, {0.94f, 0.90f, 0.80f, 0.9f});
+                b.AddText(left, y - 0.5f * h, text, spot.id.c_str(), {0.22f, 0.20f, 0.20f, 1.0f});
+            }
+        }
+        float x = 0.0f;
+        float y = 0.0f;
+        f.ToScreen(s.circleX, s.circleZ, x, y);
+        if (s.circle && onPaper(x, y, -16.0f * u))
+        {
+            md::DrawPencilRing(b, x, y, 16.0f * u, 2.0f * pencil);
+        }
+    }
     // the buttons beside the paper: clickable, so the mouse does all of it
     {
         const char* labels[kOptCount] = {text::Say(words::kOptZoomIn), text::Say(words::kOptZoomOut),
@@ -279,7 +305,7 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
 
     // the keys at the foot of the paper
     {
-        float unit = std::max(2.0f, std::floor(static_cast<float>(height) / 320.0f));
+        float unit = std::max(2.0f, std::floor(f.page.h / 320.0f));
         struct Hint
         {
             const char* key;
@@ -298,13 +324,13 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
             }
             return total - 8.0f * un;
         };
-        while (unit > 1.0f && measure(unit) > 0.96f * static_cast<float>(width))
+        while (unit > 1.0f && measure(unit) > 0.96f * f.page.w)
         {
             unit -= 1.0f;
         }
         const float pad = 2.0f * unit;
         const float total = measure(unit);
-        float x = std::floor(0.5f * (static_cast<float>(width) - total));
+        float x = std::floor(f.page.x + 0.5f * (f.page.w - total));
         const float y = f.py + f.size + 3.0f + 5.0f * unit;
         const float row = OverlayBatch::TextHeight(unit) + 2.0f * pad;
         b.AddRect(x - 3.0f * unit, y - pad - unit, total + 6.0f * unit, row + 2.0f * unit, {0.0f, 0.0f, 0.0f, 0.55f});

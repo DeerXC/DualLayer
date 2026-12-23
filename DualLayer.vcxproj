@@ -216,7 +216,7 @@
     <ClInclude Include="src\scene\EyeFollow.h" />
     <ClInclude Include="src\scene\Lamps.h" />
     <ClInclude Include="src\scene\MapMarkers.h" />
-    <ClInclude Include="src\scene\Notebook.h" />
+    <ClInclude Include="src\render\Book.h" />
     <ClInclude Include="src\scene\Camera.h" />
     <ClInclude Include="src\scene\Player.h" />
     <ClInclude Include="src\scene\PlayerLedges.h" />

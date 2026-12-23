@@ -94,7 +94,8 @@ struct AlbumPhoto
 {
     std::string id; ///< "N1" .. "E4"
     bool entered = false;
-    std::string back; ///< the line on its back; "" when the data gives none
+    std::string back;    ///< the line on its back; "" when the data gives none
+    std::string picture; ///< its fixed picture for the overlay; "" when there is none yet
 };
 
 struct FactLine
@@ -175,6 +176,13 @@ class Pages
         m_backs = backs;
     }
 
+    /// The fixed picture of each photo, by id, as the overlay names it (render/OverlayBatch.h AddPicture); a photo without
+    /// one is drawn as plain colour.
+    void SetPictures(const std::map<std::string, std::string>& pictures)
+    {
+        m_pictures = pictures;
+    }
+
     /// Whether the fact `name` has a row of data/facts.tsv (its line written or not).
     bool HasRow(const std::string& name) const
     {
@@ -237,7 +245,9 @@ class Pages
         for (const std::string& id : day::Photos())
         {
             const auto back = m_backs.find(id);
-            out.push_back({id, day.Entered(id), back != m_backs.end() ? back->second : std::string()});
+            const auto picture = m_pictures.find(id);
+            out.push_back({id, day.Entered(id), back != m_backs.end() ? back->second : std::string(),
+                           picture != m_pictures.end() ? picture->second : std::string()});
         }
         return out;
     }
@@ -423,6 +433,7 @@ class Pages
     std::vector<Lost> m_lost;
     std::vector<std::pair<std::string, std::string>> m_facts; ///< (name, line) in the order of the page
     std::map<std::string, std::string> m_backs;               ///< photo id to the text of its back
+    std::map<std::string, std::string> m_pictures; ///< by the photo's id
     std::set<std::string> m_savedSeen; ///< the list's flags set when the list was last shown
     std::set<std::string> m_factsSeen; ///< the facts on a sheet of the page of facts shown, or settled
     std::set<std::string> m_added;     ///< the facts Added has given, or settled

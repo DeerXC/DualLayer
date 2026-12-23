@@ -1,5 +1,4 @@
-// TownSessionMap.cpp - TownSession: the map and the notebook (docs/DESIGN.md 10.4): their keys, opening and closing
-// them, the options of the map, and the markers left on it.
+// TownSessionMap.cpp - TownSession: the notebook and its map page (docs/DESIGN.md 4, 10.4): their keys, opening and closing, the options of the map, and the markers left on it.
 #include "app/TownSession.h"
 
 #include "app/Input.h"
@@ -19,22 +18,64 @@ constexpr float kMarkerGrab = 10.0f;  // UNITS: pixels: a marker this close to t
 
 } // namespace
 
-void TownSession::MapKeys(const Frame& frame)
+void TownSession::BookKeys(const Frame& frame)
 {
+    // read always: they remember the keys, so one held down as the book opens does nothing in it
+    const bool q = input::PressedOnce('Q', m_bookDown, frame.focused);
     const bool m = input::PressedOnce('M', m_mapDown, frame.focused);
-    if (!m_mapOpen)
+    const bool on = input::PressedOnce('D', m_pageOnDown, frame.focused);
+    const bool back = input::PressedOnce('A', m_pageBackDown, frame.focused);
+    const float width = static_cast<float>(m_gpu.device->Width());
+    const float height = static_cast<float>(m_gpu.device->Height());
+    const day::Day& day = m_scene.Progress();
+    m_book.SetWindow(width, height);
+    m_book.Update(frame.dt, day);
+    if (!m_book.IsOpen())
     {
-        if (m && m_sinking < 0.0f)
+        // not under the raised camera and not in the ripple: both belong to the moment on the screen
+        if ((q || m) && frame.walking && m_sinking < 0.0f && m_scene.Camera().Raised() <= 0.0f && !m_gpu.models.Switching())
         {
-            OpenMap();
+            OpenBook(m);
         }
         return;
     }
-    if (m || m_window.ConsumeEscape())
+    if (q || m_window.ConsumeEscape() || (m && m_book.OnMap()))
     {
-        CloseMap();
+        CloseBook();
         return;
     }
+    if (m)
+    {
+        m_book.OpenAt(pages::Page::Map, day);
+        return;
+    }
+    if (on != back)
+    {
+        m_book.Turn(on ? 1 : -1, day);
+        return;
+    }
+    if (m_window.ConsumeMapClick())
+    {
+        int cx = 0;
+        int cy = 0;
+        if (m_window.CursorClient(cx, cy) && !m_book.Click(static_cast<float>(cx), static_cast<float>(cy), day) && m_book.OnMap())
+        {
+            const MapFrame map = ComputeMapFrame(m_gpu.device->Width(), m_gpu.device->Height(), MakeMapScene(frame));
+            const int clicked = MapOptionAt(map, static_cast<float>(cx), static_cast<float>(cy));
+            if (clicked >= 0)
+            {
+                ApplyMapOption(frame, clicked);
+            }
+        }
+    }
+    if (m_book.OnMap())
+    {
+        MapKeys(frame);
+    }
+}
+
+void TownSession::MapKeys(const Frame& frame)
+{
     // the keys that do what the buttons do: T the next shape, + and - (also the number pad and the page keys) zoom, C
     // or R the view back on the body; the arrow keys move the window
     int option = -1;
@@ -60,20 +101,6 @@ void TownSession::MapKeys(const Frame& frame)
     {
         option = kOptCentre;
     }
-    if (m_window.ConsumeMapClick())
-    {
-        int cx = 0, cy = 0;
-        if (m_window.CursorClient(cx, cy))
-        {
-            const MapScene scene = MakeMapScene(frame);
-            const MapFrame map = ComputeMapFrame(m_gpu.device->Width(), m_gpu.device->Height(), scene);
-            const int clicked = MapOptionAt(map, static_cast<float>(cx), static_cast<float>(cy));
-            if (clicked >= 0)
-            {
-                option = clicked;
-            }
-        }
-    }
     if (option >= 0)
     {
         ApplyMapOption(frame, option);
@@ -89,28 +116,6 @@ void TownSession::MapKeys(const Frame& frame)
     if (frame.usePressed)
     {
         PlaceMarker(frame);
-    }
-}
-
-void TownSession::BookKeys(const Frame& frame)
-{
-    const bool j = input::PressedOnce('J', m_bookDown, frame.focused);
-    if (m_mapOpen)
-    {
-        return;
-    }
-    if (!m_bookOpen)
-    {
-        if (j && m_sinking < 0.0f)
-        {
-            m_bookOpen = true;
-            m_notebook.MarkRead(); // looked at: the mark goes
-        }
-        return;
-    }
-    if (j || m_window.ConsumeEscape())
-    {
-        m_bookOpen = false;
     }
 }
 
@@ -152,26 +157,34 @@ void TownSession::ApplyMapOption(const Frame& frame, int option)
     }
 }
 
-void TownSession::OpenMap()
+void TownSession::OpenBook(bool map)
 {
-    m_mapOpen = true;
-    m_mapOpened = true;
+    if (map)
+    {
+        m_book.OpenAt(pages::Page::Map, m_scene.Progress());
+    }
+    else
+    {
+        m_book.Open(m_scene.Progress());
+    }
+    m_mapOpened = m_mapOpened || map;
     m_mapZoom = 1.0f; // the whole town
     m_mapPanX = 0.0f;
     m_mapPanZ = 0.0f;
-    m_mapWasCaptured = m_window.MouseCaptured();
-    m_window.SetMouseCaptured(false); // the pointer is free: it marks
+    m_wasCaptured = m_window.MouseCaptured();
+    m_window.SetMouseCaptured(false); // the pointer is free: it picks and marks
     m_window.SetCaptureAllowed(false);
     m_window.SetEscapeQuits(false);
-    DL_LOG_INFO("Map", "opened: %d markers", m_markers.MarkerCount());
+    m_window.ConsumeMapClick(); // a click from before the book was open
+    DL_LOG_INFO("Book", "opened at %s", pages::TabWord(m_book.Pages().Current().page));
 }
 
-void TownSession::CloseMap()
+void TownSession::CloseBook()
 {
-    m_mapOpen = false;
+    m_book.Close();
     m_window.SetCaptureAllowed(true);
     m_window.SetEscapeQuits(true);
-    if (m_mapWasCaptured)
+    if (m_wasCaptured)
     {
         m_window.SetMouseCaptured(true);
     }
@@ -180,6 +193,8 @@ void TownSession::CloseMap()
 MapScene TownSession::MakeMapScene(const Frame& frame) const
 {
     MapScene scene;
+    const notepage::Box& page = m_book.Place().content; // the whole paper of the map page
+    scene.page = {page.x, page.y, page.w, page.h};
     scene.town = &m_town;
     scene.markers = &m_markers;
     scene.zoom = m_mapZoom;
@@ -190,6 +205,22 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
     {
         scene.thingOpen[k] = m_things.Open(k);
         scene.thingGone[k] = !m_things.Exists(k);
+    }
+    for (const photo::Spot& spot : m_scene.Spots().All())
+    {
+        if (spot.placed && m_scene.Progress().Entered(spot.id))
+        {
+            scene.spots.push_back({spot.stand.x, spot.stand.z, spot.id});
+        }
+    }
+    for (const town::Place& place : m_town.places)
+    {
+        if (m_book.Help().circle && place.name == m_book.Help().place)
+        {
+            scene.circle = true;
+            scene.circleX = place.at.x;
+            scene.circleZ = place.at.z;
+        }
     }
     scene.player = frame.walking ? m_player.Feet() : m_camera.Position();
     scene.yaw = m_camera.Yaw();

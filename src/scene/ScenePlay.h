@@ -74,6 +74,10 @@ class ScenePlay
     {
         return m_spots;
     }
+    const photo::PhotoSpots& Spots() const
+    {
+        return m_spots;
+    }
     tie::Ties& Ties()
     {
         return m_ties;

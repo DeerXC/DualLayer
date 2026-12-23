@@ -88,6 +88,27 @@ inline void DrawMarker(OverlayBatch& b, int type, float mx, float my, float u, c
     fan(3.7f * u, ink);
 }
 
+/// A ring in pencil round (x, y), a little open like one drawn by hand.
+inline void DrawPencilRing(OverlayBatch& b, float x, float y, float r, float width)
+{
+    constexpr int kSteps = 20;
+    constexpr float kTurn = 6.0f; // UNITS: radians: a little less than the whole round
+    const auto at = [&](int k, float& px, float& py)
+    {
+        const float a = 0.6f + kTurn * static_cast<float>(k) / static_cast<float>(kSteps);
+        const float hand = r * (1.0f + 0.05f * std::sin(2.0f * a + 0.7f)); // not quite round
+        px = x + hand * std::cos(a);
+        py = y + hand * std::sin(a);
+    };
+    for (int k = 0; k < kSteps; ++k)
+    {
+        float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+        at(k, x0, y0);
+        at(k + 1, x1, y1);
+        b.AddLine(x0, y0, x1, y1, width, {0.22f, 0.20f, 0.20f, 0.9f});
+    }
+}
+
 /// The things that change, in the state they are in now: the footprint of every box of that state that stands in the
 /// island of A. A thing in its second state has a pale outline. A thing that is not there yet, a paper to take and a
 /// mark to read are not drawn: the map shows the town, not what there is to find in it.

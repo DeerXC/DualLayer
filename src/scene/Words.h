@@ -2,7 +2,7 @@
 // of the map. The prompts have their own table (scene/Prompts.h TextOf); the lines of things are data of the town file.
 // Why here: the screen says every line in the language of the game (core/Text.h), and tests/test_text.cpp checks that
 //            each has its Japanese. A word that is written where it is used could be missed; kAll lists every one.
-// Keys (E, T, M, J) are not words: they are the keys of the keyboard and stay as they are.
+// Keys (E, T, M, Q) are not words: they are the keys of the keyboard and stay as they are.
 // Plain data, no Windows, no Direct3D.
 #pragma once
 
@@ -14,8 +14,6 @@ inline constexpr const char* kHandsFull = "HANDS FULL"; ///< a take while the ha
 
 // the HUD (render/Hud.h)
 inline constexpr const char* kHolding = "HOLDING:";                  ///< before the name of what the hands hold
-inline constexpr const char* kNotebookUnread = "J NOTEBOOK *";       ///< the notebook has a line not yet looked at
-inline constexpr const char* kNotebookHead = "NOTEBOOK   J CLOSE";   ///< the head of the open notebook
 
 // the map (render/MapView.h)
 inline constexpr const char* kOptZoomIn = "ZOOM +";
@@ -27,8 +25,7 @@ inline constexpr const char* kHintZoom = "ZOOM";
 inline constexpr const char* kHintClose = "CLOSE";
 
 /// Every word of this file (tests/test_text.cpp).
-inline constexpr const char* kAll[] = {kHandsFull, kHolding,   kNotebookUnread, kNotebookHead, kOptZoomIn,
-                                       kOptZoomOut, kOptCenter, kOptMark,        kHintType,     kHintZoom,
-                                       kHintClose};
+inline constexpr const char* kAll[] = {kHandsFull, kHolding,  kOptZoomIn, kOptZoomOut, kOptCenter,
+                                       kOptMark,   kHintType, kHintZoom,  kHintClose};
 
 } // namespace dl::words

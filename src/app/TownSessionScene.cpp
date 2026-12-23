@@ -28,6 +28,7 @@ void TownSession::StartStory(const std::filesystem::path& save)
     {
         DL_LOG_WARN("Main", "the save is not read, a new game starts and the old file is kept as .bad: %s", error.c_str());
     }
+    m_book.Settle(m_scene.Progress()); // what the save holds is not new
     DL_LOG_INFO("Main", "story: %s", save.empty() ? "nothing is saved" : m_scene.Teaching() == ScenePlay::Lesson::None ? "goes on from the save" : "a new game");
 }
 

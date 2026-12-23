@@ -13,7 +13,7 @@
 //           level of detail, Q / E down / up (flying), F8 a ripple from the evening to the storm night or back, the right button holds
 //           the camera to the eye, the left one presses its shutter, Tab held goes back to the night (docs/DESIGN.md 3.1). F9 (only with [debug] device_reset_key = 1) throws the GPU
 //           objects away and builds them again: the test of the recovery.
-// Map:      M opens the plan of the island over the frozen game; the mouse is free; E puts a marker where the pointer
+// Notebook: Q opens it over the frozen game, M at its map; the mouse is free; on the map E puts a marker where the pointer
 //           is (or takes the one there away), M or Esc closes it. Time stands still while it is open.
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
 //           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). The
@@ -37,6 +37,7 @@
 #include "app/Script.h"
 #include "core/Config.h"
 #include "core/Window.h"
+#include "render/Book.h"
 #include "render/MapView.h"
 #include "render/OverlayBatch.h"
 #include "scene/Camera.h"
@@ -44,7 +45,6 @@
 #include "scene/EyeFollow.h"
 #include "scene/MapMarkers.h"
 #include "scene/Moments.h"
-#include "scene/Notebook.h"
 #include "scene/Player.h"
 #include "scene/SceneData.h"
 #include "scene/ScenePlay.h"
@@ -150,10 +150,13 @@ class TownSession
     bool Orbiting() const;
     void ReadKeys(Frame& frame);
     void MapKeys(const Frame& frame);
-    void BookKeys(const Frame& frame); ///< J: the notebook opens as a page over the view, the game stands still behind it
+    /// Q: the notebook opens over the view at the page last read, M: at the map; the game stands still behind it. A or D turns,
+    /// the pointer picks a tab or a photo.
+    void BookKeys(const Frame& frame);
     void ApplyMapOption(const Frame& frame, int option);
-    void OpenMap();
-    void CloseMap();
+    /// The book open (at the map or at the page last read) or shut: the mouse is free while it is open.
+    void OpenBook(bool map);
+    void CloseBook();
     void PlaceMarker(const Frame& frame);
     MapScene MakeMapScene(const Frame& frame) const;
     void UpdateCamera(const Frame& frame);
@@ -207,7 +210,7 @@ class TownSession
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
     town::MapMarkers m_markers;
-    town::Notebook m_notebook; ///< what has been found, under the question it belongs to (scene/Notebook.h)
+    notepage::Book m_book; ///< Nagi's notebook: the list, the album, what she knows, the map (render/Book.h)
     std::vector<PointLight>
         m_townLamps; ///< the lamps of the town file (for the halos: the renderer keeps its own copy)
     std::vector<PointLight> m_movingLamps; ///< the torch of this frame (kept: no allocation in the frame)
@@ -251,15 +254,13 @@ class TownSession
     int m_lightView = 0; ///< what the picture shows of the light: 0 everything .. 4 only the lamps, 5 plain (key L)
     float m_walkSeconds = 0.0f; ///< UNITS: seconds the body has walked (the prompt of M is offered after a while)
 
-    // ---- the words and the notebook
+    // ---- the words
     std::string m_words;      ///< the last line read or heard (a mark, a person, a thing taken or given)
     float m_wordsLeft = 0.0f; ///< UNITS: seconds the line still stays on the screen
-    bool m_bookOpen = false;  ///< the notebook is open
 
-    // ---- the map
-    bool m_mapOpen = false;
+    // ---- the map page
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
-    bool m_mapWasCaptured = false;    ///< the mouse was captured when the map opened: it is again when it closes
+    bool m_wasCaptured = false;       ///< the mouse was captured when the notebook opened: it is again when it closes
     int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMarkers::kMarkerTypes - 1)
     float m_mapZoom = 1.0f;           ///< 1 = the whole town
     float m_mapPanX = 0.0f;           ///< UNITS: metres: the window's centre east of the plan's centre
@@ -304,6 +305,8 @@ class TownSession
     bool m_lightDown = false;
     bool m_mapDown = false;
     bool m_bookDown = false;
+    bool m_pageOnDown = false;
+    bool m_pageBackDown = false;
     bool m_markerTypeDown = false;
     bool m_zoomInDown = false;
     bool m_zoomOutDown = false;

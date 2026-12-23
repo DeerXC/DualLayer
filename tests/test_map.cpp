@@ -304,7 +304,7 @@ void TestInk()
     {
         const MapFrame f = dl::ComputeMapFrame(w, h, s);
         batch.Clear();
-        dl::BuildMap(batch, w, h, s, f);
+        dl::BuildMap(batch, s, f);
         CHECK(!batch.Full() && batch.Count() > 30 && batch.Count() < OverlayBatch::kMaxVertices);
         bool inside = true;
         for (int i = 0; i < batch.Count(); ++i)
@@ -338,7 +338,7 @@ void TestInk()
     {
         s.yaw = yaw;
         batch.Clear();
-        dl::BuildMap(batch, w, h, s, f);
+        dl::BuildMap(batch, s, f);
         float far = 0.0f;
         dx = dy = 0.0f;
         const dl::OverlayVertex* v = batch.Data();
@@ -367,7 +367,7 @@ void TestInk()
     const auto markerInk = [&]()
     {
         batch.Clear();
-        dl::BuildMap(batch, w, h, s, f);
+        dl::BuildMap(batch, s, f);
         int n = 0;
         for (int i = 0; i < batch.Count(); ++i)
         {
@@ -386,7 +386,7 @@ void TestInk()
         little.markers.ToggleMarker({8.0f + 10.0f * static_cast<float>(type), 30.0f, type}, 3.0f);
     }
     batch.Clear();
-    dl::BuildMap(batch, w, h, s, f);
+    dl::BuildMap(batch, s, f);
     for (int type = 0; type < tn::MapMarkers::kMarkerTypes; ++type)
     {
         float mx = 0.0f;
@@ -401,7 +401,7 @@ void TestInk()
     little.markers.ClearMarkers();
     // without a plan or a town: nothing breaks, nothing is drawn
     batch.Clear();
-    dl::BuildMap(batch, w, h, MapScene{}, f);
+    dl::BuildMap(batch, MapScene{}, f);
     CHECK(batch.Count() == 0);
 }
 
@@ -418,7 +418,7 @@ void TestRealMap()
     {
         batch.Clear();
         const MapFrame f = dl::ComputeMapFrame(w, h, s);
-        dl::BuildMap(batch, w, h, s, f);
+        dl::BuildMap(batch, s, f);
         most = std::max(most, batch.Count());
         CHECK(!batch.Full());
     }
@@ -501,7 +501,7 @@ void TestSmooth()
         s.player = {1.0f, 0.0f, 1.0f};
         const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
         batch.Clear();
-        dl::BuildMap(batch, 1600, 900, s, f);
+        dl::BuildMap(batch, s, f);
         const double truth = 3.14159265358979 * static_cast<double>(radius) * static_cast<double>(radius);
         const double area = InkArea(batch, f, building);
         CHECK(std::fabs(area - truth) < 0.03 * truth);
@@ -540,7 +540,7 @@ void TestWholeIsland()
     s.player = t.spawn;
     const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
     batch.Clear();
-    dl::BuildMap(batch, 1600, 900, s, f);
+    dl::BuildMap(batch, s, f);
     for (int cls = 1; cls < tn::kPlanClassCount; ++cls)
     {
         const dl::OverlayColor ink = dl::map_detail::Neutral(cls);
@@ -559,7 +559,7 @@ void TestNothingToFind()
     s.player = t.spawn;
     const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
     batch.Clear();
-    dl::BuildMap(batch, 1600, 900, s, f);
+    dl::BuildMap(batch, s, f);
     CHECK(CountColour(batch, 0.98f, 0.66f, 0.16f) == 0 && CountColour(batch, 0.42f, 0.80f, 1.0f) == 0); // the halo colours of a ring
     // no mark of a paper to take or of a mark to read, whatever the things are doing
     int boxes = 0;
@@ -583,8 +583,8 @@ void TestNothingToFind()
     s2.town = &bare;
     batch.Clear();
     other.Clear();
-    dl::BuildMap(batch, 1600, 900, s, f);
-    dl::BuildMap(other, 1600, 900, s2, f);
+    dl::BuildMap(batch, s, f);
+    dl::BuildMap(other, s2, f);
     CHECK(batch.Count() == other.Count());
 }
 
@@ -638,7 +638,7 @@ void TestThings()
     const auto build = [&]()
     {
         batch.Clear();
-        dl::BuildMap(batch, 1600, 900, s, f);
+        dl::BuildMap(batch, s, f);
     };
     float alpha = 0.0f;
     // everything shut: the wide gate and the crate where it stands, strong
@@ -690,9 +690,9 @@ void TestCache()
     dl::MapCache cache;
     const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
     plain.Clear();
-    dl::BuildMap(plain, 1600, 900, s, f);
+    dl::BuildMap(plain, s, f);
     cached.Clear();
-    dl::BuildMap(cached, 1600, 900, s, f, &cache);
+    dl::BuildMap(cached, s, f, &cache);
     CHECK(cache.rebuilds == 1 && plain.Count() == cached.Count());
     bool same = plain.Count() == cached.Count();
     for (int i = 0; same && i < plain.Count(); ++i)
@@ -706,24 +706,24 @@ void TestCache()
     s.player.x += 0.3f;
     s.yaw = 1.0f;
     cached.Clear();
-    dl::BuildMap(cached, 1600, 900, s, f, &cache);
+    dl::BuildMap(cached, s, f, &cache);
     CHECK(cache.rebuilds == 1);
     // what it shows changes: the window moves, the screen changes
     s.zoom = 2.0f;
     const MapFrame zoomed = dl::ComputeMapFrame(1600, 900, s);
     cached.Clear();
-    dl::BuildMap(cached, 1600, 900, s, zoomed, &cache);
+    dl::BuildMap(cached, s, zoomed, &cache);
     CHECK(cache.rebuilds == 2);
     const MapFrame small = dl::ComputeMapFrame(1024, 768, s);
     cached.Clear();
-    dl::BuildMap(cached, 1024, 768, s, small, &cache);
+    dl::BuildMap(cached, s, small, &cache);
     CHECK(cache.rebuilds == 3);
     cached.Clear();
-    dl::BuildMap(cached, 1024, 768, s, small, &cache);
+    dl::BuildMap(cached, s, small, &cache);
     CHECK(cache.rebuilds == 3);
     cache.Invalidate();
     cached.Clear();
-    dl::BuildMap(cached, 1024, 768, s, small, &cache);
+    dl::BuildMap(cached, s, small, &cache);
     CHECK(cache.rebuilds == 4);
 }
 
@@ -792,7 +792,7 @@ void TestEveryView()
                     s.markerType = shape * 3;
                     const MapFrame f = dl::ComputeMapFrame(w, h, s);
                     batch.Clear();
-                    dl::BuildMap(batch, w, h, s, f);
+                    dl::BuildMap(batch, s, f);
                     CHECK(!batch.Full());
                     bool inside = true;
                     for (int i = 0; i < batch.Count(); ++i)
@@ -801,6 +801,10 @@ void TestEveryView()
                         inside = inside && std::isfinite(v.x) && std::isfinite(v.y) && v.x >= -1.0f &&
                                  v.x <= static_cast<float>(w) + 1.0f && v.y >= -1.0f &&
                                  v.y <= static_cast<float>(h) + 1.0f;
+                    }
+                    if (!inside)
+                    {
+                        std::printf("  %d x %d, zoom %.0f, pan %.0f\n", w, h, zoom, px);
                     }
                     CHECK(inside);
                     most = std::max(most, batch.Count());

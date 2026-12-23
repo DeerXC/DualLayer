@@ -1,0 +1,275 @@
+// Book.h - Nagi's notebook as the game holds it (docs/DESIGN.md 4): open or shut, the page and the photo turned over, and
+// the icon in the corner when a line is added. What a page says is scene/NotebookPages.h, where it stands on the screen
+// render/NotebookPage.h; this joins the two with the keys and the pointer, so the session only passes them on.
+// Pointer: a tab turns to its page, a photo of the album turns over to its back and again to its picture.
+// Turning: a step goes through the sheets of a page and on to the next page (notepage::Turn). The layout is worked out
+//          at each call for the window of now (SetWindow, once a frame): it may change while the book is open.
+// Seen:    the facts of the open sheet lose their pencil dot the next time the page is shown.
+// Icon:    a line added to the page of facts, or help grown exact (10.9), shows for kIconSeconds in the corner with the
+//          start of the line. Lines that come together are shown one after the other. It waits while the book is open:
+//          the line is then on the page itself.
+// Plain C++, no Windows: tested without a window (tests/test_book.cpp).
+#pragma once
+
+#include "render/NotebookPage.h"
+#include "scene/Day.h"
+#include "scene/Help.h"
+#include "scene/NotebookPages.h"
+#include "scene/PhotoSpots.h"
+#include "scene/Talk.h"
+
+#include <algorithm>
+#include <cmath>
+#include <deque>
+#include <filesystem>
+#include <map>
+#include <string>
+#include <system_error>
+#include <vector>
+
+namespace dl::notepage
+{
+
+inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the icon of a new line stays (DESIGN 4)
+inline constexpr float kIconFade = 0.4f;    ///< UNITS: seconds it takes to come and to go, inside kIconSeconds
+inline constexpr std::size_t kIconCells = 24; ///< how much of the line the icon shows
+
+class Book
+{
+  public:
+    /// The tables of the pages (data/lost.tsv, facts.tsv, help.tsv and the people a name is checked against), the backs of
+    /// `spots` and the fixed pictures that are there (data/photos). False with `error` on a fault: the book is then empty.
+    bool Load(const photo::PhotoSpots& spots, std::string& error)
+    {
+        talk::Talks people;
+        if (!people.Load("data/people.tsv", "data/talk.tsv", error) ||
+            !m_pages.Load("data/lost.tsv", "data/facts.tsv", people, error) || !m_clues.Load("data/help.tsv", error))
+        {
+            return false;
+        }
+        m_pages.SetBacks(spots.Backs());
+        std::map<std::string, std::string> pictures;
+        for (const std::string& id : day::Photos())
+        {
+            const std::string path = "data/photos/" + id + ".png";
+            std::error_code none;
+            if (std::filesystem::exists(path, none))
+            {
+                pictures[id] = path;
+            }
+        }
+        m_pages.SetPictures(pictures);
+        return true;
+    }
+
+    void SetSettings(const NotebookSettings& page, const help::HelpSettings& help)
+    {
+        m_settings = page;
+        m_help = help;
+    }
+
+    /// UNITS: pixels: the window the book is laid out in.
+    void SetWindow(float width, float height)
+    {
+        m_width = width;
+        m_height = height;
+    }
+
+    pages::Pages& Pages()
+    {
+        return m_pages;
+    }
+
+    bool IsOpen() const
+    {
+        return m_open;
+    }
+    bool OnMap() const
+    {
+        return m_open && m_pages.Current().page == pages::Page::Map;
+    }
+    /// The photo of the album shown by its back, -1: none.
+    int Turned() const
+    {
+        return m_turned;
+    }
+
+    /// Opens at the page last read.
+    void Open(const day::Day& day)
+    {
+        Show(m_pages.Last(), 0, day);
+    }
+    /// Opens at `page`, or turns to it.
+    void OpenAt(pages::Page page, const day::Day& day)
+    {
+        Show(page, 0, day);
+    }
+    void Close()
+    {
+        m_open = false;
+    }
+
+    /// Turns on (+1) or back (-1).
+    void Turn(int step, const day::Day& day)
+    {
+        const notepage::Turned to = notepage::Turn(m_pages.Current(), Place(), step);
+        if (m_open && (to.page != m_pages.Current().page || to.sheet != m_pages.Current().sheet))
+        {
+            Show(to.page, to.sheet, day);
+        }
+    }
+
+    /// The pointer pressed at (x, y). True when it hit a tab or a photo.
+    bool Click(float x, float y, const day::Day& day)
+    {
+        if (!m_open)
+        {
+            return false;
+        }
+        const Layout layout = Place();
+        for (int p = 0; p < pages::kPageCount; ++p)
+        {
+            if (Inside(layout.tabs[p], x, y))
+            {
+                Show(static_cast<pages::Page>(p), 0, day);
+                return true;
+            }
+        }
+        for (std::size_t i = 0; i < layout.cards.size(); ++i)
+        {
+            if (Inside(layout.cards[i].card, x, y))
+            {
+                m_turned = m_turned == static_cast<int>(i) ? -1 : static_cast<int>(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Once a frame. `dt`: the seconds of the frame, also while the book is open (a saved name fades then).
+    void Update(float dt, const day::Day& day)
+    {
+        if (m_open)
+        {
+            m_shownFor += dt;
+            return;
+        }
+        m_stuck.Update(dt, day);
+        const help::Hint now = m_clues.For(day, m_stuck.Seconds(), m_help);
+        for (const pages::FactLine& f : m_pages.Added(day))
+        {
+            m_news.push_back(f.text);
+        }
+        if (help::IconNow(m_hint, now))
+        {
+            m_news.push_back(now.line);
+        }
+        m_hint = now;
+        if (!m_news.empty())
+        {
+            m_newsFor += dt;
+            if (m_newsFor >= kIconSeconds)
+            {
+                m_news.pop_front();
+                m_newsFor = 0.0f;
+            }
+        }
+    }
+
+    /// A game goes on from a save: what it holds is not new.
+    void Settle(const day::Day& day)
+    {
+        m_pages.Settle(day);
+        m_stuck = help::Stuck{};
+        m_hint = m_clues.For(day, 0.0f, m_help);
+        m_news.clear();
+        m_newsFor = 0.0f;
+    }
+
+    /// What help says now (the map draws its circle).
+    const help::Hint& Help() const
+    {
+        return m_hint;
+    }
+
+    /// The line the icon shows the start of; "" while there is none.
+    std::string News() const
+    {
+        return m_news.empty() ? std::string() : m_news.front();
+    }
+
+    Layout Place() const
+    {
+        return Arrange(m_width, m_height, m_settings, m_pages.Current(), m_hint.any ? m_hint.line : std::string());
+    }
+
+    /// The open book over a dimmed view, or the icon of a new line. The map's ink is the caller's (render/MapView.h), on
+    /// Place().content.
+    void Draw(OverlayBatch& batch) const
+    {
+        if (m_open)
+        {
+            batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, 0.55f});
+            notepage::Draw(batch, Place(), m_pages.Current(), m_shownFor, m_settings, m_turned);
+            return;
+        }
+        if (m_news.empty())
+        {
+            return;
+        }
+        const float alpha =
+            std::clamp(std::min(m_newsFor, kIconSeconds - m_newsFor) / kIconFade, 0.0f, 1.0f);
+        const float scale = subtitle::ScaleFor(std::max(1.0f, std::floor(m_height / 540.0f)));
+        const std::vector<std::string> rows = WrapText(m_news.front(), kIconCells);
+        const std::string line = rows.empty() ? std::string() : rows.front() + (rows.size() > 1 ? "..." : "");
+        const float text = OverlayBatch::TextHeight(scale);
+        const float icon = std::round(1.6f * text); // the little book, a square
+        const float pad = std::round(0.5f * text);
+        const float w = icon + OverlayBatch::TextWidth(line.c_str(), scale) + 3.0f * pad;
+        const float h = icon + 2.0f * pad;
+        const float x = m_width - w - 2.0f * pad;
+        const float y = 2.0f * pad;
+        batch.AddRect(x, y, w, h, {0.0f, 0.0f, 0.0f, 0.35f * alpha});
+        OverlayColor paper = Paper(1.0f);
+        paper.a = alpha;
+        batch.AddRect(x + pad, y + pad, icon * 0.8f, icon, paper);
+        batch.AddRect(x + pad, y + pad, icon * 0.16f, icon, {0.45f, 0.25f, 0.20f, alpha}); // its spine
+        for (int k = 1; k <= 3; ++k)
+        {
+            batch.AddRect(x + pad + icon * 0.26f, y + pad + icon * 0.24f * static_cast<float>(k), icon * 0.44f,
+                          std::max(1.0f, icon * 0.05f), Pencil(0.8f * alpha));
+        }
+        batch.AddText(x + icon + 2.0f * pad, y + std::round((h - text) * 0.5f), scale, line.c_str(), {1.0f, 0.97f, 0.90f, alpha});
+    }
+
+  private:
+    pages::Pages m_pages;
+    help::Clues m_clues;
+    help::Stuck m_stuck;
+    help::Hint m_hint;
+    NotebookSettings m_settings;
+    help::HelpSettings m_help;
+    float m_width = 0.0f;
+    float m_height = 0.0f;
+    bool m_open = false;
+    int m_turned = -1;
+    float m_shownFor = 0.0f; ///< UNITS: seconds since the page was shown
+    std::deque<std::string> m_news;
+    float m_newsFor = 0.0f; ///< UNITS: seconds the first of m_news has shown
+
+    static bool Inside(const Box& b, float x, float y)
+    {
+        return x >= b.x && x < b.Right() && y >= b.y && y < b.Bottom();
+    }
+
+    void Show(pages::Page page, int sheet, const day::Day& day)
+    {
+        m_pages.Show(page, day, sheet);
+        m_open = true;
+        m_turned = -1;
+        m_shownFor = 0.0f;
+        m_pages.Seen(OnSheet(Place(), m_pages.Current()));
+    }
+};
+
+} // namespace dl::notepage

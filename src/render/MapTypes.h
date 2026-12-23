@@ -10,12 +10,32 @@
 
 #include <array>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace dl
 {
+/// UNITS: pixels: the page of the notebook the map is drawn on.
+struct MapPage
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float w = 0.0f; ///< 0: the whole window
+    float h = 0.0f;
+};
+
+/// The spot of a photo she has entered (DESIGN 10.4: marked only then; finding it is the puzzle).
+struct MapSpot
+{
+    float x = 0.0f; ///< UNITS: metres
+    float z = 0.0f;
+    std::string id; ///< "N1" .. "E4"
+};
+
 /// What the map shows now.
 struct MapScene
 {
+    MapPage page{};
     const town::TownData* town = nullptr;
     const town::MapMarkers* markers = nullptr;
     float zoom = 1.0f;  ///< 1 = the whole plan; up to 4 (MapFrame clamps it)
@@ -24,6 +44,10 @@ struct MapScene
     int markerType = 0; ///< the shape the next marker will have (shown on its button)
     Vec3 player{};
     float yaw = 0.0f; ///< where the camera looks (0 = north, + toward east)
+    std::vector<MapSpot> spots;
+    bool circle = false; ///< help when stuck has named a place (DESIGN 10.9): a pencil circle at circleX, circleZ
+    float circleX = 0.0f;
+    float circleZ = 0.0f;
     std::array<bool, 64> thingOpen{}; ///< which things of town.things are in their second state (opened, moved)
     std::array<bool, 64> thingGone{}; ///< which things of town.things are not there yet (they come after another)
 };
@@ -32,9 +56,8 @@ struct MapScene
 struct MapFrame
 {
     bool valid = false;
-    int screenW = 0;
-    int screenH = 0;
-    float px = 0.0f; ///< the paper, in pixels
+    MapPage page{};  ///< the page, or the whole window
+    float px = 0.0f; ///< the paper of the plan, in pixels
     float py = 0.0f;
     float size = 0.0f;
     float wx0 = 0.0f;    ///< the west edge of the window on the plan, metres

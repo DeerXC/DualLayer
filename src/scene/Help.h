@@ -227,7 +227,7 @@ class Stuck
     /// or the game is paused); `day` as it stands now.
     void Update(float dt, const day::Day& day)
     {
-        // Only the count of facts and flags is compared: a Day only grows, so a new count is a fact or a flag gained.
+        // Only the count of facts and flags is compared: a new count is a fact or a flag gained, or a flag the storm took back (scene/Ties.h), which is news too.
         const std::size_t count = day.Facts().size() + day.Flags().size();
         if (count != m_count)
         {

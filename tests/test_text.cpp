@@ -16,7 +16,7 @@
 #include "check.h"
 #include "core/Text.h"
 #include "render/Font12.h"
-#include "scene/Notebook.h"
+#include "scene/NotebookPages.h"
 #include "scene/Prompts.h"
 #include "scene/Town.h"
 #include "scene/Words.h"
@@ -114,10 +114,10 @@ void TestEveryLine()
             EachPart(d.item, t, missing); // what the hands hold is shown by its name
         }
     }
-    for (const town::NotePage& p : town::kNotePages)
+    for (int p = 0; p < dl::pages::kPageCount; ++p)
     {
-        EachPart(p.title, t, missing);
-        EachPart(p.first, t, missing);
+        EachPart(dl::pages::Title(static_cast<dl::pages::Page>(p)), t, missing);
+        EachPart(dl::pages::TabWord(static_cast<dl::pages::Page>(p)), t, missing);
     }
     for (int k = 0; k < static_cast<int>(dl::prompt::Kind::Count); ++k)
     {

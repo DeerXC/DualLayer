@@ -17,10 +17,10 @@
 //          run on to the next sheet of the page: Arrange places the sheet Shown::sheet names and counts the sheets,
 //          and Turn leads through them before the next page.
 // Album:   5 by 2 instant photos (the paper of render/Subtitle.h's card), the number on the paper below, circled in
-//          pencil once the photo was entered. Until the overlay draws textures (DESIGN 8.7) the picture is a flat
-//          placeholder, light for noon and amber for the evening. A turned photo shows its back: plain paper and the
+//          pencil once the photo was entered. A photo with no picture yet is a flat colour, light for noon and
+//          amber for the evening. A turned photo shows its back: plain paper and the
 //          line in pencil.
-// Map:     the paper, the tabs and the title; the map view draws into `content`.
+// Map:     the paper and the tabs; the map view draws into `content`, the whole paper (its tab is its title).
 // Lines a page cannot hold are counted in `hidden`: the list's past its one sheet (the checks hold it to 0 for
 // data/lost.tsv), a fact longer than a whole column (that fact alone; the facts after it go on).
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
@@ -107,8 +107,8 @@ struct Layout
 {
     float width = 0.0f;
     float height = 0.0f;
-    float lineScale = 1.0f;  ///< OverlayBatch's scale of the title, the names and the facts
-    float smallScale = 1.0f; ///< of the tabs, the photos' numbers and backs
+    float lineScale = 1.0f;  ///< OverlayBatch's scale of the title, the tabs, the names, the facts and the photos' numbers
+    float smallScale = 1.0f; ///< of the photos' backs
     float rowHeight = 0.0f;  ///< from one row's top to the next one's
     float columnWidth = 0.0f;
     Box page;
@@ -230,7 +230,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     for (int p = 0; p < pages::kPageCount; ++p)
     {
         const char* word = text::Say(pages::TabWord(static_cast<pages::Page>(p)));
-        tabWord = std::max(tabWord, OverlayBatch::TextWidth(word, l.smallScale));
+        tabWord = std::max(tabWord, OverlayBatch::TextWidth(word, l.lineScale));
     }
     const float tabW = std::round(tabWord + 2.0f * pad);
     l.page.w = std::round(std::min(l.page.h * s.aspect, width * 0.94f - tabW));
@@ -261,7 +261,12 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     const float columns = static_cast<float>(s.columns);
     l.columnWidth = std::floor((l.content.w - detail::ColumnGap(l) * (columns - 1.0f)) / columns);
 
-    if (shown.page == pages::Page::List)
+    if (shown.page == pages::Page::Map)
+    {
+        l.title = {l.page.x, l.page.y, 0.0f, 0.0f};
+        l.content = l.page;
+    }
+    else if (shown.page == pages::Page::List)
     {
         std::vector<std::vector<std::string>> rows;
         std::vector<bool> keepNext;
@@ -324,10 +329,10 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
             const float border = std::round(cardW * 0.06f); // the paper at the sides and the top
             c.photo = {c.card.x + border, c.card.y + border, cardW - 2.0f * border, cardW - 2.0f * border};
             const std::string& id = shown.album[i].id;
-            const float labelW = OverlayBatch::TextWidth(id.c_str(), l.smallScale);
+            const float labelW = OverlayBatch::TextWidth(id.c_str(), l.lineScale);
             const float paper = c.card.Bottom() - c.photo.Bottom(); // the wide paper below the picture
             c.label = {std::round(c.card.x + (cardW - labelW) * 0.5f),
-                       std::round(c.photo.Bottom() + (paper - smallHeight) * 0.5f), labelW, smallHeight};
+                       std::round(c.photo.Bottom() + (paper - lineHeight) * 0.5f), labelW, lineHeight};
             c.back = WrapText(shown.album[i].back, detail::CellsIn(cardW * 0.84f, l.smallScale));
             const float backH = c.back.empty() ? 0.0f : smallHeight + backRow * static_cast<float>(c.back.size() - 1);
             c.backTop = std::round(c.card.y + (cardH - backH) * 0.5f);
@@ -356,7 +361,7 @@ inline std::vector<std::string> OnSheet(const Layout& layout, const pages::Shown
 /// page's sheets first, then to the next page; back goes to the sheet before, then to the page before (its first
 /// sheet). The first and the last page turn no further, and a step of 0 stays. A sheet past the page's last (the
 /// window grew taller since it was opened) counts as the last, as Arrange places it. The keys that turn are the
-/// game's (not built yet).
+/// game's (render/Book.h).
 inline Turned Turn(const pages::Shown& shown, const Layout& layout, int step)
 {
     const int page = static_cast<int>(shown.page);
@@ -411,13 +416,16 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
         const bool open = static_cast<pages::Page>(p) == shown.page; // the open page's tab is of its own paper
         batch.AddRect(t.x, t.y, t.w, t.h, Paper(open ? 1.0f : 0.86f));
         const char* word = text::Say(pages::TabWord(static_cast<pages::Page>(p)));
-        const float wordX = std::round(t.x + (t.w - OverlayBatch::TextWidth(word, layout.smallScale)) * 0.5f);
-        const float wordY = std::round(t.y + (t.h - OverlayBatch::TextHeight(layout.smallScale)) * 0.5f);
-        batch.AddText(wordX, wordY, layout.smallScale, word, Pencil(open ? 1.0f : 0.6f));
+        const float wordX = std::round(t.x + (t.w - OverlayBatch::TextWidth(word, layout.lineScale)) * 0.5f);
+        const float wordY = std::round(t.y + (t.h - OverlayBatch::TextHeight(layout.lineScale)) * 0.5f);
+        batch.AddText(wordX, wordY, layout.lineScale, word, Pencil(open ? 1.0f : 0.75f));
     }
     const Box& pg = layout.page;
     batch.AddRect(pg.x, pg.y, pg.w, pg.h, Paper(1.0f));
-    batch.AddText(layout.title.x, layout.title.y, layout.lineScale, text::Say(pages::Title(shown.page)), Pencil(1.0f));
+    if (shown.page != pages::Page::Map)
+    {
+        batch.AddText(layout.title.x, layout.title.y, layout.lineScale, text::Say(pages::Title(shown.page)), Pencil(1.0f));
+    }
 
     if (shown.page == pages::Page::List)
     {
@@ -484,8 +492,15 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
             const bool noon = !shown.album[i].id.empty() && shown.album[i].id[0] == 'N';
             const OverlayColor picture =
                 noon ? OverlayColor{0.78f, 0.76f, 0.66f, 1.0f} : OverlayColor{0.80f, 0.56f, 0.40f, 1.0f};
-            batch.AddRect(c.photo.x, c.photo.y, c.photo.w, c.photo.h, picture);
-            batch.AddText(c.label.x, c.label.y, layout.smallScale, shown.album[i].id.c_str(), Pencil(0.9f));
+            if (shown.album[i].picture.empty())
+            {
+                batch.AddRect(c.photo.x, c.photo.y, c.photo.w, c.photo.h, picture);
+            }
+            else
+            {
+                batch.AddPicture(c.photo.x, c.photo.y, c.photo.w, c.photo.h, shown.album[i].picture);
+            }
+            batch.AddText(c.label.x, c.label.y, layout.lineScale, shown.album[i].id.c_str(), Pencil(0.9f));
             if (shown.album[i].entered) // the number circled in pencil
             {
                 const float m = 2.0f * line;

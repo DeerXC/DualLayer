@@ -87,6 +87,11 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "no photo can be entered: %s", error.c_str());
     }
+    if (std::string error; !m_book.Load(m_scene.Spots(), error))
+    {
+        DL_LOG_ERROR("Main", "the notebook is empty: %s", error.c_str());
+    }
+    m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))
     {
         DL_LOG_ERROR("Main", "no line can be untied: %s", error.c_str());
@@ -95,7 +100,6 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
     m_townLamps = town::TownLamps(m_town);
-    m_notebook.Open("Q4"); // the picture of the first frame: the dark lighthouse
     m_player.SetTown(&m_moments);
     m_player.SetSpawn(m_town.spawn);
     m_player.Respawn();
@@ -161,15 +165,14 @@ int TownSession::Run()
         frame.dt = static_cast<float>(frame.seconds);
 
         // the wheel is read every frame, so notches turned behind the paper or away from the orbit are dropped
-        const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_mapOpen || m_bookOpen);
-        if (!m_mapOpen && !m_bookOpen)
+        const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
+        if (!m_book.IsOpen())
         {
             LookWithMouse(notches);
         }
         ReadKeys(frame);
-        MapKeys(frame);
         BookKeys(frame);
-        if (m_mapOpen || m_bookOpen)
+        if (m_book.IsOpen())
         {
             m_gpu.models.Update(0.0f); // the game stands still behind the paper
             frame.solidState = m_gpu.models.Target().state;
@@ -340,6 +343,7 @@ void TownSession::ReloadConfig()
     m_gpu.overlay.ReloadShaders(m_gpu.device->GetDevice());
     m_gpu.finder.ReloadShaders(m_gpu.device->GetDevice());
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
+    m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     LogShaderCache();
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);
@@ -507,7 +511,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     }
     if (frame.usePressed && !sinking && !aiming)
     {
-        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_notebook, m_words, m_wordsLeft);
+        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_words, m_wordsLeft);
     }
 }
 
