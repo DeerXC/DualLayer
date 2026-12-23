@@ -983,7 +983,7 @@ In the evening the wind has bent it toward that ring. In the storm night a bent 
 In that night the twelve fishing boats lie in the harbour, four of them called back to the quay in a row, each on two ropes to the bollards (`spec.py` BERTHS); in the night of a bent pole the harbour is empty. Every other state is the same either way.
 The row lies 2.4 to 3 m off the stone: nearer, the edge of the quay hides the hulls from who stands on it. Rejected: the row in every moment, because N1 shows where the boats lay at noon.
 A return that finds the pole straight where it was bent before shows it for 4 s from along the quay, the boats behind it, while she stands, and hands the view back. Rejected: no such view, because the pole can be out of sight where she comes back, and nothing would tell that the act has worked.
-The wreck is one of those boats, on its side with a hole in its planks and its mast over the side; the ledge it struck stands in every state (`island/parts/wreck.py`, `spec.py` WRECK).
+The wreck is one of those boats, heeled, with a hole in its planks and its mast snapped, the torn sail turned to the quay; the ledge it struck stands in every state (`island/parts/wreck.py`, `spec.py` WRECK).
 Rejected: a reef under the lighthouse, because no sea lies there; a new reef off the pier's end, because the boat is half as large there from the gallery.
 The notice hangs beside the ground floor's door, on the side from which the quay comes.
 

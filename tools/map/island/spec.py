@@ -322,11 +322,11 @@ ROPE = dict(r=0.018, sag=0.07, round=0.19, high=0.33, over=0.03)      # a moorin
 # `heading`, the `heel` (its seaward side up) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, from the keel up, with their `splinter`;
 # the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, the columns `torn` open (column, from this row down);
 # the `planks` on the sand (x, y, z, length, angle, tilt); the `stones` of the ledge (x, y, radius, how flat, top), which stand in every prop state
-WRECK = dict(at=(-34.5, -27.0, 0.85), heading=-30.0, heel=-36.0, trim=6.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.58, 0.30, 0.22), inside=(0.74, 0.66, 0.54),
+WRECK = dict(at=(-31.4, -27.7, 0.55), heading=150.0, heel=-26.0, trim=-4.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.80, 0.70, 0.56), inside=(0.74, 0.66, 0.54),
              hole=((5, -1.0), (6, -1.0)), ends=((0.10, 0.22), (0.28, 0.08), (0.12, 0.30), (0.34, 0.16), (0.06, 0.24), (0.22, 0.05), (0.12, 0.14)), splinter=(0.05, 0.09, 0.03, 0.07),
-             mast=((1.18, 0.0, 1.05), (-1.2, 3.8, 2.3)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
-             sail={'from': 0.30, 'to': 0.97, 'wide': 1.9, 'fall': 1.2, 'fold': 0.14, 'sand': 0.09, 'cells': (14, 4), 'torn': ((4, 2), (5, 1), (9, 3), (12, 2)), 'colour': (0.70, 0.73, 0.73)},
-             planks=((-31.0, -25.2, 0.09, 1.5, 25, 0), (-30.2, -26.6, 0.10, 0.9, -50, 0), (-36.0, -23.9, 0.09, 1.2, 80, 0), (-37.6, -24.1, 0.22, 1.1, 15, 14)),
+             mast=((1.18, 0.0, 3.6), (0.2, 0.32, 1.45)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
+             sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 1.2, 'fold': 0.14, 'sand': 0.09, 'cells': (14, 4), 'torn': ((4, 2), (5, 1), (9, 3), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
+             planks=((-31.0, -25.2, 0.09, 1.5, 25, 0), (-32.4, -24.6, 0.09, 0.9, -50, 0), (-36.0, -23.9, 0.09, 1.2, 80, 0), (-37.6, -24.1, 0.22, 1.1, 15, 14)),
              stones=((-41.0, -26.2, 1.75, 0.8, 0.55), (-39.4, -27.0, 1.7, 0.7, 0.25), (-37.9, -27.9, 1.8, 0.85, 0.70), (-36.2, -29.1, 1.9, 0.88, 0.10), (-34.6, -29.9, 1.8, 1.0, 0.55),
                      (-33.1, -28.1, 1.15, 0.95, 0.42), (-35.5, -27.9, 1.25, 0.85, 0.30),      # under the bow and the middle of the boat
                      (-33.0, -29.3, 1.5, 0.8, 0.20), (-31.6, -29.5, 1.25, 1.0, 0.45), (-36.9, -30.2, 1.9, 1.1, 0.10), (-38.9, -25.4, 0.95, 0.75, 0.60), (-38.1, -24.6, 0.55, 0.8, 0.35), (-39.4, -24.4, 0.5, 0.8, 0.30)),
