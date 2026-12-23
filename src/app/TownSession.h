@@ -166,6 +166,8 @@ class TownSession
     void ApplyMapOption(const Frame& frame, int option);
     /// The book open (at the map or at the page last read) or shut: the mouse is free while it is open.
     void OpenBook(bool map);
+    /// The names on the board at the church door are in the notebook now: it opens at the list, and Q is told after it.
+    void CopyNames();
     void CloseBook();
     void PlaceMarker(const Frame& frame);
     MapScene MakeMapScene(const Frame& frame) const;
@@ -287,6 +289,7 @@ class TownSession
     float m_wordsLeft = 0.0f; ///< UNITS: seconds the line still stays on the screen
 
     // ---- the map page
+    bool m_offerBook = false;         ///< the names were copied, and the player has not opened the notebook since (the prompt of Q)
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
     bool m_wasCaptured = false;       ///< the mouse was captured when the notebook opened: it is again when it closes
     int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMarkers::kMarkerTypes - 1)

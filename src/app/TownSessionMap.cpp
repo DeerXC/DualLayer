@@ -40,6 +40,7 @@ void TownSession::BookKeys(Frame& frame)
         // not under the raised camera and not in the ripple: both belong to the moment on the screen
         if ((q || m) && frame.walking && m_sinking < 0.0f && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching())
         {
+            m_offerBook = m_offerBook && !q;
             OpenBook(m);
         }
         return;
@@ -182,6 +183,14 @@ void TownSession::OpenBook(bool map)
     m_window.SetEscapeQuits(false);
     m_window.ConsumeMapClick(); // a click from before the book was open
     DL_LOG_INFO("Book", "opened at %s", pages::TabWord(m_book.Pages().Current().page));
+}
+
+void TownSession::CopyNames()
+{
+    m_wordsLeft = 0.0f; // the list says it, in place of the board's own line
+    OpenBook(false);
+    m_book.OpenAt(pages::Page::List, m_scene.Progress());
+    m_offerBook = true;
 }
 
 void TownSession::CloseBook()

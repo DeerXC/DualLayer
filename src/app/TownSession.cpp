@@ -27,6 +27,7 @@ namespace
 
 constexpr double kShotStepSeconds = 1.0 / 60.0; // UNITS: seconds; --shot advances every frame by this (SetShot)
 constexpr int kMaxRecoveries = 5;                   // after this many lost devices in one run the program gives up
+constexpr char kChurchBoard[] = "church board";         // the thing of the map whose names she copies (DESIGN 10.6)
 constexpr float kDefaultMouseSensitivity = 0.0022f; // UNITS: radians per count of the mouse. TUNE: [mouse] sensitivity
 constexpr float kDefaultLandDip =
     // UNITS: metres of dip per metre of the fall (the highest point of the flight to the floor). TUNE: [camera]
@@ -514,7 +515,12 @@ void TownSession::WalkAndUse(const Frame& frame)
     }
     if (frame.usePressed && !sinking && !aiming)
     {
-        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_words, m_wordsLeft);
+        const std::string read =
+            HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_words, m_wordsLeft);
+        if (read == kChurchBoard && m_scene.Progress().Set(pages::kCopied))
+        {
+            CopyNames();
+        }
     }
 }
 

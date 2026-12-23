@@ -81,6 +81,14 @@ int Count(const std::vector<dl::pages::ListLine>& list, Ink ink)
     return n;
 }
 
+/// A day on which the names of the board are in the notebook.
+dl::day::Day Copied()
+{
+    dl::day::Day day;
+    day.Set(dl::pages::kCopied);
+    return day;
+}
+
 void TestLost(const dl::talk::Talks& talks)
 {
     Pages p;
@@ -125,7 +133,7 @@ void TestLost(const dl::talk::Talks& talks)
     }
     CHECK(suzu && sora);
     int headings = 0;
-    for (const dl::pages::ListLine& l : p.List(dl::day::Day{}))
+    for (const dl::pages::ListLine& l : p.List(Copied()))
     {
         headings += l.heading ? 1 : 0;
     }
@@ -172,6 +180,14 @@ void TestList(const Pages& loaded)
 {
     Pages p = loaded;
     dl::day::Day day;
+    // nothing before the names are copied, whoever is saved by then; then those fade the first time
+    day.Set("stair");
+    p.Show(Page::List, day);
+    p.Settle(day);
+    CHECK(p.List(day).empty() && p.Current().list.empty());
+    day.Set(dl::pages::kCopied);
+    CHECK(Count(p.List(day), Ink::Fading) == 3);
+    day.Clear("stair");
     std::vector<dl::pages::ListLine> list = p.List(day);
     CHECK(list.size() == 26 && list[0].heading && list[0].text == "the boats" && !list[1].heading);
     CHECK(Count(list, Ink::Lost) == 20);
@@ -197,7 +213,7 @@ void TestList(const Pages& loaded)
     CHECK(Count(p.List(day), Ink::Fading) == 0);
     // after a load: nothing fades that was saved before
     Pages fresh = loaded;
-    dl::day::Day saved;
+    dl::day::Day saved = Copied();
     saved.Set("sea_watch");
     fresh.Settle(saved);
     CHECK(Count(fresh.List(saved), Ink::Fading) == 0 && Count(fresh.List(saved), Ink::Saved) == 10);
@@ -367,7 +383,7 @@ void TestLayout(const Pages& loaded)
         const float w = size[0];
         const float h = size[1];
         Pages p = loaded;
-        dl::day::Day day;
+        dl::day::Day day = Copied();
         // the font pixel: 2 at 720 rows, 3 at 1080
         p.Show(Page::List, day);
         const Layout list = Arrange(w, h, settings, p.Current());
@@ -562,7 +578,7 @@ void TestListFits(const Pages& loaded)
             for (const float w : {h * 16.0f / 9.0f, h * 16.0f / 10.0f})
             {
                 Pages p = loaded;
-                p.Show(Page::List, dl::day::Day{});
+                p.Show(Page::List, Copied());
                 const Shown& shown = p.Current();
                 const Layout l = Arrange(w, h, settings, shown);
                 pixel = pixel && dl::subtitle::DotSize(l.lineScale) == std::floor(h / 360.0f);
@@ -653,7 +669,7 @@ void TestDraw(const Pages& loaded)
         const float w = h * 16.0f / 9.0f;
         Pages p = loaded;
         p.SetBacks({{"N1", LongBack()}});
-        dl::day::Day day;
+        dl::day::Day day = Copied();
         day.Learn("radio");
         day.Enter("N1");
         bool whole = true;

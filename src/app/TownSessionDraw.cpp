@@ -212,6 +212,10 @@ void TownSession::Render(const Frame& frame)
                 const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());
                 prompt = lesson != prompt::Kind::Count ? prompt::Shown{lesson, 1.0f} : prompt;
             }
+            if (m_offerBook && free && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
+            {
+                prompt = {prompt::Kind::Notebook, 1.0f};
+            }
             if (m_talk.Running())
             {
                 // E goes on with the talk, and the line is all there is to read; Q is told until it is done once

@@ -27,8 +27,8 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
 
 /// What E does when it is pressed on the ground: a thing of the past within reach (it opens, is taken or given before
 /// the storm only, the causal rule; its trace comes up after it; a mark is read in every state). Every outcome goes to the log; a
-/// refusal never changes the state. The line of the thing goes to `words`.
-void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
+/// refusal never changes the state. The line of the thing goes to `words`. Gives back the name of a mark that was read, else empty.
+std::string HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
                const Player& player, int solidState, std::string& words, float& wordsLeft);
 
 /// The prompt of the town: the state of the game read into scene/Prompts.h. `active`: the body walks and is not

@@ -47,6 +47,9 @@ enum class Page
 
 constexpr int kPageCount = 4;
 
+/// The flag of the day set when Nagi copies the names from the board at the church door (DESIGN 10.6).
+inline constexpr char kCopied[] = "names_copied";
+
 /// The title of a page and the word on its tab, in English (said through data/text_ja.tsv when drawn). Placeholders:
 /// DESIGN 4 quotes only the list's heading, "lost that night"; the other words are its names for the pages.
 inline const char* Title(Page page)
@@ -206,9 +209,14 @@ class Pages
         return out;
     }
 
-    /// The list as `day` stands: each group's heading, then its names in the order of their rows.
+    /// The list as `day` stands: each group's heading, then its names in the order of their rows. Empty until the names
+    /// are copied from the board at the church door (kCopied, DESIGN 10.6).
     std::vector<ListLine> List(const day::Day& day) const
     {
+        if (!day.Has(kCopied))
+        {
+            return {};
+        }
         std::vector<std::string> groups; // in the order of their first row
         for (const Lost& l : m_lost)
         {
@@ -285,14 +293,7 @@ class Pages
         if (page == Page::List)
         {
             m_current.list = List(day);
-            m_savedSeen.clear();
-            for (const Lost& l : m_lost)
-            {
-                if (day.Has(l.flag))
-                {
-                    m_savedSeen.insert(l.flag);
-                }
-            }
+            SettleList(day);
         }
         else if (page == Page::Album)
         {
@@ -316,14 +317,7 @@ class Pages
     /// Notes all of `day` as seen, with no page shown (after a load or a chapter chosen).
     void Settle(const day::Day& day)
     {
-        m_savedSeen.clear();
-        for (const Lost& l : m_lost)
-        {
-            if (day.Has(l.flag))
-            {
-                m_savedSeen.insert(l.flag);
-            }
-        }
+        SettleList(day);
         m_factsSeen = day.Facts();
         m_added = day.Facts();
     }
@@ -361,6 +355,19 @@ class Pages
     }
 
   private:
+    /// Notes the saved of a list that is copied as seen; before that there is no name to fade.
+    void SettleList(const day::Day& day)
+    {
+        m_savedSeen.clear();
+        for (const Lost& l : m_lost)
+        {
+            if (day.Has(kCopied) && day.Has(l.flag))
+            {
+                m_savedSeen.insert(l.flag);
+            }
+        }
+    }
+
     static bool Contains(const std::vector<std::string>& list, const std::string& name)
     {
         for (const std::string& n : list)

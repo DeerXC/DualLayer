@@ -72,13 +72,13 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
     return !town.Submerged(player.Feet());
 }
 
-void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
+std::string HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
                const Player& player, int solidState, std::string& words, float& wordsLeft)
 {
     const int which = things.Reachable(player.Feet(), solidState);
     if (which < 0)
     {
-        return;
+        return {};
     }
     using TR = town::Things::Result;
     const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
@@ -121,6 +121,7 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
     case TR::Nothing:
         break;
     }
+    return result == TR::Read ? def.name : std::string();
 }
 
 prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int state,
