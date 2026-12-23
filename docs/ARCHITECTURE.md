@@ -94,7 +94,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
-| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `ArmFollow`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
+| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `ArmFollow`, `ArmSway`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Skirt`, `CameraReach`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt, and their drawing (Skinned characters below) |
 | `render/Overlay`, `OverlayTest.cpp`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: shapes, text and pictures (Pictures in the overlay below), its test `--overlay-test`; prompt, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -586,6 +586,10 @@ The legs are solved from the feet, and a smooth path of a foot does not make a s
 One pitch rolls the foot over its ball or its heel with the lowest point of the sole at the keyed height, so the heel strike, the flat foot and the push-off are one curve; a foot keyed further than the leg is long brings the pelvis down, on a curve without a corner.
 A loop or a gait is a closed cubic spline through its keys (even second derivative, also over the seam); a gait keys one limb by the phase of its own stride and the other side reads it half a loop later, with keys of its own where the sides should differ.
 The foot on the ground goes back under the body at exactly the gait's speed, so it does not slide by construction.
+Keys say what a pose looks like and nothing of what a body can do: the keyed run was pushed up by twice its weight with no foot down and was highest as the foot left, and it looked light whatever was keyed anew. `tools/skin/dynamics.py` therefore takes the keys as the intention and finds the motion next to it that has weight (spacetime constraints, Witkin and Kass 1988).
+With the centre of mass c of fifteen segments, the push of the ground on each kilogram is f = c'' + g. Asked for are f = 0 while no foot is down, never a pull, no push aside past friction, an even course of f, a spin that only the push changes, a leg that pushes off as long as keyed, and controls near their keys with little bend; all are residuals of one least-squares problem over the controls of every frame, solved by Gauss-Newton with a sparse matrix in seven rounds.
+A planted foot, the frames of the motions a move joins and the lean of the body (its line is the pose) are held or nearly so. The g of a run and a sprint is keyed (14 and 18 m/s2): the body jumps under 27.5, and at 9.81 the short flight of a sprint left no bounce.
+A leap has g = 0, since the game carries the body along its arc; the clip only keeps its own centre of mass from shaking.
 A move (start, stop, turn, shift of weight, leap) names the loop or gait and the phase it comes from and goes to: the pose and its speed there are its first and last key, so it joins both without a corner even after either is changed.
 Its feet are keyed in the world of its start, where two equal keys are a foot that stands, while the body goes along its `path`.
 A name in `_l` gives its mirror in `_r`, so every move exists for both feet.
@@ -628,6 +632,8 @@ The numbers are `lean_*` in `[motion]`.
 After it `render/ArmFollow` draws each joint of the arms to the pose by a spring, the upper arm 0.015 s late, the forearm 0.03 s, the hand 0.05 s: the elbow comes after the shoulder and the hand after the elbow, and each swings a little past.
 Behind a pose that moves evenly a spring is 2 zeta / w0 late, so the setting is a time. Upper arm and forearm follow their turn against the bone before them, so the elbow stays a hinge; the hand follows its turn against the shoulder and trails the whole arm.
 The pose is moved on through the frame in the spring's small steps: followed at its end, the arm was the less late the longer the frame. Rejected: late keys in every motion, because a change in the middle of one has none.
+Last, `render/ArmSway` gives the arms weight: each is a rod hung from a shoulder, so an acceleration a of the shoulder in the world turns it by (u x -a) d / k^2, and a spring draws it back to the pose. A fall lifts the arms, a landing throws them down and a brake swings them ahead, by what the body really did.
+The gain is about a third of a free rod's (`[motion] arm_sway`): at the whole of it the hands flew before her face.
 
 ### Moves: start, stop, turn back
 

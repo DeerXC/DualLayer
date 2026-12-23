@@ -184,6 +184,8 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
                       playerStates.Dip(m.landWeight));
     playerLean.Apply(playerSkin, pose);
     playerArms.Apply(playerSkin, pose, m.dt);
+    const float standing[3] = {m.feet.x, m.feet.y, m.feet.z};
+    playerSway.Apply(playerSkin, pose, playerGait.Hips(), PlacedAt(standing, m.yaw), m.dt);
     // then what the figure attends to: a still body changes legs and glances; the head turns toward
     // the thing in reach, else toward a glance (the camera, or a point aside), and the eyes finish the look
     const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f;
@@ -511,6 +513,12 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             playerIdle.Set(IdleSettings{});
             playerGaze = CharacterGaze(playerSkin);
             playerArms.Set(playerSkin, {config.GetFloat("motion", "arm_late", 0.030f), config.GetFloat("motion", "hand_late", 0.050f)});
+            {
+                ArmSwaySettings sway;
+                sway.gain = config.GetFloat("motion", "arm_sway", sway.gain);
+                sway.swings = config.GetFloat("motion", "arm_swings", sway.swings);
+                playerSway.Set(playerSkin, sway);
+            }
             if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
             {
                 DL_LOG_INFO("Gpu", "traveller: no spine, no lean");

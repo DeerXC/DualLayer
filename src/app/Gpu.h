@@ -18,6 +18,7 @@
 #include "scene/Player.h"
 #include "render/Attention.h"
 #include "render/ArmFollow.h"
+#include "render/ArmSway.h"
 #include "render/Lean.h"
 #include "render/SkinClip.h"
 #include "render/CharacterFace.h"
@@ -71,6 +72,7 @@ struct Gpu
     ClipStates playerStates;   ///< what is shown now by the motion graph, and the changes ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
     ArmFollow playerArms;      ///< the arms a little behind the pose ([motion] arm_late, hand_late)
+    ArmSway playerSway;        ///< and their weight: what the body is thrown into swings them ([motion] arm_sway)
     Lean playerLean;           ///< the back leaned into turns and changes of speed ([motion] lean_*)
     HeadLook playerLook;       ///< the head turned toward what is in reach or a glance (render/Attention.h)
     IdleLife playerIdle;       ///< the breath, the weight from foot to foot and the glances of a still body
