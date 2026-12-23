@@ -30,6 +30,10 @@ motion is made of keys and in-betweens. The kinds:
 
 `like = NAME` in a move takes over whatever it does not say itself (its keys control by control).
 
+A leg on the ground is solved from its foot. One in the air is not left to that alone: with the foot close under the hip a
+few centimetres of the foot's path are half a turn of the thigh, and the knee snaps. The turns of its joints are the
+smoothest that stay near the solved ones (settled), and exactly those while the foot stands.
+
 A name ending in _l has a twin _r made by mirroring the poses (rig.mirrored): one stop is keyed, both feet have one."""
 import argparse
 import pathlib
@@ -45,6 +49,13 @@ import rig as rig_module
 FPS = 60
 CLIMB_UP_UNTIL = 0.65       # the parts of a climb: Player's kUpUntil and kOverFrom
 CLIMB_OVER_FROM = 0.45
+LEG = ("UpperLeg", "LowerLeg", "Foot", "Toes")
+SETTLE = 40.0               # how much a leg in the air is smoothed: a swing of 2 pi SETTLE^(1/4) frames is halved
+SETTLE_LOW = 0.10           # metres: under this a foot in the air is held to its keys more and more, down to the ground
+SETTLE_LOW_HOLD = 200.0     # by this much at the ground
+STANDS_HOLD = 1.0e6         # and this much where it stands
+STANDS_UNDER = 0.05         # metres a second: a foot slower than this stands
+GHOSTS = 6                  # frames of the motion before and after a move that its legs are joined to
 STEP = 1.0e-3               # the step of a numerical derivative (a phase, or seconds)
 
 
@@ -125,6 +136,9 @@ class Loop:
     def controls(self, phase):
         return {k: float(c(phase)) for k, c in self.curves.items()}
 
+    def stands(self, phase, foot):
+        return True
+
 
 def still_pose(values):
     """A loop that holds one pose."""
@@ -160,6 +174,9 @@ class Gait:
             out[prefix + "z"] = self.contact - self.metres * p if stands else float(self.ahead(p))
             out[prefix + "y"] = 0.0 if stands else max(0.0, float(self.up(p)))
         return out
+
+    def stands(self, phase, foot):
+        return (phase + (0.0 if foot == "l_" else 0.5)) % 1.0 <= self.duty
 
 
 class Mirrored:
@@ -234,9 +251,10 @@ class Move:
                 raise KeyFileError("no loop or gait named %s" % name)
             source = sources[name]
             now, later = source.controls(phase), source.controls(phase + STEP)
-            # its speed there, controls a second: by its own time standing, by the metres the body moves in a gait
-            rate = abs(self.path(t)[1]) / source.metres if isinstance(source, Gait) else 1.0 / source.seconds
+            rate = self.rate(source, t)
             ends.append((now, {k: (later[k] - now[k]) / STEP * rate for k in now}))
+        self.ends = [(sources[data[key][0]], *data[key], self.rate(sources[data[key][0]], t))
+                     for key, t in (("enter", 0.0), ("leave", self.seconds))]
         (a, da), (b, db) = ends
         keys = data.get("keys", {})
         feet = {p + f for p in ("l_", "r_") for f in FOOT}
@@ -251,6 +269,14 @@ class Move:
             v = [a[k]] + [q[1] for q in own] + [b[k]]
             self.curves[k] = open_curve(t, v, da[k], db[k])
         self.feet = {p: self.foot(p, data.get("feet", {}).get(p[0], []), a, da, b, db) for p in ("l_", "r_")}
+
+    def rate(self, source, t):
+        """Phases a second of an end: by its own time standing, by the metres the body moves in a gait."""
+        return abs(self.path(t)[1]) / source.metres if isinstance(source, Gait) else 1.0 / source.seconds
+
+    def stands(self, t, foot):
+        a, b = max(0.0, t - STEP), min(self.seconds, t + STEP)
+        return np.linalg.norm([float(c(b)) - float(c(a)) for c in self.feet[foot][:3]]) < STANDS_UNDER * (b - a)
 
     def to_world(self, x, z, t):
         """A place in the figure's space at t, in the world of the move's start."""
@@ -288,6 +314,72 @@ class Move:
             up = self.climb(t)                      # on a wall a foot may be under the body's own
             out[p + "y"], out[p + "pitch"], out[p + "yaw"] = max(-up, y - up), pitch, turn - np.degrees(yaw)
         return out
+
+
+def settled(turns, hold, closed):
+    """The turns (frames x 4) with the least change of speed that stay near `turns`: the x of the least
+    sum hold |x - turns|^2 + SETTLE sum |x[k-1] - 2 x[k] + x[k+1]|^2, one linear system. `closed`: a loop."""
+    turns = np.array(turns, np.float64)
+    for k in range(1, len(turns)):
+        if np.dot(turns[k], turns[k - 1]) < 0.0:
+            turns[k] = -turns[k]
+    n = len(turns)
+    bend = -2.0 * np.eye(n) + np.roll(np.eye(n), 1, 1) + np.roll(np.eye(n), -1, 1)
+    if not closed:
+        bend = bend[1:-1]
+    x = np.linalg.solve(np.diag(hold) + SETTLE * bend.T @ bend, np.asarray(hold)[:, None] * turns)
+    return x / np.linalg.norm(x, axis=1)[:, None]
+
+
+def settle_legs(clip, motion, times, poses, before=None, after=None):
+    """The legs of a cooked clip settled in the air. `before` and `after`: the turns of the motions a move joins, GHOSTS
+    frames of each, held as they are, so the move leaves and meets them at their speed."""
+    if all(motion.stands(t, foot) for t in times for foot in ("l_", "r_")):
+        return
+    quats = np.array(clip["quats"], np.float64)
+    for side, foot, _ in rig_module.SIDES:
+        low = np.array([1.0 - smooth(c[foot + "y"] / SETTLE_LOW) for c in poses])
+        hold = 1.0 + SETTLE_LOW_HOLD * low ** 2
+        hold[[motion.stands(t, foot) for t in times]] = STANDS_HOLD
+        for bone in LEG:
+            j = clip["tracks"].index(side + bone)
+            if before is None:
+                quats[:, j] = settled(quats[:, j], hold, True)
+                continue
+            ends = np.full(GHOSTS, STANDS_HOLD)
+            whole = np.concatenate([before[:, j], quats[:, j], after[:, j]])
+            quats[:, j] = settled(whole, np.concatenate([ends, hold, ends]), False)[GHOSTS:-GHOSTS]
+    clip["quats"] = [list(q) for q in quats]
+
+
+def ghosts(rig, end, cooked, frames, twin):
+    """The turns of a move's end (its source, name, phase and phases a second) at `frames` from it: of a gait as cooked,
+    half a loop on for the `twin`, whose legs have changed places."""
+    source, name, phase, rate = end
+    out = []
+    for k in frames:
+        p = phase + rate * k / FPS
+        if isinstance(source, Gait):
+            quats = cooked[name]["quats"]
+            at = ((p + (0.5 if twin else 0.0)) % 1.0) * len(quats)
+            a, b = np.array(quats[int(at) % len(quats)]), np.array(quats[(int(at) + 1) % len(quats)])
+            b = np.where((a * b).sum(1)[:, None] < 0.0, -b, b)
+            out.append(a + (b - a) * (at - int(at)))
+        else:
+            controls = source.controls(p)
+            turns = rig.pose(rig_module.mirrored(controls) if twin else controls)[0]
+            out.append(np.array([clips.quaternion_of(turns[j]) for j in rig.driven()]))
+    return np.array(out)
+
+
+class Twin:
+    """Which foot of a mirrored motion stands."""
+
+    def __init__(self, motion):
+        self.motion = motion
+
+    def stands(self, t, foot):
+        return self.motion.stands(t, "r_" if foot == "l_" else "l_")
 
 
 def cook_frames(rig, poses, extra):
@@ -334,23 +426,29 @@ def read_motion(path):
 
 def cook_motion(rig, motion):
     """[(name, clip, reach)] of every motion and of the twins of the names in _l."""
-    out = []
+    out, cooked = [], {}
     for name, m in motion.items():
         frames = int(round(m.seconds * FPS))
-        if isinstance(m, Move):
-            times = [k / FPS for k in range(frames + 1)]
-            poses = [m.controls(min(t, m.seconds)) for t in times]
+        move = isinstance(m, Move)
+        if move:
+            times = [min(k / FPS, m.seconds) for k in range(frames + 1)]
             ahead = np.maximum.accumulate([m.path(t)[0] for t in times])
             extra = {"travel": list(ahead), "heading": [np.radians(m.turn(t)) for t in times]}
         else:
-            poses = [m.controls(k / frames) for k in range(frames)]
+            times = [k / frames for k in range(frames)]
             extra = {"loop": m.speed * frames / FPS}
-        out.append((name, *cook_frames(rig, poses, extra)))
-        if name.endswith("_l"):
-            twin = dict(extra)
-            if "heading" in twin:
-                twin["heading"] = [-h for h in twin["heading"]]
-            out.append((name[:-1] + "r", *cook_frames(rig, [rig_module.mirrored(c) for c in poses], twin)))
+        poses = [m.controls(t) for t in times]
+        for twin in (False, True) if name.endswith("_l") else (False,):
+            if twin:
+                poses = [rig_module.mirrored(c) for c in poses]
+                extra = {k: [-h for h in v] if k == "heading" else v for k, v in extra.items()}
+            clip, reach = cook_frames(rig, poses, extra)
+            joins = [ghosts(rig, end, cooked, span, twin) for end, span in
+                     zip(m.ends, (range(-GHOSTS, 0), range(1, GHOSTS + 1)))] if move else ()
+            settle_legs(clip, Twin(m) if twin else m, times, poses, *joins)
+            own = name[:-1] + "r" if twin else name
+            cooked[own] = clip
+            out.append((own, clip, reach))
     return out
 
 

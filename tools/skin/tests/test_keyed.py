@@ -188,6 +188,29 @@ class Motion(OnTheFigure):
                 front = np.array([0, 0, 1.0]) @ self.rig.rest[thigh].T @ g[thigh][:3, :3]
                 self.assertLess((ankle - knee) @ front, 0.02, name)      # the shin folds behind the thigh
 
+    def test_a_leg_in_the_air_is_settled(self):
+        t = np.linspace(0.0, 1.0, 40)
+        snap = np.radians(np.where(t < 0.5, 0.0, 80.0))              # a thigh that is up within one frame
+        turns = np.stack([np.sin(snap / 2), 0 * t, 0 * t, np.cos(snap / 2)], 1)
+        hold = np.ones(40)
+        hold[:8] = hold[-8:] = keyed.STANDS_HOLD
+        out = keyed.settled(turns, hold, False)
+        angle = np.degrees(2.0 * np.arctan2(out[:, 0], out[:, 3]))
+        self.assertLess(np.abs(np.diff(angle)).max(), 16.0)
+        self.assertLess(np.abs(angle[:8]).max(), 0.01)               # while the foot stands, as it was
+        self.assertLess(np.abs(angle[-8:] - 80.0).max(), 0.01)
+
+    def test_no_thigh_snaps(self):
+        """Degrees a second of a thigh over the hips; a sprinter's is about 800."""
+        for name, c, _ in keyed.cook_motion(self.rig, keyed.read_motion(ROOT / "data/motion/player.toml")):
+            if name.startswith(("climb", "hop")):                    # a leg set over an edge
+                continue
+            quats = np.array(c["quats"])
+            for side in ("left", "right"):
+                q = quats[:, c["tracks"].index(side + "UpperLeg")]
+                turn = 2.0 * np.degrees(np.arccos(np.clip(np.abs((q[1:] * q[:-1]).sum(1)), 0.0, 1.0)))
+                self.assertLess(turn.max() * keyed.FPS, 1100.0, name)
+
     def test_a_wrong_file_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "m.toml"
