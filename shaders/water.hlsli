@@ -78,6 +78,8 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_DAY_FOAM 0.6  // the foam of the crests by day: a pale part of white (the clear night has the glow instead)
 #define SEA_FOAM_NEAR 3.0 // UNITS: metres from the coast: the crests by day are foam up to here ...
 #define SEA_FOAM_FAR 8.0  // ... and none from here out: the open sea by day has no white crests (6.6)
+#define SEA_OPEN_LEE 8.0  // UNITS: metres from the coast: the crests of the storm's open sea begin here ...
+#define SEA_OPEN_OUT 16.0 // ... and are whole from here
 #define SEA_FOAM_CUT 0.7  // the crests' foam by day is drawn where SeaCrests is over this
 #define SEA_TOWN_RIPPLES 0.3 // the part of the ripples' tilt the town's image in the sea takes (MarchReflection)
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
@@ -237,7 +239,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     }
     else if (seaDeep.w > 0.0)
     {
-        shore = max(shore, smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, coast.w) * SeaOpenCrests(rest, away, foot.w, time, seaDeep.w));
+        shore = max(shore, smoothstep(SEA_OPEN_LEE, SEA_OPEN_OUT, coast.w) * SeaOpenCrests(rest, away, foot.w, time, float2(sin(seaParams.w), cos(seaParams.w)), seaDeep.w));
     }
     // the sea is a mirror of the whole sky (the clouds, the banks). Seen at a grazing angle only the facets that
     // lean toward the eye show, so the rough sea mirrors the sky about two of its slopes' spreads along the view over the horizon

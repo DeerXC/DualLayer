@@ -61,6 +61,15 @@ inline float3 operator/(const float3& a, float s)
     return {a.x / s, a.y / s, a.z / s};
 }
 
+inline float2 operator+(const float2& a, const float2& b)
+{
+    return {a.x + b.x, a.y + b.y};
+}
+inline float2 operator*(const float2& a, float s)
+{
+    return {a.x * s, a.y * s};
+}
+
 inline float saturate(float v)
 {
     return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
@@ -160,6 +169,10 @@ inline float smoothstep(float e0, float e1, float x)
 {
     const float t = saturate((x - e0) / (e1 - e0));
     return t * t * (3.0f - 2.0f * t);
+}
+inline float3 smoothstep(float e0, float e1, const float3& v)
+{
+    return {smoothstep(e0, e1, v.x), smoothstep(e0, e1, v.y), smoothstep(e0, e1, v.z)};
 }
 
 #define pow(a, b) hlsl_pow((a), (b))

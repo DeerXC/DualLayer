@@ -2162,7 +2162,7 @@ void TestRainWet()
     CHECK(Near(RainFilmLimit(image).x / RainFilmLimit(image).z, 3.0f, 1.0e-4f));
     CHECK(RainMoonCore(0.0f) == 1.0f && RainMoonCore(1.0f) == 0.0f && RainMoonGlow(0.0f) == 1.0f && RainMoonGlow(1.0f) == 0.0f);
     CHECK(RainMoonCore(0.6f) < RainMoonCore(0.3f) &&
-          RainMoonGlow(0.6f) == 0.0f); // no round light behind the deck, only its brighter edges
+          RainMoonGlow(0.6f) == 0.0f); // no round light behind the clouds, only their brighter edges
 
     // ---- the look of the storm night in the rain, against the numbers of 6.10 (the same flat face as TestLook: the light of the
     // model, the palette)
@@ -2941,80 +2941,77 @@ void TestSky()
     CHECK(Near3(distant, plainSky, 1.0e-6f));                                // far from the sun the sky as it was
     const float3 highSun = normalize(float3(-0.25f, 0.9f, -0.35f));
     CHECK(Near3(SkySunRings(plainSky, highSun, highSun), plainSky, 1.0e-6f)); // none round a high sun or the moon
-    // the overcast of the storm night (6.11): the whole sky in three or four steps of value that can be told apart (OKLab L at
-    // least 0.05 from step to step on a sky of the night's value, about 0.035 after the rain's overcast and the grade), each over
-    // a tenth of the sky or more, no gap. The moon is put under the horizon here, so that only the steps are seen.
+    // the clouds of the storm night (6.11): over the whole sky the three layers of heaps and the open sky each show on a twentieth of it or
+    // more, and their steps are told apart by the eye (OKLab L at least 0.04 from step to step) and close (none twice the next)
     const float3 bare(0.05f, 0.06f, 0.08f);
+    const float3 noMoon(0.0f, -1.0f, 0.0f); // under the horizon: only the steps are seen
+    const float3 none(0.0f, 0.0f, 0.0f);
     {
-        std::vector<float> values;
-        bool covered = true;
-        for (int i = 0; i < 720; ++i)
+        int inLayer[4] = {};
+        int all = 0;
+        float most = 0.0f;
+        bool ordered = true; // a nearer layer's corners are closed in the layers behind it too
+        for (int i = 0; i < 3600; ++i)
         {
-            for (const float altitude : {0.05f, 0.2f, 0.35f, 0.5f, 0.7f})
+            for (const float altitude : {0.05f, 0.15f, 0.36f, 0.55f, 0.75f})
             {
-                const float3 r = ray(altitude, 0.00873f * static_cast<float>(i));
-                const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, r, float3(0.0f, -1.0f, 0.0f), SkyDeckFieldOn(r, 40.0f, 0.0f).x, 0.0f,
-                                                 1.0f);
-                covered = covered && d.x < 0.2f; // nothing of the painted sky under it shows
-                values.push_back(OkLab(d).x);
+                const float bearing = 0.001745f * static_cast<float>(i);
+                const SkyStormFields fields = SkyStormHeaps(SkyStormPlace(ray(altitude, bearing), 40.0f));
+                const float3 heaps = fields.heaps;
+                const float3 closed = fields.closed;
+                const float3 next = SkyStormHeaps(SkyStormPlace(ray(altitude, bearing + 0.0005f), 40.0f)).heaps;
+                ++inLayer[heaps.z > 0.0f ? 0 : heaps.y > 0.0f ? 1 : heaps.x > 0.0f ? 2 : 3];
+                ++all;
+                // smooth where an outline or the rim along it is cut: no step from one pixel (0.0005 radians) to the next
+                // (a layer hidden behind a nearer one is not worked out)
+                const bool shown[3] = {std::max({heaps.y, heaps.z, next.y, next.z}) < SKY_STORM_SOLID,
+                                      std::max(heaps.z, next.z) < SKY_STORM_SOLID, true};
+                const float here[3] = {heaps.x, heaps.y, heaps.z};
+                const float there[3] = {next.x, next.y, next.z};
+                for (int k = 0; k < 3; ++k)
+                {
+                    most = shown[k] && here[k] > -0.4f ? std::max(most, std::abs(there[k] - here[k])) : most;
+                }
+                ordered = ordered && closed.x >= closed.y && closed.y >= closed.z;
             }
         }
-        std::sort(values.begin(), values.end());
-        // the steps: runs of the sorted values with no gap over 0.005 in them
-        std::vector<std::pair<float, int>> steps; // the L of a step, how many rays have it
-        for (const float l : values)
+        for (int k = 0; k < 4; ++k)
         {
-            if (steps.empty() || l - steps.back().first > 0.005f)
-            {
-                steps.push_back({l, 0});
-            }
-            ++steps.back().second;
+            const float part = static_cast<float>(inLayer[k]) / static_cast<float>(all);
+            std::printf("sky: layer %d of the storm's clouds on %.2f of the sky\n", k, Show(part));
+            CHECK(part > 0.05f);
         }
-        int large = 0;
-        float closest = 1.0f;
-        for (size_t k = 0; k < steps.size(); ++k)
-        {
-            large += steps[k].second * 10 >= static_cast<int>(values.size()) ? 1 : 0;
-            closest = k > 0 ? std::min(closest, steps[k].first - steps[k - 1].first) : closest;
-            std::printf("sky: a step of the overcast at L %.3f over %.2f of the sky\n", Show(steps[k].first),
-                        static_cast<double>(steps[k].second) / static_cast<double>(values.size()));
-        }
-        CHECK(covered && steps.size() >= 3 && steps.size() <= 4 && large >= 3 && closest >= 0.05f);
+        std::printf("sky: the heaps change by %.3f at most over a pixel\n", Show(most));
+        CHECK(most < 0.03f && ordered);
+        const auto lightness = [&](float step) { return OkLab(bare * (SKY_STORM_DARK * std::pow(SKY_STORM_RATIO, step))).x; };
+        CHECK(lightness(1.0f) - lightness(0.0f) > 0.04f && SKY_STORM_RATIO < 2.0f);
     }
-    CHECK(Near3(SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), highSun, 0.5f, 0.0f, 0.0f), plainSky, 0.0f)); // none without it
-    // each cut of the deck one pixel wide: a field just under a cut and just over it, hard with a width of 0; with the width of a
-    // pixel the value at the cut lies half way (in the steps' ratio: the geometric mean of the two steps); the moon under the horizon
+    const auto planeLength = [](const float2& place) { return std::sqrt(place.x * place.x + place.y * place.y); };
+    // the place on the plane: the middle straight up, farther out where the ray is lower, by a bounded way at the horizon
+    CHECK(planeLength(SkyStormPlace(float3(0.0f, 1.0f, 0.0f), 0.0f)) < 1.0e-6f);
+    float outward = 10.0f;
+    bool runsOut = true;
+    for (int i = 0; i <= 100; ++i)
     {
-        const float3 justUnder = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.249f, 0.0f, 1.0f);
-        const float3 justOver = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.251f, 0.0f, 1.0f);
-        const float3 atCut = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.25f, 0.01f, 1.0f);
-        CHECK(Near(justOver.x / justUnder.x, 1.6f, 1.0e-4f) && Near(atCut.x / justUnder.x, std::sqrt(1.6f), 1.0e-4f));
+        const float place = planeLength(SkyStormPlace(ray(0.0099f * static_cast<float>(i), 1.0f), 0.0f));
+        runsOut = runsOut && place < outward;
+        outward = place;
     }
-    // toward the horizon the deck's plane runs out as 1 / altitude and a pixel's footprint on it along the view as 1 / altitude^2: an
-    // octave the footprint holds a cell of goes into its mean, so a row of pixels just over the horizon is one even tone (one sample a
-    // pixel of a deck finer than the pixel differs from column to column: vertical stripes), while the sky higher up keeps its field
+    CHECK(runsOut && Near(planeLength(SkyStormPlace(ray(0.0f, 1.0f), 0.0f)), 1.0f / SKY_STORM_BEND, 1.0e-3f));
+    // the layers in their order, the open sky the lightest, the sharp corner between two billows dark, and the gaps lighter near the moon
     {
-        const float lens = 0.00093f;  // radians: a pixel of the 55 degree lens over 1080 rows
-        const float3 under(0.0f, -1.0f, 0.0f);
-        const auto rowSpread = [&](float altitude)
-        {
-            float lo = 1.0f;
-            float hi = 0.0f;
-            for (int i = 0; i < 720; ++i)
-            {
-                const float3 r = ray(altitude, 0.00873f * static_cast<float>(i));
-                const float2 deck = SkyDeckFieldOn(r, 40.0f, lens);
-                const float l = OkLab(SkyOvercastDeck(plainSky, bare, r, under, deck.x, deck.y, 1.0f)).x;
-                lo = std::min(lo, l);
-                hi = std::max(hi, l);
-            }
-            return hi - lo;
+        const float3 r = ray(0.5f, 1.0f);
+        const float3 outside(-1.0f, -1.0f, -1.0f);
+        const auto tone = [&](const float3& heaps, const float3& closed, const float3& moon) {
+            return SkyStormClouds(bare, r, moon, heaps, closed, none, none).x;
         };
-        std::printf("sky: the overcast's range of L along a row at altitude 0.01 %.3f, 0.03 %.3f, 0.3 %.3f\n", Show(rowSpread(0.01f)),
-                    Show(rowSpread(0.03f)), Show(rowSpread(0.3f)));
-        CHECK(rowSpread(0.01f) < 0.005f && rowSpread(0.03f) < 0.5f * rowSpread(0.3f) && rowSpread(0.3f) > 0.1f);
-        const float3 high = ray(0.4f, 1.0f);
-        CHECK(SkyDeckFieldOn(high, 40.0f, lens).y == 0.0f && SkyDeckFieldOn(high, 40.0f, lens).x == SkyDeckFieldOn(high, 40.0f, 0.0f).x);
+        const float open = tone(outside, outside, noMoon);
+        const float far = tone(float3(0.5f, -1.0f, -1.0f), outside, noMoon);
+        const float middle = tone(float3(0.5f, 0.5f, -1.0f), outside, noMoon);
+        const float near = tone(float3(0.5f, 0.5f, 0.5f), outside, noMoon);
+        CHECK(near < middle && middle < far && far < open);
+        CHECK(Near(tone(outside, float3(0.2f, -1.0f, -1.0f), noMoon), far, 1.0e-6f));
+        CHECK(tone(outside, outside, r) > open && tone(outside, outside, r * -1.0f) == open);
     }
     // the keys of the sets of light (the stars, the clouds, the sea of each set), a value too large pulled in
     dl::Config c;
@@ -3680,11 +3677,13 @@ void TestSeaWaves()
     const float share = crests / (3.0f * 160.0f * 160.0f);
     std::printf("  sea waves: crests on %.1f%% of the open sea\n", 100.0f * share);
     CHECK(share > 0.01f && share < 0.15f && far == 0);
-    // the broken water of the storm night's open sea (SeaOpenCrests, DESIGN 6.6): over a square of 400 m at sea_crests 1, sparse (a
-    // patch on a few hundredths of the sea), as pale on the swell's crest bands as off them (no rows along its fronts), of more than one
-    // brightness, and gone into the haze and where a pixel is longer than a patch
+    // the broken water of the storm night's open sea (SeaOpenCrests, DESIGN 6.6): over a square of 400 m at sea_crests 1, sparse (broken
+    // water on a few hundredths of the sea), as pale on the swell's crest bands as off them (no rows along its fronts), of more than one
+    // brightness, and gone into the haze and where a pixel is longer than the largest crest
     {
-        const float4 storm = SeaWaveOf(0, 0.06f, 26.0f, 70.0f * 3.14159265f / 180.0f);
+        const float bearing = 35.0f * 3.14159265f / 180.0f; // the shipped swell
+        const float4 storm = SeaWaveOf(0, 0.15f, 32.0f, bearing);
+        const float2 toward(std::sin(bearing), std::cos(bearing));
         int on = 0;
         float onBand = 0.0f;
         float offBand = 0.0f;
@@ -3698,7 +3697,7 @@ void TestSeaWaves()
             {
                 const float x = i * 1.0f;
                 const float z = j * 1.0f;
-                const float pale = SeaOpenCrests(float2(x, z), 0.0f, 0.1f, 2.0f, 1.0f);
+                const float pale = SeaOpenCrests(float2(x, z), 0.0f, 1.0f, 2.0f, toward, 1.0f);
                 on += pale > 0.05f ? 1 : 0;
                 if (pale > 0.05f)
                 {
@@ -3715,8 +3714,29 @@ void TestSeaWaves()
         std::printf("  the open sea's broken water on %.1f%% of it, %.2f times as pale on the swell's crests as off them\n",
                     100.0f * patches, static_cast<double>(rows));
         CHECK(patches > 0.01f && patches < 0.12f && rows > 0.8f && rows < 1.25f && brightest > 2.0f * faint);
-        CHECK(SeaOpenCrests(float2(3.0f, 4.0f), SEA_OPEN_FAR, 0.1f, 0.0f, 1.0f) == 0.0f &&
-              SeaOpenCrests(float2(3.0f, 4.0f), 0.0f, SEA_OPEN_PATCH / 2.0f, 0.0f, 1.0f) == 0.0f);
+        // the crests grow and die: half a life later most of the broken places are others, and over a fiftieth of a second none jumps
+        int stayed = 0;
+        int were = 0;
+        float jump = 0.0f;
+        for (int i = 0; i < 300; ++i)
+        {
+            for (int j = 0; j < 300; ++j)
+            {
+                const auto at = [&](float t) { // the place carried along with the crests, so that only their own change is seen
+                    const float way = SEA_OPEN_DRIFT * t;
+                    return SeaOpenCrests(float2(i * 1.0f, j * 1.0f) + toward * way, 0.0f, 1.0f, t, toward, 1.0f);
+                };
+                const float now = at(2.0f);
+                jump = std::max(jump, std::abs(at(2.02f) - now));
+                were += now > 0.2f ? 1 : 0;
+                stayed += now > 0.2f && at(2.0f + 0.5f * SEA_OPEN_LIFE) > 0.2f ? 1 : 0;
+            }
+        }
+        std::printf("  of the broken places %.2f are still broken half a life later, the most a place changes in 0.02 s is %.3f\n",
+                    static_cast<double>(stayed) / were, static_cast<double>(jump));
+        CHECK(stayed < 0.5f * were && jump < 0.1f);
+        CHECK(SeaOpenCrests(float2(3.0f, 4.0f), SEA_OPEN_FAR, 0.1f, 0.0f, toward, 1.0f) == 0.0f &&
+              SeaOpenCrests(float2(3.0f, 4.0f), 0.0f, 8.0f * SEA_OPEN_WIDE, 0.0f, toward, 1.0f) == 0.0f);
     }
     // the waves of the coast: whole at it, none past their reach, and their fronts run in (a phase lies nearer the coast later)
     CHECK(SeaCoastShare(0.0f) == 1.0f && SeaCoastShare(SEA_COAST_REACH) == 0.0f && SeaCoastSlope(SEA_COAST_REACH + 1.0f, 3.0f, 0.2f) == 0.0f);

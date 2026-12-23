@@ -516,79 +516,170 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
     return lerp(sky, SkyRingColour(angle), weight);
 }
 
-// UNITS: metres: the height of the plane of the overcast deck over the island
-#define SKY_DECK_HEIGHT 900.0f
-#define SKY_DECK_SCALE 0.00115f // the noise's units a metre of the deck's plane (a cell of its first octave about 870 m)
-#define SKY_DECK_KEEP 0.25f     // an octave whole while a pixel's footprint is under this part of its cell ...
-#define SKY_DECK_LOSE 1.0f      // ... and gone into its mean (0.5) from a whole cell
+// ---- The clouds of the storm night (6.3, 6.11): three layers of heaps one before the other, each a flat shape with a scalloped outline, painted
+// in four close steps of slate. They are seen from under only and as flat tones, so they are drawn on a plane and not marched: the outline
+// is the line where one smooth number passes a value, worked out for the pixel itself, so its edge is a pixel wide anywhere.
+#define SKY_STORM_BEND 0.6f    // the sky plane is met at 1 / (sin(height) + this): 0 is a flat layer, whose far clouds are thin stripes
+#define SKY_STORM_WIND 0.0012f // the plane's units a second: about a pixel a second
+#define SKY_STORM_DARK 0.56f   // the darkest step, a part of the bare sky
+#define SKY_STORM_RATIO 1.6f   // each step this many times the one under it: equal ratios are equal steps to the eye
+#define SKY_STORM_MASS 0.55f   // cells of the slow noise to a billow: a heap is about two billows across
+#define SKY_STORM_SMALL 0.28f  // how much the small billows on the large ones push the outline
+#define SKY_STORM_CLOSE 0.5f    // how near two billows are, in depth, where the corner between them closes
+#define SKY_STORM_SOLID 0.15f   // this deep inside a heap nothing behind it shows, its edge and its corners being past
+#define SKY_STORM_LIT 0.045f    // how far the light reaches round a heap from the side of the moon, in the plane's units
+#define SKY_STORM_SIDE 1.4f    // a billow's side toward the moon is up to this many steps lighter
+#define SKY_STORM_RIM 0.8f     // the open sky along a heap is this part of a step lighter
+#define SKY_STORM_HAZE 0.35f   // from this height (a sine) down to the horizon the steps draw together ...
+#define SKY_STORM_FAR 0.3f     // ... by this part, into the tone of the air
 
-// The noise of the overcast deck at (x, z) of its plane: four octaves of value noise, each twice as fine and half as strong; 0 .. 1. Each octave is
-// turned by about 37 degrees from the one before: the cells of value noise are squares on one grid, and octaves on the same grid add up to
-// blocks that can be seen; turned, their edges never line up. A pixel whose footprint `foot` (in the noise's units) holds a cell or more
-// of an octave cannot draw it (one sample of it is a value at random, a stripe toward the horizon): that octave gives way to its mean.
-// Returns the field and how much of it was given up (the sum of those octaves' amplitudes), the spread the pixel's value has inside it.
-float2 SkyDeckField(float x, float z, float foot)
+// The larger of a and b, and up to SKY_STORM_CLOSE / 4 more where the two are near each other: above 0 in the sharp corner between two shapes too.
+float SkyJoin(float a, float b)
 {
-    float n = 0.0f;
-    float lost = 0.0f;
-    float amplitude = 0.5f;
-    float cell = foot; // the footprint over the cell of the octave
-    float u = x;
-    float w = z;
-    for (int i = 0; i < 4; ++i)
-    {
-        const float kept = 1.0f - smoothstep(SKY_DECK_KEEP, SKY_DECK_LOSE, cell);
-        n += amplitude * lerp(0.5f, CloudNoise(u + 17.0f * i, w + 31.0f * i), kept);
-        lost += amplitude * (1.0f - kept);
-        const float nu = (0.8f * u - 0.6f * w) * 2.03f;
-        const float nw = (0.6f * u + 0.8f * w) * 2.03f;
-        u = nu;
-        w = nw;
-        cell *= 2.03f;
-        amplitude *= 0.5f;
-    }
-    return float2(n / 0.9375f, lost / 0.9375f);
+    const float near = saturate(1.0f - abs(a - b) / SKY_STORM_CLOSE);
+    return max(a, b) + 0.25f * SKY_STORM_CLOSE * near * near;
 }
 
-// The field of the overcast deck on the ray (0 .. 1, cut into quarters by SkyOvercastDeck) where it meets the plane of the deck, drifting
-// with the time, and the spread of the field inside a pixel `pixel` (radians) wide there. Toward the horizon the plane runs out to
-// SKY_DECK_HEIGHT / ray.y and a pixel's footprint along the view to SKY_DECK_HEIGHT * pixel / ray.y^2: the octaves it holds go into
-// their mean and the deck at the horizon is one even tone between its steps.
-float2 SkyDeckFieldOn(float3 ray, float time, float pixel)
+// How deep the point (x, z) is in a heap of round billows, cells of side 1: above 0 inside, 0 on the outline. Every cell holds one place, and a
+// billow stands there if the slow noise is above `cut` at that place: a disc of its own size, r^2 - distance^2 deep. The deepest of the
+// discs is the heap (x), so its outline is a row of arcs that bulge out, and a billow is there whole or not at all; y is the same with its
+// corners filled in (SkyJoin). The 4 x 4 cells round the point hold every disc nearer than 1.6: with 3 x 3 the light along a large billow, which
+// reaches 1.2 from its middle, ended at the border of a cell in a straight line.
+float2 SkyBillows(float x, float z, float cut, float seed)
 {
-    const float y = max(ray.y, 1.0e-3f); // the deck is drawn over the horizon only (SkyOvercastDeck); level, all its octaves are gone
-    const float k = SKY_DECK_HEIGHT / y * SKY_DECK_SCALE;
-    const float2 field = SkyDeckField(ray.x * k + time * 0.0018f, ray.z * k + time * 0.00066f, pixel * k / y);
-    return float2(saturate((field.x - 0.5f) * 2.6f + 0.5f), field.y * 2.6f);
+    const float ix = floor(x - 0.5f);
+    const float iz = floor(z - 0.5f);
+    float2 deepest = float2(-1.0f, -1.0f);
+    for (int i = -1; i <= 2; ++i)
+    {
+        for (int j = -1; j <= 2; ++j)
+        {
+            const float cx = ix + (float)i;
+            const float cz = iz + (float)j;
+            const float dx = cx + 0.1f + 0.8f * SkyHash3(float3(cx, cz, seed + 5.0f)) - x;
+            if (abs(dx) < 1.35f)
+            {
+                const float dz = cz + 0.1f + 0.8f * SkyHash3(float3(cx, cz, seed + 9.0f)) - z;
+                const float away = dx * dx + dz * dz;
+                if (away < 1.8f)
+                {
+                    // a disc deeper outside than this is past every use of the depth, and its noise is not read
+                    const float deep = lerp(0.4f, 1.1f, SkyHash3(float3(cx, cz, seed))) - away;
+                    if (deep > -0.72f && (cut <= 0.0f || CloudNoise((x + dx) * SKY_STORM_MASS + seed, (z + dz) * SKY_STORM_MASS - seed) > cut))
+                    {
+                        deepest = float2(max(deepest.x, deep), SkyJoin(deepest.y, deep));
+                    }
+                }
+            }
+        }
+    }
+    return deepest;
 }
 
-// The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the `field` of
-// SkyDeckFieldOn cut into quarters, each cut one pixel wide: `width` is how much the field changes over a pixel, 0 for hard cuts) round
-// the value of the bare sky `bare`. Each step is a constant ratio
-// brighter than the one under it: the lightness the eye sees goes about as the cube root of the light, so equal ratios are equal steps
-// to the eye (1.6 is about 0.06 of OKLab L on the night's sky, 0.03 to 0.04 after the rain's overcast and the grade). Laid over
-// the sky `sky` (its clouds and banks) by `amount` 0 .. 1; no disc of the moon: near it (`toMoon`) only the upper edge of
-// each step is lighter, a brighter edge of cloud.
-float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float field, float width, float amount)
+// How deep the place `at` of the sky's plane is in the heaps of one layer (SkyBillows): billows `size` units of the plane apart, with small ones on
+// them that make their arcs uneven; `cut` 0 .. 1 is how much of the layer is open.
+float2 SkyStormHeap(float2 at, float size, float cut, float seed)
 {
-    if (amount <= 0.0f || ray.y <= 0.0f)
+    const float x = at.x / size;
+    const float z = at.y / size;
+    const float2 large = SkyBillows(x, z, cut, seed);
+    // open sky far from any heap: the small billows change nothing there
+    if (large.x < -0.72f)
     {
-        return sky;
+        return large;
     }
-    const float u = field * 4.0f; // the cuts at 1, 2 and 3
-    const float w = width * 4.0f;
-    float steps = 0.0f;           // 0 .. 3
-    float edge = 0.0f;            // the top of each step, up to its cut
-    for (int k = 1; k <= 4; ++k)
+    const float small = SKY_STORM_SMALL * SkyBillows(2.7f * x, 2.7f * z, 0.0f, seed + 1.0f).x;
+    return float2(large.x + small, large.y + small);
+}
+
+// The place of the ray `ray` on the sky's plane at the time `time`: straight up its middle, the far clouds nearer than on a flat layer
+// (SKY_STORM_BEND), so they keep a round shape down to the sea.
+float2 SkyStormPlace(float3 ray, float time)
+{
+    const float k = 1.0f / (max(ray.y, 0.0f) + SKY_STORM_BEND);
+    return float2(ray.x * k + time * SKY_STORM_WIND, ray.z * k + time * 0.37f * SKY_STORM_WIND);
+}
+
+// The three layers at the place `at`, their cells of billows and their cuts: the nearer, the larger and the more open.
+float2 SkyStormFar(float2 at)
+{
+    return SkyStormHeap(at, 0.15f, 0.54f, 6.0f);
+}
+float2 SkyStormMiddle(float2 at)
+{
+    return SkyStormHeap(at, 0.22f, 0.62f, 19.0f);
+}
+float2 SkyStormNear(float2 at)
+{
+    return SkyStormHeap(at, 0.32f, 0.68f, 83.0f);
+}
+
+// The fields the storm's sky is cut from at the place `at`: `heaps` x, y, z how deep it is in the heaps of the far, the middle and the near
+// layer (SkyStormHeap). `closed` is the same with the corners filled in, those that a layer leaves with the nearer ones too. A layer hidden
+// behind the inside of a nearer one is not worked out and takes its depth: most of the sky costs one or two layers of the three.
+struct SkyStormFields
+{
+    float3 heaps;
+    float3 closed;
+};
+SkyStormFields SkyStormHeaps(float2 at)
+{
+    const float2 near = SkyStormNear(at);
+    float2 middle = near;
+    float2 far = near;
+    if (near.x < SKY_STORM_SOLID)
     {
-        const float cut = AAStep((float)k, u, w);
-        steps += k < 4 ? cut : 0.0f;
-        edge += smoothstep((float)k - 0.20f, (float)k - 0.03f, u) * (1.0f - cut);
+        middle = SkyStormMiddle(at);
+        middle.y = SkyJoin(middle.y, near.y);
+        far = middle;
+        if (middle.x < SKY_STORM_SOLID)
+        {
+            far = SkyStormFar(at);
+            far.y = SkyJoin(far.y, middle.y);
+        }
     }
-    const float tone = 0.55f * pow(1.6f, steps); // the four steps, each 1.6 times the one under it
-    const float nearMoon = pow(saturate(dot(ray, toMoon)), 12.0f);
-    const float3 deck = bare * (tone + 0.7f * edge * nearMoon);
-    return lerp(sky, deck, saturate(amount));
+    SkyStormFields fields;
+    fields.heaps = float3(far.x, middle.x, near.x);
+    fields.closed = float3(far.y, middle.y, near.y);
+    return fields;
+}
+
+// How much of the moon's light each layer takes at the place `at`, 0 .. 1 (`heaps` and `closed` of SkyStormHeaps there): a billow is lit on its side toward
+// the moon, where the heap gets shallower that way, read again a step `moonward` nearer the moon. Only for the layers that are seen there.
+float3 SkyStormLit(float2 at, float2 moonward, float3 heaps, float3 closed)
+{
+    float3 change = float3(0.0f, 0.0f, 0.0f);
+    if (closed.z > 0.0f)
+    {
+        change.z = heaps.z - SkyStormNear(at + moonward).x;
+    }
+    if (closed.y > 0.0f && heaps.z < SKY_STORM_SOLID)
+    {
+        change.y = heaps.y - SkyStormMiddle(at + moonward).x;
+    }
+    if (closed.x > 0.0f && max(heaps.y, heaps.z) < SKY_STORM_SOLID)
+    {
+        change.x = heaps.x - SkyStormFar(at + moonward).x;
+    }
+    return smoothstep(-0.10f, 0.45f, change);
+}
+
+// The sky of the storm on the ray: `heaps`, `closed` and `lit` of SkyStormHeaps and SkyStormLit on its place, `width` how much `heaps` changes over a
+// pixel, `bare` the sky without clouds. Four steps, counted from 0: the near heaps, the middle ones, the far ones, the open sky, each heap
+// up to SKY_STORM_SIDE lighter where it is lit. The open sky is brightest along a heap, as light behind a cloud is, and fades into the heap in the
+// sharp corners between two billows (`closed`): no splinter of light is left there. The moon itself never shows (`toMoon`): near it the
+// open sky is half a step lighter.
+float3 SkyStormClouds(float3 bare, float3 ray, float3 toMoon, float3 heaps, float3 closed, float3 lit, float3 width)
+{
+    const float nearMoon = pow(saturate(dot(ray, toMoon)), 6.0f);
+    const float3 tone = float3(2.0f, 1.0f, 0.0f) + lit * SKY_STORM_SIDE;
+    const float3 corner = smoothstep(0.0f, 0.12f, closed);
+    float steps = 3.4f + 0.5f * nearMoon + SKY_STORM_RIM * smoothstep(-0.40f, 0.0f, max(heaps.x, max(heaps.y, heaps.z)));
+    steps = lerp(lerp(steps, tone.x, corner.x), tone.x, AAStep(0.0f, heaps.x, width.x));
+    steps = lerp(lerp(steps, tone.y, corner.y), tone.y, AAStep(0.0f, heaps.y, width.y));
+    steps = lerp(lerp(steps, tone.z, corner.z), tone.z, AAStep(0.0f, heaps.z, width.z));
+    const float far = SKY_STORM_FAR * (1.0f - smoothstep(0.0f, SKY_STORM_HAZE, ray.y));
+    return bare * (SKY_STORM_DARK * pow(SKY_STORM_RATIO, lerp(steps, 1.7f, far)));
 }
 
 // ---- The map of the sky (DESIGN 6.6): the sky over the horizon drawn once a picture into a texture with its mip chain, for the sea to

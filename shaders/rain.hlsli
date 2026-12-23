@@ -256,8 +256,8 @@ float3 RainOvercast(float3 sky, float overcast)
     return lerp(sky, flat, saturate(overcast) * 0.65f);
 }
 
-// The moon behind the cloud of the storm (6.11) is only a brighter edge of cloud (sky.hlsli SkyOvercastDeck): its disc goes, and the broad
-// glow round it, which the deck multiplied and showed as a round light.
+// The moon behind the cloud of the storm (6.11) is only a brighter edge of cloud (sky.hlsli SkyStormClouds): its disc goes, and the broad
+// glow round it, which would show through the cloud as a round light.
 float RainMoonCore(float overcast)
 {
     return 1.0f - saturate(overcast);

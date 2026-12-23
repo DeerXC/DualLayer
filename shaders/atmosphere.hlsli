@@ -84,11 +84,23 @@ float3 AtmosphereColour(float3 ray, float disc)
 }
 
 // The sky on the ray `ray` (linear colour, before the shafts and the grade) without its stars: the gradient and the halo, the clouds and
-// the banks, the overcast deck. `pixel` is the size of a pixel on the sphere of rays; `disc` as in AtmosphereColour. `open` (0 .. 1) is how
+// the banks, or the clouds of the storm. `pixel` is the size of a pixel on the sphere of rays; `disc` as in AtmosphereColour. `open` (0 .. 1) is how
 // much of the stars behind it shows (StarsOn). Drawn on the screen (PSSky) and into the map of the sky (PSSkyMap), which the sea mirrors.
 float3 SkyContent(float3 ray, float pixel, float disc, out float open)
 {
     const float3 bare = AtmosphereColour(ray, disc);
+    open = 1.0;
+    // the storm night (6.11): heaps of slate cloud over all of it, no star between them. They come and go with the overcast, as the moon's
+    // glow goes and comes (RainMoonGlow)
+    if (styleMore.w > 0.0)
+    {
+        const float2 at = SkyStormPlace(ray, time);
+        const float2 moonward = normalize(SkyStormPlace(toLight, time) - at + float2(1.0e-5, 0.0)) * SKY_STORM_LIT;
+        const SkyStormFields storm = SkyStormHeaps(at);
+        const float3 lit = SkyStormLit(at, moonward, storm.heaps, storm.closed);
+        open = RainMoonGlow(styleMore.w);
+        return lerp(SkyStormClouds(bare, ray, toLight, storm.heaps, storm.closed, lit, fwidth(storm.heaps)), bare, open);
+    }
     float3 sky = bare;
     // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: the
     // layer of cumulus, then the banks over the horizon, the far one pale in the haze and the near one taller over it
@@ -120,14 +132,7 @@ float3 SkyContent(float3 ray, float pixel, float disc, out float open)
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, bare, 0.25, skyClouds);
         hidden = max(saturate(cloud.x * SKY_CLOUD_SKIN), max(farBank.x, nearBank.x)) * skyClouds;
     }
-    open = (1.0 - hidden) * (1.0 - styleMore.w); // behind the clouds, gone under an overcast sky
-    // the storm night: a deck of slate cloud over all of it (6.11), its cuts one pixel wide, wider by the spread of the deck inside
-    // a pixel where the far deck is finer than a pixel (toward the horizon)
-    if (styleMore.w > 0.0)
-    {
-        const float2 deck = SkyDeckFieldOn(ray, time, pixel);
-        sky = SkyOvercastDeck(sky, bare, ray, toLight, deck.x, fwidth(deck.x) + deck.y, styleMore.w);
-    }
+    open = 1.0 - hidden; // behind the clouds
     return sky;
 }
 
