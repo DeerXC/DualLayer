@@ -6,6 +6,7 @@
 #   look    where the camera looks: yaw pitch, degrees (yaw 0 north, 90 east; a positive pitch up); ? with stand
 #   back    Sora's line on the back
 # N1 stands at the rail of the gallery's south-east side, over the harbour; its look is a first framing (TUNE by eye).
+# E2 stands on the quay south of the harbour office and looks up at the pole the wind has bent.
 # The photo is seen from Nagi's eye over `stand`, so her viewfinder can line up with it exactly.
 N1	noon	-2.14 58.4 11.34	155 -39.5	ここから船が見える
 N2	noon	?	?	おまつり はじまった！
@@ -14,6 +15,6 @@ N4	noon	?	?	ゴウさん いそがしい
 N5	noon	?	?	おさかな いっぱい
 N6	noon	?	?	ここからも うみが見える
 E1	evening	?	?	スズちゃん きれい
-E2	evening	?	?	かぜ つよい
+E2	evening	5.2 1 -26.9	-46 19.5	かぜ つよい
 E3	evening	?	?	パパ あかり つけた
 E4	evening	?	?	ママのへや、ひみつ
