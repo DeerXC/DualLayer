@@ -90,8 +90,8 @@ def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
         glow(mesh, x + ux * 0.45 + rx * 0.26, y + uy * 0.45 + ry * 0.26, z0 + 0.82, 0.16)
 
 
-def table_supper(mesh, x, y, z, rng, plates=2, **_):
-    """A table laid for supper, with chairs and a candle."""
+def table_supper(mesh, x, y, z, rng, plates=2, candle=True, **_):
+    """A table laid for supper, with chairs and a candle (`candle` False: none, for a table in the wind)."""
     cloth = (0.88, 0.84, 0.76)
     box(mesh, 'wood', x, y, z, 1.4, 0.8, 0.74, tone(P['wood'], 0.9))
     box(mesh, 'cloth', x, y, z + 0.74, 1.46, 0.86, 0.03, cloth, solid=False)
@@ -101,7 +101,8 @@ def table_supper(mesh, x, y, z, rng, plates=2, **_):
         box(mesh, 'wood', x + sx, y, z, 0.4, 0.4, 0.46, tone(P['wood'], 0.8), solid=False)
     if plates > 2:
         box(mesh, 'wood', x, y + 0.65, z, 0.4, 0.4, 0.46, tone(P['wood'], 0.8), solid=False)
-    glow(mesh, x, y, z + 0.8, 0.09, (1.0, 0.7, 0.35))
+    if candle:
+        glow(mesh, x, y, z + 0.8, 0.09, (1.0, 0.7, 0.35))
 
 
 def planters(mesh, x, y, z, rng, herbs, **_):
@@ -245,6 +246,12 @@ def nest(mesh, x, y, z, rng, **_):
 def mole_lamp(mesh, x, y, z, rng, **_):
     """The harbour lamp on the mole, lit."""
     street_lamp(mesh, x, y, z, 2.6, WARM)
+
+
+def lamp_stand(mesh, x, y, z, rng, **_):
+    """A lantern set down on the ground: its glass shines, and it is no lamp of the town (not in LIT). The strings over the quay light the place, and the town's 31 lamps
+    with the torch are the 32 a frame can hold (src/render/Lights.h kMaxLamps)."""
+    lantern(mesh, x, y, z)
 
 
 def stall(mesh, x, y, z, rng, awning='red', **_):
@@ -489,7 +496,7 @@ def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
 
 
 BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, person=person, table_supper=table_supper, planters=planters,
-                                  washing_line=washing_line, nets_hung=nets_hung, paper_lanterns=paper_lanterns, nest=nest, mole_lamp=mole_lamp, stall=stall, barrels=barrels,
+                                  washing_line=washing_line, nets_hung=nets_hung, paper_lanterns=paper_lanterns, nest=nest, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, barrels=barrels,
                                   rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets).items()}
 
@@ -623,8 +630,7 @@ def room_lamps(mesh, finds, faces):
     by = {f.id: f for f in finds}
     hung, none = [], []
     for name, at, (dx, dy) in R['rooms']:
-        f = by[at]
-        x, y, floor = f.xy[0] + dx, f.xy[1] + dy, f.z
+        x, y, floor = (dx, dy, spec.FLOORS[at]) if at in spec.FLOORS else (by[at].xy[0] + dx, by[at].xy[1] + dy, by[at].z)
         up = faces.first((x, y, floor + 1.0), (0.0, 0.0, 1.0), R['reach'])
         if up is None:
             none.append('%s lamp (no ceiling)' % name)
@@ -662,7 +668,7 @@ def lantern(mesh, x, y, z):
         mesh.box((x, y, z + 0.01), (0.16, 0.16, 0.03), 0.0, P['dark'])
         for sx, sy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
             mesh.box((x + sx * 0.075, y + sy * 0.075, z + 0.15), (0.02, 0.02, 0.27), 0.0, P['dark'])
-    glow(mesh, x - 0.06, y - 0.06, z + 0.04, 0.12)
+    glow(mesh, x, y, z + 0.08, 0.12)
 
 
 def room_lights(hung):
@@ -678,7 +684,7 @@ def scene_lamps(finds, marks):
     at = {key: (x, y, z) for kind, key, x, y, z in marks if kind == 'prop'}
     out = []
     for f in finds:
-        if f.prop in LIT and f.id in at:
+        if f.prop in LIT and f.id in at and f.args.get('candle', True):
             x, y, z = at[f.id]
             h, r, i = LIT[f.prop]
             out.append((x, y, z + h, r, i, 0.12))

@@ -80,13 +80,13 @@ def harbour():
     a(F('hut supper', 'story', -27.0, -23.0, 'A', "the lock keeper's supper on the table, a second chair pulled out", prop='table_supper', plates=2))
     # ---- the harbour office
     a(F('office stove', 'story', 4.2, -13.0, 'AB', 'the stove of the ground floor (a solid of solids/office.py, drawn by art/harbour/office.py): a kettle on it (A), rusted, the kettle gone (B)'))
-    a(F('office press', 'story', 0.2, -13.0, 'B', 'the press on the north wall of the upper room (a solid of solids/office.py, drawn by art/harbour/office.py)', on='office_upper'))
+    a(F('office press', 'story', 2.9, -12.6, 'AB', 'the tall press on the north wall of the ground floor, too heavy for the storm (the cupboard of solids/office.py, drawn by art/harbour/office.py)'))
     # ---- the corner house: a roof terrace in A, a ruin that is walked in B
     a(F('corner garden', 'story', -4.95, -13.9, 'A', 'a roof garden: basil in pots, a washing line, an old man and his chair', on='roof:corner', prop='planters', wild=False))
     a(F('corner washing', 'story', -4.95, -12.0, 'A', 'washing hung to dry in the evening wind', on='roof:corner', prop='washing_line', length=2.6))
     a(F('corner man', 'person', -4.3, -14.3, 'A', 'an old man on the roof, a pipe, looking at the sea', on='roof:corner', prop='person', coat='elder', facing=-1.6, read='THE OLD MAN: A BAD SKY TONIGHT. MY KNEES KNOW IT BEFORE THE GLASS DOES.'))
-    a(F('corner supper', 'story', -4.95, -13.0, 'B', 'a table set for supper, under the tide line on the wall: the family never sat down', on='corner_upper', prop='table_supper', plates=3))
-    a(F('corner lamp', 'story', -5.4, -12.7, 'B', 'a lamp lit by someone who stayed', on='corner_upper', prop='lamp_stand'))
+    a(F('corner supper', 'story', -4.95, -17.2, 'AB', 'a table laid for three over the harbour, to see the lights of the festival from: the family never sat down', on='roof:corner', prop='table_supper', plates=3, candle=False))
+    a(F('corner lamp', 'story', -4.35, -20.7, 'AB', 'a lantern on the quay beside the door of the corner house, lit by someone who stayed', prop='lamp_stand'))
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
     a(F('crates', 'way', 29.0, -21.3, 'A', "the fair's crates, stacked to the roof of the second shed: the ladder of A", on='crate'))
     a(F('shed roofs view', 'view', 32.7, -19.0, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)', on='roof:shed2'))

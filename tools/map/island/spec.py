@@ -133,7 +133,7 @@ VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlo
          ((-4.5, 23.0), (-46.5, 5.0), 3.0)]     # the top of the lighthouse road (overlook 3) to the middle of the church (DESIGN 7.10; a fill house and a cypress of the re-roll stood in it)
 
 # --- the second street (docs/DESIGN.md 7.5, 7.12): roofs that are walked, the crate ladder, the gangway to the mole
-CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
+CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
 LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=2.2, thick=0.3, eave=0.3, pitch=40.0,
@@ -192,10 +192,10 @@ COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid
 # to the sea, and it is off the camera's arm (4 m behind the head, the arm when it was placed; the wheel now takes it to 5 m, not looked at since) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
 # length, its length and thickness in plan, its top over the path (over the chalk mark drawn on it at a child's hand, 1.1 m)
 # The lamps of the rooms (parts/scenes.py room_lamps): a room that is entered has a lamp hung from its ceiling. `rooms`: a name, the find whose floor
-# it shares, and the lamp's place from that find (east, north). UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
+# it shares, and the lamp's place from that find (east, north); a room with no find names its floor of FLOORS, and the place is the island's. UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
 # `reach` up; its light reaches `range` with `intensity`.
 ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intensity=8.0,
-                  rooms=(('office upper', 'office press', (0.9, 0.6)), ('hall', 'ledgers', (1.2, 0.8)), ('nave', 'pews', (0.0, 0.0)),
+                  rooms=(('office upper', 'office_upper', (1.1, -12.4)), ('hall', 'ledgers', (1.2, 0.8)), ('nave', 'pews', (0.0, 0.0)),
                          ('sanctuary', 'altar', (1.4, 0.0)), ('lighthouse foot', 'oilskins', (0.9, 0.0))))
 # The lanterns of the key buildings' doors (parts/scenes.py door_lamps; DESIGN 6.2: a landmark is told by its light, not by a palette of its own): a pair on
 # brackets, one to each side of the door, mounted on the wall that is drawn there. `doors`: a name, the find whose floor the door shares, the middle of the
@@ -453,7 +453,7 @@ def hall_bounds():
 
 
 # the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
-FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, office_upper=QUAY_Z + OFFICE['sill'], corner_upper=CORNER['floor1'], crate=CRATES[0]['top'],
+FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, office_upper=QUAY_Z + OFFICE['sill'], crate=CRATES[0]['top'],
               hall_upper=HALL_UPPER['floor'],
               belfry=TOWER['belfry'][0], bell_cellar=BELLSTAIR['floor'], lamp_room=LIGHT_TOP,
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

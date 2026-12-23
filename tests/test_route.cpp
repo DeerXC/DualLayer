@@ -1002,9 +1002,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     // stage 1: the night, nothing done, from the gallery
     s.Flood(gallery, kNight);
     Report(s, "the night, nothing done", tally);
-    // known: three stories of the night alone on the upper floors of the office and the corner house (finds.py `on`: office_upper, corner_upper),
-    // which the body does not reach in the night
-    TALLY(FindsReached(s, finds, "", tally, "the night, of no thread", {"office press", "corner supper", "corner lamp"})); // KI-51
+    TALLY(FindsReached(s, finds, "", tally, "the night, of no thread"));
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f) && s.Reached(belfry, 1.2f));
     TALLY(!s.Reached(upper, 1.2f));
 

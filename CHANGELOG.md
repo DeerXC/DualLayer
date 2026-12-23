@@ -356,6 +356,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The planks and every other wood are a warm brown that the clear night leaves brown, and the houses stand on light stone feet (2026-12-23; `tools/map/island/mesh.py`, `spec.PLAIN`, `OwnColour` in `shaders/lighting.hlsli`, DESIGN 6.2, 6.11, 6.12).
 - The clear night has a brighter, bluer sky and blue air on what stands far off; the fog's start and height belong to each set of light (2026-12-23; `[light.clear]`, `FogUnderSky`, DESIGN 6.3, 6.11).
 - 26 finds of the night alone, left from the ruined world, are gone from the table (2026-12-23; `tools/map/island/finds.py`).
+- The office's press, the corner house's supper and its lantern stand where the body reaches them in every light (2026-12-23; `tools/map/island/finds.py`; closes KI-51).
 
 ## m1-models (done, 2026-11-17)
 
@@ -376,7 +377,6 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
-| KI-51 | Three night-only story finds stand on upper floors the body does not reach in the storm night: the office press (office_upper), the corner supper and the corner lamp (corner_upper); likely left from B's deleted rooms. The table has 33 night-only rows, written for a harbour twelve years later: the 24 with a prop are never drawn (`parts/scenes.py` dress builds the scenes of A), and three of the others are marks that can be read (`prop stub`, `hall arch`, `mason wall`). | Move them to a reached floor or delete them (the author's call); `tests/test_route.cpp` lists them as known. |
 | KI-10 | A fall returns to the last place stood still, which may be just before a jump that keeps failing. | Decide from play. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
 | KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |
