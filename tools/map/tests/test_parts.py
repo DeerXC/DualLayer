@@ -12,7 +12,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, church, ferry, lighthouse, radio_room, wreck  # noqa: E402
+from island.parts import aerial, church, ferry, lighthouse, radio_room, scenes, wreck  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -29,6 +29,19 @@ class FaceTest(unittest.TestCase):
     def test_a_face_looks_to_the_compass(self):
         with self.assertRaises(ValueError):
             parts.block(Face("up", 0.0), "stone", "test", 0, 1, -1, 0, 0, 1)
+
+
+class ShrineTest(unittest.TestCase):
+    def test_the_pier_of_a_shrine_reaches_the_ground_under_all_of_it(self):
+        """On a slope the pier ends under the ground at each of its corners, and its shrine keeps the height of the floor of its place."""
+        soil = lambda x, y: 5.0 + 0.8 * x - 0.5 * y
+        for facing in ((0.0, -1.0), (1.0, 0.0), (-0.6, 0.8)):
+            m = Mesh()
+            scenes.shrine(m, 1.0, 2.0, 5.0, np.random.default_rng(0), facing=facing, pier=True, soil=soil)
+            pier = np.asarray(m.V, float).reshape(-1, 3)[:36]                # the first box of it
+            low = pier[pier[:, 2] < pier[:, 2].min() + 1e-6]
+            self.assertTrue(all(z < soil(x, y) for x, y, z in low), facing)
+            self.assertAlmostEqual(pier[:, 2].max(), 5.0 + 1.86)
 
 
 class AerialTest(unittest.TestCase):

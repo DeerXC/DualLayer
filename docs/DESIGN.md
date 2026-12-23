@@ -742,7 +742,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - Every stair is walked by the real body, and the body stands on every way without sliding (`tests/test_walk.cpp`).
 - Every prop stands on a floor or hangs on a wall; no solid prop stands on a way.
 - Every find stands on what holds it (`finds.settle`): the floor of the house its place is in, else the way it is on, else the drawn ground. A row can name another floor with `on` (a roof, one way where two cross, a floor of `spec.FLOORS`) and a thing on a table with `over`.
-- A prop is put on the drawn floor within `spec.FIND_REACH` (0.3 m) of that height, or the build stops. So a ground or a way drawn again takes its finds with it (`test_island.py`).
+- A prop is put on the drawn floor within `spec.FIND_REACH` (0.3 m) of that height, or the build stops. So a ground or a way drawn again takes its finds with it (`test_island.py`). A shrine on a pier of its own keeps that height, and its pier goes down to the lowest ground under its corners (`scenes.shrine`).
 - The audit of sense (`python tools/dlmap.py sense`, `island/sense.py`) reads the town file as the game draws it, the art's meshes included, and holds four rules. A finding of a gated rule fails `python tools/dlmap.py check` (`sense.GATE`); a walk of pictures along every way (`tools/walk.py`) finds what a rule does not see.
 - Stands: every drawn piece is carried, through what it touches (0.15 m), down to the ground or the water. Nothing loose of wood, cloth or leaves stands on a roof that the plan does not name as a floor.
 - Seen: nothing loose lies wholly inside the walls of a house of the plan, which has no room inside.

@@ -404,11 +404,14 @@ def on_wall(mesh, role, x, y, z, nrm, w, d, h, col, solid=False, e=0.0):
         mesh.box((cx, cy, z + h / 2), (w, d, h), ang, col, e=e)
 
 
-def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
+def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
     """A niche with a candle in a wall: a stone frame on the face of the wall, 0.7 m wide and 0.9 m high from 0.9 m over the floor, a dark recess in it, and the candle.
-    `pier`: no wall there is as high as it (dress): it is a wayside shrine on a stone pier of its own from the floor, under a small cap."""
+    `pier`: no wall there is as high as it (dress): it is a wayside shrine on a stone pier of its own, under a small cap. The pier goes down to the
+    lowest ground under its corners (`soil(x, y)`): moved to the face of a low wall it stood past the floor of its place, and half of its foot hung in the air."""
     if pier:
-        on_wall(mesh, 'stone', x, y, z, facing, 0.8, 0.3, 1.86, tone(P['stone'], 0.82), solid=True)
+        nx, ny = facing
+        foot = min([z] + [soil(x - ny * a + nx * o, y + nx * a + ny * o) - PIER_SUNK for a in (-0.4, 0.4) for o in (0.0, 0.3)])
+        on_wall(mesh, 'stone', x, y, foot, facing, 0.8, 0.3, z + 1.86 - foot, tone(P['stone'], 0.82), solid=True)
         on_wall(mesh, 'stone', x - facing[0] * 0.05, y - facing[1] * 0.05, z + 1.86, facing, 0.94, 0.52, 0.1, tone(P['stone'], 0.95))
         x, y = x + facing[0] * 0.3, y + facing[1] * 0.3
     on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9))
@@ -536,6 +539,7 @@ LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), shrine=(1.3, 5
 #          its back against the wall, turned to face out, at the height of its place over the floor that is at the foot of that wall; with no wall in reach it is not made (and the plan fails)
 #   SPAN   hangs between two walls: washing, nets, a rope of lanterns: both ends are put on the faces of the two nearest walls on either side of the place, within 6 m
 STAND, WALL, SPAN = 'stand', 'wall', 'span'
+PIER_SUNK = 0.1                    # UNITS: metres: how far the pier of a shrine goes into the lowest ground under it
 PIER = ('shrine', 'candles')       # what stands on a stone pier of its own where no wall is as high as it: a wayside shrine, a ledge of candles
 MOUNT = dict(shrine=WALL, sign=WALL, tally=WALL, candles=WALL, washing_line=SPAN, nets_hung=SPAN)
 
@@ -593,11 +597,11 @@ def LineString_dist(a, b, x, y):
     return float(np.hypot(*(a + ab * t - np.array([x, y]))))
 
 
-def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None):
+def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None):
     """Every scene of the island (the finds in A), each with its own generator, so that a change to one leaves the others as they were.
 
     A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
-    world (within 1.6 m of the place of the table, within spec.FIND_REACH of the height of what holds it, finds.settle); `walls` are the outlines of the buildings. A prop that has nothing to be held by is not made,
+    world (within 1.6 m of the place of the table, within spec.FIND_REACH of the height of what holds it, finds.settle); `walls` are the outlines of the buildings; `soil(x, y)` is the height of the drawn ground. A prop that has nothing to be held by is not made,
     and the name goes into the list that is returned, which the checks hold empty: a prop in the air or in the ground was the fault of 24 of 83, and a niche 2 to 5 m
     from the nearest wall, in the air, was most of what the author saw (the table of finds gave the place in the lane, and a lane has no wall at its centre).
     """
@@ -643,7 +647,7 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None):
             args['ends'] = span_ends(x, y, two_walls(x, y, walls), lambda e: drawn(e, z + hang['at'][f.prop]), args.get('length', args.get('span', hang['span'])))
         mesh.mark('prop', f.id, x, y, z)
         args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
-        args['herbs'] = herbs
+        args['herbs'], args['soil'] = herbs, soil
         BUILDERS[f.prop](mesh, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 
