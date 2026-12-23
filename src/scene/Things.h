@@ -8,7 +8,7 @@
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
 //            but that it has been read, which the notebook uses; a mark that has been read is in the
 //            notebook and claims E no more). A thing with no line of text is used by no hand: the day sets it (Set), as the
-//            aerial, bent or straight by where the bunting was tied (docs/DESIGN.md 8.8).
+//            aerial, bent or straight by where the bunting was tied (docs/DESIGN.md 8.8), and the tin box, shut or open (5.1).
 // States:    A is the town before the storm (noon, the evening, the festival night: scene::kIntact), B the night after it. A
 //            thing is used in A and only marked in B. LIMIT: `Open` is one mark for all of A, so what is opened in the evening is
 //            open at noon too; the moment a change was made in is the Day's (scene/Day.h).
@@ -503,7 +503,7 @@ class Things
         for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
         {
             const Verb verb = m_town->things[i].verb;
-            if (m_town->things[i].name == name && verb != Verb::Read && verb != Verb::Push)
+            if (m_town->things[i].name == name && (verb != Verb::Read || m_town->things[i].text.empty()) && verb != Verb::Push)
             {
                 m_open[i] = true;
                 if (!m_town->things[i].text.empty()) // set by the day and not by a hand: it has no trace

@@ -1,4 +1,4 @@
-// Culling.h - which squares of the static batch (render/StaticBatch.h BatchCell) a view can see.
+// Culling.h - which squares of the static batch (render/StaticBatch.h BatchCell) and which objects drawn one by one a view can see.
 // Frustum:   the planes of what a view-projection matrix keeps, read from the matrix itself (Gribb and Hartmann, 2001):
 //            a point is kept when -w <= x <= w, -w <= y <= w and 0 <= z <= w (Direct3D's clip space), and each of those
 //            six sums is a plane in world space. It works the same for the perspective of the camera and the orthographic
@@ -8,6 +8,9 @@
 // Box test:  a box is outside when its corner farthest along a plane's normal is still behind the plane; one such plane
 //            is enough. It can keep a box that is outside near a corner of the frustum (each plane alone does not
 //            reject it): drawn for nothing, never missing.
+// Object:    an object drawn one by one (scene/SceneData.h) is tested as the ball round it: a shape is 1 m big, so half the
+//            diagonal of its size reaches every corner, however it is turned. One draw call each, the looks of the things
+//            (scene/Things.h) cost most where they are not seen.
 // Order:     the picture draws its squares nearest first. The depth test then finds most hidden pixels already
 //            covered and skips their pixel shader (early depth): drawn far first, every wall behind another is shaded
 //            and then painted over. The order of the triangles in the buffer is fixed (row by row), so it is the order
@@ -17,6 +20,7 @@
 #pragma once
 
 #include "render/StaticBatch.h"
+#include "scene/SceneData.h"
 
 #include <algorithm>
 #include <cmath>
@@ -81,6 +85,23 @@ inline bool BoxOutside(const Frustum& f, const float lo[3], const float hi[3])
         const float y = p[1] >= 0.0f ? hi[1] : lo[1];
         const float z = p[2] >= 0.0f ? hi[2] : lo[2];
         if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0.0f)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// True when the object is surely outside the frustum: the ball round it lies wholly behind one of the planes (whose
+/// normals are not of length 1, so the radius is measured in them).
+inline bool ObjectOutside(const Frustum& f, const scene::SceneObject& o)
+{
+    const float r = 0.5f * std::sqrt(o.scale[0] * o.scale[0] + o.scale[1] * o.scale[1] + o.scale[2] * o.scale[2]);
+    for (int i = 0; i < f.count; ++i)
+    {
+        const float* p = f.planes[i];
+        const float d = p[0] * o.position[0] + p[1] * o.position[1] + p[2] * o.position[2] + p[3];
+        if (d < -r * std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]))
         {
             return true;
         }

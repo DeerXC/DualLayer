@@ -423,6 +423,10 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
             m_halos.push_back(&object);
             continue;
         }
+        if (ObjectOutside(picture.cameraFrustum, object))
+        {
+            continue;
+        }
         DrawObject(context, object, m_drawCalls);
     }
     DrawPlants(context, picture, false, picture.cameraFrustum, m_drawCalls, &m_batchTriangles); // ModelsPlants.cpp

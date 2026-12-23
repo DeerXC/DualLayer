@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, grass, harbour, lighthouse, looks, planting, q2, q4, radio_room, scenes
+from island.parts import aerial, beds, church, grass, harbour, lighthouse, looks, planting, q2, q4, radio_room, scenes
 
 from . import art, png
 from .tufts import grass_of
@@ -75,7 +75,7 @@ def things_of(t, blds, mats):
     """The things of the town in the game's coordinates: the marks of the table of finds and the things of the questions."""
     out = []
     walls = world.wall_faces(blds, world.shared(t, blds).plan)          # the faces a drawn mark is put on
-    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + radio_room.room_things():
+    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + radio_room.room_things() + church.board_things() + lighthouse.tin_things():
         boxes = [(state, states_of(moment), mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the look: its name (island/parts/looks.py) or its parts
         h = th["handle"]

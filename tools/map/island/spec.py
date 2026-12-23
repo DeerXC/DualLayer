@@ -182,8 +182,14 @@ TOWER = dict(w=5.0, top=18.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing
              rail=(0.95, 0.04))    # the rail on the well's side of a flight: its height, and half its thickness in from the flight's edge
 PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_thick=0.5)    # in front of the door of the church, on the square: a flat roof 3.6 m up
 
+# the notice board of the church (parts/church.py; docs/DESIGN.md 10.6), under the porch before its south-west pier: beside the door, its face through the
+# porch's opening to the square, where the front piers hide the least of it. `c` its middle; `turn`: the way it runs, degrees from the east, its face to the right of that way; the panel `w` wide from `low` to `high` over the paving; the posts; its roof `roof` = (long, deep, how far over the panel). UNITS: metres
+CHURCH_BOARD = dict(c=(-37.82, 2.28), turn=102.0, w=1.16, low=0.82, high=1.77, thick=0.05, post=0.09, roof=(1.26, 0.40, 0.14))
 # --- the lighthouse (Q4, docs/DESIGN.md 8.11, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
 LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, core=0.9, stair_r=1.65, stair_w=1.4, revs=4, rise_rev=4.6, door_deg=0.0, start_deg=70.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0))
+# the biscuit tin of the photos on the gallery (parts/lighthouse.py; docs/DESIGN.md 5.1, beat 8), under the eave against the parapet of the lamp room: `at` = (metres from the tower's
+# axis, degrees round it from the east), between the place where the night's story starts and the spot of N1; long, deep, high
+TIN_BOX = dict(at=(2.52, -68.0), size=(0.34, 0.25, 0.12))
 LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # the floor of the lamp room, 18.4 m over the door
 # the tower stands on a walled round terrace, `pad_r` m across at the floor, its wall battered out to base[0] m at base[1] m under the floor (DESIGN 7.13):
 # the road passes 1 m from the tower's foot and 18 m under it, and a pad cut level in the crag stood there as a bare drum of rock

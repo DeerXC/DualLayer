@@ -24,7 +24,10 @@ def build_world():
     for b in blds:                                                            # a building with a room or an art of its own is cut into the slope, level at its door;
         b['plinth'] = on_plinth(b)                                             # a house of the plan leaves the ground as it is and stands on a plinth (DESIGN 7.13)
         if not b['plinth']:
-            T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
+            keep = t['lane']
+            if b['kind'] == 'church':                                         # the way into the nave is laid on its floor: the ground under it is cut as the rest of the church's
+                keep = keep & ~contains_xy(b['poly'], T.GX, T.GY)
+            T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=keep)
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
     carve.fill_behind(t, blds)                         # the slots between the back wall of a building and the bank behind it
     t['footprint'] = contains_xy(unary_union([b['poly'] for b in blds]), T.GX, T.GY)   # the cells under a house: the relief and the beds keep off them
@@ -151,6 +154,7 @@ def objects(t, blds, sh, art=None):
             church.porch(m)
     else:
         church.porch(m)
+    church.board(m)
     if 'belfry' in art_replaces('pieces'):
         with m.collider():
             church.church_static(m, t, blds)

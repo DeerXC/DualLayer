@@ -186,6 +186,31 @@ void TestFrustum()
     CHECK(Outside(sides, 15.0f, 0.0f, 5.0f, 1.0f));                                              // beside the box
 }
 
+/// An object drawn one by one: kept while any corner of it, however it is turned, can be seen.
+void TestObjectOutside()
+{
+    float m[16];
+    Perspective(m);
+    const dl::Frustum f = dl::FrustumOf(m, false);
+    dl::scene::SceneObject o{};
+    const auto outside = [&](float x, float y, float z, float sx, float sy, float sz)
+    {
+        const float at[3] = {x, y, z};
+        const float size[3] = {sx, sy, sz};
+        for (int k = 0; k < 3; ++k)
+        {
+            o.position[k] = at[k];
+            o.scale[k] = size[k];
+        }
+        return dl::ObjectOutside(f, o);
+    };
+    CHECK(!outside(0.0f, 0.0f, 10.0f, 1.0f, 1.0f, 1.0f) && outside(0.0f, 0.0f, -10.0f, 1.0f, 1.0f, 1.0f));
+    CHECK(outside(-30.0f, 0.0f, 10.0f, 1.0f, 1.0f, 1.0f) && !outside(-30.0f, 0.0f, 10.0f, 60.0f, 0.1f, 0.1f)); // long enough to reach in
+    // the left plane is x = -z: a middle 1 m behind it is kept by a radius over 1 m and not by one under it
+    const float d = std::sqrt(2.0f);
+    CHECK(!outside(-10.0f - d, 0.0f, 10.0f, 2.1f, 0.0f, 0.0f) && outside(-10.0f - d, 0.0f, 10.0f, 1.9f, 0.0f, 0.0f));
+}
+
 void TestRuns()
 {
     std::vector<dl::BatchCell> cells(5);
@@ -235,6 +260,7 @@ int main()
     TestAppend();
     TestCells();
     TestFrustum();
+    TestObjectOutside();
     TestRuns();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

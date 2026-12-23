@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from island import spec  # noqa: E402
-from island.parts import aerial, radio_room  # noqa: E402
+from island.parts import aerial, church, lighthouse, radio_room  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -104,6 +104,34 @@ class OfficeTest(unittest.TestCase):
         for t in things.values():
             for box in t["boxes"]:
                 self.assertLessEqual(len(box[6]), 32)
+
+
+class NightThingsTest(unittest.TestCase):
+    def test_the_church_board(self):
+        """The board leaves the door's way free, its lists lie on the panel between the posts, and its face looks at the square."""
+        B, (x, y) = spec.CHURCH_BOARD, spec.CHURCH_BOARD["c"]
+        for u in (-0.5 * B["roof"][0], 0.5 * B["roof"][0]):
+            self.assertLess(church.on_board(u, 0.0, 0.0)[1] + 0.7, spec.CHURCH_DOOR[1])            # a body passes between it and the door's far side
+        self.assertGreater(church.on_board(0.0, 1.0, 0.0)[0] - x, 0.9)
+        self.assertGreater(y - 0.5 * B["w"], spec.PORCH["y0"])
+        thing, = church.board_things()
+        self.assertTrue(thing["text"])                                    # a mark with no line is read by no hand
+        for box in thing["boxes"]:
+            self.assertLessEqual(len(box[6]), 32)
+            for _shape, (u, _v, w), (su, _sv, sw), *_rest in box[6]:
+                if sw > 0.3:                                              # a list
+                    self.assertLessEqual(abs(u) + 0.5 * su, 0.5 * B["w"] - B["post"])
+                    self.assertLessEqual(abs(w) + 0.5 * sw, 0.5 * (B["high"] - B["low"]))
+
+    def test_the_tin_box(self):
+        """On the gallery between the parapet and the rail, under the eave (2.65 m); shut in one box, open in two, all in the storm night, no line of text."""
+        thing, = lighthouse.tin_things()
+        self.assertEqual((thing["text"], [(b[0], b[1]) for b in thing["boxes"]]), ("", [(0, "B"), (1, "B"), (1, "B")]))
+        (r, _deg), (_long, deep, _high) = spec.TIN_BOX["at"], spec.TIN_BOX["size"]
+        self.assertGreater(r - 0.5 * deep, 2.35)
+        self.assertLessEqual(r + 0.5 * deep, 2.65)
+        for box in thing["boxes"]:
+            self.assertLessEqual(len(box[6]), 32)
 
 
 if __name__ == "__main__":

@@ -482,8 +482,8 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 27); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
-                                  // the way to the radio room and what is in it (tools/map/island/parts/radio_room.py)
+    CHECK(t.things.size() == 29); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
+                                  // the way to the radio room and what is in it (tools/map/island/parts/radio_room.py), the church board and the tin box
     struct Want
     {
         const char* name;
@@ -504,6 +504,7 @@ void TestData()
                          {"chalk map", town::Verb::Read, "Q4", ""},
                          {"log paper noise", town::Verb::Read, "", "!aerial night"},
                          {"log paper clear", town::Verb::Read, "", "aerial night"},
+                         {"church board", town::Verb::Read, "", ""},
                          {"chalk 3", town::Verb::Read, "Q4", ""},
                          {"chalk 4", town::Verb::Read, "Q4", ""},
                          {"chalk 5", town::Verb::Read, "Q4", ""}};
@@ -543,6 +544,28 @@ void TestData()
         const int bent = night ? dl::scene::kStateStorm : dl::scene::kStateEvening;
         CHECK(aside[0][bent] > 1.0f && aside[1][bent] < 0.01f);
         CHECK(night || (aside[0][dl::scene::kStateNoon] < 0.01f && aside[1][dl::scene::kStateNoon] < 0.01f));
+    }
+    // the tin box (docs/DESIGN.md 5.1, beat 8): in the storm night only, shut until the beats open it; no hand reaches it, and it stops no foot
+    {
+        town::Things things;
+        things.Init(t);
+        std::size_t box = 0;
+        while (box < t.things.size() && t.things[box].name != "tin box")
+        {
+            ++box;
+        }
+        CHECK(box < t.things.size());
+        const town::ThingDef& d = t.things[box < t.things.size() ? box : 0];
+        CHECK(d.verb == town::Verb::Read && d.text.empty() && d.boxes.size() == 3 && d.boxes[0].state == 0 && d.boxes[1].state == 1);
+        for (const town::ThingBox& b : d.boxes)
+        {
+            CHECK(b.states == dl::scene::kStorm);
+        }
+        CHECK(things.Reachable({d.handle.x, d.handle.y, d.handle.z}, dl::scene::kStateStorm) != static_cast<int>(box));
+        town::TriMesh none;
+        std::array<town::TriMesh, dl::scene::kStateCount> props;
+        town::Moments moments(&none, props);
+        CHECK(!things.Open(box) && things.Set("tin box", true, moments) && things.Open(box));
     }
     unsigned char head[12] = {'D', 'L', 'T', 'O', 'W', 'N', 0, 0, 7, 0, 0, 0}; // the version before this one
     town::TownData old;

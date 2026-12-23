@@ -108,7 +108,7 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
         {
             // what casts: the objects of this moment that are solid things, not water, not glow, not a halo
             if ((object.states & picture.stateBit) != 0 && !scene::IsSea(object.checker) &&
-                !scene::IsHalo(object.checker) && object.glow <= 0.05f)
+                !scene::IsHalo(object.checker) && object.glow <= 0.05f && !ObjectOutside(shadowFrustum, object))
             {
                 DrawObject(context, object, m_shadowDraws);
             }

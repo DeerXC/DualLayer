@@ -11,6 +11,7 @@ import numpy as np
 from .. import spec
 from ..mesh import P
 from .blocks import prism_along, tone
+from .looks import CUBE, CYLINDER, INK, PAPER
 
 STONE = (0.58, 0.56, 0.52)   # grey weathered stone: a white tower glowed against the night sky (DESIGN 6.3)
 BAND = (0.78, 0.40, 0.30)
@@ -173,3 +174,81 @@ def keeper_things(blds):
     lx, ly = x + 1.9 * math.cos(a), y + 1.9 * math.sin(a)
     return [dict(name="keeper's log", verb='read', handle=(lx, ly, top + 1.0), item='Q4', after='', boxes=[(0, 'B', 'mark', (lx, ly, top + 0.55), (0.28, 0.21, 0.55), 0.0, 'book stand')],
                  text="THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR THE CHILD. I DID NOT LIGHT THE LAMP. AT DAWN I FOUND THE CHILD UNDER THE BELL STAIR.")], (lx, ly)
+
+
+# ---------------------------------------------------------------------------------------------------- the tin box
+
+TIN, BRASS, TIN_IN = (0.62, 0.25, 0.21), (0.78, 0.62, 0.34), (0.52, 0.50, 0.46)      # a red biscuit tin with a cream band and a brass rim
+CREAM, CASE = (0.88, 0.82, 0.68), (0.17, 0.17, 0.19)
+WHITE = (0.92, 0.91, 0.86)
+PICTURES = ((0.42, 0.40, 0.36), (0.62, 0.42, 0.30), (0.36, 0.44, 0.40))                # what the photos lower in the pile show at their edge
+SKY, SEA = (0.62, 0.79, 0.88), (0.16, 0.40, 0.60)              # N1: the harbour at noon with the ferry
+PHOTO = (0.088, 0.107)                                                                # UNITS: metres: an instant photo, its white frame
+PHOTO_GLOW = 0.30                                                                     # noon's light in the first photo (docs/DESIGN.md 5.1, beat 8)
+
+
+def lid(u, v, w, tilt):
+    """The lid of the tin with its band, its rim and the paper slip with a line for her sister, its middle at (u, v, w), turned `tilt` round its long side."""
+    long, deep, _h = spec.TIN_BOX["size"]
+    n, up = (math.sin(tilt), math.cos(tilt)), (math.cos(tilt), -math.sin(tilt))         # (v, w) of its normal, and of its depth toward +v
+
+    def at(du, along, off):
+        return u + du, v + along * up[0] + off * n[0], w + along * up[1] + off * n[1]
+    out = [(CUBE, at(0, 0, 0), (long + 0.012, deep + 0.012, 0.028), 0.0, tilt, TIN, 0.0), (CUBE, at(0, 0, -0.012), (long + 0.018, deep + 0.018, 0.008), 0.0, tilt, BRASS, 0.0),
+           (CUBE, at(0, 0, 0.015), (long - 0.05, deep - 0.05, 0.004), 0.0, tilt, CREAM, 0.0), (CUBE, at(0, 0, 0.016), (long - 0.07, deep - 0.07, 0.004), 0.0, tilt, tone(TIN, 1.1), 0.0),
+           (CUBE, at(0.0, -0.01, 0.019), (0.17, 0.07, 0.003), 0.0, tilt, PAPER, 0.0)]
+    return out + [(CUBE, at(-0.055 + 0.022 * k, -0.01, 0.021), (0.013, 0.024 + 0.006 * (k % 2), 0.002), 0.0, tilt, INK, 0.0) for k in range(6)]
+
+
+def photo(u, v, w, yaw, picture, glow=0.0):
+    """An instant photo that lies face up: the white frame, wider under the picture, and the picture."""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    d = 0.010                                                                          # the picture is off the frame's middle, toward its top
+    return [(CUBE, (u, v, w), (*PHOTO, 0.0015), yaw, 0.0, WHITE, 0.5 * glow), (CUBE, (u - d * sa, v + d * ca, w + 0.0012), (0.076, 0.076, 0.001), yaw, 0.0, picture, glow)]
+
+
+def camera(u, v, w):
+    """Their mother's instant camera, standing on the floor of the tin: the body, its dark face, the lens to the front, the finder and the flash on top, the button."""
+    return [(CUBE, (u, v, w + 0.045), (0.125, 0.10, 0.09), 0.0, 0.0, CREAM, 0.0), (CUBE, (u, v - 0.052, w + 0.052), (0.115, 0.008, 0.06), 0.0, 0.0, CASE, 0.0),
+            (CYLINDER, (u, v - 0.068, w + 0.05), (0.056, 0.056, 0.03), 0.0, 0.5 * math.pi, CASE, 0.0), (CYLINDER, (u, v - 0.084, w + 0.05), (0.034, 0.034, 0.004), 0.0, 0.5 * math.pi, (0.42, 0.52, 0.60), 0.0),
+            (CUBE, (u, v + 0.01, w + 0.105), (0.115, 0.07, 0.032), 0.0, 0.0, CASE, 0.0), (CUBE, (u - 0.03, v - 0.027, w + 0.106), (0.036, 0.006, 0.02), 0.0, 0.0, (0.80, 0.82, 0.82), 0.0),
+            (CYLINDER, (u + 0.045, v - 0.03, w + 0.095), (0.016, 0.016, 0.012), 0.0, 0.0, (0.72, 0.24, 0.18), 0.0)]
+
+
+def tin_looks(is_open):
+    """The looks of the tin on the gallery's floor, from the middle of its box: shut in one, or open in two (a look has at most 32 parts): the tin with its lid against the
+    parapet beside it, and the camera and the photos in it."""
+    long, deep, high = spec.TIN_BOX["size"]
+    foot = -0.5 * high
+    wall = 0.006
+    if not is_open:
+        return [[(CUBE, (0, 0, -0.010), (long, deep, high - 0.02), 0.0, 0.0, TIN, 0.0), (CUBE, (0, 0, -0.012), (long + 0.004, deep + 0.004, 0.030), 0.0, 0.0, CREAM, 0.0)] + lid(0.0, 0.0, 0.5 * high - 0.004, 0.0)]
+    out = [(CUBE, (0, 0, foot + 0.004), (long, deep, 0.008), 0.0, 0.0, TIN_IN, 0.0)]
+    for s in (-1, 1):
+        for at, size in (((s * 0.5 * (long - wall), 0.0), (wall, deep)), ((0.0, s * 0.5 * (deep - wall)), (long - 2 * wall, wall))):
+            out.append((CUBE, (*at, -0.005), (*size, high - 0.01), 0.0, 0.0, TIN, 0.0))
+    for s in (-1, 1):                                                                   # the cream band, as it is on the shut one
+        out += [(CUBE, (s * 0.5 * long, 0.0, -0.012), (0.004, deep + 0.004, 0.030), 0.0, 0.0, CREAM, 0.0), (CUBE, (0.0, s * 0.5 * deep, -0.012), (long + 0.004, 0.004, 0.030), 0.0, 0.0, CREAM, 0.0)]
+    for v in (-0.5 * deep, 0.5 * deep):                                                 # the brass of its rim, front and back
+        out.append((CUBE, (0.0, v, 0.5 * high - 0.012), (long + 0.004, 0.010, 0.006), 0.0, 0.0, BRASS, 0.0))
+    out += lid(0.5 * long + 0.20, 0.045, foot + 0.128, math.radians(-72.0))
+    inside = camera(0.08, 0.02, foot + 0.008)
+    for k, picture in enumerate(PICTURES):
+        inside += photo(-0.085 + 0.008 * k, -0.02 + 0.012 * k, foot + 0.05 + 0.006 * k, (0.12, -0.2, 0.3)[k], picture)
+    u, v, w = -0.082, -0.03, foot + 0.074                                                # N1 on top of them
+    inside += photo(u, v, w, -0.08, SKY, PHOTO_GLOW)
+    for dv, h, wide, colour in ((-0.008, 0.040, 0.076, SEA), (0.004, 0.006, 0.020, WHITE), (-0.016, 0.0025, 0.034, SKY)):
+        inside.append((CUBE, (u + 0.004, v + dv, w + 0.002 + 0.0004 * (colour != SEA)), (wide, h, 0.001), -0.08, 0.0, colour, PHOTO_GLOW))
+    return [out, inside]
+
+
+def tin_things():
+    """The tin box of the storm night as a thing of the town file. No hand uses it (a thing with no line of text): the beats open it (src/scene/Things.h Set). A mark, so it
+    stops no foot on the narrow gallery and is not on the map."""
+    r, deg = spec.TIN_BOX["at"]
+    long, deep, high = spec.TIN_BOX["size"]
+    a = math.radians(deg)
+    x, y = spec.LIGHTHOUSE
+    c = (x + r * math.cos(a), y + r * math.sin(a), spec.LIGHT_TOP + 0.5 * high)
+    boxes = [(state, "B", "tin", c, (0.5 * long, 0.5 * deep, 0.5 * high), a + 0.5 * math.pi, look) for state in (0, 1) for look in tin_looks(state == 1)]
+    return [dict(name="tin box", verb="read", handle=c, boxes=boxes, item="", after="", text="")]

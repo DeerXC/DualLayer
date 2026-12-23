@@ -399,6 +399,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The arms follow the body a little late, joint after joint (2026-12-23; ARCHITECTURE Lean, `render/ArmFollow`).
 - The skirt bends over a raised thigh and hangs past it, the waist falls ahead of the hem, and its folds are flatter (2026-12-23; ARCHITECTURE The skirt, `tools/skin/skirt.py`).
 - The way to the radio room: the stair of the harbour office locked by day and blown open in the storm night, the radio with its lit dial, the log paper with the noise or the warning (2026-12-23; DESIGN 7.3, 8.8, `island/parts/radio_room.py`).
+- The board at the church door with its lists of names, the tin box on the lighthouse gallery, shut and open, and the aisle of the nave level: ground stood 0.75 m through its floor; things out of the picture are no longer drawn (2026-12-23; DESIGN 5.1, 10.6, `parts/church.py`, `parts/lighthouse.py`, `render/Culling.h`).
 
 ## m1-models (done, 2026-11-17)
 

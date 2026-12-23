@@ -117,7 +117,7 @@ A stands for the three states before the storm (`kIntact`) and B for the storm n
 ### Squares of the batch
 
 The batch's triangles are sorted into squares of the ground (`SortIntoCells`, `[render] batch_cell`, 16 m), each with its range of indices and its box.
-A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the shadow box's four sides (its raster does not clip depth).
+A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the shadow box's four sides (its raster does not clip depth). An object drawn one by one is tested by the ball round it (`ObjectOutside`).
 The picture draws them nearest first, so the depth test skips most hidden pixels; squares that follow each other in the buffer are one call.
 `test_town` proves on the real town that no triangle of a culled square can be seen from the views of `tools/perf.ps1`.
 
@@ -142,6 +142,7 @@ An opening that would close on the body is refused.
 A thing with no line of text is used by no hand: a condition of the day sets it (`Things::Set`), with no trace. The aerial (DESIGN 8.8, `island/parts/aerial.py`) is two of them, one for the evening and one for the storm night: shut is bent, open is straight.
 The gate of the office's stair, its upper door and the radio's dial are such things as well (`island/parts/radio_room.py`): each has a box for the days and one for the storm night, so the way up is open in one state with no state on a mesh.
 A name after `!` in `after` is there while the other thing is shut: the log paper with the noise gives way to the one with the warning when the aerial of the night stands straight.
+The tin box on the lighthouse gallery (`parts/lighthouse.py tin_things`, DESIGN 5.1) is there in the storm night only, shut until `Things::Set("tin box", true, moments)`; it is a mark, so it stops no foot. The board at the church door is of the town in every state (`parts/church.py`), and its lists of names are a mark of the storm night.
 Rejected: a baked piece for each shape, because the static batches are made once for each prop state and could follow a condition only by a batch of their own.
 
 ## Collision and the walking body

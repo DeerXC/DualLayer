@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 import numpy as np
-from shapely import affinity
+from shapely import affinity, contains_xy
 from shapely.geometry import Point, box
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -278,13 +278,20 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(tops(a, 45.25, 47.05, -33.2, -31.4), 1.1)             # the middle of the gangway
         self.assertGreater(tops(a, 35.6, 44.0, -4.4, -0.4), 9.3)                  # the middle terrace of the orchard
 
+    def test_the_nave_is_level(self):
+        """No ground comes up through the floor of the nave: under every cell inside its walls it lies at the church's floor or under it."""
+        t, blds = world.build_world()
+        inside = contains_xy(next(b for b in blds if b["kind"] == "church")["poly"], terrain.GX, terrain.GY)
+        self.assertGreater(inside.sum(), 300)
+        self.assertLessEqual(float(t["Hc"][inside].max()), spec.CHURCH_FLOOR + 1e-6)
+
     def test_the_town_file_is_read_back(self):
         made = town.make_town()
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 27)      # the marks and lines of the table of finds, the second and the fourth question, the aerial of the evening and of the night, the radio room
+        self.assertEqual(len(summary["things"]), 29)      # the marks and lines of the table of finds, the second and the fourth question, the aerial of the evening and of the night, the radio room, the church board, the tin box
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them
