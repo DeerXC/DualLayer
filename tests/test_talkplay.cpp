@@ -46,6 +46,7 @@ Talks People()
                   "bent\tkochi\t*\tphoto:E2\tset:showed\tkochi\t\tthe pole\n"
                   "other\t*\t*\tphoto\t\t*\t\twhat of it\n"
                   "radio\tkochi\t*\t\tlearn:kochi_noise\tkochi\t\tnoise\n"
+                  "stop\tsora\t*\t\t\tnagi\t\tnot yet\n"
                   "word\tteru\tnight\tflag:aerial\t\tteru\t\tclosed\n",
                   error));
     return t;
@@ -120,6 +121,10 @@ void TestOffer()
     };
     CHECK(who({1.5f, 0.0f, 0.0f}, Moment::Noon) == "kochi" && who({2.5f, 0.0f, 0.0f}, Moment::Noon).empty());
     CHECK(who({1.0f, 3.0f, 0.0f}, Moment::Noon).empty()); // a floor above
+    Stands withSora;
+    std::string error;
+    CHECK(withSora.Parse("sora\tnoon\t0 0 0\t0\tstand\t\n", people, error));
+    CHECK(TalkPlay::Offer(people, withSora.There(Moment::Noon, day), {0.5f, 0.0f, 0.0f}, day, Moment::Noon) == nullptr);
     CHECK(who({11.0f, 0.0f, 0.0f}, Moment::Night).empty()); // Teru has nothing to say yet, Kochi is elsewhere
     day.Set("aerial");
     CHECK(who({11.0f, 0.0f, 0.0f}, Moment::Night) == "teru" && who({10.2f, 0.0f, 0.0f}, Moment::Night) == "kochi");

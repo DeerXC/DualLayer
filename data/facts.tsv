@@ -6,6 +6,7 @@
 # Every fact a talk teaches and every clue's fact has a row (tests/test_pages.cpp).
 
 # the clues of the four threads, in the order of data/help.tsv (DESIGN 8.8 to 8.11)
+shelter_radio	
 radio_noise	
 aerial_bent	
 bunting_tied	

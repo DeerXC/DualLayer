@@ -42,7 +42,8 @@ class TalkPlay
         for (const stand::Stand* s : there)
         {
             const float off = Ground(s->feet, feet);
-            if (off <= nearest && std::fabs(s->feet.y - feet.y) <= kStorey &&
+            if (off <= nearest && s->person != kKeptFrom && // Sora cannot be talked to (DESIGN 9)
+                std::fabs(s->feet.y - feet.y) <= kStorey &&
                 talks.Pick(s->person, day, moment, std::string()) != nullptr)
             {
                 best = s;

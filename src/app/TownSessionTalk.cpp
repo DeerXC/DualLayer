@@ -157,6 +157,10 @@ void TownSession::ShowPhoto()
 
 int TownSession::AddPeople(scene::SceneObject* table, int count) const
 {
+    if (m_fromEye)
+    {
+        return count; // the fixed pictures of the photos (tools/photos.py) show the place: a placeholder would stay in them
+    }
     // all three moments, each for its own states: during a ripple two of them are on the screen
     for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
     {

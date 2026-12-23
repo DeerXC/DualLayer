@@ -7,8 +7,9 @@
 #   idle    what they do: stand, talk, sit or crouch
 #   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
-sora	noon	?	?	stand	
-kochi	noon	?	?	sit	
-kochi	evening	?	?	stand	
-kochi	night	?	?	sit	aerial
-kochi	night	?	?	sit	!aerial
+sora	noon	7.8 38.85 18.2	345	stand	
+kochi	noon	0.6 1.02 -16.4	180	sit	
+kochi	evening	-0.5 1.0 -21.2	200	stand	
+kochi	night	2.85 5.0 -17.63	0	sit	aerial
+kochi	night	-46.56 24.42 5.4	270	sit	!aerial
+shelter	night	-41.6 24.42 6.3	137	stand	!aerial
