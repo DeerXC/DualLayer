@@ -36,12 +36,12 @@ struct LightingSettings
     bool pointLights = true;
     float torch = 0.35f;  ///< the torch at the traveller's hand (scene/Lamps.h TorchLamp) on what is near: a small pool
     // ---- the sky and the air (what differs by moment is in the sets of render/LightingSet.h)
-    // The mist low over the harbour (6.3): it lies from the sea up to `mistFrom` metres and thins away over the next
-    // `mistDepth` metres, so the low town goes toward the colour of the sky a little sooner than the heights. Its
-    // density is the set's (LightingSet::mist).
-    float mistFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the mist is whole
-    float mistDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which it thins to nothing
-    float sunScatter = 0.5f;  ///< how much of the light of the sun the fog scatters toward the sun: a haze round it
+    // The fog (6.3): its density is the set's at the sea and e times less every `fogHeight` metres over it, so the harbour lies in a thin
+    // haze and the heights are clear; the first `fogStart` metres before the eye have none (shaders/lighting.hlsli FogAmount).
+    float fogHeight = 12.0f;  ///< UNITS: metres: 1 .. 200
+    float fogStart = 55.0f;   ///< UNITS: metres: 0 .. 500
+    float dampFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the stone is damp
+    float dampDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which the damp ends
     float lampPool = 0.45f;   ///< 0.1 .. 1: the part of its range a lamp's pool of light reaches (1: the whole range, the old wide pools)
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
@@ -62,8 +62,7 @@ struct LightingSettings
     float vignette = 1.0f;  ///< 0 .. 2: how much of the dark corner of the look is used
     float wash = 0.9f;      ///< the painted blotches of the stone (value and hue; tall stains on a wall)
     float damp = 0.5f;      ///< the stone near the water darker and cooler (each set takes a part of it: LightingSet::damp)
-    float haze = 0.85f;     ///< the far haze leans toward the hue of the set (LightingSet::hazeTint): the distance has its own hue
-    float farFog = 1.0f;    ///< 0 .. 4: how much of the extra fog of the far distance of the look is used (0: none)
+    float haze = 0.85f;     ///< the sky at the horizon, and so the fog, leans toward the hue of the set (LightingSet::hazeTint)
     float highlight = 1.0f; ///< 0 .. 2: how much of the pull of a very bright light to grey is used
     // ---- the shape of the style (shaders/lighting.hlsli, models.hlsl): not amounts, so the plain view keeps them
     float toonLow = 0.14f;    ///< UNITS: cosine to the sun: below it a face has none of the sun (ToonRampEdge)
@@ -87,9 +86,9 @@ struct StyleConstants
 {
     float grade2[4];   ///< x: the sun in hard steps, y: the rim, z: saturation, w: vignette
     float light[4];    ///< x: the clouds, y: unused, z: the light shafts, w: their samples
-    float hazeTint[4]; ///< rgb: the colour whose hue the haze leans to far away, a: how far
+    float hazeTint[4]; ///< rgb: the colour whose hue the sky leans to at the horizon, a: how far
     float misc[4];     ///< x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
-    float more[4];     ///< x: the extra fog of the far distance, y: a bright light to grey, zw: reserved
+    float more[4];     ///< y: a bright light to grey; x, z, w: the fog and the rain, set by MakeFrame (render/ModelsScene.cpp)
     float toon[4];     ///< x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
     float art[4];      ///< x: how much of the occlusion map darkens the sun; y, z: its middle and deep tones, w: the cuts' width
     float contact[4];   ///< x: the strength of the contact shadow, y: its soft edge, z: its stretch, w: the height it fades over
@@ -126,9 +125,10 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.shadowBias = LightingClamp(in.shadowBias, 0.0f, 20.0f, d.shadowBias);
     s.shadowNormal = LightingClamp(in.shadowNormal, 0.0f, 10.0f, d.shadowNormal);
     s.torch = LightingClamp(in.torch, 0.0f, 8.0f, d.torch);
-    s.mistFrom = LightingClamp(in.mistFrom, 0.0f, 20.0f, d.mistFrom);
-    s.mistDepth = LightingClamp(in.mistDepth, 1.0f, 60.0f, d.mistDepth);
-    s.sunScatter = LightingClamp(in.sunScatter, 0.0f, 2.0f, d.sunScatter);
+    s.dampFrom = LightingClamp(in.dampFrom, 0.0f, 20.0f, d.dampFrom);
+    s.dampDepth = LightingClamp(in.dampDepth, 1.0f, 60.0f, d.dampDepth);
+    s.fogHeight = LightingClamp(in.fogHeight, 1.0f, 200.0f, d.fogHeight);
+    s.fogStart = LightingClamp(in.fogStart, 0.0f, 500.0f, d.fogStart);
     s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
@@ -144,7 +144,6 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.wash = LightingClamp(in.wash, 0.0f, 1.0f, d.wash);
     s.damp = LightingClamp(in.damp, 0.0f, 1.0f, d.damp);
     s.haze = LightingClamp(in.haze, 0.0f, 1.0f, d.haze);
-    s.farFog = LightingClamp(in.farFog, 0.0f, 4.0f, d.farFog);
     s.highlight = LightingClamp(in.highlight, 0.0f, 2.0f, d.highlight);
     s.toonLow = LightingClamp(in.toonLow, 0.0f, 1.0f, d.toonLow);
     s.toonHigh = LightingClamp(in.toonHigh, s.toonLow, 1.0f, d.toonHigh); // never below the first step
@@ -175,9 +174,10 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.shadowNormal = c.GetFloat("lighting", "shadow_normal", d.shadowNormal);
     s.pointLights = c.GetBool("lighting", "point_lights", d.pointLights);
     s.torch = c.GetFloat("lighting", "torch", d.torch);
-    s.mistFrom = c.GetFloat("lighting", "mist_from", d.mistFrom);
-    s.mistDepth = c.GetFloat("lighting", "mist_depth", d.mistDepth);
-    s.sunScatter = c.GetFloat("lighting", "sun_scatter", d.sunScatter);
+    s.dampFrom = c.GetFloat("lighting", "damp_from", d.dampFrom);
+    s.dampDepth = c.GetFloat("lighting", "damp_depth", d.dampDepth);
+    s.fogHeight = c.GetFloat("lighting", "fog_height", d.fogHeight);
+    s.fogStart = c.GetFloat("lighting", "fog_start", d.fogStart);
     s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
@@ -195,7 +195,6 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.wash = c.GetFloat("lighting", "wash", d.wash);
     s.damp = c.GetFloat("lighting", "damp", d.damp);
     s.haze = c.GetFloat("lighting", "haze", d.haze);
-    s.farFog = c.GetFloat("lighting", "far_fog", d.farFog);
     s.highlight = c.GetFloat("lighting", "highlight", d.highlight);
     s.toonLow = c.GetFloat("lighting", "toon_low", d.toonLow);
     s.toonHigh = c.GetFloat("lighting", "toon_high", d.toonHigh);
@@ -272,7 +271,6 @@ inline StyleConstants MakeStyle(const LightingSettings& in, const LightingSet& l
     c.misc[2] = 1.0f + (look.contrast - 1.0f) * s.contrast * k;
     // the soft edge of a step of the sun, in pixels (the shader reads 0 as 1.5)
     c.misc[3] = k > 0.0f ? s.toonEdge : 0.0f;
-    c.more[0] = std::min(look.farFog * s.farFog * k, 1.0f); // a part of the light, never more than all of it
     c.more[1] = std::min(look.highlight * s.highlight * k, 1.0f);
     // the shape of the steps and the parts are not amounts: the plain view (which turns the steps and the rim off) keeps
     // them as they are

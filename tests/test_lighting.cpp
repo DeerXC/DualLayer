@@ -150,11 +150,49 @@ void TestSmallThings()
     CHECK(HaloScatter(10.0f, 0.0f, 9.0f, 0.1f) < 0.05f);                                  // a body 1 m before the lamp
     CHECK(Near(HaloScatter(10.0f, 0.0f, 10.0f, 0.1f), 0.5f, 0.01f));                      // a wall through the lamp: half
     CHECK(HaloScatter(-5.0f, 0.0f, 1.0e6f, 0.1f) < 0.01f && HaloScatter(10.0f, 0.0f, 0.0f, 0.1f) == 0.0f);
-    const float3 sun(1.0f, 0.8f, 0.5f);
-    const float3 none = SunScatter(sun, -0.3f, 0.25f);
-    const float3 full = SunScatter(sun, 1.0f, 0.25f);
-    CHECK(none.x == 0.0f && Near(full.x, 0.25f, 1.0e-6f) && Near(full.y, 0.2f, 1.0e-6f));
-    CHECK(SunScatter(sun, 0.5f, 0.25f).x < full.x && SunScatter(sun, 1.0f, 0.0f).x == 0.0f);
+}
+
+// ---- the fog (docs/DESIGN.md 6.3): the closed form of the air on a ray against a sum over 20000 short pieces of it, for rays up,
+// down, level and nearly level; then what the fog is to do: nothing near, more with the distance, never more than its most, a
+// thin haze over the harbour seen from the lighthouse, less between two heights than along the sea.
+void TestFog()
+{
+    const float height = 12.0f;
+    const auto summed = [&](float from, float to, float metres)
+    {
+        const int steps = 20000;
+        double sum = 0.0;
+        for (int i = 0; i < steps; ++i)
+        {
+            const double y = from + (to - from) * (i + 0.5) / steps;
+            sum += std::exp(-y / height);
+        }
+        return static_cast<float>(sum * metres / steps);
+    };
+    const float rays[][3] = {{61.0f, 0.0f, 80.0f}, {0.0f, 61.0f, 80.0f},    {3.0f, 3.0f, 150.0f},   {3.0f, 3.005f, 150.0f},
+                             {3.0f, 3.02f, 150.0f}, {28.0f, 22.0f, 120.0f}, {2.0f, -4.0f, 30.0f},   {61.0f, 0.0f, 4000.0f}};
+    bool closed = true;
+    for (const auto& r : rays)
+    {
+        const float exact = summed(r[0], r[1], r[2]);
+        closed = closed && Near(FogAir(r[0], r[1], r[2], height), exact, 1.0e-3f * exact);
+    }
+    CHECK(closed);
+    CHECK(Near(FogAir(0.0f, 0.0f, 100.0f, height), 100.0f, 1.0e-4f)); // level at the sea: the way itself
+    // the numbers of config/default.ini in the evening
+    const auto fog = [&](float from, float to, float metres) { return FogAmount(from, to, metres, 0.024f, height, 55.0f, 0.58f); };
+    CHECK(fog(3.0f, 3.0f, 0.0f) == 0.0f && fog(3.0f, 3.0f, 55.0f) == 0.0f && fog(3.0f, 3.0f, 56.0f) < 0.02f); // clear near, no step
+    float last = 0.0f;
+    bool rising = true;
+    for (int metres = 60; metres <= 3000; metres += 20)
+    {
+        const float f = fog(3.0f, 5.0f, static_cast<float>(metres));
+        rising = rising && f >= last && f <= 0.58f;
+        last = f;
+    }
+    CHECK(rising && last > 0.57f);
+    CHECK(fog(61.0f, 0.0f, 80.0f) > 0.08f && fog(61.0f, 0.0f, 80.0f) < 0.2f); // the harbour from the lighthouse
+    CHECK(fog(28.0f, 22.0f, 110.0f) < 0.12f && fog(28.0f, 22.0f, 110.0f) < 0.4f * fog(3.0f, 3.0f, 110.0f)); // the heights
 }
 
 // ---- 2. the choice of lamps
@@ -779,6 +817,7 @@ int main()
     TestLampShade();
     TestShoulder();
     TestSmallThings();
+    TestFog();
     TestLampFadeAndFlicker();
     TestSelect();
     TestTorch();

@@ -1,6 +1,6 @@
 // lighting.hlsli - the maths of the light that needs no texture and no constant buffer: the fall-off of a lamp, the shading of one
 //                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow of a
-//                  lamp in the air and the haze toward the sun; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
+//                  lamp in the air and the fog of the distance; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
 //                  of the sun, the shadows of the clouds, the rim of an edge, the grade of the picture (contrast, saturation, vignette)
 //                  and the phase of the light shafts; the cut of a threshold one pixel wide (AAStep) and the weight of a sample in a
 //                  mean of light (KarisWeight).
@@ -103,11 +103,33 @@ float HaloScatter(float along, float across2, float end, float core)
     return max(summed, 0.0f) * c / (3.14159265f * a);
 }
 
-// The light of the sun scattered by the haze toward the sun: `cosine` is the cosine of the angle between the ray of sight and the
-// direction to the sun; `amount` how strong the effect is.
-float3 SunScatter(float3 sun, float cosine, float amount)
+// ---- the fog (docs/DESIGN.md 6.3): one curve of density for everything, `density` at the sea and e times thinner every `height` metres
+// over it, so the harbour lies in a thin haze and the heights are clear.
+
+// UNITS: heights: how flat a ray is before the closed form gives way to its series (at 0 it is 0 / 0)
+#define FOG_FLAT 1.0e-3f
+
+// How much air, in metres of the air at the sea, a straight way of `metres` crosses from the height `from` to the height `to` over the
+// sea. The integral of exp(-y / height) along the way in closed form (y changes evenly along it): the air at its start times
+// (1 - exp(-d)) / d, where d is the rise in heights; for a level way that is 1.
+float FogAir(float from, float to, float metres, float height)
 {
-    return sun * (pow(saturate(cosine), 6.0f) * amount);
+    const float d = (to - from) / height;
+    const float mean = abs(d) < FOG_FLAT ? 1.0f - 0.5f * d : (1.0f - exp(-d)) / d;
+    return metres * exp(-from / height) * mean;
+}
+
+// The part of a point's light that gives way to the colour of the fog, for a point `metres` from the eye: the eye `from` and the point
+// `to` metres over the sea. The first `start` metres are clear; the rest of the way loses exp(-density * air) (Beer-Lambert), and
+// never more than `most`, so the farthest land keeps some of its own colour.
+float FogAmount(float from, float to, float metres, float density, float height, float start, float most)
+{
+    if (metres <= start)
+    {
+        return 0.0f;
+    }
+    const float air = FogAir(lerp(from, to, start / metres), to, metres - start, height);
+    return most * (1.0f - exp(-density * air));
 }
 
 // ---- the style of the light --------------------------------------------------------------------------------------------------
@@ -130,9 +152,8 @@ struct StyleParams
     float shaftSteps; // how many samples along a ray of sight
     float wash;       // 0 .. 1: the painted blotches of the stone (PaintAlbedo)
     float damp;       // 0 .. 1: how much darker and cooler the stone is near the water (PaintAlbedo)
-    float3 farTint;   // the colour whose hue the haze leans to far away (StyleHaze); only its hue counts
+    float3 farTint;   // the colour whose hue the sky leans to at the horizon (StyleSky); only its hue counts
     float farAmount;  // 0 .. 1: how far
-    float farFog;     // 0 .. 1: the extra fog of the far distance (StyleFarFog): the far hills and the sea go pale
     float highlight;  // 0 .. 1: how far a light that is over the knee goes toward the grey of its own brightness (StyleGrade)
     float toonEdge;   // UNITS: cosine: the soft edge of a step of the sun (ToonRampEdge); 0: hard. The pixel shader sets it from fwidth
     float3 toonSteps; // x, y: the cosines of the two steps of the sun, z: the part of the sun between them (ToonRampEdge)
@@ -259,7 +280,7 @@ float ContactShade(float3 offset, float ny, float3 away, float radius, float str
 
 // The stone of the city painted by hand: large soft blotches in value and in hue (patches of about 10 m; on a wall they are tall, like
 // stains where the rain runs), and the damp of the foot of the town (`lowMist`, 0 .. 1: how near the water the point is, from the
-// shader's LowMist): darker and cooler. Returns the new albedo; a `wash` and a `damp` of 0 give it back as it was.
+// shader's NearSea): darker and cooler. Returns the new albedo; a `wash` and a `damp` of 0 give it back as it was.
 float3 PaintAlbedo(float3 albedo, float3 p, float3 n, float lowMist, StyleParams s)
 {
     const bool floorLike = abs(n.y) > 0.6f;
@@ -284,14 +305,6 @@ float3 LeanToHue(float3 c, float3 tint, float amount)
     return lerp(c, leaning, amount);
 }
 
-// The haze toward the horizon, leaning toward the HUE of `farTint` the farther it is: nothing within 24 m, all of it from 200 m (6.10: the
-// middle distance, the town seen from the air, is already cooler than what is near, and the far hills are lavender and not orange). The
-// brightness of the haze is kept: only its hue moves.
-float3 StyleHaze(float3 haze, float metres, StyleParams s)
-{
-    return LeanToHue(haze, s.farTint, smoothstep(24.0f, 200.0f, metres) * s.farAmount);
-}
-
 // How much of the lean of the far distance the sky has at `altitude` (the y of the ray of sight, -1 .. 1): all of it at the horizon and below it, where
 // the far land melts into the sky, falling to none from 0.55 up (about 33 degrees), so that the sky overhead keeps its own colour.
 float SkyHorizonWeight(float altitude)
@@ -299,8 +312,8 @@ float SkyHorizonWeight(float altitude)
     return 1.0f - smoothstep(0.08f, 0.55f, altitude);
 }
 
-// The sky leaning to the hue of the far distance (6.10, S3c): the horizon of the sky is the colour that the far land fades to, so there is no band
-// of the old horizon colour over the pale hills. The brightness of the sky is kept. With a farAmount of 0 (the plain view) the sky is as it was.
+// The sky leaning to the hue of the far distance (6.10, S3c): the fog takes its colour from the
+// sky (atmosphere.hlsli FogColour), so the far land has that hue too. The brightness of the sky is kept. With a farAmount of 0 (the plain view) the sky is as it was.
 float3 StyleSky(float3 sky, float altitude, StyleParams s)
 {
     return LeanToHue(sky, s.farTint, SkyHorizonWeight(altitude) * s.farAmount);
@@ -314,19 +327,6 @@ float3 StyleWaterSky(float3 fogColor, float3 skyUp, float altitude, StyleParams 
 {
     const float3 horizon = StyleSky(fogColor, altitude, s);
     return lerp(horizon, skyUp * 1.3f + horizon * 0.4f, saturate(altitude * 1.5f));
-}
-
-// More fog far away than the fog of the model has (6.10, aerial perspective): none within 100 m, all of `farFog` from 280 m. The distance
-// goes paler, as in the pictures that the look follows; the near and the middle are left as they are.
-float StyleFarFog(float metres, StyleParams s)
-{
-    return smoothstep(100.0f, 280.0f, metres) * s.farFog;
-}
-
-// The fog of a point: the fog of the model and the far fog of the style, one over the other (a part of the light is lost in each).
-float StyleFog(float fog, float metres, StyleParams s)
-{
-    return 1.0f - (1.0f - fog) * (1.0f - StyleFarFog(metres, s));
 }
 
 // What a surface looks like in the style: the light that is the sum of the plain one (the sky light, the sun in hard steps, the highlight, the

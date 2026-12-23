@@ -42,7 +42,7 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
     ID3D11SamplerState* cloudSampler = m_cloudSampler.Get();
     context->PSSetShaderResources(16, 2, cloud);
     context->PSSetSamplers(4, 1, &cloudSampler);
-    // the map of the sky (t20, s5: ModelsSkyMap.cpp): read by the sea, which mirrors it
+    // the map of the sky (t20, s5: ModelsSkyMap.cpp): read by the sea, which mirrors it, and by the fog
     ID3D11ShaderResourceView* skyMap = m_skyMapView.Get();
     ID3D11SamplerState* skyMapSampler = m_skyMapSampler.Get();
     context->PSSetShaderResources(20, 1, &skyMap);
@@ -201,8 +201,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.ambient = 1.0f;
     frame.lightColor =
         XMFLOAT3(light.sunColour[0] * light.sun, light.sunColour[1] * light.sun, light.sunColour[2] * light.sun);
-    frame.skyBand = XMFLOAT4(light.skyBand, light.skyCloudLight, m_lighting.mistDepth, light.mistLight);
-    // the fog is the colour of the sky behind it: what is far melts into the background
+    frame.skyBand = XMFLOAT4(light.skyBand, light.skyCloudLight, m_lighting.dampDepth, m_lighting.fogStart);
+    // the horizon of the sky's gradient
     frame.fogColor = XMFLOAT3(light.horizon[0], light.horizon[1], light.horizon[2]);
     frame.fogDensity = light.fog;
     frame.tint = XMFLOAT3(1.0f, 1.0f, 1.0f); // the town has its own colours: no stone tint
@@ -213,9 +213,9 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
     frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
     frame.skyFlat = XMFLOAT4(sky.flat[0], sky.flat[1], sky.flat[2], 0.0f);
-    frame.skyRight = XMFLOAT4(right.x, right.y, right.z, light.mist);
-    // the low mist lies over the sea ([lighting] mist_from)
-    frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, m_seaLevel + m_lighting.mistFrom);
+    frame.skyRight = XMFLOAT4(right.x, right.y, right.z, m_lighting.fogHeight);
+    // the damp of the stone lies over the sea ([lighting] damp_from)
+    frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, m_seaLevel + m_lighting.dampFrom);
     frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, light.sunHalo);
     frame.skyZenith = XMFLOAT4(light.skyTop[0], light.skyTop[1], light.skyTop[2], light.skyCloudShade);
     // the shadow: only in the moment drawn on its own
@@ -232,7 +232,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     const float normalOffset = wantShadow ? m_lighting.shadowNormal * fit.texelWorld : 0.0f;
     frame.shadow = XMFLOAT4(texel, depthBias, normalOffset, picture.shadowOn ? m_lighting.shadowStrength : 0.0f);
     frame.grade =
-        XMFLOAT4(m_lighting.exposure, m_lighting.knee, static_cast<float>(m_debugView), m_lighting.sunScatter);
+        XMFLOAT4(m_lighting.exposure, m_lighting.knee, static_cast<float>(m_debugView), 0.0f);
     // the style of the light of this set (render/LightingSettings.h); the debug view "plain" leaves it out
     const StyleConstants style = MakeStyle(m_lighting, light, m_debugView == kDebugViewPlain);
     std::memcpy(&frame.grade2, style.grade2, sizeof(style.grade2));
@@ -251,6 +251,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.styleMore.z = wet.wet;
     frame.styleMore.w = wet.overcast;
     frame.fogDensity *= wet.fogScale;
+    frame.styleMore.x = light.fogMost;
     // the sky of the look (6.3): the stars and the clouds of the set
     frame.stars = light.stars;
     frame.skyClouds = light.skyClouds;

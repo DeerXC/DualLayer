@@ -263,6 +263,16 @@ float3 SeaBody(float3 shallow, float3 deep, float down)
     return lerp(deep, shallow, SeaSteep(down));
 }
 
+// UNITS: metres: the distance over which the far sea's flat colour takes over by e
+#define SEA_FAR 200.0f
+
+// How far the sea `metres` from the eye has gone into its one deep colour, 0 near to 1 at the horizon. Without it the sky's pale horizon,
+// mirrored ever more toward a grazing view, lays a bright band on the middle distance, and the day's sea is to be light near and deep far.
+float SeaFar(float metres)
+{
+    return 1.0f - exp(-metres / SEA_FAR);
+}
+
 // The way light from the bed travels through water `depth` metres deep to the eye, seen at the sine `down` under the horizon: down to
 // the bed (straight, the light from above) and back up along the view bent into the water (Snell: its cosine there).
 float SeaPath(float depth, float down)

@@ -31,7 +31,7 @@ float3 CityAlbedo(float3 albedo, float3 p, float3 n, StyleParams style)
     albedo *= tint * lerp(1.0, lerp(0.62, 1.0, grain), weathering);
     const float up = saturate(n.y * 2.0 - 1.0);
     albedo = lerp(albedo, float3(0.035, 0.07, 0.03), up * weathering * 0.55 * grain);
-    return PaintAlbedo(albedo, p, n, LowMist(p.y), style);
+    return PaintAlbedo(albedo, p, n, NearSea(p.y), style);
 }
 
 // The style of the frame for a surface whose cosine to the sun changes by `ndlWidth` over a pixel: the edge of a step of the sun is toon_edge pixels wide; a flat face

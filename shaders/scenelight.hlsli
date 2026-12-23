@@ -22,7 +22,6 @@ StyleParams Style()
     s.damp = styleMisc.y;
     s.farTint = styleFar.rgb;
     s.farAmount = styleFar.a;
-    s.farFog = styleMore.x;
     s.toonSteps = styleToon.xyz;
     s.highlight = styleMore.y;
     s.toonEdge = 0.0; // PSMain sets it from the change of the cosine over a pixel

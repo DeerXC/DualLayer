@@ -260,18 +260,20 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
         // is mirrored as one unbroken stripe. A part of their tilt breaks the stripe and keeps the bars whole
         const float2 tilt = waves + SEA_TOWN_RIPPLES * ripples;
         image = MarchReflection(p, reflect(-v, normalize(float3(-tilt.x, 1.0, -tilt.y))));
-        skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the fog)
+        skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the deep of the far sea)
     }
+    // far out the sea is one flat deep colour to a hard horizon (6.6): sea_deep is its colour on the screen with the air before it, so
+    // the fog of the land is not laid over it. The foam and the glow lie on the water and fade by rules of their own
+    const float far = SeaFar(away);
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), bed, depth, v.y), skyColour, fresnel) +
                     WaterLights(p, n, v, l, variance, true, footprint);
+    colour = lerp(colour, seaDeep.rgb, far);
     const float3 white = (skyUp * ambient + lightColor * 0.8) * 0.95; // a lying face's sky light
     const float foam = saturate(shore);
     colour = lerp(colour, white, foam) + inside;
-    float3 haze;
-    const float fog = StyleFog(SceneFog(p, haze), away, Style());
-    const float3 shafts = LightShafts((p - eye) / max(away, 1.0e-4), away, pixel) * (1.0 - fog);
+    const float3 shafts = LightShafts((p - eye) / max(away, 1.0e-4), away, pixel) * (1.0 - far);
     // the reflected town is a piece of the same picture before the grade, so it is added as it is and graded once with the water
-    return lerp(colour, seaDeep.rgb, fog) + shafts + image.rgb * (image.a * fresnel * (1.0 - foam) * (1.0 - fog));
+    return colour + shafts + image.rgb * (image.a * fresnel * (1.0 - foam) * (1.0 - far));
 }
 
 // The pixel of the water. The sea's grid reads the depth of its water and its bed from the copy of the picture and the depth, draws
@@ -385,14 +387,10 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         const float clear = flow ? 0.3 : 0.55;
         alpha = opacity * saturate(lerp(1.0 - clear, 1.0, fresnel) + streak * 0.5);
     }
-    float3 haze;
-    const float fogOfModel = SceneFog(p, haze);
-    const float waterMetres = length(p - eye);
-    haze = RainOvercast(StyleHaze(haze, waterMetres, waterStyle), styleMore.w);
-    const float fog = StyleFog(fogOfModel, waterMetres, waterStyle);
+    const float fog = SceneFog(p);
     const float3 shafts = LightShafts((p - eye) / max(length(p - eye), 1.0e-4), length(p - eye), pixel) * (1.0 - fog);
     // the reflected town is a piece of the same picture before the grade, so it is added as it is and graded once with the water
-    return float4(lerp(colour, haze, fog) + shafts + seen * (seenAmount * (1.0 - fog)), alpha);
+    return float4(lerp(colour, FogColour(p), fog) + shafts + seen * (seenAmount * (1.0 - fog)), alpha);
 }
 
 #endif

@@ -11,7 +11,7 @@
 //      seen squarely, more at the edge)
 //   3. a surface: the plain sum when the style is 0; the sky light from the sky's zenith (SkyLightOf); the rim of the stone is a
 //      third of the rim of the rest; the painted stone (identity at 0, a bounded change, damp darker and cooler); the
-//      haze (nothing near)
+//      lean of the sky at the horizon to the hue of the far distance
 //   4. the grade: identity when neutral, the contrast keeps the middle grey, the corners, no negative colour, the
 //      saturation
 //   5. the settings: the defaults, nonsense pulled in, the keys of the config, MakeStyle (plain = zeros, the master,
@@ -25,8 +25,8 @@
 //   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings and the sets of light that config/default.ini really
 //      has: the evening in three tones (sunny wall, ground, shadow) with a cool shadow; the storm night with its open
 //      ground not pale, its route readable in the moon alone and its deepest dark not below L* 12; the distance of the
-//      evening lavender and pale (the haze and the far fog), that of the storm night as it was; the horizon of the sky of
-//      each is the colour of its far land (no band of the old horizon); the six walls of the plain houses (DESIGN 6.12)
+//      evening lavender and pale (the fog in the colour of the sky at the horizon); the horizon of the sky of
+//      each is the colour its far land goes toward; the six walls of the plain houses (DESIGN 6.12)
 //      apart side by side in every set of light, their hues spread and the mood of each set kept on them (TestHouseWalls);
 //      the clear night's moonlit ground in its ultramarine, the walls upright beside it in their own hues (TestMoonlitGround)
 //   8. the sky: its horizon leans to the hue that the far land fades to (LeanToHue, StyleSky), none overhead, none in
@@ -221,7 +221,6 @@ StyleParams StyleOf(const dl::LightingSettings& set, const dl::LightingSet& look
     s.damp = c.misc[1];
     s.farTint = float3(c.hazeTint[0], c.hazeTint[1], c.hazeTint[2]);
     s.farAmount = c.hazeTint[3];
-    s.farFog = c.more[0];
     s.highlight = c.more[1];
     s.toonEdge = 0.0f; // a flat face has no change of the cosine over a pixel: its steps are hard
     s.toonSteps = float3(c.toon[0], c.toon[1], c.toon[2]);
@@ -518,58 +517,18 @@ void TestSurface()
           wet.z / wet.x > albedo.z / albedo.x);                                             // darker and cooler
     CHECK(Near3(PaintAlbedo(albedo, float3(3, 4, 5), wallN, 0.0f, damp), albedo, 1.0e-6f)); // dry: as it was
 
-    // the haze
+    // the lean of the sky
     StyleParams haze = Neutral();
     haze.farTint = float3(0.8f, 0.9f, 1.2f);
     haze.farAmount = 1.0f;
     const float3 base(0.8f, 0.7f, 0.6f);
-    CHECK(Near3(StyleHaze(base, 10.0f, haze), base, 0.0f) && Near3(StyleHaze(base, 24.0f, haze), base, 1.0e-6f));
-    // far away the haze has the hue of farTint and the brightness that it had
     const float3 grey(0.2126f, 0.7152f, 0.0722f);
-    const float3 farAway = StyleHaze(base, 300.0f, haze);
-    CHECK(Near(farAway.x / farAway.z, haze.farTint.x / haze.farTint.z, 1.0e-5f) &&
-          Near(farAway.y / farAway.z, haze.farTint.y / haze.farTint.z, 1.0e-5f));
-    CHECK(Near(dot(farAway, grey), dot(base, grey), 1.0e-5f));
-    // on the way (to 200 m, where it has all leaned) it leans more and more toward blue; the brightness never changes
-    float lastBlue = base.z / base.x;
-    bool leaning = true;
-    bool bright = true;
-    for (float metres = 30.0f; metres <= 180.0f; metres += 30.0f)
-    {
-        const float3 h = StyleHaze(base, metres, haze);
-        leaning = leaning && h.z / h.x > lastBlue;
-        bright = bright && Near(dot(h, grey), dot(base, grey), 1.0e-5f);
-        lastBlue = h.z / h.x;
-    }
-    CHECK(leaning && bright);
-    CHECK(Near3(StyleHaze(base, 300.0f, Neutral()), base, 0.0f));
-    // the far fog: none within 100 m, all of it from 280 m, rising in between; the fog of the model is kept
-    StyleParams fog = Neutral();
-    fog.farFog = 0.5f;
-    CHECK(StyleFarFog(0.0f, fog) == 0.0f && StyleFarFog(100.0f, fog) == 0.0f);
-    CHECK(Near(StyleFarFog(280.0f, fog), 0.5f, 1.0e-6f) && Near(StyleFarFog(900.0f, fog), 0.5f, 1.0e-6f));
-    bool fogRising = true;
-    float lastFog = -1.0f;
-    for (int i = 0; i <= 300; ++i)
-    {
-        const float f = StyleFarFog(static_cast<float>(i), fog);
-        fogRising = fogRising && f >= lastFog && f <= 0.5f + 1.0e-6f;
-        lastFog = f;
-    }
-    CHECK(fogRising && StyleFarFog(300.0f, Neutral()) == 0.0f);
-    CHECK(Near(StyleFog(0.3f, 50.0f, fog), 0.3f, 1.0e-6f));                // near: the fog of the model alone
-    CHECK(Near(StyleFog(0.3f, 300.0f, fog), 1.0f - 0.7f * 0.5f, 1.0e-6f)); // far: both, one over the other
-    CHECK(Near(StyleFog(0.0f, 300.0f, fog), 0.5f, 1.0e-6f) && StyleFog(1.0f, 300.0f, fog) == 1.0f);
-    CHECK(Near(StyleFog(0.4f, 900.0f, Neutral()), 0.4f, 1.0e-6f)); // no far fog: the fog of the model
     // the sky (6.10, S3c): the lean of the far distance, strongest at the horizon, none overhead, none when the
     // style is off
     CHECK(Near3(LeanToHue(base, haze.farTint, 0.0f), base, 0.0f));
     const float3 leant = LeanToHue(base, haze.farTint, 1.0f);
     CHECK(Near(dot(leant, grey), dot(base, grey), 1.0e-5f) &&
           Near(leant.z / leant.x, haze.farTint.z / haze.farTint.x, 1.0e-5f));
-    // the haze is the lean by the distance, whichever way it is written
-    const float byDistance = smoothstep(24.0f, 200.0f, 120.0f) * haze.farAmount;
-    CHECK(Near3(StyleHaze(base, 120.0f, haze), LeanToHue(base, haze.farTint, byDistance), 1.0e-6f));
     // the weight: all of it at the horizon and below, none from 0.55 up, falling in between and never out of 0 .. 1
     CHECK(SkyHorizonWeight(-1.0f) == 1.0f && SkyHorizonWeight(0.0f) == 1.0f && SkyHorizonWeight(0.08f) == 1.0f);
     CHECK(SkyHorizonWeight(0.55f) == 0.0f && SkyHorizonWeight(1.0f) == 0.0f);
@@ -582,9 +541,8 @@ void TestSurface()
         lastWeight = w;
     }
     CHECK(weightFalls && SkyHorizonWeight(0.3f) > 0.0f && SkyHorizonWeight(0.3f) < 1.0f);
-    // the horizon of the sky is the haze of the far land (200 m and more): there is no band between them
-    CHECK(Near3(StyleSky(base, 0.0f, haze), StyleHaze(base, 300.0f, haze), 1.0e-6f));
-    CHECK(Near3(StyleSky(base, -0.5f, haze), StyleHaze(base, 300.0f, haze), 1.0e-6f)); // and below it
+    // at the horizon the sky has the hue of farTint whole, and below it
+    CHECK(Near3(StyleSky(base, 0.0f, haze), leant, 1.0e-6f) && Near3(StyleSky(base, -0.5f, haze), leant, 1.0e-6f));
     CHECK(Near3(StyleSky(base, 0.9f, haze), base, 0.0f));                              // overhead: as it was
     // toward the horizon the sky leans more and more to blue, and keeps its brightness all the way
     float skyBlue = base.z / base.x;
@@ -876,7 +834,7 @@ void TestSettings()
     const dl::LightingSettings d;
     CHECK(d.style == 1.0f && d.shafts && d.shaftSteps >= 4 && d.shaftSteps <= 32 && d.toon > 0.0f);
     CHECK(d.toon == 1.0f && d.toonEdge == 1.5f); // 6.10: hard steps, an edge of a pixel and a half
-    CHECK(d.farFog == 1.0f && d.haze == 0.85f);  // S3: the far fog of the look in full, the haze leaning far
+    CHECK(d.haze == 0.85f && d.fogHeight == 12.0f && d.fogStart == 55.0f); // the sky leans far at the horizon; the fog of 6.3
     CHECK(d.highlight == 1.0f); // the pull of a very bright light to grey is used as the look has it
 
     dl::LightingSettings bad;
@@ -890,12 +848,13 @@ void TestSettings()
     bad.vignette = 99.0f;
     bad.wash = 4.0f;
     bad.toonEdge = 99.0f;
-    bad.farFog = 9.0f;
+    bad.fogHeight = 0.0f;
+    bad.fogStart = -5.0f;
     const dl::LightingSettings fixed = dl::Sanitize(bad);
     CHECK(fixed.style == 1.0f && fixed.toon == 0.0f && fixed.rim == d.rim && fixed.damp == 1.0f &&
           fixed.shaftSteps == 32);
     CHECK(fixed.saturation == 0.0f && fixed.contrast == 2.0f && fixed.vignette == 2.0f && fixed.wash == 1.0f);
-    CHECK(fixed.toonEdge == 6.0f && fixed.farFog == 4.0f);
+    CHECK(fixed.toonEdge == 6.0f && fixed.fogHeight == 1.0f && fixed.fogStart == 0.0f);
     bad.toonEdge = 0.0f;
     CHECK(dl::Sanitize(bad).toonEdge == 0.25f); // never 0: the shader reads 0 as 'not set'
     bad.toonEdge = std::nanf("");
@@ -905,11 +864,11 @@ void TestSettings()
 
     dl::Config c;
     c.ParseString("[lighting]\nstyle = 0.5\ntoon = 0.2\nshafts = false\nshaft_steps = 8\ndamp = 0.1\nwash = 0.3\n"
-                  "haze = 0.9\ncontrast = 1.5\nrim = abc\ntoon_edge = 2.5\nfar_fog = 0.4\n");
+                  "haze = 0.9\ncontrast = 1.5\nrim = abc\ntoon_edge = 2.5\nfog_height = 20\nfog_start = 30\n");
     const dl::LightingSettings r = dl::ReadLightingSettings(c);
     CHECK(r.style == 0.5f && r.toon == 0.2f && !r.shafts && r.shaftSteps == 8 && r.damp == 0.1f);
     CHECK(r.wash == 0.3f && r.haze == 0.9f && r.contrast == 1.5f && r.rim == d.rim && r.knee == d.knee);
-    CHECK(r.toonEdge == 2.5f && r.farFog == 0.4f);
+    CHECK(r.toonEdge == 2.5f && r.fogHeight == 20.0f && r.fogStart == 30.0f);
     dl::Config empty;
     const dl::LightingSettings none = dl::ReadLightingSettings(empty);
     CHECK(none.style == d.style && none.toon == d.toon && none.shafts == d.shafts && none.damp == d.damp);
@@ -921,12 +880,12 @@ void TestSettings()
     CHECK(plain.grade2[0] == 0.0f && plain.grade2[1] == 0.0f && plain.grade2[2] == 1.0f && plain.grade2[3] == 0.0f);
     CHECK(plain.light[0] == 0.0f && plain.light[2] == 0.0f && plain.hazeTint[3] == 0.0f && plain.misc[0] == 0.0f &&
           plain.misc[1] == 0.0f && plain.misc[2] == 1.0f);
-    CHECK(plain.misc[3] == 0.0f && plain.more[0] == 0.0f && plain.more[1] == 0.0f);
+    CHECK(plain.misc[3] == 0.0f && plain.more[1] == 0.0f);
     dl::LightingSettings off;
     off.style = 0.0f;
     const dl::StyleConstants master0 = dl::MakeStyle(off, night, false);
     CHECK(master0.grade2[2] == 1.0f && master0.misc[2] == 1.0f && master0.light[2] == 0.0f);
-    CHECK(master0.misc[3] == 0.0f && master0.more[0] == 0.0f && master0.more[1] == 0.0f);
+    CHECK(master0.misc[3] == 0.0f && master0.more[1] == 0.0f);
     const dl::StyleConstants a = dl::MakeStyle(d, evening, false);
     const dl::StyleConstants b = dl::MakeStyle(d, night, false);
     CHECK(a.grade2[0] == d.toon && a.grade2[1] == d.rim && a.grade2[2] > 1.0f && a.grade2[3] > 0.0f &&
@@ -935,8 +894,6 @@ void TestSettings()
           b.light[2] == night.shafts);
     CHECK(b.misc[1] > a.misc[1] && b.grade2[3] > a.grade2[3]); // the night is damper and darker in the corners
     CHECK(a.light[3] == static_cast<float>(d.shaftSteps));
-    // the distance of the evening is paler, that of the night is as it was
-    CHECK(Near(a.more[0], 0.5f * d.farFog, 1.0e-6f) && b.more[0] == 0.0f);
     // a very bright light is pulled to grey by 0.7 in the evening and 0.3 in the night
     CHECK(Near(a.more[1], 0.7f * d.highlight, 1.0e-6f) && Near(b.more[1], 0.3f * d.highlight, 1.0e-6f));
     dl::LightingSettings noShadows;
@@ -950,11 +907,7 @@ void TestSettings()
     const dl::StyleConstants h = dl::MakeStyle(half, evening, false);
     // the edge is in pixels: the master does not scale it
     CHECK(a.misc[3] == d.toonEdge && b.misc[3] == d.toonEdge && h.misc[3] == d.toonEdge);
-    CHECK(Near(h.more[0], 0.5f * a.more[0], 1.0e-6f)); // the master scales the far fog
-    CHECK(Near(h.more[1], 0.5f * a.more[1], 1.0e-6f)); // and the pull of a very bright light
-    dl::LightingSettings strongFog;
-    strongFog.farFog = 4.0f;
-    CHECK(dl::MakeStyle(strongFog, evening, false).more[0] == 1.0f); // 0.5 * 4 is 2: never more than all of the light
+    CHECK(Near(h.more[1], 0.5f * a.more[1], 1.0e-6f)); // the master scales the pull of a very bright light
     dl::LightingSettings strongPull;
     strongPull.highlight = 2.0f;
     CHECK(dl::MakeStyle(strongPull, evening, false).more[1] == 1.0f); // 0.7 * 2 is 1.4: never more than all of the grey
@@ -971,7 +924,7 @@ void TestSettings()
         const dl::LightingSet look = ShippedSet(i);
         // a cool hue to lean to (only the hue counts)
         CHECK(look.hazeTint[2] > look.hazeTint[0] && look.hazeTint[0] > 0.0f);
-        CHECK(look.farFog >= 0.0f && look.farFog <= 1.0f);
+        CHECK(look.fogMost > 0.0f && look.fogMost < 1.0f); // some fog, and the farthest land keeps some of its colour
         CHECK(look.contrast >= 1.0f && look.contrast <= 1.4f && look.saturation >= 1.0f && look.saturation <= 1.4f);
         CHECK(look.vignette >= 0.0f && look.vignette <= 0.5f && look.damp > 0.0f);
     }
@@ -1027,14 +980,14 @@ float3 Seen(const dl::LightingSettings& set, const dl::LightingSet& look, const 
     return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee);
 }
 
-// What a lit hillside looks like at `metres` in a set of light: its fog (density, the colour of its horizon), the far
-// fog and the haze of the style, then the grade and the shoulder. The surface is given in linear light.
+// What a lit hillside at the height of the sea looks like at `metres` in a set of light: its fog in the colour of the sky at the horizon
+// (without clouds; atmosphere.hlsli FogColour reads the map of the sky), then the grade and the shoulder. The surface is given in linear light.
 float3 SeenFar(const dl::LightingSettings& set, const dl::LightingSet& look, float metres, const float3& surface)
 {
     const StyleParams style = StyleOf(set, look);
     const float3 horizon(look.horizon[0], look.horizon[1], look.horizon[2]);
-    const float3 haze = StyleHaze(horizon, metres, style);
-    const float fog = StyleFog(1.0f - std::exp(-metres * look.fog), metres, style);
+    const float3 haze = StyleSky(horizon, 0.0f, style);
+    const float fog = FogAmount(0.0f, 0.0f, metres, look.fog, set.fogHeight, set.fogStart, look.fogMost);
     return SoftShoulder(StyleGrade(lerp(surface, haze, fog) * set.exposure, style, 0.0f, 0.0f), set.knee);
 }
 
@@ -1210,9 +1163,8 @@ void TestLook()
     CHECK(hillMiddle.z / hillMiddle.x > hillNear.z / hillNear.x);      // the middle distance has begun
     CHECK(hillMiddle.z / hillMiddle.x < hillFar.z / hillFar.x);        // and goes on
     CHECK(LStar(hillFar) > LStar(hillNear) && LStar(hillFar) < 95.0f); // lighter, not white
-    // ---- the horizon of the sky of the evening is the colour of the far hills: the sky at the horizon (the horizon colour of
-    // the model, leant and graded as the picture is) against the far land at 3 km, where the fog has taken all but
-    // a thousandth of it
+    // ---- the horizon of the sky of the evening (the horizon colour of the set, leant and graded as the picture is) is what
+    // the far land goes toward, here at 3 km, where the fog has taken its most
     const StyleParams styleEvening = StyleOf(set, evening);
     const float3 horizonLin(evening.horizon[0], evening.horizon[1], evening.horizon[2]);
     const float3 skyHorizon =
@@ -1222,7 +1174,11 @@ void TestLook()
     const float3 hillsLimit = SeenFar(set, evening, 3000.0f, hill);
     std::printf("  sky evening at the horizon blue/red %.2f (it was %.2f), the far land at 3 km %.2f\n",
                 Show(skyHorizon.z / skyHorizon.x), Show(oldSky.z / oldSky.x), Show(hillsLimit.z / hillsLimit.x));
-    CHECK(Near3(skyHorizon, hillsLimit, 0.01f));                       // no band between the sky and the hills
+    // the farthest land has gone more than half of the way to the sky and keeps a part of its own hue (6.3)
+    const auto gone = [](const float3& nearLand, const float3& farLand, const float3& sky)
+    { return length(farLand - nearLand) / length(sky - nearLand); };
+    CHECK(gone(hillNear, hillsLimit, skyHorizon) > 0.5f && gone(hillNear, hillsLimit, skyHorizon) < 0.9f);
+    CHECK(hillsLimit.z / hillsLimit.x < 0.8f * (skyHorizon.z / skyHorizon.x));
     CHECK(skyHorizon.z / skyHorizon.x > 1.5f * (oldSky.z / oldSky.x)); // and it is not the old orange
     // not darker than it was and not blown out. (The lean keeps the brightness before the grade; after it the horizon
     // is brighter, L* 80 to 87, because an orange with a red channel far over the knee lost light to the shoulder and a
@@ -1249,14 +1205,13 @@ void TestLook()
     const float3 skyHorizonNight =
         SoftShoulder(StyleGrade(StyleSky(horizonNightLin, 0.0f, styleNight) * set.exposure, styleNight, 0.0f, 0.0f),
                      set.knee);
-    CHECK(Near3(skyHorizonNight, SeenFar(set, night, 3000.0f, float3(0.3f, 0.3f, 0.3f)), 0.01f));
+    const float3 slate(0.03f, 0.03f, 0.035f);
+    CHECK(gone(SeenFar(set, night, 0.0f, slate), SeenFar(set, night, 3000.0f, slate), skyHorizonNight) > 0.5f);
     const float3 seaHorizonNight =
         SoftShoulder(StyleGrade(StyleWaterSky(horizonNightLin, float3(0.2f, 0.22f, 0.3f), 0.0f, styleNight) * set.exposure,
                                 styleNight, 0.0f, 0.0f),
                      set.knee);
     CHECK(Near3(seaHorizonNight, skyHorizonNight, 1.0e-5f)); // and in the storm night
-    // the distance of the storm night has no far fog of its own
-    CHECK(StyleFarFog(250.0f, StyleOf(set, night)) == 0.0f && StyleFarFog(250.0f, StyleOf(set, evening)) > 0.2f);
 }
 
 // ---- 6b. the four sets of light (render/LightingSet.h, docs/DESIGN.md 6.4, 12.1): every section of config/default.ini
@@ -1289,8 +1244,7 @@ void TestLightingSets()
                         {"sky_cloud_shade", &dl::LightingSet::skyCloudShade},
                         {"stars", &dl::LightingSet::stars},
                         {"fog", &dl::LightingSet::fog},
-                        {"mist", &dl::LightingSet::mist},
-                        {"mist_light", &dl::LightingSet::mistLight},
+                        {"fog_most", &dl::LightingSet::fogMost},
                         {"clouds", &dl::LightingSet::clouds},
                         {"shafts", &dl::LightingSet::shafts},
                         {"sea", &dl::LightingSet::sea},
@@ -1305,7 +1259,6 @@ void TestLightingSets()
                         {"look_saturation", &dl::LightingSet::saturation},
                         {"look_contrast", &dl::LightingSet::contrast},
                         {"look_vignette", &dl::LightingSet::vignette},
-                        {"look_far_fog", &dl::LightingSet::farFog},
                         {"look_highlight", &dl::LightingSet::highlight},
                         {"bloom_threshold", &dl::LightingSet::bloomThreshold},
                         {"rain", &dl::LightingSet::rain}};
@@ -2280,16 +2233,15 @@ void TestRainWet()
           groundWet <= 45.0f);                           // wet stone is darker, and still not pale or dark (TestLook)
     CHECK(castWet >= 15.0f);                             // a shadow with the rain on is a deep blue, not black
     CHECK(roofCastWet >= 14.0f && roofWallWet >= 11.0f); // and the deepest dark is not below L* 12
-    // the horizon of the storm night in the rain: the sky, the far land and the sea are one colour (they all lean to the same
+    // the horizon of the storm night in the rain: the sky and the sea are one colour (they all lean to the same
     // overcast)
     const float3 horizonLin(storm.horizon[0], storm.horizon[1], storm.horizon[2]);
     const auto graded = [&](const float3& c)
     { return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee); };
     const float3 skyRain = graded(RainOvercast(StyleSky(horizonLin, 0.0f, style), w.overcast));
-    const float3 farRain = graded(RainOvercast(StyleHaze(horizonLin, 3000.0f, style), w.overcast));
     const float3 seaRain =
         graded(RainOvercast(StyleWaterSky(horizonLin, float3(0.2f, 0.22f, 0.3f), 0.0f, style), w.overcast));
-    CHECK(Near3(skyRain, farRain, 1.0e-5f) && Near3(skyRain, seaRain, 1.0e-5f));
+    CHECK(Near3(skyRain, seaRain, 1.0e-5f));
     CHECK(Chroma(skyRain) < Chroma(graded(StyleSky(horizonLin, 0.0f, style)))); // and it is greyer than the clear sky
     // the evening has no rain: its numbers are the ones of TestLook
     const dl::RainWet wetEvening = dl::MakeWet(shippedRain, ShippedSet(dl::kLightEvening).rain, false);

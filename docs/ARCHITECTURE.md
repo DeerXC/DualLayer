@@ -161,13 +161,13 @@ A ledge whose top edge is marked as a grip (`Player.h` Grip, `Moments::GripAt`) 
 
 The model shader lights a surface with sky light, the sun or moon with its shadow, a highlight, its own glow and the lamps, then fog; the grade and the soft shoulder come in the last pass (below).
 The maths is in `shaders/lighting.hlsli`, written in the subset of HLSL that is also C++, so `tests/test_lighting.cpp` and `test_style.cpp` run it on the CPU.
-`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (mist, shafts, sky, fog, halos), `seawaves.hlsli` (the waves of the sea), `water.hlsli` and `surface.hlsli`.
+`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (shafts, sky, fog, halos), `seawaves.hlsli` (the waves of the sea), `water.hlsli` and `surface.hlsli`.
 `SurfaceShade` in `surface.hlsli` is the light of one point from all of these but the air; the town, the terrain (`GroundSurface`) and what grows on the terrain call it, so they cannot take two lights.
 
 ### Four lightings
 
 One island, four lightings (DESIGN 6.4): noon, the evening, the storm night and the clear night, each a `LightingSet` (`render/LightingSet.h`) read from its own section of the config, `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]`, and reloaded on F5.
-A set holds every number that differs by moment: the sun or moon (direction, colour, strength), the sky and the shade it lights, the fog and the mist, the clouds and the shafts, the sea and its glints, the lamps and their halos, the grade of the moment (`look_*`), the bloom's threshold and the rain.
+A set holds every number that differs by moment: the sun or moon (direction, colour, strength), the sky and the shade it lights, the fog, the clouds and the shafts, the sea and its glints, the lamps and their halos, the grade of the moment (`look_*`), the bloom's threshold and the rain.
 What is the same in every moment stays in `[lighting]` (`render/LightingSettings.h`).
 `Models` holds the four sets; `MakeFrame`, the bloom, the grade, the rain and the ripple look up the set of each picture (`Models::LightingOf`) instead of testing the moment.
 A picture of the game's layer 0 is drawn in the evening and one of layer 1 in the storm night (`LightingOfLayer`, the one place of that map); `--light NAME` ([Build](BUILD.md)) draws every picture in one set.
@@ -181,9 +181,19 @@ It chooses from two lists, each with its own scale: the fixed lamps of the town 
 
 ### Style
 
-Hard sun tones, cloud shadows, rim, haze and a grade per set of light (contrast, saturation, vignette; it moves no hue).
+Hard sun tones, cloud shadows, rim and a grade per set of light (contrast, saturation, vignette; it moves no hue).
 The shade is lit by the sky's zenith as drawn, times the set's `sky_light`, keeping `sky_light_hue` of its hue on an upright face and `sky_light_hue_flat` on one that looks up (`render/LightingSettings.h` `SkyLightOf`).
 L cycles debug views.
+
+### The fog
+
+`FogAir`, `FogAmount` in `shaders/lighting.hlsli`; `SceneFog`, `FogColour`, `ThroughAir` in `shaders/atmosphere.hlsli`; the set's `fog` and `fog_most`, `[lighting] fog_height` and `fog_start`; DESIGN 6.3.
+The density of the air is one curve for the town, the ground, the plants, the grass, the figures and the halos: the set's `fog` at the sea, e times less every `fog_height` (12 m) higher.
+The air on a straight ray is the integral of that curve, which has a closed form (`FogAir`; a level ray, where it is 0 / 0, takes the series), and a test holds it to a sum over 20000 pieces.
+The first `fog_start` (55 m) of a ray count for nothing, the rest takes 1 - exp(-density x air) of the light (Beer-Lambert), and never more than `fog_most`, so the farthest land keeps some of its colour.
+A ray along the quays runs its whole length in the thick air and loses 0.25 to 0.4 at 100 m; one from the lighthouse meets it for the last metres only and loses about 0.15 at the harbour; one between two heights loses under 0.1. In the storm the horizon is about as bright as the harbour (DESIGN 6.11), so the same fog hardly shows there.
+The colour is the sky at the horizon in the bearing of sight, read from the map of the sky (Sky) at a level that averages 0.2 radians: the clouds, the rings of a low sun and the overcast are in it without a second formula.
+The open sea has none of it: `sea_deep` is its colour on the screen, and past the near water it goes there by a distance of its own (`SeaFar`, e per 200 m), which also ends the bright band the mirrored horizon laid on the middle distance.
 
 ### The palette
 
@@ -229,7 +239,7 @@ The pixel reads the waves at the place at rest (passed in `colourUv`): the analy
 The ripples run round the set's `wind`: a ripple at the angle phi from it has cos^4(phi) of the variance (`SeaSpread`, a directional spread with s = 2), so the slopes across the wind are a fifth of those along it, and the capillary roughness takes the same split; near the coast they are weaker, 0.3 of the set's at the coast and whole from 20 m out (`SeaShelter`, the lee of the quays).
 Nothing on the CPU reads the moving height: the swells are at most 0.3 m (a test holds it), so the sea level of the town file stays the mean.
 The foam of the crests (`SeaCrests`) is a band just past each crest of the swell and of the waves of the coast, the lines of one phase being the fronts, bent a little by a slow noise and cut into arcs by a noise along the front; pale, by day only within 8 m of the coast, beside the thin foam line that `ShoreFoam` reads from the depth behind the water. On the open sea of a set with `sea_crests` (the storm night) the broken water is read from the place and never from the swell's phase, so it lies in no rows: soft patches of two octaves of a turned, drifting noise, kept in clusters of a slower noise, each of its own brightness, faded out by 200 m from the eye and where a pixel is longer than half a patch (`SeaOpenCrests`).
-The body of the sea (`SeaUp` in `shaders/reflect.hlsli`) is the set's `sea_shallow` seen steeply and `sea_deep` toward the horizon (`SeaBody`), with the bed of the copy of the picture showing through shallow water, absorbed per channel along the way down and back up (`SeaThrough`, Beer-Lambert); the sea is drawn whole, so over the ground, the bed and nothing past it it is one colour, and far away it fades into `sea_deep` instead of the haze, for a hard horizon.
+The body of the sea (`SeaUp` in `shaders/reflect.hlsli`) is the set's `sea_shallow` seen steeply and `sea_deep` toward the horizon (`SeaBody`), with the bed of the copy of the picture showing through shallow water, absorbed per channel along the way down and back up (`SeaThrough`, Beer-Lambert); the sea is drawn whole, so over the ground, the bed and nothing past it it is one colour, and far away it is `sea_deep` alone, for a hard horizon (The fog, above).
 
 ### Light on the water
 

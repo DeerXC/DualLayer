@@ -470,6 +470,9 @@ H is the height of the picture.
 | Light shafts | a trace only, seen against the light; at night left to the torch and the rain |
 | Rim light | by moment: wide and soft by day and at sunset, thin and hard at night |
 
+The air is one fog, thick at the sea and thin on the heights, with a clear stretch before the eye and a limit to what it takes; its colour is the sky at the horizon behind the thing seen (ARCHITECTURE, The fog).
+Rejected: an even fog with a low mist and a third fog for the distance, because three curves with a colour formula of their own veiled the middle distance and left the harbour clear from above; a rate of loss per colour channel, because over 200 m of island it is six numbers for a difference hardly seen; the fog over the open sea, because it takes the hard horizon of 6.6.
+
 ### 6.4 The same island, four lightings
 
 One world model, one copy of the geometry; between moments only the lighting and a small set of props change.

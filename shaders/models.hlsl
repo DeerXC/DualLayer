@@ -37,13 +37,13 @@
 // Light:   the sun of A and the moon of B light a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
 //          VSBatched, draw into it with the matrix of the light and no pixel shader), the lamps of the moment light it too (cbuffer
 //          Lamps: up to MAX_LAMPS point lights chosen by render/Lights.h), and the sky and the glow of the surface are added; the
-//          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. A haze is
-//          scattered toward the sun. The glow of each lit lamp in the air (kMatHalo) is added, as far as the first surface.
+//          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. What is far
+//          goes toward the sky at the horizon behind it (atmosphere.hlsli ThroughAir). The glow of each lit lamp in the air (kMatHalo) is added, as far as the first surface.
 // Style:   the light is not photographic (lighting.hlsli, "the style of the light"; docs/DESIGN.md 6.3 and 6.10): the sun falls in hard steps, the
 //          sun-less side is lit by the zenith of the sky as it is drawn (SkyLightOf), clouds drift their shadows over the town, an edge has a rim,
 //          rays of light stand in the air (LightShafts: a march along the ray of sight through the shadow map), and the picture is
-//          graded (contrast, colour, a soft dark corner); the stone is painted with soft blotches and is damp near the water; the far
-//          haze leans to a colour and the far distance has more fog (StyleFarFog). In the rain of B (docs/DESIGN.md 6.11, rain.hlsli) the
+//          graded (contrast, colour, a soft dark corner); the stone is painted with soft blotches and is damp near the water; the sky
+//          at the horizon leans to a colour (StyleSky). In the rain of B (docs/DESIGN.md 6.11, rain.hlsli) the
 //          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the eight registers at the end of
 //          cbuffer Frame (gradeParams2 and the seven after it), set by
 //          render/LightingSettings.h (MakeStyle); with all of them 0 the light is the plain one (the debug view "plain").
@@ -60,7 +60,7 @@
 //          the materials and the entry points (VSMain, VSTextured, VSBatched, PSSky, PSMain, PSTextured, PSCutoutShadow;
 //          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
 //          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
-//          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
+//          (the style, the shadow, the lamps), atmosphere.hlsli (the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints), surface.hlsli (the light of a point, for the town, the ground and the grass).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
 //          src/render/ModelsInternal.h (field for field; 672, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
@@ -90,7 +90,7 @@ float4 SkyCloudDetailAt(float3 uvw)
 #include "sky.hlsli"
 
 // The map of the sky of the picture drawn now (sky.hlsli SkyMapUv; written by PSSkyMap, render/ModelsSkyMap.cpp), with its mip chain: what
-// the sea mirrors (atmosphere.hlsli SkyMapAt). The sampler wraps across (the bearing) and is clamped down (the height), trilinear.
+// the sea mirrors (atmosphere.hlsli SkyMapAt) and where the fog takes its colour (FogColour). The sampler wraps across (the bearing) and is clamped down (the height), trilinear.
 Texture2D skyMap : register(t20);
 SamplerState skyMapSampler : register(s5);
 #include "reflect.hlsli"
@@ -165,7 +165,7 @@ struct VSOut
 // The parts of the shader by job (each says what it needs first):
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
-#include "atmosphere.hlsli" // the mist, the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
+#include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
 #include "seaglow.hlsli"    // the glowing sea of the clear night: the stamps of its energy and the light of it (SeaGlowLight)
 #include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS)

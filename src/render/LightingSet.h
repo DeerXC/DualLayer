@@ -60,9 +60,8 @@ struct LightingSet
     float skyCloudRim[3] = {1.0f, 1.0f, 1.0f}; ///< LINEAR: the rim of a cumulus on the sun's side round a low sun (unused under a high one)
     float stars = 0.0f;         ///< 0 .. 2: the stars and the falling stars (shaders/sky.hlsli)
     // ---- the air
-    float fog = 0.002f;     ///< UNITS: 1 / metres: 0 .. 0.05, the fog of distance
-    float mist = 0.0f;      ///< UNITS: 1 / metres: 0 .. 0.05, the mist low over the sea ([lighting] mist_from, mist_depth)
-    float mistLight = 0.0f; ///< 0 .. 1: the part of the sun or the moon the mist scatters toward the eye
+    float fog = 0.024f;     ///< UNITS: 1 / metres: 0 .. 0.05, the density of the fog at the sea ([lighting] fog_height, fog_start)
+    float fogMost = 0.5f;   ///< 0 .. 1: the most it takes of the light of a far point
     float clouds = 0.0f;    ///< 0 .. 0.9: the part of the sun a drifting cloud takes (patches of shadow)
     float shafts = 0.0f;    ///< 0 .. 3: the rays of light in the air ([lighting] shafts and shadows on)
     // ---- the water (DESIGN 6.6)
@@ -89,12 +88,11 @@ struct LightingSet
     float windowColour[3] = {1.0f, 0.6f, 0.25f};   ///< LINEAR: the colour of a lit window
     float windowGlow = 1.0f;                       ///< 0 .. 4: its strength (1 = the colour as it is)
     // ---- the grade of the moment (the look beyond the palette: no number here moves the hue of a colour of the scene)
-    float hazeTint[3] = {1.0f, 1.0f, 1.0f}; ///< linear: the colour whose hue the far haze leans to (its brightness kept)
+    float hazeTint[3] = {1.0f, 1.0f, 1.0f}; ///< linear: the colour whose hue the sky at the horizon leans to (its brightness kept)
     float damp = 0.5f;           ///< 0 .. 2: the damp of the stone near the water, as a part of [lighting] damp
     float saturation = 1.0f;     ///< 0.5 .. 2: 1 = as it is
     float contrast = 1.0f;       ///< 0.5 .. 2: 1 = as it is (above 1: deeper darks and lighter lights)
     float vignette = 0.0f;       ///< 0 .. 1: how much darker the corners are
-    float farFog = 0.0f;         ///< 0 .. 1: the extra fog far away, from 100 m to 280 m: the distance goes pale
     float highlight = 0.0f;      ///< 0 .. 1: how far a light over the knee goes to the grey of its brightness
     float bloomThreshold = 1.0f; ///< 0 .. 8: the light after the exposure at which a pixel starts to glow ([bloom])
     // ---- the weather
@@ -243,8 +241,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     Clamp3(s.skyCloudRim, 0.0f, 1.0f, d.skyCloudRim);
     s.stars = Clamp(s.stars, 0.0f, 2.0f, d.stars);
     s.fog = Clamp(s.fog, 0.0f, 0.05f, d.fog);
-    s.mist = Clamp(s.mist, 0.0f, 0.05f, d.mist);
-    s.mistLight = Clamp(s.mistLight, 0.0f, 1.0f, d.mistLight);
+    s.fogMost = Clamp(s.fogMost, 0.0f, 1.0f, d.fogMost);
     s.clouds = Clamp(s.clouds, 0.0f, 0.9f, d.clouds);
     s.shafts = Clamp(s.shafts, 0.0f, 3.0f, d.shafts);
     s.sea = Clamp(s.sea, 0.0f, 2.0f, d.sea);
@@ -271,7 +268,6 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.saturation = Clamp(s.saturation, 0.5f, 2.0f, d.saturation);
     s.contrast = Clamp(s.contrast, 0.5f, 2.0f, d.contrast);
     s.vignette = Clamp(s.vignette, 0.0f, 1.0f, d.vignette);
-    s.farFog = Clamp(s.farFog, 0.0f, 1.0f, d.farFog);
     s.highlight = Clamp(s.highlight, 0.0f, 1.0f, d.highlight);
     s.bloomThreshold = Clamp(s.bloomThreshold, 0.0f, 8.0f, d.bloomThreshold);
     s.rain = Clamp(s.rain, 0.0f, 1.0f, d.rain);
@@ -304,8 +300,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     ReadColour(c, k, "sky_cloud_rim", s.skyCloudRim);
     s.stars = c.GetFloat(k, "stars", d.stars);
     s.fog = c.GetFloat(k, "fog", d.fog);
-    s.mist = c.GetFloat(k, "mist", d.mist);
-    s.mistLight = c.GetFloat(k, "mist_light", d.mistLight);
+    s.fogMost = c.GetFloat(k, "fog_most", d.fogMost);
     s.clouds = c.GetFloat(k, "clouds", d.clouds);
     s.shafts = c.GetFloat(k, "shafts", d.shafts);
     s.sea = c.GetFloat(k, "sea", d.sea);
@@ -330,7 +325,6 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.saturation = c.GetFloat(k, "look_saturation", d.saturation);
     s.contrast = c.GetFloat(k, "look_contrast", d.contrast);
     s.vignette = c.GetFloat(k, "look_vignette", d.vignette);
-    s.farFog = c.GetFloat(k, "look_far_fog", d.farFog);
     s.highlight = c.GetFloat(k, "look_highlight", d.highlight);
     s.bloomThreshold = c.GetFloat(k, "bloom_threshold", d.bloomThreshold);
     s.rain = c.GetFloat(k, "rain", d.rain);

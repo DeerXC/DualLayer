@@ -24,26 +24,26 @@ cbuffer Frame : register(b0)
     float stars;     // 0 .. 2: the stars and falling stars of the sky (sky.hlsli): the set's `stars`, 0 by day
     float3 skyDown; // the ground light on a surface that looks down
     float skyClouds; // 0 .. 1: the clouds and the banks of the sky, how strong (shaders/sky.hlsli)
-    float3 fogColor; // the colour of the fog (the background)
-    float fogDensity; // the part of the light lost per metre
+    float3 fogColor; // the sky at the horizon before its lean and its clouds (SkyGradient)
+    float fogDensity; // UNITS: 1 / metres: the part of the light lost per metre at the height of the sea (lighting.hlsli FogAmount)
     float3 tint;      // the stone of the city in this layer
     float weathering; // 0 .. 1: uneven blocks, moss on what looks up
-    float4 skyRight;  // xyz: perspective-scaled camera right; w: extra low-mist density
-    float4 skyUpRay;  // xyz: perspective-scaled camera up; w: low-mist base
+    float4 skyRight;  // xyz: perspective-scaled camera right; w: the metres over which the fog thins by e ([lighting] fog_height)
+    float4 skyUpRay;  // xyz: perspective-scaled camera up; w: the height up to which the stone is damp ([lighting] damp_from)
     float4 skyForward; // xyz: camera forward; w: halo weight
     float4 skyZenith; // rgb: linear zenith; w: the value of the shaded side of a cloud, a part of the sky's (sky_cloud_shade)
     float4x4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
-    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: sun scatter
+    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: unused
     float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
     float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
                             // (the set of light: sky_band), y: how much of the sun or the moon the clouds take
-                            // (sky_cloud_light), z: the metres over which the low mist thins
-                            // ([lighting] mist_depth), w: the part of the sun or the moon the mist scatters (the set's mist_light)
+                            // (sky_cloud_light), z: the metres over which the damp of
+                            // the stone ends ([lighting] damp_depth), w: the metres before the fog begins ([lighting] fog_start)
     float4 styleLight;      // x: the shadow of the clouds, y: unused, z: strength of the light shafts, w: their samples
-    float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
+    float4 styleFar;        // rgb: the colour whose hue the sky leans to at the horizon, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
-    float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
+    float4 styleMore;       // x: the most the fog takes of a point's light (the set's fog_most), y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
     float4 seaParams;       // x: the ripples of the sea (water.hlsli SeaRipples: 0 a mirror), y: the swell's height, z: its length (metres), w: the bearing
                             // it runs toward (radians from north toward east; the set's `sea` and `swell`, seawaves.hlsli)
     float4 styleToon;       // x, y: the cosines of the two steps of the sun, z: the part of the sun between them, w: the rim of the city ([lighting] toon_low ..)
