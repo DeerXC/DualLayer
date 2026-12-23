@@ -3546,9 +3546,9 @@ void TestSeaWaves()
     CHECK(normalOk);
     // a wave shorter than four cells of the grid is gone, one of eight or more is whole
     CHECK(SeaSeen(4.0f, 1.0f) == 0.0f && SeaSeen(8.0f, 1.0f) == 1.0f);
-    // the pixel lets a wave go before the Nyquist limit of two footprints: none under three, all from seven
-    CHECK(SeaShown(3.0f, 1.0f) == 0.0f && SeaShown(7.0f, 1.0f) == 1.0f && SeaShown(5.0f, 1.0f) > 0.0f);
-    // the strokes of a light in the water (SeaStrokes): about a third of the water, drawn whole or not at all but for their edges, long
+    // the pixel lets a wave go before the Nyquist limit of two footprints: none under three, all from six
+    CHECK(SeaShown(3.0f, 1.0f) == 0.0f && SeaShown(6.0f, 1.0f) == 1.0f && SeaShown(4.0f, 1.0f) > 0.0f);
+    // the strokes of a light in the water (SeaStrokes): about a quarter of the water, drawn whole or not at all but for their edges, long
     // across the view whichever way the eye looks, as many of them near as far, for they are sized by the pixel
     for (const float metres : {0.004f, 0.03f, 0.2f}) // along the view a pixel
     {

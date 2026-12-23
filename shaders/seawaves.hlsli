@@ -118,11 +118,11 @@ bool SeaGridHolds(float2 eye, float2 at, float ahead, float farPlane)
                               // across)
 
 // How much of a wave of `wavelength` metres a pixel `footprint` metres wide (along the wave's way) draws: none under three footprints, all
-// from seven. A wave needs two samples a period (the Nyquist limit); near that limit each period falls on the pixels otherwise than the one
+// from six. A wave needs two samples a period (the Nyquist limit); near that limit each period falls on the pixels otherwise than the one
 // before it, and the few ripples still drawn far out cross in a net that is in no water: they go while they are still drawn well.
 float SeaShown(float wavelength, float footprint)
 {
-    return saturate((wavelength / max(footprint, 1.0e-4f) - 3.0f) / 4.0f);
+    return saturate((wavelength / max(footprint, 1.0e-4f) - 3.0f) / 3.0f);
 }
 
 // The footprint of a pixel on the sea seen along v (unit, toward the eye), `across` metres across the view: x, y the way away from the
