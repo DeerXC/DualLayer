@@ -19,8 +19,7 @@ using scene::SceneObject;
 // The reflections of the water (docs/DESIGN.md 6.6, shaders/reflect.hlsli). The water cannot read the picture it is
 // drawn into, nor the depth that tests it, so both are copied first. WHY copies and not a read-only depth view: the
 // copy is one call per texture whatever the picture is (the frame's or a picture of the ripple), it costs a few
-// hundredths of a millisecond, and the water drawn later in the pass (a canal over the sea) still reflects the town and
-// not the water drawn before it. The copies have one sample a pixel (DESIGN 12.1): the colour is resolved (the samples'
+// hundredths of a millisecond. The copies have one sample a pixel (DESIGN 12.1): the colour is resolved (the samples'
 // tone-mapped mean, ResolveColour), the depth takes the nearest sample (ResolveDepth). They are made again when the size
 // changes.
 bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& target)
@@ -143,15 +142,13 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
     context->PSSetShaderResources(3, 2, none);
 }
 
-// The water: after everything opaque, blended; the water objects (sorted out by DrawOpaque) far to near (the sea first: it
-// is under everything else).
-void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
+// The sea (sorted out by DrawOpaque): after everything opaque, blended.
+void Models::DrawWater(ID3D11DeviceContext* context)
 {
-    if (m_water.empty())
+    if (m_sea == nullptr)
     {
         return;
     }
-    const XMFLOAT3& eye = picture.eye;
     if (m_timer != nullptr)
     {
         m_timer->Begin(context, GpuTimer::kWater);
@@ -167,25 +164,9 @@ void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
     context->PSSetSamplers(1, 1, &sampler);
     ID3D11ShaderResourceView* shore = m_shoreMap.Get();
     context->PSSetShaderResources(18, 1, &shore);
-    const auto farness = [&](const SceneObject* o)
-    {
-        if (o->checker > scene::kMatSea - 0.5f && o->checker < scene::kMatSea + 0.5f)
-        {
-            return 1.0e12f;
-        }
-        const float dx = o->position[0] - eye.x;
-        const float dy = o->position[1] - eye.y;
-        const float dz = o->position[2] - eye.z;
-        return dx * dx + dy * dy + dz * dz;
-    };
-    std::sort(m_water.begin(), m_water.end(),
-              [&](const SceneObject* a, const SceneObject* b) { return farness(a) > farness(b); });
     context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_waterDepth.Get(), 0);
-    for (const SceneObject* object : m_water)
-    {
-        DrawObject(context, *object, m_drawCalls);
-    }
+    DrawObject(context, *m_sea, m_drawCalls);
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_depthState.Get(), 0);
     UnbindReflection(context); // the copies are written again by the next picture

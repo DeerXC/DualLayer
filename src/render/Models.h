@@ -128,7 +128,7 @@ class Models
     {
         m_timer = timer;
     }
-    /// The level of the sea (the town's `sea`): the drops that fall into it are gone, and it has rings of its own.
+    /// The level of the sea (the town's `sea`): the drops that fall into it are gone.
     void SetSeaLevel(float y)
     {
         m_seaLevel = y;
@@ -457,7 +457,7 @@ class Models
     void DrawSkyMap(ID3D11DeviceContext* context, const LayerTarget& target);
     void DrawSky(ID3D11DeviceContext* context);
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
-    void DrawWater(ID3D11DeviceContext* context, const Picture& picture);
+    void DrawWater(ID3D11DeviceContext* context);
     void DrawHalos(ID3D11DeviceContext* context);
     bool CreateMaterialResources();
     bool WriteObject(ID3D11DeviceContext* context, const DirectX::XMMATRIX& world, const DirectX::XMFLOAT4& color,
@@ -501,7 +501,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // water: blended over what is behind it
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_waterDepth; // water: tested against the depth, not written
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes: as water, and at the same depth too
-    std::vector<const scene::SceneObject*> m_water;               // the water of a frame, far to near (reused)
+    const scene::SceneObject* m_sea = nullptr;                    // the sea of the picture being drawn (DrawOpaque)
     std::vector<const scene::SceneObject*> m_halos;               // the halos of a frame (reused)
     // ---- light
     LightingSettings m_lighting;

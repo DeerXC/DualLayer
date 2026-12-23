@@ -16,13 +16,10 @@
 //          the world position, normal, colour and parameters from the vertex (the colour and the glow of the moment it
 //          draws, gradeMoment.x), VSMain from the constant buffer Object. Both hand them to the same PSMain, so a baked
 //          box looks exactly like a box drawn alone.
-// Water:   knobs.x from 2 on is water (src/scene/SceneData.h kMatWater ..), drawn after everything else with blending
-//          (render/Models.cpp): its glow (knobs.w) is then its opacity. Still water moves with waves (a sum of travelling
-//          sines turns the normal of the surface); the sea's grid is moved by Gerstner waves (VSMain, seawaves.hlsli). Both mirror the
-//          sky and the town by the Fresnel term and the sun, the moon and the lamps in one microfacet lobe (water.hlsli WaterLights,
-//          reflect.hlsli); the sea is drawn whole, its bed composed from the copy of the picture, other water is seen into where one
-//          looks down. Running water streaks along its flow and falls white. Foam breaks into
-//          moving flecks. The wet band shows on its sides only. `time` (in Frame) drives it all.
+// Water:   knobs.x 4 is the sea (src/scene/SceneData.h kMatSea), drawn after everything else that is solid (render/ModelsWater.cpp):
+//          its grid is moved by Gerstner waves (VSMain, seawaves.hlsli), it mirrors the sky and the town by the Fresnel term and the
+//          sun, the moon and the lamps in one microfacet lobe (water.hlsli WaterLights, reflect.hlsli), and it is drawn whole, its bed
+//          composed from the copy of the picture. `time` (in Frame) drives it all.
 // Materials: VSTextured takes a TexturedVertex (render/MeshData.h: a place in the texture, colourUv); PSTextured multiplies the colour
 //          by the base colour texture (sRGB, so it arrives linear) and its factor, throws away a cutout pixel below the cutoff (or
 //          gives the share of the pixel it covers, for alpha-to-coverage: CoverageOf), turns the normal of a back face round (a
@@ -171,7 +168,7 @@ struct VSOut
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
 #include "seaglow.hlsli"    // the glowing sea of the clear night: the stamps of its energy and the light of it (SeaGlowLight)
-#include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS)
+#include "water.hlsli"      // the waves, the reflections, the lights in it (WaterPS)
 #include "surface.hlsli"    // the light of a point of the town or the ground (SurfaceShade)
 
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
@@ -287,9 +284,9 @@ float4 PSMain(VSOut input) : SV_Target
     {
         return HaloPS(input);
     }
-    if (input.knobs.x > 1.5)
+    if (input.knobs.x > 3.5) // the sea (scene/SceneData.h kMatSea)
     {
-        return WaterPS(input, n, l, v, viewPixel);
+        return WaterPS(input, l, v, viewPixel);
     }
 
     const StyleParams style = StyleAt(ndlWidth);

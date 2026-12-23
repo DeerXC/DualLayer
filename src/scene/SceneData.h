@@ -61,23 +61,18 @@ inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of 
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
 // Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
-// surface, 1 the glass of a window (kMatGlass); from 2 on, water, drawn after everything else and seen through
-// (render/Models.cpp): its `glow` is then how opaque it is.
+// surface, 1 the glass of a window (kMatGlass), 4 the sea, 7 a halo. KEEP IN SYNC: the shader compares with these numbers.
 inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
 inline constexpr float kMatGlass =
     1.0f; ///< a window's glass (DESIGN 6.11, 6.12): lit warm or mirroring the sky; its shine strength holds its draw (WindowDraw)
-inline constexpr float kMatWater = 2.0f; ///< still water: pools, locks, the canal, the well (small waves)
-inline constexpr float kMatFlow =
-    3.0f; ///< running and falling water: the channel, spouts, waterfalls (streaks, white water)
-inline constexpr float kMatSea = 4.0f;     ///< the sea (long swells, the foam of its shore)
-inline constexpr float kMatWetBand = 5.0f; ///< the dark wet band left on walls when water goes down (its sides only)
-inline constexpr float kMatFoam = 6.0f;    ///< foam: the rim of a surface, the foot of a fall, splash rings and drops
+inline constexpr float kMatSea =
+    4.0f; ///< the sea (docs/DESIGN.md 6.6): drawn after everything solid, over a copy of the picture; its `glow` is how opaque it is
 inline constexpr float kMatHalo =
     7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.10)
 
-constexpr bool IsWaterMaterial(float checker)
+constexpr bool IsSea(float checker)
 {
-    return checker > 1.5f && checker < 6.5f;
+    return checker > kMatSea - 0.5f && checker < kMatSea + 0.5f;
 }
 
 /// The draw of window number `window` (0 .. 1), the windows counted in the order of the town file: the fractional part of
@@ -106,7 +101,7 @@ struct SceneObject
     float scale[3];    // UNITS: metres: a shape is 1 metre big (a sphere: across), this stretches it
     float tilt;        // radians, round X, before the turn
     float colorSrgb[3];
-    float checker; // the material code: -1 the ground, 0 plain, 1 glass, 2 .. 6 water (kMatWater ..), 7 a halo
+    float checker; // the material code: -1 the ground, 0 plain, 1 glass, 4 the sea, 7 a halo
     float shineStrength;
     float shininess;
     unsigned states = kAllStates; // the prop states that have this object (not written = all four)

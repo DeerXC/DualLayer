@@ -325,16 +325,6 @@ float3 StyleSky(float3 sky, float altitude, StyleParams s)
     return LeanToHue(sky, s.farTint, SkyHorizonWeight(altitude) * s.farAmount);
 }
 
-// The sky that a water surface reflects, in the direction of the reflected ray whose height is `altitude` (6.10, S3c): the same sky as the
-// sky of the picture, so that the sea meets the horizon in the colour of the sky and not in the orange of the model. The horizon colour
-// `fogColor` leans to the hue of the far distance as the sky does (StyleSky); higher up the reflection is the sky light `skyUp`, as it was.
-// With a farAmount of 0 (the plain view) it is the formula that the water had before.
-float3 StyleWaterSky(float3 fogColor, float3 skyUp, float altitude, StyleParams s)
-{
-    const float3 horizon = StyleSky(fogColor, altitude, s);
-    return lerp(horizon, skyUp * 1.3f + horizon * 0.4f, saturate(altitude * 1.5f));
-}
-
 // What a surface looks like in the style: the light that is the sum of the plain one (the sky light, the sun in hard steps, the highlight, the
 // glow of the surface and the lamps) and the rim. `sun`: what the shadow and the clouds leave of the sun (0 ..
 // 1); `shine`: the highlight (already with its strength); `glow`: the light of its own; `lampDiffuse` and `lampSpecular`: the lamps

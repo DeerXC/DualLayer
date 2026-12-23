@@ -208,7 +208,7 @@ float4 PSResolveColour(VSOut input) : SV_Target
 
 // The nearest of a pixel's samples (0 the near plane, 1 the far: the smallest). A depth cannot be averaged as a colour is: at an
 // edge the mean of a wall and the sky behind it is a surface that is not there. The nearest keeps the edge on the thing in front,
-// so a halo or the rain's rings end at it and the water's reflection does not reach behind it.
+// so a halo ends at it and the water's reflection does not reach behind it.
 float PSNearestDepth(VSOut input) : SV_Target
 {
     uint width;

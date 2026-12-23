@@ -804,7 +804,7 @@ void TestHalos()
     {
         const dl::scene::SceneObject& o = table[i];
         right = right && o.shape == dl::scene::ShapeKind::Sphere && dl::scene::IsHalo(o.checker) &&
-                !dl::scene::IsWaterMaterial(o.checker) && o.glow > 0.0f && o.scale[0] > 1.0f &&
+                !dl::scene::IsSea(o.checker) && o.glow > 0.0f && o.scale[0] > 1.0f &&
                 o.shineStrength == 0.1f && // the core of the glow, read by the shader
                 (o.states == dl::scene::kEvening || o.states == dl::scene::kStorm) && o.colorSrgb[0] <= 1.0f &&
                 o.colorSrgb[0] >= 0.0f;

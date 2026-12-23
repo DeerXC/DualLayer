@@ -26,7 +26,7 @@ WinMain > RunApp
          1. pump messages; recover a lost device; F5 reloads the config (the four sets of light with it) and the
             shaders; resize
          2. mouse and keys; MapKeys, BookKeys
-         3. PlayEnding       the framed shot of the first ending; UpdateCamera
+         3. UpdateCamera     the follow camera, or a framed shot over it
          4. MoveBody         Player::Update against the solid of the moment; E; falls and water
             (3 and 4 are skipped while the map or the notebook is open)
          5. BuildDrawTable   the sea, the things, the return ring and the halos;

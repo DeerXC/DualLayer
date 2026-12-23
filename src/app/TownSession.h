@@ -163,7 +163,6 @@ class TownSession
     /// The picture just drawn, read back before it is presented (a flip-model swap chain does not keep it after),
     /// into `path` (PNG); what went wrong goes to the log.
     void WritePicture(const std::string& path, const char* option, int frame);
-    void PlayEnding(const Frame& frame);
 
     Window& m_window;
     Gpu& m_gpu;
@@ -239,11 +238,7 @@ class TownSession
     std::int64_t m_last = 0;
     double m_fpsTimer = 0.0;
     std::string m_shotPath; ///< --shot: where the picture goes; empty in a normal run
-    // the ending of the first question (docs/DESIGN.md 10.6): a thing done, then a framed shot
-    int m_endingThing = -1;     ///< the thing whose doing ends it (town::kFirstEnding), -1 when the town has none
-    float m_endingWait = -1.0f; ///< UNITS: seconds until the shot; negative: not waiting
-    bool m_ended = false;       ///< it has played (once a run)
-    FramedShot m_shot;          ///< a shot the camera frames by itself (scene/FramedShot.h)
+    FramedShot m_shot;          ///< a shot the camera frames by itself (scene/FramedShot.h): for the `shot` of a beat (scene/Beats.h; the table is not played yet)
     CameraPose m_followPose{};  ///< the follow camera's own pose of the last frame, under the shot
     int m_shotFrames = 0;   ///< --shot: frames to run before the picture
     int m_frameIndex = 0;   ///< frames drawn so far (only --shot counts them)

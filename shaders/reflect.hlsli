@@ -6,8 +6,8 @@
 //                 in the copy is what the water shows; where it meets nothing on the screen, the water keeps its sky.
 // Why:            a second drawing of the town seen from under the water cost too much, and a plane of the sea alone
 //                 (screen-space planar reflections) would not follow waves or water at other heights. A ray from each pixel
-//                 of the water uses that pixel's own place and normal, so it holds for the sea, the canal, a pool and
-//                 waves alike.
+//                 of the water uses that pixel's own place and normal, so it holds for
+//                 waves too.
 // The walk:       SSR_STEPS steps along the ray, the first SSR_FIRST metres long, each SSR_GROW times the one before: fine
 //                 near the water, where a mistake shows, coarse far away, where the fog hides it. When a step goes behind
 //                 what the copy shows, SSR_REFINE halvings between the last two steps find the place where it went in.

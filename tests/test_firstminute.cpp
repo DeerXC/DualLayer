@@ -9,12 +9,11 @@
 //      in the way)
 //   2. the first frame: the shaft of the lighthouse is inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
-//   3. the opening: the game opens in the evening, with no first voice in the town file (scene/TownTypes.h kFirstVoice)
+//   3. the opening: the game opens in the evening
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "scene/FollowCamera.h"
-#include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TownPlayer.h"
 
@@ -221,12 +220,7 @@ void TestFirstFrame()
 
 void TestOpening()
 {
-    const town::TownData& t = Town();
-    CHECK(dl::scene::StateOfLayer(t.startLayer) == dl::scene::kStateEvening); // the game opens in the evening
-    town::Things things;
-    things.Init(t);
-    // as the game does at the start (app/TownSession.cpp): it hears the first voice, a mark the town file does not have
-    CHECK(things.Hear(town::kFirstVoice) == -1 && things.Text().empty());
+    CHECK(dl::scene::StateOfLayer(Town().startLayer) == dl::scene::kStateEvening); // the game opens in the evening
 }
 
 } // namespace

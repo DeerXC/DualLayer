@@ -34,7 +34,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Shadow map | 2048², an orthographic box of radius 60 m ahead of the camera, snapped to texels; 3 x 3 comparison taps, depth bias and normal offset | `ShadowMath.h`, `[lighting] shadow_radius` (`LightingSettings.h`) |
 | Soft shoulder | exposure, then `SoftShoulder` (`[lighting] knee`) bends colours above 1 toward 1 and keeps their hue, so the sRGB view never clips; applied in the last pass | `lighting.hlsli`, `post.hlsl` |
 | Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 0.3 traces, about 1 lamps | `models.hlsl` |
-| Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain, 1 unused (kept so the codes after it do not move), 2 still water, 3 running water, 4 sea, 5 wet band, 6 foam, 7 halo. 2 to 6 are drawn in the water pass, where glow means opacity | `scene/SceneData.h` |
+| Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain, 1 the glass of a window (its shine strength is its draw, `WindowDraw`), 4 the sea (drawn after everything solid; glow means opacity), 7 a halo. 2, 3, 5 and 6 are free | `scene/SceneData.h` |
 | Far plane | 300 m; the sea is sized by `town::kViewDistance`, which must not be smaller | `kFarPlane` in `render/Planes.h`, `static_assert` in `TownSession.cpp` |
 | Overlay | screen pixels, (0, 0) top left, +y down; sRGB colours with alpha; drawn last, no depth | `OverlayBatch.h` |
 

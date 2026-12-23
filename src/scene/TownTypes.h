@@ -20,15 +20,6 @@ inline constexpr std::uint32_t kVersion = 29;
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
 inline constexpr char kLeafPicture[] = "data/plants/leaves.png";
-/// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the
-/// town file has it (app/TownSession.cpp). Today the town file has none, and the first minute is silent; the first voice
-/// of the opening is a line of its table of beats (docs/DESIGN.md 5.1, beat 1; 12.1).
-inline constexpr char kFirstVoice[] = "boatman";
-/// The thing whose doing ends the first question, and the framed shot of its ending, if the town file has them
-/// (app/TownSession.cpp PlayEnding). Today it has neither, and nothing ends; the ending is a sequence of the table of
-/// beats (docs/DESIGN.md 12.1).
-inline constexpr char kFirstEnding[] = "sea gate";
-inline constexpr char kFirstEndingShot[] = "the gate opened";
 inline constexpr std::uint8_t kMaxParts = 32; ///< the parts of the look of one box (tools/map/dlt.py MAX_PARTS)
 
 enum class Kind : std::uint8_t

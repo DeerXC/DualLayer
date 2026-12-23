@@ -28,7 +28,7 @@ inline constexpr int kMaxHalos = 36;       ///< lamps that get halos in a frame 
 // UNITS: metres across: the sphere the glow of a lamp of the town is drawn in. With a strength of 1 (the `halo` of a set
 // of light, render/LightingSet.h) and a heart of 0.1 m (halo_core) the glow is seen to about 0.9 m from the lamp (a fiftieth of its colour),
 // 1.8 m across: 0.1 to 0.15 of the picture's height (DESIGN 6.3) for a lamp 12 to 17 m from the camera, with the lens
-// of 55 degrees. To tune by eye in Part C.
+// of 55 degrees.
 inline constexpr float kLampHalo = 2.4f;
 
 // The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in B only. It is a point light

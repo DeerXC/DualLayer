@@ -130,7 +130,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     DrawOpaque(context, picture);
     // the picture at one sample for what reads it (the water, the halos, the rings): nothing after this writes depth
     CopyForReflection(context, target); // ModelsWater.cpp
-    DrawWater(context, picture);        // ModelsWater.cpp
+    DrawWater(context);                 // ModelsWater.cpp
     DrawHalos(context);
     // ---- the rain of B (6.11): over everything of the picture, the water and the halos too; the drops read the
     // shadow and the lamps of the frame
@@ -393,14 +393,14 @@ void Models::DrawSky(ID3D11DeviceContext* context)
 }
 
 // The fixed city (the base and the props of this picture's prop state), then one draw call per object: only the objects
-// of this state; the water (scene::IsWaterMaterial) waits for its own pass, the halos for theirs.
+// of this state; the sea (scene::IsSea) waits for its own pass, the halos for theirs.
 void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 {
     DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum, &m_batchTriangles);
     DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.state)], m_drawCalls,
               &picture.cameraFrustum, &m_batchTriangles);
     DrawGrass(context, picture); // ModelsGrass.cpp
-    m_water.clear();
+    m_sea = nullptr;
     m_halos.clear();
     for (const SceneObject& object : Objects())
     {
@@ -408,9 +408,9 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
         {
             continue; // not in the prop state being drawn
         }
-        if (scene::IsWaterMaterial(object.checker))
+        if (scene::IsSea(object.checker))
         {
-            m_water.push_back(&object);
+            m_sea = &object; // one for each state (scene/TownEffects.h AddSea)
             continue;
         }
         if (scene::IsHalo(object.checker))

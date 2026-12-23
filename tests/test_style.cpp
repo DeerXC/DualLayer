@@ -32,8 +32,7 @@
 //      apart side by side in every set of light, their hues spread and the mood of each set kept on them (TestHouseWalls);
 //      the clear night's moonlit ground in its ultramarine, the walls upright beside it in their own hues (TestMoonlitGround)
 //   8. the sky: its horizon leans to the hue that the far land fades to (LeanToHue, StyleSky), none overhead, none in
-//      the plain view; the sky that the water reflects is the sky of the picture (StyleWaterSky): the sea meets the
-//      horizon in its colour
+//      the plain view
 //  10. the rain of the storm night (6.11): shaders/rain.hlsli as C++ (the drops that live in the world: their number, place, fall and
 //      thickness on the screen, the light of the lamps, the shelter of the moon; the dry circle; the wet look; the sky under
 //      cloud; the light of a lamp on a drop within a few metres, far rain going into the fog, the rain thinned from the
@@ -568,37 +567,6 @@ void TestSurface()
     CHECK(skyLeans && skyBright && skyBlue > 1.4f * (base.z / base.x));
     // the plain view (a farAmount of 0) and a neutral style: the sky is as it was
     CHECK(Near3(StyleSky(base, 0.0f, Neutral()), base, 0.0f));
-    // the sky in the water (6.10, S3c). The formula that the water had, written out: the plain view must still be it
-    const float3 skyUpLight(0.30f, 0.27f, 0.40f);
-    StyleParams plainWater = haze;
-    plainWater.farAmount = 0.0f;
-    bool waterAsBefore = true;
-    for (int i = -20; i <= 100; ++i)
-    {
-        const float altitude = 0.01f * static_cast<float>(i);
-        const float3 before = lerp(base, skyUpLight * 1.3f + base * 0.4f, saturate(altitude * 1.5f));
-        waterAsBefore = waterAsBefore && Near3(StyleWaterSky(base, skyUpLight, altitude, Neutral()), before, 1.0e-6f) &&
-                        Near3(StyleWaterSky(base, skyUpLight, altitude, plainWater), before, 1.0e-6f);
-    }
-    CHECK(waterAsBefore);
-    // at the horizon and below the water reflects the horizon of the sky, whatever is above it
-    CHECK(Near3(StyleWaterSky(base, skyUpLight, 0.0f, haze), StyleSky(base, 0.0f, haze), 1.0e-6f));
-    CHECK(Near3(StyleWaterSky(base, skyUpLight, -0.4f, haze), StyleSky(base, -0.4f, haze), 1.0e-6f));
-    // and it is bluer than before there, with the brightness that it had
-    const float3 waterHorizon = StyleWaterSky(base, skyUpLight, 0.0f, haze);
-    CHECK(waterHorizon.z / waterHorizon.x > 1.4f * (base.z / base.x) &&
-          Near(dot(waterHorizon, grey), dot(base, grey), 1.0e-5f));
-    // higher up it is the sky light as it was (its horizon part is the lean of that height) and always finite
-    bool waterFinite = true;
-    for (int i = -20; i <= 100; ++i)
-    {
-        const float3 w = StyleWaterSky(base, skyUpLight, 0.01f * static_cast<float>(i), haze);
-        waterFinite =
-            waterFinite && std::isfinite(w.x) && std::isfinite(w.y) && std::isfinite(w.z) && w.x >= 0.0f && w.z >= 0.0f;
-    }
-    CHECK(waterFinite);
-    CHECK(Near3(StyleWaterSky(base, skyUpLight, 0.9f, haze), skyUpLight * 1.3f + base * 0.4f,
-                1.0e-6f)); // overhead: as it was
     StyleParams plainSky = haze;
     plainSky.farAmount = 0.0f;
     CHECK(Near3(StyleSky(base, 0.0f, plainSky), base, 0.0f));
@@ -1140,8 +1108,8 @@ void TestLook()
     CHECK(wallLit.x > wallLit.z);
     CHECK(wallShade.z / wallShade.x > 1.10f && wallShade.z / wallShade.x < 2.0f);
     // the values with the light read from the config and made linear as the game does; the strengths of the light
-    // are the ones of the picture the author accepted (2026-12-11), to tune by eye in Part C (6.3: a sunlit wall about
-    // OKLab L 0.8), so only the floors are held
+    // are the ones of the picture the author accepted (2026-12-11; 6.3: a sunlit wall
+    // about OKLab L 0.8), so only the floors are held
     CHECK(LStar(wallLit) > 44.0f && LStar(groundLit) > 32.0f);
     // and the darks are not black
     CHECK(LStar(wallShade) >= 15.0f && LStar(roofShade) >= 8.0f);
@@ -1205,21 +1173,6 @@ void TestLook()
     // is brighter, L* 80 to 87, because an orange with a red channel far over the knee lost light to the shoulder and a
     // lavender, whose light is spread over the three, does not.)
     CHECK(LStar(skyHorizon) > LStar(oldSky) - 1.5f && LStar(skyHorizon) < 95.0f);
-    // the sea near the quay reflects that horizon: the same colour as the sky there (the water is graded as the picture
-    // is)
-    const float3 skyUpEvening(0.36f * 0.5f + 0.1f, 0.27f * 0.5f + 0.1f,
-                              0.52f * 0.5f + 0.1f); // the sky light of the evening: any plausible one
-    const float3 seaHorizon = SoftShoulder(
-        StyleGrade(StyleWaterSky(horizonLin, skyUpEvening, 0.0f, styleEvening) * set.exposure, styleEvening, 0.0f, 0.0f),
-        set.knee);
-    const float3 oldSea = SoftShoulder(
-        StyleGrade(lerp(horizonLin, skyUpEvening * 1.3f + horizonLin * 0.4f, 0.0f) * set.exposure, styleEvening, 0.0f,
-                   0.0f),
-        set.knee);
-    std::printf("  sea evening at the horizon blue/red %.2f (it was %.2f), the sky %.2f\n", Show(seaHorizon.z / seaHorizon.x),
-                Show(oldSea.z / oldSea.x), Show(skyHorizon.z / skyHorizon.x));
-    CHECK(Near3(seaHorizon, skyHorizon, 1.0e-5f));                     // the sea meets the sky: no band
-    CHECK(seaHorizon.z / seaHorizon.x > 1.5f * (oldSea.z / oldSea.x)); // and it is not the old orange
     // the same for the storm night, which has its own horizon
     const StyleParams styleNight = StyleOf(set, night);
     const float3 horizonNightLin(night.horizon[0], night.horizon[1], night.horizon[2]);
@@ -1228,11 +1181,6 @@ void TestLook()
                      set.knee);
     const float3 slate(0.03f, 0.03f, 0.035f);
     CHECK(gone(SeenFar(set, night, 0.0f, slate), SeenFar(set, night, 3000.0f, slate), skyHorizonNight) > 0.5f);
-    const float3 seaHorizonNight =
-        SoftShoulder(StyleGrade(StyleWaterSky(horizonNightLin, float3(0.2f, 0.22f, 0.3f), 0.0f, styleNight) * set.exposure,
-                                styleNight, 0.0f, 0.0f),
-                     set.knee);
-    CHECK(Near3(seaHorizonNight, skyHorizonNight, 1.0e-5f)); // and in the storm night
 }
 
 // ---- 6b. the four sets of light (render/LightingSet.h, docs/DESIGN.md 6.4, 12.1): every section of config/default.ini
@@ -2269,15 +2217,11 @@ void TestRainWet()
           groundWet <= 45.0f);                           // wet stone is darker, and still not pale or dark (TestLook)
     CHECK(castWet >= 15.0f);                             // a shadow with the rain on is a deep blue, not black
     CHECK(roofCastWet >= 14.0f && roofWallWet >= 11.0f); // and the deepest dark is not below L* 12
-    // the horizon of the storm night in the rain: the sky and the sea are one colour (they all lean to the same
-    // overcast)
+    // the horizon of the storm night in the rain
     const float3 horizonLin(storm.horizon[0], storm.horizon[1], storm.horizon[2]);
     const auto graded = [&](const float3& c)
     { return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee); };
     const float3 skyRain = graded(RainOvercast(StyleSky(horizonLin, 0.0f, style), w.overcast));
-    const float3 seaRain =
-        graded(RainOvercast(StyleWaterSky(horizonLin, float3(0.2f, 0.22f, 0.3f), 0.0f, style), w.overcast));
-    CHECK(Near3(skyRain, seaRain, 1.0e-5f));
     CHECK(Chroma(skyRain) < Chroma(graded(StyleSky(horizonLin, 0.0f, style)))); // and it is greyer than the clear sky
     // the evening has no rain: its numbers are the ones of TestLook
     const dl::RainWet wetEvening = dl::MakeWet(shippedRain, ShippedSet(dl::kLightEvening).rain, false);

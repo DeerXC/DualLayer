@@ -114,7 +114,7 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more are not |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
-| E-49 | First minute | start the game and wait | on the pier no line shows (the town file has no first voice); the notebook mark appears |
+| E-49 | First minute | start the game and wait | on the pier no line shows; the notebook mark appears |
 | E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side |
 
 ## The map tool

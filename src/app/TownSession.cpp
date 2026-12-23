@@ -83,25 +83,8 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_moments.SetGrips(&m_town.grips); // the marked ledges that a jump catches (scene/Player.h Grip)
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
-    for (std::size_t k = 0; k < m_town.things.size(); ++k)
-    {
-        m_endingThing = m_town.things[k].name == town::kFirstEnding ? static_cast<int>(k) : m_endingThing;
-    }
     m_townLamps = town::TownLamps(m_town);
     m_notebook.Open("Q4"); // the picture of the first frame: the dark lighthouse
-    // the first minute (docs/DESIGN.md 10.6): the line of the first voice (town::kFirstVoice), if the town file has that
-    // mark, is heard and written on its page. Heard, it is read.
-    const int heard = m_things.Hear(town::kFirstVoice);
-    if (heard >= 0)
-    {
-        m_words = m_things.Text();
-        m_wordsLeft = kWordsSeconds;
-        m_notebook.Add(m_town.things[static_cast<std::size_t>(heard)].item, m_words);
-    }
-    else
-    {
-        DL_LOG_INFO("Main", "no first voice in the town file (%s): the first minute is silent", town::kFirstVoice);
-    }
     m_player.SetTown(&m_moments);
     m_player.SetSpawn(m_town.spawn);
     m_player.Respawn();
@@ -183,7 +166,6 @@ int TownSession::Run()
         }
         else
         {
-            PlayEnding(frame);
             UpdateCamera(frame);
             m_gpu.models.Update(frame.dt);
             frame.solidLayer = m_gpu.models.CollisionLayer();
@@ -306,39 +288,6 @@ void TownSession::SetDone(const std::string& name)
         return;
     }
     DL_LOG_INFO("Main", "--done: %s is done in the past", name.c_str());
-}
-
-/// The ending of the first question (docs/DESIGN.md 10.6): a moment after the thing town::kFirstEnding is opened, the camera
-/// frames the shot town::kFirstEndingShot of the town file, then hands the view back. Walking is never taken away; a turn
-/// of the mouse ends the shot. A town without that thing has no ending: nothing happens here.
-void TownSession::PlayEnding(const Frame& frame)
-{
-    if (m_ended || m_endingThing < 0)
-    {
-        return;
-    }
-    if (m_endingWait < 0.0f)
-    {
-        if (m_things.Open(static_cast<std::size_t>(m_endingThing)))
-        {
-            m_endingWait = std::clamp(m_config.GetFloat("camera", "ending_wait", 1.0f), 0.0f, 10.0f);
-        }
-        return;
-    }
-    m_endingWait -= frame.dt;
-    if (m_endingWait > 0.0f)
-    {
-        return;
-    }
-    m_ended = true;
-    const town::Shot* shot = m_town.FindShot(town::kFirstEndingShot);
-    if (shot != nullptr && frame.orbit)
-    {
-        const float ease = std::clamp(m_config.GetFloat("camera", "shot_ease", 1.5f), 0.1f, 5.0f);
-        const float hold = std::clamp(m_config.GetFloat("camera", "ending_hold", 5.0f), 0.0f, 30.0f);
-        m_shot.Start(LookAt(shot->eye, shot->at), ease, hold, ease);
-    }
-    DL_LOG_INFO("Stage", "the first question ends: the gate is open (%s)", shot != nullptr ? "framed" : "no shot in the town file");
 }
 
 void TownSession::SetShot(const std::string& path, int frames)
