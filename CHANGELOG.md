@@ -412,6 +412,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Pleats that no longer cut through each other in a turn, and a bent arm that drives in the run (2026-12-24; ARCHITECTURE Skinned characters, `tools/skin/skirt.py`).
 - The stone base course ends at every door and arch: it stood 0.7 m high across the public stair, the hall's passage and the doors of the houses (2026-12-24; DESIGN 6.12, `art/harbour/kit.py` base_course).
 - Small flaws of the slice's way: the storm's wood a grey brown, the board's paper and roof, the ferry's hull and ropes, a net in a heap on the pier, no bank in the hall's passage (2026-12-24; DESIGN 6.2, `island/palette.py`).
+- The audit of sense finds a loose thing buried in a house's wall (2026-12-24; DESIGN 7.10, `island/sense.py` in_a_wall).
 
 ## m1-models (done, 2026-11-17)
 

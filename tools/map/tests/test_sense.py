@@ -6,6 +6,7 @@ import sys
 import unittest
 
 import numpy as np
+from shapely.geometry import Polygon
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
@@ -67,6 +68,13 @@ class Stands(unittest.TestCase):
         crate = box(0.5, 0.5, self.z + 1.0, 0.5, 0.5, 0.5)         # a crate of every moment on it
         self.assertEqual(self.air([crate], H=H, storm=[heap], state=dlt.STORM), [])
         self.assertEqual(len(self.air([crate], H=H, storm=[heap], state=dlt.EVENING)), 1)
+
+    def test_a_loose_thing_inside_a_wall_is_found(self):
+        house = dict(kind='house', tag='fill1', poly=Polygon([(0, 0), (6, 0), (6, 5), (0, 5)]), eave=self.z + 6.0)
+        soup = town([box(1.0, 1.0, self.z, 0.5, 0.5, 0.5), box(5.8, 1.0, self.z, 0.5, 0.5, 0.5)])      # a crate in the mass, and one half out of the wall
+        soup['materials'] = ['wood']
+        found = sense.in_a_wall(sense.Town(soup, spec.WATER_Z, self.H, dlt.EVENING), [house])
+        self.assertEqual([(f[0], round(f[1], 1)) for f in found], [('fill1', 1.0)])
 
     def test_the_water_holds(self):
         boat = box(0.0, 0.0, spec.WATER_Z - 0.3, 2.0, 1.0, 0.8)     # its lowest point under the water's face

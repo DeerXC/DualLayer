@@ -1,10 +1,11 @@
 """The audit of sense: what in the built town could not exist or be used (docs/DESIGN.md 7.10).
 
 It reads the town file as the game draws it in each moment that is played (the generator's polygons and the art's meshes of that moment's prop state,
-tools/map/dlt.py) with the plan of the island, and holds every drawn piece to three rules:
+tools/map/dlt.py) with the plan of the island, and holds every drawn piece to four rules:
     stands   what is drawn is carried, through what it touches, down to the ground or the water. A collider is never drawn, so it carries nothing: a hook on a
              wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (a rule that asks each
              piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house, but on one the plan names as a floor (a terrace, a walked roof).
+    seen     a loose thing does not lie wholly inside the wall of a house.
     hangs    a line (a rope, a wire, a row of flags) is held at both ends, and clears the heads on a way under it.
     steps    the risers of a flight are equal and its goings within what a foot takes; on a curve its treads meet edge to edge and keep a foot's hold at
              their narrow side; their sides are lines (a flight narrows to pass a house, it does not zigzag) and they lie in no house.
@@ -32,13 +33,14 @@ RULES = dict(
     loose=('wood', 'cloth', 'foliage', 'flower', 'debris', 'paper', 'crate', 'rope', 'plank', 'box', 'pot', 'slats'),   # the roles of what is put down, not built
     light=('cloth', 'iron', 'rope', 'lit', 'net'),          # the roles a line is made of
     small=4.0,                   # a loose thing is no larger than this across
+    buried=0.05,                 # in a wall: behind the line of the wall by this much
     roof=0.3,                    # on a roof: this far under the eave of the house it stands over, or higher
     riser=(0.15, 0.19), going=(0.20, 0.65),                # what a foot takes (out of doors a long tread is a pace and a step, a mule path's; a short one is cut in a cliff)
     landing=0.8, inner=0.15, waist=2,     # a tread longer than `landing` is one; on a curve a tread keeps `inner` at its narrow side; a flight's width turns from narrowing to widening `waist` times at most
     even=0.01,                   # risers and goings of one flight differ by no more than this
 )
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, ART = 0, 1, 2, 3, 4, 5      # the kinds of the town file's polygons, and the art's meshes
-GATE = ('air', 'roof', 'line', 'steps')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
+GATE = ('air', 'roof', 'wall', 'line', 'steps')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
 def town_triangles(town, state):
@@ -260,6 +262,25 @@ def on_a_roof(tw, blds, floors=()):
     return out
 
 
+def in_a_wall(tw, blds):
+    """Rule `seen`: loose things that lie wholly in the mass of a house of the plan, `buried` m or more behind its walls and under its eave: (house, x, y, z, size, roles, triangles). A
+    house of the plan (kind 'house') has no room inside, so nothing of such a thing is seen; the buildings with a room are of other kinds."""
+    r = tw.rules
+    loose = [k for k in range(1, tw.n) if tw.piece_role[k] in r['loose']]
+    out = []
+    masses = [(b, b['poly'].buffer(-r['buried'])) for b in blds if b['kind'] == 'house']
+    for g in tw.groups(loose):
+        x, y, z, size, roles, tris = tw.describe(g)
+        if '(art)' in roles:                                              # the art's own timber is the house
+            continue
+        p = np.concatenate([tw.points(k) for k in g])
+        for b, mass in masses:
+            if p[:, 2].max() < b['eave'] and contains_xy(mass, p[:, 0], p[:, 1]).all():
+                out.append((b.get('tag') or b['kind'], x, y, z, size, roles, tris))
+                break
+    return out
+
+
 def hung_lines(tw, ways):
     """Rule `hangs`: every line with (x, y, z of its middle, its length, the ends that nothing holds, its lowest height over a way under it or None)."""
     r = tw.rules['line']
@@ -349,10 +370,10 @@ def named(x, y, finds, reach=3.0):
 
 
 def findings(town, t, blds, plan, sea, drawn_by_art=()):
-    """The findings of the three rules, as lines of text, and their number by kind ('air', 'roof', 'line', 'steps'). The rules `stands` and `hangs` are
+    """The findings of the four rules, as lines of text, and their number by kind ('air', 'roof', 'wall', 'line', 'steps'). The rules `stands`, `seen` and `hangs` are
     asked of each moment that is played on its own (checks.MOMENTS): a prop of one moment does not carry a prop of another. A finding of several
     moments is told once, with the moments it is found in."""
-    out, count = [], dict(air=0, roof=0, line=0, steps=0)
+    out, count = [], dict(air=0, roof=0, wall=0, line=0, steps=0)
     found = {}                                                             # (kind, line) -> the moments it is found in
     for moment, state in MOMENTS:
         tw = Town(town, sea, t['Hc'], state)
@@ -365,12 +386,16 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
         for house, x, y, z, size, roles, tris in sorted(on_a_roof(tw, blds, {b.get('tag') for b in blds if b.get('walk') or b['kind'] == 'shed'})):
             found.setdefault(('roof', '    %7.1f %7.1f %6.1f  on %s, %4.1f m across, %4d triangles of %s  (%s)' % (
                 x, y, z, house, size, tris, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
+        for house, x, y, z, size, roles, tris in sorted(in_a_wall(tw, blds)):
+            found.setdefault(('wall', '    %7.1f %7.1f %6.1f  in %s, %4.1f m across, %4d triangles of %s  (%s)' % (
+                x, y, z, house, size, tris, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
         for x, y, z, length, free, head in ls:
             if free or (head is not None and head < tw.rules['line']['head']):
                 found.setdefault(('line', '    %7.1f %7.1f %6.1f  %4.1f m long%s%s  (%s)' % (
                     x, y, z, length, ', free at ' + ' and '.join(str(tuple(float(v) for v in f)) for f in free) if free else '',
                     ', %.2f m over a way' % head if head is not None and head < tw.rules['line']['head'] else '', named(x, y, t['finds']))), []).append(moment)
     for kind, title in (('air', 'stands: %d groups of pieces in the air'), ('roof', 'stands: %d loose things on a roof'),
+                        ('wall', 'seen: %d loose things inside a wall'),
                         ('line', 'hangs: %d lines with a free end or under a head')):
         lines = [(line, moments) for (k, line), moments in found.items() if k == kind]
         count[kind] = len(lines)
