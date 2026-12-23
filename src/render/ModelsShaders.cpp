@@ -107,7 +107,6 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSOutline", out.outlineVS); // its input is VSSkinned's
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSThroughHair", out.throughHairVS);         // the same
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSOutline", out.outlinePS);
-    ok &= MakeComputeShader(m_device.Get(), kClothShaderPath, "CSCloth", out.clothCS);
     ok &= MakePixelShader(m_device.Get(), kSeaEnergyShaderPath, "PSStep", out.seaStepPS);
 
     // a vertex is MeshVertex: a position (12 bytes), then a normal (12 bytes)
@@ -250,7 +249,6 @@ void Models::UseShaders(ShaderSet& set)
     m_outlineVertexShader = std::move(set.outlineVS);
     m_throughHairVertexShader = std::move(set.throughHairVS);
     m_outlinePixelShader = std::move(set.outlinePS);
-    m_clothShader = std::move(set.clothCS);
     m_seaStepShader = std::move(set.seaStepPS);
     SetDebugName(m_vertexShader.Get(), "Models.VS");
     SetDebugName(m_pixelShader.Get(), "Models.PS");

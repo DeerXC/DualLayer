@@ -37,7 +37,6 @@ namespace dl
 constexpr char kModelsShaderPath[] = "shaders/models.hlsl";
 constexpr char kRippleShaderPath[] = "shaders/ripple.hlsl";
 constexpr char kPostShaderPath[] = "shaders/post.hlsl";
-constexpr char kClothShaderPath[] = "shaders/cloth.hlsl";
 /// The pictures of the scene before the grade (render/ModelsPost.cpp and the two of the ripple): half floats, so a light
 /// may be several times 1 and the darks keep their steps; alpha carries the moment whose grade a pixel takes.
 constexpr DXGI_FORMAT kPictureFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -252,7 +251,6 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11VertexShader> outlineVS;    // models.hlsl (character_pass.hlsli) VSOutline
     Microsoft::WRL::ComPtr<ID3D11VertexShader> throughHairVS; // models.hlsl (character_pass.hlsli) VSThroughHair
     Microsoft::WRL::ComPtr<ID3D11PixelShader> outlinePS;     // PSOutline: the line round a figure
-    Microsoft::WRL::ComPtr<ID3D11ComputeShader> clothCS;     // cloth.hlsl CSCloth: the skirt's cloth
     Microsoft::WRL::ComPtr<ID3D11PixelShader> seaStepPS;     // seaenergy.hlsl PSStep: a frame of the glowing sea's energy
 };
 

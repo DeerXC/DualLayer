@@ -199,8 +199,6 @@ void Models::Shutdown()
     m_skyMapShader.Reset();
     m_materialModels.clear();
     m_skinnedModels.clear();
-    m_clothShader.Reset();
-    m_clothConstants.Reset();
     m_materials.clear();
     m_textures.Shutdown();
     for (GpuMesh& mesh : m_texturedMeshes)

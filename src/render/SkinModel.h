@@ -205,7 +205,7 @@ struct SkinLookAt
     SkinRangeMap verticalUp;
 };
 
-/// The cage of a cloth (tools/skin/skirt.py, render/Cloth.h): a closed grid of vertices no triangle draws, the cloth's particles.
+/// The cage of the skirt (tools/skin/skirt.py, render/Skirt.h): a closed grid of vertices no triangle draws, which the pleats hang on.
 /// Row by row from the top, each row once round.
 struct SkinCage
 {

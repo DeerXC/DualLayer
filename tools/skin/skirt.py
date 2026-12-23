@@ -8,7 +8,7 @@ raised thigh opens the pleats instead of pulling the skirt along.
 
 The outline is fitted to the figure: at the waist it is VRoid's own band, at the hem an ellipse (HEM), between them the
 larger of a straight fall and the body with room for the pleats. The weights of VRoid's skirt are taken over by place,
-smoothed, so the cloth starts from the same skinned shape (render/Cloth.h). The picture is painted here too: the cloth's
+smoothed; the game tells the waistband from the rest by them (render/Skirt.h). The picture is painted here too: the cloth's
 colour, the stripe, and the shade that is always there, under each crease and on the way back.
 """
 import io
@@ -23,8 +23,8 @@ FACE = (0.0, 0.5)                   # columns of a face from its crease, shares 
 LAP = (0.42, 0.34)                  # column is the fold, this share of a pleat under the next one: at the band, at the hem
 DEPTH = (0.004, 0.015)              # metres from the crease in to the fold: pressed flat at the band, open at the hem
 ROWS = (1.114, 1.095, 1.076, 1.045, 1.010, 0.970, 0.928, 0.886, 0.844, 0.802, 0.762, 0.728, 0.698)   # metres up
-CAGE = 2 * PLEATS                   # columns of particles
-BAND = 2                            # rows of quads that are the waistband: flat, and pinned (render/Cloth.cpp)
+CAGE = 2 * PLEATS                   # columns of the cage
+BAND = 2                            # rows of quads that are the waistband: flat, and carried by the hips (render/Skirt.cpp)
 HEM = (0.212, 0.158, 0.184, -0.006) # metres: half the hem's width, its depth ahead and behind, and its middle's z
 CLEAR = 0.007                       # metres between the body and the fold
 WAY = 0.020                         # metres round a place over which VRoid's weights are averaged
@@ -86,7 +86,7 @@ def columns():
 
 
 def sheet(skirt, body):
-    """The places (rows, columns, 3) of the cloth, one a particle."""
+    """The places (rows, columns, 3) of the cage."""
     radii, axis = outline(skirt, body)
     turns = np.radians(np.arange(361.0))
     grid = []
@@ -110,7 +110,7 @@ def sheet(skirt, body):
 
 
 def cage(skirt, body):
-    """The cloth's particles (render/Cloth.h): the outline without its folds, a crease and the middle of a face a pleat, row
+    """The cage the pleats hang on (render/Skirt.h): the outline without its folds, a crease and the middle of a face a pleat, row
     by row; and the triangles that say which way is out."""
     radii, axis = outline(skirt, body)
     turns = np.radians(np.arange(361.0))

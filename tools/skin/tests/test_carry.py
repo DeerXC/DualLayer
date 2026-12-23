@@ -80,8 +80,8 @@ class Carry(unittest.TestCase):
         self.assertTrue(all(data.startswith(b"\x89PNG") for data, _ in images))
         self.assertTrue((body["weights"][new].astype(int).sum(1) == 255).all())
         self.assertEqual(body["indices"].max() + 1, len(body["positions"]))
-        self.assertEqual([j["name"] for j in body["joints"][-2:]], ["camera", "cameraFoot"])
-        self.assertEqual(body["springs"][-1]["joints"][0]["joint"], len(body["joints"]) - 2)
+        self.assertEqual([j["name"] for j in body["joints"][-1:]], ["camera"])
+        self.assertEqual(body["springs"][-1]["joints"][0]["joint"], len(body["joints"]) - 1)
         np.testing.assert_allclose(np.linalg.norm(body["normals"][new], axis=1), 1.0, atol=1e-6)
         # the strap never moves with an arm, and the camera moves with its own joint alone
         arm = [j["name"] for j in body["joints"]].index("leftUpperArm")

@@ -87,7 +87,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
 | `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
-| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
+| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Skirt`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
@@ -402,7 +402,7 @@ The sum on the CPU costs less than its upload while one or two expressions show 
 
 ### The springs
 
-`render/SpringBones` swings the spring chains (hair, tie; a skirt whose springs the cloth took moves as cloth, below) on the CPU each frame by the formula of VRM 1.0, after the clips and the foot IK and before `SkinMatrices`, so their turns go to the GPU in the same joint palette.
+`render/SpringBones` swings the spring chains (hair, tie; the skirt moves on its own, below) on the CPU each frame by the formula of VRM 1.0, after the clips and the foot IK and before `SkinMatrices`, so their turns go to the GPU in the same joint palette.
 Each tail is kept where it was the last two steps, in the space of its chain's centre joint (the spec's `center`; VRoid names the figure's root for every chain), so walking and turning give no inertia and only the body's animation swings hair and skirt; a chain with no centre keeps its tails in the world.
 The step itself is made in the world: the next place is the last plus its motion less the drag, plus the pull back toward the bone's direction at rest (stiffness) and gravity, set back to the bone's length; the joint then turns by the shortest turn from its rest direction to the tail.
 A collider keeps the tail out at the nearest point that also keeps the bone's length, where the bone's sphere meets the collider's; a capsule is the ball round the nearest point of its axis.
@@ -414,37 +414,21 @@ The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the
 A frame is held to 1/30 s, and a frame of 0 s (a map open) takes no step.
 A jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
 
-### The skirt as cloth
+### The skirt
 
-`render/Cloth` moves the traveller's skirt as cloth in place of its six spring chains, whose gaps let the hands through (DESIGN 6.7).
+`render/Skirt` moves the traveller's skirt in place of its six spring chains, whose gaps let the legs through (DESIGN 6.7).
 VRoid's skirt is a smooth cone with its pleats painted on, so `tools/skin/skirt.py` (`cook.py --skirt`) puts a new one in its place: 24 knife pleats of 1680 vertices, fitted to her waist and hips and flared to the hem, with the stripes and the shade of each fold in one picture.
-The pleats are not what is simulated. As particles, their three layers a few millimetres apart crossed each other at every raised thigh, and dark slivers showed.
-The cloth is a cage under them, a closed grid of 13 rows by 48 columns (624 particles) that the cooker lays along the creases and writes after the figure's vertices with the skirt's own weights; no part draws it.
-At load `BuildSkirt` binds each drawn vertex to the nearest triangle of the cage: three particles, their shares and an offset in the frame of the surface there (`BindToCage`); it pins the particles the skirt's joints carry less than 2 % of (the waist band), and `RemoveSprings` takes the skirt's springs out.
-Each frame, after the springs and `SkinMatrices`, the cloth steps by XPBD in substeps of 1/480 s (`[cloth] substeps` in 1/60 s), one iteration each, every substep reading the body blended from the last frame's to this one's at its time.
-A substep predicts each free particle by its velocity and gravity, sets the pinned ones on the body, then solves.
-Each link is solved once: stretch down every column, a soft link round, across and over two cells, a range for the width of each cell, a long-range attachment to the nearest pinned particle (no further than the path along the cloth at rest), a backstop over the body, the capsules of the thighs, forearms, hands and the camera, a ceiling at the waist, and a tether to the skinned place (`[cloth] max_distance` times the skirt weight); the velocity is what the step did.
-A capsule has friction (`[cloth] friction`): the slide of a particle along it in the step, less the capsule's own move there, is taken back by up to that many times the depth it was pushed out by (Coulomb's cone), so a rising thigh carries the hem.
-The tether comes last. While the capsules did, a raised thigh threw the cloth of the lap, which has millimetres of play, to either side of its round end: neighbours 1.7 cm apart at rest stood 19 cm apart; the worst edge in the sprint fell from 13 times its length to 5.
-Skinning leaves the hem at 22 cm of a thigh of 35 cm however far it is raised, so `DrawOverThighs` moves the lap's targets down a raised thigh by up to 10 cm; the least the hem covers in a climb went from 14 to 21 cm.
-In the picture the body between the skirt's hem and its top is written 4.5 cm further from the eye in depth alone (`VSSkinned`, `clothSpan`): where a deeply bent hip still comes through the cloth's 2 cm triangles, the cloth is what is seen.
-The compliance of a link makes it a spring whose stiffness does not depend on the step; one iteration a step keeps no lambda, as it is always 0 at the start of the only iteration.
-The links are split into colours that share no particle (`ColourLinks`, greedy).
-Round the figure the cloth is no stiff sheet: pleats open at almost no force until they lie flat, and close until they lie on one another. The range (`limit`) lets a cell be 0.6 to 1.68 times as wide as at rest, the most from the pleats' own depth (`SkinCage::open`), and a raised thigh fans the pleats over it instead of pulling the skirt off the other hip.
-The ceiling keeps the cloth under the waist it hangs from, along the band's own way up: the hem turned up over the blouse when a thigh came up to the chest.
-The skirt is skinned mostly to the hips and the body under it to the legs, so the idle's leg moved back pushed the buttock 3 to 4 mm through even the skinned skirt, above the top of the thigh's capsule: a dark mark on the back.
-The backstop finds, once, under each free particle along its inward normal the outermost vertex of another part that faces the same way, skins it with its normal each frame, and keeps the particle over its plane by `[cloth] thickness`, or by the gap at rest where the cloth sat closer.
-A capsule big enough for the buttock would have pushed the whole skirt out; the body's own vertices have its shape.
-The cloth lives in the figure's model space, as the springs keep the figure's root; `[cloth] inertia` of the body's move in the world is put back on the free particles each frame.
-The drawn skirt hangs on the cage smoothed twice (`SmoothCage`: each particle half way to the middle of its neighbours), because the cloth folds along its cells, 4 cm tall, and each bend showed as a zigzag down every pleat.
-A drawn vertex takes the place its shares give plus its offset, and the skinned normal, both turned by as much as the cloth turned the surface there, so the hard edges of the pleats stay; `VSSkinned` reads them from t15 for the run named after the palette in cbuffer Joints.
-This is the wrap a film's clothes use: a coarse cloth that solves well, and a fine one that is only carried.
-
-The GPU solves it (`[cloth] gpu 1`; `render/ModelsCloth.cpp`, `shaders/cloth.hlsl`): one dispatch of one group of 640 threads before the first pass that draws the figure, a thread a particle, then the drawn vertices shared out among them, the particles in groupshared memory for the frame, a group barrier between two colours, so the order is the CPU's.
-The CPU works out the body (targets, capsules, the schedule, the skinned normals: `Cloth::Update` with `solveHere` false).
-`[cloth] gpu 2` solves on both and starts the GPU from the CPU's state each frame, and logs the largest difference (6e-7 m of a place, 3e-5 of a normal in the jog); `gpu 0` solves on the CPU, `[cloth] on 0` keeps the springs.
-The cost on the test machine: 0.7 ms a frame solved on the CPU, 0.08 ms on the GPU (`GpuTimer::kCloth`, logged every 600 frames).
-`tests/test_cloth.cpp` checks the build, the constraints, the capsules, the substeps at three frame rates, inertia, the resets and the schedule.
+Under the pleats is a cage, a closed grid of 13 rows by 48 columns that the cooker lays along the creases and writes after the figure's vertices; no part draws it. At load `BuildSkirt` binds each drawn vertex to the nearest triangle of the cage by three shares and an offset in the frame of the surface there (`BindToCage`), and `RemoveSprings` takes the skirt's springs out.
+A pressed pleat keeps its shape and turns about the waistband. So what the legs do to a column of the cage is one number, the angle it is lifted by, in an upright plane through the waistband that turns with the hips.
+Each frame every vertex of the hips and the thighs within 6.6 cm of the plane is seen from the point the column hangs at: its angle from straight down, less the angle of the pleat at rest at the same distance, is what it asks for, and the most of them counts.
+Close to the waistband, in the fold of the hip, that angle says little, so nothing nearer than 12 cm asks and what is further asks for all of it from 20 cm; and no column is lifted further than a thigh is raised toward its side.
+`Spread` then takes the lift round the ring: level for two columns to each side of the highest and falling off past them, and the mean over five columns. The mean of what is level over its whole width is not lower, so the smoothing puts no leg through.
+Each link of a column has a damped spring toward its angle at rest, moved by the body's change of speed (`[skirt] inertia`), or toward the lifted one, whichever is further out, and stops at the lifted one. The spring is linear, so a frame takes its exact solution: no substeps, and the same fall at every frame rate. A leg that comes up takes the skirt along; one that goes down leaves it to swing after.
+A drawn vertex takes the place its shares give plus its offset, and its normal in the frame of the surface; `VSSkinned` reads both from t15 for the run named after the palette in cbuffer Joints.
+In the picture the body between the skirt's hem and its top is written 4.5 cm further from the eye in depth alone (`VSSkinned`, `clothSpan`), so where a bent hip comes through between two columns the skirt is what is seen.
+The skirt was cloth before: 624 particles solved by XPBD in eight substeps on the GPU, with capsules for the legs, a backstop on the body, a tether to the skinned place and a ceiling at the waist. The length of the cloth, the leg and the waist each moved a particle their own way in every step, so where they disagreed it twitched, and it hung on a raised thigh as a sack. Tried on the way: the angle of each link as a string drawn over the leg, which has no twitch but the same sack.
+The cost on the test machine is logged every 600 frames ("skirt: ... ms a frame on the CPU").
+`tests/test_skirt.cpp` checks the build, the pose at rest, a raised thigh, a swing, three frame rates, inertia and the resets.
 
 ### The gaze
 

@@ -21,7 +21,7 @@
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
 #include "render/SkinModel.h"
-#include "render/Cloth.h"
+#include "render/Skirt.h"
 #include "render/SpringBones.h"
 #include "scene/Camera.h" // Vec3
 #include "scene/Town.h"
@@ -46,7 +46,6 @@ struct Gpu
     bool materialTest = false;  ///< --material-test (main.cpp): Init places the test models of the materials
     int light = -1;             ///< --light (main.cpp): the set of light of every picture (kLightNoon ..); -1: by layer
     bool skinTest = false;      ///< --skin-test (main.cpp): Init places the skinned test figure
-    bool clothCheck = false;    ///< --cloth-check (main.cpp): the traveller's cloth as [cloth] gpu 2
     std::string skinFile;       ///< --skin-file: a cooked character in its place, at rest; empty: the test figure
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)
     int skinFigureIndex = -1;   ///< its number in Models; -1: none
@@ -72,11 +71,10 @@ struct Gpu
     CharacterGaze playerGaze;  ///< the eyes finish the head's look
     CharacterFace playerFace;  ///< the traveller's expressions and blink (SetFace by a line's face, later)
     SpringBones playerSprings; ///< the traveller's hair and tie, swinging after the clips (with clips)
-    ClothMesh playerClothMesh; ///< its skirt as cloth (render/Cloth.h); no particles: the springs swing it
-    Cloth playerCloth;         ///< that cloth's state, stepped after the springs (with clips)
-    int playerClothGpu = 0;    ///< [cloth] gpu: 0 solved on the CPU, 1 on the GPU, 2 both (compared)
-    double playerClothCpuMs = 0.0; ///< the CPU's time on the cloth since the last line of the log
-    int playerClothFrames = 0;
+    SkirtMesh playerSkirtMesh; ///< its skirt as built from the model (render/Skirt.h); no vertices: the springs swing it
+    Skirt playerSkirt;         ///< that skirt's shape and swing, after the springs (with clips)
+    double playerSkirtMs = 0.0; ///< the CPU's time on it since the last line of the log
+    int playerSkirtFrames = 0;
     std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands

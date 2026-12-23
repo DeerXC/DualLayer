@@ -44,7 +44,6 @@ class GpuTimer
         kWater,     ///< the water: the copy of the picture it reflects and its march (inside kScene)
         kHud,       ///< the overlay
         kPost,      ///< the last pass: the float picture graded onto the screen (inside kScene)
-        kCloth,     ///< the skirt's cloth on the GPU (shaders/cloth.hlsl; before the shadow pass)
         kSmaa,      ///< SMAA 1x over the graded picture (render/Smaa.h; after the scene, before the overlay)
         kSea,       ///< the step of the glowing sea's energy (shaders/seaenergy.hlsl; inside kScene, before the pictures)
         kSky,       ///< the sky's pass (shaders/models.hlsl PSSky; inside kScene)

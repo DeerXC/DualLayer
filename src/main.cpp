@@ -47,9 +47,6 @@
 //                        for 1.5 s (half a second in each moment), and the game closes with 0 when every one played
 //                        and the engine was not lost (sound/Sound.h); no window
 //          --crash-test  writes to address 0: the report of a crash must follow (core/CrashReport.h); no window
-//          --cloth-check   the traveller's cloth solved on the CPU and the GPU and compared, as [cloth] gpu 2
-//                        (render/ModelsCloth.cpp), with a NaN put into the GPU's state every 60 steps; the log counts
-//                        the steps that came out all numbers (tools/check.ps1 reads it)
 //          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
 //                        start, drawn by the skinning of render/SkinModel.h
 //          --skin-file FILE   a cooked character (tools/skin/cook.py) in the place of the test figure, standing still
@@ -388,7 +385,6 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     {
         gpu.materialTest = gpu.materialTest || std::strcmp(argv[i], "--material-test") == 0;
         gpu.skinTest = gpu.skinTest || std::strcmp(argv[i], "--skin-test") == 0;
-        gpu.clothCheck = gpu.clothCheck || std::strcmp(argv[i], "--cloth-check") == 0;
         if (std::strcmp(argv[i], "--skin-file") == 0 && i + 1 < argc)
         {
             gpu.skinFile = argv[++i];

@@ -2,14 +2,14 @@
 
 // CharacterLook.h - what the game adds to the MToon look of a character (docs/DESIGN.md 6.7): the outline it draws
 //                   round a figure and how much of the hue of the light a figure takes, [character] in the config, and
-//                   the tights it draws over the legs, [tights], and the skirt's cloth, [cloth] (all read again on
+//                   the tights it draws over the legs, [tights], and the skirt, [skirt] (all read again on
 //                   F5); and the constants of one
 //                   character material for the GPU (cbuffer Toon of shaders/character_pass.hlsli), made from the
 //                   cooked MToon values (render/SkinModel.h SkinToon).
 // Header only, no D3D: tests/test_mtoon.cpp checks it.
 #include "core/Config.h"
-#include "render/Cloth.h"
 #include "render/SkinModel.h"
+#include "render/Skirt.h"
 
 #include <algorithm>
 #include <cmath>
@@ -51,7 +51,7 @@ struct CharacterLook
     float rimWidth = 0.35f; ///< 0 .. 1: its width, in 1 - N.V
     float skinEdge = 0.12f; ///< 0 ..: the red added where skin turns from light to shade, a share of the light
     TightsLook tights;   ///< [tights]
-    ClothSettings cloth; ///< [cloth]: the skirt as cloth (render/Cloth.h)
+    SkirtSettings skirt; ///< [skirt] (render/Skirt.h)
 };
 
 inline float CharacterClamp(float v, float lo, float hi, float fallback)
@@ -122,18 +122,13 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
         t.facing = t.edge;
     }
     t.stretch = CharacterClamp(c.GetFloat("tights", "stretch", dt.stretch), 0.0f, 1.0f, dt.stretch);
-    const ClothSettings& dc = d.cloth;
-    ClothSettings& k = s.cloth;
-    k.substeps = std::clamp(c.GetInt("cloth", "substeps", dc.substeps), 1, 32);
-    k.stretchCompliance = CharacterClamp(c.GetFloat("cloth", "stretch_compliance", dc.stretchCompliance), 0.0f, 1.0f,
-                                         dc.stretchCompliance);
-    k.bendCompliance =
-        CharacterClamp(c.GetFloat("cloth", "bend_compliance", dc.bendCompliance), 0.0f, 1.0f, dc.bendCompliance);
-    k.damping = CharacterClamp(c.GetFloat("cloth", "damping", dc.damping), 0.0f, 60.0f, dc.damping);
-    k.inertia = CharacterClamp(c.GetFloat("cloth", "inertia", dc.inertia), 0.0f, 1.0f, dc.inertia);
-    k.maxDistance = CharacterClamp(c.GetFloat("cloth", "max_distance", dc.maxDistance), 0.0f, 1.0f, dc.maxDistance);
-    k.friction = CharacterClamp(c.GetFloat("cloth", "friction", dc.friction), 0.0f, 10.0f, dc.friction);
-    k.thickness = CharacterClamp(c.GetFloat("cloth", "thickness", dc.thickness), 0.0f, 0.1f, dc.thickness);
+    const SkirtSettings& dk = d.skirt;
+    SkirtSettings& k = s.skirt;
+    k.hang = CharacterClamp(c.GetFloat("skirt", "hang", dk.hang), 0.0f, 1.0f, dk.hang);
+    k.swing = CharacterClamp(c.GetFloat("skirt", "swing", dk.swing), 0.1f, 10.0f, dk.swing);
+    k.damping = CharacterClamp(c.GetFloat("skirt", "damping", dk.damping), 0.05f, 0.99f, dk.damping);
+    k.inertia = CharacterClamp(c.GetFloat("skirt", "inertia", dk.inertia), 0.0f, 1.0f, dk.inertia);
+    k.clearance = CharacterClamp(c.GetFloat("skirt", "clearance", dk.clearance), 0.0f, 0.05f, dk.clearance);
     t.sheen = CharacterClamp(c.GetFloat("tights", "sheen", dt.sheen), 0.0f, 4.0f, dt.sheen);
     t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);
     t.weave = CharacterClamp(c.GetFloat("tights", "weave", dt.weave), 0.0f, 1.0f, dt.weave);

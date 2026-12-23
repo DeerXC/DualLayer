@@ -72,7 +72,7 @@ $tests = @(
     @{ Name = "mtoon";     Sources = @("tests\test_mtoon.cpp", "src\core\Config.cpp");                                    Flags = @("/WX") },
     @{ Name = "face";      Sources = @("tests\test_face.cpp");                                                       Flags = @("/WX") },
     @{ Name = "spring";    Sources = @("tests\test_spring.cpp", "src\render\SpringBones.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
-    @{ Name = "cloth";     Sources = @("tests\test_cloth.cpp", "src\render\Cloth.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
+    @{ Name = "skirt";     Sources = @("tests\test_skirt.cpp", "src\render\Skirt.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "gaze";      Sources = @("tests\test_gaze.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "prop";      Sources = @("tests\test_prop.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "motiongraph"; Sources = @("tests\test_motiongraph.cpp", "src\render\MotionGraph.cpp"); Flags = @("/WX") },

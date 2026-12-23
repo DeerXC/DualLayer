@@ -288,33 +288,17 @@ class Models
     /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
     /// the weights changed: each call uploads the whole list.
     void SetSkinnedMoves(int index, const std::vector<float>& moves);
-    /// The heights the cloth of skinned model `index` hangs between at rest: the body there gives way to it in depth
+    /// The heights the cloth of skinned model `index` hangs between, from its points `rest` (xyz) at rest: the body there gives way to it in depth
     /// (shaders/character_pass.hlsli VSSkinned).
-    void SetSkinnedClothSpan(int index, const ClothMesh& mesh);
-    /// The cloth of skinned model `index` (render/Cloth.h Cloth::Drawn: eight floats a vertex of the run of `count`
+    void SetSkinnedClothSpan(int index, const std::vector<float>& rest);
+    /// The cloth of skinned model `index` (render/Skirt.h Skirt::Drawn: eight floats a vertex of the run of `count`
     /// vertices from `first`; COPIED), drawn from the next frame on in place of the skinning of those vertices. The
     /// first call makes its buffer; a call of another run or length is ignored.
     void SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count, const std::vector<float>& drawn);
-    /// The cloth of skinned model `index` solved on the GPU (shaders/cloth.hlsl, render/ModelsCloth.cpp): its links,
-    /// particles and triangles go to buffers once. False (logged) when the GPU cannot take it: more than 512
-    /// particles or 32 colours of a kind, 8 capsules, or a buffer failed; the CPU then solves it (SetSkinnedCloth).
-    bool SetSkinnedClothMesh(int index, const ClothMesh& mesh);
-    /// This frame's body for the GPU's cloth of model `index` (Cloth::Update with solveHere false: its schedule,
-    /// targets, capsules and skinned normals; COPIED); the cloth is stepped before the first pass that draws it.
-    /// `check` ([cloth] gpu 2 only; nullptr: none): the CPU's particles and velocities before its step of this frame
-    /// (six floats a particle) and its Drawn after it. The GPU then starts from the same state, and the largest
-    /// difference of its output from the CPU's is logged (read back: a stall), one frame's rounding apart.
-    struct ClothCheck
+    /// [skirt] of the config, as LoadLighting read it with the rest of a figure's look.
+    const SkirtSettings& SkirtLook() const
     {
-        std::vector<float> start;
-        std::vector<float> drawn;
-    };
-    void StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& cloth, const ClothSettings& settings,
-                          const ClothCheck* check);
-    /// [cloth] of the config, as LoadLighting read it with the rest of a figure's look.
-    const ClothSettings& ClothLook() const
-    {
-        return m_characterLook.cloth;
+        return m_characterLook.skirt;
     }
 
     /// Where the traveller's feet are, for the contact shadow on the ground under them (DESIGN 6.7; [lighting]
@@ -639,21 +623,6 @@ class Models
         float clothSpan[2] = {0.0f, 0.0f}; ///< metres at rest: the hem and the top of the cloth
         std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
         bool clothChanged = false;
-        // the cloth on the GPU (ModelsCloth.cpp): its inputs t0 .. t5 (t2, the body, written each frame), its state
-        // and output (u0, u1; `cloth` above is then the output, `clothView` its view for t15)
-        std::array<Microsoft::WRL::ComPtr<ID3D11Buffer>, 6> clothInputs;
-        std::array<Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>, 6> clothInputViews;
-        Microsoft::WRL::ComPtr<ID3D11Buffer> clothState;
-        Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> clothStateView;
-        Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> clothOutView;
-        Microsoft::WRL::ComPtr<ID3D11Buffer> clothReadBack; ///< [cloth] gpu 2: the output copied back
-        std::vector<std::uint8_t> clothConstants;   ///< cbuffer ClothFrame of the next step
-        std::vector<float> clothBody;               ///< t2 of the next step
-        std::vector<float> clothCheck;              ///< the CPU's Drawn to compare with; empty: no check
-        std::vector<float> clothStart;              ///< the CPU's state to start from (a check)
-        bool clothBroken = false;                   ///< a check: clothStart carries a NaN the shader must clear
-        bool clothStep = false;                     ///< a step waits for the next draw
-        std::uint32_t clothParticles = 0;
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned states = scene::kAllStates;
@@ -668,16 +637,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_toonBuffer;                // b7: cbuffer Toon, one material's MToon values
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_outlineVertexShader; // VSOutline
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_throughHairVertexShader; // VSThroughHair
-    Microsoft::WRL::ComPtr<ID3D11ComputeShader> m_clothShader; // CSCloth
-    Microsoft::WRL::ComPtr<ID3D11Buffer> m_clothConstants;     // b0 of CSCloth: cbuffer ClothFrame
-    /// Steps the GPU's cloth of `model` when a step waits (ModelsCloth.cpp), before its first pass of the frame.
-    void StepClothNow(ID3D11DeviceContext* context, GpuSkinned& model);
-    double m_clothGpuMs = 0.0;  ///< the cloth's GPU time summed since the last line of the log
-    int m_clothGpuFrames = 0;
-    float m_clothWorst = 0.0f;  ///< [cloth] gpu 2: the largest difference of a place from the CPU's
-    float m_clothWorstNormal = 0.0f; ///< and of a normal
-    int m_clothBrokenTried = 0;   ///< [cloth] gpu 2: steps started from a state with a NaN in it
-    int m_clothBrokenCleared = 0; ///< and of them, the steps whose output came out all numbers
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_outlinePixelShader;   // PSOutline
     CharacterLook m_characterLook; // [character] of the config: the outline and the hue of the light on a figure
     int m_segments = 32;

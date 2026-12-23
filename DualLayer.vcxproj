@@ -116,7 +116,6 @@
     <ClCompile Include="src\render\ModelsMaterials.cpp" />
     <ClCompile Include="src\render\ModelsPlants.cpp" />
     <ClCompile Include="src\render\ModelsGrass.cpp" />
-    <ClCompile Include="src\render\ModelsCloth.cpp" />
     <ClCompile Include="src\render\ModelsSkinned.cpp" />
     <ClCompile Include="src\render\SkinModel.cpp" />
     <ClCompile Include="src\render\SkinClip.cpp" />
@@ -125,7 +124,7 @@
     <ClCompile Include="src\render\FootIk.cpp" />
     <ClCompile Include="src\render\Attention.cpp" />
     <ClCompile Include="src\render\Lean.cpp" />
-    <ClCompile Include="src\render\Cloth.cpp" />
+    <ClCompile Include="src\render\Skirt.cpp" />
     <ClCompile Include="src\render\SpringBones.cpp" />
     <ClCompile Include="src\render\StateGuard.cpp" />
     <ClCompile Include="src\render\TextureCache.cpp" />
@@ -182,7 +181,7 @@
     <ClInclude Include="src\render\FootIk.h" />
     <ClInclude Include="src\render\Attention.h" />
     <ClInclude Include="src\render\Lean.h" />
-    <ClInclude Include="src\render\Cloth.h" />
+    <ClInclude Include="src\render\Skirt.h" />
     <ClInclude Include="src\render\SpringBones.h" />
     <ClInclude Include="src\render\CharacterFace.h" />
     <ClInclude Include="src\render\CharacterGaze.h" />
@@ -274,7 +273,6 @@
     <None Include="shaders\sky.hlsli" />
     <None Include="shaders\reflect.hlsli" />
     <None Include="shaders\rain.hlsli" />
-    <None Include="shaders\cloth.hlsl" />
     <None Include="shaders\post.hlsl" />
     <None Include="shaders\ripple.hlsl" />
     <None Include="config\default.ini" />

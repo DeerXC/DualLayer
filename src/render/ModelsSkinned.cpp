@@ -203,18 +203,18 @@ void Models::SetSkinnedMoves(int index, const std::vector<float>& moves)
     model.movesChanged = true;
 }
 
-void Models::SetSkinnedClothSpan(int index, const ClothMesh& mesh)
+void Models::SetSkinnedClothSpan(int index, const std::vector<float>& rest)
 {
-    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()) || mesh.rest.empty())
+    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()) || rest.empty())
     {
         return;
     }
     float(&span)[2] = m_skinnedModels[static_cast<std::size_t>(index)].clothSpan;
-    span[0] = span[1] = mesh.rest[1];
-    for (std::size_t i = 1; i < mesh.rest.size(); i += 3)
+    span[0] = span[1] = rest[1];
+    for (std::size_t i = 1; i < rest.size(); i += 3)
     {
-        span[0] = std::min(span[0], mesh.rest[i]);
-        span[1] = std::max(span[1], mesh.rest[i]);
+        span[0] = std::min(span[0], rest[i]);
+        span[1] = std::max(span[1], rest[i]);
     }
 }
 
@@ -225,10 +225,6 @@ void Models::SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count
         return;
     }
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
-    if (model.clothOutView)
-    {
-        return; // the GPU solves this one (StepSkinnedCloth)
-    }
     if (!model.cloth)
     {
         // dynamic, as it is written every frame; made at the first call, so a model without cloth has none
@@ -348,7 +344,6 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     }
     for (GpuSkinned& model : m_skinnedModels)
     {
-        StepClothNow(context, model); // the GPU's cloth, once a frame, before the first pass that draws it
         if ((model.states & picture.stateBit) == 0)
         {
             continue;

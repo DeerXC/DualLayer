@@ -228,41 +228,20 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerSkinPose = SkinMatrices(playerSkin, turns);
-    // and the skirt as cloth on the body as posed, pushed by the thighs and the hands (DESIGN 6.7)
-    if (!playerClothMesh.skinVertex.empty())
+    // and the skirt over the legs as posed (DESIGN 6.7)
+    if (playerSkirtMesh.vertexCount > 0)
     {
-        // on the GPU ([cloth] gpu 1) the CPU works out only the body; [cloth] gpu 2 also solves it here to compare
-        Models::ClothCheck check;
-        if (playerClothGpu == 2) // the CPU's state before its step, for the GPU to start from
-        {
-            check.start = playerCloth.Particles();
-            check.start.insert(check.start.end(), playerCloth.Velocities().begin(), playerCloth.Velocities().end());
-        }
         const auto start = std::chrono::steady_clock::now();
-        playerCloth.Update(playerClothMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), m.dt, models.ClothLook(),
-                           playerClothGpu == 0 || playerClothGpu == 2);
-        playerClothCpuMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-        if (++playerClothFrames == 600)
+        playerSkirt.Update(playerSkirtMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), m.dt, models.SkirtLook());
+        playerSkirtMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        if (++playerSkirtFrames == 600)
         {
-            DL_LOG_INFO("Gpu", "cloth: CPU %.4f ms a frame (%s)", playerClothCpuMs / playerClothFrames,
-                        playerClothGpu == 1 ? "the body only, solved on the GPU" : "solved on the CPU");
-            playerClothCpuMs = 0.0;
-            playerClothFrames = 0;
+            DL_LOG_INFO("Gpu", "skirt: %.4f ms a frame on the CPU", playerSkirtMs / playerSkirtFrames);
+            playerSkirtMs = 0.0;
+            playerSkirtFrames = 0;
         }
-        if (playerClothGpu == 2)
-        {
-            check.drawn = playerCloth.Drawn();
-        }
-        if (playerClothGpu != 0)
-        {
-            models.StepSkinnedCloth(playerSkinIndex, playerClothMesh, playerCloth, models.ClothLook(),
-                                    playerClothGpu == 2 ? &check : nullptr);
-        }
-        else
-        {
-            models.SetSkinnedCloth(playerSkinIndex, playerClothMesh.firstVertex, playerClothMesh.vertexCount,
-                                   playerCloth.Drawn());
-        }
+        models.SetSkinnedCloth(playerSkinIndex, playerSkirtMesh.firstVertex, playerSkirtMesh.vertexCount,
+                               playerSkirt.Drawn());
     }
 }
 
@@ -426,38 +405,22 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     }
     if (skinRead)
     {
-        // the skirt as cloth in place of its springs, when the figure has VRoid's skirt springs ([cloth] on 0: the
-        // springs, to compare)
-        std::string clothError = "[cloth] on is 0";
-        playerClothMesh = ClothMesh{};
-        playerCloth.Reset();
-        if (config.GetInt("cloth", "on", 1) != 0 && BuildSkirt(playerSkin, "Skirt", playerClothMesh, clothError))
+        // the skirt over the legs in place of its springs, when the figure has VRoid's skirt springs and a cage
+        std::string skirtError;
+        playerSkirtMesh = SkirtMesh{};
+        playerSkirt.Reset();
+        if (BuildSkirt(playerSkin, "Skirt", playerSkirtMesh, skirtError))
         {
             RemoveSprings(playerSkin, "Skirt");
-            DL_LOG_INFO("Gpu",
-                        "traveller's skirt as cloth: %zu particles, %zu stretch, %zu soft and %zu limit links in %zu, "
-                        "%zu and %zu colours, %zu capsules, the body under %zu particles",
-                        playerClothMesh.skinVertex.size(), playerClothMesh.stretch.size(), playerClothMesh.soft.size(),
-                        playerClothMesh.limit.size(),
-                        playerClothMesh.stretchColours.size() - 1, playerClothMesh.softColours.size() - 1,
-                        playerClothMesh.limitColours.size() - 1,
-                        playerClothMesh.capsules.size(),
-                        static_cast<std::size_t>(std::count_if(playerClothMesh.under.begin(), playerClothMesh.under.end(),
-                                                               [](std::uint32_t u) { return u != kNoUnder; })));
+            DL_LOG_INFO("Gpu", "traveller's skirt: %u columns of %u links over %zu vertices of the body",
+                        playerSkirtMesh.columns, playerSkirtMesh.rows - 1 - playerSkirtMesh.band, playerSkirtMesh.body.size());
         }
         else
         {
-            DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", clothError.c_str());
+            DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
         }
         playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
-        models.SetSkinnedClothSpan(playerSkinIndex, playerClothMesh);
-        // where the cloth is solved: [cloth] gpu 1 on the GPU, 0 on the CPU, 2 both, the GPU's drawn and compared
-        playerClothGpu = clothCheck ? 2 : std::clamp(config.GetInt("cloth", "gpu", 1), 0, 2);
-        if (playerClothGpu != 0 && !playerClothMesh.skinVertex.empty() &&
-            !models.SetSkinnedClothMesh(playerSkinIndex, playerClothMesh))
-        {
-            playerClothGpu = 0;
-        }
+        models.SetSkinnedClothSpan(playerSkinIndex, playerSkirtMesh.rest);
         playerFace = CharacterFace(playerSkin, 1u);
         playerSprings.Reset();
         const float swing = std::clamp(config.GetFloat("motion", "hair_swing", 22.0f), 1.0f, 180.0f) * 0.01745329f;

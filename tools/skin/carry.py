@@ -12,9 +12,8 @@ It is open: its two ends narrow into dark tabs that sit in the camera's lugs, an
 
 The camera. A rigid body held by one new joint of the lower back between its two lugs, which is a spring of one bone
 (VRMC_springBone, as the hair is): it swings a little late in the run and settles after a stop. It is worn slid round
-to the small of the back, as one does to run and climb: clear of the arm's swing, of the thigh and of the skirt; and it
-leans as the cloth under it does. A second
-joint at its bottom gives the skirt's cloth a capsule to stay behind (render/Cloth.cpp kCapsules).
+to the small of the back, as one does to run: clear of the arm's swing, of the thigh and of the skirt; and it
+leans as the cloth under it does.
 
 The colours are cells of one small picture, so the whole prop is one material and one draw.
 """
@@ -37,7 +36,6 @@ FACING = (0.20, 0.0, -1.0)          # the way the lens looks as it hangs: back a
 SIZE = np.array((0.098, 0.078, 0.038))   # metres: the camera's body, across, up, deep
 OFF = 0.006                         # metres between the camera's back and the cloth under it
 RING = np.array((0.057, -0.014))    # x, y of its two lugs from the joint between them: the rings the strap ends in
-FOOT = (0.0, -0.064, 0.008)          # its bottom, a joint for the skirt's capsule from joint to joint
 TAB = 0.050                         # metres: the end of the strap that narrows, darkens and moves with the camera
 TAB_WIDTH = 0.012
 BUCKLE = 0.17                       # metres down the chest from the shoulder: the slide the length is set by
@@ -376,10 +374,6 @@ def add(cooked, images):
     joint = len(names)
     cooked["joints"].append({"parent": spine, "name": "camera", "local": local[:, :3],
                              "inverse": np.linalg.inv(world)[:, :3]})
-    foot = np.eye(4)
-    foot[3, :3] = FOOT
-    cooked["joints"].append({"parent": joint, "name": "cameraFoot", "local": foot[:, :3],
-                             "inverse": np.linalg.inv(foot @ world)[:, :3]})
     body = camera()
     p = np.concatenate((np.array(band.p), np.array(body.p) @ turn + pivot))
     n = np.concatenate((np.array(band.n), np.array(body.n) @ turn))
