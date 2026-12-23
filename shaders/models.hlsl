@@ -117,6 +117,9 @@ float SceneDepthAt(float2 pixel)
 // The occlusion map of the hand-made town (one channel used: 1 sees all the sky, 0 none of it), linear, mipmapped.
 Texture2D artMap : register(t5);
 SamplerState artSampler : register(s2);
+// UNITS: levels: how much coarser than a pixel asks the occlusion is read. The bake has a grain of a few steps of eight bits; where its slow
+// shade crosses a cut between two flat tones (OcclusionSteps) the grain came out as dots of both. Three texels each way are its mean.
+#define ART_MAP_BIAS 1.5
 // How much of the occlusion also darkens the sun is styleArt.x ([lighting] occlusion_sun): the sun is not hidden by a reveal, but a painted
 // corner reads better a little dark (0: the sky only, physical; 1: all the light).
 
@@ -305,7 +308,7 @@ float4 PSMain(VSOut input) : SV_Target
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;
         surface.glow = input.knobs.w;
-        surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.Sample(artSampler, input.uv).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
+        surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
         surface.rim = city ? styleToon.w : 1.0;
         surface.ndlWidth = ndlWidth;
         surface.wet = 1.0;

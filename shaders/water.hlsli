@@ -63,7 +63,10 @@ float4 MarchReflection(float3 p, float3 r)
         }
         const float front = SceneDepthAt(uv * float2(width, height));
         const float behind = clip.w - front;
-        if (behind > 0.0 && behind < SsrThickness(stepLength))
+        // where the picture holds nothing (its depth the far plane) no ray meets a thing: read back, that depth comes out a hair under
+        // SSR_FAR, and rays just short of the far plane "met" the open sky there, a row of dark dashes across the far sea
+        const bool something = front < SSR_FAR * 0.999;
+        if (something && behind > 0.0 && behind < SsrThickness(stepLength))
         {
             // in: halve between the last point in front and this one to find where it went in
             float3 a = before;
