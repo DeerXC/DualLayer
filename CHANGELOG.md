@@ -420,6 +420,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The wrecked boat of the night of a broken aerial and the ledge it struck, on the beach west of the sea gate (2026-12-24; DESIGN 8.8, `island/parts/wreck.py`).
 - The notice that closes the harbour, at the office's door in the night of a mended aerial (2026-12-24; DESIGN 8.8, `island/parts/radio_room.py` notice).
 - The noise on the log paper is drawn as the thin line of a needle (2026-12-24; DESIGN 8.8, `island/parts/radio_room.py` paper).
+- The walk keyed again by the joint angles of a person walking, the way down of a standing jump goes on at the speed of the way up, the hands apart in the brake (2026-12-24; `data/motion/player.toml`, `tools/skin/keyed.py`).
 
 ## m1-models (done, 2026-11-17)
 

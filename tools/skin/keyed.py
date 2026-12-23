@@ -20,7 +20,9 @@ motion is made of keys and in-betweens. The kinds:
 
 [move.NAME]  a change between two of them: a start, a stop, a turn, a leap. `enter` and `leave` name a loop or a gait
         and its phase: the pose AND its speed there are the first and last key of every control, so a move joins what
-        comes before and after it without a corner, whatever is changed in either. Only the controls the move is about
+        comes before and after it without a corner, whatever is changed in either. `enter` may be an earlier move too, with
+        the second at which the game leaves it: the way down of a leap goes on from the way up. From a pose it set off at
+        rest, and every limb stopped for a tenth of a second at the top. Only the controls the move is about
         need keys of their own (seconds, value).
         body     how the game moves the body meanwhile (`path`): "brake" from `speed` to 0 in `brake` seconds,
                  "launch" to `speed` at `accel`, "back" the two in turn, "still". Cooked as the clip's travel, by which the game finds the frame.
@@ -267,7 +269,9 @@ class Move:
         self.feet = {p: self.foot(p, data.get("feet", {}).get(p[0], []), a, da, b, db) for p in ("l_", "r_")}
 
     def rate(self, source, t):
-        """Phases a second of an end: by its own time standing, by the metres the body moves in a gait."""
+        """Phases a second of an end: by its own time standing, by the metres the body moves in a gait; seconds in a move."""
+        if isinstance(source, Move):
+            return 1.0
         return abs(self.path(t)[1]) / source.metres if isinstance(source, (Gait, Weighed)) else 1.0 / source.seconds
 
     def stands(self, t, foot):
@@ -463,7 +467,7 @@ def read_motion(path, body=None):
             if "like" in d:
                 base = data["move"][d["like"]]
                 d = {**base, **d, "keys": {**base.get("keys", {}), **d.get("keys", {})}}
-            out[name] = Move(d, sources)
+            out[name] = sources[name] = Move(d, sources)    # a later one may go on from the middle of it
     except (KeyError, KeyFileError) as e:
         raise KeyFileError("%s: %s: %s" % (path, name, e)) from e
     return out
