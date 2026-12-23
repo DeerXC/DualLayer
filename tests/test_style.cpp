@@ -3464,7 +3464,7 @@ void TestSeaGlow()
     const float3 hot = SeaGlowColour(3.0f, core);
     std::printf("  sea glow: the ramp's hue %.0f at a low energy, %.0f in the body, %.0f at the core (the core's own %.0f)\n", OkHue(low),
                 OkHue(body), OkHue(hot), OkHue(core));
-    CHECK(OkHue(low) > 250.0f && OkHue(low) < 275.0f && OkChroma(low / std::max(low.z, 1.0e-6f)) > 0.2f);
+    CHECK(OkHue(low) > 250.0f && OkHue(low) < 262.0f && OkChroma(low / std::max(low.z, 1.0e-6f)) > 0.18f); // ultramarine, no violet
     CHECK(OkHue(body) > 215.0f && OkHue(body) < 250.0f && Near(OkHue(hot), OkHue(core), 1.0f));
     const auto whiteness = [](const float3& c) { return std::min(c.x, std::min(c.y, c.z)) / std::max(c.x, std::max(c.y, c.z)); };
     bool coreOnlyHigh = true;
@@ -3583,6 +3583,44 @@ void TestSeaWaves()
     CHECK(SeaSeen(4.0f, 1.0f) == 0.0f && SeaSeen(8.0f, 1.0f) == 1.0f);
     // the pixel draws a wave down to the Nyquist limit: none under two footprints, all from four
     CHECK(SeaShown(2.0f, 1.0f) == 0.0f && SeaShown(4.0f, 1.0f) == 1.0f && SeaShown(3.0f, 1.0f) > 0.0f);
+    // the strokes of a light in the water (SeaStrokes): about a third of the water, drawn whole or not at all but for their edges, long
+    // across the view whichever way the eye looks, as many of them near as far, for they are sized by the pixel
+    for (const float metres : {0.004f, 0.03f, 0.2f}) // along the view a pixel
+    {
+        for (int way = 0; way < 2; ++way)
+        {
+            const float4 foot(way == 0 ? 0.0f : 1.0f, way == 0 ? 1.0f : 0.0f, 0.3f * metres, metres); // looking along z, along x
+            int in = 0;
+            int edge = 0;
+            int acrossCuts = 0;
+            int alongCuts = 0;
+            const int side = 300;
+            const auto at = [&](int i, int j)
+            {
+                const float a = 40.0f + metres * static_cast<float>(i); // across the view
+                const float b = 60.0f + metres * static_cast<float>(j); // along it
+                return way == 0 ? SeaStrokes(a, b, 1.0f, foot) : SeaStrokes(b, a, 1.0f, foot);
+            };
+            for (int i = 0; i < side; ++i)
+            {
+                for (int j = 0; j < side; ++j)
+                {
+                    const float s = at(i, j);
+                    in += s > 0.5f ? 1 : 0;
+                    edge += s > 0.05f && s < 0.95f ? 1 : 0;
+                    acrossCuts += (s > 0.5f) != (at(i + 1, j) > 0.5f) ? 1 : 0;
+                    alongCuts += (s > 0.5f) != (at(i, j + 1) > 0.5f) ? 1 : 0;
+                }
+            }
+            const float all = static_cast<float>(side * side);
+            const float bar = 2.0f * static_cast<float>(in) / static_cast<float>(std::max(alongCuts, 1)); // the mean run along the view, in pixels
+            std::printf("  sea strokes: %.3f m a pixel, view along %s: %.2f of the water, %.2f edges, %.1f pixels high, %.1f times as long\n",
+                        Show(metres), way == 0 ? "z" : "x", Show(static_cast<float>(in) / all), Show(static_cast<float>(edge) / all), Show(bar),
+                        Show(static_cast<float>(alongCuts) / static_cast<float>(std::max(acrossCuts, 1))));
+            CHECK(static_cast<float>(in) > 0.15f * all && static_cast<float>(in) < 0.5f * all);
+            CHECK(bar > 2.0f && bar < 14.0f && alongCuts > 3 * acrossCuts);
+        }
+    }
     // the crests of the swell along one front (the line of the phase of the band's middle): arcs a few metres long with gaps between,
     // never one line across the sea; across the front the band is narrow
     const float4 swell = SeaWaveOf(0, 0.06f, 14.0f, 0.35f);
@@ -3784,7 +3822,7 @@ void TestSeaWaves()
     CHECK(std::fabs(SeaUp(deepColour, light, 0.01f, 0.5f).x - light.x) < 0.05f);
     // the sea's colours of each set: by day #70DFED seen steeply to #43ABDF toward the horizon (DESIGN 6.6), the steep one lighter in
     // every set; the evening a rose grey-violet (hue 320 to 360, a violet warmed toward rose); the nights in the ranges of 6.11 (the
-    // storm a near-grey blue, chroma at most 0.03 and a little over for rounding; the clear night an ultramarine, hue 250 to 275, chroma
+    // storm a near-grey blue, chroma at most 0.03 and a little over for rounding; the clear night an ultramarine, hue 250 to 265, chroma
     // 0.06 to 0.12, toward #0B1A4A far away)
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
@@ -3811,8 +3849,8 @@ void TestSeaWaves()
         }
         else
         {
-            CHECK(OkHue(deep) > 250.0f && OkHue(deep) < 275.0f && OkChroma(deep) > 0.06f && OkChroma(deep) < 0.12f && OkLab(deep).x < 0.3f);
-            CHECK(OkHue(shallow) > 250.0f && OkHue(shallow) < 275.0f && OkChroma(shallow) > 0.06f && OkChroma(shallow) < 0.12f);
+            CHECK(OkHue(deep) > 250.0f && OkHue(deep) < 265.0f && OkChroma(deep) > 0.06f && OkChroma(deep) < 0.12f && OkLab(deep).x < 0.3f);
+            CHECK(OkHue(shallow) > 250.0f && OkHue(shallow) < 265.0f && OkChroma(shallow) > 0.06f && OkChroma(shallow) < 0.12f);
         }
     }
 }

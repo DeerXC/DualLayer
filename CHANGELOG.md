@@ -336,6 +336,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The evening's sun is stronger and more golden and its shade lighter; the clear night's moon and shade a step lighter (2026-12-23; `config/default.ini`, DESIGN 6.2).
 - Dim bare stone of the clear night turns ultramarine in the grade, `look_night_blue`; lamp light and painted walls keep their colours (2026-12-23; DESIGN 6.11, ARCHITECTURE, The last pass).
 - Every star of the clear night is seen whole, in groups with gaps, a few tinted; the lit windows are a paler amber (2026-12-23; `shaders/sky.hlsli` SkyStars, DESIGN 6.11).
+- The lamps' images in the water and the glow of the sea break into short strokes with gaps; the clear night's sea is ultramarine without violet (2026-12-23; `SeaStrokes`, DESIGN 6.6, ARCHITECTURE, Reflections in the water).
 
 ## m1-models (done, 2026-11-17)
 

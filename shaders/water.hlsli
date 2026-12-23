@@ -106,9 +106,10 @@ float4 MarchReflection(float3 p, float3 r)
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and, on lying water, the lit lamps,
 // each in the same microfacet lobe of the slope variance `variance` along and across the view (the sun's disc and a lamp's glass
-// widen it a little, alike on both axes), painted in GlintSteps. `n` is the normal with the ripples a pixel draws, `footprint` the
+// widen it a little, alike on both axes), painted in GlintSteps; a lamp's image only in the strokes of the sea (seawaves.hlsli
+// SeaStrokes at the place at rest `rest`, `foot` the pixel's SeaFootprint; its w 0: water without them). `n` is the normal with the ripples a pixel draws, `footprint` the
 // pixel's width on the water in metres (the steps' soft edge, GlintSoft).
-float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, bool lying, float footprint)
+float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, bool lying, float footprint, float2 rest, float4 foot)
 {
     const float soft = GlintSoft(footprint);
     // under cloud there is no image of the moon: the sky of the rain has no moon disc (RainGlint)
@@ -131,6 +132,10 @@ float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, bool
                 const float spread = 0.125 * glass * glass;
                 lamps += lampTint[i].xyz * (reach * WaterImage(n, v, toLamp / metres, variance + float2(spread, spread), soft));
             }
+        }
+        if (foot.w > 0.0 && lamps.r > 0.0)
+        {
+            lamps *= SeaStrokes(rest.x, rest.y, time, foot);
         }
         glow += lamps * (WATER_LAMP_BRIGHT * waterGlow.y);
     }
@@ -157,19 +162,27 @@ float SeaHitAt(float2 rest, float metres, float shallow)
     return SeaHit(shallow, since, luck, seaEnergy.x) * smoothstep(0.5, 1.5, metres);
 }
 
+#define SEA_STROKE_GAP 0.12 // the part of the glow's energy between the strokes
+
 // The glow of the sea from inside (seaglow.hlsli, DESIGN 6.6) at the place at rest `rest`, seen along v, `footprint` metres a pixel,
 // `metres` from the coast, over `shallow` metres of water above what stands in it (the depth behind the water): the energy there with
 // the grain of its sparkles, the energy read under the surface along the view (it slides against the surface as the eye moves: a glow
 // in the water, not on it), the flash where the last crest of the swell met a post or a hull (SeaHitAt), and the rare crests breaking
-// on the open sea (SeaCaps); fainter `away` metres from the eye (SeaGlowAway).
-float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow, float away)
+// on the open sea (SeaCaps); the light in the water, but for that under it, gathered into the strokes of the
+// sea (SeaStrokes, `foot` the pixel's SeaFootprint); fainter `away` metres from the eye (SeaGlowAway).
+float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow, float away, float4 foot)
 {
     const float lean = 1.0 / max(v.y, 0.2); // metres along the water a metre down, as a part of v's own
     const float2 down = -v.xz * lean * SEA_UNDER_DEPTH;
     const float under = 0.65 * SeaEnergyAt(rest + down) + 0.35 * SeaEnergyAt(rest + down * 2.0);
     const float hit = SeaHitAt(rest, metres, shallow);
     const float caps = SeaCaps(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, seaEnergy.x, footprint);
-    const float energy = SeaEnergyAt(rest) + hit + caps;
+    float energy = SeaEnergyAt(rest) + hit;
+    if (energy > 0.0)
+    {
+        energy *= lerp(SEA_STROKE_GAP, 1.0, SeaStrokes(rest.x, rest.y, time, foot));
+    }
+    energy += caps;
     return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb) * SeaGlowAway(away);
 }
 
@@ -235,7 +248,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     float3 inside = float3(0.0, 0.0, 0.0); // the glow of the sea from inside: the glowing night only
     if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) > 0.0)
     {
-        inside = SeaGlowAt(rest, v, footprint, metres, depth, away);
+        inside = SeaGlowAt(rest, v, footprint, metres, depth, away, foot);
     }
     else if (seaDeep.w > 0.0)
     {
@@ -266,7 +279,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     // the fog of the land is not laid over it. The foam and the glow lie on the water and fade by rules of their own
     const float far = SeaFar(away);
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), bed, depth, v.y), skyColour, fresnel) +
-                    WaterLights(p, n, v, l, variance, true, footprint);
+                    WaterLights(p, n, v, l, variance, true, footprint, rest, foot);
     colour = lerp(colour, seaDeep.rgb, far);
     const float3 white = (skyUp * ambient + lightColor * 0.8) * (0.95 * seaShallow.w); // a lying face's sky light
     const float foam = saturate(shore);
@@ -377,7 +390,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         const float4 town = n.y > 0.5 ? MarchReflection(p, r) : float4(0.0, 0.0, 0.0, 0.0);
         const float3 skyColour = RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w) * (1.0 - town.a);
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
-        colour = lerp(body, skyColour, fresnel) + WaterLights(p, nn, v, l, variance, n.y > 0.5, viewPixel * length(p - eye));
+        colour = lerp(body, skyColour, fresnel) + WaterLights(p, nn, v, l, variance, n.y > 0.5, viewPixel * length(p - eye), p.xz, float4(0.0, 0.0, 0.0, 0.0));
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
         const float foam = saturate(streak * 0.8);
         colour = lerp(colour, white, foam);

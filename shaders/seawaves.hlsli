@@ -361,6 +361,44 @@ float SeaCrests(float x, float z, float metres, float t, float height, float len
     return max(crest, SeaCrestBand(shore) * SeaArc(x, z, SeaCrestIndex(shore)) * coast * seenShore);
 }
 
+// ---- The strokes of a light in the water (DESIGN 6.6: short horizontal dashes)
+#define SEA_STROKE_LONG 1.6f   // UNITS: metres: the length of a stroke, across the view ...
+#define SEA_STROKE_WIDE 0.20f  // UNITS: metres: ... and its width along it (a low eye sees it thinner still)
+#define SEA_STROKE_PIXELS 4.0f // the pixels a cell of the noise is high on the screen: farther the strokes grow by octaves, nearer ...
+#define SEA_STROKE_FINEST -3.0f // ... they shrink, by this many octaves at the most
+#define SEA_STROKE_CUT 0.54f   // the noise over which there is a stroke: about a third of the water
+#define SEA_STROKE_EDGE 0.05f  // the soft edge of a stroke, in the noise's value
+#define SEA_STROKE_DRIFT 0.12f // UNITS: metres a second: two layers of the noise run apart, so the strokes grow, part and close
+
+// The noise of the strokes at `u` metres along them and `w` across them at the time t, for strokes `size` times as large as the nearest.
+float SeaStrokeNoise(float u, float w, float t, float size)
+{
+    const float a = u / (SEA_STROKE_LONG * size);
+    const float b = w / (SEA_STROKE_WIDE * size);
+    const float drift = t * SEA_STROKE_DRIFT / SEA_STROKE_WIDE;
+    return 0.5f * (CloudNoise(a + 3.7f, b + drift) + CloudNoise(1.37f * a - 8.1f, 1.37f * b - drift));
+}
+
+// Whether the water at the place at rest (x, z) lies in a stroke at the time t, 0 .. 1: flat pieces of the surface between the ripples,
+// their ends pointed as a noise cut at one value has them. They lie across the view, for a stroke seen from its end is a streak: one layer
+// of them is long over x, one over z, both fixed to the water, and they are mixed by the way (`foot` SeaFootprint x, y) the eye looks. Where
+// a cell of theirs would be under SEA_STROKE_PIXELS high (a pixel is `foot` w metres along the view) they are twice as large, and so on, the
+// two nearest sizes mixed as the grain's: a stroke is a few pixels high near and far.
+// A light broken by them is a row of dashes and not one blot.
+float SeaStrokes(float x, float z, float t, float4 foot)
+{
+    const float over = smoothstep(0.25f, 0.75f, foot.x * foot.x); // 0 looking along z, 1 along x
+    const float level = max(log2(max(foot.w, 1.0e-5f) * SEA_STROKE_PIXELS / SEA_STROKE_WIDE), SEA_STROKE_FINEST);
+    const float low = exp2(floor(level));
+    const float part = level - floor(level);
+    float n = lerp(SeaStrokeNoise(x, z, t, low), SeaStrokeNoise(z, x, t, low), over);
+    if (part > 0.0f)
+    {
+        n = lerp(n, lerp(SeaStrokeNoise(x, z, t, 2.0f * low), SeaStrokeNoise(z, x, t, 2.0f * low), over), part);
+    }
+    return smoothstep(SEA_STROKE_CUT - SEA_STROKE_EDGE, SEA_STROKE_CUT + SEA_STROKE_EDGE, n);
+}
+
 // ---- The broken water of the storm night's open sea (DESIGN 6.6): soft pale grey patches, gathered in clusters where the swell's waves
 // meet and steepen (a wave group, a slow noise of the place), each patch of its own size and brightness. They are read from the place
 // and never from the swell's phase: foam drawn on the swell's crests lies in rows along its fronts, and from the gallery the rows read

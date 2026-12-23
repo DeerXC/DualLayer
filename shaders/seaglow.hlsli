@@ -182,10 +182,10 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_GLOW_NEAR 20.0f     // UNITS: metres from the eye: the glow is whole up to here ...
 #define SEA_GLOW_FAR 50.0f      // UNITS: metres: ... and half of it this much farther (SeaGlowAway)
 #define SEA_GRAIN_SHARE 0.135f  // the mean of a soft spot over its cell: the sparkles are scaled by its inverse, so the grain's mean is 1
-#define SEA_GRAIN_LOW 0.40f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
-#define SEA_GRAIN_HIGH 0.75f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
+#define SEA_GRAIN_LOW 0.85f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
+#define SEA_GRAIN_HIGH 0.93f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
 #define SEA_FLICKER 7.0f        // UNITS: flashes a second: how often a cell's sparkle moves and draws a new brightness
-#define SEA_UNDER 0.35f         // the soft glow under the surface, a part of the energy read there
+#define SEA_UNDER 0.22f         // the soft glow under the surface, a part of the energy read there
 #define SEA_UNDER_DEPTH 0.35f   // UNITS: metres under the surface: the first read; the second twice as deep, fainter
 #define SEA_HIT 2.0f            // the energy of the flash where a crest of the swell meets a post or a hull ...
 #define SEA_HIT_REACH 0.4f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
@@ -195,7 +195,7 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_SPILL_REACH 0.3f    // UNITS: metres: how far in front of a face the water is read (the wash at a wall is within 0.4 m)
 
 // The deep blue of the edge of a glow and the cyan of its body, linear, at the brightness of the set's core (its largest part).
-static const float3 kSeaGlowBlue = float3(0.012f, 0.045f, 0.55f);
+static const float3 kSeaGlowBlue = float3(0.008f, 0.068f, 0.53f);
 static const float3 kSeaGlowCyan = float3(0.02f, 0.50f, 1.0f);
 
 // The light of `energy`, a part of the core's: the energy over SEA_GLOW_FROM while it is small, bent toward SEA_GLOW_MOST as it grows.
@@ -286,7 +286,7 @@ float3 SeaGlowLight(float energy, float grain, float under, float3 core)
 {
     const float level = max(core.x, max(core.y, core.z));
     const float even = lerp(SEA_GRAIN_LOW, SEA_GRAIN_HIGH, smoothstep(SEA_GLOW_FROM, SEA_GLOW_CORE, energy));
-    return SeaGlowColour(energy * lerp(grain, 1.0f, even), core) + kSeaGlowBlue * (level * SEA_UNDER * max(under - SEA_GLOW_FROM, 0.0f));
+    return SeaGlowColour(energy * lerp(grain, 1.0f, even), core) + lerp(kSeaGlowBlue, kSeaGlowCyan, 0.25f) * (level * SEA_UNDER * max(under - SEA_GLOW_FROM, 0.0f));
 }
 
 // The part of the light of the water that reaches a face `above` metres over the water (a little under it too: the wet foot), whose
