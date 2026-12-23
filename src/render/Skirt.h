@@ -7,7 +7,8 @@
 //          vertex of the hips and the thighs near that plane asks for the angle that puts the pleat outside it, and the most
 //          of them counts, up to how far a thigh is raised toward that side. Nothing is pushed out of anything, so no two
 //          pushes can fight.
-//          Round the skirt a column lifts the ones beside it (Spread), as cloth does; the angles then are smooth.
+//          Round the skirt a column takes along the few beside it (Spread) and the folds open past them: the front goes up
+//          with a leg and the sides hang.
 //          Each link has a spring toward the lifted shape or the one at rest, whichever is further out, and stops at the
 //          lifted one: cloth a leg has lifted falls back with a swing. The spring is solved in closed form: no substeps, the
 //          same at every frame rate.

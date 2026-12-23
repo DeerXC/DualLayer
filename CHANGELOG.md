@@ -372,6 +372,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The image of a lamp in the water goes out with its lamp (2026-12-23; `shaders/water.hlsli` WaterLights).
 - From the night into a photo and back, as tested logic not yet called by the game: the spots of the photos (N1 placed on the gallery), the viewfinder with its match and shutter, the hold of Tab, the save on each return (2026-12-23; DESIGN 3.1, `data/photos.tsv`, `scene/ScenePlay.h`).
 - The picture of the viewfinder: the dark, the frame lines, the grain and the photo over the world, a pass not yet called by the game (2026-12-23; `render/ViewfinderPass.h`, `shaders/viewfinder.hlsl`).
+- The skirt's sides hang while its front lies on a raised thigh: a lifted pleat takes along only those near it (2026-12-23; ARCHITECTURE The skirt, `Spread`).
 
 ## m1-models (done, 2026-11-17)
 

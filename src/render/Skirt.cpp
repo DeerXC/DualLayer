@@ -99,9 +99,9 @@ constexpr float kFull = 0.16f;     ///< .. and one further than this all it need
 constexpr std::size_t kWays = 16;  ///< places down a pleat at which SkirtMesh::way is kept
 constexpr float kNone = -1.2f;     ///< UNITS: radians: the angle that asks nothing
 constexpr float kSoft = 0.08f;     ///< UNITS: radians: how round a link goes from its own angle to the body's
-constexpr float kFall = 0.17f;     ///< UNITS: radians a column: how fast the cloth beside a lifted column comes down ..
-constexpr float kFallFrom = 3.0f;  ///< .. from about this many columns away
-constexpr int kLevel = 2;          ///< columns to each side lifted as high as the one the body lifts
+constexpr float kFall = 0.30f;     ///< UNITS: radians a column: the steepest the cloth beside a lifted column comes down: what a fold lets out
+constexpr float kLeast = 6.0f;     ///< columns: and the least way it comes down over, or a small lift is a point in the hem
+constexpr int kLevel = 1;          ///< columns to each side lifted as high as the one the body lifts
 constexpr float kJump = 0.6f;      ///< UNITS: metres in a frame that are no walk
 constexpr float kMostPush = 6.0f;  ///< UNITS: metres a second squared: a landing shakes the hem, no more
 constexpr float kWidth = 0.4f;     ///< UNITS: radians to each side of a raised thigh that it lifts whole
@@ -118,22 +118,25 @@ float Larger(float a, float b, float soft)
     return 0.5f * (a + b + std::sqrt((a - b) * (a - b) + soft * soft));
 }
 
-/// The angles of a row as the cloth round the skirt has them when the body asks for `angle`: every column is lifted by the
-/// highest near it, level for kLevel columns and falling off from there, and then the mean over kLevel columns to each side
-/// is taken. The mean of what is level over its whole width is not lower, so no column ends under what was asked.
+/// The angles of a row as the cloth round the skirt has them when the body asks for `angle`. A pleat has cloth folded away, so
+/// it opens and lets the one beside it hang: a lifted column takes along only those near it. The lift falls off as half a wave,
+/// level for kLevel columns first, over as many columns as keep it under kFall; every column takes the highest it is given, and
+/// then the mean over kLevel columns to each side. The mean of what is level over its whole width is not lower, so no column
+/// ends under what was asked.
 void Spread(std::vector<float>& angle)
 {
     const int n = static_cast<int>(angle.size());
-    std::vector<float> lifted(angle.size());
-    for (int c = 0; c < n; ++c)
+    std::vector<float> lifted = angle;
+    for (int from = 0; from < n; ++from)
     {
-        float most = kNone;
-        for (int k = -n / 2; k < n / 2; ++k)
+        const float lift = angle[static_cast<std::size_t>(from)];
+        const float over = std::max(kLeast, 0.5f * kPi * lift / kFall);
+        for (int k = -n / 2; lift > 0.0f && k < n / 2; ++k)
         {
-            const float past = static_cast<float>(std::max(0, std::abs(k) - kLevel));
-            most = std::max(most, angle[static_cast<std::size_t>((c + k + n) % n)] - kFall * (std::sqrt(past * past + kFallFrom * kFallFrom) - kFallFrom));
+            const float past = std::min(static_cast<float>(std::max(0, std::abs(k) - kLevel)) / over, 1.0f);
+            float& to = lifted[static_cast<std::size_t>((from + k + n) % n)];
+            to = past < 1.0f ? std::max(to, lift * 0.5f * (1.0f + std::cos(kPi * past))) : to;
         }
-        lifted[static_cast<std::size_t>(c)] = most;
     }
     for (int c = 0; c < n; ++c)
     {
