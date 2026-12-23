@@ -13,6 +13,7 @@ struct Surface
     float3 position;
     float3 normal;   // unit
     float3 albedo;   // linear
+    float own;       // OwnColour of the material, before the paint of the city: its uneven warm blocks would tell one face of a grey rock for wood
     float shine;     // the strength of its highlight
     float power;     // how sharp the highlight is
     float glow;      // light of its own
@@ -50,6 +51,7 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     s.position = p;
     s.normal = n;
     s.albedo = albedo;
+    s.own = OwnColour(albedo);
     if (city)
     {
         s.albedo = CityAlbedo(s.albedo, p, n, StyleAt(ndlWidth));
@@ -98,7 +100,7 @@ float3 SurfaceShade(Surface s, out float sun)
     // A face that looks up takes more of the sky's hue (skyFlat) than an upright one (skyUp): the night's ultramarine on the ground, the walls' own
     // hues kept. It comes in from a tilt of 26 degrees (n.y 0.9) to flat, so the pitched roofs (30 degrees and more) keep their own colour too.
     // On the clear night what has a colour of its own, the brown planks of a pier, takes the light of an upright face lying flat as well
-    const float own = nightBlue.w > 0.0 ? OwnColour(s.albedo) : 0.0;
+    const float own = nightBlue.w > 0.0 ? s.own : 0.0;
     const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0) * (1.0 - own));
     float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * s.occlusion;
     const float diffuse = saturate(dot(n, l));

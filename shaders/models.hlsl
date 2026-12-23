@@ -301,6 +301,7 @@ float4 PSMain(VSOut input) : SV_Target
         surface.position = input.worldPosition;
         surface.normal = n;
         // the style: the stone painted by hand and damp near the water (the city only: what keeps its own colour is left as it is)
+        surface.own = OwnColour(input.tone.rgb);
         surface.albedo = city ? CityAlbedo(input.tone.rgb, input.worldPosition, n, style) : input.tone.rgb;
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;
