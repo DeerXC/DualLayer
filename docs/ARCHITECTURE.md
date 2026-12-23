@@ -288,7 +288,7 @@ Pure functions, run as C++ by `test_style.cpp`.
 
 ### Rain
 
-On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` in `shaders/rain.hlsli`, `SurfaceShade`): the stone under it darker, over it the map of the sky at a coarse level and each lamp in a long narrow lobe (`FilmLamps`, the sea's `WaterLobe`), broken by the grain of the stone; it mirrors no building (screen-space reflections on wet ground are not in it, DESIGN 12.1).
+On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` in `shaders/rain.hlsli`, `SurfaceShade`): the stone under it darker, over it the map of the sky at a coarse level and each lamp in a long narrow lobe (`FilmLamps`, the sea's `WaterLobe`) in the peach the lamps have on a surface, its brightness limited (`RainFilmLimit`), broken by the grain of the stone; it mirrors no building (screen-space reflections on wet ground are not in it, DESIGN 12.1).
 `shaders/rain_drops.hlsl` draws the rain of B: instanced quads made from vertex ids, fixed in the world, kept off by the shelter read from the moon's shadow map.
 
 ### The last pass

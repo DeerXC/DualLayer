@@ -350,6 +350,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The storm's zenith is held to the chroma of its rule, 0.02 to 0.03 (2026-12-23; `tests/test_style.cpp` TestLightingSets, DESIGN 6.11).
 - The blue of the clear night falls near a lit lamp, so the quay keeps its stone's colour and the tower and the cliff are the bluest (2026-12-23; `shaders/surface.hlsli`, `LampUsed`, DESIGN 6.11).
 - The sea mirrors no stars, its strokes of light differ in length and gaps, and the stars gather less (2026-12-23; `shaders/seawaves.hlsli`, `shaders/sky.hlsli`, DESIGN 6.6, 6.11).
+- A lamp's streak on wet planks has a limit, and the film of water darkens the stone less (2026-12-23; `shaders/rain.hlsli`, ARCHITECTURE, Rain).
 
 ## m1-models (done, 2026-11-17)
 

@@ -82,7 +82,7 @@ float3 FilmLamps(float3 p, float3 n, float3 v)
             sum += lampTint[i].xyz * (reach * reach * WaterLobe(n, v, toLamp / metres, float2(RAIN_FILM_LONG, RAIN_FILM_WIDE)));
         }
     }
-    return sum * (RAIN_FILM_LAMP * RainFilmGrain(p.x, p.z));
+    return RainFilmLimit(LeanToHue(sum, lampLight.rgb, 1.0) * RAIN_FILM_LAMP) * RainFilmGrain(p.x, p.z);
 }
 
 // The light the surface sends to the eye, before the air (ThroughAir). `sun`: what the shadow, the clouds and the contact shadow leave of the sun there. The debug

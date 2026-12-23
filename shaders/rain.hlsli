@@ -200,8 +200,9 @@ float3 RainReflect(float3 sky, float wetness)
 
 #define RAIN_FILM_SIZE 5.0f   // UNITS: metres: the size of the places where more or less water stands on level stone ...
 #define RAIN_FILM_LEAST 0.45f // ... and the film between them, a part of that in them
-#define RAIN_FILM_DARK 0.25f  // the part of the stone's own light the water takes
+#define RAIN_FILM_DARK 0.08f  // the part of the stone's own light the water takes
 #define RAIN_FILM_LAMP 0.30f  // the strength of a lamp's image on the film ...
+#define RAIN_FILM_MOST 0.35f  // ... the brightness it comes near and never passes (RainFilmLimit) ...
 #define RAIN_FILM_LONG 0.014f // ... and its spread, the slope variance of the film along the view ...
 #define RAIN_FILM_WIDE 0.0015f // ... and across it: seen low over the ground the image is a long streak toward the eye
 
@@ -222,11 +223,18 @@ float RainFilmMirror(float nv)
     return 0.14f + 0.56f * pow(1.0f - saturate(nv), 2.5f);
 }
 
-// What the grain of the stone leaves of a lamp's streak at (x, z), 0.25 .. 1: the film dips between the grains, a hand wide and less.
+// What the grain of the stone leaves of a lamp's streak at (x, z), 0.1 .. 1: the film dips between the grains, a hand wide and less.
 float RainFilmGrain(float x, float z)
 {
-    const float n = 0.5f * (CloudNoise(x * 9.0f, z * 9.0f) + CloudNoise(x * 21.0f + 4.7f, z * 21.0f - 8.3f));
-    return lerp(0.25f, 1.0f, smoothstep(0.35f, 0.65f, n));
+    const float n = 0.5f * (CloudNoise(x * 14.0f, z * 14.0f) + CloudNoise(x * 33.0f + 4.7f, z * 33.0f - 8.3f));
+    return lerp(0.1f, 1.0f, smoothstep(0.40f, 0.70f, n));
+}
+
+// The image of a lamp `light` on the film, its brightness bent toward RAIN_FILM_MOST, its hue kept: under a lamp the image without a limit
+// burns to one flat sheet of gold.
+float3 RainFilmLimit(float3 light)
+{
+    return light / (1.0f + dot(light, float3(0.2126f, 0.7152f, 0.0722f)) / RAIN_FILM_MOST);
 }
 
 // The highlight of a wet face: a little shine where the surface had none, and a sharper one.

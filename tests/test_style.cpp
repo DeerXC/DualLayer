@@ -2157,6 +2157,11 @@ void TestRainWet()
     CHECK(thin >= RAIN_FILM_LEAST - 1.0e-4f && thick > 0.9f && thick <= 1.0f);
     CHECK(RainFilm(3.0f, 4.0f, 1.0f, 0.0f) == 0.0f && RainFilm(3.0f, 4.0f, 0.9f, 1.0f) == 0.0f && RainFilm(3.0f, 4.0f, 0.0f, 1.0f) == 0.0f);
     CHECK(RainFilmMirror(0.15f) > 2.0f * RainFilmMirror(0.6f) && RainFilmMirror(0.0f) < 0.75f);
+    // a lamp's image on the film: a faint one as it is, a strong one near a limit it never passes, its hue kept
+    const float3 image(0.9f, 0.6f, 0.3f);
+    CHECK(Near3(RainFilmLimit(image * 0.001f), image * 0.001f, 1.0e-5f));
+    CHECK(dot(RainFilmLimit(image * 100.0f), float3(0.2126f, 0.7152f, 0.0722f)) < RAIN_FILM_MOST);
+    CHECK(Near(RainFilmLimit(image).x / RainFilmLimit(image).z, 3.0f, 1.0e-4f));
     CHECK(RainMoonCore(0.0f) == 1.0f && RainMoonCore(1.0f) == 0.0f && RainMoonGlow(0.0f) == 1.0f && RainMoonGlow(1.0f) == 0.0f);
     CHECK(RainMoonCore(0.6f) < RainMoonCore(0.3f) &&
           RainMoonGlow(0.6f) == 0.0f); // no round light behind the deck, only its brighter edges
