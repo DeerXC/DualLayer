@@ -104,22 +104,25 @@ def head_parts(bent):
     return out + [rod(p, q, 0.014, IRON) for p, q in zip(line, line[1:])]
 
 
-def rag(p, way, fall, long, wide, colour, wave=1.0):
-    """A torn flag that the wind holds out from p toward `way` (radians round the upright), hanging `fall` under the level: strips edge to edge that ripple to one side and the
-    other, `long` in all and `wide`, and two tails of unequal length where it is torn."""
+SLANT = ((0.20, 0.60, 0.8), (0.35, 0.30, 0.8))                 # a torn end that narrows to one edge: two pieces one after the other (how far off the middle, across, long)
+FORK = ((0.25, 0.50, 0.6), (-0.25, 0.50, 1.4))                 # one torn into two tails side by side (the same three; all in widths of the flag)
+
+
+def rag(p, way, fall, long, wide, colour, wave=1.0, fork=False):
+    """A torn flag that the wind holds out from p toward `way` (radians round the upright), hanging `fall` under the level: strips edge to edge that ripple a little to one side
+    and the other, `long` in all and `wide`, and its torn end (SLANT or FORK)."""
     n = max(2, round(long / 0.09))
+    pieces = [(0.0, 1.0, long / n)] * n + [(off, across, reach * wide) for off, across, reach in (FORK if fork else SLANT)]
     out = []
-    for k in range(n + 1):
-        turn = way + wave * (0.30 if k % 2 else -0.22)
+    for k, (off, across, reach) in enumerate(pieces):
+        turn = way + wave * (0.10 if min(k, n) % 2 else -0.07)
         level = np.array([math.cos(turn), math.sin(turn), 0.0])
         d, up = (level * math.cos(f) + np.array([0.0, 0.0, -math.sin(f)]) for f in (fall, fall - 0.5 * math.pi))
-        width = wide * (1.0 - 0.04 * k)
-        for off, across, reach, spread in (((0.0, 1.0, long / n, 0.0),) if k < n else ((0.30, 0.38, 0.75 * wide, -0.10), (-0.27, 0.44, 1.25 * wide, 0.14))):
-            q = p + off * width * up
-            e = d * math.cos(spread) - up * math.sin(spread)
-            _s, at, _size, yaw, tilt, _c, _g = rod(q, q + reach * e, 0.01, colour)
-            out.append((CUBE, at, (0.010, across * width, reach + 0.006), yaw, tilt, tone(colour, 1.0 if k % 2 else 0.93), 0.0))
-        p = p + long / n * d
+        q = p + off * wide * up
+        _s, at, _size, yaw, tilt, _c, _g = rod(q, q + reach * d, 0.01, colour)
+        out.append((CUBE, at, (0.010, across * wide, reach + 0.006), yaw, tilt, tone(colour, 1.0 if k % 2 else 0.98), 0.0))
+        if k < n or not fork:                                              # (the two tails begin at one edge)
+            p = p + reach * d
     return out
 
 
@@ -177,7 +180,7 @@ def torn_parts():
     for k, (s, away, fall, long, wide, wave) in enumerate(((1.88, -0.12, 0.30, 0.36, 0.14, 1.0), (1.70, 0.25, 0.62, 0.18, 0.12, -1.0), (1.54, -0.25, 0.45, 0.36, 0.15, -1.0),
                                                            (1.36, 0.10, 0.75, 0.27, 0.12, 1.0), (1.20, -0.10, 0.55, 0.36, 0.13, 1.0))):
         out = 0.8 * A["radius"] * np.array([math.cos(pull + away), math.sin(pull + away), 0.0])
-        rags += rag(point(s, True) + out, pull + away, fall, long, wide, FLAGS[k % 3], wave)
+        rags += rag(point(s, True) + out, pull + away, fall, long, wide, FLAGS[k % 3], wave, fork=k in (1, 2))
     half = len(rope) // 2
     return rope[:half], rope[half:], end, rags
 
