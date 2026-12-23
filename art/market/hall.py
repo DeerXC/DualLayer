@@ -296,7 +296,7 @@ def room(b, Mm, h, moment, rng):
     else:                                                                              # B: a rag of the bunting where the trestle stood
         tu0, tu1, tv0, tv1, _ = spec.HALL_UPPER["furniture"]["trestle"]
         kit.pile(b, Mm["flag1"], tu0 + 0.9, 0.5 * (tv0 + tv1), f + 0.01, 0.45, 0.3, 0.12, rng, n=4)
-        pu = HS.column_xs()[0] - cx                                                    # under the pigeons' beam (finds 'hall pigeons'), what they left
+        pu = HS.column_xs()[0] - cx                                                    # under the first tie beam, what the pigeons on it left
         for _ in range(7):
             du, dv = rng.uniform(-0.3, 0.3), rng.uniform(2.0, h.d - 1.6)
             r = rng.uniform(0.06, 0.12)

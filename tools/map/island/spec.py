@@ -52,7 +52,7 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
 FALLEN_HOUSE = dict(over=0.4, eave=4.5, rise=1.6, eave_over=0.3, stump=0.45, stumps=(1.0, 1.5))   # the fallen house across a way (edges.fallen_house):
 # the footprint wider than the way, its eave over the higher end, the roof's rise and overhang; in B the stumps of its walls (their thickness, their two heights)
-TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
+TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's)
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0, wall=0.5)     # UNITS: metres; `wall`: the thickness of its walls (houses.church_shell)
 CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: from y to y, its height
 # The pews (parts/scenes.py pews): rows across the nave that face the altar, on both sides of an aisle on the door's line; `rows` the x of each row,
@@ -133,7 +133,7 @@ VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlo
          ((-4.5, 23.0), (-46.5, 5.0), 3.0)]     # the top of the lighthouse road (overlook 3) to the middle of the church (DESIGN 7.10; a fill house and a cypress of the re-roll stood in it)
 
 # --- the second street (docs/DESIGN.md 7.5, 7.12): roofs that are walked, the crate ladder, the gangway to the mole
-CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
+CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
 LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=2.2, thick=0.3, eave=0.3, pitch=40.0,
@@ -310,8 +310,8 @@ MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen
 MOLE_FOOT = -1.3                   # its foot in the water
 # --- the fair's lines (parts/fair.py hung, DESIGN 7.10): each (end, end, sag); an end is where the line should end: it becomes a hook on the wall drawn within
 # FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. Over the church square
-# three lines; across the sea stair two and across the west passage one, from house to house; over the market square five from the hooks in the hall's front (the
-# 'bunting hooks' of B, finds.py) down to poles along the square's south edge (until 2026-12-14 one line of 23 m from nothing to nothing).
+# three lines; across the sea stair two and across the west passage one, from house to house; over the market square five from the hooks in the hall's front
+# down to poles along the square's south edge (until 2026-12-14 one line of 23 m from nothing to nothing).
 CHURCH_BUNTING_Z = 30.8
 FAIR_LINES = (((-40, 8.5, CHURCH_BUNTING_Z + 1.0), (-27, 0, CHURCH_BUNTING_Z), 0.8), ((-40, 0.5, CHURCH_BUNTING_Z + 0.5), (-27, 7, CHURCH_BUNTING_Z + 0.6), 0.7),
               ((-36, 12, CHURCH_BUNTING_Z + 0.6), (-30, -2, CHURCH_BUNTING_Z), 0.6),
@@ -388,18 +388,18 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 # degrees (DESIGN 6.12), (d / 2 + eave) tan 40 high, its ridge (w - d) / 2 each way. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
 # that stop the body (u0, u1, v0, v1, top): his bed and his cupboard along the west wall, the stove in the north-east corner, his chest under a south window; the table is a prop (finds 'hut supper').
-# B: outside, the storm's line is the harbour's (ART harbour storm); inside it is HUT_ROOM tide.
+# B: outside, the storm's line is the harbour's (ART harbour storm); inside it is `room` tide.
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=2.2, ridge=0.3, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
            bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8),
            # one piece as tall as the door, so that the room is not all under a hip: his cupboard on the west wall past the bed's head,
            # short of the high shelf; his sea chest under the south-east window
-           cupboard=(-2.1, -1.55, 2.45, 3.4, 2.0), chest=(0.5, 1.7, 0.4, 0.9, 0.5))
-# What the room of the hut holds besides its solids, in the frame of the hut (heights over its floor; art/harbour/hut.py draws it): the middle of his table (a prop
-# of the finds), the high shelf on the north wall (u of its middle, its top, its size along u and v; drawn only), the line the storm's sea left inside in B (`tide`
-# over the floor) and his low shelf of drowned things on that line (u, v; the finds' 'hut shelf')
-HUT_ROOM = dict(table=(0.4, 2.2), shelf=-1.0, shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85))
+           cupboard=(-2.1, -1.55, 2.45, 3.4, 2.0), chest=(0.5, 1.7, 0.4, 0.9, 0.5),
+           # What the room of the hut holds besides its solids, in the frame of the hut (heights over its floor; art/harbour/hut.py draws it): the middle of his table (a prop
+           # of the finds), the high shelf on the north wall (u of its middle, its top, its size along u and v; drawn only), the line the storm's sea left inside in B (`tide`
+           # over the floor)
+           room=dict(table=(0.4, 2.2), shelf=-1.0, shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0))
 GATE_STAND = (-23.4, -27.2)                              # where a body stands to look at the sea gate, on the west quay
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
 # The sea gate (solids/gate.py), shut: two square stone piers, an iron truss between their caps carrying the pulleys, the portcullis hung on two chains with a
@@ -429,7 +429,7 @@ REWARD = {
     'pier': "the fisherman mending his net and the fair's boats along the pier (a story)",
     'slip': 'the old cradle and the fair\'s crates at the slip head (a story)',
     'hallin': 'the market hall inside: ledgers on the counter (Q2 clue, a story)',
-    'cliffpath_n': "the north landing: the whole north cliff in one view, and the keeper's boat (a story)",
+    'cliffpath_n': "the north landing: the whole north cliff in one view (an overlook)",
     'northlow': "the west end of the lower lane: a step over the north cliff and the sea, the child's chalk mark on the last wall (a story)",
     'lighthouseroad': 'the lighthouse door (the finale)',
     'shedroof': 'the roofs of the boat sheds: the whole harbour from above (an overlook) and a coil of rope (a story)',

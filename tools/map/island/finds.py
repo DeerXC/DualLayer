@@ -8,24 +8,17 @@ One row is one thing in one place, in the moments it is in. Its kind says how th
     reward    a clue that is a reward of exploring (7.7): only on a way that is not the obvious one
     mark      a mark of the child (8.11) or of a person, read, and a line of the notebook of Q4
     landmark  a thing the picture of a question needs, which the game already has (the gate, the crane)
-    way       a way that only one moment has (it is geometry; this row names it for the plan)
+    way       a way made of things (the fair's crates; it is geometry, this row names it for the plan)
 `prop` names the builder of island/parts/scenes.py; `look` what a mark is drawn as (island/parts/looks.py: on a wall or on its floor); `read` is the line of a mark, in English: it is the key of its Japanese in data/text_ja.tsv (tests/test_text.cpp).
 Positions are in the plan of the island (x east, y north, z up): `q(x, d)` is the point of the quay `d` metres behind its edge over the water.
 A row gives no height: a find stands on what holds it (`settle`, DESIGN 7.10). With no `on` that is the floor of the plan under its place: the floor of the house it is in, else
 the way it is on, else the drawn ground. `on` names any other floor: 'roof:<tag>' the roof of a house, 'way:<id>' one way where two cross, or a floor of spec.FLOORS (the mole, the
 upper hall, the belfry); `over` lifts it from that floor (a box on a table). So when the ground or a way is drawn again, the finds go with it.
 """
-import math
 from dataclasses import dataclass, field
 
 from . import spec
 from .terrain import quay_face
-
-
-def hut_xy(key):
-    """(x, y) of a point (u, v) of spec.HUT_ROOM in the frame of the lock keeper's hut (u east from its middle, v north from its south wall)."""
-    u, v = spec.HUT_ROOM[key]
-    return spec.HUT['c'][0] + u, spec.HUT['c'][1] - spec.HUT['d'] / 2 + v
 
 
 def q(x, d):
@@ -73,10 +66,8 @@ def harbour():
     a(F('fair boats', 'story', 9.9, -35.6, 'A', "the fair's boats moored along the pier, a net half mended on its deck", prop='net_mender'))
     a(F('fisherman', 'person', 8.5, -36.6, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))
     a(F('mole lanterns', 'story', -9.0, -44.3, 'A', "the fair's paper lanterns along the mole", on='mole', prop='paper_lanterns', length=18.0))
-    a(F('mole gulls', 'story', -9.0, -46.0, 'B', 'gulls nesting in the parapet of the mole', on='mole', over=spec.MOLE_WALL['height'], prop='nest'))
     a(F('mole view', 'view', 20.0, -44.7, 'AB', 'the whole town from the mole: harbour, market, lanes, the bell tower and the lighthouse', on='mole'))
     a(F('mole boy', 'person', 46.0, -36.7, 'A', 'a boy fishing off the mole, his line in the water', on='mole', prop='person', coat='boy', facing=3.0, read='THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.'))
-    a(F('mole line', 'story', 46.0, -36.7, 'B', 'his line, still tied to the ring, in the weed', on='mole', prop='ring_line'))
     a(F('mole lamp', 'story', 33.0, -42.1, 'AB', 'the harbour lamp half way along the mole: lit in A, its glass broken in B', on='mole', prop='mole_lamp'))
     # ---- the quay: the fair in A, its marks in B
     a(F('quay stall w', 'story', *q(-17.0, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', awning='red'))
@@ -84,13 +75,9 @@ def harbour():
     a(F('quay stall e', 'story', *q(20.5, 5.3), 'A', 'a stall of nets and floats', prop='stall', awning='gold'))
     a(F('fair crowd', 'person', *q(-14.0, 1.2), 'A', 'two women at the rail, watching the shut gate', prop='person', coat='woman', facing=3.14, read='TWO WOMEN: THE GATE IS SHUT AND THE BOATS ARE WAITING. THE ORDER CAME FROM ABOVE, THEY SAY.'))
     a(F('quay barrels', 'story', *q(36.2, 5.8), 'AB', 'barrels of the fair (A); the same barrels, burst and white with salt (B)', prop='barrels'))
-    a(F('quay pots', 'story', *q(-19.0, 5.6), 'B', 'a quay garden: pots of herbs and a cat, kept by the people who stayed', prop='planters', wild=True))
-    a(F('what lasts', 'story', 9.2, -31.0, 'B', 'black piles stand, pale posts are stubs: what lasts (10.7)', prop='pile_marks'))
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 'AB', "A: the fair's boats waiting inside the shut gate; B: their rings, empty", prop='rings'))
     a(F('hut supper', 'story', -27.0, -23.0, 'A', "the lock keeper's supper on the table, a second chair pulled out", prop='table_supper', plates=2))
-    a(F('hut shelf', 'story', *hut_xy('drowned'), 'B', "his low shelf of drowned things on the tide line: a boot, a bottle, a child's shoe", prop='shelf'))
-    a(F('hut table', 'story', -27.0, -23.0, 'B', "his table, the cloth stained by the sea that stood over it", prop='table_supper', plates=0))
     # ---- the harbour office
     a(F('office stove', 'story', 4.2, -13.0, 'AB', 'the stove of the ground floor (a solid of solids/office.py, drawn by art/harbour/office.py): a kettle on it (A), rusted, the kettle gone (B)'))
     a(F('office press', 'story', 0.2, -13.0, 'B', 'the press on the north wall of the upper room (a solid of solids/office.py, drawn by art/harbour/office.py)', on='office_upper'))
@@ -100,15 +87,10 @@ def harbour():
     a(F('corner man', 'person', -4.3, -14.3, 'A', 'an old man on the roof, a pipe, looking at the sea', on='roof:corner', prop='person', coat='elder', facing=-1.6, read='THE OLD MAN: A BAD SKY TONIGHT. MY KNEES KNOW IT BEFORE THE GLASS DOES.'))
     a(F('corner supper', 'story', -4.95, -13.0, 'B', 'a table set for supper, under the tide line on the wall: the family never sat down', on='corner_upper', prop='table_supper', plates=3))
     a(F('corner lamp', 'story', -5.4, -12.7, 'B', 'a lamp lit by someone who stayed', on='corner_upper', prop='lamp_stand'))
-    a(F('corner ruin', 'way', -4.95, -19.5, 'B', 'the corner house fell in: its rubble climbs to the first floor, its back wall to the lane', over=spec.CORNER['ledge']))
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
     a(F('crates', 'way', 29.0, -21.3, 'A', "the fair's crates, stacked to the roof of the second shed: the ladder of A", on='crate'))
-    a(F('crate marks', 'story', 30.4, -21.4, 'B', 'pale stubs and rope ends where the crates stood: raw timber is gone in B (10.7)', prop='stubs'))
-    a(F('loft nets', 'story', 25.1, -15.0, 'B', 'the nets fallen from their rusted hooks in the loft, shut off since the second shed fell (art/harbour/loft.py)', on='roof:shed1'))
     a(F('shed roofs view', 'view', 32.7, -19.0, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)', on='roof:shed2'))
     a(F('shed rope', 'story', 34.5, -17.0, 'AB', 'a coil of tarred rope (it lasts) beside a pale stub (rotted)', on='ground', prop='rope_coil'))
-    a(F('east shed', 'way', 36.2, -20.5, 'B', 'the east shed fell in: its rubble is a ramp from the quay to the roofs', over=2.0))
-    a(F('east shed nest', 'story', 36.8, -15.6, 'B', 'a bench and a brazier made of boat timber by the people who stayed', on='roof:shed3', prop='brazier', against_wall=True))
     a(F('sea roof view', 'view', 20.3, -11.4, 'AB', 'the sea stair from above, the market terrace and the clock of the hall', on='roof:sea_roof'))
     a(F('sea roof garden', 'story', 20.3, -13.2, 'AB', 'a bench, a telescope on a post, planters (A); the same, wild (B)', on='roof:sea_roof', prop='planters', wild=None))
     a(F('sea roof bench', 'story', 21.6, -12.0, 'AB', 'a bench facing the stair', on='roof:sea_roof', prop='bench', against_wall=True))
@@ -118,9 +100,7 @@ def harbour():
     a(F('east stair cat', 'story', 42.0, -23.4, 'AB', 'the lamp at the foot of the east stair: a cat on the step (A); its saucer (B)', prop='cat_saucer'))
     # ---- the warehouse lane
     a(F('lane nets', 'story', -11.8, -11.08, 'A', "nets hung across the lane from wall to wall, drying: the way ducks under them", prop='nets_hung', span=3.0))
-    a(F('lane hooks', 'story', -11.8, -11.08, 'B', 'the rusted hooks of the nets and the tide line on the wall', prop='hooks_row', up=0.4, band=0.2))
     a(F('chalk 1', 'mark', 4.6, -10.3, 'AB', "the child's first chalk mark on the lane wall: a house with a ladder and a star", 'Q4', look='chalk 1', read="CHALK ON THE WALL: A SMALL HOUSE, A LADDER, A STAR. THE CHILD'S HAND."))
-    a(F('lane lamp', 'story', 23.2, -8.9, 'B', 'a lamp lit on a doorstep: the net mender lives here still', prop='lamp_stand'))
     a(F('warehouse doors', 'story', 40.0, -9.3, 'AB', 'barrels of the fair (A); the doors burst by the sea, salt on the stone (B)', prop='barrels'))
     a(F('mule trough', 'story', -13.0, -11.6, 'AB', 'a trough and a ring for the mules: the mule road begins', prop='trough', against_wall=True))
     return f
@@ -135,23 +115,17 @@ def market():
     a(F('mason', 'person', 25.6, -8.0, 'A', 'the mason at the foot of the stall stair, looking up at the cracked lintel', question='Q2', prop='person', coat='mason', facing=-0.6, read='THE MASON: THE LINTEL IS CRACKED. AFTER THE FAIR I WILL MEND IT. UNTIL THEN TIMBER WILL HOLD.', district=d))
     a(F('stone pile', 'story', 24.0, -8.4, 'A', "the mason's pile of cut stone", question='Q2', prop='stone_pile', district=d))
     a(F('apple stack', 'story', 21.9, -8.9, 'A', "a crate of the fair's apples", on='square', question='Q2', prop='crates', district=d))
-    a(F('buried stair', 'landmark', 26.2, -4.0, 'B', 'the stall stair filled to its vault: the picture of Q2', district=d))
     a(F('prop stub', 'clue', 28.28, -4.46, 'B', 'the rotted stub of the timber prop under the fallen lintel', 'Q2', look='stub', read='A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.', district=d))
-    a(F('bunting hooks', 'story', 15.0, -3.8, 'B', 'the hooks of the fair\'s bunting in the front of the market hall, a rag of it still', prop='hooks_row', up=4.3, district=d))
     a(F('hall arch', 'clue', 15.0, -2.6, 'B', 'the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.', district=d))
     a(F('ledgers', 'story', 13.9, 0.2, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', on='hall_upper', district=d))
     a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, district=d))
-    a(F('hall pigeons', 'story', 9.5, 0.6, 'B', 'pigeons in the rafters, a table gone to splinters', on='hall_upper', prop='nest', lift=spec.HALL_UPPER['wall'], along=math.pi / 2, district=d))   # on the first tie beam (landmarks.market_hall)
     a(F('hall clock', 'landmark', 15.0, 2.2, 'AB', 'the clock of the hall, stopped (B)', on='hall_upper', district=d))
     a(F('hall shrine', 'story', 14.0, 5.2, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
-    a(F('lemon tree', 'story', 29.5, 5.0, 'B', 'a lemon tree grown through the roof of a house, fruit on it', prop='lemon_tree', district=d))
     a(F('chalk 2', 'mark', 23.5, 5.0, 'AB', "the child's second mark: the same house, now with a boat", 'Q4', look='chalk 2', read='CHALK: THE SAME LITTLE HOUSE, AND NOW A BOAT BESIDE IT. THE CHILD WAS HERE.', district=d))
     a(F('orchard ladders', 'story', 39.6, -7.0, 'A', "olive pickers' ladders and baskets", on='orchard1', prop='ladders_baskets', district=d))
-    a(F('orchard wild', 'story', 39.6, -7.0, 'B', 'wild grass, a ladder fallen, a basket green with moss', on='orchard1', prop='ladders_baskets', wild=True, district=d))
     a(F('mason wall', 'reward', 40.0, -2.4, 'B', "the mason's stone garden wall, standing, his mark cut in its cap", 'Q2', on='orchard2', look='cap stone', read="THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.", district=d))
     a(F('orchard view', 'view', 40.0, 0.8, 'AB', 'the top of the orchard: the east cove and the sea', on='orchard3', district=d))
-    a(F('market shop sign', 'story', 0.2, -5.6, 'B', "a shop sign in the rubble of the fallen house of the market", prop='signpost', district=d))
     a(F('niche', 'story', -6.4, -6.6, 'AB', 'a niche with a candle half way up the west steps', prop='shrine', district=d))
     a(F('orchard gate', 'story', 35.9, -2.4, 'AB', 'a gate into the orchard: open (A), off its hinges (B)', prop='gate', district=d))
     return f
@@ -161,7 +135,6 @@ def church():
     f = []
     a = f.append
     d = 'church'
-    a(F('ringer chair', 'story', -38.2, 10.8, 'B', 'the ringer\'s chair, where he left it; a candle on the sill', prop='chair', district=d))
     a(F('tally', 'story', -38.8, 7.9, 'AB', 'the ringer\'s tally on the wall: a stroke for every bell he rang', prop='tally', district=d))
     a(F('belfry view', 'view', -37.0, 9.5, 'AB', 'the belfry: the whole island from the bell, in every direction (the best view of the game)', on='belfry', district=d))
     a(F('bell', 'landmark', -37.0, 9.5, 'AB', 'the bell, whole, hanging in its tower: it rings once at noon (DESIGN 3.12)', on='belfry', over=0.7, district=d))
@@ -170,7 +143,6 @@ def church():
     a(F('mule bells', 'story', -20.0, -11.5, 'AB', 'a trough and a ring on the mule road, a bell on a post for the mules', prop='trough', district=d))
     a(F('mule bend view', 'view', -31.8, -11.8, 'AB', 'the bend of the mule road: the harbour far below, the sea and the cliff of the headland ahead', district=d))
     a(F('mule shrine', 'story', -35.5, -6.4, 'AB', 'a shrine in the wall at the turn of the mule road: a candle, a ribbon, a coin', prop='shrine', district=d))
-    a(F('road lemon', 'story', -19.7, 2.7, 'B', 'a lemon tree grown out of a wall of the church road, fruit on it', prop='lemon_tree', district=d))
     a(F('road bench', 'story', -23.7, 6.4, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', district=d))
     a(F('grave candles', 'story', -54.7, 10.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
     a(F('cemetery view', 'view', -51.6, 13.3, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
@@ -199,7 +171,6 @@ def summit():
     a(F('chalk map', 'clue', 5.5, 7.3, 'A', "the child's room in the keeper's cottage: a chalk map on the wall marked ひみつきち (a hideout), the bell tower drawn on it", 'Q4',
         look='chalk map', read='A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.', district=d))
     a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))   # 1 m clear of the north wall and the door's line: the way from the door to the chalk map
-    a(F('cottage gulls', 'story', 6.0, 9.4, 'B', 'the roof half down: gulls nest in the rafters of the keeper\'s house', prop='nest', lift=spec.COTTAGE['wall'] + spec.TIE, district=d))   # on the second tie beam (q4.cottage)
     a(F('child lantern', 'clue', B['x'] + 0.2, B['crates'][0] - 0.6, 'A', "the child's paper lantern, gone out, at the foot of the crates (the thing `child's lantern`, parts/q4.py)", 'Q4', on='bell_cellar', district=d))
     a(F('chalk 5', 'mark', B['x'], 16.2, 'AB', "the child's last chalk mark, on the wall of the bell stair: an arrow pointing down", 'Q4',
         look='chalk 5', read='CHALK ON THE WALL OF THE STAIR: AN ARROW POINTING DOWN, AND A SMALL LIGHT. THE TRAIL OF THE CHILD ENDS HERE.', district=d))
@@ -210,21 +181,17 @@ def summit():
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
     a(F('lane washing', 'story', 36.1, 24.5, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
-    a(F('lane posts', 'story', 20.0, 37.5, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', up=0.8, band=0.4, district=d))
     a(F('lane shrine', 'story', 6.1, 36.4, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
-    a(F('north lane lamp', 'story', 19.6, 36.4, 'B', 'a lamp on a doorstep of the lower lane: someone stayed', prop='lamp_stand', district=d))
     a(F('well court', 'story', 8.6, 27.6, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
     a(F('well woman', 'person', 10.0, 28.5, 'A', 'a woman at the well, filling a jar for the night', prop='person', coat='woman', facing=4.1, read='THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.', district=d))
     a(F('well bench', 'story', 7.2, 27.9, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
-    a(F('fallen rubble', 'story', -26.0, 41.4, 'B', 'the rubble of the fallen house, a child\'s toy boat on a stone', prop='stone_pile', district=d))
     a(F('arch washing', 'story', -17.0, -10.9, 'A', 'nets hung across the mule road below the bend, from wall to wall, to duck under', prop='nets_hung', span=3.0, district=d))
     a(F('keeper bench', 'story', -13.7, 26.2, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))
     a(F('north landing view', 'view', 4.3, 49.5, 'AB', 'the north landing: the whole north cliff in one view, the sea beyond', district=d))
-    a(F('landing boat', 'story', 6.1, 51.2, 'B', "the keeper's boat, hauled up at the north landing: its ribs", prop='boat_ribs', district=d))
     return f
 
 
-SOLID_PROPS = frozenset({'bench', 'stall', 'table_supper', 'barrels', 'trough', 'well', 'crates', 'brazier', 'altar', 'pews', 'ledger_desk'})      # (what is higher than a step: a pile of stones, a net and the rails of a cradle are walked over)
+SOLID_PROPS = frozenset({'bench', 'stall', 'table_supper', 'barrels', 'trough', 'well', 'crates', 'altar', 'pews', 'ledger_desk'})      # (what is higher than a step: a pile of stones, a net and the rails of a cradle are walked over)
 
 
 def beside_ways(finds, t):

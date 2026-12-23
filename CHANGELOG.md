@@ -355,6 +355,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The top terrace of the orchard is closed to the north, and no terrace is hollow (2026-12-23; `art/market/ground.py`).
 - The planks and every other wood are a warm brown that the clear night leaves brown, and the houses stand on light stone feet (2026-12-23; `tools/map/island/mesh.py`, `spec.PLAIN`, `OwnColour` in `shaders/lighting.hlsli`, DESIGN 6.2, 6.11, 6.12).
 - The clear night has a brighter, bluer sky and blue air on what stands far off; the fog's start and height belong to each set of light (2026-12-23; `[light.clear]`, `FogUnderSky`, DESIGN 6.3, 6.11).
+- 26 finds of the night alone, left from the ruined world, are gone from the table (2026-12-23; `tools/map/island/finds.py`).
 
 ## m1-models (done, 2026-11-17)
 

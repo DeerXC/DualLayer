@@ -244,7 +244,7 @@ def in_the_air(tw):
 
 def on_a_roof(tw, blds, floors=()):
     """Rule `stands`, the second half: loose things over the footprint of a house at the height of its eave or higher: (house, x, y, z, size, roles, triangles).
-    Not on a roof that the plan names as a floor (`floors`, the tags of the houses: a terrace with a parapet, the walked roofs of the sheds), and not the
+    Not on a roof that the plan names as a floor (`floors`, the tags of the houses: lots.QUAY_ROW walk, a terrace with a parapet, and the sheds, the second street), and not the
     art's own timber of a house (the rafters of a ruin are the house)."""
     r = tw.rules
     loose = [k for k in range(1, tw.n) if tw.held[k] and tw.piece_role[k] in r['loose']]
@@ -362,7 +362,7 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
             g = float(T.height_at(t['Hc'], x, y)) if T.X0 < x < T.X1 and T.Y0 < y < T.Y1 else float('nan')
             found.setdefault(('air', '    %7.1f %7.1f %6.1f  %4.1f m over the ground, %4.1f m across, %4d triangles of %s  (%s)' % (
                 x, y, z, z - g, size, tris, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
-        for house, x, y, z, size, roles, tris in sorted(on_a_roof(tw, blds, {f.on[5:] for f in t['finds'] if f.on.startswith('roof:')})):
+        for house, x, y, z, size, roles, tris in sorted(on_a_roof(tw, blds, {b.get('tag') for b in blds if b.get('walk') or b['kind'] == 'shed'})):
             found.setdefault(('roof', '    %7.1f %7.1f %6.1f  on %s, %4.1f m across, %4d triangles of %s  (%s)' % (
                 x, y, z, house, size, tris, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
         for x, y, z, length, free, head in ls:

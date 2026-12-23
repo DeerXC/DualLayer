@@ -133,17 +133,12 @@ bool Stand(const World& w, int state, float x, float up, float z, float& feetY)
     return body.Grounded() && std::fabs(body.Feet().x - x) < 0.6f && std::fabs(body.Feet().z - z) < 0.6f;
 }
 
-/// The finds known not to be a floor in the night: their rubble (a ramp, a climb to the first floor) is no prop of the storm state in the town file,
-/// which holds the one island in every state. Each is printed and must still fail, so that a fix is seen and the line removed.
-const char* const kNightOpen[] = {"corner ruin", "east shed"};
-
 void TestFinds(const World& w)
 {
     const std::vector<Row> rows = ReadRows();
     CHECK(rows.size() >= 40);
     int stood = 0;
     int bad = 0;
-    int open = 0;
     for (const Row& r : rows)
     {
         for (int state = 0; state < dl::scene::kStateCount; ++state)
@@ -155,27 +150,16 @@ void TestFinds(const World& w)
             float y = 0.0f;
             const bool ok = Stand(w, state, r.at.x, r.at.y, r.at.z, y) && std::fabs(y - r.at.y) < 0.6f;
             ++stood;
-            bool known = false;
-            for (const char* id : kNightOpen)
-            {
-                known = known || (state == dl::scene::kStateStorm && r.id == id);
-            }
-            if (known)
-            {
-                ++open;
-                CHECK(!ok);
-            }
             if (!ok)
             {
-                bad += known ? 0 : 1;
-                std::printf("  not a floor in state %d%s: %s (%s) at %.1f %.1f %.1f, the body ends at %.2f\n", state, known ? " (known open)" : "",
-                            r.id.c_str(), r.kind.c_str(), static_cast<double>(r.at.x), static_cast<double>(r.at.y), static_cast<double>(r.at.z),
-                            static_cast<double>(y));
+                ++bad;
+                std::printf("  not a floor in state %d: %s (%s) at %.1f %.1f %.1f, the body ends at %.2f\n", state, r.id.c_str(), r.kind.c_str(),
+                            static_cast<double>(r.at.x), static_cast<double>(r.at.y), static_cast<double>(r.at.z), static_cast<double>(y));
             }
         }
     }
-    std::printf("  finds stood on: %d, not a floor: %d, known open: %d\n", stood, bad, open);
-    CHECK(stood > 20 && bad == 0 && open == static_cast<int>(std::size(kNightOpen)));
+    std::printf("  finds stood on: %d, not a floor: %d\n", stood, bad);
+    CHECK(stood > 20 && bad == 0);
 }
 
 /// The height of the highest floor at (x, z) up to `top`; -1000 when there is none.
