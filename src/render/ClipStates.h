@@ -69,7 +69,7 @@ public:
     /// UNITS: seconds since the feet left the ground (0 on the ground).
     float AirSeconds() const { return m_airSeconds; }
     /// Where the gait goes on after the move left this frame: true once, with the phase its clip ends at and the metres
-    /// the clip still had to go (0 when it was shown to its end).
+    /// the clip still had to go (0 when it was shown to its end, below 0 when the body is past it).
     bool TakePhase(float& phase, float& metres);
     /// The frame of the present node's clip (SampleClipAt).
     float MoveFrame() const { return m_moveFrame; }
@@ -100,6 +100,8 @@ private:
         float v0 = 0.0f;
     };
     void Enter(const MotionEdge& edge, const MotionInput& in);
+    /// True when the present clip is over: shown to its last frame; by the metres, when this frame's go past its end.
+    bool Ended(const MotionInput& in) const;
     /// The numbers of the graph's conditions, as `edge` sees them.
     GraphValues Values(const MotionInput& in, const MotionEdge& edge) const;
     void MeasureOffsets(const ClipPose& target);

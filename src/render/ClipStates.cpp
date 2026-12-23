@@ -46,6 +46,17 @@ bool ClipStates::Set(MotionGraph graph, const ClipGait& clips, std::string& erro
     return true;
 }
 
+bool ClipStates::Ended(const MotionInput& in) const
+{
+    if (Clip() == nullptr)
+    {
+        return false;
+    }
+    // by the metres the end is known before it is shown: held on it for a frame, the figure would stand still at a run
+    return Node().clock == MotionClock::Travel ? m_moveTravel + in.moved >= Clip()->travel.back()
+                                               : m_moveFrame >= LastFrame(Clip());
+}
+
 GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) const
 {
     GraphValues v{};
@@ -56,7 +67,7 @@ GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) co
     flag(GraphValue::Back, in.turningBack);
     flag(GraphValue::Shift, in.shift);
     flag(GraphValue::Squat, in.squatting);
-    flag(GraphValue::Done, Clip() != nullptr && m_moveFrame >= LastFrame(Clip()));
+    flag(GraphValue::Done, Ended(in));
     const SkinClip* next = m_clips[static_cast<std::size_t>(edge.to)];
     flag(GraphValue::Fits, next != nullptr && in.brakeLeft > 0.0f && in.brakeLeft <= next->travel.back());
     set(GraphValue::Air, m_airSeconds);
@@ -107,6 +118,10 @@ void ClipStates::Enter(const MotionEdge& edge, const MotionInput& in)
         // by the time left and not the clip's travel: a turn goes back over its own way
         const float seconds = (LastFrame(left) - m_moveFrame) / left->fps;
         m_phaseMetres = std::max(0.0f, seconds) * in.speed;
+        if (Node().clock == MotionClock::Travel && Ended(in))
+        {
+            m_phaseMetres = left->travel.back() - m_moveTravel - in.moved; // past the end: the gait is as far on
+        }
     }
     m_at = edge.to;
     m_fade = 0.0f;

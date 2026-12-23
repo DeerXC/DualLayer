@@ -6,7 +6,9 @@
 // the air at once and from the foot the gait has behind, a fall only after a moment (a frame off the ground at the lip of a
 // step does not); the ground after the air is a landing: in motion the gait's, which ends when its weight has died away, at
 // rest a clip of its own, which keys or a jump cut short. From the top of its arc each leap comes down in a clip with the
-// foot it lands on; a longer drop goes back to the fall. The fades: a change shows one frame on from the pose shown before it (no pop), half way the pose is half way,
+// foot it lands on; a longer drop goes back to the fall. At a run's speed the landing after it has a clip too, by the
+// metres moved, which hands its next foot to the gait and gives way to a stop, a turn back, a jump or a squat; slow or from
+// high up it is the gait's. The fades: a change shows one frame on from the pose shown before it (no pop), half way the pose is half way,
 // at the end the new node's pose; a change in the middle of a fade starts from what was shown then; the IK's weight and
 // the landing's dip fade the same way. A clip played once starts at its sync frame and holds its last. A brake from a run
 // shows one of four stops by the gait's quarter, at the frame with as far to go as the body (never back), plays on by time
@@ -95,7 +97,7 @@ dl::SkinClip Move(const std::string& name, int frames, float step, float most, f
 }
 
 /// The shipped graph on clips built in memory: a stop goes 0.8 m by frame 8 and is still to frame 10, a start 1 m in 10
-/// frames, a turn half a circle in 10.
+/// frames, a landing in the run 1.4 m in 10, a turn half a circle in 10.
 struct Figure
 {
     dl::ClipGait gait;
@@ -115,6 +117,7 @@ struct Figure
             clips.push_back(Move("shift" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("jump" + side, 6, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("jump_reach" + side, 4, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("land_run" + side, 11, 0.14f, 1.4f, 0.0f));
         }
         clips.push_back(Move("squat", 5, 0.0f, 0.0f, 0.0f));
         clips.push_back(Move("squat_low", 5, 0.0f, 0.0f, 0.0f));
@@ -264,6 +267,92 @@ void TestComingDown()
     CHECK(drop.Shows("jump_down"));
     CHECK(drop.states.Update(Off(0.61f, true)) && drop.Shows("jump_up"));
     CHECK(!drop.states.Update(Off(0.1f, true)) && drop.Shows("jump_up"));
+}
+
+/// `f` jumped out of a run off the leg `right`, over the top of the arc and down to the frame before the ground.
+void LeapAndReach(Figure& f, bool right)
+{
+    MotionInput off = Off(0.1f, true);
+    off.cycle = right ? 0.7f : 0.3f;
+    RunOneFrame(f);
+    for (int k = 0; k < 6; ++k)
+    {
+        f.states.Update(off);
+    }
+    CHECK(f.Shows(right ? "jump_reach_r" : "jump_reach_l"));
+}
+
+void TestLandingInTheRun()
+{
+    MotionInput down = Ground(0.016f); // the first frame on the ground, the keys held
+    down.speed = 4.4f;
+    down.wishSpeed = 4.4f;
+    down.moved = 0.07f;
+    down.landWeight = 0.63f;
+    for (const bool right : {false, true})
+    {
+        Figure f;
+        LeapAndReach(f, right);
+        CHECK(f.states.Update(down) && f.Shows(right ? "land_run_r" : "land_run_l"));
+        CHECK(Near(f.states.MoveFrame(), 0.5f, 1e-3f)); // by the metres moved
+        CHECK(Near(f.states.Dip(1.0f), 0.0f));          // the clip bends the knee itself
+        float phase = -1.0f;
+        float metres = 1.0f;
+        CHECK(f.states.TakePhase(phase, metres) && Near(phase, right ? 0.0f : 0.5f)); // the foot that lands
+        MotionInput on = down;
+        on.moved = 0.63f;
+        CHECK(!f.states.Update(on) && Near(f.states.MoveFrame(), 5.0f, 1e-3f));
+        CHECK(Near(f.states.IkWeight(), 1.0f, 0.5f));
+        on.moved = 0.8f; // 0.1 m past the end: the gait goes on with the other foot, as far on
+        CHECK(f.states.Update(on) && f.Shows("ground"));
+        CHECK(f.states.TakePhase(phase, metres) && Near(phase, right ? 0.5f : 0.0f) && Near(metres, -0.1f, 1e-3f));
+    }
+    // slow, from high up or with no key held: the gait's landing
+    const auto lands = [](MotionInput in)
+    {
+        Figure f;
+        LeapAndReach(f, false);
+        f.states.Update(in);
+        return f.states.Node().name;
+    };
+    MotionInput other = down;
+    other.speed = 2.0f;
+    CHECK(lands(other) == "landing");
+    other = down;
+    other.landWeight = 1.0f;
+    CHECK(lands(other) == "landing");
+    other = down;
+    other.wishSpeed = 0.0f;
+    CHECK(lands(other) == "landing");
+    // half way through it, whatever comes cuts it short at once
+    const auto then = [&down](MotionInput in)
+    {
+        Figure f;
+        LeapAndReach(f, false);
+        f.states.Update(down);
+        f.states.Update(in);
+        return f.states.Node().name;
+    };
+    CHECK(then(down) == "land_run_l");
+    other = down; // the keys let go: a stop when its brake fits a clip, else the gaits slow down
+    other.wishSpeed = 0.0f;
+    other.brakeLeft = 0.6f;
+    other.cycle = 0.5f;
+    CHECK(then(other) == "stop_r");
+    other.brakeLeft = 0.0f;
+    CHECK(then(other) == "ground");
+    other = down; // the keys point back
+    other.turningBack = true;
+    other.cycle = 0.6f;
+    CHECK(then(other) == "turn_r");
+    other = Off(0.016f, true); // a jump, from the foot behind
+    CHECK(then(other) == "jump_l");
+    other = down;
+    other.squatting = true;
+    CHECK(then(other) == "squat");
+    other = down; // against a wall no metres move the clip on
+    other.speed = 0.5f;
+    CHECK(then(other) == "ground");
 }
 
 void TestFades()
@@ -462,12 +551,11 @@ void TestStart()
     run.states.Update(in);
     CHECK(Near(run.states.MoveFrame(), 3.1f, 1e-3f)); // by the metres moved: 0.31 m
     in.moved = 0.8f;
-    run.states.Update(in);
-    CHECK(run.Shows("start_r") && run.states.MoveFrame() >= 10.0f);
-    CHECK(run.states.Update(in) && run.Shows("ground")); // the clip's end: the gaits, at the foot it ended on
+    // 0.11 m past the clip's end: the gaits at once, as far on from the foot it ends on, and no frame held in between
+    CHECK(run.states.Update(in) && run.Shows("ground"));
     float phase = 1.0f;
     float metres = 1.0f;
-    CHECK(run.states.TakePhase(phase, metres) && Near(phase, 0.0f) && Near(metres, 0.0f));
+    CHECK(run.states.TakePhase(phase, metres) && Near(phase, 0.0f) && Near(metres, -0.11f, 1e-3f));
     Figure cut; // let go of half way: the gait goes on as far before that foot as the clip had to go
     in = Moving(0.0f, 0.1f);
     cut.states.Update(in);
@@ -477,6 +565,7 @@ void TestStart()
     CHECK(cut.Shows("start_l"));
     in.wishSpeed = 0.0f;
     in.speed = 2.0f;
+    in.moved = 0.2f; // (0.8 m of the clip's 1: not over yet)
     CHECK(cut.states.Update(in) && cut.states.TakePhase(phase, metres));
     CHECK(Near(phase, 0.5f) && Near(metres, 0.8f, 1e-3f)); // 4 frames of 0.1 s at 2 m/s
     Figure moving; // keys while still moving fast (a stop let go of): no start
@@ -656,6 +745,7 @@ int main()
     TestTransitions();
     TestLandingAtRest();
     TestComingDown();
+    TestLandingInTheRun();
     TestFades();
     TestOnce();
     TestAir();

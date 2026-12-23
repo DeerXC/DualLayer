@@ -37,6 +37,8 @@ node jump_up     clip=jump_up     clock=air    phase=0.0 ik=0
 node jump_reach_l clip=jump_reach_l clock=time phase=0.5 ik=0
 node jump_reach_r clip=jump_reach_r clock=time phase=0.0 ik=0
 node jump_down   clip=jump_down   clock=time   ik=0
+node land_run_l  clip=land_run_l  clock=travel phase=0.0
+node land_run_r  clip=land_run_r  clock=travel phase=0.5
 node landing     clip=-           clock=gait   dip=1
 node land        clip=land        clock=time   stance=l
 node land_deep   clip=land_deep   clock=time   stance=l
@@ -47,10 +49,11 @@ group turn   turn_l,turn_r
 group shift  shift_l,shift_r
 group reach  jump_reach_l,jump_reach_r,jump_down
 group jump   jump_l,jump_r,jump_up,reach
+group land_run land_run_l,land_run_r
 group at_rest land,land_deep
 group squats squat,squat_low
-group moving ground,start
-group feet   ground,landing,at_rest,start,stop,turn,shift,squats
+group moving ground,start,land_run
+group feet   ground,landing,land_run,at_rest,start,stop,turn,shift,squats
 
 # off the ground and back, before anything on it: the leg behind is the one that pushes
 edge squats      jump_up fade=0.05 grounded=0 jumping=1
@@ -66,19 +69,27 @@ edge jump_up     jump_down    fade=0.12 grounded=0 air>=0.28 air<0.9
 edge jump_reach_l jump_l fade=0.25 grounded=0 air>=0.9
 edge jump_reach_r jump_r fade=0.25 grounded=0 air>=0.9
 edge jump_down   jump_up fade=0.25 grounded=0 air>=0.9
-# a landing at rest has a clip, a deeper one from 2.5 m and more; one in motion goes on in the gait
+# a landing in the run has a clip that ends in the next stride; at rest too, a deeper one from 2.5 m and more; a slow one
+# or one from high up in motion goes on in the gait
+edge jump_reach_l land_run_l fade=0.025 grounded=1 speed>=2.5 wish>=0.1 land<0.85
+edge jump_reach_r land_run_r fade=0.025 grounded=1 speed>=2.5 wish>=0.1 land<0.85
 edge jump        land_deep fade=0.05 grounded=1 speed<1.0 wish<0.1 land>=0.85
 edge jump        land    fade=0.05 grounded=1 speed<1.0 wish<0.1
 edge jump        landing fade=0.06 grounded=1
 edge landing     ground  fade=0.15 land<0.05
 edge at_rest     squat_low fade=0.05 squat=1
-edge ground,landing,stop,shift squat fade=0.05 squat=1
+edge ground,landing,land_run,stop,shift squat fade=0.05 squat=1
 edge squats      ground  fade=0.15 squat=0
 # running: back the other way, or to a stop by the foot that comes next
 edge moving      turn_l  fade=0.10 grounded=1 back=1 speed>=3.0 foot=0
 edge moving      turn_r  fade=0.10 grounded=1 back=1 speed>=3.0 foot=1
 edge turn        ground  fade=0.12 done=1
 edge turn        ground  fade=0.15 wish<0.1
+# (from the landing slower: the back leg has further to go)
+edge land_run    stop_l      fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=0
+edge land_run    stop_pass_l fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=1
+edge land_run    stop_r      fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=2
+edge land_run    stop_pass_r fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=3
 edge moving      stop_l      fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=0
 edge moving      stop_pass_l fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=1
 edge moving      stop_r      fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=2
@@ -90,5 +101,8 @@ edge stop,shift,at_rest ground fade=0.15 wish>=0.1
 edge stop,shift,at_rest ground fade=0.20 done=1
 edge ground      shift_l fade=0.30 shift=1 stance=0
 edge ground      shift_r fade=0.30 shift=1 stance=1
-edge start       ground  fade=0.10 done=1
-edge start       ground  fade=0.15 wish<0.1
+# the landing ends in the run's own pose: next to no fade; a sprint's is further off
+edge land_run    ground  fade=0.02 done=1 speed<4.6
+edge start,land_run ground fade=0.10 done=1
+edge start,land_run ground fade=0.15 wish<0.1
+edge land_run    ground  fade=0.15 speed<2.0
