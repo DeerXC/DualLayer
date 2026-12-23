@@ -206,7 +206,7 @@ DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0
 # The lamps that do not burn on a night (DESIGN 6.11, 10.2; the prop states of the town file). In the storm none does but those of the rooms of `storm_lit` (names of
 # ROOM_LAMPS): the church. On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
 # foot is seen beside darker stone; an empty tuple lights them all.
-LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary'), festival_dark=())
+LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary'), festival_dark=(-18.0, 4.0, 26.0))
 BENCH = dict(back=(0.6, 1.0, 1.4, 1.8), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
