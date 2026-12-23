@@ -390,6 +390,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The aerial thread played from noon to the night: the bunting hangs from the corner house to the pole, its knot goes with the pole as it bends, and both poles follow where it was tied (2026-12-23; DESIGN 8.8, `scene/Ties.h`, `data/ties.tsv`).
 - The photo E2, the bent aerial in the evening, is placed and can be entered (2026-12-23; DESIGN 3.13, `data/photos.tsv`).
 - The tied end of the bunting is seen: three turns round the post, a knot and a loose tail (2026-12-23; DESIGN 8.8, `scene/TownEffects.h` `AddKnot`).
+- The photo N2, the bunting on the aerial at noon, is placed and can be entered (2026-12-23; DESIGN 3.13, `data/photos.tsv`).
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 
