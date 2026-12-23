@@ -1,5 +1,5 @@
 // TownEffects.h - what the town loop draws as objects of its own: the sea round the eye, the ring that marks a return
-// after a fall, a line of bunting and the placeholder of a person.
+// after a fall, a line of bunting with its knot and the placeholder of a person.
 // Sea:       one grid before the storm and one after it (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
 //            than the far plane; past its square and the far plane the sky's pass draws the sea on to the horizon with the
 //            grid's own shading (shaders/seawaves.hlsli SeaGridHolds, water.hlsli SeaShade), so the sea has no edge. The
@@ -121,6 +121,64 @@ inline int AddPerson(const Vec3& feet, float headYaw, float height, const float 
     out[count++] = cloak;
     out[count++] = head;
     out[count++] = nose;
+    return count;
+}
+
+/// The tied end of a line that comes from `from`: three turns of the rope round a post of radius `post` at `at`, a knot on the side
+/// the line comes from and a loose tail that stirs a little at `seconds`. The clue of the aerial is where a line is tied, so
+/// it has to be seen (docs/DESIGN.md 8.8). Returns the new count.
+inline int AddKnot(const Vec3& at, const Vec3& from, float post, unsigned states, float seconds, scene::SceneObject* out, int count,
+                   int capacity)
+{
+    constexpr int kTurns = 3;
+    constexpr float kRope = 0.03f; // UNITS: metres: thicker than the line, as the turns are seen from the quay
+    if (count + kTurns + 3 > capacity || !(post > 0.0f))
+    {
+        return count;
+    }
+    scene::SceneObject rope{};
+    rope.colorSrgb[0] = 0.62f;
+    rope.colorSrgb[1] = 0.54f;
+    rope.colorSrgb[2] = 0.42f;
+    rope.states = states;
+    rope.shape = scene::ShapeKind::Cylinder;
+    rope.scale[0] = rope.scale[2] = 2.0f * (post + kRope);
+    rope.scale[1] = kRope;
+    rope.position[0] = at.x;
+    rope.position[2] = at.z;
+    // drawn down on the side of the pull, as a wound rope lies: square to the pole that leans that way too (about 11 degrees)
+    const float side = std::atan2(from.x - at.x, from.z - at.z);
+    rope.yaw = side;
+    rope.tilt = 0.17f;
+    for (int k = 0; k < kTurns; ++k)
+    {
+        rope.position[1] = at.y + 1.15f * kRope * static_cast<float>(k - 1); // a line of shade between two turns
+        out[count++] = rope;
+    }
+    const float off = post + 1.2f * kRope;
+    scene::SceneObject knot = rope;
+    knot.shape = scene::ShapeKind::Sphere;
+    knot.position[0] = at.x + off * std::sin(side);
+    knot.position[1] = at.y;
+    knot.position[2] = at.z + off * std::cos(side);
+    knot.scale[0] = knot.scale[1] = knot.scale[2] = 2.6f * kRope;
+    out[count++] = knot;
+    for (const float lean : {0.25f, -0.35f}) // the tail: two ends that hang apart
+    {
+        constexpr float kLong = 0.24f; // UNITS: metres
+        const float tilt = lean + 0.08f * std::sin(2.1f * seconds + 5.0f * lean);
+        scene::SceneObject tail = knot;
+        tail.shape = scene::ShapeKind::Cube;
+        tail.scale[0] = tail.scale[2] = 0.6f * kRope;
+        tail.scale[1] = kLong;
+        tail.yaw = side + 1.5707963f; // they part across the line, where they are seen from beside it
+        tail.tilt = tilt;
+        // the upper end stays in the knot: a tilt about its own x moves it along the turned z
+        tail.position[0] = knot.position[0] - 0.5f * kLong * std::sin(tilt) * std::sin(tail.yaw);
+        tail.position[1] = at.y - 0.5f * kLong * std::cos(tilt);
+        tail.position[2] = knot.position[2] - 0.5f * kLong * std::sin(tilt) * std::cos(tail.yaw);
+        out[count++] = tail;
+    }
     return count;
 }
 

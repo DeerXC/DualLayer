@@ -6,7 +6,8 @@
 #   knot    x y z in metres, the game's axes (y up); ? while the map has no place for it: the line is then not in the game
 #           x y z / x y z on the aerial: the second is the knot once the wind has bent the pole
 #   facts   the place facts of tools/map/island/rules.py FACTS that hold for a line tied there, split by a comma
+#   post    the radius in metres of what the line goes round there, for the turns that are drawn; empty: none drawn
 # The two poles stand on the quay by the harbour office. Their numbers are those of the models (tools/map/island/).
-bunting_line	end	-6.0 6.8 -20.4	
-bunting_line	aerial	1.6 2.6 -21.55 / 1.302 2.569 -21.505	the aerial's line, tied down, open sky
-bunting_line	lamp_pole	4.0 2.6 -23.17	tied down, open sky
+bunting_line	end	-6.0 6.8 -20.4		
+bunting_line	aerial	1.6 2.6 -21.55 / 1.302 2.569 -21.505	the aerial's line, tied down, open sky	0.10
+bunting_line	lamp_pole	4.0 2.6 -23.17	tied down, open sky	0.052

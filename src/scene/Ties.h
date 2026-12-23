@@ -41,6 +41,7 @@ struct Place
     Vec3 knot{};
     Vec3 bent{}; ///< the knot once the wind has bent the aerial; the same as `knot` on anything else
     std::vector<std::string> facts;
+    float post = 0.0f; ///< UNITS: metres: the radius of what it is tied round; 0: the turns are not drawn
 
     bool Has(const char* fact) const
     {
@@ -97,9 +98,9 @@ class Ties
             table,
             [&](const std::vector<std::string>& cells, int number)
             {
-                if (cells.size() != 4)
+                if (cells.size() != 5)
                 {
-                    return tsv::Fail(error, number, "a row has four columns: line, place, knot, facts");
+                    return tsv::Fail(error, number, "a row has five columns: line, place, knot, facts, post");
                 }
                 if (!day::IsName(cells[0]) || !day::IsName(cells[1]))
                 {
@@ -133,13 +134,19 @@ class Ties
                     }
                     lines.push_back({cells[0], false, knot, {}});
                     unplaced.push_back(placed ? 0 : 1);
-                    return cells[3].empty() || tsv::Fail(error, number, "the fixed end has no facts");
+                    return (cells[3].empty() && cells[4].empty()) || tsv::Fail(error, number, "the fixed end has no facts and no post");
                 }
                 if (cells[1] == "end" || lines.back().Find(cells[1]) != nullptr)
                 {
                     return tsv::Fail(error, number, "a place is named once in a line");
                 }
-                lines.back().places.push_back({cells[1], knot, bent, Facts(cells[3])});
+                float post = 0.0f;
+                std::istringstream radius(cells[4]);
+                if (!cells[4].empty() && (!(radius >> post) || !radius.eof() || !(post > 0.0f && post < 1.0f)))
+                {
+                    return tsv::Fail(error, number, "a post is its radius in metres, or empty");
+                }
+                lines.back().places.push_back({cells[1], knot, bent, Facts(cells[3]), post});
                 unplaced.back() += placed ? 0 : 1;
                 return true;
             });

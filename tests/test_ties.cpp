@@ -28,9 +28,9 @@ using day::Moment;
 using tie::Act;
 using tie::Ties;
 
-const char* kTable = "bunting_line\tend\t0 3 10\t\n"
-                     "bunting_line\taerial\t0 1.8 0\tthe aerial's line, tied down\n"
-                     "bunting_line\tlamp_pole\t5 1.8 0\ttied down\n";
+const char* kTable = "bunting_line\tend\t0 3 10\t\t\n"
+                     "bunting_line\taerial\t0 1.8 0\tthe aerial's line, tied down\t\n"
+                     "bunting_line\tlamp_pole\t5 1.8 0\ttied down\t\n";
 
 const Vec3 kAtAerial{0.5f, 0.0f, 0.5f};
 const Vec3 kAtLamp{5.5f, 0.0f, 0.0f};
@@ -58,15 +58,16 @@ void TestTable()
     CHECK(t.All()[0].places.front().Has(tie::kAerialFact) && !t.All()[0].Find("lamp_pole")->Has(tie::kAerialFact));
 
     const char* wrong[] = {
-        "a\tend\t0 0 0\n",                                             // three columns
-        "a\tpole\t0 0 0\t\n",                                          // no end first
-        "a\tend\t0 0\t\n",                                             // two numbers
-        "a\tend\t0 0 0\t\na\tp\t0 0 0 / 1 0 0\topen sky\na\tq\t0 0 0\t\n", // bent, and not the aerial
-        "a\tend\t0 0 0\topen sky\n",                                   // facts on the end
-        "a\tend\t0 0 0\t\na\tp\t0 0 0\t\n",                            // one place
-        "a\tend\t0 0 0\t\na\tp\t0 0 0\t\na\tp\t1 0 0\t\n",             // a place twice
-        "a b\tend\t0 0 0\t\n",                                         // no name
-        "a\tend\t0 0 0\t\na\tp\t0 0 0\t\na\tq\t0 0 0\t\nb\tend\t?\t\nb\tp\t?\t\nb\tq\t?\t\na\tend\t0 0 0\t\n", // apart
+        "a\tend\t0 0 0\t\n",                                             // four columns
+        "a\tpole\t0 0 0\t\t\n",                                          // no end first
+        "a\tend\t0 0\t\t\n",                                             // two numbers
+        "a\tend\t0 0 0\t\t\na\tp\t0 0 0 / 1 0 0\topen sky\t\na\tq\t0 0 0\t\t\n", // bent, and not the aerial
+        "a\tend\t0 0 0\topen sky\t\n",                                   // facts on the end
+        "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\t\n",                            // one place
+        "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\t\na\tp\t1 0 0\t\t\n",             // a place twice
+        "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\tthick\na\tq\t0 0 0\t\t\n", // no radius
+        "a b\tend\t0 0 0\t\t\n",                                         // no name
+        "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\t\na\tq\t0 0 0\t\t\nb\tend\t?\t\t\nb\tp\t?\t\t\nb\tq\t?\t\t\na\tend\t0 0 0\t\t\n", // apart
     };
     t = Lines();
     for (const char* w : wrong)
@@ -75,7 +76,7 @@ void TestTable()
         CHECK(!t.Parse(w, error) && !error.empty());
         CHECK(t.All().size() == 1 && t.All()[0].name == "bunting_line");
     }
-    CHECK(t.Parse("a\tend\t0 0 0\t\na\tp\t0 1 0\t\na\tq\t?\t\n", error) && !t.All()[0].placed);
+    CHECK(t.Parse("a\tend\t0 0 0\t\t\na\tp\t0 1 0\t\t\na\tq\t?\t\t\n", error) && !t.All()[0].placed);
     CHECK(t.Offer({0, 0, 0}, Moment::Noon, Day{}) == Act::None);
 }
 
@@ -146,8 +147,9 @@ void TestBentKnot()
 {
     Ties t;
     std::string error;
-    CHECK(t.Parse("a\tend\t0 3 10\t\na\taerial\t0 1.8 0 / -1 1.7 0\tthe aerial's line\na\tlamp\t5 1.8 0\t\n", error));
+    CHECK(t.Parse("a\tend\t0 3 10\t\t\na\taerial\t0 1.8 0 / -1 1.7 0\tthe aerial's line\t0.1\na\tlamp\t5 1.8 0\t\t\n", error));
     const tie::Place& aerial = *t.All()[0].Find("aerial");
+    CHECK(aerial.post == 0.1f && t.All()[0].Find("lamp")->post == 0.0f);
     Day day;
     CHECK(t.KnotIn(aerial, day, Moment::Noon).x == 0.0f && t.KnotIn(aerial, day, Moment::Evening).x == -1.0f);
     CHECK(t.Offer({-2.4f, 0, 0}, Moment::Noon, day) == Act::None && t.Offer({-2.4f, 0, 0}, Moment::Evening, day) == Act::Untie);

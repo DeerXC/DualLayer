@@ -154,9 +154,14 @@ int TownSession::AddLines(scene::SceneObject* table, int count, bool shown) cons
             if (line.placed)
             {
                 const bool held = ties.Held() == &line && moment == m_scene.Moment();
-                const Vec3 to = held ? hand : ties.KnotIn(line.Tied(m_scene.Progress(), moment), m_scene.Progress(), moment);
-                count = town::AddBunting(line.end, to, 1u << scene::SceneryOf(moment).state, m_gpu.models.Time(), table, count,
-                                         kDrawCapacity);
+                const tie::Place& place = line.Tied(m_scene.Progress(), moment);
+                const Vec3 to = held ? hand : ties.KnotIn(place, m_scene.Progress(), moment);
+                const unsigned states = 1u << scene::SceneryOf(moment).state;
+                count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity);
+                if (!held)
+                {
+                    count = town::AddKnot(to, line.end, place.post, states, m_gpu.models.Time(), table, count, kDrawCapacity);
+                }
             }
         }
     }

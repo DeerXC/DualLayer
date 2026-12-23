@@ -93,6 +93,24 @@ void TestPerson()
     CHECK(tn::AddPerson({}, 0.0f, 1.6f, grey, dl::scene::kNoon, out, 2, 4) == 2);                // no room: nothing of them
 }
 
+void TestKnot()
+{
+    SceneObject out[8] = {};
+    const Vec3 at{2.0f, 1.6f, 3.0f};
+    CHECK(tn::AddKnot(at, {2.0f, 5.0f, 9.0f}, 0.1f, dl::scene::kNoon, 0.0f, out, 0, 8) == 6);
+    CHECK(out[0].scale[0] > 0.2f && out[2].position[1] - out[0].position[1] < 0.1f); // round the post, close together
+    CHECK(out[3].position[2] > 3.1f && std::fabs(out[3].position[0] - 2.0f) < 1e-4f); // the knot faces where the line comes from
+    for (int k = 4; k < 6; ++k)
+    {
+        // the upper end of a tail is in the knot, by the turns of the renderer: the tilt round x, then the yaw
+        const float up = 0.5f * out[k].scale[1];
+        const float y = out[k].position[1] + up * std::cos(out[k].tilt);
+        const float across = up * std::sin(out[k].tilt);
+        CHECK(std::fabs(y - at.y) < 1e-4f && std::fabs(out[k].position[0] + across * std::sin(out[k].yaw) - out[3].position[0]) < 1e-4f);
+    }
+    CHECK(tn::AddKnot(at, at, 0.1f, dl::scene::kNoon, 0.0f, out, 3, 8) == 3 && tn::AddKnot(at, at, 0.0f, dl::scene::kNoon, 0.0f, out, 0, 8) == 0);
+}
+
 void TestBunting()
 {
     static SceneObject out[128] = {};
@@ -118,6 +136,7 @@ int main()
     TestSea();
     TestRing();
     TestPerson();
+    TestKnot();
     TestBunting();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
