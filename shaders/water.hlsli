@@ -107,7 +107,10 @@ float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, floa
             {
                 const float glass = WATER_LAMP_GLASS / metres;
                 const float spread = 0.125 * glass * glass;
-                lamps += lampTint[i].xyz * (reach * WaterImage(n, v, toLamp / metres, variance + float2(spread, spread), soft));
+                // a lamp going out: its image is far over the white of the screen, and falling as its light it stood there whole until
+                // the lamp was dark. The square of what is left (w) more brings it down with the glass
+                const float left = lampTint[i].w * lampTint[i].w;
+                lamps += lampTint[i].xyz * (left * reach * WaterImage(n, v, toLamp / metres, variance + float2(spread, spread), soft));
             }
         }
         if (lamps.r > 0.0)

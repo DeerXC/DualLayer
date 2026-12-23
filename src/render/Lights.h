@@ -40,7 +40,8 @@ struct PointLight
     float out = kNeverOut; ///< the moment it goes out (render/IslandLights.h)
 };
 
-/// What goes to the GPU for one moment: the lamps as (x, y, z, range) and (r, g, b, 0), `count` of them, the `moving` ones (the torch) first.
+/// What goes to the GPU for one moment: the lamps as (x, y, z, range) and (r, g, b, what is left of it while it
+/// goes out), `count` of them, the `moving` ones (the torch) first.
 struct LampBatch
 {
     int count = 0;
@@ -148,7 +149,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
         col[0] = p.light->color[0] * k;
         col[1] = p.light->color[1] * k;
         col[2] = p.light->color[2] * k;
-        col[3] = 0.0f;
+        col[3] = LightLeft(p.light->out, lightsOut);
         out.moving += p.moving ? 1 : 0;
     }
     out.count = static_cast<int>(keep);

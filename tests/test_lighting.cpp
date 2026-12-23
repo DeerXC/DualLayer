@@ -815,7 +815,8 @@ void TestLightsGoOut()
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, all);
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, less, 0.85f);
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, none, 1.0f);
-    CHECK(all.moving == 0); // no torch among the lamps of the town
+    // what is left of a lamp stands beside its colour, for its image in the water; no torch among the lamps of the town
+    CHECK(all.color[0][3] == 1.0f && all.moving == 0 && none.count > 0 && none.color[0][3] == 1.0f);
     CHECK(all.count > less.count && less.count > none.count);
     for (int i = 0; i < none.count; ++i)
     {

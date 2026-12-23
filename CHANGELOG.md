@@ -369,6 +369,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The skirt lifted by the legs: each column of its cage turns whole about the waistband by the most a thigh asks for, in place of the cloth on the GPU, which twitched and wrapped the thigh (2026-12-23, DESIGN 6.7, ARCHITECTURE The skirt, `render/Skirt.h`).
 - The glowing sea seen from the heights: bent bands of light along the coast and the mole, long faint arcs on the open sea in place of rows of dots (2026-12-23; `shaders/seaglow.hlsli`, DESIGN 6.6).
 - The storm's torch lights a warm pool on the ground, the figure as before (2026-12-23; `[lighting] torch_pool`).
+- The image of a lamp in the water goes out with its lamp (2026-12-23; `shaders/water.hlsli` WaterLights).
 
 ## m1-models (done, 2026-11-17)
 

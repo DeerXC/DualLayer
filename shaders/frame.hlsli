@@ -82,7 +82,7 @@ cbuffer Lamps : register(b2)
                                 // z: how far the island's lights are out (render/IslandLights.h: 0 on .. 1 out; -1: they stay),
                                 // w: how many times brighter the torch, the first lamp, lights the town than the hand that holds it (1: no torch)
     float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
-    float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear)
+    float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear), w: what is left of it while it goes out, 0 .. 1 (in rgb already)
     float4 lampLight;           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: unused
 };
 
