@@ -211,11 +211,13 @@ class Solver
         }
     }
     /// The stair of the harbour office (tools/map/island/spec.py OFFICE stair) rises 40 degrees, too steep for the lattice, whose body fits on 32: where the flood has
-    /// come to its foot, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does.
+    /// come to one end of it, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does.
     bool Climb()
     {
-        const Vec3 foot{-1.5f, 1.0f, -20.0f}, head{4.5f, 5.0f, -20.0f};
-        if (Reached(head, 0.6f) || !Reached(foot, 0.6f))
+        const Vec3 low{-1.5f, 1.0f, -20.0f}, high{4.5f, 5.0f, -20.0f};
+        const bool up = Reached(low, 0.6f);
+        const Vec3 foot = up ? low : high, head = up ? high : low; // from the end the flood came to, to the other
+        if (up == Reached(high, 0.6f))
         {
             return false;
         }
@@ -227,7 +229,7 @@ class Solver
         {
             dl::Player::Input in;
             in.moveForward = i < 30 ? 0.0f : 1.0f; // it comes to stand first
-            body.Update(in, {1.0f, 0.0f, 0.0f}, m_state, 1.0f / 60.0f);
+            body.Update(in, {up ? 1.0f : -1.0f, 0.0f, 0.0f}, m_state, 1.0f / 60.0f);
         }
         if (std::fabs(body.Feet().x - head.x) > 0.2f || std::fabs(body.Feet().y - head.y) > 0.2f)
         {
