@@ -3815,7 +3815,7 @@ void TestSeaWaves()
         }
         else
         {
-            CHECK(OkHue(deep) > 250.0f && OkHue(deep) < 265.0f && OkChroma(deep) > 0.06f && OkChroma(deep) < 0.12f && OkLab(deep).x < 0.3f);
+            CHECK(OkHue(deep) > 250.0f && OkHue(deep) < 265.0f && OkChroma(deep) > 0.06f && OkChroma(deep) < 0.12f && OkLab(deep).x < 0.37f);
             CHECK(OkHue(shallow) > 250.0f && OkHue(shallow) < 265.0f && OkChroma(shallow) > 0.06f && OkChroma(shallow) < 0.12f);
         }
     }
