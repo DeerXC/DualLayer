@@ -166,10 +166,11 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
     {
         for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
         {
-            const float head = s->yaw + stand::HeadTurn(s->feet, s->yaw, m_player.Feet());
+            const Vec3 body = stand::BodyOf(*s);
+            const float head = s->yaw + stand::HeadTurn(body, s->yaw, m_player.Feet());
             const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
             const OverlayColor c = subtitle::PlaceholderColour(s->person, talk::Face::Neutral);
-            count = town::AddPerson(s->feet, head, low ? 1.15f : 1.65f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(moment).state, table,
+            count = town::AddPerson(body, head, low ? 1.15f : 1.65f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(moment).state, table,
                                     count, kDrawCapacity);
         }
     }

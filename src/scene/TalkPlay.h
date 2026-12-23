@@ -64,7 +64,7 @@ class TalkPlay
         m_entry = *entry;
         m_line = 0;
         m_waits = false;
-        m_at = with.feet;
+        m_at = stand::BodyOf(with);
         m_moment = moment;
         m_running = true;
         return true;

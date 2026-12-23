@@ -73,6 +73,8 @@ void TestTable()
     Day day;
     CHECK(s.There(Moment::Noon, day).size() == 1 && std::fabs(s.There(Moment::Noon, day)[0]->yaw - 1.5708f) < 1e-3f);
     CHECK(s.There(Moment::Evening, day).empty());
+    const Vec3 seated = stand::BodyOf(*s.There(Moment::Night, day)[0]); // he sits and looks north: the seat is south of his feet
+    CHECK(seated.x == 20.0f && std::fabs(seated.z + 0.45f) < 1e-4f && stand::BodyOf(*s.There(Moment::Noon, day)[0]).x == 0.0f);
     CHECK(s.There(Moment::Night, day)[0]->feet.x == 20.0f);
     day.Set("aerial");
     CHECK(s.There(Moment::Night, day).size() == 2 && s.There(Moment::Night, day)[0]->feet.x == 10.0f);

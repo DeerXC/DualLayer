@@ -4,12 +4,12 @@
 #   moment  night, noon or evening
 #   stand   the feet: x y z in metres, the game's axes (y up); ? while the map has no place: the person is then not there
 #   yaw     degrees, 0 north, 90 east, as in data/photos.tsv; ? with the place
-#   idle    what they do: stand, talk, sit or crouch
+#   idle    what they do: stand, talk, sit or crouch. The feet of one who sits are before the seat: the hips are 0.45 m behind them
 #   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
 sora	noon	7.8 38.85 18.2	345	stand	
-kochi	noon	0.6 1.02 -16.4	180	sit	
-kochi	evening	-0.5 1.0 -21.2	200	stand	
-kochi	night	2.85 5.0 -17.63	0	sit	aerial
+kochi	noon	0.6 1.02 -16.85	180	sit	
+kochi	evening	0.4 1.0 -21.2	200	stand	
+kochi	night	2.85 5.0 -17.08	0	sit	aerial
 kochi	night	-46.56 24.42 5.4	270	sit	!aerial
 shelter	night	-41.6 24.42 6.3	137	stand	!aerial

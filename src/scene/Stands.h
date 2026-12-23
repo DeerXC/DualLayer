@@ -41,6 +41,14 @@ struct Stand
     bool negated = false;
 };
 
+/// Where the body is over the feet: of one who sits, kSeat behind them, on the seat.
+inline Vec3 BodyOf(const Stand& s)
+{
+    constexpr float kSeat = 0.45f; // UNITS: metres
+    const float back = s.idle == Idle::Sit ? kSeat : 0.0f;
+    return {s.feet.x - back * std::sin(s.yaw), s.feet.y, s.feet.z - back * std::cos(s.yaw)};
+}
+
 /// How far the head of someone at `feet`, whose body faces `yaw`, turns toward Nagi at `her` (DESIGN 3.11): at most 60 degrees to
 /// a side, all of it within 2.5 m and none beyond 4.5 m. Let go again when she is behind, where the nearer side changes from
 /// one to the other. No memory: it moves smoothly because she does. UNITS: radians, positive to the right.
