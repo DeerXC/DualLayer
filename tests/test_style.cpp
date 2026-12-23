@@ -2785,10 +2785,10 @@ void TestSky()
         };
         CHECK(between(0.0f) == 0 && between(0.01f) <= 2 && between(0.06f) >= 8 && between(0.06f) <= 14);
     }
-    // the stars as 6.11 counts them on a picture of 1080 lines (a pixel of 0.0011 radians, the field of view of the game):
+    // the stars as 6.11 counts them on a picture of 1080 lines (a pixel of 0.00096 radians, the middle of a view of 55 degrees):
     // about 6 to 10 in 100 by 100 pixels, 2 to 5 pixels across (nine in ten of them, most small and a tenth of them 5), mostly white with a few magenta or cyan; none under the
     // horizon or at it. A patch of 600 by 600 pixels high in the sky, a star the pixels of one blob over a faint threshold.
-    const float pixel = 0.0011f;
+    const float pixel = 0.00096f;
     CHECK(length(SkyStars(float3(0.0f, -0.3f, 0.95f), pixel, 1.0f)) == 0.0f &&
           length(SkyStars(ray(0.01f, 0.5f), pixel, 1.0f)) == 0.0f);
     {
@@ -2807,6 +2807,7 @@ void TestSky()
             }
         }
         std::vector<int> seen(light.size(), 0);
+        std::vector<int> squares(36, 0); // the stars in each hundred by hundred pixels of the patch
         int stars = 0;
         int tinted = 0;
         std::vector<int> widths;
@@ -2841,6 +2842,7 @@ void TestSky()
                 }
             }
             ++stars;
+            ++squares[static_cast<size_t>(start / size / 100 * 6 + start % size / 100)];
             widths.push_back(right - left + 1);
             tinted += Chroma(colour) > 0.2f ? 1 : 0;
         }
@@ -2855,6 +2857,40 @@ void TestSky()
         CHECK(per100 >= 6.0f && per100 <= 10.0f);
         CHECK(smallest == 2 && largest == 5 && middle <= 3); // mixed: mostly small, a tenth or more large
         CHECK(tinted > 0 && tinted * 4 < stars);
+        // in groups with gaps between them (6.11): the hundred by hundred squares of the patch hold from a few to many
+        const auto most = std::max_element(squares.begin(), squares.end());
+        const auto fewest = std::min_element(squares.begin(), squares.end());
+        std::printf("sky: %d to %d stars in the squares of 100 by 100 pixels\n", *fewest, *most);
+        CHECK(*fewest <= 4 && *most >= 12);
+    }
+    // every star is seen whole: the ray is asked for the star of its own cell only, so no light may reach a side of a cell
+    {
+        float cut = 0.0f;
+        for (int row = 1; row < 60; ++row)
+        {
+            const float side = static_cast<float>(row) * SKY_STAR_CELL;
+            for (int i = 0; i < 4000; ++i)
+            {
+                const float turn = 0.001571f * static_cast<float>(i);
+                for (const float height : {side - 1.0e-5f, side + 1.0e-5f}) // on both sides of the line between two rows
+                {
+                    cut = std::max(cut, length(SkyStars(float3(std::cos(height) * std::sin(turn), std::sin(height), std::cos(height) * std::cos(turn)), pixel, 1.0f)));
+                }
+            }
+            const float middle = side - 0.5f * SKY_STAR_CELL;
+            const float columns = std::max(std::floor(6.2831853f * std::cos(middle) / SKY_STAR_CELL), 1.0f);
+            for (int k = 0; k < static_cast<int>(columns); ++k)
+            {
+                const float turn = (static_cast<float>(k) / columns - 0.5f) * 6.2831853f; // ... and between two cells of a row
+                for (int j = 1; j < 20; ++j)
+                {
+                    const float height = side - SKY_STAR_CELL * 0.05f * static_cast<float>(j);
+                    cut = std::max(cut, length(SkyStars(float3(std::cos(height) * std::sin(turn), std::sin(height), std::cos(height) * std::cos(turn)), pixel, 1.0f)));
+                }
+            }
+        }
+        std::printf("sky: the most light of a star on a side of its cell %.4f\n", Show(cut));
+        CHECK(cut < 0.002f);
     }
     // a falling star only in the first 0.8 s of a period of 6 s, and in some period somewhere in the sky
     bool seen = false;

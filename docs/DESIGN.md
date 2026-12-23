@@ -565,7 +565,7 @@ Rule 4.
 | | Clear night (the first half of the opening, the calm of the ending) | Storm night (the opening's storm, the night that is explored) |
 |---|---|---|
 | Base colour | a bright ultramarine, hue 250 to 265, chroma 0.06 to 0.12, middle tones about L 0.38, the darkest about 0.20; the sky brighter than the land | a near-grey blue, chroma 0.02 to 0.03, middle tones about L 0.32 to 0.36, the darkest about 0.18; sky and land about as bright |
-| Stars and moon | sparse stars (about 6 to 10 in 100 by 100 pixels) of mixed size (2 to 5 pixels), with a little soft glow, mostly white, a few magenta or cyan | no stars; the moon only a brighter edge of cloud |
+| Stars and moon | sparse stars (about 6 to 10 in 100 by 100 pixels) of mixed size (2 to 5 pixels), in loose groups with gaps between, with a little soft glow, mostly white, a few magenta or cyan | no stars; the moon only a brighter edge of cloud |
 | Warm colour | about a quarter of the windows lit (amber); bright warm colour on 1% to 2% of the picture | the torch only (under 1%); most windows dark, the church lit |
 | Lamplight | falls off smoothly on walls and ground, without rings, to a tenth within about 0.1 to 0.14H; on a surface it is a peach softer than the amber of the glass, so a wall keeps its hue | the same |
 | Rain | none | drawn mostly on the ground (splashes and glints), with few streaks; no white rings of rain |
