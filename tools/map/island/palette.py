@@ -4,7 +4,7 @@ src/render/LightingSet.h); the light gives the moment, the buildings give the co
 Read by the exporter (tools/map/town):
 
 - `ALBEDO`: how a colour of a material is fitted to the moment, in OKLab (a space where equal steps look equal, so lightness, chroma and hue can be moved apart): its lightness
-  is kept and its hue is its own (6.2: each building one clear hue); only its chroma is capped (a role of `chroma_of` a little higher). What shines (lamp glass, lit
+  is kept and its hue is its own (6.2: each building one clear hue); only its chroma is capped (a role of `chroma_of` a little higher; a role of `turn_of` has its hue turned). What shines (lamp glass, lit
   windows) keeps its lightness and takes `ACCENT`, the one warm hue.
 """
 
@@ -18,7 +18,8 @@ ALBEDO = {
                        foliage=0.090, flower=0.150)),      # leaves, and petals: the only strong colour of the island (6.2)
     "B": dict(
         chroma=0.020,
-        chroma_of=dict(wood=0.026, foliage=0.036, flower=0.060),      # wood and plants keep the ratio to the rest that they have in A
+        chroma_of=dict(wood=0.045, foliage=0.036, flower=0.060),      # plants keep the ratio to the rest that they have in A; wood has more: the night's blue light on a brown leaves a grey of it, and of 0.045 a grey brown
+        turn_of=dict(wood=20.0),           # degrees of hue toward yellow: the same light draws a brown toward red
         lightness=0.80),                   # B is weathered and damp: every lightness is this much of A's (the moon's own colour does the rest)
 }
 

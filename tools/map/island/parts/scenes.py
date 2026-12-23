@@ -17,6 +17,7 @@ from . import harbour, looks, tubs
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
 COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40))
 SKIN = (0.80, 0.64, 0.52)
+NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
 GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit', keeper='lantern', mason='point')    # what each person is doing: the one gesture of the evening (A)
 AWNING = dict(red=(0.82, 0.22, 0.18), blue=(0.2, 0.42, 0.58), gold=(0.92, 0.72, 0.22))
 WARM = (1.0, 0.78, 0.46)
@@ -351,9 +352,34 @@ def trough(mesh, x, y, z, rng, **_):
 
 
 def net_mender(mesh, x, y, z, rng, **_):
-    with mesh.part('cloth', False):
-        mesh.quad((x - 1.2, y - 1.0, z + 0.05), (x + 1.2, y - 1.0, z + 0.05), (x + 1.2, y + 0.9, z + 0.05), (x - 1.2, y + 0.9, z + 0.05), (0.56, 0.5, 0.4))
-    box(mesh, 'wood', x + 0.6, y - 0.8, z, 0.5, 0.5, 0.45, tone(P['wood'], 0.8), solid=False)
+    """A net in a low heap on the deck: a mound in folds, the meshes over it as two families of cords, its head rope round the foot with the corks on it, and the box its
+    mender sits on. (A flat sheet as wide as the pier hid its planks and stood out past its edge.) All of it is of the role wood: tanned cord, brown at night as the planks are."""
+    half, turns, rings = (0.42, 0.72), 28, 5
+
+    def at(f, a, up=0.0):
+        """The point of the mound at the share f of its radius and the angle a: folds run down it, deeper toward the foot."""
+        edge = 1.0 + 0.10 * math.sin(3 * a + 1.0) + 0.05 * math.sin(7 * a)
+        return (x - 0.05 + half[0] * f * edge * math.cos(a), y + 0.25 + half[1] * f * edge * math.sin(a),
+                z + 0.02 + up + 0.23 * (1.0 - f ** 2.2) * (1.0 + 0.22 * f * math.sin(9 * a + 4 * f)))
+    step = 2 * math.pi / turns
+    with mesh.part('wood', False):
+        for r in range(rings):
+            f0, f1 = r / rings, (r + 1) / rings
+            for k in range(turns):
+                a, b = k * step, (k + 1) * step
+                mesh.quad(at(f0, a), at(f1, a), at(f1, b), at(f0, b), tone(NET, 0.45))
+        for d in np.arange(-0.9, 0.95, 0.15):                                    # the cords: straight lines over the mound both ways, so that the meshes cross its top too
+            reach = math.sqrt(1.0 - d * d)
+            for turn in (0.6, 0.6 + math.pi / 2):
+                line = [(d * math.cos(turn) - e * math.sin(turn), d * math.sin(turn) + e * math.cos(turn)) for e in np.linspace(-reach, reach, 9)]
+                line = [at(math.hypot(u, v), math.atan2(v, u), 0.012) for u, v in line]
+                for p, q in zip(line, line[1:]):
+                    mesh.tube(p, q, 0.007, 0.007, tone(NET, 1.25), n=3, cap=False)
+        for k in range(turns):
+            mesh.tube(at(1.03, k * step, 0.01), at(1.03, (k + 1) * step, 0.01), 0.014, 0.014, tone(NET, 1.4), n=4, cap=False)
+            if k % 3 == 0:
+                mesh.blob(np.array(at(1.03, k * step, 0.025)), 0.045, 0.8, CORK, rng, colvar=0.05)
+    box(mesh, 'wood', x + 0.2, y - 0.8, z, 0.5, 0.5, 0.45, tone(P['wood'], 0.8), solid=False)
 
 
 def stone_pile(mesh, x, y, z, rng, **_):

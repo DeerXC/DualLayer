@@ -39,7 +39,7 @@ BOARD = spec.CHURCH_BOARD
 OAK = (0.46, 0.34, 0.23)
 IRON = (0.20, 0.21, 0.23)
 LIT = (1.0, 0.78, 0.44)                                          # what shines: the warm accent of every light (town/materials.py "lamp")
-WARM = (1.0, 0.90, 0.72)                                         # the lantern's light on the paper
+WARM = (1.0, 0.93, 0.81)                                         # the lantern's light on the paper
 SHEET_GLOW = (0.08, 0.30)                                        # the sheets' own light at the far end of the board and beside its lantern: no lamp of the town is spent on it
 
 
@@ -65,6 +65,7 @@ def board(mesh):
     with mesh.part('wood', False):
         for z in (low, high):
             piece(0.0, 0.01, z, (w - 2 * post, t + 0.03, 0.07), tone(OAK, 0.8))
+        piece(0.0, 0.0, high + 0.5 * over, (w - 2 * post, t, over + 0.07), tone(OAK, 0.75))      # the board that closes the gap between the frame and the ridge
         piece(0.0, 0.0, 0.35, (w - 2 * post, 0.05, 0.08), tone(OAK, 0.8))
         rise = math.atan2(over, 0.5 * deep)
         for side in (-1, 1):                                     # the two slopes, from the ridge down to the front and the back

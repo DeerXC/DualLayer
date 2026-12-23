@@ -125,8 +125,7 @@ class FerryTest(unittest.TestCase):
         """The foam is the sea's own (it breaks over less than 0.6 m of water): the sheets nowhere come up to the sea's level (-0.2 m), and their outer side is
         past that depth."""
         wash = spec.DAY_FERRY["wash"]
-        for row in (wash["bow"], wash["stern"]):
-            self.assertLess(max(w for _where, _out, w in row), -0.2)
+        self.assertLess(max(w for _u, _out, w in wash["stern"]), -0.2)
         self.assertLessEqual(wash["edge"], -0.8)
 
     def test_its_solids_are_never_drawn(self):

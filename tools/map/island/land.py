@@ -307,7 +307,7 @@ BESIDE = dict(way=1.5, under=0.2, eave=1.5, deep=3.0)
 # not end on the wall's line: an apron of stone `wide` m out from the wall, its top `lip` m over the filled ground and its edge `edge` m deep, covers the seam, a piece every `step` m
 # (parts/edges.py aprons)
 BEHIND = dict(of=('quay_west', 'shed1', 'shed2', 'hall'), deep=1.4, past=0.3, under=0.2, held=1.35,
-              wide=0.65, lip=0.04, edge=0.5, step=0.5)
+              wide=0.65, lip=0.04, edge=0.9, step=0.5)
 # --- the cut of a way (carve.cut, carve.profile): a shoulder `street` m wide beside a street or a ramp, `other` m beside the rest, eased back to the ground; a
 # corridor `corridor` m past its edge that a later way's shoulder does not change. Its heights: the ground under its line blurred over `blur` m, each pinned end
 # pulling it over `pull` m (at most half the way), each hint over `hint` m

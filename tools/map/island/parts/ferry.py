@@ -51,7 +51,7 @@ def section(t):
     The stem is one straight line that leans forward, so a low point of the bow lies behind a high one."""
     half, bow = half_beam(t), max(t, 0.0) ** 4
     top = F['deck'] + F['bulwark'] + F['sheer'] * max(t, 0.0) ** 2
-    levels = ((-F['draught'], 0.55), (F['boot'], 0.94 - 0.14 * bow), (F['deck'] - F['stripe'], 0.99 - 0.05 * bow), (F['deck'], 1.0), (top, 1.0))
+    levels = ((-F['draught'], 0.88 - 0.14 * bow), (F['boot'], 0.94 - 0.14 * bow), (F['deck'] - F['stripe'], 0.99 - 0.05 * bow), (F['deck'], 1.0), (top, 1.0))
     return [(t * F['length'] / 2 - F['rake'] * bow * (top - w) / (top + F['draught']), half * k, w) for w, k in levels]
 
 
@@ -159,30 +159,21 @@ def gear(mesh, f):
         for u in F['fenders']:
             v = half_beam(2 * u / F['length']) + 0.16
             f.rod(mesh, (u, v, 0.35), (u, v, 1.25), 0.17, DARK, 8)
-            f.rod(mesh, (u, v - 0.1, 1.2), (u, v - 0.1, section(2 * u / F['length'])[-1][2]), 0.03, BENCH)      # its rope, from the rail
-
-
-def waterline(t, w):
-    """(u, half width) of the hull at t and the height w, between its foot and the top of its boot."""
-    (u0, v0, w0), (u1, v1, w1) = section(t)[:2]
-    k = (w - w0) / (w1 - w0)
-    return u0 + (u1 - u0) * k, v0 + (v1 - v0) * k
+            f.rod(mesh, (u, v, 1.2), (u, v - 0.09, section(2 * u / F['length'])[-1][2]), 0.03, BENCH)      # its rope, from the rail
 
 
 def wash(mesh, f):
-    """The bow wave and the wash behind the stern. The sea draws its foam where the water is shallow (docs/DESIGN.md 6.6), so these are sheets just under the
-    water that the sea itself breaks over; nothing lies on it. A sheet slopes down to `edge`, where the foam ends, and from there falls to `deep`, out of sight."""
+    """The wash behind the stern. The sea draws its foam where the water is shallow (docs/DESIGN.md 6.6), so this is a sheet just under the
+    water that the sea itself breaks over; nothing lies on it. It slopes down to `edge`, where the foam ends, and from there falls to `deep`, out of sight, over `fall` metres.
+    Along the hull the sea draws its line of foam by itself; a sheet there for a bow wave lay on it in folds like cloth."""
     W = F['wash']
-    bow = [(*waterline(t, w), out, w) for t, out, w in W['bow']]
-    stern = [(u, 0.0, out, w) for u, out, w in W['stern']]
     with mesh.part('trim', False):
         for s in (1.0, -1.0):
-            for rows in (bow, stern):
-                lines = [[f.at(u, s * v, w), f.at(u, s * (v + out), W['edge']), f.at(u, s * (v + out + 0.3), W['deep'])] for u, v, out, w in rows]
-                for a, b in zip(lines, lines[1:]):
-                    for k in (0, 1):
-                        pts = [a[k], a[k + 1], b[k + 1], b[k]]
-                        mesh.quad(*(pts if s > 0 else pts[::-1]), BED)
+            lines = [[f.at(u, 0.0, w), f.at(u, s * out, W['edge']), f.at(u, s * (out + W['fall']), W['deep'])] for u, out, w in W['stern']]
+            for a, b in zip(lines, lines[1:]):
+                for k in (0, 1):
+                    pts = [a[k], a[k + 1], b[k + 1], b[k]]
+                    mesh.quad(*(pts if s > 0 else pts[::-1]), BED)
 
 
 def day_ferry():

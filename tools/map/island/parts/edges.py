@@ -197,7 +197,7 @@ def aprons(mesh, t, blds):
     inside the wall, its top following the highest ground under it, its outer edge going down into the ground. Only where the ground was filled. Solid."""
     B = land.BEHIND
     H = t['Hc']
-    stone = tuple(np.array(P['stone']) * 0.8)
+    stone = tuple(np.array(P['rock']) * 1.12)                    # the bank's own rock: a paler stone read as a loose ribbon at its foot
     for b in blds:
         if b.get('tag', b['kind']) not in B['of']:
             continue

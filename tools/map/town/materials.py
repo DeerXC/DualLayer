@@ -53,12 +53,13 @@ def chroma_cap(moment, role=None):
 
 def fit(colour, moment, own=False, role=None):
     """A colour of A (sRGB) as a material of `moment`, after island/palette.py ALBEDO: the lightness kept (in B a share of it, unless the colour is B's own, `own`), the
-    hue its own (6.2), the chroma capped (by its role's cap)."""
+    hue its own (6.2), the chroma capped (by its role's cap); a role of `turn_of` has its hue turned by that much."""
     p = P.ALBEDO[moment]
     L, C, h = to_lch(colour)
     if not own:
         L *= p.get("lightness", 1.0)
     C = min(C, chroma_cap(moment, role))
+    h += p.get("turn_of", {}).get(role, 0.0)
     return from_lab(L, C * math.cos(math.radians(h)), C * math.sin(math.radians(h)))
 
 

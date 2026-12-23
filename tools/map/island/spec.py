@@ -361,9 +361,8 @@ DAY_FERRY = dict(c=(18.0, -54.3), heading=9.5, length=22.0, beam=5.6, draught=1.
                  saloon=dict(u=(-6.4, 4.4), half=1.95, h=2.25, windows=9, aft=-9.0), wheelhouse=dict(u=(1.0, 3.9), half=1.45, h=2.1),
                  funnel=(-1.4, 0.62, 2.3), mast=2.4,                                   # the funnel: its u, its radius, its height
                  benches=(-3.6, -5.0, -6.4, -7.8), fenders=(-7.5, -3.5, 0.5, 4.0),
-                 # the sheets under the water that its foam breaks on, from forward aft, each row (where, how wide, the height at the hull); where: of the bow wave t, 1 the
-                 # stem and -1 the stern, of the wash u; `edge` the height of the outer side, `deep` how far it falls from there
-                 wash=dict(edge=-0.8, deep=-4.0, bow=((1.0, 0.0, -0.3), (0.95, 0.35, -0.24), (0.85, 0.8, -0.24), (0.6, 1.2, -0.3), (0.3, 1.2, -0.4), (0.0, 0.7, -0.6), (-0.2, 0.0, -0.8)),
+                 # the sheets under the water behind the stern that its foam breaks on, from forward aft, each row (u, how wide, the height at the middle); `edge` the height of the outer side, `deep` how far it falls from there, `fall` metres further out
+                 wash=dict(edge=-0.8, deep=-4.0, fall=1.5,
                            stern=((-10.6, 2.6, -0.24), (-13.0, 3.2, -0.28), (-16.0, 3.4, -0.36), (-19.5, 2.4, -0.5), (-23.0, 0.0, -0.8))))
 
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
