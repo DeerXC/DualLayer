@@ -177,6 +177,22 @@ float RainDropAlpha(float tierAlpha, float boxFade, float coverage, float lensFa
     return saturate(tierAlpha * boxFade * coverage * lensFade * seaFade);
 }
 
+// ---- the cover -------------------------------------------------------------------------------------------------------------------------
+// The map of the cover is the town seen from straight above (surface.hlsli RainOpen): what is higher than a point by COVER_OVER keeps it dry.
+// KEEP IN SYNC: kCoverTop and kCoverDeep in src/render/Planes.h.
+#define COVER_TOP 120.0f     // UNITS: metres: the height at depth 0 ...
+#define COVER_DEEP 160.0f    // UNITS: metres: ... and how far under it depth 1 lies
+#define COVER_OVER 0.4f      // UNITS: metres: what is less than this over a point (its own kerb, a board) is no roof
+#define COVER_THIN 0.35f     // UNITS: metres: what is narrower than about twice this is no roof either
+#define COVER_MOON 0.3f     // what is left of the storm's thin moonlight on ground under a roof: bright, it would read as snow beside the wet
+#define COVER_OFF_WALL 0.8f  // UNITS: metres: how far off a wall the point is asked, past the eaves over it
+
+// The depth in the map of the cover of the height `y`.
+float CoverDepth(float y)
+{
+    return (COVER_TOP - y) / COVER_DEEP;
+}
+
 // ---- the wet look ----------------------------------------------------------------------------------------------------------------------
 // How wet a face is: `wet` (0 .. 1) on a face that looks up, 0.35 of it on a wall. (`ny`: the y of its normal.)
 float RainWetness(float ny, float wet)
@@ -221,6 +237,58 @@ float RainFilm(float x, float z, float ny, float wetness)
 float RainFilmMirror(float nv)
 {
     return 0.14f + 0.56f * pow(1.0f - saturate(nv), 2.5f);
+}
+
+// ---- the town in the wet ground (shaders/wetground.hlsli) ------------------------------------------------------------------------------
+#define WET_PUDDLE_SIZE 1.6f    // UNITS: metres: the size of a puddle ...
+#define WET_PUDDLE_IMAGE 1.4f    // ... how much stronger than on the film (RainFilmMirror) the image stands in it ...
+#define WET_STONE_IMAGE 0.3f     // ... and what the stone between the puddles still shows of it
+#define WET_STREAK 0.16f        // UNITS: radians: how far the wet grain spreads a point of the image up and down (one sigma)
+#define WET_WAVER 0.015f        // the tilt of the film that bends the image sideways, as a hand paints it ...
+#define WET_WAVER_SIZE 0.22f    // UNITS: metres: ... over this length
+#define WET_BREAK 0.012f        // the tilt toward the eye and away, which breaks the ends of the image into short strokes across the view ...
+#define WET_BREAK_SIZE 0.09f    // UNITS: metres: ... over this length
+#define WET_ROUGH 0.04f         // ... and the tilt either way of the outer two of the three rays of a pixel: their mean has no hard edge where one misses
+#define WET_TOP 0.16f           // the part of the height of the screen over which the image fades toward its top, where the walls go on unseen
+
+// Smooth value noise, 0 .. 1, on RainHash. WHY not CloudNoise: its hash is the sine of a large number, and a corner reached from two cells
+// can round to two numbers there; under the hard edge of a puddle the grid of the noise then showed as straight cuts on the ground.
+float WetNoise(float x, float z)
+{
+    const float ix = floor(x);
+    const float iz = floor(z);
+    const float ux = smoothstep(0.0f, 1.0f, x - ix);
+    const float uz = smoothstep(0.0f, 1.0f, z - iz);
+    return lerp(lerp(RainHash(ix, iz), RainHash(ix + 1.0f, iz), ux), lerp(RainHash(ix, iz + 1.0f), RainHash(ix + 1.0f, iz + 1.0f), ux), uz);
+}
+
+// How much of a puddle stands at (x, z), 0 (stone) .. 1 (water): places of about two sizes with soft edges.
+float WetPuddle(float x, float z)
+{
+    const float broad = WetNoise(x / RAIN_FILM_SIZE + 5.3f, z / RAIN_FILM_SIZE - 2.9f);
+    const float fine = WetNoise(x / WET_PUDDLE_SIZE - 7.1f, z / WET_PUDDLE_SIZE + 3.7f);
+    return smoothstep(0.40f, 0.60f, 0.45f * broad + 0.55f * fine);
+}
+
+// How much of the image a face takes by the y of its normal: all of it up to a tilt of 14 degrees, none from 20 on. Wider than the level of
+// RainFilm, since this normal is that of a flat triangle (from the depth): the film's own bounds drew the triangles of the square as patches.
+float WetLevel(float ny)
+{
+    return smoothstep(0.94f, 0.97f, ny);
+}
+
+// What a pattern of `size` metres is worth where a pixel covers `footprint` metres of the ground: whole up to a quarter of it, nothing
+// from the whole on, so that a pattern finer than a pixel is not drawn as dots that change with every step of the walker.
+float WetDetail(float footprint, float size)
+{
+    return 1.0f - smoothstep(0.25f, 1.0f, footprint / size);
+}
+
+// How far up and down the screen (a part of its height) the streak of what lies `beyond` metres behind the mirror reaches, seen from
+// `metres` away, with `tanUp` the tangent of half the field of view up: nothing at the foot of a wall, long for what stands far behind it.
+float WetSpread(float metres, float beyond, float tanUp)
+{
+    return WET_STREAK * beyond / ((metres + beyond) * 2.0f * tanUp);
 }
 
 // What the grain of the stone leaves of a lamp's streak at (x, z), 0.1 .. 1: the film dips between the grains, a hand wide and less.

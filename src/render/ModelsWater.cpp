@@ -142,6 +142,27 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
     context->PSSetShaderResources(3, 2, none);
 }
 
+// The town in the wet ground of the storm night (shaders/wetground.hlsli): one triangle over the picture, blended over it. It reads the
+// copies made for the water; the water after it mirrors them too, so the sea shows the quay without the images on it. WHY no depth
+// test: the shader reads the depth itself and leaves out every pixel that is no level ground.
+void Models::DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& scenery)
+{
+    if (!(LightingOf(scenery).rain > 0.0f) || !(m_rain.wet > 0.0f) || !m_reflectColourView)
+    {
+        return;
+    }
+    const GpuScope waterTime(m_timer, context, GpuTimer::kWater);
+    ID3D11ShaderResourceView* views[2] = {m_reflectColourView.Get(), m_reflectDepthView.Get()};
+    context->PSSetShaderResources(3, 2, views);
+    ID3D11SamplerState* sampler = m_sampler.Get();
+    context->PSSetSamplers(1, 1, &sampler);
+    context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff);
+    DrawFullScreen(context, m_wetGroundShader.Get());
+    ++m_drawCalls;
+    BindScenePipeline(context);
+    UnbindReflection(context);
+}
+
 // The sea (sorted out by DrawOpaque): after everything opaque, blended.
 void Models::DrawWater(ID3D11DeviceContext* context)
 {

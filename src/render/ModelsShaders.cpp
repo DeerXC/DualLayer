@@ -86,6 +86,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSGrass", out.grassPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSky", out.skyPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSkyMap", out.skyMapPS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSWetGround", out.wetGroundPS);
     ok &= MakeVertexShader(m_device.Get(), kRippleShaderPath, "VSMain", out.fullScreenVS);
     ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "PSMain", out.ripplePS);
     ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "MaskPS", out.rippleMaskPS);
@@ -228,6 +229,7 @@ void Models::UseShaders(ShaderSet& set)
     m_grassPixelShader = std::move(set.grassPS);
     m_skyPixelShader = std::move(set.skyPS);
     m_skyMapShader = std::move(set.skyMapPS);
+    m_wetGroundShader = std::move(set.wetGroundPS);
     m_rippleVertexShader = std::move(set.fullScreenVS);
     m_ripplePixelShader = std::move(set.ripplePS);
     m_rippleMaskShader = std::move(set.rippleMaskPS);
@@ -266,6 +268,7 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_grassPixelShader.Get(), "Models.Grass.PS");
     SetDebugName(m_skyPixelShader.Get(), "Models.Sky.PS");
     SetDebugName(m_skyMapShader.Get(), "Models.SkyMap.PS");
+    SetDebugName(m_wetGroundShader.Get(), "Models.WetGround.PS");
     SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");
     SetDebugName(m_ripplePixelShader.Get(), "Models.Ripple.PS");
     SetDebugName(m_rippleMaskShader.Get(), "Models.Ripple.Mask");

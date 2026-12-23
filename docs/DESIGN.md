@@ -453,7 +453,7 @@ Rule 2: the light gives the moment; the buildings give the colour.
 
 Walls are pale plaster, clean, with only large stains of low frequency.
 Stone walls, rough stone and earth roads are drawn finer than walls.
-The rain darkens every wet surface of the night; on level stone a film of water stands, a dark mirror in which a low eye sees the sky and the streaks of the lamps.
+The rain darkens every wet surface of the night; on level stone a film of water stands, a dark mirror in which a low eye sees the sky, the houses and the streaks of the lamps, soft and drawn out downward, strongest in the puddles. Under a roof and in the rooms the stone is dry.
 
 ### 6.3 Light, sky and distance
 
@@ -1182,7 +1182,7 @@ The world and the rendering:
 - Rejected: the lighting in the map data, because each change would rebuild the 39 MB town file and could not be reloaded live.
 - The picture: HDR exists ([Architecture](ARCHITECTURE.md), Passes over the picture). The picture and its depth have 4 samples a pixel and the town's cut-out materials use alpha-to-coverage (Samples); SMAA 1x runs over the graded picture before the overlay (The last pass); the traveller's hair and lashes still clip.
 - The core adds 4×MSAA: the picture and depth multisampled, resolved before the copy for the water's reflection and before post-processing (depth takes the nearest sample). Cut-out materials use alpha-to-coverage: the town's now, VRoid's hair and lashes still to come.
-- The full version adds screen-space reflections on wet ground. They reuse the water's `MarchReflection`; the opaque pass writes a target of normal and wetness, composited later; the torch, the church's windows and lightning are mirrored in puddles and paving on the storm night.
+- Screen-space reflections on wet ground (built): a pass after the opaque one reuses the water's walk and takes the place and the normal from the depth; the houses, the torch and the church's windows are mirrored in puddles and paving on the storm night (ARCHITECTURE, Wet ground).
 - The full version also adds stylised PBR highlights (on wet stone, glass and metal only: GGX with a roughness for each material, quantised to a hard edge), a filmic tone curve (of the AgX kind) and auto exposure (entering the church or the darkroom).
 - Rejected: the whole scene in PBR, because the picture would turn realistic and part from the target picture and from the toon-shaded characters.
 - Stepping into a photo keeps the composite of the ripple (two full renders of the scene and a mask), each side with its own lighting and prop batch.

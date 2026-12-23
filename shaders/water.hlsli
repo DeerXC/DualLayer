@@ -9,9 +9,9 @@
 #ifndef DL_WATER_HLSLI
 #define DL_WATER_HLSLI
 
-// What of the picture the ray from the water at p in the direction r (unit) meets (reflect.hlsli): rgb the colour of the picture there
-// (already finished: exposed, graded, as on the screen), a how much of it to take (0 where the ray meets nothing on the screen).
-float4 MarchReflection(float3 p, float3 r)
+// Where the ray from the water, or from wet ground (wetground.hlsli), at p in the direction r (unit) meets the picture (reflect.hlsli):
+// xy the place on the screen, z how much of what is there to take (0 where the ray meets nothing on the screen), w the metres it went.
+float4 MarchHit(float3 p, float3 r)
 {
     if (r.y <= 0.0)
     {
@@ -65,14 +65,20 @@ float4 MarchReflection(float3 p, float3 r)
             }
             const float4 hc = mul(float4(b, 1.0), viewProjection);
             const float2 huv = hc.xy / hc.w * float2(0.5, -0.5) + float2(0.5, 0.5);
-            const float3 seen = sceneColour.SampleLevel(sceneSampler, huv, 0.0).rgb;
             const float late = smoothstep(0.75, 1.0, (float)i / (float)SSR_STEPS); // the last steps fade: no hard end of the reach
-            return float4(seen, SsrEdgeFade(huv.x, huv.y) * (1.0 - late));
+            return float4(huv, SsrEdgeFade(huv.x, huv.y) * (1.0 - late), length(b - p));
         }
         before = q;
         stepLength *= SSR_GROW;
     }
     return float4(0.0, 0.0, 0.0, 0.0);
+}
+
+// What of the picture that ray meets: rgb the colour of the picture there (already finished: exposed, in its air), a how much of it to take.
+float4 MarchReflection(float3 p, float3 r)
+{
+    const float4 hit = MarchHit(p, r);
+    return hit.z > 0.0 ? float4(sceneColour.SampleLevel(sceneSampler, hit.xy, 0.0).rgb, hit.z) : float4(0.0, 0.0, 0.0, 0.0);
 }
 
 #define SEA_DAY_FOAM 0.6  // the foam of the crests by day: a pale part of white (the clear night has the glow instead)

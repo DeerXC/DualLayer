@@ -40,7 +40,7 @@ cbuffer Frame : register(b0)
                             // (the set of light: sky_band), y: how much of the sun or the moon the clouds take
                             // (sky_cloud_light), z: the metres over which the damp of
                             // the stone ends ([lighting] damp_depth), w: the metres before the fog begins (the set's fog_start)
-    float4 styleLight;      // x: the shadow of the clouds, y: unused, z: strength of the light shafts, w: their samples
+    float4 styleLight;      // x: the shadow of the clouds, y: 1 when the map of the cover is there (coverMap), z: strength of the light shafts, w: their samples
     float4 styleFar;        // rgb: the colour whose hue the sky leans to at the horizon, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
     float4 styleMore;       // x: the most the fog takes of a point's light (the set's fog_most), y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky

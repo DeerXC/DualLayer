@@ -177,7 +177,7 @@ The solid body rises in one step; the view eases after it in 0.07 s, so a stair 
 
 The model shader lights a surface with sky light, the sun or moon with its shadow, a highlight, its own glow and the lamps, then fog; the grade and the soft shoulder come in the last pass (below).
 The maths is in `shaders/lighting.hlsli`, written in the subset of HLSL that is also C++, so `tests/test_lighting.cpp` and `test_style.cpp` run it on the CPU.
-`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (shafts, sky, fog, halos), `seawaves.hlsli` (the waves of the sea), `water.hlsli` and `surface.hlsli`.
+`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (shafts, sky, fog, halos), `seawaves.hlsli` (the waves of the sea), `water.hlsli`, `surface.hlsli` and `wetground.hlsli`.
 `SurfaceShade` in `surface.hlsli` is the light of one point from all of these but the air; the town, the terrain (`GroundSurface`) and what grows on the terrain call it, so they cannot take two lights.
 
 ### Four lightings
@@ -313,8 +313,25 @@ Pure functions, run as C++ by `test_style.cpp`.
 
 ### Rain
 
-On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` in `shaders/rain.hlsli`, `SurfaceShade`): the stone under it darker, over it the map of the sky at a coarse level and each lamp in a long narrow lobe (`FilmLamps`, the sea's `WaterLobe`) in the peach the lamps have on a surface, its brightness limited (`RainFilmLimit`), broken by the grain of the stone; it mirrors no building (screen-space reflections on wet ground are not in it, DESIGN 12.1).
+On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` in `shaders/rain.hlsli`, `SurfaceShade`): the stone under it darker, over it the map of the sky at a coarse level and each lamp in a long narrow lobe (`FilmLamps`, the sea's `WaterLobe`) in the peach the lamps have on a surface, its brightness limited (`RainFilmLimit`), broken by the grain of the stone.
+What of the town stands behind it is laid over it by a pass of its own (Wet ground).
 `shaders/rain_drops.hlsl` draws the rain of B: instanced quads made from vertex ids, fixed in the world, kept off by the shelter read from the moon's shadow map.
+
+### Wet ground
+
+`PSWetGround` in `shaders/wetground.hlsli`, `Wet...` in `shaders/rain.hlsli`, `Models::DrawWetGround`; `RainOpen` in `shaders/surface.hlsli`, `Models::DrawCoverMap`; DESIGN 6.2, 12.1.
+In the storm night the houses, the church's lit windows and the torch lie on the wet ground.
+The pass is one triangle over the picture after everything opaque, reading the copies made for the water; it runs only in a set with rain and is timed as `water`.
+For each pixel the place comes back from the depth, and the normal from the places of the pixels beside it.
+Level ground sends three rays through the copy, by the walk of the water (`MarchHit`), tilted a little apart, and mixes what they meet by the film's own mirror (`RainFilmMirror`); a miss keeps the sky that the film shows.
+Around each hit the picture is averaged up and down over the lobe of the wet grain (`WetSpread`): nothing at the foot of a wall, long for what stands far behind the ground.
+The image is strong in puddles and weak on the stone between them (`WetPuddle`).
+The patterns are fixed in the world and fade where a pixel grows coarser than they are (`WetDetail`), so they hold still under a walking eye; toward the top of the screen the image fades, since the walls go on past it.
+Ground under a roof is dry: the map of the cover is the town drawn once from straight above into a depth texture of 2048 x 2048, and a point is in the rain when nothing in the map is higher (`RainOpen`).
+Four places are asked and one open one is enough, so a cord or a lamp post keeps nothing dry.
+The film, the sheen and the images end there, and the moon lights that ground less, or it would shine beside the wet.
+Rejected: a stencil bit for the ground, because the town is one batch and a wall and the floor at its foot are one draw; a target of normals and wetness, 32 MB at four samples for one pass of one night.
+Rejected for the shelter: the moon's shadow map, because the moon is low and the lee of every house would be dry.
 
 ### The last pass
 

@@ -34,6 +34,7 @@
 namespace dl
 {
 
+constexpr UINT kCoverSize = 2048; ///< texels a side of the map of the cover (ModelsShadow.cpp DrawCoverMap): 7 to 8 cm of the island each
 constexpr char kModelsShaderPath[] = "shaders/models.hlsl";
 constexpr char kRippleShaderPath[] = "shaders/ripple.hlsl";
 constexpr char kPostShaderPath[] = "shaders/post.hlsl";
@@ -77,7 +78,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: 1 after the storm (frame.hlsli StormLook)
     DirectX::XMFLOAT4 grade2;    // x: the sun in bands, y: the rim, z: saturation, w: vignette (the style of the light)
     DirectX::XMFLOAT4 skyBand;   // x: the sine of the height at which the sky turns from its horizon to its zenith, y: the light on the clouds, z: the height the damp ends over, w: the metres before the fog begins
-    DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: unused, z: the light shafts, w: their samples
+    DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: 1 when the map of the cover is there, z: the light shafts, w: their samples
     DirectX::XMFLOAT4 styleFar;   // rgb: what the haze is multiplied by far away, a: how far
     DirectX::XMFLOAT4 styleMisc;  // x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     DirectX::XMFLOAT4 styleMore;  // x: the most the fog takes, y: a bright light to grey, z: wet stone, w: overcast sky
@@ -240,6 +241,7 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
     Microsoft::WRL::ComPtr<ID3D11PixelShader> nearestDepthPS;   // post.hlsl PSNearestDepth: the depth at one sample
     Microsoft::WRL::ComPtr<ID3D11PixelShader> resolveColourPS;  // post.hlsl PSResolveColour: the colour at one sample
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> wetGroundPS;      // models.hlsl PSWetGround: the town mirrored in the wet ground
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> texturedVS;   // models.hlsl VSTextured: the models drawn with a material

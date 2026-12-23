@@ -2155,6 +2155,30 @@ void TestRainWet()
     CHECK(thin >= RAIN_FILM_LEAST - 1.0e-4f && thick > 0.9f && thick <= 1.0f);
     CHECK(RainFilm(3.0f, 4.0f, 1.0f, 0.0f) == 0.0f && RainFilm(3.0f, 4.0f, 0.9f, 1.0f) == 0.0f && RainFilm(3.0f, 4.0f, 0.0f, 1.0f) == 0.0f);
     CHECK(RainFilmMirror(0.15f) > 2.0f * RainFilmMirror(0.6f) && RainFilmMirror(0.0f) < 0.75f);
+    // the map of the cover: the depth of a height, 0 at the near plane and 1 at the far one, the lower the deeper
+    CHECK(COVER_TOP == dl::kCoverTop && COVER_DEEP == dl::kCoverDeep);
+    CHECK(CoverDepth(COVER_TOP) == 0.0f && CoverDepth(COVER_TOP - COVER_DEEP) == 1.0f && CoverDepth(1.0f) > CoverDepth(5.0f));
+    // the town in the wet ground: puddles and stone both stand on a square of 40 m, and the noise has no step from one cell to the next
+    int puddles = 0;
+    int stones = 0;
+    for (int i = 0; i < 1600; ++i)
+    {
+        const float puddle = WetPuddle(static_cast<float>(i % 40), static_cast<float>(i / 40) - 20.0f);
+        puddles += puddle > 0.9f ? 1 : 0;
+        stones += puddle < 0.1f ? 1 : 0;
+    }
+    CHECK(puddles > 160 && stones > 160);
+    for (int i = -60; i < 60; ++i)
+    {
+        const float line = static_cast<float>(i);
+        CHECK(Near(WetNoise(line - 1.0e-3f, 0.3f), WetNoise(line + 1.0e-3f, 0.3f), 1.0e-3f) &&
+              Near(WetNoise(0.3f, line - 1.0e-3f), WetNoise(0.3f, line + 1.0e-3f), 1.0e-3f));
+    }
+    // ... an image on level ground and on none that is steep; a pattern is drawn while a pixel is small beside it
+    CHECK(WetLevel(1.0f) == 1.0f && WetLevel(0.93f) == 0.0f && WetDetail(0.01f, 0.2f) == 1.0f && WetDetail(0.2f, 0.2f) == 0.0f);
+    // ... sharp at the foot of what it mirrors, longer the farther that stands behind the ground, and never past the lobe of the wet grain
+    CHECK(WetSpread(5.0f, 0.0f, 0.5f) == 0.0f && WetSpread(5.0f, 1.0f, 0.5f) < WetSpread(5.0f, 10.0f, 0.5f) &&
+          WetSpread(5.0f, 1000.0f, 0.5f) < WET_STREAK);
     // a lamp's image on the film: a faint one as it is, a strong one near a limit it never passes, its hue kept
     const float3 image(0.9f, 0.6f, 0.3f);
     CHECK(Near3(RainFilmLimit(image * 0.001f), image * 0.001f, 1.0e-5f));

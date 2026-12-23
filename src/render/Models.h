@@ -465,10 +465,15 @@ class Models
                    const Frustum* frustum = nullptr, int* triangles = nullptr);
     void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
     void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
+    /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
+    /// (ModelsShadow.cpp). Made at the first storm night drawn after a town is set, then kept.
+    void DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture);
     void DrawSkyMap(ID3D11DeviceContext* context, const LayerTarget& target);
     void DrawSky(ID3D11DeviceContext* context);
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
     void DrawWater(ID3D11DeviceContext* context);
+    /// The town mirrored in the wet ground of the storm night (shaders/wetground.hlsli); nothing where the set has no rain.
+    void DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& scenery);
     void DrawHalos(ID3D11DeviceContext* context, const Picture& picture);
     bool CreateMaterialResources();
     bool WriteObject(ID3D11DeviceContext* context, const DirectX::XMMATRIX& world, const DirectX::XMFLOAT4& color,
@@ -533,6 +538,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_shadowSrv;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_shadowSampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_shadowRaster;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_coverMap; // t22: what stands over the ground (DrawCoverMap)
+    bool m_coverAsked = false;                                   // whether DrawCoverMap has been tried for this town
     std::array<GpuMesh, kShapeCount> m_meshes;
     // ---- the static batches: the base, drawn by every picture, and the props of each prop state (docs/DESIGN.md 12.1)
     GpuMesh m_batch;
@@ -694,6 +701,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_reflectDepthTarget;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectDepthView;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_nearestDepthShader; // post.hlsl PSNearestDepth
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_wetGroundShader;    // models.hlsl PSWetGround
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_resolveColourShader; // post.hlsl PSResolveColour
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_resolveBuffer;            // post.hlsl cbuffer Resolve (b8): the exposure
     bool m_reflectWarned = false; // the log says once that the copies cannot be made

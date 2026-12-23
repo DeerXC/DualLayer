@@ -158,12 +158,15 @@ void Models::Shutdown()
     m_bloomForHeight = 0;
     m_bloomBuffer.Reset();
     ReleaseShadowMap();
+    m_coverMap.Reset();
+    m_coverAsked = false;
     m_shadowSampler.Reset();
     m_shadowRaster.Reset();
     m_additiveBlend.Reset();
     m_lampBuffer.Reset();
     m_reflectDepthTarget.Reset();
     m_nearestDepthShader.Reset();
+    m_wetGroundShader.Reset();
     m_resolveColourShader.Reset();
     m_resolveBuffer.Reset();
     m_samples = 1;

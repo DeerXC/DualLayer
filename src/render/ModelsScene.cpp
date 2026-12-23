@@ -52,6 +52,9 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
     ID3D11SamplerState* linear = m_sampler.Get();
     context->PSSetShaderResources(19, 1, &energy);
     context->PSSetSamplers(1, 1, &linear);
+    // what stands over the ground (t22, compared with s0: DrawCoverMap): where the rain does not reach
+    ID3D11ShaderResourceView* cover = m_coverMap.Get();
+    context->PSSetShaderResources(22, 1, &cover);
 }
 
 // One object: its constants, then its shape. Used by the shadow pass (which only needs its place) and the normal pass
@@ -116,6 +119,10 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
 {
     Picture picture = BeginPicture(view, projection, eye, scenery, grade);
     WriteLamps(context, picture);
+    if (LightingOf(scenery).rain > 0.0f && !m_coverAsked)
+    {
+        DrawCoverMap(context, picture); // ModelsShadow.cpp
+    }
     if (picture.wantShadow)
     {
         DrawShadowPass(context, picture); // ModelsShadow.cpp
@@ -129,6 +136,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     DrawOpaque(context, picture);
     // the picture at one sample for what reads it (the water, the halos, the rings): nothing after this writes depth
     CopyForReflection(context, target); // ModelsWater.cpp
+    DrawWetGround(context, scenery);    // ModelsWater.cpp
     DrawWater(context);                 // ModelsWater.cpp
     DrawHalos(context, picture);
     // ---- the rain of its light (6.11): over everything of the picture, the water and the halos too; the drops read the
@@ -249,6 +257,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // are as they were
     const RainWet wet = MakeWet(m_rain, light.rain, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));
     frame.styleMore.z = wet.wet;
+    frame.styleLight.y = m_coverMap ? 1.0f : 0.0f;
     frame.styleMore.w = wet.overcast;
     frame.fogDensity *= wet.fogScale;
     frame.styleMore.x = light.fogMost;

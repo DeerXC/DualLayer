@@ -439,6 +439,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Under a roof whose ridge runs along the front, the wall goes up to the slope: the sky was seen between them from the lane behind the quay (2026-12-24; `art/harbour/planhouse.py` gable_along).
 - Clean edges of shade on the walls: the grain of the baked occlusion is taken out when the maps are packed, and the cut between two tones is four times as wide (2026-12-24; `town/art.py` ungrain, ARCHITECTURE, Occlusion).
 - The storm's sky is huge rounded clouds, one behind the other down to the sea, and its open sea breaks in crests as far as the haze (2026-12-24, DESIGN 6.3, 6.6, ARCHITECTURE, Sky).
+- The wet ground of the storm night mirrors the houses, the church's windows and the torch, and it is dry under the roofs and in the rooms (2026-12-24, DESIGN 6.2, 12.1, ARCHITECTURE, Wet ground).
 
 ## m1-models (done, 2026-11-17)
 
@@ -455,7 +456,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 | ID | Symptom | Plan |
 |---|---|---|
 | KI-29, KI-17 | The feel of the body and the figure, and the shadows, lamps, first frame and map, are tuned from the author's play only. | Tune `[player]` and `[lighting]` after an uncoached play (E-38, E-1, E-21, E-22 in [Build](docs/BUILD.md)). |
-| KI-23 | The storm's rain is drops in the air only since 2494ef0 removed its rings, rills and lamp images; DESIGN 6.11 wants it mostly on the ground (splashes and glints). | The author chooses in Part C: a new ground rain, or a new rule in 6.11. |
+| KI-23 | The storm's rain is drops in the air only since 2494ef0 removed its rings, rills and lamp images; DESIGN 6.11 wants it mostly on the ground: the town's reflections are there, the splashes are not. | The author chooses in Part C: a new ground rain, or a new rule in 6.11. |
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |

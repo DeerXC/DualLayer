@@ -21,6 +21,7 @@ struct Surface
     float rim;       // the part of the rim of light it takes
     float ndlWidth;  // how much the cosine to the sun changes over a pixel: the soft edge of a step of the sun
     float wet;       // how much of the sheen of the rain it takes: 1 stone and soil, less for grass
+    float open;      // how much of the rain reaches it: 1 under the sky, 0 under a roof (RainOpen)
     bool glass;      // a window's pane, which mirrors the sky where it is not lit
 };
 
@@ -44,6 +45,31 @@ StyleParams StyleAt(float ndlWidth)
     return style;
 }
 
+// The town seen from straight above, over the ground of the shore map (render/ModelsShadow.cpp DrawCoverMap).
+Texture2D<float> coverMap : register(t22);
+
+// How much of the rain reaches a point of a surface of normal n: 1 under the open sky, 0 under a roof, an arch or in a room. The point is
+// asked a step off a wall, past its eaves (a room is wider than the step); the line under the eaves wavers by a hand or two. Four places round the
+// point are asked and one open one is enough: a cord of bunting, a wire or the head of a lamp post keeps nothing dry.
+float RainOpen(float3 p, float3 n)
+{
+    if (styleLight.y < 0.5)
+    {
+        return 1.0;
+    }
+    const float waver = 0.3 * (WetNoise(p.x * 1.7, p.z * 1.7) - 0.5);
+    const float3 q = p + n * (COVER_OFF_WALL * (1.0 - saturate(n.y))) + float3(waver, 0.0, waver);
+    const float2 uv = (q.xz - shoreMap.xy) * shoreMap.zw;
+    const float depth = CoverDepth(q.y + COVER_OVER);
+    float open = 0.0;
+    for (int i = 0; i < 4; ++i)
+    {
+        const float2 side = float2((i & 1) != 0 ? COVER_THIN : -COVER_THIN, (i & 2) != 0 ? COVER_THIN : -COVER_THIN);
+        open = max(open, coverMap.SampleCmpLevelZero(shadowSampler, uv + side * shoreMap.zw, depth));
+    }
+    return open;
+}
+
 // The terrain at a point, of the colour `albedo` (ground.hlsli). `city`: painted as the stone of the city is (the land; the bed of the sea is bare). KEEP IN SYNC: the shine of the ground's material (scene/TownBake.h AddPolygon).
 Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool city)
 {
@@ -63,6 +89,7 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     s.rim = city ? styleToon.w : 1.0; // the city has less rim than what keeps its own colour
     s.ndlWidth = ndlWidth;
     s.wet = 1.0;
+    s.open = 1.0;
     s.glass = false;
     return s;
 }
@@ -105,8 +132,9 @@ float3 SurfaceShade(Surface s, out float sun)
     float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * s.occlusion;
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
-    const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(s.glow));
-    const float3 albedo = RainDarken(s.albedo, wetness);
+    const float wetness = RainWetness(n.y, styleMore.z) * s.open * (1.0 - saturate(s.glow));
+    // under a roof the stone is damp in that night: as dark as the wet, or the dry ground would shine beside it, without the sheen and the film
+    const float3 albedo = RainDarken(s.albedo, RainWetness(n.y, styleMore.z) * (1.0 - saturate(s.glow)));
     // the sheen ends where the light leaves the face, in a cut one pixel wide (AAStep) just on the lit side
     const float sheenEnd = max(s.ndlWidth, 1.0e-4);
     const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(s.power, wetness), 1.0)) * RainSheenStrength(s.shine, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd) * s.wet;
@@ -118,6 +146,7 @@ float3 SurfaceShade(Surface s, out float sun)
         sun = ShadowAt(s.position, n, diffuse) * CloudShade(s.position, l, time, style.cloud);
     }
     sun *= lerp(1.0, s.occlusion, styleArt.x);
+    sun *= lerp(1.0, COVER_MOON, saturate(n.y) * (1.0 - s.open));
     // the contact shadow under the traveller's feet (6.7): the sun, the sky and the lamps are taken by one amount, so
     // what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was
     const float3 lightFlat = float3(-l.x, 0.0, -l.z);

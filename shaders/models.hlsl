@@ -59,6 +59,7 @@
 //          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints), surface.hlsli (the light of a point, for the town, the ground and the grass).
+//          wetground.hlsli (the town mirrored in the wet ground: PSWetGround) follows PSSkyMap.
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
 //          src/render/ModelsInternal.h (field for field; 688, 160, 1056, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
@@ -269,6 +270,8 @@ float4 PSSkyMap(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Targe
     return float4(max(sky, 0.0), 1.0);
 }
 
+#include "wetground.hlsli" // the town mirrored in the wet ground of the storm night (PSWetGround)
+
 float4 PSMain(VSOut input) : SV_Target
 {
     // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.10)
@@ -311,6 +314,7 @@ float4 PSMain(VSOut input) : SV_Target
         surface.rim = city ? styleToon.w : 1.0;
         surface.ndlWidth = ndlWidth;
         surface.wet = 1.0;
+        surface.open = 1.0;
         // a window's glass (src/scene/SceneData.h kMatGlass, DESIGN 6.11): lit when its draw (knobs.y) is under the share of the set,
         // with the set's warm light as its own; it has the faint shine of a plain surface
         surface.glass = abs(input.knobs.x - 1.0) < 0.5;
@@ -328,6 +332,10 @@ float4 PSMain(VSOut input) : SV_Target
             surface.power = 8.0;
             surface.albedo = LampGlass(surface.albedo, surface.glow / 0.9);
         }
+    }
+    if (styleMore.z > 0.0)
+    {
+        surface.open = RainOpen(input.worldPosition, n);
     }
     float sun;
     const float3 shaded = SurfaceShade(surface, sun);
