@@ -25,7 +25,7 @@ from mathutils import Vector
 
 import kit
 from island import land
-from island.solids import hall as HALL
+from island.solids import cottage as COTTAGE, hall as HALL
 
 ROOT = Path(__file__).resolve().parents[2]
 BLOCKOUT = ROOT / "build" / "art" / "market_blockout.glb"      # tools/harbour.ps1 -Area market writes it before the art is built
@@ -109,9 +109,9 @@ def profile(k, c):
     return 1.0 - LEAN * (t if k % 2 == 0 else 1.0 - t)
 
 
-def clear_of_hall(bm):
-    """Takes away what of the bank lies inside the market hall: the plan's bank runs on under the building, and its foot stood in the passage before the shut door."""
-    x0, x1, y0, y1 = HALL.X0 + 0.2, HALL.X1 - 0.2, HALL.Y0 + 0.2, HALL.Y1 - 0.2      # to the middle of the walls (0.4 m)
+def clear_of(bm, x0, x1, y0, y1):
+    """Takes away what of the bank lies between these lines, inside a building, to the middle of its walls: the plan's bank runs on under it. Its foot stood in the passage of the
+    market hall before the shut door, and its beds, which stand out of the plan's face, came up to 0.2 m through the floor of the keeper's cottage."""
     for co, no in (((x0, 0, 0), (1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, 1, 0)), ((0, y1, 0), (0, 1, 0))):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector(co), plane_no=Vector(no), dist=1e-4)
     inside = [f for f in bm.faces if x0 < f.calc_center_median().x < x1 and y0 < f.calc_center_median().y < y1]
@@ -124,7 +124,9 @@ def rock(moment):
     tris = np.concatenate([blockout_tris("rock_AB"), blockout_tris("steep_AB")])
     bm = from_tris(tris)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    clear_of_hall(bm)
+    clear_of(bm, HALL.X0 + 0.2, HALL.X1 - 0.2, HALL.Y0 + 0.2, HALL.Y1 - 0.2)
+    half = COTTAGE.WALL / 2
+    clear_of(bm, COTTAGE.cottage_x(half - COTTAGE.HALF), COTTAGE.cottage_x(COTTAGE.HALF - half), COTTAGE.cottage_y(half), COTTAGE.cottage_y(COTTAGE.D - half))
     no = Vector((CLIFF["dip"], 0.0, 1.0)).normalized()                            # the normal of the planes z + dip x = constant
     lo, hi = min(level(v.co) for v in bm.verts), max(level(v.co) for v in bm.verts)
     for k in range(int(math.floor(lo / CLIFF["bed"])), int(math.floor(hi / CLIFF["bed"])) + 1):

@@ -425,6 +425,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The stone pier of a wayside shrine goes down to the lowest ground under it: two of three hung over the slope (2026-12-24; DESIGN 7.10, `island/parts/scenes.py` shrine).
 - The walls beside the stairs meet at every turn: their pieces had square ends and stood up to 0.8 m apart (2026-12-24; DESIGN 7.10, `island/parts/edges.py` mitred).
 - Trees, boulders and the stones of the paths stand on the lowest ground under their foot, none on more than 45°, and the plants of the orchard on their terraces: 8 stood 1.2 m deep, 3 trees and 108 stones over the air (2026-12-24; DESIGN 6.13, `island/terrain.py` footing).
+- The rock behind the market no longer comes up through the floor of the keeper's cottage (2026-12-24; DESIGN 7.13, `art/market/terrain.py` clear_of).
 
 ## m1-models (done, 2026-11-17)
 
