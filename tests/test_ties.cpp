@@ -17,6 +17,7 @@
 #include "scene/Ties.h"
 
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 namespace
@@ -194,6 +195,29 @@ void TestPlay()
     CHECK(play.Ties().Held() == nullptr && !play.Progress().Has("aerial"));
 }
 
+void TestLeave()
+{
+    const char* path = "test_ties_leave.tmp";
+    const ledger::Table rules = Rules();
+    std::string error;
+    std::filesystem::remove(path);
+    {
+        ScenePlay first; // before the first return: a save would tell that she has been back
+        CHECK(first.OpenSave(path, error) && first.Leave() && !std::filesystem::exists(path));
+    }
+    CHECK(Day().SaveFile(path));
+    ScenePlay play;
+    play.SetRules(&rules);
+    CHECK(play.OpenSave(path, error) && play.Returned());
+    play.Progress().Learn("bent");
+    play.Follow(Moment::Noon, {});
+    Day kept;
+    CHECK(play.Leave() && kept.LoadFile(path, error) && !kept.Knows("bent")); // inside a photo: the save stays
+    play.Follow(Moment::Night, {});
+    CHECK(play.Leave() && kept.LoadFile(path, error) && kept.Knows("bent"));
+    std::filesystem::remove(path);
+}
+
 } // namespace
 
 int main()
@@ -203,6 +227,7 @@ int main()
     TestStorm();
     TestBentKnot();
     TestPlay();
+    TestLeave();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -224,6 +224,10 @@ int TownSession::Run()
 
 TownSession::~TownSession()
 {
+    if (m_story && !m_scene.Leave())
+    {
+        DL_LOG_ERROR("Main", "the save could not be written as the game was closed");
+    }
     if (m_playOut != nullptr)
     {
         std::fclose(m_playOut);

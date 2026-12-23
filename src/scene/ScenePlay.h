@@ -11,7 +11,7 @@
 //            is written by a return, so whoever has one has done all three: no mark of its own is saved.
 // Lines:     what she ties where (scene/Ties.h). With a line in her hands the camera stays down; leaving the moment
 //            lets it go. The storm's results are worked out on each return, before the save.
-// Saving:    on each return to the night, by itself (DESIGN 4). With no path (a shot, a played script) nothing is
+// Saving:    on each return to the night, by itself, and as the game is closed in the night (Leave; DESIGN 4). With no path (a shot, a played script) nothing is
 //            read or written, so a test run never touches the player's save.
 // UNITS:     metres, seconds, radians.
 #pragma once
@@ -213,19 +213,34 @@ class ScenePlay
         out.to = m_moment;
         out.place = in.fitsNight && !in.fitsNight();
         out.at = m_left;
-        if (!m_path.empty())
+        if (!WriteSave())
         {
-            std::error_code failed;
-            std::filesystem::create_directories(m_path.parent_path(), failed); // SaveFile says when it is not there
-            if (!m_day.SaveFile(m_path))
-            {
-                out.error = "the save could not be written";
-            }
+            out.error = "the save could not be written";
         }
         return out;
     }
 
+    /// The game is closed: what she learned in the night since the last return is saved too. Not inside a photo, whose
+    /// lines are settled by the return alone, and not before the first return, which a save tells to be done (Lessons).
+    /// False when the save could not be written.
+    bool Leave() const
+    {
+        return m_moment != day::Moment::Night || !m_returned || WriteSave();
+    }
+
   private:
+    /// Writes the Day to the save's path; true as well when there is none.
+    bool WriteSave() const
+    {
+        if (m_path.empty())
+        {
+            return true;
+        }
+        std::error_code failed;
+        std::filesystem::create_directories(m_path.parent_path(), failed); // SaveFile says when it is not there
+        return m_day.SaveFile(m_path);
+    }
+
     day::Day m_day;
     day::Moment m_moment = day::Moment::Night; ///< a game starts, and goes on, in the night (DESIGN 4)
     photo::PhotoSpots m_spots;
