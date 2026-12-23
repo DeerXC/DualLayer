@@ -31,7 +31,7 @@ inline constexpr float kFinderFovDeg = 55.0f; ///< UNITS: degrees
 /// [viewfinder] of the config.
 struct ViewfinderSettings
 {
-    float raiseSeconds = 0.25f;  ///< from the hip to the eye
+    float raiseSeconds = 0.40f;  ///< from her back to the eye
     float reach = 20.0f;         ///< UNITS: metres: a photo shows from here (DESIGN 3.1: about 20 m)
     float turnReach = 40.0f;     ///< UNITS: degrees off the photo's view at which it starts to show
     float matchDistance = 1.2f;  ///< UNITS: metres from the spot
@@ -111,10 +111,19 @@ class Viewfinder
         return entered;
     }
 
-    /// 0 at the hip .. 1 at the eye, eased at both ends.
+    static constexpr float kTaken = 0.42f; ///< the share of the act at which the view leaves: her hand has the camera (render/CameraReach.h kHold)
+
+    /// 0: the camera hangs on her back .. 1: at the eye; linear in time: what her arms do.
+    float Reach() const
+    {
+        return m_raised;
+    }
+    /// 0 .. 1: how far the view is at her eye, eased at both ends. It leaves just after her hand has the camera, so that the
+    /// hand that goes back for it is seen.
     float Raised() const
     {
-        return m_raised * m_raised * (3.0f - 2.0f * m_raised);
+        const float t = std::max(m_raised - kTaken, 0.0f) / (1.0f - kTaken);
+        return t * t * (3.0f - 2.0f * t);
     }
     /// The photo laid over the picture; nullptr: only the frame.
     const Spot* Shown() const

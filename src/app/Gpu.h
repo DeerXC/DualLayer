@@ -22,6 +22,7 @@
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
 #include "render/SkinModel.h"
+#include "render/CameraReach.h"
 #include "render/HandRoom.h"
 #include "render/Skirt.h"
 #include "render/SpringBones.h"
@@ -77,6 +78,7 @@ struct Gpu
     SkirtMesh playerSkirtMesh; ///< its skirt as built from the model (render/Skirt.h); no vertices: the springs swing it
     Skirt playerSkirt;         ///< that skirt's shape and swing, after the springs (with clips)
     HandRoom playerHands;      ///< keeps the hands outside it
+    CameraReach playerReach;   ///< the hand that takes the camera from her back
     double playerSkirtMs = 0.0; ///< the CPU's time on it since the last line of the log
     int playerSkirtFrames = 0;
     std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
@@ -104,6 +106,7 @@ struct Gpu
         float wishSpeed = 0.0f;     ///< UNITS: m/s the keys ask for (Player::WishSpeed; 0: no key)
         float brakeLeft = 0.0f;     ///< UNITS: metres the brake still takes the body (Player::BrakeLeft)
         bool turningBack = false;   ///< the keys point back while the body brakes (Player::TurningBack)
+        float reach = 0.0f;         ///< 0 .. 1: how far the camera is from her back to her eye (photo::Viewfinder::Reach)
         Vec3 feet{};                ///< where the model stands (the shown feet)
         float yaw = 0.0f;           ///< its heading (as PlacePlayerSkin)
         FloorProbe floor;           ///< the floor of the town under a point (the foot IK)

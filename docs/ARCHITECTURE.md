@@ -91,7 +91,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
 | `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
-| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Skirt`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt, and their drawing (Skinned characters below) |
+| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Skirt`, `CameraReach`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt, and their drawing (Skinned characters below) |
 | `render/Overlay`, `OverlayTest.cpp`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: shapes, text and pictures (Pictures in the overlay below), its test `--overlay-test`; prompt, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
@@ -496,6 +496,11 @@ The camera hangs in the strap: turned 44 degrees toward its slope, the upper rin
 It is held by a joint of its own, a spring of one bone like those of the hair, so it swings a little late and settles after a stop. The joint belongs to the bone that moves the cloth under it, the chest. On the lower back's bone, as it was, the strap bent by 36 degrees above the camera in the run and went into the collar in a jump. The strap goes over from the camera's way of moving to the body's within 55 mm above, below the collar, and 100 mm at the hip.
 Its shapes are rings of points joined (`Mesh.loft`), with normals averaged round each edge, so its edges are lit as round ones; only the large parts have an outline.
 A strap made by hand in Blender was rejected: it would be wrong after every change of the clothes.
+
+`render/CameraReach` takes it from her back. One number, the share of the raise done, gives the whole pose on top of the clip, the springs and the walk, so the act turns round anywhere and there is no state to keep.
+The hand meets the camera where the strap and the spring have it at that moment; from then on the camera's joint is led and the arm follows it, solved as two bones. The wrist bends 70 degrees at most, and the arm is solved a second time for the palm, which is what has to stay on the camera.
+The elbow is given a side for each part of the act. Where that side lay along the arm it was none, and the elbow went from one side to the other within a frame.
+She is drawn up to two thirds of the act: past that the view is at her shoulder. Rejected: a keyed clip, because the camera is at another place in every phase of the walk.
 
 ### The light of a character
 

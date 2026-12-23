@@ -228,6 +228,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
+    playerReach.Apply(playerSkin, turns, m.reach); // from where the springs have the camera
     playerSkinPose = SkinMatrices(playerSkin, turns);
     // and the skirt over the legs as posed (DESIGN 6.7)
     if (playerSkirtMesh.vertexCount > 0)
@@ -499,6 +500,10 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
             {
                 DL_LOG_INFO("Gpu", "traveller: no spine, no lean");
+            }
+            if (!playerReach.Set(playerSkin))
+            {
+                DL_LOG_INFO("Gpu", "traveller: carries no camera to take from her back");
             }
         }
         else

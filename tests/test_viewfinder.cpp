@@ -139,6 +139,11 @@ void TestCamera()
     CHECK(p.Parse(Table(), error));
     Viewfinder v;
     v.Update(At(0, 0, 0), p);
+    CHECK(v.Reach() > 0.0f && v.Raised() == 0.0f); // the hand goes back for it first, the view waits
+    while (v.Reach() < 0.6f)
+    {
+        v.Update(At(0, 0, 0), p);
+    }
     CHECK(v.Raised() > 0.0f && v.Raised() < 1.0f && v.Shown() == nullptr && !v.Matched()); // on its way
     Hold(v, At(0, 0, 0), p);
     CHECK(v.Raised() == 1.0f && v.Matched());

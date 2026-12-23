@@ -22,6 +22,9 @@
 namespace dl
 {
 
+// the view leaves her back once her hand has the camera, and she is still drawn then
+static_assert(CameraReach::kHold <= photo::Viewfinder::kTaken && photo::Viewfinder::kTaken < CameraReach::kSeen);
+
 namespace
 {
 
@@ -93,6 +96,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
             motion.wishSpeed = m_player.WishSpeed();
             motion.brakeLeft = m_player.BrakeLeft();
             motion.turningBack = m_player.TurningBack();
+            motion.reach = m_scene.Camera().Reach();
             motion.feet = feet;
             motion.yaw = m_avatarYaw;
             const int state = m_gpu.models.Target().state;
@@ -111,7 +115,9 @@ void TownSession::BuildDrawTable(const Frame& frame)
             m_gpu.AnimatePlayerSkin(motion);
         }
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
-        skinShown = m_boom * (1.0f - AtEye()) >= 0.85f && m_gpu.playerSkinIndex >= 0;
+        // (and on the way to her eye until the camera is at her side: the arm's part ends there, render/CameraReach.h)
+        skinShown = m_boom * (1.0f - AtEye()) >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen &&
+                    m_gpu.playerSkinIndex >= 0;
     }
     else
     {
