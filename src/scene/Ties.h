@@ -8,7 +8,7 @@
 //           always tied somewhere, and there is no state of a line lying about.
 // Aerial:   the wind rises between the moments, so what hangs on the aerial in one moment has bent it by the next: at noon
 //           it is straight, in the evening bent by noon's line, at night by noon's or the evening's. Untying it in the
-//           evening is therefore too late.
+//           evening is therefore too late. A knot on it has a second place for the bent pole.
 // Rules:    Storm() reads the table of the day (scene/Ledger.h) for the aerial and gives the thread's flag. It is worked
 //           out anew on each return to the night, so tying the line back undoes the rescue, with no history.
 // Plain C++, no Windows: tested without a window (tests/test_ties.cpp). UNITS: metres.
@@ -39,6 +39,7 @@ struct Place
 {
     std::string name;
     Vec3 knot{};
+    Vec3 bent{}; ///< the knot once the wind has bent the aerial; the same as `knot` on anything else
     std::vector<std::string> facts;
 
     bool Has(const char* fact) const
@@ -80,6 +81,9 @@ enum class Act
     Tie
 };
 
+class Ties;
+inline bool AerialBent(const Ties& ties, const day::Day& day, day::Moment moment);
+
 class Ties
 {
   public:
@@ -103,9 +107,16 @@ class Ties
                 }
                 Vec3 knot{};
                 const bool placed = cells[2] != "?";
-                if (placed && !Numbers(cells[2], knot))
+                const std::size_t cut = cells[2].find('/');
+                if (placed && !Numbers(cells[2].substr(0, cut), knot))
                 {
                     return tsv::Fail(error, number, "a knot is x y z, or ?");
+                }
+                Vec3 bent = knot;
+                if (cut != std::string::npos &&
+                    (!Numbers(cells[2].substr(cut + 1), bent) || cells[3].find(kAerialFact) == std::string::npos))
+                {
+                    return tsv::Fail(error, number, "a second knot is x y z, for a place on the aerial");
                 }
                 if (lines.empty() || lines.back().name != cells[0])
                 {
@@ -128,7 +139,7 @@ class Ties
                 {
                     return tsv::Fail(error, number, "a place is named once in a line");
                 }
-                lines.back().places.push_back({cells[1], knot, Facts(cells[3])});
+                lines.back().places.push_back({cells[1], knot, bent, Facts(cells[3])});
                 unplaced.back() += placed ? 0 : 1;
                 return true;
             });
@@ -159,6 +170,12 @@ class Ties
     const std::vector<Line>& All() const
     {
         return m_lines;
+    }
+
+    /// Where a line tied to `place` ends in `moment`.
+    Vec3 KnotIn(const Place& place, const day::Day& day, day::Moment moment) const
+    {
+        return AerialBent(*this, day, moment) ? place.bent : place.knot;
     }
 
     /// The line in her hands; nullptr: none.
@@ -244,8 +261,9 @@ class Ties
             }
             for (const Place& p : l.places)
             {
-                const float up = p.knot.y - feet.y;
-                const float off = Ground(p.knot, feet);
+                const Vec3 knot = KnotIn(p, day, moment);
+                const float up = knot.y - feet.y;
+                const float off = Ground(knot, feet);
                 if (off > best || up < 0.0f || up > kRise || (!inHand && &p != &l.Tied(day, moment)))
                 {
                     continue;

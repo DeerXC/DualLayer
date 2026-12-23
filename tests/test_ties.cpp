@@ -9,6 +9,7 @@
 //      by leaving or by walking off, it is tied to the first place again
 //   3. the tries of docs/DESIGN.md 8.8: doing nothing, untying alone and untying in the evening leave noise; tied to the
 //      lamp's pole at noon the aerial stands and the flag is set; tied back, it is cleared
+//      a knot on the aerial moves with the pole as it bends
 //   4. the same through a play: the flag comes with the return to the night and is in the save's Day
 // Returns 1 when a check fails.
 #include "check.h"
@@ -60,6 +61,7 @@ void TestTable()
         "a\tend\t0 0 0\n",                                             // three columns
         "a\tpole\t0 0 0\t\n",                                          // no end first
         "a\tend\t0 0\t\n",                                             // two numbers
+        "a\tend\t0 0 0\t\na\tp\t0 0 0 / 1 0 0\topen sky\na\tq\t0 0 0\t\n", // bent, and not the aerial
         "a\tend\t0 0 0\topen sky\n",                                   // facts on the end
         "a\tend\t0 0 0\t\na\tp\t0 0 0\t\n",                            // one place
         "a\tend\t0 0 0\t\na\tp\t0 0 0\t\na\tp\t1 0 0\t\n",             // a place twice
@@ -140,6 +142,19 @@ void TestStorm()
     CHECK(!tie::Storm(t, empty, kept, error) && !error.empty() && kept.Has("aerial"));
 }
 
+void TestBentKnot()
+{
+    Ties t;
+    std::string error;
+    CHECK(t.Parse("a\tend\t0 3 10\t\na\taerial\t0 1.8 0 / -1 1.7 0\tthe aerial's line\na\tlamp\t5 1.8 0\t\n", error));
+    const tie::Place& aerial = *t.All()[0].Find("aerial");
+    Day day;
+    CHECK(t.KnotIn(aerial, day, Moment::Noon).x == 0.0f && t.KnotIn(aerial, day, Moment::Evening).x == -1.0f);
+    CHECK(t.Offer({-2.4f, 0, 0}, Moment::Noon, day) == Act::None && t.Offer({-2.4f, 0, 0}, Moment::Evening, day) == Act::Untie);
+    day.Move("a", Moment::Noon, "lamp");
+    CHECK(t.KnotIn(aerial, day, Moment::Evening).x == 0.0f); // the line taken off at noon: the pole stands
+}
+
 void TestPlay()
 {
     const ledger::Table rules = Rules();
@@ -184,6 +199,7 @@ int main()
     TestTable();
     TestHands();
     TestStorm();
+    TestBentKnot();
     TestPlay();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

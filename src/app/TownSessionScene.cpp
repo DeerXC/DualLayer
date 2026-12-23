@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace dl
 {
@@ -65,6 +66,11 @@ void TownSession::PlayScene(Frame& frame)
                m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, night);
     };
     const ScenePlay::Output out = m_scene.Update(in);
+    // the pole of each moment, straight or bent by what hung on it before (Things::Set does nothing while it stays the same)
+    for (const auto& [pole, moment] : {std::pair{"aerial evening", day::Moment::Evening}, std::pair{"aerial night", day::Moment::Night}})
+    {
+        m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
+    }
 
     const float warm = m_scene.Camera().Matched() ? 1.0f : 0.0f;
     m_finderWarm += (warm - m_finderWarm) * (1.0f - std::exp(-10.0f * frame.dt)); // about 0.3 s
@@ -148,7 +154,7 @@ int TownSession::AddLines(scene::SceneObject* table, int count, bool shown) cons
             if (line.placed)
             {
                 const bool held = ties.Held() == &line && moment == m_scene.Moment();
-                const Vec3 to = held ? hand : line.Tied(m_scene.Progress(), moment).knot;
+                const Vec3 to = held ? hand : ties.KnotIn(line.Tied(m_scene.Progress(), moment), m_scene.Progress(), moment);
                 count = town::AddBunting(line.end, to, 1u << scene::SceneryOf(moment).state, m_gpu.models.Time(), table, count,
                                          kDrawCapacity);
             }

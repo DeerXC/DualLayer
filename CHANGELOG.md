@@ -387,6 +387,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - No slot between a house and a bank holds a fallen body: filled ground, shared walls in the quay row, a solid rail on the bell tower's stair (2026-12-23; DESIGN 7.13, `carve.fill_behind`, `tests/test_walk.cpp`).
 - Nagi's camera and strap built new: a cut-corner case in navy, worn leather and brass, hung in the slope of a broad strap that lies on the cloth (2026-12-23; ARCHITECTURE The camera on its strap, `tools/skin/carry.py`).
 - Talk in the running game: E beside a person, subtitles with a placeholder card, walking off ends it, a placeholder figure whose head follows Nagi; the people's places are still to come (2026-12-23; DESIGN 3.11, `scene/TalkPlay.h`, `data/stands.tsv`).
+- The aerial thread played from noon to the night: the bunting hangs from the corner house to the pole, its knot goes with the pole as it bends, and both poles follow where it was tied (2026-12-23; DESIGN 8.8, `scene/Ties.h`, `data/ties.tsv`).
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 

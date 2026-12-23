@@ -32,7 +32,7 @@ The options of the game, all optional:
 |---|---|
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
-| `--layer A\|B` | the moment of a developer view: B ripples in from A at the start (without it, A) |
+| `--layer A\|B\|N` | the moment of a developer view: B, the night, ripples in from A at the start; N is noon (without it, A) |
 | `--story` | a game of the story: at night on the lighthouse gallery (`[story] start`), with the key lessons and the save. A shown run with no option that places the start is one without it; a played run (`--play`) is one only with it, and with `--start` it begins there |
 | `--save FILE` | the story's save in place of `%LOCALAPPDATA%\DualLayer\save.txt`; a played run reads and writes one only with it |
 | `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot` too, and for the lines A, B and S of `--shots` and `--perf` |

@@ -272,6 +272,18 @@ bool Gpu::PlayerHand(const Vec3& feet, float yaw, Vec3& out) const
     {
         return false;
     }
+    // the joint is the wrist: the fist closes farther on, along the forearm
+    float elbow[3] = {};
+    if (JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, "rightLowerArm"), elbow))
+    {
+        constexpr float kToFist = 0.07f; // UNITS: metres
+        const float along[3] = {inModel[0] - elbow[0], inModel[1] - elbow[1], inModel[2] - elbow[2]};
+        const float length = std::sqrt(along[0] * along[0] + along[1] * along[1] + along[2] * along[2]);
+        for (int k = 0; k < 3 && length > 1.0e-4f; ++k)
+        {
+            inModel[k] += along[k] / length * kToFist;
+        }
+    }
     const float at[3] = {feet.x, feet.y, feet.z};
     float inWorld[3] = {};
     TransformPoint(PlacedAt(at, yaw), inModel, inWorld);

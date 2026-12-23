@@ -6,7 +6,7 @@
 // Args:    --adapter N   choose the N-th adapter listed in the log (overrides [render] adapter)
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
-//          --layer A|B   A the evening, B the storm night, which ripples in from A at the start: a developer view (the town
+//          --layer A|B|N A the evening, N noon, B the storm night, which ripples in from A at the start: a developer view (the town
 //                        starts in A)
 //          --light noon|evening|night|clear   every picture is drawn in that set of light (render/LightingSet.h,
 //                        [light.NAME] of the config), whatever the moment; a developer view of the four lightings
@@ -379,8 +379,10 @@ void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defau
         }
         if (std::strcmp(argv[i], "--layer") == 0 && i + 1 < argc)
         {
-            const bool evening = argv[i + 1][0] == 'A' || argv[i + 1][0] == 'a';
-            town.startState = evening ? dl::scene::kStateEvening : dl::scene::kStateStorm;
+            const char word = argv[i + 1][0];
+            town.startState = word == 'A' || word == 'a'   ? dl::scene::kStateEvening
+                              : word == 'N' || word == 'n' ? dl::scene::kStateNoon
+                                                           : dl::scene::kStateStorm;
         }
     }
 }
@@ -535,6 +537,10 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
             {
                 session->HoldSwitch(shot->target);
             }
+        }
+        else if (town.startState == dl::scene::kStateNoon)
+        {
+            gpu.models.GoTo(dl::scene::SceneryOf(dl::day::Moment::Noon), 0.0f);
         }
         else if (town.startState == dl::scene::kStateStorm)
         {
