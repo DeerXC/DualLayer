@@ -719,7 +719,7 @@ B is a part's `age`: "fallen" leaves no solid and draws the scar, the stubs and 
 `spec.ART` names what each area's art replaces (houses by tag, arches, flights, pieces, bollards and lamps by x) and its box (`area`).
 The plan keeps their footprint, ground cut, sight lines and reach rule; their solids become colliders.
 Numbers that the generator computes and spec does not hold (the houses of a row, the arches) are copied in `art/AREA/plan.py`, which `test_art` holds to the plan.
-An area may draw its own ground (`spec.ART` `ground`); the generator's ground in that area then becomes colliders, and `test_art_ground_is_the_plans` holds the art's ground to the plan's (DESIGN 7.13).
+An area may draw its own ground (`spec.ART` `ground`); the generator's ground in that area then becomes colliders, and `test_art_ground_is_the_plans` holds the art's ground to the plan's and `test_art_rock_meets_the_ground` its rock to that ground (DESIGN 7.13).
 
 ### Occlusion
 

@@ -441,6 +441,27 @@ class ArtTest(unittest.TestCase):
         self.assertLess(cKDTree(art_p).query(plan_p)[0].max(), 1e-3)                  # every corner of each within a millimetre of one of the other's
         self.assertLess(cKDTree(plan_p).query(art_p)[0].max(), 1e-3)                  # (rounded to the millimetre, 32 and 64 bits fell either side of a half)
 
+    def test_art_rock_meets_the_ground(self):
+        """The rock the art draws reaches the ground the art draws (DESIGN 7.13): the plan's two kinds of ground share a line of corners, and each of them lies on an
+        edge of the drawn rock (art/market/terrain.py pushes no bed out there), so a bake of one without the other leaves a hole that this finds."""
+        from island import ground as G
+        from scipy.spatial import cKDTree
+        t, _blds = world.build_world()
+        gv, _cell = G.triangles(t)
+        inside, rock = world.in_art_ground(gv.mean(axis=1)), G.drawn_as_rock(G.kinds(t), gv)
+        gentle, steep = gv[inside & ~rock].reshape(-1, 3), gv[inside & rock].reshape(-1, 3)
+        line = np.unique(gentle[cKDTree(steep).query(gentle)[0] < 1e-6], axis=0)
+        tris = np.concatenate([m.positions[m.indices] for area in spec.ART.values() if area["ground"] for name, meshes, _ao in art.baked(ROOT / area["baked"])
+                               if name == "rock" for m in meshes]).astype(np.float64)
+        a = tris.reshape(-1, 3)
+        ab = np.roll(tris, -1, axis=1).reshape(-1, 3) - a                                       # the three edges of every triangle
+        long2 = np.maximum((ab * ab).sum(axis=1), 1e-12)
+        self.assertGreater(len(line), 500)
+        for p in line:
+            k = np.clip(((p - a) * ab).sum(axis=1) / long2, 0.0, 1.0)
+            gap = np.sqrt((((a + ab * k[:, None]) - p) ** 2).sum(axis=1).min())
+            self.assertLess(gap, 0.02, p)                                                       # faces that turn less than FLAT are merged: 15 mm at the most
+
     def test_collider_mode(self):
         m = M.Mesh()
         with m.collider():

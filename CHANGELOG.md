@@ -342,6 +342,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lamps' images in the water and the glow of the sea break into short strokes with gaps; the clear night's sea is ultramarine without violet (2026-12-23; `SeaStrokes`, DESIGN 6.6, ARCHITECTURE, Reflections in the water).
 - The noon sea from the lighthouse has no dark dashes and no net, and the soft shade on walls no specks (2026-12-23; `shaders/water.hlsli` MarchReflection, `SeaShown`, `shaders/models.hlsl` ART_MAP_BIAS).
 - The storm's level stone is a dark wet mirror of the sky and the lamps, its sky has more cloud in the same four steps and no round glow of the moon; the evening's paving is less violet and its sky has no seam (2026-12-23; `RainFilm`, `SkyDeckFieldOn`, DESIGN 6.2, 6.11, ARCHITECTURE).
+- The market's ground and rock are baked from the plan as it is: the slope by the olive path has no hole and is what is walked on (2026-12-23; `art/market_baked`, `test_art_rock_meets_the_ground`, BUILD, Making a piece).
 
 ## m1-models (done, 2026-11-17)
 
