@@ -155,7 +155,9 @@ float3 SkyMapAt(float3 ray, float spread)
 // How much of the light of the point `worldPos` the fog takes on its way to the eye (lighting.hlsli FogAmount), 0 .. the set's fog_most.
 float SceneFog(float3 worldPos)
 {
-    return FogAmount(eye.y - waterGlow.w, worldPos.y - waterGlow.w, length(worldPos - eye), fogDensity, skyRight.w, skyBand.w, styleMore.x);
+    const float metres = length(worldPos - eye);
+    const float under = cloudRim.w > 0.0 ? FogUnderSky((worldPos.y - eye.y) / max(metres, 1.0e-4)) : 1.0;
+    return under * FogAmount(eye.y - waterGlow.w, worldPos.y - waterGlow.w, metres, fogDensity, skyRight.w, skyBand.w, styleMore.x);
 }
 
 // UNITS: radians: how far round the bearing of sight the sky at the horizon is averaged for the colour of the fog: a bank of cloud is not
@@ -163,11 +165,12 @@ float SceneFog(float3 worldPos)
 #define FOG_SPREAD 0.2
 
 // The colour of the fog toward the point `worldPos`: the sky at the horizon in the bearing of sight, read from the map the sea mirrors at
-// a coarse level. So what is far goes toward the very sky behind it, with its clouds, the rings round a low sun and the overcast.
+// a coarse level. So what is far goes toward the very sky behind it, with its clouds, the rings round a low sun and the overcast. The set's
+// fog_sky (cloudRim.w) reads it higher up: over the clear night's pale horizon the sky is a deep blue, and so is the air before a tower (6.3).
 float3 FogColour(float3 worldPos)
 {
     const float2 along = worldPos.xz - eye.xz;
-    return skyMap.SampleLevel(skyMapSampler, SkyMapUv(float3(along.x, 0.0, along.y)), SkyMapLevel(FOG_SPREAD)).rgb;
+    return skyMap.SampleLevel(skyMapSampler, SkyMapUv(float3(along.x, cloudRim.w * length(along), along.y)), SkyMapLevel(FOG_SPREAD)).rgb;
 }
 
 // The glow of a lit lamp in the air (DESIGN 6.10): drawn on the back faces of a sphere round the lamp (so each pixel once, the eye

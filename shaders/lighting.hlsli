@@ -145,6 +145,14 @@ float FogAmount(float from, float to, float metres, float density, float height,
     return most * (1.0f - exp(-density * air));
 }
 
+// The part of the blue air of a night (the set's fog_sky over 0) that a ray keeps by its slope, the y of its unit direction: all of it level and
+// up, none from 30 degrees down on. The air of the clear night is blue against the sky behind a tower; over dark land looked down on from a
+// height the same blue is a pale veil, which greyed the red roofs under the lighthouse (6.3). By day the haze lies before everything alike.
+float FogUnderSky(float slope)
+{
+    return smoothstep(-0.5f, 0.0f, slope);
+}
+
 // ---- the style of the light --------------------------------------------------------------------------------------------------
 // The light of the town is not photographic. The sun falls on a face in hard steps (the faces of a low-poly town read as separate
 // planes, and a flat fill in three tones is the look of docs/DESIGN.md 6.10), the sun-less side of everything is lit by the sky
@@ -368,14 +376,6 @@ float3 NightBlue(float3 c, float3 blue, float dim, float amount)
     return lerp(c, blue * brightness, amount * rods * grey);
 }
 
-// The contrast of the picture: the colour is raised to the power `contrast` round the middle grey of 0.18 (linear), so that what is
-// darker than that gets darker and what is lighter gets lighter; 1 leaves it as it is. Per channel, so that a colour keeps its hue.
-float3 StyleContrast(float3 c, float contrast)
-{
-    const float k = 0.18f;
-    return float3(pow(max(c.x, 0.0f) / k, contrast) * k, pow(max(c.y, 0.0f) / k, contrast) * k, pow(max(c.z, 0.0f) / k, contrast) * k);
-}
-
 // How far a material has a colour of its own, 0 .. 1, by the saturation of its albedo (linear): brown wood, a painted door, a red roof have one; the
 // stones, the earth and the pale walls (0.58 and less, by the caps of tools/map/island/palette.py) have none. It is asked of the material and not
 // of its light, because brown wood under a blue sky sends out a grey, which NightBlue alone takes for stone.
@@ -386,6 +386,14 @@ float OwnColour(float3 albedo)
     const float peak = max(albedo.x, max(albedo.y, albedo.z));
     const float least = min(albedo.x, min(albedo.y, albedo.z));
     return smoothstep(OWN_GREY, OWN_COLOUR, (peak - least) / max(peak, 1.0e-5f));
+}
+
+// The contrast of the picture: the colour is raised to the power `contrast` round the middle grey of 0.18 (linear), so that what is
+// darker than that gets darker and what is lighter gets lighter; 1 leaves it as it is. Per channel, so that a colour keeps its hue.
+float3 StyleContrast(float3 c, float contrast)
+{
+    const float k = 0.18f;
+    return float3(pow(max(c.x, 0.0f) / k, contrast) * k, pow(max(c.y, 0.0f) / k, contrast) * k, pow(max(c.z, 0.0f) / k, contrast) * k);
 }
 
 // The grade of the picture: the contrast, the colour pushed away from grey by `saturation`, the corners darkened by `vignette` and the darks lifted to `black` (ndcX and ndcY: the place on the screen, -1 .. 1). With the defaults

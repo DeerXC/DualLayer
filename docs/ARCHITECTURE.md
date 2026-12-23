@@ -188,12 +188,13 @@ L cycles debug views.
 
 ### The fog
 
-`FogAir`, `FogAmount` in `shaders/lighting.hlsli`; `SceneFog`, `FogColour`, `ThroughAir` in `shaders/atmosphere.hlsli`; the set's `fog` and `fog_most`, `[lighting] fog_height` and `fog_start`; DESIGN 6.3.
-The density of the air is one curve for the town, the ground, the plants, the grass, the figures and the halos: the set's `fog` at the sea, e times less every `fog_height` (12 m) higher.
+`FogAir`, `FogAmount` in `shaders/lighting.hlsli`; `SceneFog`, `FogColour`, `ThroughAir` in `shaders/atmosphere.hlsli`; the set's `fog`, `fog_height`, `fog_start`, `fog_most` and `fog_sky`; DESIGN 6.3.
+The density of the air is one curve for the town, the ground, the plants, the grass, the figures and the halos: the set's `fog` at the sea, e times less every `fog_height` (12 m; 120 m on the clear night) higher.
 The air on a straight ray is the integral of that curve, which has a closed form (`FogAir`; a level ray, where it is 0 / 0, takes the series), and a test holds it to a sum over 20000 pieces.
-The first `fog_start` (55 m) of a ray count for nothing, the rest takes 1 - exp(-density x air) of the light (Beer-Lambert), and never more than `fog_most`, so the farthest land keeps some of its colour.
+The first `fog_start` (55 m; 28 m on the clear night) of a ray count for nothing, the rest takes 1 - exp(-density x air) of the light (Beer-Lambert), and never more than `fog_most`, so the farthest land keeps some of its colour.
 A ray along the quays runs its whole length in the thick air and loses 0.25 to 0.4 at 100 m; one from the lighthouse meets it for the last metres only and loses about 0.15 at the harbour; one between two heights loses under 0.1. In the storm the horizon is about as bright as the harbour (DESIGN 6.11), so the same fog hardly shows there.
 The colour is the sky at the horizon in the bearing of sight, read from the map of the sky (Sky) at a level that averages 0.2 radians: the clouds, the rings of a low sun and the overcast are in it without a second formula.
+The clear night reads it `fog_sky` higher (the tangent of the height, 0 in the other three sets), in the deep blue over the pale band, and its fog fades on a ray that looks down (`FogUnderSky`); an unlit window mirrors the sky from the same height.
 The open sea has none of it: `sea_deep` is its colour on the screen, and past the near water it goes there by a distance of its own (`SeaFar`, e per 200 m), which also ends the bright band the mirrored horizon laid on the middle distance.
 
 ### The palette

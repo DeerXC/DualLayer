@@ -812,7 +812,7 @@ void TestSettings()
     const dl::LightingSettings d;
     CHECK(d.style == 1.0f && d.shafts && d.shaftSteps >= 4 && d.shaftSteps <= 32 && d.toon > 0.0f);
     CHECK(d.toon == 1.0f && d.toonEdge == 1.5f); // 6.10: hard steps, an edge of a pixel and a half
-    CHECK(d.haze == 0.85f && d.fogHeight == 12.0f && d.fogStart == 55.0f); // the sky leans far at the horizon; the fog of 6.3
+    CHECK(d.haze == 0.85f); // the sky leans far at the horizon
     CHECK(d.highlight == 1.0f); // the pull of a very bright light to grey is used as the look has it
 
     dl::LightingSettings bad;
@@ -826,13 +826,11 @@ void TestSettings()
     bad.vignette = 99.0f;
     bad.wash = 4.0f;
     bad.toonEdge = 99.0f;
-    bad.fogHeight = 0.0f;
-    bad.fogStart = -5.0f;
     const dl::LightingSettings fixed = dl::Sanitize(bad);
     CHECK(fixed.style == 1.0f && fixed.toon == 0.0f && fixed.rim == d.rim && fixed.damp == 1.0f &&
           fixed.shaftSteps == 32);
     CHECK(fixed.saturation == 0.0f && fixed.contrast == 2.0f && fixed.vignette == 2.0f && fixed.wash == 1.0f);
-    CHECK(fixed.toonEdge == 6.0f && fixed.fogHeight == 1.0f && fixed.fogStart == 0.0f);
+    CHECK(fixed.toonEdge == 6.0f);
     bad.toonEdge = 0.0f;
     CHECK(dl::Sanitize(bad).toonEdge == 0.25f); // never 0: the shader reads 0 as 'not set'
     bad.toonEdge = std::nanf("");
@@ -842,11 +840,11 @@ void TestSettings()
 
     dl::Config c;
     c.ParseString("[lighting]\nstyle = 0.5\ntoon = 0.2\nshafts = false\nshaft_steps = 8\ndamp = 0.1\nwash = 0.3\n"
-                  "haze = 0.9\ncontrast = 1.5\nrim = abc\ntoon_edge = 2.5\nfog_height = 20\nfog_start = 30\n");
+                  "haze = 0.9\ncontrast = 1.5\nrim = abc\ntoon_edge = 2.5\n");
     const dl::LightingSettings r = dl::ReadLightingSettings(c);
     CHECK(r.style == 0.5f && r.toon == 0.2f && !r.shafts && r.shaftSteps == 8 && r.damp == 0.1f);
     CHECK(r.wash == 0.3f && r.haze == 0.9f && r.contrast == 1.5f && r.rim == d.rim && r.knee == d.knee);
-    CHECK(r.toonEdge == 2.5f && r.fogHeight == 20.0f && r.fogStart == 30.0f);
+    CHECK(r.toonEdge == 2.5f);
     dl::Config empty;
     const dl::LightingSettings none = dl::ReadLightingSettings(empty);
     CHECK(none.style == d.style && none.toon == d.toon && none.shafts == d.shafts && none.damp == d.damp);
@@ -965,7 +963,7 @@ float3 SeenFar(const dl::LightingSettings& set, const dl::LightingSet& look, flo
     const StyleParams style = StyleOf(set, look);
     const float3 horizon(look.horizon[0], look.horizon[1], look.horizon[2]);
     const float3 haze = StyleSky(horizon, 0.0f, style);
-    const float fog = FogAmount(0.0f, 0.0f, metres, look.fog, set.fogHeight, set.fogStart, look.fogMost);
+    const float fog = FogAmount(0.0f, 0.0f, metres, look.fog, look.fogHeight, look.fogStart, look.fogMost);
     return SoftShoulder(StyleGrade(NightOf(set, look, lerp(surface, haze, fog) * set.exposure), style, 0.0f, 0.0f), set.knee);
 }
 
@@ -1213,7 +1211,10 @@ void TestLightingSets()
                         {"sky_cloud_shade", &dl::LightingSet::skyCloudShade},
                         {"stars", &dl::LightingSet::stars},
                         {"fog", &dl::LightingSet::fog},
+                        {"fog_height", &dl::LightingSet::fogHeight},
+                        {"fog_start", &dl::LightingSet::fogStart},
                         {"fog_most", &dl::LightingSet::fogMost},
+                        {"fog_sky", &dl::LightingSet::fogSky},
                         {"clouds", &dl::LightingSet::clouds},
                         {"shafts", &dl::LightingSet::shafts},
                         {"sea", &dl::LightingSet::sea},
@@ -1509,15 +1510,15 @@ void TestLightingSets()
     }
     const float3 stormTop = skySeen(dl::kLightNight, true);
     CHECK(OkChroma(stormTop) > 0.02f && OkChroma(stormTop) < 0.03f);
-    // the clear night: a bright ultramarine (hue 250 to 265, chroma 0.06 to 0.12) brighter than the land, the zenith and the
-    // band over the horizon alike; the zenith at the saturated end of the range (over 0.10)
+    // the clear night: a bright ultramarine (hue 250 to 265) more saturated than the land's 0.06 to 0.12, chroma 0.12 to 0.18, and
+    // brighter, the zenith and the band over the horizon alike; the zenith at the saturated end of the range (over 0.15)
     const float3 clearTop = skySeen(dl::kLightClear, true);
     for (const bool zenith : {true, false})
     {
         const float3 sky = skySeen(dl::kLightClear, zenith);
-        CHECK(OkHue(sky) > 250.0f && OkHue(sky) < 265.0f && OkChroma(sky) > 0.06f && OkChroma(sky) < 0.12f);
+        CHECK(OkHue(sky) > 250.0f && OkHue(sky) < 265.0f && OkChroma(sky) > 0.12f && OkChroma(sky) < 0.18f);
     }
-    CHECK(OkChroma(clearTop) > 0.10f);
+    CHECK(OkChroma(clearTop) > 0.15f);
     CHECK(OkLab(clearTop).x > 0.36f && OkLab(skySeen(dl::kLightClear, false)).x > OkLab(clearTop).x);
 
     // the windows (6.11): the share lit by the draw of each window (scene::WindowDraw), over the 254 windows of the town: about a
@@ -4065,12 +4066,12 @@ void TestNightBlue()
                     Show(OkChroma(seen)), Show(OkHue(seen)));
         CHECK(OkChroma(seen) >= (v < 0.05f ? 0.04f : 0.055f) && OkChroma(seen) <= 0.12f && OkHue(seen) >= 250.0f && OkHue(seen) <= 268.0f);
     }
-    // the same stone under a lamp keeps the lamp's peach, bright or at the edge of the pool
     // brown wood has a colour of its own, under the night's blue sky too; stone, rock and an ochre wall have none (the linear colours the
     // town file gives them in A: mesh.py P and spec.py PLAIN after the fit of materials.py)
     CHECK(OwnColour(float3(Linear(0.47f), Linear(0.36f), Linear(0.28f))) > 0.8f);
     CHECK(OwnColour(float3(Linear(0.62f), Linear(0.52f), Linear(0.44f))) == 0.0f);
     CHECK(OwnColour(float3(Linear(0.61f), Linear(0.52f), Linear(0.41f))) == 0.0f && OwnColour(float3(0.0f, 0.0f, 0.0f)) == 0.0f);
+    // the same stone under a lamp keeps the lamp's peach, bright or at the edge of the pool
     const float3 lamp(set.lampLight[0], set.lampLight[1], set.lampLight[2]);
     for (const float v : {0.1f, 0.3f, 0.8f})
     {

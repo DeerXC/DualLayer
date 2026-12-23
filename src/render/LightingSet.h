@@ -60,8 +60,13 @@ struct LightingSet
     float skyCloudRim[3] = {1.0f, 1.0f, 1.0f}; ///< LINEAR: the rim of a cumulus on the sun's side round a low sun (unused under a high one)
     float stars = 0.0f;         ///< 0 .. 2: the stars and the falling stars (shaders/sky.hlsli)
     // ---- the air
-    float fog = 0.024f;     ///< UNITS: 1 / metres: 0 .. 0.05, the density of the fog at the sea ([lighting] fog_height, fog_start)
+    // The fog (6.3): its density at the sea is `fog`, e times less every `fogHeight` metres over it, so the harbour lies in a thin haze and the
+    // heights are clear; the first `fogStart` metres before the eye have none (shaders/lighting.hlsli FogAmount).
+    float fog = 0.024f;       ///< UNITS: 1 / metres: 0 .. 0.05
+    float fogHeight = 12.0f;  ///< UNITS: metres: 1 .. 200
+    float fogStart = 55.0f;   ///< UNITS: metres: 0 .. 500
     float fogMost = 0.5f;   ///< 0 .. 1: the most it takes of the light of a far point
+    float fogSky = 0.0f;      ///< 0 .. 1: the tangent of the height at which the fog reads the colour of the sky: 0 at the horizon behind the thing seen
     float clouds = 0.0f;    ///< 0 .. 0.9: the part of the sun a drifting cloud takes (patches of shadow)
     float shafts = 0.0f;    ///< 0 .. 3: the rays of light in the air ([lighting] shafts and shadows on)
     // ---- the water (DESIGN 6.6)
@@ -244,7 +249,10 @@ inline LightingSet Sanitize(const LightingSet& in)
     Clamp3(s.skyCloudRim, 0.0f, 1.0f, d.skyCloudRim);
     s.stars = Clamp(s.stars, 0.0f, 2.0f, d.stars);
     s.fog = Clamp(s.fog, 0.0f, 0.05f, d.fog);
+    s.fogHeight = Clamp(s.fogHeight, 1.0f, 200.0f, d.fogHeight);
+    s.fogStart = Clamp(s.fogStart, 0.0f, 500.0f, d.fogStart);
     s.fogMost = Clamp(s.fogMost, 0.0f, 1.0f, d.fogMost);
+    s.fogSky = Clamp(s.fogSky, 0.0f, 1.0f, d.fogSky);
     s.clouds = Clamp(s.clouds, 0.0f, 0.9f, d.clouds);
     s.shafts = Clamp(s.shafts, 0.0f, 3.0f, d.shafts);
     s.sea = Clamp(s.sea, 0.0f, 2.0f, d.sea);
@@ -306,7 +314,10 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     ReadColour(c, k, "sky_cloud_rim", s.skyCloudRim);
     s.stars = c.GetFloat(k, "stars", d.stars);
     s.fog = c.GetFloat(k, "fog", d.fog);
+    s.fogHeight = c.GetFloat(k, "fog_height", d.fogHeight);
+    s.fogStart = c.GetFloat(k, "fog_start", d.fogStart);
     s.fogMost = c.GetFloat(k, "fog_most", d.fogMost);
+    s.fogSky = c.GetFloat(k, "fog_sky", d.fogSky);
     s.clouds = c.GetFloat(k, "clouds", d.clouds);
     s.shafts = c.GetFloat(k, "shafts", d.shafts);
     s.sea = c.GetFloat(k, "sea", d.sea);

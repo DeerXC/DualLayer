@@ -129,12 +129,15 @@ float3 SurfaceShade(Surface s, out float sun)
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, s.glow, lamps.diffuse, lamps.specular, s.rim, style);
     // a glass that is not lit mirrors the sky of the moment (6.12): the sky on the mirrored ray, held a little over the horizon (the street
-    // it would mirror below is about as dark as the room behind), in the shade of what overhangs it
+    // it would mirror below is about as dark as the room behind), in the shade of what overhangs it. On the clear night it is held as high as the
+    // fog reads the sky (fog_sky): the band over the horizon is brighter than the walls, and a dark window in it would look lit; and a part of its
+    // colour is lost to the eye, as a stone's is (NightBlue)
     if (s.glass)
     {
         const float3 mirrored = reflect(-v, n);
-        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z)), 1.0) * s.occlusion;
-        shaded = lerp(GlassMirror(shaded, sky, saturate(dot(n, v))), shaded, saturate(s.glow));
+        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15 + cloudRim.w), mirrored.z)), 1.0) * s.occlusion;
+        const float dim = dot(sky, float3(0.2126, 0.7152, 0.0722));
+        shaded = lerp(GlassMirror(shaded, lerp(sky, dim, nightBlue.w), saturate(dot(n, v))), shaded, saturate(s.glow));
     }
     shaded += RainReflect(skyZenith.rgb * (open * s.occlusion), wetness) * s.wet; // the sky as drawn, where the face sees it
     if (film > 0.0)

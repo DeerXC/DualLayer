@@ -36,10 +36,6 @@ struct LightingSettings
     bool pointLights = true;
     float torch = 0.35f;  ///< the torch at the traveller's hand (scene/Lamps.h TorchLamp) on what is near: a small pool
     // ---- the sky and the air (what differs by moment is in the sets of render/LightingSet.h)
-    // The fog (6.3): its density is the set's at the sea and e times less every `fogHeight` metres over it, so the harbour lies in a thin
-    // haze and the heights are clear; the first `fogStart` metres before the eye have none (shaders/lighting.hlsli FogAmount).
-    float fogHeight = 12.0f;  ///< UNITS: metres: 1 .. 200
-    float fogStart = 55.0f;   ///< UNITS: metres: 0 .. 500
     float dampFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the stone is damp
     float dampDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which the damp ends
     float lampPool = 0.45f;   ///< 0.1 .. 1: the part of its range a lamp's pool of light reaches (1: the whole range, the old wide pools)
@@ -131,8 +127,6 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.torch = LightingClamp(in.torch, 0.0f, 8.0f, d.torch);
     s.dampFrom = LightingClamp(in.dampFrom, 0.0f, 20.0f, d.dampFrom);
     s.dampDepth = LightingClamp(in.dampDepth, 1.0f, 60.0f, d.dampDepth);
-    s.fogHeight = LightingClamp(in.fogHeight, 1.0f, 200.0f, d.fogHeight);
-    s.fogStart = LightingClamp(in.fogStart, 0.0f, 500.0f, d.fogStart);
     s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
     lighting_detail::Clamp3(s.lampLight, 0.0f, 1.0f, d.lampLight);
     lighting_detail::Clamp3(s.nightBlue, 0.0f, 1.0f, d.nightBlue);
@@ -183,8 +177,6 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.torch = c.GetFloat("lighting", "torch", d.torch);
     s.dampFrom = c.GetFloat("lighting", "damp_from", d.dampFrom);
     s.dampDepth = c.GetFloat("lighting", "damp_depth", d.dampDepth);
-    s.fogHeight = c.GetFloat("lighting", "fog_height", d.fogHeight);
-    s.fogStart = c.GetFloat("lighting", "fog_start", d.fogStart);
     s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
     lighting_detail::ReadColour(c, "lighting", "lamp_light", s.lampLight);
     lighting_detail::ReadColour(c, "lighting", "night_blue", s.nightBlue);

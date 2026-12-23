@@ -195,6 +195,9 @@ void TestFog()
     CHECK(rising && last > 0.57f);
     CHECK(fog(61.0f, 0.0f, 80.0f) > 0.08f && fog(61.0f, 0.0f, 80.0f) < 0.2f); // the harbour from the lighthouse
     CHECK(fog(28.0f, 22.0f, 110.0f) < 0.12f && fog(28.0f, 22.0f, 110.0f) < 0.4f * fog(3.0f, 3.0f, 110.0f)); // the heights
+    // the blue air of the clear night: whole toward the tower and level, less toward a roof below, none 30 degrees down
+    CHECK(FogUnderSky(0.4f) == 1.0f && FogUnderSky(0.0f) == 1.0f && FogUnderSky(-0.5f) == 0.0f && FogUnderSky(-0.9f) == 0.0f);
+    CHECK(FogUnderSky(-0.1f) < 1.0f && FogUnderSky(-0.1f) > FogUnderSky(-0.3f) && FogUnderSky(-0.3f) > 0.0f);
 }
 
 // ---- 2. the choice of lamps

@@ -461,7 +461,7 @@ H is the height of the picture.
 
 | Item | Rule |
 |---|---|
-| Value and air | bright places are truly bright (a sunlit wall about L 0.8). The near and middle distance are clear; only beyond about 100 m does the picture lighten toward the sky at the horizon, still with colour |
+| Value and air | bright places are truly bright (a sunlit wall about L 0.8). The near and middle distance are clear; only beyond about 100 m does the picture lighten toward the sky at the horizon, still with colour. The clear night is the exception: its air is blue from about 30 m on |
 | The sky's brightness | the noon sky is a saturated middle blue, darker than a sunlit white wall, smoothly lighter and more cyan from zenith to horizon (`#136af3` to `#a0ebfc`); the brightest is the pale haze at the horizon. In the evening the sun's side is brightest |
 | The evening sky | rings receding from the sun (white, cream, peach, pink, as in the sunset reference); the zenith a violet of low chroma (the cloud reference) |
 | Clouds | two flat steps, painted as the cloud reference paints them. At noon brighter than the sky, edges fairly hard, no warm rim, the shaded side toward cyan. At sunset darker than the sky, slate-violet bodies with a coral or gold rim on the sun's side. In the storm slate grey over the whole sky, in 3 to 4 close steps |
@@ -472,6 +472,8 @@ H is the height of the picture.
 
 The air is one fog, thick at the sea and thin on the heights, with a clear stretch before the eye and a limit to what it takes; its colour is the sky at the horizon behind the thing seen (ARCHITECTURE, The fog).
 Rejected: an even fog with a low mist and a third fog for the distance, because three curves with a colour formula of their own veiled the middle distance and left the harbour clear from above; a rate of loss per colour channel, because over 200 m of island it is six numbers for a difference hardly seen; the fog over the open sea, because it takes the hard horizon of 6.6.
+On the clear night the air is part of the picture: the back rows, the tower and the cliff step back into blue one behind the other, which the dim light, with few shadows and one hue, does not show by itself. So its fog begins nearer, reaches over the heights (e times thinner in 120 m, for the tower stands at 45 m) and takes its colour from the deep sky a little over the pale horizon. It fades out on a ray that looks down, whole at the level and none from 30 degrees on: over the dark roofs under the lighthouse the same blue is a pale veil that greys them. The start, the height and the height of its colour are numbers of each set of light, and the other three keep the rule above.
+Rejected: the clear night's air for all four, because it veils the noon and the evening; a bluer light in place of the air, because it turns the near walls as blue as the far ones.
 The black level of 6.2 is a number of the grade: the clear air before the eye lifts nothing.
 
 ### 6.4 The same island, four lightings
@@ -565,7 +567,7 @@ Rule 4.
 
 | | Clear night (the first half of the opening, the calm of the ending) | Storm night (the opening's storm, the night that is explored) |
 |---|---|---|
-| Base colour | a bright ultramarine, hue 250 to 265, chroma 0.06 to 0.12, middle tones about L 0.38, the darkest about 0.20; the sky brighter than the land | a near-grey blue, chroma 0.02 to 0.03, middle tones about L 0.32 to 0.36, the darkest about 0.18; sky and land about as bright |
+| Base colour | a bright ultramarine, hue 250 to 265, chroma 0.06 to 0.12, middle tones about L 0.38, the darkest about 0.20; the sky brighter than the land and more saturated, chroma 0.12 to 0.18; what stands far off goes into blue air (6.3) | a near-grey blue, chroma 0.02 to 0.03, middle tones about L 0.32 to 0.36, the darkest about 0.18; sky and land about as bright |
 | Stars and moon | sparse stars (about 6 to 10 in 100 by 100 pixels) of mixed size (2 to 5 pixels), in loose groups with gaps between, with a little soft glow, mostly white, a few magenta or cyan | no stars; the moon only a brighter edge of cloud |
 | Warm colour | about a quarter of the windows lit (amber); bright warm colour on 1% to 2% of the picture | the torch only (under 1%); most windows dark, the church lit |
 | Lamplight | falls off smoothly on walls and ground, without rings, to a tenth within about 0.1 to 0.14H; on a surface it is a peach softer than the amber of the glass, so a wall keeps its hue | the same |

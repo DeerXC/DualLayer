@@ -28,7 +28,7 @@ cbuffer Frame : register(b0)
     float fogDensity; // UNITS: 1 / metres: the part of the light lost per metre at the height of the sea (lighting.hlsli FogAmount)
     float3 tint;      // the stone of the city in this layer
     float weathering; // 0 .. 1: uneven blocks, moss on what looks up
-    float4 skyRight;  // xyz: perspective-scaled camera right; w: the metres over which the fog thins by e ([lighting] fog_height)
+    float4 skyRight;  // xyz: perspective-scaled camera right; w: the metres over which the fog thins by e (the set's fog_height)
     float4 skyUpRay;  // xyz: perspective-scaled camera up; w: the height up to which the stone is damp ([lighting] damp_from)
     float4 skyForward; // xyz: camera forward; w: halo weight
     float4 skyZenith; // rgb: linear zenith; w: the value of the shaded side of a cloud, a part of the sky's (sky_cloud_shade)
@@ -39,7 +39,7 @@ cbuffer Frame : register(b0)
     float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
                             // (the set of light: sky_band), y: how much of the sun or the moon the clouds take
                             // (sky_cloud_light), z: the metres over which the damp of
-                            // the stone ends ([lighting] damp_depth), w: the metres before the fog begins ([lighting] fog_start)
+                            // the stone ends ([lighting] damp_depth), w: the metres before the fog begins (the set's fog_start)
     float4 styleLight;      // x: the shadow of the clouds, y: unused, z: strength of the light shafts, w: their samples
     float4 styleFar;        // rgb: the colour whose hue the sky leans to at the horizon, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
@@ -56,7 +56,8 @@ cbuffer Frame : register(b0)
                             // water_lamps; water.hlsli WaterLights), z: the bearing the wind runs toward (radians from north toward
                             // east; the set's wind: the ripples spread round it, seawaves.hlsli SeaSpread), w: the level of the sea (metres)
     float4 windows;         // rgb: the light of a lit window (window_colour times window_glow, linear), w: the share of the windows lit (the set's windows)
-    float4 cloudRim;        // rgb: the rim of a cumulus round a low sun (the set's sky_cloud_rim, linear, divided by the exposure; sky.hlsli), w: unused
+    float4 cloudRim;        // rgb: the rim of a cumulus round a low sun (the set's sky_cloud_rim, linear, divided by the exposure; sky.hlsli), w: the tangent of
+                            // the height at which the fog reads the colour of the sky (the set's fog_sky; atmosphere.hlsli FogColour)
     float4 seaGlow;         // rgb: the white-cyan core of the glow of the sea (the set's sea_glow_colour times sea_glow, linear, divided by the
                             // exposure; 0: none; seaglow.hlsli), w: the metres of a whole byte of the map of the shore (0: the town has none)
     float4 shoreMap;        // the map of the distance from the coast (render/ShoreMap.h) over the ground: x, z its south-west corner, then 1 / its

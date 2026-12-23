@@ -201,7 +201,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.ambient = 1.0f;
     frame.lightColor =
         XMFLOAT3(light.sunColour[0] * light.sun, light.sunColour[1] * light.sun, light.sunColour[2] * light.sun);
-    frame.skyBand = XMFLOAT4(light.skyBand, light.skyCloudLight, m_lighting.dampDepth, m_lighting.fogStart);
+    frame.skyBand = XMFLOAT4(light.skyBand, light.skyCloudLight, m_lighting.dampDepth, light.fogStart);
     // the horizon of the sky's gradient
     frame.fogColor = XMFLOAT3(light.horizon[0], light.horizon[1], light.horizon[2]);
     frame.fogDensity = light.fog;
@@ -213,7 +213,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
     frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
     frame.skyFlat = XMFLOAT4(sky.flat[0], sky.flat[1], sky.flat[2], m_lighting.nightDim);
-    frame.skyRight = XMFLOAT4(right.x, right.y, right.z, m_lighting.fogHeight);
+    frame.skyRight = XMFLOAT4(right.x, right.y, right.z, light.fogHeight);
     // the damp of the stone lies over the sea ([lighting] damp_from)
     frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, m_seaLevel + m_lighting.dampFrom);
     frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, light.sunHalo);
@@ -259,7 +259,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the rim of a cumulus with an exposure of its own (6.3): divided by the frame's, it reaches the grade as the colour the set
     // names, and a coral stays a coral instead of going to the grey of a light over the knee
     frame.cloudRim = XMFLOAT4(light.skyCloudRim[0] / m_lighting.exposure, light.skyCloudRim[1] / m_lighting.exposure,
-                              light.skyCloudRim[2] / m_lighting.exposure, 0.0f);
+                              light.skyCloudRim[2] / m_lighting.exposure, light.fogSky);
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light, without the lamps' images and the crests of the open sea
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
