@@ -171,7 +171,7 @@ void TestMips()
 {
     const dl::LeafLevel picture = Stripes(128);
     const std::vector<dl::LeafLevel> levels = dl::LeafMips(picture);
-    CHECK(levels.size() == 5 && levels.back().side == 8); // 128, 64, 32, 16, 8
+    CHECK(levels.size() == 4 && levels.back().side == 16); // 128, 64, 32, 16
     dl::LeafLevel mean = picture;
     for (std::size_t i = 1; i < levels.size(); ++i)
     {
@@ -205,16 +205,17 @@ void TestTown()
         const dl::PlantShape& shape = shapes[s];
         plants += shape.plants.size();
         CHECK(shape.solidIndices % 3 == 0 && shape.solidIndices > 0 && shape.solidIndices < shape.indices.size());
-        const float tileU = std::floor(shape.vertices[shape.indices.back()].picture[0] * 2.0f);
-        const float tileV = std::floor(shape.vertices[shape.indices.back()].picture[1] * 2.0f);
+        const float tiles = static_cast<float>(dl::kLeafTiles);
         for (std::size_t k = 0; k < shape.indices.size(); ++k)
         {
             const dl::PlantVertex& v = shape.vertices[shape.indices[k]];
             const float length = std::sqrt(v.normal[0] * v.normal[0] + v.normal[1] * v.normal[1] + v.normal[2] * v.normal[2]);
-            CHECK(std::fabs(length - 1.0f) < 0.01f && v.sky >= 0.0f && v.sky <= 1.0f && (v.leaf == 0.0f || v.leaf == 1.0f));
+            CHECK(std::fabs(length - 1.0f) < 0.01f && v.sky >= 0.0f && v.sky <= 1.0f && (v.leaf == 0.0f || (v.leaf >= 1.0f && v.leaf < 3.0f)));
             const bool card = k >= shape.solidIndices;
             CHECK(card == (v.picture[0] >= 0.0f));
-            CHECK(!card || (v.leaf == 1.0f && std::floor(v.picture[0] * 2.0f) == tileU && std::floor(v.picture[1] * 2.0f) == tileV));
+            const dl::PlantVertex& first = shape.vertices[shape.indices[k - k % 3]]; // of its triangle: a card lies in one tile and has one draw for the storm
+            CHECK(!card || (v.leaf >= 1.0f && v.leaf == first.leaf && std::floor(v.picture[0] * tiles) == std::floor(first.picture[0] * tiles) &&
+                            std::floor(v.picture[1] * tiles) == std::floor(first.picture[1] * tiles)));
         }
     }
     CHECK(plants == town.plants.size());

@@ -201,6 +201,30 @@ PLANTS = dict(
     # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight
     shrubs=dict(cell=4.0, least=0.25, often=0.15, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
 
+# --- the flowers and the climbers (DESIGN 6.13, parts/planting.py flowers): plants of a pot, a box or a wall. Most stand where the art has made the pot or the wall for them
+# (art/harbour/kit.py Builder.plant); `placed` are the others. The prototypes are art/plants/look.py's too: a wall is their plane y = 0 and they grow toward -y, `wide` along it, from `base`
+# to `top` over their foot and `deep` out of it (metres at size 1)
+FLOWERS = dict(
+    seed=18,
+    kinds=dict(
+        bougainvillea=dict(shapes=2, wide=3.0, base=0.0, top=5.0, deep=0.62, tied=True, trunk=(0.40, 0.32, 0.25), tints=((0.32, 0.45, 0.26), (0.36, 0.49, 0.29)),
+                           petals=((0.62, 0.36, 0.49),)),              # magenta, a step calmer than what 6.2 allows
+        crest=dict(shapes=2, wide=2.0, base=-0.95, top=0.40, deep=0.70, tied=True, trunk=(0.40, 0.32, 0.25), tints=((0.32, 0.45, 0.26), (0.36, 0.49, 0.29)),
+                   petals=((0.62, 0.36, 0.49),)),                      # a bougainvillea that falls over the edge of a wall or an arch; its foot is on the edge
+        geraniums=dict(shapes=3, wide=1.15, base=-0.28, top=0.42, deep=0.36, tied=False, trunk=None, tints=((0.34, 0.48, 0.27), (0.38, 0.52, 0.30)),
+                       petals=((0.85, 0.50, 0.60), (0.80, 0.38, 0.47), (0.84, 0.46, 0.41))),       # a box of 1 m; one colour for a house front
+        geranium=dict(shapes=2, wide=0.62, base=-0.06, top=0.50, deep=0.31, tied=False, trunk=None, tints=((0.34, 0.48, 0.27), (0.38, 0.52, 0.30)),
+                      petals=((0.85, 0.50, 0.60), (0.80, 0.38, 0.47), (0.84, 0.46, 0.41))),        # a pot with a rim of 0.2 m
+        ivy=dict(shapes=2, wide=2.1, base=0.0, top=2.7, deep=0.34, tied=True, trunk=(0.38, 0.31, 0.24), tints=((0.25, 0.39, 0.24), (0.28, 0.42, 0.25)), petals=()),
+        ivyfall=dict(shapes=2, wide=0.8, base=-0.95, top=0.25, deep=0.42, tied=True, trunk=None, tints=((0.28, 0.42, 0.25), (0.32, 0.46, 0.28)), petals=())),     # from a pot, over its rim
+    # by hand, on bare walls: (kind, x, y, z of the foot, the way the wall faces in degrees from x, size, the colour of the flowers)
+    placed=(('ivy', 1.42, -3.9, 10.2, -4.9, 0.8, 0),        # the gable at the west end of the market square, over the steps
+            ('ivy', 18.02, -19.0, 2.0, 178.3, 0.75, 0),       # the wall beside the quay's stair
+            ('ivy', -21.72, -10.07, 10.62, -78.7, 0.6, 0),     # the west corner of the house over the mule road
+            ('ivy', -34.45, 10.6, 24.4, 0.0, 1.15, 0),       # the east wall of the bell tower
+            ('ivy', -40.9, 9.08, 24.3, 90.0, 1.0, 0)),       # the foot of the church's north wall
+)
+
 # --- the grass (DESIGN 6.13, parts/grass.py): tufts of blades on the ground of the kind grass, metres and radians
 GRASS = dict(
     seed=16,

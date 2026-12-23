@@ -2,7 +2,10 @@
 // Stream:    slot 0 the corners of the prototype (PlantVertex), slot 1 one row for each plant (PlantInstance); render/ModelsPlants.cpp draws them.
 // Object:    `color` the colour of the wood in the moment drawn, `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point; `params.y` the radius of the
 //            prototype's crown (metres), `params.z` 1 for a crown much taller than it is wide,
-//            `params.w` the prototype's height (metres).
+//            -1 for a climber, `params.w` the prototype's height (metres).
+// Flowers:   a card or a part of the core whose `leaf` is 2 or more takes the colour of the flowers in place of the green: masses of colour in the crown, no single petals.
+// Storm:     in B the storm has torn the cards of a low draw (the part of `leaf` after the point): a card of leaves is gone, one of petals shows the green it stood on, so no
+//            core lies bare.
 // Light:     the steps of the town (scenelight.hlsli, lighting.hlsli), in one short function for the wood, the core and the cards. The normals of a card are those of the mass
 //            it covers, so the light falls on the crown as on a few round masses; the alpha of the leaf picture only cuts the card's outline.
 // Low sun:   seen against the light a crown would be one dark block. Two lights keep it in two bands: the sky is brightest over the horizon toward the sun and lights
@@ -18,6 +21,9 @@
 
 Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: leaf over one half (its mips: render/Plants.h LeafMips)
 
+#define TORN_LEAVES 0.14 // the part of the leaves the storm has taken
+#define TORN_PETALS 0.55
+#define TIED_SWING 0.35  // a climber swings by this part of what a crown in the open does: a wall is behind it
 #define PLANT_CLEAR 0.55 // UNITS: metres
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
@@ -38,10 +44,12 @@ struct VSPlantIn
     float3 position : POSITION;
     float3 normal : NORMAL;
     float2 picture : TEXCOORD0;
-    float2 skyLeaf : TEXCOORD1; // x: the share of the sky it sees, y: 1 crown, 0 wood
+    float2 skyLeaf : TEXCOORD1; // x: the share of the sky it sees, y: 0 wood, from 1 leaves, from 2 petals
     float4 place : PLACE;       // of the plant: its foot, its turn about Y
     float4 greenA : GREEN0;     // the colour of its leaves in A, its size
     float4 greenB : GREEN1;     // in B, the prop states it is in
+    float3 petalA : PETAL0;     // the colour of its flowers in A
+    float3 petalB : PETAL1;     // in B
 };
 
 struct VSPlantOut
@@ -66,23 +74,29 @@ VSPlantOut VSPlant(VSPlantIn input)
 {
     VSPlantOut output;
     const bool shown = ((uint)(input.greenB.w + 0.5) & (uint)(params.x + 0.5)) != 0;
-    const float size = shown ? input.greenA.w : 0.0;
+    const bool night = gradeMoment.x > 0.5;
+    const bool petal = input.skyLeaf.y >= 2.0;
+    const bool card = input.picture.x >= 0.0;
+    const bool torn = night && card && frac(input.skyLeaf.y) < 0.9 * (petal ? TORN_PETALS : TORN_LEAVES);
+    const float size = shown && !(torn && !petal) ? input.greenA.w : 0.0;
+    const float crown = min(input.skyLeaf.y, 1.0);
     output.worldNormal = PlantTurn(input.normal, input.place.w); // (as it stands in still air: the light of a crown does not flicker with its sway)
     const float3 rest = PlantTurn(input.position * size, input.place.w); // from the foot, in still air
     const float heading = waterGlow.z;
     const float wind = WindAt(input.place.x, input.place.z, time, heading, gradeMoment.y);
     const float phase = WindPhase(input.place.x, input.place.z);
-    float3 p = WindArc(rest, heading, WindCurve(wind, time, phase, params.w * input.greenA.w)) + WindSwing(rest, heading, wind, time, phase) * input.skyLeaf.y;
-    if (input.picture.x >= 0.0) // a card
+    float3 p = params.z < 0.0 ? rest + WindSwing(rest + float3(0.0, 1.5, 0.0), heading, wind, time, phase) * (TIED_SWING * crown)
+                              : WindArc(rest, heading, WindCurve(wind, time, phase, params.w * input.greenA.w)) + WindSwing(rest, heading, wind, time, phase) * crown;
+    if (card)
     {
         p += output.worldNormal * WindFlutter(rest, wind, time, phase, distance(eye, input.place.xyz + rest));
     }
     output.worldPosition = input.place.xyz + p;
     output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
-    const float3 green = gradeMoment.x > 0.5 ? input.greenB.rgb : input.greenA.rgb;
-    const bool core = input.picture.x < 0.0;
-    output.tone = lerp(color.rgb, green * (core ? CORE_VALUE : 1.0), input.skyLeaf.y);
-    output.skyLeaf = input.skyLeaf;
+    const float3 green = night ? input.greenB.rgb : input.greenA.rgb;
+    const float3 flower = night ? (card && !torn ? input.petalB : green) : input.petalA;
+    output.tone = lerp(color.rgb, (petal ? flower : green) * (card ? 1.0 : CORE_VALUE), crown);
+    output.skyLeaf = float2(input.skyLeaf.x, crown);
     output.picture = input.picture;
     return output;
 }
@@ -94,7 +108,7 @@ float3 LeafBack(float3 p, float3 n, float3 l, float3 v, float side, float width)
 {
     const float3 glow = normalize(float3(l.x, 0.35, l.z)); // the middle of the bright part of the sky
     const float high = smoothstep(0.5, 0.9, l.y);
-    const float facing = lerp(LEAF_SIDE, LEAF_SIDE_HIGH * params.z, high) * AAStep(lerp(LEAF_SIDE_CUT, LEAF_SIDE_CUT_HIGH, high), dot(n, glow), width);
+    const float facing = lerp(LEAF_SIDE, LEAF_SIDE_HIGH * max(params.z, 0.0), high) * AAStep(lerp(LEAF_SIDE_CUT, LEAF_SIDE_CUT_HIGH, high), dot(n, glow), width);
     const float against = saturate(0.5 - 0.5 * dot(v, glow));
     const float through = AAStep(-LEAF_THIN, side, width) * against * against * (1.0 - high); // (no light comes from behind under a high sun)
     const float sun = through > 0.0 ? MoonReach(p + l * (2.0 * params.y)) * CloudShade(p, l, time, styleLight.x) : 0.0;
@@ -148,7 +162,7 @@ float4 PSLeaf(VSPlantOut input) : SV_Target
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     // a card seen edge on is a blade of stretched leaves: the cut rises there and its leaves shrink to nothing (the card's true normal, from its own plane)
     const float3 plane = normalize(cross(ddx(input.worldPosition), ddy(input.worldPosition)));
-    const float cut = lerp(1.05, 0.5, smoothstep(0.08, 0.30, abs(dot(plane, normalize(input.worldPosition - eye)))));
+    const float cut = lerp(1.05, 0.5, smoothstep(0.12, 0.36, abs(dot(plane, normalize(input.worldPosition - eye)))));
     const float covered = saturate((leaf.a - cut) / max(fwidth(leaf.a), 1.0e-4) + 0.5);
     clip(covered - 0.01); // a pixel with no leaf in it is not lit
     return float4(PlantShade(input, input.tone * leaf.rgb, ndlWidth), covered);

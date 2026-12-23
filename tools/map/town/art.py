@@ -133,6 +133,17 @@ def piece(path):
     return out
 
 
+def marks(folder):
+    """The plants that the art of a folder stands in its pots and on its walls (kit.Builder plant): (kind, the front it belongs to, x, y, z, the turn about the vertical, size)."""
+    out = []
+    for path in sorted(Path(folder).glob("*.glb")):
+        for node in read_glb(path)[0]["nodes"]:
+            e = node.get("extras", {})
+            if "plant" in e and e["moment"] != "B":
+                out.append((e["plant"], e["front"], *map(float, e["place"]), float(e["size"])))
+    return out
+
+
 def window_meshes(mesh, join):
     """A mesh of glass as one mesh a window: its pieces (triangles joined by a shared corner), and pieces whose centres lie within `join` metres of one another
     (the two leaves of an open window, the glass seen from outside and from inside) as one. Any other mesh is returned as it is, alone in a list."""

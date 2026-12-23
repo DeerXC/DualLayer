@@ -155,7 +155,7 @@ The game draws only baked pieces, so `-Shots` bakes first (`git restore` the pie
 - `python tools/shots.py NAME --start X Y Z YAW [PITCH]` shoots one other view.
 - `.\tools\harbour.ps1 -Checks` runs step 4 without Blender, after a change of the plan alone.
 - `-Area market` (or any area of `spec.ART`) makes a piece of that area: `art/AREA/look.py` into `art/AREA_baked`. A new area starts with `.\tools\blender.ps1 -Area AREA -Preview -Out art/AREA_baked`, since the town, and so its blockout, needs a piece of every area.
-- The plants (DESIGN 6.13): `python art/plants/leaves.py` draws the leaf picture, `.\tools\blender.ps1 -Script art\plants\look.py` models the prototypes, then `dlmap build`. Where they grow and how many, and the pots and planters of the squares: `PLANTS` in `tools/map/island/land.py`. The grass has no art: `GRASS` in the same file, then `dlmap build`.
+- The plants (DESIGN 6.13): `python art/plants/leaves.py` draws the leaf picture, `.\tools\blender.ps1 -Script art\plants\look.py` models the prototypes, then `dlmap build`. Where they grow and how many, and the pots and planters of the squares: `PLANTS` in `tools/map/island/land.py`; the flowers and climbers and those placed by hand: `FLOWERS` there. A pot, a box or a wall of the art asks for its plant with `Builder.plant` (`art/harbour/kit.py`), so after a change of it the piece is baked again. The grass has no art: `GRASS` in the same file, then `dlmap build`.
 - `tools/blender.ps1` clears hung background Blenders, times out and shows only the scripts' lines (the full log is `build/art/blender.log`).
 
 Conventions of the Blender side are in [Conventions](CONVENTIONS.md), Hand-made art.

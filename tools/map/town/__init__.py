@@ -134,7 +134,7 @@ def make_town(record=None):
     out.plan = plan_of(t, V, kinds, rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats)
-    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs))
+    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()))
     return out
 
 
@@ -172,6 +172,11 @@ def art_ground(soup, ground):
 def art_pieces():
     """The baked pieces of every area of spec.ART (art.baked), read once."""
     return [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
+
+
+def art_marks():
+    """The plants that the art of every area of spec.ART stands in its pots and on its walls (art.marks)."""
+    return [m for area in spec.ART.values() for m in art.marks(ROOT / area["baked"])]
 
 
 def art_triangles():

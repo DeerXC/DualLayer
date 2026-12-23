@@ -9,11 +9,15 @@ cover, in two or three flat steps, and their own tilt is not seen in the light. 
 noise), and a smooth closed crown without cards (a clay model; its outline has no leaves).
 
 Written: one node for each shape, named KIND_N, with up to three materials: "wood" (the trunk), "core" and "leaves"; the normals as said; the first texture coordinates
-are the place in the leaf picture (leaves only; art/plants/leaves.py), the second hold how much of the sky the vertex sees in its u.
+are the place in the leaf picture (leaves only; art/plants/leaves.py), the second hold how much of the sky the vertex sees in its u and what it is in its v (Part.corner).
+
+The flowers and the climbers (land.FLOWERS) are made the same way: their masses lie against the plane of a wall or over a box, and a few round patches on their sunny side are
+in flower. What lies in a patch, card or core, takes the colour of the flowers, so a plant is three to five masses of colour. Rejected: single flowers, which read as beads.
 """
 import math
 import os
 import sys
+from typing import Callable, NamedTuple
 
 import bmesh
 import bpy
@@ -25,8 +29,10 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "map", "island"))
 import land                                    # noqa: E402  (tools/map/island/land.py PLANTS: the size of each kind's crown and how many shapes it has)
 
 OUT = os.path.join(ROOT, "art", "plants_baked", "plants.glb")
-TILES = dict(pine=(0, 0), olive=(1, 0), cypress=(0, 1), shrub=(1, 1))      # the square of each kind in the leaf picture: column, row from the top
-INSET = 0.004                                  # of the picture: a card keeps this far inside its square, so a mip mixes in no other leaf
+TILES = dict(pine=(0, 0), olive=(1, 0), cypress=(2, 0), shrub=(3, 0), bougainvillea=(0, 1), ivy=(1, 1), geranium=(2, 1), bracts=(3, 1), umbels=(0, 2))      # the square of each kind of leaf and of flower in the leaf picture: column, row from the top
+TILE = 0.25                                    # of the picture: the side of a square
+INSET = 0.002                                  # of the picture: a card keeps this far inside its square, so a mip mixes in no other leaf
+SMALL = 0.21                                   # metres: a mass under this has the plainer core
 CORE = 0.66                                    # the core's size as a part of its mass
 TRUNK_PIECES = 6                               # the pieces of a trunk from its foot to its fork
 # for each kind: `card` the side of a card (m), `cover` how many times the cards cover the masses' surface, `tilt` how far a card leans off the
@@ -34,7 +40,13 @@ TRUNK_PIECES = 6                               # the pieces of a trunk from its 
 CARDS = dict(pine=dict(card=0.90, cover=3.4, tilt=(15, 50), up=False),
              olive=dict(card=0.66, cover=3.4, tilt=(15, 55), up=False),
              cypress=dict(card=0.60, cover=3.6, tilt=(10, 35), up=True),
-             shrub=dict(card=0.44, cover=3.2, tilt=(15, 55), up=False))
+             shrub=dict(card=0.44, cover=3.2, tilt=(15, 55), up=False),
+             bougainvillea=dict(card=0.34, cover=3.0, tilt=(12, 50), up=False, leaves="bougainvillea", petals="bracts"),
+             crest=dict(card=0.32, cover=3.0, tilt=(12, 50), up=False, leaves="bougainvillea", petals="bracts"),
+             geraniums=dict(card=0.24, cover=2.8, tilt=(12, 50), up=False, leaves="geranium", petals="umbels"),
+             geranium=dict(card=0.24, cover=2.8, tilt=(12, 50), up=False, leaves="geranium", petals="umbels"),
+             ivy=dict(card=0.27, cover=2.8, tilt=(8, 32), up=False, leaves="ivy"),
+             ivyfall=dict(card=0.22, cover=3.0, tilt=(8, 32), up=False, leaves="ivy"))
 ROUND = dict(pine=0.5, olive=0.5, cypress=0.95, shrub=0.5)                                    # how much of a normal is the whole crown's, the rest the mass's: the crown reads as one before its masses do
 UNEVEN = 0.22                                  # each card's normals lean this much their own way, so the edge of the light runs along leaves
 SHADE = (0.45, 1.0)                            # the sky seen at the underside of a mass low in the crown, and on top
@@ -101,13 +113,29 @@ def fitted(masses, crown):
 
 # --------------------------------------------------------------------------------------------------------------------------------- the parts of a shape
 class Part:
-    """Triangles of one material: for every corner its place, normal, place in the leaf picture (u, v up) and the sky it sees."""
+    """Triangles of one material: for every corner its place, normal, place in the leaf picture (u, v up), the sky it sees and what it is (0: wood, 1: leaves, 2: petals, and for a
+    card a draw from 0 to 0.9 added: the storm tears off the cards of a low draw, shaders/plants.hlsli)."""
 
     def __init__(self):
-        self.p, self.n, self.uv, self.sky = [], [], [], []
+        self.p, self.n, self.uv, self.sky, self.leaf = [], [], [], [], []
 
-    def corner(self, p, n, uv, sky):
-        self.p.append(tuple(p)); self.n.append(tuple(np.asarray(n) / np.linalg.norm(n))); self.uv.append(uv); self.sky.append(float(sky))
+    def corner(self, p, n, uv, sky, leaf=0.0):
+        self.p.append(tuple(p)); self.n.append(tuple(np.asarray(n) / np.linalg.norm(n))); self.uv.append(uv); self.sky.append(float(sky)); self.leaf.append(float(leaf))
+
+
+class Crown(NamedTuple):
+    """What the core and the cards of a crown ask of it: `light` (a point, its mass) its normal and the sky it sees there, `flowers` whether the point is in a patch of flowers, `fits`
+    where a card may have its middle."""
+    centres: np.ndarray
+    radii: np.ndarray
+    light: Callable
+    flowers: Callable = lambda q: False
+    fits: Callable = lambda q: True
+
+
+def tree(kind, centres, radii, crown):
+    """The Crown of a kind of land.PLANTS."""
+    return Crown(centres, radii, lambda q, k: (normal_at(q, k, centres, radii, crown, ROUND[kind]), sky_at(q, k, centres, radii, crown)))
 
 
 def inside(point, centres, radii, skip, share):
@@ -130,27 +158,29 @@ def normal_at(point, k, centres, radii, crown, share):
     return (1.0 - share) * of_mass / np.linalg.norm(of_mass) + share * of_crown / max(np.linalg.norm(of_crown), 1e-6)
 
 
-def core(part, kind, centres, radii, crown):
-    """The closed cores: a ball of 80 triangles in each mass, without the triangles that lie in another."""
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
-    faces = [[np.array(v.co) for v in f.verts] for f in bm.faces]
-    bm.free()
+def core(part, crown):
+    """The closed cores: a ball of 80 triangles in each mass, 20 in a small one, without the triangles that lie in another."""
+    balls = []
+    for subdivisions in (1, 2):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=1.0)
+        balls.append([[np.array(v.co) for v in f.verts] for f in bm.faces])
+        bm.free()
+    centres, radii = crown.centres, crown.radii
     for k, (c, r) in enumerate(zip(centres, radii)):
-        for f in faces:
+        for f in balls[int(max(r) > SMALL)]:
             corners = [c + CORE * r * v for v in f]
             if all(inside(q, centres, radii, k, CORE * 0.97) for q in corners):
                 continue
+            leaf = 2.0 if crown.flowers(np.mean(corners, axis=0)) else 1.0
             for q in corners:
-                part.corner(q, normal_at(q, k, centres, radii, crown, ROUND[kind]), (0.0, 0.0), sky_at(q, k, centres, radii, crown))
+                normal, sky = crown.light(q, k)
+                part.corner(q, normal, (0.0, 0.0), sky, leaf)
 
 
-def cards(part, kind, centres, radii, crown, rng):
+def cards(part, look, crown, rng):
     """The cards of leaves: spread evenly over each mass (the golden angle), none where the mass lies in another, each a square that leans off the surface."""
-    look = CARDS[kind]
-    column, row = TILES[kind]
-    u0, u1 = 0.5 * column + INSET, 0.5 * (column + 1) - INSET
-    v0, v1 = 1.0 - 0.5 * (row + 1) + INSET, 1.0 - 0.5 * row - INSET              # Blender's v goes up, the picture's down (the exporter turns it round)
+    centres, radii = crown.centres, crown.radii
     for k, (c, r) in enumerate(zip(centres, radii)):
         area = 4 * math.pi * (((r[0] * r[1]) ** 1.6 + 2 * (r[0] * r[2]) ** 1.6) / 3) ** (1 / 1.6)       # of an ellipsoid (Thomsen)
         n = int(round(look["cover"] * area / look["card"] ** 2))
@@ -159,8 +189,13 @@ def cards(part, kind, centres, radii, crown, rng):
             a = i * math.pi * (3.0 - math.sqrt(5.0)) + rng.uniform(-0.3, 0.3)
             way = np.array([math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a), z])
             at = c + 0.93 * r * way
-            if inside(at, centres, radii, k, 0.9):
+            if inside(at, centres, radii, k, 0.9) or not crown.fits(at):
                 continue
+            flower = crown.flowers(at)
+            column, row = TILES[look["petals"] if flower else look["leaves"]]
+            u0, u1 = TILE * column + INSET, TILE * (column + 1) - INSET
+            v0, v1 = 1.0 - TILE * (row + 1) + INSET, 1.0 - TILE * row - INSET    # Blender's v goes up, the picture's down (the exporter turns it round)
+            leaf = (2.0 if flower else 1.0) + 0.9 * rng.random()
             face = way / r
             face /= np.linalg.norm(face)
             top = np.array([0.0, 0.0, 1.0]) if look["up"] else rng.normal(size=3)
@@ -177,7 +212,8 @@ def cards(part, kind, centres, radii, crown, rng):
                        (at + half * across + half * up, (u1, v1)), (at - half * across + half * up, (u0, v1))]
             for j in (0, 1, 2, 0, 2, 3):
                 q, uv = corners[j]
-                part.corner(q, normal_at(q, k, centres, radii, crown, ROUND[kind]) + own, uv, sky_at(q, k, centres, radii, crown))
+                normal, sky = crown.light(q, k)
+                part.corner(q, normal + own, uv, sky, leaf)
 
 
 def limb(part, points, radii, sides=7):
@@ -218,6 +254,100 @@ def trunk(part, kind, centres, crown, rng):
         limb(part, [fork - 0.05 * w["fork"] * np.array([0, 0, 1]), c], [w["r"] * 0.6, w["r"] * 0.3], sides=5)
 
 
+# ------------------------------------------------------------------------------------------------------- the flowers and the climbers (land.FLOWERS): a wall is y = 0, out is -y
+def against(masses, patches=(), wall=True, out=0.30):
+    """The Crown of masses against a wall or over a box: rows (x, y, z, radius along the wall, out of it, up). `patches`: (x, y, z, radius) of the flowers. Its normals are the masses'
+    turned by `out` toward the open, so a climber takes the light of its wall with a few lumps; the sky it sees falls toward the wall and under a mass."""
+    m = np.array(masses, float)
+    centres, radii = m[:, :3], m[:, 3:]
+    f = np.array(patches, float).reshape(-1, 4)
+    open_way = np.array([0.0, -0.85, 0.53]) if wall else np.array([0.0, 0.0, 1.0])
+
+    def light(q, k):
+        n = (q - centres[k]) / radii[k] ** 2
+        n = (1.0 - out) * n / max(np.linalg.norm(n), 1e-6) + out * open_way
+        in_mass = 0.5 + 0.5 * (q[2] - centres[k][2]) / radii[k][2]
+        return n, SHADE[0] + (SHADE[1] - SHADE[0]) * min(max(0.35 + 0.65 * in_mass, 0.0), 1.0)
+
+    return Crown(centres, radii, light, lambda q: bool((((f[:, :3] - q) ** 2).sum(axis=1) < f[:, 3] ** 2).any()),
+                 (lambda q: q[1] < -0.02) if wall else (lambda q: True))
+
+
+def on_top(masses, picks, share, rng):
+    """A patch of flowers on each of the masses `picks`: on its upper and outer side, `share` of its size."""
+    out = []
+    for k in picks:
+        x, y, z, rx, ry, rz = masses[k]
+        out.append((x + rng.uniform(-0.3, 0.3) * rx, y - 0.75 * ry, z + 0.45 * rz, share * max(rx, rz)))
+    return out
+
+
+def bougainvillea(wood, rng):
+    """A bougainvillea on a wall: a bare twisted stem, then masses that grow wider toward the top and lean out there, most in flower at the crest and few low."""
+    s = rng.choice((-1.0, 1.0))
+    masses = [(0.10 * s, -0.12, 1.55, 0.28, 0.13, 0.50), (0.02 * s, -0.14, 2.35, 0.36, 0.16, 0.56), (0.30 * s, -0.16, 3.05, 0.48, 0.18, 0.50), (-0.22 * s, -0.17, 3.55, 0.50, 0.19, 0.46),
+              (0.80 * s, -0.18, 3.75, 0.58, 0.20, 0.42), (-0.46 * s, -0.19, 4.10, 0.46, 0.21, 0.36), (0.30 * s, -0.24, 4.42, 0.66, 0.25, 0.42), (1.02 * s, -0.21, 4.34, 0.56, 0.23, 0.36),
+              # sprays that hang from the crown, thin and unequal
+              (1.34 * s, -0.16, 3.72, 0.20, 0.13, 0.52), (-0.84 * s, -0.15, 3.72, 0.17, 0.12, 0.46), (0.66 * s, -0.24, 3.18, 0.17, 0.12, 0.42)]
+    masses = [tuple(np.array(m) + rng.uniform(-0.05, 0.05, 6) * (1, 0.2, 1, 1, 0.2, 1)) for m in masses]
+    stem = [(0.09 * s * math.sin(0.85 * k), -0.07 - 0.006 * k, 0.28 * k - 0.1) for k in range(17)]
+    limb(wood, stem, list(np.linspace(0.055, 0.025, 17)), sides=6)
+    return against(masses, on_top(masses, (6, 7), 0.78, rng) + on_top(masses, (3, 1), 0.52, rng) + [(x, y - 0.06, z - 0.12, 0.36) for x, y, z, *_ in masses[8:11]])
+
+
+def crest(wood, rng):
+    """A bougainvillea that comes over the edge of a wall and falls: masses along the edge, and two tongues down the face."""
+    s = rng.choice((-1.0, 1.0))
+    masses = [(-0.62 * s, -0.12, 0.08, 0.40, 0.24, 0.24), (0.0, -0.18, 0.12, 0.50, 0.30, 0.27), (0.60 * s, -0.12, 0.06, 0.38, 0.24, 0.22), (-0.30 * s, -0.30, -0.28, 0.40, 0.24, 0.32),
+              (0.36 * s, -0.24, -0.22, 0.34, 0.21, 0.26), (-0.42 * s, -0.24, -0.66, 0.26, 0.18, 0.28)]
+    return against(masses, on_top(masses, (1, 3, 2), 0.80, rng) + on_top(masses, (5,), 0.7, rng))
+
+
+def geraniums(wood, rng):
+    """A box of geraniums, 1 m long: a row of round masses over it, and three thin ones that hang before its front."""
+    masses = [(x, rng.uniform(-0.03, 0.03), 0.12 + rng.uniform(-0.02, 0.04), 0.17, 0.16, 0.17) for x in (-0.40, -0.20, 0.01, 0.21, 0.40)]
+    for x, long in ((-0.36, 0.20), (-0.02, 0.13), (0.29, 0.24)):                                   # what hangs before the box: thin, of unequal length
+        masses.append((x + rng.uniform(-0.05, 0.05), -0.16, 0.05 - 0.5 * long, 0.10, 0.06, 0.6 * long))
+    patches = [(x + rng.uniform(-0.03, 0.03), -0.07, 0.27, 0.165) for x in (-0.36, -0.04, 0.31)]
+    return against(masses, patches, wall=False)
+
+
+def geranium(wood, rng):
+    """A geranium in a pot: a round head of four masses with three heads of flowers over it."""
+    turn = rng.uniform(0, 2 * math.pi)
+    ring = [(math.cos(turn + 2.1 * k), math.sin(turn + 2.1 * k)) for k in range(3)]
+    masses = [(0.0, 0.0, 0.22, 0.17, 0.17, 0.18)] + [(0.13 * c, 0.13 * s, 0.13, 0.15, 0.15, 0.15) for c, s in ring]
+    return against(masses, [(0.13 * c, 0.13 * s, 0.30, 0.13) for c, s in ring], wall=False)
+
+
+def ivy(wood, rng):
+    """Ivy on a wall: thin wide masses that lie on it on a stem, and runners that go out over the bare wall."""
+    s = rng.choice((-1.0, 1.0))
+    masses = [(0.0, -0.04, 0.22, 0.24, 0.05, 0.26), (-0.30 * s, -0.04, 0.70, 0.38, 0.07, 0.38), (0.36 * s, -0.04, 0.58, 0.28, 0.06, 0.28), (0.12 * s, -0.04, 1.20, 0.44, 0.08, 0.40),
+              (-0.50 * s, -0.04, 1.45, 0.30, 0.07, 0.36), (-0.12 * s, -0.04, 1.85, 0.32, 0.07, 0.36), (0.52 * s, -0.04, 1.40, 0.22, 0.06, 0.26)]
+    for x, z, way, long in ((-0.55, 1.80, 1.9, 0.75), (-0.10, 2.10, 1.5, 0.60), (0.50, 1.60, 1.2, 0.70), (0.62, 1.10, 0.3, 0.40), (-0.62, 0.95, 2.9, 0.42), (0.45, 0.45, 0.1, 0.45)):
+        for k in range(3):                                                       # a runner over the wall: thin masses in a line, with bare wall to each side
+            along = (k + 0.5) * long / 3
+            r = 0.105 - 0.022 * k
+            masses.append((s * (x + along * math.cos(way)), -0.03, z + along * math.sin(way), r + 0.08 * abs(math.cos(way)), 0.045, r + 0.08 * abs(math.sin(way))))
+    limb(wood, [(0.02, -0.03, -0.2), (0.05 * s, -0.03, 0.4), (-0.05 * s, -0.03, 1.0)], [0.03, 0.025, 0.02], sides=5)
+    return against(masses, out=0.45)
+
+
+def ivyfall(wood, rng):
+    """Ivy that hangs from an edge or a pot: a small head and four strands of unequal length."""
+    s = rng.choice((-1.0, 1.0))
+    masses = [(0.0, -0.04, 0.05, 0.26, 0.14, 0.12)]
+    for x, long in ((-0.20 * s, 0.85), (0.02, 0.55), (0.18 * s, 0.68), (-0.08 * s, 0.38)):
+        for k in range(3):                                                       # a strand: three masses, each thinner than the one over it
+            part = 0.17 * long
+            masses.append((x + 0.03 * k * math.copysign(1.0, x), -0.15 + 0.01 * k, -0.02 - (2 * k + 0.6) * part, 0.105 - 0.026 * k, 0.07 - 0.015 * k, 1.35 * part))
+    return against(masses, out=0.45)
+
+
+CLIMBERS = dict(bougainvillea=bougainvillea, crest=crest, geraniums=geraniums, geranium=geranium, ivy=ivy, ivyfall=ivyfall)
+
+
 # ---------------------------------------------------------------------------------------------------------------------------------- into Blender, and out
 def add_object(name, parts):
     """One object with a material for each part that has triangles, its corner normals and its two sets of coordinates."""
@@ -229,12 +359,17 @@ def add_object(name, parts):
         mesh.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
     mesh.polygons.foreach_set("material_index", [i for i, (_m, p) in enumerate(used) for _ in range(len(p.p) // 3)])
     mesh.uv_layers.new(name="leaf").data.foreach_set("uv", [x for _m, p in used for uv in p.uv for x in uv])
-    mesh.uv_layers.new(name="sky").data.foreach_set("uv", [x for _m, p in used for s in p.sky for x in (s, 0.0)])
+    mesh.uv_layers.new(name="sky").data.foreach_set("uv", [x for _m, p in used for s, leaf in zip(p.sky, p.leaf) for x in (s, leaf)])
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
     mesh.normals_split_custom_set([n for _m, p in used for n in p.n])
     ob = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(ob)
     return len(mesh.polygons)
+
+
+def written(kind, i, wood, solid, leaves):
+    total = add_object("%s_%d" % (kind, i), (("wood", wood), ("core", solid), ("leaves", leaves)))
+    print("plants: %s_%d  %d triangles (%d cards)" % (kind, i, total, len(leaves.p) // 6))
 
 
 def main():
@@ -245,10 +380,18 @@ def main():
             wood, solid, leaves = Part(), Part(), Part()
             centres, radii = fitted(MASSES[kind](rng), plant["crown"])
             trunk(wood, kind, centres, plant["crown"], rng)
-            core(solid, kind, centres, radii, plant["crown"])
-            cards(leaves, kind, centres, radii, plant["crown"], rng)
-            total = add_object("%s_%d" % (kind, i), (("wood", wood), ("core", solid), ("leaves", leaves)))
-            print("plants: %s_%d  %d masses, %d triangles (%d cards)" % (kind, i, len(centres), total, len(leaves.p) // 6))
+            crown = tree(kind, centres, radii, plant["crown"])
+            core(solid, crown)
+            cards(leaves, dict(CARDS[kind], leaves=kind), crown, rng)
+            written(kind, i, wood, solid, leaves)
+    for kind, plant in land.FLOWERS["kinds"].items():
+        for i in range(1, plant["shapes"] + 1):
+            rng = np.random.default_rng([i, *map(ord, kind)])
+            wood, solid, leaves = Part(), Part(), Part()
+            crown = CLIMBERS[kind](wood, rng)
+            core(solid, crown)
+            cards(leaves, CARDS[kind], crown, rng)
+            written(kind, i, wood, solid, leaves)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_normals=True, export_texcoords=True, export_materials="EXPORT", export_yup=True)
     print("plants: %s, %.0f KB" % (os.path.relpath(OUT, ROOT), os.path.getsize(OUT) / 1024))

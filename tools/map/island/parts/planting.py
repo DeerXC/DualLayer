@@ -26,6 +26,7 @@ class Plant(NamedTuple):
     size: float             # times the prototype's
     shape: int              # which of the kind's prototypes
     tint: int               # which of the kind's greens
+    petals: int = 0         # which of the kind's colours of flowers (land.FLOWERS)
 
     def crown(self):
         """(radius, base, top) of its crown: metres, the heights over the sea."""
@@ -132,6 +133,21 @@ def paved(t):
         for i, (x, y, z) in enumerate(tubs.roots(tub)):
             key = 'tub %d %d' % (k, i)
             out.append(make(t['Hc'], tub[0], key, x, y, seeded(L.PLANTS['seed'], 'tub', k, i), tub[1])._replace(z=float(z)))
+    return out
+
+
+def flowers(marks):
+    """The flowers and the climbers (land.FLOWERS): those of the art, `marks` (kind, front, x, y, z, turn, size) of town/art.py, and those placed by hand. A front has one colour of flowers. A
+    pot of the art may also hold a shrub of land.PLANTS."""
+    f, out = L.FLOWERS, []
+    for k, (kind, front, x, y, z, turn, size) in enumerate(marks):
+        rng = seeded(f['seed'], front, kind, round(100 * (x - T.X0)), round(100 * z))
+        n = f['kinds'].get(kind) or L.PLANTS['kinds'][kind]
+        petals = int(seeded(f['seed'], front).integers(max(1, len(n.get('petals', ())))))
+        out.append(Plant(kind, 'mark %d' % k, x, y, z, turn, size, int(rng.integers(n['shapes'])), int(rng.integers(len(n['tints']))), petals))
+    for k, (kind, x, y, z, faces, size, petals) in enumerate(f['placed']):
+        n, rng = f['kinds'][kind], seeded(f['seed'], 'placed', k)
+        out.append(Plant(kind, 'placed %d' % k, x, y, z, math.radians(faces + 90.0), size, int(rng.integers(n['shapes'])), int(rng.integers(len(n['tints']))), petals))
     return out
 
 

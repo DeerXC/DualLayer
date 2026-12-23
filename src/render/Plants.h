@@ -1,6 +1,6 @@
 // Plants.h - the plants of the island as instances (docs/DESIGN.md 6.13): a few prototypes, each one mesh on the GPU, and for every plant one short row that says where
 // a copy of a prototype stands, how it is turned and sized and which green it has. The vertex shader (shaders/plants.hlsli PlantPlace) moves the copy.
-// Memory:    a plant costs 48 bytes in place of the 40 KB of its own triangles in the static batch, and the CPU sends one draw for each run of plants.
+// Memory:    a plant costs 72 bytes in place of the 40 KB of its own triangles in the static batch, and the CPU sends one draw for each run of plants.
 // Cells:     the plants of a prototype are sorted by the square of the ground they stand on, as the triangles of the batch are, so a square is a range of instances and
 //            the tests of render/Culling.h serve both: here firstIndex and indexCount of a BatchCell count plants.
 // Wind:      the vertex shader moves a plant in the wind (shaders/wind.hlsli), so the box of a square is wider than its plants at rest by the most they can be moved
@@ -32,7 +32,8 @@ struct PlantVertex
     float normal[3];   ///< unit; on a card the normal of the mass it covers (art/plants/look.py)
     float picture[2];  ///< the place in the leaf picture, v down; -1 for the wood and the core
     float sky;         ///< 0 .. 1: how much of the sky it sees
-    float leaf;        ///< 0: wood, 1: the crown, which takes the green of the plant
+    float leaf;        ///< 0: wood, from 1: the crown, which takes the green of the plant, from 2: petals, which take the colour of its flowers; on a card the
+                       ///< part after the point is a draw 0 .. 0.9: in B the storm has torn off the cards of a low draw (shaders/plants.hlsli)
 };
 static_assert(sizeof(PlantVertex) == 40, "the input layout of the plants (render/ModelsShaders.cpp) assumes 40 bytes per vertex");
 
@@ -42,14 +43,17 @@ struct PlantInstance
     float place[4];   ///< xyz: its foot (metres, world space); w: its turn about Y (radians)
     float greenA[4];  ///< rgb: the linear colour of its leaves in A; w: its size
     float greenB[4];  ///< rgb: in B; w: the prop states it is in (a mask, scene/SceneData.h)
+    float petalA[3];  ///< the linear colour of its flowers in A
+    float petalB[3];  ///< in B
 };
-static_assert(sizeof(PlantInstance) == 48, "the input layout of the plants assumes 48 bytes per instance");
+static_assert(sizeof(PlantInstance) == 72, "the input layout of the plants assumes 72 bytes per instance");
 
 /// A prototype and every plant that is a copy of it.
 struct PlantShape
 {
     float woodA[3] = {}; ///< the linear colour of the wood in A
     float woodB[3] = {};
+    bool tied = false; ///< a climber: a wall holds it, so it does not lean in the wind
     std::vector<PlantVertex> vertices;
     std::vector<std::uint32_t> indices;
     std::uint32_t solidIndices = 0;    ///< indices [0, solidIndices): the wood and the core; the rest: the cards
@@ -147,7 +151,7 @@ struct LeafLevel
     std::vector<std::uint8_t> rgba;
 };
 
-constexpr std::uint32_t kLeafTiles = 2; ///< the picture holds 2 x 2 tiles, one for each kind of plant (art/plants/leaves.py)
+constexpr std::uint32_t kLeafTiles = 4; ///< the picture holds 4 x 4 tiles, one for each kind of leaf and of flower (art/plants/leaves.py)
 
 /// The share of the tile (tx, ty) of `level` whose alpha times `scale` is over one half: how much of it is leaf.
 inline float LeafShare(const LeafLevel& level, std::uint32_t tx, std::uint32_t ty, float scale)

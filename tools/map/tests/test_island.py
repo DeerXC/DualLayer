@@ -31,6 +31,17 @@ def tub_outline(tub):
     return affinity.rotate(box(x - long / 2, y - wide / 2, x + long / 2, y + wide / 2), turn, origin=(x, y), use_radians=True)
 
 
+def behind(p, triangle, out, reach=0.15):
+    """Whether the point `p`, moved along -out by at most `reach` (or a little forward), meets the triangle."""
+    d = np.array([*out, 0.0])
+    a, b, c = triangle
+    m = np.stack([b - a, c - a, d], axis=1)
+    if abs(np.linalg.det(m)) < 1e-9:
+        return False
+    u, v, t = np.linalg.solve(m, p - a)
+    return u >= -1e-6 and v >= -1e-6 and u + v <= 1 + 1e-6 and -reach <= t <= reach
+
+
 class IslandTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -107,11 +118,42 @@ class IslandTest(unittest.TestCase):
     def test_the_prototypes_fill_their_crowns(self):
         """Each prototype of art/plants/look.py keeps to the crown of land.PLANTS that the planting and the sight lines count with, but for the leaves that stand off it."""
         for name, (v, _tri, _solid) in plants.prototypes().items():
+            if name.split("_")[0] in land.FLOWERS["kinds"]:
+                continue
             crown, card = land.PLANTS["kinds"][name.split("_")[0]]["crown"], 0.6
             leaf = v[v[:, 9] > 0.5]
             self.assertLess(np.hypot(leaf[:, 0], leaf[:, 1]).max(), crown["r"] + card, name)
             self.assertLess(leaf[:, 2].max(), crown["top"] + card, name)
             self.assertGreater(leaf[:, 2].max(), crown["top"] - card, name)
+
+    def test_the_flowers_keep_to_their_wall(self):
+        """Each prototype of land.FLOWERS keeps to the box it is given there, but for the leaves that stand off it, and what grows on a wall does not go into it."""
+        for name, (v, _tri, _solid) in plants.prototypes().items():
+            f = land.FLOWERS["kinds"].get(name.split("_")[0])
+            if f is None:
+                continue
+            leaf, card = v[v[:, 9] > 0.5], 0.25
+            self.assertLess(np.abs(leaf[:, 0]).max(), f["wide"] / 2 + card, name)
+            self.assertLess(-leaf[:, 1].min(), f["deep"] + card, name)
+            self.assertGreater(leaf[:, 2].min(), f["base"] - card, name)
+            self.assertLess(leaf[:, 2].max(), f["top"] + card, name)
+            self.assertEqual(bool(f["petals"]), bool((leaf[:, 9] >= 2.0).any()), name)
+
+    def test_the_climbers_stand_against_a_wall(self):
+        """Behind the foot of every climber placed by hand (land.FLOWERS placed) lies a drawn wall within 0.15 m that faces the same way, on both sides of its stem and up to half its height."""
+        tri = town.art_triangles()
+        houses = [b["poly"] for b in self.blds]
+        for kind, x, y, z, faces, size, _petals in land.FLOWERS["placed"]:
+            out = np.array([math.cos(math.radians(faces)), math.sin(math.radians(faces))])
+            f = land.FLOWERS["kinds"][kind]
+            near = tri[((tri[..., :2].min(axis=1) < np.array([x, y]) + 1.0) & (tri[..., :2].max(axis=1) > np.array([x, y]) - 1.0)).all(axis=1)]
+            n = np.cross(near[:, 1] - near[:, 0], near[:, 2] - near[:, 0])
+            n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+            wall = near[n[:, :2] @ out > 0.99]
+            for along, up in ((-0.3, 0.5), (0.3, 0.5), (0.0, 0.5 * f["top"])):
+                p = np.array([x - out[1] * along * size, y + out[0] * along * size, z + up * size])
+                self.assertTrue(any(behind(p, t, out) for t in wall), (kind, x, y, along, up))
+            self.assertFalse(any(poly.buffer(-0.3).contains(Point(x + 0.3 * out[0], y + 0.3 * out[1])) for poly in houses), (kind, x, y))
 
     def test_a_find_goes_with_its_ground(self):
         """Raising the ground under one find by more than spec.FIND_REACH raises the find and its prop with it (finds.settle, DESIGN 7.10): a height written in the table would

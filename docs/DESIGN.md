@@ -589,7 +589,7 @@ Pitch and colours are data; mansards and dormers need a change of the generator.
 A full system of plants: trees, shrubs, flowers and grass that moves in the wind, drawn by GPU instancing and placed by map data; about 5 days.
 Rejected: a few hand-made trees, because green is what the picture lacks most.
 Their look (the colours, clumps painted as masses) follows the target picture (6.10).
-Made so far: the trees, the shrubs and the grass, in the wind; the flowers are still to come.
+Made: the trees, the shrubs, the grass, the flowers and the climbers, in the wind.
 
 - A crown is a few round masses, as a painter blocks it in, under cards of leaves. A closed core in each mass hides what lies behind; the cards give the outline its leaves. A card is lit with the normals of the masses, so a hundred cards take the light as one round thing, in the same flat steps as the walls (6.10).
 - Rejected: smooth closed crowns without cards (clay: the first trees of the island were that and read as cut stones); cards with their own normals (every card its own light: noise).
@@ -608,6 +608,11 @@ Made so far: the trees, the shrubs and the grass, in the wind; the flowers are s
 - Along an earth path the roots go a little over the edge of the green and the blades lean out over it, so grass breaks the drawn line. Nothing grows on paving, stairs, before a door or round a find.
 - The orchard's terraces and the joints of the market square show who keeps the island: in B the grass of the terraces stands 1.7 times as high, and tufts grow between the slabs that no one sweeps.
 - Grass bends in the same wind as the trees and lies down round the legs of the walker. It casts no shadow: a texel of the map is wider than a blade.
+- The flowers and the climbers (`land.FLOWERS`) are made as the crowns are, a core under cards: a bougainvillea on a wall and one that falls over an edge, boxes and pots of geraniums, ivy on a wall and ivy that hangs from a pot. Round patches on the sunny side of the masses are in flower, card and core alike, so a plant is three to five masses of colour. Rejected: a ball for each leaf and each flower, the first flowers of the island, which read as beads and took 48,000 triangles.
+- On a wall the normals of the masses turn a third of the way to the open, so a climber takes the light of its wall with a few lumps in it.
+- The colours: the magenta of the bougainvillea stays a step under what 6.2 allows, since it is the strongest colour of the quay; the geraniums are pink, rose or coral, one for a house front. Ivy has no flowers and stands where a wall is bare: over the steps of the market, by the stair of the quay, on the bell tower and at the foot of the church.
+- They grow where the art has made the pot, the box or the wall for them, clear of doors, windows and signs; the few by hand each stand against a drawn wall (`test_island.py`).
+- The storm has torn them: in B one card of leaves in seven is gone, and half of the petals show the green under them. The crowns of the trees lose the same leaves.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 
 ## 7. The map

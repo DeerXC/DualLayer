@@ -457,8 +457,10 @@ bool TownData::ParsePlants(R& r)
     {
         PlantModel m;
         std::uint32_t nv = 0;
-        ok = r.Name(m.name) && r.U16(m.wood) && r.U32(nv) && m.wood < materials.size() && nv >= 3 && nv <= kMaxVertices &&
+        std::uint8_t tied = 0;
+        ok = r.Name(m.name) && r.U16(m.wood) && r.U8(tied) && tied < 2 && r.U32(nv) && m.wood < materials.size() && nv >= 3 && nv <= kMaxVertices &&
              r.Left() >= static_cast<std::size_t>(nv) * sizeof(PlantVertex);
+        m.tied = tied != 0;
         m.vertices.resize(ok ? nv : 0u);
         for (PlantVertex& v : m.vertices)
         {
@@ -485,8 +487,8 @@ bool TownData::ParsePlants(R& r)
     {
         Plant p;
         float at[5] = {}; // the foot, the turn, the size
-        ok = r.U8(p.model) && r.U8(p.states) && r.U16(p.material) && r.Floats(at, 5) && finite(at, 5) && p.model < plantModels.size() &&
-             p.states >= 1 && p.states <= scene::kAllStates && p.material < materials.size() && at[4] > 0.0f && at[4] < 100.0f;
+        ok = r.U8(p.model) && r.U8(p.states) && r.U16(p.material) && r.U16(p.petals) && r.Floats(at, 5) && finite(at, 5) && p.model < plantModels.size() &&
+             p.states >= 1 && p.states <= scene::kAllStates && p.material < materials.size() && p.petals < materials.size() && at[4] > 0.0f && at[4] < 100.0f;
         p.foot = {at[0], at[1], at[2]};
         p.yaw = at[3];
         p.size = at[4];

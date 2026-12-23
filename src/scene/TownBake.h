@@ -124,6 +124,7 @@ inline std::vector<PlantShape> TownData::BakePlants() const
         PlantShape shape;
         linear(materials[m.wood].a, shape.woodA);
         linear(materials[m.wood].b, shape.woodB);
+        shape.tied = m.tied;
         shape.vertices = m.vertices;
         shape.indices = m.indices;
         shape.solidIndices = m.solidIndices;
@@ -131,9 +132,11 @@ inline std::vector<PlantShape> TownData::BakePlants() const
     }
     for (const Plant& p : plants)
     {
-        PlantInstance row{{p.foot.x, p.foot.y, p.foot.z, p.yaw}, {0.0f, 0.0f, 0.0f, p.size}, {0.0f, 0.0f, 0.0f, static_cast<float>(p.states)}};
+        PlantInstance row{{p.foot.x, p.foot.y, p.foot.z, p.yaw}, {0.0f, 0.0f, 0.0f, p.size}, {0.0f, 0.0f, 0.0f, static_cast<float>(p.states)}, {}, {}};
         linear(materials[p.material].a, row.greenA);
         linear(materials[p.material].b, row.greenB);
+        linear(materials[p.petals].a, row.petalA);
+        linear(materials[p.petals].b, row.petalB);
         shapes[p.model].plants.push_back(row);
     }
     return shapes;

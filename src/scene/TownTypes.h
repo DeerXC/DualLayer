@@ -15,7 +15,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 27;
+inline constexpr std::uint32_t kVersion = 28;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
@@ -228,6 +228,7 @@ struct PlantModel
 {
     std::string name;
     std::uint16_t wood = 0; ///< the material of its wood
+    bool tied = false;      ///< a climber, held by a wall
     std::uint32_t solidIndices = 0;
     std::vector<PlantVertex> vertices;
     std::vector<std::uint32_t> indices;
@@ -239,6 +240,7 @@ struct Plant
     std::uint8_t model = 0;
     std::uint8_t states = scene::kAllStates; ///< the prop states it is in, as a polygon's
     std::uint16_t material = 0;              ///< the green of its leaves
+    std::uint16_t petals = 0;                ///< the colour of its flowers; that of the leaves where it has none
     Vec3 foot{};                             ///< UNITS: metres
     float yaw = 0.0f;                        ///< UNITS: radians
     float size = 1.0f;

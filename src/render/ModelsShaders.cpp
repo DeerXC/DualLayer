@@ -136,6 +136,8 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"PLACE", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, place), D3D11_INPUT_PER_INSTANCE_DATA, 1},
         {"GREEN", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenA), D3D11_INPUT_PER_INSTANCE_DATA, 1},
         {"GREEN", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenB), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+        {"PETAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 1, offsetof(PlantInstance, petalA), D3D11_INPUT_PER_INSTANCE_DATA, 1},
+        {"PETAL", 1, DXGI_FORMAT_R32G32B32_FLOAT, 1, offsetof(PlantInstance, petalB), D3D11_INPUT_PER_INSTANCE_DATA, 1},
     };
     // the grass has no corners of its own: one stream, a row a tuft (GrassTuft), its small numbers in bytes that arrive as -1 .. 1 and 0 .. 1
     const D3D11_INPUT_ELEMENT_DESC grassLayout[] = {
