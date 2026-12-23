@@ -352,6 +352,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The sea mirrors no stars, its strokes of light differ in length and gaps, and the stars gather less (2026-12-23; `shaders/seawaves.hlsli`, `shaders/sky.hlsli`, DESIGN 6.6, 6.11).
 - A lamp's streak on wet planks has a limit, and the film of water darkens the stone less (2026-12-23; `shaders/rain.hlsli`, ARCHITECTURE, Rain).
 - The ripples of the sea are drawn a little farther out (2026-12-23; `SeaShown` in `shaders/seawaves.hlsli`).
+- The top terrace of the orchard is closed to the north, and no terrace is hollow (2026-12-23; `art/market/ground.py`).
 
 ## m1-models (done, 2026-11-17)
 

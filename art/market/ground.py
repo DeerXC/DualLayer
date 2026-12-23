@@ -110,7 +110,8 @@ def dry_face(b, M, rng, frame_pts, length, z_top, moment):
 
 def orchard(moment):
     """The terraces of the orchard (spec.ORCHARD) in one moment: their faces of dry stone to the south and at both ends, a cap of flat stones along the
-    south edge, and the top, of the colour of the island's grass, which stands on it (tools/map/island/parts/grass.py)."""
+    south edge, and the top, of the colour of the island's grass, which stands on it (tools/map/island/parts/grass.py). The last terrace stands free to the
+    north too and has a face there. A core of mortar fills each behind its faces, so no gap between two stones shows a hollow."""
     M = materials(moment)
     b = kit.Builder(Matrix())
     rng = random.Random(89)
@@ -118,6 +119,9 @@ def orchard(moment):
     for t in spec.ORCHARD:
         x0, x1, y0, y1, top = t["x0"], t["x1"], t["y0"], t["y1"], t["top"]
         b.box(M["grass"], x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, top - 0.02, top + 0.012)
+        b.box(M["mortar"], x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, top - FACE_DEPTH - 0.3, top - 0.02)
+        if t is spec.ORCHARD[-1]:
+            dry_face(b, M, random.Random(97), (x1, y1, -1.0, 0.0, 0.0, 1.0), x1 - x0, top + 0.03, moment)      # the north face: no cap over it, so its stones reach the rim
         dry_face(b, M, rng, (x0, y0, 1.0, 0.0, 0.0, -1.0), x1 - x0, top - 0.06, moment)                # the south face
         dry_face(b, M, rng, (x0, y1, 0.0, -1.0, -1.0, 0.0), y1 - y0, top - 0.06, moment)               # the west end
         dry_face(b, M, rng, (x1, y0, 0.0, 1.0, 1.0, 0.0), y1 - y0, top - 0.06, moment)                 # the east end
