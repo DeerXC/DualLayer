@@ -1093,7 +1093,7 @@ The first return to the night:
 1. She is back on the lighthouse gallery. In the dark town only the church is lit: the camera cuts to it, and Nagi says to herself 「教会に、灯りが……」.
 2. At the board at the church door, under the porch beside the door with its face to the square, a lantern on it, on the first reading, Nagi copies the names into her notebook; the notebook turns to the list by itself, and Q is prompted.
 3. A person in the shelter says 「船が戻らないの。港の無線も、夕方からずっと雑音で……」, and it becomes a known fact.
-4. The glow of the radio dial shows in the upper window of the harbour office, and the noise leaks into the street (10.8); light and sound lead the player to the log paper. The way passes the bent aerial and the torn bunting (8.8).
+4. The glow of the radio dial shows in the upper window of the harbour office, and the noise leaks into the street (10.8); light and sound lead the player to the log paper. The window faces the sea and is not seen on the way from the church, so the noise leads first: it is heard before the end of the net loft lane, and the glow shows once she is out on the quay. The way passes the bent aerial and the torn bunting (8.8).
 
 Rejected: Teru meeting her on the lighthouse road and sending her to the church, because he would need a place and a talk of his own on the first return (a quarter day more), while the church's light and the line in the shelter already lead.
 Rejected: light alone, because an interviewer might get lost here.
@@ -1114,7 +1114,7 @@ Uncoached play stays the test: whether a new player finds the way alone.
 
 ### 10.8 Sound
 
-The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, with a test tone where a sound has no WAV yet. The sounds themselves are still to be gathered.
+The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, and it runs in the game; a sound with no WAV yet is silent there, or a test tone with `[sound] test_tones`. The sounds themselves are still to be gathered.
 
 | Kind | Content |
 |---|---|

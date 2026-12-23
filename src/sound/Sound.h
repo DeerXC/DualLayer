@@ -30,7 +30,7 @@ struct EngineWatch; // Sound.cpp: XAudio2's engine callback
 class Sound
 {
   public:
-    Sound() = default;
+    Sound(); // in Sound.cpp, where EngineWatch is whole
     ~Sound();
     Sound(const Sound&) = delete;
     Sound& operator=(const Sound&) = delete;
@@ -38,7 +38,8 @@ class Sound
     /// The engine, the buses and a voice for every sound of `list` but the footsteps, each file read from `folder`;
     /// the loops and the points start at once, silent until their moment or their distance lets them be heard. False,
     /// with `error` said, when XAudio2 cannot start or a file cannot be read: nothing plays then.
-    bool Start(const SoundList& list, const std::string& folder, std::string& error);
+    /// `tones`: a sound with no file has its test tone; without it such a sound has no voice, and Play of it does nothing.
+    bool Start(const SoundList& list, const std::string& folder, std::string& error, bool tones = true);
 
     /// Every voice gone and the engine closed (also on destruction).
     void Stop();

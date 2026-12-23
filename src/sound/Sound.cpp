@@ -60,7 +60,9 @@ Sound::~Sound()
     Stop();
 }
 
-bool Sound::Start(const SoundList& list, const std::string& folder, std::string& error)
+Sound::Sound() = default;
+
+bool Sound::Start(const SoundList& list, const std::string& folder, std::string& error, bool tones)
 {
     Stop();
     // S_OK or S_FALSE: this thread's COM, to be undone in Stop; RPC_E_CHANGED_MODE: COM is set up already in another
@@ -108,6 +110,10 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         if (info.kind == SoundInfo::Kind::Step)
         {
             continue; // the footsteps are listed only (DESIGN 10.8's core version)
+        }
+        if (info.file.empty() && !tones)
+        {
+            continue; // no file is chosen yet
         }
         auto voice = std::make_unique<Voice>();
         voice->info = info;

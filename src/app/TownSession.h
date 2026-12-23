@@ -42,6 +42,8 @@
 #include "render/OverlayBatch.h"
 #include "render/PhotoFan.h"
 #include "scene/BeatPlay.h"
+#include "sound/Sound.h"
+#include "sound/Sources.h"
 #include "scene/Clues.h"
 #include "scene/Camera.h"
 #include "scene/FramedShot.h"
@@ -199,6 +201,10 @@ class TownSession
     void StartBeats();
     void PlayBeats(Frame& frame);
     void DrawBeats();
+    /// The sound of the running game (TownSessionSound.cpp).
+    void StartSound();
+    void SetSoundVolumes();
+    void PlaySounds(float seconds);
     bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
     /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.
     Vec3 Hand() const;
@@ -264,6 +270,12 @@ class TownSession
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it
     beats::BeatPlay m_beat;       ///< the scene that plays by itself, if any
     bool m_boxShut = false;       ///< the camera is still in the tin box: it cannot be raised
+    sound::SoundList m_sounds;    ///< data/sounds.tsv
+    sound::Sources m_sources;     ///< which thing each point sound comes from
+    sound::Sound m_sound;
+    day::Moment m_soundMoment = day::Moment::Night; ///< the moment whose ambience plays
+    std::string m_soundsHeard;    ///< the point sounds that reached her in the frame before
+    bool m_wasMatched = false;    ///< the viewfinder lined up in the frame before
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes

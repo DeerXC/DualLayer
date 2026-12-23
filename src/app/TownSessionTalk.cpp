@@ -86,6 +86,7 @@ void TownSession::PhotoKeys(Frame& frame, bool q, int step)
     {
         if (q && m_talk.Running() && !m_fan.OnScreen())
         {
+            m_sound.Play("photo_hand");
             m_fan.Raise(static_cast<int>(day::Photos().size()));
             m_photosRaised = true;
         }
@@ -121,6 +122,7 @@ void TownSession::ShowPhoto()
     {
         return;
     }
+    m_sound.Play("photo_show");
     const Vec3 her = m_player.Feet();
     const Vec3 at = m_talk.At();
     const float dx = at.x - her.x;

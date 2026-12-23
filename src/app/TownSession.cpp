@@ -98,6 +98,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
         DL_LOG_ERROR("Main", "no line can be untied: %s", error.c_str());
     }
     LoadTalks();
+    StartSound();
     m_scene.SetRules(&m_town.rules);
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
@@ -175,6 +176,7 @@ int TownSession::Run()
         ReadKeys(frame);
         frame.notches = notches > 0.0f ? -1 : notches < 0.0f ? 1 : 0; // toward her: the next one
         BookKeys(frame);
+        PlaySounds(frame.dt);
         if (m_book.IsOpen())
         {
             m_gpu.models.Update(0.0f); // the game stands still behind the paper
@@ -348,6 +350,7 @@ void TownSession::ReloadConfig()
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     LoadTalks();
+    SetSoundVolumes();
     LogShaderCache();
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);

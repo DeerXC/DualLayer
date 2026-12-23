@@ -104,6 +104,10 @@ void TownSession::PlayBeats(Frame& frame)
             const Vec3 eye{box.x + kChurchOut * (church.x - box.x) / away, box.y + kChurchUp, box.z + kChurchOut * (church.z - box.z) / away};
             m_shot.Start(LookAt(eye, {church.x, church.y + kChurchAt, church.z}), 0.01f, beats::BeatPlay::kLineSeconds, 0.01f);
         }
+        else if (s->act == beats::Act::Sound)
+        {
+            m_sound.Play(s->arg);
+        }
         else
         {
             DL_LOG_WARN("Stage", "a beat asks for %s, which the game does not do yet", s->arg.c_str());

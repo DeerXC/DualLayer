@@ -1,0 +1,13 @@
+# Where the point sounds come from (docs/DESIGN.md 10.8; sound/Sources.h checks the rows). A row is five columns split by
+# tabs:
+#   sound  a point sound of data/sounds.tsv, which also names its moment
+#   thing  the thing of the map it comes from
+#   inner  metres: heard in full within this
+#   outer  metres: silent from here
+#   when   empty: always; else one flag of the day, or ! and a flag
+
+# The office's lit window cannot be seen on the way from the church, so the noise leads there (10.6): it is heard on the
+# mule road and grows down the net loft lane.
+radio_noise	radio	3	45	!aerial
+radio_clear	radio	3	45	aerial
+radio_evening	radio	3	25	

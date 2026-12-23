@@ -130,6 +130,7 @@ void TownSession::TieLines(Frame& frame)
     const tie::Act act = ties.Use(feet, m_scene.Moment(), m_scene.Progress());
     if (act != tie::Act::None)
     {
+        m_sound.Play(act == tie::Act::Untie ? "untie" : "tie");
         DL_LOG_INFO("Stage", "a line %s in the %s", act == tie::Act::Untie ? "untied" : "tied", day::MomentWord(m_scene.Moment()));
     }
     if (act != tie::Act::None || ties.Held() != nullptr)

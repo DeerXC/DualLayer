@@ -57,6 +57,7 @@ void TownSession::BookKeys(Frame& frame)
     }
     if (on != back)
     {
+        m_sound.Play("page_turn");
         m_book.Turn(on ? 1 : -1, day);
         return;
     }

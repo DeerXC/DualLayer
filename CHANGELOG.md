@@ -396,6 +396,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The list of the lost stays empty until Nagi copies the names from the board at the church door; the notebook then opens at it (2026-12-23; DESIGN 10.6).
 - The slice starts with its first beats: the card 23:30, the tin box opened on the gallery, and at the first return the lit church (2026-12-23; DESIGN 5.1 and 10.6, `scene/BeatPlay.h`).
 - Things teach their clues: the log paper read, N2 and E2 entered, the bent pole seen from near each add a line to what Nagi knows (2026-12-24; DESIGN 8.8, `data/clues.tsv`).
+- The sound engine runs in the game: the moment's ambience, the office's radio by distance and by the aerial, one-shots; the WAV files are still to be chosen (2026-12-24; DESIGN 10.8, `data/sources.tsv`).
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 - A keyed landing at rest, a way down for each leap, the stop, the turn and both jumps keyed again (2026-12-23; DESIGN 6.7, ARCHITECTURE Skinned characters, `data/motion/player.toml`, `player.graph`).
