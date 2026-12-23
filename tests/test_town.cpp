@@ -863,6 +863,23 @@ void TestShore()
         last = d;
     }
     CHECK(rising && last > 20.0f);
+    // the island without its mole (IslandDistances): the quay as the map has it, the mole's place water, 19 m from the quay
+    dl::ShoreMap island = s;
+    island.distances = dl::IslandDistances(s);
+    std::printf("  shore: the mole's middle is %.1f m from the island\n", static_cast<double>(island.MetresAt(11.0f, -45.0f)));
+    CHECK(island.MetresAt(11.0f, -23.0f) == 0.0f && island.MetresAt(11.0f, -31.0f) == s.MetresAt(11.0f, -31.0f));
+    CHECK(std::fabs(island.MetresAt(11.0f, -45.0f) - 19.0f) < 1.0f);
+    bool nearer = false; // taking land away brings no place nearer to it, and no land of the island turns to water
+    for (std::size_t i = 0; i < s.distances.size(); ++i)
+    {
+        nearer = nearer || island.distances[i] < s.distances[i];
+    }
+    CHECK(!nearer && island.MetresAt(0.0f, 0.0f) == 0.0f);
+    // CellsToMarked on a grid of 5 by 4 with one mark at (1, 2): straight and across
+    std::vector<bool> marked(20, false);
+    marked[2 * 5 + 1] = true;
+    const std::vector<float> cells = dl::CellsToMarked(marked, 5, 4);
+    CHECK(cells[2 * 5 + 1] == 0.0f && cells[2 * 5 + 4] == 3.0f && cells[0] == std::sqrt(5.0f));
     // the glowing sea's energy lies over this map (render/SeaEnergy.h): its edge is open sea, far past the farthest line where a wave
     // breaks (shaders/seaglow.hlsli: twice SEA_BREAK_AT and SEA_BREAK_EDGE, 5.4 m), so no light is cut off at the edge
     float edgeNearest = 255.0f * s.step;

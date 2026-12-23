@@ -185,7 +185,7 @@ float3 SeaSpillAt(float3 p, float3 n)
         return float3(0.0, 0.0, 0.0);
     }
     const float2 front = p.xz + n.xz * SEA_SPILL_REACH;
-    const float metres = seaGlow.w > 0.0 ? shoreDistance.SampleLevel(sceneSampler, (front - shoreMap.xy) * shoreMap.zw, 0.0) * seaGlow.w
+    const float metres = seaGlow.w > 0.0 ? shoreDistance.SampleLevel(sceneSampler, (front - shoreMap.xy) * shoreMap.zw, 0.0).x * seaGlow.w
                                          : SEA_COAST_REACH * 2.0;
     const float energy = (SeaEnergyAt(front) + SEA_SPILL_HIT * SeaHitAt(p.xz, metres, 0.0)) * seaEnergy.y;
     return kSeaGlowCyan * (max(seaGlow.r, max(seaGlow.g, seaGlow.b)) * SeaSpill(energy, above, n.y));
@@ -194,17 +194,18 @@ float3 SeaSpillAt(float3 p, float3 n)
 #define SEA_NO_BED 1.0e4 // UNITS: metres: the depth of water taken where nothing lies behind the sea (the far plane, the far sea)
 
 // What the map of the shore says of the place at rest `rest`: x the metres from the coast (open sea without a map), y and z the
-// gradient of that distance over a metre each way, the way out to sea at a right angle to the coast's fronts.
-float3 SeaCoastAt(float2 rest)
+// gradient of that distance over a metre each way, the way out to sea at a right angle to the coast's fronts; w the metres from the
+// island without its mole, which the white foam goes by.
+float4 SeaCoastAt(float2 rest)
 {
     if (seaGlow.w <= 0.0)
     {
-        return float3(SEA_COAST_REACH * 2.0, 0.0, 0.0);
+        return float4(SEA_COAST_REACH * 2.0, 0.0, 0.0, SEA_COAST_REACH * 2.0);
     }
     const float2 uv = (rest - shoreMap.xy) * shoreMap.zw;
-    const float metres = shoreDistance.SampleLevel(sceneSampler, uv, 0.0) * seaGlow.w;
-    return float3(metres, shoreDistance.SampleLevel(sceneSampler, uv + float2(shoreMap.z, 0.0), 0.0) * seaGlow.w - metres,
-                  shoreDistance.SampleLevel(sceneSampler, uv + float2(0.0, shoreMap.w), 0.0) * seaGlow.w - metres);
+    const float2 metres = shoreDistance.SampleLevel(sceneSampler, uv, 0.0) * seaGlow.w;
+    return float4(metres.x, shoreDistance.SampleLevel(sceneSampler, uv + float2(shoreMap.z, 0.0), 0.0).x * seaGlow.w - metres.x,
+                  shoreDistance.SampleLevel(sceneSampler, uv + float2(0.0, shoreMap.w), 0.0).x * seaGlow.w - metres.x, metres.y);
 }
 
 // The pixel of the sea (DESIGN 6.6) at p, its place at rest `rest`, seen along v (unit, toward the eye) with l toward the sun or the
@@ -215,7 +216,7 @@ float3 SeaCoastAt(float2 rest)
 // view and the bed `bed` through `depth` metres of water: reflect.hlsli SeaUp); the foam `shore` of the shore and the broken water of
 // the storm night, or the glow; the fog last, into the sea's own deep colour, so it meets the sky in a hard horizon. `viewPixel` is the
 // size of a pixel on the sphere of rays, `coast` SeaCoastAt, `pixel` SV_Position.xy (the noise of the shafts).
-float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, float2 pixel, float3 coast, float depth, float3 bed,
+float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, float2 pixel, float4 coast, float depth, float3 bed,
                 float shore, bool town)
 {
     const float away = length(p - eye);
@@ -236,7 +237,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     }
     else if (seaDeep.w > 0.0)
     {
-        shore = max(shore, smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, metres) * SeaOpenCrests(rest, away, foot.w, time, seaDeep.w));
+        shore = max(shore, smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, coast.w) * SeaOpenCrests(rest, away, foot.w, time, seaDeep.w));
     }
     // the sea is a mirror of the whole sky (the clouds, the banks). Seen at a grazing angle only the facets that
     // lean toward the eye show, so the rough sea mirrors the sky about two of its slopes' spreads along the view over the horizon
@@ -282,7 +283,7 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
     // its place at rest (VSMain), the depth of the water from the copy of the depth under it (the distance along the view
     // turned into metres straight down; nothing behind it, the far plane: no bed), the foam of the shore, then SeaShade
     const float2 rest = input.colourUv;
-    const float3 coast = SeaCoastAt(rest);
+    const float4 coast = SeaCoastAt(rest);
     const float behind = SceneDepthAt(pixel);
     const float depth = behind >= SSR_FAR * 0.999 ? SEA_NO_BED
                                                   : (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
@@ -293,8 +294,8 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
         // step (the glowing night has the glow instead)
         const float wobble = CloudNoise(p.x * 1.3 + time * 0.15, p.z * 1.3);
         shore = ShoreFoam(depth, wobble, time, fwidth(depth)) * (0.4 + 0.6 * saturate(seaParams.x));
-        const float crest = SeaCrests(rest.x, rest.y, coast.x, time, seaParams.y, seaParams.z, seaParams.w, viewPixel * length(p - eye));
-        const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, coast.x));
+        const float crest = SeaCrests(rest.x, rest.y, coast.w, time, seaParams.y, seaParams.z, seaParams.w, viewPixel * length(p - eye));
+        const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, coast.w));
         shore = max(shore, SEA_DAY_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
     }
     return float4(SeaShade(p, rest, v, l, viewPixel, pixel, coast, depth, sceneColour.Load(int3(pixel, 0)).rgb, shore, true), saturate(input.knobs.w));

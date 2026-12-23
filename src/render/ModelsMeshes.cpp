@@ -359,19 +359,28 @@ void Models::SetShore(const ShoreMap& shore)
     {
         return;
     }
-    // R8_UNORM, read filtered: a distance between two texels is the mean of theirs, so the edge of a band is smooth
+    // red the distance from the coast, green from the island without its mole (render/ShoreMap.h IslandDistances)
+    const std::vector<std::uint8_t> island = IslandDistances(shore);
+    std::vector<std::uint8_t> texels;
+    texels.reserve(2 * island.size());
+    for (std::size_t i = 0; i < island.size(); ++i)
+    {
+        texels.push_back(shore.distances[i]);
+        texels.push_back(island[i]);
+    }
+    // UNORM, read filtered: a distance between two texels is the mean of theirs, so the edge of a band is smooth
     D3D11_TEXTURE2D_DESC desc{};
     desc.Width = static_cast<UINT>(shore.nx);
     desc.Height = static_cast<UINT>(shore.nz);
     desc.MipLevels = 1;
     desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R8_UNORM;
+    desc.Format = DXGI_FORMAT_R8G8_UNORM;
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_IMMUTABLE;
     desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
     D3D11_SUBRESOURCE_DATA data{};
-    data.pSysMem = shore.distances.data();
-    data.SysMemPitch = static_cast<UINT>(shore.nx); // one byte a texel; row 0 is the south row of the map (z0)
+    data.pSysMem = texels.data();
+    data.SysMemPitch = 2 * static_cast<UINT>(shore.nx); // two bytes a texel; row 0 is the south row of the map (z0)
     ComPtr<ID3D11Texture2D> texture;
     HRESULT hr = m_device->CreateTexture2D(&desc, &data, &texture);
     ComPtr<ID3D11ShaderResourceView> view;
