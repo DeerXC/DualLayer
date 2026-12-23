@@ -458,9 +458,11 @@ bool TownData::ParsePlants(R& r)
         PlantModel m;
         std::uint32_t nv = 0;
         std::uint8_t tied = 0;
-        ok = r.Name(m.name) && r.U16(m.wood) && r.U8(tied) && tied < 2 && r.U32(nv) && m.wood < materials.size() && nv >= 3 && nv <= kMaxVertices &&
+        std::uint8_t pale = 0;
+        ok = r.Name(m.name) && r.U16(m.wood) && r.U8(tied) && tied < 2 && r.U8(pale) && r.U32(nv) && m.wood < materials.size() && nv >= 3 && nv <= kMaxVertices &&
              r.Left() >= static_cast<std::size_t>(nv) * sizeof(PlantVertex);
         m.tied = tied != 0;
+        m.pale = static_cast<float>(pale) / 255.0f;
         m.vertices.resize(ok ? nv : 0u);
         for (PlantVertex& v : m.vertices)
         {

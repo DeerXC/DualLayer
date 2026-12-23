@@ -42,8 +42,8 @@ Little-endian, every number a float32 unless said otherwise:
     rules (version 24: the rules of the day, docs/DESIGN.md 3.14, src/scene/Ledger.h, island/rules.py): things (u8, under MAX_RULE_NAMES), their names; facts (u8, at
         most MAX_FACTS), their names; results (u8, under MAX_RULE_NAMES), their names; rows (u16, under MAX_RULES): thing (u8), needed facts (u8, bits), forbidden
         facts (u8, bits), result (u8), every index under its count and every bit a fact named
-    plants (version 28: docs/DESIGN.md 6.13, src/render/Plants.h, town/plants.py): prototypes (u8, under MAX_PLANT_SHAPES): name, material of the wood (u16), tied to a wall (u8, 0 or
-        1), vertex count (u32), the vertices: position (3), unit normal (3), the place in the leaf picture (2: u, v down; -1 for the wood and the core), the share of the sky it
+    plants (version 29: docs/DESIGN.md 6.13, src/render/Plants.h, town/plants.py): prototypes (u8, under MAX_PLANT_SHAPES): name, material of the wood (u16), tied to a wall (u8, 0 or
+        1), how pale the undersides of its leaves are (u8, 255: 1), vertex count (u32), the vertices: position (3), unit normal (3), the place in the leaf picture (2: u, v down; -1 for the wood and the core), the share of the sky it
         sees (0..1), leaf (0 wood, from 1 a core or a card of leaves, from 2 of petals); solid triangle count (u32), triangle count (u32), the indices (u32 each), the solid triangles first; then the
         plants (u32, under MAX_PLANTS): prototype (u8), prop states (u8), material of the leaves (u16), of the flowers (u16), the place of the foot (3), yaw, size
     grass (version 27: docs/DESIGN.md 6.13, src/render/Grass.h, town/tufts.py): squares (u32, under MAX_SQUARES), tufts (u32, under MAX_TUFTS); for each square how many
@@ -59,7 +59,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 28
+VERSION = 29
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -115,7 +115,7 @@ class TownFile:
         #                              kinds of ground; the two colours after the kinds are the grass high and the scrub, `slow` the six numbers after them (see above)
         self.shore = None            # (texel, x0, z0, step, distances (nz, nx) uint8): the distance of the sea from the coast (town.shore_of)
         self.rules = ([], [], [], [])  # (things, facts, results, rows of (thing, need, forbid, result)): island/rules.py cooked
-        self.plant_shapes = []       # (name, material of the wood, tied to a wall (0, 1), vertices (n, 10), triangles (m, 3), how many are solid): the prototypes, in the game's axes
+        self.plant_shapes = []       # (name, material of the wood, tied to a wall (0, 1), how pale its leaves are underneath (0..255), vertices (n, 10), triangles (m, 3), how many are solid): the prototypes, in the game's axes
         self.plants = []             # (prototype, states, material of the leaves, of the flowers, foot (3), yaw, size)
         self.grass = (np.zeros(0, np.uint32), np.zeros(0, GRASS_TUFT))      # (how many tufts each square has, the tufts), as town/tufts.py cooks them
         self.art_map = None          # the path of the occlusion map of the art meshes (a PNG), copied beside the town file by `write`
@@ -215,10 +215,10 @@ class TownFile:
         if len(self.plant_shapes) >= MAX_PLANT_SHAPES or len(self.plants) >= MAX_PLANTS:
             raise DltError("%d prototypes and %d plants" % (len(self.plant_shapes), len(self.plants)))
         out += struct.pack("<B", len(self.plant_shapes))
-        for name, wood, tied, vertices, triangles, solid in self.plant_shapes:
+        for name, wood, tied, pale, vertices, triangles, solid in self.plant_shapes:
             vertices = np.asarray(vertices, "<f4").reshape(-1, 10)
             triangles = np.asarray(triangles, "<u4").reshape(-1, 3)
-            out += _name(name) + struct.pack("<HBI", wood, tied, len(vertices)) + vertices.tobytes() + struct.pack("<2I", solid, len(triangles)) + triangles.tobytes()
+            out += _name(name) + struct.pack("<HBBI", wood, tied, pale, len(vertices)) + vertices.tobytes() + struct.pack("<2I", solid, len(triangles)) + triangles.tobytes()
         out += struct.pack("<I", len(self.plants))
         for shape, states, material, petals, foot, yaw, size in self.plants:
             out += struct.pack("<BBHH5f", shape, states, material, petals, *foot, yaw, size)
@@ -443,7 +443,7 @@ def read(path_or_bytes, geometry=False):
         raise DltError("%d prototypes of plants" % n)
     for _ in range(n):
         name = r.name()
-        wood, tied, nv = r.unpack("<HBI")
+        wood, tied, pale, nv = r.unpack("<HBBI")
         if wood >= len(materials) or tied > 1 or not 3 <= nv <= MAX_ART_VERTICES:
             raise DltError("the prototype %s: material %d, %d vertices" % (name, wood, nv))
         vert = np.frombuffer(bytes(r.take(40 * nv)), "<f4").reshape(nv, 10)
@@ -453,7 +453,7 @@ def read(path_or_bytes, geometry=False):
         idx = np.frombuffer(bytes(r.take(12 * nt)), "<u4").reshape(nt, 3)
         if not np.isfinite(vert).all() or idx.max() >= nv:
             raise DltError("the prototype %s: a vertex that is not a number or an index past its vertices" % name)
-        plant_shapes.append((name, wood, tied, vert, idx, solid))
+        plant_shapes.append((name, wood, tied, pale, vert, idx, solid))
     n = r.unpack("<I")[0]
     if n >= MAX_PLANTS:
         raise DltError("%d plants" % n)

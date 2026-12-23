@@ -49,7 +49,7 @@ def plants_of(out, mats, plants):
             v, tri, solid = shapes["%s_%d" % (kind, i + 1)]
             index[kind, i] = len(out.plant_shapes)
             v = np.concatenate([v[:, [0, 2, 1]], v[:, [3, 5, 4]], v[:, 6:]], axis=1)
-            out.plant_shapes.append(("%s_%d" % (kind, i + 1), wood, int(k.get("tied", False)), v, tri[:, [0, 2, 1]], solid))       # y and z swapped: the triangles are wound the other way
+            out.plant_shapes.append(("%s_%d" % (kind, i + 1), wood, int(k.get("tied", False)), int(round(255 * k.get("pale", 0.0))), v, tri[:, [0, 2, 1]], solid))       # y and z swapped: the triangles are wound the other way
     greens = mats.many([M.ROLE_ID["foliage"]] * len(plants), [kinds[p.kind]["tints"][p.tint] for p in plants], step=1.0 / 255)
     coloured = [p for p in plants if kinds[p.kind].get("petals")]
     petals = dict(zip(map(id, coloured), mats.many([M.ROLE_ID["flower"]] * len(coloured), [kinds[p.kind]["petals"][p.petals] for p in coloured], step=1.0 / 255))) if coloured else {}

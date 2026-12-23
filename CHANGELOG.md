@@ -325,6 +325,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Plants fade beside the eye, the storm bends and wets them, and `grass_quality` lowers the grass for a slow GPU (2026-12-23; DESIGN 6.13, ARCHITECTURE Plants).
 - The ivy over the mule road stands on the wall of its house, between a window and the door (2026-12-23; `land.FLOWERS`).
 - Beside the eye the boughs fade with the core, and all the wood of a crown the camera is in is gone (2026-12-23; DESIGN 6.13).
+- The gusts of the storm press the crowns to their lee side, bend them farther and turn the pale undersides of the olives up; town file version 29 (2026-12-23; DESIGN 6.13).
 
 ## m1-models (done, 2026-11-17)
 

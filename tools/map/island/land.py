@@ -153,7 +153,7 @@ PLANTS = dict(
         pine=dict(shapes=3, crown=dict(r=2.0, base=3.0, top=5.6), size=(0.85, 1.25), trunk=dict(r=0.17, fork=2.9, bend=0.35, limbs=True, colour=(0.36, 0.26, 0.20)),
                   tints=((0.31, 0.45, 0.25), (0.36, 0.49, 0.27)), slope=34.0, house=1.7, way=0.6),
         olive=dict(shapes=3, crown=dict(r=1.5, base=1.15, top=3.3), size=(0.85, 1.15), trunk=dict(r=0.15, fork=1.1, bend=0.25, limbs=True, colour=(0.42, 0.36, 0.29)),
-                   tints=((0.53, 0.60, 0.46), (0.48, 0.56, 0.42)), slope=20.0, house=1.5, way=1.2),
+                   tints=((0.53, 0.60, 0.46), (0.48, 0.56, 0.42)), pale=1.0, slope=20.0, house=1.5, way=1.2),
         cypress=dict(shapes=2, crown=dict(r=0.8, base=0.35, top=7.2), size=(0.8, 1.2), trunk=dict(r=0.14, fork=1.0, bend=0.0, limbs=False, colour=(0.36, 0.28, 0.22)),
                      tints=((0.26, 0.39, 0.24), (0.29, 0.42, 0.25)), slope=48.0, house=1.6, way=0.8),
         shrub=dict(shapes=3, crown=dict(r=0.85, base=-0.12, top=0.95), size=(0.7, 1.35), trunk=None,

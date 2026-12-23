@@ -3,6 +3,9 @@
 // Gusts:       a field of noise carried down the wind over the island (WindAt): two plants in one line of the wind take the same gust one after the other.
 // Trunk:       the plant bends as an arc of one curvature from its foot (WindArc): the way along the trunk keeps its length and the foot does not move. Rejected: a
 //              shift that grows with the height, which stretches a tall plant.
+// Storm:       over a fresh wind (WindStorm) a gust does more than bend: the lean grows by WIND_STORM_LEAN and the crown is pressed to its lee side (WindPress), the
+//              half that faces the wind flatter, the other drawn out. All of it comes and goes with the gust and asks only for the strength of the wind, so the calm
+//              after the storm stands straight.
 // Crown:       its masses swing by a few centimetres, each part a little after its neighbour (WindSwing).
 // Leaves:      the corners of a card tremble along the normal of the crown (WindFlutter), less with the distance: a tremble under a pixel is only noise.
 // Needs:       lighting.hlsli first (CloudNoise). No register, no buffer. KEEP IN SYNC: the limits of src/render/Plants.h (kWind...).
@@ -14,6 +17,10 @@
 #define WIND_GUST_SPEED 7.0f  // UNITS: metres a second: how fast the gusts pass
 #define WIND_LULL 0.75f       // the part of the wind that blows between the gusts
 #define WIND_LEAN 0.30f       // UNITS: radians: the most the top of a plant turns over in a wind of 1; it goes with the square of the wind, as the push of the air does
+#define WIND_STORM_LEAN 0.26f // UNITS: radians: this much more at the top of a gust of the storm
+#define WIND_STORM_FROM 0.50f // the wind the storm begins at; it is whole at 1
+#define WIND_LEE 0.55f        // the lee half of a crown is drawn out by this part ...
+#define WIND_FACE 0.45f       // ... and the half that faces the wind is pressed in by this one
 #define WIND_BEAT 4.6f        // the swing of a plant 1 m high (radians a second); a taller one swings slower, by the root of its height, as a pendulum does
 #define WIND_SWING 0.100f     // UNITS: metres: the most a part of a crown swings in a wind of 1, along each of the wind and the height
 #define WIND_FLUTTER 0.030f   // UNITS: metres: the most a leaf trembles in a wind of 1
@@ -35,13 +42,28 @@ float WindPhase(float x, float z)
     return 6.2831853f * frac(x * 0.731f + z * 0.417f);
 }
 
+// How much of a storm the wind is: 0 up to WIND_STORM_FROM, 1 at the top of its gusts.
+float WindStorm(float wind)
+{
+    return smoothstep(WIND_STORM_FROM, 1.0f, wind);
+}
+
 // The curvature of a plant `height` metres high: x along the wind, y across it. It leans with the wind and swings about that lean, never against the wind; the swing
 // across is a quarter. A tall trunk is a thick one, so the angle at the top is the same for every height and the curvature goes with 1 / height.
 float2 WindCurve(float wind, float t, float phase, float height)
 {
-    const float most = WIND_LEAN * wind * wind / height;
+    const float most = (WIND_LEAN * wind * wind + WIND_STORM_LEAN * WindStorm(wind)) / height;
     const float beat = WIND_BEAT / sqrt(height);
     return float2(most * (0.75f + 0.25f * sin(beat * t + phase)), 0.25f * most * sin(0.65f * beat * t + 1.9f * phase));
+}
+
+// `p` (metres from the foot, y up) in a crown the wind presses to its lee side: what lies down the wind from the axis goes farther out, what faces the wind comes in. The
+// axis and the ground stay, so the trunk and the foot do not move.
+float3 WindPress(float3 p, float heading, float wind)
+{
+    const float along = p.x * sin(heading) + p.z * cos(heading);
+    const float push = along * (along > 0.0f ? WIND_LEE : -WIND_FACE) * WindStorm(wind) * smoothstep(0.0f, 0.8f, p.y);
+    return float3(p.x + push * sin(heading), p.y, p.z + push * cos(heading));
 }
 
 // `p` (metres from the foot, y up) on a plant bent to `curve`: the axis is an arc of a circle that leaves the foot upright, what stands off the axis turns with it.

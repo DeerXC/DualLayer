@@ -75,7 +75,7 @@ float3 Blown(const float3& rest, float x, float z, float t, float heading, float
 {
     const float wind = WindAt(x, z, t, heading, strength);
     const float phase = WindPhase(x, z);
-    return WindArc(rest, heading, WindCurve(wind, t, phase, kTall)) + WindSwing(rest, heading, wind, t, phase) + normal * WindFlutter(rest, wind, t, phase, 0.0f);
+    return WindArc(WindPress(rest, heading, wind), heading, WindCurve(wind, t, phase, kTall)) + WindSwing(rest, heading, wind, t, phase) + normal * WindFlutter(rest, wind, t, phase, 0.0f);
 }
 
 void TestWind()
@@ -131,8 +131,20 @@ void TestWind()
     CHECK(moved == 0);
     CHECK(stretched == 0);
     CHECK(lean < 1.0e-4f);             // it leans down the wind, never against it
-    CHECK(most > 1.0f && most < 1.5f); // the top of a tall cypress in the storm
-    CHECK(jump < 0.05f);
+    CHECK(most > 2.0f && most < 2.6f); // the top of a tall cypress in the storm
+    CHECK(jump < 0.06f);
+    // only the storm presses a crown and bends it the more: at the strengths of noon, the evening and the clear night nothing of it is there
+    for (const float calm : {0.12f, 0.22f, 0.35f})
+    {
+        const float3 corner(1.2f, 5.0f, 0.4f);
+        CHECK(WindStorm(calm) == 0.0f && length(WindPress(corner, heading, calm) - corner) == 0.0f);
+        CHECK(std::fabs(WindCurve(calm, 2.0f, 0.0f, kTall).x) * kTall <= WIND_LEAN * calm * calm + 1.0e-6f);
+    }
+    const float3 wayOfWind(std::sin(heading), 0.0f, std::cos(heading));
+    const float3 lee = WindPress(up * 3.0f + wayOfWind, heading, 1.0f) - up * 3.0f;
+    const float3 face = WindPress(up * 3.0f - wayOfWind, heading, 1.0f) - up * 3.0f;
+    CHECK(std::fabs(length(lee) - 1.55f) < 1.0e-4f && std::fabs(length(face) - 0.55f) < 1.0e-4f); // drawn out to the lee, flat to the wind
+    CHECK(length(WindPress(up * 3.0f, heading, 1.0f) - up * 3.0f) < 1.0e-6f);                     // the trunk stays
     // no wind: nothing moves; far off no leaf trembles
     CHECK(length(Blown(float3(1.0f, 5.0f, 0.0f), 3.0f, 4.0f, 7.0f, heading, 0.0f, up) - float3(1.0f, 5.0f, 0.0f)) < 1.0e-5f);
     CHECK(WindFlutter(float3(1.0f, 3.0f, 0.0f), 1.0f, 2.0f, 0.0f, WIND_FAR) == 0.0f);

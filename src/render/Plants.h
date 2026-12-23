@@ -54,6 +54,7 @@ struct PlantShape
     float woodA[3] = {}; ///< the linear colour of the wood in A
     float woodB[3] = {};
     bool tied = false; ///< a climber: a wall holds it, so it does not lean in the wind
+    float pale = 0.0f; ///< how pale the undersides of its leaves are (0 .. 1): a gust of the storm turns them up
     std::vector<PlantVertex> vertices;
     std::vector<std::uint32_t> indices;
     std::uint32_t solidIndices = 0;    ///< indices [0, solidIndices): the wood and the core; the rest: the cards
@@ -86,9 +87,10 @@ inline PlantExtent ExtentOf(const PlantShape& shape)
 
 constexpr float kPlantWhole = 2.5f; ///< UNITS: metres: nearer to the eye a plant fades, its core first. KEEP IN SYNC: CORE_WHOLE of shaders/plants.hlsli
 
-// The most the wind does to a plant, in a wind of 1. KEEP IN SYNC: WIND_LEAN, WIND_SWING and WIND_FLUTTER of shaders/wind.hlsli (tests/test_plants.cpp moves plants
+// The most the wind does to a plant, in a wind of 1. KEEP IN SYNC: WIND_LEAN, WIND_STORM_LEAN, WIND_LEE, WIND_SWING and WIND_FLUTTER of shaders/wind.hlsli (tests/test_plants.cpp moves plants
 // with the shader's own functions and checks that none leaves its box).
-constexpr float kWindLean = 0.30f * 1.031f; ///< UNITS: radians: the turn of the top along the wind and a quarter of it across
+constexpr float kWindLean = (0.30f + 0.26f) * 1.031f; ///< UNITS: radians: the turn of the top along the wind and a quarter of it across
+constexpr float kWindLee = 0.55f;           ///< the lee half of a crown is drawn out by this part
 constexpr float kWindSwing = 0.100f;        ///< UNITS: metres
 constexpr float kWindFlutter = 0.030f;      ///< UNITS: metres
 
@@ -101,8 +103,9 @@ struct PlantSway
 
 inline PlantSway SwayOf(float reach, float height)
 {
+    reach *= 1.0f + kWindLee;
     const float turn = kWindLean; // the top of the arc moves turn * height / 2 to the side
-    return {0.5f * turn * height + 0.5f * reach * turn * turn + kWindSwing + kWindFlutter, reach * turn + 0.5f * turn * turn * height + 0.5f * kWindSwing + kWindFlutter};
+    return {0.5f * turn * height + reach * kWindLee / (1.0f + kWindLee) + 0.5f * reach * turn * turn + kWindSwing + kWindFlutter, reach * turn + 0.5f * turn * turn * height + 0.5f * kWindSwing + kWindFlutter};
 }
 
 /// Sorts the plants of `shape` into squares of the ground of `size` metres (0 or less: one square), row by row, and gives each square the box round its plants.

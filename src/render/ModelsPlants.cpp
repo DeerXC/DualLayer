@@ -47,7 +47,7 @@ bool Models::SetPlants(std::vector<PlantShape> shapes, const Image& leaves, floa
         const PlantExtent extent = ExtentOf(shape);
         gpu.radius = extent.reach;
         gpu.height = extent.high;
-        gpu.tall = shape.tied ? -1.0f : extent.high > 4.0f * extent.reach ? 1.0f : 0.0f;
+        gpu.pale = shape.tied ? -1.0f : shape.pale;
         gpu.woodA = XMFLOAT4(shape.woodA[0], shape.woodA[1], shape.woodA[2], extent.crown);
         gpu.woodB = XMFLOAT4(shape.woodB[0], shape.woodB[1], shape.woodB[2], extent.crown);
         gpu.cells = std::move(shape.cells);
@@ -137,7 +137,7 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
         {
             VisibleCells(shape.cells, visible, shadow ? nullptr : eyeAt, m_cellOrder);
             if (m_cellOrder.empty() ||
-                !WriteObject(context, XMMatrixIdentity(), picture.layer == 0 ? shape.woodA : shape.woodB, XMFLOAT4(static_cast<float>(picture.stateBit), shape.radius, shape.tall, shape.height)))
+                !WriteObject(context, XMMatrixIdentity(), picture.layer == 0 ? shape.woodA : shape.woodB, XMFLOAT4(static_cast<float>(picture.stateBit), shape.radius, shape.pale, shape.height)))
             {
                 continue;
             }

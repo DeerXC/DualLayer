@@ -79,7 +79,7 @@ def plant_triangles(town):
     """(prop states, triangles (n, 3, 3) in the game's axes) of each plant of the town file: its prototype's solid part turned, sized and moved as the game's
     vertex shader does (shaders/plants.hlsli PlantPlace)."""
     for shape, states, _green, _petals, foot, yaw, size in town['plants']:
-        _name, _wood, _tied, vert, idx, solid = town['plant_shapes'][shape]
+        _name, _wood, _tied, _pale, vert, idx, solid = town['plant_shapes'][shape]
         p = vert[idx[:solid], :3].astype(np.float64) * size
         c, s = math.cos(yaw), math.sin(yaw)
         yield states, np.stack([p[..., 0] * c + p[..., 2] * s, p[..., 1], -p[..., 0] * s + p[..., 2] * c], -1) + np.asarray(foot)

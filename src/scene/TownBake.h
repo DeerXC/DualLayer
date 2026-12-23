@@ -125,6 +125,7 @@ inline std::vector<PlantShape> TownData::BakePlants() const
         linear(materials[m.wood].a, shape.woodA);
         linear(materials[m.wood].b, shape.woodB);
         shape.tied = m.tied;
+        shape.pale = m.pale;
         shape.vertices = m.vertices;
         shape.indices = m.indices;
         shape.solidIndices = m.solidIndices;

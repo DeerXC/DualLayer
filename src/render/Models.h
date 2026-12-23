@@ -529,7 +529,7 @@ class Models
         UINT leafIndices = 0;
         float radius = 0.0f; ///< UNITS: metres: the farthest a corner lies from the axis
         float height = 0.0f; ///< UNITS: metres
-        float tall = 0.0f;   ///< 1: a spindle, over twice as high as it is wide (the cypress); 0: the rest
+        float pale = 0.0f;   ///< how pale the undersides of its leaves are; -1: a climber
         DirectX::XMFLOAT4 woodA{}; ///< w: the height the crown begins at (metres)
         DirectX::XMFLOAT4 woodB{};
         std::vector<BatchCell> cells; ///< the squares and their ranges of plants

@@ -1,11 +1,11 @@
 // plants.hlsli - the plants of the island (docs/DESIGN.md 6.13): a prototype drawn many times, each copy moved by its row of the instance stream (render/Plants.h).
 // Stream:    slot 0 the corners of the prototype (PlantVertex), slot 1 one row for each plant (PlantInstance); render/ModelsPlants.cpp draws them.
 // Object:    `color` the colour of the wood in the moment drawn and in its w the height the crown begins at (metres at size 1), `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point; `params.y` the radius of the
-//            prototype's crown (metres), `params.z` 1 for a crown much taller than it is wide,
-//            -1 for a climber, `params.w` the prototype's height (metres).
+//            prototype's crown (metres), `params.z` how pale the undersides of its leaves are (0 .. 1), -1 for a climber, `params.w` the prototype's height (metres).
 // Flowers:   a card or a part of the core whose `leaf` is 2 or more takes the colour of the flowers in place of the green: masses of colour in the crown, no single petals.
 // Storm:     in B the storm has torn the cards of a low draw (the part of `leaf` after the point): a card of leaves is gone, one of petals shows the green it stood on, so no
-//            core lies bare.
+//            core lies bare. What bends and presses a crown is wind.hlsli's; a gust also turns leaves over (LeafTurned): an olive, whose leaves are pale underneath, flashes
+//            silver as the gust goes through it. A card turns when the gust is strong enough for it and back as it falls, so nothing flickers.
 // Light:     the steps of the town (scenelight.hlsli, lighting.hlsli), in one short function for the wood, the core and the cards. The normals of a card are those of the mass
 //            it covers, so the light falls on the crown as on a few round masses; the alpha of the leaf picture only cuts the card's outline.
 // Low sun:   seen against the light a crown would be one dark block. Two lights keep it in two bands: the sky is brightest over the horizon toward the sun and lights
@@ -29,6 +29,10 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 
 #define TORN_LEAVES 0.10 // the part of the leaves the storm has taken
 #define TORN_PETALS 0.55
+#define TURNED 0.6       // the part of the cards a gust of the storm turns over
+#define PALE_VALUE 1.7   // an underside to the leaf's own colour: this much lighter ...
+#define PALE_GREY 0.6    // ... and this much greyer
+#define TALL 4.0         // a crown this many times as high as its radius is a spindle (the cypress)
 #define TIED_SWING 0.35  // a climber swings by this part of what a crown in the open does: a wall is behind it
 #define PLANT_NEAR 0.8    // UNITS: metres from the eye: nearer than this nothing of a plant is drawn ...
 #define PLANT_WHOLE 1.8   // ... and from here all of it
@@ -45,7 +49,7 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define LEAF_FAR 0.70     // the side of a crown away from the sun has this part of the sky's light: the sky there is the darker half
 #define LEAF_SIDE 0.42    // the sky over the horizon toward the sun: this part of its colour falls on the side of a crown that faces it ...
 #define LEAF_SIDE_CUT 0.52 // ... from this cosine to that sky
-#define LEAF_SIDE_HIGH 1.2 // the same two on a tall narrow crown (`params.z`) under a high sun, which only grazes its sides; the other crowns take their light on top
+#define LEAF_SIDE_HIGH 1.2 // the same two on a tall narrow crown (TALL) under a high sun, which only grazes its sides; the other crowns take their light on top
 #define LEAF_SIDE_CUT_HIGH 0.22
 #define LEAF_THIN 0.38    // a mass lets light through where its way to the sun is under this part of its width
 #define LEAF_BACK 1.10    // the part of the sun that comes through there, seen straight against the light ...
@@ -94,6 +98,13 @@ float PlantOpen(float3 foot, float size)
     return saturate(min(side, under) / OPEN_EDGE);
 }
 
+// How far a card is turned over: each of a part TURNED of the cards, by its draw, at its own strength of the gust.
+float LeafTurned(float draw, float wind)
+{
+    const float at = draw / (0.9 * TURNED); // (the draws go to 0.9, art/plants/look.py)
+    return at < 1.0 ? smoothstep(0.5 * at, 0.5 * at + 0.5, WindStorm(wind)) : 0.0;
+}
+
 VSPlantOut VSPlant(VSPlantIn input)
 {
     VSPlantOut output;
@@ -110,14 +121,19 @@ VSPlantOut VSPlant(VSPlantIn input)
     const float wind = WindAt(input.place.x, input.place.z, time, heading, gradeMoment.y);
     const float phase = WindPhase(input.place.x, input.place.z);
     float3 p = params.z < 0.0 ? rest + WindSwing(rest + float3(0.0, 1.5, 0.0), heading, wind, time, phase) * (TIED_SWING * crown)
-                              : WindArc(rest, heading, WindCurve(wind, time, phase, params.w * input.greenA.w)) + WindSwing(rest, heading, wind, time, phase) * crown;
+                              : WindArc(WindPress(rest, heading, wind), heading, WindCurve(wind, time, phase, params.w * input.greenA.w)) + WindSwing(rest, heading, wind, time, phase) * crown;
     if (card)
     {
         p += output.worldNormal * WindFlutter(rest, wind, time, phase, distance(eye, input.place.xyz + rest));
     }
     output.worldPosition = input.place.xyz + p;
     output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
-    const float3 green = night ? input.greenB.rgb : input.greenA.rgb;
+    float3 green = night ? input.greenB.rgb : input.greenA.rgb;
+    if (card)
+    {
+        const float3 pale = lerp(green, dot(green, float3(0.2126, 0.7152, 0.0722)).xxx, PALE_GREY) * PALE_VALUE;
+        green = lerp(green, pale, max(params.z, 0.0) * LeafTurned(0.9 - frac(input.skyLeaf.y), wind));
+    }
     const float3 flower = night ? (card && !torn ? input.petalB : green) : input.petalA;
     output.tone = lerp(color.rgb, (petal ? flower : green) * (card ? 1.0 : CORE_VALUE), crown);
     output.skyLeaf = float2(input.skyLeaf.x, crown);
@@ -134,7 +150,7 @@ float3 LeafBack(float3 p, float3 n, float3 l, float3 v, float side, float width)
 {
     const float3 glow = normalize(float3(l.x, 0.35, l.z)); // the middle of the bright part of the sky
     const float high = smoothstep(0.5, 0.9, l.y);
-    const float facing = lerp(LEAF_SIDE, LEAF_SIDE_HIGH * max(params.z, 0.0), high) * AAStep(lerp(LEAF_SIDE_CUT, LEAF_SIDE_CUT_HIGH, high), dot(n, glow), width);
+    const float facing = lerp(LEAF_SIDE, LEAF_SIDE_HIGH * (params.z >= 0.0 && params.w > TALL * params.y ? 1.0 : 0.0), high) * AAStep(lerp(LEAF_SIDE_CUT, LEAF_SIDE_CUT_HIGH, high), dot(n, glow), width);
     const float against = saturate(0.5 - 0.5 * dot(v, glow));
     const float through = AAStep(-LEAF_THIN, side, width) * against * against * (1.0 - high); // (no light comes from behind under a high sun)
     const float sun = through > 0.0 ? MoonReach(p + l * (2.0 * params.y)) * CloudShade(p, l, time, styleLight.x) : 0.0;
