@@ -426,6 +426,45 @@ else
         Add-Result "ripple (--layer B)" (Verdict $ok) ("a ripple composite drawn: {0}, ends in B: {1}, {2} error(s), exit code {3}" -f $made, $inB, $rippleErrs, $proc.ExitCode)
     }
 
+    # The story (docs/DESIGN.md 3.1): from a step beside the spot of N1 the camera is raised, the photo matched and entered,
+    # Tab held returns, and the save is written; a second run reads it. The start is set, so that a change of the walk or
+    # of the gallery's rail does not move the aim; tests/test_walk.cpp holds the spot and the story's own start.
+    $storyScript = Join-Path $playDir "play_story.txt"
+    $storySave = Join-Path $playDir "story_save.txt"
+    [IO.File]::WriteAllText($storyScript, @"
+60 down MOUSERIGHT
+90 report raised
+95 tap MOUSELEFT
+105 up MOUSERIGHT
+240 report noon
+250 down TAB
+320 up TAB
+470 report night
+480 close
+"@.Replace("`r`n", "`n"))
+    Remove-Item $storySave -ErrorAction SilentlyContinue
+    $storySays = @()
+    $storyErrs = 0
+    $storyCodes = @()
+    $storyText = ""
+    foreach ($run in 1, 2)
+    {
+        $storyOut = Join-Path $playDir "play_story_out$run.txt"
+        Remove-Item $logPath, $storyOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+        $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.5", "58.4", "11.3", "2.68", "-0.66", "--save", "`"$storySave`"", "--play", "`"$storyScript`"", "`"$storyOut`"" -WorkingDirectory $root -PassThru
+        $null = $proc.Handle
+        if (-not $proc.WaitForExit(90000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+        $storyCodes += $proc.ExitCode
+        $says = if (Test-Path $storyOut) { [IO.File]::ReadAllText($storyOut) } else { "" }
+        $storySays += ($says -match "raised \|.*moment night \| camera raised N1 matched") -and ($says -match "noon \|.*layer A.*moment noon") -and ($says -match "night \|.*layer B.*moment night")
+        $logText = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+        $storyErrs += [regex]::Matches($logText, "\[ERROR\]").Count
+        $storyText += $logText
+    }
+    $saved = ($storyText -match "story: a new game") -and ($storyText -match "story: goes on from the save")
+    $ok = $storySays[0] -and $storySays[1] -and $saved -and ($storyErrs -eq 0) -and (($storyCodes | Where-Object { $_ -ne 0 }).Count -eq 0)
+    Add-Result "into a photo and back" (Verdict $ok) ("raised, matched, noon, night: {0} and {1}; saved and read again: {2}; {3} error(s)" -f $storySays[0], $storySays[1], $saved, $storyErrs)
+
     # Shots of a played run (--shots with --play, main.cpp): every shot plays the script, whose close comes before the
     # shot's frame. The window is shared by the shots, so a close that shut it once left the second picture unwritten
     # (2026-12-17); both pictures must be written and OUT must hold the report of each shot.
