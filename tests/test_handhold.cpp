@@ -5,7 +5,7 @@
 // What is checked, on two arms built in memory (shoulders 1.2 m up, upper arm and forearm 0.25 m): the edge is found for
 // each hand, also of a wall met at an angle and one a hand's breadth off the body's; at full weight both wrists are on
 // the edge whatever the heading, and stay there in the world while the body rises; the bones keep their lengths; the
-// fingers point over the edge with the palm down; the elbows point out; at weight 0 nothing moves, half way is between;
+// fingers point over the edge with the palm down; the fingers lie on the top; the elbows point out; at weight 0 nothing moves, half way is between;
 // a hold out of reach stretches the arm toward it.
 // Returns 1 when a check fails.
 #include "check.h"
@@ -49,7 +49,10 @@ dl::SkinModel Arms()
         const bool left = side < 0.0f;
         const int upper = add(left ? "leftUpperArm" : "rightUpperArm", hips, 0.12f * side, 0.3f);
         const int lower = add(left ? "leftLowerArm" : "rightLowerArm", upper, 0.25f * side, 0.0f);
-        add(left ? "leftHand" : "rightHand", lower, 0.25f * side, 0.0f);
+        int bone = add(left ? "leftHand" : "rightHand", lower, 0.25f * side, 0.0f);
+        bone = add(left ? "leftIndexProximal" : "rightIndexProximal", bone, 0.075f * side, 0.0f);
+        bone = add(left ? "leftIndexIntermediate" : "rightIndexIntermediate", bone, 0.035f * side, 0.0f);
+        add(left ? "leftIndexDistal" : "rightIndexDistal", bone, 0.022f * side, 0.0f);
     }
     return model;
 }
@@ -118,7 +121,7 @@ int main()
             const std::vector<Affine> g = dl::PoseGlobals(model, turns);
             for (const int k : {0, 1})
             {
-                const int upper = 1 + 3 * k;
+                const int upper = 1 + 6 * k;
                 float wrist[3];
                 World(model, turns, upper + 2, feet, yaw, wrist);
                 float ahead = 0.0f;
@@ -140,6 +143,12 @@ int main()
                 const float flat = std::sqrt(1.0f - tip * tip);
                 CHECK(Near(side * hand.m[0][0], -std::sin(yaw) * flat) && Near(side * hand.m[0][2], std::cos(yaw) * flat));
                 CHECK(Near(hand.m[1][1], flat));
+                // hanging, the last bone of a finger is on the top past the edge and points a little down; pressing, all level
+                const Affine& last = g[static_cast<std::size_t>(upper + 5)];
+                float end[3];
+                World(model, turns, upper + 5, feet, yaw, end);
+                CHECK(end[2] > hands.Place(k)[2] + 0.02f && end[1] > 1.3f && end[1] < (rolled > 0.0f && rolled < 1.0f ? 1.38f : 1.34f));
+                CHECK(side * last.m[0][1] < 0.0f && side * last.m[0][1] > -0.6f);
             }
         }
     }
@@ -153,7 +162,7 @@ int main()
     float half[3];
     World(model, one, 3, feet, 0.0f, half);
     CHECK(Near(half[0], 0.5f * (-0.62f + hands.Place(0)[0]), 0.01f)); // the left half way, the right as it was
-    CHECK(Near(dl::PoseGlobals(model, one)[6].m[3][0], 0.62f));
+    CHECK(Near(dl::PoseGlobals(model, one)[9].m[3][0], 0.62f));
 
     // half way to the edge with the clip's arm through the wall: the wrist is kept before it
     for (const float weight : {0.2f, 0.5f, 0.8f})

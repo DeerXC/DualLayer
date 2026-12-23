@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace dl
 {
@@ -23,6 +24,10 @@ constexpr float kRollTo = 0.22f;    // .. and when the palm is flat
 constexpr float kLook = 0.30f;      // UNITS: metres before and behind the body's edge that a hand's own is looked for in
 constexpr float kLevel = 0.10f;     // UNITS: metres the top may be higher or lower there (a coping's stone is drawn 6 cm over the solid)
 
+constexpr float kHook[3] = {0.78f, 0.52f, 0.14f};  // UNITS: radians: with the hand's own turn a little past level, on the top
+constexpr float kFlat[3] = {0.02f, 0.24f, 0.14f};  // UNITS: radians: the pressing hand
+constexpr float kFan[4] = {-0.10f, -0.02f, 0.06f, 0.14f}; // of the bend: no two fingers of a hand are bent alike
+
 } // namespace
 
 bool HandHold::Set(const SkinModel& model)
@@ -38,6 +43,15 @@ bool HandHold::Set(const SkinModel& model)
         arm.lower = FindJoint(model, names[k][1]);
         arm.hand = FindJoint(model, names[k][2]);
         m_ready = m_ready && arm.upper >= 0 && arm.lower >= 0 && arm.hand >= 0;
+        const char* const fingers[4] = {"Index", "Middle", "Ring", "Little"};
+        const char* const bones[3] = {"Proximal", "Intermediate", "Distal"};
+        for (int f = 0; f < 4; ++f)
+        {
+            for (int b = 0; b < 3; ++b)
+            {
+                arm.fingers[f][b] = FindJoint(model, (std::string(k == 0 ? "left" : "right") + fingers[f] + bones[b]).c_str());
+            }
+        }
         if (arm.hand >= 0)
         {
             arm.rest = rest[static_cast<std::size_t>(arm.hand)];
@@ -108,6 +122,14 @@ void HandHold::Wrist(float rolled, float& ahead, float& up)
     up = -kHangDown + (kPressUp + kHangDown) * std::sin(1.5707963f * std::min(1.0f, 2.0f * rolled)); // up over it, then in
 }
 
+void HandHold::Bent(float rolled, float bend[3])
+{
+    for (int b = 0; b < 3; ++b)
+    {
+        bend[b] = kHook[b] + (kFlat[b] - kHook[b]) * rolled * rolled; // they let go of the edge late, under the weight
+    }
+}
+
 void HandHold::Apply(const SkinModel& model, std::vector<Affine>& turns, float left, float right, const float feet[3],
                      float yaw) const
 {
@@ -163,6 +185,26 @@ void HandHold::Apply(const SkinModel& model, std::vector<Affine>& turns, float l
         const Quat turn = Slerp(AffineToQuat(now), AffineToQuat(held), std::min(1.0f, 2.0f * weight));
         const float bend[3] = {0.6f * side, -0.5f, -0.6f};
         SetLimb(model, g, turns, arm.upper, arm.lower, arm.hand, target, bend, bend, QuatToAffine(turn));
+
+        // the fingers: at rest they point out to the side with the palm down, so bent is toward -y
+        float bent[3];
+        Bent(rolled, bent);
+        for (int f = 0; f < 4; ++f)
+        {
+            for (int b = 0; b < 3; ++b)
+            {
+                const int joint = arm.fingers[f][b];
+                if (joint < 0)
+                {
+                    continue;
+                }
+                const float a = bent[b] * (1.0f + kFan[f]);
+                const float front[3] = {0.0f, 0.0f, -side}; // turned round this the side goes toward -y
+                const Affine hooked = TurnInModelSpace(model, joint, front, a);
+                Affine& own = turns[static_cast<std::size_t>(joint)];
+                own = QuatToAffine(Slerp(AffineToQuat(own), AffineToQuat(hooked), std::min(1.0f, 2.0f * weight)));
+            }
+        }
     }
 }
 

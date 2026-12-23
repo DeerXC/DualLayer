@@ -45,6 +45,10 @@ public:
     /// Where the wrist is from the place on the edge at `rolled`: metres ahead (into the ledge) and up.
     static void Wrist(float rolled, float& ahead, float& up);
 
+    /// UNITS: radians each bone of a finger is bent toward the palm at `rolled`, from the knuckle out. Hanging, the knuckles
+    /// are at the edge and the fingers lie over it, their ends pressed on the top; pressing, they are nearly straight.
+    static void Bent(float rolled, float bend[3]);
+
 private:
     struct Arm
     {
@@ -52,6 +56,7 @@ private:
         int lower = -1;
         int hand = -1;
         float length = 0.0f; ///< UNITS: metres from the shoulder to the wrist, straight
+        int fingers[4][3] = {}; ///< index to little, from the knuckle out; -1 where the model has none
         Affine rest; ///< the hand's turn at rest: the palm down, the fingers out to the side
     };
     Arm m_arms[2];
