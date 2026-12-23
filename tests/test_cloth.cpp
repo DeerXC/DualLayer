@@ -1,13 +1,14 @@
 // test_cloth.cpp - tests of the skirt as XPBD cloth (render/Cloth.h; no window, no GPU), on a model built in code: hips,
 // a thigh, an arm with a hand and a finger, and a flared skirt of 8 rings of 16 columns hung from the hips, its seam
-// column drawn twice (as a UV seam splits a VRoid mesh), its top ring held by the hips and the rest by a skirt joint.
+// column drawn twice (as a UV seam splits a mesh), and the cage of 128 particles it hangs on, its top ring held by the hips and
+// the rest by a skirt joint.
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cloth.cpp src/render/Cloth.cpp src/render/SkinModel.cpp
 //       src/render/Material.cpp src/core/Config.cpp -o test_cloth
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only cloth
 // What is checked:
-//   1. the build: the skirt's part and run found, the seam welded (136 drawn vertices, 128 particles), the top ring
-//      pinned, every edge a stretch link once, no colour with a particle twice, the capsules found by their joints;
-//      a model without the springs or with nothing free is refused; RemoveSprings takes only the skirt's springs
+//   1. the build: the skirt's part and run found, the cage's particles (128), the top ring pinned, a stretch link down each
+//      column's step, a limit round each ring, no colour with a particle twice, the capsules found by their joints; a
+//      model without the springs, without a cage or with nothing free is refused; RemoveSprings takes only the skirt's
 //   2. at rest without gravity the cloth stays on the body, and each drawn normal is the skinned one
 //   3. standing, the flared skirt keeps its shape; tipped on its side it falls toward the world's down; every edge
 //      stretches little (less with more substeps), no particle is further from its anchor than the path along the cloth, nor from its
@@ -19,8 +20,8 @@
 //      sets the cloth on the body
 //   8. the schedule for a solver on the GPU: 8 substeps in a frame of 1/60 s, 16 in 1/30 s, the last ending at the
 //      frame's end; with solveHere false the particles are left as they were (the GPU's), the targets still made
-//   9. folds: a pleated skirt has a fold at each crease (none on the plain one), colours apart, positive at rest; a
-//      fold pressed through comes back to its plane, its pinned corners still, the centre of equal masses kept
+//   9. the pleats: a drawn vertex under the cage is bound to it and is back at its place at rest; pulled round, a ring
+//      gives until its pleats lie flat and no further, while the columns keep their length
 //  10. the backstop: a body under the skirt is found for free particles only; a thigh moved out past its capsule
 //      in two frames leaves the cloth over the body, which without the backstop comes through; a body thrown 30 cm
 //      out throws no particle past its tether
@@ -52,6 +53,7 @@ constexpr int kRings = 8;
 constexpr int kColumns = 16;
 constexpr float kPi = 3.14159265f;
 constexpr float kDt = 1.0f / 60.0f;
+constexpr float kOpen = 1.5f; ///< the cage gives this many times its width round
 
 enum Joint
 {
@@ -90,7 +92,7 @@ dl::SkinnedVertex Vertex(float x, float y, float z, float nx, float nz, int join
 
 /// The figure: joints placed in the world at rest (each localBind a step from its parent); one body triangle (part 0)
 /// and the skirt (part 1): ring r at height 1 - 0.05 r, radius 0.15 + 0.02 r, column C drawn again at column 0's place;
-/// `pleat` scales the odd columns' radius (0.7: pleats, each column edge a crease of 105 to 120 degrees); `body` adds a
+/// `pleat` scales the odd columns' radius (0.9: folds that lie under the cage, which keeps the plain rings); `body` adds a
 /// cylinder of radius 0.14 under the skirt (part 2, y 1.0 to 0.75), carried by the thigh.
 dl::SkinModel Figure(float pleat = 1.0f, bool body = false)
 {
@@ -169,6 +171,20 @@ dl::SkinModel Figure(float pleat = 1.0f, bool body = false)
         }
         model.parts.push_back({0, bodyStart, static_cast<std::uint32_t>(model.indices.size()) - bodyStart});
     }
+    model.cage.firstVertex = static_cast<std::uint32_t>(model.vertices.size());
+    model.cage.rows = kRings;
+    model.cage.columns = kColumns;
+    model.cage.open = kOpen;
+    for (int r = 0; r < kRings; ++r)
+    {
+        for (int c = 0; c < kColumns; ++c)
+        {
+            const float radius = 0.15f + 0.02f * static_cast<float>(r);
+            const float a = 2.0f * kPi * static_cast<float>(c) / kColumns;
+            model.vertices.push_back(Vertex(radius * std::cos(a), 1.0f - 0.05f * static_cast<float>(r),
+                                            radius * std::sin(a), std::cos(a), std::sin(a), r == 0 ? kHips : kSkirt));
+        }
+    }
     dl::SkinSpring skirt;
     skirt.name = "Skirt";
     dl::SkinSpringJoint sj;
@@ -243,13 +259,15 @@ void TestBuild()
         pinned += w == 0.0f ? 1 : 0;
     }
     CHECK(pinned == kColumns);
-    // every edge of the grid once: kColumns round each ring below the top, kColumns down and kColumns across each band
-    // (the edges of the top ring join two pinned particles and are left out)
-    CHECK(mesh.stretch.size() == static_cast<std::size_t>((kRings - 1) * kColumns + 2 * (kRings - 1) * kColumns));
+    // down each column's step once, the first from a pinned particle; round each ring below the pinned one
+    CHECK(mesh.stretch.size() == static_cast<std::size_t>((kRings - 1) * kColumns));
+    CHECK(mesh.limit.size() == static_cast<std::size_t>((kRings - 1) * kColumns));
     bool apart = true;
-    for (const auto* links : {&mesh.stretch, &mesh.bend})
+    const std::pair<const std::vector<dl::ClothLink>*, const std::vector<std::uint32_t>*> kinds[] = {
+        {&mesh.stretch, &mesh.stretchColours}, {&mesh.soft, &mesh.softColours}, {&mesh.limit, &mesh.limitColours}};
+    for (const auto& [links, colours] : kinds)
     {
-        const std::vector<std::uint32_t>& starts = links == &mesh.stretch ? mesh.stretchColours : mesh.bendColours;
+        const std::vector<std::uint32_t>& starts = *colours;
         CHECK(!starts.empty() && starts.back() == links->size());
         for (std::size_t c = 0; c + 1 < starts.size(); ++c)
         {
@@ -261,7 +279,8 @@ void TestBuild()
         }
     }
     CHECK(apart);
-    CHECK(mesh.stretchColours.size() - 1 <= 8);
+    CHECK(mesh.stretchColours.size() - 1 == 2 && mesh.limitColours.size() - 1 == 2);
+    CHECK(mesh.softColours.size() - 1 <= 32); // as many as the GPU takes
     CHECK(mesh.attach.size() == static_cast<std::size_t>((kRings - 1) * kColumns));
     CHECK(mesh.capsules.size() == 3); // the left thigh, forearm and hand; the figure has no right side
     CHECK(std::fabs(mesh.capsules[0].radius - 0.078f) < 1.0e-6f);
@@ -275,6 +294,9 @@ void TestBuild()
         v.joints[0] = kHips;
     }
     CHECK(!dl::BuildSkirt(pinnedAll, "Skirt", none, error));
+    dl::SkinModel bare = Figure();
+    bare.cage = dl::SkinCage{};
+    CHECK(!dl::BuildSkirt(bare, "Skirt", none, error));
     dl::RemoveSprings(model, "Skirt");
     CHECK(model.springs.size() == 1 && model.springs[0].name == "Hair");
 }
@@ -302,7 +324,7 @@ void TestRest()
     {
         const dl::SkinnedVertex& v = model.vertices[mesh.firstVertex + i];
         turned = std::max(turned, Distance(&cloth.Drawn()[8 * i + 4], v.normal));
-        if (mesh.inverseMass[mesh.particleOf[i]] == 0.0f)
+        if (i <= kColumns) // the top ring
         {
             CHECK(cloth.Drawn()[8 * i + 3] == 0.0f);
         }
@@ -684,94 +706,73 @@ void TestSchedule()
 
 } // namespace
 
-void TestFolds()
+void TestPleats()
 {
-    // the plain flared skirt has no crease
-    CHECK(Mesh(Figure()).folds.empty());
-    // the pleated one: a fold at each column edge with a free particle, colours apart, each positive at rest
-    const dl::SkinModel model = Figure(0.7f);
+    // the folds of the pleated skirt lie under the plain cage: bound to it, and back in their places at rest
+    const dl::SkinModel model = Figure(0.9f);
     const dl::ClothMesh mesh = Mesh(model);
-    CHECK(mesh.folds.size() == static_cast<std::size_t>((kRings - 1) * kColumns));
-    CHECK(!mesh.foldColours.empty() && mesh.foldColours.back() == mesh.folds.size());
-    bool apart = true;
-    for (std::size_t c = 0; c + 1 < mesh.foldColours.size(); ++c)
+    CHECK(mesh.binds.size() == mesh.vertexCount);
+    dl::ClothSettings settings;
+    settings.gravity = 0.0f;
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    dl::Cloth cloth;
+    cloth.Update(mesh, model, skin, dl::Affine{}, kDt, settings);
+    float away = 0.0f, deepest = 0.0f;
+    for (std::uint32_t i = 0; i < mesh.vertexCount; ++i)
     {
-        std::set<std::uint32_t> seen;
-        for (std::uint32_t i = mesh.foldColours[c]; i < mesh.foldColours[c + 1]; ++i)
-        {
-            const dl::ClothFold& f = mesh.folds[i];
-            for (std::uint32_t p : {f.a, f.b, f.c, f.d})
-            {
-                apart = apart && seen.insert(p).second;
-            }
-        }
+        away = std::max(away, Distance(&cloth.Drawn()[8 * i], model.vertices[mesh.firstVertex + i].position));
+        deepest = std::min(deepest, mesh.binds[i].off);
     }
-    CHECK(apart);
-    bool positive = true;
-    for (const dl::ClothFold& f : mesh.folds)
+    CHECK(away < 1.0e-3f);
+    CHECK(deepest < -0.01f);
+    // the skirt's joint takes the rings twice as wide: the limits hold them at kOpen, and the columns keep their length
+    const auto widest = [&](float wide)
     {
-        const float* a = &mesh.rest[3 * f.a];
-        float e[3][3];
-        for (int k = 0; k < 3; ++k)
+        std::vector<dl::Affine> turns(kJoints);
+        turns[kSkirt].m[0][0] = turns[kSkirt].m[2][2] = wide;
+        const std::vector<dl::Affine> pulled = dl::SkinMatrices(model, turns);
+        dl::ClothSettings tight = settings;
+        tight.maxDistance = 0.5f;
+        dl::Cloth wideCloth;
+        for (int f = 0; f < 120; ++f)
         {
-            e[0][k] = mesh.rest[3 * f.b + k] - a[k];
-            e[1][k] = mesh.rest[3 * f.c + k] - a[k];
-            e[2][k] = mesh.rest[3 * f.d + k] - a[k];
+            wideCloth.Update(mesh, model, pulled, dl::Affine{}, kDt, tight);
         }
-        const float volume = (e[0][1] * e[1][2] - e[0][2] * e[1][1]) * e[2][0] +
-                             (e[0][2] * e[1][0] - e[0][0] * e[1][2]) * e[2][1] +
-                             (e[0][0] * e[1][1] - e[0][1] * e[1][0]) * e[2][2];
-        positive = positive && volume > 0.0f;
-    }
-    CHECK(positive);
-    // one fold pressed through: d crosses the plane of a b c; one solve is one Newton step on the cubic volume, so it
-    // takes the volume from -0.1 to a few thousandths under 0 and a second to the plane; it moves no pinned corner and
-    // keeps the centre of equal masses where it was (the gradients sum to nothing)
-    const dl::ClothFold fold{0, 1, 2, 3};
-    const auto volumeOf = [](const std::vector<float>& x)
-    {
-        float e[3][3];
-        for (int i = 0; i < 3; ++i)
+        float most = 0.0f, longest = 0.0f;
+        for (const dl::ClothLink& link : mesh.limit)
         {
-            for (int k = 0; k < 3; ++k)
-            {
-                e[i][k] = x[3 * (i + 1) + k] - x[k];
-            }
+            const std::vector<float>& x = wideCloth.Particles();
+            most = std::max(most, Distance(&x[3 * link.a], &x[3 * link.b]) / (link.rest / kOpen));
         }
-        return (e[0][1] * e[1][2] - e[0][2] * e[1][1]) * e[2][0] + (e[0][2] * e[1][0] - e[0][0] * e[1][2]) * e[2][1] +
-               (e[0][0] * e[1][1] - e[0][1] * e[1][0]) * e[2][2];
+        for (const dl::ClothLink& link : mesh.stretch)
+        {
+            const std::vector<float>& x = wideCloth.Particles();
+            longest = std::max(longest, Distance(&x[3 * link.a], &x[3 * link.b]) / link.rest);
+        }
+        return std::pair<float, float>{most, longest};
     };
-    std::vector<float> x = {0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5f, 0.5f, -0.1f};
-    CHECK(volumeOf(x) < 0.0f);
-    std::vector<float> free(4, 1.0f);
-    std::vector<float> moved = x;
-    dl::SolveFold(moved, free, fold);
-    CHECK(volumeOf(moved) < 0.0f && volumeOf(moved) > -0.005f);
-    dl::SolveFold(moved, free, fold);
-    CHECK(std::fabs(volumeOf(moved)) < 1.0e-6f);
-    bool centred = true;
-    for (int k = 0; k < 3; ++k)
+    // and pressed to a third of its width the pleats close no further than they may
+    dl::ClothSettings tight = settings;
+    tight.maxDistance = 0.5f;
+    std::vector<dl::Affine> turns(kJoints);
+    turns[kSkirt].m[0][0] = turns[kSkirt].m[2][2] = 0.3f;
+    const std::vector<dl::Affine> pressed = dl::SkinMatrices(model, turns);
+    dl::Cloth narrow;
+    float nearest = 1.0f;
+    for (int f = 0; f < 120; ++f)
     {
-        float before = 0.0f, after = 0.0f;
-        for (int i = 0; i < 4; ++i)
-        {
-            before += x[3 * i + k];
-            after += moved[3 * i + k];
-        }
-        centred = centred && std::fabs(before - after) < 1.0e-5f;
+        narrow.Update(mesh, model, pressed, dl::Affine{}, kDt, tight);
     }
-    CHECK(centred);
-    std::vector<float> edgePinned = {0.0f, 0.0f, 1.0f, 1.0f};
-    moved = x;
-    dl::SolveFold(moved, edgePinned, fold);
-    dl::SolveFold(moved, edgePinned, fold);
-    CHECK(std::fabs(volumeOf(moved)) < 1.0e-6f);
-    CHECK(std::equal(moved.begin(), moved.begin() + 6, x.begin()));
-    // a fold on its side is left as it is
-    x[11] = 0.3f;
-    moved = x;
-    dl::SolveFold(moved, free, fold);
-    CHECK(moved == x);
+    for (const dl::ClothLink& link : mesh.limit)
+    {
+        const std::vector<float>& x = narrow.Particles();
+        nearest = std::min(nearest, Distance(&x[3 * link.a], &x[3 * link.b]) / (link.rest / kOpen));
+    }
+    CHECK(nearest > 0.55f);
+    const auto [most, longest] = widest(2.0f);
+    std::printf("  a ring pulled wide: %.2f of its width at most, a column %.3f of its length\n", most, longest);
+    CHECK(most < kOpen * 1.02f);
+    CHECK(longest < 1.03f);
 }
 
 void TestBackstop()
@@ -917,7 +918,7 @@ int main()
     TestInertia();
     TestReset();
     TestSchedule();
-    TestFolds();
+    TestPleats();
     TestBackstop();
     TestNumbers();
     TestCapsule();

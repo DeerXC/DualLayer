@@ -276,8 +276,9 @@ void TestRefused()
     bad = good;
     bad[24] = 0xFF; // the index count: far more bytes than the file has
     CHECK(Refused(bad));
-    // the first joint's parent (after the 68 bytes of the header and the 48 of the look-at): a joint after it
-    CHECK(Refused(WithU32(good, 116, 3)));
+    CHECK(Refused(WithU32(good, 68, 100000))); // a cage that starts past the vertices
+    // the first joint's parent (after the 84 bytes of the header and the 48 of the look-at): a joint after it
+    CHECK(Refused(WithU32(good, 132, 3)));
     // the face on a joint the figure does not have (it has eight)
     CHECK(Refused(WithU32(good, 28, 8)));
     // the sections at the end, counted back from it (tools/skin/figure.py: 2 expressions of 4 moves each, a spring of

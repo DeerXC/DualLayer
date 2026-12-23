@@ -86,13 +86,14 @@ V3 DirectionBy(const Affine& a, V3 d)
             d.x * a.m[0][2] + d.y * a.m[1][2] + d.z * a.m[2][2]};
 }
 
-constexpr float kCreaseDegrees = 45.0f; ///< a fold sharper than this off flat keeps its side (ClothFold)
-constexpr float kShutDegrees = 5.0f;    ///< a fold shut closer than this has no side to keep
 constexpr float kUnderDepth = 0.05f;   ///< metres: how deep under a particle a body vertex is looked for
 constexpr float kUnderAbove = 0.01f;   ///< metres: or how far over it, where the body already pokes out at rest
 constexpr float kUnderAside = 0.015f;  ///< metres: how far from the particle's inward line
 constexpr float kUnderFacing = 0.3f;   ///< the least cosine between the body's normal and the particle's
 constexpr float kPinnedWeight = 0.02f;        ///< a particle with less skirt weight is the waist band: pinned
+constexpr float kCeiling = 0.01f;            ///< metres over the waist the cloth may lie, as a lap does ..
+constexpr float kCeilingPull = 0.6f;         ///< .. and how much of what is over that a substep takes back
+constexpr float kPressed = 0.6f;              ///< of its width at rest: the closest the pleats press together
 constexpr float kLapSlide = 0.10f;            ///< UNITS: metres the lap's cloth is drawn down a thigh raised level
 constexpr float kLapHangs = -0.8f;            ///< the thigh's way up (its sine) from which it counts as raised
 constexpr float kLapSide = 0.05f;             ///< UNITS: metres each way of the middle where one leg's share fades
@@ -120,7 +121,7 @@ constexpr CapsuleOf kCapsules[] = {
     {"camera", "cameraFoot", "camera", 0.036f}, // what she carries at the hip (tools/skin/carry.py)
 };
 
-/// One XPBD distance constraint, |x_a - x_b| = rest (or <= rest when `atMost`), one pass with lambda 0.
+/// One XPBD distance constraint, |x_a - x_b| = rest (or from `least` to `rest` when `atMost`), one pass with lambda 0.
 void SolveLink(std::vector<float>& x, const std::vector<float>& w, const ClothLink& link, float alphaTilde, bool atMost)
 {
     const V3 a = Get(x, link.a);
@@ -133,10 +134,14 @@ void SolveLink(std::vector<float>& x, const std::vector<float>& w, const ClothLi
     {
         return;
     }
-    const float c = length - link.rest;
+    float c = length - link.rest;
     if (atMost && c <= 0.0f)
     {
-        return;
+        c = length - link.least;
+        if (c >= 0.0f)
+        {
+            return;
+        }
     }
     const float dlambda = -c / (wa + wb + alphaTilde);
     const V3 n = d * (1.0f / length);
@@ -208,41 +213,111 @@ V3 SkinNormal(const SkinnedVertex& vertex, const std::vector<Affine>& skin)
                    n[0] * blend[0][2] + n[1] * blend[1][2] + n[2] * blend[2][2]});
 }
 
+/// Per particle the unit normal of the surface: the sum of its triangles', each as long as its area is large.
+std::vector<V3> SurfaceNormals(const std::vector<std::uint32_t>& triangles, const std::vector<float>& x, std::size_t n)
+{
+    std::vector<V3> sum(n);
+    for (std::size_t t = 0; t + 2 < triangles.size(); t += 3)
+    {
+        const V3 a = Get(x, triangles[t]);
+        const V3 normal = Cross(Get(x, triangles[t + 1]) - a, Get(x, triangles[t + 2]) - a);
+        for (int k = 0; k < 3; ++k)
+        {
+            sum[triangles[t + k]] = sum[triangles[t + k]] + normal;
+        }
+    }
+    for (V3& normal : sum)
+    {
+        normal = Unit(normal);
+    }
+    return sum;
+}
+
+/// Hangs every drawn vertex on the cage: on the triangle that has it on a normal blended by the same weights as the place that
+/// normal starts from (found in a few turns: the weights of the foot, the normal there, the foot again), the nearest such.
+void BindToCage(const SkinModel& model, ClothMesh& mesh)
+{
+    const std::vector<float> rest = SmoothCage(mesh, mesh.rest);
+    const std::vector<V3> normals = SurfaceNormals(mesh.triangles, rest, mesh.skinVertex.size());
+    for (std::uint32_t i = 0; i < mesh.vertexCount; ++i)
+    {
+        const float* place = model.vertices[mesh.firstVertex + i].position;
+        const V3 p{place[0], place[1], place[2]};
+        ClothBind best;
+        float least = std::numeric_limits<float>::max();
+        for (std::size_t t = 0; t + 2 < mesh.triangles.size(); t += 3)
+        {
+            const std::uint32_t* corner = &mesh.triangles[t];
+            const V3 a = Get(rest, corner[0]);
+            const V3 e = Get(rest, corner[1]) - a;
+            const V3 f = Get(rest, corner[2]) - a;
+            if (Length(p - a) > 3.0f * std::max(Length(e), Length(f)))
+            {
+                continue;
+            }
+            const float ee = Dot(e, e), ef = Dot(e, f), ff = Dot(f, f);
+            const float area = ee * ff - ef * ef;
+            if (area <= 1.0e-16f)
+            {
+                continue;
+            }
+            float share[3] = {1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f};
+            float off = 0.0f;
+            for (int turn = 0; turn < 6; ++turn)
+            {
+                const V3 normal = Unit(normals[corner[0]] * share[0] + normals[corner[1]] * share[1] +
+                                       normals[corner[2]] * share[2]);
+                off = Dot(p - a - e * share[1] - f * share[2], normal);
+                const V3 q = p - normal * off - a;
+                share[1] = (Dot(q, e) * ff - Dot(q, f) * ef) / area;
+                share[2] = (Dot(q, f) * ee - Dot(q, e) * ef) / area;
+                share[0] = 1.0f - share[1] - share[2];
+            }
+            const float outside = std::max(0.0f, -std::min({share[0], share[1], share[2]}));
+            const float far = std::fabs(off) + outside;
+            if (far < least)
+            {
+                least = far;
+                for (int k = 0; k < 3; ++k)
+                {
+                    best.particle[k] = corner[k];
+                    best.share[k] = share[k];
+                }
+                best.off = off;
+            }
+        }
+        mesh.binds.push_back(best);
+    }
+}
+
 } // namespace
 
-// The gradients of the triple product V = (e1 x e2) . e3 (e1 = b - a, e2 = c - a, e3 = d - a): d: e1 x e2,
-// c: e3 x e1, b: e2 x e3, a: minus their sum.
-void SolveFold(std::vector<float>& x, const std::vector<float>& w, const ClothFold& fold)
+std::vector<float> SmoothCage(const ClothMesh& mesh, const std::vector<float>& x)
 {
-    const std::uint32_t p[4] = {fold.a, fold.b, fold.c, fold.d};
-    const V3 a = Get(x, fold.a);
-    const V3 e1 = Get(x, fold.b) - a;
-    const V3 e2 = Get(x, fold.c) - a;
-    const V3 e3 = Get(x, fold.d) - a;
-    const float volume = Dot(Cross(e1, e2), e3);
-    if (volume >= 0.0f)
+    const std::size_t n = mesh.skinVertex.size();
+    const std::size_t columns = mesh.columns;
+    std::vector<float> now = x;
+    std::vector<float> before;
+    for (int pass = 0; pass < kSmoothPasses; ++pass)
     {
-        return;
+        before = now;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            if (mesh.inverseMass[i] <= 0.0f)
+            {
+                continue;
+            }
+            const std::size_t row = i / columns * columns;
+            const std::size_t c = i - row;
+            V3 middle = (Get(before, row + (c + 1) % columns) + Get(before, row + (c + columns - 1) % columns)) * 0.5f;
+            if (row > 0 && i + columns < n)
+            {
+                middle = (middle + (Get(before, i - columns) + Get(before, i + columns)) * 0.5f) * 0.5f;
+            }
+            Put(now, i, Lerp(Get(before, i), middle, 0.5f));
+        }
     }
-    V3 g[4];
-    g[3] = Cross(e1, e2);
-    g[2] = Cross(e3, e1);
-    g[1] = Cross(e2, e3);
-    g[0] = (g[1] + g[2] + g[3]) * -1.0f;
-    float sum = 0.0f;
-    for (int k = 0; k < 4; ++k)
-    {
-        sum += w[p[k]] * Dot(g[k], g[k]);
-    }
-    if (sum < 1.0e-20f)
-    {
-        return;
-    }
-    const float dlambda = -volume / sum;
-    for (int k = 0; k < 4; ++k)
-    {
-        Put(x, p[k], Get(x, p[k]) + g[k] * (w[p[k]] * dlambda));
-    }
+    return now;
 }
 
 void ColourLinks(std::vector<ClothLink>& links, std::vector<std::uint32_t>& starts)
@@ -273,38 +348,6 @@ void ColourLinks(std::vector<ClothLink>& links, std::vector<std::uint32_t>& star
         links.insert(links.end(), colour.begin(), colour.end());
     }
     starts.push_back(static_cast<std::uint32_t>(links.size()));
-}
-
-void ColourFolds(std::vector<ClothFold>& folds, std::vector<std::uint32_t>& starts)
-{
-    std::vector<std::vector<ClothFold>> colours;
-    std::vector<std::set<std::uint32_t>> used;
-    for (const ClothFold& fold : folds)
-    {
-        const std::uint32_t p[4] = {fold.a, fold.b, fold.c, fold.d};
-        const auto taken = [&p](const std::set<std::uint32_t>& u)
-        { return u.count(p[0]) != 0 || u.count(p[1]) != 0 || u.count(p[2]) != 0 || u.count(p[3]) != 0; };
-        std::size_t c = 0;
-        while (c < colours.size() && taken(used[c]))
-        {
-            ++c;
-        }
-        if (c == colours.size())
-        {
-            colours.emplace_back();
-            used.emplace_back();
-        }
-        colours[c].push_back(fold);
-        used[c].insert(std::begin(p), std::end(p));
-    }
-    folds.clear();
-    starts.clear();
-    for (const std::vector<ClothFold>& colour : colours)
-    {
-        starts.push_back(static_cast<std::uint32_t>(folds.size()));
-        folds.insert(folds.end(), colour.begin(), colour.end());
-    }
-    starts.push_back(static_cast<std::uint32_t>(folds.size()));
 }
 
 bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, std::string& error)
@@ -388,111 +431,87 @@ bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, 
             }
         }
     }
+    const SkinCage& cage = model.cage;
+    if (cage.rows < 3 || cage.columns < 3)
+    {
+        error = "the model has no cage for the cloth (cook it with --skirt)";
+        return false;
+    }
     ClothMesh mesh;
     mesh.firstVertex = low;
     mesh.vertexCount = high - low + 1;
-    // weld by place (a tenth of a millimetre): the seams of the UVs and the hard edges split a place into vertices
-    std::map<std::tuple<long, long, long>, std::uint32_t> placeOf;
-    std::vector<float> weight;
-    for (std::uint32_t v = low; v <= high; ++v)
+    mesh.columns = cage.columns;
+    const std::uint32_t n = cage.rows * cage.columns;
+    for (std::uint32_t i = 0; i < n; ++i)
     {
-        const float* p = model.vertices[v].position;
-        const auto key =
-            std::make_tuple(std::lround(p[0] * 1.0e4f), std::lround(p[1] * 1.0e4f), std::lround(p[2] * 1.0e4f));
-        const auto found = placeOf.find(key);
-        std::uint32_t particle = 0;
-        if (found == placeOf.end())
-        {
-            particle = static_cast<std::uint32_t>(mesh.skinVertex.size());
-            placeOf.emplace(key, particle);
-            mesh.skinVertex.push_back(v);
-            mesh.rest.insert(mesh.rest.end(), {p[0], p[1], p[2]});
-            weight.push_back(0.0f);
-        }
-        else
-        {
-            particle = found->second;
-        }
-        weight[particle] = std::max(weight[particle], weightOf(model.vertices[v]));
-        mesh.particleOf.push_back(particle);
+        const SkinnedVertex& v = model.vertices[cage.firstVertex + i];
+        const float weight = weightOf(v);
+        mesh.skinVertex.push_back(cage.firstVertex + i);
+        mesh.rest.insert(mesh.rest.end(), {v.position[0], v.position[1], v.position[2]});
+        mesh.inverseMass.push_back(weight < kPinnedWeight ? 0.0f : 1.0f);
+        mesh.maxDistance.push_back(weight);
     }
-    const std::size_t n = mesh.skinVertex.size();
-    for (std::size_t i = 0; i < n; ++i)
-    {
-        mesh.inverseMass.push_back(weight[i] < kPinnedWeight ? 0.0f : 1.0f);
-        mesh.maxDistance.push_back(weight[i]);
-    }
-    // the triangles, as drawn vertices of the run; the edges and the far corners across them, as particles
-    std::map<std::pair<std::uint32_t, std::uint32_t>, std::vector<std::uint32_t>> across;
-    for (std::uint32_t i = part.firstIndex; i + 2 < part.firstIndex + part.indexCount; i += 3)
-    {
-        std::uint32_t corner[3];
-        for (int k = 0; k < 3; ++k)
-        {
-            const std::uint32_t local = model.indices[i + k] - low;
-            mesh.triangles.push_back(local);
-            corner[k] = mesh.particleOf[local];
-        }
-        for (int k = 0; k < 3; ++k)
-        {
-            const std::uint32_t a = corner[k];
-            const std::uint32_t b = corner[(k + 1) % 3];
-            if (a != b)
-            {
-                across[{std::min(a, b), std::max(a, b)}].push_back(corner[(k + 2) % 3]);
-            }
-        }
-    }
+    const auto freeRow = std::find(mesh.inverseMass.begin(), mesh.inverseMass.end(), 1.0f) - mesh.inverseMass.begin();
+    mesh.band = std::max(1u, static_cast<std::uint32_t>(freeRow) / cage.columns) - 1;
     const auto restBetween = [&mesh](std::uint32_t a, std::uint32_t b)
     { return Length(Get(mesh.rest, a) - Get(mesh.rest, b)); };
     const auto free = [&mesh](std::uint32_t a) { return mesh.inverseMass[a] > 0.0f; };
-    for (const auto& [edge, far] : across)
+    // the cage's links: `next` keeps every one along the grid, for the attachments
+    std::vector<std::vector<std::pair<std::uint32_t, float>>> next(n);
+    const auto link = [&](std::vector<ClothLink>& into, std::uint32_t a, std::uint32_t b, float share)
     {
-        if (free(edge.first) || free(edge.second))
+        if (free(a) || free(b))
         {
-            mesh.stretch.push_back({edge.first, edge.second, restBetween(edge.first, edge.second)});
+            into.push_back({a, b, restBetween(a, b) * share});
         }
-        if (far.size() == 2 && far[0] != far[1] && (free(far[0]) || free(far[1])))
+    };
+    for (std::uint32_t r = 0; r < cage.rows; ++r)
+    {
+        for (std::uint32_t c = 0; c < cage.columns; ++c)
         {
-            mesh.bend.push_back({far[0], far[1], restBetween(far[0], far[1])});
-            // a crease: the two triangles' half-planes, each the far corner's offset square to the edge, meet at
-            // less than 180 - kCreaseDegrees (flat is 180); nearly shut (under kShutDegrees) has no side to keep
-            const V3 a = Get(mesh.rest, edge.first);
-            const V3 e = Get(mesh.rest, edge.second) - a;
-            const auto square = [&](std::uint32_t q)
+            const auto at = [&](std::uint32_t down, std::uint32_t round)
+            { return (r + down) * cage.columns + (c + round) % cage.columns; };
+            const std::uint32_t a = at(0, 0);
+            link(mesh.soft, a, at(0, 1), 1.0f);
+            link(mesh.soft, a, at(0, 2), 1.0f);
+            link(mesh.limit, a, at(0, 1), cage.open);
+            if (!mesh.limit.empty() && mesh.limit.back().a == a)
             {
-                const V3 off = Get(mesh.rest, q) - a;
-                return off - e * (Dot(off, e) / std::max(Dot(e, e), 1.0e-12f));
-            };
-            const V3 pc = square(far[0]);
-            const V3 pd = square(far[1]);
-            const float lengths = Length(pc) * Length(pd);
-            if (lengths > 1.0e-12f)
+                mesh.limit.back().least = restBetween(a, at(0, 1)) * kPressed;
+            }
+            if (r + 2 < cage.rows)
             {
-                const float degrees = std::acos(std::clamp(Dot(pc, pd) / lengths, -1.0f, 1.0f)) * 57.2957795f;
-                if (degrees < 180.0f - kCreaseDegrees && degrees > kShutDegrees)
-                {
-                    ClothFold fold{edge.first, edge.second, far[0], far[1]};
-                    if (Dot(Cross(e, pc), pd) < 0.0f)
-                    {
-                        std::swap(fold.c, fold.d);
-                    }
-                    mesh.folds.push_back(fold);
-                }
+                link(mesh.soft, a, at(2, 0), 1.0f);
+            }
+            if (r + 1 < cage.rows)
+            {
+                const std::uint32_t under = at(1, 0);
+                link(mesh.stretch, a, under, 1.0f);
+                link(mesh.soft, a, at(1, 1), 1.0f);
+                link(mesh.soft, at(0, 1), under, 1.0f);
+                next[a].push_back({under, restBetween(a, under)});
+                next[under].push_back({a, restBetween(a, under)});
+                mesh.triangles.insert(mesh.triangles.end(), {a, at(0, 1), at(1, 1), a, at(1, 1), under});
             }
         }
     }
-    ColourLinks(mesh.stretch, mesh.stretchColours);
-    ColourLinks(mesh.bend, mesh.bendColours);
-    ColourFolds(mesh.folds, mesh.foldColours);
-    // the long-range attachments: the shortest path along the edges from the pinned particles (Dijkstra)
-    std::vector<std::vector<std::pair<std::uint32_t, float>>> next(n);
-    for (const auto& [edge, far] : across)
+    // the front of the cage outward, whichever way its rows run round
+    const std::vector<V3> normals = SurfaceNormals(mesh.triangles, mesh.rest, n);
+    float outward = 0.0f;
+    for (std::uint32_t i = 0; i < n; ++i)
     {
-        const float d = restBetween(edge.first, edge.second);
-        next[edge.first].push_back({edge.second, d});
-        next[edge.second].push_back({edge.first, d});
+        const float* v = model.vertices[cage.firstVertex + i].normal;
+        outward += Dot(normals[i], {v[0], v[1], v[2]});
     }
+    for (std::size_t t = 0; t < mesh.triangles.size() && outward < 0.0f; t += 3)
+    {
+        std::swap(mesh.triangles[t + 1], mesh.triangles[t + 2]);
+    }
+    ColourLinks(mesh.stretch, mesh.stretchColours);
+    ColourLinks(mesh.soft, mesh.softColours);
+    ColourLinks(mesh.limit, mesh.limitColours);
+    BindToCage(model, mesh);
+    // the long-range attachments: the shortest path along the edges from the pinned particles (Dijkstra)
     std::vector<float> path(n, std::numeric_limits<float>::infinity());
     std::vector<std::uint32_t> anchor(n, 0);
     using Entry = std::pair<float, std::uint32_t>;
@@ -688,6 +707,12 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
     }
     DrawOverThighs(mesh);
     SkinNormals(mesh, model, skin, m_skinned);
+    const std::vector<V3> bodyNormals = SurfaceNormals(mesh.triangles, SmoothCage(mesh, m_target), n);
+    m_bodyNormals.resize(3 * n);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        Put(m_bodyNormals, i, bodyNormals[i]);
+    }
     m_lastUnder.swap(m_under);
     m_under.assign(6 * n, 0.0f);
     for (std::size_t i = 0; i < n && i < mesh.under.size(); ++i)
@@ -821,13 +846,13 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
     {
         SolveLink(m_x, mesh.inverseMass, link, alphaStretch, false);
     }
-    for (const ClothLink& link : mesh.bend)
+    for (const ClothLink& link : mesh.soft)
     {
         SolveLink(m_x, mesh.inverseMass, link, alphaBend, false);
     }
-    for (const ClothFold& fold : mesh.folds)
+    for (const ClothLink& link : mesh.limit)
     {
-        SolveFold(m_x, mesh.inverseMass, fold);
+        SolveLink(m_x, mesh.inverseMass, link, 0.0f, true);
     }
     for (const ClothLink& link : mesh.attach) // the anchor is pinned (inverse mass 0): only the particle moves
     {
@@ -880,6 +905,17 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
                 x = pushed - slip * (slid > 1.0e-9f ? std::min(1.0f, settings.friction * depth / slid) : 0.0f);
             }
         }
+        // the ceiling: the cloth hangs from the waist, so no hem turns up over it; the way up is the band's own
+        if (mesh.band > 0)
+        {
+            const std::size_t column = i % mesh.columns;
+            const V3 waist = Get(m_now, column + mesh.band * mesh.columns);
+            const std::size_t across = (column + mesh.columns / 2) % mesh.columns;
+            const V3 up = Unit(Get(m_now, column) - waist + Get(m_now, across) -
+                               Get(m_now, across + mesh.band * mesh.columns)); // of both sides: a band is a cone
+            const float over = Dot(x - waist, up);
+            x = x - up * (kCeilingPull * std::max(over - kCeiling, 0.0f));
+        }
         // the tether, last: no further from the skinned place than its share of max_distance. Near the waist that is a
         // centimetre or two, so a raised thigh's capsule cannot throw the cloth of the lap to either side of the leg
         const float reach = settings.maxDistance * mesh.maxDistance[i];
@@ -897,40 +933,34 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
 
 void Cloth::MakeDrawn(const ClothMesh& mesh)
 {
-    // the turn of the surface at each drawn vertex: the sum of its triangles' normals (weighted by their area, as the
-    // cross product is) on the cloth and on the skinned body; the skinned normal is turned by the turn between them,
-    // so the modelled normals (soft or hard along the pleats) are kept. A pinned vertex is written with place w 0, and
-    // the vertex shader skins it as it is, its own normal too
-    const std::size_t count = mesh.vertexCount;
-    std::vector<V3> onCloth(count);
-    std::vector<V3> onBody(count);
-    for (std::size_t t = 0; t + 2 < mesh.triangles.size(); t += 3)
+    // each drawn vertex at its place on the cage, and its skinned normal turned by the turn between the cage's normal as
+    // the bones have it and as the cloth has it, so the modelled normals (hard along the pleats) are kept. A vertex on pinned
+    // particles alone is written with place w 0, and the vertex shader skins it as it is, its own normal too
+    const std::size_t n = mesh.skinVertex.size();
+    const std::vector<float> cage = SmoothCage(mesh, m_x);
+    const std::vector<V3> cloth = SurfaceNormals(mesh.triangles, cage, n);
+    m_drawn.assign(8 * std::size_t{mesh.vertexCount}, 0.0f);
+    for (std::size_t i = 0; i < mesh.vertexCount; ++i)
     {
-        const std::uint32_t v[3] = {mesh.triangles[t], mesh.triangles[t + 1], mesh.triangles[t + 2]};
-        const auto normal = [&](const std::vector<float>& places)
+        const ClothBind& bind = mesh.binds[i];
+        V3 place, onCloth, onBody;
+        float moved = 0.0f;
+        for (int k = 0; k < 3; ++k)
         {
-            const V3 a = Get(places, mesh.particleOf[v[0]]);
-            return Cross(Get(places, mesh.particleOf[v[1]]) - a, Get(places, mesh.particleOf[v[2]]) - a);
-        };
-        const V3 cloth = normal(m_x);
-        const V3 body = normal(m_target);
-        for (std::uint32_t corner : v)
-        {
-            onCloth[corner] = onCloth[corner] + cloth;
-            onBody[corner] = onBody[corner] + body;
+            const std::uint32_t p = bind.particle[k];
+            place = place + Get(cage, p) * bind.share[k];
+            onCloth = onCloth + cloth[p] * bind.share[k];
+            onBody = onBody + Get(m_bodyNormals, p) * bind.share[k];
+            moved += mesh.inverseMass[p] * std::fabs(bind.share[k]);
         }
-    }
-    m_drawn.assign(8 * count, 0.0f);
-    for (std::size_t i = 0; i < count; ++i)
-    {
-        const V3 normal = Unit(TurnLike(Unit(onBody[i]), Unit(onCloth[i]), Get(m_skinned, i)));
-        const std::uint32_t particle = mesh.particleOf[i];
-        const V3 x = Get(m_x, particle);
+        onCloth = Unit(onCloth);
+        place = place + onCloth * bind.off;
+        const V3 normal = Unit(TurnLike(Unit(onBody), onCloth, Get(m_skinned, i)));
         float* out = &m_drawn[8 * i];
-        out[0] = x.x;
-        out[1] = x.y;
-        out[2] = x.z;
-        out[3] = mesh.inverseMass[particle] > 0.0f ? 1.0f : 0.0f; // 0: the vertex shader skins it as it is
+        out[0] = place.x;
+        out[1] = place.y;
+        out[2] = place.z;
+        out[3] = moved > 1.0e-3f ? 1.0f : 0.0f;
         out[4] = normal.x;
         out[5] = normal.y;
         out[6] = normal.z;

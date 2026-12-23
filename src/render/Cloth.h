@@ -1,6 +1,9 @@
-// Cloth.h - a skirt as cloth (docs/DESIGN.md 6.7): the skirt's own mesh is a sheet of particles moved by XPBD in small
-// steps, pinned at the waist to the skinned body and kept out of the thighs, forearms and hands. It replaces the
-// skirt's spring bones, whose six chains left gaps the hands passed through.
+// Cloth.h - a skirt as cloth (docs/DESIGN.md 6.7): a cage, a closed grid of particles over the skirt's outline, moved by
+// XPBD in small steps, pinned at the waist to the skinned body and kept out of the thighs, forearms and hands; the
+// drawn skirt, with its pleats, is bound to the cage and follows it (ClothBind). The pleats' own vertices as particles were tried first:
+// nothing keeps two layers a centimetre apart in order, and the folds came through the faces over them.
+// What the folds do to the cloth is in the cage instead: down it keeps its length, round it gives until the pleats
+// lie flat (SkinCage::open), so a raised thigh opens the pleats and does not pull the skirt along.
 //
 // XPBD (extended position-based dynamics) in small steps, one iteration each. A substep of h seconds:
 //   v += g h;  x_before = x;  x += v h                      predict: inertia and gravity
@@ -15,11 +18,11 @@
 // last iteration is always 0, so it is not kept. Many small steps of one iteration converge better than one step of
 // many iterations (the error of a step falls with h squared), and cost the same.
 // The constraints, in this order each substep:
-//   stretch   |x_a - x_b| = rest along each edge of the mesh (compliance [cloth] stretch_compliance)
-//   bend      |x_a - x_b| = rest across each edge two triangles share, between their far corners
-//   fold      V = ((b - a) x (c - a)) . (d - a) >= 0 at each crease (two triangles at more than [kCreaseDegrees]):
-//             the far corner d stays on its side of the triangle a b c. A bend link keeps only a distance, which a
-//             crease folded through itself keeps too; a pressed pleat would turn inside out and show its dark back
+//   stretch   |x_a - x_b| = rest down each column (compliance [cloth] stretch_compliance)
+//   soft      |x_a - x_b| = rest round each row, across each cell, and over two cells either way: the pull of the pressed
+//             pleats back to their width, the shear and the bending (compliance [cloth] bend_compliance)
+//   limit     |x_a - x_b| <= open * rest round each row: the pleats lie flat, and the cloth gives no more;
+//             and >= kPressed rest: the pleats lie one on the other and close no further
 //   attach    |x - x_anchor| <= the path along the cloth at rest to the nearest pinned particle (long-range
 //             attachment): the hem never hangs further from the waist than the cloth is long
 //   backstop  n . (x - q) >= min([cloth] thickness, the gap at rest), q the body vertex under the particle and n its
@@ -31,6 +34,7 @@
 //   collide   out of every capsule by its radius plus [cloth] thickness; the slide along it, against its own move, is
 //             taken back by up to [cloth] friction times that push (Coulomb's cone), so a raised thigh keeps the hem
 //             it lifts and the cloth does not run up to the hip
+//   ceiling   up . (x - waist) <= kCeiling, the waist the pinned particle over it: no hem turns up over the band
 //   tether    |x - s| <= [cloth] max_distance * skirt weight, s the particle as the bones would skin it. Applied last:
 //             at the lap, where the weight is small, the skinned place is right and the end of a thigh's capsule is
 //             not, and a push there would throw neighbours to either side of the leg and tear the cloth
@@ -66,22 +70,13 @@ struct ClothSettings
     float gravity = 9.81f;          ///< metres per second squared
 };
 
-/// A crease kept on its side: the shared edge a b, the far corners c and d, ordered so that the volume
-/// ((b - a) x (c - a)) . (d - a) is positive at rest; the constraint keeps it at least 0.
-struct ClothFold
-{
-    std::uint32_t a = 0;
-    std::uint32_t b = 0;
-    std::uint32_t c = 0;
-    std::uint32_t d = 0;
-};
-
 /// A distance constraint between two particles.
 struct ClothLink
 {
     std::uint32_t a = 0;
     std::uint32_t b = 0;
-    float rest = 0.0f; ///< metres: the distance at rest
+    float rest = 0.0f;  ///< metres: the distance at rest
+    float least = 0.0f; ///< metres: of a limit, how near the two may come (rest is then how far apart)
 };
 
 /// A capsule round the bone from one joint to another, which the cloth is kept out of.
@@ -99,13 +94,24 @@ constexpr std::uint32_t kNoUnder = 0xFFFFFFFFu; ///< a particle with no body und
 /// across the limb, past the tether. KEEP IN SYNC: CLOTH_BACKSTOP_REACH in shaders/cloth.hlsl.
 constexpr float kBackstopReach = 0.02f;
 
+/// Where a drawn vertex hangs on the cage: at the weights `share` of three particles, `off` metres along the surface's normal
+/// blended by the same weights (the pleats' folds lie under the cage).
+struct ClothBind
+{
+    std::uint32_t particle[3] = {0, 0, 0};
+    float share[3] = {1.0f, 0.0f, 0.0f};
+    float off = 0.0f;
+};
+
 /// The cloth as built once from the model (BuildSkirt): which particles, which constraints in which colours.
 struct ClothMesh
 {
     std::uint32_t firstVertex = 0; ///< the drawn vertices of the cloth: one run of the model's vertices
     std::uint32_t vertexCount = 0;
-    std::vector<std::uint32_t> particleOf; ///< per drawn vertex of the run: its particle (vertices at one place share)
-    std::vector<std::uint32_t> skinVertex; ///< per particle: one model vertex at its place (skinned for its target)
+    std::uint32_t columns = 0;             ///< of the cage: particle i + columns lies under particle i
+    std::uint32_t band = 0;                ///< the lowest row of it that is all pinned: the waist hangs the cloth there
+    std::vector<ClothBind> binds;          ///< per drawn vertex of the run: where it hangs on the cage
+    std::vector<std::uint32_t> skinVertex; ///< per particle: its vertex of the cage (skinned for its target)
     std::vector<float> rest;               ///< per particle: xyz at rest (model space)
     std::vector<float> inverseMass;        ///< per particle: 0 pinned to the skinned body, 1 free
     std::vector<float> maxDistance;        ///< per particle: the share of [cloth] max_distance (its skirt weight)
@@ -113,32 +119,32 @@ struct ClothMesh
     std::vector<float> underGap;           ///< per particle: its distance over that vertex's plane at rest
     std::vector<ClothLink> stretch;        ///< sorted by colour
     std::vector<std::uint32_t> stretchColours; ///< where each colour starts in stretch, and the end last
-    std::vector<ClothLink> bend;
-    std::vector<std::uint32_t> bendColours;
-    std::vector<ClothFold> folds;          ///< sorted by colour
-    std::vector<std::uint32_t> foldColours; ///< where each colour starts in folds, and the end last
+    std::vector<ClothLink> soft;
+    std::vector<std::uint32_t> softColours;
+    std::vector<ClothLink> limit; ///< rest: the most the two may be apart
+    std::vector<std::uint32_t> limitColours;
     std::vector<ClothLink> attach;        ///< a: the particle, b: its anchor, rest: the path along the cloth
-    std::vector<std::uint32_t> triangles; ///< three drawn vertices (of the run) each, as the model draws them
+    std::vector<std::uint32_t> triangles; ///< three particles each: the cage's surface, its front outward
     std::vector<ClothCapsule> capsules;
 };
 
-/// The skirt of `model` as cloth: the part whose vertices the joints of the springs called `springName` move (VRoid
-/// names the skirt's springs "Skirt"), its vertices welded by place into particles. A particle whose skirt weight is
-/// under 0.02 is pinned (the waist band). The capsules: each thigh (upper leg to lower leg, the radius of the VRM's
-/// leg colliders), forearm (to the hand) and hand (to the middle finger's tip). False, with `error`, when there is no
-/// such spring, part or joint, the part's vertices are not one run, or nothing is free.
+/// The skirt of `model` as cloth: its cage (SkinModel::cage) as the particles, and the part whose vertices the joints of
+/// the springs called `springName` move (VRoid names the skirt's springs "Skirt") as what is drawn, each vertex bound to
+/// the triangle of the cage over it. A particle whose skirt weight is under 0.02 is pinned (the waist band). The capsules:
+/// each thigh (upper leg to lower leg, the radius of the VRM's leg colliders), forearm (to the hand) and hand (to the
+/// middle finger's tip). False, with `error`, when there is no cage, spring, part or joint, the part's vertices are not one
+/// run, or nothing is free.
 bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, std::string& error);
+
+/// The cage `x` (per particle xyz) as the drawn skirt hangs on it: kSmoothPasses times each free particle goes half way to the
+/// middle of its neighbours (at the hem to that of the two beside it). The cloth folds along its cells, 4 cm tall, and
+/// a sharp bend showed them as a zigzag down every pleat; the particles themselves stay as solved.
+std::vector<float> SmoothCage(const ClothMesh& mesh, const std::vector<float>& x);
+constexpr int kSmoothPasses = 2; ///< KEEP IN SYNC: CLOTH_SMOOTH_PASSES in shaders/cloth.hlsl
 
 /// The springs called `springName` taken out of the model: the cloth moves their part instead, and their joints stay
 /// where their parents carry them.
 void RemoveSprings(SkinModel& model, const char* springName);
-
-/// One XPBD fold, ((b - a) x (c - a)) . (d - a) >= 0: an inequality of compliance 0, one pass with lambda 0. When the
-/// volume is negative each corner moves along its gradient by its inverse mass, the volume back to 0.
-void SolveFold(std::vector<float>& x, const std::vector<float>& w, const ClothFold& fold);
-
-/// Splits `folds` into colours as ColourLinks does, a colour's folds sharing none of their four particles.
-void ColourFolds(std::vector<ClothFold>& folds, std::vector<std::uint32_t>& starts);
 
 /// Splits `links` into colours: no two links of one colour share a particle (greedy, in their order), so that a colour
 /// can be solved in parallel. Reorders `links` by colour; `starts` gets where each colour starts, then the end.
@@ -202,8 +208,8 @@ class Cloth
     }
 
     /// Per drawn vertex of the run, for the vertex shader (t15), in model space: place xyz, then 1 when the cloth moves
-    /// it or 0 when it is pinned (the shader skins a pinned vertex as it is, normal too); normal xyz, 0. The normal is
-    /// the skinned normal turned by as much as the cloth turned the surface there (TurnNormal).
+    /// it or 0 when it hangs on pinned particles alone (the shader skins such a vertex as it is, normal too); normal xyz, 0.
+    /// The normal is the skinned normal turned by as much as the cloth turned the cage there (TurnNormal).
     const std::vector<float>& Drawn() const
     {
         return m_drawn;
@@ -244,6 +250,11 @@ class Cloth
     {
         return m_skinned;
     }
+    /// Per particle: the cage's normal xyz as the bones have it, smoothed as the drawn cage is.
+    const std::vector<float>& BodyNormals() const
+    {
+        return m_bodyNormals;
+    }
     /// Per particle: the body vertex under it, skinned (xyz) and its skinned normal (xyz); zeros without one.
     const std::vector<float>& Under() const
     {
@@ -263,7 +274,6 @@ class Cloth
     float cutMetres = 0.3f;        ///< UNITS: metres a skinned particle may move in one frame (a cut between poses)
 
   private:
-    void DrawOverThighs(const ClothMesh& mesh, float thickness);
     /// Moves the targets of the lap down a raised thigh: skinning leaves the hem at 22 cm of a thigh of 35 cm however far
     /// it is raised, though the cloth over the bent hip has slack to give, so the hem would lie at the hip in a climb.
     void DrawOverThighs(const ClothMesh& mesh);
@@ -278,6 +288,7 @@ class Cloth
     std::vector<float> m_lastCaps;
     std::vector<float> m_drawn;
     std::vector<float> m_skinned; ///< per drawn vertex: the skinned normal
+    std::vector<float> m_bodyNormals;
     std::vector<float> m_under;   ///< per particle: the body vertex under it and its normal, skinned
     std::vector<float> m_lastUnder; ///< and the last frame's, blended with it across the substeps as the targets are
     ClothSchedule m_schedule;

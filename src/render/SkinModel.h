@@ -112,8 +112,9 @@ struct SkinToon
     float outlineColour[3] = {0, 0, 0};
     float outlineLightingMix = 1.0f;
     int renderQueueOffset = 0;       ///< -9 .. 9: among the blended materials, a lower one is drawn first
-    /// linear: the tights' mask (tools/skin/tights.py: R where the tights are, G their thinning by stretch); empty:
-    /// none. Only the body's skin has one, and the character shader draws tights by it (docs/DESIGN.md 6.7)
+    /// linear; empty: none. On the body the tights' mask (tools/skin/tights.py: R where the tights are, G their thinning
+    /// by stretch); on the face its drawn shade (tools/skin/faceshade.py: R the light's turn round the head, in shares of
+    /// 180 degrees, at which a texel falls into the shade). docs/DESIGN.md 6.7
     std::string tightsTexture;
 };
 
@@ -204,6 +205,16 @@ struct SkinLookAt
     SkinRangeMap verticalUp;
 };
 
+/// The cage of a cloth (tools/skin/skirt.py, render/Cloth.h): a closed grid of vertices no triangle draws, the cloth's particles.
+/// Row by row from the top, each row once round.
+struct SkinCage
+{
+    std::uint32_t firstVertex = 0;
+    std::uint32_t rows = 0; ///< 0: the model has none
+    std::uint32_t columns = 0;
+    float open = 1.0f; ///< how many times its width at rest the cloth reaches round when its pleats lie flat
+};
+
 struct SkinModel
 {
     std::vector<SkinJoint> joints;
@@ -217,6 +228,7 @@ struct SkinModel
     std::vector<SkinSpring> springs;
     std::vector<SkinCollider> colliders;
     SkinLookAt lookAt;
+    SkinCage cage;
 };
 
 /// The .dls file at `path` into `out`. False, with `error` saying why, when it cannot be read, is not a skin file of

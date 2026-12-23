@@ -4,11 +4,11 @@
 Why:    the game reads no glTF (decided 2026-12-09, engine step 3): everything a glTF reader would do at load time is
         done here once, in Python, where it is easy to test. The game then reads a few flat arrays.
 Use:    python tools/skin/cook.py <character.vrm|.glb> <out.dls> [--scale S] [--tights MASK.png]
-                [--look COLOURS.toml] [--tuck CLOTH] [--camera]
+                [--look COLOURS.toml] [--tuck CLOTH] [--skirt] [--camera]
         writes out.dls and one texture per embedded image beside it (<stem>_<n>.png or .jpg); the file names the
         textures by their path from the project root, the folder the game runs in. --tights: the tights' mask
         (tools/skin/tights.py) goes on the body's material as one more texture (docs/DESIGN.md 6.7). --look: colours over the file's own;
-        --tuck: the body drawn in under that cloth; --camera: the camera on its strap (carry.py).
+        --tuck: the body drawn in under that cloth; --skirt: the pleated skirt and its cage in place of VRoid's (skirt.py); --camera: the camera on its strap (carry.py).
 Reads:  every skinned mesh: POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, the indices, its material and its morph
         targets; every skin: its joints and inverse bind matrices; the nodes above the joints; the materials (base
         colour texture and factor, alpha mode and cutoff, two sides, normal map, emission) with their MToon part
@@ -56,11 +56,13 @@ Space:  glTF is right-handed, +Y up, counter-clockwise front, metres; the game i
         springs' stiffness and gravity, which are lengths per second.
 Matrices in the file: row vectors, as DirectXMath (p' = p A), 4 rows of 3: the x, y and z axes and the place.
 
-File (.dls, little-endian, version 4):
+File (.dls, little-endian, version 5):
     header   char magic[4] "DLSK", u32 version, u32 joints, materials, parts, vertices, indices,
              i32 faceJoint (-1: no face material), f32 faceCentre[3] (model space at rest: the centre of the face's
              sphere, moved by the skinning matrix of faceJoint),
-             u32 expressions, moves, springs, springJoints, colliders, springColliders              68 bytes
+             u32 expressions, moves, springs, springJoints, colliders, springColliders,
+             u32 cageFirst, cageRows, cageColumns, f32 cageOpen (the cloth's particles as a closed grid of vertices
+             no triangle draws, tools/skin/skirt.py; 0 rows: none)                                     84 bytes
     look     u32 type (0 none, 1 bone: the eyes turn, 2 expression: lookUp .. lookRight), f32 offset[3] (from the
              head joint, in its space at rest), f32 map[4][2]: horizontal inner, horizontal outer, vertical down,
              vertical up, each (input max, output scale) in degrees                                   48 bytes
@@ -80,8 +82,8 @@ File (.dls, little-endian, version 4):
              char outlineWidthTexture[96], u32 outlineWidthMode (0 none, 1 world, 2 screen), f32 outlineWidth,
              f32 outlineColour[3], f32 outlineLightingMix,
              i32 renderQueueOffset,
-             char tightsTexture[96] (the tights' mask of tools/skin/tights.py, R where and G thinning; empty:
-             none)                                                                                     812 bytes
+             char tightsTexture[96] (the body: the tights' mask of tools/skin/tights.py, R where and G thinning; the
+             face: its drawn shade, tools/skin/faceshade.py; empty: none)                                                                                     812 bytes
     part     u32 material, u32 firstIndex, u32 indexCount         one draw each, in the order of the materials
     vertex   f32 position[3], normal[3], tangent[4] (xyz unit, w = +1 or -1), uv[2], u8 joints[4],
              u8 weights[4] (sum exactly 255)                                                           56 bytes
@@ -117,15 +119,16 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import carry  # noqa: E402
 import cast  # noqa: E402
 import glb  # noqa: E402
+import skirt  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-MAGIC, VERSION = b"DLSK", 4
+MAGIC, VERSION = b"DLSK", 5
 MAX_JOINTS = 256                  # src/render/SkinModel.h kMaxJoints: the joint palette of the vertex shader
 NAME_BYTES, TEXTURE_BYTES = 32, 96
 HEIGHT_RANGE = (0.2, 3.0)         # metres; a figure outside it was exported in another unit (--scale)
 OPAQUE, CUTOUT, BLEND, THROUGH_HAIR = 0, 1, 2, 3
 TOWN, CHARACTER, FACE = 0, 1, 2   # src/render/Material.h Shading
-HEADER = "<4s6Ii3f6I"             # 68 bytes
+HEADER = "<4s6Ii3f6I3If"          # 84 bytes
 LOOK = "<I3f8f"                   # 48 bytes
 LOOK_NONE, LOOK_BONE, LOOK_EXPRESSION = 0, 1, 2
 OUTLINE_MODES = {"none": 0, "worldCoordinates": 1, "screenCoordinates": 2}
@@ -807,7 +810,7 @@ def write_dls(cooked, out, texture_paths):
     data = bytearray(struct.pack(HEADER, MAGIC, VERSION, len(joints), len(mats), len(parts), v,
                                  len(cooked["indices"]), cooked["face_joint"], *cooked["face_centre"],
                                  len(expressions), moves, len(springs), spring_joints, len(colliders),
-                                 spring_colliders))
+                                 spring_colliders, *cooked.get("cage", (0, 0, 0, 1.0))))
     look = cooked["look"]
     data += struct.pack(LOOK, look["type"], *look["offset"], *[x for m in look["maps"] for x in m])
     for jt in joints:
@@ -889,7 +892,7 @@ def read_dls(path):
     (magic, version, nj, nm, np_, nv, ni, face_joint, *rest) = struct.unpack_from(HEADER, data, 0)
     if magic != MAGIC or version != VERSION:
         raise CookError("%s is not a skin file of version %d" % (path, VERSION))
-    face_centre, (ne, nmoves, ns, nsj, nc, nsc) = list(rest[:3]), rest[3:]
+    face_centre, (ne, nmoves, ns, nsj, nc, nsc), cage = list(rest[:3]), rest[3:9], tuple(rest[9:])
     at = struct.calcsize(HEADER)
     kind, *numbers = struct.unpack_from(LOOK, data, at)
     look = {"type": kind, "offset": numbers[:3], "maps": [numbers[3 + 2 * k:5 + 2 * k] for k in range(4)]}
@@ -957,7 +960,7 @@ def read_dls(path):
             "normals": vertex["n"].astype(np.float64), "tangents": vertex["t"].astype(np.float64),
             "uvs": vertex["uv"].astype(np.float64), "joint_ids": vertex["j"].copy(), "weights": vertex["w"].copy(),
             "indices": indices.copy(), "face_joint": face_joint, "face_centre": face_centre, "look": look,
-            "expressions": expressions, "springs": springs, "colliders": colliders}
+            "expressions": expressions, "springs": springs, "colliders": colliders, "cage": cage}
 
 
 TUCK = 0.008        # metres the body is drawn in under a cloth that moves
@@ -990,11 +993,13 @@ def tuck_under(cooked, cloth):
 LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi": 1}    # and how many numbers each takes
 
 
+PAINTS = ("spots", "ramp", "broken")     # no values of MToon: kept for the paint_* below
+
+
 def apply_look(materials, path):
     """Replaces MToon values of the materials by those of the TOML file `path`: a table for each part of a material's
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
-    `spots`, `ramp` and `broken` are no values of MToon: they are kept for paint_catchlight, paint_ramp and
-    break_band."""
+    The PAINTS are kept beside the material's values."""
     try:
         with open(path, "rb") as f:
             tables = tomllib.load(f)
@@ -1006,7 +1011,7 @@ def apply_look(materials, path):
         if not named:
             raise CookError("%s: no material is named *%s*" % (path, part))
         for key, value in keys.items():
-            if key in ("spots", "ramp", "broken"):
+            if key in PAINTS:
                 for m in named:
                     m["toon"][key] = value
                 continue
@@ -1115,12 +1120,16 @@ def paint_ramp(images, index, ramp):
     images[index] = (out.getvalue(), "png")
 
 
-def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck=None):
+def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck=None,
+              pleats=False):
     """Cooks `source` into `out` and its textures beside it; the cooked dict. `tights`: the tights' mask (a PNG of
     tools/skin/tights.py), put on the body's material (is_body) as one more texture. `camera`: the camera and its
     strap are added (carry.py). `look`: a table of colours over the file's (apply_look).
-    `tuck`: the cloth the body is drawn in under (tuck_under)."""
+    `tuck`: the cloth the body is drawn in under (tuck_under). `pleats`: VRoid's skirt gives way to the pleated one
+    (skirt.py)."""
     cooked, images = cook(source, scale)
+    if pleats:
+        skirt.replace(cooked, images)
     if tuck is not None:
         print("cook: %d vertices of the body drawn in under *%s*" % (tuck_under(cooked, tuck), tuck))
     if look is not None:
@@ -1178,10 +1187,12 @@ def main():
     parser.add_argument("--tights", help="the tights' mask (tools/skin/tights.py) for the body's material")
     parser.add_argument("--look", help="colours over the file's own (data/character/nagi.toml)")
     parser.add_argument("--tuck", help="a part of a cloth's material name: the body is drawn in under it")
+    parser.add_argument("--skirt", action="store_true", help="put the pleated skirt in place of VRoid's (skirt.py)")
     parser.add_argument("--camera", action="store_true", help="add the camera on its strap (tools/skin/carry.py)")
     args = parser.parse_args()
     try:
-        cooked = cook_file(args.source, args.out, args.scale, args.tights, args.camera, args.look, args.tuck)
+        cooked = cook_file(args.source, args.out, args.scale, args.tights, args.camera, args.look, args.tuck,
+                           args.skirt)
     except (CookError, glb.GlbError) as e:
         sys.exit("cook: %s" % e)
     print("cook: %s: %d joints, %d vertices, %d triangles, %d materials, %d expressions, %d springs, %d colliders" % (

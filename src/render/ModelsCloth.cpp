@@ -1,7 +1,7 @@
 // ModelsCloth.cpp - the skirt's cloth solved on the GPU (render/Cloth.h, shaders/cloth.hlsl): its buffers, made once,
 // the body written each frame, and one dispatch of one thread group before the first pass that draws the figure.
 //
-// WHY the CPU still works out the body (the skinned places, the capsules, the schedule): 381 skinned places and seven
+// WHY the CPU still works out the body (the skinned places, the capsules, the schedule): 624 skinned places and seven
 // capsules are a few microseconds, and the CPU's Cloth has them anyway; the GPU does what grows with the cloth, the
 // substeps. The output is a buffer the vertex shader reads as t15, as the CPU's cloth is, so the drawing is the same.
 #include "render/ModelsInternal.h"
@@ -19,7 +19,7 @@ namespace dl
 namespace
 {
 
-constexpr std::uint32_t kThreads = 512;   // shaders/cloth.hlsl CLOTH_THREADS
+constexpr std::uint32_t kThreads = 640;   // shaders/cloth.hlsl CLOTH_THREADS
 constexpr std::uint32_t kMaxColours = 32; // CLOTH_MAX_COLOURS
 constexpr std::uint32_t kMaxCapsules = 8; // CLOTH_MAX_CAPSULES
 
@@ -75,27 +75,27 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
     const std::uint32_t n = static_cast<std::uint32_t>(mesh.skinVertex.size());
     const std::uint32_t count = mesh.vertexCount;
     if (n == 0 || n > kThreads || mesh.stretchColours.size() > kMaxColours + 1 ||
-        mesh.bendColours.size() > kMaxColours + 1 || mesh.foldColours.size() > kMaxColours + 1 ||
+        mesh.softColours.size() > kMaxColours + 1 || mesh.limitColours.size() > kMaxColours + 1 ||
         mesh.capsules.size() > kMaxCapsules)
     {
         DL_LOG_INFO("Models", "the cloth is too large for one thread group: the CPU solves it");
         return false;
     }
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
-    // t0: the links, stretch then bend then attach, each (a, b, the rest length's bits, 0); then the folds (a, b, c, d)
+    const auto bits = [](float v)
+    {
+        std::uint32_t u = 0;
+        std::memcpy(&u, &v, sizeof(u));
+        return u;
+    };
+    // t0: the links, stretch then soft then attach then limit, each (a, b, the bits of rest and of least)
     std::vector<std::uint32_t> links;
-    for (const auto* kind : {&mesh.stretch, &mesh.bend, &mesh.attach})
+    for (const auto* kind : {&mesh.stretch, &mesh.soft, &mesh.attach, &mesh.limit})
     {
         for (const ClothLink& link : *kind)
         {
-            std::uint32_t rest = 0;
-            std::memcpy(&rest, &link.rest, sizeof(rest));
-            links.insert(links.end(), {link.a, link.b, rest, 0u});
+            links.insert(links.end(), {link.a, link.b, bits(link.rest), bits(link.least)});
         }
-    }
-    for (const ClothFold& fold : mesh.folds)
-    {
-        links.insert(links.end(), {fold.a, fold.b, fold.c, fold.d});
     }
     // t1: the particles (inverse mass, share of max distance)
     std::vector<float> particles;
@@ -103,8 +103,15 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
     {
         particles.insert(particles.end(), {mesh.inverseMass[i], mesh.maxDistance[i]});
     }
-    // t4, t5: each drawn vertex's triangles, in the order of the triangles (the CPU's order of the sums)
-    std::vector<std::vector<std::uint32_t>> of(count);
+    // t3: each drawn vertex's place on the cage: its particles and the metres off it, then the weights
+    std::vector<std::uint32_t> binds;
+    for (const ClothBind& b : mesh.binds)
+    {
+        binds.insert(binds.end(), {b.particle[0], b.particle[1], b.particle[2], bits(b.off)});
+        binds.insert(binds.end(), {bits(b.share[0]), bits(b.share[1]), bits(b.share[2]), 0u});
+    }
+    // t4, t5: each particle's triangles, in the order of the triangles (the CPU's order of the sums)
+    std::vector<std::vector<std::uint32_t>> of(n);
     for (std::uint32_t t = 0; t + 2 < mesh.triangles.size(); t += 3)
     {
         for (int k = 0; k < 3; ++k)
@@ -114,7 +121,7 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
     }
     std::vector<std::uint32_t> starts;
     std::vector<std::uint32_t> corners;
-    for (std::uint32_t i = 0; i < count; ++i)
+    for (std::uint32_t i = 0; i < n; ++i)
     {
         starts.push_back(static_cast<std::uint32_t>(corners.size() / 4));
         for (std::uint32_t t : of[i])
@@ -123,7 +130,7 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
         }
     }
     starts.push_back(static_cast<std::uint32_t>(corners.size() / 4));
-    const std::vector<float> body((6 * n + count) * 4, 0.0f);
+    const std::vector<float> body((7 * n + count) * 4, 0.0f);
     const std::vector<float> zero(2 * n * 4, 0.0f);
     ID3D11Device* device = m_device.Get();
     auto& in = model.clothInputs;
@@ -132,8 +139,8 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
         MakeInput(device, links.data(), static_cast<UINT>(links.size() * 4), 16, static_cast<UINT>(links.size() / 4),
                   false, in[0], views[0]) &&
         MakeInput(device, particles.data(), static_cast<UINT>(particles.size() * 4), 8, n, false, in[1], views[1]) &&
-        MakeInput(device, body.data(), static_cast<UINT>(body.size() * 4), 16, 6 * n + count, true, in[2], views[2]) &&
-        MakeInput(device, mesh.particleOf.data(), count * 4, 4, count, false, in[3], views[3]) &&
+        MakeInput(device, body.data(), static_cast<UINT>(body.size() * 4), 16, 7 * n + count, true, in[2], views[2]) &&
+        MakeInput(device, binds.data(), static_cast<UINT>(binds.size() * 4), 16, 2 * count, false, in[3], views[3]) &&
         MakeInput(device, starts.data(), static_cast<UINT>(starts.size() * 4), 4, static_cast<UINT>(starts.size()),
                   false, in[4], views[4]) &&
         MakeInput(device, corners.data(), static_cast<UINT>(corners.size() * 4), 16,
@@ -199,25 +206,27 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
     c.counts[1] = count;
     c.counts[2] = static_cast<std::uint32_t>(mesh.capsules.size());
     c.kinds[0] = static_cast<std::uint32_t>(mesh.stretchColours.size()) - 1;
-    c.kinds[1] = static_cast<std::uint32_t>(mesh.bendColours.size()) - 1;
-    c.kinds[2] = static_cast<std::uint32_t>(mesh.stretch.size() + mesh.bend.size());
+    c.kinds[1] = static_cast<std::uint32_t>(mesh.softColours.size()) - 1;
+    c.kinds[2] = static_cast<std::uint32_t>(mesh.stretch.size() + mesh.soft.size());
     c.kinds[3] = static_cast<std::uint32_t>(mesh.attach.size());
     for (std::size_t i = 0; i < mesh.stretchColours.size(); ++i)
     {
         c.colours[i] = mesh.stretchColours[i];
     }
-    const std::uint32_t bendFirst = static_cast<std::uint32_t>(mesh.stretch.size());
-    for (std::size_t i = 0; i < mesh.bendColours.size(); ++i)
+    const std::uint32_t softFirst = static_cast<std::uint32_t>(mesh.stretch.size());
+    for (std::size_t i = 0; i < mesh.softColours.size(); ++i)
     {
-        c.colours[kMaxColours + 1 + i] = bendFirst + mesh.bendColours[i];
+        c.colours[kMaxColours + 1 + i] = softFirst + mesh.softColours[i];
     }
-    const std::uint32_t foldFirst =
-        static_cast<std::uint32_t>(mesh.stretch.size() + mesh.bend.size() + mesh.attach.size());
-    for (std::size_t i = 0; i < mesh.foldColours.size(); ++i)
+    const std::uint32_t limitFirst =
+        static_cast<std::uint32_t>(mesh.stretch.size() + mesh.soft.size() + mesh.attach.size());
+    for (std::size_t i = 0; i < mesh.limitColours.size(); ++i)
     {
-        c.colours[2 * (kMaxColours + 1) + i] = foldFirst + mesh.foldColours[i];
+        c.colours[2 * (kMaxColours + 1) + i] = limitFirst + mesh.limitColours[i];
     }
-    c.steps[1] = static_cast<std::uint32_t>(mesh.foldColours.size()) - 1;
+    c.steps[1] = static_cast<std::uint32_t>(mesh.limitColours.size()) - 1;
+    c.steps[2] = mesh.columns;
+    c.steps[3] = mesh.band;
     for (std::size_t k = 0; k < mesh.capsules.size(); ++k)
     {
         c.capsules[4 * k][3] = mesh.capsules[k].radius;
@@ -282,8 +291,8 @@ void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& clo
     }
     std::memcpy(model.clothConstants.data(), &c, sizeof(c));
     // t2: the last frame's targets, this frame's, the skinned normals, a float4 each; then per particle the body
-    // vertex under it (w: the gap at rest) and its normal (w: 1 when there is one), then the last frame's of both
-    model.clothBody.assign((6 * n + model.clothCount) * 4, 0.0f);
+    // vertex under it (w: the gap at rest) and its normal (w: 1 when there is one), then the last frame's of both; then the cage's normals as the bones have it
+    model.clothBody.assign((7 * n + model.clothCount) * 4, 0.0f);
     const auto put = [&model](std::size_t at, const std::vector<float>& from, std::size_t count)
     {
         for (std::size_t i = 0; i < count; ++i)
@@ -294,6 +303,7 @@ void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& clo
     put(0, cloth.LastTargets(), n);
     put(n, cloth.Targets(), n);
     put(2 * n, cloth.SkinnedNormals(), model.clothCount);
+    put(6 * n + model.clothCount, cloth.BodyNormals(), n);
     const std::size_t under = 2 * n + model.clothCount;
     const bool unders = cloth.Under().size() == 6u * n && cloth.LastUnder().size() == 6u * n;
     for (std::uint32_t i = 0; i < n && i < mesh.under.size() && unders; ++i)

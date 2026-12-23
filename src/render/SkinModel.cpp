@@ -94,8 +94,8 @@ void TransformPoint(const Affine& a, const float p[3], float out[3])
 namespace
 {
 
-constexpr std::uint32_t kVersion = 4;
-constexpr std::size_t kHeaderBytes = 68;  // tools/skin/cook.py HEADER
+constexpr std::uint32_t kVersion = 5;
+constexpr std::size_t kHeaderBytes = 84;  // tools/skin/cook.py HEADER
 constexpr std::size_t kLookBytes = 48;    // LOOK
 constexpr std::size_t kMaterialBytes = 32; // after the texture: factor, alpha, cutoff, two sides, shading
 constexpr std::size_t kExpressionBytes = 56;
@@ -330,14 +330,25 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     h.springJoints = read.U32();
     h.colliders = read.U32();
     h.touched = read.U32();
+    SkinCage cage;
+    cage.firstVertex = read.U32();
+    cage.rows = read.U32();
+    cage.columns = read.U32();
+    cage.open = read.F32();
     if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
     {
-        error = "not a skin file of version 4 (cook it again: python tools/skin/cook.py)";
+        error = "not a skin file of version 5 (cook it again: python tools/skin/cook.py)";
         return false;
     }
     if (h.joints == 0 || h.joints > static_cast<std::uint32_t>(kMaxJoints))
     {
         error = "joints: " + std::to_string(h.joints) + " (1 .. " + std::to_string(kMaxJoints) + ")";
+        return false;
+    }
+    if (cage.rows > 1024 || cage.columns > 1024 || cage.firstVertex > h.vertices ||
+        cage.rows * cage.columns > h.vertices - cage.firstVertex || !(cage.open >= 1.0f))
+    {
+        error = "a cage outside the vertices";
         return false;
     }
     if (faceJoint < -1 || faceJoint >= static_cast<int>(h.joints))
@@ -360,6 +371,7 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         return false;
     }
     SkinModel model;
+    model.cage = cage;
     model.face.joint = faceJoint;
     std::memcpy(model.face.centre, faceCentre, sizeof(faceCentre));
     // the look-at, right after the header
