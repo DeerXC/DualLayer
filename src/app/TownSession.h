@@ -179,6 +179,9 @@ class TownSession
     /// The viewfinder, the shutter and the way back (scene/ScenePlay.h), and what they ask for: the moment on the screen
     /// and the place of the body.
     void PlayScene(Frame& frame);
+    /// What the lines did to the poles, and which of the two nights that makes it (scene/Things.h Mended): the solid of the night
+    /// and the renderer's boats and wreck. Before the place of a return is tested, and once a frame.
+    void FollowStorm();
     /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it.
     void TieLines(Frame& frame);
     /// The lines as they hang at noon and in the evening, the one in her hands from her hand (the

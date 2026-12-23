@@ -34,6 +34,16 @@ void TownSession::StartStory(const std::filesystem::path& save)
     DL_LOG_INFO("Main", "story: %s", save.empty() ? "nothing is saved" : m_scene.Teaching() == ScenePlay::Lesson::None ? "goes on from the save" : "a new game");
 }
 
+void TownSession::FollowStorm()
+{
+    // the pole of each moment, straight or bent by what hung on it before (Things::Set does nothing while it stays the same)
+    for (const auto& [pole, moment] : {std::pair{"aerial evening", day::Moment::Evening}, std::pair{"aerial night", day::Moment::Night}})
+    {
+        m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
+    }
+    m_gpu.models.SetMended(m_things.Mended());
+}
+
 void TownSession::PlayScene(Frame& frame)
 {
     const ScenePlay::Place here{m_player.Feet(), m_camera.Yaw(), m_camera.Pitch()};
@@ -64,6 +74,7 @@ void TownSession::PlayScene(Frame& frame)
     in.returnHeld = frame.returnHeld;
     in.fitsNight = [this]
     {
+        FollowStorm(); // the storm was worked out just before: the place is tested against the night it left, not the one before
         const int night = scene::SceneryOf(day::Moment::Night).state;
         return FitsInTown(m_player, m_moments, m_town, night) &&
                m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, night);
@@ -74,11 +85,7 @@ void TownSession::PlayScene(Frame& frame)
     {
         m_beat.Start(*m_beats.Find("first_return"));
     }
-    // the pole of each moment, straight or bent by what hung on it before (Things::Set does nothing while it stays the same)
-    for (const auto& [pole, moment] : {std::pair{"aerial evening", day::Moment::Evening}, std::pair{"aerial night", day::Moment::Night}})
-    {
-        m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
-    }
+    FollowStorm(); // the evening's pole follows the line as it is tied
 
     const float warm = m_scene.Camera().Matched() ? 1.0f : 0.0f;
     m_finderWarm += (warm - m_finderWarm) * (1.0f - std::exp(-10.0f * frame.dt)); // about 0.3 s
