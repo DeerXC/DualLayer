@@ -435,6 +435,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The mooring ropes hold by turns round a bollard or a pile and round a post in the boat; thinner, and bent round the edge of the quay in a curve (2026-12-24; `parts/boats.py` rope, `spec.py` ROPE).
 - The wreck near: torn planks as thick as planks, ribs on a keel behind them, a metre of sand between its stern and the gate (2026-12-24; `parts/wreck.py` hole, `spec.py` WRECK).
 - Round sterns, so that a boat meets the water in a curve; the art's old line on the bollard of two berths is gone (2026-12-24; `parts/boats.py` STERN, `art/harbour/look.py` ROPED).
+- Under a roof whose ridge runs along the front, the wall goes up to the slope: the sky was seen between them from the lane behind the quay (2026-12-24; `art/harbour/planhouse.py` gable_along).
 
 ## m1-models (done, 2026-11-17)
 

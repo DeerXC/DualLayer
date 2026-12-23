@@ -422,6 +422,9 @@ def gable_along(b, Mm, house):
     for u, s in ((house.u0, -1), (house.u1, 1)):
         for pts in ([(u, 0.0, h), (u, d, h), (u, d, h + e), (u, 0.0, h + e)], [(u, 0.0, h + e), (u, d, h + e), (u, d / 2, h + rise), (u, d / 2, h + rise)]):
             b.quad(Mm["wash"], pts if s > 0 else pts[::-1])                # in this order a face looks to +u
+    for v, s in ((0.005, 1), (d - 0.005, -1)):                             # and the front and the back up to the underside of the slope, which passes over them higher than the eave;
+        pts = [(house.u0, v, h - 0.05), (house.u1, v, h - 0.05), (house.u1, v, h + e), (house.u0, v, h + e)]      # from inside the wall: two edges that only meet let the sky through
+        b.quad(Mm["wash"], pts if s > 0 else pts[::-1])                    # in this order a face looks to -v
 
 
 def build_house(house):
