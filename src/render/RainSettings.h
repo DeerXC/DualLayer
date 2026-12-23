@@ -25,7 +25,7 @@ namespace dl
 struct RainSettings
 {
     float amount = 1.0f;     ///< 0 .. 1: the master of all of it (0: no rain, no wet look)
-    float density = 0.08f;   ///< 0 .. 2: how many drops (B begins after the rain: a few drops of a passing shower)
+    float density = 0.08f;   ///< 0 .. kRainDensest: how many drops (B begins after the rain: a few drops of a passing shower)
     float speed = 1.0f;      ///< 0.3 .. 3: how fast they fall
     float length = 1.0f;     ///< 0.3 .. 1.8: how long a streak is
     float width = 1.0f;      ///< 0.5 .. 3: how thick a drop is
@@ -49,6 +49,17 @@ struct RainSettings
     float thinKeep = 0.12f; ///< 0 .. 1: the share of the drops kept from high up (1: the rain is not thinned)
 };
 
+/// How many drops there are in the three boxes at a density of 1, and the greatest density. The shader numbers the drops of a
+/// box from kRainNumbers x the box on (KEEP IN SYNC: RAIN_NUMBERS in shaders/rain_drops.hlsl), and the number gives a drop its
+/// place: more drops than that in the near or the middle box would have the numbers, and so the pattern, of the next one.
+constexpr float kRainNear = 1500.0f;
+constexpr float kRainMiddle = 3500.0f;
+constexpr float kRainFar = 4500.0f;
+constexpr float kRainNumbers = 4096.0f;
+constexpr float kRainDensest = 1.15f;
+static_assert(kRainNear * kRainDensest <= kRainNumbers && kRainMiddle * kRainDensest <= kRainNumbers,
+              "the boxes of the rain share no number");
+
 inline float RainClamp(float v, float lo, float hi, float fallback)
 {
     return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback;
@@ -59,7 +70,7 @@ inline RainSettings Sanitize(const RainSettings& in)
     const RainSettings d{};
     RainSettings s;
     s.amount = RainClamp(in.amount, 0.0f, 1.0f, d.amount);
-    s.density = RainClamp(in.density, 0.0f, 2.0f, d.density);
+    s.density = RainClamp(in.density, 0.0f, kRainDensest, d.density);
     s.speed = RainClamp(in.speed, 0.3f, 3.0f, d.speed);
     s.length = RainClamp(in.length, 0.3f, 1.8f, d.length);
     s.width = RainClamp(in.width, 0.5f, 3.0f, d.width);
@@ -182,12 +193,6 @@ inline float RainClearance(float cameraY, bool haveFloor, float floorY, float se
     const float surface = floorOk ? (haveSea ? std::max(floorY, seaY) : floorY) : seaY;
     return std::max(cameraY - surface, 0.0f);
 }
-
-/// How many drops there are in the three boxes: `density` scales them (never
-/// more than twice).
-constexpr float kRainNear = 1500.0f;
-constexpr float kRainMiddle = 3500.0f;
-constexpr float kRainFar = 4500.0f;
 
 /// What the drops pass reads (the shader's constant buffer, ten registers of
 /// four floats; shaders/rain_drops.hlsl says what each holds).

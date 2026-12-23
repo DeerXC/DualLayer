@@ -77,13 +77,16 @@ inline float LampFlicker(float amount, float phase, float seconds)
 
 /// Chooses at most kMaxLamps lamps of the moment `layer` (0 = A, 1 = B) from the fixed lamps of the town and the moving
 /// ones (the torch), by how much each lights the surroundings of the camera at `eye`; their colour is multiplied by the
-/// fade, the flicker and `fixedScale` / `movingScale`. A scale of 0 or less turns that group off.
+/// fade, the flicker and `fixedScale` / `movingScale`. A scale of 0 or less turns that group off. The moving ones take
+/// their places first: the torch is the traveller's own light, and street lamps beside it must not put it out.
 inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, int layer,
                         const float eye[3], float fixedScale, float movingScale, float seconds, LampBatch& out)
 {
     struct Pick
     {
+        bool moving;
         float score;
+        std::size_t order; // the place in `picks`: breaks a tie the same way in every frame
         float fade;
         float scale;
         const PointLight* light;
@@ -92,7 +95,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     picks.clear();
     out = LampBatch{};
     const unsigned bit = scene::LayerBit(layer);
-    const auto take = [&](const std::vector<PointLight>& list, float scale)
+    const auto take = [&](const std::vector<PointLight>& list, float scale, bool isMoving)
     {
         if (!(scale > 0.0f))
         {
@@ -115,15 +118,21 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
             }
             const float strength = std::max({l.color[0], l.color[1], l.color[2]}) * scale;
             const float score = strength * fade * l.range * l.range / (d2 + l.range * l.range);
-            picks.push_back({score, fade, scale, &l});
+            picks.push_back({isMoving, score, picks.size(), fade, scale, &l});
         }
     };
-    take(fixed, fixedScale);
-    take(moving, movingScale);
+    take(fixed, fixedScale, false);
+    take(moving, movingScale, true);
     const std::size_t keep = std::min<std::size_t>(picks.size(), static_cast<std::size_t>(kMaxLamps));
     std::partial_sort(picks.begin(), picks.begin() + static_cast<std::ptrdiff_t>(keep), picks.end(),
                       [](const Pick& a, const Pick& b)
-                      { return a.score != b.score ? a.score > b.score : a.light < b.light; });
+                      {
+                          if (a.moving != b.moving)
+                          {
+                              return a.moving;
+                          }
+                          return a.score != b.score ? a.score > b.score : a.order < b.order;
+                      });
     for (std::size_t i = 0; i < keep; ++i)
     {
         const Pick& p = picks[i];

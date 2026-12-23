@@ -343,6 +343,15 @@ void TestTorch()
     CHECK(out.count == 1 && out.pos[0][0] == 4.0f);
     dl::SelectLamps(fixed, torch, 0, eye, 2.0f, 0.5f, 0.0f, out);
     CHECK(out.count == 1 && out.pos[0][0] == 4.0f);
+    // more street lamps round the traveller than there are places, each stronger and as near: the torch keeps its place
+    const std::vector<dl::PointLight> many(static_cast<std::size_t>(dl::kMaxLamps) + 8u, Lamp(1.0f, 0.0f, 50.0f));
+    dl::SelectLamps(many, torch, 1, eye, 1.0f, 1.0f, 0.0f, out);
+    int torches = 0;
+    for (int i = 0; i < out.count; ++i)
+    {
+        torches += out.pos[i][1] == torch[0].pos[1] && out.pos[i][3] == torch[0].range ? 1 : 0;
+    }
+    CHECK(out.count == dl::kMaxLamps && torches == 1);
     // no halo is drawn round it
     dl::scene::SceneObject table[2] = {};
     CHECK(dl::town::AddHalos(torch, eye, 1.0f, 1.0f, 0.1f, 0.0f, table, 0, 2) == 0);
@@ -759,6 +768,30 @@ void TestHalos()
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
     dl::scene::SceneObject table[200] = {};
+    // the lamps of the town, all of them drawn together round the traveller, and the torch: the torch is among the chosen,
+    // and while the town has fewer lamps than there are places nothing is left out
+    {
+        std::vector<dl::PointLight> close = lamps;
+        for (dl::PointLight& l : close)
+        {
+            l.pos[0] = 1.0f;
+            l.pos[1] = 2.0f;
+            l.pos[2] = 0.0f;
+            l.states = dl::scene::kAllStates;
+        }
+        std::vector<dl::PointLight> torch;
+        tn::TorchLamp(dl::Vec3{0.3f, 1.3f, 0.2f}, torch);
+        const float at[3] = {0.0f, 1.7f, 0.0f};
+        dl::LampBatch chosen;
+        dl::SelectLamps(close, torch, 1, at, 1.0f, 1.0f, 0.0f, chosen);
+        bool lit = false;
+        for (int i = 0; i < chosen.count; ++i)
+        {
+            lit = lit || chosen.pos[i][1] == torch[0].pos[1];
+        }
+        CHECK(lit && chosen.count == std::min(static_cast<int>(close.size()) + 1, dl::kMaxLamps));
+        CHECK(static_cast<int>(close.size()) + 1 <= dl::kMaxLamps); // one more lamp in the town and one is left out
+    }
     // near the first lamp of the quay: halos for the lamps within reach, once for each of the evening and the storm night they shine in
     const dl::PointLight& first = lamps.front();
     const float eye[3] = {first.pos[0], first.pos[1], first.pos[2]};

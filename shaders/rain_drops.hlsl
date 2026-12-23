@@ -43,6 +43,8 @@ struct VSOut
     float3 world : TEXCOORD2;  // where the drop is (for the shelter)
 };
 
+#define RAIN_NUMBERS 4096.0 // KEEP IN SYNC: kRainNumbers of src/render/RainSettings.h: no near or middle box has more drops
+
 static const uint kCorner[6] = {0, 1, 2, 2, 1, 3};
 
 // The clip position moved along the segment to a, b until it is in front of the camera (w of at least 0.05).
@@ -77,7 +79,7 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
         tier = 1.0;
         local = inst - n0;
     }
-    const float number = local + 4096.0 * tier; // one numbering for all the drops: no two boxes have the same pattern
+    const float number = local + RAIN_NUMBERS * tier; // one numbering for all the drops: no two boxes have the same pattern
 
     const float keep = RainKeep(dropMore.z, RainIndexHash(number, 6.0)); // thinned when the camera is high over the ground
     if (keep <= 0.002)

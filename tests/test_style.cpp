@@ -2352,10 +2352,10 @@ void TestRainSettings()
     CHECK(fixed.alpha == 1.0f && fixed.slant == 0.0f && fixed.shelter == 1.0f && fixed.glow == d.glow);
     CHECK(fixed.wet == 0.0f && fixed.overcast == 1.0f && fixed.fog == d.fog);
     dl::Config c;
-    c.ParseString("[rain]\namount = 0.5\ndensity = 1.5\nwet = abc\nfog = 0.1\nslant = 0.2\nshelter = 0.5\n"
+    c.ParseString("[rain]\namount = 0.5\ndensity = 1.1\nwet = abc\nfog = 0.1\nslant = 0.2\nshelter = 0.5\n"
                   "glow = 1.5\n");
     const dl::RainSettings r = dl::ReadRainSettings(c);
-    CHECK(r.amount == 0.5f && r.density == 1.5f && r.wet == d.wet && r.fog == 0.1f && r.speed == d.speed);
+    CHECK(r.amount == 0.5f && r.density == 1.1f && r.wet == d.wet && r.fog == 0.1f && r.speed == d.speed);
     CHECK(r.slant == 0.2f && r.shelter == 0.5f && r.glow == 1.5f);
     dl::Config c2;
     c2.ParseString("[rain]\nglow_reach = 6\nfade = 0.05\nthin_from = 10\nthin_to = 30\nthin_keep = 0.4\n");
@@ -2510,9 +2510,11 @@ void TestRainSettings()
     CHECK(dl::RainDropInstances(dl::MakeRainDrops(off, 1.0f, false, v)) == 0);
     // density scales the counts, a picture without the sea has as many; the master scales the strength
     dl::RainSettings dense;
-    dense.density = 2.0f;
+    dense.density = 2.0f; // pulled to the greatest: more would give two boxes the same numbers, and so the same pattern
     const dl::RainDropConstants cdense = dl::MakeRainDrops(dense, 1.0f, false, v);
-    CHECK(cdense.counts[0] == 2.0f * cd.counts[0] && cdense.counts[2] == 2.0f * cd.counts[2]);
+    CHECK(cdense.counts[0] == std::floor(dl::kRainDensest * cd.counts[0]) &&
+          cdense.counts[2] == std::floor(dl::kRainDensest * cd.counts[2]));
+    CHECK(cdense.counts[0] <= dl::kRainNumbers && cdense.counts[1] <= dl::kRainNumbers);
     CHECK(dl::RainDropInstances(cdense) < 65535 * 2);
     dl::RainView dry = v;
     dry.seaLevel = -1.0e6f;
