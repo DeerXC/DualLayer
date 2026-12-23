@@ -1,0 +1,19 @@
+# The ten photos of the tin box (docs/DESIGN.md 3.13): where Sora stood, where she looked, and her line on the back.
+# A row is one photo, five columns split by tabs (scene/PhotoSpots.h checks them):
+#   photo   N1 .. N6, E1 .. E4 (scene/Day.h Photos), each once, in that order
+#   moment  noon or evening: the moment the photo enters
+#   stand   the feet of the one who takes it: x y z, metres; ? while the spot is not placed on the map
+#   look    where the camera looks: yaw pitch, degrees (yaw 0 north, 90 east; a positive pitch up); ? with stand
+#   back    Sora's line on the back
+# N1 stands at the rail of the gallery's south-east side, over the harbour; its look is a first framing (TUNE by eye).
+# The photo is seen from Nagi's eye over `stand`, so her viewfinder can line up with it exactly.
+N1	noon	-2.14 58.4 11.34	155 -39.5	ここから船が見える
+N2	noon	?	?	おまつり はじまった！
+N3	noon	?	?	スズちゃん れんしゅう
+N4	noon	?	?	ゴウさん いそがしい
+N5	noon	?	?	おさかな いっぱい
+N6	noon	?	?	ここからも うみが見える
+E1	evening	?	?	スズちゃん きれい
+E2	evening	?	?	かぜ つよい
+E3	evening	?	?	パパ あかり つけた
+E4	evening	?	?	ママのへや、ひみつ

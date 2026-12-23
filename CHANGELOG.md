@@ -370,6 +370,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glowing sea seen from the heights: bent bands of light along the coast and the mole, long faint arcs on the open sea in place of rows of dots (2026-12-23; `shaders/seaglow.hlsli`, DESIGN 6.6).
 - The storm's torch lights a warm pool on the ground, the figure as before (2026-12-23; `[lighting] torch_pool`).
 - The image of a lamp in the water goes out with its lamp (2026-12-23; `shaders/water.hlsli` WaterLights).
+- From the night into a photo and back, as tested logic not yet called by the game: the spots of the photos (N1 placed on the gallery), the viewfinder with its match and shutter, the hold of Tab, the save on each return (2026-12-23; DESIGN 3.1, `data/photos.tsv`, `scene/ScenePlay.h`).
 
 ## m1-models (done, 2026-11-17)
 

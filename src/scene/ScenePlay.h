@@ -1,0 +1,164 @@
+// ScenePlay.h - the scene side of the game in one place: the Day, the moment Nagi is in, the camera at her eye, the way
+// back to the night and the save (docs/DESIGN.md 3.1, 4, 12.1).
+// Who calls: app/TownSession, once a frame. It says what the keys and the body do (Input) and is given back what to do
+//            (Output): go to a moment, put the body somewhere. ScenePlay draws nothing and moves nothing itself, so
+//            it is tested without a window (tests/test_viewfinder.cpp). Rejected: this logic as members of
+//            TownSession, which has about 70 and needs a window.
+// Entering:  the photo decides where she appears (DESIGN 3, rule 2): on its spot, looking along it.
+// Back:      Tab held for `returnSeconds`. She stays where she stands; where the night has no room for her there
+//            (ruins, water), she goes to where she entered the last photo (DESIGN 3.1), which is a place of the night.
+// Saving:    on each return to the night, by itself (DESIGN 4). With no path (a shot, a played script) nothing is
+//            read or written, so a test run never touches the player's save.
+// UNITS:     metres, seconds, radians.
+#pragma once
+
+#include "scene/Day.h"
+#include "scene/PhotoSpots.h"
+#include "scene/Viewfinder.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <system_error>
+
+namespace dl
+{
+
+class ScenePlay
+{
+  public:
+    static constexpr float kReturnSeconds = 1.0f; ///< DESIGN 3.1: hold Tab for about 1 s
+
+    /// Where the body is put and where it looks.
+    struct Place
+    {
+        Vec3 feet{};
+        float yaw = 0.0f;
+        float pitch = 0.0f;
+    };
+
+    struct Input
+    {
+        photo::Viewfinder::Input camera; ///< its `moment` is filled in here
+        bool returnHeld = false;
+        /// Whether the body as it stands has room in the night; asked only in the frame of a return.
+        std::function<bool()> fitsNight;
+    };
+
+    struct Output
+    {
+        bool go = false;                      ///< the moment changes in this frame
+        day::Moment to = day::Moment::Night;  ///< to this one
+        bool place = false;                   ///< and the body goes to `at`; false: it stays where it is
+        Place at;
+        std::string error; ///< the save could not be written; empty: it was, or nothing was to be saved
+    };
+
+    photo::PhotoSpots& Spots()
+    {
+        return m_spots;
+    }
+    const photo::Viewfinder& Camera() const
+    {
+        return m_camera;
+    }
+    void SetSettings(const photo::ViewfinderSettings& settings)
+    {
+        m_camera.SetSettings(settings);
+    }
+    day::Day& Progress()
+    {
+        return m_day;
+    }
+    const day::Day& Progress() const
+    {
+        return m_day;
+    }
+    day::Moment Moment() const
+    {
+        return m_moment;
+    }
+    /// 0 .. 1: how much of the hold of Tab is done.
+    float Returning() const
+    {
+        return std::min(m_held / kReturnSeconds, 1.0f);
+    }
+
+    /// Where the save is, read now when there is one. False, with `error`, when there is one that cannot be read: the
+    /// Day is then a new one, and the unreadable file is kept beside the save as `path` + ".bad", as the next return
+    /// writes a new save over `path`.
+    bool OpenSave(const std::filesystem::path& path, std::string& error)
+    {
+        m_path = path;
+        std::error_code failed;
+        if (path.empty() || !std::filesystem::exists(path, failed))
+        {
+            return true; // a new game
+        }
+        if (m_day.LoadFile(path, error))
+        {
+            return true;
+        }
+        std::filesystem::path aside = path;
+        aside += ".bad";
+        std::filesystem::copy_file(path, aside, std::filesystem::copy_options::overwrite_existing, failed);
+        return false;
+    }
+
+    Output Update(Input in)
+    {
+        in.camera.moment = m_moment;
+        Output out;
+        const photo::Spot* entered = m_camera.Update(in.camera, m_spots);
+        if (entered != nullptr)
+        {
+            if (m_moment == day::Moment::Night)
+            {
+                // from noon or evening into another photo the place of the night stays the one she left it at
+                m_left = {in.camera.feet, in.camera.yaw, in.camera.pitch};
+            }
+            m_day.Enter(entered->id);
+            m_moment = entered->moment;
+            m_held = 0.0f;
+            out.go = true;
+            out.to = m_moment;
+            out.place = true;
+            out.at = {entered->stand, entered->yaw, entered->pitch};
+            return out;
+        }
+        const bool holding = in.returnHeld && in.camera.allowed && m_moment != day::Moment::Night;
+        m_held = holding ? m_held + in.camera.dt : 0.0f;
+        if (m_held < kReturnSeconds)
+        {
+            return out;
+        }
+        m_held = 0.0f;
+        m_moment = day::Moment::Night;
+        out.go = true;
+        out.to = m_moment;
+        out.place = in.fitsNight && !in.fitsNight();
+        out.at = m_left;
+        if (!m_path.empty())
+        {
+            std::error_code failed;
+            std::filesystem::create_directories(m_path.parent_path(), failed); // SaveFile says when it is not there
+            if (!m_day.SaveFile(m_path))
+            {
+                out.error = "the save could not be written";
+            }
+        }
+        return out;
+    }
+
+  private:
+    day::Day m_day;
+    day::Moment m_moment = day::Moment::Night; ///< a game starts, and goes on, in the night (DESIGN 4)
+    photo::PhotoSpots m_spots;
+    photo::Viewfinder m_camera;
+    Place m_left;        ///< where she stood in the night as she entered the last photo from it
+    float m_held = 0.0f; ///< UNITS: seconds Tab has been held
+    std::filesystem::path m_path;
+};
+
+} // namespace dl
