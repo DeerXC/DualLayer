@@ -143,12 +143,12 @@ inline float ColumnGap(const Layout& l)
     return std::round(l.content.w * 0.05f);
 }
 
-/// Lays the lines of a page down the columns of `l` (l.columnWidth set): `rows[i]` the rows of line i, `keepNext[i]`
-/// that line i never ends a column (a heading), `indent` from the column's edge. With `more`, the lines past the last
+/// Lays the lines of a page down the columns of `l` (l.columnWidth set): `rows[i]` the rows of line i, `with[i]`
+/// how many rows after line i stay in its column (1 for a heading), `indent` from the column's edge. With `more`, the lines past the last
 /// column run on to the first column of a next sheet, and only the rows of `sheet` are placed; without it the page
 /// has one sheet and the lines past it are hidden. A line longer than a whole column is hidden alone.
 inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::string>>& rows,
-                 const std::vector<bool>& keepNext, float indent, bool more, int sheet)
+                 const std::vector<int>& with, float indent, bool more, int sheet)
 {
     const float gap = ColumnGap(l);
     const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
@@ -159,7 +159,7 @@ inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::stri
     for (std::size_t i = 0; i < rows.size(); ++i)
     {
         const int n = static_cast<int>(rows[i].size());
-        const int need = n + (keepNext[i] && i + 1 < rows.size() ? 1 : 0);
+        const int need = n + with[i];
         if (need > perColumn)
         {
             ++l.hidden; // longer than a whole column: no column of any sheet holds it, and the lines after it go on
@@ -269,13 +269,30 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     else if (shown.page == pages::Page::List)
     {
         std::vector<std::vector<std::string>> rows;
-        std::vector<bool> keepNext;
-        for (const pages::ListLine& line : shown.list)
+        std::vector<int> headingOnly; // a heading with its first name
+        std::vector<int> group;       // with all of its names
+        for (std::size_t i = 0; i < shown.list.size(); ++i)
         {
+            const pages::ListLine& line = shown.list[i];
             rows.push_back({line.heading ? text::Say(line.text.c_str()) : line.text});
-            keepNext.push_back(line.heading);
+            std::size_t end = i + 1;
+            while (end < shown.list.size() && !shown.list[end].heading)
+            {
+                ++end;
+            }
+            const int names = line.heading ? static_cast<int>(end - i) - 1 : 0;
+            headingOnly.push_back(std::min(names, 1));
+            group.push_back(names);
         }
-        detail::Flow(l, s.columns, rows, keepNext, 0.0f, false, 0);
+        // a group stays in one column where the whole list then still fits its sheet (not in a low window: 15 rows a column)
+        detail::Flow(l, s.columns, rows, group, 0.0f, false, 0);
+        if (l.hidden > 0)
+        {
+            l.rows.clear();
+            l.hidden = 0;
+            l.sheets = 1;
+            detail::Flow(l, s.columns, rows, headingOnly, 0.0f, false, 0);
+        }
         for (Placed& p : l.rows) // the names two cells in from their heading
         {
             if (!shown.list[p.line].heading)
@@ -292,8 +309,8 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
         {
             rows.push_back(WrapText(f.text, cells));
         }
-        const std::vector<bool> keepNext(rows.size(), false);
-        detail::Flow(l, s.columns, rows, keepNext, 2.0f * cell, true, shown.sheet);
+        const std::vector<int> with(rows.size(), 0);
+        detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, shown.sheet);
         if (shown.sheet >= l.sheets)
         {
             // the open sheet is past the last (a taller window, where the facts need fewer sheets): the last is placed
@@ -301,7 +318,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
             l.rows.clear();
             l.hidden = 0;
             l.sheets = 1;
-            detail::Flow(l, s.columns, rows, keepNext, 2.0f * cell, true, last);
+            detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, last);
         }
     }
     else if (shown.page == pages::Page::Album)

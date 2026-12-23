@@ -550,8 +550,8 @@ void TestFlowHidden()
     l.content.h = l.rowHeight * 3.0f;
     l.columnWidth = 100.0f;
     const std::vector<std::vector<std::string>> rows = {{"a", "b", "c", "d"}, {"e"}, {"f"}, {"g"}, {"h"}};
-    const std::vector<bool> keepNext(rows.size(), false);
-    dl::notepage::detail::Flow(l, 1, rows, keepNext, 0.0f, false, 0);
+    const std::vector<int> with(rows.size(), 0);
+    dl::notepage::detail::Flow(l, 1, rows, with, 0.0f, false, 0);
     CHECK(l.rows.size() == 3 && l.hidden == 2);
 }
 
@@ -570,6 +570,7 @@ void TestListFits(const Pages& loaded)
     asked[4].aspect = 2.0f;
     asked[5].aspect = 0.8f;
     bool fits = true;
+    bool whole = true;
     bool pixel = true;
     for (const NotebookSettings& settings : asked)
     {
@@ -592,11 +593,16 @@ void TestListFits(const Pages& loaded)
                                 settings.columns, settings.height, l.rows.size(), l.hidden);
                 }
                 fits = fits && all && HeadingsLead(l, shown);
+                for (std::size_t i = 0; h == 900.0f && i + 1 < l.rows.size(); ++i) // high enough: no group is split
+                {
+                    whole = whole && (shown.list[l.rows[i + 1].line].heading || l.rows[i + 1].box.y > l.rows[i].box.y);
+                }
                 CheckRows(l);
             }
         }
     }
     CHECK(fits);
+    CHECK(whole);
     CHECK(pixel);
 }
 
