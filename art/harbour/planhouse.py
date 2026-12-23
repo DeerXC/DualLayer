@@ -155,15 +155,15 @@ def eave_faces(house):
     return ("front", "back") if house.along else ("end0", "end1")
 
 
-def bands(b, Mm, house, face, length, top=None):
+def bands(b, Mm, house, face, length, top=None, doors=()):
     """The mouldings of a face (DESIGN 6.12, spec.PLAIN): a light stone base course from under the ground to `base` h over the pad, a string course at
     each floor over it, quoins at both ends, long and short in turn, and along an eave a simple cornice of steps over a band of the soft shadow under it. `top`: the height a broken head stands
-    whole to (B), with no cornice on it."""
+    whole to (B), with no cornice on it. `doors`: the doors of the face (from, to, the sill, the head), where the base course ends."""
     P = spec.PLAIN
     a, c = -length / 2, length / 2
     B, C, Q = P["base"], P["course"], P["quoin"]
     head = house.eave if top is None else top
-    b.box(Mm["base"], a - B["out"], c + B["out"], -B["out"], 0.0, house.foot - 0.3, house.pad + B["h"])
+    kit.base_course(b, Mm["base"], a - B["out"], c + B["out"], B["out"], house.foot - 0.3, house.pad + B["h"], doors)
     for level in range(1, house.storeys):
         z = house.floor(level)
         if z + C["h"] < head:
@@ -448,7 +448,8 @@ def build_house(house):
             else:
                 door(b, Mm, u, z, w, h, moment, wide=(kind == "store"))
         for face, (_fm, length) in faces.items():
-            bands(builders[face], Mm, house, face, length, top=None if wall_top(house, moment) == house.eave else wall_top(house, moment))
+            doors = [(u - w / 2, u + w / 2, z, z + h) for f, kind, u, z, w, h in placed if f == face and kind != "window"]
+            bands(builders[face], Mm, house, face, length, None if wall_top(house, moment) == house.eave else wall_top(house, moment), doors)
         if house.lamp is not None:
             face, u, level = house.lamp
             kit.wall_lamp(builders[face], Mm, u, house.floor(level) + opening_size("store")[1] + 0.6)

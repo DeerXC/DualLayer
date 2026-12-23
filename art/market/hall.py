@@ -86,7 +86,7 @@ def arcade(b, Mm, h, moment, rng):
     the passage's door at its back, the tall windows, a band at the upper floor and the lamp of the hall over the arch."""
     r = h.aw / 2
     spring = h.sq + h.ah
-    b.box(Mm["base"], -h.w / 2, h.w / 2, -0.04, 0.0, h.z0, h.sq + 0.6)
+    kit.base_course(b, Mm["base"], -h.w / 2, h.w / 2, 0.04, h.z0, h.sq + 0.6, [(-r, r, h.sq, spring)])
     for s in (-1, 1):
         b.box(Mm["stone"], s * (r + 0.1) - 0.35, s * (r + 0.1) + 0.35, -0.3, 0.1, h.sq, spring)
         for k in range(int(h.ah / 0.5)):                                 # the pilaster's courses, a hair proud of each other
@@ -101,7 +101,7 @@ def arcade(b, Mm, h, moment, rng):
         a = math.pi * k / 6
         b.tube(Mm["iron"], (0.0, 0.25, spring), (r * math.cos(a), 0.25, spring + r * math.sin(a)), 0.02, n=5)
     b.box(Mm["iron"], -r, r, 0.22, 0.28, spring - 0.03, spring + 0.03)
-    kit.plank_doors(b, Mm, Mm["door"], -r, r, h.d - 0.45, h.sq, h.sq + h.ah, random.Random(7))
+    kit.plank_doors(b, Mm, Mm["door"], -r, r, h.d - HS.PASSAGE_END - 0.05, h.sq, h.sq + h.ah, random.Random(7))
     ww, wh, sill = WIN
     k = 0
     for s in (-1, 1):

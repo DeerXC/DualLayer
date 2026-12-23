@@ -18,6 +18,7 @@ Z0 = SQ - 0.4                       # the foot of the arcade, under the square's
 FLOOR = U["floor"]
 TOP = FLOOR + U["wall"]
 AW, AH = H["arch"]
+PASSAGE_END = 0.85                  # UNITS: metres: the passage's shut door stands this far before the back of the building: the bank behind it reaches in under the wall
 
 
 def arcade():
@@ -52,7 +53,7 @@ def loggia():
 
 def passage_door():
     """The door at the back of the passage under the arch, shut: the passage is a dead end."""
-    return Block("wood", "passage door", CX - AW / 2, CX + AW / 2, Y1 - 0.4, Y1, SQ, SQ + AH)
+    return Block("wood", "passage door", CX - AW / 2, CX + AW / 2, Y1 - PASSAGE_END, Y1, SQ, SQ + AH)
 
 
 def committee_furniture(moment):

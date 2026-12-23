@@ -221,14 +221,14 @@ def store_front(b, M, house, arches, doors, rng, moment="A"):
     kit.wall_lamp(b, M, cu + r + 0.5, house.ground_h)
 
 
-def bands(b, M, house):
+def bands(b, M, house, gaps):
     """The mouldings of a front (6.12, spec.PLAIN), from end to end of the wall (up to the next house's wall, so that the row reads as one mass): the light
     stone base course, a string course at each floor, quoins only where a corner is free (on a shared wall none, or only above the lower neighbour's
-    eave), and a cornice over the painted shadow under the eave."""
+    eave), and a cornice over the painted shadow under the eave. `gaps`: its arches and doors (from, to, the sill, the head), where the base course ends."""
     P = spec.PLAIN
     B, C, Q = P["base"], P["course"], P["quoin"]
     u0, u1, h = house.u0, house.u1, house.h
-    b.box(M["base"], u0, u1, -B["out"], 0.0, -0.3, B["h"])
+    kit.base_course(b, M["base"], u0, u1, B["out"], -0.3, B["h"], gaps)
     for f in range(house.upper):
         z = house.ground_h + f * house.storey
         b.box(M["course"], u0, u1, -C["out"], 0.0, z - C["h"] / 2, z + C["h"] / 2)
@@ -274,7 +274,7 @@ def build_house(M, house):
             shop_front(b, Mm, house, arches, rng, moment)
         else:
             store_front(b, Mm, house, arches, doors, rng, moment)
-        bands(b, Mm, house)
+        bands(b, Mm, house, [(u - w / 2, u + w / 2, 0.0, top) for u, w, top in arches + doors])
         if moment == "B":
             b.box(Mm["base_tide"], house.u0, house.u1, -0.034, -0.03, 0.9, STORM)                            # the storm's line, darker under it
         h = house.h
@@ -347,7 +347,7 @@ def build_arch(M, A):
     for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
         b.box(M["stone"], s_ * r - (0.3 if s_ > 0 else 0), s_ * r + (0.3 if s_ < 0 else 0), -0.03, 0.0, foot - 0.2, foot + 1.2)
     B, C, Q = P["base"], P["course"], P["quoin"]
-    b.box(M["base"], -inner, inner, -B["out"], 0.0, plan.ARCH_ZBOT, foot + B["h"])
+    kit.base_course(b, M["base"], -inner, inner, B["out"], plan.ARCH_ZBOT, foot + B["h"], [(-r, r, plan.ARCH_ZBOT, crown)])
     if crown + 0.5 < top - 0.15:
         b.box(M["course"], -wide[-1], wide[1], -C["out"], 0.0, crown + 0.32, crown + 0.32 + C["h"])     # a string course over the crown, where there is room
     for side in (-1, 1):

@@ -25,6 +25,7 @@ from mathutils import Vector
 
 import kit
 from island import land
+from island.solids import hall as HALL
 
 ROOT = Path(__file__).resolve().parents[2]
 BLOCKOUT = ROOT / "build" / "art" / "market_blockout.glb"      # tools/harbour.ps1 -Area market writes it before the art is built
@@ -34,7 +35,7 @@ PROUD = (0.30, 0.20, 0.04)         # how far a bed stands out of the plan's face
 LEAN = 0.8                         # the share of that lost across the bed: a leaning bed at its top, an overhanging one at its foot, so beds side by side face the light differently
 FLAT = math.radians(4.0)           # faces of one band whose planes differ by less than this are merged before the beds are pushed out
 ROCK = ((0.86, 0.80, 0.68), (0.54, 0.49, 0.42), (0.74, 0.67, 0.55))      # the beds: pale limestone, a dark bed, a warm middle one
-LEDGE = (0.30, 0.28, 0.25)         # the seams and the faces between two beds (the ledges' fronts and undersides)
+LEDGE = (0.42, 0.38, 0.33)         # the seams and the faces between two beds (the ledges' fronts and undersides)
 
 
 def blockout_tris(name):
@@ -108,12 +109,22 @@ def profile(k, c):
     return 1.0 - LEAN * (t if k % 2 == 0 else 1.0 - t)
 
 
+def clear_of_hall(bm):
+    """Takes away what of the bank lies inside the market hall: the plan's bank runs on under the building, and its foot stood in the passage before the shut door."""
+    x0, x1, y0, y1 = HALL.X0 + 0.2, HALL.X1 - 0.2, HALL.Y0 + 0.2, HALL.Y1 - 0.2      # to the middle of the walls (0.4 m)
+    for co, no in (((x0, 0, 0), (1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, 1, 0)), ((0, y1, 0), (0, 1, 0))):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector(co), plane_no=Vector(no), dist=1e-4)
+    inside = [f for f in bm.faces if x0 < f.calc_center_median().x < x1 and y0 < f.calc_center_median().y < y1]
+    bmesh.ops.delete(bm, geom=inside, context="FACES")
+
+
 def rock(moment):
     """The rock faces of the area in one moment: cut on the planes of the beds and of their seams, each band's faces pushed out along their normal (a bed
     by its own amount, a seam back into the rock), the sides that the push opens between two bands left as the ledges."""
     tris = np.concatenate([blockout_tris("rock_AB"), blockout_tris("steep_AB")])
     bm = from_tris(tris)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    clear_of_hall(bm)
     no = Vector((CLIFF["dip"], 0.0, 1.0)).normalized()                            # the normal of the planes z + dip x = constant
     lo, hi = min(level(v.co) for v in bm.verts), max(level(v.co) for v in bm.verts)
     for k in range(int(math.floor(lo / CLIFF["bed"])), int(math.floor(hi / CLIFF["bed"])) + 1):

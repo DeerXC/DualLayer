@@ -410,6 +410,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The day ferry of noon, coming alongside outside the mole, the first prop of one state in the batch and the solid of its state (2026-12-23; DESIGN 5.1, `parts/ferry.py`, `spec.py` DAY_FERRY).
 - The weight of the keyed motion solved as it is cooked, arms that swing with a fall, a landing and a brake, and a bent forearm that no longer grows (2026-12-24; ARCHITECTURE Skinned characters, `tools/skin/dynamics.py`, `render/ArmSway.h`).
 - Pleats that no longer cut through each other in a turn, and a bent arm that drives in the run (2026-12-24; ARCHITECTURE Skinned characters, `tools/skin/skirt.py`).
+- The stone base course ends at every door and arch: it stood 0.7 m high across the public stair, the hall's passage and the doors of the houses (2026-12-24; DESIGN 6.12, `art/harbour/kit.py` base_course).
 
 ## m1-models (done, 2026-11-17)
 

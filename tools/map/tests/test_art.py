@@ -443,7 +443,9 @@ class ArtTest(unittest.TestCase):
 
     def test_art_rock_meets_the_ground(self):
         """The rock the art draws reaches the ground the art draws (DESIGN 7.13): the plan's two kinds of ground share a line of corners, and each of them lies on an
-        edge of the drawn rock (art/market/terrain.py pushes no bed out there), so a bake of one without the other leaves a hole that this finds."""
+        edge of the drawn rock (art/market/terrain.py pushes no bed out there), so a bake of one without the other leaves a hole that this finds. Not inside the market
+        hall, where the art draws no rock (clear_of_hall)."""
+        from island.solids import hall
         from island import ground as G
         from scipy.spatial import cKDTree
         t, _blds = world.build_world()
@@ -451,6 +453,7 @@ class ArtTest(unittest.TestCase):
         inside, rock = world.in_art_ground(gv.mean(axis=1)), G.drawn_as_rock(G.kinds(t), gv)
         gentle, steep = gv[inside & ~rock].reshape(-1, 3), gv[inside & rock].reshape(-1, 3)
         line = np.unique(gentle[cKDTree(steep).query(gentle)[0] < 1e-6], axis=0)
+        line = line[~((line[:, 0] > hall.X0) & (line[:, 0] < hall.X1) & (line[:, 1] > hall.Y0) & (line[:, 1] < hall.Y1))]
         tris = np.concatenate([m.positions[m.indices] for area in spec.ART.values() if area["ground"] for name, meshes, _ao in art.baked(ROOT / area["baked"])
                                if name == "rock" for m in meshes]).astype(np.float64)
         a = tris.reshape(-1, 3)

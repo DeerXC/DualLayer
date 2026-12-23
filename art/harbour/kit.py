@@ -202,6 +202,25 @@ def arch_ring(b, M, cu, w, spring, rng, keystone=True, foot=0.9):
         b.box(M["paint"], cu - 0.16, cu + 0.16, -0.06, 0.0, spring + r - 0.05, spring + r + 0.3)
 
 
+def base_course(b, mat, u0, u1, out, foot, top, gaps=()):
+    """The stone base course of a wall from u0 to u1, `out` proud of it, from `foot` up to `top`. It ends at each door and arch, `gaps` (from, to, the heights
+    of its sill and its head), and goes on under the sill and over the head: one box along the whole wall stood across them."""
+    at = u0
+    for a, c, sill, head in sorted(gaps):
+        a, c = max(a, at), min(c, u1)
+        if sill >= top or c <= a:
+            continue
+        if a > at:
+            b.box(mat, at, a, -out, 0.0, foot, top)
+        if sill > foot:
+            b.box(mat, a, c, -out, 0.0, foot, sill)
+        if head < top:                                                       # a door to a lower street, under a house on a slope
+            b.box(mat, a, c, -out, 0.0, head, top)
+        at = c
+    if u1 > at:
+        b.box(mat, at, u1, -out, 0.0, foot, top)
+
+
 def wall_lamp(b, M, u, g):
     """A lantern on an iron arm over a door, its foot at g - 0.5 on the wall."""
     b.tube(M["iron"], (u, -0.02, g - 0.5), (u, -0.6, g - 0.4), 0.02)

@@ -128,7 +128,7 @@ def walked_house(M, H, reveal, win_w):
     b.box(M["stone"], -r - 0.05, r + 0.05, -0.2, dv, PAD - 0.05, PAD + 0.02)                           # a worn stone sill through the arch
     PL = spec.PLAIN
     B, C, Q = PL["base"], PL["course"], PL["quoin"]
-    b.box(M["base"], -w / 2, w / 2, -B["out"], 0.0, FOOT + 0.3, PAD + B["h"])
+    kit.base_course(b, M["base"], -w / 2, w / 2, B["out"], FOOT + 0.3, PAD + B["h"], [(-r, r, PAD - 0.05, spring + r)])
     for f in range(1, H.storeys):                                                                        # a string course at each floor
         z = PAD + f * gh
         b.box(M["course"], -w / 2, w / 2, -C["out"], 0.0, z - C["h"] / 2, z + C["h"] / 2)
@@ -183,7 +183,7 @@ def shed(M, S):
     kit.plank_doors(b, M, M["trim"], -r, r, 0.30, PAD, spring + r, rng)
     kit.arch_ring(b, dict(M, paint=M["stone"]), 0.0, aw, spring, rng, foot=PAD)
     b.box(M["stone"], -r - 0.1, r + 0.1, -0.22, 0.32, PAD - 0.05, PAD + 0.03)
-    b.box(M["base"], -w / 2, w / 2, -spec.PLAIN["base"]["out"], 0.0, FOOT + 0.3, PAD + spec.PLAIN["base"]["h"])
+    kit.base_course(b, M["base"], -w / 2, w / 2, spec.PLAIN["base"]["out"], FOOT + 0.3, PAD + spec.PLAIN["base"]["h"], [(-r, r, PAD - 0.05, spring + r)])
     b.box(M["stone"], -w / 2 - 0.04, w / 2 + 0.04, -0.05, 0.0, top - 0.2, top)                          # the band along the roof's edge, its top the roof's
     for s in (-1, 1):
         b.box(M["stone"], min(s * w / 2, s * (w / 2 + 0.04)), max(s * w / 2, s * (w / 2 + 0.04)), 0.0, d, top - 0.2, top)
