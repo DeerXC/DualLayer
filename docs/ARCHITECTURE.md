@@ -651,7 +651,7 @@ The trees, the shrubs, the flowers and the climbers (DESIGN 6.13) are instances:
 - Culled: the plants of a prototype are sorted into the squares of the static batch's size (`SortPlants`), so `VisibleCells` and `DrawRuns` of `render/Culling.h` serve them with ranges of plants in place of indices. The box of a square is wider than its plants by the most the wind can move them (`SwayOf` in `render/Plants.h`).
 - Order: the solid parts of every prototype first (wood and core), then the cards, so the depth of the cores turns away what is behind them.
 - Edges: the alpha of the leaf picture by alpha-to-coverage (Materials); the leaves of a card seen edge on shrink to nothing. The mips are made by `LeafMips`: the mean of a level loses thin leaves, so its alpha is scaled until each tile has the share of leaf of the picture itself.
-- Near: the wood and the cores of the squares within 2.2 m of the eye are drawn by `PSPlantNear`, which gives their share of the samples as a card does; the others keep the plain shader and the early depth test.
+- Near: the wood and the cores of the squares within 2.5 m of the eye are drawn by `PSPlantNear`, which gives their share of the samples as a card does; the others keep the plain shader and the early depth test.
 - Shadow: both parts are drawn into the map, the cards cut by the picture. A pixel of a card looks the map up `PLANT_CLEAR` metres out of the crown, or the leaves beside it would speckle it.
 - Tested: `tests/test_plants.cpp`; the counts, the crowns and the lines of sight in `tools/map/tests/test_island.py`.
 

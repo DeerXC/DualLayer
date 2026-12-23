@@ -67,21 +67,24 @@ struct PlantExtent
     float reach = 0.0f; ///< from the axis
     float low = 0.0f;
     float high = 0.0f;
+    float crown = 0.0f; ///< where its leaves begin
 };
 
 inline PlantExtent ExtentOf(const PlantShape& shape)
 {
     PlantExtent e;
+    e.crown = 1.0e9f;
     for (const PlantVertex& v : shape.vertices)
     {
         e.reach = std::max(e.reach, std::sqrt(v.position[0] * v.position[0] + v.position[2] * v.position[2]));
         e.low = std::min(e.low, v.position[1]);
         e.high = std::max(e.high, v.position[1]);
+        e.crown = v.leaf >= 1.0f ? std::min(e.crown, v.position[1]) : e.crown;
     }
     return e;
 }
 
-constexpr float kPlantWhole = 2.2f; ///< UNITS: metres: nearer to the eye a plant fades, its core first. KEEP IN SYNC: CORE_WHOLE of shaders/plants.hlsli
+constexpr float kPlantWhole = 2.5f; ///< UNITS: metres: nearer to the eye a plant fades, its core first. KEEP IN SYNC: CORE_WHOLE of shaders/plants.hlsli
 
 // The most the wind does to a plant, in a wind of 1. KEEP IN SYNC: WIND_LEAN, WIND_SWING and WIND_FLUTTER of shaders/wind.hlsli (tests/test_plants.cpp moves plants
 // with the shader's own functions and checks that none leaves its box).
@@ -110,7 +113,7 @@ inline void SortPlants(PlantShape& shape, float size)
     {
         return;
     }
-    const auto [reach, low, high] = ExtentOf(shape);
+    const PlantExtent extent = ExtentOf(shape);
     const auto square = [size](const PlantInstance& p)
     {
         const auto along = [size](float x) { return size > 0.0f ? static_cast<int>(std::floor(x / size)) : 0; };
@@ -122,10 +125,10 @@ inline void SortPlants(PlantShape& shape, float size)
     {
         const PlantInstance& p = shape.plants[i];
         const float scale = p.greenA[3];
-        const PlantSway sway = SwayOf(reach * scale, high * scale);
-        const float round = reach * scale + sway.side;
-        const float lo[3] = {p.place[0] - round, p.place[1] + low * scale - sway.rise, p.place[2] - round};
-        const float hi[3] = {p.place[0] + round, p.place[1] + high * scale + sway.rise, p.place[2] + round};
+        const PlantSway sway = SwayOf(extent.reach * scale, extent.high * scale);
+        const float round = extent.reach * scale + sway.side;
+        const float lo[3] = {p.place[0] - round, p.place[1] + extent.low * scale - sway.rise, p.place[2] - round};
+        const float hi[3] = {p.place[0] + round, p.place[1] + extent.high * scale + sway.rise, p.place[2] + round};
         if (i == 0 || square(p) != square(shape.plants[i - 1]))
         {
             BatchCell cell;

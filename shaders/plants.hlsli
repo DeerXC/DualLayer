@@ -1,6 +1,6 @@
 // plants.hlsli - the plants of the island (docs/DESIGN.md 6.13): a prototype drawn many times, each copy moved by its row of the instance stream (render/Plants.h).
 // Stream:    slot 0 the corners of the prototype (PlantVertex), slot 1 one row for each plant (PlantInstance); render/ModelsPlants.cpp draws them.
-// Object:    `color` the colour of the wood in the moment drawn, `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point; `params.y` the radius of the
+// Object:    `color` the colour of the wood in the moment drawn and in its w the height the crown begins at (metres at size 1), `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point; `params.y` the radius of the
 //            prototype's crown (metres), `params.z` 1 for a crown much taller than it is wide,
 //            -1 for a climber, `params.w` the prototype's height (metres).
 // Flowers:   a card or a part of the core whose `leaf` is 2 or more takes the colour of the flowers in place of the green: masses of colour in the crown, no single petals.
@@ -17,6 +17,9 @@
 // Near:      between PLANT_WHOLE and PLANT_NEAR from the eye a plant fades, so a crown the camera backs into never fills the picture: the core first, then on the cards the cut of the
 //            alpha rises and the leaves shrink away; the wood and the core have no alpha, so PSPlantNear gives their share of the pixel's samples, with a pattern over the pixels between
 //            the few steps that four samples have. It is a shader of its own: with alpha-to-coverage on, the depth test comes after the shading. The shadow does not fade.
+//            The core goes farther off than the leaves, by the way they stand before it, or it would show bare. The boughs in the crown go with the core; the trunk
+//            under it stands while the walker only passes a tree. Once the eye is in the crown (PlantOpen) all its wood and its core go together: wood without leaves
+//            before the camera would read as a stump.
 // Wind:      the corner is moved by wind.hlsli before it is drawn, in the picture and in the shadow map alike, by the time and the wind of the frame.
 // Needs:     scenelight.hlsli, atmosphere.hlsli and wind.hlsli first, cbuffer Object, sceneSampler (s1). KEEP IN SYNC: the two structs of src/render/Plants.h.
 #ifndef DL_PLANTS_HLSLI
@@ -29,8 +32,11 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define TIED_SWING 0.35  // a climber swings by this part of what a crown in the open does: a wall is behind it
 #define PLANT_NEAR 0.8    // UNITS: metres from the eye: nearer than this nothing of a plant is drawn ...
 #define PLANT_WHOLE 1.8   // ... and from here all of it
-#define CORE_NEAR 1.8     // the same two for the core: it goes before the leaves over it, or it would show as a shell
-#define CORE_WHOLE 2.2    // KEEP IN SYNC: render/Plants.h kPlantWhole
+#define WOOD_NEAR 0.3     // the same two for wood the eye passes: it goes only just before the eye goes through it
+#define WOOD_WHOLE 0.7
+#define OPEN_EDGE 0.4     // UNITS: metres: the wood and the core go over this way into the crown
+#define CORE_NEAR 2.0     // the same two for the core and the boughs
+#define CORE_WHOLE 2.5    // KEEP IN SYNC: render/Plants.h kPlantWhole
 #define PLANT_CLEAR 0.55 // UNITS: metres
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
@@ -68,6 +74,8 @@ struct VSPlantOut
     float3 tone : TEXCOORD2;
     float2 skyLeaf : TEXCOORD3;
     float2 picture : TEXCOORD4;
+    nointerpolation float open : TEXCOORD5; // 1: the eye is in the crown of this plant
+    float bough : TEXCOORD6; // 1: in the crown (its core or a bough), 0: the trunk under it
 };
 
 // A vector of the prototype turned about Y as the plant stands.
@@ -76,6 +84,14 @@ float3 PlantTurn(float3 p, float yaw)
     const float c = cos(yaw);
     const float s = sin(yaw);
     return float3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+}
+
+// How far the eye is into the crown of the plant at `foot`: 0 outside, 1 from OPEN_EDGE inside its side and its underside on.
+float PlantOpen(float3 foot, float size)
+{
+    const float side = params.y * size - distance(eye.xz, foot.xz);
+    const float under = eye.y - (foot.y + color.w * size);
+    return saturate(min(side, under) / OPEN_EDGE);
 }
 
 VSPlantOut VSPlant(VSPlantIn input)
@@ -106,6 +122,8 @@ VSPlantOut VSPlant(VSPlantIn input)
     output.tone = lerp(color.rgb, (petal ? flower : green) * (card ? 1.0 : CORE_VALUE), crown);
     output.skyLeaf = float2(input.skyLeaf.x, crown);
     output.picture = input.picture;
+    output.open = PlantOpen(input.place.xyz, input.greenA.w);
+    output.bough = max(crown, smoothstep(color.w - 0.1, color.w + 0.1, input.position.y));
     return output;
 }
 
@@ -175,8 +193,9 @@ float4 PSPlantNear(VSPlantOut input) : SV_Target
 {
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     const float pattern = frac(52.9829189 * frac(dot(input.position.xy, float2(0.06711056, 0.00583715)))); // (interleaved gradient noise, Jimenez 2014)
-    const float core = smoothstep(CORE_NEAR, CORE_WHOLE, distance(input.worldPosition, eye));
-    const float covered = saturate((input.skyLeaf.y > 0.5 ? core : PlantNear(input.worldPosition)) * 1.25 - 0.25 * pattern);
+    const float metres = distance(input.worldPosition, eye);
+    const float whole = lerp(smoothstep(WOOD_NEAR, WOOD_WHOLE, metres), smoothstep(CORE_NEAR, CORE_WHOLE, metres), input.bough);
+    const float covered = saturate(whole * (1.0 - input.open) * 1.25 - 0.25 * pattern);
     clip(covered - 0.01);
     return float4(PlantShade(input, input.tone, ndlWidth), covered);
 }
@@ -189,10 +208,12 @@ float4 PSLeaf(VSPlantOut input) : SV_Target
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     // a card seen edge on is a blade of stretched leaves: the cut rises there and its leaves shrink to nothing (the card's true normal, from its own plane)
     const float3 plane = normalize(cross(ddx(input.worldPosition), ddy(input.worldPosition)));
-    // beside the eye the cut goes well past 1, or the steep edge of a leaf would stay as a dotted line
-    const float cut = lerp(1.05, 0.5, smoothstep(0.12, 0.36, abs(dot(plane, normalize(input.worldPosition - eye))))) + 1.1 * (1.0 - PlantNear(input.worldPosition));
-    const float covered = saturate((leaf.a - cut) / max(fwidth(leaf.a), 1.0e-4) + 0.5);
-    clip(min(covered, PlantNear(input.worldPosition) - 0.04) - 0.01); // a pixel with no leaf in it is not lit
+    // beside the eye the cut goes past 1, and what is left there, the steep edges of the leaves as dotted lines, goes with `left`
+    const float near = PlantNear(input.worldPosition);
+    const float left = smoothstep(0.52, 0.64, near);
+    const float cut = lerp(1.05, 0.5, smoothstep(0.12, 0.36, abs(dot(plane, normalize(input.worldPosition - eye))))) + 1.1 * (1.0 - near);
+    const float covered = saturate((leaf.a - cut) / max(fwidth(leaf.a), 1.0e-4) + 0.5) * left;
+    clip(covered - 0.01); // a pixel with no leaf in it is not lit
     return float4(PlantShade(input, input.tone * leaf.rgb, ndlWidth), covered);
 }
 

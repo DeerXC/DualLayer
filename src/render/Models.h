@@ -530,7 +530,7 @@ class Models
         float radius = 0.0f; ///< UNITS: metres: the farthest a corner lies from the axis
         float height = 0.0f; ///< UNITS: metres
         float tall = 0.0f;   ///< 1: a spindle, over twice as high as it is wide (the cypress); 0: the rest
-        DirectX::XMFLOAT4 woodA{};
+        DirectX::XMFLOAT4 woodA{}; ///< w: the height the crown begins at (metres)
         DirectX::XMFLOAT4 woodB{};
         std::vector<BatchCell> cells; ///< the squares and their ranges of plants
     };

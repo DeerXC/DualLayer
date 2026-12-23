@@ -614,7 +614,7 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 - They grow where the art has made the pot, the box or the wall for them, clear of doors, windows and signs; the few by hand each stand against a drawn wall (`test_island.py`).
 - The storm has torn them: in B one card of leaves in ten is gone, and half of the petals show the green under them. The crowns of the trees lose the same leaves.
 - In the storm a crown leans down the wind all the time and swings about that lean, its leaves are darker and those that look up mirror a little of the sky. No model of its own: a broken tree would have to be broken in the calm of the ending too.
-- A plant that comes nearer to the eye than 1.8 m fades and is gone at 0.8 m, wood and leaves, the core just before them, since the camera behind the walker backs into crowns and a leaf there would cover half the picture. Its shadow stays.
+- The camera behind the walker backs into crowns, and a leaf there would cover half the picture. So the leaves fade from 1.8 m to 0.8 m, the core and the boughs under them farther out, or they would stand bare. Once the eye is in a crown all its wood is gone; the trunk of a tree the walker only passes stays. The shadow does not fade.
 - For a slow GPU `grass_quality` in the config draws a part of the tufts, wider and nearer to the eye. The trees and the flowers keep to one quality, because they hold the picture together.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 
