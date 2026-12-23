@@ -97,6 +97,7 @@ struct Gpu
         float landWeight = 0.0f;    ///< 0 .. 1
         float bodySpeed = 0.0f;     ///< UNITS: m/s: the body's speed on the ground (Player::WalkSpeedNow), unsmoothed
         float wishSpeed = 0.0f;     ///< UNITS: m/s the keys ask for (Player::WishSpeed; 0: no key)
+        bool squatting = false;     ///< the knees bend for a jump out of a stand (Player::Squat)
         float brakeLeft = 0.0f;     ///< UNITS: metres the brake still takes the body (Player::BrakeLeft)
         bool turningBack = false;   ///< the keys point back while the body brakes (Player::TurningBack)
         Vec3 feet{};                ///< where the model stands (the shown feet)

@@ -11,7 +11,7 @@
 # edge FROM[,FROM..]|* TO fade=SECONDS [CONDITION..]  every frame the first edge whose conditions all hold is taken
 #   grounded, jumping, back (keys against the motion), shift (a still body's turn to change legs), done (the
 #   clip has ended), fits (the brake is no longer than the clip): 0 or 1; air: seconds off the ground; land: the
-#   landing's weight; speed, last (the speed the frame before), wish (what the keys ask for): m/s
+#   landing's weight; squat (the knees bend for a jump out of a stand): 0 or 1; speed, last (the speed the frame before), wish (what the keys ask for): m/s
 #   stance (the leg stood on), foot (the foot landing nearest in the gait), behind (the foot behind the body): 0 left, 1
 #   right; quarter: the gait's key pose nearest, 0 the left foot lands, 1 the right passes, 2 the right lands, 3 the left
 #   passes
@@ -31,6 +31,7 @@ node shift_l     clip=shift_l     clock=time   stance=r
 node shift_r     clip=shift_r     clock=time   stance=l
 node jump_l      clip=jump_l      clock=air    phase=0.5 ik=0
 node jump_r      clip=jump_r      clock=air    phase=0.0 ik=0
+node squat       clip=squat       clock=time
 node jump_up     clip=jump_up     clock=air    phase=0.0 ik=0
 node landing     clip=-           clock=gait   dip=1
 
@@ -40,9 +41,10 @@ group turn   turn_l,turn_r
 group shift  shift_l,shift_r
 group jump   jump_l,jump_r,jump_up
 group moving ground,start
-group feet   ground,landing,start,stop,turn,shift
+group feet   ground,landing,start,stop,turn,shift,squat
 
 # off the ground and back, before anything on it: the leg behind is the one that pushes
+edge squat       jump_up fade=0.05 grounded=0 jumping=1
 edge feet        jump_up fade=0.06 grounded=0 jumping=1 last<1.5
 edge feet        jump_l  fade=0.08 grounded=0 jumping=1 behind=0
 edge feet        jump_r  fade=0.08 grounded=0 jumping=1 behind=1
@@ -50,6 +52,8 @@ edge feet        jump_l  fade=0.18 grounded=0 air>=0.12 behind=0
 edge feet        jump_r  fade=0.18 grounded=0 air>=0.12 behind=1
 edge jump        landing fade=0.06 grounded=1
 edge landing     ground  fade=0.15 land<0.05
+edge ground,landing,stop,shift squat fade=0.05 squat=1
+edge squat       ground  fade=0.15 squat=0
 # running: back the other way, or to a stop by the foot that comes next
 edge moving      turn_l  fade=0.10 grounded=1 back=1 speed>=3.0 foot=0
 edge moving      turn_r  fade=0.10 grounded=1 back=1 speed>=3.0 foot=1

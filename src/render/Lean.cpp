@@ -63,6 +63,7 @@ LeanSettings Clamped(const LeanSettings& s)
     c.bankGain = Held(s.bankGain, 0.0f, 2.0f, d.bankGain);
     c.pitchGain = Held(s.pitchGain, 0.0f, 2.0f, d.pitchGain);
     c.fold = Held(s.fold, 0.0f, 5.0f, d.fold);
+    c.open = Held(s.open, 0.0f, 4.0f, d.open);
     c.bankMax = Held(s.bankMax, 0.0f, 0.6f, d.bankMax);
     c.pitchMax = Held(s.pitchMax, 0.0f, 0.6f, d.pitchMax);
     c.frequency = Held(s.frequency, 1.0f, 40.0f, d.frequency);
@@ -78,6 +79,7 @@ LeanSettings ReadLeanSettings(const Config& config)
     s.bankGain = config.GetFloat("motion", "lean_bank_gain", s.bankGain);
     s.pitchGain = config.GetFloat("motion", "lean_pitch_gain", s.pitchGain);
     s.fold = config.GetFloat("motion", "landing_fold", s.fold);
+    s.open = config.GetFloat("motion", "landing_open", s.open);
     s.bankMax = config.GetFloat("motion", "lean_bank_max", s.bankMax);
     s.pitchMax = config.GetFloat("motion", "lean_pitch_max", s.pitchMax);
     s.frequency = config.GetFloat("motion", "lean_frequency", s.frequency);
@@ -105,6 +107,8 @@ bool Lean::Set(const SkinModel& model, const LeanSettings& settings)
     m_upperChest = FindJoint(model, "upperChest");
     m_neck = FindJoint(model, "neck");
     m_head = FindJoint(model, "head");
+    m_arms[0] = FindJoint(model, "leftUpperArm");
+    m_arms[1] = FindJoint(model, "rightUpperArm");
     Restart();
     return Ready();
 }
@@ -116,6 +120,7 @@ void Lean::Restart()
     m_pitchTarget = 0.0f;
     m_bank = LeanSpring{};
     m_pitch = LeanSpring{};
+    m_open = LeanSpring{};
 }
 
 void Lean::Update(float speed, float yaw, float dt, float weight, float sunk)
@@ -144,11 +149,12 @@ void Lean::Update(float speed, float yaw, float dt, float weight, float sunk)
     // 3. the springs follow
     m_bank.Step(m_bankTarget, m_s.frequency, m_s.damping, dt);
     m_pitch.Step(m_pitchTarget, m_s.frequency, m_s.damping, dt);
+    m_open.Step(m_s.open * sunk, 2.0f * m_s.frequency, 1.0f, dt); // sooner than the back: clear of the thighs as they bend
 }
 
 void Lean::Apply(const SkinModel& model, ClipPose& pose) const
 {
-    if (!Ready() || (m_bank.x == 0.0f && m_pitch.x == 0.0f))
+    if (!Ready() || (m_bank.x == 0.0f && m_pitch.x == 0.0f && m_open.x == 0.0f))
     {
         return;
     }
@@ -163,6 +169,17 @@ void Lean::Apply(const SkinModel& model, ClipPose& pose) const
     const float keep = -0.5f * m_s.headKeep;
     TurnInModelSpace(rest, pose, m_neck, keep * m_bank.x, keep * m_pitch.x);
     TurnInModelSpace(rest, pose, m_head, keep * m_bank.x, keep * m_pitch.x);
+    // 5. the arms, after their own turn, so round the axis ahead of the chest however they hang (as TurnFigure the hips)
+    const float ahead[3] = {0.0f, 0.0f, 1.0f};
+    for (int side = 0; side < 2; ++side)
+    {
+        if (m_arms[side] >= 0)
+        {
+            Quat& turn = pose.turns[static_cast<std::size_t>(m_arms[side])];
+            const Affine out = dl::TurnInModelSpace(model, m_arms[side], ahead, side == 0 ? -m_open.x : m_open.x);
+            turn = AffineToQuat(Compose(QuatToAffine(turn), out));
+        }
+    }
 }
 
 } // namespace dl

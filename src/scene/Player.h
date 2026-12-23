@@ -18,6 +18,7 @@
 //            body that is slower than its wish builds speed twice as fast as it bends (a jump from a stand gets
 //            somewhere). Keys let go in the air do not stop the body: the air only drags a little. A landing keeps
 //            about four fifths of the speed. Coyote time: a jump still works for 0.08 s after the body left an edge;
+//            a body that stands bends its knees for 0.07 s before it jumps, one that moves jumps at once;
 //            jump buffer: a jump pressed 0.12 s before the landing happens at the landing. A fall of more than 2.6 m
 //            costs a short recovery (slow walk, no sprint); every landing leaves a `LandWeight` that the figure and
 //            the camera show. The body also tells the figure when it has just left the ground (`Launch`) and when
@@ -75,7 +76,7 @@ class Player
         float eyeHeight = 1.55f;       ///< UNITS: metres, from the feet to the eye (the camera)
         float sprintMultiplier = 1.6f; ///< ground speed multiplier when sprint is held
         float walkSpeed = 4.4f;        ///< UNITS: metres per second (a jog: the body's usual pace)
-        float strollSpeed = 0.85f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
+        float strollSpeed = 0.95f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
         float stopSeconds = 0.24f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.53 m)
         // UNITS: m/s^2 of steering in the air (a jump is committed: a third of the ground)
@@ -86,6 +87,7 @@ class Player
         float gravity = 27.5f;          ///< UNITS: m/s^2 while rising (the top after sqrt(2h / g) = 0.33 s for 1.5 m)
         float fallGravityScale = 1.25f; ///< gravity is this many times stronger while the body falls (1.2 .. 1.6)
         float jumpHeight = 1.5f;        ///< UNITS: metres that the feet rise in the jump (one height)
+        float squatSeconds = 0.07f;     ///< UNITS: seconds a body that stands bends its knees before it jumps (0: none)
         float stepHeight = 0.45f;       ///< UNITS: metres the body walks up without a jump (0 .. 0.6; 0: no step)
     };
 
@@ -131,6 +133,7 @@ class Player
         m_s.gravity = Clamp(Finite(settings.gravity, defaults.gravity), 1.0f, 100.0f);
         m_s.fallGravityScale = Clamp(Finite(settings.fallGravityScale, defaults.fallGravityScale), 1.0f, 4.0f);
         m_s.jumpHeight = Clamp(Finite(settings.jumpHeight, defaults.jumpHeight), 0.0f, 5.0f);
+        m_s.squatSeconds = Clamp(Finite(settings.squatSeconds, defaults.squatSeconds), 0.0f, 0.3f);
         m_s.stepHeight = Clamp(Finite(settings.stepHeight, defaults.stepHeight), 0.0f, 0.6f);
     }
 
@@ -259,6 +262,9 @@ class Player
     {
         return m_landWeight;
     }
+
+    /// A body that stands bends its knees before its jump (Settings::squatSeconds). Drawn only.
+    bool Squatting() const { return m_squat > 0.0f; }
 
     /// 1 .. 0 over 0.14 s after the feet left the ground by a jump (0 otherwise): the figure pushes off with straight
     /// legs and then draws them up. Drawn only.
@@ -409,6 +415,7 @@ class Player
     static constexpr float kMaxFallSpeed = 40.0f; // UNITS: metres per second
     static constexpr float kCoyoteSeconds = 0.08f;
     static constexpr float kMinBrake = 1.0f; // UNITS: m/s^2: a brake from almost no speed still ends
+    static constexpr float kStanding = 0.5f; // UNITS: m/s: slower than this the body stands
     static constexpr float kJumpBufferSeconds = 0.12f;
     static constexpr float kLandWeightSeconds = 0.42f; // UNITS: seconds for LandWeight to fall from 1 to 0
     static constexpr float kLaunchSeconds = 0.14f;     // UNITS: seconds of the push-off pose after a jump
@@ -453,6 +460,7 @@ class Player
         m_grounded = false;
         m_coyote = 0.0f;
         m_jumpBuffer = 0.0f;
+        m_squat = 0.0f;
         m_jumping = false;
         m_airSeconds = 0.0f;
         m_wish = {};
@@ -713,7 +721,22 @@ class Player
         bool jumpedNow = false;
         m_coyote = m_coyote > h ? m_coyote - h : 0.0f;
         m_jumpBuffer = m_jumpBuffer > h ? m_jumpBuffer - h : 0.0f;
-        if (m_jumpBuffer > 0.0f && m_coyote > 0.0f && jumpSpeed > 0.0f)
+        bool jumps = m_jumpBuffer > 0.0f && m_coyote > 0.0f && jumpSpeed > 0.0f;
+        // a jump out of a stand bends the knees first: straight legs that are in the air a frame later have no weight. A
+        // body that moves has its stride for that and jumps at once
+        if (m_squat > 0.0f)
+        {
+            m_squat -= h;
+            jumps = m_squat <= 0.0f && m_coyote > 0.0f;
+            m_squat = m_coyote > 0.0f ? (std::max)(m_squat, 0.0f) : 0.0f; // the ground went away: no jump
+        }
+        else if (jumps && m_grounded && m_wishSpeed <= 0.0f && WalkSpeedNow() < kStanding && m_s.squatSeconds > 0.0f)
+        {
+            m_squat = m_s.squatSeconds;
+            m_jumpBuffer = 0.0f;
+            jumps = false;
+        }
+        if (jumps)
         {
             m_vy = jumpSpeed;
             m_jumpBuffer = 0.0f;
@@ -882,6 +905,7 @@ class Player
     float m_coyote = 0.0f;
     int m_lastLayer = -1; ///< the moment of the last Update (a switch takes the coyote time away)
     float m_jumpBuffer = 0.0f;
+    float m_squat = 0.0f; ///< UNITS: seconds left of the bend of the knees before a jump
     float m_airSeconds = 0.0f;
     float m_takeoffY = 0.0f;
     float m_peakY = 0.0f;

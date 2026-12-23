@@ -134,6 +134,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     in.grounded = m.grounded;
     in.jumping = m.jumping;
     in.landWeight = m.landWeight;
+    in.squatting = m.squatting;
     in.dt = m.dt;
     in.speed = m.bodySpeed;
     in.moved = m.moved;

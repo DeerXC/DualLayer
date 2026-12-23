@@ -104,6 +104,7 @@ struct Figure
             clips.push_back(Move("shift" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("jump" + side, 6, 0.0f, 0.0f, 0.0f));
         }
+        clips.push_back(Move("squat", 5, 0.0f, 0.0f, 0.0f));
         clips.push_back(Move("jump_up", 6, 0.0f, 0.0f, 0.0f));
         clips.push_back(Move("walk", 10, 0.0f, 0.0f, 0.0f));
         clips.back().loopMetres = 1.0f;
@@ -167,6 +168,13 @@ void TestTransitions()
     CHECK(Near(leap.states.AirSeconds(), 0.016f));
     Figure spot; // from standing, both legs push
     CHECK(spot.states.Update(off) && spot.Shows("jump_up"));
+    Figure bends; // .. after the knees have bent; without the jump the figure is back in its stand
+    MotionInput down = Ground(0.016f);
+    down.squatting = true;
+    CHECK(bends.states.Update(down) && bends.Shows("squat"));
+    CHECK(bends.states.Update(off) && bends.Shows("jump_up"));
+    Figure stays;
+    CHECK(stays.states.Update(down) && stays.states.Update(Ground(0.016f)) && stays.Shows("ground"));
 }
 
 void TestFades()

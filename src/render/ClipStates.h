@@ -30,6 +30,7 @@ struct MotionInput
     bool grounded = true;
     bool jumping = false;     ///< left the ground by a jump (Player::Jumping)
     float landWeight = 0.0f;  ///< 0 .. 1 (Player::LandWeight)
+    bool squatting = false;   ///< bends the knees before a jump out of a stand (Player::Squatting)
     float dt = 0.0f;          ///< UNITS: seconds
     float speed = 0.0f;       ///< UNITS: m/s on the ground (Player::WalkSpeedNow)
     float moved = 0.0f;       ///< UNITS: metres moved on the ground this frame

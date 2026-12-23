@@ -72,6 +72,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
             motion.jumping = m_player.Jumping();
             motion.verticalSpeed = m_player.VerticalSpeed();
             motion.landWeight = m_player.LandWeight();
+            motion.squatting = m_player.Squatting();
             motion.bodySpeed = m_player.Grounded() ? m_player.WalkSpeedNow() : 0.0f;
             motion.wishSpeed = m_player.WishSpeed();
             motion.brakeLeft = m_player.BrakeLeft();

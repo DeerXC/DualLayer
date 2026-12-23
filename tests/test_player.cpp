@@ -502,6 +502,10 @@ Arc JumpArc(bool holdUntilLanding)
     w.Run(0.3f);
     const float dt = 1.0f / 240.0f;
     w.Run(dt, Keys(0.0f, 0.0f, true), kAhead, dt); // the key goes down (and is held in this step)
+    while (w.player.Grounded()) // the knees bend first
+    {
+        w.Run(dt, holdUntilLanding ? Keys(0.0f) : Released(), kAhead, dt);
+    }
     Arc arc;
     bool risen = false;
     for (int i = 0; i < 2400; ++i)
@@ -756,7 +760,20 @@ void TestMomentum()
         w.Run(0.3f);
         CHECK(w.player.Launch() == 0.0f && w.player.LandingSoon() == 0.0f);
         w.Run(dt, Keys(0.0f, 0.0f, true), kAhead, dt);
+        CHECK(w.player.Grounded() && w.player.Launch() == 0.0f); // out of a stand the knees bend first ..
+        int steps = 1;
+        for (; w.player.Grounded() && steps < 200; ++steps)
+        {
+            CHECK(w.player.Squatting());
+            w.Run(dt, Keys(0.0f), kAhead, dt);
+        }
+        const float waited = static_cast<float>(steps) * dt;
+        CHECK(!w.player.Squatting() && Near(waited, w.player.GetSettings().squatSeconds, 0.02f));
         CHECK(w.player.Launch() > 0.9f);
+        World runs; // .. and a body that moves jumps at once
+        runs.Run(0.5f, Keys(1.0f));
+        runs.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
+        CHECK(!runs.player.Grounded() && !runs.player.Squatting());
         w.Run(0.10f, Keys(0.0f), kAhead, dt);
         CHECK(w.player.Launch() > 0.0f && w.player.Launch() < 0.5f && w.player.LandingSoon() == 0.0f);
         w.Run(0.06f, Keys(0.0f), kAhead, dt);

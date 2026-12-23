@@ -212,7 +212,7 @@ Not made: free physics, throwing, an inventory, timers.
 
 ### 3.7 Player and camera
 
-- Movement has weight. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. One jump height, with coyote time and a jump buffer.
+- Movement has weight. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. One jump height, with coyote time and a jump buffer. Out of a stand the knees bend for 0.07 s first, as straight legs that are in the air at once have no weight; a body that moves jumps at once.
 - There is no climbing. A step of up to 0.45 m is walked, a ledge of up to 1.35 m is jumped onto, and what is higher is a wall. Rejected (2026-12-23): pulling the body up onto ledges of up to 2 m and catching marked ones in a jump. The solver of the ways reached the same places with both turned off, and neither the hands nor the skirt looked right in it.
 - Flat roofs and planks are walked; tiled roofs are not.
 - Stairs are walked without a jump (steps up to 0.45 m), and the view eases over them.

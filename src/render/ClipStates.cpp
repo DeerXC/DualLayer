@@ -55,6 +55,7 @@ GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) co
     flag(GraphValue::Jumping, in.jumping);
     flag(GraphValue::Back, in.turningBack);
     flag(GraphValue::Shift, in.shift);
+    flag(GraphValue::Squat, in.squatting);
     flag(GraphValue::Done, Clip() != nullptr && m_moveFrame >= LastFrame(Clip()));
     const SkinClip* next = m_clips[static_cast<std::size_t>(edge.to)];
     flag(GraphValue::Fits, next != nullptr && in.brakeLeft > 0.0f && in.brakeLeft <= next->travel.back());

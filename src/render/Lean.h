@@ -19,6 +19,8 @@
 //             figure at rest: F = G0 R G0^T before the joint's turn (G0 the
 //             joint at rest in model space, R the turn in model space). The neck and head turn part of it back, so
 //             the eyes stay nearer level, as a runner's do.
+//          5. over a landing the arms open to the sides with the fold of the back, as a body takes its balance; hanging
+//             they went into the skirt over the bent thighs.
 //          The legs and the hips are left alone, so the foot IK that comes after keeps the feet where they were.
 #include "core/Config.h"
 #include "render/SkinClip.h"
@@ -31,7 +33,8 @@ struct LeanSettings
     float bankGain = 0.5f;     ///< share of the balancing lean shown in a turn (0: none, 1: as physics asks)
     float pitchGain = 0.3f;    ///< the same for a change of speed
     float bankMax = 0.24f;     ///< UNITS: radians, the most lean into a turn (about 14 degrees)
-    float fold = 1.8f;         ///< UNITS: radians the back folds ahead for each metre a landing sinks the hips
+    float fold = 2.5f;         ///< UNITS: radians the back folds ahead for each metre a landing sinks the hips
+    float open = 1.4f;         ///< UNITS: radians the arms open to the sides for each metre of that
     float pitchMax = 0.14f;    ///< UNITS: radians, the most lean forward or back (about 8 degrees)
     float frequency = 10.0f;   ///< UNITS: rad/s, how quickly the lean follows (w0 of the spring)
     float damping = 0.55f;     ///< zeta: 1 comes to rest without swinging past, less sways
@@ -100,6 +103,7 @@ private:
     int m_upperChest = -1;
     int m_neck = -1;
     int m_head = -1;
+    int m_arms[2] = {-1, -1}; ///< the upper arms, left and right
     bool m_started = false;
     float m_lastSpeed = 0.0f;
     float m_lastYaw = 0.0f;
@@ -107,6 +111,7 @@ private:
     float m_pitchTarget = 0.0f;
     LeanSpring m_bank;
     LeanSpring m_pitch;
+    LeanSpring m_open;        ///< UNITS: radians: how far the arms are opened by a landing
 };
 
 } // namespace dl

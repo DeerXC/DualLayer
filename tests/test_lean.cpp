@@ -309,6 +309,45 @@ void TestLanding()
     CHECK(most > 0.08f && most < 0.27f);
     CHECK(when >= 5 && when <= 15);
     CHECK(least < 0.0f && least > -0.5f * most);
+
+    // the arms, which stand out to the sides at rest and are turned down by the pose, open again: each hand goes out
+    dl::SkinModel model = Back();
+    for (int side = 0; side < 2; ++side)
+    {
+        const float out = side == 0 ? -1.0f : 1.0f; // the figure's left is -X
+        dl::SkinJoint arm;
+        arm.name = side == 0 ? "leftUpperArm" : "rightUpperArm";
+        arm.parent = 3;
+        arm.localBind = Move(0.1f * out, 0.1f, 0.0f);
+        model.joints.push_back(arm);
+        arm.name = side == 0 ? "leftHand" : "rightHand";
+        arm.parent = static_cast<int>(model.joints.size()) - 1;
+        arm.localBind = Move(0.5f * out, 0.0f, 0.0f);
+        model.joints.push_back(arm);
+    }
+    const std::vector<Affine> rest = dl::RestGlobals(model);
+    for (std::size_t j = 0; j < model.joints.size(); ++j)
+    {
+        model.joints[j].inverseBind = Move(-rest[j].m[3][0], -rest[j].m[3][1], -rest[j].m[3][2]);
+    }
+    dl::Lean lands;
+    lands.Set(model, dl::LeanSettings{});
+    lands.Update(0.0f, 0.0f, 1.0f / 60.0f, 1.0f);
+    for (int f = 0; f < 20; ++f)
+    {
+        lands.Update(0.0f, 0.0f, 1.0f / 60.0f, 1.0f, 0.2f);
+    }
+    const float half = std::sqrt(0.5f);
+    dl::ClipPose hanging;
+    hanging.turns.assign(model.joints.size(), dl::Quat{});
+    hanging.turns[7] = {0.0f, 0.0f, half, half};
+    hanging.turns[9] = {0.0f, 0.0f, -half, half};
+    const auto hand = [&model](const dl::ClipPose& pose, std::size_t j) {
+        return dl::PoseGlobals(model, dl::PoseTurns(model, pose, 0))[j].m[3][0];
+    };
+    CHECK(Near(hand(hanging, 8), -0.1f) && Near(hand(hanging, 10), 0.1f)); // straight down
+    lands.Apply(model, hanging);
+    CHECK(hand(hanging, 8) < -0.15f && hand(hanging, 10) > 0.15f);
 }
 
 void TestRead()
