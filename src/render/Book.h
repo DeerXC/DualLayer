@@ -62,6 +62,12 @@ class Book
         return true;
     }
 
+    /// The photos of the album, in their order (the hand in a talk: render/PhotoFan.h).
+    std::vector<pages::AlbumPhoto> Photos(const day::Day& day) const
+    {
+        return m_pages.Album(day);
+    }
+
     void SetSettings(const NotebookSettings& page, const help::HelpSettings& help)
     {
         m_settings = page;

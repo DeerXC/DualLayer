@@ -3,9 +3,12 @@
 // are drawn.
 #include "app/TownSession.h"
 
+#include "app/Input.h"
 #include "core/Log.h"
 #include "render/Subtitle.h"
 #include "scene/TownEffects.h"
+
+#include <cmath>
 
 namespace dl
 {
@@ -36,9 +39,25 @@ void TownSession::TalkToPeople(Frame& frame)
     if (m_talk.Update(frame.dt, m_player.Feet(), m_scene.Moment()))
     {
         DL_LOG_INFO("Stage", "walked off: the talk with %s is over", m_talk.With().c_str());
+        m_fan.Drop();
+    }
+    if (const int photo = m_fan.Update(frame.dt); photo >= 0)
+    {
+        const std::string& id = day::Photos()[static_cast<std::size_t>(photo)];
+        const bool said = m_talk.Show(m_talks, m_scene.Progress(), id);
+        DL_LOG_INFO("Stage", "%s shown to %s%s", id.c_str(), m_talk.With().c_str(), said ? "" : ": nothing is said to it");
     }
     if (!frame.usePressed)
     {
+        return;
+    }
+    if (m_fan.Raised() || m_fan.Showing())
+    {
+        if (m_fan.Raised())
+        {
+            ShowPhoto();
+        }
+        frame.usePressed = false;
         return;
     }
     if (m_talk.Running())
@@ -56,6 +75,83 @@ void TownSession::TalkToPeople(Frame& frame)
     {
         DL_LOG_INFO("Stage", "talks with %s", person->person.c_str());
         frame.usePressed = false;
+    }
+}
+
+void TownSession::PhotoKeys(Frame& frame, bool q, int step)
+{
+    const bool escape = input::PressedOnce(VK_ESCAPE, m_escDown, frame.focused);
+    m_window.ConsumeEscape(); // remembered while Esc does not quit: the key itself is read here, as the mouse is not free
+    if (!m_fan.Raised())
+    {
+        if (q && m_talk.Running() && !m_fan.OnScreen())
+        {
+            m_fan.Raise(static_cast<int>(day::Photos().size()));
+            m_photosRaised = true;
+        }
+    }
+    else if (q || escape)
+    {
+        m_fan.PutAway();
+    }
+    else
+    {
+        const int by = step != 0 ? step : frame.notches;
+        if (by != 0)
+        {
+            m_fan.Choose(by);
+        }
+        if (frame.jumpPressed)
+        {
+            m_fan.TurnOver();
+        }
+    }
+    m_window.SetEscapeQuits(!m_fan.Raised());
+    if (m_fan.Raised() || m_fan.Showing())
+    {
+        frame.keys.moveForward = 0.0f;
+        frame.keys.moveRight = 0.0f;
+        frame.jumpPressed = false;
+    }
+}
+
+void TownSession::ShowPhoto()
+{
+    if (!m_fan.Show())
+    {
+        return;
+    }
+    const Vec3 her = m_player.Feet();
+    const Vec3 at = m_talk.At();
+    const float dx = at.x - her.x;
+    const float dz = at.z - her.z;
+    const float apart = std::hypot(dx, dz);
+    if (apart < 0.1f)
+    {
+        return;
+    }
+    m_avatarYaw = std::atan2(dx, dz); // she faces the other one; the cut hides the turn on the spot
+    // the two from beside them: the side of the view of now first, then the other, the first that sees both past the walls
+    constexpr float kAway = 2.3f; // UNITS: metres
+    const Vec3 middle{0.5f * (her.x + at.x), 0.5f * (her.y + at.y) + 1.25f, 0.5f * (her.z + at.z)};
+    const float nx = -dz / apart;
+    const float nz = dx / apart;
+    const Vec3 eye = m_camera.Position();
+    const float nearSide = (eye.x - middle.x) * nx + (eye.z - middle.z) * nz >= 0.0f ? 1.0f : -1.0f;
+    for (const float side : {nearSide, -nearSide})
+    {
+        bool open = true;
+        for (float d = 0.5f; d <= kAway && open; d += 0.2f)
+        {
+            Vec3 ball{middle.x + side * nx * d, middle.y + 0.1f * d, middle.z + side * nz * d};
+            open = m_moments.PushOut(ball, 0.15f, m_gpu.models.Target().state) <= 0.0f;
+        }
+        if (open)
+        {
+            const Vec3 from{middle.x + side * nx * kAway, middle.y + 0.1f * kAway, middle.z + side * nz * kAway};
+            m_shot.Start(LookAt(from, middle), 0.01f, photofan::kFlight + photofan::kHold + 1.8f, 0.5f);
+            return;
+        }
     }
 }
 

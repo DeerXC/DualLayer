@@ -391,6 +391,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The photo E2, the bent aerial in the evening, is placed and can be entered (2026-12-23; DESIGN 3.13, `data/photos.tsv`).
 - The tied end of the bunting is seen: three turns round the post, a knot and a loose tail (2026-12-23; DESIGN 8.8, `scene/TownEffects.h` `AddKnot`).
 - The photo N2, the bunting on the aerial at noon, is placed and can be entered (2026-12-23; DESIGN 3.13, `data/photos.tsv`).
+- Photos shown in a talk: Q raises them as a fan, E shows one, the camera cuts to the two people and the answer follows (2026-12-23; DESIGN 3.11, `render/PhotoFan.h`).
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 

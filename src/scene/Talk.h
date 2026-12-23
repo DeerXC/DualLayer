@@ -28,6 +28,7 @@
 #include "scene/Day.h"
 #include "scene/Tsv.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -269,6 +270,22 @@ class Talks
         for (const Entry& e : m_entries)
         {
             if (e.person == person && Holds(e, day, moment, photo))
+            {
+                return &e;
+            }
+        }
+        return nullptr;
+    }
+
+    /// What `person` says to `photo` when it is shown to them: the first entry that asks for a photo and whose conditions hold;
+    /// nullptr when none does. The entries without such a condition are what they say by themselves (Pick).
+    const Entry* Answer(const std::string& person, const day::Day& day, day::Moment moment, const std::string& photo) const
+    {
+        for (const Entry& e : m_entries)
+        {
+            const bool asks = std::any_of(e.when.begin(), e.when.end(), [](const Condition& c)
+                                          { return c.kind == Condition::Kind::AnyPhoto || c.kind == Condition::Kind::Photo; });
+            if (asks && e.person == person && Holds(e, day, moment, photo))
             {
                 return &e;
             }

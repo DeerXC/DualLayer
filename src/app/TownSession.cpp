@@ -169,9 +169,10 @@ int TownSession::Run()
         const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
         if (!m_book.IsOpen())
         {
-            LookWithMouse(notches);
+            LookWithMouse(m_fan.Raised() ? 0.0f : notches); // the wheel is the photos' while they are up
         }
         ReadKeys(frame);
+        frame.notches = notches > 0.0f ? -1 : notches < 0.0f ? 1 : 0; // toward her: the next one
         BookKeys(frame);
         if (m_book.IsOpen())
         {

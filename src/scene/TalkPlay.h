@@ -4,6 +4,8 @@
 // End:     E on the last line ends the talk and notes it on the Day (talk::Apply). Walking off kLeave ends it at once and
 //          notes nothing: what was not heard to the end was not said.
 // First:   the exchange of a first meeting (the secret) goes on by itself into what the person has to say.
+// Photo:   shown in the middle of a talk it is answered at once (Talks::Answer). A line that was the last one has been heard and
+//          is noted; an entry that was cut short is taken up again at its line after the answer, so no photo can lose a clue.
 // Fade:    the subtitle comes and goes over kFade; the last line stays while it goes.
 // Kept:    a copy of the entry, so the tables may be read again (F5) in the middle of a talk.
 // Plain C++, no Windows: tested without a window (tests/test_talkplay.cpp). UNITS: metres, seconds.
@@ -60,6 +62,7 @@ class TalkPlay
         }
         m_entry = *entry;
         m_line = 0;
+        m_waits = false;
         m_at = with.feet;
         m_moment = moment;
         m_running = true;
@@ -78,17 +81,51 @@ class TalkPlay
             ++m_line;
             return;
         }
-        Apply(m_entry, day, m_moment);
-        const bool first = std::any_of(m_entry.when.begin(), m_entry.when.end(),
-                                       [](const Condition& c) { return c.kind == Condition::Kind::First; });
-        const Entry* more = first ? talks.Pick(m_entry.person, day, m_moment, std::string()) : nullptr;
-        if (more == nullptr)
+        const Entry* more = Finish(talks, day);
+        if (more != nullptr)
+        {
+            m_entry = *more;
+            m_line = 0;
+        }
+        else if (m_waits)
+        {
+            m_entry = m_cut;
+            m_line = m_cutLine;
+            m_waits = false;
+        }
+        else
         {
             m_running = false;
-            return;
         }
-        m_entry = *more;
+    }
+
+    /// `photo` is shown to the other person. False, nothing changed, when no talk runs or nothing is said to it.
+    bool Show(const Talks& talks, day::Day& day, const std::string& photo)
+    {
+        const Entry* answer = m_running ? talks.Answer(m_entry.person, day, m_moment, photo) : nullptr;
+        if (answer == nullptr)
+        {
+            return false;
+        }
+        const Entry said = *answer;
+        if (m_line + 1 < m_entry.lines.size())
+        {
+            if (!m_waits) // else this is an answer cut short by another photo: what the first one cut is still kept
+            {
+                m_cut = m_entry;
+                m_cutLine = m_line;
+                m_waits = true;
+            }
+        }
+        else if (const Entry* more = Finish(talks, day))
+        {
+            m_cut = *more;
+            m_cutLine = 0;
+            m_waits = true;
+        }
+        m_entry = said;
         m_line = 0;
+        return true;
     }
 
     /// Once a frame: the fade, and the end by walking off or by leaving the moment. True when the talk was broken off.
@@ -127,10 +164,22 @@ class TalkPlay
   private:
     Entry m_entry;
     std::size_t m_line = 0;
+    Entry m_cut; ///< the entry a photo cut short, taken up again at m_cutLine while m_waits
+    std::size_t m_cutLine = 0;
+    bool m_waits = false;
     Vec3 m_at{};
     day::Moment m_moment = day::Moment::Noon;
     bool m_running = false;
     float m_alpha = 0.0f;
+
+    /// The entry said to its end is noted; what the person goes on with by itself after a first meeting, if anything.
+    const Entry* Finish(const Talks& talks, day::Day& day) const
+    {
+        Apply(m_entry, day, m_moment);
+        const bool first = std::any_of(m_entry.when.begin(), m_entry.when.end(),
+                                       [](const Condition& c) { return c.kind == Condition::Kind::First; });
+        return first ? talks.Pick(m_entry.person, day, m_moment, std::string()) : nullptr;
+    }
 
     static float Ground(const Vec3& a, const Vec3& b)
     {

@@ -87,11 +87,11 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
 | Space | jump |
-| E | use what the prompt names: open, push, take, give or read |
+| E | use what the prompt names: open, push, take, give, read, untie, tie or talk |
 | right button (held) | raise the camera to the eye |
 | left button | the shutter: into a photo when it lines up with the world and the frame is warm |
 | Tab (held 1 s) | from a photo's moment back to the night |
-| Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over |
+| Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over. In a talk: the photos in her hand; A and D or the wheel choose, Space turns one over, E shows it |
 | M | the notebook's map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | R | back to the last place the body stood still on |
 | Esc | free the mouse; a second Esc quits |

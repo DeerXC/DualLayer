@@ -299,7 +299,7 @@ void TestData()
     // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
     Day day;
     day.Talk("suzu", Moment::Noon);
-    CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "N1")) == "photo.suzu");
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "N1")) == "photo.other");
     CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "")) == "remember.suzu");
     int boxes = 0;
     const auto glyphs = [&boxes](const std::string& text)

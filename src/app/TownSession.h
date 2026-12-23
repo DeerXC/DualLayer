@@ -40,6 +40,7 @@
 #include "render/Book.h"
 #include "render/MapView.h"
 #include "render/OverlayBatch.h"
+#include "render/PhotoFan.h"
 #include "scene/Camera.h"
 #include "scene/FramedShot.h"
 #include "scene/EyeFollow.h"
@@ -129,6 +130,7 @@ class TownSession
         bool raiseHeld = false;    ///< the right button is down, the mouse in the game's hands
         bool shutterPressed = false; ///< the left button went down (the click that captures the mouse is none)
         bool returnHeld = false;   ///< Tab is down
+        int notches = 0;           ///< the wheel: -1, 0 or +1 for a photo of the hand
         bool walking = false;      ///< the body walks (not flying, not without collision)
         bool thirdPerson = false;  ///< [player] third_person
         bool orbit = false;        ///< walking in third person: the camera orbits the body
@@ -155,7 +157,12 @@ class TownSession
     void MapKeys(const Frame& frame);
     /// Q: the notebook opens over the view at the page last read, M: at the map; the game stands still behind it. A or D turns,
     /// the pointer picks a tab or a photo.
-    void BookKeys(const Frame& frame);
+    void BookKeys(Frame& frame);
+    /// The keys of a talk: Q raises the photos (docs/DESIGN.md 3.11); while they are up A, D or the wheel choose, Space turns one
+    /// over, E shows it, Q or Esc put them away, and she stands still.
+    void PhotoKeys(Frame& frame, bool q, int step);
+    /// The chosen photo goes to the other person: the camera cuts to the two of them.
+    void ShowPhoto();
     void ApplyMapOption(const Frame& frame, int option);
     /// The book open (at the map or at the page last read) or shut: the mouse is free while it is open.
     void OpenBook(bool map);
@@ -242,6 +249,9 @@ class TownSession
     stand::Stands m_stands;        ///< where they stand in each moment
     portraits::Portraits m_portraits;
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
+    photofan::Fan m_fan;           ///< the photos in her hand during a talk
+    bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
+    bool m_escDown = false;
     bool m_story = false;      ///< a game of the story: the lessons are given
     bool m_fromEye = false;    ///< --from-eye
     float m_finderWarm = 0.0f; ///< 0 .. 1: at a match the finder's frame turns warm and the view settles onto the photo's, eased

@@ -9,6 +9,7 @@
 //   2. whom E talks to: the nearest in reach on the same floor who has something to say
 //   3. a talk: E goes line by line, the end is noted on the Day with its effects, a first meeting goes on by itself into
 //      the next entry
+//      a photo shown is answered at once; what it cut short is taken up again, a last line counts as heard
 //   4. walking off or leaving the moment ends it and notes nothing; a step aside does not; the line fades and is gone
 //   5. a body can stand at each placed row and beside it in the town of its moment
 // Returns 1 when a check fails.
@@ -42,6 +43,8 @@ Talks People()
     CHECK(t.ParsePeople("nagi\tN\nkochi\tK\nteru\tT\nsora\tS\n", error));
     CHECK(t.Parse("secret\t*\tnoon\tfirst\t\tnagi\t\tkeep it\n"
                   "secret\t\t\t\t\t*\t\tyes\n"
+                  "bent\tkochi\t*\tphoto:E2\tset:showed\tkochi\t\tthe pole\n"
+                  "other\t*\t*\tphoto\t\t*\t\twhat of it\n"
                   "radio\tkochi\t*\t\tlearn:kochi_noise\tkochi\t\tnoise\n"
                   "word\tteru\tnight\tflag:aerial\t\tteru\t\tclosed\n",
                   error));
@@ -154,6 +157,32 @@ void TestTalk()
     CHECK(play.Update(0.1f, near, Moment::Night) && !play.Running() && !other.Met("kochi"));
 }
 
+void TestPhoto()
+{
+    const Talks people = People();
+    const Stands s = Rows(people);
+    Day day;
+    const stand::Stand& kochi = *s.There(Moment::Noon, day)[0];
+    TalkPlay play;
+    CHECK(!play.Show(people, day, "N1")); // no talk
+    // cut short at the first line of a first meeting: answered, then taken up again there
+    CHECK(play.Start(people, kochi, day, Moment::Noon));
+    play.Update(1.0f, {1.0f, 0.0f, 0.0f}, Moment::Noon);
+    CHECK(play.Show(people, day, "N1") && play.Shown()->text == "what of it" && play.Shown()->speaker == "kochi");
+    CHECK(play.Show(people, day, "E2") && play.Shown()->text == "the pole"); // another one, at the last line of the answer
+    play.Next(people, day);
+    CHECK(play.Running() && play.Shown()->text == "keep it" && day.Has("showed"));
+    // at the last line: that one was heard, and what follows a first meeting is kept for after the answer
+    play.Next(people, day);
+    CHECK(play.Shown()->text == "yes" && play.Show(people, day, "N1") && day.Met("kochi"));
+    play.Next(people, day);
+    CHECK(play.Running() && play.Shown()->text == "noise");
+    CHECK(play.Show(people, day, "N1") && day.Knows("kochi_noise"));
+    play.Next(people, day);
+    CHECK(!play.Running());
+    CHECK(people.Answer("sora", day, Moment::Noon, "N1") == nullptr); // not to be shown one
+}
+
 void TestTheGame()
 {
     Talks people;
@@ -206,6 +235,7 @@ int main()
     TestHead();
     TestOffer();
     TestTalk();
+    TestPhoto();
     TestTheGame();
     std::printf("talkplay: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

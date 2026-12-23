@@ -29,6 +29,7 @@
 #include <cmath>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dl
@@ -126,6 +127,31 @@ class OverlayBatch
                     const PictureCrop& crop = {})
     {
         AddQuad(picture, x, y, w, h, tint, crop);
+    }
+
+    /// A rectangle of w x h round its centre (cx, cy), turned by `angle` (radians, positive to the right), with a picture or, for
+    /// "", in the colour `tint` alone.
+    void AddTilted(float cx, float cy, float w, float h, float angle, const std::string& picture, const OverlayColor& tint = {})
+    {
+        if (!(w > 0.0f) || !(h > 0.0f))
+        {
+            return;
+        }
+        if (m_count + 6 > kMaxVertices)
+        {
+            m_full = true;
+            return;
+        }
+        StartRun(picture);
+        const float s = std::sin(angle);
+        const float c = std::cos(angle);
+        // the same two triangles as AddQuad, each corner turned round the centre
+        for (const auto& [u, v] : {std::pair{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}})
+        {
+            const float x = (u - 0.5f) * w;
+            const float y = (v - 0.5f) * h;
+            Put(cx + x * c - y * s, cy + x * s + y * c, tint, u, v);
+        }
     }
 
     /// Adds every vertex of `other` (a layer that was built earlier and kept), its pictures too. Dropped whole when it

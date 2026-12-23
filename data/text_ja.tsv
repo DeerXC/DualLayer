@@ -20,6 +20,7 @@ BACK TO THE NIGHT	夜に戻る
 UNTIE	ほどく
 TIE	結ぶ
 TALK	話す
+SHOW A PHOTO	写真を見せる
 
 # placeholders until the author's words come: the pages of the notebook and the headings of the list (scene/NotebookPages.h,
 # data/lost.tsv)

@@ -10,9 +10,9 @@ secret.noon	*	noon	first		nagi		ソラには内緒にしてて
 secret.noon					*	smile	……わかった、サプライズね
 secret.evening	*	evening	first		nagi		ソラには内緒にしてて
 secret.evening					*	smile	……わかった、サプライズね
-# a photo that means nothing to her: no failure, no dead end; it stands before
+# a photo that means nothing to the one it is shown to: no failure, no dead end; it stands before
 # the entries that ask for no photo, so a photo shown is answered first
-photo.suzu	suzu	*	photo		suzu	surprise	それが何？
+photo.other	*	*	photo		*	surprise	それが何？
 # in the evening she remembers what was said at noon
 remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
 # word passed on, read from the threads' flags

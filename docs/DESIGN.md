@@ -230,7 +230,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 ### 3.11 People and talk
 
 - E talks. There are no choices: E only goes on, and walking away ends the talk. The player's choice is which photo to show.
-- Showing a photo: during a talk, Q raises the instant photos in Nagi's hand from the bottom of the screen as a fan of cards. The chosen one lifts and can be turned over to read its back. The wheel or A and D choose, E shows, Esc puts them away.
+- Showing a photo: during a talk, Q raises the instant photos in Nagi's hand from the bottom of the screen as a fan of cards. The chosen one lifts and can be turned over to read its back. The wheel or A and D choose, Space turns the photo over, E shows it, Q or Esc puts them away; she stands still meanwhile. A line that the photo cuts short is said again after the answer.
 - On showing, the photo flies to the middle of the screen, the camera cuts briefly to a two-shot (`FramedShot`), and the other person looks down at the photo (the look at the player, given another target), pauses a beat, then speaks.
 - A wrong photo falls back into her hand, and the other person only says 「それが何？」: no failure and no dead end.
 - Rejected: the notebook's album page opened inside a talk, because it breaks the picture of the talk and the photo no longer feels held.
