@@ -486,12 +486,12 @@ The prop is placed by an offset in the model's axes at rest from where the joint
 
 ### The camera on its strap
 
-`tools/skin/carry.py` adds them to the figure as it is cooked (`cook.py --camera`), as one part with one material whose colours are squares of a small picture.
-A strap under tension takes the shortest way round, which in the plane it lies in is the convex hull of the body's section. Across it is a flat ribbon of one width, square to its way and to the body's normal under it, over the highest layer of cloth there; cut by two parallel planes, as it first was, its edges stood 4.6 cm apart on the steep side of the hip, a red wedge. Every point has the joint weights of the nearest cloth, averaged along the strap.
-What a texture makes clear is left out of the section: VRoid's blouse carries the skirt of a coat that is not worn.
-Its two ends narrow into tabs in the camera's lugs, and move with it.
-The camera is held by a joint of its own on the lower back, a spring of one bone like those of the hair, so it swings a little late and settles after a stop; a second joint at its bottom gives the skirt a capsule to stay behind.
-Its shapes are rings of points joined (`Mesh.loft`), with normals averaged round each edge, so its edges are lit as round ones.
+`tools/skin/carry.py` adds them to the figure as it is cooked (`cook.py --camera`), as one part with one material whose colours are tiles of a small picture; a tile has the weave of the webbing, the seam of the pad or the grain of the leather in it.
+The strap lies in the plane through the left shoulder and the right hip. In each of 720 directions round the body the outermost cloth is found by a ray, and a line over these heights is averaged with its neighbours again and again and never let under the cloth (`draped`): the number of times is the strap's stiffness. Rejected: the convex hull of the section, which is what a taut string does; it touched the shoulder, the chest and the hip and stood off everything between them, so the strap looked like a hoop and the camera like a sticker.
+Across it is a flat ribbon of one width, square to its way and to the body's normal under it, over the highest layer of cloth there. Every point has the joint weights of the nearest cloth, averaged along the strap. What a texture makes clear is no cloth: VRoid's blouse carries the skirt of a coat that is not worn.
+The camera hangs in the strap: turned 44 degrees toward its slope, the upper ring in the strap's plane, so that the shoulder, the ring and the camera are one line; its back is on the blouse. The light that does not get in between is painted on the blouse (`[[cast]]` in `data/character/nagi.toml`).
+It is held by a joint of its own, a spring of one bone like those of the hair, so it swings a little late and settles after a stop. The joint belongs to the bone that moves the cloth under it, the chest. On the lower back's bone, as it was, the strap bent by 36 degrees above the camera in the run and went into the collar in a jump. The strap goes over from the camera's way of moving to the body's within 55 mm above, below the collar, and 100 mm at the hip.
+Its shapes are rings of points joined (`Mesh.loft`), with normals averaged round each edge, so its edges are lit as round ones; only the large parts have an outline.
 A strap made by hand in Blender was rejected: it would be wrong after every change of the clothes.
 
 ### The light of a character

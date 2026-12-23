@@ -93,9 +93,17 @@ colour = [0.71, 0.69, 0.79]
 on = "Tops"
 by = "Camera"
 ways = [[0.35, 0.75, 0.55], [0.35, 0.75, -0.55]]
-far = 0.04
+far = 0.012
 soft = 0.0015
 colour = [0.71, 0.69, 0.79]
+
+[[cast]]                            # and where the strap and the camera lie on it: the light that does not get in between
+on = "Tops"
+by = "Camera"
+ways = [[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]]
+far = 0.05
+soft = 0.007
+colour = [0.62, 0.58, 0.68]
 
 # The blouse's folds: width, then x to her left and y up of each point, from where the cloth is held to where it runs out.
 # Two large, some smaller, no two sides alike.

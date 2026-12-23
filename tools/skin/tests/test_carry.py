@@ -36,32 +36,37 @@ def barrel():
     n = len(p)
     weights = np.zeros((n, 4), np.uint8)
     weights[:, 0] = 255
-    return {"joints": joints, "materials": [{"toon": {}, "alpha": 0, "image": -1}], "parts": [{"material": 0, "first": 0, "count": len(i)}],
+    return {"joints": joints, "materials": [{"toon": {"outline_width": 0.002}, "alpha": 0, "image": -1}], "parts": [{"material": 0, "first": 0, "count": len(i)}],
             "positions": p, "normals": p * (1.0, 0.0, 1.0), "tangents": np.zeros((n, 4)), "uvs": np.zeros((n, 2)),
             "joint_ids": np.array(ids, np.uint8), "weights": weights, "indices": np.array(i, np.uint32),
             "springs": [], "colliders": []}
 
 
 class Carry(unittest.TestCase):
-    def test_hull(self):
-        ring = carry.hull([(0, 0), (2, 0), (1, 0.5), (2, 2), (0, 2), (1, 1)])
-        self.assertEqual({tuple(p) for p in ring}, {(0, 0), (2, 0), (2, 2), (0, 2)})    # the inner points are spanned
+    def test_a_line_is_eased_over_the_cloth(self):
+        cloth = np.full(90, 0.10)
+        cloth[40:44] = 0.08                                                             # a fold: the strap passes over it
+        cloth[60:62] = 0.11                                                             # a seam: it rises beside it
+        line = carry.draped(cloth, 40)
+        self.assertTrue((line >= cloth).all())
+        self.assertGreater(line[42], 0.09)
+        self.assertGreater(line[59], 0.105)
+        self.assertAlmostEqual(line[10], 0.10, places=4)                                # and lies on the rest
 
-    def test_the_strap_is_taut(self):
-        """No point of it is inside the cloth, and it spans the hollow waist instead of following it."""
+    def test_the_strap_lies_on_the_cloth(self):
+        """Off the ends it is nowhere in the cloth and nowhere far off it, but over the edges of the hollow waist."""
         body = barrel()
         mesh, _, _ = carry.strap(body, [])
-        p = np.array(mesh.p)
-        r = np.hypot(p[:, 0], p[:, 2])
-        waist = (p[:, 1] > 1.05) & (p[:, 1] < 1.15)
-        self.assertTrue(waist.any())
-        self.assertGreater(r[waist].min(), 0.09)             # a chord of the section, still outside the hollow's 0.09 m
-        self.assertGreater(r[waist].mean(), 0.095)           # and well off it for the most part
-        # one width all along, but for the two tabs that end in the camera's lugs
-        band = np.array(mesh.p[:4 * (len(mesh.p) // 4)]).reshape(-1, 4, 3)
+        band = np.array(mesh.p).reshape(-1, 4, 3)
         wide = np.linalg.norm(band[:, 3] - band[:, 0], axis=1)
-        self.assertAlmostEqual(np.median(wide[wide > 0.01]), carry.WIDTH, places=3)
-        self.assertGreater(r[~waist & (p[:, 1] > 1.21)].min(), 0.12 * np.cos(np.pi / 24) - 1e-6)
+        inner = band[np.abs(wide - carry.THICK) < 0.0008].reshape(-1, 3)                # the rims reach down to the cloth
+        inner = inner[inner[:, 1] > 1.22]
+        self.assertGreater(len(inner), 20)
+        r = np.hypot(inner[:, 0], inner[:, 2])
+        self.assertGreater(r.min(), 0.12 * np.cos(np.pi / 24) - 1e-6)
+        self.assertLess(np.median(r), 0.12 + 0.012)
+        flat = wide[(wide > carry.WIDTH - 0.0015) & (wide < carry.WIDTH + 0.0005)]
+        self.assertGreater(len(flat), 60)                                               # one width all along
 
     def test_a_clear_cloth_is_none(self):
         body = barrel()
@@ -76,7 +81,7 @@ class Carry(unittest.TestCase):
         before = len(body["positions"])
         carry.add(body, images)
         new = slice(before, None)
-        self.assertEqual(len(images), 2)
+        self.assertEqual(len(images), 3)
         self.assertTrue(all(data.startswith(b"\x89PNG") for data, _ in images))
         self.assertTrue((body["weights"][new].astype(int).sum(1) == 255).all())
         self.assertEqual(body["indices"].max() + 1, len(body["positions"]))
