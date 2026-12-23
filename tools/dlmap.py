@@ -11,7 +11,7 @@
     python tools/dlmap.py lint                code that nothing reads (dead functions, unused imports and locals, dead branches)
     python tools/dlmap.py clean               forgets the pictures kept in build/dlmap
 
-The town is built from the files of tools/map (the island), config/default.ini and the .glb and .png of art/; data/town.source holds the hash it was built from. Exit code 0
+The town is built from the files of tools/map (the island) and the .glb and .png of art/; data/town.source holds the hash it was built from. Exit code 0
 when everything passed, 1 when a check failed, 2 when the command is wrong.
 """
 import argparse
@@ -47,9 +47,6 @@ def source_hash():
         for name in sorted(f for f in os.listdir(os.path.join(MAP, folder)) if f.endswith(".py") and f not in NOT_THE_TOWN):
             h.update((folder.replace(os.sep, "/") + "/" + name).encode())
             h.update(open(os.path.join(MAP, folder, name), "rb").read().replace(b"\r\n", b"\n"))
-    ini = os.path.join(REPO, "config", "default.ini")
-    if os.path.isfile(ini):
-        h.update(open(ini, "rb").read().replace(b"\r\n", b"\n"))
     art = os.path.join(REPO, "art")                              # the hand-made art the town cooks (spec.ART): the .glb and occlusion map of each piece, binary
     for top, dirs, files in sorted(os.walk(art)) if os.path.isdir(art) else ():
         dirs.sort()

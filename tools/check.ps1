@@ -11,10 +11,12 @@
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
 #         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
-#         then a short run opens in B with the ripple from A, --cloth-check clears a NaN from the cloth on the GPU, and --photo-test grades two plain photos, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump   5 repository safety   6 commit / push (only on request; every git command has a time limit)
+#         then a short run opens in B with the ripple from A, --cloth-check clears a NaN from the cloth on the GPU, and --photo-test grades two plain photos, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump
+#         4b the map tool: dlmap check, and the Python tests of the map (tools/map/tests, about 90 s; left out by -Quick), which find a bake of the art
+#         that is older than the plan   5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
-#         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the time check still runs.
+#         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the exe must still be newer than src.
 # Output:  a table at the end; the exit code is 0 only when nothing failed.
 param(
     [switch]$Quick,
@@ -198,7 +200,8 @@ else
     Build-Config "Debug" $target
     Build-Config "Release" $target
 }
-# the exe that step 4 runs must be newer than every source file: otherwise it is an old program
+# the exe that step 4 runs must be newer than every C++ source: otherwise it is an old program. The shaders are not compared: the game
+# compiles them when it starts (render/ShaderCompiler.cpp), from the project folder, so a shader newer than the exe is the one that runs
 if ($Quick -and (Test-Path $exe))
 {
     # the files that changed were touched and built incrementally above; a time comparison with files that were not built (a shader, a
@@ -208,14 +211,14 @@ if ($Quick -and (Test-Path $exe))
 elseif (Test-Path $exe)
 {
     $exeTime = (Get-Item $exe).LastWriteTime
-    $newest = Get-ChildItem -Recurse -File -Path src, shaders -Include *.cpp, *.h, *.hlsl, *.hlsli | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $newest = Get-ChildItem -Recurse -File -Path src -Include *.cpp, *.h | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($newest -and $newest.LastWriteTime -gt $exeTime)
     {
         Add-Result "exe is current" "FAIL" ("{0} is newer than the exe: run without -SkipBuild / -Fast" -f $newest.Name)
     }
-    elseif (-not $SkipBuild -and $exeTime -lt $buildStart.AddSeconds(-2))
+    elseif (-not $SkipBuild -and -not $Fast -and $exeTime -lt $buildStart.AddSeconds(-2))
     {
-        Add-Result "exe is current" "FAIL" "the build did not write the exe (an old program would be tested): run without -Fast"
+        Add-Result "exe is current" "FAIL" "the rebuild did not write the exe: an old program would be tested"
     }
     else { Add-Result "exe is current" "OK" ("built {0:HH:mm:ss}" -f $exeTime) }
 }
@@ -549,6 +552,19 @@ else
     $mapOut | Where-Object { $_ -match '^\[|FAIL' } | ForEach-Object { Write-Host "   $_" }
     if ($mapCode -eq 0) { Add-Result "map tool" "OK" "dlmap check: the island on paper, the harbour, the lint and the town file passed" }
     else { Add-Result "map tool" "FAIL" "dlmap check failed (exit code $mapCode): run python tools/dlmap.py check" }
+}
+
+# the Python tests of the map: the art against the plan (tests/test_art.py: the ground that is drawn is the ground that is walked), the palette, the finds
+if ($Quick) { Add-Result "map tests" "SKIP" "-Quick: about 90 s, run by the full check and by -Fast" }
+elseif (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "map tests" "SKIP" "python not found" }
+else
+{
+    $unitOut = & python -m unittest discover -s tools/map/tests 2>&1 | ForEach-Object { "$_" }
+    $unitCode = $LASTEXITCODE
+    $unitOut | Where-Object { $_ -match '^(FAIL|ERROR|Ran )|Error: ' } | ForEach-Object { Write-Host "   $_" }
+    $ran = @($unitOut | Where-Object { $_ -match '^Ran \d+ test' }) | Select-Object -First 1
+    if ($unitCode -eq 0) { Add-Result "map tests" "OK" "$ran, none failed" }
+    else { Add-Result "map tests" "FAIL" "python -m unittest discover -s tools/map/tests (exit code $unitCode)" }
 }
 
 # ---- 5. repository safety: nothing that must not be uploaded

@@ -67,7 +67,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | `.\tests\run_tests.ps1` | the same tests with MSVC, from a plain PowerShell (it enters the Visual Studio environment itself); `-Only town` for one, `-Changed` for what the uncommitted changes can reach, `-Quiet` for one line per passing test |
 | `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool |
 | `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
-| `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a scripted play of the game in a hidden window (about 30 s; the computer stays free), the map checks and a repository check. `-Quick` runs only what a change can reach |
+| `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a scripted play of the game in a hidden window (about 30 s; the computer stays free), the map checks with the Python tests of the map (90 s) and a repository check. `-Quick` runs only what a change can reach |
 
 `route` is the slowest test ([Architecture](ARCHITECTURE.md), Tests).
 
