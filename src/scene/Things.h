@@ -7,7 +7,8 @@
 //            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
 //            but that it has been read, which the notebook uses; a mark that has been read is in the
-//            notebook and claims E no more).
+//            notebook and claims E no more). A thing with no line of text is used by no hand: the day sets it (Set), as the
+//            aerial, bent or straight by where the bunting was tied (docs/DESIGN.md 8.8).
 // States:    A is the town before the storm (noon, the evening, the festival night: scene::kIntact), B the night after it. A
 //            thing is used in A and only marked in B. LIMIT: `Open` is one mark for all of A, so what is opened in the evening is
 //            open at noon too; the moment a change was made in is the Day's (scene/Day.h).
@@ -499,12 +500,36 @@ class Things
             if (m_town->things[i].name == name && verb != Verb::Read && verb != Verb::Push)
             {
                 m_open[i] = true;
-                traces.Changed(static_cast<int>(i));
+                if (!m_town->things[i].text.empty()) // set by the day and not by a hand: it has no trace
+                {
+                    traces.Changed(static_cast<int>(i));
+                }
                 ApplyTo(moments);
                 return static_cast<int>(i);
             }
         }
         return -1;
+    }
+
+    /// Puts the thing of this name into its open or its shut state, as a condition of the day asks (the aerial: scene/Ties.h
+    /// AerialBent), with no trace. It may be called every frame: a thing that is so already is left alone. False when there
+    /// is no such thing.
+    bool Set(const std::string& name, bool open, Moments& moments)
+    {
+        for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
+        {
+            if (m_town->things[i].name != name)
+            {
+                continue;
+            }
+            if (m_open[i] != open)
+            {
+                m_open[i] = open;
+                ApplyTo(moments);
+            }
+            return true;
+        }
+        return false;
     }
 
     /// Every thing shut again, the hands empty (a restart).
@@ -786,6 +811,10 @@ class Things
             if (d2 > bestD2 || std::fabs(feet.y + 1.0f - h.y) > 1.5f || !Exists(i) || (t.verb == Verb::Read && m_read[i]))
             {
                 continue; // (a mark that has been read is in the notebook: E is free again)
+            }
+            if (t.text.empty())
+            {
+                continue; // no line to say: no hand uses it, the day sets it (Set)
             }
             if (state == scene::kStateStorm && t.verb != Verb::Read)
             {

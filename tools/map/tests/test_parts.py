@@ -6,6 +6,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from island import spec  # noqa: E402
+from island.parts import aerial  # noqa: E402
 from island.solids import office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -22,6 +23,37 @@ class FaceTest(unittest.TestCase):
     def test_a_face_looks_to_the_compass(self):
         with self.assertRaises(ValueError):
             parts.block(Face("up", 0.0), "stone", "test", 0, 1, -1, 0, 0, 1)
+
+
+class AerialTest(unittest.TestCase):
+    def test_a_hand_reaches_the_knot_and_a_body_passes(self):
+        """The knot at a hand's height in both shapes; 0.8 m free (bent, 0.7) between the mast and the rail of the office's stair, as high as a body and a jump (4 m)."""
+        rail = spec.OFFICE["y0"] - spec.OFFICE["stair"]["out"]
+        for bent in (False, True):
+            self.assertAlmostEqual(aerial.point(spec.AERIAL["knot"], bent)[2] - spec.QUAY_Z, 1.6, delta=0.05)
+            for k in range(41):
+                self.assertGreaterEqual(rail - aerial.point(0.1 * k, bent)[1] - spec.AERIAL["radius"], 0.7 if bent else 0.8)
+
+    def test_the_bend_goes_toward_the_hook(self):
+        """Bent, its head hangs more than 2.5 m toward the ring that the line pulls from; straight, it stands over its foot, over every lamp of the quay."""
+        head, (x, y) = aerial.point(spec.AERIAL["length"], True), spec.AERIAL["foot"]
+        ux, uy = aerial.toward()
+        self.assertGreater((head[0] - x) * ux + (head[1] - y) * uy, 2.5)
+        self.assertAlmostEqual((head[0] - x) * uy - (head[1] - y) * ux, 0.0)
+        self.assertGreater(head[2] - spec.QUAY_Z, 2 * spec.QUAY_LAMPS["height"])
+        self.assertEqual(tuple(aerial.point(spec.AERIAL["length"], False)[:2]), (x, y))
+
+    def test_the_rope_lies_on_the_mast(self):
+        """Each point of the rope is its own thickness off the mast, and the loose end begins where the last turn stops."""
+        turns = aerial.wound(2.05, 1.05, 3.1, 0.0)
+        for p in turns:
+            gap = min(float(((p - aerial.point(0.01 * k, True)) ** 2).sum()) ** 0.5 for k in range(90, 220))
+            self.assertAlmostEqual(gap, spec.AERIAL["radius"] + 0.012, delta=0.005)
+
+    def test_each_look_fits_the_file(self):
+        for thing in aerial.aerial_things():
+            for box in thing["boxes"]:
+                self.assertLessEqual(len(box[6]), 32)
 
 
 class AgeTest(unittest.TestCase):

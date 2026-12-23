@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import beds, grass, harbour, lighthouse, looks, planting, q2, q4, scenes
+from island.parts import aerial, beds, grass, harbour, lighthouse, looks, planting, q2, q4, scenes
 
 from . import art, png
 from .tufts import grass_of
@@ -25,7 +25,8 @@ from .places import places_of, streets_of
 from .plan import plan_of
 from .plants import plants_of
 
-MOMENT = {"A": dlt.INTACT, "B": dlt.STORM, "AB": dlt.ALL_STATES}   # the moments of a box of a thing as prop states
+# the moments of a box of a thing as prop states; one of fewer states names them, "evening+noon" (states_of)
+MOMENT = {"A": dlt.INTACT, "B": dlt.STORM, "AB": dlt.ALL_STATES, "noon": dlt.NOON, "evening": dlt.EVENING, "festival": dlt.FESTIVAL}
 ROOT = Path(__file__).resolve().parents[3]          # the repository: spec.ART names its files from there
 SEA_BED_Z = T.SEA_FLOOR    # the floor under the sea beyond the ring of the ground: the level of the sea bed of the ring
 
@@ -65,13 +66,18 @@ def sea(mats, soup):
     soup.add(quads, water, dlt.WATER)
 
 
+def states_of(moment):
+    """The prop states of a box of a thing: a name of MOMENT, or some joined by +."""
+    return sum(MOMENT[m] for m in moment.split("+"))
+
+
 def things_of(t, blds, mats):
     """The things of the town in the game's coordinates: the marks of the table of finds and the things of the questions."""
     out = []
     walls = world.wall_faces(blds, world.shared(t, blds).plan)          # the faces a drawn mark is put on
-    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
-        boxes = [(state, MOMENT[moment], mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
-                 for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the name of the look (island/parts/looks.py)
+    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things():
+        boxes = [(state, states_of(moment), mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
+                 for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the look: its name (island/parts/looks.py) or its parts
         h = th["handle"]
         out.append((th["name"], th["verb"], (h[0], h[2], h[1]), boxes, th["item"], th["after"], th["text"], looks.label(th["name"])))
     return out

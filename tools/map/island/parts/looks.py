@@ -277,7 +277,7 @@ LABELS = {
     'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man', 'keeper searching': 'keeper',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
-    'apple crate': 'apple crate', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
+    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
     **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
 }
 
@@ -290,11 +290,12 @@ def label(name):
 
 
 def in_game(name, half):
-    """The parts of the look `name` for a box of half size `half` (plan axes), in the game's axes for the town file: [] for no look."""
+    """The parts of the look `name` (or the parts themselves, of a look made for one box: parts/aerial.py) for a box of half size `half` (plan axes), in the game's axes
+    for the town file: [] for no look."""
     if not name:
         return []
     out = []
-    for shape, (u, v, w), (su, sv, sw), yaw, tilt, colour, glow in LOOKS[name](half):
+    for shape, (u, v, w), (su, sv, sw), yaw, tilt, colour, glow in (LOOKS[name](half) if isinstance(name, str) else name):
         out.append((shape, (u, w, v), (su, sw, sv), yaw, tilt, tuple(colour), glow))
     return out
 

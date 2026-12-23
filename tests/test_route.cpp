@@ -6,7 +6,7 @@
 // of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and
 // halfway); never in the air. The water is not walked. A handle is reached in the evening within its reach.
 // The grid is split by state (7.10): the evening and the storm night are flooded each on its own. Noon is the evening's copy today (every
-// polygon, way and box of a thing is in noon exactly when it is in the evening), so the evening's flood is noon's; the festival night is
+// polygon, way and box of a thing is in noon exactly when it is in the evening, but for the aerial's, bent in one and straight in the other), so the evening's flood is noon's; the festival night is
 // not played. The night is one state: the solver walks the solid and not the ways (the stall stair's way is closed in the night, 7.3), so
 // the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
 // spots are not in the data yet, so the evening is flooded from the start on the quay and the night from the lighthouse gallery.
@@ -879,7 +879,8 @@ bool Gallery(const std::vector<Find>& finds, Vec3& at)
 }
 
 /// True when noon is the evening's copy: every polygon, way and box of a thing is in noon exactly when it is in the evening. The flood of the evening
-/// is then noon's too.
+/// is then noon's too. The aerial is left out: it is straight at noon and bent in the evening (docs/DESIGN.md 8.8), and its foot, all that a
+/// body meets on the 6 m of the quay, stands in the same place.
 bool NoonIsEvening(const town::TownData& t)
 {
     const auto same = [](unsigned states) { return ((states & dl::scene::kNoon) != 0u) == ((states & dl::scene::kEvening) != 0u); };
@@ -896,7 +897,7 @@ bool NoonIsEvening(const town::TownData& t)
     {
         for (const town::ThingBox& b : d.boxes)
         {
-            ok = ok && same(b.states);
+            ok = ok && (d.name == "aerial evening" || same(b.states));
         }
     }
     return ok;

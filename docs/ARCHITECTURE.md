@@ -138,6 +138,8 @@ A thing from the town file has a verb (open, push, take, give, read), its moment
 E at a thing in A changes it in A and B together; in B only marks are read.
 The mark of a changed thing is one for all states, so a thing opened in the evening is open at noon too: `Things` holds what is changed now, and the moment a change was made in belongs to `Day`.
 An opening that would close on the body is refused.
+A thing with no line of text is used by no hand: a condition of the day sets it (`Things::Set`), with no trace. The aerial (DESIGN 8.8, `island/parts/aerial.py`) is two of them, one for the evening and one for the storm night: shut is bent, open is straight.
+Rejected: a baked piece for each shape, because the static batches are made once for each prop state and could follow a condition only by a batch of their own.
 
 ## Collision and the walking body
 

@@ -271,6 +271,36 @@ void TestRules()
         t4.Reset(m4, tr4);
         CHECK(!t4.Exists(1) && !t4.IsRead(1) && t4.LastRead().empty()); // a restart: not read, not there
     }
+    // a thing with no line of text is set by the day (the aerial, docs/DESIGN.md 8.8): no hand reaches it, Set turns it both ways, in one
+    // prop state only, with no trace; asked again for the state it is in, it leaves the solids alone
+    {
+        town::TownData td;
+        td.materials.push_back(town::Material{});
+        town::ThingDef pole = Def("pole", town::Verb::Open, {90.0f, 1.0f, 0.0f}, "", "");
+        pole.boxes.push_back(Box(0, kNight, {90.0f, 1.0f, 0.0f}, {0.2f, 1.0f, 0.2f}));
+        pole.boxes.push_back(Box(1, kNight, {92.0f, 1.0f, 0.0f}, {0.2f, 1.0f, 0.2f}));
+        td.things.push_back(pole);
+        town::Things t7;
+        t7.Init(td);
+        town::Moments m7;
+        town::Traces tr7;
+        t7.ApplyTo(m7);
+        const auto stands = [&](float x, int state)
+        {
+            Vec3 c{x, 1.0f, 0.4f};
+            return m7.PushOut(c, 0.3f, state) > 0.01f;
+        };
+        CHECK(t7.Reachable({90.0f, 0.0f, 0.5f}, 0) == -1 && t7.InReach({90.0f, 0.0f, 0.5f}) == -1);
+        CHECK(stands(90.0f, 1) && !stands(92.0f, 1) && !stands(90.0f, 0));
+        CHECK(t7.Set("pole", true, m7) && t7.Open(0) && !stands(90.0f, 1) && stands(92.0f, 1));
+        CHECK(t7.Set("pole", false, m7) && !t7.Open(0) && stands(90.0f, 1) && !stands(92.0f, 1));
+        m7.SetExtra(1, {});
+        CHECK(t7.Set("pole", false, m7) && !stands(90.0f, 1)); // so already: nothing is built again
+        CHECK(!t7.Set("mast", true, m7));
+        CHECK(t7.Force("pole", m7, tr7) == 0 && t7.Open(0));
+        tr7.Update(town::kTraceRise);
+        CHECK(tr7.Amount(0) == 0.0f);
+    }
     // a paper and a mark are seen, never solid: the body walks through where the boxes are
     {
         town::TownData tp;
@@ -446,7 +476,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 20); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth
+    CHECK(t.things.size() == 22); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two
     struct Want
     {
         const char* name;
@@ -476,6 +506,34 @@ void TestData()
             d = u.name == w.name ? &u : d;
         }
         CHECK(d != nullptr && d->verb == w.verb && d->item == w.item && d->after == w.after && !d->text.empty());
+    }
+    // the aerial (docs/DESIGN.md 8.8): no hand uses it; bent until the day sets it straight, at noon straight either way
+    for (const char* name : {"aerial evening", "aerial night"})
+    {
+        const town::ThingDef* d = nullptr;
+        for (const town::ThingDef& u : t.things)
+        {
+            d = u.name == name ? &u : d;
+        }
+        CHECK(d != nullptr && d->verb == town::Verb::Open && d->text.empty());
+        unsigned states[2] = {};
+        float aside[2][dl::scene::kStateCount] = {}; // how far the box over the head stands from the foot, by state of the thing and prop state
+        for (const town::ThingBox& b : d != nullptr ? d->boxes : std::vector<town::ThingBox>{})
+        {
+            states[b.state] |= b.states;
+            for (int s = 0; s < dl::scene::kStateCount; ++s)
+            {
+                if (dl::scene::HasState(b.states, s) && b.centre.y > 5.0f)
+                {
+                    aside[b.state][s] = std::hypot(b.centre.x - d->handle.x, b.centre.z - d->handle.z);
+                }
+            }
+        }
+        const bool night = std::string(name) == "aerial night";
+        CHECK(states[0] == states[1] && states[0] == (night ? dl::scene::kStorm : dl::scene::kIntact));
+        const int bent = night ? dl::scene::kStateStorm : dl::scene::kStateEvening;
+        CHECK(aside[0][bent] > 1.0f && aside[1][bent] < 0.01f);
+        CHECK(night || (aside[0][dl::scene::kStateNoon] < 0.01f && aside[1][dl::scene::kStateNoon] < 0.01f));
     }
     unsigned char head[12] = {'D', 'L', 'T', 'O', 'W', 'N', 0, 0, 7, 0, 0, 0}; // the version before this one
     town::TownData old;

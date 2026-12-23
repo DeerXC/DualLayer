@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, terraces, tubs
+from .parts import aerial, boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, terraces, tubs
 
 
 def build_world():
@@ -210,6 +210,7 @@ def objects(t, blds, sh, art=None):
     harbour.boats(m)
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, skip=art_replaces('lamps'))
+    aerial.irons(m)
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     edges.aprons(m, t, blds)
