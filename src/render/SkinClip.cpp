@@ -71,11 +71,11 @@ Quat AffineToQuat(const Affine& a)
         q.x = (m[2][0] + m[0][2]) / s;
         q.y = (m[1][2] + m[2][1]) / s;
     }
-    if (q.w < 0.0f)
-    {
-        q = Quat{-q.x, -q.y, -q.z, -q.w}; // the same turn
-    }
-    return q;
+    // WHY of length 1 again: a follower turns its matrix to this and back every frame, and in a turn past a right angle each
+    // round made a rounding error larger: a bent forearm grew by half in a second
+    const float length = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+    const float k = (q.w < 0.0f ? -1.0f : 1.0f) / length; // -q is the same turn
+    return Quat{q.x * k, q.y * k, q.z * k, q.w * k};
 }
 
 Quat Slerp(const Quat& a, const Quat& b, float t)

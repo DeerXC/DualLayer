@@ -4,8 +4,8 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only armfollow
 // What is checked, on two arms built in memory: a pose that stays is left as it is; behind a forearm that turns evenly the shown
 // one is the set time late; a turn that stops is passed a little and then met; the hand trails the swing of the upper arm though
-// its own turn never changes; a time of 0 shows the pose; 30 and 120 frames a second end alike; a long frame does not blow up; a
-// model without arms is left alone.
+// its own turn never changes; a time of 0 shows the pose; 30 and 120 frames a second end alike; a long frame does not blow up; a bent
+// arm that moves for a minute keeps its size; a model without arms is left alone.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/ArmFollow.h"
@@ -123,6 +123,20 @@ int main()
     ClipPose late = Pose(model, "leftUpperArm", 0.3f);
     follow.Apply(model, late, 2.0f);
     CHECK(Near(Angle(model, late, "leftUpperArm"), 0.3f, 1.0e-4f) && Near(Angle(model, late, "leftHand"), 0.0f, 1.0e-3f));
+    // a bent arm that moves for a minute keeps its size
+    follow.Set(model, {0.03f, 0.05f});
+    float longest = 0.0f;
+    float shortest = 2.0f;
+    for (int f = 0; f < 3600; ++f)
+    {
+        ClipPose p = Pose(model, "leftLowerArm", 1.9f + 0.4f * std::sin(0.1f * static_cast<float>(f)));
+        follow.Apply(model, p, 1.0f / 60.0f);
+        const Quat q = p.turns[static_cast<std::size_t>(dl::FindJoint(model, "leftLowerArm"))];
+        const float length = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+        longest = std::max(longest, length);
+        shortest = std::min(shortest, length);
+    }
+    CHECK(longest < 1.0001f && shortest > 0.9999f);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
