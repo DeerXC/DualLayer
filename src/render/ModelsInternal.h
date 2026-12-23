@@ -133,6 +133,8 @@ struct MaterialConstants
     DirectX::XMFLOAT4 baseColorFactor; // linear rgb and alpha, times the texture
     DirectX::XMFLOAT4 alpha;           // x: the cutoff (0: opaque, nothing is cut); y: 1 = alpha-to-coverage; zw: unused
     DirectX::XMFLOAT4 faceSphere;      // xyz: the centre of the face's sphere in the world; w: 1 = light with its normals
+    DirectX::XMFLOAT4 faceAhead;       // xyz: the way the head looks, in the world; w: 1 = the face has its drawn shade (t14)
+    DirectX::XMFLOAT4 faceSide;        // xyz: the head's +x, in the world
 };
 
 // KEEP IN SYNC: cbuffer Ripple in shaders/ripple.hlsl (field for field).
@@ -161,7 +163,7 @@ struct LampConstants
 static_assert(sizeof(LampConstants) == 1056, "cbuffer Lamps is 66 registers of 16 bytes");
 static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
 static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
-static_assert(sizeof(MaterialConstants) == 48, "cbuffer Material is 3 registers of 16 bytes");
+static_assert(sizeof(MaterialConstants) == 80, "cbuffer Material is 5 registers of 16 bytes");
 
 // ---- the ripple (M2). The built-in values; [ripple] in config/default.ini changes them.
 constexpr float kDefaultRippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen

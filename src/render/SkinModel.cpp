@@ -143,7 +143,7 @@ void ReadToon(ByteReader& read, SkinToon& toon)
     ReadFloats(read, toon.outlineColour, 3);
     toon.outlineLightingMix = read.F32();
     toon.renderQueueOffset = static_cast<int>(read.U32());
-    toon.tightsTexture = read.Text(kTextureBytes);
+    toon.maskTexture = read.Text(kTextureBytes);
 }
 
 // A first and a count that must lie inside `total` (the moves of an expression, the joints of a spring, ...).

@@ -3,7 +3,7 @@
 // by models.hlsl after the materials: it reads cbuffer Material (BaseColour, faceSphere), the frame, the shadow, the
 // lamps and the fog as every model does. The formulas are in character.hlsli (tested as C++ by tests/test_mtoon.cpp).
 // Slots:  b5 Joints (VS) with the run of cloth, t15 the cloth's places and normals (VS), b7 Toon (VS and PS: one material's MToon values, render/CharacterLook.h ToonConstants),
-//         t8 .. t12 its textures (t12 in the VS too) and t14 the tights' mask, sampled with the colours' sampler s3. A
+//         t8 .. t12 its textures (t12 in the VS too) and t14 the mask (the tights' on the body, the drawn shade on the face), sampled with the colours' sampler s3. A
 //         missing texture is a white texel; the constants then say "none" (a matcap colour of 0, a normal scale of 0,
 //         no tights).
 // Passes: the picture draws a part with VSSkinned and PSCharacter (an MToon material) or PSTextured (a plain one);
@@ -48,7 +48,8 @@ Texture2D toonEmissiveTexture : register(t10); // sRGB: times toonEmissive (VRoi
 Texture2D toonMatcapTexture : register(t11);   // sRGB: a lit sphere, looked up by MatcapUv
 Texture2D toonOutlineTexture : register(t12);  // linear: its G times the outline's width
                                                // (VRoid's outline width texture)
-Texture2D toonTightsTexture : register(t14);   // linear: the tights' mask (R where they are, G thinned by stretch)
+Texture2D toonTightsTexture : register(t14);   // linear: the tights' mask (R where they are, G thinned by stretch);
+                                               // on the face its drawn shade (R: FaceTurn at which it falls)
 // The face's expressions this frame (render/CharacterFace.h SumMoves): one float4 a vertex of the model, xyz where its
 // expressions move it at rest, in model space (w unused); all 0 with no expression. Read by the vertex shaders.
 Buffer<float4> faceMoves : register(t13);
@@ -239,16 +240,50 @@ void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
     }
 }
 
-// `toony`: the sun's ramp's (toonStep.x, softened under the tights by PSCharacter); the lamps keep the material's own.
-CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style, float toony)
+// The cosine of a figure's surface to the light: the normal's, but on the face its drawn shade's (FaceCosine). The picture is
+// drawn for a light on the head's +x side, where VRoid lays u from the middle down; from the other side it is read mirrored.
+static const float FACE_LEAST = 0.378; // of 180 degrees
+float FigureCosine(float3 n, float2 uv)
+{
+    const float3 l = normalize(toLight);
+    if (faceAhead.w < 0.5)
+    {
+        return dot(n, l);
+    }
+    const float aside = dot(l, faceSide.xyz);
+    const float falls = toonTightsTexture.Sample(colourSampler, float2(aside >= 0.0 ? uv.x : 1.0 - uv.x, uv.y)).r;
+    // a sun before her took every form out of the face: a little aside, it is drawn as if it stood at FACE_LEAST
+    const float least = FACE_LEAST * saturate(abs(aside) * 5.0);
+    return FaceCosine(falls, max(FaceTurn(dot(l, faceAhead.xyz), aside), least));
+}
+
+// What the light from all round, the sky's and the lamps', leaves of itself on the face (6.7): the shade drawn for a light at FACE_LEAST, faint, on the
+// side away from the sun. In the shade nothing else gave the face a form, and she mostly stands with it there. With the sun
+// behind her both sides have half of it, so the shape is there and no change of side is a jump.
+static const float3 FORM_SHADE = float3(0.74, 0.60, 0.66);
+float3 FaceForm(float2 uv)
+{
+    if (faceAhead.w < 0.5)
+    {
+        return float3(1.0, 1.0, 1.0);
+    }
+    const float right = saturate(0.5 + 2.5 * dot(normalize(toLight), faceSide.xyz)); // the share of a light from this side
+    const float a = toonTightsTexture.Sample(colourSampler, uv).r;
+    const float b = toonTightsTexture.Sample(colourSampler, float2(1.0 - uv.x, uv.y)).r;
+    const float lit = lerp(MToonShading(FaceCosine(b, FACE_LEAST), toonShade.w, toonStep.x),
+                           MToonShading(FaceCosine(a, FACE_LEAST), toonShade.w, toonStep.x), right);
+    return lerp(FORM_SHADE, float3(1.0, 1.0, 1.0), lit);
+}
+
+// `ndl`: FigureCosine. `toony`: the sun's ramp's (toonStep.x, softened under the tights by PSCharacter); the lamps keep the material's own.
+CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, StyleParams style, float toony)
 {
     CharacterLighting light;
     const float3 l = normalize(toLight);
-    const float ndl = dot(n, l);
     light.sun = 1.0;
     if ((int)(gradeParams.z + 0.5) != 1) // the debug view 1 has no shadow
     {
-        light.sun = ShadowAt(p, n, saturate(ndl)) * CloudShade(p, l, time, style.cloud);
+        light.sun = ShadowAt(p, n, saturate(dot(n, l))) * CloudShade(p, l, time, style.cloud);
     }
     // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
     light.shading = MToonShading(ndl, toonShade.w, toony) * light.sun;
@@ -332,7 +367,12 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
         cover = TightsMask(input.colourUv).r;
         toony = TightsToony(toonStep.x, toonEmissive.a, cover);
     }
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style, toony);
+    const float ndl = FigureCosine(n, input.colourUv);
+    CharacterLighting light = CharacterLightingAt(input.worldPosition, n, ndl, style, toony);
+    const float3 form = FaceForm(input.colourUv);
+    light.sky *= form;
+    light.lampsOnShade *= form;
+    light.lamps *= form; // in the evening and at night most of what falls on her face is theirs
     const int view = (int)(gradeParams.z + 0.5);
     if (view == 3)
     {
@@ -346,7 +386,6 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 emissive = toonEmissive.rgb * toonEmissiveTexture.Sample(colourSampler, input.colourUv).rgb;
     const float band = lerp(1.0, HairBand(n, v), toonFigure.w);
     shaded += emissive * band * (light.light * light.shading + light.lamps + light.sky);
-    const float ndl = dot(n, normalize(toLight));
     shaded += base.rgb * float3(1.0, 0.25, 0.15) * light.light *
               (toonFigure.z * light.sun * SkinEdge(ndl, toonShade.w, toony, 0.25));
     // MToon's rim: the matcap and the parametric rim, times as much of the light falling there as the mix says
@@ -361,7 +400,9 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     // the game's rim, over the tights too: mostly the surface's colour, so navy stays cloth
     // and no skin shines at the edge of the tights
     const float3 surface = lerp(base.rgb, toonTights.rgb, cover);
-    shaded += lerp(surface, float3(1.0, 1.0, 1.0), 0.25) * (light.light * light.sun + 0.5 * light.sky) *
+    // a surface that lies flat to the sky and is seen along it is all rim: the lap of the skirt in a climb was a grey sheet
+    const float edge = 1.0 - 0.9 * smoothstep(0.35, 0.8, n.y);
+    shaded += edge * lerp(surface, float3(1.0, 1.0, 1.0), 0.25) * (light.light * light.sun + 0.5 * light.sky) *
               (toonFigure.x * FigureRim(saturate(dot(n, v)), ndl, toonFigure.y));
     if (view == 4) // the lamps alone: the skin and the tights over it in their light, as PSOutline draws the line
     {
@@ -386,7 +427,7 @@ float4 PSOutline(CharacterOut input) : SV_Target
     const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float3 n = normalize(input.worldNormal);
     const StyleParams style = Style();
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style, toonStep.x);
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, FigureCosine(n, input.colourUv), style, toonStep.x);
     float3 lit = base.rgb;
     float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     if (toonTights.a > 0.5) // over the tights the line is the skin seen through them as they are at the edge

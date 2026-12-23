@@ -90,7 +90,7 @@ int Models::AddMaterial(const Material& material)
     return static_cast<int>(m_materials.size()) - 1;
 }
 
-bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow, const XMFLOAT3& faceCentre)
+bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow, const FaceFrame& face)
 {
     const GpuMaterial& gpu = m_materials[index];
     const Material& material = gpu.material;
@@ -118,7 +118,10 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
     MaterialConstants constants{};
     constants.baseColorFactor = XMFLOAT4(material.baseColorFactor);
     constants.alpha = XMFLOAT4(cutout ? material.alphaCutoff : 0.0f, coverage ? 1.0f : 0.0f, blended ? 1.0f : 0.0f, 0.0f);
-    constants.faceSphere = XMFLOAT4(faceCentre.x, faceCentre.y, faceCentre.z, material.shading == Shading::Face ? 1.0f : 0.0f);
+    constants.faceSphere = XMFLOAT4(face.centre.x, face.centre.y, face.centre.z, material.shading == Shading::Face ? 1.0f : 0.0f);
+    const bool drawnShade = material.shading == Shading::Face && gpu.toon && !gpu.toonValues.maskTexture.empty();
+    constants.faceAhead = XMFLOAT4(face.ahead.x, face.ahead.y, face.ahead.z, drawnShade ? 1.0f : 0.0f);
+    constants.faceSide = XMFLOAT4(face.side.x, face.side.y, face.side.z, 0.0f);
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_materialBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
     {

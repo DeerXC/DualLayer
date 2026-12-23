@@ -82,7 +82,7 @@ File (.dls, little-endian, version 5):
              char outlineWidthTexture[96], u32 outlineWidthMode (0 none, 1 world, 2 screen), f32 outlineWidth,
              f32 outlineColour[3], f32 outlineLightingMix,
              i32 renderQueueOffset,
-             char tightsTexture[96] (the body: the tights' mask of tools/skin/tights.py, R where and G thinning; the
+             char maskTexture[96] (the body: the tights' mask of tools/skin/tights.py, R where and G thinning; the
              face: its drawn shade, tools/skin/faceshade.py; empty: none)                                                                                     812 bytes
     part     u32 material, u32 firstIndex, u32 indexCount         one draw each, in the order of the materials
     vertex   f32 position[3], normal[3], tangent[4] (xyz unit, w = +1 or -1), uv[2], u8 joints[4],
@@ -113,11 +113,13 @@ import sys
 import tomllib
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
+from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filter
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import carry  # noqa: E402
 import cast  # noqa: E402
+import faceshade  # noqa: E402
 import glb  # noqa: E402
 import skirt  # noqa: E402
 
@@ -521,7 +523,7 @@ def read_toon(mat, js):
             "outline_image": texture_image(js, t.get("outlineWidthMultiplyTexture"), name, "outline width"),
             "outline_mode": OUTLINE_MODES[t["outlineWidthMode"]], "outline_width": float(t["outlineWidthFactor"]),
             "outline": [float(v) for v in t["outlineColorFactor"]], "outline_mix": float(t["outlineLightingMixFactor"]),
-            "queue": int(t["renderQueueOffsetNumber"]), "tights_image": -1}
+            "queue": int(t["renderQueueOffsetNumber"]), "mask_image": -1}
 
 
 def read_images(js, binary):
@@ -791,7 +793,7 @@ def write_toon(t, path_of):
     data += struct.pack("<6f", *t["rim"], t["rim_power"], t["rim_lift"], t["rim_mix"])
     data += fixed(path_of(t["outline_image"]), TEXTURE_BYTES) + struct.pack(
         "<If3ffi", t["outline_mode"], t["outline_width"], *t["outline"], t["outline_mix"], t["queue"])
-    data += fixed(path_of(t["tights_image"]), TEXTURE_BYTES)
+    data += fixed(path_of(t["mask_image"]), TEXTURE_BYTES)
     return data
 
 
@@ -990,10 +992,11 @@ def tuck_under(cooked, cloth):
     return moved
 
 
+LASH_ROOT = 0.467   # the lid in the picture of the upper lashes, from its top
 LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi": 1}    # and how many numbers each takes
 
 
-PAINTS = ("spots", "ramp", "broken")     # no values of MToon: kept for the paint_* below
+PAINTS = ("spots", "ramp", "broken", "iris", "lashes", "thicken")     # no values of MToon: kept for the paint_* below
 
 
 def apply_look(materials, path):
@@ -1120,6 +1123,77 @@ def paint_ramp(images, index, ramp):
     images[index] = (out.getvalue(), "png")
 
 
+def png(rgba):
+    data = io.BytesIO()
+    Image.fromarray(np.round(255 * np.clip(rgba, 0, 1)).astype(np.uint8)).save(data, "PNG")
+    return data.getvalue(), "png"
+
+
+def paint_iris(images, index, look):
+    """Paints both irises anew inside the shape VRoid's picture gives them. `look` (sRGB 0 .. 255): top, middle and foot of
+    the colour, `edge` the ring round it, `pupil`, `glow` the light that gathers at the foot; and `size`, the pupil's radius in
+    shares of the iris. Drawn eyes read by a few large shapes: dark under the lid, a clear pupil, a pale crescent below."""
+    old = np.asarray(Image.open(io.BytesIO(images[index][0])).convert("RGBA")) / 255.0
+    out = old.copy()
+    colour = {k: np.asarray(v, float) / 255 for k, v in look.items() if k != "size"}
+    width = old.shape[1] // 2
+    for left in (0, width):
+        inside = old[:, left:left + width, 3] > 0.5
+        row, column = np.nonzero(inside)
+        high, wide = np.ptp(row) + 1, np.ptp(column) + 1
+        y, x = np.mgrid[0:old.shape[0], 0:width] + 0.5
+        x, y = 2 * (x - column.min()) / wide - 1, 2 * (y - row.min()) / high - 1      # -1 .. 1 across and down the iris
+        r = np.hypot(x, y)
+        over = lambda base, top, share: base + (top - base) * np.clip(share, 0, 1)[..., None]
+        c = over(colour["top"][None, None], colour["middle"], cast.smooth(-0.75, 0.05, y))
+        c = over(c, colour["foot"], cast.smooth(0.0, 0.85, y))
+        spokes = 0.5 + 0.5 * np.cos(np.arctan2(x, y) * 26 + 1.7 * np.cos(np.arctan2(x, y) * 7))
+        c = over(c, colour["foot"], 0.22 * spokes * cast.smooth(0.42, 0.62, r) * (1 - cast.smooth(0.70, 0.88, r)))
+        crescent = cast.smooth(0.50, 0.66, r) * (1 - cast.smooth(0.74, 0.86, r)) * cast.smooth(0.25, 0.75, y / np.maximum(r, 1e-3))
+        c = over(c, colour["glow"], 0.75 * crescent)
+        c = over(c, colour["edge"], cast.smooth(0.80, 0.94, r))
+        size = look["size"]
+        c = over(c, colour["pupil"], 1 - cast.smooth(size - 0.05, size + 0.05, np.hypot(x, y / 1.15)))
+        c = over(c, colour["edge"], 0.85 * (1 - cast.smooth(-0.95, -0.30, y)))      # the lid's shadow
+        out[:, left:left + width, :3] = c
+    images[index] = png(out)
+
+
+def paint_lashes(images, index, lashes, root):
+    """Draws upper lashes on VRoid's strip for them, which this figure leaves empty: `lashes` are [u, wide, long, lean] in shares
+    of the picture's width and height for the eye in its left half (the outer corner at u 0), `root` the height the lid is at.
+    Each is a wedge that leans outward and ends in a point; the other eye's are mirrored."""
+    height, width = np.asarray(Image.open(io.BytesIO(images[index][0]))).shape[:2]
+    big = Image.new("L", (4 * width, 4 * height))
+    draw = ImageDraw.Draw(big)
+    for u, wide, long, lean in lashes:
+        for mirrored in (False, True):
+            t = np.linspace(0, 1, 9)
+            middle = u - lean * t ** 1.6
+            half = 0.5 * wide * (1 - t) ** 0.8
+            line = np.concatenate((np.column_stack((middle - half, root - long * t)),
+                                   np.column_stack((middle + half, root - long * t))[::-1]))
+            if mirrored:
+                line[:, 0] = 1 - line[:, 0]
+            draw.polygon([(4 * width * a, 4 * height * b) for a, b in line], fill=255)
+    out = np.ones((height, width, 4))
+    out[..., 3] = np.asarray(big.resize((width, height), Image.BOX)) / 255.0
+    images[index] = png(out)
+
+
+def thicken(images, index, texels):
+    """Widens the line of the lids in a cut-out picture by up to `texels` each way: it was a hair at the camera's distance.
+    Toward the nose (the middle of the picture) it keeps its own width: the weight of an eye's line is at its outer end."""
+    data = np.asarray(Image.open(io.BytesIO(images[index][0])).convert("RGBA")) / 255.0
+    k = int(np.ceil(texels))
+    grown = maximum_filter(data[..., 3], (2 * k + 1, 1))
+    near = distance_transform_edt(data[..., 3] < 0.5, return_distances=False, return_indices=True)
+    out = data[tuple(near)]
+    aside = np.abs((np.arange(data.shape[1]) + 0.5) / data.shape[1] - 0.5)
+    out[..., 3] = np.maximum(gaussian_filter(grown, 0.8) * cast.smooth(0.14, 0.28, aside), data[..., 3])
+    images[index] = png(out)
+
+
 def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck=None,
               pleats=False):
     """Cooks `source` into `out` and its textures beside it; the cooked dict. `tights`: the tights' mask (a PNG of
@@ -1142,6 +1216,12 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
                 paint_catchlight(cooked, images, k, m["toon"]["spots"])
             if "broken" in m["toon"] and m["toon"]["emissive_image"] >= 0:
                 break_band(images, m["toon"]["emissive_image"], m["toon"]["broken"])
+            if "iris" in m["toon"]:
+                paint_iris(images, m["image"], m["toon"]["iris"])
+            if "lashes" in m["toon"]:
+                paint_lashes(images, m["image"], m["toon"]["lashes"], LASH_ROOT)
+            if "thicken" in m["toon"]:
+                thicken(images, m["image"], m["toon"]["thicken"])
             if "ramp" in m["toon"]:
                 paint_ramp(images, m["image"], m["toon"]["ramp"])
     if tights is not None:
@@ -1159,11 +1239,12 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         Image.fromarray(cast.past_seams(cooked, bodies[0]["name"], mask, 40)).save(packed, "PNG")
         images.append((packed.getvalue(), "png"))
         for m in bodies:
-            m["toon"]["tights_image"] = len(images) - 1
+            m["toon"]["mask_image"] = len(images) - 1
     if camera:
         carry.add(cooked, images)
         check_bind(cooked)
     if look is not None:
+        faceshade.add(cooked, images)
         cast.paint(cooked, images, whole["cast"])                    # after the camera: its strap throws a shadow too
     out = pathlib.Path(out).resolve()
     try:

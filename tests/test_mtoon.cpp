@@ -100,6 +100,17 @@ void TestFigureLight()
     CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v), 0.0f));
 }
 
+/// The drawn shade of the face: the light's turn round the head, and the ramp's middle at the texel's own turn.
+void TestFaceTurn()
+{
+    CHECK(Near(FaceTurn(1.0f, 0.0f), 0.0f) && Near(FaceTurn(-1.0f, 0.0f), 1.0f, 1.0e-3f));
+    CHECK(Near(FaceTurn(0.0f, 0.4f), 0.5f) && Near(FaceTurn(0.0f, -0.4f), 0.5f)); // whichever side, however high the light
+    CHECK(Near(FaceTurn(0.3f, 0.3f), 0.25f));
+    CHECK(FaceTurn(0.0f, 0.0f) >= 0.0f && FaceTurn(0.0f, 0.0f) <= 1.0f); // a light straight overhead is a number too
+    CHECK(Near(FaceCosine(0.4f, 0.4f), 0.0f) && FaceCosine(0.5f, 0.4f) > 0.0f && FaceCosine(0.3f, 0.4f) < 0.0f);
+    CHECK(Near(FaceCosine(1.0f, 0.0f), 1.0f) && Near(FaceCosine(0.0f, 1.0f), -1.0f));
+}
+
 void TestLightHue()
 {
     const float3 sunset(1.0f, 0.5f, 0.2f);
@@ -199,7 +210,7 @@ void TestConstants()
     // tights: none without their mask; with it, each value of [tights] in its own place (every one set apart from
     // its default and from the others, so a value in the wrong place shows)
     CHECK(k.tights[3] == 0.0f);
-    toon.tightsTexture = "build/skin/player_19.png";
+    toon.maskTexture = "build/skin/player_19.png";
     look.tights.colour[0] = 0.11f;
     look.tights.colour[1] = 0.12f;
     look.tights.colour[2] = 0.13f;
@@ -418,6 +429,7 @@ int main()
     TestShading();
     TestRim();
     TestFigureLight();
+    TestFaceTurn();
     TestLightHue();
     TestLampFade();
     TestMatcap();

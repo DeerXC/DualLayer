@@ -404,7 +404,7 @@ def add(cooked, images):
     toon = {**cooked["materials"][-1]["toon"], "mtoon": True, "shade_image": len(images) - 1, "shade": [1.0, 1.0, 1.0],
             "shift": -0.05, "toony": 0.95, "normal_image": -1, "normal_scale": 1.0, "emissive_image": -1,
             "emissive": [0.0, 0.0, 0.0], "matcap_image": -1, "matcap": [0.0, 0.0, 0.0], "outline_image": -1,
-            "tights_image": -1}
+            "mask_image": -1}
     cooked["materials"].append({"name": "Camera", "image": len(images) - 2, "factor": [1.0, 1.0, 1.0, 1.0], "alpha": cook.OPAQUE,
                                 "cutoff": 0.5, "double": False, "shading": cook.CHARACTER, "toon": toon, "body": False})
     # the thighs hold it out of the legs; the spring is soft: it swings late, and its weight takes it back

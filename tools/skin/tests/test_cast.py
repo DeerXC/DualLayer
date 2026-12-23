@@ -1,5 +1,5 @@
 """test_cast.py - the shade painted into the textures (tools/skin/cast.py): a small roof over a square, a stroke on it, a
-pleat.
+spot.
 
     python -m unittest discover -s tools/skin/tests
 """
@@ -72,12 +72,12 @@ class Drawn(unittest.TestCase):
         out = cast.past_seams(cooked, "Wall", mask, 4)
         self.assertEqual((out[20, 52, 0], out[20, 60, 0], out[20, 20, 0]), (200, 0, 200))
 
-    def test_the_side_of_a_pleat_that_turns_back(self):
+    def test_a_spot_is_on_both_sides_and_fades(self):
         cooked, images = scene()
-        cooked["positions"][:4, 2] = 1.0                # far ahead of the axis: the way out is +z
-        for turn, dark in ((-1.0, True), (0.0, False), (1.0, False)):
-            cooked["normals"][:4] = [np.sin(turn), 0, np.cos(turn)]
-            self.assertEqual(cast.pleat(cooked, images, "Wall")[0][50, 50] > 0.9, dark)
+        share, _ = cast.tint(cooked, images, "Wall", [[0.03, 0.05, 0.01, 0.01, 1.0]])
+        self.assertGreater(min(share[50, 20], share[50, 79]), 0.9)
+        self.assertTrue(0.1 < share[50, 74] < 0.9)
+        self.assertEqual(share[50, 50], 0.0)
 
 
 if __name__ == "__main__":

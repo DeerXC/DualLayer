@@ -42,6 +42,22 @@ float FigureExposure(float full, float most)
     return (min(full, knee) + room * over / (over + room)) / max(full, 1.0e-4f);
 }
 
+// The light's turn round a head (6.7), 0 from straight ahead .. 1 from straight behind, whichever side it comes from: the
+// angle between the way the head looks and the way to the light, both laid flat across the head (`ahead` and `aside`: the
+// light's direction along the head's own two axes). tools/skin/faceshade.py keeps at each texel the turn at which it falls
+// into the shade.
+float FaceTurn(float ahead, float aside)
+{
+    return acos(clamp(ahead / max(sqrt(ahead * ahead + aside * aside), 1.0e-4f), -1.0f, 1.0f)) / 3.14159265f;
+}
+
+// The drawn shade as a cosine for MToonShading, so the ramp's shift and toony mean on the face what they mean elsewhere: 0
+// where the light's `turn` is the texel's own (`falls`), growing to each side as a cosine does at its middle.
+float FaceCosine(float falls, float turn)
+{
+    return clamp((falls - turn) * 3.14159265f, -1.0f, 1.0f);
+}
+
 // The rim the game gives a figure (6.7): a band of even strength along the outline, `width` wide in 1 - N.V, on the side
 // the light comes from (`ndl` the cosine to it), so a figure with the low sun behind it stands off the town. A power, as
 // MToon's rim has, fades over the whole form; this has an inner edge, as the drawn one does.

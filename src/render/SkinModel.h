@@ -115,7 +115,7 @@ struct SkinToon
     /// linear; empty: none. On the body the tights' mask (tools/skin/tights.py: R where the tights are, G their thinning
     /// by stretch); on the face its drawn shade (tools/skin/faceshade.py: R the light's turn round the head, in shares of
     /// 180 degrees, at which a texel falls into the shade). docs/DESIGN.md 6.7
-    std::string tightsTexture;
+    std::string maskTexture;
 };
 
 /// How an expression treats the blink, the look-at or the mouth expressions while it shows (VRM 1.0): not at all, it

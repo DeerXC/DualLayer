@@ -1,6 +1,6 @@
 """cast.py - the shade that is there in every light, painted into the figure's textures as it is cooked (cook.py --look;
 docs/DESIGN.md 6.7): shadows one part throws on another (the fringe on the brow, the chin on the neck, the hem on the
-thighs), the folds of the blouse and the fold side of the skirt's pleats.
+thighs), the folds of the blouse, and the tints of the face.
 
 The game's shadow map is made for the town: a texel of it is wider than a lock of hair, and with the sun behind her it
 says nothing about her brow. In drawn pictures these shadows are there in every light, because they say what lies over
@@ -10,9 +10,8 @@ in the shadow when the grid holds something nearer to the light, less than `far`
 The shadow is soft over a pixel or two of the grid, as each texel is asked for at the points of a small disc.
 
 VRoid's blouse is white and smooth, so its folds are drawn as a painter would: strokes given on the figure seen from the
-front or from behind, wide where the cloth is held and pointed at the end, one edge hard and one soft (`fold`). The pleats are
-there in the mesh: the short side of each, which turns back under the next, is told by the normal's turn against the
-way out from the body's axis (`pleat`).
+front or from behind, wide where the cloth is held and pointed at the end, one edge hard and one soft (`fold`).
+VRoid's face is one flat colour, so its tints are painted too: soft spots of it (`tint`), as the blush and the lips.
 """
 import io
 
@@ -137,13 +136,16 @@ def fold(cooked, images, on, side, lines):
     return gather(r, c, dark * smooth(0.05, 0.35, to_eye * v[:, 5]), size)
 
 
-def pleat(cooked, images, on):
-    """The shade of the pleats' fold side."""
-    place, normal = cooked["positions"].astype(float), cooked["normals"].astype(float)
-    out = place[:, [0, 2]] / np.maximum(np.linalg.norm(place[:, [0, 2]], axis=1), 1e-6)[:, None]
-    turn = normal[:, 0] * out[:, 1] - normal[:, 2] * out[:, 0]       # the sine of the angle from the way out to the normal
-    r, c, v, size = on_surface(cooked, images, on, turn[:, None])
-    return gather(r, c, smooth(0.45, 0.75, -v[:, 0]), size)
+def tint(cooked, images, on, spots):
+    """Soft spots of colour on the front of the figure: [x, y, half its width, half its height, soft], metres at rest; one off
+    the middle is on both sides. `soft` 1 fades from its middle, 0 is flat to a drawn edge."""
+    values = np.concatenate((cooked["positions"], cooked["normals"]), 1).astype(float)
+    r, c, v, size = on_surface(cooked, images, on, values)
+    dark = np.zeros(len(r))
+    for x, y, wide, high, soft in spots:
+        far = np.hypot((np.abs(v[:, 0]) - abs(x)) / wide, (v[:, 1] - y) / high)
+        dark = np.maximum(dark, 1 - smooth(1 - max(soft, 0.12), 1.0, far))
+    return gather(r, c, dark * smooth(-0.1, 0.2, v[:, 5]), size)
 
 
 def spread(share, used):
@@ -187,7 +189,7 @@ def paint(cooked, images, casts):
     light in the shade), and one of: by (the part that throws), ways (toward the light, one or more), far (metres the
     shadow reaches), soft (metres), above (if given: the height it ends at, soft over 6 mm), within
     (metres to each side of the body's middle); folds (strokes) and side;
-    pleats = true."""
+    spots (tint)."""
     for cast in casts:
         on = cast["on"]
         if "by" in cast:
@@ -200,15 +202,15 @@ def paint(cooked, images, casts):
         elif "folds" in cast:
             share, used = fold(cooked, images, on, cast["side"], cast["folds"])
         else:
-            share, used = pleat(cooked, images, on)
+            share, used = tint(cooked, images, on, cast["spots"])
         print("cast: %s on *%s*: %.1f %% of its texture" % (
-            cast.get("by", "folds" if "folds" in cast else "pleats"), on, 100 * (share > 0.5).sum() / max(used.sum(), 1)))
+            cast.get("by", "folds" if "folds" in cast else "spots"), on, 100 * (share > 0.5).sum() / max(used.sum(), 1)))
         share = spread(share, used)[..., None]
         _, materials = triangles(cooked, on)
         for index in {cooked["materials"][m]["image"] for m in materials}:
             old = picture(images, index)
             linear = (old[..., :3] / 255.0) ** 2.2 * (1 - share * (1 - np.asarray(cast["colour"], float)))
-            out = np.dstack((np.round(255 * linear ** (1 / 2.2)).astype(np.uint8), old[..., 3]))
+            out = np.dstack((np.round(255 * np.clip(linear, 0, 1) ** (1 / 2.2)).astype(np.uint8), old[..., 3]))
             data = io.BytesIO()
             Image.fromarray(out).save(data, "PNG")
             images[index] = (data.getvalue(), "png")

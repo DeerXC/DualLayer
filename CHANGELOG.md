@@ -310,6 +310,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The weight on one leg at rest, the hands clear of the skirt in every move, the knee between the arms in a climb; the band of light in the hair broken by locks (2026-12-23, `data/motion/player.toml`, `tools/skin/cook.py`).
 - The fingers on a ledge: over the edge while she hangs, straight as the palm presses (2026-12-23, ARCHITECTURE The hands on a ledge, `render/HandHold`).
 - A pleated skirt that opens over a raised thigh: 24 knife pleats carried by a coarse cage of cloth, no hem over the waist; `.dls` version 5 (2026-12-23, DESIGN 6.7, ARCHITECTURE The skirt as cloth, `tools/skin/skirt.py`).
+- Nagi's face drawn: the shade for nine turns of the light joined into one picture, irises, lashes and tints painted anew (2026-12-23, DESIGN 6.7, ARCHITECTURE The light of a character, `tools/skin/faceshade.py`).
 - Two trees stand clear of what a way shows: the olive before a house of the upper lane went to the terraces below, the pines of the quay's end to each side of the slipway's crane; the counts stay (2026-12-23, DESIGN 6.13, `land.PLANTS` `bare`, `placed`).
 - Crowns seen against the low sun in two bands: the sky's bright side and the light through the thin outline over a dark middle; a light side on the cypresses at noon (2026-12-23, DESIGN 6.13, `shaders/plants.hlsli` `LeafBack`).
 - Wind in the plants: gusts that travel over the island, crowns that lean and swing, leaves that tremble near the eye; `wind_strength` in each light set (2026-12-23; DESIGN 6.13).

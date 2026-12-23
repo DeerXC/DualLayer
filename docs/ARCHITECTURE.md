@@ -483,21 +483,28 @@ The sky light is added on the lit colour, made even in every direction by the GI
 VRoid's emission (the hair's highlight) is lit by the light that falls there, the sky's too, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
 Every light keeps only `[character] light_hue` of its hue (`LightHue`): a figure is partly tinted by the moment, and the skin stays a skin colour.
 The face and the body keep the same share, so no seam shows at the jaw.
-The normal map bends the normal in the frame of the cooked tangents; the face is lit with the normals of its sphere instead, moved with the head (`FaceCentre`), so its shadow is one clean shape.
+The normal map bends the normal in the frame of the cooked tangents; the face takes the drawn shade below instead, and for the lamps the normals of its sphere, moved with the head (`FaceCentre`).
 `render/CharacterLook.h` makes cbuffer Toon (b7) from the cooked values; the textures are t8 .. t12, the normal map and the outline's mask read as plain numbers, without the sRGB curve, through `TextureCache`.
 
 The eyes and the brows blend (glTF BLEND) and are drawn after the opaque parts, in the file's order, tested against the depth with less-or-equal and without writing it: VRoid lays the catchlight on the very triangles of the iris, and with less it was never seen.
 Cut out at their alpha instead, as they were before, the lash line and the iris had stepped edges.
 The brows are then drawn once more at 0.4 of their opacity, pulled 6 cm toward the eye (`VSThroughHair`): more than the fringe stands off the brow, less than the head is deep, so they show through the hair and never from behind; a stencil of the hair would do the same and needs another depth format.
 The cut-out parts (hair, clothes) take alpha-to-coverage, as the leaves do.
-`cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and paints the catchlight, whose dot in VRoid's picture lies under the lash, and `--tuck` draws the body in by 8 mm under the skirt, which it showed through with the weight on one leg.
+`cook.py --look` puts the colours of `data/character/nagi.toml` over the file's and paints the eyes anew: the iris (`paint_iris`: dark under the lid, a pupil, a pale crescent below), the catchlight, whose dot in VRoid's picture lies under the lash, a heavier line of the lid toward its outer end (`thicken`) and a few lashes there (`paint_lashes`); `--tuck` draws the body in by 8 mm under the skirt, which it showed through with the weight on one leg.
 The face at rest is baked from the file's own expressions (`[rest]`, `rest_face`): a share of "blink" lowers the lids and a share of "sad" lifts their inner ends; each expression keeps what is left of its way, so a blink still closes the eye and no further.
 The ears are laid against the head (`[ears]`, `flatten_ears`): their tips came through the locks as specks of skin.
+
+The shade of the face is drawn, as a face lit by its normals has a nose, lids and cheeks that all break the shadow's edge.
+`tools/skin/faceshade.py` holds the shape of the shade for a light at nine turns round the head, from ahead to behind, as lines and polygons in metres on the face: the jaw, the side of the nose, the lit triangle under the far eye.
+It joins them into one picture: between two shapes each texel gets the turn at which the edge passes it, from its distances to both (signed distance fields), so the edge travels smoothly.
+The game compares that turn with the sun's own round the head (`FaceTurn`), the picture mirrored for a sun on the other side, and gives the difference to the same ramp as every other surface (`FaceCosine`, `FigureCosine`).
+A sun nearly ahead is taken as standing at least 68 degrees aside, since a sun straight ahead leaves no shape, and the light of the sky and the lamps keeps a faint shape of its own (`FaceForm`), as she mostly stands with the sun behind her.
+Where the sun crosses the middle the first fades out and the second lies half on each side, so the change of side is no jump.
 
 `tools/skin/cast.py` paints into the textures the shade that is there in every light, as `[[cast]]` of the same file lists it.
 A shadow of one part on another is found at rest by a small shadow map of its own: the thrower drawn from the light's side into a grid of 0.8 mm cells, each texel of the receiver taken to its place on the surface and compared.
 The town's shadow map cannot do it, as a texel of it is wider than a lock of hair, and with the sun behind her it says nothing about her brow.
-Folds are strokes given in metres on the figure seen from the front or from behind, wide where the cloth is held and pointed at the end, with one hard edge; the fold side of a pleat is where the normal turns back against the way out from the body's axis.
+Folds are strokes given in metres on the figure seen from the front or from behind, wide where the cloth is held and pointed at the end, with one hard edge; tints (the blush, the tip of the nose, the lower lip) are soft spots placed the same way (`tint`).
 Rejected: a pass in the game that draws the hair again, moved along the light, as a stencil over the face; it follows the head's turn to the sun, but costs a pass, and the sun of this game stands low and mostly behind her.
 
 `FigureExposure` caps the light of the sun and the sky together on a figure at `[character] light_most`: noon throws 2.4 times on the town what a white blouse can show, and the skin, the blouse and every line on them were cut off.
@@ -599,6 +606,7 @@ Each frame `Apply` solves each arm as two bones (`SetLimb`, the solver of the le
 Where the wrist is from the edge follows the shoulder's height over it (`Rolled`, `Wrist`): below the edge the hand hangs, 3.5 cm before the wall with the fingers over the top; as the shoulder rises past the edge the wrist goes up first and then in, so it never cuts the corner, and the palm presses.
 On its way there a wrist under the edge is kept before the wall, and past the straight arm the hold fades (`Reach`): the body has risen out of its hands.
 It looks in the town as drawn (`TownData::DrawnNear`, the triangles within 0.6 m, gathered once a climb in 7 ms): a coping stands 6 cm out of the solid the body walks on and 6 cm over it, enough to bury a hand to the wrist.
+The fingers follow the wrist (`Bent`): while it hangs, the knuckles are at the edge and the fingers bend over it onto the top; as it rolls over they straighten and press.
 The graph names the hands of a node and how far through the climb they let go at the latest (`hands`, `letgo`).
 
 ### Foot IK
@@ -610,7 +618,6 @@ Then each leg (thigh, shin) is solved as two bones by the law of cosines (`Solve
 The knee bends the way the clip's thigh faces it (the thigh's front at rest, turned with it), so a leg nearly straight bends forward however its target lies.
 The thigh and shin are turned onto the new knee and ankle (`TurnFromTo`, said back in each joint's own axes through `turn = global (localBind global(parent))^-1`), the foot keeping its turn in the model.
 Its weight fades with the states (off in the air and a clamber); over `ik_swing_speed` only the planted foot is moved (the author's choice).
-The fingers follow the wrist (`Bent`): while it hangs, the knuckles are at the edge and the fingers bend over it onto the top; as it rolls over they straighten and press.
 A foot fully planted in the clip is held where it was put down in the world, so the stride never slides when the clip's speed or turn differs from the body's (the gait cycle already runs by metres moved, which matches the stride to the speed; the lock takes out what is left, in a blend of two gaits and in a turn).
 Planted is low and still: the clip's ankle under 5 cm over its rest height and moving under `ik_lock_speed` (0.5 m/s) in the world, its place a frame ago and now put in the world at the present heading so the figure's turn is no motion; held by height alone, the walk's low swing and its sliding heel strike were pinned and the knee bent or pulled straight until the release let it spring back, a twitch at every step.
 It lets go when the clip lifts or moves the foot or its ankle is more than `ik_lock_release` (0.10 m) from the held place, and goes back to the clip's ankle in `ik_lock_return_seconds` (0.10 s, 1 - smootherstep), shown to its end before the foot is held again; a jump of the body past three times that (a respawn) lets go at once.

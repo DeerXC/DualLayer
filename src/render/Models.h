@@ -85,6 +85,14 @@ namespace dl
 {
 struct Frustum; // render/Culling.h
 
+/// Where a figure's head is in the world, for the light of its face (docs/DESIGN.md 6.7).
+struct FaceFrame
+{
+    DirectX::XMFLOAT3 centre{0.0f, 0.0f, 0.0f}; ///< of the face's sphere
+    DirectX::XMFLOAT3 ahead{0.0f, 0.0f, 1.0f};  ///< unit: the way it looks
+    DirectX::XMFLOAT3 side{1.0f, 0.0f, 0.0f};   ///< unit: the head's +x
+};
+
 class Models
 {
   public:
@@ -456,10 +464,10 @@ class Models
                      const DirectX::XMFLOAT4& params);
     void DrawMaterialModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
     /// The state of material `index` (its raster, its pixel shader, cbuffer Material, its texture); false if the
-    /// cbuffer could not be written. Shared by the material models and the skinned ones. `faceCentre`: the centre
-    /// of the face's sphere in the world, read by a Shading::Face material only.
+    /// cbuffer could not be written. Shared by the material models and the skinned ones. `face`: where the
+    /// head is and which way it looks, read by a Shading::Face material only.
     bool BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow,
-                      const DirectX::XMFLOAT3& faceCentre = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f));
+                      const FaceFrame& face = FaceFrame{});
     /// Back to the pipeline of the objects after a pass of materials (the passes after it expect it).
     void RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow);
     bool CreateLeafPicture(const Image& leaves);
@@ -641,7 +649,7 @@ class Models
         unsigned states = scene::kAllStates;
     };
     /// The eyes and the brows of a figure, after its opaque parts (ModelsSkinned.cpp).
-    void DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const DirectX::XMFLOAT3& faceCentre,
+    void DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face,
                           float outlinePerMetre, int& counter);
     std::vector<GpuSkinned> m_skinnedModels;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;               // b5: cbuffer Joints, the joint palette

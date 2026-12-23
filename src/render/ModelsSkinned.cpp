@@ -138,10 +138,10 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         paths[kToonEmissive] = &t.emissiveTexture;
         paths[kToonMatcap] = &t.matcapTexture;
         paths[kToonOutlineWidth] = &t.outlineWidthTexture;
-        paths[kToonTights] = &t.tightsTexture;
+        paths[kToonMask] = &t.maskTexture;
         for (std::size_t k = 0; k < kToonSlots; ++k)
         {
-            const bool linear = k == kToonNormal || k == kToonOutlineWidth || k == kToonTights; // numbers, not colours
+            const bool linear = k == kToonNormal || k == kToonOutlineWidth || k == kToonMask; // numbers, not colours
             ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], linear);
             if (view == nullptr)
             {
@@ -279,15 +279,15 @@ bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float out
     }
     std::memcpy(map.pData, &constants, sizeof(constants));
     context->Unmap(m_toonBuffer.Get(), 0);
-    context->PSSetShaderResources(8, static_cast<UINT>(kToonTights), gpu.toonTextures.data()); // t8 .. t12
-    context->PSSetShaderResources(14, 1, &gpu.toonTextures[kToonTights]);
+    context->PSSetShaderResources(8, static_cast<UINT>(kToonMask), gpu.toonTextures.data()); // t8 .. t12
+    context->PSSetShaderResources(14, 1, &gpu.toonTextures[kToonMask]);
     return true;
 }
 
 // The blended parts of a figure, the eyes and the brows, over its opaque parts, in the order of the file (the white, the
 // iris, the highlight on it). Then the parts named throughHair once more, faintly and pulled toward the eye in front of
 // the fringe (VSThroughHair): the brows stay readable under the hair, as they are drawn by hand.
-void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const XMFLOAT3& faceCentre,
+void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face,
                               float outlinePerMetre, int& counter)
 {
     context->OMSetDepthStencilState(m_layerDepth.Get(), 0);
@@ -302,7 +302,7 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
             {
                 continue;
             }
-            if (!BindMaterial(context, index, false, faceCentre) || (gpu.toon && !BindToon(context, index, outlinePerMetre)))
+            if (!BindMaterial(context, index, false, face) || (gpu.toon && !BindToon(context, index, outlinePerMetre)))
             {
                 break;
             }
@@ -417,11 +417,17 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             continue;
         }
         // the centre of the face's sphere: where the head has taken it (model space), then into the world
-        XMFLOAT3 faceCentre(0.0f, 0.0f, 0.0f);
+        FaceFrame face;
         float posed[3];
         if (FaceCentre(model.face, model.skin, posed))
         {
-            XMStoreFloat3(&faceCentre, XMVector3TransformCoord(XMVectorSet(posed[0], posed[1], posed[2], 1.0f), world));
+            XMStoreFloat3(&face.centre, XMVector3TransformCoord(XMVectorSet(posed[0], posed[1], posed[2], 1.0f), world));
+            // the head's turn from its rest (rows: where x, y and z of the model at rest went), then the model's
+            const Affine& head = model.skin[static_cast<std::size_t>(model.face.joint)];
+            const auto turned = [&](int row)
+            { return XMVector3Normalize(XMVector3TransformNormal(XMVectorSet(head.m[row][0], head.m[row][1], head.m[row][2], 0.0f), world)); };
+            XMStoreFloat3(&face.side, turned(0));
+            XMStoreFloat3(&face.ahead, turned(2));
         }
         ID3D11Buffer* vertexBuffer = model.vertexBuffer.Get();
         const UINT stride = sizeof(SkinnedVertex);
@@ -435,7 +441,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             {
                 continue; // after the opaque parts (DrawBlendedParts); the eyes and the brows cast no shadow of their own
             }
-            if (!BindMaterial(context, material, shadow, faceCentre) ||
+            if (!BindMaterial(context, material, shadow, face) ||
                 (!shadow && m_materials[material].toon && !BindToon(context, material, outlinePerMetre)))
             {
                 break;
@@ -445,7 +451,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         }
         if (!shadow)
         {
-            DrawBlendedParts(context, model, faceCentre, outlinePerMetre, counter);
+            DrawBlendedParts(context, model, face, outlinePerMetre, counter);
         }
         if (!outline)
         {
@@ -460,7 +466,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             {
                 continue;
             }
-            if (!BindMaterial(context, material, false, faceCentre) || !BindToon(context, material, outlinePerMetre))
+            if (!BindMaterial(context, material, false, face) || !BindToon(context, material, outlinePerMetre))
             {
                 break;
             }

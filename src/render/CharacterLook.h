@@ -20,7 +20,7 @@
 namespace dl
 {
 
-/// [tights] of the config: the tights drawn over a body whose material has their mask (SkinToon tightsTexture; the
+/// [tights] of the config: the tights drawn over a body whose material has their mask (SkinToon maskTexture; the
 /// formulas: TightsOpacity, TightsSheen and TightsWeave in shaders/character.hlsli).
 struct TightsLook
 {
@@ -151,7 +151,7 @@ enum ToonSlot : std::size_t
     kToonEmissive,     ///< t10, sRGB: times the emissive colour (the hair's highlight)
     kToonMatcap,       ///< t11, sRGB: the matcap
     kToonOutlineWidth, ///< t12, linear: its G times the outline's width (also read by VSOutline)
-    kToonTights,       ///< t14, linear: the tights' mask, R where they are, G their thinning by stretch
+    kToonMask,         ///< t14, linear: the body's tights (R where, G thinned by stretch) or the face's drawn shade (R)
     kToonSlots
 };
 
@@ -236,7 +236,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     {
         k.tights[i] = t.colour[i];
     }
-    k.tights[3] = toon.tightsTexture.empty() ? 0.0f : 1.0f;
+    k.tights[3] = toon.maskTexture.empty() || face ? 0.0f : 1.0f;
     k.tightsShape[0] = t.facing;
     k.tightsShape[1] = t.edge;
     k.tightsShape[2] = t.stretch;
@@ -247,7 +247,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.tightsFibre[3] = t.weaveScale;
     k.emissive[3] = t.toony;
     k.figure[1] = look.rimWidth;
-    k.figure[2] = face || !toon.tightsTexture.empty() ? look.skinEdge : 0.0f;
+    k.figure[2] = face || !toon.maskTexture.empty() ? look.skinEdge : 0.0f;
     k.figure[3] = toon.emissive[0] + toon.emissive[1] + toon.emissive[2] > 0.0f ? 1.0f : 0.0f;
     k.figure[0] = face || k.figure[3] > 0.0f ? 0.0f : look.rim;
     return k;

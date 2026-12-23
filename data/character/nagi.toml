@@ -28,24 +28,34 @@ shade = [0.60, 0.56, 0.68]
 
 [_SKIN]                             # the face and the body alike, so no seam shows at the jaw
 factor = [0.90, 0.86, 0.85, 1.0]    # VRoid's near-white was cut off at noon, and the nose and the cheek with it
-shade = [0.86, 0.62, 0.66]
+shade = [0.86, 0.68, 0.70]
 
 [Face_00_SKIN]                      # the face is mostly in the shade under this sun: warmer there, or it is grey at night
-shade = [1.04, 0.80, 0.80]
+shade = [0.86, 0.68, 0.69]
 
 [rest]                              # the face at rest: the upper lids a little down, a level look instead of a wide one;
 blink = 0.12                        # and a little of "sad", which lifts the inner ends of the lids and brows: without it
 sad = 0.14                          # the lowered lid glared from the side
 
-[EyeIris]                           # VRoid's clear blue toned down to slate, deep under the lid, light coming in below
-ramp = [[0.60, 0.52, 0.38], [1.75, 1.60, 1.15]]
+[EyeIris]                           # painted anew (sRGB): a cool grey blue, darker than VRoid's clear one, dark under the lid,
+iris = { top = [24, 31, 56], middle = [58, 80, 120], foot = [116, 150, 184], glow = [176, 204, 220], edge = [20, 24, 44], pupil = [12, 14, 28], size = 0.34 }
 
 [EyeWhite]                          # a grey under the lid: pure white joined the skin at noon
 ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
 
 [EyeHighlight]                      # the catchlight, painted anew: VRoid's is a dot under the lash, too small to be seen
-spots = [[0.35, 0.47, 0.115]]       # x, y, radius in shares of the iris: one small light, so the eye is alive and quiet
+spots = [[0.33, 0.36, 0.095], [0.68, 0.70, 0.040]]   # x, y, radius in shares of the iris: one light and a small one back
 factor = [0.95, 1.0, 1.08, 1.0]
+
+[FaceEyeline]                       # the lid's line: VRoid's thin brown one made a dark one of some weight
+factor = [0.22, 0.17, 0.20, 1.0]
+shade = [0.22, 0.17, 0.20]
+thicken = 3
+
+[FaceEyelash]                       # u, wide, long, lean: a few points at the outer corner, the inner end left clean
+factor = [0.012, 0.012, 0.024, 1.0]
+shade = [0.012, 0.012, 0.024]
+lashes = [[0.158, 0.034, 0.20, 0.040], [0.196, 0.030, 0.22, 0.036], [0.236, 0.024, 0.15, 0.024], [0.280, 0.018, 0.10, 0.012]]
 
 [FaceBrow]                          # brown over blue-black hair: they are seen through the fringe, so of its colour
 factor = [0.12, 0.17, 0.36, 1.0]
@@ -56,19 +66,48 @@ shade = [0.10, 0.14, 0.32]
 [[cast]]                            # the fringe on the brow: close under its tips, and no lower than the upper lid, where it
 on = "Face_00_SKIN"                 # read as a bruise
 by = "_Hair_00_HAIR"
-ways = [[0.05, 0.66, 0.75]]
-far = 0.045
+ways = [[0.05, 1.15, 0.75]]
+far = 0.060
 soft = 0.0010
 above = 1.523
-colour = [0.74, 0.54, 0.56]
+colour = [0.80, 0.60, 0.61]
+
+[[cast]]                            # the skin under the fringe, all of it a little in the shade
+on = "Face_00_SKIN"
+spots = [[0.0, 1.625, 0.115, 0.085, 0.45]]
+colour = [0.92, 0.80, 0.80]
+
+[[cast]]                            # the blush: one wide faint shape on each cheek, she is no cheerful one
+on = "Face_00_SKIN"
+spots = [[0.047, 1.4735, 0.030, 0.0140, 1.0]]
+colour = [1.0, 0.90, 0.88]
+
+[[cast]]                            # the tip of the nose and the lower lip: a tint, no lipstick
+on = "Face_00_SKIN"
+spots = [[0.0, 1.4790, 0.0060, 0.0045, 1.0], [0.0, 1.4480, 0.0110, 0.0040, 1.0]]
+colour = [1.0, 0.86, 0.84]
+
+[[cast]]                            # under the nose, drawn
+on = "Face_00_SKIN"
+spots = [[0.0, 1.4738, 0.0042, 0.0011, 0.4]]
+colour = [0.80, 0.56, 0.54]
+
+[[cast]]                            # the outer end of the white of the eye, which ran on to a square end past the lid's line
+on = "EyeWhite"
+spots = [[0.0775, 1.5080, 0.0115, 0.0300, 0.3]]
+colour = [0.16, 0.11, 0.13]
+
+[FaceMouth]                         # between the closed lips the light inside of the mouth showed as a row of teeth
+factor = [0.36, 0.13, 0.14, 1.0]
+shade = [0.30, 0.11, 0.12]
 
 [[cast]]                            # the chin on the neck
 on = "Body_00_SKIN"
 by = "Face_00_SKIN"
 ways = [[0.10, 0.90, 0.45]]
 far = 0.16
-soft = 0.007
-colour = [0.84, 0.68, 0.68]
+soft = 0.012
+colour = [0.93, 0.83, 0.84]
 
 [[cast]]                            # the hair on the nape, seen between the locks from behind
 on = "Body_00_SKIN"
@@ -76,7 +115,7 @@ by = "_Hair_00_HAIR"
 ways = [[0.0, 0.5, -0.86], [0.6, 0.5, -0.6], [-0.6, 0.5, -0.6]]
 far = 0.12
 soft = 0.004
-colour = [0.42, 0.34, 0.40]
+colour = [0.60, 0.47, 0.51]
 
 [[cast]]                            # the hem on the thighs, all round
 on = "Body_00_SKIN"
@@ -127,8 +166,3 @@ folds = [[0.030, -0.124, 1.300, -0.114, 1.210, -0.110, 1.120], [0.022, 0.116, 1.
          [0.022, 0.150, 1.296, 0.206, 1.320, 0.290, 1.328], [0.020, -0.150, 1.296, -0.206, 1.320, -0.274, 1.326],
          [0.016, 0.318, 1.318, 0.324, 1.360], [0.016, -0.322, 1.318, -0.314, 1.362]]
 colour = [0.71, 0.69, 0.79]
-
-[[cast]]                            # the side of each pleat that turns back under the next
-on = "Bottoms"
-pleats = true
-colour = [0.56, 0.55, 0.64]
