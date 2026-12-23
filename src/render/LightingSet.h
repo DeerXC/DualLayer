@@ -73,6 +73,7 @@ struct LightingSet
     float windStrength = 0.0f; ///< 0 .. 1: how strongly it moves the plants (shaders/wind.hlsli); 1 = the storm
     float seaCrests = 0.0f;  ///< 0 .. 1: the pale patches of broken water on the open sea (shaders/seawaves.hlsli SeaOpenCrests):
                              ///< the storm night only
+    float seaFoam = 1.0f;    ///< 0 .. 1: how bright the foam of the sea is, a part of white in the light of the set (shaders/water.hlsli SeaShade)
     float glint = 1.0f;      ///< 0 .. 8: the image of the sun or the moon on the water (shaders/water.hlsli WaterLights)
     float waterLamps = 1.0f; ///< 0 .. 8: the images of the lamps on the water
     float seaGlow = 0.0f;    ///< 0 .. 4: the glow of the sea from inside (shaders/seaglow.hlsli); 1 = its colour as it is on the screen
@@ -252,6 +253,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.wind = Clamp(s.wind, -360.0f, 360.0f, d.wind);
     s.windStrength = Clamp(s.windStrength, 0.0f, 1.0f, d.windStrength);
     s.seaCrests = Clamp(s.seaCrests, 0.0f, 1.0f, d.seaCrests);
+    s.seaFoam = Clamp(s.seaFoam, 0.0f, 1.0f, d.seaFoam);
     s.glint = Clamp(s.glint, 0.0f, 8.0f, d.glint);
     s.waterLamps = Clamp(s.waterLamps, 0.0f, 8.0f, d.waterLamps);
     s.seaGlow = Clamp(s.seaGlow, 0.0f, 4.0f, d.seaGlow);
@@ -310,6 +312,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.wind = c.GetFloat(k, "wind", d.wind);
     s.windStrength = c.GetFloat(k, "wind_strength", d.windStrength);
     s.seaCrests = c.GetFloat(k, "sea_crests", d.seaCrests);
+    s.seaFoam = c.GetFloat(k, "sea_foam", d.seaFoam);
     s.glint = c.GetFloat(k, "glint", d.glint);
     s.waterLamps = c.GetFloat(k, "water_lamps", d.waterLamps);
     s.seaGlow = c.GetFloat(k, "sea_glow", d.seaGlow);

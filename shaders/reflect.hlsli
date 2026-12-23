@@ -62,6 +62,7 @@ float SsrEdgeFade(float u, float v)
 // to nothing at SHORE_REACH, crossed by lines that run in toward the shore and broken up by a noise of the place. A wall that goes straight down gets a thin line, a
 // gentle beach a wide band, without anything drawn for it on the map.
 #define SHORE_REACH 0.6f  // UNITS: metres of water under the surface
+#define SHORE_GAP 0.15f    // the part of the foam left where the water is calm: no even strip round every hull and wall
 #define SHORE_LINES 6.0f  // lines of foam per metre of depth
 #define SHORE_PACE 0.35f  // how fast they run in (lines a second)
 
@@ -79,7 +80,8 @@ float ShoreFoam(float depth, float wobble, float t, float width)
     const float cut = max(width * SHORE_LINES, 1.0e-4f);
     const float lines = smoothstep(0.6f, 0.9f, across) * (1.0f - AAStep(1.0f - 0.5f * cut, across, cut));
     const float edge = band * band * band * band; // whole only in the last hand of water, so the band is a line and not a strip
-    return saturate((edge * 0.75f + band * lines * 0.7f) * (0.6f + 0.4f * wobble));
+    const float broken = lerp(SHORE_GAP, 1.0f, smoothstep(0.20f, 0.55f, wobble)); // the line comes and goes along a wall or a hull
+    return saturate((edge * 0.75f + band * lines * 0.7f) * broken);
 }
 
 // ---- The light the water mirrors (DESIGN 6.6): one microfacet model for the sun, the moon and the lamps. The surface is taken as

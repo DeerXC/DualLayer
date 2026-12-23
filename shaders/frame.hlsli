@@ -68,7 +68,7 @@ cbuffer Frame : register(b0)
                             // seconds over which it falls by e (the set's sea_glow_fade), yzw unused
     float4 skyFlat;         // rgb: the sky light on a surface that looks straight up (render/LightingSettings.h SkyLightOf: it keeps more of the
                             // zenith's hue than skyUp, the set's sky_light_hue_flat), w: unused
-    float4 seaShallow;      // rgb: the sea's own colour seen steeply (the set's sea_shallow, as seaDeep), w: unused
+    float4 seaShallow;      // rgb: the sea's own colour seen steeply (the set's sea_shallow, as seaDeep), w: how bright its foam is (sea_foam)
 };
 
 cbuffer Lamps : register(b2)

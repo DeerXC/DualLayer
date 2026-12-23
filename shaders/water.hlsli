@@ -268,7 +268,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), bed, depth, v.y), skyColour, fresnel) +
                     WaterLights(p, n, v, l, variance, true, footprint);
     colour = lerp(colour, seaDeep.rgb, far);
-    const float3 white = (skyUp * ambient + lightColor * 0.8) * 0.95; // a lying face's sky light
+    const float3 white = (skyUp * ambient + lightColor * 0.8) * (0.95 * seaShallow.w); // a lying face's sky light
     const float foam = saturate(shore);
     colour = lerp(colour, white, foam) + inside;
     const float3 shafts = LightShafts((p - eye) / max(away, 1.0e-4), away, pixel) * (1.0 - far);

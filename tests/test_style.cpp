@@ -1263,6 +1263,7 @@ void TestLightingSets()
                         {"wind", &dl::LightingSet::wind},
                         {"wind_strength", &dl::LightingSet::windStrength},
                         {"sea_crests", &dl::LightingSet::seaCrests},
+                        {"sea_foam", &dl::LightingSet::seaFoam},
                         {"glint", &dl::LightingSet::glint},
                         {"water_lamps", &dl::LightingSet::waterLamps},
                         {"lamps", &dl::LightingSet::lamps},
@@ -3054,6 +3055,7 @@ void TestReflect()
     // never more than whole
     CHECK(ShoreFoam(0.02f, 0.5f, 0.0f, 0.0f) > 0.5f && ShoreFoam(SHORE_REACH, 0.5f, 0.0f, 0.0f) == 0.0f &&
           ShoreFoam(-1.0f, 0.5f, 0.0f, 0.0f) == 0.0f);
+    CHECK(ShoreFoam(0.02f, 0.1f, 0.0f, 0.0f) < 0.3f * ShoreFoam(0.02f, 0.6f, 0.0f, 0.0f)); // the line at a wall comes and goes
     bool bounded = true;
     for (int i = 0; i < 64; ++i)
     {
@@ -3431,6 +3433,8 @@ void TestSeaGlow()
         last = length(c);
     }
     CHECK(coreOnlyHigh && rising && whiteness(hot) > 0.35f);
+    // however strong the breaker, its light stays under SEA_GLOW_MOST of the core, so it keeps its colours and its shape
+    CHECK(SeaGlowLimit(50.0f) < SEA_GLOW_MOST && SeaGlowLimit(0.2f) > 0.8f * (0.2f - SEA_GLOW_FROM));
     // the grain keeps the mean of the light (it moves light, never makes it) near and far; far away its sparkles are larger (a few
     // pixels across) and gentler, so the far glow keeps a grain and is not a flat fill
     const auto grainOf = [](float footprint, float& spread) {

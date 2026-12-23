@@ -37,7 +37,7 @@ float SeaSpreadPart(float dt)
 #define SEA_SET_SIZE 20.0f     // UNITS: metres: the stretches of the coast that share the moment of a set
 #define SEA_SET_LOW 0.3f       // the height of the smallest wave of a set, a part of the biggest's
 #define SEA_SET_BREAKS 0.45f   // a wave lower than this part of the biggest runs up the coast whole and stirs no light
-#define SEA_BREAK_AT 2.5f      // UNITS: metres from the coast: where the biggest wave breaks (a smaller one nearer the coast) ...
+#define SEA_BREAK_AT 1.8f      // UNITS: metres from the coast: where the biggest wave breaks (a smaller one nearer the coast) ...
 #define SEA_BREAK_SIZE 6.0f    // UNITS: metres: ... moved in and out by a noise of pieces this long along the coast
 #define SEA_BREAK_EDGE 0.4f    // UNITS: metres: the soft edge of the line where a wave breaks
 #define SEA_PLUNGE 2.0f        // the extra light where the wave plunges, at the line where it breaks ...
@@ -169,9 +169,11 @@ float SeaStir(float dx, float dz, float energy)
 
 // ---- the light of the energy (the sea's pixel, water.hlsli SeaGlowAt)
 #define SEA_GLOW_FROM 0.04f     // the energy under which the water is dark: the light is the energy over it
-#define SEA_GLOW_CYAN 0.5f      // the energy at which the deep blue has turned cyan ...
+#define SEA_GLOW_CYAN 0.25f     // the energy at which the deep blue has turned cyan ...
 #define SEA_GLOW_CORE 0.6f      // ... from which the cyan turns toward the set's white-cyan core ...
 #define SEA_GLOW_WHITE 1.4f     // ... reached here
+#define SEA_GLOW_MOST 0.8f      // the light a glow comes near and never passes, a part of the core's: the strongest breaker keeps its colours
+                                // and its shape on the screen, where light without a limit burns out to one white sheet
 #define SEA_GRAIN_CELL 0.12f    // UNITS: metres: the grid of the sparkles of the grain near the eye, one in each cell at a place of its
                                 // own (a second grid of cells 1.45 times larger, turned, lies over it, so no row of sparkles is seen)
 #define SEA_GRAIN_SPOT 0.035f   // UNITS: metres: the largest radius of a sparkle (each is 0.5 .. 1 of it)
@@ -180,14 +182,14 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_GLOW_NEAR 20.0f     // UNITS: metres from the eye: the glow is whole up to here ...
 #define SEA_GLOW_FAR 50.0f      // UNITS: metres: ... and half of it this much farther (SeaGlowAway)
 #define SEA_GRAIN_SHARE 0.135f  // the mean of a soft spot over its cell: the sparkles are scaled by its inverse, so the grain's mean is 1
-#define SEA_GRAIN_LOW 0.15f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
+#define SEA_GRAIN_LOW 0.40f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
 #define SEA_GRAIN_HIGH 0.75f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
 #define SEA_FLICKER 7.0f        // UNITS: flashes a second: how often a cell's sparkle moves and draws a new brightness
-#define SEA_UNDER 0.6f          // the soft glow under the surface, a part of the energy read there
+#define SEA_UNDER 0.35f         // the soft glow under the surface, a part of the energy read there
 #define SEA_UNDER_DEPTH 0.35f   // UNITS: metres under the surface: the first read; the second twice as deep, fainter
 #define SEA_HIT 2.0f            // the energy of the flash where a crest of the swell meets a post or a hull ...
 #define SEA_HIT_REACH 0.4f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
-#define SEA_SPILL 1.2f          // the light the lit water throws on a wall or a hull just over it, a part of its own
+#define SEA_SPILL 2.4f          // the light the lit water throws on a wall or a hull just over it, a part of its own
 #define SEA_SPILL_RISE 0.18f    // UNITS: metres over the water over which that light falls by e (a twentieth of it half a metre up)
 #define SEA_SPILL_HIT 0.25f    // the part of the flash of a crest meeting a post or a hull that its face takes (a hull is lit at its foot only)
 #define SEA_SPILL_REACH 0.3f    // UNITS: metres: how far in front of a face the water is read (the wash at a wall is within 0.4 m)
@@ -196,6 +198,13 @@ float SeaStir(float dx, float dz, float energy)
 static const float3 kSeaGlowBlue = float3(0.012f, 0.045f, 0.55f);
 static const float3 kSeaGlowCyan = float3(0.02f, 0.50f, 1.0f);
 
+// The light of `energy`, a part of the core's: the energy over SEA_GLOW_FROM while it is small, bent toward SEA_GLOW_MOST as it grows.
+float SeaGlowLimit(float energy)
+{
+    const float over = max(energy - SEA_GLOW_FROM, 0.0f);
+    return over / (1.0f + over / SEA_GLOW_MOST);
+}
+
 // The light of `energy` for the set's white-cyan core `core` (linear, times the glow's strength): none up to SEA_GLOW_FROM, then the
 // energy over it in a colour that runs from the deep blue through cyan to the core, which only a high energy reaches.
 float3 SeaGlowColour(float energy, float3 core)
@@ -203,7 +212,7 @@ float3 SeaGlowColour(float energy, float3 core)
     const float level = max(core.x, max(core.y, core.z));
     float3 colour = lerp(kSeaGlowBlue * level, kSeaGlowCyan * level, smoothstep(SEA_GLOW_FROM, SEA_GLOW_CYAN, energy));
     colour = lerp(colour, core, smoothstep(SEA_GLOW_CORE, SEA_GLOW_WHITE, energy));
-    return colour * max(energy - SEA_GLOW_FROM, 0.0f);
+    return colour * SeaGlowLimit(energy);
 }
 
 // The sparkles of one grid of cells `cell` metres at (u, v) at the time t, their mean about 1: each cell holds a soft sparkle at a place
@@ -289,7 +298,7 @@ float SeaSpill(float energy, float above, float up)
     {
         return 0.0f;
     }
-    return SEA_SPILL * max(energy - SEA_GLOW_FROM, 0.0f) * exp(-max(above, 0.0f) / SEA_SPILL_RISE) * (1.0f - 0.8f * saturate(up));
+    return SEA_SPILL * SeaGlowLimit(energy) * exp(-max(above, 0.0f) / SEA_SPILL_RISE) * (1.0f - 0.8f * saturate(up));
 }
 
 #endif
