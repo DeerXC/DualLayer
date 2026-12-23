@@ -5,7 +5,7 @@ planks, the shutters are folded back, and a stone stair hangs on the front up to
 has been shut for twelve years: the stair has fallen (stubs of its upper treads in the wall, the scar of the rest, slabs on the quay), the storm's line is
 on its walls inside and out, the door and a beam lie across its doorway, the upper door is open with one leaf swung back, the shutters are closed or gone.
 
-Its look follows DESIGN 6.12 in the colours of spec.QUAY_LOOK: a mint wall with the mouldings of the plain houses (a dark stone base course, a string
+Its look follows DESIGN 6.12 in the colours of spec.QUAY_LOOK: a mint wall with the mouldings of the plain houses (a light stone base course, a string
 course at the upper floor, quoins, a cornice over the painted shadow of the eave), windows of white panes on stone sills, the grey teal of the doors,
 the shutters and the sign, and a slate roof of two smooth slopes at 40 degrees with an edge and a lighter ridge cap. The tiled hood, the landing and
 the stair keep their detail: the player stands on and under them.

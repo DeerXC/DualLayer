@@ -353,6 +353,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A lamp's streak on wet planks has a limit, and the film of water darkens the stone less (2026-12-23; `shaders/rain.hlsli`, ARCHITECTURE, Rain).
 - The ripples of the sea are drawn a little farther out (2026-12-23; `SeaShown` in `shaders/seawaves.hlsli`).
 - The top terrace of the orchard is closed to the north, and no terrace is hollow (2026-12-23; `art/market/ground.py`).
+- The planks and every other wood are a warm brown that the clear night leaves brown, and the houses stand on light stone feet (2026-12-23; `tools/map/island/mesh.py`, `spec.PLAIN`, `OwnColour` in `shaders/lighting.hlsli`, DESIGN 6.2, 6.11, 6.12).
 
 ## m1-models (done, 2026-11-17)
 

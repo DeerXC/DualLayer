@@ -444,7 +444,7 @@ Rule 2: the light gives the moment; the buildings give the colour.
 
 | Item | Rule |
 |---|---|
-| Buildings | each has one clear hue, no longer pulled toward the moment's colour. Chroma by role: walls 0.02 to 0.06 (pale), roofs 0.06 to 0.10 (dark and saturated) except slate at about 0.025 (a blue-grey: more reads as blue under the evening and the night), one accent colour for doors and windows per building at about 0.12 (OKLab). Neighbours differ by 45 degrees of hue or more, or by 0.12 of lightness or more |
+| Buildings | each has one clear hue, no longer pulled toward the moment's colour. Chroma by role: walls 0.02 to 0.06 (pale), roofs 0.06 to 0.10 (dark and saturated) except slate at about 0.025 (a blue-grey: more reads as blue under the evening and the night), one accent colour for doors and windows per building at about 0.12 (OKLab); wood (planks, doors, crates, boats) a warm brown up to 0.065 that the clear night leaves brown; at the storm night 0.026, a grey brown, the same ratio as the plants'. Neighbours differ by 45 degrees of hue or more, or by 0.12 of lightness or more |
 | Plants | leaves up to chroma 0.09, flowers up to 0.15 (geraniums, bougainvillea): green and pink are the colours the pale town lacks. At the storm night 0.036 and 0.06, the same ratio to the other materials |
 | The light of each moment | noon near white and a little warm; a neutral surface stays under chroma 0.02. Evening gold and violet: a gold-orange sunset light, violet kept in the zenith and the shadows, a neutral surface at chroma about 0.04, so the colours of the buildings still show |
 | Shadows | cool (blue-grey at noon, blue-violet in the evening), half the chroma, lightness 0.6 to 0.7 of the lit side |
@@ -571,7 +571,7 @@ Rule 4.
 | Lamplight | falls off smoothly on walls and ground, without rings, to a tenth within about 0.1 to 0.14H; on a surface it is a peach softer than the amber of the glass, so a wall keeps its hue | the same |
 | Rain | none | drawn mostly on the ground (splashes and glints), with few streaks; no white rings of rain |
 
-The ultramarine of the clear night on bare stone is the eye's own: in dim light it sees with its rods, which tell no colours apart, and what they see reads as blue. The light of a surface that is dim and nearly grey turns toward one blue at its own brightness; what has a colour (a painted wall, a flower) or light (the pool of a lamp) keeps it. Near a lamp the eye is used to its light and sees with its cones, so the stone of the lit quay is nearly grey and the tower and the cliff, away from the lamps, are the bluest. By day there is none.
+The ultramarine of the clear night on bare stone is the eye's own: in dim light it sees with its rods, which tell no colours apart, and what they see reads as blue. The light of a surface that is dim and nearly grey turns toward one blue at its own brightness; what has a colour (a painted wall, a flower) or light (the pool of a lamp) keeps it. Whether a thing has a colour is asked of its material and not of its light: brown wood under a blue sky sends out a grey, and the planks of the pier would turn as blue as the stone (`OwnColour`); lying flat they also take the sky's light a wall has, not the deeper blue of the moonlit ground. Near a lamp the eye is used to its light and sees with its cones, so the stone of the lit quay is nearly grey and the tower and the cliff, away from the lamps, are the bluest. By day there is none.
 Rejected: a night colour for each material, because it is a second palette to keep for one light; a bluer light of the sky alone, because it dyes the six walls one hue before the grey tower turns blue (6.12); a blue veil over the whole picture, because the lamps' pools go cold; the turn made in the grade, from the colour of a pixel alone, because the quay wall and the cliff are alike in brightness and colour and only the lamps near one of them tell them apart.
 From 19:30 to 20:00 in the opening about a quarter of the windows are lit.
 The moon stands where the hour puts it over an island at about 33 degrees north at the end of August: twelve days old (93% lit, round in the sky's soft halo), 28 degrees up in the south-east (bearing 141) at 20:00, the middle of the opening's hour, and 31 degrees up in the south-south-west (213) at 00:30, behind the storm's cloud. A full moon was rejected: at 20:00 it stands 15 degrees up in the east-south-east, and the town would lie in long shadow through the opening.
@@ -585,10 +585,11 @@ Rule 1.
 | Item | Rule |
 |---|---|
 | Roofs | all pitched, mostly hipped and gabled, a few mansards, about 40 degrees; slate blue-grey, brick red and red-brown, by building; dormers and low square chimneys. The two flat roofs of the quay that are walked stay (the route uses them) |
-| Walls and mouldings | six pale wall colours (cream, pale yellow, mint green, pale blue-grey, pale lilac, ochre), their values spread apart; a string course at each floor, a simple cornice, quoins, stone sills; arches only on the quay's ground-floor arcade and on key buildings, loggias removed; a dark stone base course |
+| Walls and mouldings | six pale wall colours (cream, pale yellow, mint green, pale blue-grey, pale lilac, ochre), their values spread apart; a string course at each floor, a simple cornice, quoins, stone sills; arches only on the quay's ground-floor arcade and on key buildings, loggias removed; a base course of light warm stone, about as light as the walls' middle and never the darkest thing of the front (OKLab L 0.6 to 0.8) |
 | Windows | white frames of many panes. By day the glass mirrors the sky in the moment's sky colour; at night some glow warm yellow. Shutters on some buildings only, in clear colours |
 | Shading | 2 to 3 steps on each face, a soft shadow under the eaves, no outline |
 
+Rejected: a dark stone base course (a share of 0.4 of the stone's colour), because at night it was a black stripe under every house, and the target picture stands its houses on pale stone.
 Pitch and colours are data; mansards and dormers need a change of the generator.
 
 ### 6.13 Plants

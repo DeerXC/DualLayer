@@ -96,8 +96,10 @@ float3 SurfaceShade(Surface s, out float sun)
     const StyleParams style = StyleAt(s.ndlWidth);
     // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black.
     // A face that looks up takes more of the sky's hue (skyFlat) than an upright one (skyUp): the night's ultramarine on the ground, the walls' own
-    // hues kept. It comes in from a tilt of 26 degrees (n.y 0.9) to flat, so the pitched roofs (30 degrees and more) keep their own colour too
-    const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0));
+    // hues kept. It comes in from a tilt of 26 degrees (n.y 0.9) to flat, so the pitched roofs (30 degrees and more) keep their own colour too.
+    // On the clear night what has a colour of its own, the brown planks of a pier, takes the light of an upright face lying flat as well
+    const float own = nightBlue.w > 0.0 ? OwnColour(s.albedo) : 0.0;
+    const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0) * (1.0 - own));
     float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * s.occlusion;
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
@@ -145,7 +147,7 @@ float3 SurfaceShade(Surface s, out float sun)
         shaded = lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, n, v) * (mirror * s.occlusion);
     }
     // bare stone in the dim light of the clear night turns blue, away from the lamps (6.11)
-    shaded = NightBlue(shaded * gradeParams.x, nightBlue.rgb, skyFlat.w, nightBlue.w * (1.0 - lamps.used)) / gradeParams.x;
+    shaded = NightBlue(shaded * gradeParams.x, nightBlue.rgb, skyFlat.w, nightBlue.w * (1.0 - lamps.used) * (1.0 - own)) / gradeParams.x;
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;

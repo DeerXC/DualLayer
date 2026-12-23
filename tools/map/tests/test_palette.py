@@ -45,6 +45,19 @@ class TestFit(unittest.TestCase):
             self.assertLess(max(others), mats.chroma_cap(w, "foliage"))
             self.assertLess(mats.chroma_cap(w, "foliage"), mats.chroma_cap(w, "flower"))
 
+    def test_wood_is_brown(self):
+        """6.2: the raw timber and the planks a step of colour lighter and darker (parts/harbour.py) are one brown in A, each clearly more saturated than any
+        stone: shaders/lighting.hlsli OwnColour tells the two apart by the saturation (0.59 to 0.63)."""
+        def saturation(c, role):
+            c = mats.to_linear(mats.fit(c, "A", role=role))
+            return float((max(c) - min(c)) / max(c))
+        for step in (-1, 0, 1):
+            plank = tuple(c + step * M.COLOUR_STEP for c in M.P["wood"])
+            self.assertLess(hue_gap(mats.to_lch(plank)[2], 55.0), 5.0, plank)
+            self.assertGreater(saturation(plank, "wood"), 0.63, plank)
+        for stone in ("stone", "rock", "quay", "pave"):
+            self.assertLess(saturation(M.P[stone], "stone"), 0.60, stone)
+
     def test_hue_kept(self):
         for c in [(0.93, 0.79, 0.54), (0.70, 0.25, 0.18), (0.30, 0.48, 0.30), (0.14, 0.12, 0.11)]:     # a wash, a red over the cap, a sage, a warm near black
             for w in "AB":

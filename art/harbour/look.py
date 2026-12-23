@@ -222,7 +222,7 @@ def store_front(b, M, house, arches, doors, rng, moment="A"):
 
 
 def bands(b, M, house):
-    """The mouldings of a front (6.12, spec.PLAIN), from end to end of the wall (up to the next house's wall, so that the row reads as one mass): the dark
+    """The mouldings of a front (6.12, spec.PLAIN), from end to end of the wall (up to the next house's wall, so that the row reads as one mass): the light
     stone base course, a string course at each floor, quoins only where a corner is free (on a shared wall none, or only above the lower neighbour's
     eave), and a cornice over the painted shadow under the eave."""
     P = spec.PLAIN
@@ -316,7 +316,7 @@ def arch_roof(b, M, A):
 
 def build_arch(M, A):
     """A house on an arch over a lane (DESIGN 6.12): a block between its neighbours, the barrel vault through it, a ring of the wall's tone and jambs of
-    stone, the mouldings of the plain houses (a dark base course, a string course over the crown, quoins on a corner that stands free over a lower
+    stone, the mouldings of the plain houses (a light base course, a string course over the crown, quoins on a corner that stands free over a lower
     neighbour, a cornice under the gable), a window of white panes over the crown or in the gable, the plan's pitched roof (arch_roof) and a lantern hung
     in the vault. On a side whose neighbour is lower than the crown the block stands out over that roof as a pier (plan.ARCHES sides), from the
     neighbour's eave up, so it never lies in the plane of the neighbour's front. Heights over the sea (its frame is at 0)."""

@@ -376,6 +376,18 @@ float3 StyleContrast(float3 c, float contrast)
     return float3(pow(max(c.x, 0.0f) / k, contrast) * k, pow(max(c.y, 0.0f) / k, contrast) * k, pow(max(c.z, 0.0f) / k, contrast) * k);
 }
 
+// How far a material has a colour of its own, 0 .. 1, by the saturation of its albedo (linear): brown wood, a painted door, a red roof have one; the
+// stones, the earth and the pale walls (0.58 and less, by the caps of tools/map/island/palette.py) have none. It is asked of the material and not
+// of its light, because brown wood under a blue sky sends out a grey, which NightBlue alone takes for stone.
+#define OWN_GREY 0.59f
+#define OWN_COLOUR 0.63f
+float OwnColour(float3 albedo)
+{
+    const float peak = max(albedo.x, max(albedo.y, albedo.z));
+    const float least = min(albedo.x, min(albedo.y, albedo.z));
+    return smoothstep(OWN_GREY, OWN_COLOUR, (peak - least) / max(peak, 1.0e-5f));
+}
+
 // The grade of the picture: the contrast, the colour pushed away from grey by `saturation`, the corners darkened by `vignette` and the darks lifted to `black` (ndcX and ndcY: the place on the screen, -1 .. 1). With the defaults
 // of a plain light (amounts 0, saturation 1, vignette 0) the colour is returned as it is.
 float3 StyleGrade(float3 c0, StyleParams s, float ndcX, float ndcY)

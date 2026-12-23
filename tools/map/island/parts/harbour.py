@@ -6,7 +6,7 @@ import numpy as np
 
 from .. import terrain as T, spec
 from ..geo import spline
-from ..mesh import P, plaster
+from ..mesh import COLOUR_STEP, P, plaster
 from ..solids import gate, hut as HS, office as OS
 from . import looks
 from .blocks import bollard, centre_half, emit_block, street_lamp, timber_pile, tone
@@ -20,6 +20,8 @@ IRON = (0.18, 0.17, 0.16)               # the rail of the office's stair
 
 STONE_B = tuple(np.array(P['stone']) * 0.9)
 TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier
+PLANK_TONES = (0, 1, 0, -1, 1, 0, 0, -1, 0, 1, -1)      # the planks of the pier, in turn: how many steps of a material's colour (mesh.COLOUR_STEP) lighter than the timber. In whole steps,
+                                                          # because a colour between two is rounded to them channel by channel and turned one plank salmon, the next ochre
 
 
 def gangway(mesh):
@@ -66,9 +68,10 @@ def pier_and_harbour(mesh, skip_bollards=()):
     with mesh.part('wood'):
         mesh.box((x0, yface - L / 2 - 0.2, 0.94), (2.4, L, 0.12), 0, colour('deck'))                       # the deck is one slab, its top the level of the quay
     with mesh.part('wood', False):
-        for k in range(int(L / 0.45)):                                                                   # the joints of the planks
-            y = yface - k * 0.45 - 0.2
-            mesh.quad((x0 - 1.2, y, 1.003), (x0 + 1.2, y, 1.003), (x0 + 1.2, y - 0.04, 1.003), (x0 - 1.2, y - 0.04, 1.003), tuple(np.array(P['wood']) * 0.6))
+        for k in range(int(L / 0.45)):                                                                   # the planks, each its own tone, a dark joint after each
+            y = yface - k * 0.45 - 0.24
+            for y0, y1, c in ((y, y - 0.41, tuple(c + COLOUR_STEP * PLANK_TONES[k % len(PLANK_TONES)] for c in colour('deck'))), (y + 0.04, y, colour('deck', 0.6))):
+                mesh.quad((x0 - 1.2, y1, 1.003), (x0 + 1.2, y1, 1.003), (x0 + 1.2, y0, 1.003), (x0 - 1.2, y0, 1.003), c)
         for sx in (-1.1, 1.1):                                                                           # a beam under each edge of the deck, on the heads of the piles
             mesh.box((x0 + sx, yface - L / 2 - 0.2, 0.8), (0.14, L, 0.16), 0, colour('stringers', 0.7))
         for k in range(0, int(L / 3.0) + 1):                                               # a bent every 3 m: two round piles and a cross of braces between them

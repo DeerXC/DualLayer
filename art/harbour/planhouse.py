@@ -73,12 +73,12 @@ def materials(house, moment):
 
 
 def mouldings(key, wash, moment):
-    """The materials of the mouldings of DESIGN 6.12 on a wall of `wash` (spec.PLAIN), named for `key`: the dark stone base course, the string course
+    """The materials of the mouldings of DESIGN 6.12 on a wall of `wash` (spec.PLAIN), named for `key`: the light stone base course, the string course
     and the cornice a step lighter than the wall, the painted shadow under the eave, the quoins, the white of the window frames and the stone sills."""
     def of(colour):
         return colour if moment == "A" else kit.faded(colour)
     P = spec.PLAIN
-    return dict(base=kit.flat("base_course_" + key, of(tuple(c * P["base"]["value"] for c in kit.STONE))),
+    return dict(base=kit.flat("base_course_" + key, of(P["base"]["colour"])),
                 course=kit.flat("wash_course_" + key, of(kit.lighter(wash))), cornice=kit.flat("wash_cornice_" + key, of(kit.lighter(wash))),
                 eave=kit.flat("wash_eave_" + key, of(tuple(c * P["eave"]["value"] for c in wash))),
                 quoin=kit.flat("wash_quoin_" + key, of(kit.lighter(wash, 0.5))),
@@ -156,7 +156,7 @@ def eave_faces(house):
 
 
 def bands(b, Mm, house, face, length, top=None):
-    """The mouldings of a face (DESIGN 6.12, spec.PLAIN): a dark stone base course from under the ground to `base` h over the pad, a string course at
+    """The mouldings of a face (DESIGN 6.12, spec.PLAIN): a light stone base course from under the ground to `base` h over the pad, a string course at
     each floor over it, quoins at both ends, long and short in turn, and along an eave a simple cornice of steps over a band of the soft shadow under it. `top`: the height a broken head stands
     whole to (B), with no cornice on it."""
     P = spec.PLAIN

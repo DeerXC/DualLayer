@@ -193,8 +193,8 @@ def plinth(mesh, H, b, zbot, door=None):
     leaning out `rock_batter` m for a metre down, in the beds of the cliffs (land.CLIFF): the house stands on an outcrop, not on a stone wall of 10 to 19 m.
     Drawn things (not stood on): the wall behind them is solid already."""
     p = land.PLINTH
-    stone = tuple(np.array(P['stone']) * p['tone']['face'])
-    ledge = tone(stone, p['tone']['top'] / p['tone']['face'])
+    stone = spec.PLAIN['base']['colour']
+    ledge = tone(stone, p['ledge'])
     segs = plinth_line(H, b, zbot, door)
     with mesh.part('stone', False):
         for k, (w0, f0, w1, f1, g0, g1, t0, t1, _d) in enumerate(segs):

@@ -4066,6 +4066,11 @@ void TestNightBlue()
         CHECK(OkChroma(seen) >= (v < 0.05f ? 0.04f : 0.055f) && OkChroma(seen) <= 0.12f && OkHue(seen) >= 250.0f && OkHue(seen) <= 268.0f);
     }
     // the same stone under a lamp keeps the lamp's peach, bright or at the edge of the pool
+    // brown wood has a colour of its own, under the night's blue sky too; stone, rock and an ochre wall have none (the linear colours the
+    // town file gives them in A: mesh.py P and spec.py PLAIN after the fit of materials.py)
+    CHECK(OwnColour(float3(Linear(0.47f), Linear(0.36f), Linear(0.28f))) > 0.8f);
+    CHECK(OwnColour(float3(Linear(0.62f), Linear(0.52f), Linear(0.44f))) == 0.0f);
+    CHECK(OwnColour(float3(Linear(0.61f), Linear(0.52f), Linear(0.41f))) == 0.0f && OwnColour(float3(0.0f, 0.0f, 0.0f)) == 0.0f);
     const float3 lamp(set.lampLight[0], set.lampLight[1], set.lampLight[2]);
     for (const float v : {0.1f, 0.3f, 0.8f})
     {
