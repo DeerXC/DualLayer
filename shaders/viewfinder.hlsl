@@ -55,7 +55,8 @@ float4 PSFinder(VSOut input) : SV_Target
 
     // the grain: black or white at a few per cent, a new one 12 times a second (60 would melt into a grey)
     const float grain = Hash(float3(floor(input.position.xy * 0.5), floor(seconds * 12.0))) - 0.5;
-    const float grainAlpha = edge < 0.0 ? abs(grain) * 0.10 * raised : 0.0;
+    // the white a quarter of the black: blended in linear light, white shows far more on the dark of the night
+    const float grainAlpha = edge < 0.0 ? abs(grain) * (grain > 0.0 ? 0.025 : 0.10) * raised : 0.0;
     c = Over(float4((grain > 0.0 ? 1.0 : 0.0) * grainAlpha.xxx, grainAlpha), c);
 
     // the dark round the finder
