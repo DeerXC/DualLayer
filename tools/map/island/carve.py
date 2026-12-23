@@ -199,3 +199,31 @@ def fill_beside(t, blds):
         shallow = zc - sub[strip] <= L.BESIDE['deep']
         sub[strip] = np.where(shallow, np.maximum(sub[strip], zc), sub[strip])
         H[win] = sub
+
+
+def fill_behind(t, blds):
+    """Fill the slots behind the buildings of land.BEHIND (`of`: tags, or kinds): where the ground behind the back wall drops more than `held` m under the bank, the
+    ground just past `deep` m from the wall, it is raised to `under` m under the bank. A body (0.7 m across) that fell from the lane into a slot that narrow
+    was wedged between the bank and the wall, neither standing nor falling. The fill runs along the whole back wall: a fill of a part of it was a dam, and
+    the rest of the slot a pit without its way out. Beside a flat roof (the sheds, walked already) it stops `under` m under the roof's edge, beside another BESIDE['eave'] m
+    under the eave, as fill_beside does. t['filled'] marks the raised cells: a stone apron covers their seam with the wall (parts/edges.py aprons)."""
+    B = L.BEHIND
+    H = t['Hc']
+    t['filled'] = np.zeros(H.shape, bool)
+    for b in blds:
+        if b.get('tag', b['kind']) not in B['of']:
+            continue
+        win = T.window(b['poly'].buffer(B['deep'] + 1.0).bounds)
+        dx, dy = T.GX[win] - b['c'][0], T.GY[win] - b['c'][1]
+        along = dx * b['t'][0] + dy * b['t'][1]
+        back = -(dx * b['front'][0] + dy * b['front'][1]) - b['d'] / 2             # metres behind the back wall
+        beside = np.abs(along) <= b['w'] / 2 + B['past']
+        strip = beside & (back > 0) & (back <= B['deep']) & t['land'][win] & ~t['lane'][win]
+        bank = beside & (back > B['deep']) & (back <= B['deep'] + 2 * T.RES)
+        sub = H[win]
+        near = distance_transform_edt(~bank, return_distances=False, return_indices=True)
+        level = sub[tuple(near)] - B['under']                                    # under the bank's point nearest to each cell
+        fill = np.minimum(level, b['eave'] - (B['under'] if b['roof'] == 'flat' else L.BESIDE['eave']))
+        low = strip & (level - sub > B['held']) & (fill > sub)
+        H[win] = np.where(low, fill, sub)
+        t['filled'][win] |= low

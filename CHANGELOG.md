@@ -384,6 +384,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Into a photo and back in the running game: a game starts at night on the lighthouse gallery, the right button raises the camera, the photo N1 lines up, the shutter enters noon, Tab held returns and saves (2026-12-23, DESIGN 3.1 and 10.6, `app/TownSessionScene.cpp`, `tools/photos.py`).
 - A line untied in one place and tied in another, and the night's result by the rules of the day: the bunting of the aerial thread as logic, prompts and a drawn line; its places on the quay come with the poles (2026-12-23; DESIGN 3.6, 8.8, `scene/Ties.h`, `data/ties.tsv`).
 - The notebook in the running game: Q opens the list, the album with its pictures, what she knows and the map as one book; the old notebook of questions removed (2026-12-23; DESIGN 4, 10.4, `render/Book.h`).
+- No slot between a house and a bank holds a fallen body: filled ground, shared walls in the quay row, a solid rail on the bell tower's stair (2026-12-23; DESIGN 7.13, `carve.fill_behind`, `tests/test_walk.cpp`).
 
 ## m1-models (done, 2026-11-17)
 

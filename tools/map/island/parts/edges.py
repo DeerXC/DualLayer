@@ -192,6 +192,37 @@ def plan_stairs_walls(t, blds):
     return out
 
 
+def aprons(mesh, t, blds):
+    """The stone aprons along the back walls of the buildings of land.BEHIND, over the seam of the filled ground (carve.fill_behind) with the wall: a strip that starts
+    inside the wall, its top following the highest ground under it, its outer edge going down into the ground. Only where the ground was filled. Solid."""
+    B = land.BEHIND
+    H = t['Hc']
+    stone = tuple(np.array(P['stone']) * 0.8)
+    for b in blds:
+        if b.get('tag', b['kind']) not in B['of']:
+            continue
+        u, out = np.array(b['t']), -np.array(b['front'])
+        wall = np.array(b['c']) + out * b['d'] / 2
+        n = int(round(b['w'] / B['step']))
+        s = np.linspace(-b['w'] / 2, b['w'] / 2, n + 1)
+        cells = [T.cell(*(wall + u * x + out * T.RES / 2)) for x in s]
+        filled = [bool(t['filled'][j:j + 2, i:i + 2].any()) for j, i in cells]           # any corner of the cell
+        top = [max(float(T.surface(H, *(wall + u * x + out * v))) for v in (0.5 * B['wide'], B['wide'])) + B['lip'] for x in s]
+
+        def at(k, v, z):
+            return (*(wall + u * s[k] + out * v), z)
+        with mesh.part('stone', True):
+            for k in range(n):
+                if not (filled[k] and filled[k + 1]):
+                    continue
+                za, zb = top[k], top[k + 1]
+                mesh.quad(at(k + 1, -0.1, zb), at(k, -0.1, za), at(k, B['wide'], za), at(k + 1, B['wide'], zb), stone)
+                mesh.quad(at(k + 1, B['wide'], zb), at(k, B['wide'], za), at(k, B['wide'], za - B['edge']), at(k + 1, B['wide'], zb - B['edge']), stone)
+                for e, other in ((k, k - 1), (k + 1, k + 2)):                              # an end of the strip
+                    if not (0 <= other <= n and filled[other]):
+                        mesh.quad(at(e, -0.1, top[e]), at(e, B['wide'], top[e]), at(e, B['wide'], top[e] - B['edge']), at(e, -0.1, top[e] - B['edge']), stone)
+
+
 def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
     """The edges of a path of the hills (DESIGN 7.13, the mountain paths; land.PATH_EDGE): no wall, but where a shrine is set in one (`shrine` m, the turn of
     the mule road: plan_stairs_walls keeps that piece). Its uphill side is the ground's own cut, with rocks set into it where it is steep (parts/beds.py): the box walls

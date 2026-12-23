@@ -7,6 +7,8 @@
 //   2. a body standing on the ground at the middle of a way, and at its edge, with no key held, stays: the share of the 1.5 s tests in which it slides more than 0.4 m and ends 0.2 m lower
 //      is at most kSlideShare (the ground at the edge of a way is not too steep to stand on).
 //   3. a body put on the spot of a photo (data/photos.tsv) stands there, in the photo's town and in the storm night: it is not in a wall and does not slide or fall.
+//   4. a body dropped along the lines where a slot between a bank and a wall, or between two houses, once held it, and one jumping under the belfry's floor, comes to
+//      stand and leaves the place on its own (kSlots; found by thousands of random runs, which take minutes and stay out of the tests).
 // Prints what it found, so that a failure says where. Returns 1 when a check fails.
 
 #include "check.h"
@@ -241,6 +243,103 @@ void TestEdges(const World& w, const town::TownData& t)
     CHECK(share <= kSlideShare);
 }
 
+/// A line of the town over which bodies are dropped.
+struct Slot
+{
+    const char* name;
+    Vec3 from, to; ///< the feet at the start of the fall, at the line's two ends
+};
+constexpr Slot kSlots[] = {
+    {"between the corner house and the office", {-3.7f, 8.5f, -12.5f}, {-3.2f, 8.5f, -17.0f}},
+    {"behind the west house of the quay", {-22.2f, 12.0f, -14.1f}, {-17.0f, 10.5f, -13.0f}},
+    {"behind the sheds, east of the nets", {29.2f, 7.5f, -13.1f}, {33.5f, 7.5f, -13.7f}},
+    {"behind the market hall", {8.5f, 17.0f, 3.2f}, {21.5f, 18.0f, 3.2f}},
+    {"beside the market hall's east wall", {22.35f, 17.5f, 3.3f}, {22.35f, 13.0f, -1.0f}},
+};
+
+/// Sprints with the body for `seconds` in `direction`, with a jump every `jumpEvery` frames (0: none).
+void Run(Player& body, Vec3 direction, float seconds, int jumpEvery, int state)
+{
+    Player::Input in;
+    in.moveForward = 1.0f;
+    in.sprint = true;
+    for (int f = 1; static_cast<float>(f) * kDt <= seconds; ++f)
+    {
+        in.jumpPressed = jumpEvery > 0 && f % jumpEvery == 0;
+        body.Update(in, direction, state, kDt);
+    }
+}
+
+/// True when the body, left alone for two seconds, stands, and a run with jumps in one of 16 directions takes it 3 m away.
+bool Leaves(Player body, int state)
+{
+    for (int f = 0; f < 120; ++f)
+    {
+        body.Update({}, {0.0f, 0.0f, 1.0f}, state, kDt);
+    }
+    const Vec3 at = body.SolidFeet();
+    for (int k = 0; k < 16 && body.Grounded(); ++k)
+    {
+        const float a = static_cast<float>(k) * 6.2831853f / 16.0f;
+        Player run = body;
+        Run(run, {std::sin(a), 0.0f, std::cos(a)}, 3.0f, 30, state);
+        if (std::hypot(run.SolidFeet().x - at.x, run.SolidFeet().z - at.z) > 3.0f)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void TestSlots(const World& w)
+{
+    for (const int state : {dl::scene::kStateEvening, dl::scene::kStateStorm})
+    {
+        Player body;
+        body.SetTown(&w.moments);
+        for (const Slot& slot : kSlots)
+        {
+            int held = 0;
+            for (int k = 0; k <= 40; ++k)
+            {
+                const float f = static_cast<float>(k) / 40.0f;
+                body.SetSpawn({slot.from.x + (slot.to.x - slot.from.x) * f, slot.from.y + (slot.to.y - slot.from.y) * f,
+                               slot.from.z + (slot.to.z - slot.from.z) * f});
+                body.Respawn();
+                held += Leaves(body, state) ? 0 : 1;
+            }
+            if (held > 0)
+            {
+                std::printf("  state %d: %d of 41 bodies dropped %s are held there\n", state, held, slot.name);
+            }
+            CHECK(held == 0);
+        }
+        // the flight under the edge of the belfry's floor: a sprint to the wall and jumps back up toward the floor, whose slab is thinner than the
+        // space between two of the body's balls
+        int held = 0;
+        for (const int jumpEvery : {15, 20, 25, 35})
+        {
+            for (const float a : {0.3927f, 0.7854f})
+            {
+                body.SetSpawn({-35.5f, 35.05f, 8.5f});
+                body.Respawn();
+                for (int f = 0; f < 20; ++f)
+                {
+                    body.Update({}, {0.0f, 0.0f, 1.0f}, state, kDt);
+                }
+                Run(body, {-1.0f, 0.0f, 0.0f}, 0.101f, 0, state);
+                Run(body, {std::sin(a), 0.0f, std::cos(a)}, 0.834f, jumpEvery, state);
+                held += Leaves(body, state) ? 0 : 1;
+            }
+        }
+        if (held > 0)
+        {
+            std::printf("  state %d: %d of 8 bodies that jumped under the belfry's floor are held there\n", state, held);
+        }
+        CHECK(held == 0);
+    }
+}
+
 } // namespace
 
 int main()
@@ -255,6 +354,7 @@ int main()
     World w(t);
     TestStairs(w, t);
     TestEdges(w, t);
+    TestSlots(w);
     dl::photo::PhotoSpots spots;
     CHECK(spots.Load("data/photos.tsv", error));
     CHECK(MovedOffSpots(w, spots.All()) == 0);

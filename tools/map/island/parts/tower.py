@@ -42,7 +42,8 @@ def tower_shell(mesh, b, zbot, eave, col):
 
 
 def stair(mesh, b):
-    """The stair: ten flights and eleven landings, the belfry floor, the parapets."""
+    """The stair: ten flights and eleven landings, each flight with its rail on the well's side. The rail is solid: beside the ninth flight, whose steps rise past the
+    belfry floor's edge, a body half off the flight was lifted by it with its head into the floor's slab, and hung there."""
     T = spec.TOWER
     L, wd, th = T['landing'], T['stair_w'], 0.45
     with mesh.part('wood'):
@@ -54,6 +55,9 @@ def stair(mesh, b):
             u = np.array([xb - xa, yb - ya]); u /= np.linalg.norm(u)
             p0 = np.array([xa, ya]) + u * L / 2; p1 = np.array([xb, yb]) - u * L / 2
             slab(mesh, p0, p1, wd, landing_z(k) - th, landing_z(k + 1) - th, th, WOOD, tone(P['wood'], 1.05))
+            high, edge = T['rail']
+            well = np.array([-u[1], u[0]]) * (wd / 2 - edge)                                         # the stair turns left round the well
+            slab(mesh, p0 + well, p1 + well, 2 * edge, landing_z(k), landing_z(k + 1), high, P['dark'])
 
 
 def belfry(mesh, b):

@@ -26,6 +26,7 @@ def build_world():
         if not b['plinth']:
             T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
+    carve.fill_behind(t, blds)                         # the slots between the back wall of a building and the bank behind it
     t['footprint'] = contains_xy(unary_union([b['poly'] for b in blds]), T.GX, T.GY)   # the cells under a house: the relief and the beds keep off them
     t['detail'] = T.detail(t, in_art_ground)                                    # the relief under the skeleton's scale, off the ways and houses (DESIGN 7.13)
     lx, ly = spec.LIGHTHOUSE
@@ -211,6 +212,7 @@ def objects(t, blds, sh, art=None):
     harbour.lamps(m, skip=art_replaces('lamps'))
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
+    edges.aprons(m, t, blds)
     terraces.terrace_walls(m, t['terrace_walls'])
     boulders.boulder_meshes(m, t['boulders'])
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's

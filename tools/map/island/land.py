@@ -302,6 +302,12 @@ PLINTH = dict(height=0.6, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35,
 # of a way and within the margin of a house is filled back up to `under` m under the way's height, and never higher than `eave` m under the eave of that house: a way
 # that looks down on a roof keeps a drop to it; a drop deeper than `deep` m is kept too (carve.fill_beside)
 BESIDE = dict(way=1.5, under=0.2, eave=1.5, deep=3.0)
+# the buildings with a bank behind them so near that a body falling in between was wedged: the ground within `deep` m of the back wall and up to `past` m past its
+# ends is filled to `under` m under the bank where it lies more than `held` m (a wall, DESIGN 7.4) under it (carve.fill_behind). The ground's cells do
+# not end on the wall's line: an apron of stone `wide` m out from the wall, its top `lip` m over the filled ground and its edge `edge` m deep, covers the seam, a piece every `step` m
+# (parts/edges.py aprons)
+BEHIND = dict(of=('quay_west', 'shed1', 'shed2', 'hall'), deep=1.4, past=0.3, under=0.2, held=1.35,
+              wide=0.65, lip=0.04, edge=0.5, step=0.5)
 # --- the cut of a way (carve.cut, carve.profile): a shoulder `street` m wide beside a street or a ramp, `other` m beside the rest, eased back to the ground; a
 # corridor `corridor` m past its edge that a later way's shoulder does not change. Its heights: the ground under its line blurred over `blur` m, each pinned end
 # pulling it over `pull` m (at most half the way), each hint over `hint` m

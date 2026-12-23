@@ -114,8 +114,10 @@ def front_corner(b, side):
 def arches(t, blds):
     """Where the quay row is one mass (DESIGN 6.12): over each lane that leaves the quay between two of its buildings a house bridges the gap on an arch, `depth` metres back from
     the front, its springing `clear` metres over the highest point of the lane under it and its top out of reach as a terrace's is (clear_roofs); `sides`: how far it goes past the
-    gap on each side (west, east), into the house there, or as a pier over it where that house is lower than the crown; a narrow gap between two houses of the
-    grammar with no lane in it is closed by a shared wall. In the frame of each: o the front-centre, t along the row, v into the hill. Returns a list of dicts for procida.lane_arch."""
+    gap on each side (west, east), into the house there, or as a pier over it where that house is lower than the crown; a narrow gap between two
+    buildings of the row with no lane in it is closed by a shared wall as deep as the shallower of them and up to the lower eave: between walls less than a body
+    apart nothing that falls in from the lane or a roof gets out. Its `plan` is its four corners, `overlap` inside the houses (front left, front right,
+    back right, back left), its front `recess` m behind the fronts, whose corners the art draws: two houses square to the curve of the quay stand farther apart at the back. In the frame of each: o the front-centre, t along the row, v into the hill. Returns a list of dicts for procida.lane_arch."""
     G = spec.PROCIDA['lane_arch']
     H = t['Hc']
     row = sorted((b for b in blds if b.get('row') == 'quay'), key=lambda b: b['c'][0])
@@ -127,20 +129,24 @@ def arches(t, blds):
         u = (p1 - p0) / gap; n = np.array([-u[1], u[0]])
         o = 0.5 * (p0 + p1)
         lane = [w for w in ways.values() if LineString(w['p']).intersects(LineString([p0 + n, p1 + n]))]
-        grammar = a.get('grammar') == 'procida' and b.get('grammar') == 'procida'
         if lane:
             depth = G['depth']
-        elif gap <= G['join'] and grammar:
+        elif gap <= G['join']:
             depth = min(a['d'], b['d'])
         else:
             continue
         hw = gap / 2 + G['overlap']
-        poly = Polygon([o - u * hw, o + u * hw, o + u * hw + n * depth, o - u * hw + n * depth])
+        plan = [o - u * hw, o + u * hw, o + u * hw + n * depth, o - u * hw + n * depth]
+        if not lane:
+            (ta, na), (tb, nb) = (np.array([[c['t'][0], c['t'][1]], [-c['t'][1], c['t'][0]]]) for c in (a, b))
+            over, back = G['overlap'], G['recess']
+            plan = [p0 - ta * over + na * back, p1 + tb * over + nb * back, p1 + tb * over + nb * depth, p0 - ta * over + na * depth]
+        poly = Polygon(plan)
         foot = T.ground_min(H, poly, reach=0.0, hole=t.get('hole'))
         item = dict(o=o, t=u, n=n, gap=gap, depth=depth, eaves=(a['eave'], b['eave']), sides=(G['overlap'], G['overlap']),
                     seed=zlib.crc32(('%.1f %.1f' % tuple(o)).encode()), zbot=(a['pad'] if foot is None else min(foot, a['pad'])) - spec.WALL_FOOT['under'])
         if not lane:
-            item.update(kind='wall', top=min(a['eave'], b['eave']))
+            item.update(kind='wall', top=min(a['eave'], b['eave']), plan=plan)
             out.append(item)
             continue
         under = [float(w['z'][i]) for w in lane for i in range(len(w['p'])) if poly.buffer(w['w'] / 2).contains(Point(*w['p'][i]))]

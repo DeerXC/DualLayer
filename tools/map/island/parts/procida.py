@@ -277,9 +277,10 @@ def lane_arch(mesh, a):
 
     with mesh.part('plaster'):
         if a['kind'] == 'wall':
-            for v, want in ((0.0, -n3), (depth, n3)):
-                out_quad(mesh, at(-hws[-1.0], v, a['zbot']), at(hw, v, a['zbot']), at(hw, v, top), at(-hws[-1.0], v, top), col, want)
-            out_quad(mesh, at(-hws[-1.0], 0.0, top), at(hw, 0.0, top), at(hw, depth, top), at(-hws[-1.0], depth, top), tone(P['flat'], 1.05), up, k=0.9)
+            fl, fr, br, bl = a['plan']
+            for (p, q, want, c) in ((fl, fr, -n3, tone(col, G['lane_arch']['shade'])), (bl, br, n3, col)):
+                out_quad(mesh, (*p, a['zbot']), (*q, a['zbot']), (*q, top), (*p, top), c, want)
+            out_quad(mesh, (*fl, top), (*fr, top), (*br, top), (*bl, top), tone(P['flat'], 1.05), up, k=0.9)
             return
         spring, r = a['spring'], a['r']
         pts = arc(0.0, spring, r, 14)

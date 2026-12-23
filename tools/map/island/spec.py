@@ -48,7 +48,8 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                               pier=0.4,        # on a side whose house is lower than the crown, the house over the lane is this much wider than the gap: a pier over the
                                                # lower roof that takes the thrust of the arch, where 0.2 m of wall beside the ring could not. No wider: at 0.5 m its
                                                # top is a run-up from which the maximal body jumps to the roofs east of the sea stair and into the net loft (route)
-                              join=1.0),       # a gap of no more than this between two houses of the grammar, with no lane in it, is closed by a shared wall
+                              join=1.0,        # a gap of no more than this between two buildings of the row, with no lane in it, is closed by a shared wall
+                              recess=1.2, shade=0.55),     # a shared wall between hand-made fronts stands this far behind them, this dark: the joint stays a line of shadow
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
 FALLEN_HOUSE = dict(over=0.4, eave=4.5, rise=1.6, eave_over=0.3, stump=0.45, stumps=(1.0, 1.5))   # the fallen house across a way (edges.fallen_house):
 # the footprint wider than the way, its eave over the higher end, the roof's rise and overhang; in B the stumps of its walls (their thickness, their two heights)
@@ -177,7 +178,8 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_t
 WALL_FOOT = dict(reach=1.2, under=0.3)    # the foot of the walls of a building is `under` m under the lowest ground within `reach` m of its outline (houses.wall_foot)
 
 # --- the bell tower (docs/DESIGN.md 7.6, 7.8): hollow, with a stair of landings round the wall up to the belfry
-TOWER = dict(w=5.0, top=18.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2))
+TOWER = dict(w=5.0, top=18.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2),
+             rail=(0.95, 0.04))    # the rail on the well's side of a flight: its height, and half its thickness in from the flight's edge
 PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_thick=0.5)    # in front of the door of the church, on the square: a flat roof 3.6 m up
 
 # --- the lighthouse (Q4, docs/DESIGN.md 8.11, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
