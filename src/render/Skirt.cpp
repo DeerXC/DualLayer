@@ -106,9 +106,11 @@ constexpr float kJump = 0.6f;      ///< UNITS: metres in a frame that are no wal
 constexpr float kMostPush = 6.0f;  ///< UNITS: metres a second squared: a landing shakes the hem, no more
 constexpr float kWidth = 0.4f;     ///< UNITS: radians to each side of a raised thigh that it lifts whole
 constexpr float kMost = 1.55f;     ///< UNITS: radians: what a thigh raised over the waist lifts the skirt to: the rest is its weight
+constexpr float kBend = 0.8f;      ///< UNITS: radians a link: the most the cloth bends down past what lifts it
 constexpr float kFree = 0.25f;     ///< UNITS: radians the hips may turn a pleat out with no thigh raised toward it
 constexpr float kAirSeconds = 0.12f; ///< UNITS: seconds over which the speed the air sees is averaged
 constexpr float kTrails = 0.4f;     ///< the share of the air's press that lifts the hem behind her: the skirt is its own lee there
+constexpr std::size_t kBesideColumns = 2; ///< columns to each side that draw one along
 constexpr float kThrown = 0.15f;   ///< how much of the speed the body gives a pleat it keeps when it leaves: air holds the rest
 constexpr float kGravity = 9.81f;  ///< UNITS: metres a second squared
 
@@ -123,15 +125,15 @@ float Larger(float a, float b, float soft)
 /// level for kLevel columns first, over as many columns as keep it under kFall; every column takes the highest it is given, and
 /// then the mean over kLevel columns to each side. The mean of what is level over its whole width is not lower, so no column
 /// ends under what was asked.
-void Spread(std::vector<float>& angle)
+void Spread(float* angle, int n)
 {
-    const int n = static_cast<int>(angle.size());
-    std::vector<float> lifted = angle;
+    std::vector<float> lifted(angle, angle + n);
     for (int from = 0; from < n; ++from)
     {
-        const float lift = angle[static_cast<std::size_t>(from)];
+        const float lift = angle[from];
         const float over = std::max(kLeast, 0.5f * kPi * lift / kFall);
-        for (int k = -n / 2; lift > 0.0f && k < n / 2; ++k)
+        const int wide = std::min(static_cast<int>(over) + kLevel + 1, n / 2 - 1);
+        for (int k = -wide; lift > 0.0f && k <= wide; ++k)
         {
             const float past = std::min(static_cast<float>(std::max(0, std::abs(k) - kLevel)) / over, 1.0f);
             float& to = lifted[static_cast<std::size_t>((from + k + n) % n)];
@@ -145,7 +147,7 @@ void Spread(std::vector<float>& angle)
         {
             sum += lifted[static_cast<std::size_t>((c + k + n) % n)];
         }
-        angle[static_cast<std::size_t>(c)] = sum / static_cast<float>(2 * kLevel + 1);
+        angle[c] = sum / static_cast<float>(2 * kLevel + 1);
     }
 }
 
@@ -526,12 +528,16 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         facing[k] = Unit(Skinned(moved, skin) - body[k]);
     }
 
-    // how far the body turns each column out: a pleat is pressed, so it keeps its shape at rest and turns whole about the
-    // waistband, as far as the vertex that asks for the most
+    // How far the body turns each link of a column out. A vertex asks the cloth that far from the waistband, seen from there, to
+    // be as far out as it is. Each link takes the most that is asked at its own distance or further on: the way to a place is the
+    // mean of the links before it, all of them turned at least that far, so the place is far enough out. Past the last place the
+    // leg asks for, the cloth bends down over it as much as it can (kBend) and hangs: turned whole, a side that the hip
+    // touched under the waistband stood out level like a board.
     const std::size_t links = mesh.rows - 1 - mesh.band;
     std::vector<V3> away(columns);
     std::vector<V3> aside(columns);
-    std::vector<float> lift(columns, kNone);
+    std::vector<float> lift(links * columns, kNone);
+    std::vector<float> asks(links);
     V3 thigh[2];
     for (int side = 0; side < 2; ++side)
     {
@@ -545,6 +551,7 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         const V3 from = Get(m_cage, mesh.band * columns + c);
         const float* shape = &mesh.way[c * kWays];
         const float whole = mesh.reach[c];
+        std::fill(asks.begin(), asks.end(), kNone);
         for (std::size_t k = 0; k < body.size(); ++k)
         {
             const V3 q = body[k] - from;
@@ -555,8 +562,11 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
                 continue;
             }
             // out by the clearance, in by what the round of the leg falls off to the side
+            // (square to the way there: beside a level thigh the cloth is lower, beside a hanging one further in)
+            const V3 there = Unit(q - aside[c] * Dot(q, aside[c]));
+            const V3 over = away[c] * Dot(there, plumb) - plumb * Dot(there, away[c]);
             const V3 p = q + facing[k] * std::min(settings.clearance, mesh.gap[k]) -
-                         away[c] * (kRound - std::sqrt(kRound * kRound - off * off));
+                         over * (kRound - std::sqrt(kRound * kRound - off * off));
             const float out = Dot(p, away[c]);
             if (out <= 0.0f)
             {
@@ -567,7 +577,12 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
             const std::size_t a = std::min(static_cast<std::size_t>(at), kWays - 2);
             const float rest = shape[a] + (shape[a + 1] - shape[a]) * (at - static_cast<float>(a));
             const float letGo = std::max(Smooth(whole, whole + kPast, far), 1.0f - Smooth(kTouch, kFull, far));
-            lift[c] = std::max(lift[c], std::atan2(out, Dot(p, plumb)) - rest - kLetGo * letGo);
+            std::size_t link = 0;
+            for (float end = mesh.length[(mesh.band + 1) * columns + c]; link + 1 < links && end < far; ++link)
+            {
+                end += mesh.length[(mesh.band + 2 + link) * columns + c];
+            }
+            asks[link] = std::max(asks[link], std::atan2(out, Dot(p, plumb)) - rest - kLetGo * letGo);
         }
         // no more than the thigh itself is raised toward this side: in the fold of the hip, close to the waistband or over
         // it, the way to a vertex is no longer a way out
@@ -578,27 +593,47 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
             const float toward = std::acos(std::clamp(Dot(Unit(t - plumb * Dot(t, plumb)), away[c]), -1.0f, 1.0f));
             most = std::max(most, std::min(raised, kMost) * std::cos(std::max(0.0f, toward - kWidth)));
         }
-        lift[c] = -Larger(-lift[c], -std::max(most, kFree), kSoft);
+        for (std::size_t k = links - 1; k > 0; --k)
+        {
+            asks[k - 1] = std::max(asks[k - 1], asks[k]);
+        }
+        for (std::size_t k = 0; k < links; ++k)
+        {
+            lift[k * columns + c] = -Larger(-asks[k], -std::max(most, kFree), kSoft);
+            if (k > 0)
+            {
+                lift[k * columns + c] = std::max(lift[k * columns + c], lift[(k - 1) * columns + c] - kBend);
+            }
+        }
     }
-    Spread(lift);
+    for (std::size_t k = 0; k < links; ++k)
+    {
+        Spread(&lift[k * columns], static_cast<int>(columns));
+    }
 
-    // each link: toward its own angle, and never under the body's
-    const float w = 2.0f * kPi * std::max(settings.swing, 0.1f);
+    // each link: toward its own angle, and never under the body's. The links by the waist are held short and fall first, those of
+    // the hem last, so a pleat let go bends on its way down and does not come down as a board
+    const float w0 = 2.0f * kPi * std::max(settings.swing, 0.1f);
     const float z = std::clamp(settings.damping, 0.05f, 0.99f);
-    const float turn = w * std::sqrt(1.0f - z * z);
-    const float fade = std::exp(-z * w * dt);
-    const float cosine = std::cos(turn * dt);
-    const float sine = std::sin(turn * dt) / turn;
+    const float trail = std::clamp(settings.trail, 0.0f, 0.8f);
+    const float level = fresh ? 0.0f : 1.0f - std::exp(-std::max(settings.even, 0.0f) * dt);
+    std::vector<float> over(columns); // the row's angles over those at rest
+    std::vector<float> speeds(columns);
     for (std::size_t r = 0; r < links; ++r)
     {
         const float hangs = static_cast<float>(r + 1) / static_cast<float>(links);
+        const float w = w0 * (1.0f + trail * (1.0f - 2.0f * hangs));
+        const float turn = w * std::sqrt(1.0f - z * z);
+        const float fade = std::exp(-z * w * dt);
+        const float cosine = std::cos(turn * dt);
+        const float sine = std::sin(turn * dt) / turn;
+        const std::size_t row = (mesh.band + 1 + r) * columns;
         for (std::size_t c = 0; c < columns; ++c)
         {
-            const std::size_t i = (mesh.band + 1 + r) * columns + c;
-            const float least = mesh.angle[i] + lift[c];
+            const std::size_t i = row + c;
             const float pressed = std::max(Dot(air, away[c]), 0.0f) * kTrails + std::min(Dot(air, away[c]), 0.0f);
-            const float to = mesh.angle[i] + (Dot(push, away[c]) / kGravity + pressed) * hangs;
-            float now = std::max(to, least);
+            const float to = (Dot(push, away[c]) / kGravity + pressed) * hangs;
+            float now = std::max(to, lift[r * columns + c]);
             float then = 0.0f;
             if (!fresh && std::isfinite(m_angle[i]) && std::isfinite(m_speed[i]))
             {
@@ -607,16 +642,34 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
                 const float v = m_speed[i];
                 now = to + fade * (off * cosine + (v + z * w * off) * sine);
                 then = fade * (v * cosine - (z * w * v + w * w * off) * sine);
-                if (now < least) // the body carries it
-                {
-                    const float carried = (least - m_angle[i]) / dt;
-                    then = carried > 0.0f ? carried * kThrown : carried;
-                    now = least;
-                }
+            }
+            over[c] = now;
+            speeds[c] = then;
+        }
+        for (std::size_t c = 0; c < columns; ++c)
+        {
+            // the cloth beside it draws a column along: one that a leg let go a moment after the next stood out of the hem as a point
+            float mean = 0.0f;
+            float drift = 0.0f;
+            for (std::size_t k = 0; k <= 2 * kBesideColumns; ++k)
+            {
+                const std::size_t n = (c + columns + k - kBesideColumns) % columns;
+                mean += over[n] / static_cast<float>(2 * kBesideColumns + 1);
+                drift += speeds[n] / static_cast<float>(2 * kBesideColumns + 1);
+            }
+            const std::size_t i = row + c;
+            float now = over[c] + (mean - over[c]) * level;
+            float then = speeds[c] + (drift - speeds[c]) * level;
+            if (now < lift[r * columns + c]) // the body carries it
+            {
+                const float carried = fresh ? 0.0f : (lift[r * columns + c] - m_angle[i]) / dt;
+                then = carried > 0.0f ? carried * kThrown : carried;
+                now = lift[r * columns + c];
             }
             m_angle[i] = now;
             m_speed[i] = then;
-            const V3 link = away[c] * std::sin(now) + plumb * std::cos(now);
+            const float angle = mesh.angle[i] + now;
+            const V3 link = away[c] * std::sin(angle) + plumb * std::cos(angle);
             Put(m_cage, i, Get(m_cage, i - columns) + link * mesh.length[i] + aside[c] * mesh.aside[i]);
         }
     }

@@ -31,13 +31,21 @@ class Skirt(unittest.TestCase):
         self.assertGreater(inside.min(), 1.0)
 
     def test_the_folds_lie_under_the_next_pleat(self):
-        """At the hem the fold is further round than the next crease, and nearer to the axis."""
+        """In every row under the band the fold is further round than the next crease, and under the face that begins there by
+        half the depth or more: square to that face, as in an oval the way to the axis differs by itself from place to place."""
         hem = self.grid[-1].reshape(skirt.PLEATS, len(skirt.FACE) + 1, 3)
         way = np.arctan2(hem[..., 0], hem[..., 2] - skirt.HEM[3])
-        out = np.hypot(hem[..., 0], hem[..., 2] - skirt.HEM[3])
         ahead = (way[:, -1] - np.roll(way[:, 0], -1) + np.pi) % (2 * np.pi) - np.pi
         self.assertTrue((ahead > 0).all())
-        self.assertTrue((out[:, -1] < np.roll(out[:, 0], -1) - 0.5 * skirt.DEPTH[1]).all())
+        for k in range(skirt.BAND + 1, len(skirt.ROWS)):
+            row = self.grid[k].reshape(skirt.PLEATS, len(skirt.FACE) + 1, 3)[..., [0, 2]]
+            t = (skirt.ROWS[skirt.BAND] - skirt.ROWS[k]) / (skirt.ROWS[skirt.BAND] - skirt.ROWS[-1])
+            crease, middle = np.roll(row[:, 0], -1, 0), np.roll(row[:, 1], -1, 0)
+            along = (middle - crease) / np.linalg.norm(middle - crease, axis=1)[:, None]
+            outward = np.column_stack((-along[:, 1], along[:, 0]))
+            self.assertTrue((np.sum(outward * (crease - row.mean((0, 1))), 1) > 0).all())
+            under = np.sum(outward * (crease - row[:, -1]), 1)
+            self.assertGreater(under.min(), 0.5 * (skirt.DEPTH[0] + (skirt.DEPTH[1] - skirt.DEPTH[0]) * t))
 
     def test_the_drawn_front_is_outward(self):
         p, n, uv, tri = skirt.faces(self.grid)

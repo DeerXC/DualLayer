@@ -12,6 +12,8 @@
 //          Each link has a spring toward the lifted shape or the one at rest, whichever is further out, and stops at the
 //          lifted one: cloth a leg has lifted falls back with a swing. The spring is solved in closed form: no substeps, the
 //          same at every frame rate.
+//          The links by the waist swing faster than those of the hem, so the pleat bends as it falls, and columns side by side
+//          draw level.
 //          The drawn pleats hang on the cage (SkirtBind), and open as it widens.
 // No Windows: tests/test_skirt.cpp checks it as it is.
 #pragma once
@@ -31,6 +33,8 @@ struct SkirtSettings
     float hang = 0.8f;        ///< 0 the skirt keeps to the hips, 1 it hangs straight down however they tip
     float swing = 2.3f;       ///< 1 / seconds: swings a second of the cloth on its own
     float damping = 0.45f;    ///< 0 swings for ever, 1 falls back without a swing
+    float trail = 0.4f;       ///< 0 .. 0.8: how much sooner the waist falls than the middle, and the hem later: 0 a board
+    float even = 20.0f;       ///< UNITS: 1 / seconds: how fast columns side by side draw level
     float inertia = 0.35f;    ///< 0 .. 1: how much of the body's change of speed the hem lags behind
     float air = 0.10f;        ///< UNITS: radians a metre a second: how far the air of her own way presses the hem back
     float clearance = 0.009f; ///< metres from the body to the cloth
@@ -103,7 +107,7 @@ class Skirt
     }
 
   private:
-    std::vector<float> m_angle; ///< per point: the angle of the link to it now
+    std::vector<float> m_angle; ///< per point: the angle of the link to it now, over the one at rest
     std::vector<float> m_speed; ///< and radians a second
     std::vector<float> m_cage;
     std::vector<float> m_drawn;

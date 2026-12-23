@@ -397,6 +397,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 - A keyed landing at rest, a way down for each leap, the stop, the turn and both jumps keyed again (2026-12-23; DESIGN 6.7, ARCHITECTURE Skinned characters, `data/motion/player.toml`, `player.graph`).
 - The arms follow the body a little late, joint after joint (2026-12-23; ARCHITECTURE Lean, `render/ArmFollow`).
+- The skirt bends over a raised thigh and hangs past it, the waist falls ahead of the hem, and its folds are flatter (2026-12-23; ARCHITECTURE The skirt, `tools/skin/skirt.py`).
 - The way to the radio room: the stair of the harbour office locked by day and blown open in the storm night, the radio with its lit dial, the log paper with the noise or the warning (2026-12-23; DESIGN 7.3, 8.8, `island/parts/radio_room.py`).
 
 ## m1-models (done, 2026-11-17)

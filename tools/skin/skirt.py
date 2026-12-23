@@ -21,7 +21,7 @@ from carry import quantized
 PLEATS = 24
 FACE = (0.0, 0.5)                   # columns of a face from its crease, shares of a pleat's part of the round; the last
 LAP = (0.42, 0.34)                  # column is the fold, this share of a pleat under the next one: at the band, at the hem
-DEPTH = (0.004, 0.015)              # metres from the crease in to the fold: pressed flat at the band, open at the hem
+DEPTH = (0.004, 0.007)              # metres from the crease in to the fold: seen along the hem each fold is a tooth so deep
 ROWS = (1.114, 1.095, 1.076, 1.045, 1.010, 0.970, 0.928, 0.886, 0.844, 0.802, 0.762, 0.728, 0.698)   # metres up
 CAGE = 2 * PLEATS                   # columns of the cage
 BAND = 2                            # rows of quads that are the waistband: flat, and carried by the hips (render/Skirt.cpp)

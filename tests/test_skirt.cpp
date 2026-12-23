@@ -10,7 +10,8 @@
 //   2. at rest every point of the cage and every drawn vertex is where it was modelled, and stays there
 //   3. a raised thigh: no vertex of it stands outside the skirt beside its columns, every link keeps its length, the hem on
 //      that side goes out and up with it, the far side stays within 15 degrees, the waistband does not move
-//   4. a swing taken in small steps is smooth: no link turns faster than a few times the thigh; let go, it falls back to rest
+//   4. a swing taken in small steps is smooth: no link turns faster than a few times the thigh; let go, it falls back to rest,
+//      the cloth by the waist ahead of the hem
 //   5. the same after a second at 30, 60 and 144 frames a second
 //   6. started into a walk, the hem lags behind; at an even speed it hangs as standing, but for the air, which holds the front in
 //      and the back a little out; a hand that hangs inside it is moved out, and back when the skirt is gone
@@ -347,6 +348,51 @@ void TestSmooth()
     CHECK(Apart(skirt.Cage(), mesh.rest) < 0.005f);
 }
 
+/// The angle of the link that ends in `row` from straight down, in degrees.
+float Turned(const dl::SkirtMesh& mesh, const std::vector<float>& cage, std::size_t row, std::size_t c)
+{
+    const float* a = &cage[3 * ((row - 1) * kColumns + c)];
+    const float* b = &cage[3 * (row * kColumns + c)];
+    const float out = (b[0] - a[0]) * mesh.away[2 * c] + (b[2] - a[2]) * mesh.away[2 * c + 1];
+    return std::atan2(out, a[1] - b[1]) * 180.0f / kPi;
+}
+
+void TestFalls()
+{
+    const dl::SkinModel model = Figure();
+    const dl::SkirtMesh mesh = Mesh(model);
+    const std::vector<dl::Affine> rest(model.joints.size());
+    const std::size_t first = mesh.band + 1;
+    const std::size_t hem = kRings - 1;
+    // the share of the lift that is left a tenth of a second after the leg has gone, by the waist and at the hem
+    const auto left = [&](float trail, float& waist, float& low)
+    {
+        dl::SkirtSettings settings;
+        settings.trail = trail;
+        dl::Skirt skirt;
+        skirt.Update(mesh, model, Raised(model, 0.9f), dl::Affine{}, kDt, settings);
+        const std::vector<float> up = skirt.Cage();
+        for (int f = 0; f < 6; ++f)
+        {
+            skirt.Update(mesh, model, rest, dl::Affine{}, kDt, settings);
+        }
+        const auto share = [&](std::size_t row)
+        {
+            const float still = Turned(mesh, mesh.rest, row, 3);
+            return (Turned(mesh, skirt.Cage(), row, 3) - still) / (Turned(mesh, up, row, 3) - still);
+        };
+        waist = share(first);
+        low = share(hem);
+    };
+    float waist = 0.0f;
+    float low = 0.0f;
+    left(0.4f, waist, low);
+    CHECK(waist < low - 0.2f);
+    CHECK(low < 1.0f);
+    left(0.0f, waist, low); // one rate for all of it: a board
+    CHECK(std::fabs(waist - low) < 0.1f);
+}
+
 void TestRates()
 {
     const dl::SkinModel model = Figure();
@@ -498,6 +544,7 @@ int main()
     TestRest();
     TestRaised();
     TestSmooth();
+    TestFalls();
     TestRates();
     TestInertia();
     TestAir();
