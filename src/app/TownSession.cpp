@@ -256,6 +256,19 @@ void TownSession::PlayInput()
         case script::Step::Kind::Down:
         case script::Step::Kind::Up:
             input::SetPlayedKey(step.key, step.kind == script::Step::Kind::Down);
+            if (step.key == VK_ESCAPE && step.kind == script::Step::Kind::Down)
+            {
+                m_window.PlayEscape(); // the window has a part of its own in it (the mouse, the close)
+            }
+            break;
+        case script::Step::Kind::Look:
+            m_window.PlayMove(step.width, step.height);
+            break;
+        case script::Step::Kind::Wheel:
+            m_window.PlayWheel(step.width);
+            break;
+        case script::Step::Kind::Click:
+            m_window.PlayClick(step.width, step.height);
             break;
         case script::Step::Kind::Resize:
             m_window.ResizeClient(step.width, step.height); // WM_SIZE now: the resize of this frame (ConsumeResized)

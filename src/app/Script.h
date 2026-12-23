@@ -8,6 +8,9 @@
 //            FRAME down KEY       the key goes down (held until an `up`)
 //            FRAME up KEY         the key comes up
 //            FRAME tap KEY        down at FRAME, up 6 frames (0.1 s) later
+//            FRAME look DX DY     the mouse moves by so many counts (only while the window holds it: after a click)
+//            FRAME wheel N        the wheel turns by N notches (+ away from the user)
+//            FRAME click X Y      the left button at a pixel of the client area
 //            FRAME resize W H     the client area of the window becomes W x H pixels
 //            FRAME put X Y Z YAW PITCH   her feet there, turned and looking so (metres and radians, as --start): a run
 //                                 through the whole story need not walk across the island
@@ -16,8 +19,8 @@
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME close          the window is closed as by its close button
-//          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, LEFT, RIGHT, UP, DOWN, F1 to F12, or MOUSELEFT and
-//               MOUSERIGHT, the buttons of the mouse (its movement is not played: the arrow keys turn the camera).
+//          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, ESCAPE, LEFT, RIGHT, UP, DOWN, F1 to F12, or MOUSELEFT and
+//               MOUSERIGHT, the buttons of the mouse.
 // Pure:    no Windows call; the key names become the virtual-key codes of winuser.h (tests/test_script.cpp).
 #pragma once
 
@@ -41,6 +44,9 @@ struct Step
         Down,
         Up,
         Resize,
+        Look,
+        Wheel,
+        Click,
         Put,
         Walk,
         Report,
@@ -50,8 +56,8 @@ struct Step
     int frame = 0;
     Kind kind = Kind::Down;
     int key = 0;       ///< Down, Up: the virtual-key code
-    int width = 0;     ///< Resize
-    int height = 0;    ///< Resize
+    int width = 0;     ///< Resize; Look: dx; Wheel: the notches; Click: x
+    int height = 0;    ///< Resize; Look: dy; Click: y
     float place[5] = {}; ///< Put: x, y, z, yaw, pitch
     std::string label; ///< Report: its label; Picture, Walk: its file
 };
@@ -77,7 +83,7 @@ inline int KeyCode(const std::string& name)
         const char* name;
         int code;
     };
-    static const Named kNamed[] = {{"SPACE", 0x20}, {"TAB", 0x09},  {"SHIFT", 0x10}, {"CONTROL", 0x11},
+    static const Named kNamed[] = {{"SPACE", 0x20}, {"TAB", 0x09},  {"SHIFT", 0x10}, {"CONTROL", 0x11}, {"ESCAPE", 0x1B},
                                    {"LEFT", 0x25},  {"UP", 0x26},   {"RIGHT", 0x27}, {"DOWN", 0x28},
                                    {"MOUSELEFT", 0x01}, {"MOUSERIGHT", 0x02}};
     for (const Named& n : kNamed)
@@ -151,6 +157,16 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
                 step.frame = frame + kTapFrames;
                 steps.push_back(step);
             }
+        }
+        else if (what == "look" || what == "wheel" || what == "click")
+        {
+            step.kind = what == "look" ? Step::Kind::Look : what == "wheel" ? Step::Kind::Wheel : Step::Kind::Click;
+            if (!(words >> step.width) || (what != "wheel" && !(words >> step.height)))
+            {
+                error = "line " + std::to_string(number) + ": " + (what == "look" ? "look DX DY" : what == "wheel" ? "wheel N" : "click X Y");
+                return false;
+            }
+            steps.push_back(step);
         }
         else if (what == "resize")
         {

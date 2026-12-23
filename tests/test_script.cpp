@@ -28,7 +28,7 @@ void TestKeys()
     CHECK(dl::script::KeyCode("MOUSELEFT") == 0x01 && dl::script::KeyCode("MOUSERIGHT") == 0x02); // VK_LBUTTON, VK_RBUTTON
     CHECK(dl::script::KeyCode("F1") == 0x70 && dl::script::KeyCode("F9") == 0x78 && dl::script::KeyCode("F12") == 0x7B);
     CHECK(dl::script::KeyCode("F13") == 0 && dl::script::KeyCode("F09") == 0 && dl::script::KeyCode("F") == 'F');
-    CHECK(dl::script::KeyCode("ESCAPE") == 0 && dl::script::KeyCode("") == 0 && dl::script::KeyCode("+") == 0);
+    CHECK(dl::script::KeyCode("ESCAPE") == 0x1B && dl::script::KeyCode("") == 0 && dl::script::KeyCode("+") == 0);
 }
 
 void TestParse()
@@ -67,7 +67,10 @@ void TestParse()
             std::printf("  refused? '%s' said '%s'\n", bad.c_str(), why.c_str());
         }
     };
-    refused("10 tap ESCAPE\n20 close\n", "line 1: no key called 'ESCAPE'");
+    refused("10 tap ENTER\n20 close\n", "line 1: no key called 'ENTER'");
+    refused("10 look 5\n20 close\n", "line 1: look DX DY");
+    refused("10 wheel\n20 close\n", "line 1: wheel N");
+    refused("10 click 5\n20 close\n", "line 1: click X Y");
     refused("10 report\n20 close\n", "line 1: report LABEL");
     refused("10 picture\n20 close\n", "line 1: picture FILE");
     refused("10 close\nten tap W\n", "line 2: no frame");
@@ -75,6 +78,10 @@ void TestParse()
     refused("10 resize 20 700\n20 close\n", "line 1: resize W H");
     refused("10 walk\n20 close\n", "line 1: walk FILE");
     refused("10 put 1 2 3 4\n20 close\n", "line 1: put X Y Z YAW PITCH");
+    std::vector<Step> mouse;
+    std::string fine;
+    CHECK(Parse("10 look -5 7\n11 wheel -2\n12 click 30 40\n20 close\n", mouse, fine) && mouse[0].width == -5 && mouse[0].height == 7 &&
+          mouse[1].kind == Step::Kind::Wheel && mouse[1].width == -2 && mouse[2].kind == Step::Kind::Click && mouse[2].height == 40);
     std::vector<Step> put;
     std::string none;
     CHECK(Parse("10 put -1.5 2 3 0.5 -0.25\n20 close\n", put, none) && put[0].kind == Step::Kind::Put && put[0].place[0] == -1.5f &&

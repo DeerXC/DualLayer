@@ -1,0 +1,27 @@
+# The mouse in a game of the story, played by tools/check.ps1: the click that gives it to the view, a turn, the wheel, the
+# notebook by its tabs (the pixels are those of a window of 1600 x 900), the photos of a talk by the wheel, and Esc, which
+# closes what is open and only then lets the mouse go.
+250 report free
+252 click 800 450
+254 report held
+256 look 400 0
+264 wheel -4
+300 wheel 4
+342 look -400 0
+# the list, opened by the board, then a click on the tab of the photos and one on the map's
+350 tap E
+400 click 1342 294
+430 report photos
+440 click 1342 540
+470 report map
+500 tap ESCAPE
+520 report closed
+530 put -42.7 24.42 7.4 1.8 0
+625 tap E
+660 tap Q
+700 wheel -1
+740 tap ESCAPE
+780 report still held
+800 tap ESCAPE
+820 report let go
+830 close

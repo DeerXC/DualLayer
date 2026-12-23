@@ -95,6 +95,13 @@ class Window
         m_captureAllowed = allowed;
     }
 
+    /// A played run (app/Script.h), whose window is hidden: the mouse and Esc go the way of the real ones, through the
+    /// messages of the window. PlayMove has no message of its own (Windows makes WM_INPUT alone); it is added up as that is.
+    void PlayMove(long dx, long dy);
+    void PlayWheel(int notches);
+    void PlayClick(int x, int y);
+    void PlayEscape();
+
   private:
     static LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
     LRESULT HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -115,6 +122,9 @@ class Window
     bool m_escape = false;
     bool m_mapClick = false;
     bool m_captureAllowed = true;
+    bool m_played = false; ///< the pointer is where the last played click was, and Windows is not asked
+    int m_playedX = 0;
+    int m_playedY = 0;
 };
 
 } // namespace dl

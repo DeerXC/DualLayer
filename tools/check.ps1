@@ -496,6 +496,22 @@ else
     $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
     Add-Result "the aerial's thread, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $threadErrs, $proc.ExitCode)
 
+    # The mouse through the messages of the window (tests/play_mouse.txt): what holds it at each report
+    $mouseOut = Join-Path $playDir "play_mouse_out.txt"
+    Remove-Item $logPath, $mouseOut -ErrorAction SilentlyContinue
+    $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-36.95", "24.6", "2.85", "4.14", "-0.17", "--play", "`"$(Join-Path $root 'tests\play_mouse.txt')`"", "`"$mouseOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(120000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    $mouseSaid = if (Test-Path $mouseOut) { [IO.File]::ReadAllText($mouseOut) } else { "" }
+    $wrong = @()
+    foreach ($label in "free", "let go") { if ($mouseSaid -notmatch "(?m)^\d+ $label \|.*click for mouse look") { $wrong += $label } }
+    foreach ($label in "held", "closed", "still held") { if ($mouseSaid -notmatch "(?m)^\d+ $label \|" -or $mouseSaid -match "(?m)^\d+ $label \|.*(click for mouse look|\| map|\| notebook)") { $wrong += $label } }
+    if ($mouseSaid -notmatch "(?m)^\d+ photos \|.*\| notebook") { $wrong += "photos" }
+    if ($mouseSaid -notmatch "(?m)^\d+ map \|.*\| map \|") { $wrong += "map" }
+    $ok = ($wrong.Count -eq 0) -and ($proc.ExitCode -eq 0)
+    $said = if ($wrong.Count -eq 0) { "none" } else { $wrong -join ", " }
+    Add-Result "the mouse, played" (Verdict $ok) ("reports that are wrong: {0}; exit code {1}" -f $said, $proc.ExitCode)
+
     # Shots of a played run (--shots with --play, main.cpp): every shot plays the script, whose close comes before the
     # shot's frame. The window is shared by the shots, so a close that shut it once left the second picture unwritten
     # (2026-12-17); both pictures must be written and OUT must hold the report of each shot.

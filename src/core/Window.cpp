@@ -144,6 +144,12 @@ float Window::ConsumeWheel()
 
 bool Window::CursorClient(int& x, int& y) const
 {
+    if (m_played)
+    {
+        x = m_playedX;
+        y = m_playedY;
+        return x >= 0 && y >= 0 && x < m_width && y < m_height;
+    }
     POINT p{};
     RECT client{};
     if (m_hwnd == nullptr || GetCursorPos(&p) == FALSE || ScreenToClient(m_hwnd, &p) == FALSE ||
@@ -170,6 +176,34 @@ bool Window::ConsumeMapClick()
     return r;
 }
 
+void Window::PlayMove(long dx, long dy)
+{
+    if (m_captured)
+    {
+        m_mouseDx += dx;
+        m_mouseDy += dy;
+    }
+}
+
+void Window::PlayWheel(int notches)
+{
+    SendMessageW(m_hwnd, WM_MOUSEWHEEL, MAKEWPARAM(0, static_cast<WORD>(static_cast<short>(notches * WHEEL_DELTA))), 0);
+}
+
+void Window::PlayClick(int x, int y)
+{
+    m_played = true;
+    m_playedX = x;
+    m_playedY = y;
+    SendMessageW(m_hwnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y));
+    SendMessageW(m_hwnd, WM_LBUTTONUP, 0, MAKELPARAM(x, y));
+}
+
+void Window::PlayEscape()
+{
+    SendMessageW(m_hwnd, WM_KEYDOWN, VK_ESCAPE, 0);
+}
+
 void Window::ClipToClient()
 {
     RECT client{};
@@ -190,7 +224,11 @@ void Window::SetMouseCaptured(bool captured)
     m_mouseDx = 0;
     m_mouseDy = 0;
     m_wheel = 0;
-    if (captured)
+    if (IsWindowVisible(m_hwnd) == FALSE)
+    {
+        // a played run: the pointer stays with the person at the computer
+    }
+    else if (captured)
     {
         ClipToClient();
         ShowCursor(FALSE); // WHY once per change: ShowCursor keeps a counter, so the calls must be paired
@@ -295,7 +333,11 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
     case WM_KEYDOWN:
         if (wParam == VK_ESCAPE)
         {
-            if (m_captured)
+            if (m_captured && !m_escapeQuits)
+            {
+                m_escape = true; // what is open closes, and the mouse goes on turning the view (the photos of a talk)
+            }
+            else if (m_captured)
             {
                 SetMouseCaptured(false); // the first Esc gives the mouse back; the second one quits
             }
