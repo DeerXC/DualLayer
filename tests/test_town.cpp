@@ -741,6 +741,28 @@ void TestCollider()
             CHECK((moments.PushOut(ball, 0.35f, state) > 0.0f) == (state == dl::scene::kStateStorm));
         }
     }
+    // version 32: a footing carries a foot and nothing else; the ramp through its back does not count, a stone on it does
+    {
+        town::TownData stair = t;
+        stair.polygons[0].states = dl::scene::kAllStates;
+        stair.polygons[0].kind = town::Kind::Footing;
+        CHECK(stair.BuildMesh(town::TownData::kBase).TriangleCount() == 0 && stair.Bake(town::TownData::kBase).objects == 0);
+        const town::TriMesh treads = stair.BuildFooting();
+        CHECK(treads.TriangleCount() == 2);
+        for (const float over : {0.08f, 0.30f})
+        {
+            town::TriMesh ramp;
+            ramp.Add({-1.0f, over, -1.0f}, {-1.0f, over, 1.0f}, {1.0f, over, 1.0f});
+            ramp.Add({-1.0f, over, -1.0f}, {1.0f, over, 1.0f}, {1.0f, over, -1.0f});
+            ramp.Build();
+            town::Moments moments(&ramp);
+            float at = -1.0f;
+            CHECK(!moments.TreadAt(0.0f, 0.0f, 1.0f, -1.0f, at));
+            moments.SetFooting(&treads);
+            CHECK(moments.FootFloorAt(0.0f, 0.0f, 1.0f, -1.0f, dl::scene::kStateEvening, at));
+            CHECK(Near(at, over < 0.12f ? 0.0f : over, 1e-5f));
+        }
+    }
     t.polygons[0].states = dl::scene::kIntact;
     {
         const std::array<town::TriMesh, dl::scene::kStateCount> props = t.BuildProps();

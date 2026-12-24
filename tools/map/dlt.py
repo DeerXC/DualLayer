@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 32): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 33): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -17,7 +17,7 @@ Little-endian, every number a float32 unless said otherwise:
     materials (u32): name (u8 length, bytes), colour in A (3), in B (3), shines in A (u8), in B (u8)
     places (u32): name, x, y, z
     streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-5 the prop states the way is open in), width, point count (u16), the points (x, y, z)
-    polygons (u32): prop states (u8), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water, 4 collider: solid, never drawn), material (u16), vertex count (u8), the vertices
+    polygons (u32): prop states (u8), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water, 4 collider: solid, never drawn, 5 footing (version 33): a tread of a stair, where a foot stands: neither drawn nor solid), material (u16), vertex count (u8), the vertices
     things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing, there once that one is open; with a ! before it, while it is shut), text (name), label (name: what the
         prompt calls it), handle (3), box count (u16), the boxes: state (u8),
         prop states (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
@@ -60,9 +60,9 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 32
+VERSION = 33
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
-SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
+SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING = 0, 1, 2, 3, 4, 5      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
 INTACT = NOON | EVENING | FESTIVAL               # the town before the storm: what stands in A
 ALL_STATES = NOON | EVENING | FESTIVAL | STORM
@@ -309,13 +309,13 @@ def read(path_or_bytes, geometry=False):
     n = r.unpack("<I")[0]
     if n >= MAX_POLYGONS:
         raise DltError("%d polygons" % n)
-    kinds = np.zeros(5, np.int64)
+    kinds = np.zeros(FOOTING + 1, np.int64)
     masks = np.zeros(max(POLYGON_MASKS) + 1, np.int64)
     tri_only = True
     soup, art_meshes, lamp_list, box_list = [], [], [], []
     for _ in range(n):
         m, k, mat, c = r.unpack("<BBHB")
-        if k > COLLIDER or m not in POLYGON_MASKS or c < 3 or mat >= len(materials):
+        if k > FOOTING or m not in POLYGON_MASKS or c < 3 or mat >= len(materials):
             raise DltError("a polygon that the game refuses (states %d, kind %d, material %d, %d vertices)" % (m, k, mat, c))
         verts = np.frombuffer(bytes(r.take(12 * c)), "<f4")
         if not np.isfinite(verts).all():

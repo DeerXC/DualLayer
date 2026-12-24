@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, church, edges, ferry, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beds, blocks, church, edges, ferry, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, png
 from .tufts import grass_of
@@ -130,6 +130,18 @@ def of_the_night(out, mats, t, by_day):
         out.add_triangles(V, np.full(len(V), dlt.STORM, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), flame, np.uint16))
 
 
+def footings(t, plan):
+    """The treads of every flight as triangles, for the feet of the figures alone (src/scene/Town.h BuildFooting): the body walks the ramp under them, and a foot set on
+    that ramp hung over the front of a tread and sank into its back by up to half a riser. A flight drawn by art has its treads at the same places (art/harbour/look.py)."""
+    tris = []
+    for item in plan:
+        if item[0] == 'flight':
+            _, _wid, p, z, width, clip = item
+            for a0, b0, a1, b1, top, _below in blocks.flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip):
+                tris += [((*a0, top), (*a1, top), (*b1, top)), ((*a0, top), (*b1, top), (*b0, top))]
+    return np.array(tris, np.float64).reshape(-1, 3, 3)
+
+
 def make_town(record=None):
     """The `dlt.TownFile` of the island. A dict given as `record` receives the snapshot of the island that moved.py compares between two builds."""
     t, blds = world.build_world()
@@ -162,6 +174,7 @@ def make_town(record=None):
     ov, oc, _oe, _ok, _os, orole, osolid = objects
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
     soup.add(rock_v, mats.many([M.ROLE_ID["rock"]], [M.P["rock"]])[0], dlt.COLLIDER)     # the rocks: they stop the body and the camera
+    soup.add(footings(t, sh.plan), ground, dlt.FOOTING)
     sea(mats, soup)
     soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
     art_ground(soup, ground, flights)                                  # drawn instead of the ground under the art, through its shader (DESIGN 7.13)

@@ -51,6 +51,21 @@ inline TriMesh TownData::BuildMesh(int state) const
     return mesh;
 }
 
+inline TriMesh TownData::BuildFooting() const
+{
+    TriMesh mesh;
+    for (const Polygon& p : polygons)
+    {
+        for (int k = 1; p.kind == Kind::Footing && k + 1 < p.count; ++k)
+        {
+            mesh.Add(vertices[p.first], vertices[p.first + static_cast<std::uint32_t>(k)],
+                     vertices[p.first + static_cast<std::uint32_t>(k + 1)]);
+        }
+    }
+    mesh.Build();
+    return mesh;
+}
+
 inline bool TownData::Painted(const std::string& name)
 {
     static const char* const kPrefixes[] = {"stone", "rock",  "paving", "sand",   "plaster", "roof",
@@ -71,7 +86,7 @@ inline BatchMesh TownData::Bake(int state) const
     std::map<std::uint8_t, std::vector<const Polygon*>> switched; // [mask]: what the night decides on, a part each
     for (const Polygon& p : polygons)
     {
-        if (p.kind == Kind::Water || p.kind == Kind::Collider)
+        if (p.kind == Kind::Water || p.kind == Kind::Collider || p.kind == Kind::Footing)
         {
             continue;
         }

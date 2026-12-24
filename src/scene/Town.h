@@ -204,6 +204,8 @@ class TownData
     /// (scene/Things.h adds it). A pitched polygon of the material "roof ..." is one that a body slides off (TriMesh::Add).
     TriMesh BuildMesh(int state) const;
     static constexpr float kFlatRoof = 0.97f; ///< a roof whose normal points up by more than this (within 14 degrees) is flat
+    /// The treads of the stairs, for the feet of a figure alone: its body walks the ramp under them (BuildMesh).
+    TriMesh BuildFooting() const;
     /// [state]: the solid props of each prop state (scene/Moments.h).
     std::array<TriMesh, scene::kStateCount> BuildProps() const;
 

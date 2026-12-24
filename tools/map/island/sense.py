@@ -43,7 +43,7 @@ RULES = dict(
     floor=dict(built=('stone', 'rock', 'ground', 'plaster'), over=(0.05, 0.4), share=0.05, step=0.1),      # over a floor: at these heights, on this share of it, asked every `step`
     even=0.01,                   # risers and goings of one flight differ by no more than this
 )
-SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, ART = 0, 1, 2, 3, 4, 5      # the kinds of the town file's polygons, and the art's meshes
+SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, ART = 0, 1, 2, 3, 4, 5, 6      # the kinds of the town file's polygons, and the art's meshes
 GATE = ('air', 'roof', 'wall', 'line', 'steps', 'floor')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
@@ -53,7 +53,7 @@ def town_triangles(town, state):
     role_of = [name.split()[0] for name in town['materials']]
     tris, roles, kinds = [], [], []
     for m, kind, mat, verts in town['soup']:
-        if kind != WATER and m & state:
+        if kind not in (WATER, FOOTING) and m & state:
             tris.append(verts[None]); roles.append(role_of[mat]); kinds.append(kind)
     role = np.array(roles); kind = np.array(kinds, np.uint8)
     parts = [np.concatenate(tris)]

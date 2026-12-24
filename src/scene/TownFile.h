@@ -222,7 +222,7 @@ inline bool TownData::ParsePolygons(Reader& r)
     {
         Polygon p;
         std::uint8_t kind = 0;
-        ok = r.U8(p.states) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 &&
+        ok = r.U8(p.states) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= static_cast<std::uint8_t>(Kind::Footing) &&
              scene::IsPolygonMask(p.states) && p.count >= 3 && p.material < materials.size();
         p.kind = static_cast<Kind>(kind);
         p.first = static_cast<std::uint32_t>(vertices.size());
