@@ -17,7 +17,7 @@ from .looks import CUBE, CYLINDER, INK, PAPER
 
 H = spec.HOME
 GAP = "?"                                              # a line that the author has not written yet: the game shows it as it is
-BOARD, BRASS, KEY, PALE = (0.34, 0.42, 0.44), (0.74, 0.58, 0.32), (0.56, 0.54, 0.50), (0.37, 0.45, 0.47)
+BOARD, BRASS, KEY, PALE = (0.34, 0.42, 0.44), (0.74, 0.58, 0.32), (0.56, 0.54, 0.50), (0.45, 0.55, 0.57)
 RING = 0.022                                           # UNITS: metres: the radius of a bunch's ring at size 1
 HOOK = (0.028, 0.018), (0.004, 0.026), (0.0, 0.040), (0.016, 0.050)      # a hook from the board out: over its foot, off the board
 BLUE, BRICK, GREEN, OCHRE = (0.16, 0.26, 0.46), (0.70, 0.24, 0.20), (0.24, 0.44, 0.30), (0.80, 0.42, 0.06)      # Sora's chalks, darker than the lime of the wall
