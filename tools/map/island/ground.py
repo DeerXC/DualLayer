@@ -88,6 +88,10 @@ def kinds(t):
         if w['id'] not in g['earth'] and w['kind'] == 'stair':
             stair = LineString(w['p'])
             paint(stair.buffer(w['w'] / 2 + g['pave_wider']), 'stair')
+            if w['id'] in L.QUAY_STAIR_FOOT['ways']:     # before the foot of a stair the slabs of the quay go on: its round end lay over them as a pale half disc
+                (x0, y0), (x1, y1) = w['p'][0][:2], w['p'][1][:2]
+                before = (XF - x0) * (x1 - x0) + (YF - y0) * (y1 - y0) < 0
+                k[before & carve.quay_at(XF, YF) & (k == KIND['stair'])] = KIND['quay']
             for bank in g['banks']:                      # beside a bank the grass comes up to the steps: the stone past them ran down the slope in points
                 paint(box(*bank).intersection(stair.buffer(w['w'] / 2 + g['pave_wider'])).difference(stair.buffer(w['w'] / 2 - g['bank_under'])), 'grass')
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top

@@ -508,6 +508,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glow of the lighthouse's lamp dims the sky behind it, so it is warmer on the blue of a clear night (2026-12-24, `docs/ARCHITECTURE.md` Halos).
 - A storm surge can run over the quay: a bank of water with foam on its crests, moved by the seconds since it began (2026-12-24, `shaders/surge.hlsli`, DESIGN 5.1).
 - Lights of boats far out on the storm's sea that go out one after the other (2026-12-24, `src/scene/Lamps.h` AddBoatLights, DESIGN 5.1).
+- The quay's paving shows its joints: large slabs in staggered courses along the face, their lines fading with the size of a pixel (2026-12-24, DESIGN 7.13, `shaders/quayjoints.hlsli`).
 
 ## m1-models (done, 2026-11-17)
 

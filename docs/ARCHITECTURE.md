@@ -178,7 +178,7 @@ The solid body rises in one step; the view eases after it in 0.07 s, so a stair 
 
 The model shader lights a surface with sky light, the sun or moon with its shadow, a highlight, its own glow and the lamps, then fog; the grade and the soft shoulder come in the last pass (below).
 The maths is in `shaders/lighting.hlsli`, written in the subset of HLSL that is also C++, so `tests/test_lighting.cpp` and `test_style.cpp` run it on the CPU.
-`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (shafts, sky, fog, halos), `seawaves.hlsli` (the waves of the sea), `water.hlsli`, `surface.hlsli` and `wetground.hlsli`.
+`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground; `quayjoints.hlsli`: the joints of the quay's slabs), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (shafts, sky, fog, halos), `seawaves.hlsli` (the waves of the sea), `water.hlsli`, `surface.hlsli` and `wetground.hlsli`.
 `SurfaceShade` in `surface.hlsli` is the light of one point from all of these but the air; the town, the terrain (`GroundSurface`) and what grows on the terrain call it, so they cannot take two lights.
 
 ### Four lightings

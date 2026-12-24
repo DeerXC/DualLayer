@@ -7,6 +7,8 @@
 #ifndef DL_GROUND_HLSLI
 #define DL_GROUND_HLSLI
 
+#include "quayjoints.hlsli" // the joints between the slabs of the quay (QuayJoints)
+
 cbuffer Ground : register(b6)
 {
     float4 groundColour[20]; // [moment * 10 + kind]: rgb the linear colour (the 8 kinds, then the grass high and the scrub); w unused
@@ -20,6 +22,7 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 #define GROUND_GRASS 0
 #define GROUND_SAND 3
 #define GROUND_EARTH 4
+#define GROUND_QUAY 7
 #define GROUND_GRASS_HIGH 8
 #define GROUND_SCRUB 9
 
@@ -111,13 +114,25 @@ float GroundGrass(float3 position)
     return first == GROUND_GRASS ? inside : (soft ? -inside : -1000.0);
 }
 
+// The place of a point in the paving of the quay: along its face and behind its coping (quayjoints.hlsli). The caller asks how much it changes over a pixel.
+float2 QuayPlace(float3 position)
+{
+    const float across = QuayAcross(position.x, position.z);
+    return float2(QuayAlong(position.x, across), across);
+}
+
 // The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, `pixel` metres, when that is wider: no stair-step of pixels).
-float3 GroundAlbedo(float3 position, float pixel)
+// On the quay the joints between its slabs are drawn, `quayPixel` the change of QuayPlace over a pixel; joint: the share of the pixel in them.
+float3 GroundAlbedo(float3 position, float pixel, float2 quayPixel, out float joint)
 {
     const uint moment = StormLook() ? 1 : 0;
     uint first, second;
     const float t = saturate(0.5 + GroundKinds(position, first, second) / max(groundSize.z, pixel));
-    return lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
+    const float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
+    const float quay = first == GROUND_QUAY ? t : (second == GROUND_QUAY ? 1.0 - t : 0.0);
+    const float2 place = QuayPlace(position);
+    joint = quay * QuayLevel(position.y) * QuayJoints(place.x, place.y, quayPixel.x, quayPixel.y);
+    return colour * lerp(1.0, QUAY_JOINT_TONE, joint);
 }
 
 #endif

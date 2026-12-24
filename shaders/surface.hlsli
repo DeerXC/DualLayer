@@ -22,6 +22,7 @@ struct Surface
     float ndlWidth;  // how much the cosine to the sun changes over a pixel: the soft edge of a step of the sun
     float wet;       // how much of the sheen of the rain it takes: 1 stone and soil, less for grass
     float open;      // how much of the rain reaches it: 1 under the sky, 0 under a roof (RainOpen)
+    float joint;     // the share of it in a joint of the quay's paving, where more of the rain stands (ground.hlsli GroundAlbedo)
     bool glass;      // a window's pane, which mirrors the sky where it is not lit
 };
 
@@ -90,6 +91,7 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     s.ndlWidth = ndlWidth;
     s.wet = 1.0;
     s.open = 1.0;
+    s.joint = 0.0;
     s.glass = false;
     return s;
 }
@@ -154,7 +156,11 @@ float3 SurfaceShade(Surface s, out float sun)
     const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
     const float open = 1.0 - ContactShade(s.position - contact.xyz, n.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
     sun *= open;
-    const float film = wetness > 0.0 ? RainFilm(s.position.x, s.position.z, n.y, wetness) * s.wet : 0.0;
+    float film = wetness > 0.0 ? RainFilm(s.position.x, s.position.z, n.y, wetness) * s.wet : 0.0;
+    if (film > 0.0)
+    {
+        film = lerp(film, wetness, QUAY_JOINT_WATER * s.joint); // a joint lies a little lower than its slabs, so more of the rain stands in it
+    }
     LampSum lamps = LampsAt(s.position, n, v, albedo, s.shine, s.power);
     lamps.diffuse *= s.occlusion * open;
     skyLight *= open;

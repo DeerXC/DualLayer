@@ -267,6 +267,8 @@ float4 PSMain(VSOut input) : SV_Target
     const float viewPixel = length(fwidth(normalize(input.worldPosition - eye)));
     // ... and the size of a pixel on the ground, in metres (the least width of an edge between kinds of ground)
     const float groundPixel = length(fwidth(input.worldPosition.xz));
+    // ... and along and across the paving of the quay
+    const float2 quayPixel = fwidth(QuayPlace(input.worldPosition));
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
     const float3 v = normalize(eye - input.worldPosition);
@@ -285,7 +287,10 @@ float4 PSMain(VSOut input) : SV_Target
     Surface surface;
     if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
     {
-        surface = GroundSurface(input.worldPosition, n, GroundAlbedo(input.worldPosition, groundPixel), ndlWidth, city);
+        float joint;
+        const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, quayPixel, joint);
+        surface = GroundSurface(input.worldPosition, n, albedo, ndlWidth, city);
+        surface.joint = joint;
     }
     else
     {
@@ -302,6 +307,7 @@ float4 PSMain(VSOut input) : SV_Target
         surface.ndlWidth = ndlWidth;
         surface.wet = 1.0;
         surface.open = 1.0;
+        surface.joint = 0.0;
         // a window's glass (src/scene/SceneData.h kMatGlass, DESIGN 6.11): lit when its draw (knobs.y) is under the share of the set,
         // with the set's warm light as its own; it has the faint shine of a plain surface
         surface.glass = abs(input.knobs.x - 1.0) < 0.5;
