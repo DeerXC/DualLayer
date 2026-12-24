@@ -13,9 +13,10 @@
 //          how near the stop is. The cone's sides are a hard edge (stepping in at its side near Sora starts at once
 //          high); how the photos show a fade, and how fast they follow it, is the drawing's part.
 // Stop:    a circle round Sora of [sight] stop_distance, whichever way she faces: Sora walks away with her back to
-//          Nagi (3.12), so Nagi comes up from behind, and 8.11 has her stop whenever she comes near. HoldOut moves a
-//          place inside the circle out to its edge; StopLine says the line once each time she comes up to it, and
-//          again only after she has stepped back [sight] rearm beyond it or Reset has armed it for a new noon visit.
+//          Nagi (3.12), so Nagi comes up from behind, and 8.11 has her stop whenever she comes near. The session takes a
+//          step into the circle back (app/TownSessionSight.cpp KeepFromSora); StopLine says the line once each time she
+//          comes up to it, and again only after she has stepped back [sight] rearm beyond it or Reset has armed it for
+//          a new noon visit.
 // Out:     Sora's place and walk, the moment (Sora is there at noon only), walls between the two and the photos'
 //          drawing belong to the game; this file asks only two places, a facing and the Day.
 // Plain C++, no Windows: tested without a window (tests/test_sight.cpp).
@@ -38,10 +39,6 @@ inline constexpr char kStopEntry[] = "sight.stop";
 
 /// The three threads whose flags (scene/Day.h Threads) lift the stop: the finale (DESIGN 3.15, 8.11).
 inline constexpr const char* kFinaleThreads[] = {"aerial", "sea_watch", "stair"};
-
-/// How near the stop distance still counts as at it: HoldOut puts Nagi on the circle, and a float's last bit must not
-/// take her off it. UNITS: metres.
-constexpr float kEdge = 0.001f;
 
 /// The numbers of [sight] in the config (first guesses, TUNE in play).
 struct SightSettings
@@ -125,36 +122,8 @@ inline Seen Look(const Vec3& sora, const Vec3& facing, const Vec3& nagi, const d
     {
         seen.fade = std::clamp((s.distance - seen.distance) / (s.distance - s.stopDistance), 0.0f, 1.0f);
     }
-    seen.stopped = seen.distance <= s.stopDistance + kEdge && !FinaleOpen(day);
+    seen.stopped = seen.distance <= s.stopDistance && !FinaleOpen(day);
     return seen;
-}
-
-/// Where Nagi may stand when she asks for `wanted`: `wanted` itself when it is outside the stop circle round `sora`,
-/// otherwise the point of the circle's edge on the line from Sora through `wanted` (its height kept), so she can walk
-/// round Sora but never nearer. On Sora's very place the line through `before` (where Nagi stood the frame before) is
-/// used; when that is Sora's place too, `before` is returned. Call it every frame the finale is not open, with the
-/// place the walk asks for: Look answers for where Nagi already stands, so the step that crosses the circle (4.2 m
-/// from Sora asking for 3.6 m) starts outside it and is held only because HoldOut is asked anyway.
-inline Vec3 HoldOut(const Vec3& sora, const Vec3& wanted, const Vec3& before, const SightSettings& s)
-{
-    float dx = wanted.x - sora.x;
-    float dz = wanted.z - sora.z;
-    float d = std::sqrt(dx * dx + dz * dz);
-    if (d >= s.stopDistance)
-    {
-        return wanted;
-    }
-    if (d <= 1.0e-6f)
-    {
-        dx = before.x - sora.x;
-        dz = before.z - sora.z;
-        d = std::sqrt(dx * dx + dz * dz);
-        if (d <= 1.0e-6f)
-        {
-            return before;
-        }
-    }
-    return {sora.x + dx / d * s.stopDistance, wanted.y, sora.z + dz / d * s.stopDistance};
 }
 
 /// When to say the stop's line: once as Nagi comes up to the stop, and again only after she has been more than
