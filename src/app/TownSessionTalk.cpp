@@ -36,7 +36,19 @@ const stand::Stand* TownSession::PersonInReach(bool free) const
         return nullptr;
     }
     const day::Day& day = m_scene.Progress();
-    return talk::TalkPlay::Offer(m_talks, m_stands.There(m_scene.Moment(), day), m_player.Feet(), day, m_scene.Moment());
+    const Vec3 feet = m_player.Feet();
+    const stand::Stand* person = talk::TalkPlay::Offer(m_talks, m_stands.There(m_scene.Moment(), day), feet, day, m_scene.Moment());
+    // E is one key: a thing to push that is nearer than the person has it (Gou stands beside the block she pushes)
+    const int thing = person != nullptr ? m_things.Reachable(feet, m_gpu.models.Target().state) : -1;
+    if (thing >= 0 && m_things.IsPush(static_cast<std::size_t>(thing)))
+    {
+        const Vec3 at = m_things.HandleOf(static_cast<std::size_t>(thing));
+        if (std::hypot(at.x - feet.x, at.z - feet.z) < std::hypot(person->feet.x - feet.x, person->feet.z - feet.z))
+        {
+            return nullptr;
+        }
+    }
+    return person;
 }
 
 void TownSession::TalkToPeople(Frame& frame)

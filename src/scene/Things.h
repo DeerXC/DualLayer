@@ -393,6 +393,19 @@ class Things
         return false;
     }
 
+    /// The same by its name; false when the town has none.
+    bool IsOpen(const std::string& name) const
+    {
+        for (std::size_t i = 0; m_town != nullptr && i < m_open.size(); ++i)
+        {
+            if (m_town->things[i].name == name)
+            {
+                return m_open[i];
+            }
+        }
+        return false;
+    }
+
     /// True when the mark has been read.
     bool IsRead(std::size_t i) const
     {

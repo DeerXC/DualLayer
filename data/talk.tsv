@@ -27,9 +27,10 @@ remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考�
 # word passed on, read from the threads' flags
 word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだって
 word.teru	teru	night	flag:aerial		teru		港が閉まったって
-# lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 9 Teru at the market)
+# lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方からずっと雑音で……
 noise.kochi	kochi	evening		learn:kochi_noise	kochi		最近ザーザーうるさくてな。天気のせいだろ
+crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。祭りが終わるまでは木で持たせる
 sora.teru	teru	noon			teru		帰ってたのか。ソラには会ったか？
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		今はまだ……

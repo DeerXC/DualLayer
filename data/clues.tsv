@@ -19,3 +19,9 @@ suzu_letters	read:suzu bag
 suzu_practice	photo:N3
 sea_from_square	photo:N6
 stage_dress	photo:E1
+
+# the stair (8.10)
+broken_prop	read:prop stub
+stone_arch	read:hall arch
+lintel_crack	photo:N4
+handcart_stone	near:lintel block

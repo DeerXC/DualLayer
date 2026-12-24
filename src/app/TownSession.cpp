@@ -700,6 +700,8 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
         m_words = m_things.Text();
         m_wordsLeft = kWordsSeconds;
         DL_LOG_INFO("Stage", "%s: done in the past", m_town.things[static_cast<std::size_t>(m_shove.Thing())].name.c_str());
+        m_shove.Drop(); // it stands for good: her hands are free
+        return true;
     }
     m_avatarYaw = std::atan2(m_shove.Axis().x, m_shove.Axis().z);
     return true;

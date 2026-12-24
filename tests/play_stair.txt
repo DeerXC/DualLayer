@@ -1,0 +1,31 @@
+# The stair (docs/DESIGN.md 8.10), played by tools/check.ps1 as the game goes on from the save of tests/play_sea_watch.txt: into
+# N4, up to the landing, Gou, the block pushed under the lintel, and in the night the stair climbed that was closed. The way
+# to the landing is tests/way_stair.txt; tests/way_stair_up.txt goes on from it: both by hand, as the solver's body
+# does not pass between the block and the crate, and hers does.
+290 put 27.6 8.3 -9.2 0.1396 0.419
+330 down MOUSERIGHT
+370 tap MOUSELEFT
+380 up MOUSERIGHT
+540 report noon4
+545 walk tests/way_stair.txt
+760 put 28.2 10.2 -4.4 0.4 -0.1
+800 tap E
+870 tap E
+940 tap E
+1010 tap E
+1080 tap E
+1150 tap E
+1200 report gou
+# the block: gripped, pushed until it stands
+1210 put 27.25 10.2 -5.95 0.19 -0.1
+1250 tap E
+1290 down W
+1470 up W
+1480 report pushed
+1490 put 28 10.2 -5.9 0.19 -0.1
+1500 down TAB
+1570 up TAB
+1800 report night
+1810 walk tests/way_stair_up.txt
+2100 report up
+2110 close

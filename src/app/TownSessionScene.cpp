@@ -18,6 +18,7 @@ namespace
 {
 
 constexpr float kLetGoSeconds = 0.6f; // UNITS: seconds from her eye out to behind her, once the moment has opened
+constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
 
 } // namespace
 
@@ -27,6 +28,18 @@ void TownSession::FollowStorm()
     for (const auto& [pole, moment] : {std::pair{"aerial evening", day::Moment::Evening}, std::pair{"aerial night", day::Moment::Night}})
     {
         m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
+    }
+    // the stair: the push itself is the act, and a save goes on with the block where she left it
+    if (m_things.IsOpen(kStoneBlock))
+    {
+        if (!m_scene.Progress().Has("stair") && m_scene.Progress().Set("stair"))
+        {
+            DL_LOG_INFO("Stage", "the stair is held up by stone");
+        }
+    }
+    else if (m_scene.Progress().Has("stair"))
+    {
+        m_things.Set(kStoneBlock, true, m_moments);
     }
     m_gpu.models.SetMended(m_things.Mended());
 }

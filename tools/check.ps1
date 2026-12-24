@@ -520,6 +520,23 @@ else
     $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
     Add-Result "the sea watch, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $seaErrs, $proc.ExitCode)
 
+    # The stair from that save (tests/play_stair.txt): N4, Gou, the block, and the climb in the night
+    $stairOut = Join-Path $playDir "play_stair_out.txt"
+    Remove-Item $logPath, $stairOut -ErrorAction SilentlyContinue
+    $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_stair.txt')`"", "`"$stairOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    $stairLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+    $stairDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
+    $missing = @()
+    foreach ($word in "aerial", "sea_watch", "stair") { if ($stairDay -notmatch "(?m)^flags = .*\b$word\b") { $missing += $word } }
+    foreach ($word in "lintel_crack", "gou_timber", "handcart_stone") { if ($stairDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
+    if ([regex]::Matches($stairLog, "walked there in").Count -ne 2) { $missing += "a walk to its end" }
+    $stairErrs = [regex]::Matches($stairLog, "\[ERROR\]").Count
+    $ok = ($missing.Count -eq 0) -and ($stairErrs -eq 0) -and ($proc.ExitCode -eq 0)
+    $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
+    Add-Result "the stair, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $stairErrs, $proc.ExitCode)
+
     # The game from its title through the opening to the story (tests/play_opening.txt; docs/DESIGN.md 4, 5.1): a new game, the beats in
     # their order, the hand-over to the gallery, the pause, the title again and a chapter.
     $openingOut = Join-Path $playDir "play_opening_out.txt"
