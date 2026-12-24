@@ -31,6 +31,11 @@
 #define GRASS_CALM_FROM 6.5   // UNITS: pixels: the lift of the tip and the turn of the normal fade where a blade is thinner than this: of another tone than the ground it would flicker
 #define GRASS_CALM_TO 2.8     // ... to here, where grass is the colour of the ground
 
+#define GRASS_GOLDEN 2.39996  // UNITS: radians: the golden angle: blades turned by it from one to the next never stand in rows
+#define GRASS_SPLAY 0.55      // UNITS: radians: the outermost blades of a tuft lean this much farther out than the middle ones
+#define GRASS_OWN 0.16        // UNITS: radians: and each a little its own way
+#define GRASS_FACE 0.8        // how far the flat of a blade is turned toward the eye
+
 struct VSGrassIn
 {
     float4 foot : FOOT;     // xyz: the middle of the tuft, w: the height of its blades (metres)
@@ -55,24 +60,10 @@ float4 GrassDraw(uint key)
     return float4(v & 0xffffu) / 65535.0;
 }
 
-VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
+// How high the blade at `root` stands (metres), 0 where none does. `out01`: how far out of the middle of its tuft, `draw` a number of its own, `moment` the prop state.
+float GrassHeight(VSGrassIn input, bool ear, float out01, float draw, float3 root, float metres, uint moment)
 {
-    const uint blade = id / GRASS_CORNERS;
-    const uint corner = id % GRASS_CORNERS;
-    const float4 a = GrassDraw((input.seed & 0xffffffu) * 16u + blade);
-    const float4 b = GrassDraw((input.seed & 0xffffffu) * 16u + blade + 8u);
-    const bool ear = (input.seed & GRASS_EARS) != 0u && blade < 1u + (input.seed & 0x3u) % 3u; // one to three
-    const float3 ground = normalize(input.normal.xyz);
-
-    // the root: spread over the tuft by the golden angle, on the plane of the ground
-    const float turn = 2.39996 * (float)blade + 6.2831853 * a.x;
-    const float out01 = sqrt(((float)blade + 0.5) / 8.0);
-    const float2 outward = float2(cos(turn), sin(turn));
-    const float2 spread = outward * (out01 * input.shape.z * GRASS_RADIUS);
-    const float3 root = input.foot.xyz + float3(spread.x, -dot(spread, ground.xz) / max(ground.y, 0.3), spread.y);
-    const float metres = distance(eye, root);
-    float height = input.foot.w * (ear ? 1.55 + 0.4 * b.x : lerp(1.1, 0.72, out01) * (0.8 + 0.4 * b.x)) * GrassAlive(input.shape.w, metres, gradeMoment.w);
-    const uint moment = StormLook() ? 1 : 0;
+    float height = input.foot.w * (ear ? 1.55 + 0.4 * draw : lerp(1.1, 0.72, out01) * (0.8 + 0.4 * draw)) * GrassAlive(input.shape.w, metres, gradeMoment.w);
     if ((input.seed & GRASS_BED) == 0u)
     {
         height *= GroundGrass(root) > -GRASS_OVER ? 1.0 : 0.0;
@@ -85,25 +76,70 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     {
         height = 0.0;
     }
+    return height;
+}
 
-    // the bend: with its clump, out of its tuft, a little its own way, down the wind, away from the legs
-    const float clump = 6.2831853 * input.shape.x;
-    const float2 clumpWay = float2(cos(clump), sin(clump));
+// How far and which way the blade bends (radians, over x and z): with its clump, out of its tuft, a little its own way, down the wind, away from the legs. `a`: its draws.
+float2 GrassBend(VSGrassIn input, bool ear, float4 a, float2 clumpWay, float2 outward, float out01, float3 root, float metres)
+{
     const float own = 6.2831853 * a.y;
-    float2 bend = clumpWay * input.shape.y + outward * (0.12 + 0.55 * out01) + float2(cos(own), sin(own)) * 0.16;
+    float2 bend = clumpWay * input.shape.y + outward * (0.12 + GRASS_SPLAY * out01) + float2(cos(own), sin(own)) * GRASS_OWN;
     bend *= ear ? 0.45 : 1.0;
     const float heading = waterGlow.z;
     bend += float2(sin(heading), cos(heading)) * GrassWind(WindAt(root.x, root.z, time, heading, gradeMoment.y), time, WindPhase(root.x, root.z) + 3.0 * a.z, metres);
     const float2 fromFeet = root.xz - contact.xz;
     const float feet = length(fromFeet);
     bend += fromFeet / max(feet, 1.0e-3) * GrassPush(feet, contact.y - root.y);
+    return bend;
+}
+
+// The light of a corner `along` of the way up a blade, from the light `shaded` of the ground at its root: lighter and yellower toward the tip, and with the sun that comes
+// through a tip seen against it. `sun`: what the shadows leave of it, `calm`: 0 where a blade is too thin for a tone of its own, `clump`: how light its clump is.
+float3 GrassTipLight(float3 shaded, float3 albedo, float sun, float along, float calm, float clump, bool ear, float3 root)
+{
+    const float up = along * along * (3.0 - 2.0 * along);
+    const float tip = up * calm;
+    const float3 v = normalize(eye - root);
+    const float3 l = normalize(toLight);
+    const float against = saturate(-dot(normalize(float3(v.x, 0.0, v.z)), normalize(float3(l.x, 1.0e-4, l.z)))) * (1.0 - smoothstep(0.5, 0.9, l.y));
+    const float warm = saturate(6.0 * (1.0 - lightColor.b / max(lightColor.r, 1.0e-4))); // 1 the sun, 0 the moon
+    const float bright = tip * (GRASS_LIGHT + GRASS_TONE * clump) + along * GRASS_SHADE * (1.0 - sun) * warm;
+    const float3 lift = (1.0 + bright * lerp(GRASS_MOONLIT, 1.0, warm)) * lerp(float3(1.0, 1.0, 1.0), GRASS_SUN, tip * warm) * (1.0 - GRASS_DARK * (1.0 - along) * calm);
+    const float3 straw = lerp(float3(1.0, 1.0, 1.0), GRASS_EAR, ear ? calm * along * warm : 0.0);
+    float3 light = shaded + min(shaded, GRASS_SUNLIT * albedo) * (lift * straw - 1.0);
+    light += albedo * lightColor * (GRASS_THROUGH * sun * tip * against * against);
+    return light;
+}
+
+VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
+{
+    const uint blade = id / GRASS_CORNERS;
+    const uint corner = id % GRASS_CORNERS;
+    const float4 a = GrassDraw((input.seed & 0xffffffu) * 16u + blade);
+    const float4 b = GrassDraw((input.seed & 0xffffffu) * 16u + blade + 8u);
+    const bool ear = (input.seed & GRASS_EARS) != 0u && blade < 1u + (input.seed & 0x3u) % 3u; // one to three
+    const float3 ground = normalize(input.normal.xyz);
+
+    // the root: spread over the tuft by the golden angle, on the plane of the ground
+    const float turn = GRASS_GOLDEN * (float)blade + 6.2831853 * a.x;
+    const float out01 = sqrt(((float)blade + 0.5) / 8.0);
+    const float2 outward = float2(cos(turn), sin(turn));
+    const float2 spread = outward * (out01 * input.shape.z * GRASS_RADIUS);
+    const float3 root = input.foot.xyz + float3(spread.x, -dot(spread, ground.xz) / max(ground.y, 0.3), spread.y);
+    const float metres = distance(eye, root);
+    const uint moment = StormLook() ? 1 : 0;
+    const float height = GrassHeight(input, ear, out01, b.x, root, metres, moment);
+
+    const float clump = 6.2831853 * input.shape.x;
+    const float2 clumpWay = float2(cos(clump), sin(clump));
+    const float2 bend = GrassBend(input, ear, a, clumpWay, outward, out01, root, metres);
 
     // the side: across its own way, turned toward the eye where the blade would be seen edge on
     const float2 toEye = normalize(eye.xz - root.xz + 1.0e-4);
     const float2 screen = float2(-toEye.y, toEye.x);
     float2 side = float2(cos(6.2831853 * a.w), sin(6.2831853 * a.w));
     side = dot(side, screen) < 0.0 ? -side : side;
-    side = normalize(side + screen * 0.8);
+    side = normalize(side + screen * GRASS_FACE);
     const float width = GrassWidth(metres, gradeMoment.z, gradeMoment.w) * (0.75 + 0.5 * b.y) * (height > 0.0 ? 1.0 : 0.0);
     const float along = GrassAlong(corner, ear);
     const float3 p = root + GrassCorner(along, side * (0.5 * width * GrassAcross(corner, ear)), height, bend.x, bend.y);
@@ -121,17 +157,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     }
     float sun;
     const float3 shaded = SurfaceShade(s, sun);
-    const float up = along * along * (3.0 - 2.0 * along);
-    const float tip = up * calm;
-    const float3 v = normalize(eye - root);
-    const float3 l = normalize(toLight);
-    const float against = saturate(-dot(normalize(float3(v.x, 0.0, v.z)), normalize(float3(l.x, 1.0e-4, l.z)))) * (1.0 - smoothstep(0.5, 0.9, l.y));
-    const float warm = saturate(6.0 * (1.0 - lightColor.b / max(lightColor.r, 1.0e-4))); // 1 the sun, 0 the moon
-    const float bright = tip * (GRASS_LIGHT + GRASS_TONE * input.normal.w) + along * GRASS_SHADE * (1.0 - sun) * warm;
-    const float3 lift = (1.0 + bright * lerp(GRASS_MOONLIT, 1.0, warm)) * lerp(float3(1.0, 1.0, 1.0), GRASS_SUN, tip * warm) * (1.0 - GRASS_DARK * (1.0 - along) * calm);
-    const float3 straw = lerp(float3(1.0, 1.0, 1.0), GRASS_EAR, ear ? calm * along * warm : 0.0);
-    float3 light = shaded + min(shaded, GRASS_SUNLIT * s.albedo) * (lift * straw - 1.0);
-    light += s.albedo * lightColor * (GRASS_THROUGH * sun * tip * against * against);
+    float3 light = GrassTipLight(shaded, s.albedo, sun, along, calm, input.normal.w, ear, root);
     if ((int)(gradeParams.z + 0.5) == 3) // (the debug view of the shadow)
     {
         light = float3(sun, sun, sun);
