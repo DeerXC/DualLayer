@@ -130,9 +130,11 @@ def soles(controls):
 class Frames:
     """What a solve knows of each frame: its controls, where the game has the body, what bears it."""
 
-    def __init__(self, poses, travel, heading, held):
+    def __init__(self, poses, places, heading, held):
+        """`places`: (across, ahead) of the body in the world, metres: a start to the side goes across, not ahead."""
         self.poses = [dict(p) for p in poses]
-        self.travel, self.heading = np.asarray(travel, np.float64), np.asarray(heading, np.float64)
+        self.heading = np.asarray(heading, np.float64)
+        self.place = np.insert(np.asarray(places, np.float64), 1, 0.0, axis=1)      # on the ground: x, 0, z
         self.held = np.asarray(held, bool)      # not to be moved: the frames before and after a move
         c, s = np.cos(self.heading), np.sin(self.heading)
         z = np.zeros_like(c)
@@ -140,7 +142,7 @@ class Frames:
         self.feet = []
         for k, pose in enumerate(self.poses):
             ends = [np.array([e[0], 0.0, e[1]]) for pair in soles(pose) for e in pair]
-            self.feet.append(np.array([self.turn[k] @ e + [0, 0, self.travel[k]] for e in ends]))
+            self.feet.append(np.array([self.turn[k] @ e + self.place[k] for e in ends]))
         self.down = np.array([len(f) > 0 for f in self.feet])
 
 
@@ -200,7 +202,7 @@ def solve(body, fr, rounds=ROUNDS, report=None):
         return c
 
     def world(f, values):
-        return body.weights(posed(f, values)) @ fr.turn[f].T + [0.0, 0.0, fr.travel[f]]
+        return body.weights(posed(f, values)) @ fr.turn[f].T + fr.place[f]
 
     def long_legs(x):
         """(n, 2, 3) from ankle to hip, (n, 2) their lengths."""

@@ -345,7 +345,7 @@ class Move:
 
 def move_frames(move, times):
     """The frames of a move with HELD more of what it joins before and after, which are not to be moved."""
-    poses, travel, heading = [], [], []
+    poses, places, heading = [], [], []
     for k in range(-HELD, len(times) + HELD):
         t = min(max(k, 0), len(times) - 1)
         off = k - t                             # frames before the start or after the end
@@ -361,11 +361,11 @@ def move_frames(move, times):
             pose = move.controls(times[t])
         at, speed = move.path(times[t])
         poses.append(pose)
-        travel.append(at + speed * off / FPS)
+        places.append((at + speed * off / FPS) * move.way)
         heading.append(np.radians(move.turn(times[t])))
     held = [k < HELD or k >= HELD + len(times) for k in range(len(poses))]
     held[HELD] = held[-HELD - 1] = True
-    return dynamics.Frames(poses, travel, heading, held)
+    return dynamics.Frames(poses, places, heading, held)
 
 
 def settled(turns, hold, closed):

@@ -29,7 +29,7 @@ RUN = {"seconds": 0.5, "speed": 3.6, "duty": 0.32, "contact": 0.26, "lift": 0.1,
 
 def push(body, fr, poses):
     """The acceleration of the centre of mass and gravity, every frame but the first and the last."""
-    c = np.array([body.mass @ (body.weights(p) @ fr.turn[f].T + [0, 0, fr.travel[f]]) for f, p in enumerate(poses)])
+    c = np.array([body.mass @ (body.weights(p) @ fr.turn[f].T + fr.place[f]) for f, p in enumerate(poses)])
     return (c[2:] - 2 * c[1:-1] + c[:-2]) * dynamics.FPS ** 2 + [0, dynamics.GRAVITY, 0]
 
 
@@ -41,8 +41,8 @@ class Weight(unittest.TestCase):
         n = int(round(1.5 * gait.seconds * dynamics.FPS))
         held = np.zeros(n, bool)
         held[:2] = held[-2:] = True
-        cls.frames = dynamics.Frames([gait.controls(k / dynamics.FPS / gait.seconds) for k in range(n)],
-                                     np.arange(n) * gait.speed / dynamics.FPS, np.zeros(n), held)
+        cls.poses, cls.ahead, cls.held = [gait.controls(k / dynamics.FPS / gait.seconds) for k in range(n)], np.arange(n) * gait.speed / dynamics.FPS, held
+        cls.frames = dynamics.Frames(cls.poses, np.stack([0.0 * cls.ahead, cls.ahead], -1), np.zeros(n), held)
         cls.solved = dynamics.solve(cls.body, cls.frames)
 
     def test_nothing_carries_it_in_the_air(self):
@@ -53,6 +53,13 @@ class Weight(unittest.TestCase):
         self.assertLess(np.abs(after[air]).mean(), 0.25 * np.abs(before[air]).mean())
         self.assertGreater(after[~air][:, 1].min(), -2.0)           # no foot that stands pulls it down
         self.assertGreater(after[~air][:, 1].max(), 1.8 * dynamics.GRAVITY)
+
+    def test_the_way_in_the_world_changes_nothing(self):
+        """The same run to the side of the world, the body turned with it, has the same weight."""
+        aside = dynamics.Frames(self.poses, np.stack([self.ahead, 0.0 * self.ahead], -1), np.full(len(self.poses), np.pi / 2), self.held)
+        for straight, turned in zip(self.solved, dynamics.solve(self.body, aside)):
+            for k in dynamics.GIVE:
+                self.assertAlmostEqual(straight.get(k, 0.0), turned.get(k, 0.0), delta=0.02)
 
     def test_the_keys_are_the_intention(self):
         for old, new in zip(self.frames.poses, self.solved):
