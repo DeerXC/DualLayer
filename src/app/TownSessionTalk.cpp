@@ -64,7 +64,8 @@ void TownSession::TalkToPeople(Frame& frame)
     }
     if (const int photo = m_fan.Update(frame.dt); photo >= 0)
     {
-        const std::string& id = day::Photos()[static_cast<std::size_t>(photo)];
+        // the index is of the cards she holds: a photo without a picture is not among them, so the list of all ten would be off by one
+        const std::string id = m_book.Photos(m_scene.Progress())[static_cast<std::size_t>(photo)].id;
         const bool said = m_talk.Show(m_talks, m_scene.Progress(), id);
         DL_LOG_INFO("Stage", "%s shown to %s%s", id.c_str(), m_talk.With().c_str(), said ? "" : ": nothing is said to it");
     }
@@ -152,7 +153,7 @@ void TownSession::PhotoKeys(Frame& frame, bool q, int step)
         if (q && m_talk.Running() && !m_fan.OnScreen())
         {
             m_sound.Play("photo_hand");
-            m_fan.Raise(static_cast<int>(day::Photos().size()));
+            m_fan.Raise(static_cast<int>(m_book.Photos(m_scene.Progress()).size()));
             m_photosRaised = true;
         }
     }

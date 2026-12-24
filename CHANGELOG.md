@@ -512,6 +512,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The storm's rain splashes on the ground near the walker: small crowns of flat ticks on open level ground, dry under every roof (2026-12-24, DESIGN 6.11, `shaders/rain_drops.hlsl` VSSplash; closes KI-23).
 - The photo studio has a door of its own that is shut, forced by the storm or opened by one call, with a dark hall behind it; the stall beside it stands 2.7 m further east (2026-12-24, DESIGN 5.2, `art/harbour/studio.py`, `island/parts/studio.py`, `spec.py` STUDIO).
 - The people are drawn as models by the rows of `data/cast.tsv`, each with clips, springs, a moving skirt, a gaze and a face, in the photos too; who has no file stays a placeholder (2026-12-25, ARCHITECTURE The people, `src/app/Cast`).
+- Fixed: the photo shown in a talk is the one on the raised card; a photo without a picture had moved the rest by one (2026-12-25, `src/app/TownSessionTalk.cpp`).
 - The secret kept from Sora is said in full once in a game, then in one line (2026-12-25, DESIGN 3.11, `data/talk.tsv`).
 - In the finale and the last photo Sora and Nagi look at each other and smile together; how much a face shows is a column of `data/cast.tsv` (2026-12-25, `data/beats.tsv` ending 5, `data/ending.tsv`).
 - Everybody has a contact shadow, not Nagi alone (2026-12-25, ARCHITECTURE Skinned characters, `shaders/surface.hlsli`).

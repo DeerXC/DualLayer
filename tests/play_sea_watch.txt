@@ -24,7 +24,6 @@
 3160 tap D
 3168 tap D
 3176 tap D
-3184 tap D
 3220 tap E
 3500 tap E
 3560 tap E
