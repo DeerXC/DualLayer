@@ -214,7 +214,7 @@ float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float sha
     float energy = SeaEnergyAt(rest) + hit + SeaRollers(rest.x, rest.y, metres, time, seaEnergy.x, foot.w, high);
     if (energy > 0.0)
     {
-        energy *= SeaStrokeShare(SeaDashes(rest.x, rest.y, time, foot.w), metres, high);
+        energy *= SeaStrokeShare(SeaDashes(rest.x, rest.y, time, foot), metres, high);
     }
     energy += caps;
     return SeaGlowLight(energy * seaEnergy.y, SeaGrain(rest.x, rest.y, time, footprint), under * seaEnergy.y, seaGlow.rgb) * SeaGlowAway(away, high);

@@ -275,14 +275,18 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_FLICKER 7.0f        // UNITS: flashes a second: how often a cell's sparkle moves and draws a new brightness
 #define SEA_UNDER 0.10f         // the soft glow under the surface, a part of the energy read there
 #define SEA_UNDER_DEPTH 0.35f   // UNITS: metres under the surface: the first read; the second twice as deep, fainter
-#define SEA_DASH_CELL 0.55f     // UNITS: metres: the patches of flat water that hold the glow, about as wide as long: the larger ones ...
-#define SEA_DASH_FINE 0.36f     // UNITS: metres: ... and the smaller ones that fray them
-#define SEA_DASH_PIXELS 3.0f    // the pixels a patch's cell is high on the screen at least: farther the cells grow by octaves
-#define SEA_DASH_CUT 0.660f     // the noise over which there is a patch: a sixth of the water (with a quarter the patches ran together)
-#define SEA_DASH_EDGE 0.06f     // the soft edge of a patch, in the noise's value
+#define SEA_DASH_CELL 0.15f     // UNITS: metres: how deep the patches of flat water that hold the glow are, away from the eye: the larger ones ...
+#define SEA_DASH_FINE 0.10f     // UNITS: metres: ... and the smaller ones that fray them
+#define SEA_DASH_LONG 3.2f      // how many times as long they are across the view
+#define SEA_DASH_TURN 0.5235988f // UNITS: radians: from one layer of patches to the next (30 degrees): none lies more than 15 off the view
+#define SEA_DASH_PIXELS 1.8f    // the pixels a patch's cell is high on the screen at least: farther the cells grow by octaves
+#define SEA_DASH_CUT 0.675f     // the noise over which there is a patch: a tenth of the water (with a quarter the patches ran together)
+#define SEA_DASH_EDGE 0.05f     // the soft edge of a patch, in the noise's value
 #define SEA_DASH_DRIFT 0.12f    // UNITS: metres a second: the two sizes run apart, so the patches grow, part and close
+#define SEA_DASH_GROUP 5.0f     // UNITS: metres: dark water of this size parts the patches into groups ...
+#define SEA_DASH_DARK 1.0f      // ... where a slow noise is under its middle, by this much of what it lacks
 #define SEA_STROKE_GAP 0.05f    // the part of the energy left between the patches of the glow for a low eye ...
-#define SEA_STROKE_GATHER 2.8f  // ... and what the energy in a patch is multiplied by (SeaStrokeShare)
+#define SEA_STROKE_GATHER 4.2f  // ... and what the energy in a patch is multiplied by (SeaStrokeShare)
 #define SEA_HIT 2.6f            // the energy of the flash where a crest of the swell meets a post or a hull ...
 #define SEA_HIT_REACH 0.6f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
 #define SEA_SPILL 1.8f          // the light the lit water throws on a wall or a hull just over it, a part of its own
@@ -374,38 +378,53 @@ float SeaFromAbove(float above)
     return smoothstep(8.0f, 35.0f, above);
 }
 
-// The noise the patches of the glow are cut from, at (x, z) at the time t, for cells `size` times as large as the nearest: two sizes, the
-// smaller turned by 37 degrees (its cosine and sine 0.8 and 0.6), so that the sides of the cells show in no direction.
-float SeaDashNoise(float x, float z, float t, float size)
+// The noise the patches are cut from, about 0, at `u` metres along their length and `w` across it: two sizes that run apart.
+float SeaDashNoise(float u, float w, float t, float size)
 {
     const float drift = t * SEA_DASH_DRIFT;
-    return 0.65f * CloudNoise((x + drift) / (SEA_DASH_CELL * size) + 3.7f, z / (SEA_DASH_CELL * size) - 9.1f) +
-           0.35f * CloudNoise((0.8f * x - 0.6f * z) / (SEA_DASH_FINE * size) - 8.3f, (0.6f * x + 0.8f * z + drift) / (SEA_DASH_FINE * size) + 2.9f);
+    return 0.65f * CloudNoise((u + drift) / (SEA_DASH_LONG * SEA_DASH_CELL * size) + 3.7f, w / (SEA_DASH_CELL * size) - 9.1f) +
+           0.35f * CloudNoise((u - drift) / (SEA_DASH_LONG * SEA_DASH_FINE * size) - 8.3f, w / (SEA_DASH_FINE * size) + 2.9f) - 0.5f;
 }
 
-// Whether the water at the place at rest (x, z) lies in a patch that holds the glow at the time t, 0 .. 1; a pixel is `along` metres long
-// on the water. The patches are about round and know nothing of the eye: level water seen from h metres over it at a distance d is squeezed
-// by h / d, so a patch stands on the screen as a short level dash at every bearing. Where a cell would be under SEA_DASH_PIXELS high the
-// cells are twice as large, and so on, the two nearest sizes mixed; the mix has less spread than either, which is given back, or fewer
-// patches would be cut halfway between two sizes. Strokes long across the view already, as a lamp's image has them (SeaStrokes), were
-// drawn out a second time by the same squeeze: long bars, tilted wherever the eye looked between their two directions.
-float SeaDashes(float x, float z, float t, float along)
+// Whether the water at the place at rest (x, z) lies in a patch that holds the glow at the time t, 0 .. 1; `foot` the pixel's
+// SeaFootprint. Level water seen from h metres over it at a distance d is squeezed by h / d, which makes level dashes of the patches at
+// every bearing; they are longer across the view only so that those near the eye, where the squeeze is weak, are no round blobs. There
+// is a layer of them for every 30 degrees, fixed to the water, and the two nearest the way the eye looks are mixed: two layers alone, over
+// x and over z, lay up to 45 degrees off, and the near dashes sloped. Where a cell would be under SEA_DASH_PIXELS high the cells are
+// twice as large, and so on, the two nearest sizes mixed. A mix has less spread than its parts, which is given back, or fewer patches
+// would be cut halfway. The noise of the groups only takes patches away: where it added some they ran together into sheets.
+float SeaDashes(float x, float z, float t, float4 foot)
 {
-    const float level = max(log2(max(along, 1.0e-5f) * SEA_DASH_PIXELS / SEA_DASH_CELL), 0.0f);
+    const float turn = atan2(foot.x, foot.y) / SEA_DASH_TURN; // 0 looking along z
+    const float layer = floor(turn);
+    const float over = smoothstep(0.3f, 0.7f, turn - layer);
+    const float level = max(log2(max(foot.w, 1.0e-5f) * SEA_DASH_PIXELS / SEA_DASH_CELL), 0.0f);
     const float low = exp2(floor(level));
     const float part = level - floor(level);
-    float n = SeaDashNoise(x, z, t, low);
-    if (part > 0.0f)
+    float n = 0.0f;
+    float square = 0.0f;
+    for (int i = 0; i < 4; ++i)
     {
-        const float spread = sqrt(part * part + (1.0f - part) * (1.0f - part));
-        n = 0.5f + (lerp(n, SeaDashNoise(x, z, t, 2.0f * low), part) - 0.5f) / spread;
+        const bool next = i % 2 == 1;
+        const bool large = i > 1;
+        const float share = (next ? over : 1.0f - over) * (large ? part : 1.0f - part);
+        if (share > 0.0f)
+        {
+            const float angle = (next ? layer + 1.0f : layer) * SEA_DASH_TURN;
+            const float sine = sin(angle);
+            const float cosine = cos(angle);
+            n += share * SeaDashNoise(x * cosine - z * sine, x * sine + z * cosine, t, large ? 2.0f * low : low);
+            square += share * share;
+        }
     }
+    const float group = CloudNoise(x / SEA_DASH_GROUP + 11.3f, z / SEA_DASH_GROUP - 4.1f) - 0.5f;
+    n = 0.5f + n / sqrt(square) + SEA_DASH_DARK * min(group, 0.0f);
     return smoothstep(SEA_DASH_CUT - SEA_DASH_EDGE, SEA_DASH_CUT + SEA_DASH_EDGE, n);
 }
 
 // What the patches make of the energy `metres` from the coast: `stroke` 0 .. 1 (SeaDashes), `high` SeaFromAbove. A low eye sees
 // the light in the flat pieces between the ripples only, and there the light of the gaps round them as well (SEA_STROKE_GATHER; with a
-// sixth of the water in the patches their mean stays under 1, so no light is made): a few bright dashes on dark water. The line at the
+// tenth of the water in the patches their mean stays under 1, so no light is made): a few bright dashes on dark water. The line at the
 // foot of the coast (SeaLap) is broken water with no ripples to part it: it stays whole.
 float SeaStrokeShare(float stroke, float metres, float high)
 {
