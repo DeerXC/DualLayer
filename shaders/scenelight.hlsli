@@ -85,6 +85,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float3 albedo, float shine, float 
     sum.diffuse = float3(0.0, 0.0, 0.0);
     sum.specular = float3(0.0, 0.0, 0.0);
     sum.used = 0.0;
+    float3 torchLight = float3(0.0, 0.0, 0.0);
     const int count = LitLampCount();
     [loop]
     for (int i = 0; i < count; ++i)
@@ -100,13 +101,15 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float3 albedo, float shine, float 
         const bool torch = i == 0 && lampCount.w > 1.0;
         const LampLight one = LampShade(p, n, v, lampPos[i].xyz + float3(0.0, torch ? TORCH_LIFT : 0.0, 0.0), lampPos[i].w * lampCount.y,
                                         lampTint[i].xyz * (torch ? lampCount.w : 1.0), shine, power);
-        sum.diffuse += one.diffuse;
+        sum.diffuse += torch ? float3(0.0, 0.0, 0.0) : one.diffuse;
+        torchLight += torch ? one.diffuse : float3(0.0, 0.0, 0.0);
         sum.specular += one.specular;
         sum.used = max(sum.used, LampUsed(distance(lampPos[i].xyz, p), lampPos[i].w));
     }
-    // on a surface the light of every lamp has one hue, softer than the amber of the glass and paler on a green (LampOnSurface). The
-    // glass, the glow in the air and the image on the water keep the amber: they are the lamp itself
-    sum.diffuse = LampOnSurface(sum.diffuse, lampLight.rgb, albedo);
+    // on a surface the light of every lamp of the town has one hue, softer than the amber of the glass and paler on a green (LampOnSurface). The
+    // glass, the glow in the air and the image on the water keep the amber: they are the lamp itself. The torch keeps its own warm white
+    // (src/scene/Lamps.h kTorchSrgb): in the peach of the street lamps a wall it lights looked lit by a lamp that was out
+    sum.diffuse = LampOnSurface(sum.diffuse, lampLight.rgb, albedo) + torchLight;
     return sum;
 }
 
