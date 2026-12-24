@@ -56,6 +56,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 |---|---|
 | `app/TownSession` | the frame loop, in named steps; `TownSessionMap.cpp` the map and the notebook, `TownSessionScene.cpp` the step into a photo and back as `ScenePlay` decides it, `TownSessionPeople.cpp` everybody but Nagi as one list a frame, `TownSessionTalk.cpp` their talks, `TownSessionSight.cpp` Sora's sight, `TownSessionDraw.cpp` the draw table, the render and the title bar, `TownSessionMenu.cpp` the start of a game, the title and the pause, `TownSessionBeats.cpp`, `TownSessionOpening.cpp` and `TownSessionEnding.cpp` the scenes that play by themselves |
 | `app/Cast`, `scene/CastList.h` | the people drawn as models, by the rows of `data/cast.tsv` (The people below) |
+| `scene/LastPhoto.h` | the photos of the finale and the ending in time: the tin box's that turn white, the last one that comes up and is laid on the list |
 | `app/GameStart.h` | the ways a session begins (title, opening, gallery, the save, a chapter). A choice of the menu ends the session, whose end writes the save, and `main.cpp` makes a new one on the same GPU objects; rejected: a reset of the running session, about 80 members, where one forgotten shows only in the second game |
 | `app/Script.h`, `Input.h` | the keyboard as the game reads it; the script of a played run (`--play`), whose keys take its place |
 | `app/TownRules` | the rules the session calls: what E does, the one key prompt, whether the body fits in a moment, the follow camera's numbers |

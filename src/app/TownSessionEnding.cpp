@@ -24,11 +24,6 @@ namespace dl
 namespace
 {
 
-constexpr float kWhiteEach = 0.45f;   // UNITS: seconds between two photos that turn white
-constexpr float kWhiteSeconds = 1.6f; // UNITS: seconds one of them takes
-constexpr float kDevelop = 5.0f;      // UNITS: seconds the last photo takes to come up. TUNE: 4 .. 8
-constexpr float kPageUp = 1.4f;       // UNITS: seconds the page of the list takes to come up under it. WHY so slow: its last line, Sora, fades as it passes
-constexpr float kLayDown = 1.2f;      // ... and the photo to lie down on it
 constexpr Vec3 kLampAt{-4.0f, 59.45f, 14.0f}; // UNITS: metres: the lamp of the lighthouse (tools/map/island/spec.py LIGHT)
 
 /// The light of the lens: a band between each two ribs of the drawn one (art/), which is dark and has the shape of a barrel.
@@ -110,7 +105,7 @@ bool TownSession::DoEnding(const beats::Step& step)
     }
     if (thing == "photos")
     {
-        m_whiteFor = state == "white" ? 0.0f : -1.0f; // the row of the tin box turns white, or is off the picture again
+        m_endPhotos.ShowRow(state == "white"); // the row of the tin box turns white, or is off the picture again
         return true;
     }
     if (step.arg == "studio=open")
@@ -142,7 +137,7 @@ bool TownSession::DoEnding(const beats::Step& step)
     {
         m_book.TakeOutList(m_scene.Progress());
         m_sound.Play("page_turn");
-        m_laidFor = 0.0f;
+        m_endPhotos.LayOnPage();
         return true;
     }
     if (step.arg == "scene=ending")
@@ -165,9 +160,7 @@ bool TownSession::DoEnding(const beats::Step& step)
 
 void TownSession::UpdateEnding(float dt)
 {
-    m_whiteFor = m_whiteFor < 0.0f ? m_whiteFor : m_whiteFor + dt;
-    m_developed = m_lastPhoto.empty() ? 0.0f : m_developed + dt;
-    m_laidFor = m_laidFor < 0.0f ? m_laidFor : m_laidFor + dt;
+    m_endPhotos.Update(dt);
 }
 
 void TownSession::TakeLastPhoto()
@@ -200,7 +193,7 @@ void TownSession::TakeLastPhoto()
         DL_LOG_ERROR("Stage", "the last photo was not written: %s", error.c_str());
         return;
     }
-    m_lastPhoto = path;
+    m_endPhotos.Take(path);
     DL_LOG_INFO("Stage", "the last photo is in %s", path.c_str());
 }
 
@@ -259,26 +252,23 @@ void TownSession::DrawEnding()
 {
     const float width = static_cast<float>(m_gpu.device->Width());
     const float height = static_cast<float>(m_gpu.device->Height());
-    if (m_whiteFor >= 0.0f)
+    if (m_endPhotos.RowShown())
     {
         const std::vector<pages::AlbumPhoto> photos = m_book.Photos(m_scene.Progress());
         for (std::size_t i = 0; i < photos.size(); ++i)
         {
-            const float white = (m_whiteFor - 0.8f - kWhiteEach * static_cast<float>(i)) / kWhiteSeconds;
-            photofan::DrawInRow(*m_hud, photos[i], static_cast<int>(i), static_cast<int>(photos.size()), std::clamp(white, 0.0f, 1.0f), width, height);
+            const int which = static_cast<int>(i);
+            photofan::DrawInRow(*m_hud, photos[i], which, static_cast<int>(photos.size()), m_endPhotos.White(which), width, height);
         }
     }
-    if (!m_lastPhoto.empty())
+    if (!m_endPhotos.Picture().empty())
     {
         pages::AlbumPhoto last;
-        last.picture = m_lastPhoto;
-        subtitle::Box lines{};
-        if (m_laidFor >= 0.0f)
-        {
-            lines = m_book.DrawList(*m_hud, photofan::Ease(m_laidFor / kPageUp), m_laidFor);
-        }
-        const float laid = std::clamp((m_laidFor - kPageUp) / kLayDown, 0.0f, 1.0f); // the page first, then the photo onto it
-        photofan::DrawLast(*m_hud, last, photofan::Ease(m_developed / kDevelop), width, height, laid, lines);
+        last.picture = m_endPhotos.Picture();
+        const subtitle::Box lines = m_endPhotos.PageShown()
+                                        ? m_book.DrawList(*m_hud, photofan::Ease(m_endPhotos.PageUp()), m_endPhotos.PageSeconds())
+                                        : subtitle::Box{};
+        photofan::DrawLast(*m_hud, last, photofan::Ease(m_endPhotos.Developed()), width, height, m_endPhotos.Laid(), lines);
     }
 }
 

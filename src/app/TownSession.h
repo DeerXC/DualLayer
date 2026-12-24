@@ -52,6 +52,7 @@
 #include "scene/Camera.h"
 #include "scene/FramedShot.h"
 #include "scene/EyeFollow.h"
+#include "scene/LastPhoto.h"
 #include "scene/MapMarkers.h"
 #include "scene/Menu.h"
 #include "scene/Moments.h"
@@ -349,13 +350,10 @@ class TownSession
     std::string m_ending;         ///< the sequence that plays, "finale" or "ending"; empty: neither
     static constexpr const char* kCalmPeople = "calm"; ///< the group with which the people of data/stands.tsv stand and talk again (5.5)
     std::string m_endPeople;      ///< the group of data/ending.tsv that is seen
-    float m_whiteFor = -1.0f;     ///< UNITS: seconds since the photos began to turn white; negative: they are not shown
+    LastPhoto m_endPhotos;        ///< the photos that turn white, and the last one (scene/LastPhoto.h)
     bool m_lampLit = false;       ///< the lamp of the lighthouse burns
     bool m_lastFinder = false;    ///< the viewfinder stands over the last shot
     bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo
-    std::string m_lastPhoto;      ///< its file, once written
-    float m_developed = 0.0f;     ///< UNITS: seconds since then
-    float m_laidFor = -1.0f;      ///< UNITS: seconds since the page of the list came under it; negative: it has not
     std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken
     bool m_lightsLeave = false;   ///< the island puts its lights out
     float m_lightsOut = 0.0f;     ///< 0 .. 1: how far (Models::SetLightsOut)
