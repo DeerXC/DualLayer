@@ -18,14 +18,18 @@
 //   7. [help]: read, held to its range, the default that of config/default.ini
 //   8. what teaches each clue's fact: a clue no talk teaches is listed (Untaught); the real data's such clues are
 //      printed as gaps, since the data does not record what a reading or a photo teaches
+//   9. players who dawdle: the threads in every order, after none, half or all of their clues, saved and loaded at every step: help
+//      points at a clue that can be had now, with words at both levels
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "core/Config.h"
+#include "scene/Clues.h"
 #include "scene/Day.h"
 #include "scene/Help.h"
 #include "scene/Talk.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -37,6 +41,7 @@ namespace
 {
 
 using dl::day::Day;
+using dl::day::Moment;
 using dl::help::Clues;
 using dl::help::HelpSettings;
 using dl::help::Hint;
@@ -289,6 +294,104 @@ void TestTaught()
     std::printf("\n");
 }
 
+/// Whether `fact` can be learned as `day` stands: by a clue that is still there, or from a person who is heard out in every moment.
+bool CanLearn(const std::string& fact, const Day& day, const dl::clue::Clues& clues, const dl::talk::Talks& talks)
+{
+    for (const dl::clue::Clue& c : clues.All())
+    {
+        if (c.fact == fact && (c.until.empty() || !day.Has(c.until)))
+        {
+            return true;
+        }
+    }
+    for (const dl::talk::Person& p : talks.People())
+    {
+        for (const Moment m : {Moment::Night, Moment::Noon, Moment::Evening})
+        {
+            Day heard = day;
+            for (int i = 0; i < 8 && !heard.Knows(fact); ++i)
+            {
+                const dl::talk::Entry* said = talks.Pick(p.name, heard, m, "");
+                if (said == nullptr)
+                {
+                    break;
+                }
+                dl::talk::Apply(*said, heard, m);
+            }
+            if (heard.Knows(fact))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Players who dawdle (docs/DESIGN.md 10.9): the threads done in every order, each after none, half or all of its clues, the game quit
+// and loaded at every step. While a thread is open, help points at a clue that can be had now, in the author's words or their stand-in.
+void TestDawdlers()
+{
+    dl::clue::Clues clues;
+    dl::talk::Talks talks;
+    Clues help;
+    std::string error;
+    CHECK(clues.Load("data/clues.tsv", error) && talks.Load("data/people.tsv", "data/talk.tsv", error) && help.Load("data/help.tsv", error));
+    const HelpSettings s;
+    int steps = 0;
+    int lost = 0;
+    const auto check = [&](const Day& played)
+    {
+        Day day;
+        const bool loaded = day.Load(played.Save(), error);
+        const Hint vague = help.For(day, 0.0f, s);
+        const Hint exact = help.For(day, s.exactSeconds, s);
+        const bool same = loaded && vague.fact == help.For(played, 0.0f, s).fact;
+        const bool said = !vague.any || (vague.level == 1 && exact.level == 2 && vague.line != "?" && exact.line != "?" && vague.line != exact.line);
+        const bool there = !vague.any || CanLearn(vague.fact, day, clues, talks);
+        ++steps;
+        if (!same || !said || !there)
+        {
+            ++lost;
+            std::printf("  help loses the player at %s: %s\n", vague.fact.c_str(), !same ? "another clue after loading" : !said ? "no words" : "it cannot be had now");
+        }
+    };
+    std::vector<std::string> order = {"aerial", "sea_watch", "stair"};
+    std::sort(order.begin(), order.end());
+    do
+    {
+        for (int reads = 0; reads < 27; ++reads) // none, half or all of the clues of each thread
+        {
+            Day day;
+            day.Set("names_copied");
+            int part = reads;
+            for (const std::string& thread : order)
+            {
+                std::vector<std::string> facts;
+                for (const dl::help::Clue& c : help.Rows())
+                {
+                    if (c.thread == thread)
+                    {
+                        facts.push_back(c.fact);
+                    }
+                }
+                const std::size_t read = facts.size() * static_cast<std::size_t>(part % 3) / 2;
+                part /= 3;
+                check(day);
+                for (std::size_t i = 0; i < read; ++i)
+                {
+                    day.Learn(facts[facts.size() - 1 - i]); // from the last: out of help's order
+                    check(day);
+                }
+                day.Set(thread);
+                check(day);
+            }
+            CHECK(help.For(day, 0.0f, s).thread == "sora"); // the finale's clues are what is left
+        }
+    } while (std::next_permutation(order.begin(), order.end()));
+    std::printf("  dawdling players: %d steps, %d lost\n", steps, lost);
+    CHECK(steps > 500 && lost == 0);
+}
+
 } // namespace
 
 int main()
@@ -301,6 +404,7 @@ int main()
     TestDone();
     TestSettings();
     TestTaught();
+    TestDawdlers();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
