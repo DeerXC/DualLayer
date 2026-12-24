@@ -39,7 +39,7 @@ foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "dat
 }
 
 # the models that are cooked: the player's, and of the table of the people those that are there (the others are drawn as placeholders)
-$cast = @(Get-Content (Join-Path $root "data\cast.tsv") -Encoding UTF8 | Where-Object { $_ -match "^[^#].*\t(build/skin/\w+)\.dls" } | ForEach-Object { $Matches[1] })
+$cast = @(Get-Content (Join-Path $root "data\cast.tsv") -Encoding UTF8 | Where-Object { $_ -match "^[^#].*\t(build/\w+/\w+)\.dls" } | ForEach-Object { $Matches[1] })
 $models = @(@("build/skin/player") + $cast | Sort-Object -Unique | Where-Object { Test-Path (Join-Path $root "$_.dls") })
 # WHY the pictures are read out of a model: it names each one by its path, and the cook chooses the names. A pattern of
 # names here leaves the pictures of another cook behind, and the character is drawn without them.
@@ -50,7 +50,8 @@ foreach ($model in $models)
     $pictures = @([regex]::Matches($text, "build/[\w\-/]+\.png") | ForEach-Object { $_.Value })
     if ($pictures.Count -eq 0 -and $model -eq "build/skin/player") { Write-Host "[FAIL] $model.dls names no picture"; exit 1 }
     $cooked += @("$model.dls") + $pictures
-    if (Test-Path (Join-Path $root "$model.dla")) { $cooked += "$model.dla" }
+    # its clips, and those it has with another one (src/app/Cast.cpp)
+    $cooked += @("$model.dla", "$($model)_scenes.dla") | Where-Object { Test-Path (Join-Path $root $_) }
 }
 $cooked = @($cooked | Sort-Object -Unique)
 $lost = @($cooked | Where-Object { -not (Test-Path (Join-Path $root $_)) })
