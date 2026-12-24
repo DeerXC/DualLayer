@@ -23,6 +23,10 @@
 #define SURGE_FOAM_NEXT 0.5f // ... and this much of its foam
 #define SURGE_APART 15.0f  // from one crest to the next
 #define SURGE_CRESTS 3
+#define SURGE_HULL 1.6f    // from the middle of a boat to where the water that carries it is read
+#define SURGE_LEAN 0.4f    // the steepest a boat leans: 22 degrees
+// KEEP IN SYNC: kRidesFrom in src/render/StaticBatch.h: the vertex of a boat has x of its middle and this in uv.x
+#define SURGE_RIDES_FROM -1000.0f
 #define SURGE_MIDDLE 6.0f  // x of the middle of the quay ...
 #define SURGE_WIDE 46.0f   // ... to where the bank is whole on both sides, and it is gone SURGE_FADE farther
 #define SURGE_FADE 34.0f
@@ -46,8 +50,12 @@ float SurgeFromCrest(float behind, int i)
 // The metres the surge adds to the sea at the place at rest (x, z), `t` seconds after it began (0 or less: none).
 float SurgeHeight(float x, float z, float t)
 {
+    if (t <= 0.0f)
+    {
+        return 0.0f;
+    }
     const float behind = SurgeBehind(x, z, t);
-    if (t <= 0.0f || behind <= 0.0f)
+    if (behind <= 0.0f)
     {
         return 0.0f;
     }
@@ -71,6 +79,21 @@ float2 SurgeSlope(float x, float z, float t)
     const float e = 0.25f;
     const float here = SurgeHeight(x, z, t);
     return float2((SurgeHeight(x + e, z, t) - here) / e, (SurgeHeight(x, z + e, t) - here) / e);
+}
+
+// How the surge carries a boat whose middle floats at (x, z): x the metres it is lifted, y and z the slopes it leans by
+// over x and z (the tangent of the lean, SURGE_LEAN at most). The mean and the differences of the water a hull's half
+// away on four sides: at its middle alone the steep face threw a boat up in one frame. One answer a boat, so none is
+// bent; it is never moved along, so none comes onto the quay.
+float3 SurgeRide(float x, float z, float t)
+{
+    const float east = SurgeHeight(x + SURGE_HULL, z, t);
+    const float west = SurgeHeight(x - SURGE_HULL, z, t);
+    const float north = SurgeHeight(x, z + SURGE_HULL, t);
+    const float south = SurgeHeight(x, z - SURGE_HULL, t);
+    const float2 slope = float2((east - west) / (2.0f * SURGE_HULL), (north - south) / (2.0f * SURGE_HULL));
+    const float held = min(1.0f, SURGE_LEAN / max(length(slope), 1.0e-4f));
+    return float3(0.25f * (east + west + north + south), held * slope.x, held * slope.y);
 }
 
 // The foam of the surge, how much of it covers the water (0 .. 1, never whole: the shape of the wave stays seen through it): on the lip

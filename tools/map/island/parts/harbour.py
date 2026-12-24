@@ -274,22 +274,21 @@ def tie(mesh, post, radius, line, end, sag):
     rope(mesh, line, sag)
 
 
-def boats(mesh):
-    """The boats that lie in one place in every moment they are there: the outer ones of the basin and the fair's, tied to the heads of the pier's piles. Drawn, not stood
-    on, as all the boats are; they are out in the night of a broken aerial (town/__init__.py of_the_night)."""
-    float_all(mesh, day_spots([k for k in range(len(BOAT_SPOTS)) if k not in spec.BERTHS] + list(FAIR)))
+def day_boats():
+    """(boat, whether it lies there in the storm night too) of every boat before the storm, as day_spots has them. The outer ones of the basin and the fair's keep their place in the
+    night of a mended aerial; those of spec.BERTHS are called back to the quay in it (berthed). Drawn, not stood on."""
+    return [(boat, boat[0] not in spec.BERTHS) for boat in day_spots(range(len(BOAT_SPOTS) + len(spec.FAIR_BOATS)))]
+
+
+def fair_ropes(mesh):
+    """The ropes of the fair's boats, tied to the heads of the pier's piles."""
     for boat in day_spots(FAIR):
         for pile, line, end in pier_moorings(*boat):
             tie(mesh, pile, PILE_TURN, line, end, spec.ROPE['slack'])
 
 
-def by_day(mesh):
-    """The boats of spec.BERTHS where they lie at noon, in the evening and in the festival night."""
-    float_all(mesh, day_spots(spec.BERTHS))
-
-
 def berthed(mesh):
-    """The same boats in the storm night, called back in time: along the quay, each held by two ropes."""
+    """The boats of spec.BERTHS in the storm night, called back in time: along the quay, each held by two ropes."""
     float_all(mesh, berths())
     for boat in berths():
         for post, line, end in zip(spec.BERTHS[boat[0]][2:], moorings(*boat), cleats(*boat[1:])):

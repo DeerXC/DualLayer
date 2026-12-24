@@ -33,7 +33,10 @@
 //            tools/map/island/rules.py.
 // Plants:    version 26: the prototypes of the plants and the plants as copies of them (docs/DESIGN.md 6.13, render/Plants.h), drawn as instances
 //            (BakePlants), never solid.
-// Grass:     version 27: the tufts of the grass (docs/DESIGN.md 6.13, render/Grass.h), square by square, as the renderer uploads them; the last section of the file.
+// Grass:     version 27: the tufts of the grass (docs/DESIGN.md 6.13, render/Grass.h), square by square,
+//            as the renderer uploads them.
+// Afloat:    version 32: the boats that ride the surge of the opening (docs/DESIGN.md 5.1): their middles
+//            and polygons; the last section of the file.
 // Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
@@ -87,6 +90,7 @@ class TownData
     std::vector<PlantModel> plantModels; ///< the prototypes of the plants (version 26)
     std::vector<Plant> plants;           ///< the plants (version 26)
     GrassField grass;                    ///< the grass (version 27)
+    std::vector<Afloat> afloat;          ///< the boats that ride the surge (version 32)
 
     /// True when an art mesh takes the occlusion map (kArtMap): the game then loads it.
     bool NeedsArtMap() const
@@ -145,6 +149,10 @@ class TownData
     /// in the order they are thinned by.
     template <class Reader>
     bool ParseGrass(Reader& r);
+
+    /// The boats that ride the surge (version 32): fewer than 64, each with a finite middle and polygons the town has.
+    template <class Reader>
+    bool ParseAfloat(Reader& r);
 
     /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const
@@ -313,6 +321,8 @@ class TownData
     /// normals turned and the triangles wound the other way. `window`: its number among the glass meshes (WindowDraw).
     void AddArt(BatchMesh& mesh, const ArtMesh& m, int window) const;
 
+    /// Polygon p, both sides of it; one of a boat that rides the surge carries the boat's middle in its vertices
+    /// (kRidesFrom).
     void AddPolygon(BatchMesh& mesh, const Polygon& p) const;
 };
 } // namespace dl::town

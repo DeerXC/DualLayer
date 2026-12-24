@@ -203,14 +203,34 @@ VSOut VSTextured(VSTexturedIn input)
 VSOut VSBatched(VSBatchIn input)
 {
     VSOut output;
-    output.position = mul(float4(input.position, 1.0), viewProjection);
-    output.worldPosition = input.position;
-    output.worldNormal = input.normal;
+    float3 position = input.position;
+    float3 normal = input.normal;
+    const bool boat = input.uv.x < 0.5 * SURGE_RIDES_FROM; // (StaticBatch.h Rides)
+    if (boat && seaEnergy.z > 0.0)
+    {
+        // the surge of the opening carries it (surge.hlsli SurgeRide): turned about the middle of its waterline until
+        // its up stands on the slope of the water, then lifted, with the swell of the sea there
+        const float2 middle = float2(input.uv.x - SURGE_RIDES_FROM, input.uv.y);
+        const float3 ride = SurgeRide(middle.x, middle.y, seaEnergy.z);
+        const float3 up = normalize(float3(-ride.y, 1.0, -ride.z));
+        // (0, 1, 0) x up: v + axis x v + axis x (axis x v) / (1 + up.y) turns the one onto the other
+        const float3 axis = float3(up.z, 0.0, -up.x);
+        const float3 from = position - float3(middle.x, 0.0, middle.y);
+        const float3 once = cross(axis, from);
+        position += once + cross(axis, once) / (1.0 + up.y);
+        const float swell = SeaMove(middle.x, middle.y, time, seaParams.y, seaParams.z, seaParams.w, 0.0).y;
+        position.y += ride.x + saturate(ride.x) * swell;
+        const float3 turned = cross(axis, normal);
+        normal += turned + cross(axis, turned) / (1.0 + up.y);
+    }
+    output.position = mul(float4(position, 1.0), viewProjection);
+    output.worldPosition = position;
+    output.worldNormal = normal;
     // the colour and the glow of the prop state this picture draws, before or after the storm
     const bool storm = StormLook();
     output.tone = float4(storm ? input.colorB.rgb : input.color.rgb, input.color.a);
     output.knobs = float4(input.params.xyz, storm ? input.colorB.a : input.params.w);
-    output.uv = input.uv;
+    output.uv = boat ? float2(-1.0, -1.0) : input.uv;
     output.colourUv = float2(0.0, 0.0);
     return output;
 }

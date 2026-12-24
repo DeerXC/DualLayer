@@ -567,6 +567,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The evening is more golden where the sun falls, and its shade has planes: the sky is brighter and warmer on the sun's side (2026-12-25, DESIGN 6.4, `shaders/lighting.hlsli` SkySide, `sky_side`).
 - The finds tell the story of DESIGN alone: Teru's log has its words, the chalk trail, the hideout and the two old figures are gone; the mended stair has new, paler stones and no glow, and no stub of the prop is read beside it (2026-12-25, DESIGN 8.10, 8.11, `island/finds.py`, `scene/Things.h`).
 - The persons of the finds on the quay, the pier and the mole are there at noon and in the evening alone, so the surge of the opening runs over nobody (2026-12-25, DESIGN 5.1, `island/finds.py` moments_of, `spec.SURGE_LINE`).
+- The boats of the harbour ride the surge, each lifted and leaned as one body in the vertex shader; the town file names them (2026-12-25, ARCHITECTURE "The surge", `shaders/surge.hlsli` SurgeRide, town file 32).
 
 ## m1-models (done, 2026-11-17)
 

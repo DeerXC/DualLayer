@@ -16,7 +16,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 31;
+inline constexpr std::uint32_t kVersion = 32;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
@@ -39,6 +39,16 @@ struct Material
     float b[3] = {};
     bool shinesA = false;
     bool shinesB = false;
+};
+
+/// A boat that rides the surge of the opening (version 32; shaders/surge.hlsli SurgeRide): the middle of its waterline
+/// and the polygons it is made of, `count` from `first` on.
+struct Afloat
+{
+    float x = 0.0f;
+    float z = 0.0f;
+    std::uint32_t first = 0;
+    std::uint32_t count = 0;
 };
 
 struct Place

@@ -340,7 +340,17 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     {
         params[0] = scene::kMatMasonry;
     }
-    const BatchVertex look = LookOf(m, Painted(m.name), params);
+    BatchVertex look = LookOf(m, Painted(m.name), params);
+    const std::uint32_t at = static_cast<std::uint32_t>(&p - polygons.data());
+    for (const Afloat& a : afloat)
+    {
+        // a boat: no polygon takes the occlusion map, so its place there says which water lifts it
+        if (at >= a.first && at - a.first < a.count)
+        {
+            look.uv[0] = kRidesFrom + a.x;
+            look.uv[1] = a.z;
+        }
+    }
     Vec3 n = FanNormal(p);
     const float length = std::sqrt(tri::Dot(n, n));
     if (!(length > 1.0e-9f))

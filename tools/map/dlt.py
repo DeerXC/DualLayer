@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 31): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 32): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -49,6 +49,8 @@ Little-endian, every number a float32 unless said otherwise:
         tufts it has (u32); then the tufts, square by square, 28 bytes each (GRASS_TUFT): the foot (3), the height of the blades; the ground's normal (3 signed bytes of
         127ths), how light the clump is (the same); the way it leans (u8, 256 to a turn from +x toward +z), how far (u8, 255 to a radian), the radius (u8, 255 to
         0.25 m), the order (u8, 255 to 1, rising inside a square); the seed (u32: 24 bits, then ears, on the top of a thing, in B only)
+    afloat (version 32: what rides the surge of the opening, docs/DESIGN.md 5.1, shaders/surge.hlsli): boats (u32, under MAX_AFLOAT), each the middle of its waterline x, z,
+        and its polygons: the first and how many (u32 each)
 """
 import math
 import os
@@ -58,7 +60,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 31
+VERSION = 32
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -71,6 +73,7 @@ MAX_SHOTS = 64
 MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of the day (src/scene/Ledger.h kMaxFacts)
 MAX_PLANT_SHAPES, MAX_PLANTS = 64, 65536           # the prototypes of the plants, and the plants
 MAX_SQUARES, MAX_TUFTS = 4096, 65536
+MAX_AFLOAT = 64
 GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
 GRASS_EARS, GRASS_BED, GRASS_WILD = 1 << 24, 1 << 25, 1 << 26          # the bits of a tuft's seed over its 24
 GROUND_KINDS, MAX_GROUND = 8, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
@@ -118,6 +121,7 @@ class TownFile:
         self.plant_shapes = []       # (name, material of the wood, tied to a wall (0, 1), how pale its leaves are underneath (0..255), vertices (n, 10), triangles (m, 3), how many are solid): the prototypes, in the game's axes
         self.plants = []             # (prototype, states, material of the leaves, of the flowers, foot (3), yaw, size)
         self.grass = (np.zeros(0, np.uint32), np.zeros(0, GRASS_TUFT))      # (how many tufts each square has, the tufts), as town/tufts.py cooks them
+        self.afloat = []             # (x, z, first polygon, polygons): each boat that rides the surge, its triangles added one after the other
         self.art_map = None          # the path of the occlusion map of the art meshes (a PNG), copied beside the town file by `write`
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
@@ -223,6 +227,9 @@ class TownFile:
         if len(squares) >= MAX_SQUARES or len(tufts) >= MAX_TUFTS or int(squares.sum()) != len(tufts):
             raise DltError("%d tufts of grass in %d squares" % (len(tufts), len(squares)))
         out += struct.pack("<2I", len(squares), len(tufts)) + np.asarray(squares, "<u4").tobytes() + np.asarray(tufts, GRASS_TUFT).tobytes()
+        out += struct.pack("<I", len(self.afloat))
+        for x, z, first, count in self.afloat:
+            out += struct.pack("<2f2I", x, z, first, count)
         return bytes(out)
 
     def write(self, path):
@@ -464,11 +471,18 @@ def read(path_or_bytes, geometry=False):
     if n_tufts and (not np.isfinite(tufts["foot"]).all() or not ((tufts["height"] > 0) & (tufts["height"] <= 1)).all()
                     or ((np.diff(tufts["order"].astype(int)) < 0) & (np.diff(of) == 0)).any()):
         raise DltError("a tuft of grass that the game refuses (a number, a height or the order)")
+    n = r.unpack("<I")[0]
+    if n >= MAX_AFLOAT:
+        raise DltError("%d boats that ride the surge" % n)
+    afloat = [r.unpack("<2f2I") for _ in range(n)]
+    for x, z, first, count in afloat:
+        if not (math.isfinite(x) and math.isfinite(z)) or first + count > int(kinds.sum()):
+            raise DltError("a boat that rides the surge with polygons the town does not have")
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
                things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, shots=shots, ground=ground, shore=shore,
-               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), bytes=len(data))
+               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), afloat=afloat, bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
     return out

@@ -6,7 +6,7 @@
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an
 //            object drawn alone. Then the colour and the glow after the storm (the vertex shader takes them in that state), and
 //            the place in the occlusion map of the hand-made town (scene/TownBake.h AddArt): -1 for everything else,
-//            which the shader reads as no occlusion.
+//            which the shader reads as no occlusion; the middle of the boat for the polygons of one (kRidesFrom).
 // Cells:     the triangles of a batch are sorted by the square of the ground their centre lies in (SortIntoCells), and
 //            each square keeps its range of indices and the box round its triangles. The batch is still one vertex and
 //            one index buffer; the renderer draws only the ranges whose box the camera (or the shadow box) can see
@@ -30,9 +30,23 @@ struct BatchVertex
     float color[4];  ///< linear rgb before the storm; a: 1 = part of the city (the tint and the weathering), 0 = its own colour
     float params[4]; ///< x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow before the storm
     float colorB[4]; ///< linear rgb after the storm; a: the glow after it
-    float uv[2] = {-1.0f, -1.0f}; ///< in the occlusion map (0 .. 1); -1: none of it
+    /// In the occlusion map (0 .. 1); -1: none of it; a boat's: kRidesFrom + x and z of its middle.
+    float uv[2] = {-1.0f, -1.0f};
 };
 static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/ModelsShaders.cpp) assumes 80 bytes per vertex");
+
+// A boat rides the surge of the opening (shaders/surge.hlsli SurgeRide): its vertices carry the middle of the boat in
+// the place of `uv`, which a polygon has no other use for, x moved by kRidesFrom so that it is told from a place in the
+// map and from "none". KEEP IN SYNC: SURGE_RIDES_FROM there.
+inline constexpr float kRidesFrom = -1000.0f;
+inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
+inline constexpr float kRideAside = 2.0f; ///< ... and no point of it, the mast's head last, moves farther to a side
+
+/// Whether the shader may lift the vertex with the surge.
+inline bool Rides(const BatchVertex& v)
+{
+    return v.uv[0] < 0.5f * kRidesFrom;
+}
 
 /// One square of the ground in a batch: its triangles are indices [firstIndex, firstIndex + indexCount), and every one
 /// of their vertices lies in the box lo .. hi (a triangle belongs to the square of its centre, so the box may reach
@@ -140,10 +154,11 @@ inline void SortIntoCells(BatchMesh& mesh, float size)
             const std::uint32_t index = mesh.indices[order[i].second * 3u + static_cast<std::uint32_t>(k)];
             sorted.push_back(index);
             const float* p = mesh.vertices[index].position;
+            const bool rides = Rides(mesh.vertices[index]); // the box holds what the surge can make of it
             for (int a = 0; a < 3; ++a)
             {
-                cell.lo[a] = std::min(cell.lo[a], p[a]);
-                cell.hi[a] = std::max(cell.hi[a], p[a]);
+                cell.lo[a] = std::min(cell.lo[a], p[a] - (rides ? kRideAside : 0.0f));
+                cell.hi[a] = std::max(cell.hi[a], p[a] + (rides ? (a == 1 ? kRideHigh : kRideAside) : 0.0f));
             }
         }
         cell.indexCount += 3;

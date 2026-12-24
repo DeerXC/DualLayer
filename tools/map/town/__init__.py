@@ -101,18 +101,29 @@ def of_the_night(out, mats, t, by_day):
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_day`, the persons who are there at
     noon and in the evening alone (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
     def put(m, states, solid_kind=dlt.OVERLAY):
-        """Adds a mesh in `states` (a mask), what it says is solid as `solid_kind`."""
+        """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; which of its triangles were added."""
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
         kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], dlt.OVERLAY).astype(np.uint8)
-        out.add_triangles(to_game(V[kept]), np.full(kept.sum(), states, np.uint8), kinds[kept], mats.many(role, C)[kept])
+        out.add_triangles(to_game(V[kept]), np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
+        return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM),
-                         (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
+                         (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
                          (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
         m = M.Mesh()
         make(m)
         put(m, states)
     put(by_day, dlt.NOON | dlt.EVENING, dlt.SOLID)
+    m, runs = M.Mesh(), []
+    for boat, nightly in harbour.day_boats():                              # each a run of polygons of its own: it rides the surge of the opening as one body
+        start = len(m.V)
+        harbour.float_all(m, [boat])
+        runs.append((boat, dlt.INTACT | (dlt.NIGHT_MENDED if nightly else 0), len(m.V) - start))
+    first = out.triangle_count()
+    kept = put(m, np.concatenate([np.full(n, states, np.uint8) for _boat, states, n in runs]))
+    ends = np.cumsum(kept)[np.cumsum([n for _boat, _states, n in runs]) - 1]
+    for (boat, _states, _n), a, b in zip(runs, [0, *ends[:-1]], ends):
+        out.afloat.append((boat[1], boat[2], first + int(a), int(b - a)))
     for part, colour in enumerate(church.FLAME):                           # a flame's own colours: in the one accent of what shines it was lost on a wall that a candle lights
         V = to_game(church.nave_flames(part).arrays()[0])
         flame = out.add_material("lit flame %d" % part, colour, colour, True, True)

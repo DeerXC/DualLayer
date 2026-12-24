@@ -90,6 +90,10 @@ inline float length(const float3& a)
 {
     return std::sqrt(dot(a, a));
 }
+inline float length(const float2& a)
+{
+    return std::sqrt(a.x * a.x + a.y * a.y);
+}
 inline float3 normalize(const float3& a)
 {
     return a / length(a);

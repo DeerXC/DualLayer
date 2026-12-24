@@ -147,7 +147,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     startState = start;
     ok = ok && ParseMaterials(r) && ParsePlaces(r) && ParseStreets(r) && ParsePolygons(r) && ParseThings(r) &&
          ParseLamps(r) && ParsePlan(r) && ParseArt(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) &&
-         ParseRules(r) && ParsePlants(r) && ParseGrass(r) && NamesResolve();
+         ParseRules(r) && ParsePlants(r) && ParseGrass(r) && ParseAfloat(r) && NamesResolve();
     if (!ok)
     {
         error = "the town file is cut short or damaged";
@@ -535,6 +535,21 @@ bool TownData::ParseGrass(R& r)
             ok = ok && std::isfinite(t.foot[0]) && std::isfinite(t.foot[1]) && std::isfinite(t.foot[2]) && t.height > 0.0f && t.height <= 1.0f &&
                  (i == 0 || grass.tufts[next - 1].order <= t.order);
         }
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseAfloat(R& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 64u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Afloat a;
+        ok = r.F32(a.x) && r.F32(a.z) && r.U32(a.first) && r.U32(a.count) && std::isfinite(a.x) && std::isfinite(a.z) &&
+             a.first <= polygons.size() && a.count <= polygons.size() - a.first;
+        afloat.push_back(a);
     }
     return ok;
 }

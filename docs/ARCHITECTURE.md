@@ -320,7 +320,11 @@ The body of the sea (`SeaUp` in `shaders/reflect.hlsli`) is the set's `sea_shall
 A bank of water runs over the quay: the height at a place is a smoothstep of how far the place lies behind a front that moves toward the houses at 9.5 m/s, with three crests 15 m apart on its flat top.
 One number, the seconds since it began (0: none, `Models::SetSurge`), reaches the shaders in `seaEnergy.z`; no scene of the game sets it yet. `VSMain` lifts the sea's grid by `SurgeHeight`, the pixel tilts its normal by `SurgeSlope` (differences of the same function) and lays `SurgeFoam` on the lip of each crest.
 The bank ends before the terrace, at both sides and out to sea, so the far sea, drawn on the plane of the sea's level, shows no edge. The line of foam of the old coast is taken away where the water stands over it.
-What stands on the quay or floats before it does not move with the water: the props are baked. Its foam hides their going under.
+What stands on the quay does not move with the water: the props are baked. Its foam hides their going under.
+The boats ride it. The town file names each boat's middle and polygons (`TownData::afloat`, version 32, from `harbour.day_boats`), and `Bake` writes the middle into the vertices in the place of `uv`, which a polygon has no other use for (`kRidesFrom`).
+`VSBatched` lifts such a vertex by the water round the boat's middle and turns it onto the slope there, 22 degrees at most (`SurgeRide`): one answer a boat, so none is bent, and no way along, so none comes onto the quay. Their ropes stay with the piles, under the water.
+Without a surge that is one comparison a vertex. The squares of the batch are higher where a boat is in them (`kRideHigh`), or a lifted boat could be left out of a picture.
+Rejected: the boats as objects drawn one by one, 12 draws in every picture of the harbour for some seconds of the opening; a buffer of matrices with a boat's number in each vertex, a slot more for what two spare floats hold.
 Rejected: the sea's level raised as a whole, which from above is a flat plate coming out of the ground.
 
 ### Light on the water

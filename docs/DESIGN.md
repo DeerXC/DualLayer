@@ -386,7 +386,7 @@ About 5 minutes, in 10 beats.
 
 | Disaster | How |
 |---|---|
-| The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s). It covers the people, who are gone as it does: the captain on the pier's foot at 2.3 s, the crowd and Suzu at 3.8 s. The stage is the broken one from the stair's fall on, with the rest of the storm's props |
+| The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s); the harbour's boats ride it. It covers the people, who are gone as it does: the captain on the pier's foot at 2.3 s, the crowd and Suzu at 3.8 s. The stage is the broken one from the stair's fall on, with the rest of the storm's props |
 | The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; the people who came up from the lower town are on the flight above the prop, past it as it breaks, and gone with the blink |
 | The lighthouse goes dark | its light is turned off (`town::AddLantern`); behind the title and from 19:30 on it burns |
 | A boat strikes the reef | four far boat lights go out one after the other (`town::AddBoatLights(out, ...)` in `scene/Lamps.h`, moved from 0 to 1); sound only, and the boat is not animated. The view looks out to sea from the horn on. The wreck before the quay (8.8) is not shown before the crash |

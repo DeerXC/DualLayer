@@ -1007,6 +1007,58 @@ void TestShore()
     CHECK(edgeNearest > 6.0f);
 }
 
+// The boats that ride the surge (version 32, docs/DESIGN.md 5.1): the vertices of a boat and no others carry its
+// middle, a cell of the batch holds them lifted, and every hull floats free of the quay at rest: the surge lifts and
+// leans it and moves it nowhere, so none comes onto the stone.
+void TestAfloat()
+{
+    const town::TownData& t = Town();
+    CHECK(t.afloat.size() == 12);
+    std::size_t sides = 0; // the vertices of the boats, both sides of each polygon
+    float nearest = 1.0e9f;
+    float farthest = 0.0f;
+    for (const town::Afloat& a : t.afloat)
+    {
+        CHECK(a.count > 300);
+        for (std::uint32_t i = a.first; i < a.first + a.count; ++i)
+        {
+            const town::Polygon& p = t.polygons[i];
+            CHECK((p.states & dl::scene::kFestival) != 0 && p.states != dl::scene::kAllStates);
+            CHECK(p.kind == town::Kind::Overlay);
+            sides += 2u * p.count;
+            for (int k = 0; k < p.count; ++k)
+            {
+                const Vec3& v = t.vertices[p.first + static_cast<std::uint32_t>(k)];
+                farthest = std::max(farthest, std::hypot(v.x - a.x, v.z - a.z));
+                nearest = std::min(nearest, t.shore.MetresAt(v.x, v.z));
+            }
+        }
+    }
+    std::printf("  afloat: %zu boats, points up to %.2f m from the middle, %.2f m of water to the coast at least\n",
+                t.afloat.size(), static_cast<double>(farthest),
+                static_cast<double>(nearest));
+    CHECK(farthest < 3.0f && nearest > 0.5f);
+    std::size_t riding = 0;
+    for (const int state : {town::TownData::kBase, dl::scene::kStateFestival})
+    {
+        dl::BatchMesh batch = t.Bake(state);
+        dl::SortIntoCells(batch, 16.0f);
+        for (const dl::BatchVertex& v : batch.vertices)
+        {
+            riding += dl::Rides(v) ? 1u : 0u;
+        }
+        for (const dl::BatchCell& cell : batch.cells)
+        {
+            for (std::uint32_t i = cell.firstIndex; i < cell.firstIndex + cell.indexCount; ++i)
+            {
+                const dl::BatchVertex& v = batch.vertices[batch.indices[i]];
+                CHECK(!dl::Rides(v) || v.position[1] + dl::kRideHigh <= cell.hi[1]);
+            }
+        }
+    }
+    CHECK(riding > 0 && riding <= sides && riding > sides * 9 / 10); // (a triangle of no area is not drawn)
+}
+
 int main()
 {
     TestFile();
@@ -1024,6 +1076,7 @@ int main()
     TestSmoothGround();
     TestCulling();
     TestShore();
+    TestAfloat();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
