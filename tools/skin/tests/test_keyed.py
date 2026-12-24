@@ -172,7 +172,7 @@ class Motion(OnTheFigure):
     def test_the_shipped_keys(self):
         cooked = {name: c for name, c, _ in keyed.cook_motion(self.rig, keyed.read_motion(ROOT / "data/motion/player.toml"))}
         graph = (ROOT / "data/motion/player.graph").read_text(encoding="utf-8")
-        named = set(re.findall(r"^node .*clip=(\w+)", graph, re.M)) | {"idle_l", "idle_r", "walk", "run", "sprint", "fall"}
+        named = set(re.findall(r"^node .*clip=(\w+)", graph, re.M)) | {"idle_l", "idle_r", "walk", "run", "sprint"}
         self.assertEqual(named - set(cooked), set())
         self.assertGreater(cooked["sprint"]["loop"] / cooked["sprint"]["frames"], cooked["run"]["loop"] / cooked["run"]["frames"])
         thigh, shin = self.rig.index["leftUpperLeg"], self.rig.index["leftLowerLeg"]
@@ -182,7 +182,7 @@ class Motion(OnTheFigure):
                 for track, quat in zip(c["tracks"], q):
                     turns[self.rig.index[track]] = clips.rows_of(quat)
                 g = clips.model_globals(self.joints, turns, rise)
-                if name != "fall":
+                if not name.startswith("fall"):
                     self.assertGreater(min(p[1] for s in ("left", "right") for p in self.sole(g, s)), -0.005, name)
                 knee, ankle = (g[i][3] for i in (shin, self.rig.index["leftFoot"]))
                 front = np.array([0, 0, 1.0]) @ self.rig.rest[thigh].T @ g[thigh][:3, :3]

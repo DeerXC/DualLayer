@@ -58,6 +58,7 @@ STANDS_HOLD = 1.0e6         # and this much where it stands
 STANDS_UNDER = 0.05         # metres a second: a foot slower than this stands
 HELD = 2                    # frames of them that a move is solved with (dynamics.py)
 GHOSTS = 6                  # frames of the motion before and after a move that its legs are joined to
+HIPS_SPAN = 3               # frames before and after one that the pull of a stretched leg on the hips is spread over
 STEP = 1.0e-3               # the step of a numerical derivative (a phase, or seconds)
 
 
@@ -399,6 +400,19 @@ class Twin:
         return self.motion.stands(t, "r_" if foot == "l_" else "l_")
 
 
+def steady_hips(rig, poses):
+    """The poses of a closed cycle with hips that never jump. A leg at its full reach pulls the hips down (Rig.lowered)
+    and lets go of them in the frame its foot leaves the ground: a dip and a hop at every push. How far they are pulled
+    is taken as the most within HIPS_SPAN frames and then as the mean over the same span: a smooth curve that is nowhere
+    less than the first one, so no foot is out of reach, and that leaves the rest of the cycle as keyed."""
+    n = len(poses)
+    down = np.array([float(c.get("hip_y", 0.0)) - rig.pose(c)[1] for c in poses])
+    span = [(np.arange(n) + k) % n for k in range(-HIPS_SPAN, HIPS_SPAN + 1)]
+    most = np.max([down[at] for at in span], axis=0)
+    calm = np.mean([most[at] for at in span], axis=0)
+    return [{**c, "hip_y": float(c.get("hip_y", 0.0)) - float(d)} for c, d in zip(poses, calm)]
+
+
 def cook_frames(rig, poses, extra):
     """A clip of the poses (controls, one a frame) with the numbers `extra`; and the longest reach of a leg."""
     joints = rig.driven()
@@ -463,6 +477,8 @@ def cook_motion(rig, motion, body=None):
             times = [k / frames for k in range(frames)]
             extra = {"loop": m.speed * frames / FPS}
         poses = weighed[name] if name in weighed else [m.controls(t) for t in times]
+        if isinstance(m, Gait):
+            poses = steady_hips(rig, poses)
         for twin in (False, True) if name.endswith("_l") else (False,):
             if twin:
                 poses = [rig_module.mirrored(c) for c in poses]

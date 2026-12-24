@@ -1,10 +1,12 @@
 # The traveller's motion graph (src/render/MotionGraph.h): what may be shown, and what leads from one to another.
 #
-# node NAME clip=.. clock=.. [ik=0] [stance=l|r] [phase=..] [dip=1]
+# node NAME clip=.. clock=.. [ik=0] [lean=0] [stance=l|r] [phase=..] [dip=1]
 #   clock  how the clip's frame is found: gait (no clip: the paces blended by speed), travel (the metres moved since it
 #          began), brake (as far to go to its end as the body has to its stop, then by time), time, loop (time,
 #          round again)
 #   ik     0: the feet are the clip's own, not set on the ground
+#   lean   0: the back leans as the clip has it, not by the body's accelerations (in a turn back they toppled her
+#          sideways after the turn was over)
 #   stance the leg the figure stands on from then on (which of the idle's twins is shown)
 #   phase  the phase of the gait the clip ends at: the gait goes on with the same foot
 #   dip    1: the hips sink by the landing's weight
@@ -15,18 +17,20 @@
 #   landing's weight; speed, last (the speed the frame before), wish (what the keys ask for): m/s
 #   stance (the leg stood on), foot (the foot landing nearest in the gait): 0 left, 1 right; quarter: the gait's key pose nearest, 0 the left foot lands, 1 the right passes, 2 the right lands, 3 the left
 #   passes
-# The twins _l and _r are named for the leg stood on: the one that pushes in a start, and that bears the
-# weight after a stop.
+# The twins _l and _r are named for a leg: the one that pushes in a start, that is down as a stop or a turn begins,
+# that is stood on before a change of legs, that is behind in a fall.
 
 node ground      clip=-           clock=gait
 node start_l     clip=start_l     clock=travel phase=0.5
 node start_r     clip=start_r     clock=travel phase=0.0
-node stop_l      clip=stop_l      clock=brake  stance=l
-node stop_r      clip=stop_r      clock=brake  stance=r
-node stop_pass_l clip=stop_pass_l clock=brake  stance=l
-node stop_pass_r clip=stop_pass_r clock=brake  stance=r
-node turn_l      clip=turn_l      clock=time   phase=0.0
-node turn_r      clip=turn_r      clock=time   phase=0.5
+node stop_l      clip=stop_l      clock=brake  lean=0 stance=r
+node stop_r      clip=stop_r      clock=brake  lean=0 stance=l
+node stop_pass_l clip=stop_pass_l clock=brake  lean=0 stance=r
+node stop_pass_r clip=stop_pass_r clock=brake  lean=0 stance=l
+node turn_l      clip=turn_l      clock=time   lean=0 phase=0.0
+node turn_r      clip=turn_r      clock=time   lean=0 phase=0.5
+node turn_pass_l clip=turn_pass_l clock=time   lean=0 phase=0.0
+node turn_pass_r clip=turn_pass_r clock=time   lean=0 phase=0.5
 node shift_l     clip=shift_l     clock=time   stance=r
 node shift_r     clip=shift_r     clock=time   stance=l
 node fall_l      clip=fall_l      clock=loop   ik=0 phase=0.5
@@ -37,7 +41,7 @@ node land_deep   clip=land_deep   clock=time   stance=l
 
 group start  start_l,start_r
 group stop   stop_l,stop_r,stop_pass_l,stop_pass_r
-group turn   turn_l,turn_r
+group turn   turn_l,turn_r,turn_pass_l,turn_pass_r
 group shift  shift_l,shift_r
 group at_rest land,land_deep
 group fall   fall_l,fall_r
@@ -53,18 +57,20 @@ edge fall        land_deep fade=0.05 grounded=1 speed<1.0 wish<0.1 land>=0.85
 edge fall        land    fade=0.05 grounded=1 speed<1.0 wish<0.1
 edge fall        landing fade=0.10 grounded=1
 edge landing     ground  fade=0.15 land<0.05
-# running: back the other way, or to a stop by the foot that comes next
-edge moving      turn_l  fade=0.10 grounded=1 back=1 speed>=3.0 foot=0
-edge moving      turn_r  fade=0.10 grounded=1 back=1 speed>=3.0 foot=1
+# running: back the other way, or to a stop, each from the key pose of the gait that is nearest
+edge moving      turn_l      fade=0.16 grounded=1 back=1 speed>=3.0 quarter=0
+edge moving      turn_pass_l fade=0.16 grounded=1 back=1 speed>=3.0 quarter=1
+edge moving      turn_r      fade=0.16 grounded=1 back=1 speed>=3.0 quarter=2
+edge moving      turn_pass_r fade=0.16 grounded=1 back=1 speed>=3.0 quarter=3
 edge turn        ground  fade=0.12 done=1
 edge turn        ground  fade=0.15 wish<0.1
-edge moving      stop_l      fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=0
-edge moving      stop_pass_l fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=1
-edge moving      stop_r      fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=2
-edge moving      stop_pass_r fade=0.10 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=3
+edge moving      stop_l      fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=0
+edge moving      stop_pass_l fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=1
+edge moving      stop_r      fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=2
+edge moving      stop_pass_r fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 quarter=3
 # standing: setting off with the leg that bears no weight, or changing legs after a while
-edge ground,stop,shift,at_rest start_l fade=0.10 grounded=1 wish>=2.5 last<0.8 stance=0
-edge ground,stop,shift,at_rest start_r fade=0.10 grounded=1 wish>=2.5 last<0.8 stance=1
+edge ground,stop,shift,at_rest start_l fade=0.15 grounded=1 wish>=2.5 last<0.8 stance=0
+edge ground,stop,shift,at_rest start_r fade=0.15 grounded=1 wish>=2.5 last<0.8 stance=1
 edge stop,shift,at_rest ground fade=0.15 wish>=0.1
 edge stop,shift,at_rest ground fade=0.20 done=1
 edge ground      shift_l fade=0.30 shift=1 stance=0

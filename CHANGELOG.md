@@ -489,6 +489,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The stall stair as one place: a fill of broken steps and the split lintel in the storm night, the mason's handcart whose stack of stone holds the lintel, one crack, a braced prop, the store's door and lantern free of the rock (2026-12-24, DESIGN 8.10, `island/parts/q2.py`, `spec.py` STALL).
 - The notebook's two hints that lead home, to the key hooks and to Sora's drawing, are on (2026-12-24, DESIGN 8.11, `data/help.tsv`).
 - The torch lights the town in its own warm white; with the lamps out no wall glows in their peach (2026-12-24, DESIGN 6.11, `shaders/scenelight.hlsli`).
+- The standard of her motion and the review that plays, traces and measures it (2026-12-24, DESIGN 6.7, `data/motion/standard.toml`, `tools/skin/review.py`).
+- The motions by that standard: a trunk that gives, a stop in two steps, four turns back, changes that keep every joint's speed (2026-12-24, DESIGN 6.7, ARCHITECTURE The motion graph).
 
 ## m1-models (done, 2026-11-17)
 
