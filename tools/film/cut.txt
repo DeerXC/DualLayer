@@ -17,7 +17,7 @@ dip 1.0
 clip arrival title 470 650
 with tests/play_opening.txt
 
-clip lights title 3600 3780
+clip lights title 3430 3640
 with tests/play_opening.txt
 
 clip surge title 5250 5490
@@ -61,7 +61,7 @@ clip into data/chapters/first_thread.txt 745 1000
 860 up MOUSERIGHT
 
 # she unties the line at the pole; then, nearer, she stands before the lamp and ties it there
-clip knot data/chapters/first_thread.txt 1085 1160 1186 1290
+clip knot data/chapters/first_thread.txt 1085 1160 1204 1300
 700 put -2.5 1 -26.4 0.489 0.244
 760 down MOUSERIGHT
 850 tap MOUSELEFT
