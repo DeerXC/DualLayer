@@ -484,7 +484,13 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     const Affine& hips = skin[static_cast<std::size_t>(mesh.hips)];
 
     // the body's change of speed in the world, which the cloth holds out against, in the figure's own space
-    const V3 place = Place(world, Place(hips, Get(mesh.rest, 0)));
+    // (of the middle of the waist: taken at a point of its round, a turn on the spot drew the hem out to one side)
+    V3 waist{};
+    for (std::size_t c = 0; c < columns; ++c)
+    {
+        waist = waist + Get(mesh.rest, c) * (1.0f / static_cast<float>(columns));
+    }
+    const V3 place = Place(world, Place(hips, waist));
     const V3 way = place - V3{m_lastPlace[0], m_lastPlace[1], m_lastPlace[2]};
     const bool fresh = m_angle.size() != count || !(dt > 0.0f) || !(Length(way) < kJump);
     const V3 speed = fresh ? V3{} : way * (1.0f / dt);

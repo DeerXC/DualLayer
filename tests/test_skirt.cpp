@@ -437,6 +437,25 @@ void TestInertia()
     CHECK(Apart(skirt.Cage(), mesh.rest) < 0.005f);
 }
 
+// A turn on the spot moves the body nowhere: the hem is not drawn out to one side.
+void TestTurn()
+{
+    const dl::SkinModel model = Figure();
+    const dl::SkirtMesh mesh = Mesh(model);
+    const std::vector<dl::Affine> skin(model.joints.size());
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    dl::SkirtSettings still;
+    still.air = 0.0f;
+    dl::Skirt skirt;
+    float most = 0.0f;
+    for (int f = 0; f < 40; ++f)
+    {
+        skirt.Update(mesh, model, skin, dl::RotationAxis(up, 12.6f * kDt * static_cast<float>(std::min(f, 15))), kDt, still);
+        most = f > 0 ? std::max(most, Apart(skirt.Cage(), mesh.rest)) : most;
+    }
+    CHECK(most < 0.003f);
+}
+
 // A steady run: the air she runs into holds the front in, against the body, and the back a little out.
 void TestAir()
 {
@@ -547,6 +566,7 @@ int main()
     TestFalls();
     TestRates();
     TestInertia();
+    TestTurn();
     TestAir();
     TestHands();
     TestResets();
