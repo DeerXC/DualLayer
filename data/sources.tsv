@@ -4,10 +4,16 @@
 #   thing  the thing of the map it comes from
 #   inner  metres: heard in full within this
 #   outer  metres: silent from here
-#   when   empty: always; else one flag of the day, or ! and a flag
+#   when   empty: always; one flag of the day, or ! and a flag; festival: in the festival night of the opening alone
 
 # The office's lit window cannot be seen on the way from the church, so the noise leads there (10.6): it is heard on the
 # mule road and grows down the net loft lane.
 radio_noise	radio	3	45	!aerial
 radio_clear	radio	3	45	aerial
 radio_evening	radio	3	25	
+
+# The festival's drums come from a loudspeaker: in the square at noon, and in the opening's festival night on the pole of the
+# quay, beside the stage. The last ferry lies outside the mole, where the fisherman sits at noon.
+festival_music	hall arch	5	55	
+festival_night	aerial evening	6	60	festival
+ferry_engine	fisherman	4	35	festival

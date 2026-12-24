@@ -2,7 +2,7 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sources.cpp src/core/Config.cpp -o test_sources
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sources
 // What is checked:
-//   1. the rows; each fault refused with its line, nothing changed; a flag and its opposite
+//   1. the rows; each fault refused with its line, nothing changed; a flag and its opposite; the festival night of the opening
 //   2. the real table on the real town: every thing is there; of the radio's two sounds of the night one is heard, by the
 //      aerial; the noise reaches the end of the net loft lane well, before the office's window is in sight
 // Returns 1 when a check fails.
@@ -35,6 +35,11 @@ void TestRows()
     CHECK(s.All()[0].Heard(day) && s.All()[1].Heard(day));
     day.Set("aerial");
     CHECK(!s.All()[0].Heard(day) && s.All()[1].Heard(day));
+    // the opening: only the festival's own sources, and those only while its night is shown
+    CHECK(!s.All()[1].Heard(day, true, true));
+    CHECK(s.Parse("festival_night\tthe pole\t3\t45\tfestival\n", list, error));
+    CHECK(s.All()[0].Heard(day, true, true) && !s.All()[0].Heard(day, true, false) && !s.All()[0].Heard(day));
+    CHECK(s.Parse("radio_noise\tradio\t3\t45\t!aerial\nquay_sea\tthe sea\t1\t2\t\n", list, error));
     for (const char* bad : {"radio_noise\tradio\t3\t45\n", "bell\tradio\t3\t45\t\n", "nothing\tradio\t3\t45\t\n", "radio_noise\t\t3\t45\t\n",
                             "radio_noise\tradio\t3\t3.5\t\n", "radio_noise\tradio\tx\t45\t\n", "radio_noise\tradio\t3\t45\t!\n"})
     {
