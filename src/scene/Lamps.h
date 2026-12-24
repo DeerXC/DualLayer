@@ -4,6 +4,7 @@
 // Moving:   TorchLamp every frame (Models::SetMovingLamps).
 // Halos:    AddHalos gives a soft glowing sphere (scene::kMatHalo) for every lamp near the camera, to be drawn over the
 //           picture: a lit lamp is a light in the air as well as on the walls (docs/DESIGN.md 6.3).
+// Lighthouse: AddLantern the light in its lens and the glow round it, drawn while the caller says it burns (docs/DESIGN.md 5.1 beat 7, 5.2).
 // Going out: OutMoment of render/IslandLights.h for each lamp (TownLamps), and in the vertices of the baked town for the
 //           glass of the lamps and the windows (TimeLights): the glass goes dark with its lamp.
 // Colour:   the model gives sRGB, the renderer works in linear light: a lamp's colour is converted here and multiplied
@@ -205,6 +206,76 @@ inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], fl
         o.states = l.states;
         out[count++] = o;
     }
+    return count;
+}
+
+/// The lens of the lighthouse as it is drawn (art/summit/lighthouse.py: a barrel of seven bands of glass between brass rings): its middle.
+/// KEEP IN SYNC: spec.LIGHTHOUSE and LIGHT_TOP of tools/map/island/spec.py; tests/test_lighting.cpp looks for the glass there.
+inline constexpr Vec3 kLanternAt{-4.0f, 59.5f, 14.0f}; // UNITS: metres
+inline constexpr int kLanternBands = 7;
+inline constexpr float kLanternBand = 0.23f;           ///< UNITS: metres from one band to the next
+inline constexpr float kLanternAcross = 1.27f;         ///< UNITS: metres: the widest band, a finger wider than its glass; the outer ones are narrower
+inline constexpr float kLanternNear = 6.0f;            ///< UNITS: metres: an eye nearer than this is in the lamp room or on the gallery
+inline constexpr float kLanternPane[2] = {4.6f, 1.5f}; ///< UNITS: metres: the ring of the panes, across (inside the bars) and high, from the parapet up
+inline constexpr float kLanternPaneAt = 59.98f;        ///< UNITS: metres: the middle of its height
+inline constexpr float kLanternHalo = 20.0f;           ///< UNITS: metres across: seen from the quay, 75 m away. TUNE
+inline constexpr float kLanternCore = 0.6f;            ///< UNITS: metres: its bright heart, so large that the bars of the lamp room do not cut it. TUNE
+inline constexpr float kLanternGlow = 1.8f;            ///< TUNE
+
+/// How wide band `band` (0 the lowest) of the light is: the barrel of the drawn lens, UNITS: metres.
+inline float LanternAcross(int band)
+{
+    const float m = (static_cast<float>(band) - 3.0f) / 3.5f;
+    return kLanternAcross * (1.0f - 0.22f * m * m);
+}
+
+/// The lantern of the lighthouse, lit or dark: while `lit`, a band of light round each band of the lens, in every prop state; else nothing
+/// is added, and the drawn lens is dark glass. From the town, far below, the parapet hides the lens: an `eye` outside sees the panes
+/// over the parapet full of light, and the glow in the air. The caller says it every frame. Returns the new count.
+/// WHY objects and no lamp of the shader: its places are taken in the evening (kMaxLamps), and in the storm no lamp of the town burns
+/// (docs/DESIGN.md 6.11); what is seen from the town is the light itself. WHY no mask of the town file: the lamp goes out in the
+/// middle of the storm state (22:00).
+inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int count, int capacity)
+{
+    if (!lit || out == nullptr || count < 0 || count + kLanternBands + 2 > capacity)
+    {
+        return count;
+    }
+    scene::SceneObject o{};
+    o.position[0] = kLanternAt.x;
+    o.position[2] = kLanternAt.z;
+    o.colorSrgb[0] = 1.0f;
+    o.colorSrgb[1] = 0.86f;
+    o.colorSrgb[2] = 0.60f;
+    o.shape = scene::ShapeKind::Cylinder;
+    for (int band = 0; band < kLanternBands; ++band)
+    {
+        o.position[1] = kLanternAt.y + kLanternBand * static_cast<float>(band - 3);
+        o.scale[0] = o.scale[2] = LanternAcross(band);
+        o.scale[1] = kLanternBand - 0.05f; // between two rings
+        o.glow = band == 0 || band == kLanternBands - 1 ? 0.6f : 1.0f;
+        out[count++] = o;
+    }
+    const float away = std::hypot(eye[0] - kLanternAt.x, eye[1] - kLanternAt.y, eye[2] - kLanternAt.z);
+    if (away < kLanternNear)
+    {
+        return count;
+    }
+    o.position[1] = kLanternPaneAt;
+    o.scale[0] = o.scale[2] = kLanternPane[0];
+    o.scale[1] = kLanternPane[1];
+    o.glow = 1.0f;
+    out[count++] = o;
+    o.shape = scene::ShapeKind::Sphere;
+    o.position[1] = kLanternAt.y;
+    o.scale[0] = o.scale[1] = o.scale[2] = kLanternHalo;
+    o.colorSrgb[1] = 0.74f; // deeper than the glass: a paler glow added to the clear night's blue turned lilac
+    o.colorSrgb[2] = 0.36f;
+    o.checker = scene::kMatHalo;
+    o.glow = kLanternGlow;
+    o.shineStrength = kLanternCore;
+    o.shininess = kNeverOut; // no light of the island that leaves with the others at 20:00
+    out[count++] = o;
     return count;
 }
 } // namespace dl::town

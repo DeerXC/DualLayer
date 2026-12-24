@@ -3,9 +3,9 @@ generator's tower, which stays its collider (a round tower is not made of the pl
 the stair, the floor of the lamp room, the gallery) is drawn on the generator's own numbers (spec.LIGHT, radius(), stair_line()).
 
 The tower of grey weathered stone (6.3: a white one would glow against the night sky), smooth as a turned thing, with dressed courses a step lighter:
-a plinth, string courses round the red band, corbels under the gallery. Inside it is lime-washed, the stair a spiral of oak treads round the newel
-with a rope for a handrail; up top the lamp room, a low iron parapet and glass above it, the great lens on its brass pedestal (dark in both moments:
-the finale lights it), a copper roof gone green with a ball on its tip.
+a plinth (open at the door), string courses round the red band, corbels under the gallery, three windows cut through the wall beside the stair. Inside it is lime-washed, the stair a spiral of oak treads round the newel
+with a rope for a handrail; up top the lamp room, a low iron parapet and glass above it, two doors in it (east and west, their leaves
+folded back), the great lens on its brass pedestal (dark glass: the game lights it, src/scene/Lamps.h AddLantern), a copper roof gone green with a ball on its tip.
 
 A, the fair's evening: the door open, the keeper's lectern with the log closed on it (the log of B is a thing of the town file), his stool and oil can
 by the lens. B, twelve years on: the stone keeps, the iron goes (rust: the parapet, the rail, a post bent, a length of it
@@ -28,6 +28,9 @@ F = L["floor"]
 TOP = spec.LIGHT_TOP
 N = LH.N
 GLASS_R = 2.35                                                    # the glass wall's radius (lighthouse.lamp_room)
+DOORS = {0, 17, 8, 9}                                              # the sides of it left open: a door on the east and one on the west (the same)
+WINDOWS = ((8, 1, 0.0), (14, 2, 0.0), (2, 0, 0.0))                 # the windows of the stair: the side of the tower, the turn of the stair under it, how far it is moved up
+WINDOW = dict(out=0.56, room=0.72, high=1.1, sill=0.55)            # UNITS: metres: its width outside and in the room, its height, its foot over the tread
 
 STONE = {"A": (0.62, 0.60, 0.56), "B": (0.52, 0.52, 0.51)}
 BAND = {"A": (0.82, 0.34, 0.24), "B": (0.66, 0.36, 0.30)}        # the red band (DESIGN 6.7: the island's knit takes it), faded in B
@@ -51,6 +54,7 @@ def materials(moment):
                 iron=kit.flat("iron_lighthouse_" + s, IRON[s]), copper=kit.flat("roof_lighthouse_" + s, COPPER[s]),
                 brass=kit.flat("iron_lighthouse_brass_" + s, BRASS[s]), lens=kit.flat("glass_lighthouse_lens", LENS, both=True),
                 glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_lighthouse", kit.DOOR), rope=kit.flat("rope_lighthouse_" + s, ROPE[s]),
+                casing=kit.flat("paint_lighthouse_casing", kit.PAINT), newel=kit.flat("trim_lighthouse_newel_" + s, WASH[s]),      # (no occlusion map: its faces are 18 m high and 0.4 m wide, and the map drew scallops across them)
                 paper=kit.flat("paint_lighthouse_paper", (0.86, 0.82, 0.70)), nest=kit.flat("cloth_lighthouse_nest", (0.50, 0.44, 0.34)),
                 gull=kit.flat("paint_lighthouse_gull", (0.90, 0.90, 0.88)))
 
@@ -62,6 +66,73 @@ def polar(r, a, z):
 def side_angle(i):
     """The edge between side i - 1 and side i of the tower (side i centred on 360 i / N degrees, as the generator's)."""
     return 2 * math.pi * i / N - math.pi / N
+
+
+class Facet:
+    """Side i of the tower's wall, a flat face that leans in as the tower narrows: a point u along it, at the height z over the ground room's floor, d out of the wall's outer face."""
+
+    def __init__(self, i):
+        self.a = 2 * math.pi * i / N
+
+    def at(self, u, z, d=0.0):
+        r = (LH.radius(z) + d) * math.cos(math.pi / N)
+        ca, sa = math.cos(self.a), math.sin(self.a)
+        return (CX + r * ca - u * sa, CY + r * sa + u * ca, F + z)
+
+    def edge(self, z, d=0.0):
+        """Half the width of the face at the height z, d out."""
+        return (LH.radius(z) + d) * math.sin(math.pi / N)
+
+    def slab(self, b, mat, u0, u1, z0, z1, d0, d1):
+        """A box on the face, leaning with it."""
+        near, far = ([self.at(u, z, d) for u, z in ((u0, z0), (u1, z0), (u1, z1), (u0, z1))] for d in (d0, d1))
+        for q in (far, near[::-1], *([near[k], near[(k + 1) % 4], far[(k + 1) % 4], far[k]] for k in range(4))):
+            b.quad(mat, q)
+
+
+def windows():
+    """[(its side, the height of its foot and of its head over the ground room's floor)] of the stair's windows."""
+    out = []
+    for side, turn, up in WINDOWS:
+        foot = LH.stair_point(360.0 * side / N, turn)[2] - F + WINDOW["sill"] + up
+        out.append((side, foot, foot + WINDOW["high"]))
+    return out
+
+
+def window(b, Mm, side, z0, z1, za, zb):
+    """A window of the stair: a hole through the wall between the levels za and zb, a step wider on the room's side; its reveals of dressed stone, a sill, a flat
+    frame outside, and in the middle of the wall the glass in its casing."""
+    f = Facet(side)
+    faces = {}
+    for face, d, half, mat in (("out", 0.0, WINDOW["out"] / 2, "shell"), ("room", -L["wall"], WINDOW["room"] / 2, "wash")):
+        hole = [(-half, z0), (half, z0), (half, z1), (-half, z1)]
+        faces[face] = [f.at(u, z, d) for u, z in hole]
+        ea, eb, e0, e1 = (f.edge(z, d) for z in (za, zb, z0, z1))
+        for q in ([(-ea, za), (ea, za), (e0, z0), (-e0, z0)], [(-e1, z1), (e1, z1), (eb, zb), (-eb, zb)],      # the wall round the hole: under it, over it, and its two sides
+                  [(-e0, z0), (-half, z0), (-half, z1), (-e1, z1)], [(half, z0), (e0, z0), (e1, z1), (half, z1)]):
+            p = [f.at(u, z, d) for u, z in q]
+            b.quad(Mm[mat], p if face == "out" else p[::-1])
+    out, room = faces["out"], faces["room"]
+    for k in range(4):                                                           # the reveals
+        n = (k + 1) % 4
+        b.quad(Mm["dressed"], [out[k], out[n], room[n], room[k]])
+
+    def deep(p, q, share):
+        return tuple(x + (y - x) * share for x, y in zip(p, q))
+    pane = [deep(o, r, 0.45) for o, r in zip(out, room)]
+    b.quad(Mm["glass"], pane)
+    b.quad(Mm["glass"], pane[::-1])
+    for k in range(4):
+        b.tube(Mm["casing"], pane[k], pane[(k + 1) % 4], 0.035, n=4)
+    b.tube(Mm["casing"], deep(pane[0], pane[1], 0.5), deep(pane[3], pane[2], 0.5), 0.022, n=4)
+    for s in (0.36, 0.70):
+        b.tube(Mm["casing"], deep(pane[0], pane[3], s), deep(pane[1], pane[2], s), 0.022, n=4)
+    h = WINDOW["out"] / 2
+    for u0, u1, a, c in ((-h - 0.12, -h, z0, z1 + 0.14), (h, h + 0.12, z0, z1 + 0.14), (-h, h, z1, z1 + 0.14)):
+        f.slab(b, Mm["dressed"], u0, u1, a, c, -0.02, 0.035)
+    f.slab(b, Mm["dressed"], -h - 0.18, h + 0.18, z0 - 0.1, z0, -0.02, 0.09)
+    r = WINDOW["room"] / 2
+    f.slab(b, Mm["dressed"], -r - 0.04, r + 0.04, z0 - 0.06, z0, -L["wall"] - 0.05, -L["wall"] + 0.02)
 
 
 def lathe(bm, rings, outward, skip=lambda i, k: False):
@@ -76,10 +147,12 @@ def lathe(bm, rings, outward, skip=lambda i, k: False):
             bm.faces.new(f if outward else f[::-1])
 
 
-def ring_band(b, mat, r0, r1, z0, z1, n=N):
-    """A course round the tower: a ring from r0 out to r1, between z0 and z1 (its top, bottom and outer face)."""
+def ring_band(b, mat, r0, r1, z0, z1, n=N, gap=None):
+    """A course round the tower: a ring from r0 out to r1, between z0 and z1 (its top, bottom and outer face), open on the side `gap`."""
     bm = b.bm(mat)
     for i in range(n):
+        if i == gap:
+            continue
         a0, a1 = 2 * math.pi * i / n - math.pi / n, 2 * math.pi * (i + 1) / n - math.pi / n
         p = [polar(r1, a0, z0), polar(r1, a1, z0), polar(r1, a1, z1), polar(r1, a0, z1)]
         bm.faces.new([bm.verts.new(q) for q in p])
@@ -93,36 +166,38 @@ def turned(b, mat, a, c, r, n=12):
 
 
 def shell(b, Mm, moment):
-    """The tower's walls on the generator's radii: the outer stone and the red band, the lime inside, the door's gap left; the newel."""
-    zs = LH.levels()
+    """The tower's walls on the generator's radii: the outer stone and the red band, the lime inside, the door's gap and the windows' left; the newel."""
+    zs = [z for z in LH.levels() if z not in (13.0, 16.0)]                       # (they lie on the straight line from 11 m up: one face, so a window fits into it)
     door = int(round(L["door_deg"] / (360.0 / N))) % N
     in_door = lambda i, k: i == door and zs[k + 1] <= 2.4 + 1e-6 and zs[k] >= -1e-6
+    holes = {}
+    for side, z0, z1 in windows():
+        k = max(j for j in range(len(zs) - 1) if zs[j] < z0)
+        if z1 + 0.05 > zs[k + 1]:
+            raise ValueError("a window of the stair crosses the level %.1f" % zs[k + 1])
+        holes[side, k] = (z0, z1)
+        window(b, Mm, side, z0, z1, zs[k], zs[k + 1])
+    open_at = lambda i, k: in_door(i, k) or (i, k) in holes
     for mat, lo, hi in (("shell", 0, 4), ("band", 4, 5), ("shell", 5, len(zs) - 1)):
-        lathe(b.bm(Mm[mat]), [(LH.radius(z), F + z) for z in zs[lo:hi + 1]], True, lambda i, k: in_door(i, k + lo))
-    lathe(b.bm(Mm["wash"]), [(LH.radius(z) - L["wall"], F + z) for z in zs], False, in_door)
+        lathe(b.bm(Mm[mat]), [(LH.radius(z), F + z) for z in zs[lo:hi + 1]], True, lambda i, k: open_at(i, k + lo))
+    lathe(b.bm(Mm["wash"]), [(LH.radius(z) - L["wall"], F + z) for z in zs], False, open_at)
     a0, a1 = side_angle(door), side_angle(door + 1)                              # the door: lintel and reveals of dressed stone, a step proud
     ro, ri = LH.radius(2.4), LH.radius(2.4) - L["wall"]
     bm = b.bm(Mm["dressed"])
+    foot = LH.radius(0.0)                                                        # the wall leans: a reveal is wider at its foot, or a slit is open beside it
     for a in (a0, a1):
-        bm.faces.new([bm.verts.new(p) for p in (polar(ri, a, F), polar(ro, a, F), polar(ro, a, F + 2.4), polar(ri, a, F + 2.4))][:: 1 if a == a1 else -1])
+        bm.faces.new([bm.verts.new(p) for p in (polar(foot - L["wall"], a, F), polar(foot, a, F), polar(ro, a, F + 2.4), polar(ri, a, F + 2.4))][:: 1 if a == a1 else -1])
     for p in ((polar(ro + 0.03, a0, F + 2.4), polar(ro + 0.03, a1, F + 2.4), polar(ro + 0.03, a1, F + 2.95), polar(ro + 0.03, a0, F + 2.95)),
               (polar(ri, a1, F + 2.4), polar(ri, a0, F + 2.4), polar(ro, a0, F + 2.4), polar(ro, a1, F + 2.4))):
         bm.faces.new([bm.verts.new(q) for q in p])
-    turned(b, Mm["wash"], F - 0.05, TOP + 0.2, L["core"], n=14)
+    turned(b, Mm["newel"], F - 0.05, TOP + 0.2, L["core"], n=14)
     for z0, z1, out in ((-0.3, 0.35, 0.08), (8.85, 9.0, 0.07), (11.0, 11.15, 0.07)):  # the plinth and the courses round the band
-        ring_band(b, Mm["dressed"], LH.radius(z1) - 0.05, LH.radius(z1) + out, F + z0, F + z1)
+        ring_band(b, Mm["dressed"], LH.radius(z1) - 0.05, LH.radius(z1) + out, F + z0, F + z1, gap=door if z0 < 0.0 else None)      # the plinth is open at the door: it stood 0.35 m high across the way in
+    b.quad(Mm["dressed"], [polar(r, a, F + 0.012) for r, a in ((foot - L["wall"], a0), (foot + 0.08, a0), (foot + 0.08, a1), (foot - L["wall"], a1))])      # and its sill, in the floor
     for k in range(N):                                                           # corbels under the gallery's overhang
         a = 2 * math.pi * (k + 0.5) / N
         r = LH.radius(TOP - F - 0.4)
         b.cube(Mm["dressed"], Matrix.Translation(polar(r + 0.25, a, TOP - 0.7)) @ Matrix.Rotation(a, 4, "Z"), (0.5, 0.3, 0.6))
-    for deg, turn in ((160.0, 1), (290.0, 2), (40.0, 0)):                         # windows of the stair (the first is the finds' 'stair view'), drawn in
-        sx, sy, sz = LH.stair_point(deg, turn)                                    # the wall: a dressed surround and dark glass, outside and in
-        a = math.atan2(sy - CY, sx - CX)
-        z = sz + 1.1
-        for r, d in ((LH.radius(z - F) + 0.02, 1), (LH.radius(z - F) - L["wall"] - 0.02, -1)):
-            t = Matrix.Translation(polar(r, a, z)) @ Matrix.Rotation(a, 4, "Z")
-            b.cube(Mm["dressed"], t, (0.04, 0.9, 1.4))
-            b.cube(Mm["glass"], Matrix.Translation(polar(r + d * 0.03, a, z)) @ Matrix.Rotation(a, 4, "Z"), (0.04, 0.6, 1.1))
 
 
 def door_leaf(b, Mm, moment):
@@ -181,6 +256,19 @@ def stair(b, Mm, moment, rng):
         b.tube(Mm["iron"], c, polar(rb + 0.1, th[i + 4], z[i + 4] + 0.9), 0.015, n=4)   # an eye at each end: a length whose neighbour has rotted away still hangs on two
 
 
+def leaf(b, Mm, hinge, end):
+    """A leaf of the lamp room's doors, folded back outside over the next pane: a frame, an iron panel in its foot. The glass is not drawn, as in the lantern."""
+    r = GLASS_R + 0.09
+    foot, head, mid = TOP + 0.05, TOP + 2.3, TOP + 0.8
+    for a in (hinge, end):
+        b.tube(Mm["iron"], polar(r, a, foot), polar(r, a, head), 0.03, n=4)
+    for z in (foot, mid, head):
+        b.tube(Mm["iron"], polar(r, hinge, z), polar(r, end, z), 0.03, n=4)
+    q = [polar(r, hinge, foot), polar(r, end, foot), polar(r, end, mid), polar(r, hinge, mid)]
+    b.quad(Mm["iron"], q)
+    b.quad(Mm["iron"], q[::-1])
+
+
 def lamp_room(b, Mm, moment, rng):
     """The floor ring of planks, the gallery and its corbelled slab, the rail, the parapet and the glass, the copper roof, the great lens."""
     r_in = LH.radius(TOP - F) - L["wall"]
@@ -209,10 +297,12 @@ def lamp_room(b, Mm, moment, rng):
         for h in (1.0, 0.5):
             b.tube(Mm["iron"], polar(gr - 0.1, a, TOP + h), polar(gr - 0.1, a2, TOP + h), 0.025 if h == 1.0 else 0.015, n=4)
     broken = {3, 6, 10, 11, 14} if moment == "B" else set()
-    for k in range(18):                                                          # the lantern: a low iron parapet, glass over it, the door (two sides) open
+    for k in range(18):                                                          # the lantern: a low iron parapet, glass over it, its two doors (two sides each) open
         a0, a1 = 2 * math.pi * k / 18, 2 * math.pi * (k + 1) / 18
-        b.tube(Mm["iron"], polar(GLASS_R, a0, TOP), polar(GLASS_R, a0, TOP + 2.4), 0.05, n=4)
-        if k in (0, 17):
+        if not {k, (k - 1) % 18} <= DOORS:                                       # no bar in the middle of a door
+            b.tube(Mm["iron"], polar(GLASS_R, a0, TOP), polar(GLASS_R, a0, TOP + 2.4), 0.05, n=4)
+        if k in DOORS:
+            leaf(b, Mm, *((a0, a0 - (a1 - a0)) if (k + 1) % 18 in DOORS else (a1, a1 + (a1 - a0))))
             continue
         bm = b.bm(Mm["iron"])                                                    # the parapet; the glass over it is not drawn (the town's glass is a dark
         q = [polar(GLASS_R, a0, TOP), polar(GLASS_R, a1, TOP), polar(GLASS_R, a1, TOP + 0.8), polar(GLASS_R, a0, TOP + 0.8)]   # pane, and
@@ -225,6 +315,7 @@ def lamp_room(b, Mm, moment, rng):
             bm.faces.new([bm.verts.new(v) for v in t])
             bm.faces.new([bm.verts.new(v) for v in t[::-1]])
         b.tube(Mm["iron"], polar(GLASS_R, a0, TOP + 1.6), polar(GLASS_R, a1, TOP + 1.6), 0.03, n=4)
+    ring_band(b, Mm["iron"], GLASS_R - 0.06, GLASS_R + 0.07, TOP + 2.28, TOP + 2.41, n=18)      # the ring beam on the heads of the posts, over the doors too
     ring_band(b, Mm["copper"], 0.0, 2.65, TOP + 2.4, TOP + 2.6, n=24)            # the cornice and the copper roof, its ball and its rod
     b.tube(Mm["copper"], (CX, CY, TOP + 2.6), (CX, CY, TOP + 4.5), 2.65, n=24, r2=0.25)
     b.sphere(Mm["copper"], (CX, CY, TOP + 4.75), 0.32, subdiv=2)
@@ -244,11 +335,11 @@ def lamp_room(b, Mm, moment, rng):
         b.cube(Mm["oak"], t @ Matrix.Translation((0, 0, 0.5)), (0.08, 0.08, 1.0))
         b.cube(Mm["oak"], t @ Matrix.Translation((0, 0, 1.02)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.36, 0.44, 0.04))
         b.cube(Mm["paper"], t @ Matrix.Translation((0.01, 0, 1.07)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.24, 0.32, 0.05))
-        sx, sy, _ = polar(1.5, a - 0.7, TOP)
+        sx, sy, _ = polar(1.25, a - 0.1, TOP)                                     # (the way from the stair to the west door stays free)
         b.box(Mm["oak"], sx - 0.18, sx + 0.18, sy - 0.18, sy + 0.18, TOP + 0.42, TOP + 0.46)
         for du, dv in ((-0.15, -0.15), (0.12, -0.15), (-0.15, 0.12), (0.12, 0.12)):
             b.box(Mm["oak"], sx + du, sx + du + 0.03, sy + dv, sy + dv + 0.03, TOP, TOP + 0.42)
-        ox, oy, _ = polar(1.25, a + 0.5, TOP)
+        ox, oy, _ = polar(2.0, a + 0.24, TOP)
         b.tube(Mm["brass"], (ox, oy, TOP), (ox, oy, TOP + 0.3), 0.11, n=8, r2=0.07)
         b.tube(Mm["brass"], (ox, oy, TOP + 0.3), (ox + 0.12, oy, TOP + 0.4), 0.015, n=4)
     else:                                                                        # gulls nest on the gallery, out of the wind on its lee

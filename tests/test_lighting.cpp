@@ -867,6 +867,49 @@ void TestLightsGoOut()
     CHECK(wrong == 0 && glass > 100 && church > 100 && windows > 4 * church);
 }
 
+/// The lantern of the lighthouse (AddLantern): dark adds nothing; lit, its bands lie on the glass the town draws there and hide none of
+/// the rings; the panes and the halo are for an eye outside; a full table is left as it is.
+void TestLantern()
+{
+    namespace tn = dl::town;
+    static dl::scene::SceneObject table[32];
+    const float quay[3] = {5.0f, 3.0f, -30.0f};
+    const float gallery[3] = {tn::kLanternAt.x - 3.2f, tn::kLanternAt.y, tn::kLanternAt.z};
+    CHECK(tn::AddLantern(false, quay, table, 3, 32) == 3);
+    CHECK(tn::AddLantern(true, gallery, table, 3, 32) == 3 + tn::kLanternBands);
+    CHECK(tn::AddLantern(true, quay, table, 3, 32) == 5 + tn::kLanternBands);
+    CHECK(table[3 + tn::kLanternBands + 1].checker == dl::scene::kMatHalo);
+    CHECK(tn::AddLantern(true, quay, table, 3, 4 + tn::kLanternBands) == 3);
+
+    // the drawn lens: the glass of the art round the axis of the tower at the height of each band, inside the light and close under it
+    const tn::TownData& t = Town();
+    int found = 0;
+    for (int band = 0; band < tn::kLanternBands; ++band)
+    {
+        const float z = tn::kLanternAt.y + tn::kLanternBand * static_cast<float>(band - 3);
+        float widest = 0.0f;
+        for (const tn::ArtMesh& m : t.art)
+        {
+            if (t.materials[m.material].name.find("glass") == std::string::npos)
+            {
+                continue;
+            }
+            for (const tn::ArtVertex& v : m.vertices)
+            {
+                const float r = std::hypot(v.position.x - tn::kLanternAt.x, v.position.z - tn::kLanternAt.z);
+                if (std::fabs(v.position.y - z) < 0.5f * tn::kLanternBand && r < 1.0f)
+                {
+                    widest = std::max(widest, r);
+                }
+            }
+        }
+        const float light = 0.5f * tn::LanternAcross(band);
+        found += widest > 0.0f && light >= widest && light - widest < 0.1f ? 1 : 0;
+    }
+    std::printf("  lantern: %d of %d bands of light lie on the drawn lens\n", found, tn::kLanternBands);
+    CHECK(found == tn::kLanternBands);
+}
+
 void TestHalos()
 {
     namespace tn = dl::town;
@@ -966,6 +1009,7 @@ int main()
     TestTownLamps();
     TestLightsGoOut();
     TestHalos();
+    TestLantern();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

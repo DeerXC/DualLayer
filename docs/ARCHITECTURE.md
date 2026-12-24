@@ -203,6 +203,7 @@ A light of intensity 5 or more has a glow in the air (`kHaloStrength`), so only 
 One light has no flame: under the lantern over the pews, it is what the lime walls throw back, since a point light has no bounce.
 The windows have two panes: the outer glows amber in the storm, the inner, a pane of the plan, is never lit and mirrors the sky, so from the room the night is outside.
 Rejected: a wider range for the two lanterns, because a lamp has one range for every state and the evening's church would change; amber panes on both sides, because from inside they were the brightest thing in the room.
+The lantern of the lighthouse is light without a lamp: `AddLantern` adds up to nine glowing objects to the table of a frame while its caller says that it burns (DESIGN 5.1).
 Rejected: a list of lamps changed at run time, because the glass and the windows are baked and would need the town uploaded again.
 A pixel leaves a lamp out of its reach on the square of the distance alone, before any root or falloff (`LampsAt`): the thirteen lights of the church cost 0.6 ms at its door and 1.1 ms from the lighthouse without it, for nothing in the picture.
 Rejected: the church's lights left out of the sea's loop by a mark in the town file, because it saves 0.06 ms.
