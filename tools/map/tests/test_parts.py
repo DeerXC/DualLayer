@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import numpy as np  # noqa: E402
 from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 
-from island import spec, terrain, world  # noqa: E402
+from island import lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
 from island.parts import aerial, boats, church, edges, ferry, harbour, home, lighthouse, radio_room, scenes, sea_watch, stage, studio, wreck  # noqa: E402
@@ -147,6 +147,18 @@ class StudioTest(unittest.TestCase):
         self.assertLess(v0, S["niche"])
         self.assertEqual(storm["after"], "!studio door")
         self.assertTrue(all(b[1] == "B" and len(b[6]) <= 32 for b in storm["boxes"]))
+
+    def test_the_darkroom_is_shut_in_its_house(self):
+        """The darkroom lies inside the walls of its house behind the hall, its eyes keep off its walls, and the pool of its lamp ends before the hall."""
+        D, S = spec.DARKROOM, spec.STUDIO
+        (u, v, _z), (long, deep, _high) = D["origin"], D["size"]
+        x0, x1 = next((r[0], r[1]) for r in lots.QUAY_ROW if r[5].get("tag") == S["tag"])
+        half, depth = 0.5 * (x1 - x0) - 0.3, spec.QUAY_HOUSE["depth"] - 0.3      # inside walls of 0.3 m
+        self.assertTrue(-half < u and u + long < half and S["hall"]["v"][1] + 0.3 < v and v + deep < depth)
+        for _name, (a, b, _h), _at in D["cameras"]:
+            self.assertGreaterEqual(min(a, b, long - a, deep - b), D["wall"])
+        a, b, h = D["lamp"]["at"]
+        self.assertGreater(v + b - S["hall"]["v"][1], 0.45 * D["lamp"]["range"])
 
 
 class BoatTest(unittest.TestCase):

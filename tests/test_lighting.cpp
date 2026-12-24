@@ -771,12 +771,18 @@ void TestTownLamps()
     }
 }
 
-/// What stays lit in the storm: the inside of the church, and the upper room of the harbour office with the dial of its radio.
+/// The darkroom of the photo studio, whose red lamp burns in the storm's state (docs/DESIGN.md 5.2).
+bool InDarkroom(const float p[3])
+{
+    return p[0] > -20.5f && p[0] < -15.0f && p[1] > 1.0f && p[1] < 3.6f && p[2] > -19.0f && p[2] < -14.0f;
+}
+
+/// What stays lit in the storm: the inside of the church, the darkroom that nobody sees then, and the upper room of the harbour office with the dial of its radio.
 bool StaysLit(const float p[3])
 {
     const bool church = p[0] < -34.0f && p[1] > 24.0f;
     const bool radio = p[0] > -3.0f && p[0] < 6.2f && p[1] > 5.0f && p[1] < 9.6f && p[2] > -19.7f && p[2] < -11.1f;
-    return church || radio;
+    return church || radio || InDarkroom(p);
 }
 
 void TestLightsGoOut()
@@ -819,6 +825,18 @@ void TestLightsGoOut()
         right = right && (l.out == dl::kNeverOut) == inStorm && (!inStorm || StaysLit(l.pos));
     }
     std::printf("  lights out: %d lamps dark from the start, %d stay, %d burn in the storm, %d of them in it alone\n", dark, stay, storm, candles);
+    // the red lamp of the darkroom (docs/DESIGN.md 5.2): the one that keeps its hue; it burns in the storm's state alone, so it takes no place in the evening, and it is
+    // still there when the island's lights are out, which is how the finale draws the room
+    int red = 0;
+    for (const dl::PointLight& l : lamps)
+    {
+        if (LampIsRed(float3(l.color[0], l.color[1], l.color[2])))
+        {
+            ++red;
+            CHECK(l.states == dl::scene::kStorm && dl::LightLeft(l.out, 1.0f) == 1.0f);
+        }
+    }
+    CHECK(red == 1);
     CHECK(right && dark <= 3 && stay == storm && storm == 3 + candles && candles > 0);
     // the choice of a frame and the halos follow it
     const dl::PointLight& quay = lamps[1];
@@ -851,7 +869,7 @@ void TestLightsGoOut()
         {
             ++glass;
             wrong += v.colorB[3] > 0.0f && !never ? 1 : 0;
-            wrong += never && !(v.position[0] < -34.0f) ? 1 : 0; // the church alone: no lantern of the office keeps its light
+            wrong += never && !(v.position[0] < -34.0f || InDarkroom(v.position)) ? 1 : 0; // the church and the red lamp: no lantern of the office keeps its light
         }
         else if (v.params[0] == dl::scene::kMatGlass)
         {

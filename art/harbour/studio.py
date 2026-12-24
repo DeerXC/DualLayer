@@ -1,5 +1,5 @@
 """The photo studio (DESIGN 5.2, 7.14, 8.11; spec.STUDIO), the ground floor of the west house of the quay row, shut for some years: its door, its show window with the
-framed photos, its other window behind a drawn curtain, the board over them, the sign in the shape of a camera (as Sora draws it, parts/home.py DRAWING) and what is seen behind the door.
+framed photos, its other window behind a drawn curtain, the board over them, the sign in the shape of a camera (as Sora draws it, parts/home.py DRAWING), what is seen behind the door, and the darkroom (spec.DARKROOM) in the back of the house.
 
 The house over it and the wall with its holes are the row's (look.py House, body); this piece is what stands in the holes, so a change of the studio bakes the studio. The leaf of
 the door changes with the story and is a thing of the town file (tools/map/island/parts/studio.py). The hall behind it is dark on purpose: the light of the day falls through one
@@ -14,7 +14,7 @@ from island import spec
 
 import kit
 
-S = spec.STUDIO
+S, DARK = spec.STUDIO, spec.DARKROOM
 BOARDS = (0.30, 0.24, 0.19)        # the floor and the counter, worn
 INSIDE = (0.27, 0.25, 0.26)        # the walls of the hall: an old dark paper
 
@@ -31,10 +31,11 @@ def door():
 
 
 def cuts():
-    """What the studio cuts out of the block of the house (kit.cut_block): the door through to the hall, the hall and the niches of the windows."""
+    """What the studio cuts out of the block of the house (kit.cut_block): the door through to the hall, the hall, the niches of the windows and the darkroom."""
     H, z0 = S["hall"], S["hall"]["z"][0]
     boxes = [(*S["door"]["u"], -0.5, H["v"][0] + 0.05, z0, S["door"]["h"]), (*H["u"], *H["v"], *H["z"])]
     boxes += [(a, b, -0.5, S["niche"], S["sill"], S["head"]) for a, b in S["windows"]]
+    boxes.append(tuple(e for o, s in zip(DARK["origin"], DARK["size"]) for e in (o, o + s)))
     return [(Matrix.Translation(((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((u1 - u0, v1 - v0, z1 - z0, 1)), 0.0) for u0, u1, v0, v1, z0, z1 in boxes]
 
 
@@ -177,6 +178,132 @@ def dry_pot(b, M, rng):
         b.tube(M["dry"], tip, (tip[0] + 0.07 * math.cos(a + 0.8), tip[1] + 0.07 * math.sin(a + 0.8), tip[2] - 0.05), 0.012, n=4, r2=0.004)      # a withered head
 
 
+# ---------------------------------------------------------------------------------------------------- the darkroom
+def reds(name, light, both=False):
+    """A colour of the darkroom, `light` 0 .. 1. WHY the red is in the paint as well as in the lamp: the light of the sky that every surface of the town takes is blue at night, and
+    no wall keeps it out; on a paint without green and blue it shows as a dim red."""
+    return kit.flat(name, (light, 0.16 * light, 0.12 * light), both=both)
+
+
+def relative(b, M, u, v, z, h, hair, cloth):
+    """One of the family in their photo, simple and painted: `h` from the lower edge to the top of the head, a head as wide as a painted child's drawing makes it. `hair`: "short", "long" or
+    "tails"."""
+    r = 0.030 if h > 0.17 else 0.026
+    top = z + h - r
+    b.quad(M[cloth], [(u - 1.35 * r, v, z), (u + 1.35 * r, v, z), (u + 0.95 * r, v, top - 0.9 * r), (u - 0.95 * r, v, top - 0.9 * r)])
+    if hair == "long":
+        b.quad(M["print_dark"], [(u - 1.12 * r, v - 0.001, top - 1.9 * r), (u + 1.12 * r, v - 0.001, top - 1.9 * r), (u + 1.0 * r, v - 0.001, top + 0.2 * r), (u - 1.0 * r, v - 0.001, top + 0.2 * r)])
+    if hair == "tails":
+        for s in (-1, 1):
+            disc(b, M["print_dark"], u + 1.25 * s * r, v - 0.001, top - 0.15 * r, 0.42 * r)
+    disc(b, M["print_dark"], u, v - 0.001, top + 0.10 * r, 1.05 * r, n=20)
+    disc(b, M["print_pale"], u, v - 0.003, top - 0.12 * r, 0.84 * r, n=20)
+    b.quad(M["print_dark"], [(u - 0.80 * r, v - 0.0065, top + 0.22 * r), (u + 0.80 * r, v - 0.0065, top + 0.22 * r), (u + 0.55 * r, v - 0.0065, top + 0.66 * r), (u - 0.55 * r, v - 0.0065, top + 0.66 * r)])      # the fringe
+    for s in (-1, 1):
+        disc(b, M["print_dark"], u + 0.34 * s * r, v - 0.004, top - 0.12 * r, 0.10 * r, n=8)
+    smile = [(u + r * x, v - 0.007, top - r * y) for x, y in ((-0.26, 0.42), (0.0, 0.56), (0.26, 0.42), (0.0, 0.50))]
+    b.quad(M["print_dark"], smile)
+
+
+def family(b, M):
+    """The old photo of the family of four, framed: the parents behind, the two girls before them, the sea and the lighthouse at their backs."""
+    u, z, size = DARK["photo"]
+    wall = DARK["size"][1] - 0.02
+    k = 0.5 * size
+    b.box(M["dark_wood"], u - k - 0.045, u + k + 0.045, wall - 0.030, wall, z - k - 0.045, z + k + 0.045)
+    b.box(M["dark_pale"], u - k - 0.018, u + k + 0.018, wall - 0.034, wall - 0.030, z - k - 0.018, z + k + 0.018)
+    v = wall - 0.037
+    b.box(M["print_sky"], u - k, u + k, v, wall - 0.034, z - k, z + k)
+    b.box(M["print_mid"], u - k, u + k, v - 0.001, v, z - k, z - 0.10 * size)                               # the sea
+    b.quad(M["print_pale"], [(u + 0.34 * size, v - 0.002, z - 0.10 * size), (u + 0.42 * size, v - 0.002, z - 0.10 * size), (u + 0.40 * size, v - 0.002, z + 0.22 * size), (u + 0.36 * size, v - 0.002, z + 0.22 * size)])
+    disc(b, M["print_dark"], u + 0.38 * size, v - 0.001, z + 0.24 * size, 0.030 * size)
+    foot = z - k
+    relative(b, M, u - 0.050, v - 0.004, foot, 0.245, "short", "print_dark")
+    relative(b, M, u + 0.032, v - 0.005, foot, 0.222, "long", "print_cloth")
+    relative(b, M, u - 0.022, v - 0.013, foot, 0.140, "long", "print_pale")
+    relative(b, M, u + 0.052, v - 0.014, foot, 0.108, "tails", "print_sky")
+
+
+def tray(b, M, u, v, z, print_in):
+    """A developing tray `z` high on the bench: a rim, the bath in it, a sheet of paper in the bath when `print_in`."""
+    a, d, t = 0.20, 0.15, 0.012
+    b.box(M["dark_pale"], u - a, u + a, v - d, v + d, z, z + 0.012)
+    for u0, u1, v0, v1 in ((u - a, u + a, v - d, v - d + t), (u - a, u + a, v + d - t, v + d), (u - a, u - a + t, v - d, v + d), (u + a - t, u + a, v - d, v + d)):
+        b.box(M["dark_pale"], u0, u1, v0, v1, z, z + 0.065)
+    b.box(M["dark_bath"], u - a + t, u + a - t, v - d + t, v + d - t, z + 0.012, z + 0.040)
+    if print_in:
+        b.box(M["dark_paper"], u - 0.09, u + 0.09, v - 0.065, v + 0.065, z + 0.040, z + 0.043)
+        b.box(M["print_mid"], u - 0.075, u + 0.075, v - 0.050, v + 0.050, z + 0.043, z + 0.045)
+
+
+def enlarger(b, M, u, v, z):
+    """The enlarger at the end of the bench: its board, the column, the head with the bellows and the lens."""
+    b.box(M["dark_wood"], u - 0.19, u + 0.19, v - 0.20, v + 0.16, z, z + 0.03)
+    b.box(M["dark_iron"], u - 0.02, u + 0.02, v + 0.09, v + 0.13, z + 0.03, z + 0.74)
+    b.box(M["dark_iron"], u - 0.03, u + 0.03, v - 0.04, v + 0.13, z + 0.50, z + 0.55)
+    b.tube(M["dark_iron"], (u, v - 0.06, z + 0.40), (u, v - 0.06, z + 0.55), 0.045, n=12, r2=0.075)
+    b.tube(M["dark_iron"], (u, v - 0.06, z + 0.55), (u, v - 0.06, z + 0.74), 0.085, n=14)
+    b.tube(M["dark_iron"], (u, v - 0.06, z + 0.74), (u, v - 0.06, z + 0.78), 0.085, n=14, r2=0.04)
+
+
+def drying(b, M):
+    """The line along the bench with the prints that were never taken down, held by clips; none hangs before the family's photo."""
+    (long, _deep, _high), (v, z) = DARK["size"], DARK["line"]
+    b.tube(M["dark_pale"], (0.02, v, z), (long - 0.02, v, z), 0.004, n=5)
+    for k, (u, w, h) in enumerate(((0.22, 0.15, 0.20), (0.48, 0.20, 0.15), (0.76, 0.15, 0.20), (1.02, 0.15, 0.20), (2.16, 0.20, 0.15), (2.42, 0.15, 0.20))):
+        top = z - 0.015
+        b.box(M["dark_paper"], u - w / 2, u + w / 2, v - 0.002, v + 0.002, top - h, top)
+        b.box(M["print_sky"], u - w / 2 + 0.012, u + w / 2 - 0.012, v - 0.004, v - 0.002, top - h + 0.012, top - 0.012)
+        b.box(M["print_mid"], u - w / 2 + 0.012, u + w / 2 - 0.012, v - 0.006, v - 0.004, top - h + 0.012, top - (0.55 + 0.06 * (k % 3)) * h)
+        if k % 2:
+            b.quad(M["print_pale"], [(u - 0.03, v - 0.008, top - 0.62 * h), (u + 0.03, v - 0.008, top - 0.62 * h), (u + 0.004, v - 0.008, top - 0.25 * h), (u - 0.004, v - 0.008, top - 0.25 * h)])
+        else:
+            disc(b, M["print_pale"], u + 0.02, v - 0.006, top - 0.36 * h, 0.022)
+        b.box(M["dark_wood"], u - 0.008, u + 0.008, v - 0.012, v + 0.012, top - 0.02, z + 0.02)
+
+
+def darkroom(house, rng):
+    """The room where their mother developed her photos (spec.DARKROOM), as the red lamp shows it: the bench with its trays and the enlarger, the prints on the line, the family over it, a
+    shelf of boxes, the curtain before its door."""
+    M = dict(wall=reds("wash_dark", 0.50), floor=reds("bench_dark_floor", 0.36), joint=reds("bench_dark_joint", 0.18), dark_wood=reds("bench_dark", 0.30), dark_top=reds("bench_dark_top", 0.36), dark_iron=reds("iron_dark", 0.16),
+             dark_pale=reds("casing_dark_pale", 0.80), dark_paper=reds("casing_dark_paper", 1.0), dark_bath=reds("casing_dark_bath", 0.16), dark_cloth=reds("cloth_dark", 0.22, both=True), glass=reds("lamp_glass_dark", 1.0),
+             print_dark=reds("casing_print_dark", 0.14), print_mid=reds("casing_print_mid", 0.50), print_cloth=reds("casing_print_cloth", 0.62), print_sky=reds("casing_print_sky", 0.84), print_pale=reds("casing_print_pale", 1.0))
+    b = kit.Builder(house.frame @ Matrix.Translation(DARK["origin"]))
+    (long, deep, high), t = DARK["size"], 0.02
+    b.box(M["floor"], 0, long, 0, deep, -0.01, 0.012)                                                     # over the floor of the cut, which has the wall's blue
+    for k in range(1, 13):
+        b.box(M["joint"], 0, long, 0.2 * k - 0.004, 0.2 * k + 0.004, 0.0, 0.014)
+    b.box(M["wall"], 0, long, 0, deep, high - t, high)
+    for u0, u1, v0, v1 in ((0, t, 0, deep), (long - t, long, 0, deep), (0, long, 0, t), (0, long, deep - t, deep)):
+        b.box(M["wall"], u0, u1, v0, v1, 0, high)
+        b.box(M["dark_wood"], u0 - (0 if u0 == 0 else 0.012), u1 + (0 if u1 == long else 0.012), v0 - (0 if v0 == 0 else 0.012), v1 + (0 if v1 == deep else 0.012), 0, 0.10)      # the skirting
+    u0, u1, wide, top = DARK["bench"]
+    front = deep - t - wide
+    b.box(M["dark_top"], u0, u1, front - 0.02, deep - t, top - 0.04, top)
+    for u in (u0 + 0.05, u1 - 0.11):
+        for v in (front + 0.02, deep - 0.12):
+            b.box(M["dark_wood"], u, u + 0.06, v, v + 0.06, 0, top - 0.04)
+    b.box(M["dark_wood"], u0 + 0.05, u1 - 0.05, front + 0.04, deep - 0.06, 0.24, 0.27)                       # the shelf under it, with the bottles of the baths
+    for k, u in enumerate((1.05, 1.22, 1.40, 1.95, 2.12)):
+        b.tube(M["dark_iron" if k % 2 else "dark_top"], (u, front + 0.18, 0.27), (u, front + 0.18, 0.47), 0.055, n=10)
+        b.tube(M["dark_pale"], (u, front + 0.18, 0.47), (u, front + 0.18, 0.53), 0.022, n=8)
+    enlarger(b, M, 0.93, front + 0.32, top)
+    for k, u in enumerate((1.38, 1.82, 2.26)):
+        tray(b, M, u, front + 0.26, top, k == 1)
+    drying(b, M)
+    family(b, M)
+    a, d, h = DARK["lamp"]["at"]                                                                          # the lamp: a round housing on a cord, its glass under it
+    b.tube(M["dark_iron"], (a, d, h + 0.10), (a, d, high - t), 0.008, n=5)
+    b.tube(M["dark_iron"], (a, d, h + 0.04), (a, d, h + 0.13), 0.085, n=14, r2=0.05)
+    b.tube(M["glass"], (a, d, h - 0.07), (a, d, h + 0.04), 0.055, n=14, r2=0.075)
+    b.box(M["dark_wood"], long - t - 0.22, long - t, 0.75, 2.0, 1.45, 1.48)                                 # a shelf of the boxes of paper on the east wall
+    for v, w, tall, tone_ in ((0.90, 0.20, 0.10, "dark_pale"), (0.90, 0.18, 0.18, "dark_top"), (1.22, 0.24, 0.14, "print_mid"), (1.55, 0.18, 0.22, "dark_top"), (1.80, 0.20, 0.09, "dark_pale")):
+        b.box(M[tone_], long - t - 0.19, long - t - 0.02, v - w / 2, v + w / 2, 1.48, 1.48 + tall)
+    b.box(M["dark_wood"], t, t + 0.04, 0.95, 2.05, 2.08, 2.12)                                             # the door on the west wall, behind a curtain that keeps the light out
+    kit.drape(b, M["dark_cloth"], (t + 0.07, 0.98, 2.08), (t + 0.07, 2.02, 2.08), (1.0, 0.0), 2.44, rng, folds=5.0, cols=30, rows=6, depth=0.05)
+    b.objects("darkroom", smooth=("cloth_dark",), moment="A")
+
+
 def build(M, house):
     """The studio's piece, in the frame of its house (look.House)."""
     flat = kit.flat
@@ -200,3 +327,4 @@ def build(M, house):
     camera_sign(b, M)
     dry_pot(b, M, rng)
     b.objects("studio", smooth=("cloth_curtain",), moment="A")
+    darkroom(house, rng)

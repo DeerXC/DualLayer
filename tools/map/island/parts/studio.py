@@ -42,6 +42,18 @@ def turn():
     return math.atan2(t[1], t[0])
 
 
+def in_darkroom(at):
+    """The island's (x, y, z) of a point of the darkroom (spec.DARKROOM, the room's own metres)."""
+    return spot(*(o + a for o, a in zip(spec.DARKROOM["origin"], at)))
+
+
+def safelight():
+    """The red lamp of the darkroom as the town file has a lamp, (x, y, z, range, colour, strength, flicker, the states it is dark in). WHY of the storm's state alone: in the
+    evening the street lamps take all the places that the shader has (render/Lights.h kMaxLamps), and the finale draws the room in the calm night, which has that state."""
+    L = spec.DARKROOM["lamp"]
+    return (*in_darkroom(L["at"]), L["range"], L["colour"], L["strength"], 0.0, ("noon", "evening", "festival"))
+
+
 def red_leaf(shade):
     """The parts of the leaf, its u from the middle with the hinge at -u, its outer side at -v, its z from its foot: under the lock two panels with a
     letter slot over them, over it a pane with its blind drawn and the knob."""

@@ -360,6 +360,14 @@ float3 LampOnSurface(float3 light, float3 tint, float3 albedo)
     return LeanToHue(light, lerp(tint, float3(bright, bright, bright), LAMP_PALER * green), 1.0f);
 }
 
+// Whether a lamp of the colour `tint` keeps its own hue on a surface: a red lamp, its green under a quarter of its red (the darkroom's safelight, DESIGN 5.2; the
+// amber of the town's lamps has 0.6). In the peach of LampOnSurface a red room would be a warm one.
+#define LAMP_RED 0.25f
+bool LampIsRed(float3 tint)
+{
+    return tint.y < LAMP_RED * tint.x;
+}
+
 // How much of the lean of the far distance the sky has at `altitude` (the y of the ray of sight, -1 .. 1): all of it at the horizon and below it, where
 // the far land melts into the sky, falling to none from 0.55 up (about 33 degrees), so that the sky overhead keeps its own colour.
 float SkyHorizonWeight(float altitude)
