@@ -206,6 +206,10 @@ void Window::PlayEscape()
 
 void Window::ClipToClient()
 {
+    if (IsWindowVisible(m_hwnd) == FALSE)
+    {
+        return; // a played run: the pointer stays with the person at the computer
+    }
     RECT client{};
     GetClientRect(m_hwnd, &client);
     POINT corners[2] = {{client.left, client.top}, {client.right, client.bottom}};
@@ -331,6 +335,10 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         }
         break; // WHY not return: DefWindowProc gives the keyboard focus to the window when it becomes active
     case WM_KEYDOWN:
+        if ((lParam & (1 << 30)) != 0) // the key was already down: a held Esc would close one thing after the other
+        {
+            return 0;
+        }
         if (wParam == VK_ESCAPE)
         {
             if (m_captured && !m_escapeQuits)
@@ -350,7 +358,7 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
                 DestroyWindow(hwnd);
             }
         }
-        else if (wParam == VK_F5 && (lParam & (1 << 30)) == 0) // bit 30: the key was already down (auto-repeat)
+        else if (wParam == VK_F5)
         {
             m_reloadKey = true;
         }
