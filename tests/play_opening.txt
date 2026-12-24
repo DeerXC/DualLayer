@@ -14,8 +14,8 @@
 4460 put 4.7 34.8 7.9 4.4 -0.3
 4500 report bed
 4560 tap E
-4910 report carried
-5500 walk build/check/way_foot.txt
+4990 report carried
+5660 walk build/check/way_foot.txt
 6250 report fallen
 6260 walk build/check/way_long.txt
 7550 walk build/check/way_door.txt

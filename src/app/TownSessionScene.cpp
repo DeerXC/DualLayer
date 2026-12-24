@@ -64,8 +64,8 @@ void TownSession::PlayScene(Frame& frame)
     TieLines(frame);
 
     // a short scene of the night (first_return, aerial_saved) is seen before the next photo: the shutter in its first seconds
-    // left it to play on inside that photo. The opening and the ending ask for the camera themselves.
-    const bool sceneOfNight = m_beat.Playing() && !m_opening && m_ending.empty();
+    // left it to play on inside that photo. The opening and the ending say it by their own steps.
+    const bool sceneOfNight = m_beat.HoldsCamera() && !m_opening && m_ending.empty();
     ScenePlay::Input in;
     in.camera.dt = frame.dt;
     in.camera.raiseHeld = frame.raiseHeld;

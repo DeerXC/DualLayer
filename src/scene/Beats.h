@@ -478,6 +478,13 @@ class BeatRun
         return m_sequence != nullptr;
     }
 
+    /// Whether the sequence played waits for the camera itself, raised or its shutter.
+    bool WaitsForCamera() const
+    {
+        return Playing() && std::any_of(m_sequence->steps.begin(), m_sequence->steps.end(), [](const Step& s)
+                                        { return s.wait == Wait::Key && (s.waitName == "aim" || s.waitName == "shutter"); });
+    }
+
     /// One frame of `seconds`, the player in `places`, `keys` pressed in it: every step whose wait holds now is added
     /// to `out`, in order. A step that waits for nothing follows the one before in the same frame; a step that waits
     /// for time counts from the moment the one before was done, so a row of waits adds up to its sum. A key answers

@@ -86,6 +86,29 @@ void TestReal()
     CHECK(BeatPlay::LineSeconds(line.substr(0, 12)) == BeatPlay::kLineSeconds && std::fabs(BeatPlay::LineSeconds(line) - 5.82f) < 0.01f);
 }
 
+/// The scenes of the night keep the camera down; a sequence that waits for the camera must let it up, or nobody passes it.
+void TestCamera()
+{
+    dl::talk::Talks people;
+    dl::beats::Beats beats;
+    std::string error;
+    CHECK(people.Load("data/people.tsv", "data/talk.tsv", error) && beats.Load("data/beats.tsv", people, error));
+    const auto holds = [&](const char* name)
+    {
+        BeatPlay play;
+        const dl::beats::Sequence* sequence = beats.Find(name);
+        CHECK(sequence != nullptr);
+        if (sequence != nullptr)
+        {
+            play.Start(*sequence);
+        }
+        return play.HoldsCamera();
+    };
+    CHECK(!BeatPlay{}.HoldsCamera());
+    CHECK(holds("first_return") && holds("aerial_saved") && holds("sea_watch_saved"));
+    CHECK(!holds("chapter_finale"));
+}
+
 void TestFade()
 {
     dl::talk::Talks people;
@@ -110,6 +133,7 @@ void TestFade()
 int main()
 {
     TestReal();
+    TestCamera();
     TestFade();
     std::printf("beatplay: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

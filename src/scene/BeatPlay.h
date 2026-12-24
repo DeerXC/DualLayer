@@ -43,6 +43,12 @@ class BeatPlay
         return m_run.Playing();
     }
 
+    /// Whether the camera has to stay down while this plays: a scene to be looked at, that asks for no photo itself.
+    bool HoldsCamera() const
+    {
+        return m_run.Playing() && !m_run.WaitsForCamera();
+    }
+
     /// One frame: the places the player stands in and the keys pressed. The steps for the game (things, shots, sounds)
     /// are added to `out` in order.
     void Update(float dt, const std::vector<std::string>& places, const std::vector<std::string>& keys,
