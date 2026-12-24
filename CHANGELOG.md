@@ -575,6 +575,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lighthouse drawn round, with a moulded base, coursed stone, a portal, brackets under the gallery and a copper dome (2026-12-25, DESIGN 6.12, `art/summit/lighthouse.py`)
 - The church's front: a porch with arches and a gable of stars, buttresses, a raking cornice; the bell tower's arched courses, pinnacles and flared roof (2026-12-25, DESIGN 6.12, `art/church/nave.py`, `art/church/tower.py`)
 - No boulder, rock or grass inside the lighthouse, and its gallery and the sky no longer show through the wall of the stair (2026-12-25, DESIGN 7.13, `island/parts/lighthouse.py`)
+- The clear night at the quay nearer its target picture: a thin broken line of light at the foot of the coast, the glow in patches of water that stand as short level dashes at every bearing, denser blue air, a paler horizon, lifted darks and wider lamp pools (2026-12-25; DESIGN 6.3 and 6.6, `shaders/seaglow.hlsli` `SeaLap`, `SeaDashes`, `config/default.ini` [light.clear]).
 
 ## m1-models (done, 2026-11-17)
 

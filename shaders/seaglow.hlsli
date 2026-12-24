@@ -47,14 +47,22 @@ float SeaSpreadPart(float dt)
 #define SEA_BREAK_GAPS 0.55f   // ... where a noise of the crest is under this (a wave laps the wall in pulses, not as one band)
 #define SEA_WASH 3.0f          // the extra light where the broken wave slaps the wall or runs up the beach ...
 #define SEA_WASH_WIDTH 0.4f    // UNITS: metres from the coast: ... falling over this
+#define SEA_LAP_RATE 3.4f      // energy a second where the water laps the foot of a wall or a beach between the breakers ...
+#define SEA_LAP_NEAR 0.15f     // UNITS: metres from the coast: ... whole up to here ...
+#define SEA_LAP_FAR 0.45f      // ... and none from here: a line at the waterline, and no lit water in front of it
+#define SEA_LAP_PIECE 2.6f     // UNITS: metres: the line swells and thins along the coast in pieces this long ...
+#define SEA_LAP_DRIFT 0.25f    // UNITS: metres a second: ... which wander along it
+#define SEA_LAP_EBB 0.35f      // the part of its light left at the ebb of a wave
+#define SEA_LAP_THIN 0.04f     // ... and in its thinnest piece, where the line is all but broken
 #define SEA_TRAIL_RISE 0.3f     // UNITS: seconds: the light behind a crest comes up over about this as its band of foam arrives
-#define SEA_ROLL_LIGHT 1.7f     // the energy of the crests that spill as they run in to the coast, at the coast ...
+#define SEA_ROLL_LIGHT 2.2f     // the energy of the crests that spill as they run in to the coast, at the coast ...
 #define SEA_ROLL_REACH 8.0f     // UNITS: metres from the coast: ... falling by e over this ...
 #define SEA_ROLL_FROM 14.0f     // UNITS: metres: ... and ending from here ...
 #define SEA_ROLL_TO 24.0f       // ... to here (the baked distance ends at 25.5 m)
 #define SEA_ROLL_PIECE 12.0f    // UNITS: metres: the stretches of such a crest that spill, their ends thinning out
 #define SEA_ROLL_CUT 0.4f       // the noise over which a crest spills, seen from above (0 .. 1: higher, fewer and shorter stretches) ...
-#define SEA_ROLL_CUT_LOW 0.55f  // ... and for a low eye: about half the light
+#define SEA_ROLL_CUT_LOW 0.46f  // ... and for a low eye: about two thirds of the light
+#define SEA_ROLL_LOW_BANDS 0.3f // how far a low eye sees those crests as bands (1: whole) and not as their mean light, which the patches cut
 #define SEA_ROLL_BEND 2.2f      // UNITS: radians of phase: how far a slow noise bends the crests, so they are no copies of the coast's line ...
 #define SEA_ROLL_BEND_SIZE 18.0f // UNITS: metres: ... over patches this large
 #define SEA_CAP_LIGHT 1.1f      // the energy of a crest of the swell that spills on the open sea: faint
@@ -141,11 +149,30 @@ float SeaBreakers(float x, float z, float metres, float t)
     return SEA_BREAK_RATE * size * breaks * piece * band * broken * plunge * SeaLuck(x, z, index);
 }
 
+// The water at the foot of the coast, `metres` from it, at the time t, energy a second. A wall has no still water at its foot: each wave of the
+// coast lifts and drops it, breaking or not, so between the breakers a thin line stays lit there. It is brighter as a wave comes in, and
+// swells and thins in pieces that wander along the coast. Lit by the breakers alone the foot of the quay went dark between two sets.
+float SeaLap(float x, float z, float metres, float t)
+{
+    if (metres >= SEA_LAP_FAR)
+    {
+        return 0.0f;
+    }
+    const float drift = t * SEA_LAP_DRIFT;
+    // two sizes of pieces, so that no even row of gaps is seen from above
+    const float noise = 0.6f * CloudNoise((x + drift) / SEA_LAP_PIECE - 3.7f, (z - drift) / SEA_LAP_PIECE + 8.3f) +
+                        0.4f * CloudNoise((x - drift) / (3.7f * SEA_LAP_PIECE) + 5.1f, (z + drift) / (3.7f * SEA_LAP_PIECE) - 2.9f);
+    const float piece = smoothstep(0.37f, 0.55f, noise);
+    const float lift = 0.5f + 0.5f * sin(SeaCoastPhase(metres, t));
+    return SEA_LAP_RATE * (1.0f - smoothstep(SEA_LAP_NEAR, SEA_LAP_FAR, metres)) * lerp(SEA_LAP_THIN, 1.0f, piece) *
+           lerp(SEA_LAP_EBB, 1.0f, lift);
+}
+
 // Every stamp at (x, z) of the water at rest, `metres` from the coast, at the time t: energy a second, in the patches of the plankton.
 // The open sea's crests need no history and are drawn by the water itself (SeaCaps).
 float SeaStamps(float x, float z, float metres, float t)
 {
-    return SeaBreakers(x, z, metres, t) * SeaPatch(x, z);
+    return SeaBreakers(x, z, metres, t) * SeaPatch(x, z) + SeaLap(x, z, metres, t);
 }
 
 // The seconds since the band of foam of the last crest reached the water of the phase `phase` (seawaves.hlsli: the phase of a place
@@ -162,7 +189,7 @@ float SeaSince(float phase, float omega)
 float SeaTrail(float since, float omega, float fade, float shown)
 {
     const float left = max(fade, 0.01f);
-    return lerp(left * omega / 6.2831853f, (1.0f - exp(-since / SEA_TRAIL_RISE)) * exp(-since / left), shown);
+    return lerp(left * left / (left + SEA_TRAIL_RISE) * omega / 6.2831853f, (1.0f - exp(-since / SEA_TRAIL_RISE)) * exp(-since / left), shown);
 }
 
 // The crests that spill as they run in to the coast, at the place at rest (x, z), `metres` from the coast, at the time t: an energy
@@ -170,8 +197,9 @@ float SeaTrail(float since, float omega, float fade, float shown)
 // (SeaCoastPhase) out past those that break (SeaBreakers), so the bands lie along the beach, the quay and the mole, strong near it and
 // thinning out to sea. Stateless: the light behind a crest is written from the time since it passed (SeaTrail). Each crest spills in
 // stretches of its own (a noise of the place, read elsewhere for each crest), more in the patches of the plankton. For a low eye
-// (`high`: SeaFromAbove) about half of those stretches stay dark: seen along the water the bands lie close over each other, and in the
-// basin all of them were a page of even lines.
+// (`high`: SeaFromAbove) about a third of those stretches stay dark: seen along the water the bands lie close over each other, and in the
+// basin all of them were a page of even lines. What is left of the bands is weak for it too (SEA_ROLL_LOW_BANDS): seen from a pier the
+// crests run away from the eye along its sides, and whole bands of them were beams of light on the water, where short dashes are asked (6.6).
 float SeaRollers(float x, float z, float metres, float t, float fade, float along, float high)
 {
     if (metres <= 0.0f || metres >= SEA_ROLL_TO)
@@ -186,7 +214,8 @@ float SeaRollers(float x, float z, float metres, float t, float fade, float alon
     const float cut = lerp(SEA_ROLL_CUT_LOW, SEA_ROLL_CUT, high);
     const float piece = smoothstep(cut, cut + 0.35f, SeaNoise(x / SEA_ROLL_PIECE + index * 5.13f, z / SEA_ROLL_PIECE - index * 2.31f));
     const float reach = exp(-metres / SEA_ROLL_REACH) * (1.0f - smoothstep(SEA_ROLL_FROM, SEA_ROLL_TO, metres));
-    return SEA_ROLL_LIGHT * reach * piece * SeaPatch(x, z) * SeaTrail(since, omega, fade, SeaShown(SEA_COAST_LENGTH, along));
+    return SEA_ROLL_LIGHT * reach * piece * SeaPatch(x, z) *
+           SeaTrail(since, omega, fade, SeaShown(SEA_COAST_LENGTH, along) * lerp(SEA_ROLL_LOW_BANDS, 1.0f, high));
 }
 
 // The crests of the swell (of `height`, `length`, `heading`: seawaves.hlsli SeaWaveOf) that spill on the open sea at (x, z), `metres` from
@@ -241,14 +270,22 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_GLOW_FAR 50.0f      // UNITS: metres: ... and half of it this much farther (SeaGlowAway)
 #define SEA_GLOW_HIGH 4.0f      // ... for an eye high over the sea this many times farther (SeaFromAbove)
 #define SEA_GRAIN_SHARE 0.135f  // the mean of a soft spot over its cell: the sparkles are scaled by its inverse, so the grain's mean is 1
-#define SEA_GRAIN_LOW 0.85f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
-#define SEA_GRAIN_HIGH 0.93f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
+#define SEA_GRAIN_LOW 0.92f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
+#define SEA_GRAIN_HIGH 0.96f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
 #define SEA_FLICKER 7.0f        // UNITS: flashes a second: how often a cell's sparkle moves and draws a new brightness
-#define SEA_UNDER 0.22f         // the soft glow under the surface, a part of the energy read there
+#define SEA_UNDER 0.10f         // the soft glow under the surface, a part of the energy read there
 #define SEA_UNDER_DEPTH 0.35f   // UNITS: metres under the surface: the first read; the second twice as deep, fainter
-#define SEA_HIT 2.0f            // the energy of the flash where a crest of the swell meets a post or a hull ...
-#define SEA_HIT_REACH 0.4f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
-#define SEA_SPILL 2.4f          // the light the lit water throws on a wall or a hull just over it, a part of its own
+#define SEA_DASH_CELL 0.55f     // UNITS: metres: the patches of flat water that hold the glow, about as wide as long: the larger ones ...
+#define SEA_DASH_FINE 0.36f     // UNITS: metres: ... and the smaller ones that fray them
+#define SEA_DASH_PIXELS 3.0f    // the pixels a patch's cell is high on the screen at least: farther the cells grow by octaves
+#define SEA_DASH_CUT 0.660f     // the noise over which there is a patch: a sixth of the water (with a quarter the patches ran together)
+#define SEA_DASH_EDGE 0.06f     // the soft edge of a patch, in the noise's value
+#define SEA_DASH_DRIFT 0.12f    // UNITS: metres a second: the two sizes run apart, so the patches grow, part and close
+#define SEA_STROKE_GAP 0.05f    // the part of the energy left between the patches of the glow for a low eye ...
+#define SEA_STROKE_GATHER 2.8f  // ... and what the energy in a patch is multiplied by (SeaStrokeShare)
+#define SEA_HIT 2.6f            // the energy of the flash where a crest of the swell meets a post or a hull ...
+#define SEA_HIT_REACH 0.6f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
+#define SEA_SPILL 1.8f          // the light the lit water throws on a wall or a hull just over it, a part of its own
 #define SEA_SPILL_RISE 0.18f    // UNITS: metres over the water over which that light falls by e (a twentieth of it half a metre up)
 #define SEA_SPILL_HIT 0.25f    // the part of the flash of a crest meeting a post or a hull that its face takes (a hull is lit at its foot only)
 #define SEA_SPILL_REACH 0.3f    // UNITS: metres: how far in front of a face the water is read (the wash at a wall is within 0.4 m)
@@ -330,11 +367,51 @@ float SeaGlowAway(float away, float high)
 }
 
 // How far an eye `above` metres over the water looks down on the sea, 0 (from the quay) .. 1 (from the heights of the town). A low eye
-// sees the facets of the ripples edge on, and between them no light: the strokes (seawaves.hlsli SeaStrokes). A high eye looks into
+// sees the facets of the ripples edge on, and between them no light: the dashes (SeaDashes). A high eye looks into
 // the water, past the gaps: the bands are whole, and it sees less of the haze that lies on the sea.
 float SeaFromAbove(float above)
 {
     return smoothstep(8.0f, 35.0f, above);
+}
+
+// The noise the patches of the glow are cut from, at (x, z) at the time t, for cells `size` times as large as the nearest: two sizes, the
+// smaller turned by 37 degrees (its cosine and sine 0.8 and 0.6), so that the sides of the cells show in no direction.
+float SeaDashNoise(float x, float z, float t, float size)
+{
+    const float drift = t * SEA_DASH_DRIFT;
+    return 0.65f * CloudNoise((x + drift) / (SEA_DASH_CELL * size) + 3.7f, z / (SEA_DASH_CELL * size) - 9.1f) +
+           0.35f * CloudNoise((0.8f * x - 0.6f * z) / (SEA_DASH_FINE * size) - 8.3f, (0.6f * x + 0.8f * z + drift) / (SEA_DASH_FINE * size) + 2.9f);
+}
+
+// Whether the water at the place at rest (x, z) lies in a patch that holds the glow at the time t, 0 .. 1; a pixel is `along` metres long
+// on the water. The patches are about round and know nothing of the eye: level water seen from h metres over it at a distance d is squeezed
+// by h / d, so a patch stands on the screen as a short level dash at every bearing. Where a cell would be under SEA_DASH_PIXELS high the
+// cells are twice as large, and so on, the two nearest sizes mixed; the mix has less spread than either, which is given back, or fewer
+// patches would be cut halfway between two sizes. Strokes long across the view already, as a lamp's image has them (SeaStrokes), were
+// drawn out a second time by the same squeeze: long bars, tilted wherever the eye looked between their two directions.
+float SeaDashes(float x, float z, float t, float along)
+{
+    const float level = max(log2(max(along, 1.0e-5f) * SEA_DASH_PIXELS / SEA_DASH_CELL), 0.0f);
+    const float low = exp2(floor(level));
+    const float part = level - floor(level);
+    float n = SeaDashNoise(x, z, t, low);
+    if (part > 0.0f)
+    {
+        const float spread = sqrt(part * part + (1.0f - part) * (1.0f - part));
+        n = 0.5f + (lerp(n, SeaDashNoise(x, z, t, 2.0f * low), part) - 0.5f) / spread;
+    }
+    return smoothstep(SEA_DASH_CUT - SEA_DASH_EDGE, SEA_DASH_CUT + SEA_DASH_EDGE, n);
+}
+
+// What the patches make of the energy `metres` from the coast: `stroke` 0 .. 1 (SeaDashes), `high` SeaFromAbove. A low eye sees
+// the light in the flat pieces between the ripples only, and there the light of the gaps round them as well (SEA_STROKE_GATHER; with a
+// sixth of the water in the patches their mean stays under 1, so no light is made): a few bright dashes on dark water. The line at the
+// foot of the coast (SeaLap) is broken water with no ripples to part it: it stays whole.
+float SeaStrokeShare(float stroke, float metres, float high)
+{
+    const float parted = lerp(SEA_STROKE_GAP, SEA_STROKE_GATHER, stroke);
+    const float open = smoothstep(0.5f * SEA_LAP_FAR, 1.5f * SEA_LAP_FAR, metres) * (1.0f - high);
+    return lerp(1.0f, parted, open);
 }
 
 // The flash where a crest of the swell meets something standing in the water: `shallow` metres of water over it under this pixel (the

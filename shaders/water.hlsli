@@ -197,14 +197,12 @@ float SeaHitAt(float2 rest, float metres, float shallow)
     return SeaHit(shallow, since, luck, seaEnergy.x) * touch * smoothstep(0.5, 1.5, metres);
 }
 
-#define SEA_STROKE_GAP 0.12 // the part of the glow's energy between the strokes
-
 // The glow of the sea from inside (seaglow.hlsli, DESIGN 6.6) at the place at rest `rest`, seen along v, `footprint` metres a pixel,
 // `metres` from the coast, over `shallow` metres of water above what stands in it (the depth behind the water): the energy there with
 // the grain of its sparkles, the energy read under the surface along the view (it slides against the surface as the eye moves: a glow
 // in the water, not on it), the flash where the last crest of the swell met a post or a hull (SeaHitAt), and the crests that spill
-// off the coast (SeaRollers) and on the open sea (SeaCaps); for a low eye the light near the coast gathered into the strokes of
-// the sea (SeaStrokes, `foot` the pixel's SeaFootprint; SeaFromAbove); fainter `away` metres from the eye (SeaGlowAway).
+// off the coast (SeaRollers) and on the open sea (SeaCaps); for a low eye the light near the coast gathered into the patches of
+// flat water (SeaDashes, `foot` the pixel's SeaFootprint; SeaFromAbove); fainter `away` metres from the eye (SeaGlowAway).
 float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow, float away, float4 foot)
 {
     const float lean = 1.0 / max(v.y, 0.2); // metres along the water a metre down, as a part of v's own
@@ -216,7 +214,7 @@ float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float sha
     float energy = SeaEnergyAt(rest) + hit + SeaRollers(rest.x, rest.y, metres, time, seaEnergy.x, foot.w, high);
     if (energy > 0.0)
     {
-        energy *= lerp(lerp(SEA_STROKE_GAP, 1.0, high), 1.0, SeaStrokes(rest.x, rest.y, time, foot));
+        energy *= SeaStrokeShare(SeaDashes(rest.x, rest.y, time, foot.w), metres, high);
     }
     energy += caps;
     return SeaGlowLight(energy * seaEnergy.y, SeaGrain(rest.x, rest.y, time, footprint), under * seaEnergy.y, seaGlow.rgb) * SeaGlowAway(away, high);
