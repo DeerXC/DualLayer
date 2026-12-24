@@ -412,6 +412,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Nagi moves small and quiet: run, sprint, walk, start, stop, turn and leap keyed anew, the head over the line of the feet, no sway (2026-12-24, DESIGN 6.7; ARCHITECTURE, Clips)
 - The stair's thread in the story: N4, Gou, the clues, and the pushed block kept in the save; played by `tools/check.ps1` (2026-12-24, DESIGN 8.10, `tests/play_stair.txt`).
 - The finale at the studio's door and the ending, played to the title: fixed shots by name, the calm on foot, the last photo taken from the screen; the lighthouse can be entered and its gallery reached on foot (2026-12-24, DESIGN 5.2, 5.4, `data/ending.tsv`, `tests/play_ending.txt`).
+- E4 placed and taken; the finale's door is the arch of the house on the west quay that becomes the studio (2026-12-24, DESIGN 3.13, 5.2, `data/ending.tsv`).
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 - A keyed landing at rest, a way down for each leap, the stop, the turn and both jumps keyed again (2026-12-23; DESIGN 6.7, ARCHITECTURE Skinned characters, `data/motion/player.toml`, `player.graph`).
