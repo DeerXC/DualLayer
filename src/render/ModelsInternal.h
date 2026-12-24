@@ -45,6 +45,7 @@ constexpr char kRainDropsShaderPath[] = "shaders/rain_drops.hlsl";
 constexpr char kSeaEnergyShaderPath[] = "shaders/seaenergy.hlsl";
 /// The energy of the glowing sea (render/SeaEnergy.h): one half float a texel.
 constexpr DXGI_FORMAT kSeaEnergyFormat = DXGI_FORMAT_R16_FLOAT;
+constexpr float kRadiansPerDegree = 0.017453293f;
 inline constexpr int kDetailLevels[] = {8, 16, 32, 64};
 constexpr float kShadowHalfDepth =
     160.0f; // UNITS: metres: the shadow box reaches this far toward the light and away from it

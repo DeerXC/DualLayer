@@ -186,30 +186,47 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     return picture;
 }
 
-// The frame constants of a picture, from its set of light (render/LightingSet.h) and [lighting].
+// The frame constants of a picture, from its set of light (render/LightingSet.h) and [lighting], subject by subject.
+// WHY some colours are divided by the exposure (the rim of a cloud, the glow of the sea, the sea's own colours): the grade
+// multiplies every colour by it, so what the config names as a colour of the screen has to be divided by it first.
 Models::FrameConstants Models::MakeFrame(const Picture& picture) const
 {
     const LightingSet& light = LightingOf(picture.scenery);
-    const XMFLOAT3& right = picture.right;
     const XMFLOAT3& up = picture.up;
-    const XMFLOAT3& forward = picture.forward;
-    const bool wantShadow = picture.wantShadow;
-    const ShadowFit& fit = picture.fit;
     FrameConstants frame{};
     XMStoreFloat4x4(&frame.viewProjection, picture.view * picture.projection);
     frame.eye = picture.eye;
     frame.time = m_time;
     XMStoreFloat3(&frame.toLight,
                   XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
+    // constants of the shaders that no set changes: the light of the shade whole, no tint and no weathering of the stone
     frame.ambient = 1.0f;
+    frame.tint = XMFLOAT3(1.0f, 1.0f, 1.0f);
+    frame.weathering = 0.0f;
     frame.lightColor =
         XMFLOAT3(light.sunColour[0] * light.sun, light.sunColour[1] * light.sun, light.sunColour[2] * light.sun);
+    SetSkyFields(frame, picture, light);
+    SetShadowFields(frame, picture);
+    SetStyleFields(frame, picture, light); // after the sky: the rain thickens the fog that SetSkyFields wrote
+    SetSeaFields(frame, picture, light);
+    // the windows of the moment (6.11): the share lit and their light
+    frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
+                             light.windowColour[2] * light.windowGlow, light.windows);
+    // the grade of this picture in the last pass (its alpha: render/Grade.h); the wind in its plants (6.13)
+    frame.gradeMoment = XMFLOAT4(static_cast<float>(picture.grade), light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / picture.height, m_grassQuality);
+    return frame;
+}
+
+// The sky, the light it gives the shade, and the fog (6.3).
+void Models::SetSkyFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const
+{
+    const XMFLOAT3& right = picture.right;
+    const XMFLOAT3& up = picture.up;
+    const XMFLOAT3& forward = picture.forward;
     frame.skyBand = XMFLOAT4(light.skyBand, light.skyCloudLight, m_lighting.dampDepth, light.fogStart);
     // the horizon of the sky's gradient
     frame.fogColor = XMFLOAT3(light.horizon[0], light.horizon[1], light.horizon[2]);
     frame.fogDensity = light.fog;
-    frame.tint = XMFLOAT3(1.0f, 1.0f, 1.0f); // the town has its own colours: no stone tint
-    frame.weathering = 0.0f;
     // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
     const SkyLightColours sky =
         SkyLightOf(light.skyTop, light.bounce, light.skyLight, light.skyLightHue, light.skyLightHueFlat);
@@ -221,9 +238,21 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, m_seaLevel + m_lighting.dampFrom);
     frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, light.sunHalo);
     frame.skyZenith = XMFLOAT4(light.skyTop[0], light.skyTop[1], light.skyTop[2], light.skyCloudShade);
-    // the shadow: only in the moment drawn on its own
+    // the stars and the clouds of the set
+    frame.stars = light.stars;
+    frame.skyClouds = light.skyClouds;
+    frame.skyCover = light.skyCloudCover;
+    // the rim of a cumulus over the exposure: a coral stays a coral instead of going to the grey of a light over the knee
+    frame.cloudRim = XMFLOAT4(light.skyCloudRim[0] / m_lighting.exposure, light.skyCloudRim[1] / m_lighting.exposure,
+                              light.skyCloudRim[2] / m_lighting.exposure, light.fogSky);
+}
+
+// The shadow map of the sun or the moon; its strength is 0 for a picture whose map was not drawn.
+void Models::SetShadowFields(FrameConstants& frame, const Picture& picture) const
+{
+    const ShadowFit& fit = picture.fit;
     const float texel = 1.0f / static_cast<float>(m_shadowSize > 0 ? m_shadowSize : 1);
-    if (wantShadow)
+    if (picture.wantShadow)
     {
         std::memcpy(&frame.lightViewProj, fit.viewProj, sizeof(fit.viewProj));
     }
@@ -231,13 +260,18 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     {
         XMStoreFloat4x4(&frame.lightViewProj, XMMatrixTranslation(0.0f, 0.0f, 0.0f)); // (the shader does not look at it)
     }
-    const float depthBias = wantShadow ? m_lighting.shadowBias * fit.texelWorld / fit.depthRange : 0.0f;
-    const float normalOffset = wantShadow ? m_lighting.shadowNormal * fit.texelWorld : 0.0f;
+    const float depthBias = picture.wantShadow ? m_lighting.shadowBias * fit.texelWorld / fit.depthRange : 0.0f;
+    const float normalOffset = picture.wantShadow ? m_lighting.shadowNormal * fit.texelWorld : 0.0f;
     frame.shadow = XMFLOAT4(texel, depthBias, normalOffset, picture.shadowOn ? m_lighting.shadowStrength : 0.0f);
+}
+
+// The style of the light of this set (render/LightingSettings.h; the debug view "plain" leaves it out), the contact shadow and
+// the rain's wet look.
+void Models::SetStyleFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const
+{
     frame.grade =
         XMFLOAT4(m_lighting.exposure, m_lighting.knee, static_cast<float>(m_debugView),
                  picture.scenery.state == scene::kStateStorm ? 1.0f : 0.0f); // the colours after the storm (StormLook)
-    // the style of the light of this set (render/LightingSettings.h); the debug view "plain" leaves it out
     const StyleConstants style = MakeStyle(m_lighting, light, m_debugView == kDebugViewPlain);
     std::memcpy(&frame.grade2, style.grade2, sizeof(style.grade2));
     std::memcpy(&frame.styleLight, style.light, sizeof(style.light));
@@ -246,6 +280,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     std::memcpy(&frame.styleMore, style.more, sizeof(style.more));
     std::memcpy(&frame.styleToon, style.toon, sizeof(style.toon));
     std::memcpy(&frame.styleArt, style.art, sizeof(style.art));
+    frame.nightBlue = XMFLOAT4(style.night);
     // the contact shadow under the traveller's feet (6.7): its radius is 0 when no figure is drawn, so the shader skips it
     frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f && !m_inPhoto ? m_lighting.contactRadius : 0.0f);
     std::memcpy(&frame.contactShape, style.contact, sizeof(style.contact));
@@ -276,43 +311,33 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.styleMore.w = wet.overcast;
     frame.fogDensity *= wet.fogScale;
     frame.styleMore.x = light.fogMost;
-    // the sky of the look (6.3): the stars and the clouds of the set
-    frame.stars = light.stars;
-    frame.skyClouds = light.skyClouds;
-    frame.skyCover = light.skyCloudCover;
-    // the rim of a cumulus with an exposure of its own (6.3): divided by the frame's, it reaches the grade as the colour the set
-    // names, and a coral stays a coral instead of going to the grey of a light over the knee
-    frame.cloudRim = XMFLOAT4(light.skyCloudRim[0] / m_lighting.exposure, light.skyCloudRim[1] / m_lighting.exposure,
-                              light.skyCloudRim[2] / m_lighting.exposure, light.fogSky);
-    // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
-    // a bare glitter of the light, without the lamps' images and the crests of the open sea
+}
+
+// The sea (6.6): its waves, the images of the lights on it, its own colours and its glow.
+void Models::SetSeaFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const
+{
+    // the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps a bare glitter of the light,
+    // without the lamps' images and the crests of the open sea
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
-    // the waves of the sea (6.6): the ripples, and the swell that moves the sea's grid (shaders/seawaves.hlsli)
-    frame.sea = XMFLOAT4(light.sea, light.swell[0], light.swell[1], light.swell[2] * 0.017453293f);
-    frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, light.wind * 0.017453293f, m_seaLevel);
-    // the glow of the sea from inside (6.6), over the exposure as the rim of the clouds, and where the map of the shore lies;
-    // the plain view has none, nor a frame whose energy did not step (StepSeaGlow)
+    // the ripples, and the swell that moves the sea's grid (shaders/seawaves.hlsli)
+    frame.sea = XMFLOAT4(light.sea, light.swell[0], light.swell[1], light.swell[2] * kRadiansPerDegree);
+    frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, light.wind * kRadiansPerDegree, m_seaLevel);
+    // the glow of the sea from inside, over the exposure, and where the map of the shore lies; the plain view has none, nor a
+    // frame whose energy did not step (StepSeaGlow)
     const float glow = plainWater || !m_seaEnergyLive ? 0.0f : light.seaGlow / m_lighting.exposure;
     frame.seaGlow = XMFLOAT4(light.seaGlowColour[0] * glow, light.seaGlowColour[1] * glow, light.seaGlowColour[2] * glow,
                              m_shoreByte);
     frame.shoreMap = m_shorePlace;
-    // the sea's own colours (6.6: light seen steeply, deep toward the horizon), over the exposure as the glow
+    // the sea's own colours (light seen steeply, deep toward the horizon), over the exposure as the glow
     const float exposure = m_lighting.exposure;
     frame.seaDeep = XMFLOAT4(light.seaDeep[0] / exposure, light.seaDeep[1] / exposure, light.seaDeep[2] / exposure,
                              plainWater ? 0.0f : light.seaCrests);
     frame.seaShallow = XMFLOAT4(light.seaShallow[0] / exposure, light.seaShallow[1] / exposure, light.seaShallow[2] / exposure, light.seaFoam);
-    frame.nightBlue = XMFLOAT4(style.night);
     // the fade of the glowing sea's energy (ModelsSeaGlow.cpp StepSeaGlow; the energy lies over the shore map)
     // as the lights of the island go out (5.1 beat 4) the same energy counts for more: the glow grows wider and fainter crests show, and
     // its brightest keeps the colour of the set
     const float dark = std::max(LightsOutOf(picture.scenery), 0.0f);
     frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, m_surge, 0.0f);
-    // the windows of the moment (6.11): the share lit and their light
-    frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
-                             light.windowColour[2] * light.windowGlow, light.windows);
-    // the grade of this picture in the last pass (its alpha: render/Grade.h); the wind in its plants (6.13)
-    frame.gradeMoment = XMFLOAT4(static_cast<float>(picture.grade), light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / picture.height, m_grassQuality);
-    return frame;
 }
 
 bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame)

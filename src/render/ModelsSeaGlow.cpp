@@ -102,7 +102,7 @@ void Models::StepSeaGlow(ID3D11DeviceContext* context)
     m_seaStepSeconds = 0.0f;
     SeaStepConstants step{};
     step.step = XMFLOAT4(m_seaGrid.texel, SeaEnergyKeep(dt, light.seaGlowFade), dt, m_shoreByte);
-    step.swell = XMFLOAT4(light.swell[2] * 0.017453293f, m_time, 0.0f, 0.0f);
+    step.swell = XMFLOAT4(light.swell[2] * kRadiansPerDegree, m_time, 0.0f, 0.0f);
     step.shore = m_shorePlace;
     const float stir = SeaStirEnergy(m_stirFeet.y, m_seaLevel, m_stirSpeed, dt, m_stirWasIn);
     m_stirWasIn = SeaStirIn(m_stirFeet.y, m_seaLevel);

@@ -502,6 +502,11 @@ class Models
     Picture BeginPicture(const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
                          const DirectX::XMFLOAT3& eye, const scene::Scenery& scenery, int grade) const;
     FrameConstants MakeFrame(const Picture& picture) const;
+    // the fields of one subject each (`light`: the set of the picture)
+    void SetSkyFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const;
+    void SetShadowFields(FrameConstants& frame, const Picture& picture) const;
+    void SetStyleFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const;
+    void SetSeaFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const;
     bool WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame);
     void DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
                    const Frustum* frustum = nullptr, int* triangles = nullptr);
