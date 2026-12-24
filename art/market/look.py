@@ -39,7 +39,7 @@ STALL_W = PlanHouse("stall_w", plan.HOUSES["stall_w"], (0.88, 0.70, 0.58), (0.50
                     [("front", "door", 1.0, 0), ("front", "window", -1.6, 0), ("front", "window", -1.6, 1), ("front", "window", 1.0, 1),
                      ("end0", "store", 0.30, "square"), ("end0", "window", 0.0, 0), ("end0", "window", 0.0, 1),
                      ("end1", "window", 0.0, 1), ("back", "window", -1.4, 1), ("back", "window", 1.4, 1)],
-                    boxes=(1,), lamp=("end0", -0.95, "square"))
+                    boxes=(1, 5), lamp=("end0", -0.95, "square"), streets=dict(end0="square"))
 # the stall stair's east house: its front along the stair (west), the door at the pad; its south end toward the square, its back on the orchard; a pale
 # ochre lime, the doors and shutters a cool grey blue (6.12: a cool trim on a warm wall)
 STALL_E = PlanHouse("stall_e", plan.HOUSES["stall_e"], (0.92, 0.82, 0.62), (0.50, 0.58, 0.68), 59,

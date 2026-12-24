@@ -582,6 +582,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lock keeper's hut reads as the fish shop: a wooden fish over the water side of its corner, a striped awning on one pole, a bench of fish on ice (2026-12-25, DESIGN 6.5, `spec.HUT`, `island/parts/fish_shop.py`)
 - The net loft: a hoist with a gathered net and a pennant over its ridge, painted floats along the nets and by the door, a lantern (2026-12-25, DESIGN 6.5, `spec.LOFT`, `island/parts/roofs.py`)
 - What hung between a walking body and the camera behind it is raised: the nets over the lane and the mule road, drawn as nets, and three wall lamps of the quay; the audit of sense lists such things over the ways (2026-12-25, DESIGN 7.10, `island/sense.py` view)
+- The blank walls beside the stall stair: the end of the market hall has string courses, two blind arches and a stain, the stall house stands its base course on the square with a box of flowers under its window (2026-12-25, DESIGN 6.12, `art/market/hall.py` free_end, `art/market/look.py` stall_w)
 
 ## m1-models (done, 2026-11-17)
 

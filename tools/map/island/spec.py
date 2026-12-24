@@ -132,7 +132,8 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
              # the blank ends of the buildings that stand free over a lower neighbour (kit.free_end), seen from a square or a stair. u along the end from its middle, as seen from
              # outside; heights over the building's foot (the quay, the square). `course`: string courses, `window`: (u, the upper floor) of a true window with the shutters of the
              # front, `arches`: blind round arches (u, sill, springing, width), `stain`: (u, top, half its width, how far down) of the one large calm stain under the eave
-             free_ends=dict(quay_pier=dict(course=(3.7, 6.85, 10.05), window=((-1.35, 1),), arches=((0.0, 10.55, 11.35, 0.95),), stain=(-3.0, 10.0, 1.15, 2.6))))
+             free_ends=dict(quay_pier=dict(course=(3.7, 6.85, 10.05), window=((-1.35, 1),), arches=((0.0, 10.55, 11.35, 0.95),), stain=(-3.0, 10.0, 1.15, 2.6)),
+                            hall=dict(course=(3.6, 7.7), window=(), arches=((-1.55, 4.55, 5.95, 1.05), (1.35, 4.55, 5.95, 1.05)), stain=(-0.2, 7.6, 0.9, 1.9))))
 # The hand-made buildings of the quay (art/harbour, DESIGN 6.12) in the plain houses' colours, west to east along the quay, so that neighbours differ by
 # hue or value (6.2) and the quay's values spread: (wall, roof, trim) as indices into PLAIN walls, roofs and trims, and whether its windows have shutters
 # (6.12: on some buildings only). Roof None: a roof that is walked (lots.QUAY_ROW walk, the sheds), which stays flat. Every other roof is pitched at

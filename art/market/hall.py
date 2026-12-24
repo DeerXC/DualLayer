@@ -78,6 +78,15 @@ class Hall:
         self.roof, self.turret = spec.HALL["roof"], spec.HALL["turret"]
 
 
+def free_end(Mm, h, moment):
+    """The east end of the hall over the stall stair (spec.PLAIN["free_ends"]): it looks on the stair and has no window, since the upper hall's stack of forms stands against it."""
+    b = kit.Builder(h.frame @ Matrix.Translation((h.w / 2, h.d / 2, h.sq)) @ Matrix.Rotation(math.pi / 2, 4, "Z"))
+    wash = WASH if moment == "A" else kit.faded(WASH)
+    M = dict(Mm, course=Mm["tone"], sill=Mm["stone"], **kit.end_materials("hall_" + moment, wash))
+    kit.free_end(b, M, -h.d / 2, h.d / 2, spec.PLAIN["free_ends"]["hall"], random.Random(17))
+    b.objects("hall_end_" + moment, moment=moment)
+
+
 def body(Mm, h, moment):
     """The arcade's storey as one block to the upper floor: the passage cut through to the door at its back, a round head over the arch (a recess, the
     lintel's solid is behind it) and the tall windows."""
@@ -453,6 +462,7 @@ def build():
         rng = random.Random(41)
         Mm = materials(moment)
         body(Mm, h, moment)
+        free_end(Mm, h, moment)
         b = kit.Builder(h.frame)
         arcade(b, Mm, h, moment, rng)
         loggia(b, Mm, h, moment)

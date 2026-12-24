@@ -29,11 +29,13 @@ class PlanHouse:
     a list of (face, kind, u, level) with kind 'window', 'door' or 'store' (a wide door of planks), level the floor over the pad it opens from (0: the pad)
     or 'square' (the threshold on the market square, spec.SQUARE_Z); `boxes`: the windows that carry a box of geraniums in A (their index in `openings`);
     `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level; `tile` the roof's colour (None: the harbour's terracotta, kit.TERRACOTTA);
+    `streets`: {face: level} of a face whose street lies under the pad (the square): its base course stands on that street and a string course marks the pad;
     `dormers`: the u of each dormer on the front and the back slopes (dormer_places); `shutters`: whether its windows have shutters."""
 
-    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B"), tile=None, dormers=(), shutters=True):
+    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B"), tile=None, dormers=(), shutters=True, streets=None):
         self.tag, self.wash, self.trim, self.seed, self.moments = tag, wash, trim, seed, moments
         self.openings, self.boxes, self.lamp, self.tile, self.dormers, self.shutters = openings, boxes, lamp, tile, dormers, shutters
+        self.streets = streets or {}
         self.w, self.d = p["w"], p["d"]
         self.foot, self.pad, self.eave, self.ridge, self.over = p["foot"], p["pad"], p["eave"], p["ridge"], p["over"]
         self.chimney = p["chimney"]                                       # None: the plan's has none
@@ -163,7 +165,10 @@ def bands(b, Mm, house, face, length, top=None, doors=()):
     a, c = -length / 2, length / 2
     B, C, Q = P["base"], P["course"], P["quoin"]
     head = house.eave if top is None else top
-    kit.base_course(b, Mm["base"], a - B["out"], c + B["out"], B["out"], house.foot - 0.3, house.pad + B["h"], doors)
+    street = house.floor(house.streets[face]) if face in house.streets else house.pad
+    kit.base_course(b, Mm["base"], a - B["out"], c + B["out"], B["out"], house.foot - 0.3, street + B["h"], doors)
+    if street < house.pad:                                                  # (a base course of 3.7 m up to the pad read as a blank brown wall over the square)
+        b.box(Mm["course"], a - C["out"], c + C["out"], -C["out"], 0.0, house.pad - C["h"] / 2, house.pad + C["h"] / 2)
     for level in range(1, house.storeys):
         z = house.floor(level)
         if z + C["h"] < head:
