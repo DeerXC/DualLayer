@@ -1,6 +1,6 @@
 // TownBake.h - TownData turned into triangles (scene/Town.h): the solid of the island (BuildMesh) and the drawn
 // batches (Bake): the base and the props of each prop state, both sides of each polygon, the smooth normals
-// of the ground, the painted materials, the colours of both moments and the art meshes. Part of scene/Town.h, which
+// of the ground, the painted materials, the colours before the storm and of the storm night, and the art meshes. Part of scene/Town.h, which
 // includes it at its end; the doc comments are on the declarations in the class.
 #pragma once
 

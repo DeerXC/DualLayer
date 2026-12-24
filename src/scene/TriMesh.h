@@ -12,7 +12,7 @@
 //            rounding of the triangle maths, and tests/test_trimesh.cpp compares with a search of every triangle.
 // Collision: PushOut moves a ball out of the triangles near it, as the ground does (scene/TriMath.h): the
 //            closest point on each triangle, a few rounds. A triangle has no inside: a ball is pushed out to the side
-//            its centre is on, so a surface is solid from both sides. The walking body (scene/Player.h SetMeshes) uses
+//            its centre is on, so a surface is solid from both sides. The walking body (scene/Player.h SetTown) uses
 //            it like any other solid.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.

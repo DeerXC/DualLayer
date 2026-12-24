@@ -41,7 +41,7 @@ inline constexpr unsigned kStorm = StateBit(kStateStorm);
 inline constexpr unsigned kNoon = StateBit(kStateNoon);
 inline constexpr unsigned kFestival = StateBit(kStateFestival);
 inline constexpr unsigned kAllStates = kEvening | kStorm | kNoon | kFestival;
-inline constexpr unsigned kIntact = kNoon | kEvening | kFestival; ///< the town before the storm (what stands in A)
+inline constexpr unsigned kIntact = kNoon | kEvening | kFestival; ///< the town before the storm
 
 // ---- the two nights (docs/DESIGN.md 8.8): what the storm left depends on the aerial. A polygon of the town that is in
 // one of them only has the bit of that night in its mask in the place of kStorm (town file version 31). No picture and no
@@ -94,7 +94,7 @@ inline constexpr float kMatLamp =
 inline constexpr float kMatSea =
     4.0f; ///< the sea (docs/DESIGN.md 6.6): drawn after everything solid, over a copy of the picture; its `glow` is how opaque it is
 inline constexpr float kMatHalo =
-    7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.10)
+    7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.3)
 inline constexpr float kMatHaloOver = 8.0f; ///< a halo that also covers what is behind it: the lighthouse, whose glow stands on the sky
 
 constexpr bool IsSea(float checker)

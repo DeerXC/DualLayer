@@ -1,3 +1,7 @@
+// TownPlayer.h - the camera of the walking player kept out of the walls of the town: how far behind its pivot it can
+// stand (docs/DESIGN.md 3.7; the follow camera itself is scene/FollowCamera.h).
+// Plain maths, no Windows, no Direct3D: tested without a window (tests/test_town_player.cpp).
+// UNITS: metres. Space: left-handed, +Y up.
 #pragma once
 
 #include "scene/Player.h"

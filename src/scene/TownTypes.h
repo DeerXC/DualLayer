@@ -8,6 +8,7 @@
 #include "scene/SceneData.h"
 #include "scene/TriMesh.h"
 
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -54,8 +55,6 @@ struct Street
     std::vector<Vec3> line; ///< its middle line, on its surface
 };
 
-/// One box of a thing that changes (scene/Things.h): solid and drawn in the prop states of `states` while the thing is
-/// in `state`.
 /// One part of the look of a box (tools/map/island/parts/looks.py): a cube, a sphere or a cylinder in the frame of the box.
 struct ThingPart
 {
@@ -68,6 +67,8 @@ struct ThingPart
     float glow = 0.0f;
 };
 
+/// One box of a thing that changes (scene/Things.h): solid and drawn in the prop states of `states` while the thing is
+/// in `state`.
 struct ThingBox
 {
     std::uint8_t state = 0;  ///< 0 shut, 1 open
@@ -87,12 +88,12 @@ enum class Verb : std::uint8_t
     Push = 1, ///< a crate: it moves
     Take = 2, ///< picks up the held thing (ThingDef::item); needs empty hands
     Give = 3, ///< hands the held thing over (needs ThingDef::item): the thing opens
-    Read = 4, ///< a mark: its text is read, in the moment its boxes are in; nothing changes
+    Read = 4, ///< a mark: its text is read, in the prop states its boxes are in; nothing changes
 };
 
 inline constexpr int kVerbCount = 5;
 
-/// A thing that changes: E at its handle in A opens it, in A and (by the causal rule) in B.
+/// A thing that changes: E at its handle before the storm opens it, in those states and (by the causal rule) in the storm night.
 struct ThingDef
 {
     std::string name;
@@ -106,7 +107,8 @@ struct ThingDef
     std::vector<ThingBox> boxes;
 };
 
-/// A framed shot (version 17): where the camera stands and the point it looks at.
+/// A framed shot (version 17): where the camera stands and the point it looks at. The map tool writes none: the shots of
+/// the scenes are rows of data/opening.tsv and data/ending.tsv (scene/BeatPlaces.h).
 struct Shot
 {
     std::string name;
