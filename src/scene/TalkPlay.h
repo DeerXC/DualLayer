@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,13 @@ inline constexpr float kReach = 1.9f;  ///< UNITS: metres on the ground between 
 inline constexpr float kLeave = 3.5f;  ///< UNITS: metres at which the talk is over: farther than kReach, so a step aside keeps it
 inline constexpr float kStorey = 1.2f; ///< UNITS: metres of height between the feet that still count as the same floor
 inline constexpr float kFade = 0.15f;  ///< UNITS: seconds
+
+/// An entry and the line of it that is said.
+struct Said
+{
+    Entry entry;
+    std::size_t line = 0;
+};
 
 class TalkPlay
 {
@@ -61,9 +69,8 @@ class TalkPlay
         {
             return false;
         }
-        m_entry = *entry;
-        m_line = 0;
-        m_waits = false;
+        m_now = {*entry, 0};
+        m_later.reset();
         m_at = stand::BodyOf(with);
         m_moment = moment;
         m_running = true;
@@ -77,22 +84,19 @@ class TalkPlay
         {
             return;
         }
-        if (m_line + 1 < m_entry.lines.size())
+        if (!OnLastLine())
         {
-            ++m_line;
+            ++m_now.line;
             return;
         }
-        const Entry* more = Finish(talks, day);
-        if (more != nullptr)
+        if (const Entry* more = NoteAndGoOn(talks, day))
         {
-            m_entry = *more;
-            m_line = 0;
+            m_now = {*more, 0};
         }
-        else if (m_waits)
+        else if (m_later)
         {
-            m_entry = m_cut;
-            m_line = m_cutLine;
-            m_waits = false;
+            m_now = *m_later;
+            m_later.reset();
         }
         else
         {
@@ -103,29 +107,23 @@ class TalkPlay
     /// `photo` is shown to the other person. False, nothing changed, when no talk runs or nothing is said to it.
     bool Show(const Talks& talks, day::Day& day, const std::string& photo)
     {
-        const Entry* answer = m_running ? talks.Answer(m_entry.person, day, m_moment, photo) : nullptr;
+        const Entry* answer = m_running ? talks.Answer(m_now.entry.person, day, m_moment, photo) : nullptr;
         if (answer == nullptr)
         {
             return false;
         }
-        const Entry said = *answer;
-        if (m_line + 1 < m_entry.lines.size())
+        if (!OnLastLine())
         {
-            if (!m_waits) // else this is an answer cut short by another photo: what the first one cut is still kept
+            if (!m_later) // else this is an answer cut short by another photo: what the first one cut is still kept
             {
-                m_cut = m_entry;
-                m_cutLine = m_line;
-                m_waits = true;
+                m_later = m_now;
             }
         }
-        else if (const Entry* more = Finish(talks, day))
+        else if (const Entry* more = NoteAndGoOn(talks, day))
         {
-            m_cut = *more;
-            m_cutLine = 0;
-            m_waits = true;
+            m_later = Said{*more, 0};
         }
-        m_entry = said;
-        m_line = 0;
+        m_now = {*answer, 0};
         return true;
     }
 
@@ -146,7 +144,7 @@ class TalkPlay
     /// The person of the talk, and where they stand.
     const std::string& With() const
     {
-        return m_entry.person;
+        return m_now.entry.person;
     }
     const Vec3& At() const
     {
@@ -155,7 +153,7 @@ class TalkPlay
     /// The line on the screen, nullptr when nothing is left to be seen; Alpha 0 .. 1 of it.
     const Line* Shown() const
     {
-        return m_alpha > 0.0f && m_line < m_entry.lines.size() ? &m_entry.lines[m_line] : nullptr;
+        return m_alpha > 0.0f && m_now.line < m_now.entry.lines.size() ? &m_now.entry.lines[m_now.line] : nullptr;
     }
     float Alpha() const
     {
@@ -163,23 +161,25 @@ class TalkPlay
     }
 
   private:
-    Entry m_entry;
-    std::size_t m_line = 0;
-    Entry m_cut; ///< the entry a photo cut short, taken up again at m_cutLine while m_waits
-    std::size_t m_cutLine = 0;
-    bool m_waits = false;
+    Said m_now;
+    std::optional<Said> m_later; ///< what the talk takes up after the answer to a photo: the entry it cut short, or what follows
     Vec3 m_at{};
     day::Moment m_moment = day::Moment::Noon;
     bool m_running = false;
     float m_alpha = 0.0f;
 
-    /// The entry said to its end is noted; what the person goes on with by itself after a first meeting, if anything.
-    const Entry* Finish(const Talks& talks, day::Day& day) const
+    bool OnLastLine() const
     {
-        Apply(m_entry, day, m_moment);
-        const bool first = std::any_of(m_entry.when.begin(), m_entry.when.end(),
+        return m_now.line + 1 >= m_now.entry.lines.size();
+    }
+
+    /// The entry said to its end is noted; what the person goes on with by itself after a first meeting, if anything.
+    const Entry* NoteAndGoOn(const Talks& talks, day::Day& day) const
+    {
+        Apply(m_now.entry, day, m_moment);
+        const bool first = std::any_of(m_now.entry.when.begin(), m_now.entry.when.end(),
                                        [](const Condition& c) { return c.kind == Condition::Kind::First; });
-        return first ? talks.Pick(m_entry.person, day, m_moment, std::string()) : nullptr;
+        return first ? talks.Pick(m_now.entry.person, day, m_moment, std::string()) : nullptr;
     }
 
     static float Ground(const Vec3& a, const Vec3& b)
