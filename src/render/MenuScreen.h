@@ -1,13 +1,17 @@
 // MenuScreen.h - the title menu and the pause menu on the screen (scene/Menu.h).
 // Layout:  Arrange works out every box from the window's size and the menu as it stands; Draw puts them into the
 //          overlay. The rows are one column, starting at [menu] top of the window's height (higher when the last row
-//          would end below the window), the column centred across the window; the cursor is a small square left of
+//          would end below the window). The pause has it in the middle of the window, the title and what is
+//          opened from it at the left, beside the view; the cursor is a small square left of
 //          its row. A settings row has its volume's bar right of the words: one square a step, the steps up to the
-//          volume lit, framed while up and down move it. Sizes follow the window's height as the subtitle's do
+//          volume lit. Over the rows of the title stands the name of the game. Sizes follow the window's height as the subtitle's do
 //          (render/Subtitle.h), so a window of any size shows about the same picture: a font pixel is a whole number
 //          of screen pixels, round(height / 360), so the text's share of the height steps between those sizes.
-// Behind:  the title is drawn over a dark ground (until the title has a picture of its own); the pause menu, and the
-//          settings opened from it, over the game dimmed by [menu] pause_dim.
+// Behind:  the title over a view of the island (app/TownSessionMenu.cpp), dark at the left edge by [menu] title_dim and clear from
+//          kFadeEnd on, so the words are read and the view is not dimmed; the pause menu,
+//          and the settings opened from it, over the game dimmed by [menu] pause_dim.
+// Pointer: RowAt says which row a point of the window is on (the whole width of the column, no gap between two rows, so
+//          the cursor never flickers), BarAt how much of a bar a click asks for.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
 // Plain C++, no Windows: the layout is tested without a window (tests/test_menu.cpp).
 #pragma once
@@ -48,10 +52,20 @@ struct Layout
     float pitch = 0.0f;     ///< from one square's left to the next one's
     int steps = 0;          ///< the squares of a bar
     float behind = 1.0f;    ///< the alpha of the dark ground under the menu
-    Box cursor;             ///< the square left of the cursor's row
-    int adjusting = -1;     ///< the row whose bar is framed (-1: none)
+    bool side = false;      ///< the ground fades to the right: the title
+    float titleScale = 1.0f;
+    Box title;  ///< the name of the game (w 0: not on this screen)
+    Box cursor; ///< the square left of the cursor's row
+    Box column; ///< the cursor, the words and the bars of every row: where the pointer picks
     std::vector<Row> rows;
 };
+
+/// The name on the title (docs/DESIGN.md 14: not decided for good).
+inline constexpr char kGameName[] = "DualLayer";
+
+inline constexpr float kSideLeft = 0.09f; ///< the title's rows start here, of the window's width. TUNE
+inline constexpr float kFadeEnd = 0.62f;  ///< the dark behind them ends here. TUNE
+inline constexpr int kFadeStrips = 40;    ///< in so many strips: a step of the alpha is under 1/50, no edge is seen
 
 /// The boxes of `m` in a window of `width` x `height` (no rows when no menu is shown).
 inline Layout Arrange(float width, float height, const menu::Menu& m)
@@ -71,7 +85,8 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
     const menu::Screen shown = m.Shown();
     const bool overGame = shown == menu::Screen::Pause ||
                           (shown == menu::Screen::Settings && m.SettingsFrom() == menu::Screen::Pause);
-    l.behind = overGame ? s.pauseDim : 1.0f;
+    l.behind = overGame ? s.pauseDim : s.titleDim;
+    l.side = !overGame;
 
     const std::vector<menu::Item> items = m.Items();
     const float gap = OverlayBatch::CellWidth(l.scale) * 2.0f; // between the words and the bar, and the cursor
@@ -84,7 +99,8 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
     }
     const float barWidth = static_cast<float>(l.steps - 1) * l.pitch + l.square;
     const float columnWidth = wordsWidth + (bars ? gap + barWidth : 0.0f);
-    const float left = std::max(0.0f, std::round((width - columnWidth) * 0.5f)); // a window too narrow: from its edge
+    // a window too narrow: from its edge
+    const float left = std::max(0.0f, std::round(l.side ? std::min(width * kSideLeft, width - columnWidth) : (width - columnWidth) * 0.5f));
     // [menu] top, held up so the last row ends inside the window (a low top with wide rows would push it out)
     const float column = l.rowHeight * (static_cast<float>(items.size()) - 1.0f) + lineHeight;
     const float top = std::max(0.0f, std::min(std::round(height * s.top), height - column));
@@ -110,9 +126,38 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
         const Box& at = l.rows[static_cast<std::size_t>(m.Cursor())].text;
         l.cursor = {std::max(0.0f, at.x - gap * 0.5f - l.square), std::round(at.y + (lineHeight - l.square) * 0.5f),
                     l.square, l.square};
-        l.adjusting = m.Adjusting() ? m.Cursor() : -1;
+        l.column = {l.cursor.x, top, left + columnWidth - l.cursor.x, l.rowHeight * static_cast<float>(items.size())};
+    }
+    if (shown == menu::Screen::Title)
+    {
+        l.titleScale = subtitle::ScaleFor(3.0f * pixel);
+        const float titleWidth = OverlayBatch::TextWidth(kGameName, l.titleScale);
+        const float titleHeight = OverlayBatch::TextHeight(l.titleScale);
+        l.title = {left, std::max(0.0f, std::round((top - titleHeight) * 0.5f)), titleWidth, titleHeight};
     }
     return l;
+}
+
+/// The row at (x, y), -1 for none.
+inline int RowAt(const Layout& l, float x, float y)
+{
+    if (l.rows.empty() || x < l.column.x || x > l.column.Right() || y < l.column.y || y >= l.column.Bottom())
+    {
+        return -1;
+    }
+    return std::min(static_cast<int>((y - l.column.y) / l.rowHeight), static_cast<int>(l.rows.size()) - 1);
+}
+
+/// How much of the bar of row `row` a click at `x` asks for, 0 .. 1 (the square clicked is lit); negative off the bar.
+/// A click just left of the first square empties the bar.
+inline float BarAt(const Layout& l, int row, float x)
+{
+    const Box& bar = l.rows[static_cast<std::size_t>(row)].bar;
+    if (bar.w <= 0.0f || x < bar.x - l.pitch || x > bar.Right())
+    {
+        return -1.0f;
+    }
+    return std::clamp((std::floor((x - bar.x) / l.pitch) + 1.0f) / static_cast<float>(l.steps), 0.0f, 1.0f);
 }
 
 /// The menu of `layout` into `batch`. Nothing when no menu is shown.
@@ -122,9 +167,26 @@ inline void Draw(OverlayBatch& batch, const Layout& layout)
     {
         return;
     }
-    batch.AddRect(0.0f, 0.0f, layout.width, layout.height, {0.02f, 0.03f, 0.05f, layout.behind});
+    if (layout.side)
+    {
+        for (int i = 0; i < kFadeStrips; ++i)
+        {
+            const float part = static_cast<float>(i) / static_cast<float>(kFadeStrips);
+            const float x0 = std::round(layout.width * kFadeEnd * part);
+            const float x1 = std::round(layout.width * kFadeEnd * (part + 1.0f / static_cast<float>(kFadeStrips)));
+            batch.AddRect(x0, 0.0f, x1 - x0, layout.height, {0.02f, 0.03f, 0.05f, layout.behind * (1.0f - part * part * (3.0f - 2.0f * part))});
+        }
+    }
+    else
+    {
+        batch.AddRect(0.0f, 0.0f, layout.width, layout.height, {0.02f, 0.03f, 0.05f, layout.behind});
+    }
     const OverlayColor bright{0.92f, 0.92f, 0.90f, 1.0f};
     const OverlayColor faint{0.40f, 0.40f, 0.42f, 1.0f};
+    if (layout.title.w > 0.0f)
+    {
+        batch.AddText(layout.title.x, layout.title.y, layout.titleScale, kGameName, bright);
+    }
     batch.AddRect(layout.cursor.x, layout.cursor.y, layout.cursor.w, layout.cursor.h, bright);
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
     {
@@ -138,12 +200,6 @@ inline void Draw(OverlayBatch& batch, const Layout& layout)
         {
             const float x = r.bar.x + layout.pitch * static_cast<float>(step);
             batch.AddRect(x, r.bar.y, layout.square, layout.square, step < r.lit ? bright : faint);
-        }
-        if (static_cast<int>(i) == layout.adjusting)
-        {
-            const float pad = std::max(1.0f, std::round(layout.square * 0.25f));
-            batch.AddFrame(r.bar.x - 2.0f * pad, r.bar.y - 2.0f * pad, r.bar.w + 4.0f * pad, r.bar.h + 4.0f * pad, pad,
-                           bright);
         }
     }
 }

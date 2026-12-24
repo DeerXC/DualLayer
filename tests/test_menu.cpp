@@ -4,12 +4,12 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only menu
 // What is checked:
 //   1. the title without a save, with a damaged save and with a save written by Day::SaveFile: continue offered only
-//      when the save loads, the cursor passing over it otherwise, and the Day continued the one saved
+//      when the save loads, the cursor passing over it otherwise
 //   2. every transition: the title's five rows, the chapters (each of the four, back), the pause (each row, back), the
-//      settings from the title and from the pause (back to the screen that opened them); back to the title reads the
-//      save again; keys with no menu shown do nothing
-//   3. the volumes: picked, stepped up and down, held to 0 .. 1, a volume between steps going to the next step;
-//      ApplyVolumes on each change, SaveSettings on leaving after a change and not otherwise
+//      settings from the title and from the pause (back to the screen that opened them), by their row and by the key; skip
+//      a row only when it is offered; a chapter not made passed over; keys with no menu shown do nothing
+//   3. the volumes: stepped with left and right, set by a click, held to 0 .. 1, a volume between steps going to the
+//      next step; ApplyVolumes on each change, SaveSettings on leaving after a change and not otherwise
 //   4. the settings file: written and read back over other volumes, held to 0 .. 1, a key missing or not a number
 //      keeping the config's, no file the config's, no .tmp left, a folder that is not there refused
 //   5. [menu]: read and held to its ranges, the defaults those of config/default.ini, the camera distance's range read
@@ -20,8 +20,8 @@
 //      view_distance, a distance set from elsewhere moves the bar's place and is held to its ends, and the ends never
 //      meet
 //   6. the layout from 800 x 600 to 3840 x 2160: every box inside the window, the rows one under the other, the cursor
-//      left of its row, the bars' lit squares the volumes, the frame while adjusting, the pause dimmed and the title
-//      dark; the drawing: continue drawn faint, every vertex on a whole pixel, nothing when no menu is shown
+//      left of its row, the bars' lit squares the volumes, the pause and the title dimmed, the name over the title's
+//      rows; every point of a row and every square of a bar found again from the pointer; the drawing: continue drawn faint, every vertex on a whole pixel, nothing when no menu is shown
 // The files are made under build/tests/menu_files (git ignores build/; build/tests/menu is the runner's own folder of
 // this test, its output open while the test runs) and removed at the end. Returns 1 when a check fails.
 
@@ -115,16 +115,15 @@ void TestContinue()
     WriteText(kSave, "not a save at all\n");
     CHECK(!Title().Enabled(Item::Continue));
 
-    // a save written by Day::SaveFile: continue offered, the cursor on it, the Day continued the one saved
+    // a save written by Day::SaveFile: continue offered, the cursor on it
     CHECK(day.SaveFile(kSave));
     Menu saved = Title();
     CHECK(saved.Enabled(Item::Continue) && AtCursor(saved) == Item::Continue && saved.SaveError().empty());
     CHECK(saved.Press(Key::Confirm) == Action::Continue && saved.Shown() == Screen::None);
-    CHECK(saved.Saved().Save() == day.Save() && saved.Saved().Has("aerial") && saved.Saved().Knows("storm_tonight"));
-    // the save spoilt after that: the next title refuses it and forgets the Day read before
+    // the save spoilt after that: the next title refuses it
     WriteText(kSave, "[day]\nversion = 1\n");
     saved.OpenTitle();
-    CHECK(!saved.Enabled(Item::Continue) && !saved.Saved().Has("aerial"));
+    CHECK(!saved.Enabled(Item::Continue));
     std::filesystem::remove(kSave);
 }
 
@@ -157,9 +156,29 @@ void TestTitle()
     Menu back = Title();
     CursorTo(back, Item::Chapters);
     back.Press(Key::Confirm);
-    back.Press(Key::Up); // round to the finale
+    back.Press(Key::Up); // round to the last row
+    CHECK(AtCursor(back) == Item::Back);
+    back.Press(Key::Up);
     CHECK(AtCursor(back) == Item::Finale);
     CHECK(back.Press(Key::Back) == Action::None && back.Shown() == Screen::Title && AtCursor(back) == Item::Chapters);
+
+    // the row back does what the key does
+    CursorTo(back, Item::Chapters);
+    back.Press(Key::Confirm);
+    CHECK(CursorTo(back, Item::Back) && back.Press(Key::Confirm) == Action::None && back.Shown() == Screen::Title);
+    // a chapter that is not made: faint, passed over, and the pointer does not pick it
+    Menu some = Title();
+    some.SetChapters({Chapter::Opening, Chapter::FirstThread});
+    CursorTo(some, Item::Chapters);
+    some.Press(Key::Confirm);
+    CHECK(!some.Enabled(Item::Finale) && !CursorTo(some, Item::Finale) && CursorTo(some, Item::FirstThread));
+    some.Point(3);
+    CHECK(AtCursor(some) == Item::FirstThread);
+    some.Point(0);
+    CHECK(AtCursor(some) == Item::Opening);
+    some.Point(-1);
+    some.Point(99);
+    CHECK(AtCursor(some) == Item::Opening);
 
     // the settings from the title, and back to it with the cursor on settings; nothing changed, nothing to save
     Menu set = Title();
@@ -186,12 +205,12 @@ void TestPause()
     CHECK(CursorTo(m, Item::Settings) && m.Press(Key::Confirm) == Action::None);
     CHECK(m.Shown() == Screen::Settings && m.SettingsFrom() == Screen::Pause);
     CHECK(m.Press(Key::Back) == Action::None && m.Shown() == Screen::Pause && AtCursor(m) == Item::Settings);
-    // back to the title: the save read again, as the game last wrote it
-    dl::day::Day day;
-    day.Set("stair");
-    CHECK(day.SaveFile(kSave));
-    CHECK(CursorTo(m, Item::ToTitle) && m.Press(Key::Confirm) == Action::ToTitle);
-    CHECK(m.Shown() == Screen::Title && m.Enabled(Item::Continue) && m.Saved().Has("stair"));
+    CHECK(CursorTo(m, Item::ToTitle) && m.Press(Key::Confirm) == Action::ToTitle && m.Shown() == Screen::None);
+    // skip: only when offered, and not remembered for the next pause
+    m.OpenPause(true);
+    CHECK(CursorTo(m, Item::Skip) && m.Press(Key::Confirm) == Action::Skip && m.Shown() == Screen::None);
+    m.OpenPause();
+    CHECK(m.Items() == pause);
     std::filesystem::remove(kSave);
 }
 
@@ -212,31 +231,30 @@ void TestVolumes()
     Menu m = Title();
     CursorTo(m, Item::Settings);
     m.Press(Key::Confirm);
-    CHECK(m.Press(Key::Down) == Action::None && AtCursor(m) == Item::Ambience && !m.Adjusting());
-    CHECK(m.Press(Key::Confirm) == Action::None && m.Adjusting());
+    CHECK(m.Press(Key::Down) == Action::None && AtCursor(m) == Item::Ambience);
+    CHECK(m.Press(Key::Confirm) == Action::None && m.Shown() == Screen::Settings); // confirm does nothing to a bar
     const float before = m.Volumes().ambience;
-    CHECK(m.Press(Key::Up) == Action::ApplyVolumes && m.Volumes().ambience > before);
-    CHECK(AtCursor(m) == Item::Ambience && m.Volumes().master == Volumes{}.master); // only the row picked moves
+    CHECK(m.Press(Key::Right) == Action::ApplyVolumes && m.Volumes().ambience > before);
+    CHECK(AtCursor(m) == Item::Ambience && m.Volumes().master == Volumes{}.master); // only the row of the cursor moves
     int ups = 0;
-    while (m.Press(Key::Up) == Action::ApplyVolumes && ups < 50)
+    while (m.Press(Key::Right) == Action::ApplyVolumes && ups < 50)
     {
         ++ups;
     }
     CHECK(m.Volumes().ambience == 1.0f && ups < 10); // held at 1
-    CHECK(m.Press(Key::Up) == Action::None && m.Volumes().ambience == 1.0f);
+    CHECK(m.Press(Key::Right) == Action::None && m.Volumes().ambience == 1.0f);
     for (int i = 0; i < 30; ++i)
     {
-        m.Press(Key::Down);
+        m.Press(Key::Left);
     }
-    CHECK(m.Volumes().ambience == 0.0f && m.Press(Key::Down) == Action::None); // held at 0
-    // confirm puts it down: up and down move the cursor again
-    CHECK(m.Press(Key::Confirm) == Action::None && !m.Adjusting());
-    m.Press(Key::Down);
-    CHECK(AtCursor(m) == Item::Music && m.Volumes().ambience == 0.0f);
-    // back puts a picked volume down and stays; back again leaves, asking for the save of the settings
-    m.Press(Key::Confirm);
-    m.Press(Key::Down);
-    CHECK(m.Press(Key::Back) == Action::None && m.Shown() == Screen::Settings && !m.Adjusting());
+    CHECK(m.Volumes().ambience == 0.0f && m.Press(Key::Left) == Action::None); // held at 0
+    // a click on the bar: onto the steps
+    CHECK(m.SetBar(0.42f) == Action::ApplyVolumes && std::fabs(m.Volumes().ambience - 0.4f) < 1e-5f);
+    CHECK(m.SetBar(0.4f) == Action::None && m.SetBar(7.0f) == Action::ApplyVolumes && m.Volumes().ambience == 1.0f);
+    m.SetBar(0.0f);
+    // the row back has no bar
+    CHECK(CursorTo(m, Item::Back) && m.Press(Key::Right) == Action::None && m.SetBar(0.5f) == Action::None);
+    CHECK(m.Volumes().ambience == 0.0f);
     CHECK(m.Press(Key::Back) == Action::SaveSettings && m.Shown() == Screen::Title);
     // opened again and left without a change: nothing to save
     m.Press(Key::Confirm);
@@ -287,22 +305,20 @@ void TestViewDistance()
     CursorTo(m, Item::Settings);
     m.Press(Key::Confirm);
     CursorTo(m, Item::ViewDistance);
-    CHECK(m.Press(Key::Confirm) == Action::None && m.Adjusting());
     // 3 m is 0.43 of 1.5 .. 5; a step up goes to the next square, 0.5 (3.25 m), one down from there 0.4 (2.9 m)
-    CHECK(m.Press(Key::Up) == Action::ApplyView && std::fabs(m.ViewDistance() - 3.25f) < 1e-4f);
-    CHECK(m.Press(Key::Down) == Action::ApplyView && std::fabs(m.ViewDistance() - 2.9f) < 1e-4f);
+    CHECK(m.Press(Key::Right) == Action::ApplyView && std::fabs(m.ViewDistance() - 3.25f) < 1e-4f);
+    CHECK(m.Press(Key::Left) == Action::ApplyView && std::fabs(m.ViewDistance() - 2.9f) < 1e-4f);
     CHECK(m.Volumes().master == Volumes{}.master); // the volumes stay
     for (int i = 0; i < 30; ++i)
     {
-        m.Press(Key::Up);
+        m.Press(Key::Right);
     }
-    CHECK(std::fabs(m.ViewDistance() - 5.0f) < 1e-4f && m.Press(Key::Up) == Action::None); // held at the far end
+    CHECK(std::fabs(m.ViewDistance() - 5.0f) < 1e-4f && m.Press(Key::Right) == Action::None); // held at the far end
     for (int i = 0; i < 30; ++i)
     {
-        m.Press(Key::Down);
+        m.Press(Key::Left);
     }
-    CHECK(std::fabs(m.ViewDistance() - 1.5f) < 1e-4f && m.Press(Key::Down) == Action::None); // and the near one
-    m.Press(Key::Confirm);
+    CHECK(std::fabs(m.ViewDistance() - 1.5f) < 1e-4f && m.Press(Key::Left) == Action::None); // and the near one
     CHECK(m.Press(Key::Back) == Action::SaveSettings);
     // set from elsewhere (the wheel), the bar's place follows it (as render/MenuScreen.h draws it), held to the ends
     m.SetViewDistance(4.0f);
@@ -341,9 +357,10 @@ void TestMenuSettings()
 {
     using dl::menu::ReadMenuSettings;
     dl::Config c;
-    c.ParseString("[menu]\nvolume_steps = 99\ntop = -1\nrow_spacing = 9\npause_dim = nan\n");
+    c.ParseString("[menu]\nvolume_steps = 99\ntop = -1\nrow_spacing = 9\npause_dim = nan\ntitle_dim = 4\n");
     const MenuSettings s = ReadMenuSettings(c);
-    CHECK(s.volumeSteps == 20 && s.top == 0.1f && s.rowSpacing == 3.0f && s.pauseDim == MenuSettings{}.pauseDim);
+    CHECK(s.volumeSteps == 20 && s.top == 0.1f && s.rowSpacing == 3.0f && s.pauseDim == MenuSettings{}.pauseDim &&
+          s.titleDim == 1.0f);
     c.ParseString("[menu]\nvolume_steps = 0\n");
     CHECK(ReadMenuSettings(c).volumeSteps == 2);
     // a menu holds what it is given to the ranges too
@@ -357,9 +374,9 @@ void TestMenuSettings()
         const MenuSettings d{};
         const MenuSettings r = ReadMenuSettings(shipped);
         CHECK(shipped.Has("menu", "volume_steps") && shipped.Has("menu", "top"));
-        CHECK(shipped.Has("menu", "row_spacing") && shipped.Has("menu", "pause_dim"));
+        CHECK(shipped.Has("menu", "row_spacing") && shipped.Has("menu", "pause_dim") && shipped.Has("menu", "title_dim"));
         CHECK(r.volumeSteps == d.volumeSteps && r.top == d.top && r.rowSpacing == d.rowSpacing &&
-              r.pauseDim == d.pauseDim);
+              r.pauseDim == d.pauseDim && r.titleDim == d.titleDim);
         CHECK(shipped.Has("camera", "near_distance") && shipped.Has("camera", "far_distance"));
         CHECK(shipped.Has("camera", "view_distance"));
         CHECK(r.viewNear == d.viewNear && r.viewFar == d.viewFar && r.viewStart == d.viewStart);
@@ -393,6 +410,27 @@ bool Sound(const dl::menuscreen::Layout& l, int cursor)
     return ok && l.cursor.Right() < at.text.x && l.cursor.y >= at.text.y && l.cursor.Bottom() <= at.text.Bottom();
 }
 
+/// Every row found again from a point on it and every square of a bar from a point in it, nothing beside them.
+bool Picked(const dl::menuscreen::Layout& l)
+{
+    using dl::menuscreen::BarAt;
+    using dl::menuscreen::RowAt;
+    bool ok = RowAt(l, l.column.x - 1.0f, l.rows[0].text.y) == -1 && RowAt(l, l.rows[0].text.x, l.column.y - 1.0f) == -1 &&
+              RowAt(l, l.rows[0].text.x, l.column.Bottom() + 1.0f) == -1;
+    for (int i = 0; i < static_cast<int>(l.rows.size()); ++i)
+    {
+        const dl::menuscreen::Row& r = l.rows[static_cast<std::size_t>(i)];
+        ok = ok && RowAt(l, r.text.x + 1.0f, r.text.y) == i && RowAt(l, r.text.x + 1.0f, r.text.y + l.rowHeight - 1.0f) == i;
+        for (int step = 0; r.bar.w > 0.0f && step < l.steps; ++step)
+        {
+            const float x = r.bar.x + l.pitch * static_cast<float>(step) + 0.5f * l.square;
+            ok = ok && std::fabs(BarAt(l, i, x) * static_cast<float>(l.steps) - static_cast<float>(step + 1)) < 1e-3f;
+        }
+        ok = ok && BarAt(l, i, r.text.x) < 0.0f;
+    }
+    return ok;
+}
+
 void TestLayout()
 {
     using dl::menuscreen::Arrange;
@@ -404,25 +442,21 @@ void TestLayout()
         const float h = s[1];
         Menu m = Title();
         const dl::menuscreen::Layout title = Arrange(w, h, m);
-        CHECK(Sound(title, m.Cursor()) && title.rows.size() == 5 && title.behind == 1.0f && title.adjusting == -1);
+        CHECK(Sound(title, m.Cursor()) && title.rows.size() == 5 && title.behind == MenuSettings{}.titleDim);
+        CHECK(title.title.w > 0.0f && Inside(title.title, w, h) && title.title.Bottom() < title.rows[0].text.y);
+        CHECK(Picked(title));
         CHECK(!title.rows[1].enabled && title.rows[0].enabled && title.rows[0].bar.w == 0.0f);
-        // the column centred: as far from the left as the widest row from the right
-        float right = 0.0f;
-        for (const dl::menuscreen::Row& r : title.rows)
-        {
-            right = std::max(right, r.text.Right());
-        }
-        CHECK(std::fabs(title.rows[0].text.x - (w - right)) <= 1.0f);
-        // the settings with the steps of the default, the ambience picked: bars lit to the volumes, the frame on it
+        // the title at the left, its name over its rows
+        CHECK(title.side && title.title.x == title.rows[0].text.x && title.rows[0].text.Right() < 0.5f * w);
+        // the settings with the steps of the default, the ambience one step down: bars lit to the volumes
         CursorTo(m, Item::Settings);
         m.Press(Key::Confirm);
         m.Press(Key::Down);
-        m.Press(Key::Confirm);
-        m.Press(Key::Down);
+        m.Press(Key::Left);
         const dl::menuscreen::Layout set = Arrange(w, h, m);
-        CHECK(Sound(set, m.Cursor()) && set.adjusting == 1 && set.steps == 10);
+        CHECK(Sound(set, m.Cursor()) && Picked(set) && set.steps == 10 && set.title.w == 0.0f);
         CHECK(set.rows[0].lit == 8 && set.rows[1].lit == 5 && set.rows[2].lit == 8 && set.rows[3].lit == 9);
-        CHECK(set.rows.size() == 5 && set.rows[4].lit == 4); // the camera at 3 m of 1.5 .. 5: 0.43 of the bar
+        CHECK(set.rows.size() == 6 && set.rows[4].lit == 4); // the camera at 3 m of 1.5 .. 5: 0.43 of the bar
         CHECK(set.rows[4].bar.x == set.rows[0].bar.x);
         CHECK(set.rows[1].bar.x == set.rows[0].bar.x && set.rows[0].bar.w > 9.0f * set.square);
         // the pause over the game, dimmed, and its settings too
@@ -430,6 +464,13 @@ void TestLayout()
         p.OpenPause();
         const dl::menuscreen::Layout pause = Arrange(w, h, p);
         CHECK(Sound(pause, p.Cursor()) && pause.behind == MenuSettings{}.pauseDim && pause.rows.size() == 4);
+        // the pause in the middle: as far from the left as the widest row from the right
+        float right = 0.0f;
+        for (const dl::menuscreen::Row& r : pause.rows)
+        {
+            right = std::max(right, r.text.Right());
+        }
+        CHECK(!pause.side && std::fabs(pause.rows[0].text.x - (w - right)) <= 1.0f);
         CursorTo(p, Item::Settings);
         p.Press(Key::Confirm);
         CHECK(Arrange(w, h, p).behind == MenuSettings{}.pauseDim);
@@ -480,20 +521,27 @@ void TestDraw()
         faint = faint || (v.r == 0.40f && v.a == 1.0f); // continue, with no save
     }
     CHECK(whole && faint);
-    // the dark ground first, over the whole window
-    CHECK(title[0].x == 0.0f && title[0].y == 0.0f && title[2].x == 1280.0f && title[2].y == 720.0f);
-    CHECK(title[0].a == 1.0f);
-    // the same menu draws the same; a move of the cursor moves its square (the second rectangle) and nothing else
+    // the dark ground first: over the whole height from the left edge, fainter from strip to strip, each beginning where the last ends
+    CHECK(title[0].x == 0.0f && title[0].y == 0.0f && title[2].y == 720.0f && title[0].a == MenuSettings{}.titleDim);
+    for (std::size_t i = 6; i < 6 * dl::menuscreen::kFadeStrips; i += 6)
+    {
+        CHECK(title[i].x == title[i - 4].x && title[i].a < title[i - 6].a);
+    }
+    // under the pause it is one rectangle over the whole window
+    Menu paused = m;
+    paused.OpenPause();
+    const std::vector<dl::OverlayVertex> pause = Drawn(paused);
+    CHECK(pause[2].x == 1280.0f && pause[2].y == 720.0f && pause[0].a == MenuSettings{}.pauseDim);
+    // the same menu draws the same; a move of the cursor moves its square (a rectangle of six vertices) and nothing else
     CHECK(Drawn(m).size() == title.size());
     m.Press(Key::Down);
     const std::vector<dl::OverlayVertex> moved = Drawn(m);
-    CHECK(moved.size() == title.size() && moved[6].y > title[6].y && moved[12].y == title[12].y);
-    // the frame of a picked volume adds four rectangles
-    CursorTo(m, Item::Settings);
-    m.Press(Key::Confirm);
-    const std::size_t still = Drawn(m).size();
-    m.Press(Key::Confirm);
-    CHECK(Drawn(m).size() == still + 24);
+    std::size_t apart = 0;
+    for (std::size_t i = 0; i < moved.size() && moved.size() == title.size(); ++i)
+    {
+        apart += moved[i].y != title[i].y ? 1u : 0u;
+    }
+    CHECK(moved.size() == title.size() && apart == 6);
     // no menu: nothing
     CHECK(Drawn(Menu(kSave, Volumes{}, MenuSettings{})).empty());
 }
