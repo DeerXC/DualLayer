@@ -116,8 +116,8 @@ What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase
 The town's water polygons are not drawn (the sea round the eye is, `scene/TownEffects.h`): they only say where a body is in the water (`TownData::Submerged`).
 What is in fewer is a prop of each of its states: a small batch for each state (`Bake(state)`, `Models::SetStateProps`) and a solid for each state (`TownData::BuildProps`, the extra solids of `Moments`).
 A picture draws the base and the batch of its state, the shadow pass the same; during a ripple each side draws its own state's batch.
-The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`), the way of the stall stair, shut in the storm night, and the day ferry (`town/__init__.py noon_only`, DESIGN 5.1).
-The ferry is the whole batch and solid of noon; those of the other three states are empty.
+The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`), the way of the stall stair, shut in the storm night, and the ferry, which lies in one place at noon and in another in the festival night (`town/__init__.py ferries`, DESIGN 5.1).
+The ferry is the whole batch and solid of those two states; those of the evening and the storm night are empty.
 
 There are two storm nights, one after a mended aerial and one after a broken one (DESIGN 8.8). A polygon that depends on it has a bit of its own for each in the place of the storm's (`kNightMended`, `kNightBroken`, town file 31; `town/__init__.py of_the_night`).
 Such polygons are stored once, at the end of the base batch (`BatchMesh::parts`), in squares that carry their mask; a picture leaves out the squares that its state and its night do not have (`StateBits`), so the boats that lie in one place in three states and one night take one store, and the four called back to the quay, their ropes and the wreck of the other night take one each.

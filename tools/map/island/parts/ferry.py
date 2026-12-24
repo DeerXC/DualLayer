@@ -1,41 +1,50 @@
-"""The day ferry of noon (docs/DESIGN.md 5.1): a small island ferry coming alongside the outer side of the mole. The sea gate is shut and the mole closes the rest of
-the harbour, so it stays outside and its passengers would walk in over the mole. In no other prop state: its triangles carry the mask of noon alone
-(town/__init__.py), so the game draws and collides with it at noon only.
+"""The ferry (docs/DESIGN.md 5.1): a small island ferry, one ship in two places. The sea gate is shut and the mole closes the rest of the harbour, so she stays outside
+and her passengers walk in over the mole. At noon she comes alongside its outer side (`day_ferry`); in the festival night she lies there behind the end of the pier, her
+lamps lit, with a brow to the mole and a gangway from it to the pier, the way Nagi has just come (`last_ferry`). The triangles of each carry the mask of that
+one prop state (town/__init__.py), so the game draws and collides with each in its state only.
 
-Everything is placed in the ferry's own frame: u along it toward the bow, v to port, w over the water (`Berth.at`); its numbers are spec.DAY_FERRY's.
+Everything of the ship is placed in its own frame: u along it toward the bow, v to port, w over the water (`Berth.at`); its numbers are spec.DAY_FERRY's.
 The hull is lofted as the boats of the basin are (boats.py): sections along its length, each a few points from the keel up to the top of the bulwark.
 """
 import math
 
 from .. import spec
 from ..mesh import P, Mesh
-from .blocks import tone
+from .blocks import bollard, tone
+from .boats import HEMP
+from .harbour import gangway
 
-F = spec.DAY_FERRY
+F, LAST = spec.DAY_FERRY, spec.LAST_FERRY
 WHITE, ACCENT = F['white'], F['accent']
 DARK = (0.16, 0.17, 0.20)
 DECK = (0.66, 0.62, 0.54)
 GLASS = tone(P['glass'], 0.6)
+LIT = (1.0, 0.80, 0.48)                # the glass of a lit room
 BENCH = tone(P['wood'], 1.4)
 BED = (0.16, 0.40, 0.52)               # the sheets of the wash: the sea's own colour, so that its foam alone is seen
 STATIONS = (-1.0, -0.9, -0.6, -0.2, 0.2, 0.4, 0.55, 0.68, 0.79, 0.88, 0.95, 1.0)      # along the half length, closer where the bow narrows
 
 
 class Berth:
-    """The place and the heading of the ferry."""
+    """Where the ferry lies: the middle of its waterline, its heading (degrees from east toward north), and whether its rooms are lit."""
 
-    def __init__(self):
-        self.ang = math.radians(F['heading'])
+    def __init__(self, c, heading, lit=False):
+        self.c, self.lit = c, lit
+        self.ang = math.radians(heading)
         self.ca, self.sa = math.cos(self.ang), math.sin(self.ang)
 
     def at(self, u, v, w):
-        x, y = F['c']
+        x, y = self.c
         return (x + u * self.ca - v * self.sa, y + u * self.sa + v * self.ca, spec.WATER_Z + w)
 
-    def box(self, mesh, u, v, w, col, top=None):
+    def box(self, mesh, u, v, w, col, top=None, e=0.0):
         """A box from u[0] to u[1], v[0] to v[1], w[0] to w[1]."""
         c = self.at(sum(u) / 2, sum(v) / 2, sum(w) / 2)
-        mesh.box(c, (u[1] - u[0], v[1] - v[0], w[1] - w[0]), self.ang, col, top)
+        mesh.box(c, (u[1] - u[0], v[1] - v[0], w[1] - w[0]), self.ang, col, top, e)
+
+    def pane(self, mesh, u, v, w):
+        """A window: dark glass, or the lamplight of the room behind it."""
+        self.box(mesh, u, v, w, LIT if self.lit else GLASS, e=float(self.lit))
 
     def rod(self, mesh, a, b, r, col, n=4):
         mesh.tube(self.at(*a), self.at(*b), r, r, col, n=n, cap=False)
@@ -55,9 +64,8 @@ def section(t):
     return [(t * F['length'] / 2 - F['rake'] * bow * (top - w) / (top + F['draught']), half * k, w) for w, k in levels]
 
 
-def deck_outline():
+def deck_outline(f):
     """The outline of the deck on the island's plane, counter-clockwise: what stops the body."""
-    f = Berth()
     side = [(t * F['length'] / 2, half_beam(t)) for t in STATIONS]
     return [f.at(u, -v, 0.0)[:2] for u, v in side] + [f.at(u, v, 0.0)[:2] for u, v in reversed(side[:-1])]
 
@@ -93,7 +101,7 @@ def window_row(mesh, f, u, half, w, n):
     for k in range(n):
         a = u[0] + (k + 0.14) * step
         for s in (1.0, -1.0):
-            f.box(mesh, (a, a + 0.72 * step), (s * half - 0.02, s * half + 0.02), w, GLASS)
+            f.pane(mesh, (a, a + 0.72 * step), (s * half - 0.02, s * half + 0.02), w)
 
 
 def deck_rail(mesh, f, points, foot, height=1.0):
@@ -137,7 +145,7 @@ def upperworks(mesh, f):
         for part, foot_of in ((s, foot), (h, top)):                    # three windows in the front of each house
             front, half = part['u'][1], part['half']
             for v in (-0.62 * half, 0.0, 0.62 * half):
-                f.box(mesh, (front - 0.02, front + 0.02), (v - 0.25 * half, v + 0.25 * half), (foot_of + 0.95, foot_of + 1.75), GLASS)
+                f.pane(mesh, (front - 0.02, front + 0.02), (v - 0.25 * half, v + 0.25 * half), (foot_of + 0.95, foot_of + 1.75))
     with mesh.part('wood', False):                                     # the benches of the open deck, across it
         for u in F['benches']:
             for v in (-1.0, 1.0):
@@ -176,18 +184,76 @@ def wash(mesh, f):
                     mesh.quad(*(pts if s > 0 else pts[::-1]), BED)
 
 
-def day_ferry():
-    """The ferry as a Mesh of its own: what is drawn, and as colliders the hull up to its deck's edge and the two houses."""
-    mesh, f = Mesh(), Berth()
+def ship(mesh, f):
+    """The ferry at `f`: what is drawn, and as colliders the hull up to its deck's edge and the two houses."""
     with mesh.part('trim', False):
         hull(mesh, f)
     upperworks(mesh, f)
     gear(mesh, f)
-    wash(mesh, f)
     s, h = F['saloon'], F['wheelhouse']
     with mesh.collider():
-        mesh.prism(deck_outline(), spec.WATER_Z - F['draught'], spec.WATER_Z + F['deck'] + F['bulwark'], WHITE)
+        mesh.prism(deck_outline(f), spec.WATER_Z - F['draught'], spec.WATER_Z + F['deck'] + F['bulwark'], WHITE)
         top = F['deck'] + s['h'] + F['roof']
         f.box(mesh, (s['aft'], s['u'][1]), (-s['half'], s['half']), (F['deck'], top), WHITE)
         f.box(mesh, h['u'], (-h['half'], h['half']), (top, top + h['h'] + F['roof']), WHITE)
+
+
+def day_ferry():
+    """The ferry of noon, under way, as a Mesh of its own."""
+    mesh, f = Mesh(), Berth(F['c'], F['heading'])
+    ship(mesh, f)
+    wash(mesh, f)
+    return mesh
+
+
+def mooring(mesh, f, bitt, post):
+    """A mooring line of the ship: from the bitts at (u, v) on her deck over the rail to a bollard on the mole, which stops the body."""
+    u, v = bitt
+    end, over = f.at(u, v, F['deck'] + 0.42), f.at(u, half_beam(2 * u / F['length']), section(2 * u / F['length'])[-1][2] + 0.04)
+    top = (*post, spec.MOLE_TOP + 0.34)
+    way = [end, over] + [tuple(a + (b - a) * k / 8 - (0.9 * (k / 8) * (1 - k / 8) if i == 2 else 0.0) for i, (a, b) in enumerate(zip(over, top))) for k in range(1, 9)]
+    with mesh.part('cloth', False):
+        for a, b in zip(way, way[1:]):
+            mesh.tube(a, b, 0.03, 0.03, HEMP, n=5, cap=False)
+        mesh.cyl(post, 0.21, 0.21, spec.MOLE_TOP + 0.27, spec.MOLE_TOP + 0.38, HEMP, n=12)            # its turns
+    with mesh.part('iron', False):
+        bollard(mesh, *post, spec.MOLE_TOP, DARK)
+    with mesh.collider():
+        mesh.box((*post, spec.MOLE_TOP + 0.28), (0.4, 0.4, 0.56), 0.0, DARK)
+
+
+def rope_across(mesh, c, ang, width, z):
+    """A rope between two posts across a way that is shut, and the wall in it that stops the body: she has come ashore, and nobody goes back aboard."""
+    d = (0.5 * width * math.cos(ang), 0.5 * width * math.sin(ang))
+    a, b = ((c[0] - d[0], c[1] - d[1]), (c[0] + d[0], c[1] + d[1]))
+    with mesh.part('wood', False):
+        for p in (a, b):
+            mesh.tube((*p, z), (*p, z + 1.0), 0.05, 0.045, BENCH, n=6)
+    with mesh.part('trim', False):
+        points = [(a[0] + (b[0] - a[0]) * k / 6, a[1] + (b[1] - a[1]) * k / 6, z + 0.9 - 0.16 * math.sin(math.pi * k / 6)) for k in range(7)]
+        for p, q in zip(points, points[1:]):
+            mesh.tube(p, q, 0.025, 0.025, ACCENT, n=5, cap=False)
+    with mesh.collider():
+        mesh.box((*c, z + 0.6), (width + 0.1, 0.12, 1.2), ang, WHITE)
+
+
+def last_ferry():
+    """The ferry of the festival night: made fast at the mole with her rooms lit, and the way her passengers took to the pier, roped off at its two ends."""
+    mesh, f = Mesh(), Berth(LAST['c'], LAST['heading'], lit=True)
+    ship(mesh, f)
+    deck, rail = F['deck'], F['deck'] + F['bulwark']
+    b = LAST['brow']
+    half = half_beam(2 * b['u'] / F['length'])
+    with mesh.part('wood', False):                                     # the step on the after deck, up to the rail
+        f.box(mesh, (b['u'] - 0.5, b['u'] + 0.5), (half - 0.85, half - 0.2), (deck, deck + 0.5 * F['bulwark']), BENCH)
+    foot, head = f.at(b['u'], half + b['run'], 0.0)[:2], f.at(b['u'], half - 0.15, 0.0)[:2]
+    gangway(mesh, dict(a=head, b=foot, width=b['width']), spec.WATER_Z + rail + 0.14, spec.MOLE_TOP + 0.05, piles=False)
+    for bitt, post in LAST['lines']:
+        mooring(mesh, f, bitt, post)
+    w = LAST['gangway']
+    gangway(mesh, w, spec.QUAY_Z + 0.05, spec.MOLE_TOP + 0.05, piles=False)
+    for c, z in ((w['a'], spec.QUAY_Z), (w['b'], spec.MOLE_TOP)):
+        rope_across(mesh, c, 0.0, w['width'], z)
+    with mesh.collider():                                              # nobody walks on the brow: it leads to a deck without a floor
+        f.box(mesh, (b['u'] - 0.5 * b['width'], b['u'] + 0.5 * b['width']), (half, half + b['run']), (0.0, rail + 1.0), WHITE)
     return mesh

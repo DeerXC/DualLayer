@@ -8,9 +8,9 @@
 // States:    one island in four prop states (docs/DESIGN.md 12.1, scene/SceneData.h): every polygon, art mesh, box of a
 //            thing, lamp and way carries the mask of the states it is in. What is in all four is the base, what is
 //            in fewer a prop of each of its states (Bake, BuildMesh). The map tool writes all four on everything but the boxes of the
-//            things (drawn one by one, scene/Things.h), the day ferry, the whole batch and solid of noon, and what the night
+//            things (drawn one by one, scene/Things.h), the ferry, the whole batch and solid of noon and of the festival night, and what the night
 //            of the aerial decides on (scene::IsSwitched): polygons drawn from squares of their own in the base batch, one store
-//            for all the states they are in. The batches of the other states are empty.
+//            for all the states they are in. The batches of the other two states are empty.
 //            "A" below is the island before the storm (scene::kIntact), "B" after it.
 // Kinds:     solid (walls, roofs, bridges...), terrain (the ground), overlay (paving, treads, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the

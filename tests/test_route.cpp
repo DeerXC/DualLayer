@@ -978,7 +978,7 @@ bool OfNoonAlone(const town::Polygon& p)
     return p.states == dl::scene::kNoon;
 }
 
-/// True when no body gets onto what is solid at noon alone: from every solid of the base that rises over the water it is farther than the
+/// True when no body gets onto what is solid at noon alone: from every other solid of noon that rises over the water it is farther than the
 /// furthest run off an edge and the 0.5 m of a closed gap (docs/DESIGN.md 11), measured between the boxes of the polygons on the plan, which is
 /// never more than between the polygons.
 bool NoonOutOfReach(const town::TownData& t)
@@ -1009,7 +1009,8 @@ bool NoonOutOfReach(const town::TownData& t)
     std::vector<Box> base;
     for (const town::Polygon& p : t.polygons)
     {
-        if (p.kind == town::Kind::Solid || p.kind == town::Kind::Terrain || p.kind == town::Kind::Collider)
+        const bool solid = p.kind == town::Kind::Solid || p.kind == town::Kind::Terrain || p.kind == town::Kind::Collider;
+        if (solid && (p.states & dl::scene::kNoon) != 0u) // the same ship lies at the mole in the festival night
         {
             (OfNoonAlone(p) ? ship : base).push_back(box(p));
         }

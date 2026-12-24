@@ -24,12 +24,10 @@ PLANK_TONES = (0, 1, 0, -1, 1, 0, 0, -1, 0, 1, -1)      # the planks of the pier
                                                           # because a colour between two is rounded to them channel by channel and turned one plank salmon, the next ochre
 
 
-def gangway(mesh):
-    """The fair's gangway from the east end of the quay to the mole (spec.GANGWAY): a deck of raw planks on two piles, from the coping up to the mole's top, with a
-    rope on posts each side, lashed to two iron rings on the mole."""
-    g = spec.GANGWAY
+def gangway(mesh, g, za, zb, piles=True):
+    """A gangway from g['a'] at the height `za` to g['b'] at `zb`: a deck of raw planks, on two piles in its middle or on none, with a rope on posts each side, lashed to two
+    iron rings at its far end."""
     a, b = np.array(g['a']), np.array(g['b'])
-    za, zb = spec.QUAY_Z + spec.QUAY_STONE['lip'], spec.MOLE_TOP
     d = b - a
     L = float(np.hypot(*d)); u = d / L; side = np.array([-u[1], u[0]])
     ang, slope = math.atan2(d[1], d[0]), math.atan2(zb - za, L)
@@ -46,10 +44,10 @@ def gangway(mesh):
             for p in (p0, p1):
                 mesh.tube(p, (p[0], p[1], p[2] + 1.0), 0.05, 0.045, raw, n=6)
             mesh.tube((p0[0], p0[1], p0[2] + 0.95), (p1[0], p1[1], p1[2] + 0.95), 0.02, 0.02, (0.72, 0.62, 0.45), n=4)
-        for p in mid:
+        for p in mid if piles else ():
             timber_pile(mesh, p[0], p[1], -1.5, p[2], 0.11, raw)
     with mesh.part('iron', False):
-        for o in (-0.5, 0.5):                                                                   # the rings on the mole it is lashed to
+        for o in (-0.5, 0.5):                                                                   # the rings it is lashed to
             p = at(L - 0.1, o, 0.02)
             mesh.tube((p[0], p[1], p[2]), (p[0] + u[0] * 0.12, p[1] + u[1] * 0.12, p[2]), 0.06, 0.06, P['dark'], n=6)
 
@@ -85,7 +83,7 @@ def pier_and_harbour(mesh, skip_bollards=()):
             if float(x) not in skip_bollards:
                 bollard(mesh, x, yf(x) + 0.7, spec.QUAY_Z, P['dark'])
         crane(mesh, 38.4, yf(41.5) + 1.4)
-    gangway(mesh)
+    gangway(mesh, spec.GANGWAY, spec.QUAY_Z + spec.QUAY_STONE['lip'], spec.MOLE_TOP)                    # the fair's, from the east end of the quay to the mole
     with mesh.part('stone'):
         sw = spec.SLIPWAY      # the slipway: a ramp down into the water
         head = yf(sw['at']) + 0.2

@@ -309,12 +309,12 @@ class HomeTest(unittest.TestCase):
 class FerryTest(unittest.TestCase):
     def test_the_ferry_lies_off_the_mole(self):
         """The hull clears the outer side of the mole by the pier end's gap at the least, yet near enough to throw a rope; its bow is nearer than its stern."""
-        hull = Polygon(ferry.deck_outline())
+        f, half = ferry.Berth(spec.DAY_FERRY["c"], spec.DAY_FERRY["heading"]), spec.DAY_FERRY["length"] / 2
+        hull = Polygon(ferry.deck_outline(f))
         mole = LineString(spline(spec.MOLE, 60)).buffer(spec.MOLE_WIDTH / 2, cap_style="flat")
         self.assertTrue(hull.is_valid)
         self.assertGreater(hull.distance(mole), 4.4)
         self.assertLess(hull.distance(mole), 6.0)
-        f, half = ferry.Berth(), spec.DAY_FERRY["length"] / 2
         self.assertLess(Point(f.at(half, 0, 0)[:2]).distance(mole), Point(f.at(-half, 0, 0)[:2]).distance(mole))
 
     def test_the_sheets_of_the_wash_stay_under_the_water(self):
@@ -325,8 +325,26 @@ class FerryTest(unittest.TestCase):
         self.assertLessEqual(wash["edge"], -0.8)
 
     def test_its_solids_are_never_drawn(self):
-        solid = ferry.day_ferry().arrays()[6]
-        self.assertEqual(set(solid.tolist()), {0, COLLIDER})
+        for make in (ferry.day_ferry, ferry.last_ferry):
+            self.assertLessEqual({0, COLLIDER}, set(make().arrays()[6].tolist()))
+
+    def test_the_last_ferry_lies_at_the_mole_behind_the_pier(self):
+        """The hull is off the mole by its fenders (0.35 m) and no more than a step, the brow and the gangway land on the mole where it has no parapet, and no boat lies in the way."""
+        f, line = ferry.Berth(spec.LAST_FERRY["c"], spec.LAST_FERRY["heading"]), spline(spec.MOLE, 60)
+        mole = LineString(line).buffer(spec.MOLE_WIDTH / 2, cap_style="flat")
+        self.assertTrue(0.35 < Polygon(ferry.deck_outline(f)).distance(mole) < 0.7)
+        brow, way = spec.LAST_FERRY["brow"], spec.LAST_FERRY["gangway"]
+        foot = f.at(brow["u"], ferry.half_beam(2 * brow["u"] / spec.DAY_FERRY["length"]) + brow["run"], 0)[:2]
+        w = spec.MOLE_WALL
+        for p in (foot, way["b"], *(post for _bitt, post in spec.LAST_FERRY["lines"])):
+            self.assertTrue(mole.contains(Point(p)))
+            i = int(np.argmin(np.hypot(*((line[1:] + line[:-1]) / 2 - p).T)))
+            self.assertGreaterEqual((i + w["phase"]) % w["every"], w["run"])
+        deck = LineString([way["a"], way["b"]]).buffer(way["width"] / 2, cap_style="flat")
+        for _k, x, y, a in harbour.day_spots(range(len(harbour.BOAT_SPOTS) + len(spec.FAIR_BOATS))):
+            u = 0.5 * spec.BOAT["length"] * np.array([math.cos(a), math.sin(a)])
+            boat = LineString([(x, y) - u, (x, y) + u]).buffer(spec.BOAT["beam"] / 2, cap_style="flat")
+            self.assertGreater(deck.distance(boat), 0.3)
 
 
 class NightThingsTest(unittest.TestCase):

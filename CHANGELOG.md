@@ -501,6 +501,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Sora's own motion: standing, and a child's walk of short quick steps (2026-12-25, DESIGN 6.7, `data/motion/sora.toml`).
 - The portraits of Nagi and Sora for the talk, taken by the game of its own figures (2026-12-25, DESIGN 3.11, `tools/skin/portraits.py`).
 - The trace of the missing keys on the board at home is paler, so it is seen from the room (2026-12-24, `island/parts/home.py` PALE).
+- The last ferry lies outside the mole behind the pier's end in the festival night, windows lit, moored, with a brow and a roped-off gangway (2026-12-24, DESIGN 5.1, `parts/ferry.py`, `spec.py` LAST_FERRY).
 
 ## m1-models (done, 2026-11-17)
 

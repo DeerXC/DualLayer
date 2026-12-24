@@ -470,6 +470,10 @@ DAY_FERRY = dict(c=(18.0, -54.3), heading=9.5, length=22.0, beam=5.6, draught=1.
                  # the sheets under the water behind the stern that its foam breaks on, from forward aft, each row (u, how wide, the height at the middle); `edge` the height of the outer side, `deep` how far it falls from there, `fall` metres further out
                  wash=dict(edge=-0.8, deep=-4.0, fall=1.5,
                            stern=((-10.6, 2.6, -0.24), (-13.0, 3.2, -0.28), (-16.0, 3.4, -0.36), (-19.5, 2.4, -0.5), (-23.0, 0.0, -0.8))))
+# the same ship at 19:30 (DESIGN 5.1): made fast at the outer side of the mole, her after deck behind the end of the pier; the `brow` over her rail to the mole, `u` its place along the ship, `run` how far it
+# reaches from the hull, the `lines` from her bitts (u, v) to the bollards on the mole (x, y), and the `gangway` from the pier's end to the mole. The parapet of the mole is open there (MOLE_WALL)
+LAST_FERRY = dict(c=(17.1, -49.95), heading=1.5, brow=dict(u=-7.9, run=1.35, width=1.0), lines=(((-9.7, 1.6), (6.7, -46.1)), ((8.2, 0.35), (30.0, -44.0))),
+                  gangway=dict(a=(PIER_X, -38.4), b=(PIER_X, -43.5), width=1.4))
 
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
 GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc
