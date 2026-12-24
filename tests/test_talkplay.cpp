@@ -11,7 +11,7 @@
 //      the next entry
 //      a photo shown is answered at once; what it cut short is taken up again, a last line counts as heard
 //   4. walking off or leaving the moment ends it and notes nothing; a step aside does not; the line fades and is gone
-//   5. a body can stand at each placed row and beside it in the town of its moment
+//   5. who stands at a placed row is in no wall in the town of its moment, and Nagi's body fits beside each of them, where she talks from
 // Returns 1 when a check fails.
 #include "check.h"
 #include "scene/BeatPlaces.h"
@@ -191,8 +191,24 @@ void TestPhoto()
     CHECK(people.Answer("sora", day, Moment::Noon, "N1") == nullptr); // not to be shown one
 }
 
+// Whether the three balls of a body (scene/Player.h) with their radius taken as `radius` touch nothing solid with the feet at `feet`.
+bool Fits(const town::Moments& solids, const Vec3& feet, float radius, int state)
+{
+    for (const float over : {0.41f, 1.01f, 1.61f}) // UNITS: metres: the balls 0.6 apart, the lowest clear of the floor
+    {
+        Vec3 ball{feet.x, feet.y + over, feet.z};
+        if (solids.PushOut(ball, radius, state) > 0.005f)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 void TestTheGame()
 {
+    constexpr float kNagi = 0.32f;   // UNITS: metres: her body's 0.35 and room for a wall she touches
+    constexpr float kPerson = 0.18f; // UNITS: metres: half as deep as a person is: they may stand against a bench, never in it
     Talks people;
     std::string error;
     CHECK(people.Load("data/people.tsv", "data/talk.tsv", error));
@@ -222,13 +238,14 @@ void TestTheGame()
         const int state = scene::SceneryOf(row.moment).state;
         float y = 0.0f;
         CHECK(solids.FloorAt(row.feet.x, row.feet.z, row.feet.y + 0.5f, row.feet.y - 0.5f, state, y) && std::fabs(y - row.feet.y) < 0.1f);
+        // one who sits has the seat at the back of the legs: only who stands is asked for
+        CHECK(row.idle == stand::Idle::Sit || Fits(solids, row.feet, kPerson, state));
         bool beside = false; // a place to talk from
         for (int k = 0; k < 8; ++k)
         {
             const float a = 0.785398f * static_cast<float>(k);
-            float f = 0.0f;
-            beside = beside || (solids.FloorAt(row.feet.x + 1.2f * std::sin(a), row.feet.z + 1.2f * std::cos(a), row.feet.y + 0.5f,
-                                             row.feet.y - 0.5f, state, f));
+            Vec3 her{row.feet.x + 1.2f * std::sin(a), 0.0f, row.feet.z + 1.2f * std::cos(a)};
+            beside = beside || (solids.FloorAt(her.x, her.z, row.feet.y + 0.5f, row.feet.y - 0.5f, state, her.y) && Fits(solids, her, kNagi, state));
         }
         CHECK(beside);
     }
