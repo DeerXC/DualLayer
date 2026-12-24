@@ -307,6 +307,17 @@ class IslandTest(unittest.TestCase):
         inside = np.hypot(*(corners[:, :2] - spec.LIGHTHOUSE).T) < spec.LIGHT["r0"] - spec.LIGHT["wall"]
         self.assertLess(corners[inside, 2].max(initial=-np.inf), spec.LIGHT["floor"])
 
+    def test_the_lighthouse_holds_its_furniture(self):
+        """The barrels and the table of the ground room stand inside its round wall, every corner of them."""
+        mesh = Mesh()
+        for f in self.t["finds"]:
+            if f.id in ("oil barrels", "keeper supper"):
+                getattr(scenes, f.prop)(mesh, *f.xy, f.z, np.random.default_rng(1), **f.args)
+        corners = np.asarray(mesh.arrays()[0]).reshape(-1, 3)
+        inner = (lighthouse.radius(1.0) - spec.LIGHT["wall"]) * math.cos(math.pi / lighthouse.N)     # to the middle of a side, where the wall is nearest; they are under 1 m high
+        self.assertGreater(len(corners), 100)
+        self.assertLess(np.hypot(*(corners[:, :2] - spec.LIGHTHOUSE).T).max(), inner)
+
     def test_the_scripted_walk_stays_on_the_pier(self):
         """tools/check.ps1 holds W and D together for 0.8 s (about 3.5 m) from the start, which is on a pier 2.4 m wide with the sea on both sides. The walk is along the pier,
         back toward the quay, and drifts less than 0.9 m sideways (W alone or D alone, as before the start was on the pier, drops into the sea)."""

@@ -1344,7 +1344,6 @@ The game:
 
 The map, the ground and the buildings:
 
-- In the lighthouse's ground floor the barrels and the table pass into the round wall (moved in the data). The old bands of strata still show on the rock under the houses (art).
 - A vertical soft blur in the middle of the evening picture looks like a bug; to be found in production.
 - The relief through the rest of the town, drawn with the net: each remaining district's ridges, gullies and ways drawn again together, the way a hill town grows on its ground (the town in a gully, the lanes along lines of equal height, the stairs down the fall line, the ridges between the districts). A paper sheet for each district before code.
 - The cliffs: the outline of a face on a smooth line instead of the cells; on a picture.

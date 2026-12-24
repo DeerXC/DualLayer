@@ -160,8 +160,8 @@ def summit():
     B = spec.BELLSTAIR
     lxx, lyy = spec.LIGHTHOUSE
     a(F('oilskins', 'story', -4.57, 17.25, 'AB', "the keeper's oilskins on pegs by the door: yellow and wet (A), stiff and white with salt (B)", prop='oilskins', district=d))
-    a(F('oil barrels', 'story', -7.1, 12.9, 'AB', 'barrels of lamp oil by the wall of the ground room (A: full; B: empty, the staves silvered)', prop='barrels', district=d))
-    a(F('keeper supper', 'story', -5.1, 10.9, 'A', "the keeper's supper, left on the table: he went out in a hurry", prop='table_supper', plates=1, district=d))
+    a(F('oil barrels', 'story', -5.66, 11.76, 'AB', 'barrels of lamp oil by the wall of the ground room (A: full; B: empty, the staves silvered)', prop='barrels', district=d))
+    a(F('keeper supper', 'story', -3.6, 11.27, 'A', "the keeper's supper, left on the table: he went out in a hurry", prop='table_supper', plates=1, district=d))
     sx_, sy_, sz_ = lighthouse.stair_point(160.0, 1)
     a(F('stair view', 'view', sx_, sy_, 'AB', 'a window half way up the tower: the lanes and the church over the roofs', at=sz_, district=d))
     a(F('keeper log', 'clue', lx, ly, 'B', "the keeper's log, the last entry: he went down to look for the child, and did not light the lamp", 'Q4', on='lamp_room', district=d))

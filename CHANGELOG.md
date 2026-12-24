@@ -554,6 +554,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The solids of the four fill houses stand as their walls are drawn, no longer turned by up to 13 degrees (2026-12-25, DESIGN 7.13, `lots.fill_house`).
 - The lane that crosses the sea stair falls to the treads beside the flight (2026-12-25, DESIGN 7.13, `land.CROSSING`).
 - Two walls hold the mule road over the drop behind the west houses of the quay (2026-12-25, DESIGN 7.13, `land.HOLDING_WALLS`).
+- The barrels and the table of the lighthouse stand clear of its round wall, and no rock stands in its ground room (2026-12-25, `island/finds.py`, `parts/beds.py`).
 
 ## m1-models (done, 2026-11-17)
 
