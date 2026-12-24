@@ -79,6 +79,7 @@ $tests = @(
     @{ Name = "footik";    Sources = @("tests\test_footik.cpp", "src\render\FootIk.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "lean";      Sources = @("tests\test_lean.cpp", "src\render\Lean.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "armfollow"; Sources = @("tests\test_armfollow.cpp", "src\render\ArmFollow.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
+    @{ Name = "stepplan";  Sources = @("tests\test_stepplan.cpp", "src\render\StepPlan.cpp"); Flags = @("/WX") },
     @{ Name = "footfalls"; Sources = @("tests\test_footfalls.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "armsway";   Sources = @("tests\test_armsway.cpp", "src\render\ArmSway.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "reach";     Sources = @("tests\test_reach.cpp", "src\render\CameraReach.cpp", "src\render\FootIk.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },

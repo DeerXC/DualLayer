@@ -102,6 +102,8 @@ struct FootIkSettings
 /// The highest floor at (x, z) of the world between yTop and yBottom (metres); false where there is none.
 using FloorProbe = std::function<bool(float x, float z, float yTop, float yBottom, float& y)>;
 
+class StepPlan;
+
 class FootIk
 {
 public:
@@ -113,8 +115,10 @@ public:
     /// Moves the legs of the pose `turns` (from PoseTurns; the hips' place row holds the clip's `rise`). The model
     /// stands with its feet at `feet` (world) turned by `yaw` round Y. `weight` 0 .. 1 (0: the turns are left as they
     /// are, save the dip); `speed` the body's speed on the ground (m/s); `dip` metres the hips sink besides (a landing).
+    /// `grade`: metres up a metre ahead of the ramp the clip was keyed on; `plan`: where the feet of a stair go (null: none).
     void Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
-               const float feet[3], float yaw, const FloorProbe& probe, float dt);
+               const float feet[3], float yaw, const FloorProbe& probe, float dt, float grade = 0.0f,
+               const StepPlan* plan = nullptr);
 
     /// True while the foot `side` (0 left, 1 right) is held at its place in the world.
     bool Locked(int side) const { return m_locked[side]; }
@@ -154,6 +158,10 @@ private:
     bool m_step[2] = {false, false}; ///< the way back is a step (lifted): the clip still plants the foot
     float m_back[2][2] = {};      ///< UNITS: metres: across the model, the held place less the clip's ankle at the release
     float m_backSeconds[2] = {1.0e3f, 1.0e3f}; ///< since the release
+    float m_shown[2][3] = {};     ///< UNITS: metres: what the clip's ankles were moved by in the last frame (model)
+    bool m_onPlan[2] = {false, false}; ///< the plan of a stair has the foot
+    float m_toPlan[2][3] = {};    ///< UNITS: metres: at the frame it took the foot: the shown move less the plan's
+    float m_planSeconds[2] = {};  ///< since then
     bool m_clipBefore = false;    ///< the clip's ankles of the frame before are known
     float m_clipBallBefore[2][3] = {}; ///< UNITS: metres: the clip's balls of the feet a frame ago (model)
     float m_feetBefore[3] = {};   ///< UNITS: metres: the body's feet a frame ago (world)

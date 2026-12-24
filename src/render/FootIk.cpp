@@ -1,6 +1,8 @@
 // FootIk.cpp - two-bone IK that sets the feet on the floor under them (render/FootIk.h).
 #include "render/FootIk.h"
 
+#include "render/StepPlan.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -10,6 +12,8 @@ namespace dl
 namespace
 {
 
+constexpr float kToPlanSpeed = 1.5f; // UNITS: m/s a foot goes over to the plan of a stair at
+constexpr float kHipsRise = 0.1f; // UNITS: metres the hips rise at most with feet that stand higher than the body
 constexpr float kSoleGives = 0.015f; ///< UNITS: metres a clip may roll a foot under its height at rest before it is raised
 
 float Dot(const float a[3], const float b[3])
@@ -219,6 +223,11 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
     m_locked[0] = m_locked[1] = false;
     m_backSeconds[0] = m_backSeconds[1] = 1.0e3f;
     m_clipBefore = false;
+    for (int k = 0; k < 2; ++k)
+    {
+        m_onPlan[k] = false;
+        m_shown[k][0] = m_shown[k][1] = m_shown[k][2] = 0.0f;
+    }
     m_hips = FindJoint(model, "hips");
     const std::vector<Affine> rest = RestGlobals(model);
     const char* sides[2] = {"left", "right"};
@@ -271,7 +280,7 @@ bool FootIk::Overreached(const std::vector<Affine>& g, const Leg& leg, const flo
 }
 
 void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
-                   const float feet[3], float yaw, const FloorProbe& probe, float dt)
+                   const float feet[3], float yaw, const FloorProbe& probe, float dt, float grade, const StepPlan* plan)
 {
     if (!m_ready || turns.size() < model.joints.size())
     {
@@ -298,6 +307,9 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
             clipAnkle[k][i] = ankle[i];
         }
         clipLeg[k] = Distance(g[static_cast<std::size_t>(leg.upper)].m[3], ankle);
+        const float* ball = g[static_cast<std::size_t>(leg.toes >= 0 ? leg.toes : leg.foot)].m[3];
+        const float slope = grade * ball[2]; // the height of the clip's own ramp under the foot
+        const StepPlan::Foot* step = plan != nullptr && plan->Of(k).planned ? &plan->Of(k) : nullptr;
         // 1. the floor under the foot: the higher of the floor under the ankle and under the toes, so neither the
         //    heel nor the ball of the foot goes into a step
         bool found = false;
@@ -321,18 +333,17 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         }
         // none in the air (weight 0): followed there, the floor coming up from below was still in the lift at the
         // landing and pressed the feet into the ground
-        const float want = found && weight > 0.0f ? std::clamp(floor - feet[1], -m_s.reachDown, m_s.reachUp) : 0.0f;
-        m_lift[k] = m_first ? want : m_lift[k] + (want - m_lift[k]) * footEase;
+        const float want = found && weight > 0.0f ? std::clamp(floor - feet[1] - slope, -m_s.reachDown, m_s.reachUp) : 0.0f;
+        m_lift[k] = step != nullptr ? step->lift : m_first ? want : m_lift[k] + (want - m_lift[k]) * footEase;
         // no lower than a foot that stands: half way through a fade out of a crouch the hips of one pose and the legs of the
         // other put it into the ground
-        const float toes = leg.toes >= 0 ? g[static_cast<std::size_t>(leg.toes)].m[3][1] : leg.restToes;
-        const float sunk = std::max(leg.restAnkle - clipAnkle[k][1], leg.restToes - toes) - kSoleGives;
+        const float toes = leg.toes >= 0 ? ball[1] - slope : leg.restToes;
+        const float sunk = std::max(leg.restAnkle - (clipAnkle[k][1] - slope), leg.restToes - toes) - kSoleGives;
         clipAnkle[k][1] += std::max(sunk, 0.0f);
-        const float over = clipAnkle[k][1] - leg.restAnkle;
+        const float over = clipAnkle[k][1] - slope - leg.restAnkle;
         const float planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
-        w[k] = weight * (1.0f - swing + swing * planted);
+        w[k] = weight * (step != nullptr ? 1.0f : 1.0f - swing + swing * planted);
         // the lock: the clip's ball of the foot in the world (x, z), against the place it was put down
-        const float* ball = g[static_cast<std::size_t>(leg.toes >= 0 ? leg.toes : leg.foot)].m[3];
         const float wx = feet[0] + c * ball[0] + s * ball[2];
         const float wz = feet[2] - s * ball[0] + c * ball[2];
         // its speed in the world: where it was a frame ago, put in the world at the present heading
@@ -350,15 +361,23 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         }
         const bool low = leg.toes >= 0 ? toes - leg.restToes < m_s.ballUnder : planted >= 1.0f;
         const bool down = low && still && weight >= 0.5f;
-        if (m_locked[k])
+        if (step != nullptr) // a stair: the plan holds the foot, and what it is off by goes back when the plan ends
+        {
+            m_locked[k] = false;
+            m_step[k] = false;
+            m_back[k][0] = c * step->x - s * step->z;
+            m_back[k][1] = s * step->x + c * step->z;
+            m_backSeconds[k] = 0.0f;
+        }
+        else if (m_locked[k])
         {
             const float dx = m_lockAt[k][0] - wx;
             const float dz = m_lockAt[k][1] - wz;
             const bool off = dx * dx + dz * dz > m_s.lockRelease * m_s.lockRelease;
             const bool turned = speed < m_s.stepSpeed && std::fabs(std::remainder(yaw - m_lockYaw[k], 6.2831853f)) > m_s.stepTurn;
             // a step waits for the other foot to be held again, so the two take turns
-            const bool step = (off || turned) && m_locked[1 - k];
-            if (!down || step || Overreached(g, leg, clipAnkle[k], c * dx - s * dz, s * dx + c * dz) ||
+            const bool steps = (off || turned) && m_locked[1 - k];
+            if (!down || steps || Overreached(g, leg, clipAnkle[k], c * dx - s * dz, s * dx + c * dz) ||
                 dx * dx + dz * dz > 9.0f * m_s.lockRelease * m_s.lockRelease)
             {
                 // a step (lifted on its way back) only on the spot: moving, the clip's own stride carries the foot
@@ -402,7 +421,30 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
             m_lockYaw[k] = yaw;
         }
         float across[2] = {0.0f, 0.0f}; // the held place, or the way back to the clip's, less the clip's ankle (model)
-        if (m_locked[k])
+        if (step != nullptr)
+        {
+            across[0] = m_back[k][0];
+            across[1] = m_back[k][1];
+            // from where the foot was shown over to the plan: a start on a stair took a held foot to its tread in one frame
+            if (!m_onPlan[k])
+            {
+                m_onPlan[k] = true;
+                m_planSeconds[k] = 0.0f;
+                m_toPlan[k][0] = m_shown[k][0] - across[0];
+                m_toPlan[k][1] = m_shown[k][1] - m_lift[k];
+                m_toPlan[k][2] = m_shown[k][2] - across[1];
+            }
+            m_planSeconds[k] += dt;
+            // at kToPlanSpeed, in the time of a step at most: longer for a few centimetres, a foot was under its tread meanwhile
+            const float far = Length(m_toPlan[k]);
+            const float whole = std::clamp(far / kToPlanSpeed, m_s.lockReturnSeconds, m_s.stepSeconds);
+            const float u = whole > 0.0f ? std::min(m_planSeconds[k] / whole, 1.0f) : 1.0f;
+            const float left = 1.0f - u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f); // 1 - smootherstep
+            across[0] += m_toPlan[k][0] * left;
+            across[1] += m_toPlan[k][2] * left;
+            m_lift[k] += m_toPlan[k][1] * left;
+        }
+        else if (m_locked[k])
         {
             const float dx = m_lockAt[k][0] - wx;
             const float dz = m_lockAt[k][1] - wz;
@@ -429,11 +471,19 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
             // ankle (and a step still lifted), and the lock that came next put it there in one frame
             m_backSeconds[k] = m_backSeconds[k] < back ? std::min(back, m_backSeconds[k] + dt) : back + 1.0f;
         }
+        m_onPlan[k] = step != nullptr;
+        m_shown[k][0] = w[k] * across[0];
+        m_shown[k][1] = w[k] * m_lift[k];
+        m_shown[k][2] = w[k] * across[1];
         clipAnkle[k][0] += across[0];
         clipAnkle[k][2] += across[1];
     }
     // 2. the hips go down by the lower foot's drop, so that leg can reach its floor; then by the landing's dip
-    const float dropWant = std::max(-m_s.hipsDropMax, std::min({0.0f, w[0] * m_lift[0], w[1] * m_lift[1]}));
+    //    With both feet higher than the body (it stands over the back of a tread) they rise: the knees stayed bent.
+    //    On a stair the clip is keyed on the ramp and each tread is as often over it as under: the hips go by the mean.
+    const bool stair = plan != nullptr && plan->Of(0).planned && plan->Of(1).planned;
+    const float dropWant = stair ? 0.5f * (w[0] * m_lift[0] + w[1] * m_lift[1])
+                                 : std::clamp(std::min(w[0] * m_lift[0], w[1] * m_lift[1]), -m_s.hipsDropMax, kHipsRise);
     const bool fresh = m_first;
     m_drop = m_first ? dropWant : m_drop + (dropWant - m_drop) * hipsEase;
     m_first = false;

@@ -13,6 +13,7 @@
 // metres the body moved, so a foot on the ground stays where it is; the idle runs on its own time.
 #include "render/SkinModel.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -107,7 +108,28 @@ float NaturalSpeed(const SkinClip& clip);
 /// then turns faster than its own pace, as the feet must keep up with the ground). At most two gaits show at once.
 std::vector<float> WeighGait(float speed, const std::vector<float>& gaitSpeeds);
 
+/// What the gait does with a foot, read from its clip (MeasureStride).
+struct Stride
+{
+    float loop = 1.0f;    ///< UNITS: metres the body moves a cycle
+    float keyed = 1.0f;   ///< UNITS: metres it moves a cycle in the clip: the feet go back under it by these (loop is longer or shorter on a stair)
+    float contact = 0.3f; ///< UNITS: metres the ball of the foot lands ahead of the body
+    float across = 0.07f; ///< UNITS: metres it lands to its side
+    float duty = 0.5f;    ///< 0 .. 1: the share of the cycle the foot stands
+    float grade = 0.0f;   ///< UNITS: metres up a metre ahead: the ramp the shown clip is keyed on
+};
+
+/// The stride of the gait `clip`: where the ball of the left foot (the joint leftToes) lands, how long it goes back with
+/// the ground, and the slope it goes back along.
+Stride MeasureStride(const SkinModel& model, const SkinClip& clip, int hips);
+
 /// The traveller's base layer: the idle and the gaits, the cycle the gaits share, and the idle's own time.
+constexpr float kKeyedGoing = 0.32f; ///< UNITS: metres: the depth of the treads the gaits of a stair are keyed for
+
+/// How much longer than keyed a step of `keyed` metres (whole treads of kKeyedGoing) is on treads `going` deep: as many of
+/// them, or one fewer where that would be a stride no leg takes.
+float StairStretch(float keyed, float going);
+
 class ClipGait
 {
 public:
@@ -144,6 +166,24 @@ public:
     /// The own speed (m/s) of every gait, slowest first: walk, run and sprint when cooked.
     const std::vector<float>& GaitSpeeds() const { return m_speeds; }
 
+    /// How much of a stair is under the body: 1 going up, -1 going down, 0 level ground. The gaits then give way to their
+    /// twins for the stair (walk_up, run_up, walk_down, run_down; a gait without one shows the one before it).
+    /// `going`: UNITS: metres from tread to tread along the way: a step takes whole treads (StairStep), so the length of the
+    /// stride goes with it.
+    void SetStair(float stair, float going)
+    {
+        m_stair = std::clamp(stair, -1.0f, 1.0f);
+        m_going = going;
+    }
+    /// UNITS: m/s: the pace at which gait `i` (0: the slowest) goes a stair of that going, up (`stair` > 0) or down, in its own
+    /// rhythm; 0: no twin for it.
+    float StairSpeed(std::size_t i, float stair, float going) const;
+    /// The stride of the gaits shown at `speed`, mixed as they are.
+    Stride StrideNow(float speed) const;
+    /// Holds the cycle back by `metres` of the way (below 0: on), so that the feet land that much further along: by
+    /// half of `moved`, the way of this frame, at most, for the cycle never runs backwards.
+    void HoldBack(float metres, float moved, float speed);
+
     /// The body's paces (m/s, slowest first: walk, jog, sprint), so that each pace shows its own gait whole: the
     /// weights are then worked out between the paces instead of the clips' own speeds. Only the first paces are used
     /// when there are fewer gaits (no sprint clip: the run is shown at the jog and faster). Paces that do not rise, or
@@ -153,12 +193,21 @@ public:
     const std::vector<float>& Anchors() const { return m_anchors; }
 
 private:
-    float Loop(float speed) const; ///< UNITS: metres of a cycle of the gaits shown at `speed`
+    /// The twin of gait `i` for the stair under the body; nullptr: none, or no stair.
+    const SkinClip* OnStair(std::size_t i) const;
+    ClipPose GaitPose(std::size_t i, std::size_t joints) const; ///< gait `i` at the cycle, with its twin as m_stair says
+    float Loop(float speed) const { return LoopAt(speed, true); } ///< UNITS: metres of a cycle of the gaits shown at `speed`
+    float LoopAt(float speed, bool stretched) const; ///< the same; not `stretched`: as the clips are keyed
 
     SkinClip m_idle[2];            ///< the weight on the left leg, on the right
     std::vector<SkinClip> m_others; ///< the moves and the air
     std::vector<SkinClip> m_gaits; ///< walk, run, sprint (when cooked), slowest first
     std::vector<float> m_speeds;   ///< their own speeds
+    std::vector<SkinClip> m_stairGaits[2]; ///< up, down: the gaits' twins, in the gaits' order (fewer: the last serves on)
+    std::vector<Stride> m_strides; ///< of the gaits
+    std::vector<Stride> m_stairStrides[2];
+    float m_stair = 0.0f;
+    float m_going = kKeyedGoing;   ///< UNITS: metres (SetStair)
     std::vector<float> m_anchors;  ///< the speeds the weights are worked out at: the body's paces, else m_speeds
     int m_hips = -1;
     bool m_ready = false;

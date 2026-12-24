@@ -1,0 +1,80 @@
+#pragma once
+
+// StepPlan.h - where the feet come down on a stair (docs/DESIGN.md 6.7; ARCHITECTURE, Foot IK). Plain maths, tested
+//              without a window (tests/test_stepplan.cpp).
+// Why:     a gait puts a foot down where its stride ends, which on a stair is as often the nose of a tread or the riser
+//          behind it as the middle. A foot corrected after it lands slides or hangs over the edge, so the place is
+//          chosen while the foot is still in the air, as a walker looks ahead.
+// Method:  the gait says when a foot lands (its phase reaches 0) and how far ahead of the body (`contact`), and the
+//          body moves `loop` metres a cycle, so the landing place is known during the whole swing: the body's place
+//          plus the metres left plus the contact. From there the nearest place ahead or behind is searched where the
+//          heel, the ball and the tip of the shoe stand on one tread (Support). The foot's offset from the clip runs
+//          from what it had as it left the ground to what the landing needs along smootherstep of the swing, and is
+//          fixed in the world for the last part of it and while the foot stands.
+// Height:  the body goes up the ramp under the noses and the stair clips are keyed on that ramp (`grade` metres up a
+//          metre ahead), so a foot's lift is only what the tread's height differs from the ramp: half a riser at the
+//          most.
+// Rhythm:  Early() says how far the landings fall short of the treads; the gait's cycle is held back or hurried by it
+//          (ClipGait::Shift), so after a step or two the strides meet the treads by themselves.
+// Space:   the world, left-handed, +Y up; the way ahead is (sin yaw, cos yaw).
+#include "render/FootIk.h"
+#include "render/SkinClip.h" // Stride
+
+namespace dl
+{
+
+struct StepPlanSettings
+{
+    float search = 0.18f;   ///< UNITS: metres a landing is moved ahead or back at most (over half a tread)
+    float heel = 0.13f;     ///< UNITS: metres the heel is behind the ball of the foot
+    float tip = 0.06f;      ///< UNITS: metres the tip of the shoe is ahead of it
+    float level = 0.02f;    ///< UNITS: metres: heights this near each other are one tread
+    float fixedFrom = 0.6f; ///< 0 .. 1 of the swing after which the landing place is not chosen again
+};
+
+struct StepPlanInput
+{
+    float feet[3] = {};       ///< the body's feet, on the ramp
+    float yaw = 0.0f;         ///< UNITS: radians
+    float cycle = 0.0f;       ///< 0 .. 1, the left foot landing at 0
+    Stride stride;
+    bool stair = false;       ///< the gait is shown and a stair is under it or ahead
+};
+
+/// Moves (x, z) along (dx, dz) by the least metres, at most s.search either way, to where a whole foot stands on one
+/// height, given in `y`. Returns the metres (0 where there is no such place, with the height under the ball).
+float Support(const FloorProbe& floor, float x, float z, float dx, float dz, float yTop, float yBottom,
+              const StepPlanSettings& s, float& y);
+
+class StepPlan
+{
+public:
+    struct Foot
+    {
+        bool planned = false;
+        float x = 0.0f, z = 0.0f; ///< UNITS: metres: the offset from the clip's foot in the world
+        float lift = 0.0f;        ///< UNITS: metres the foot is over the clip's
+    };
+    void SetSettings(const StepPlanSettings& s) { m_s = s; }
+    /// `floor`: what a foot stands on (the treads); `ramp`: what the body walks.
+    void Update(const StepPlanInput& in, const FloorProbe& floor, const FloorProbe& ramp);
+    const Foot& Of(int side) const { return m_foot[side]; }
+    /// UNITS: metres the last chosen landing lies ahead of the clip's (below 0: behind it); 0 off a stair.
+    float Early() const { return m_early; }
+
+private:
+    struct Swing
+    {
+        float left = 0.0f; ///< 0 .. 1: the phase it left the ground at
+        float last = 0.0f; ///< the phase of the frame before
+        bool stands = false;
+        float from[3] = {};     ///< the offset (x, z) and the lift as the foot left the ground
+        float ground[3] = {};   ///< the place of the ball of the foot in the world, chosen or stood on
+    };
+    StepPlanSettings m_s;
+    Foot m_foot[2];
+    Swing m_swing[2];
+    float m_early = 0.0f;
+};
+
+} // namespace dl

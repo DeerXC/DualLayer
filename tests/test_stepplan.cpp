@@ -1,0 +1,183 @@
+// test_stepplan.cpp - the landing places on a stair (src/render/StepPlan.h).
+#include "render/StepPlan.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace
+{
+
+int g_passed = 0;
+int g_failed = 0;
+
+void Check(bool ok, const char* what, int line)
+{
+    ok ? ++g_passed : ++g_failed;
+    if (!ok)
+    {
+        std::printf("FAILED line %d: %s\n", line, what);
+    }
+}
+#define CHECK(x) Check((x), #x, __LINE__)
+
+constexpr float kRiser = 0.17f;
+constexpr float kGoing = 0.32f;
+constexpr float kGrade = kRiser / kGoing;
+
+/// A stair from z = 0 on; its treads are level with the ramp at their middles, as the town's are.
+bool Tread(float, float z, float top, float bottom, float& y)
+{
+    y = z < 0.0f ? 0.0f : kRiser * (std::floor(z / kGoing) + 0.5f);
+    return y <= top && y >= bottom;
+}
+
+bool Ramp(float, float z, float top, float bottom, float& y)
+{
+    y = std::max(z, 0.0f) * kGrade;
+    return y <= top && y >= bottom;
+}
+
+void TestSupport()
+{
+    const dl::StepPlanSettings s;
+    for (float z = 1.0f; z < 1.64f; z += 0.013f)
+    {
+        float y = 0.0f;
+        const float d = dl::Support(Tread, 0.0f, z, 0.0f, 1.0f, 3.0f, -3.0f, s, y);
+        const float ball = z + d;
+        const float from = std::floor(ball / kGoing) * kGoing;
+        CHECK(std::fabs(d) <= 0.5f * kGoing + 0.011f);
+        CHECK(ball - s.heel >= from - 1.0e-4f && ball + s.tip <= from + kGoing + 1.0e-4f); // the whole foot on a tread
+        CHECK(std::fabs(y - kRiser * (std::floor(ball / kGoing) + 0.5f)) < 1.0e-5f);
+    }
+    float y = 9.0f;
+    CHECK(dl::Support(Tread, 0.0f, -2.0f, 0.0f, 1.0f, 3.0f, -3.0f, s, y) == 0.0f && y == 0.0f); // level ground: as it is
+}
+
+/// Walks up (or down) the stair: every foot stands still on one tread, whole, and moves on without a jump.
+/// `over`: how far the body hangs over its ramp. `keyed`: the clip's stride for one of the stair's, a clip of other treads: its ramp is as much flatter or steeper.
+void TestWalk(float way, float steps, float shift, float keyed, float over)
+{
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.yaw = way > 0.0f ? 0.0f : 3.14159265f;
+    in.stride.loop = 2.0f * steps * kGoing;
+    in.stride.keyed = keyed * in.stride.loop;
+    in.stride.contact = 0.2f;
+    in.stride.duty = 0.5f;
+    in.stride.grade = way * kGrade / keyed;
+    float z = way > 0.0f ? 3.0f + shift : 14.0f + shift;
+    float last[2][4] = {};
+    bool stood[2] = {false, false};
+    const float dt = 1.0f / 60.0f;
+    float phase = 0.0f;
+    const dl::StepPlanSettings s;
+    for (int f = 0; f < 240; ++f)
+    {
+        const float moved = 2.0f * dt;
+        z += way * moved;
+        phase += moved / in.stride.loop;
+        in.cycle = phase - std::floor(phase);
+        in.feet[2] = z;
+        Ramp(0.0f, z, 99.0f, -99.0f, in.feet[1]);
+        in.feet[1] += over;
+        plan.Update(in, Tread, Ramp);
+        for (int k = 0; k < 2; ++k)
+        {
+            const float p = in.cycle + 0.5f * static_cast<float>(k) - std::floor(in.cycle + 0.5f * static_cast<float>(k));
+            const dl::StepPlan::Foot& foot = plan.Of(k);
+            CHECK(foot.planned);
+            const bool stands = p < in.stride.duty;
+            const float under = in.stride.contact - p * in.stride.keyed;
+            const float at[3] = {foot.x, in.feet[1] + in.stride.grade * under + foot.lift, z + way * under + foot.z};
+            if (stands && f > 60)
+            {
+                const float tread = std::floor(at[2] / kGoing);
+                CHECK(std::fabs(at[1] - kRiser * (tread + 0.5f)) < 2.0e-3f); // on its height
+                CHECK(way * (at[2] - tread * kGoing) + (way < 0.0f ? kGoing : 0.0f) >= s.heel - 2.0e-3f);
+                CHECK(way * (at[2] - tread * kGoing) + (way < 0.0f ? kGoing : 0.0f) <= kGoing - s.tip + 2.0e-3f);
+                if (stood[k])
+                {
+                    CHECK(std::fabs(at[2] - last[k][2]) < 1.0e-3f && std::fabs(at[1] - last[k][1]) < 1.0e-3f); // still
+                }
+            }
+            if (f > 60)
+            {
+                CHECK(std::fabs(foot.z - last[k][0]) < 0.06f); // the offset never jumps
+                CHECK(std::fabs(foot.lift - last[k][3]) < 0.06f);
+            }
+            last[k][0] = foot.z;
+            last[k][1] = at[1];
+            last[k][2] = at[2];
+            last[k][3] = foot.lift;
+            stood[k] = stands;
+        }
+    }
+    in.stair = false;
+    plan.Update(in, Tread, Ramp);
+    CHECK(!plan.Of(0).planned && !plan.Of(1).planned && plan.Early() == 0.0f);
+}
+
+/// A stop out of a run: the stride shortens and its foot stands for longer from frame to frame. A foot that has left
+/// the ground stays in the air till its own landing: its place never jumps.
+void TestSlowing(float way, float shift)
+{
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.yaw = way > 0.0f ? 0.0f : 3.14159265f;
+    in.stride.contact = 0.2f;
+    float z = way > 0.0f ? 3.0f + shift : 14.0f + shift;
+    float phase = shift; // the brake comes at another moment of the step each time
+    float last[2] = {};
+    for (int f = 0; f < 110; ++f)
+    {
+        const float speed = std::clamp(2.4f - 0.35f * static_cast<float>(f - 90), 0.31f, 2.4f);
+        const float slow = 1.0f - speed / 2.4f;
+        in.stride.loop = in.stride.keyed = 4.0f * kGoing * (1.0f - 0.5f * slow);
+        in.stride.duty = 0.35f + 0.25f * slow;
+        in.stride.grade = way * kGrade;
+        z += way * speed / 60.0f;
+        phase += speed / 60.0f / in.stride.loop;
+        in.cycle = phase - std::floor(phase);
+        in.feet[2] = z;
+        Ramp(0.0f, z, 99.0f, -99.0f, in.feet[1]);
+        plan.Update(in, Tread, Ramp);
+        for (int k = 0; k < 2; ++k)
+        {
+            if (f > 60)
+            {
+                CHECK(std::fabs(plan.Of(k).z - last[k]) < 0.12f);
+            }
+            last[k] = plan.Of(k).z;
+        }
+    }
+}
+
+} // namespace
+
+int main()
+{
+    TestSupport();
+    for (int i = 0; i < 40; ++i)
+    {
+        TestSlowing(1.0f, 0.033f * static_cast<float>(i));
+        TestSlowing(-1.0f, 0.033f * static_cast<float>(i));
+    }
+    for (const float way : {1.0f, -1.0f})
+    {
+        for (const float steps : {1.0f, 2.0f, 2.3f, 3.0f})
+        {
+            for (const float shift : {0.0f, 0.11f, 0.23f})
+            {
+                TestWalk(way, steps, shift, 1.0f, 0.0f);
+                TestWalk(way, steps, shift, 1.0f, 0.1f);
+                TestWalk(way, steps, shift, 1.19f, 0.0f);
+            }
+        }
+    }
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}
