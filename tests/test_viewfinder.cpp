@@ -355,6 +355,31 @@ void TestSave()
         CHECK(std::filesystem::exists(folder / "deep" / "save.txt.bad"));
     }
     {
+        ScenePlay play; // left inside a photo: before the first return nothing is saved, after it what was done there is
+        std::filesystem::remove(path);
+        CHECK(play.Spots().Parse(Table(), error) && play.OpenSave(path, error));
+        CHECK(Shoot(play, At(0, 0, 0)).go && play.Leave() && !std::filesystem::exists(path));
+        CHECK(Return(play, At(0, 0, 0, false)).go && Shoot(play, At(0, 0, 0)).go);
+        play.Progress().Learn("radio_noise");
+        CHECK(play.Moment() == Moment::Noon && play.Leave() && play.Moment() == Moment::Night);
+        dl::day::Day left;
+        CHECK(left.LoadFile(path, error) && left.Knows("radio_noise"));
+    }
+    {
+        ScenePlay fresh; // a new game beside an old save: the save is not read, and stays until the first return
+        fresh.SaveTo(path);
+        CHECK(!fresh.Progress().Knows("radio_noise") && fresh.Leave() && std::filesystem::exists(path));
+        dl::day::Day old;
+        CHECK(old.LoadFile(path, error) && old.Knows("radio_noise"));
+        CHECK(fresh.Spots().Parse(Table(), error) && Shoot(fresh, At(0, 0, 0)).go && Return(fresh, At(0, 0, 0, false)).go);
+        CHECK(old.LoadFile(path, error) && !old.Knows("radio_noise"));
+        ScenePlay chapter; // a chapter: read from its file, written nowhere
+        CHECK(chapter.OpenSave(path, error) && chapter.Returned());
+        chapter.SaveTo({});
+        chapter.Progress().Learn("aerial_bent");
+        CHECK(chapter.Leave() && old.LoadFile(path, error) && !old.Knows("aerial_bent"));
+    }
+    {
         ScenePlay play; // the save's folder is a file: it cannot be written
         std::ofstream(folder / "file") << "x";
         CHECK(play.Spots().Parse(Table(), error) && play.OpenSave(folder / "file" / "save.txt", error));

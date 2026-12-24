@@ -11,7 +11,7 @@
 //            is written by a return, so whoever has one has done all three: no mark of its own is saved.
 // Lines:     what she ties where (scene/Ties.h). With a line in her hands the camera stays down; leaving the moment
 //            lets it go. The storm's results are worked out on each return, before the save.
-// Saving:    on each return to the night, by itself, and as the game is closed in the night (Leave; DESIGN 4). With no path (a shot, a played script) nothing is
+// Saving:    on each return to the night, by itself, and as the game is left (Leave; DESIGN 4). With no path (a shot, a played script) nothing is
 //            read or written, so a test run never touches the player's save.
 // UNITS:     metres, seconds, radians.
 #pragma once
@@ -177,6 +177,13 @@ class ScenePlay
         return false;
     }
 
+    /// The save goes to `path` from now on and what is there is not read: a new game, whose first return writes over an old
+    /// save; empty: nothing is written (a chapter, which OpenSave has read from its own file).
+    void SaveTo(const std::filesystem::path& path)
+    {
+        m_path = path;
+    }
+
     Output Update(Input in)
     {
         in.camera.moment = m_moment;
@@ -208,14 +215,8 @@ class ScenePlay
             return out;
         }
         m_held = 0.0f;
-        m_ties.LetGo(m_moment, m_day);
-        m_moment = day::Moment::Night;
-        m_through.clear();
+        Settle(out.error);
         m_returned = true;
-        if (m_rules != nullptr)
-        {
-            tie::Storm(m_ties, *m_rules, m_day, out.error);
-        }
         out.go = true;
         out.to = m_moment;
         out.place = in.fitsNight && !in.fitsNight();
@@ -227,15 +228,36 @@ class ScenePlay
         return out;
     }
 
-    /// The game is closed: what she learned in the night since the last return is saved too. Not inside a photo, whose
-    /// lines are settled by the return alone, and not before the first return, which a save tells to be done (Lessons).
-    /// False when the save could not be written.
-    bool Leave() const
+    /// The game is left, by its window or from the menu: what she did since the last return is saved too. Inside a photo
+    /// the storm is worked out first, as a return does, because a save goes on in the night. Not before the first return,
+    /// which a save tells to be done (Lessons). False when the save could not be written.
+    bool Leave()
     {
-        return m_moment != day::Moment::Night || !m_returned || WriteSave();
+        if (!m_returned)
+        {
+            return true;
+        }
+        std::string error; // the rules were read by the returns before: a fault in them was told there
+        if (m_moment != day::Moment::Night)
+        {
+            Settle(error);
+        }
+        return WriteSave();
     }
 
   private:
+    /// Back to the night: a line in her hands is let go, and the table of the day says what the storm made of the rest.
+    void Settle(std::string& error)
+    {
+        m_ties.LetGo(m_moment, m_day);
+        m_moment = day::Moment::Night;
+        m_through.clear();
+        if (m_rules != nullptr)
+        {
+            tie::Storm(m_ties, *m_rules, m_day, error);
+        }
+    }
+
     /// Writes the Day to the save's path; true as well when there is none.
     bool WriteSave() const
     {

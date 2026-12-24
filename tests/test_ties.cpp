@@ -212,9 +212,10 @@ void TestLeave()
     play.Progress().Learn("bent");
     play.Follow(Moment::Noon, {});
     Day kept;
-    CHECK(play.Leave() && kept.LoadFile(path, error) && !kept.Knows("bent")); // inside a photo: the save stays
-    play.Follow(Moment::Night, {});
-    CHECK(play.Leave() && kept.LoadFile(path, error) && kept.Knows("bent"));
+    // inside a photo: settled as a return does it, then saved, and the game stands in the night
+    CHECK(play.Leave() && play.Moment() == Moment::Night && kept.LoadFile(path, error) && kept.Knows("bent"));
+    play.Progress().Learn("later"); // left in the night: what came since is saved too
+    CHECK(play.Leave() && kept.LoadFile(path, error) && kept.Knows("later"));
     std::filesystem::remove(path);
 }
 
