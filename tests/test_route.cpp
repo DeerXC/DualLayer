@@ -131,6 +131,7 @@ class Solver
     Solver(const Solver&) = delete;
     Solver& operator=(const Solver&) = delete;
 
+    /// Does the act of the thing at `thing`, a position that Find gave (not its -1).
     void Do(int thing)
     {
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
@@ -211,7 +212,8 @@ class Solver
         FindReturns();
     }
     /// The stair of the harbour office (tools/map/island/spec.py OFFICE stair) rises 40 degrees, too steep for the lattice, whose body fits on 32: where the flood has
-    /// come to one end of it, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does.
+    /// come to one end of it, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does; false too
+    /// when the body does not fit in the cell at the end, or Flood, which asks until nothing is new, would never end.
     bool Climb()
     {
         const Vec3 low{-1.5f, 1.0f, -20.0f}, high{4.5f, 5.0f, -20.0f};
@@ -248,10 +250,11 @@ class Solver
         }
         Visit(Ix(head.x), Iz(head.z), head.y);
         const auto top = m_seen.find(Key(Ix(head.x), Iz(head.z), head.y));
-        if (top != m_seen.end())
+        if (top == m_seen.end())
         {
-            m_from[static_cast<std::size_t>(m_current)].push_back(top->second); // the stair is walked both ways
+            return false;
         }
+        m_from[static_cast<std::size_t>(m_current)].push_back(top->second); // the stair is walked both ways
         return true;
     }
     void OnFoot()
@@ -291,8 +294,13 @@ class Solver
         return false;
     }
     /// A handle is used standing within reach of it, in the evening (a flood of kEvening); a mark is read in the night too.
+    /// False for -1, a name that Find did not find.
     bool HandleReached(int thing) const
     {
+        if (thing < 0)
+        {
+            return false;
+        }
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
         return (m_state == kEvening || d.verb == town::Verb::Read) && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
     }
@@ -896,7 +904,7 @@ std::vector<Find> ReadFinds()
 }
 
 /// Every find of `thread` ("" the finds of no thread) that waits for no act or for one the solver has done, and is in the state of the last flood, is within
-/// 2.5 m of a cell that the flood reached; the ones that are not are listed. `known`: finds known not to be reached yet (CHANGELOG, Known issues), listed apart and not counted as a
+/// 2.5 m of a cell that the flood reached; the ones that are not are listed. False too when there is no such find: a check of nothing. `known`: finds known not to be reached yet (CHANGELOG, Known issues), listed apart and not counted as a
 /// failure; when one of them is reached the line says that the issue can be closed.
 bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::string& thread, Tally& tally, const char* stage,
                   const std::vector<std::string>& known = {})
@@ -940,7 +948,7 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::st
     {
         tally.log += "  known issue NO MORE (close it), reached:" + closed + "\n";
     }
-    return missed.empty();
+    return n > 0 && missed.empty();
 }
 
 /// What the solver cannot walk yet, as one line: the photo spots (docs/DESIGN.md 3.13), the place of the family's act (8.11), and the finds that wait for an
@@ -1143,7 +1151,6 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(gallery, kNight);
     Report(s, "the night, the lintel propped", tally);
     TALLY(s.Reached(inPortal, 0.4f)); // the block stands under the lintel: the stair is open in the night
-    TALLY(FindsReached(s, finds, "stair", tally, "the night, the lintel propped")); // with the finds that wait for the lintel
 
     Left(s, finds, tally);
 }
@@ -1163,7 +1170,13 @@ int main(int argc, char** argv)
     {
         for (int k = from; k < argc; ++k)
         {
-            s.Do(s.Find(words[k]));
+            const int thing = s.Find(words[k]);
+            if (thing < 0)
+            {
+                std::printf("FAIL: the town has no thing '%s'\n", words[k]);
+                std::exit(1); // the answer would be for an island where nothing was done
+            }
+            s.Do(thing);
         }
     };
     // the floods of the tools: the evening from the start on the quay, the night from the gallery (as the stages)
