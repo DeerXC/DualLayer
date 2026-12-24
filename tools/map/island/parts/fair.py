@@ -11,12 +11,15 @@ import numpy as np
 
 from .. import terrain as T, spec
 from ..mesh import P
+from .blocks import tone
 from .houses import drawn_box
 
 yf = T.quay_face
 
 
 FAIR_STRIPES = [(0.82, 0.22, 0.18), (0.95, 0.88, 0.70), (0.2, 0.42, 0.55), (0.92, 0.72, 0.22)]
+CRATE_WOODS = [(0.62, 0.48, 0.32), (0.50, 0.37, 0.27), (0.44, 0.56, 0.62)]                        # two woods and the faded blue of the fish crates (art/harbour/kit.py CRATE, CRATE_B)
+FAIR_FRUIT = [(0.95, 0.55, 0.12), (0.95, 0.85, 0.25), (0.45, 0.62, 0.22)]                         # oranges, lemons, greens (art/market/props.py FRUIT)
 
 
 def bunting(mesh, p0, p1, sag):
@@ -38,6 +41,58 @@ def bunting(mesh, p0, p1, sag):
             p = p0 + (p1 - p0) * s
             z = p[2] - sag * 4 * s * (1 - s)
             mesh.tri((p[0] - u[0] * 0.25, p[1] - u[1] * 0.25, z), (p[0] + u[0] * 0.25, p[1] + u[1] * 0.25, z), (p[0], p[1], z - 0.55), FAIR_STRIPES[i % 4], 0, 0.7)
+
+
+def crate_stack(mesh, centre, ang, size, z0, z1, rng, cloth=False):
+    """A block of the fair's crates stacked from z0 to z1 (spec.CRATE_STACK), `size` along and across its own axes, turned by `ang` about `centre`.
+    The block itself is the collider, so the way over it is that of one box; what is drawn is whole crates inside it, each of slats round what it holds:
+    its own tone of wood, a few of the faded blue of the fish crates, in some the colour of fruit between the boards. `cloth`: a striped cloth of the fair is
+    thrown over the front edge (the side of -v)."""
+    s = spec.CRATE_STACK
+    ca, sa = math.cos(ang), math.sin(ang)
+
+    def pt(u, v):
+        return centre[0] + u * ca - v * sa, centre[1] + u * sa + v * ca
+
+    def put(u0, u1, v0, v1, a, b, col):
+        mesh.box((*pt(0.5 * (u0 + u1), 0.5 * (v0 + v1)), 0.5 * (a + b)), (u1 - u0, v1 - v0, b - a), ang, col, bottom=False)
+
+    half = 0.5 * np.array(size)
+    with mesh.part('wood'), mesh.collider():
+        put(-half[0], half[0], -half[1], half[1], z0 - 0.3, z1, P['wood'])
+    along, across, layers = (math.ceil(whole / one - 0.25) for whole, one in zip((*size, z1 - z0), s['size']))
+    du, dv, dz = size[0] / along, size[1] / across, (z1 - z0) / layers
+    b, step = s['board'], dz / s['slats']
+    for k in range(layers):
+        for i in range(along):
+            for j in range(across):
+                m = rng.uniform(0.004, s['apart'], 4)
+                u0, u1 = -half[0] + i * du + m[0], -half[0] + (i + 1) * du - m[1]
+                v0, v1 = -half[1] + j * dv + m[2], -half[1] + (j + 1) * dv - m[3]
+                a, top = z0 + k * dz, z0 + (k + 1) * dz - 0.006
+                wood = tone(CRATE_WOODS[rng.choice(len(CRATE_WOODS), p=s['woods'])], rng.uniform(0.88, 1.12))
+                fruit = FAIR_FRUIT[rng.integers(len(FAIR_FRUIT))] if rng.random() < s['fruit'] else None
+                with mesh.part('trim' if fruit else 'wood', False):                                      # what is seen between the boards: the fruit, or the dark inside
+                    put(u0 + b, u1 - b, v0 + b, v1 - b, a, top - b, tone(fruit, 0.7) if fruit else tone(wood, 0.32))
+                with mesh.part('wood', False):
+                    for x0, x1, y0, y1, seen in ((u0, u0 + b, v0, v1, i == 0), (u1 - b, u1, v0, v1, i == along - 1), (u0, u1, v0, v0 + b, j == 0), (u0, u1, v1 - b, v1, j == across - 1)):
+                        for n in range(s['slats'] if seen else 0):                                       # the boards of the sides that are seen
+                            put(x0, x1, y0, y1, a + n * step, a + (n + 1) * step - (s['gap'] if n < s['slats'] - 1 else 0.006), tone(wood, rng.uniform(0.97, 1.03)))
+                    if k == layers - 1:                                                                  # the lid of the top ones, which is walked on
+                        w = (v1 - v0) / s['lid']
+                        for q in range(s['lid']):
+                            put(u0, u1, v0 + q * w + 0.008, v0 + (q + 1) * w - 0.008, top - b, top, tone(wood, rng.uniform(1.02, 1.1)))
+    if cloth:                                                                                            # a strip on the top, one that hangs in folds down the front
+        wide, drop = s['cloth']
+        u = np.linspace(-0.5 * wide, 0.5 * wide, 9) + rng.uniform(-0.1, 0.1)
+        out = 0.03 + 0.03 * (np.arange(9) % 2)
+        with mesh.part('cloth', False):
+            for n in range(8):
+                back = [(*pt(u[n + e], -half[1] + 0.55 * wide), z1 + 0.012) for e in (0, 1)]
+                edge = [(*pt(u[n + e], -half[1] - out[n + e]), z1 + 0.012) for e in (0, 1)]
+                foot = [(*pt(u[n + e], -half[1] - out[n + e] - 0.02), z1 - drop) for e in (0, 1)]
+                mesh.quad(edge[0], edge[1], back[1], back[0], FAIR_STRIPES[n % 2], 0, 0.7)
+                mesh.quad(foot[0], foot[1], edge[1], edge[0], FAIR_STRIPES[n % 2], 0, 0.7)
 
 
 def square_stalls():
@@ -67,9 +122,9 @@ def fair_things(mesh, H, art_stalls=False):
             for sx in (-1.0, 1.0):
                 drawn_box(mesh, 'wood', (x + sx, y - 0.8, z + 1.2), (0.08, 0.08, 2.3), 0, P['wood'])
         k += 1
-    with mesh.part('wood'):                       # the crates by the slipway
-        for (x, y) in ((40.5, yf(40.5) + 1.2), (44, yf(44) + 1.6)):
-            mesh.box((x, y, 1.6), (1.2, 1.2, 1.2), 0.3, (0.8, 0.7, 0.45))
+    rng = np.random.default_rng(35)
+    for c in spec.SLIP_CRATES:
+        crate_stack(mesh, (c['x'], yf(c['x']) + c['off']), c['turn'], c['size'], spec.QUAY_Z, spec.QUAY_Z + c['high'], rng)
 
 
 def hung(mesh, faces, ground):

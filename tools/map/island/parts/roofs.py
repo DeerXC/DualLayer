@@ -14,19 +14,15 @@ from shapely.geometry import box as sbox
 from .. import spec
 from ..mesh import P
 from .blocks import Frame, tone
+from .fair import crate_stack
 
 
 def crate_ladder(mesh, shed, rng):
     """The fair's crates, stacked against the front of the second shed: three blocks 1.1 m apart, and the roof 1.0 m over the last."""
     f = Frame(shed)
     for k, c in enumerate(spec.CRATES):
-        col = tone(P['wood'], 0.9 + 0.1 * k)
-        with mesh.part('wood'):
-            f.box(mesh, c['u0'], c['u1'], c['v0'], c['v1'], 0.4, c['top'], col, tone(P['wood'], 1.15))
-        with mesh.part('iron', False):                                                    # the hoops
-            for z in (c['top'] - 0.45, c['top'] - 1.05):
-                if z > 0.8:
-                    f.box(mesh, c['u0'] - 0.02, c['u1'] + 0.02, c['v0'] - 0.02, c['v1'] + 0.02, z, z + 0.07, P['dark'])
+        centre = f.pt(0.5 * (c['u0'] + c['u1']), 0.5 * (c['v0'] + c['v1']))
+        crate_stack(mesh, centre, f.ang, (c['u1'] - c['u0'], c['v1'] - c['v0']), spec.QUAY_Z, c['top'], rng, cloth=k == 1)
 
 
 def loft(mesh, shed):

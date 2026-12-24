@@ -12,7 +12,7 @@ from .. import land as L, spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import street_lamp, tone
-from . import harbour, looks, tubs
+from . import fair, harbour, looks, tubs
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
 COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40))
@@ -313,23 +313,7 @@ def cradle(mesh, x, y, z, rng, **_):
             for p0, p1 in zip(pts, pts[1:]):
                 mesh.tube(p0, p1, 0.045, 0.045, (0.3, 0.26, 0.24), n=4)
     for k in range(2):
-        plank_crate(mesh, x - 1.6 + 3.2 * k, y + 3.2, z, 1.1, (0.78, 0.66, 0.42))
-
-
-def plank_crate(mesh, x, y, z, s, col):
-    """A crate of planks standing on z, `s` on a side (the battened look of looks.crate, for a crate that is only scenery): the solid box, and drawn over it the battens of its frame round its edges, darker."""
-    box(mesh, 'wood', x, y, z, s, s, s, col)
-    b, dark = 0.07, tone(col, 0.62)
-    with mesh.part('wood', False):
-        for sx in (-1.0, 1.0):
-            for sy in (-1.0, 1.0):                                                              # the corner battens
-                mesh.box((x + sx * (s / 2 - b / 2 + 0.01), y + sy * (s / 2 - b / 2 + 0.01), z + s / 2), (b, b, s), 0.0, dark)
-        for zz in (z + b / 2, z + s - b / 2):                                                   # the rims at the foot and the top
-            for ang in (0.0, math.pi / 2):
-                for side in (-1.0, 1.0):
-                    o = side * (s / 2 - b / 2 + 0.01)
-                    cx, cy = (x, y + o) if ang == 0.0 else (x + o, y)
-                    mesh.box((cx, cy, zz), (s + 0.02, b, b), ang, dark)
+        fair.crate_stack(mesh, (x - 1.6 + 3.2 * k, y + 3.2), 0.0, (1.1, 1.1), z, z + 1.1, rng)
 
 
 def cat_saucer(mesh, x, y, z, rng, **_):

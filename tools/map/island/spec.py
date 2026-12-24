@@ -144,6 +144,10 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.1), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=3.2),
           dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (a jump)
+CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.05, board=0.03, apart=0.035, lid=4, woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):
+# a crate at most about this long, deep and high (the block is cut into whole ones); the boards on a side, the gap between them and their thickness; the most a crate stands in from its place
+# in the block; the boards of a lid; the parts of the two woods and of the faded blue; the part of the crates that hold fruit, seen between the boards; the cloth thrown over an edge (wide, hanging)
+SLIP_CRATES = [dict(x=40.5, off=1.2, size=(1.2, 1.2), high=1.2, turn=0.3), dict(x=44.0, off=1.6, size=(1.2, 1.2), high=1.2, turn=0.3)]   # A: two blocks of them by the slipway, `off` from the face of the quay
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, toward the second roof
