@@ -262,6 +262,16 @@ class Motion(OnTheFigure):
             np.testing.assert_allclose(hand[at], self.place(self.globals_of(loops[name].controls(0.0)), "leftHand"), atol=1e-6)
         self.assertLess(np.linalg.norm(np.diff(hand, axis=0), axis=1).max(), 0.03)
 
+    def test_the_embrace(self):
+        """Both parts last as long and leave for loops of one length; Nagi comes the metres of her step nearer."""
+        parts = [keyed.read_motion(ROOT / "data/motion" / ("embrace_%s.toml" % who)) for who in ("nagi", "sora")]
+        for name in ("embrace_in", "embrace"):
+            self.assertEqual(parts[0][name].seconds, parts[1][name].seconds)
+        step = parts[0]["embrace_in"].path
+        self.assertEqual(step(0.0), (0.0, 0.0))
+        self.assertAlmostEqual(step(3.6)[0], 0.52)
+        self.assertNotIn("idle_l", parts[0])                    # of the file it goes on from: not cooked again
+
     def test_a_wrong_file_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "m.toml"
