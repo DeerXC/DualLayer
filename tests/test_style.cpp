@@ -314,6 +314,23 @@ void TestSun()
                             CloudShade(float3(x + 0.1f, 0, 11.0f), up, 3.0f, 0.5f), 0.12f);
     }
     CHECK(soft);
+    // ... and no step where one cell of their noise meets the next: the corner the two share is one number, though its place, reached as the
+    // next corner of one cell and added up in the other order (what the shader compiler makes of it), would give the hash another one
+    int torn = 0;
+    bool whole = true;
+    for (int i = -12; i <= 12; ++i)
+    {
+        for (int j = -12; j <= 12; ++j)
+        {
+            const float x = static_cast<float>(i);
+            const float z = static_cast<float>(j) + 0.4f;
+            whole = whole && Near(CloudNoiseExact(x - 1.0e-4f, z), CloudNoiseExact(x + 1.0e-4f, z), 1.0e-3f) &&
+                    Near(CloudNoiseExact(z, x - 1.0e-4f), CloudNoiseExact(z, x + 1.0e-4f), 1.0e-3f);
+            const float turn = (x - 1.0f) * 127.1f + (static_cast<float>(j) * 311.7f + 127.1f);
+            torn += std::fabs(frac(std::sin(turn) * 43758.5453f) - Hash21Exact(x, static_cast<float>(j))) > 0.05f ? 1 : 0;
+        }
+    }
+    CHECK(whole && torn > 100);
     // they drift: after a minute a point is not under the same cloud everywhere
     int changed = 0;
     for (int i = 0; i < 200; ++i)

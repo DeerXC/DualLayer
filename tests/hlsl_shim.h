@@ -175,6 +175,7 @@ inline float3 smoothstep(float e0, float e1, const float3& v)
     return {smoothstep(e0, e1, v.x), smoothstep(e0, e1, v.y), smoothstep(e0, e1, v.z)};
 }
 
+#define precise // the C++ compiler keeps a sum as it is written
 #define pow(a, b) hlsl_pow((a), (b))
 #define floor(a) hlsl_floor((a))
 #define sin(a) hlsl_sin((a))

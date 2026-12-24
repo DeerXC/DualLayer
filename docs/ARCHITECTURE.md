@@ -213,6 +213,7 @@ On a surface the light falls with the square of the distance, softened by 6 m^2 
 
 Hard sun tones, cloud shadows, rim and a grade per set of light (contrast, saturation, vignette, black level); only the blue of the night (`NightBlue`, in `SurfaceShade`) moves a hue: a dim, nearly grey surface goes toward `night_blue` at its own brightness, by the set's `look_night_blue` (0 but on the clear night) and the less the nearer a lit lamp stands (`LampUsed`) or the more saturated its material is (`OwnColour`, which tells brown wood from grey stone; DESIGN 6.11).
 The shade is lit by the sky's zenith as drawn, times the set's `sky_light`, keeping `sky_light_hue` of its hue on an upright face and `sky_light_hue_flat` on one that looks up (`render/LightingSettings.h` `SkyLightOf`).
+The shade of the clouds (`CloudCover`) is two sizes of value noise whose cells agree on the corners they share (`Hash21Exact`): with the fast hash a straight step of 7 % lay on the noon quay along a cell's side. The other patterns on `CloudNoise` keep the fast hash; they are finer or broken up, and no step is seen in them.
 L cycles debug views.
 
 ### The fog

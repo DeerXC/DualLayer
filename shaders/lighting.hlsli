@@ -228,20 +228,39 @@ float Hash21(float x, float z)
     return frac(sin(x * 127.1f + z * 311.7f) * 43758.5453f);
 }
 
-// Smooth value noise, 0 .. 1.
+// The same hash, the same number for a corner from whichever cell it is reached. WHY: the compiler folds the + 1 of the next corner into the
+// constants, so (ix + 1) * 127.1 of one cell and ix * 127.1 of the next can differ in their last bit, and the sine times 43758 makes
+// another number of it: the two cells disagree about the corner they share, and a soft field has a straight step along the cell's side.
+// `precise` keeps the sum as it is written.
+float Hash21Exact(float x, float z)
+{
+    precise const float turn = x * 127.1f + z * 311.7f;
+    return frac(sin(turn) * 43758.5453f);
+}
+
+// The smooth value at the place (fx, fz), 0 .. 1, of a cell between its four corners: a and b at z 0, c and d at z 1.
+float CellNoise(float a, float b, float c, float d, float fx, float fz)
+{
+    const float ux = fx * fx * (3.0f - 2.0f * fx);
+    const float uz = fz * fz * (3.0f - 2.0f * fz);
+    return lerp(lerp(a, b, ux), lerp(c, d, ux), uz);
+}
+
+// Smooth value noise, 0 .. 1, on the fast hash: a step along a cell's side can appear (Hash21Exact), hidden where the pattern is small or broken up.
 float CloudNoise(float x, float z)
 {
     const float ix = floor(x);
     const float iz = floor(z);
-    const float fx = x - ix;
-    const float fz = z - iz;
-    const float ux = fx * fx * (3.0f - 2.0f * fx);
-    const float uz = fz * fz * (3.0f - 2.0f * fz);
-    const float a = Hash21(ix, iz);
-    const float b = Hash21(ix + 1.0f, iz);
-    const float c = Hash21(ix, iz + 1.0f);
-    const float d = Hash21(ix + 1.0f, iz + 1.0f);
-    return lerp(lerp(a, b, ux), lerp(c, d, ux), uz);
+    return CellNoise(Hash21(ix, iz), Hash21(ix + 1.0f, iz), Hash21(ix, iz + 1.0f), Hash21(ix + 1.0f, iz + 1.0f), x - ix, z - iz);
+}
+
+// The same noise without a step from cell to cell (Hash21Exact), for a pattern as large as the shade of the clouds.
+float CloudNoiseExact(float x, float z)
+{
+    const float ix = floor(x);
+    const float iz = floor(z);
+    return CellNoise(Hash21Exact(ix, iz), Hash21Exact(ix + 1.0f, iz), Hash21Exact(ix, iz + 1.0f), Hash21Exact(ix + 1.0f, iz + 1.0f),
+                     x - ix, z - iz);
 }
 
 // 1 where a cloud stands over the point (x, z) of the plane of the clouds, 0 where the sky is open; the edge is soft but short, like a
@@ -250,7 +269,7 @@ float CloudCover(float x, float z, float time)
 {
     const float u = x * 0.045f + time * 0.022f;
     const float w = z * 0.045f + time * 0.009f;
-    const float n = CloudNoise(u, w) * 0.65f + CloudNoise(u * 2.3f + 7.1f, w * 2.3f + 3.7f) * 0.35f;
+    const float n = CloudNoiseExact(u, w) * 0.65f + CloudNoiseExact(u * 2.3f + 7.1f, w * 2.3f + 3.7f) * 0.35f;
     return smoothstep(0.48f, 0.64f, n);
 }
 

@@ -469,6 +469,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A lantern over the water is mirrored once, as short dashes: the ray of the reflection takes finer steps and what it finds must hold it (2026-12-24, ARCHITECTURE, Waves of the sea).
 - The clear night's stars are of mixed brightness: a few bright ones over many faint, in closer groups with emptier gaps (2026-12-24, DESIGN 6.11, `shaders/sky.hlsli`).
 - The fair's crates by the sheds and the slipway are stacks of slatted crates in place of blank boxes (2026-12-24, DESIGN 6.5, `parts/fair.py` `crate_stack`).
+- The shade of the clouds on the noon ground has no straight step: a corner of its noise is one number from every cell (2026-12-24, ARCHITECTURE, Style, `shaders/lighting.hlsli` `Hash21Exact`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -2,6 +2,7 @@
 // shaders/lighting.hlsli has been included.
 #pragma once
 
+#undef precise
 #undef pow
 #undef abs
 #undef max

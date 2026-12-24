@@ -251,15 +251,13 @@ float RainFilmMirror(float nv)
 #define WET_ROUGH 0.04f         // ... and the tilt either way of the outer two of the three rays of a pixel: their mean has no hard edge where one misses
 #define WET_TOP 0.16f           // the part of the height of the screen over which the image fades toward its top, where the walls go on unseen
 
-// Smooth value noise, 0 .. 1, on RainHash. WHY not CloudNoise: its hash is the sine of a large number, and a corner reached from two cells
-// can round to two numbers there; under the hard edge of a puddle the grid of the noise then showed as straight cuts on the ground.
+// Smooth value noise, 0 .. 1, on RainHash. WHY not CloudNoise: a corner reached from two cells can round to two numbers there (lighting.hlsli
+// Hash21Exact); under the hard edge of a puddle the grid of the noise then showed as straight cuts on the ground.
 float WetNoise(float x, float z)
 {
     const float ix = floor(x);
     const float iz = floor(z);
-    const float ux = smoothstep(0.0f, 1.0f, x - ix);
-    const float uz = smoothstep(0.0f, 1.0f, z - iz);
-    return lerp(lerp(RainHash(ix, iz), RainHash(ix + 1.0f, iz), ux), lerp(RainHash(ix, iz + 1.0f), RainHash(ix + 1.0f, iz + 1.0f), ux), uz);
+    return CellNoise(RainHash(ix, iz), RainHash(ix + 1.0f, iz), RainHash(ix, iz + 1.0f), RainHash(ix + 1.0f, iz + 1.0f), x - ix, z - iz);
 }
 
 // How much of a puddle stands at (x, z), 0 (stone) .. 1 (water): places of about two sizes with soft edges.
