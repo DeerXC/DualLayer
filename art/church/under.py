@@ -1,12 +1,10 @@
-"""The room under the ground of the church's side of the island (DESIGN 8.11): the cellar under its mound at the foot of the bell stair (Q4's
-hideout), drawn over the generator's boxes (parts/q4.py cellar), which stay its collider; its numbers are spec's (BELLSTAIR).
+"""The room under the ground of the church's side of the island (DESIGN 8.11): the cellar under its mound at the foot of the bell stair,
+drawn over the generator's boxes (parts/q4.py cellar), which stay its collider; its numbers are spec's (BELLSTAIR).
 
 The cellar: rubble walls, a ceiling of beams and boards, a door of dressed jambs and a timber lintel in its front wall under a grassed mound.
-A: a floor of boards, the fair's crates stacked across its back (the colliders), the child's paper lantern burned out at their foot. B: the floor
-has fallen into the pit under it (a floor of A only: the lantern's circle holds it), board ends left along the walls; the slats of the crates
-thrown out on the landing, the child's blanket and lantern, chalk drawings on the side wall.
+A: a floor of boards, the fair's crates stacked across its back (the colliders). B: the floor has fallen into the pit under it (a floor of
+A only), board ends left along the walls; the slats of the crates thrown out on the landing.
 """
-import math
 import random
 
 from mathutils import Matrix
@@ -23,9 +21,8 @@ def materials(moment):
     s = moment
     return dict(rub=[kit.flat("rubble_cellar%d" % k, c) for k, c in enumerate(RUBBLE)], mortar=kit.flat("rubble_mortar", (0.30, 0.28, 0.26)),
                 beam=kit.flat("timber_cellar_" + s, (0.36, 0.28, 0.20)), boards=kit.flat("boards_cellar_" + s, (0.50, 0.40, 0.30)), crate=kit.flat("crate_cellar", kit.CRATE),
-                crate_band=kit.flat("crate_cellar_band", (0.40, 0.30, 0.20)), paper=kit.flat("cloth_cellar_lantern", (0.86, 0.80, 0.66)),
-                scorch=kit.flat("cloth_cellar_scorch", (0.22, 0.18, 0.15)), blanket=kit.flat("cloth_cellar_blanket", (0.52, 0.40, 0.30)),
-                chalk=kit.flat("paint_cellar_chalk", (0.90, 0.88, 0.82)), pit=kit.flat("rock_cellar_pit", (0.06, 0.06, 0.07)),
+                crate_band=kit.flat("crate_cellar_band", (0.40, 0.30, 0.20)),
+                pit=kit.flat("rock_cellar_pit", (0.06, 0.06, 0.07)),
                 grass=kit.flat("ground_cellar_mound", (0.40, 0.46, 0.28)), slat=kit.flat("crate_cellar_slat", (0.42, 0.38, 0.33)))
 
 
@@ -52,8 +49,8 @@ def coursed(b, mats, face, a0, a1, z0, z1, rng, course=0.4, length=(0.45, 0.8), 
 
 
 def cellar(b, Mm, moment, rng):
-    """The cellar: rubble inside and on its front, a door, the ceiling's beams and boards, the mound's grass; A the floor, the crates and the
-    burned-out lantern; B the pit, board ends, the slats on the landing, the blanket, the lantern and the chalk drawings."""
+    """The cellar: rubble inside and on its front, a door, the ceiling's beams and boards, the mound's grass; A the floor and the crates;
+    B the pit, board ends, the slats on the landing."""
     x0, x1, y0, y1 = BS["room"]
     z, roof, w = BS["floor"], BS["roof"], BS["wall"]
     fy0 = BS["landing"][1]
@@ -94,10 +91,6 @@ def cellar(b, Mm, moment, rng):
                     b.box(Mm["crate_band"], cx - 0.385, cx + 0.385, cy0 + 0.01, cy0 + 0.03, cz + dz - 0.03, cz + dz + 0.03)
                 b.box(Mm["crate_band"], cx - 0.385, cx - 0.33, cy0 + 0.01, cy0 + 0.03, cz - 0.38, cz + 0.38)
                 b.box(Mm["crate_band"], cx + 0.33, cx + 0.385, cy0 + 0.01, cy0 + 0.03, cz - 0.38, cz + 0.38)
-        lx, ly = BS["x"] + 0.2, cy0 - 0.6                                   # the paper lantern, burned out, crumpled at the crates' foot
-        b.tube(Mm["paper"], (lx, ly, z), (lx + 0.05, ly, z + 0.26), 0.16, n=8, r2=0.11)
-        b.tube(Mm["scorch"], (lx + 0.05, ly, z + 0.26), (lx + 0.06, ly, z + 0.3), 0.11, n=8, r2=0.05)
-        b.tube(Mm["beam"], (lx + 0.06, ly, z + 0.3), (lx + 0.35, ly + 0.1, z + 0.45), 0.012, n=4)
     else:
         b.box(Mm["pit"], x0, x1, fy0, y1, z - 3.1, z - 3.0)                 # the pit's black bottom, far down
         for xx, s in ((x0, 1), (x1, -1)):                                   # board ends left along the side walls, and a joist stub
@@ -110,22 +103,6 @@ def cellar(b, Mm, moment, rng):
             sx, sy, a = BS["x"] + rng.uniform(-0.7, 0.7), rng.uniform(BS["landing"][0], fy0 - 0.1), rng.uniform(0, 3)
             t = Matrix.Translation((sx, sy, z + 0.02)) @ Matrix.Rotation(a, 4, "Z")
             b.cube(Mm["slat"], t, (rng.uniform(0.4, 0.8), 0.1, 0.03))
-        t = Matrix.Translation((x0 + 0.9, cy0 - 0.8, z + 0.03)) @ Matrix.Rotation(0.3, 4, "Z")
-        b.cube(Mm["blanket"], t, (1.1, 0.9, 0.05))                          # the child's blanket and lantern, on the floor the lantern holds
-        lx, ly = x1 - 0.7, cy0 - 0.7
-        b.tube(Mm["paper"], (lx, ly, z), (lx, ly, z + 0.26), 0.14, n=8, r2=0.11)
-        cx = x0 + 0.012                                                     # the chalk drawings on the side wall: a sun, a house, two figures
-        def line(pts, r=0.01):
-            for (y_, z_), (y2, z2) in zip(pts, pts[1:]):
-                b.tube(Mm["chalk"], (cx, y_, z_), (cx, y2, z2), r, n=3)
-        base = cy0 - 1.8
-        line([(base + 0.15 * math.cos(2 * math.pi * k / 8), z + 1.6 + 0.15 * math.sin(2 * math.pi * k / 8)) for k in range(9)])
-        line([(base + 0.6, z + 0.9), (base + 0.6, z + 1.2), (base + 0.8, z + 1.4), (base + 1.0, z + 1.2), (base + 1.0, z + 0.9), (base + 0.6, z + 0.9)])
-        for fy in (base + 1.4, base + 1.7):
-            line([(fy, z + 0.9), (fy + 0.06, z + 1.05), (fy + 0.12, z + 0.9)])
-            line([(fy + 0.06, z + 1.05), (fy + 0.06, z + 1.25)])
-            line([(fy, z + 1.18), (fy + 0.12, z + 1.18)])
-            line([(fy + 0.06 + 0.05 * math.cos(2 * math.pi * k / 6), z + 1.31 + 0.05 * math.sin(2 * math.pi * k / 6)) for k in range(7)])
 
 
 def build_cellar():

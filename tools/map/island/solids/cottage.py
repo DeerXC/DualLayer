@@ -1,4 +1,4 @@
-"""The keeper's cottage's solids (DESIGN 8.11, Q4; spec.COTTAGE, spec.COTTAGE_PAD): its footing, the four walls with the door in the north one (from the
+"""The keeper's cottage's solids (DESIGN 8.11; spec.COTTAGE, spec.COTTAGE_PAD): its footing, the four walls with the door in the north one (from the
 keeper's path), the floor, the child's bed and desk, the two tie beams, the roof of each moment and the two windows of the south wall.
 
 parts/q4.py cottage emits them as the cottage's collider; art/summit/cottage.py draws on them. The cottage is square to the island's axes: u runs east
@@ -78,7 +78,7 @@ def cottage_windows():
     return [(u, C["win_w"], FLOOR + C["sill"], FLOOR + C["win_top"]) for u in C["windows"]]
 
 
-def chalk_board():
-    """The child's slate on the south wall, the chalk map (finds 'chalk map'): u0, u1, sill z, top z, on the wall's inner face."""
+def slate():
+    """Sora's slate on the south wall, wiped clean: u0, u1, sill z, top z, on the wall's inner face."""
     u0, u1, z0, z1 = C["slate"]
     return u0, u1, FLOOR + z0, FLOOR + z1

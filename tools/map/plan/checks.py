@@ -21,7 +21,8 @@ from .model import CONTACT, GRADE_DEG, STEP, TOUCH
 
 SAMPLE = 0.25          # metres between two samples along a contact
 KNOWN_OPEN = {'every dead end gives something (7.7)': ('loft', "the net loft: its things to find are B's, built with Part B"),
-              'harbour: no floor farther than 12 m from a thing to find': ('farthest 17.8 m, on mole', "the far end of the mole: its things to find are B's, built with Part B")}
+              'harbour: no floor farther than 12 m from a thing to find': ('farthest 17.8 m, on mole', "the far end of the mole: its things to find are B's, built with Part B"),
+              'market: no floor farther than 12 m from a thing to find': ('farthest 12.7 m, on hall_lane', "a drawing of Sora's belongs there (7.7), and the five are not made yet")}
 
 
 

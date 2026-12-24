@@ -26,7 +26,7 @@ COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2),   # the ke
                bed=(-2.5, -1.1, 0.6, 2.0, 0.45), desk=(1.5, 2.5, 0.6, 1.5, 0.75),   # the child's bed and desk: u0, u1, v0, v1, top
                wardrobe=(2.05, 2.6, 2.6, 3.8, 2.0), shelf=(-2.6, -2.2, 2.5, 3.8, 1.5),   # A: a wardrobe as tall as the door, a shelf of books and toys (raw wood: gone in B)
                over=0.4, rise=1.5, fallen=0.6,          # the roof: its overhang, the ridge's rise over the eave; in B the north slope's foot on the wall, over the eave
-               windows=(-1.5, 1.5), win_w=0.8, sill=1.0, win_top=2.1, slate=(-0.8, 0.8, 1.0, 2.0))   # the south windows; the chalk map's slate between them
+               windows=(-1.5, 1.5), win_w=0.8, sill=1.0, win_top=2.1, slate=(-0.8, 0.8, 1.0, 2.0))   # the south windows; the slate between them
 # What tells of the family in that room (parts/home.py, DESIGN 8.11). `hooks`: the board of key hooks on the north wall beside the door: the first hook this far east of the door's middle, the `step` from hook to hook, their
 # `count`, how `high` over the floor; the top of the board `over` them, the height of the `board` and what it stands out past the end hooks (`margin`); the hook that is `empty` in every state (from 0; its bunch is only a trace, without a tag); the `bunches` (keys, the colour of the tag, size) and
 # how far before the wall the reader stands. `drawing`: Sora's over the bed: its lower left corner on the west wall (from the south wall, over the floor), the length of the `piece`s a line is drawn in, a factor on the lines'
@@ -218,10 +218,10 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.72, foot=1.9, lintel_bottom=2.9, lintel_to
 
 # the mason's handcart with its stack of stone (parts/q2.py; DESIGN 8.10): its half size (along, across, up); the bed's height and thickness, the wheels' width
 # across and their place along, the height of the handle and how far it leans back, the height of the rope round the stones; the stones from the foot up: (along, across, high,
-# turn in radians, tone); what the mason sets on them when the cart is home: his last stone, to the foot of `cap` (long, across, thick), the plate driven in under the lintel, as
-# deep as the lintel, so that its front edge is seen in the lintel's own face. UNITS: metres over the paving
+# turn in radians, tone); what the mason sets on them when the cart is home: his last stone (along, across, turn), to the foot of `cap` (long, across, thick), the plate driven in under the lintel, as
+# deep as the lintel, so that its front edge is seen in the lintel's own face; `new`: the tone of these two, fresh cut, a step paler than the old stones. UNITS: metres over the paving
 CART = dict(half=(0.40, 0.26, 0.99), bed=(0.36, 0.07), wheel=(0.46, 0.06, 0.08), handle=0.98, lean=0.12, rope=1.62, cap=(1.24, 0.66, 0.12),
-            stones=((0.56, 0.50, 0.53, 0.03, 1.02), (0.52, 0.48, 0.47, -0.06, 0.84), (0.54, 0.46, 0.49, 0.05, 1.05)), last=(0.52, 0.48, 0.04, 0.90))
+            stones=((0.56, 0.50, 0.53, 0.03, 1.02), (0.52, 0.48, 0.47, -0.06, 0.84), (0.54, 0.46, 0.49, 0.05, 1.05)), last=(0.52, 0.48, 0.04), new=1.22)
 # the fallen portal in the storm night: the box of the fill that closes the stair, half along, across and up, and its middle over the ground; its pieces, each (what it is, along the
 # stair from the middle of the portal, across, height of its middle; long, wide, high; turn, roll across the stair). `tread`: a broken step, three of them with one roll a piece of the flight; `lintel`: a half
 # of the lintel; `crack`: the crack on it; `beam`: the prop; `earth`: the core
@@ -277,7 +277,7 @@ COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid
 # a piece of the cemetery wall at the turn of its path, where the grave candles stand (a find): the bank wall of the path that held them went with the bank when the
 # headland was drawn again (DESIGN 7.13). On the inner side of the turn, 1.3 m under overlook o5 and 3 m from it: its top stays under the view
 # to the sea, and it is off the camera's arm (4 m behind the head, the arm when it was placed; the wheel now takes it to 5 m, not looked at since) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
-# length, its length and thickness in plan, its top over the path (over the chalk mark drawn on it at a child's hand, 1.1 m)
+# length, its length and thickness in plan, its top over the path
 # The lamps of the rooms (parts/scenes.py room_lamps): a room that is entered has a lamp hung from its ceiling. `rooms`: a name, the find whose floor
 # it shares, and the lamp's place from that find (east, north); a room with no find names its floor of FLOORS, and the place is the island's. UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
 # `reach` up; its light reaches `range` with `intensity`.
@@ -598,16 +598,16 @@ REWARD = {
     'quay_w': "the lock keeper's hut and the shut sea gate",
     'pier': "the fisherman mending his net and the fair's boats along the pier (a story)",
     'slip': 'the old cradle and the fair\'s crates at the slip head (a story)',
-    'hallin': 'the market hall inside: ledgers on the counter (Q2 clue, a story)',
+    'hallin': 'the market hall inside: ledgers on the counter (a story)',
     'cliffpath_n': "the north landing: the whole north cliff in one view (an overlook)",
-    'northlow': "the west end of the lower lane: a step over the north cliff and the sea, the child's chalk mark on the last wall (a story)",
+    'northlow': "the west end of the lower lane: a step over the north cliff and the sea (a view)",
     'lighthouseroad': 'the lighthouse door (the finale)',
     'shedroof': 'the roofs of the boat sheds: the whole harbour from above (an overlook) and a coil of rope (a story)',
     'northup': 'the well court at the end of the upper lane: a well, a bench and the roofs below (a story)',
-    'masonwall': "the mason's wall in the olive terraces, his mark on its cap (Q2, a reward of exploring)",
+    'masonwall': "the mason's wall in the olive terraces, his mark on its cap (a reward of exploring)",
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
-    'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar, the child's paper lantern at their foot (Q4 clue)",
-    'keeperpath': "the keeper's cottage: the child's room, the chalk map marked ひみつきち (a clue of Q4)",
+    'bellstair': "the foot of the bell stair: the crates of the fair in the cellar (a story)",
+    'keeperpath': "Nagi's home: the board of keys and Sora's drawing on the wall (clues of the family, 8.11)",
     'church_in': 'the nave: the pews and the altar (a story)',
 }
 
@@ -625,5 +625,5 @@ def hall_bounds():
 # the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
 FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, office_upper=QUAY_Z + OFFICE['sill'], crate=CRATES[0]['top'],
               hall_upper=HALL_UPPER['floor'],
-              belfry=TOWER['belfry'][0], bell_cellar=BELLSTAIR['floor'], lamp_room=LIGHT_TOP,
+              belfry=TOWER['belfry'][0], lamp_room=LIGHT_TOP,
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

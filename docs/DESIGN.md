@@ -760,7 +760,7 @@ Rejected: a sketch page in the notebook, because it costs 1.5 days.
 | A shortcut (the stall stair, after the stair thread) | 1 |
 
 A dead end always gives something: a chalk drawing, a view or a person who speaks.
-The chalk drawings use what the code already has.
+The chalk drawings use what the code already has; the five are not made yet, their words are the author's.
 The dark places of the old design (caves, crypt, crawl space) are gone.
 
 ### 7.8 Landmarks
@@ -1082,6 +1082,9 @@ The cart waits on the landing with three stones, clearly lower than the lintel, 
 A cart that was not used stands whole before the fill in the storm night. The fill is darker than its stone, so that the two read apart.
 The lintel and the prop are a mesh of the states before the storm. The fallen stair and the lintel that was held are looks of the thing's boxes, as the town file has no mask for the night of a mended stair.
 Rejected: such a mask, a new state in every reader of the town file for one portal.
+What the mason set, his last stone and the plate, is new stone, a step paler than the old (`CART` new); nothing of the mended stair glows (10.5). The stub of the prop is there to read only while the stair is down.
+Rejected: a warm glow on what the day changed, because it is a marker, and the stones read as gold.
+Rejected: a lamp of the hall that burns once the stair stands, because at night there are no street lamps (10.2).
 The cart, the crate and the fill stand on the drawn paving, 0.11 m over the ground that carries the body.
 The square reaches the end wall of the west house (`land.py` LEVEL stall_front): the bank of rock that lay between them buried the store's door, and its lantern hung in front of the rock.
 The bank on the right of the stair is grass (`land.py` GROUND banks): single steep cells of it were drawn as beds of rock, dark plates with spikes.
@@ -1103,7 +1106,9 @@ The two clues at home are in the cottage on the summit (`island/parts/home.py`, 
 The hooks are on a board beside the door: the hook of the largest bunch, the studio's, is empty in every state, as the key went missing long ago, and the pale shape of the bunch is left on the board. It is read in the storm night.
 The drawing is on the wall over the bed, in coloured chalk, without writing: Mum with her camera, a small one at her hand, the studio with a sign in the shape of a camera. It is there in every state, as a wall does not change with the story, and is read in the storm night alone.
 Teru's note to Sora (5.1, beat 4) lies on the table from the festival night on.
-Rejected: a bare hook with no trace, because one empty hook of five reads as a spare one; the drawing on the slate, because the map of the hideout is there.
+Rejected: a bare hook with no trace, because one empty hook of five reads as a spare one.
+Teru's log is the words of the table and nothing after them: what became of Sora is left unsaid (9).
+Rejected: a trail of chalk marks through the lanes to the cellar of the bell stair, with a map of a hideout and a child's lantern: it tells of a child found there, and Sora is in the studio.
 
 ## 9. Environmental storytelling
 

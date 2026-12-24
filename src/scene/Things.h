@@ -28,10 +28,9 @@
 // Drawn:     AddDraw gives each box of the state now as its look (the parts the town file gives it: a crate of planks,
 //            a paper written in lines) or, with none, as a turned cube of its material's colour in that moment. A thing
 //            that can be used looks like itself, and within reach the prompt of E says its verb (scene/Prompts.h,
-//            DESIGN 10.5). The storm night's boxes of an opened thing carry its trace (Traces). A thing that does not exist yet
-//            (`after`) is neither drawn, solid nor in reach.
-// Traces:    a changed thing is marked in the storm night by a faint warm glow, which comes up over kTraceRise seconds after the
-//            change and then stays (Traces). Every thing that changes uses the same rule.
+//            DESIGN 10.5), in the storm night too, where what was changed by day stands in its own colours with no glow. A thing that
+//            does not exist yet (`after`) is neither drawn, solid nor in reach.
+// Traces:    how long ago a thing was changed by day (Traces). LIMIT: nothing is drawn from it.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -70,9 +69,7 @@ inline constexpr float kPushNear = 0.3f;
 
 // ---- traces
 
-inline constexpr float kTraceRise = 1.5f;  ///< UNITS: seconds a trace takes to come up after its change
-inline constexpr float kTraceGlow = 0.35f; ///< the glow of a trace that has come up
-inline constexpr float kTraceTint = 0.35f; ///< how far its colour goes toward the warm colour of a trace
+inline constexpr float kTraceRise = 1.5f; ///< UNITS: seconds a trace takes to come up after its change
 
 class Traces
 {
@@ -114,21 +111,6 @@ class Traces
         }
         const float t = m_age[static_cast<std::size_t>(id)] / kTraceRise;
         return t >= 1.0f ? 1.0f : t * t * (3.0f - 2.0f * t);
-    }
-    /// Marks the storm night's side of a changed thing: its colour toward the warm colour of a trace, a faint glow.
-    void Mark(int id, scene::SceneObject& o) const
-    {
-        const float a = Amount(id);
-        if (a <= 0.0f)
-        {
-            return;
-        }
-        const float warm[3] = {1.0f, 0.78f, 0.42f};
-        for (int k = 0; k < 3; ++k)
-        {
-            o.colorSrgb[k] += (warm[k] - o.colorSrgb[k]) * kTraceTint * a;
-        }
-        o.glow = o.glow > kTraceGlow * a ? o.glow : kTraceGlow * a;
     }
 
   private:
@@ -501,14 +483,19 @@ class Things
     }
 
     /// The thing of this name done without a hand on it (`--done`, to look at what the storm night makes of it); its index, or -1
-    /// when there is no such thing or it cannot be opened.
+    /// when there is no such thing or it is only read. A thing to push stands on its goal.
     int Force(const std::string& name, Moments& moments, Traces& traces)
     {
         for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
         {
             const Verb verb = m_town->things[i].verb;
-            if (m_town->things[i].name == name && (verb != Verb::Read || m_town->things[i].text.empty()) && verb != Verb::Push)
+            if (m_town->things[i].name == name && (verb != Verb::Read || m_town->things[i].text.empty()))
             {
+                if (verb == Verb::Push)
+                {
+                    PutAtGoal(i, moments, traces);
+                    return static_cast<int>(i);
+                }
                 m_open[i] = true;
                 if (!m_town->things[i].text.empty()) // set by the day and not by a hand: it has no trace
                 {
@@ -574,9 +561,9 @@ class Things
 
     /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
     /// is null) and else in the colour of its material; one object for the states before the storm it is in and one for the storm night, whose colours
-    /// differ and which carries the trace of an opened thing.
+    /// differ. The traces draw nothing: a glow on what was changed told the player where to look (docs/DESIGN.md 10.5).
     /// Returns the new count.
-    int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& traces, const Vec3* eye = nullptr) const
+    int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& /*traces*/, const Vec3* eye = nullptr) const
     {
         if (m_town == nullptr || out == nullptr)
         {
@@ -611,12 +598,7 @@ class Things
                     const float reach = LookDistance(b);
                     if (b.parts.empty() || dx * dx + dy * dy + dz * dz > reach * reach)
                     {
-                        scene::SceneObject o = Box(b, states);
-                        if (side == scene::kStorm && m_open[i])
-                        {
-                            traces.Mark(static_cast<int>(i), o);
-                        }
-                        out[count++] = o;
+                        out[count++] = Box(b, states);
                         continue;
                     }
                     for (const ThingPart& part : b.parts) // its look: drawn in place of the box, which stays what is solid
@@ -625,12 +607,7 @@ class Things
                         {
                             break;
                         }
-                        scene::SceneObject o = Part(b, part, states);
-                        if (side == scene::kStorm && m_open[i])
-                        {
-                            traces.Mark(static_cast<int>(i), o);
-                        }
-                        out[count++] = o;
+                        out[count++] = Part(b, part, states);
                     }
                 }
             }

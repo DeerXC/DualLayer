@@ -157,8 +157,8 @@ class IslandTest(unittest.TestCase):
             self.assertFalse(any(poly.buffer(-0.3).contains(Point(x + 0.3 * out[0], y + 0.3 * out[1])) for poly in houses), (kind, x, y))
 
     def test_no_climber_covers_what_is_read(self):
-        """No leaf of a plant on a wall or in a pot (land.FLOWERS), by hand or of the art, comes within 0.15 m of a thing that is read: an ivy lay over half of the chalk
-        drawing on the bell tower, whose prompt showed all the same."""
+        """No leaf of a plant on a wall or in a pot (land.FLOWERS), by hand or of the art, comes within 0.15 m of a thing that is read: an ivy once lay over half of a
+        mark on a wall, whose prompt showed all the same."""
         shapes = plants.prototypes()
         grown = []
         for p in planting.flowers(town.art_marks()):
@@ -404,7 +404,7 @@ class IslandTest(unittest.TestCase):
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 35)      # the marks and lines of the table of finds, the second and the fourth question, the aerial of the evening and of the night, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home
+        self.assertEqual(len(summary["things"]), 26)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them

@@ -1,15 +1,15 @@
-"""The keeper's cottage on the summit (DESIGN 8.11, Q4; island/solids/cottage.py): one room of lime-washed walls on a footing of rubble under a gable of
+"""The keeper's cottage on the summit (DESIGN 8.11; island/solids/cottage.py): one room of lime-washed walls on a footing of rubble under a gable of
 terracotta, its door on the north from the keeper's path, two windows toward the sea in the south wall. A plain volume (DESIGN 6.12): the walls one
 colour, quiet trim a step lighter (the frames of the door and the windows), and one contrast of hue, a sage green, on the shutters and the door.
 
 Inside, the child's room, picture-book as the hut's (the model): the iron bed along the west wall under a blanket knitted in the island's pattern with
-the red band of the lighthouse (DESIGN 6.7), the desk and a stool under the east window, the slate between the windows with the chalk map of the
-question (finds 'chalk map': the island, the bell tower drawn on it, a cross at its foot: the hideout), the child's short cloak on a peg by the door;
+the red band of the lighthouse (DESIGN 6.7), the desk and a stool under the east window, the slate between the windows, wiped clean, the child's short
+cloak on a peg by the door;
 the supper table is a prop of the finds.
 
 A, the fair's evening: the door stands open, the shutters folded back, the cloak still on its peg (the child went out without it). B, twelve years on:
 the south slope of the roof has come down, so the south half of the room is under the sky: the iron bed rusted and
-standing, its mattress and blanket gone; the raw desk rotted to stubs; the chalk washed off the slate, a ghost of a line left; the south tie beam gone,
+standing, its mattress and blanket gone; the raw desk rotted to stubs; the south tie beam gone,
 two stubs in the walls. Under the north slope, which leans on the north wall, things are kept: the north tie beam (the gulls of the finds nest on it),
 the cloak, grey. The door has fallen in, the shutters hang or are gone.
 """
@@ -178,7 +178,7 @@ def roof(b, Mm, moment):
 
 
 def room(b, Mm, moment, rng):
-    """The floor, the tie beams, the bed, the desk and stool, the slate with the chalk map, the cloak on its peg; in B what the open sky left."""
+    """The floor, the tie beams, the bed, the desk and stool, the slate, the cloak on its peg; in B what the open sky left."""
     e = HALF - W
     u = -e
     while u < e - 1e-3:                                                               # the floor, boards along v
@@ -254,29 +254,12 @@ def room(b, Mm, moment, rng):
                 box(b, rng.choice((Mm["band"], Mm["bed"], Mm["blanket"], Mm["trim"])), u0 + 0.03, u1 - 0.05, vv, vv + t, zz + 0.03, zz + 0.03 + h)
                 vv += t + 0.006
             box(b, Mm["timber"], u0 + 0.04, u1 - 0.06, v1 - 0.5, v1 - 0.12, zz + 0.03, zz + 0.25)   # a box of things
-        su0, su1, _, _ = CS.chalk_board()
+        su0, su1, _, _ = CS.slate()
         box(b, Mm["timber"], su0 - 0.3, su1 + 0.3, W + 0.25, W + 1.75, FLOOR + 0.012, FLOOR + 0.022)
         box(b, Mm["bed"], su0 - 0.12, su1 + 0.12, W + 0.43, W + 1.57, FLOOR + 0.022, FLOOR + 0.026)
-    su0, su1, sz0, sz1 = CS.chalk_board()                                            # the slate on the south wall's inner face, and the chalk map
+    su0, su1, sz0, sz1 = CS.slate()                                                  # the slate on the south wall's inner face
     box(b, Mm["timber"], su0 - 0.05, su1 + 0.05, W, W + 0.03, sz0 - 0.05, sz1 + 0.05)
     box(b, Mm["slate"], su0, su1, W + 0.03, W + 0.05, sz0, sz1)
-    cz, cu = 0.5 * (sz0 + sz1), 0.5 * (su0 + su1)
-    cv = W + 0.055
-
-    def chalk_line(pts, r=0.008):
-        for (a0, a1), (c0, c1) in zip(pts, pts[1:]):
-            b.tube(Mm["chalk"], (X(cu + a0), Y(cv), cz + a1), (X(cu + c0), Y(cv), cz + c1), r, n=3)
-    if moment == "A":
-        isle = [(-0.55, -0.2), (-0.35, 0.3), (0.0, 0.38), (0.4, 0.25), (0.6, -0.05), (0.35, -0.35), (-0.2, -0.38), (-0.55, -0.2)]
-        chalk_line(isle)                                                              # the island
-        chalk_line([(-0.25, -0.1), (-0.25, 0.12), (-0.15, 0.22), (-0.05, 0.12), (-0.05, -0.1), (-0.25, -0.1)])   # the bell tower
-        chalk_line([(0.3, 0.0), (0.3, 0.2), (0.36, 0.28), (0.42, 0.2), (0.42, 0.0)])   # the lighthouse
-        chalk_line([(-0.05, 0.1), (0.0, 0.1), (0.0, 0.03), (0.05, 0.03), (0.05, -0.04), (0.1, -0.04), (0.1, -0.1)])   # the stair beside it
-        chalk_line([(-0.02, -0.18), (0.12, -0.3)], 0.012)                             # a cross under the stair: the hideout (finds 'chalk map')
-        chalk_line([(-0.02, -0.3), (0.12, -0.18)], 0.012)
-        chalk_line([(0.36, -0.02), (0.2, -0.12), (0.0, -0.2), (-0.12, -0.26)], 0.005)   # the way there, dotted by the hand
-    else:
-        chalk_line([(-0.35, 0.3), (0.0, 0.38), (0.25, 0.3)], 0.005)                  # a ghost of the coast, the rest washed off
     pu, pv, pz = -0.95, D - W - 0.02, FLOOR + 1.55                                   # the peg by the door, and the child's cloak on it
     b.tube(Mm["timber"], (X(pu), Y(pv), pz), (X(pu), Y(pv - 0.12), pz + 0.03), 0.02, n=4)
     kit.drape(b, Mm["cloak"], (X(pu - 0.2), Y(pv - 0.1), pz), (X(pu + 0.2), Y(pv - 0.1), pz), (0.0, -1.0), 0.7, rng, folds=1.5, cols=6, rows=4,

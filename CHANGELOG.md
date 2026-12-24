@@ -565,6 +565,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The flights: no drawn ground lies on the treads of any flight, and each has sides of stone (2026-12-25, DESIGN 7.13, `island/ground.py` under_flights).
 - The cliff under the keeper's cottage is drawn up to its floor: no sky under its corner (2026-12-25, DESIGN 7.13, `art/market/terrain.py`).
 - The evening is more golden where the sun falls, and its shade has planes: the sky is brighter and warmer on the sun's side (2026-12-25, DESIGN 6.4, `shaders/lighting.hlsli` SkySide, `sky_side`).
+- The finds tell the story of DESIGN alone: Teru's log has its words, the chalk trail, the hideout and the two old figures are gone; the mended stair has new, paler stones and no glow, and no stub of the prop is read beside it (2026-12-25, DESIGN 8.10, 8.11, `island/finds.py`, `scene/Things.h`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -5,7 +5,7 @@ Before the storm its lintel is cracked and held up by a timber prop (the mason w
 the portal to its vault. What is made, and what is played (the things of the town file, src/scene/Things.h):
 
     lintel block   push the mason's handcart, a stack of stone on it, into its place beside the prop, where the mason closes the stack to the lintel: in the night the lintel stands on the stone,
-                   the fill is gone and the stair is open (the short way from the market to the lanes), the lamp of the hall is lit
+                   the fill is gone and the stair is open (the short way from the market to the lanes)
     apple crate    the first plan: push a crate of the fair's apples under it: in the night its slats lie before the fill, the apples round them, and the fill stays
 
 The lintel and the prop stand in the states before the storm, so they are a mesh of those states (town of_the_night). The town file has no mask for the night of a stair that was held
@@ -110,7 +110,7 @@ def propped_lintel(mesh, t):
 
 def cart_look(half, home=False):
     """The mason's handcart, inside its box: the bed, two wheels, the legs and the handle toward the one who pushes, and the stones on it, each a little out of line, a rope round them.
-    `home`: under the lintel, the mason's last stone and the plate on them close the stack to it."""
+    `home`: under the lintel, the mason's last stone and the plate on them close the stack to it, both of new stone, paler than the rest (spec.CART new)."""
     C, lift = spec.CART, spec.STALL['paved'] - 0.01                               # the box stands on the ground a hair under its foot, the cart on the paving
     hu, hv, hw = half
     bed, thick = C['bed']
@@ -138,9 +138,9 @@ def cart_look(half, home=False):
     if home:
         long, broad, thick = C['cap']
         under = spec.STALL['lintel_bottom'] - spec.STALL['paved']                     # the foot of the lintel, over the paving
-        slong, sbroad, turn, light = C['last']
-        out.append(stone(foot, slong, sbroad, under - thick - foot, turn, light))
-        out.append((CUBE, (-spec.STALL['under'], 0.0, up(under - 0.5 * thick)), (long, broad, thick), 0.0, 0.0, tone(P['stone'], 1.12), 0.0))
+        slong, sbroad, turn = C['last']
+        out.append(stone(foot, slong, sbroad, under - thick - foot, turn, C['new']))
+        out.append((CUBE, (-spec.STALL['under'], 0.0, up(under - 0.5 * thick)), (long, broad, thick), 0.0, 0.0, tone(P['stone'], C['new']), 0.0))
     return out
 
 
@@ -191,7 +191,6 @@ def stall_things(t):
         *fill_boxes(f, ang),
         (1, 'AB', 'block', at(f, S['under'], S['cart_b'], high), half, ang, cart_look(half, home=True)),
         (1, 'B', 'stone', over, over_half, ang, lintel_look(over_half)),                                       # in the night the lintel stands
-        (1, 'B', 'lamp', (14.1, -3.55, spec.SQUARE_Z + 4.6), (0.12, 0.12, 0.2), 0.0, ''),                        # the lamp of the hall is lit
     ])
     # --- the first plan: a crate of apples
     box = (0.27, 0.27, 0.27)

@@ -250,7 +250,6 @@ def objects(t, blds, sh, art=None):
     seen = np.asarray(m.V, float).reshape(-1, 3, 3)[np.asarray(m.X) != M.COLLIDER]      # what is drawn so far: a collider is no wall to hang on
     faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
     bare = sea_watch.water_lines(m, faces)
-    scenes.chalk_marks(m, walls, t['finds'])
     sh.herbs = []
     sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)))
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn

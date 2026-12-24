@@ -17,7 +17,8 @@ KNOWN_OPEN = {'every dead end gives something': ('cliffstair_w, upperarch_n', "c
               'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 114 m', 'the second route ran over closed ways (ways.py): it comes back with Part B'),
               'the aerial thread (8.8) has two or more clues in more than one district': ('0 clues', 'its clues are made with the thread (DESIGN 8.8)'),
               'the sea watch thread (8.9) has two or more clues in more than one district': ('0 clues', 'its clues are made with the thread (DESIGN 8.9)'),
-              'the stair thread (8.10) has two or more clues in more than one district': ('3 clues in market', 'every clue of DESIGN 8.10 stands round the stall stair, in the market: a clue in a second district is the author\'s call')}
+              'the stair thread (8.10) has two or more clues in more than one district': ('3 clues in market', 'every clue of DESIGN 8.10 stands round the stall stair, in the market: a clue in a second district is the author\'s call'),
+              'the family thread (8.11) has two or more clues in more than one district': ('1 clues in summit', 'the others are the two at home (parts/home.py), the backs of photos, Teru\'s words and E4: none is a row of the finds')}
 MOMENTS = (('at noon', dlt.NOON), ('in the evening', dlt.EVENING), ('in the night', dlt.STORM))     # the three moments that are played (DESIGN 3.12), as prop states
 EXCEPTED = {dlt.STORM: ('stallstair',)}       # the stall stair, down in the night until the stair thread is done (DESIGN 7.3): no place is reached only by it
 

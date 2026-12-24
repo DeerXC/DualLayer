@@ -1,12 +1,8 @@
-"""The fourth question on the island (docs/DESIGN.md 8.11, 5.2): why was the lighthouse dark?
+"""Two places of the church headland and the summit (docs/DESIGN.md 7.14, 8.11):
 
-What is built (the lighthouse itself is parts/lighthouse.py):
-
-    the cottage     the keeper's house on the summit, a room that is walked: a door on the north side from the keeper's path, the child's room with a bed and a desk and, on the wall, the chalk
-                    map marked ひみつきち with the bell tower drawn (a clue)
-    the bell stair  a flight of steps that goes down from the cemetery path into a trench, a landing at its foot, and the fair's crates stacked across the doorway of a stone cellar
-                    under a mound. The child is behind the crates (not seen, not heard, not reachable); the child's paper lantern, burned out, lies at the foot of the crates.
-    the clues       the chalk map (the cottage), the child's lantern (at the crates)
+    the cottage     Nagi's home on the summit, a room that is walked: a door on the north side from the keeper's path, Sora's bed and desk; what is read in it is parts/home.py
+    the bell stair  a flight of steps that goes down from the cemetery path into a trench, a landing at its foot, and the fair's crates stacked across the back of a stone cellar
+                    under a mound
 """
 import numpy as np
 from shapely.geometry import box as sbox
@@ -72,8 +68,6 @@ def cellar(mesh):
     for k in range(4):                                                                                                      # the crates of the fair, stacked across the back
         for j in range(2):
             b_box(mesh, (x0 + 0.4 + 0.8 * k, 0.5 * (cy0 + cy1), z + 0.4 + 0.8 * j), (0.78, cy1 - cy0 - 0.04, 0.76), tone(P['wood'], 0.95 + 0.06 * ((k + j) % 3)), 'wood')
-    with mesh.part('cloth', False):                                                                                         # the child's paper lantern, burned out, at the foot of the crates
-        mesh.cyl((B['x'] + 0.2, cy0 - 0.6), 0.16, 0.12, z, z + 0.3, (0.86, 0.82, 0.7), n=8)
 
 
 def cottage(mesh):
@@ -95,23 +89,10 @@ def cottage(mesh):
         for v in CS.ties():
             emit_block(mesh, CS.cottage_box('wood', 'tie', -CS.HALF, CS.HALF, v - spec.TIE / 2, v + spec.TIE / 2, CS.EAVE, CS.EAVE + spec.TIE),
                        tone(P['wood'], 0.7))
-    with mesh.part('plaster', False):                                                # the chalk map: a slate on the south wall, marks of chalk
-        u0, u1, z0, z1 = CS.chalk_board()
-        yw = CS.cottage_y(CS.WALL)
-        mesh.box((CS.cottage_x(0.5 * (u0 + u1)), yw + 0.03, 0.5 * (z0 + z1)), (u1 - u0, 0.06, z1 - z0), 0, (0.2, 0.22, 0.22))
-        for k in range(6):
-            mesh.box((CS.cottage_x(u0 + 0.3 + 0.22 * k), yw + 0.07, z0 + 0.25 + 0.12 * (k % 3)), (0.12, 0.02, 0.08), 0, (0.92, 0.9, 0.84))
+    with mesh.part('plaster', False):                                                # the slate on the south wall
+        u0, u1, z0, z1 = CS.slate()
+        mesh.box((CS.cottage_x(0.5 * (u0 + u1)), CS.cottage_y(CS.WALL) + 0.03, 0.5 * (z0 + z1)), (u1 - u0, 0.06, z1 - z0), 0, (0.2, 0.22, 0.22))
     with mesh.part('glass', False):
         yy = CS.cottage_y(0.0) - 0.02
         for u, w, z0, z1 in CS.cottage_windows():
             mesh.quad((CS.cottage_x(u - w / 2), yy, z0), (CS.cottage_x(u + w / 2), yy, z0), (CS.cottage_x(u + w / 2), yy, z1), (CS.cottage_x(u - w / 2), yy, z1), P['glass'], 0, 0.2, 0.3)
-
-
-def child_things(t, blds):
-    """The things of the question that are not marks of the table of finds: the child's lantern at the foot of the crates (A: read, gone out)."""
-    B = spec.BELLSTAIR
-    cy0 = B['crates'][0]
-    z = B['floor']
-    return [dict(name="child's lantern", verb='read', handle=(B['x'] + 0.2, cy0 - 0.6, z + 1.0), item='Q4', after='',
-                 boxes=[(0, 'A', 'mark', (B['x'] + 0.2, cy0 - 0.6, z + 0.2), (0.11, 0.11, 0.2), 0.0, 'paper lantern')],
-                 text='A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.')]

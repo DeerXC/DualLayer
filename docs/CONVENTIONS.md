@@ -33,7 +33,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Light | a lamp's colour times its strength (1 is the sun's light on a wall); falloff is `1 / (d^2 + 6)` times `saturate(1 - (d/r)^4)^2` and a gain (`LampAttenuation`); at most 32 lamps in a picture, the torch before the others | `lighting.hlsli`, `Lights.h` |
 | Shadow map | 2048², an orthographic box of radius 60 m ahead of the camera, snapped to texels; 3 x 3 comparison taps, depth bias and normal offset | `ShadowMath.h`, `[lighting] shadow_radius` (`LightingSettings.h`) |
 | Soft shoulder | exposure, then `SoftShoulder` (`[lighting] knee`) bends colours above 1 toward 1 and keeps their hue, so the sRGB view never clips; applied in the last pass | `lighting.hlsli`, `post.hlsl` |
-| Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 0.3 traces, about 1 lamps | `models.hlsl` |
+| Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 1 lamps | `models.hlsl` |
 | Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain, 1 the glass of a window (its shine strength is its draw, `WindowDraw`), 2 the glass of a lamp, 4 the sea (drawn after everything solid; glow means opacity), 7 a halo, 8 a halo that also dims what is behind it. 3, 5 and 6 are free | `scene/SceneData.h` |
 | Far plane | 300 m; the sea is sized by `town::kViewDistance`, which must not be smaller | `kFarPlane` in `render/Planes.h`, `static_assert` in `TownSession.cpp` |
 | Overlay | screen pixels, (0, 0) top left, +y down; sRGB colours with alpha; a picture's (0, 0) is its top left; drawn last, no depth | `OverlayBatch.h` |

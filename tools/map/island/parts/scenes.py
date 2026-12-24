@@ -15,10 +15,10 @@ from .blocks import street_lamp, tone
 from . import fair, harbour, looks, tubs
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
-COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), mason=(0.50, 0.46, 0.40))
+COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32))
 SKIN = (0.80, 0.64, 0.52)
 NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
-GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit', mason='point')    # what each person is doing: the one gesture of the evening (A)
+GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit')    # what each person is doing: the one gesture of the evening (A)
 AWNING = dict(red=(0.82, 0.22, 0.18), blue=(0.2, 0.42, 0.58), gold=(0.92, 0.72, 0.22))
 WARM = (1.0, 0.78, 0.46)
 
@@ -41,7 +41,7 @@ def glow(mesh, x, y, z, s=0.14, col=WARM):
 
 def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
     """A figure of A, built as a person is drawn: a cloak that is wide at the foot and narrows to the shoulders (a trapezoid in four rings), shoulders, a neck, a head with a hood or a hat, two
-    arms, and one gesture that says what he is doing (mending a net, fishing, holding a hand out, sitting, pointing). The figure faces `facing` (radians, from +y round
+    arms, and one gesture that says what he is doing (mending a net, fishing, holding a hand out, sitting). The figure faces `facing` (radians, from +y round
     to +x). Solid, so that he stands in the way as a person does: only the cloak is (a cylinder 0.55 m across at the foot).
     """
     col = COATS.get(coat, COATS['fisher'])
@@ -60,7 +60,7 @@ def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
         mesh.cyl((hx, hy), 0.075, 0.115, z0 + hz - 0.14, z0 + hz - 0.04, SKIN, n=8, k=0.7)
         mesh.cyl((hx, hy), 0.115, 0.125, z0 + hz - 0.04, z0 + hz + 0.06, SKIN, n=8, k=0.7)
         mesh.cyl((hx, hy), 0.125, 0.08, z0 + hz + 0.06, z0 + hz + 0.15, SKIN, n=8, k=0.7)
-        if coat in ('fisher', 'mason', 'elder', 'boy'):                                                                                         # a hat with a brim
+        if coat in ('fisher', 'elder', 'boy'):                                                                                         # a hat with a brim
             mesh.cyl((x, y), 0.20, 0.20, z0 + hz + 0.09, z0 + hz + 0.12, tone(col, 0.7), n=10)
             mesh.cyl((x, y), 0.12, 0.10, z0 + hz + 0.12, z0 + hz + 0.22, tone(col, 0.75), n=8)
         else:                                                                                                                        # a hood
@@ -80,8 +80,6 @@ def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
             mesh.tube(grip, (grip[0] + ux * 0.95, grip[1] + uy * 0.95, grip[2] + 0.95), 0.014, 0.008, (0.36, 0.28, 0.2), n=4)
         elif g == 'hand':
             arm(+1, -0.15, 0.55, 0.12); arm(-1, -0.6, 0.05, 0.05)                       # a hand held out, palm up
-        elif g == 'point':
-            arm(+1, 0.25, 0.55, 0.15); arm(-1, -0.6, 0.05, 0.05)                        # an arm raised and pointing
         else:
             arm(+1, -0.6, 0.05, 0.05); arm(-1, -0.6, 0.05, 0.05)
 
@@ -700,22 +698,11 @@ def scene_lamps(finds, marks):
     return out
 
 
-def chalk_marks(mesh, walls, finds_):
-    """The drawings in chalk that stand on a wall in every state, into the static mesh: a look near an eye takes a place for each of its parts in the table of what is drawn one by one
-    (tests/test_things.cpp holds them to 512), and these had 90 of them. The thing that is read keeps one stroke (looks.one_stroke)."""
-    drawn = {f.id: f.args['look'] for f in finds_ if f.read and f.moments == 'AB' and f.args.get('look') in looks.DRAWINGS}
-    with mesh.part('trim', False):
-        for th in read_things(walls, finds_):
-            if th['name'] in drawn:
-                _state, _moment, _mat, c, half, yaw, _look = th['boxes'][0]
-                looks.to_mesh(mesh, c, half, yaw, drawn[th['name']])
-
-
 def read_things(walls, finds_):
-    """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark of the child with a line of its own, as things of the town file.
+    """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark with a line of its own, as things of the town file.
 
-    A mark with a look (its `look`, island/parts/looks.py MOUNTS) is held as a prop is: a drawing on the face of the nearest of `walls` (world.wall_faces) within looks.WALL_REACH,
-    turned to the reader (inside a room, on the inner face of its wall), at the height of a child's hand; a thing that lies or stands on the floor of its place. A drawing with no wall in reach stops the build, as a prop with nothing
+    A mark with a look (its `look`, island/parts/looks.py MOUNTS) is held as a prop is: a tablet on the face of the nearest of `walls` (world.wall_faces) within looks.WALL_REACH,
+    turned to the reader (inside a room, on the inner face of its wall), at the height of a hand; a thing that lies or stands on the floor of its place. A tablet with no wall in reach stops the build, as a prop with nothing
     to hold it does. The handle stays where the table puts it: in front of the wall, where the body stands to read."""
     out = []
     for f in finds_:
@@ -731,19 +718,18 @@ def read_things(walls, finds_):
             if how == 'wall':
                 sn = snap_to_wall(x, y, walls, reach=looks.WALL_REACH)
                 if sn is None:
-                    raise SystemExit('the mark %r has no wall within %.1f m for its drawing (island/finds.py)' % (f.id, looks.WALL_REACH))
+                    raise SystemExit('the mark %r has no wall within %.1f m to hang on (island/finds.py)' % (f.id, looks.WALL_REACH))
                 qx, qy, nx, ny, d = sn
-                if (x - qx) * nx + (y - qy) * ny < 0.0:            # the reader stands inside the outline (a room): the drawing is on the inner face of the wall
+                if (x - qx) * nx + (y - qy) * ny < 0.0:            # the reader stands inside the outline (a room): the mark is on the inner face of the wall
                     nx, ny = -nx, -ny
                     step = min(looks.WALL_THICK, d - 0.2)
                     qx, qy = qx + nx * step, qy + ny * step
-                at = (qx, qy, z + 1.1)                              # a child's hand
-                yaw = math.atan2(-nx, ny)                           # its +v, the face of the drawing, toward the reader
+                at = (qx, qy, z + 1.1)                              # a hand
+                yaw = math.atan2(-nx, ny)                           # its +v, its face, toward the reader
             else:
                 at, yaw = (x, y, z + half[2]), f.args.get('look_yaw', 0.0)
-            shown = looks.one_stroke(look, half) if f.moments == 'AB' and look in looks.DRAWINGS else look      # the rest of it is on the wall in every state (chalk_marks)
-            boxes = [(0, m, 'mark', at, half, yaw, shown) for m in ('A', 'B') if m in f.moments]
+            boxes = [(0, m, 'mark', at, half, yaw, look) for m in ('A', 'B') if m in f.moments]
         else:
             boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
-        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after='', text=f.read))
+        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after=f.after, text=f.read))
     return out

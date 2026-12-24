@@ -11,7 +11,6 @@ yaw turns the part round w, tilt round its own u. in_game() turns them into the 
 import math
 
 from .blocks import tone
-from ..mesh import P
 
 CUBE, SPHERE, CYLINDER = 0, 1, 2      # src/scene/SceneData.h ShapeKind (a cylinder stands along w: its size is (across, across, height))
 
@@ -40,7 +39,7 @@ def crate(h):
     return out
 
 
-# ---------------------------------------------------------------------------------------------------- drawings in cells (chalk, letters, a mason's mark)
+# ---------------------------------------------------------------------------------------------------- drawings in cells (letters, a mason's mark)
 
 def cells(rows, cell, colour, glow=0.0, plane='wall', depth=0.006, at=0.0, centre=(0.0, 0.0)):
     """The '#' of `rows` (top row first) as parts: each run of a row is a strip, and a strip repeated in the rows under it grows into one rectangle (a ladder's rail is one part,
@@ -77,62 +76,8 @@ def cells(rows, cell, colour, glow=0.0, plane='wall', depth=0.006, at=0.0, centr
     return out
 
 
-CHALK = (0.93, 0.92, 0.86)
-CHALK_GLOW = 0.25                     # chalk reads in the moonlight of B and in the shade of a lane: a little light of its own
 DRAWINGS = {
-    'chalk 1': ["#.#.......#...",       # a house with a ladder and a star
-                ".#.......#.#..",
-                "#.#.....#...#.",
-                ".......#######",
-                "..#.#..#.....#",
-                "..###..#.##..#",
-                "..#.#..#.##..#",
-                "..###..#######",
-                "..#.#........."],
-    'chalk 2': ["...#..........",       # the same house, a boat beside it
-                "..#.#.........",
-                ".#...#........",
-                "#######.......",
-                "#.....#....#..",
-                "#.##..#....##.",
-                "#######..#####",
-                ".........####."],
-    'chalk 3': ["...#.......#..",       # the house, the boat, and a tower now
-                "..#.#.....###.",
-                ".#...#....#.#.",
-                "#######...#.#.",
-                "#.##..#...#.#.",
-                "#######...#.#.",
-                "..#.......###.",
-                "#####.........",
-                ".###.........."],
-    'chalk 4': ["..#..........",        # the tower, a stair, a door crossed out
-                ".###.........",
-                ".#.#.....#.#.",
-                ".#.#......#..",
-                ".#.#.....#.#.",
-                ".#.#...#.....",
-                ".#.#..##.###.",
-                ".###.###.#.#."],
-    'chalk 5': ["..#......",            # an arrow pointing down, and a small light
-                "..#......",
-                "..#...#..",
-                "..#..###.",
-                "#####.#..",
-                ".###.....",
-                "..#......"],
-    'chalk map': ["############",       # the hideout: the tower, its stair, a cross under the stair
-                  "#....#.....#",
-                  "#...###....#",
-                  "#...#.#.##.#",
-                  "#...#.#.#..#",
-                  "#...###.#.##",
-                  "#........###",
-                  "#......#.#.#",
-                  "#.......#..#",
-                  "#......#.#.#",
-                  "############"],
-    'mason mark': ["#######",          # a square with a cross, cut in the cap of his wall (cap_stone: on the floor, not a drawing on a wall)
+    'mason mark': ["#######",          # a square with a cross, cut in the cap of his wall (cap_stone)
                    "#..#..#",
                    "#..#..#",
                    "#######",
@@ -140,18 +85,6 @@ DRAWINGS = {
                    "#..#..#",
                    "#######"],
 }
-
-
-def drawing(name):
-    """A drawing of DRAWINGS on the face of a wall: the box stands on the wall, its +v the way out of it (island/parts/scenes.py read_things)."""
-    return lambda h: cells(DRAWINGS[name], 0.05, CHALK, CHALK_GLOW, 'wall', 0.006, 0.004)
-
-
-def one_stroke(name, half):
-    """The longest stroke of a drawing, as the look of the thing that is read when the wall itself carries the drawing (scenes.chalk_marks): it lies just behind the wall's own stroke, unseen,
-    as the light of its own would set it off from the rest."""
-    shape, (u, v, w), (su, sv, sw), *rest = max(LOOKS[name](half), key=lambda part: part[2][0] + part[2][2])
-    return [(shape, (u, v - 0.002, w), (su - 0.01, sv, sw - 0.01), *rest)]
 
 
 def cap_stone(h):
@@ -191,24 +124,15 @@ def book_stand(h):
 
 
 def stub(h):
-    """The rotted stub of the timber prop: a dark post broken off, its top split, crumbs of wood round its foot."""
+    """The stub of the timber prop: a wet, dark post broken off, its top split, crumbs of wood round its foot."""
     base = -h[2]
-    rot = (0.30, 0.22, 0.15)
-    out = [(CUBE, (0.0, 0.0, base + 0.22), (0.18, 0.18, 0.44), 0.1, 0.0, rot, 0.0),
-           (CUBE, (0.04, 0.03, base + 0.50), (0.08, 0.10, 0.14), 0.3, 0.0, tone(rot, 0.85), 0.0),
-           (CUBE, (-0.05, -0.03, base + 0.47), (0.07, 0.09, 0.08), -0.2, 0.0, tone(rot, 0.85), 0.0)]
+    wet = (0.30, 0.22, 0.15)
+    out = [(CUBE, (0.0, 0.0, base + 0.22), (0.18, 0.18, 0.44), 0.1, 0.0, wet, 0.0),
+           (CUBE, (0.04, 0.03, base + 0.50), (0.08, 0.10, 0.14), 0.3, 0.0, tone(wet, 0.85), 0.0),
+           (CUBE, (-0.05, -0.03, base + 0.47), (0.07, 0.09, 0.08), -0.2, 0.0, tone(wet, 0.85), 0.0)]
     for k, (du, dv) in enumerate(((0.2, 0.1), (-0.18, 0.15), (0.12, -0.2), (-0.22, -0.12), (0.26, -0.05))):
-        out.append((CUBE, (du, dv, base + 0.02), (0.06, 0.04, 0.04), 0.7 * k, 0.0, tone(rot, 1.1), 0.0))
+        out.append((CUBE, (du, dv, base + 0.02), (0.06, 0.04, 0.04), 0.7 * k, 0.0, tone(wet, 1.1), 0.0))
     return out
-
-
-def paper_lantern(h):
-    """The child's paper lantern, gone out, at the foot of the crates: its round body, the dark rings top and foot, the wire of its handle."""
-    base = -h[2]
-    return [(CYLINDER, (0.0, 0.0, base + 0.15), (0.22, 0.22, 0.24), 0.0, 0.0, (0.80, 0.74, 0.62), 0.0),
-            (CYLINDER, (0.0, 0.0, base + 0.02), (0.16, 0.16, 0.04), 0.0, 0.0, (0.20, 0.14, 0.12), 0.0),
-            (CYLINDER, (0.0, 0.0, base + 0.28), (0.16, 0.16, 0.04), 0.0, 0.0, (0.20, 0.14, 0.12), 0.0),
-            (CUBE, (0.0, 0.0, base + 0.36), (0.01, 0.01, 0.12), 0.0, 0.0, P['dark'], 0.0)]
 
 
 # ---------------------------------------------------------------------------------------------------- the iron of the sea gate (parts/harbour.py gate_iron: the looks stay inside the blocks)
@@ -257,27 +181,26 @@ def apple_crate(h):
     return out
 
 
-LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'paper lantern': paper_lantern, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
-         'cap stone': cap_stone, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
+LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
+         'cap stone': cap_stone}
 
-WALL_REACH = 2.5                      # metres from the place of a mark to the wall its drawing is on
+WALL_REACH = 2.5                      # metres from the place of a mark to the wall it is on
 WALL_THICK = 0.42                     # metres from the outline of a building to the inner face of its wall (the walls of the rooms are 0.4 m)
 
-# How a mark of the table of finds is held (island/parts/scenes.py read_things): on the face of the nearest wall, at the height of a child's hand, or on the floor of its place;
+# How a mark of the table of finds is held (island/parts/scenes.py read_things): on the face of the nearest wall, at the height of a hand, or on the floor of its place;
 # and the half size of its box. A mark with no look keeps the plate it had.
-MOUNTS = {**{k: ('wall', (0.38, 0.02, 0.28)) for k in DRAWINGS if k != 'mason mark'}, 'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0.02, 0.17)),
+MOUNTS = {'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0.02, 0.17)),
           'book stand': ('floor', (0.28, 0.21, 0.55)),
-          'stub': ('floor', (0.1, 0.1, 0.28)), 'paper lantern': ('floor', (0.11, 0.11, 0.2))}
+          'stub': ('floor', (0.1, 0.1, 0.28))}
 
 # What each thing is called on the screen, over the key of its prompt (src/render/Hud.h): a noun in English, the key of its Japanese in data/text_ja.tsv. The name of a
-# thing is how the files know it ('chalk 3'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
+# thing is how the files know it ('prop stub'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
 LABELS = {
-    'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man',
-    'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall',
-    'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
+    'fisherman': 'fisherman', 'mole boy': 'boy', 'corner man': 'old man',
+    'prop stub': 'broken prop', 'hall arch': 'arch', 'mason wall': 'wall',
+    'well woman': 'woman', 'lintel block': 'stone block',
     'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
-    'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': '?', 'key hook': '?', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
-    **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
+    'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': '?', 'key hook': '?', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "keeper's log": "keeper's log",
 }
 
 

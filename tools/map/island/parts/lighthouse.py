@@ -166,14 +166,14 @@ def ring(mesh, x, y, r0, r1, z0, z1, col, topcol, n=24):
 
 
 def keeper_things(blds):
-    """The keeper's log of B in the lamp room (a clue of Q4: the last entry), as a thing of the town file."""
+    """Teru's log in the lamp room in the storm night (DESIGN 8.11: its last line), as a thing of the town file."""
     x, y = spec.LIGHTHOUSE
     top = spec.LIGHT_TOP
     th = math.radians(spec.LIGHT['start_deg']) + 2 * math.pi * spec.LIGHT['revs']
     a = th + math.radians(145.0)                                         # on the floor ring, away from the opening and beside the west door (its sides end at 200 degrees)
     lx, ly = x + 1.9 * math.cos(a), y + 1.9 * math.sin(a)
     return [dict(name="keeper's log", verb='read', handle=(lx, ly, top + 1.0), item='Q4', after='', boxes=[(0, 'B', 'mark', (lx, ly, top + 0.55), (0.28, 0.21, 0.55), 0.0, 'book stand')],
-                 text="THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR THE CHILD. I DID NOT LIGHT THE LAMP. AT DAWN I FOUND THE CHILD UNDER THE BELL STAIR.")], (lx, ly)
+                 text="THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR SORA.")], (lx, ly)
 
 
 # ---------------------------------------------------------------------------------------------------- the tin box

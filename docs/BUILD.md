@@ -130,7 +130,7 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-42 | Notebook | press Q, turn with A and D, click the tabs and a photo, press M | the list, the album with N1's picture, what she knows, the map; a photo shows its back; Q or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 | E-49 | First minute | start the game and wait | no line shows and the corner is empty |
-| E-51 | Looks of all | walk the slice in the evening, and in the storm night with `--layer B`: the chalk drawings, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side |
+| E-51 | Looks of all | walk the slice in the evening, and in the storm night with `--layer B`: the tablet by the hall's arch, the stone block | each is drawn as what it is: the tablet on the wall on the reader's side |
 
 ## The map tool
 

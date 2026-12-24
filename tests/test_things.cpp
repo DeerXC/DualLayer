@@ -20,8 +20,8 @@
 //   6. what the picture does not show is not in reach: every thing to read is offered when its sheet is looked at, and not with the back to it
 //   7. a sheet is read from above, a mark on a wall from before it, whole (scene/SheetView.h)
 //   6. the two nights: the night's pole says which of them it is, and what is solid in one of them only
-//   7. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
-//      undo
+//   7. traces: none until a change, coming up over kTraceRise, gone with an undo
+//   8. the mended stair in the storm night: no glow, new stones paler than the old, no stub of a prop
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -158,7 +158,7 @@ void TestRules()
     {
         marked += drawn[i].states == dl::scene::kStorm && drawn[i].glow > 0.0f ? 1 : 0;
     }
-    CHECK(marked == 1); // the box of the storm night of the open door carries the trace
+    CHECK(marked == 0); // the box of the storm night of the open door has no glow of its own (docs/DESIGN.md 10.5)
     things.Reset(moments, traces);
     CHECK(!things.Open(0) && blocked(0) && traces.Amount(0) == 0.0f && things.Held().empty());
     // an opening that would put a box of the evening in the body is refused
@@ -486,7 +486,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 35); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
+    CHECK(t.things.size() == 26); // the marks and the lines of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
                                   // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio and what the storm left there (studio.py)
                                   // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py)
     struct Want
@@ -496,26 +496,18 @@ void TestData()
         const char* item;
         const char* after;
     };
-    const Want want[] = {{"chalk 1", town::Verb::Read, "Q4", ""},
-                         {"prop stub", town::Verb::Read, "Q2", ""},
+    const Want want[] = {{"prop stub", town::Verb::Read, "Q2", "!lintel block"},
                          {"hall arch", town::Verb::Read, "Q2", ""},
-                         {"chalk 2", town::Verb::Read, "Q4", ""},
                          {"mason wall", town::Verb::Read, "Q2", ""},
-                         {"mason", town::Verb::Read, "Q2", ""},
                          {"lintel block", town::Verb::Push, "", ""},
                          {"apple crate", town::Verb::Push, "", ""},
-                         {"child's lantern", town::Verb::Read, "Q4", ""},
                          {"keeper's log", town::Verb::Read, "Q4", ""},
-                         {"chalk map", town::Verb::Read, "Q4", ""},
                          {"log paper noise", town::Verb::Read, "", "!aerial night"},
                          {"log paper clear", town::Verb::Read, "", "aerial night"},
                          {"harbour notice", town::Verb::Read, "", "aerial night"},
                          {"church board", town::Verb::Read, "", ""},
                          {"key hook", town::Verb::Read, "", ""},
-                         {"chalk drawings", town::Verb::Read, "", ""},
-                         {"chalk 3", town::Verb::Read, "Q4", ""},
-                         {"chalk 4", town::Verb::Read, "Q4", ""},
-                         {"chalk 5", town::Verb::Read, "Q4", ""}};
+                         {"chalk drawings", town::Verb::Read, "", ""}};
     for (const Want& w : want)
     {
         const town::ThingDef* d = nullptr;
@@ -917,10 +909,6 @@ void TestTraces()
 {
     town::Traces t;
     CHECK(t.Amount(3) == 0.0f);
-    dl::scene::SceneObject o{};
-    o.colorSrgb[0] = o.colorSrgb[1] = o.colorSrgb[2] = 0.2f;
-    t.Mark(3, o);
-    CHECK(o.glow == 0.0f && o.colorSrgb[0] == 0.2f);
     t.Changed(3);
     t.Update(0.5f * town::kTraceRise);
     const float half = t.Amount(3);
@@ -928,13 +916,69 @@ void TestTraces()
     t.Changed(3); // a second change does not start it again
     t.Update(town::kTraceRise);
     CHECK(t.Amount(3) == 1.0f && t.Amount(4) == 0.0f);
-    t.Mark(3, o);
-    CHECK(std::fabs(o.glow - town::kTraceGlow) <= 1e-6f && o.colorSrgb[0] > o.colorSrgb[2] && o.colorSrgb[0] > 0.2f);
     t.Undo(3);
     CHECK(t.Amount(3) == 0.0f);
     t.Changed(-1);
     t.Changed(town::Traces::kMax);
     CHECK(t.Amount(-1) == 0.0f && t.Amount(town::Traces::kMax) == 0.0f);
+}
+
+// The stair held up at noon, seen in the storm night: nothing of it glows, the mason's new stones are paler than each of
+// the old ones, and the broken stub of the prop is gone, which is there while the stair is down (docs/DESIGN.md 8.10, 10.5).
+void TestMendedStair()
+{
+    const town::TownData& data = Town();
+    town::Things things;
+    things.Init(data);
+    int cart = -1;
+    int stub = -1;
+    for (std::size_t i = 0; i < data.things.size(); ++i)
+    {
+        cart = data.things[i].name == "lintel block" ? static_cast<int>(i) : cart;
+        stub = data.things[i].name == "prop stub" ? static_cast<int>(i) : stub;
+    }
+    CHECK(cart >= 0 && stub >= 0);
+    if (cart < 0 || stub < 0)
+    {
+        return;
+    }
+    const Vec3 atStub = data.things[static_cast<std::size_t>(stub)].handle;
+    CHECK(things.Exists(static_cast<std::size_t>(stub)) && things.Reachable(atStub, dl::scene::kStateStorm) == stub);
+    town::Moments moments;
+    town::Traces traces;
+    CHECK(things.Force("lintel block", moments, traces) == cart && things.Open(static_cast<std::size_t>(cart)));
+    traces.Update(town::kTraceRise);
+    CHECK(!things.Exists(static_cast<std::size_t>(stub)) && things.Reachable(atStub, dl::scene::kStateStorm) != stub);
+    static dl::scene::SceneObject table[2048];
+    const Vec3 eye = things.HandleOf(static_cast<std::size_t>(cart));
+    const int n = things.AddDraw(table, 0, 2048, traces, &eye);
+    int glowing = 0;
+    int near = 0;
+    for (int k = 0; k < n; ++k)
+    {
+        const float dx = table[k].position[0] - eye.x;
+        const float dz = table[k].position[2] - eye.z;
+        if (dx * dx + dz * dz < 9.0f && dl::scene::HasState(table[k].states, dl::scene::kStateStorm))
+        {
+            ++near;
+            glowing += table[k].glow > 0.0f ? 1 : 0;
+        }
+    }
+    CHECK(near > 10 && glowing == 0);
+    // the stones of the cart: the look that stands shut has the old ones alone; what the open look has more of stone is new
+    const auto palest = [&](std::uint8_t state)
+    {
+        float light = 0.0f;
+        for (const town::ThingBox& b : data.things[static_cast<std::size_t>(cart)].boxes)
+        {
+            for (const town::ThingPart& p : b.parts)
+            {
+                light = b.state == state && b.centre.y > eye.y - 1.0f ? std::fmax(light, p.colour[2]) : light; // the wood and the iron are lower in blue
+            }
+        }
+        return light;
+    };
+    CHECK(palest(1) > palest(0) + 0.05f);
 }
 
 } // namespace
@@ -955,8 +999,8 @@ void TestLooks()
     CHECK(std::fabs(o.position[0] - 10.0f) < 1e-4f && std::fabs(o.position[1] - 2.5f) < 1e-4f && std::fabs(o.position[2] - 21.0f) < 1e-4f);
     CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.states == dl::scene::kStorm);
     const town::TownData& t = Town();
-    // the marks drawn on a wall: each has its look (island/parts/looks.py MOUNTS)
-    for (const char* name : {"chalk 1", "chalk map", "hall arch", "lintel block"})
+    // the marks and the cart: each has its look (island/parts/looks.py MOUNTS)
+    for (const char* name : {"hall arch", "prop stub", "lintel block"})
     {
         bool looked = false;
         for (const town::ThingDef& d : t.things)
@@ -1102,6 +1146,7 @@ int main(int argc, char** argv)
     TestPushedHome();
     TestLooks();
     TestTraces();
+    TestMendedStair();
     TestSeen();
     TestSheetView();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

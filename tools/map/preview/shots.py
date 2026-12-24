@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import lighthouse, looks, q2, q4, scenes
+from island.parts import lighthouse, looks, q2, scenes
 from town.materials import THING_COLOURS, Materials
 from . import render
 
@@ -20,7 +20,7 @@ def thing_triangles(t, blds, moment, state):
     """The things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: as the game draws them, a box as its look (island/parts/looks.py)
     when it has one, else as a cube."""
     m = M.Mesh()
-    for th in scenes.read_things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+    for th in scenes.read_things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0]:
         for st, mm, mat, c, half, *rest in th['boxes']:
             if st != state or moment not in mm:
                 continue
@@ -140,7 +140,7 @@ def look_at_thing(t, blds, spec_):
     parts = spec_.split('@')
     name, mo = parts[1], (parts[2] if len(parts) > 2 else 'A')
     walls = world.wall_faces(blds, world.shared(t, blds).plan)
-    things = scenes.read_things(walls, t['finds']) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]
+    things = scenes.read_things(walls, t['finds']) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0]
     th = next(x for x in things if x['name'] == name)
     c = next(b[3] for b in th['boxes'] if mo in b[1])
     h = th['handle']
