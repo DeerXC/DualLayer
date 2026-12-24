@@ -537,6 +537,30 @@ else
     $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
     Add-Result "the stair, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $stairErrs, $proc.ExitCode)
 
+    # The finale and the ending from that save (tests/play_ending.txt): the studio's door, the scenes, the calm on foot, the last photo
+    $endingOut = Join-Path $playDir "play_ending_out.txt"
+    $lastPhoto = Join-Path $playDir "last_photo.png"
+    & $routeExe "night" "5" "39" "14" "-3.2" "58.4" "10.7" | Set-Content (Join-Path $playDir "way_lighthouse.txt") -Encoding ascii
+    Remove-Item $logPath, $endingOut, $lastPhoto -ErrorAction SilentlyContinue
+    $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_ending.txt')`"", "`"$endingOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(300000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    $endingSaid = if (Test-Path $endingOut) { [IO.File]::ReadAllText($endingOut) } else { "" }
+    $endingLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+    $endingDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
+    $missing = @()
+    foreach ($want in @("finale", "finale 1"), @("ending", "ending 1"), @("calm", "ending 4"), @("photo", "ending 6"), @("title", "\| title"))
+    {
+        if ($endingSaid -notmatch "(?m)^\d+ $($want[0]) \|.*$($want[1])") { $missing += $want[0] }
+    }
+    if ($endingDay -notmatch "(?m)^flags = .*\bsora\b") { $missing += "sora" }
+    if ($endingLog -notmatch "walked there in") { $missing += "the walk to the gallery" }
+    if (-not (Test-Path $lastPhoto)) { $missing += "the last photo" }
+    $endingErrs = [regex]::Matches($endingLog, "\[ERROR\]").Count
+    $ok = ($missing.Count -eq 0) -and ($endingErrs -eq 0) -and ($proc.ExitCode -eq 0)
+    $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
+    Add-Result "the finale and the ending, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $endingErrs, $proc.ExitCode)
+
     # The game from its title through the opening to the story (tests/play_opening.txt; docs/DESIGN.md 4, 5.1): a new game, the beats in
     # their order, the hand-over to the gallery, the pause, the title again and a chapter.
     $openingOut = Join-Path $playDir "play_opening_out.txt"

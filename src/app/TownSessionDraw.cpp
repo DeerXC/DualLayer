@@ -129,6 +129,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     drawn = AddLines(table, drawn, skinShown); // after the pose: a line in her hand ends at the hand of this frame
     drawn = AddPeople(table, drawn);
     drawn = AddOpening(table, drawn);
+    drawn = AddEnding(table, drawn);
     // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a
     // safe place is no stride)
     const float stride = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
@@ -137,6 +138,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every
     // lamp near.
     town::TorchLamp(Hand(), m_movingLamps);
+    if (m_lampLit)
+    {
+        m_movingLamps.push_back(LighthouseLamp());
+    }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     if (light.halos)
@@ -200,7 +205,7 @@ void TownSession::Render(const Frame& frame)
             const photo::Viewfinder& finder = m_scene.Camera();
             const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen() && !m_beat.Locked();
             const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
-            const bool offerMap = !m_opening && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
+            const bool offerMap = !m_opening && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
             if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
@@ -218,6 +223,14 @@ void TownSession::Render(const Frame& frame)
             if (m_beat.Prompt() == "use" && free)
             {
                 prompt = {prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open), 1.0f};
+            }
+            if (m_beat.Prompt() == "aim" || m_beat.Prompt() == "shutter")
+            {
+                prompt = {m_beat.Prompt() == "aim" ? prompt::Kind::Raise : prompt::Kind::Shutter, 1.0f};
+            }
+            if (active && AtStudio())
+            {
+                prompt = {prompt::Kind::Open, 1.0f};
             }
             if (m_story && !m_boxShut && !m_shot.Active() && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
@@ -271,10 +284,12 @@ void TownSession::Render(const Frame& frame)
                 const MapScene scene = MakeMapScene(frame);
                 BuildMap(*m_hud, scene, ComputeMapFrame(m_gpu.device->Width(), m_gpu.device->Height(), scene), &m_mapCache);
             }
+            DrawEnding();
             DrawBeats();
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");
             const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
-            m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), finder.Raised(),
+            TakeLastPhoto();
+            m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), m_lastFinder ? 1.0f : finder.Raised(),
                               finder.Shown() != nullptr ? finder.Shown()->id : std::string(), finder.Opacity(), m_finderWarm,
                               m_gpu.models.Time());
             m_gpu.overlay.Draw(m_gpu.device->GetContext(), *m_hud, m_gpu.device->Width(), m_gpu.device->Height());
@@ -363,6 +378,10 @@ std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, co
     if (m_opening)
     {
         std::snprintf(scene, sizeof(scene), " | opening %d", m_beat.Beat());
+    }
+    else if (!m_ending.empty())
+    {
+        std::snprintf(scene, sizeof(scene), " | %s %d", m_ending.c_str(), m_beat.Beat());
     }
     wchar_t text[768];
     swprintf_s(text,

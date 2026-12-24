@@ -66,7 +66,7 @@ void TownSession::PlaySounds(float seconds)
     {
         m_soundMoment = HeardMoment();
         m_sound.ShowMoment(m_soundMoment);
-        if (m_opening || InMenu())
+        if (m_opening || !m_ending.empty() || InMenu())
         {
             // the storm comes, or the title shows the festival: no photo is entered or left
         }

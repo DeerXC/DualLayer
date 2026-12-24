@@ -1,10 +1,10 @@
-// test_beatplaces.cpp - where the opening happens (src/scene/BeatPlaces.h; data/opening.tsv; no window, no GPU).
+// test_beatplaces.cpp - where the opening and the ending happen (src/scene/BeatPlaces.h; data/opening.tsv, data/ending.tsv; no window, no GPU).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beatplaces.cpp src/core/Config.cpp -o test_beatplaces
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beatplaces
 // Why: data/beats.tsv names places, shots and stands, data/opening.tsv gives them their metres. A name written differently in the
 // two would hold the opening for ever at a place nobody can reach, and show only in play.
 // What is checked: each kind of row read; each fault refused with its line, nothing kept; a place of several rows, its radius and
-// its floor; every place, shot and stand that the rows `opening` name is there, and no row is there for nothing.
+// its floor; every place, shot and stand that the rows `opening`, `finale` and `ending` name is there, and every group of people.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -54,35 +54,51 @@ void TestRows()
     CHECK(!p.Parse(shot + shot, error)); // one name, two poses
 }
 
+/// Every place, shot, stand, prompt and group of people that the sequence `name` asks for has its row in `file`.
+void CheckNames(const dl::beats::Beats& beats, const char* name, const BeatPlaces& places, const char* file)
+{
+    const dl::beats::Sequence* sequence = beats.Find(name);
+    CHECK(sequence != nullptr);
+    if (sequence == nullptr)
+    {
+        return;
+    }
+    for (const Step& s : sequence->steps)
+    {
+        const bool put = s.act == Act::Props && s.arg.rfind("nagi=", 0) == 0;
+        const bool group = s.act == Act::Props && s.arg.rfind("people=", 0) == 0;
+        const bool known = (s.wait != Wait::Place || places.FindPlace(s.waitName) != nullptr) &&
+                           (s.act != Act::Shot || places.FindShot(s.arg) != nullptr) &&
+                           (!put || places.FindStand(s.arg.substr(5)) != nullptr) &&
+                           (!group || std::any_of(places.Figures().begin(), places.Figures().end(),
+                                                  [&](const dl::beats::Figure& f) { return f.with == s.arg.substr(7); })) &&
+                           (s.act != Act::Prompt || s.line.empty() ||
+                            dl::prompt::KindOf(s.line, dl::prompt::Kind::Count) != dl::prompt::Kind::Count);
+        if (!known)
+        {
+            std::printf("  data/beats.tsv line %d: %s%s has no row in %s, or its verb no prompt\n", s.row, s.waitName.c_str(), s.arg.c_str(), file);
+        }
+        CHECK(known);
+    }
+}
+
 void TestData()
 {
     dl::talk::Talks people;
     dl::beats::Beats beats;
     BeatPlaces places;
+    BeatPlaces end;
     std::string error;
     CHECK(people.Load("data/people.tsv", "data/talk.tsv", error) && beats.Load("data/beats.tsv", people, error) &&
-          places.Load("data/opening.tsv", error));
-    const dl::beats::Sequence* opening = beats.Find("opening");
-    CHECK(opening != nullptr);
-    if (opening == nullptr)
+          places.Load("data/opening.tsv", error) && end.Load("data/ending.tsv", error));
+    if (!error.empty())
     {
         std::printf("  %s\n", error.c_str());
-        return;
     }
-    for (const Step& s : opening->steps)
-    {
-        const bool put = s.act == Act::Props && s.arg.rfind("nagi=", 0) == 0;
-        const bool known = (s.wait != Wait::Place || places.FindPlace(s.waitName) != nullptr) &&
-                           (s.act != Act::Shot || places.FindShot(s.arg) != nullptr) &&
-                           (!put || places.FindStand(s.arg.substr(5)) != nullptr) &&
-                           (s.act != Act::Prompt || s.line.empty() ||
-                            dl::prompt::KindOf(s.line, dl::prompt::Kind::Count) != dl::prompt::Kind::Count);
-        if (!known)
-        {
-            std::printf("  data/beats.tsv line %d: %s%s has no row in data/opening.tsv, or its verb no prompt\n", s.row, s.waitName.c_str(), s.arg.c_str());
-        }
-        CHECK(known);
-    }
+    CheckNames(beats, "opening", places, "data/opening.tsv");
+    CheckNames(beats, "finale", end, "data/ending.tsv");
+    CheckNames(beats, "ending", end, "data/ending.tsv");
+    CHECK(end.FindPlace("studio_door") != nullptr);
     CHECK(places.FindShot("title") != nullptr && places.FindStand("quay") != nullptr && places.FindStand("tin_box") != nullptr);
     // the captain and Suzu, who speak, are drawn
     for (const char* who : {"captain", "suzu"})

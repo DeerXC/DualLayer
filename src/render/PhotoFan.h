@@ -203,6 +203,8 @@ class Fan
     bool m_back = false;
     float m_shown = -1.0f; ///< UNITS: seconds since the photo left the hand; negative: none is shown
 
+    friend void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height);
+    friend void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height);
     friend void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, float faded, float width, float height);
 
     /// `faded`: 0 the picture as it is, 1 the bare paper.
@@ -260,6 +262,31 @@ inline void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, floa
     c.y = height * (0.76f + 0.45f * (1.0f - Ease(5.0f * faded)));
     c.angle = 0.06f;
     Fan::Paint(batch, photo, c, false, false, std::clamp(faded, 0.0f, 1.0f));
+}
+
+/// Photo `i` of `count` laid in a row over the picture as the miracle ends, its picture gone by `faded` (DESIGN 5.2, 5.3).
+inline void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height)
+{
+    Card c;
+    c.h = std::min(0.26f * height, 0.84f * width / (static_cast<float>(std::max(count, 1)) * 1.12f * subtitle::kCardAspect));
+    c.w = c.h * subtitle::kCardAspect;
+    const float off = static_cast<float>(i) - 0.5f * static_cast<float>(count - 1);
+    c.x = 0.5f * width + 1.12f * c.w * off;
+    c.y = 0.17f * height + 0.02f * height * ((i % 2) == 0 ? 1.0f : -1.0f);
+    c.angle = 0.03f * ((i % 3) == 0 ? 1.0f : -1.0f);
+    Fan::Paint(batch, photo, c, false, false, faded);
+}
+
+/// The last photo in the middle, its picture come up by `shown` (DESIGN 5.4). It keeps the middle square of the screen's picture.
+inline void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height)
+{
+    Card c;
+    c.h = 0.70f * height;
+    c.w = c.h * subtitle::kCardAspect;
+    c.x = 0.5f * width;
+    c.y = 0.42f * height;
+    c.angle = -0.02f;
+    Fan::Paint(batch, photo, c, false, false, 1.0f - std::clamp(shown, 0.0f, 1.0f));
 }
 
 } // namespace dl::photofan

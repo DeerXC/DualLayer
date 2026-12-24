@@ -30,7 +30,7 @@ void TownSession::LoadTalks()
 
 const stand::Stand* TownSession::PersonInReach(bool free) const
 {
-    if (!free || m_opening || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
+    if (!free || m_opening || !m_ending.empty() || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
         m_scene.Camera().Reach() > 0.0f || m_gpu.models.Switching())
     {
         return nullptr;
@@ -221,6 +221,10 @@ void TownSession::ShowPhoto()
 
 int TownSession::AddPeople(scene::SceneObject* table, int count) const
 {
+    if (!m_ending.empty())
+    {
+        return count; // the scene has people of its own (AddEnding)
+    }
     if (m_fromEye)
     {
         return count; // the fixed pictures of the photos (tools/photos.py) show the place: a placeholder would stay in them
@@ -255,7 +259,7 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
 
 void TownSession::LearnClues()
 {
-    if (m_opening)
+    if (m_opening || !m_ending.empty())
     {
         return; // the clues are of the night after
     }

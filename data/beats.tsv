@@ -72,45 +72,77 @@ opening	7		props	boat_lights=off
 opening	7	place:lighthouse_door	fade_out	1			
 opening	7	time:1	props	scene=gallery			
 
-# the ending (DESIGN 5.4)
-# 1: evening to 20:30, no control: the boats, the stair to the church, Suzu trying her voice
+# the finale (DESIGN 5.2), started by E at the studio's door in the evening once the three threads are done (3.15)
+# 1: she knocks
+finale	1		lock				
+finale	1		props	nagi=studio_door			
+finale	1		shot	studio_door			
+finale	1	time:1.2	line		nagi	sorrow	ソラ
+# 2: the door opens; the photos of the tin box fade to white one by one
+finale	2	time:4	props	people=door			
+finale	2	time:1	line		sora	surprise	……おねえちゃん？
+finale	2	time:4	props	photos=white			
+# 3: under the red light of the darkroom. What Sora says is the author's to write (she wanted to photograph the festival for her
+# sister and to see their mother's photos); the darkroom is not on the map yet, so the picture stays black under the words
+finale	3	time:6	fade_out	1			
+finale	3	time:1.5	line		sora	sorrow	？
+finale	3	time:4	line				夕凪の空を照らす
+# 4: what is in her heart
+finale	4	time:4	line		nagi	sorrow	ひとりにして、ごめん。
+finale	4	time:4	line		nagi	smile	……今夜は一緒に、灯台で見よう
+finale	4	time:4.5	props	scene=ending			
+
+# the ending (DESIGN 5.4); its places are in data/ending.tsv
+# 1: evening to 20:30, no control: the boats, the way to the church, Suzu trying her voice
 ending	1		lock				
-ending	1		props	state=evening			
-ending	1		props	light=evening			
-ending	1		shot	harbour_boats			
+ending	1		fade_out	0			
+ending	1		props	people=stair			
+ending	1		props	nagi=lighthouse_door			
+ending	1		props	scenery=evening			
+ending	1	time:0.6	shot	harbour_boats			
+ending	1		fade_in	1			
 ending	1	time:4	fade_out	1			
 ending	1	time:1	shot	stair_to_church			
 ending	1		fade_in	1			
 ending	1	time:4	fade_out	1			
-ending	1	time:1	shot	church_voice			
+ending	1	time:1	props	people=voice			
+ending	1		shot	church_voice			
 ending	1		fade_in	1			
 # 2: 20:30, the storm strikes the lit lighthouse; Teru winds the clockwork
 ending	2	time:4	fade_out	1			
 ending	2	time:1	card	20:30			
-ending	2		props	state=night			
-ending	2		props	light=night			
+ending	2		props	scenery=night			
+ending	2		props	people=lamp			
 ending	2		props	lighthouse=lit			
 ending	2		shot	lamp_room			
 ending	2	time:2	fade_in	1			
 # 3: in the storm, the church by candlelight: Suzu sings
 ending	3	time:5	fade_out	1			
-ending	3	time:1	shot	church_song			
+ending	3	time:1	props	people=song			
+ending	3		shot	church_song			
 ending	3		sound	suzu_song			
 ending	3		fade_in	1			
-# 4: about 01:00, the calm: the sea glows as never before, people on the slope; the player walks (5.5)
+# 4: about 01:00, the calm: the sea glows as never before, people before the church; the player walks (5.5)
 ending	4	time:8	fade_out	2			
-ending	4	time:2	props	light=clear			
-ending	4		props	people=slope			
-ending	4		props	sora=gallery			
-ending	4		fade_in	2			
+ending	4	time:2	props	scenery=calm			
+ending	4		props	people=calm			
+ending	4		props	nagi=lighthouse_door			
+ending	4	time:0.5	fade_in	2			
 ending	4		free				
 # 5: the lighthouse gallery, Sora waiting: the last shutter
 ending	5	place:lighthouse_gallery	prompt	aim			
-ending	5	key:aim	prompt	shutter			
-# 6: the close: the photo develops on the page of the list; the monologue
-ending	6	key:shutter	lock				
+ending	5	key:aim	lock				
+ending	5		props	nagi=last_photo			
+ending	5		props	people=photo			
+ending	5		shot	last_photo			
+ending	5		props	finder=up			
+ending	5	time:0.8	prompt	shutter			
+# 6: the close: the photo develops; the monologue
+ending	6	key:shutter	sound	shutter			
 ending	6		props	last_photo=developing			
-ending	6	time:3	line		nagi		あの夜を覚えているのは、私だけ
+ending	6	time:6	line		nagi		あの夜を覚えているのは、私だけ
+ending	6	time:6	fade_out	2			
+ending	6	time:3	props	scene=title			
 
 # Beat 8 of the opening, 23:30 on the lighthouse gallery: a sequence of its own, as a game that skips the opening starts with
 # it. Beats 9 and 10 are the lessons of the camera (scene/ScenePlay.h), which follow the box.

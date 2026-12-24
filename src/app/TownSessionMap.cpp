@@ -38,7 +38,7 @@ void TownSession::BookKeys(Frame& frame)
     if (!m_book.IsOpen())
     {
         // not under the raised camera and not in the ripple: both belong to the moment on the screen
-        if ((q || m) && !m_beat.Locked() && !m_opening && frame.walking && m_sinking < 0.0f && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching())
+        if ((q || m) && !m_beat.Locked() && !m_opening && m_ending.empty() && frame.walking && m_sinking < 0.0f && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching())
         {
             m_offerBook = m_offerBook && !q;
             OpenBook(m);

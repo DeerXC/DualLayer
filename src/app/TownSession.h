@@ -231,6 +231,15 @@ class TownSession
     void UpdateOpening(float dt);  ///< the island's lights on their way out
     bool PutOn(const char* stand); ///< the body at a stand of data/opening.tsv
     int AddOpening(scene::SceneObject* table, int count) const; ///< its placeholder figures and the tin box on the bed
+    // the finale at the studio's door and the ending (TownSessionEnding.cpp)
+    bool AtStudio() const; ///< E there begins the finale: the evening, the three threads done
+    void StartEnding(const char* sequence);
+    bool DoEnding(const beats::Step& step); ///< as DoOpening, for the rows `finale` and `ending`
+    void UpdateEnding(float dt);
+    void TakeLastPhoto(); ///< the picture on the screen kept as a file, before the overlay is drawn over it
+    int AddEnding(scene::SceneObject* table, int count) const;
+    PointLight LighthouseLamp() const;
+    void DrawEnding(); ///< the photos that turn white, and the last one that comes up
     void StartGallery(); ///< beat 8 of the opening: the lighthouse gallery at 23:30, the tin box shut
     void PlayBeats(Frame& frame);
     void DrawBeats();
@@ -317,6 +326,15 @@ class TownSession
     bool m_atSheet = false;       ///< the view is on a sheet she reads (LookAtSheet)
     Vec3 m_sheetFeet{};           ///< where she stood as it began
     bool m_opening = false;       ///< beats 0 to 7 play: no moment of the Day is on the screen, no book, no camera
+    beats::BeatPlaces m_endPlaces; ///< data/ending.tsv
+    std::string m_ending;         ///< the sequence that plays, "finale" or "ending"; empty: neither
+    std::string m_endPeople;      ///< the group of data/ending.tsv that is seen
+    float m_whiteFor = -1.0f;     ///< UNITS: seconds since the photos began to turn white; negative: they are not shown
+    bool m_lampLit = false;       ///< the lamp of the lighthouse burns
+    bool m_lastFinder = false;    ///< the viewfinder stands over the last shot
+    bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo
+    std::string m_lastPhoto;      ///< its file, once written
+    float m_developed = 0.0f;     ///< UNITS: seconds since then
     std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken
     bool m_lightsLeave = false;   ///< the island puts its lights out
     float m_lightsOut = 0.0f;     ///< 0 .. 1: how far (Models::SetLightsOut)

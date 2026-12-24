@@ -42,6 +42,10 @@ void TownSession::LoadBeats()
     {
         DL_LOG_ERROR("Main", "the places of the opening are not read: %s", error.c_str());
     }
+    if (!m_endPlaces.Load("data/ending.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "the places of the ending are not read: %s", error.c_str());
+    }
 }
 
 void TownSession::StartGallery()
@@ -89,6 +93,11 @@ void TownSession::PlayBeats(Frame& frame)
         }
         m_atSheet = m_shot.Active();
     }
+    if (frame.usePressed && AtStudio())
+    {
+        frame.usePressed = false;
+        StartEnding("finale");
+    }
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
         return;
@@ -105,10 +114,22 @@ void TownSession::PlayBeats(Frame& frame)
     {
         m_places.AddPlacesAt(feet, places);
     }
+    else if (!m_ending.empty())
+    {
+        m_endPlaces.AddPlacesAt(feet, places);
+    }
     std::vector<std::string> keys;
     if (frame.usePressed)
     {
         keys.push_back("use");
+    }
+    if (frame.raiseHeld)
+    {
+        keys.push_back("aim");
+    }
+    if (frame.shutterPressed)
+    {
+        keys.push_back("shutter");
     }
     const bool asked = !m_beat.Prompt().empty();
     std::vector<const beats::Step*> steps;
@@ -119,7 +140,7 @@ void TownSession::PlayBeats(Frame& frame)
     }
     for (const beats::Step* s : steps)
     {
-        if (m_opening && DoOpening(*s))
+        if ((m_opening && DoOpening(*s)) || (!m_ending.empty() && DoEnding(*s)))
         {
             continue;
         }
@@ -162,6 +183,7 @@ void TownSession::PlayBeats(Frame& frame)
         }
     }
     UpdateOpening(frame.dt);
+    UpdateEnding(frame.dt);
     if (m_beat.Locked())
     {
         frame.keys = CameraInput{};

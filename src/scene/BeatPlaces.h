@@ -1,5 +1,5 @@
-// BeatPlaces.h - where the scenes of data/beats.tsv happen on the island (docs/DESIGN.md 5.1): data/opening.tsv read and
-// checked. Beats.h knows names alone (place:stage, shot quay_glow); here each name gets its metres.
+// BeatPlaces.h - where the scenes of data/beats.tsv happen on the island (docs/DESIGN.md 5.1, 5.4): data/opening.tsv and
+// data/ending.tsv read and checked. Beats.h knows names alone (place:stage, shot quay_glow); here each name gets its metres.
 // WHY a table of its own: the beats are the story and stay as they are when a wall moves; these numbers move with the map.
 // Rows:    kind, name and three cells, split by tabs:
 //            place   where she stands when it counts: x y z, the radius, empty. A name may have several rows: she is in the
@@ -9,6 +9,7 @@
 //            shot    a pose of the camera: the eye x y z, the point looked at x y z, seconds to it, on it and back
 //            figure  a person of the scene, a placeholder until the characters are made: x y z of the feet, the yaw, the props
 //                    whose change takes the person away (crowd), empty for one who stays until the storm
+//                    comes; in data/ending.tsv the group that people=GROUP brings on
 //          A line that starts with # is a comment. A fault is refused with its line, and nothing is kept.
 // Plain C++, no Windows: tested without a window (tests/test_beatplaces.cpp).
 // UNITS: metres, seconds; degrees in the file (yaw 0 north, 90 east), radians here.
