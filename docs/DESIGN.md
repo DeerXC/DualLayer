@@ -221,7 +221,7 @@ Not made: free physics, throwing, an inventory, timers.
 - The follow camera starts 3 m behind at 55 degrees, a little above the head and looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone.
 - The wheel (or a settings row) sets its distance from 1.5 to 5 m; closer than 3 m the lens narrows toward 45 degrees and the head rises in the frame, so a close view does not stretch her. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`).
 - At an overlook (7.6), when a landmark first comes into view (7.8), in the opening and the ending (5) and when a photo is shown (3.11), the camera frames a shot by itself, easing in and out over a second or two. What is read is shown from close for a few seconds: a sheet from above, a mark on a wall from straight before it, whole (`scene/SheetView.h`).
-- Outside the beats of chapter 5 marked "no control", any turn of the mouse hands the view back at once, and walking is never taken away. A shot is data of the town file, an eye and the point it looks at (`scene/FramedShot.h`).
+- Outside the beats of chapter 5 marked "no control", any turn of the mouse hands the view back at once, and walking is never taken away. A shot is an eye and the point it looks at (`scene/FramedShot.h`), a row of `data/opening.tsv` or `data/ending.tsv`.
 - Raising the camera switches to the first-person viewfinder (3.1). Her right hand goes to the camera on her back first, and the view leaves for her eye when it has it; the whole act is 0.4 s, runs backward when the key is let go, and never stops her walk ([Architecture](ARCHITECTURE.md), The camera on its strap).
 - The light of the night is a torch from home with a small beam: what it lights is what is seen. Rejected: lightning and the far lights of the church alone, because too little could be seen and play became tiring.
 
@@ -587,10 +587,10 @@ Rejected: a Japanese seaside town (tiled roofs, timber houses), because the whol
 ### 6.10 Look development
 
 - A picture comes first, then code: one picture answers whether it is liked.
-- The target pictures are chosen (`build/art/target/chosen/`, outside git): the clear night, which is the opening's first picture (the quay at 19:30, the sea glowing); the way the sea is painted; the mood of the storm night. The last two were made on the old map of B and are read for the sea and the mood only.
+- The target pictures are chosen (`build/art/target/chosen/`, outside git): the clear night, which is the opening's first picture (the quay at 19:30, the sea glowing); the way the sea is painted; the mood of the storm night. The last two were made on the old map of the storm night and are read for the sea and the mood only.
 - Where a picture and the six rules disagree, the rules win. The target picture still has flat roofs on the middle and far houses (6.12), a sky brighter and more saturated than rule 4 (6.11), too many lit windows (6.11), and too small a glow round the lamps (6.3).
 - The rules are built into the game after the picture, compared before and after, then spread over the island and the four lightings.
-- The rules are numbers in tests: `tools/map/tests/test_palette.py` and `TestLook` (`tests/test_style.cpp`) measure the difference of hue or lightness between neighbours, roofs darker than walls, the chroma of a neutral surface in each moment, the ratio of shadow to lit side, the lightness of the darkest place. They can be pointed at in an interview.
+- The rules are numbers in tests: `tools/map/tests/test_palette.py` and `TestLook` (`tests/test_look.cpp`) measure the difference of hue or lightness between neighbours, roofs darker than walls, the chroma of a neutral surface in each moment, the ratio of shadow to lit side, the lightness of the darkest place. They can be pointed at in an interview.
 
 ### 6.11 The night
 
@@ -653,13 +653,13 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 - The grass is tufts of eight tapered blades, about 8700 of them (`land.GRASS`, `parts/grass.py`; `test_grass.py` and `test_grass.cpp` hold 5000 to 16000). They stand in clumps, high in the middle and lower at the rim, thicker at the foot of rock and walls and along the edges of the green, with calm ground between them; a few tufts carry ears of seed. Rejected: tufts spread evenly, which read as noise near the eye and as a lawn from the terrace above; a cone for each blade in the art, the first grass of the orchard, which read as thorns.
 - A blade has the colour and the light of the ground at its root (`SurfaceShade`), and its tip is lighter and a little yellower. So grass and ground are one mass, dry where the ground is dry, and the lift of the tips fades as a blade gets thinner on the picture: from the lighthouse the ground keeps its calm fields. The lift follows the light: the moon, which is blue, gives a third of it and none of the yellow, and in the shade a tip is lifted more, since dark blades before a pale wall read as a comb. Rejected: a green of its own, whose tufts would stand on the ground as stickers.
 - Along an earth path the roots go a little over the edge of the green and the blades lean out over it, so grass breaks the drawn line. Nothing grows on paving, stairs, before a door or round a find.
-- The orchard's terraces and the joints of the market square show who keeps the island: in B the grass of the terraces stands 1.7 times as high, and tufts grow between the slabs that no one sweeps.
+- The orchard's terraces and the joints of the market square show who keeps the island: in the storm night the grass of the terraces stands 1.7 times as high, and tufts grow between the slabs that no one sweeps.
 - Grass bends in the same wind as the trees and lies down round the legs of the walker. It casts no shadow: a texel of the map is wider than a blade.
 - The flowers and the climbers (`land.FLOWERS`) are made as the crowns are, a core under cards: a bougainvillea on a wall and one that falls over an edge, boxes and pots of geraniums, ivy on a wall and ivy that hangs from a pot. Round patches on the sunny side of the masses are in flower, card and core alike, so a plant is three to five masses of colour. Rejected: a ball for each leaf and each flower, the first flowers of the island, which read as beads and took 48,000 triangles.
 - On a wall the normals of the masses turn a third of the way to the open, so a climber takes the light of its wall with a few lumps in it.
 - The colours: the magenta of the bougainvillea stays a step under what 6.2 allows, since it is the strongest colour of the quay; the geraniums are pink, rose or coral, one for a house front. Ivy has no flowers and stands where a wall is bare: over the steps of the market, by the stair of the quay, on the bell tower and at the foot of the church.
 - They grow where the art has made the pot, the box or the wall for them, clear of doors, windows and signs; the few by hand each stand against a drawn wall, and none comes within 0.15 m of a thing that is read (`test_island.py`).
-- The storm has torn them: in B one card of leaves in ten is gone, and half of the petals show the green under them. The crowns of the trees lose the same leaves.
+- The storm has torn them: after it one card of leaves in ten is gone, and half of the petals show the green under them. The crowns of the trees lose the same leaves.
 - In the storm a crown leans down the wind all the time and swings about that lean. A gust bends it 15 degrees farther, presses the half that faces the wind flat, draws the lee half out, and turns leaves of the olives over: their undersides are pale, so a gust is seen as silver that goes through the grove. All of it follows the strength of the wind alone and begins over a half of the storm's, so the calm of the ending stands straight. Rejected: torn leaves on the ground, which would need the height of the ground under each and float on every slope without it. The leaves are darker and those that look up mirror a little of the sky. No model of its own: a broken tree would have to be broken in the calm of the ending too.
 - The camera behind the walker backs into crowns, and a leaf there would cover half the picture. So the leaves fade from 1.8 m to 0.8 m, the core and the boughs under them farther out, or they would stand bare. Once the eye is in a crown all its wood is gone; the trunk of a tree the walker only passes stays. The shadow does not fade.
 - For a slow GPU `grass_quality` in the config draws a part of the tufts, wider and nearer to the eye. The trees and the flowers keep to one quality, because they hold the picture together.
@@ -704,7 +704,7 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 | the stretch of the quay where the heap of wreck lay (`heap`) | open; the heap removed | open in all three |
 | the net-loft passage (`passage_w`), the keeper's timber stair (`keeperstair`), the north half of the arch lane (`upperarch_n`) | open | open in all three |
 | the south half of the arch lane (`upperarch_s`) | closed (nets across it) | open in all three: the arch lane becomes one way |
-| the stall stair (`stallstair`) | open | open at noon and in the evening; down in the night until the stair thread is done. B's stair, filled to its vault, is how it lies in the night |
+| the stall stair (`stallstair`) | open | open at noon and in the evening; down in the night until the stair thread is done. The storm night's stair, filled to its vault, is how it lies in the night |
 | the path of the market ruin (`m_ruin`) | closed (a house across it) | removed |
 
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so the long way round of the night already exists.
@@ -804,7 +804,7 @@ The net is made of loops, without corridors.
 
 A district is a set of floors at several heights, joined by the heights of 7.4.
 There is one world: between the moments only the lighting and a small set of props differ (9).
-The content is the table of finds, `tools/map/island/finds.py`; its two columns for A and B become a mask of the four prop states (12.1).
+The content is the table of finds, `tools/map/island/finds.py`; its two columns, before and after the storm, become a mask of the four prop states (12.1).
 
 ### 7.13 The ground
 
@@ -930,7 +930,7 @@ The cost, in days of one person, roughly:
 | Performance | `perf.ps1` in the four states 0.25; a low-quality switch 0.5 (11) | 0.75 |
 | Anti-aliasing | 4×MSAA: the picture and depth multisampled and resolved before post-processing and the water's reflection; alpha-to-coverage for cut-out transparency (hair, lashes, plants) (12.1) | 1.5 |
 | Picture technique | screen-space reflections on wet ground 1.5; stylised PBR highlights 1.5; a filmic tone curve and auto exposure 1.25 (12.1) | 4.25 |
-| Checks and tests | `checks.py` 0.5; the route solver rewritten 1.5; the other tests moved from A and B to states 1 (7.10, 12.1) | 3 |
+| Checks and tests | `checks.py` 0.5; the route solver rewritten 1.5; the other tests moved from the two layers to states 1 (7.10, 12.1) | 3 |
 | Art | the table below | 15.5 |
 | Sound | a small XAudio2 system 1.5, X3DAudio 0.5, footsteps 0.5, about 35 sounds 1, the data of the sources 0.5, Suzu's song (the score 0.25, singing synthesis with its learning 1) (10.8) | 5.25 |
 | Menu, saving, chapters | | 2 |
@@ -1235,7 +1235,7 @@ The world and the rendering:
 - The town file's bits of moment (A, B, both) become the mask of four bits. Collision follows: one mesh for the base, plus the props of the current state.
 - Rejected: a whole batch for each state, because the houses would be stored four times, about 500 MB of video memory.
 - Lighting: one `LightingSet` struct, four sets (6.4). Every value is in `config/default.ini` under `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]`, reloaded live with F5 and tuned by eye.
-- Today's values of A and B sit in three places (the town file's `Light`, the `_a` and `_b` keys of `[lighting]`, `StyleLookOf`); they merge into the sets, and the test of A or B in `MakeFrame` becomes a look-up of the current set.
+- The values of the evening and of the storm night sat in three places (a record of the town file, two keys for each number in `[lighting]`, a function of the style); they are merged into the sets, and `MakeFrame` looks up the current set in place of a test of the moment.
 - Rejected: the lighting in the map data, because each change would rebuild the 39 MB town file and could not be reloaded live.
 - The picture: HDR exists ([Architecture](ARCHITECTURE.md), Passes over the picture). The picture and its depth have 4 samples a pixel and the town's cut-out materials use alpha-to-coverage (Samples); SMAA 1x runs over the graded picture before the overlay (The last pass); the traveller's hair and lashes still clip.
 - The core adds 4×MSAA: the picture and depth multisampled, resolved before the copy for the water's reflection and before post-processing (depth takes the nearest sample). Cut-out materials use alpha-to-coverage: the town's now, VRoid's hair and lashes still to come.
@@ -1265,7 +1265,7 @@ The logic and the data:
 The checks and the tests:
 
 - The map's checks and the route solver: 7.10.
-- `test_layer_guard` and `test_lantern` are deleted; `test_ripple`, `test_ledger` and `test_route` are rewritten for the new design; the other tests move from A and B to prop states (today about 630 lines in 19 files mention the layer).
+- `test_layer_guard` and `test_lantern` are deleted; `test_ripple`, `test_ledger` and `test_route` are rewritten for the new design; the other tests move from the two layers to prop states.
 - Rejected: the route solver dropped for a plain check of connection, because the game would lose the test that proves it can be finished.
 
 The order and the structure:
@@ -1277,10 +1277,10 @@ The order and the structure:
 
 The known items to delete, each with its code, data, checks and words:
 
-- B's static batch (about 670,000 triangles), and the models and materials of B alone.
+- The static batch of the storm night alone (about 670,000 triangles), and the models and materials that only it had.
 - The table of twelve years.
 - The lantern: `LanternClip`, `lanternMode`, the sphere of `Moments::PushOut`, the lantern as the device of the switch.
-- The map view's pages of A and B and its view of the differences.
+- The map view's two pages, before and after the storm, and its view of the differences.
 - The map's fog (`MapMemory`'s walked cells), the reveal by overlooks, and the marker posts in the world (10.4).
 - The drawing of the lantern compass (`Flame`, `Guidance::AddDraw`) and the little gold squares on handles (`Things`) (10.5, 10.9).
 - Q1: the winch of the lock, the Alba, the crew list, the carved bollard, Mira's letter. The stone of the lock stays as scenery.
