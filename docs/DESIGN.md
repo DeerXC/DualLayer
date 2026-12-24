@@ -392,7 +392,7 @@ About 5 minutes, in 10 beats.
 - The jumps in time also move her on the black: from the house to the market place over the quay (20:30), from the way out of the lower town to the road under the lighthouse (22:00), from its door to the gallery (23:30). The walk back down from the summit has nothing to show.
 - After the stair the view shows the house beside the lighthouse and Nagi says where she goes: a new player has no map yet. The notebook and the camera are shut until the tin box is open. Where a goal is known only to Nagi she says it: with the box in her hands, after the stair, as the lighthouse goes dark (placeholders until the author's lines).
 - Until the stair falls the props are the festival night's, in the light of the storm from 20:30 on; the fall is the change to the storm's props, under a blink of 0.1 s. The view then shows the street that leads round, and she is turned to it under that shot.
-- The places and shots are `data/opening.tsv`. What stands in for a thing not made yet (the stage, the ferry at 19:30, the surge, the boat lights) is told by a warning in the log.
+- The places and shots are `data/opening.tsv`. What stands in for a thing not made yet (the ferry at 19:30, the surge, the boat lights) is told by a warning in the log.
 
 ### 5.2 The finale
 

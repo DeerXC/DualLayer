@@ -5,16 +5,16 @@
 # behind the title: the harbour and the lighthouse over it, from the head of the pier
 shot	title	30 8 -56	-20 21 8	0 1 0
 
-# 1, 2: the foot of the pier, where the ferry lands; the people round Suzu's stage beside the way from the pier
+# 1, 2: the foot of the pier, where the ferry lands; Suzu on the stage of the quay (tools/map/island/parts/sea_watch.py), the people before it
 stand	quay	9 1.05 -32.5	0 0	
 shot	quay_glow	22 6.5 -40	-4 1 -22	0 5 1.5
-figure	captain	7.95 1 -30.4	160	crowd
-place	stage	3.4 1 -26	7.5	
-shot	suzu_calls	6.4 2.5 -28	3.4 2.25 -26	0.6 3 0.8
-figure	suzu	3.4 1 -26	130	stage
-figure	crowd_a	0.4 1 -27.3	40	crowd
-figure	crowd_b	1.6 1 -28	25	crowd
-figure	crowd_c	-1.2 1 -27.2	75	crowd
+figure	captain	9.6 1 -31.2	205	crowd
+place	stage	10 1 -22.6	7	
+shot	suzu_calls	7.6 2.4 -26.7	10 2.7 -23.15	0.6 3 0.8
+figure	suzu	10 1.6 -23.15	200	stage
+figure	crowd_a	11 1 -25.1	-10	crowd
+figure	crowd_b	12.1 1 -25.5	-30	crowd
+figure	crowd_c	12.9 1 -24.5	-60	crowd
 figure	crowd_d	-8.5 1 -27.5	160	crowd
 figure	crowd_e	-9.4 1 -27.1	140	crowd
 figure	crowd_f	17.5 1 -26.6	200	crowd
