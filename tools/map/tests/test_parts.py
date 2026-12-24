@@ -132,7 +132,7 @@ class StudioTest(unittest.TestCase):
         S = spec.STUDIO
         (u0, u1), (h0, h1), (v0, _v1) = S["door"]["u"], S["hall"]["u"], S["hall"]["v"]
         t, n, c = studio.front()
-        thing = studio.door_things()[0]
+        thing, storm = studio.door_things()
         self.assertEqual((thing["text"], thing["verb"]), ("", "open"))
         reach = {}
         for state, moment, _mat, at, half, turn, look in thing["boxes"]:
@@ -145,6 +145,8 @@ class StudioTest(unittest.TestCase):
         self.assertGreater(u1 - reach[1, "A"], 0.85)
         self.assertLess(u1 - reach[0, "B"], 0.6)
         self.assertLess(v0, S["niche"])
+        self.assertEqual(storm["after"], "!studio door")
+        self.assertTrue(all(b[1] == "B" and len(b[6]) <= 32 for b in storm["boxes"]))
 
 
 class BoatTest(unittest.TestCase):

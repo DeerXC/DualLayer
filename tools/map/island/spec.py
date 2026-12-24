@@ -138,13 +138,18 @@ QUAY_LOOK = dict(hut=(0, 1, 1, True), quay_west=(4, 0, 0, True), quay_store=(1, 
                  shed2=(3, None, 0, False), shed3=(4, None, 3, False), eaststair=(2, 0, 2, False), quay_east=(0, 2, 1, True))
 
 # --- the photo studio, the ground floor of quay_west (DESIGN 5.2, 7.14, 8.11; art/harbour/studio.py, parts/studio.py). u along the front from its middle (east +), v into the house
-# from the face of the wall, z over the quay. `door`: its hole and the one leaf in it, `deep` behind the face, `t` thick, its lock at `lock`, hung at its west side so that who comes along the west
-# quay looks past it into the dark; `open`: degrees it stands open once Sora has opened it, `forced`: as the sea of the storm left it, too narrow a gap for a body (the front is
-# solid from wall to wall: the studio is looked into and not entered). `hall`: what is seen behind it. `windows`: the holes of the two shop windows, `niche` deep.
+# from the face of the wall, z over the quay. `door`: its hole and the one leaf in it, `deep` behind the face, `t` thick, its lock at `lock`, hung at its west side so that who comes
+# along the west quay looks past it into the dark; `open`: degrees it stands open once Sora has opened it, `forced`: as the sea of the storm left it, too narrow a gap for a body
+# (the front is solid from wall to wall: the studio is looked into and not entered), and `askew`: how far it leans there, its upper hinge torn out. `hall`: what is seen behind it.
+# `windows`: the holes of the show window and of the curtained one, `niche` deep. Their heads and the door's lie in one line, `head` + `casing`, under the `board` of the sign; its
+# words are the author's, and it is blank until they are written. `sign`: the camera that hangs before the front: where, how far out, the middle of it, its size (out, across, high).
+# `mud`: how high the water of the storm left its line, under the sills.
 STUDIO = dict(tag='quay_west',
-              door=dict(u=(-0.92, 0.08), h=2.2, lock=0.98, deep=0.16, t=0.05, open=88.0, forced=57.0, casing=0.12, colour=(0.56, 0.24, 0.19)),
-              hall=dict(u=(-1.02, 0.60), v=(0.30, 2.90), z=(0.02, 2.5), counter=(2.1, 2.5, 1.0)),
-              windows=((-2.18, -1.26), (0.82, 2.30)), sill=0.78, head=2.12, niche=0.42)
+              door=dict(u=(-0.92, 0.08), h=2.2, lock=0.98, deep=0.16, t=0.05, open=88.0, forced=57.0, askew=5.0, colour=(0.56, 0.24, 0.19)),
+              hall=dict(u=(-1.02, 0.46), v=(0.30, 2.90), z=(0.02, 2.5), counter=(2.1, 2.5, 1.0)),
+              windows=((-2.18, -1.16), (0.62, 1.72)), sill=0.78, head=2.2, casing=0.10, niche=0.42,
+              board=dict(u=(-2.30, 1.86), z=(2.34, 2.82)), sign=dict(u=-1.04, out=0.78, z=3.16, size=(0.60, 0.13, 0.38)),
+              pot=(0.36, -0.30), mud=0.56)
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane

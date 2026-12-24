@@ -487,8 +487,8 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 34); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
-                                  // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio (studio.py)
+    CHECK(t.things.size() == 35); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
+                                  // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio and what the storm left there (studio.py)
                                   // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py)
     struct Want
     {
@@ -599,6 +599,14 @@ void TestData()
         std::array<town::TriMesh, dl::scene::kStateCount> props;
         town::Moments moments(&none, props);
         CHECK(!things.Open(door) && things.Set("studio door", true, moments) && things.Open(door));
+        // what the sea left there (the mud, the shoe): in the storm night, while the door has not been opened from inside
+        std::size_t left = 0;
+        while (left < t.things.size() && t.things[left].name != "studio storm")
+        {
+            ++left;
+        }
+        CHECK(left < t.things.size() && !things.Exists(left) && things.Set("studio door", false, moments) && things.Exists(left));
+        CHECK(std::all_of(t.things[left].boxes.begin(), t.things[left].boxes.end(), [](const town::ThingBox& b) { return b.states == dl::scene::kStorm; }));
     }
     unsigned char head[12] = {'D', 'L', 'T', 'O', 'W', 'N', 0, 0, 7, 0, 0, 0}; // the version before this one
     town::TownData old;

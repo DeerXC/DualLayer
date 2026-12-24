@@ -97,9 +97,9 @@ def ferries(out, mats):
 
 
 def of_the_night(out, mats, t):
-    """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
+    """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
+    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
         m = M.Mesh()
         make(m)
         V, C, _e, _k, _s, role, solid = m.arrays()

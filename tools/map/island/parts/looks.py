@@ -252,7 +252,7 @@ def apple_crate(h):
     hu, hv, hw = h
     lower = (hu, hv, hw - 0.04)
     out = [(c[0], (c[1][0], c[1][1], c[1][2] - 0.04), *c[2:]) for c in crate(lower)]
-    for k, (du, dv) in enumerate(((-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5), (0.0, 0.0))):
+    for k, (du, dv) in enumerate(((-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5))):
         out.append((SPHERE, (du * hu * 0.9, dv * hv * 0.9, hw - 0.04), (0.08, 0.08, 0.08), 0.0, 0.0, (0.72, 0.16, 0.12), 0.0))
     return out
 
@@ -275,7 +275,7 @@ LABELS = {
     'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
-    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
+    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
     'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': '?', 'key hook': '?', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
     **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
 }
