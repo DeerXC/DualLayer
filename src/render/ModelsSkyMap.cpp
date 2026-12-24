@@ -67,7 +67,7 @@ void Models::DrawSkyMap(ID3D11DeviceContext* context, const LayerTarget& target)
     const D3D11_VIEWPORT mapViewport{0.0f, 0.0f, static_cast<float>(kSkyMapWidth), static_cast<float>(kSkyMapHeight),
                                      0.0f, 1.0f};
     context->RSSetViewports(1, &mapViewport);
-    DrawFullScreen(context, m_skyMapShader.Get());
+    DrawFullScreen(context, m_shaders.skyMapPS.Get());
     ++m_drawCalls;
     ID3D11RenderTargetView* picture = target.renderView.Get();
     context->OMSetRenderTargets(1, &picture, target.depthView.Get());

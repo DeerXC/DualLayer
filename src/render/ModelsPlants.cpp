@@ -115,8 +115,8 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
     {
         return;
     }
-    context->IASetInputLayout(m_plantLayout.Get());
-    context->VSSetShader(m_plantVertexShader.Get(), nullptr, 0);
+    context->IASetInputLayout(m_shaders.plantLayout.Get());
+    context->VSSetShader(m_shaders.plantVS.Get(), nullptr, 0);
     ID3D11ShaderResourceView* leaves = m_leafPicture.Get(); // t21, read with s1 (BindScenePipeline)
     context->PSSetShaderResources(21, 1, &leaves);
     const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
@@ -125,11 +125,11 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
     {
         if (shadow)
         {
-            context->PSSetShader(cards ? m_leafShadowShader.Get() : nullptr, nullptr, 0); // (the shadow raster culls nothing)
+            context->PSSetShader(cards ? m_shaders.leafShadowPS.Get() : nullptr, nullptr, 0); // (the shadow raster culls nothing)
         }
         else
         {
-            context->PSSetShader(cards ? m_leafPixelShader.Get() : m_plantPixelShader.Get(), nullptr, 0);
+            context->PSSetShader(cards ? m_shaders.leafPS.Get() : m_shaders.plantPS.Get(), nullptr, 0);
             context->RSSetState(m_wireframe ? m_wireState.Get() : cards ? m_noCullState.Get() : m_solidState.Get());
             context->OMSetBlendState(cards ? m_coverageBlend.Get() : m_blendState.Get(), nullptr, 0xffffffff);
         }
@@ -161,10 +161,10 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
                 m_cellOrder.erase(m_cellOrder.begin(), past);
                 if (!m_cellNear.empty())
                 {
-                    context->PSSetShader(m_plantNearPixelShader.Get(), nullptr, 0);
+                    context->PSSetShader(m_shaders.plantNearPS.Get(), nullptr, 0);
                     context->OMSetBlendState(m_coverageBlend.Get(), nullptr, 0xffffffff);
                     drawn += DrawRuns(shape.cells, m_cellNear, draw);
-                    context->PSSetShader(m_plantPixelShader.Get(), nullptr, 0);
+                    context->PSSetShader(m_shaders.plantPS.Get(), nullptr, 0);
                     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
                 }
             }

@@ -25,10 +25,10 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
     context->OMSetDepthStencilState(m_depthState.Get(), 0);
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
     context->RSSetState(m_wireframe ? m_wireState.Get() : m_solidState.Get());
-    context->IASetInputLayout(m_inputLayout.Get());
+    context->IASetInputLayout(m_shaders.sceneLayout.Get());
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
-    context->PSSetShader(m_pixelShader.Get(), nullptr, 0);
+    context->VSSetShader(m_shaders.sceneVS.Get(), nullptr, 0);
+    context->PSSetShader(m_shaders.scenePS.Get(), nullptr, 0);
     ID3D11Buffer* constants[3] = {m_frameBuffer.Get(), m_objectBuffer.Get(), m_lampBuffer.Get()};
     context->VSSetConstantBuffers(0, 3, constants);
     context->PSSetConstantBuffers(0, 3, constants);
@@ -362,8 +362,8 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
     {
         return;
     }
-    context->IASetInputLayout(m_batchLayout.Get());
-    context->VSSetShader(m_batchVertexShader.Get(), nullptr, 0);
+    context->IASetInputLayout(m_shaders.batchLayout.Get());
+    context->VSSetShader(m_shaders.batchVS.Get(), nullptr, 0);
     ID3D11Buffer* batchBuffer = batch.vertexBuffer.Get();
     const UINT batchStride = sizeof(BatchVertex);
     const UINT batchOffset = 0;
@@ -403,8 +403,8 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
             *triangles += static_cast<int>(drawn / 3);
         }
     }
-    context->IASetInputLayout(m_inputLayout.Get()); // back to the objects drawn one by one
-    context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
+    context->IASetInputLayout(m_shaders.sceneLayout.Get()); // back to the objects drawn one by one
+    context->VSSetShader(m_shaders.sceneVS.Get(), nullptr, 0);
 }
 
 // The lamps of this moment: the nearest and strongest, into the constant buffer b2.
@@ -446,7 +446,7 @@ void Models::DrawSky(ID3D11DeviceContext* context)
     context->PSSetShaderResources(18, 1, &shore);
     // tested, not written (the water's state): the triangle lies on the near plane, so it passes the cleared depth and
     // is turned away only by the ripple's mask (ModelsRipple.cpp), where this moment is not seen
-    DrawFullScreen(context, m_skyPixelShader.Get(), m_waterDepth.Get());
+    DrawFullScreen(context, m_shaders.skyPS.Get(), m_waterDepth.Get());
     ++m_drawCalls;
     BindScenePipeline(context);
 }

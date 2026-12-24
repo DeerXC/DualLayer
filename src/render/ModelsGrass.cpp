@@ -65,9 +65,9 @@ void Models::DrawGrass(ID3D11DeviceContext* context, const Picture& picture)
     context->VSSetShaderResources(22, 1, &cover);
     context->VSSetSamplers(0, 2, samplers);
     context->VSSetSamplers(5, 1, &skyMapSampler);
-    context->IASetInputLayout(m_grassLayout.Get());
-    context->VSSetShader(m_grassVertexShader.Get(), nullptr, 0);
-    context->PSSetShader(m_grassPixelShader.Get(), nullptr, 0);
+    context->IASetInputLayout(m_shaders.grassLayout.Get());
+    context->VSSetShader(m_shaders.grassVS.Get(), nullptr, 0);
+    context->PSSetShader(m_shaders.grassPS.Get(), nullptr, 0);
     context->RSSetState(m_wireframe ? m_wireState.Get() : m_noCullState.Get()); // a blade has two sides
     ID3D11Buffer* tufts = m_grass.tufts.Get();
     const UINT stride = sizeof(GrassTuft);

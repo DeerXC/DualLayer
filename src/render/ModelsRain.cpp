@@ -43,11 +43,11 @@ bool Models::CreateRainResources()
     }
     SetDebugName(m_rainDropBuffer.Get(), "Models.Rain.Drops.CB");
     // the drops (their shaders: BuildShaders, which logged why when they failed; F5 reads them again, so the buffer is made without them too)
-    if (!m_rainDropVertexShader || !m_rainDropPixelShader)
+    if (!m_shaders.dropsVS || !m_shaders.dropsPS)
     {
         DL_LOG_ERROR("Models", "the drops of the rain are off: %s did not compile", kRainDropsShaderPath);
-        m_rainDropVertexShader.Reset();
-        m_rainDropPixelShader.Reset();
+        m_shaders.dropsVS.Reset();
+        m_shaders.dropsPS.Reset();
         return false;
     }
     return true;
@@ -60,7 +60,7 @@ void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, co
     {
         return; // the rain is for a set with rain, and not in the plain view
     }
-    if (!m_rainDropVertexShader || !m_rainDropPixelShader || !m_rainDropBuffer)
+    if (!m_shaders.dropsVS || !m_shaders.dropsPS || !m_rainDropBuffer)
     {
         return;
     }
@@ -96,8 +96,8 @@ void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, co
         context->RSSetState(m_noCullState.Get());
         context->IASetInputLayout(nullptr); // the vertex shader makes its quads from SV_VertexID and SV_InstanceID
         context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-        context->VSSetShader(m_rainDropVertexShader.Get(), nullptr, 0);
-        context->PSSetShader(m_rainDropPixelShader.Get(), nullptr, 0);
+        context->VSSetShader(m_shaders.dropsVS.Get(), nullptr, 0);
+        context->PSSetShader(m_shaders.dropsPS.Get(), nullptr, 0);
         ID3D11Buffer* dropConstants = m_rainDropBuffer.Get();
         context->VSSetConstantBuffers(3, 1, &dropConstants); // b0 to b2 stay as the scene left them
         context->PSSetConstantBuffers(3, 1, &dropConstants);
@@ -106,12 +106,12 @@ void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, co
         // the splashes: a quad for each cell of the ground before the camera, its height read from the map of the cover by the
         // vertex shader; without that map nothing says where the ground lies, and there are none
         const UINT splashes = static_cast<UINT>(constants.counts[3] * constants.counts[3]);
-        if (m_splashVertexShader && m_splashPixelShader && m_coverMap && constants.look[3] > 0.0f)
+        if (m_shaders.splashVS && m_shaders.splashPS && m_coverMap && constants.look[3] > 0.0f)
         {
             ID3D11ShaderResourceView* cover = m_coverMap.Get();
             context->VSSetShaderResources(22, 1, &cover);
-            context->VSSetShader(m_splashVertexShader.Get(), nullptr, 0);
-            context->PSSetShader(m_splashPixelShader.Get(), nullptr, 0);
+            context->VSSetShader(m_shaders.splashVS.Get(), nullptr, 0);
+            context->PSSetShader(m_shaders.splashPS.Get(), nullptr, 0);
             context->DrawInstanced(6, splashes, 0, 0);
             ID3D11ShaderResourceView* none = nullptr; // another town draws into the map again: it must not stay bound
             context->VSSetShaderResources(22, 1, &none);

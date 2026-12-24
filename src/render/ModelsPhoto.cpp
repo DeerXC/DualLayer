@@ -19,7 +19,7 @@ ID3D11ShaderResourceView* Models::DrawPhoto(ID3D11DeviceContext* context, const 
                                             const XMFLOAT3& eye, const scene::Scenery& scenery, const scene::SceneObject* objects,
                                             int count, UINT size)
 {
-    if (context == nullptr || !m_vertexShader || !m_pixelShader || size == 0)
+    if (context == nullptr || !m_shaders.sceneVS || !m_shaders.scenePS || size == 0)
     {
         return nullptr;
     }

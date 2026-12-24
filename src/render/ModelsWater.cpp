@@ -108,7 +108,7 @@ void Models::ResolveDepth(ID3D11DeviceContext* context, const LayerTarget& targe
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
     ID3D11ShaderResourceView* depth = target.depthShaderView.Get();
     context->PSSetShaderResources(2, 1, &depth);
-    DrawFullScreen(context, m_nearestDepthShader.Get());
+    DrawFullScreen(context, m_shaders.nearestDepthPS.Get());
     ID3D11ShaderResourceView* none[1] = {};
     context->PSSetShaderResources(2, 1, none); // the depth is bound for writing again below
     ID3D11RenderTargetView* picture = target.renderView.Get();
@@ -137,7 +137,7 @@ void Models::DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& s
     ID3D11SamplerState* sampler = m_sampler.Get();
     context->PSSetSamplers(1, 1, &sampler);
     context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff);
-    DrawFullScreen(context, m_wetGroundShader.Get());
+    DrawFullScreen(context, m_shaders.wetGroundPS.Get());
     ++m_drawCalls;
     BindScenePipeline(context);
     UnbindReflection(context);

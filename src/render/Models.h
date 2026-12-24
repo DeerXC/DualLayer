@@ -401,7 +401,52 @@ class Models
 
     struct FrameConstants; ///< cbuffer Frame of shaders/models.hlsl (render/ModelsInternal.h)
     struct Picture;        ///< what the passes of one picture share (render/ModelsInternal.h)
-    struct ShaderSet;      ///< every shader object and input layout of Models (render/ModelsInternal.h)
+
+    /// Every shader object and input layout of Models: made together by BuildShaders, put in place by UseShaders.
+    struct ShaderSet
+    {
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;      // models.hlsl VSMain: the objects
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;       // models.hlsl PSMain: the light of everything
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneLayout;   // MeshVertex
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> batchVS;      // models.hlsl VSBatched: the baked town
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> plantVS;      // models.hlsl (plants.hlsli) VSPlant: a plant, an instance
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> plantLayout;   // PlantVertex and, per instance, PlantInstance
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> plantNearPS;   // PSPlantNear: the same beside the eye, where they fade
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> plantPS;       // PSPlant: the wood and the core of a crown
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> leafPS;        // PSLeaf: the cards, cut by the leaf picture
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> grassVS;      // models.hlsl (grass.hlsli) VSGrass: the blades of a tuft, an instance
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> grassLayout;   // GrassTuft, per instance
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> grassPS;       // PSGrass
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> leafShadowPS;  // PSLeafShadow: the cards in the shadow pass
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> skyPS;         // models.hlsl PSSky
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> skyMapPS;      // models.hlsl PSSkyMap: the sky the sea mirrors
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> fullScreenVS; // ripple.hlsl VSMain: one triangle over the screen
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> ripplePS;      // ripple.hlsl PSMain
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> rippleMaskPS;  // ripple.hlsl MaskPS
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> gradePS;       // post.hlsl PSGrade: the picture graded onto the screen
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomPrefilterPS; // post.hlsl PSBloomPrefilter: what glows, at half size
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> nearestDepthPS;   // post.hlsl PSNearestDepth: the depth at one sample
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> resolveColourPS;  // post.hlsl PSResolveColour: the colour at one sample
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> wetGroundPS;      // models.hlsl PSWetGround: the town mirrored in the wet ground
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> splashVS;     // rain_drops.hlsl VSSplash
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> splashPS;      // rain_drops.hlsl PSSplash
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> texturedVS;   // models.hlsl VSTextured: the models drawn with a material
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> texturedLayout; // TexturedVertex
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> texturedPS;    // models.hlsl PSTextured
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> cutoutShadowPS; // models.hlsl PSCutoutShadow: the cut in the shadow pass
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> characterPS;    // models.hlsl PSCharacter: a skinned MToon material
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> skinnedVS;    // models.hlsl VSSkinned: the skinned models
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> skinnedLayout; // SkinnedVertex
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> outlineVS;    // models.hlsl (character_pass.hlsli) VSOutline
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> throughHairVS; // models.hlsl (character_pass.hlsli) VSThroughHair
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> outlinePS;     // PSOutline: the line round a figure
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> seaStepPS;     // seaenergy.hlsl PSStep: a frame of the glowing sea's energy
+    };
 
     /// Compiles and makes every shader (render/ModelsShaders.cpp). True when all of them worked; what worked is in
     /// `out` either way.
@@ -562,9 +607,7 @@ class Models
     bool CompositeRipple(ID3D11DeviceContext* context, const D3D11_VIEWPORT& viewport, const RippleConstants& ripple);
 
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_vertexShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_pixelShader;
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_inputLayout;
+    ShaderSet m_shaders;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_frameBuffer;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_objectBuffer;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_solidState;
@@ -605,8 +648,6 @@ class Models
     GpuMesh m_batch;
     std::array<GpuMesh, scene::kStateCount> m_stateBatches;
     bool m_mended = false; ///< the night of a mended aerial (SetMended)
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_batchVertexShader;
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_batchLayout;
     // ---- the plants (render/Plants.h, ModelsPlants.cpp)
     struct GpuPlants ///< a prototype and its plants
     {
@@ -624,12 +665,6 @@ class Models
     };
     std::vector<GpuPlants> m_plants;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_leafPicture; // t21, read with s1
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_plantVertexShader;
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_plantLayout;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_plantPixelShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_plantNearPixelShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafPixelShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_leafShadowShader;
     // ---- the grass (render/Grass.h, ModelsGrass.cpp)
     struct GpuGrass
     {
@@ -641,9 +676,6 @@ class Models
         std::vector<GrassTuft> rows;    ///< kept: how many of a square to draw is read from their order
     };
     GpuGrass m_grass;
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_grassVertexShader;
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_grassLayout;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_grassPixelShader;
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellNear;  ///< those beside the eye, of the plants
@@ -664,7 +696,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_skyMapTarget;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_skyMapView; // t20: every level
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_skyMapSampler;    // s5: wrapped across, clamped down, trilinear
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_skyMapShader;      // PSSkyMap
     bool CreateSkyMap();
     /// A material as drawn: what the file said and its texture.
     struct GpuMaterial
@@ -681,11 +712,6 @@ class Models
     std::vector<MaterialModel> m_materialModels;
     std::array<GpuMesh, static_cast<std::size_t>(TexturedShape::Count)> m_texturedMeshes;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_materialBuffer;             // b4: cbuffer Material
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_texturedVertexShader; // VSTextured
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_texturedLayout;        // TexturedVertex
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_texturedPixelShader;   // PSTextured
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_cutoutShadowShader;    // PSCutoutShadow
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_characterPixelShader;  // PSCharacter
     /// A skinned model as drawn: its buffers, its draws (material numbers of m_materials), where it stands, its pose.
     struct GpuSkinned
     {
@@ -722,12 +748,7 @@ class Models
                           float outlinePerMetre, int& counter);
     std::vector<GpuSkinned> m_skinnedModels;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;               // b5: cbuffer Joints, the joint palette
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_skinnedVertexShader; // VSSkinned
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_skinnedLayout;        // SkinnedVertex
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_toonBuffer;                // b7: cbuffer Toon, one material's MToon values
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_outlineVertexShader; // VSOutline
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_throughHairVertexShader; // VSThroughHair
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_outlinePixelShader;   // PSOutline
     CharacterLook m_characterLook; // [character] of the config: the outline and the hue of the light on a figure
     int m_segments = 32;
     /// The drawn table as a range, so that a loop reads "for (const SceneObject& object : Objects())".
@@ -768,16 +789,9 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthView;
     };
     ReflectCopies m_reflect;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_nearestDepthShader; // post.hlsl PSNearestDepth
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_wetGroundShader;    // models.hlsl PSWetGround
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_resolveColourShader; // post.hlsl PSResolveColour
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_resolveBuffer;            // post.hlsl cbuffer Resolve (b8): the exposure
     bool m_reflectWarned = false; // the log says once that the copies cannot be made
     // ---- the rain
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rainDropVertexShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainDropPixelShader;
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_splashVertexShader; // the splashes on the ground
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_splashPixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainDropBuffer;
     float m_seaLevel = -1.0e6f;                           // UNITS: metres (y): far below everything until SetSeaLevel
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_rainBlend; // result = source.rgb + picture * (1 - source.a)
@@ -793,7 +807,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_seaEnergyTarget[2];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_seaEnergyView[2];
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_seaStepBuffer;     // seaenergy.hlsl cbuffer Step (b0)
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_seaStepShader; // seaenergy.hlsl PSStep
     int m_seaEnergyNow = 0;       // which of the two textures holds the energy of this frame
     SeaEnergyGrid m_seaGrid;      // their texels over the map of the shore
     bool m_seaEnergyLive = false; // false: the textures hold no last frame (the glow was off): cleared before the next step
@@ -803,10 +816,6 @@ class Models
     bool m_stirWasIn = false;   // the feet were in the water at the last step (a plunge is one burst)
     // ---- the ripple
     LayerRipple m_ripple;
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rippleVertexShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_ripplePixelShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rippleMaskShader; ///< ripple.hlsl MaskPS: each scenery on its own side
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_skyPixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rippleBuffer;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCullState;
@@ -822,7 +831,6 @@ class Models
     bool m_inPhoto = false; // a photo is being drawn: without the traveller and what she carries
     UINT m_pictureWidth = 0;
     UINT m_pictureHeight = 0;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_gradePixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_gradeBuffer;
     // ---- the bloom: its levels (half the picture, then each half the one before), its passes and its numbers
     struct BloomLevel
@@ -836,9 +844,6 @@ class Models
     std::array<BloomLevel, kBloomLevels> m_bloomLevels;
     UINT m_bloomForWidth = 0; // the size of the picture the levels were made for
     UINT m_bloomForHeight = 0;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_bloomPrefilterShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_bloomDownShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_bloomUpShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_bloomBuffer;
     BloomSettings m_bloom;
     UINT m_targetWidth = 0;

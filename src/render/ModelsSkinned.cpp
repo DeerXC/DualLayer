@@ -338,7 +338,7 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
     context->OMSetDepthStencilState(m_layerDepth.Get(), 0);
     for (const bool throughHair : {false, true})
     {
-        context->VSSetShader(throughHair ? m_throughHairVertexShader.Get() : m_skinnedVertexShader.Get(), nullptr, 0);
+        context->VSSetShader(throughHair ? m_shaders.throughHairVS.Get() : m_shaders.skinnedVS.Get(), nullptr, 0);
         for (const SkinPart& part : model.parts)
         {
             const std::size_t index = static_cast<std::size_t>(part.material);
@@ -355,7 +355,7 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
             ++counter;
         }
     }
-    context->VSSetShader(m_skinnedVertexShader.Get(), nullptr, 0);
+    context->VSSetShader(m_shaders.skinnedVS.Get(), nullptr, 0);
     context->OMSetDepthStencilState(m_depthState.Get(), 0);
 }
 
@@ -366,12 +366,12 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
 // faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
 void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter)
 {
-    if (m_skinnedModels.empty() || !m_skinnedVertexShader || !m_skinnedLayout)
+    if (m_skinnedModels.empty() || !m_shaders.skinnedVS || !m_shaders.skinnedLayout)
     {
         return;
     }
-    context->IASetInputLayout(m_skinnedLayout.Get());
-    context->VSSetShader(m_skinnedVertexShader.Get(), nullptr, 0);
+    context->IASetInputLayout(m_shaders.skinnedLayout.Get());
+    context->VSSetShader(m_shaders.skinnedVS.Get(), nullptr, 0);
     ID3D11Buffer* jointBuffer = m_jointBuffer.Get();
     context->VSSetConstantBuffers(5, 1, &jointBuffer);
     ID3D11Buffer* materialBuffer = m_materialBuffer.Get();
@@ -386,7 +386,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         OutlinePerMetre(m_characterLook.outlinePixels, XMVectorGetY(picture.projection.r[1]));
     // none in the shadow pass, the wireframe, or at outline_px 0 (a hull of no width would only fight the figure)
     const bool outline =
-        !shadow && !m_wireframe && m_outlineVertexShader && m_outlinePixelShader && outlinePerMetre > 0.0f;
+        !shadow && !m_wireframe && m_shaders.outlineVS && m_shaders.outlinePS && outlinePerMetre > 0.0f;
     if (outline)
     {
         context->VSSetSamplers(3, 1, &sampler);
@@ -501,7 +501,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             continue;
         }
-        context->VSSetShader(m_outlineVertexShader.Get(), nullptr, 0);
+        context->VSSetShader(m_shaders.outlineVS.Get(), nullptr, 0);
         for (const SkinPart& part : model.parts)
         {
             const std::size_t material = static_cast<std::size_t>(part.material);
@@ -515,13 +515,13 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
                 break;
             }
             context->RSSetState(m_backFaceState.Get());
-            context->PSSetShader(m_outlinePixelShader.Get(), nullptr, 0);
+            context->PSSetShader(m_shaders.outlinePS.Get(), nullptr, 0);
             ID3D11ShaderResourceView* widthMask = gpu.toonTextures[kToonOutlineWidth];
             context->VSSetShaderResources(12, 1, &widthMask);
             context->DrawIndexed(part.indexCount, part.firstIndex, 0);
             ++counter;
         }
-        context->VSSetShader(m_skinnedVertexShader.Get(), nullptr, 0);
+        context->VSSetShader(m_shaders.skinnedVS.Get(), nullptr, 0);
     }
     RestoreObjectPipeline(context, shadow);
 }

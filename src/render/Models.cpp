@@ -100,6 +100,7 @@ bool Models::Init(ID3D11Device* device, int segments)
 
 void Models::Shutdown()
 {
+    m_shaders = ShaderSet{};
     for (GpuMesh& mesh : m_meshes)
     {
         mesh = GpuMesh{};
@@ -109,20 +110,9 @@ void Models::Shutdown()
     {
         props = GpuMesh{};
     }
-    m_batchLayout.Reset();
-    m_batchVertexShader.Reset();
     m_plants.clear();
     m_leafPicture.Reset();
-    m_plantVertexShader.Reset();
-    m_plantLayout.Reset();
-    m_plantPixelShader.Reset();
-    m_plantNearPixelShader.Reset();
-    m_leafPixelShader.Reset();
-    m_leafShadowShader.Reset();
     m_grass = GpuGrass{};
-    m_grassVertexShader.Reset();
-    m_grassLayout.Reset();
-    m_grassPixelShader.Reset();
     for (LayerTarget& target : m_targets)
     {
         target = LayerTarget{};
@@ -136,10 +126,6 @@ void Models::Shutdown()
     m_pictureWidth = 0;
     m_pictureHeight = 0;
     m_gradeBuffer.Reset();
-    m_gradePixelShader.Reset();
-    m_bloomPrefilterShader.Reset();
-    m_bloomDownShader.Reset();
-    m_bloomUpShader.Reset();
     // The copies for the reflections are made again only when the picture changes size: kept over a recovery, the
     // water would copy the new device's picture into the old device's textures.
     m_reflect = ReflectCopies{};
@@ -163,9 +149,6 @@ void Models::Shutdown()
     m_additiveBlend.Reset();
     m_haloBlend.Reset();
     m_lampBuffer.Reset();
-    m_nearestDepthShader.Reset();
-    m_wetGroundShader.Reset();
-    m_resolveColourShader.Reset();
     m_resolveBuffer.Reset();
     m_samples = 1;
     m_rainBlend.Reset();
@@ -175,13 +158,8 @@ void Models::Shutdown()
         m_seaEnergyView[i].Reset();
     }
     m_seaStepBuffer.Reset();
-    m_seaStepShader.Reset();
     m_seaEnergyLive = false;
     m_rainDropBuffer.Reset();
-    m_rainDropPixelShader.Reset();
-    m_rainDropVertexShader.Reset();
-    m_splashPixelShader.Reset();
-    m_splashVertexShader.Reset();
     m_noDepthState.Reset();
     m_noCullState.Reset();
     m_backFaceState.Reset();
@@ -196,7 +174,6 @@ void Models::Shutdown()
     m_skyMapTarget.Reset();
     m_skyMapView.Reset();
     m_skyMapSampler.Reset();
-    m_skyMapShader.Reset();
     m_materialModels.clear();
     m_skinnedModels.clear();
     m_materials.clear();
@@ -206,23 +183,9 @@ void Models::Shutdown()
         mesh = GpuMesh{};
     }
     m_materialBuffer.Reset();
-    m_texturedVertexShader.Reset();
-    m_texturedLayout.Reset();
-    m_texturedPixelShader.Reset();
-    m_cutoutShadowShader.Reset();
-    m_characterPixelShader.Reset();
     m_jointBuffer.Reset();
-    m_skinnedVertexShader.Reset();
-    m_skinnedLayout.Reset();
     m_toonBuffer.Reset();
-    m_outlineVertexShader.Reset();
-    m_throughHairVertexShader.Reset();
-    m_outlinePixelShader.Reset();
     m_rippleBuffer.Reset();
-    m_ripplePixelShader.Reset();
-    m_rippleMaskShader.Reset();
-    m_skyPixelShader.Reset();
-    m_rippleVertexShader.Reset();
     m_blendState.Reset();
     m_coverageBlend.Reset();
     m_depthState.Reset();
@@ -230,9 +193,6 @@ void Models::Shutdown()
     m_solidState.Reset();
     m_objectBuffer.Reset();
     m_frameBuffer.Reset();
-    m_inputLayout.Reset();
-    m_pixelShader.Reset();
-    m_vertexShader.Reset();
     m_device.Reset();
 }
 
@@ -547,7 +507,7 @@ void Models::ResolveColour(ID3D11DeviceContext* context, const LayerTarget& targ
     context->PSSetConstantBuffers(8, 1, &constants);
     ID3D11ShaderResourceView* samples = target.samplesView.Get();
     context->PSSetShaderResources(3, 1, &samples);
-    DrawFullScreen(context, m_resolveColourShader.Get());
+    DrawFullScreen(context, m_shaders.resolveColourPS.Get());
     ID3D11ShaderResourceView* none[1] = {};
     context->PSSetShaderResources(3, 1, none); // the picture is drawn into again (the water, the next frame)
 }
@@ -600,7 +560,7 @@ void Models::DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pix
     context->RSSetState(m_noCullState.Get()); // its winding can never make the triangle disappear
     context->IASetInputLayout(nullptr);       // the vertex shader makes the three corners from SV_VertexID
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    context->VSSetShader(m_rippleVertexShader.Get(), nullptr, 0);
+    context->VSSetShader(m_shaders.fullScreenVS.Get(), nullptr, 0);
     context->PSSetShader(pixelShader, nullptr, 0);
     context->Draw(3, 0);
 }
@@ -730,7 +690,7 @@ void Models::Update(float deltaSeconds)
 void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye)
 {
     DL_ASSERT(context != nullptr, "Models::Draw needs a context");
-    if (context == nullptr || !m_vertexShader || !m_pixelShader)
+    if (context == nullptr || !m_shaders.sceneVS || !m_shaders.scenePS)
     {
         return; // Init did not work: the log has said so; the program goes on without the models
     }

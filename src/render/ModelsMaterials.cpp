@@ -105,9 +105,9 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
     // too: it reads cbuffer Toon and the tangent of a skinned vertex, which a material model has not); the shadow pass:
     // depth only, or the cut of a cutout material
     const bool character = gpu.toon;
-    ID3D11PixelShader* pixel = shadow      ? (cutout ? m_cutoutShadowShader.Get() : nullptr)
-                               : character ? m_characterPixelShader.Get()
-                                           : m_texturedPixelShader.Get();
+    ID3D11PixelShader* pixel = shadow      ? (cutout ? m_shaders.cutoutShadowPS.Get() : nullptr)
+                               : character ? m_shaders.characterPS.Get()
+                                           : m_shaders.texturedPS.Get();
     context->PSSetShader(pixel, nullptr, 0);
     // a cut-out edge in the picture by alpha-to-coverage (DESIGN 12.1, m_coverageBlend); the shadow pass keeps the clip of
     // PSCutoutShadow. A blended material is laid over the picture by its alpha, as water is
@@ -139,12 +139,12 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
 // (no pixel shader, as the objects do) and a cutout material runs PSCutoutShadow, which throws away the clear texels.
 void Models::DrawMaterialModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter)
 {
-    if (m_materialModels.empty() || !m_texturedVertexShader || !m_texturedLayout)
+    if (m_materialModels.empty() || !m_shaders.texturedVS || !m_shaders.texturedLayout)
     {
         return;
     }
-    context->IASetInputLayout(m_texturedLayout.Get());
-    context->VSSetShader(m_texturedVertexShader.Get(), nullptr, 0);
+    context->IASetInputLayout(m_shaders.texturedLayout.Get());
+    context->VSSetShader(m_shaders.texturedVS.Get(), nullptr, 0);
     ID3D11Buffer* materialBuffer = m_materialBuffer.Get();
     context->PSSetConstantBuffers(4, 1, &materialBuffer);
     ID3D11SamplerState* sampler = m_colourSampler.Get();
@@ -197,9 +197,9 @@ void Models::RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow)
 {
     // the passes after this one expect the pipeline of the objects (BindScenePipeline); the shadow pass has no pixel
     // shader and its own raster
-    context->IASetInputLayout(m_inputLayout.Get());
-    context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
-    context->PSSetShader(shadow ? nullptr : m_pixelShader.Get(), nullptr, 0);
+    context->IASetInputLayout(m_shaders.sceneLayout.Get());
+    context->VSSetShader(m_shaders.sceneVS.Get(), nullptr, 0);
+    context->PSSetShader(shadow ? nullptr : m_shaders.scenePS.Get(), nullptr, 0);
     context->RSSetState(shadow ? m_shadowRaster.Get() : (m_wireframe ? m_wireState.Get() : m_solidState.Get()));
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
 }

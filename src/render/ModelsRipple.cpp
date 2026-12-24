@@ -118,12 +118,12 @@ void Models::DrawMaskedPicture(ID3D11DeviceContext* context, const XMMATRIX& vie
     context->ClearRenderTargetView(target.renderView.Get(), clear);
     context->ClearDepthStencilView(target.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
     context->RSSetViewports(1, &viewport);
-    if (m_rippleMaskShader && WriteRipple(context, ripple, side == 0 ? 1.0f : -1.0f))
+    if (m_shaders.rippleMaskPS && WriteRipple(context, ripple, side == 0 ? 1.0f : -1.0f))
     {
         context->OMSetRenderTargets(0, nullptr, target.depthView.Get()); // depth only: the mask has no colour
         ID3D11Buffer* maskConstants[1] = {m_rippleBuffer.Get()};
         context->PSSetConstantBuffers(0, 1, maskConstants);
-        DrawFullScreen(context, m_rippleMaskShader.Get(), m_depthState.Get()); // LESS, written: 0 over the cleared 1
+        DrawFullScreen(context, m_shaders.rippleMaskPS.Get(), m_depthState.Get()); // LESS, written: 0 over the cleared 1
     }
     ID3D11RenderTargetView* renderView = target.renderView.Get();
     context->OMSetRenderTargets(1, &renderView, target.depthView.Get());
@@ -149,7 +149,7 @@ bool Models::CompositeRipple(ID3D11DeviceContext* context, const D3D11_VIEWPORT&
     context->PSSetShaderResources(0, 2, pictures);
     ID3D11SamplerState* sampler = m_sampler.Get();
     context->PSSetSamplers(0, 1, &sampler);
-    DrawFullScreen(context, m_ripplePixelShader.Get());
+    DrawFullScreen(context, m_shaders.ripplePS.Get());
 
     // the pictures must not stay bound: next frame they are drawn into again
     ID3D11ShaderResourceView* none[2] = {};

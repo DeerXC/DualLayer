@@ -86,7 +86,7 @@ void Models::StepSeaGlow(ID3D11DeviceContext* context)
 {
     const LightingSet& light = LightingOf(LightingOf(Target()).seaGlow > 0.0f ? Target() : OnScreen());
     const bool on = light.seaGlow > 0.0f && m_debugView != kDebugViewPlain && m_lighting.style > 0.0f;
-    if (!on || !m_seaStepShader || !m_seaStepBuffer || !m_seaEnergyTarget[0] || !m_shoreMap)
+    if (!on || !m_shaders.seaStepPS || !m_seaStepBuffer || !m_seaEnergyTarget[0] || !m_shoreMap)
     {
         m_seaEnergyLive = false; // a glow that comes back starts from calm water
         return;
@@ -133,7 +133,7 @@ void Models::StepSeaGlow(ID3D11DeviceContext* context)
     context->PSSetSamplers(0, 1, &sampler);
     ID3D11Buffer* constants = m_seaStepBuffer.Get();
     context->PSSetConstantBuffers(0, 1, &constants);
-    DrawFullScreen(context, m_seaStepShader.Get());
+    DrawFullScreen(context, m_shaders.seaStepPS.Get());
     ID3D11ShaderResourceView* empty[2] = {};
     context->PSSetShaderResources(0, 2, empty); // t0 is the shadow map of the scene
     m_seaEnergyNow = next;

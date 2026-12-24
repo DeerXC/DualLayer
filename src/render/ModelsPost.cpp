@@ -140,7 +140,7 @@ bool Models::DrawBloom(ID3D11DeviceContext* context)
     }
     std::memcpy(mapped.pData, &constants, sizeof(constants));
     context->Unmap(m_bloomBuffer.Get(), 0);
-    if (!(constants.add[0] > 0.0f) || !m_bloomPrefilterShader || !m_bloomDownShader || !m_bloomUpShader ||
+    if (!(constants.add[0] > 0.0f) || !m_shaders.bloomPrefilterPS || !m_shaders.bloomDownPS || !m_shaders.bloomUpPS ||
         !EnsureBloomLevels(m_pictureWidth, m_pictureHeight))
     {
         return false;
@@ -169,17 +169,17 @@ bool Models::DrawBloom(ID3D11DeviceContext* context)
     };
     // down: what glows into half the picture, then each level into the next, written whole (no blending)
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
-    pass(m_bloomPrefilterShader.Get(), m_picture.shaderView.Get(), nullptr, m_bloomLevels[0]);
+    pass(m_shaders.bloomPrefilterPS.Get(), m_picture.shaderView.Get(), nullptr, m_bloomLevels[0]);
     for (std::size_t i = 1; i < m_bloomLevels.size(); ++i)
     {
-        pass(m_bloomDownShader.Get(), nullptr, m_bloomLevels[i - 1].shaderView.Get(), m_bloomLevels[i]);
+        pass(m_shaders.bloomDownPS.Get(), nullptr, m_bloomLevels[i - 1].shaderView.Get(), m_bloomLevels[i]);
     }
     // up: each level, blurred, added to the one above (times the radius, in the shader): the half level ends with
     // all of them, the small ones the widest
     context->OMSetBlendState(m_additiveBlend.Get(), nullptr, 0xffffffff);
     for (std::size_t i = m_bloomLevels.size() - 1; i > 0; --i)
     {
-        pass(m_bloomUpShader.Get(), nullptr, m_bloomLevels[i].shaderView.Get(), m_bloomLevels[i - 1]);
+        pass(m_shaders.bloomUpPS.Get(), nullptr, m_bloomLevels[i].shaderView.Get(), m_bloomLevels[i - 1]);
     }
     context->PSSetShaderResources(0, 2, none);
     return true;
@@ -210,7 +210,7 @@ void Models::DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* scr
     ID3D11ShaderResourceView* sources[2] = {m_picture.shaderView.Get(),
                                             bloom ? m_bloomLevels[0].shaderView.Get() : nullptr};
     context->PSSetShaderResources(0, 2, sources);
-    DrawFullScreen(context, m_gradePixelShader.Get());
+    DrawFullScreen(context, m_shaders.gradePS.Get());
     // the picture and the level are drawn into again next frame: they must not stay bound for reading
     ID3D11ShaderResourceView* none[2] = {};
     context->PSSetShaderResources(0, 2, none);
