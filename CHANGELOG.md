@@ -409,6 +409,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Suzu's talk at noon and the five clues of the sea watch are in the data; her places and the two things of the night follow with the map (2026-12-24; DESIGN 8.9, `data/talk.tsv`, `data/clues.tsv`).
 - The sea watch played start to end by `tools/check.ps1` from the save of the aerial, with the photos N3, N6 and E1 placed (2026-12-24, `tests/play_sea_watch.txt`).
 - Sora's sight in the game: she walks away at noon along `data/sora.tsv`, the photo fades in her sight, Nagi stops by herself (2026-12-24, DESIGN 3.15).
+- Her legs go through one flowing stride: a straight push, a full fold; knees and toes no longer out, forearms closer (2026-12-24, DESIGN 6.7)
 - Nagi moves small and quiet: run, sprint, walk, start, stop, turn and leap keyed anew, the head over the line of the feet, no sway (2026-12-24, DESIGN 6.7; ARCHITECTURE, Clips)
 - The stair's thread in the story: N4, Gou, the clues, and the pushed block kept in the save; played by `tools/check.ps1` (2026-12-24, DESIGN 8.10, `tests/play_stair.txt`).
 - The finale at the studio's door and the ending, played to the title: fixed shots by name, the calm on foot, the last photo taken from the screen; the lighthouse can be entered and its gallery reached on foot (2026-12-24, DESIGN 5.2, 5.4, `data/ending.tsv`, `tests/play_ending.txt`).
