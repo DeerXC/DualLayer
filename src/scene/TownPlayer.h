@@ -19,27 +19,47 @@ inline Vec3 Along(const Vec3& point, const Vec3& direction, float distance)
 // March a camera sphere towards the desired eye. The step is smaller than its radius,
 // so even a thin wall cannot be skipped. During a ripple the walls of both prop states are on the screen, and either may
 // block it: `state` the one that is solid, `other` the one that is left (the same when no ripple runs).
+// A post is no wall: where there is room on both sides of what is met, the sphere goes on behind it, and the picture sees
+// through it (shaders/seethrough.hlsli). The camera never stands in it: a way that ends inside goes back to the free
+// place before it.
 inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, const Vec3& forward, float reach, int state,
                                  int other)
 {
     constexpr float radius = 0.20f;
     constexpr float step = 0.09f;
     constexpr float skin = 0.02f;
-    const auto blocked = [&](float distance, int in)
+    constexpr float aside = 0.75f; // to each side of the way: past a post 0.35 m thick wherever the sphere touches it, not past a wall
+    constexpr float close = 0.5f;  // what is nearer to the figure than this blocks, post or not: it is not seen through
+    const auto blocked = [&](const Vec3& at)
     {
-        Vec3 p = Along(pivot, forward, -distance);
-        return moments.PushOut(p, radius, in) > 0.001f;
+        Vec3 p = at;
+        if (moments.PushOut(p, radius, state) > 0.001f)
+        {
+            return true;
+        }
+        p = at;
+        return other != state && moments.PushOut(p, radius, other) > 0.001f;
     };
+    const float level = std::sqrt(forward.x * forward.x + forward.z * forward.z);
+    const Vec3 side = level > 1.0e-4f ? Vec3{forward.z / level, 0.0f, -forward.x / level} : Vec3{1.0f, 0.0f, 0.0f};
     const int count = static_cast<int>(std::ceil(reach / step));
+    float stop = -1.0f; // the free place before the post the sphere is in; under 0: it is in none
     for (int i = 0; i <= count; ++i)
     {
         const float d = (std::min)(reach, step * static_cast<float>(i));
-        if (blocked(d, state) || (other != state && blocked(d, other)))
+        const Vec3 at = Along(pivot, forward, -d);
+        if (!blocked(at))
         {
-            return (std::max)(0.0f, d - step - skin);
+            stop = -1.0f;
+            continue;
+        }
+        stop = stop < 0.0f ? (std::max)(0.0f, d - step - skin) : stop;
+        if (d < close || blocked(Along(at, side, aside)) || blocked(Along(at, side, -aside)))
+        {
+            return stop;
         }
     }
-    return reach;
+    return stop < 0.0f ? reach : stop;
 }
 
 } // namespace dl::town
