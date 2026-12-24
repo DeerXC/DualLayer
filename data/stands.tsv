@@ -7,9 +7,12 @@
 #   idle    what they do: stand, talk, sit or crouch. The feet of one who sits are before the seat: the hips are 0.45 m behind them
 #   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
-sora	noon	7.8 38.85 18.2	345	stand	
 kochi	noon	0.6 1.02 -16.85	180	sit	
 kochi	evening	-0.4 1.0 -22.0	200	stand	
 kochi	night	2.85 5.0 -17.04	0	sit	aerial
 kochi	night	-46.56 24.42 5.4	270	sit	!aerial
 shelter	night	-41.6 24.42 6.3	137	stand	!aerial
+suzu	noon	15.0 16.0 -0.6	180	stand	
+suzu	evening	-35.0 24.6 1.0	180	stand	sea_watch
+suzu	evening	10.7 1.0 -23.3	110	stand	
+suzu	night	-52.2 24.42 4.4	90	stand	sea_watch

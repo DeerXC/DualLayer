@@ -498,6 +498,28 @@ else
     $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
     Add-Result "the aerial's thread, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $threadErrs, $proc.ExitCode)
 
+    # The sea watch from that save (tests/play_sea_watch.txt): the hall, Suzu, the photo that asks her, the church
+    $seaSave = Join-Path $playDir "play_sea_watch_save.txt"
+    $seaOut = Join-Path $playDir "play_sea_watch_out.txt"
+    & $routeExe night -2.14 58.4 11.34 15 17.3 5.6 | Set-Content (Join-Path $playDir "way_hall.txt") -Encoding ascii
+    Remove-Item $logPath, $seaOut -ErrorAction SilentlyContinue
+    # WHY the fact is written in: Suzu's bag of letters is not on the map yet; with it the run reads it in the game
+    [IO.File]::WriteAllText($seaSave, ($threadDay -replace "(?m)^facts = ", "facts = suzu_letters "))
+    $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_sea_watch.txt')`"", "`"$seaOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    $seaLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+    $seaDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
+    $missing = @()
+    if ($seaDay -notmatch "(?m)^flags = .*\bsea_watch\b") { $missing += "sea_watch" }
+    foreach ($word in "suzu_practice", "sea_from_square", "stage_dress") { if ($seaDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
+    if ([regex]::Matches($seaLog, "walked there in").Count -ne 2) { $missing += "a walk to its end" }
+    if ($seaLog -notmatch "E1 shown to suzu") { $missing += "E1 shown to Suzu" }
+    $seaErrs = [regex]::Matches($seaLog, "\[ERROR\]").Count
+    $ok = ($missing.Count -eq 0) -and ($seaErrs -eq 0) -and ($proc.ExitCode -eq 0)
+    $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
+    Add-Result "the sea watch, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $seaErrs, $proc.ExitCode)
+
     # The mouse through the messages of the window (tests/play_mouse.txt): what holds it at each report
     $mouseOut = Join-Path $playDir "play_mouse_out.txt"
     Remove-Item $logPath, $mouseOut -ErrorAction SilentlyContinue
