@@ -136,6 +136,11 @@ void TestRows()
     // a prompt answers one wait: a second wait for the key needs a prompt again
     const std::string prompted = good + Row("intro", "0", "", "prompt", "use") + Row("intro", "0", "key:use", "lock");
     CHECK(b.Parse(prompted, people, error));
+    // nor may another wait or another prompt stand between them: the press would be lost there
+    const std::string use = good + Row("intro", "0", "", "prompt", "use");
+    CHECK(b.Parse(use + Row("intro", "0", "", "lock") + Row("intro", "0", "key:use", "free"), people, error));
+    CHECK(!b.Parse(use + Row("intro", "0", "time:1", "lock") + Row("intro", "0", "key:use", "free"), people, error));
+    CHECK(!b.Parse(use + Row("intro", "0", "", "prompt", "aim") + Row("intro", "0", "key:use", "free"), people, error));
     CHECK(!b.Parse(prompted + Row("intro", "0", "key:use", "free"), people, error) && error.find("line 4:") == 0);
     // the prompt of another key does not do
     const std::string otherKey = good + Row("intro", "0", "", "prompt", "aim") + Row("intro", "0", "key:use", "lock");

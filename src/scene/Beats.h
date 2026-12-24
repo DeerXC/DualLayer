@@ -378,18 +378,20 @@ class Beats
         return false;
     }
 
-    /// Whether the last of `steps` that shows the prompt of `key` or waits for it shows it: a prompt on the screen that
-    /// no wait has answered yet. A step waits before it acts, so its act is looked at first.
+    /// Whether the prompt of `key` stands on the screen from the last of `steps` on, with no wait after it. A step waits before
+    /// it acts, so its act is looked at first.
+    /// WHY no wait and no other prompt between: BeatPlay shows one prompt and takes it away at the first press. A press
+    /// during such a wait would be lost, and the player would stand before a key that nothing asks for any more.
     static bool Prompted(const std::vector<Step>& steps, const std::string& key)
     {
         for (std::size_t i = steps.size(); i > 0; --i)
         {
             const Step& step = steps[i - 1];
-            if (step.act == Act::Prompt && step.arg == key)
+            if (step.act == Act::Prompt)
             {
-                return true;
+                return step.arg == key;
             }
-            if (step.wait == Wait::Key && step.waitName == key)
+            if (step.wait != Wait::None)
             {
                 return false;
             }
@@ -444,7 +446,7 @@ class Beats
         }
         if (step.wait == Wait::Key && !Prompted(sequences.back().steps, step.waitName))
         {
-            return tsv::Fail(error, number, "a wait for the key " + step.waitName + " comes after its prompt");
+            return tsv::Fail(error, number, "a wait for the key " + step.waitName + " comes after its prompt, with no other wait between");
         }
         step.arg = cells[kArg];
         step.who = cells[kWho];
