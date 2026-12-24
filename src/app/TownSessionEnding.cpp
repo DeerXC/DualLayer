@@ -26,16 +26,6 @@ namespace
 
 constexpr Vec3 kLampAt{-4.0f, 59.45f, 14.0f}; // UNITS: metres: the lamp of the lighthouse (tools/map/island/spec.py LIGHT)
 
-/// The light of the lens: a band between each two ribs of the drawn one (art/), which is dark and has the shape of a barrel.
-struct Band
-{
-    float height; // UNITS: metres: its middle
-    float across; // UNITS: metres
-    float glow;
-};
-constexpr Band kLensBands[] = {{58.76f, 1.05f, 0.6f}, {59.03f, 1.16f, 0.6f}, {59.27f, 1.24f, 1.0f}, {59.50f, 1.24f, 1.0f},
-                               {59.77f, 1.24f, 1.0f}, {60.04f, 1.17f, 0.6f}, {60.30f, 1.05f, 0.6f}};
-
 } // namespace
 
 bool TownSession::AtStudio() const
@@ -221,31 +211,6 @@ bool TownSession::EndingFacing(Vec3& at) const
         }
     }
     return false;
-}
-
-int TownSession::AddEnding(scene::SceneObject* table, int count) const
-{
-    for (const Band& band : kLensBands)
-    {
-        if (!m_lampLit || count >= kDrawCapacity)
-        {
-            break;
-        }
-        scene::SceneObject light{};
-        light.shape = scene::ShapeKind::Cylinder;
-        light.position[0] = kLampAt.x;
-        light.position[1] = band.height;
-        light.position[2] = kLampAt.z;
-        light.scale[0] = light.scale[2] = band.across;
-        light.scale[1] = 0.20f;
-        light.colorSrgb[0] = 1.0f;
-        light.colorSrgb[1] = 0.86f;
-        light.colorSrgb[2] = 0.60f;
-        light.states = scene::kAllStates;
-        light.glow = band.glow;
-        table[count++] = light;
-    }
-    return count;
 }
 
 void TownSession::DrawEnding()

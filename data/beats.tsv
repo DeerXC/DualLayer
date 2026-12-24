@@ -38,15 +38,16 @@ opening	5	time:4.5	lock
 opening	5		fade_out	1			
 opening	5	time:1	card	20:30			
 opening	5		props	light=night			
+opening	5		props	stair_crowd=here			
 opening	5		props	nagi=market_high			
 opening	5	time:2	fade_in	1			
 opening	5		shot	quay_from_market			
 opening	5	time:1	sound	surge			
 opening	5		props	water=surge			
-opening	5		props	sea_glow=white			
-opening	5	time:2	props	stage=broken			
+opening	5	time:2.3	props	captain=gone			
+opening	5	time:1.5	props	stage=broken			
 opening	5		props	crowd=gone			
-opening	5	time:5	free				
+opening	5	time:3.5	free				
 # 6: 20:45, the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the
 # standing stair and the fallen one change place in one frame. The line is a placeholder until the author's
 opening	6	place:stair_foot	lock				
@@ -65,14 +66,16 @@ opening	6	time:3	free
 opening	7	place:long_way	fade_out	1			
 opening	7	time:1	card	22:00			
 opening	7		props	nagi=lighthouse_road			
+opening	7		props	boat_lights=on			
 opening	7	time:2	fade_in	1			
 opening	7		shot	lighthouse_dark			
 opening	7	time:2	props	lighthouse=dark			
 opening	7		sound	lighthouse_out			
 # placeholder until the author's: where she runs to
 opening	7	time:1	line		nagi		灯台が、消えた……。行かなきゃ
-opening	7	time:2	sound	boat_horn			
-opening	7	time:2	sound	boat_crash			
+opening	7	time:3.8	sound	boat_horn			
+opening	7		shot	boats_at_sea			
+opening	7	time:2.2	sound	boat_crash			
 opening	7		props	boat_lights=off			
 opening	7	place:lighthouse_door	fade_out	1			
 opening	7	time:1	props	scene=gallery			

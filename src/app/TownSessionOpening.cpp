@@ -21,6 +21,7 @@ namespace
 {
 
 constexpr float kLightsSeconds = 7.0f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
+constexpr float kBoatsSeconds = 4.5f;  // UNITS: seconds from the crash until the last boat's light is gone. TUNE: 4 .. 5
 constexpr float kWalkTold = 4.0f;      // UNITS: metres walked after which the keys are told no more
 constexpr float kBoxLong = 0.34f;      // UNITS: metres: the tin box, as long, deep and high as tools/map/island/spec.py TIN_BOX
 constexpr float kBoxDeep = 0.25f;
@@ -40,6 +41,8 @@ void TownSession::StartOpening()
     }
     m_opening = true;
     m_boxShut = true;
+    m_lampLit = true;               // until 22:00
+    m_gone.assign(1, "stair_crowd"); // they come down with the storm
     m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
     m_beat.Start(*opening);
 }
@@ -93,8 +96,29 @@ bool TownSession::DoOpening(const beats::Step& step)
         m_lightsOut = 1.0f;
         return m_gpu.models.GoTo({scene::kStateFestival, kLightNight}, 0.0f);
     }
+    if (step.arg == "water=surge")
+    {
+        m_surgeFor = 0.0f;
+        return true;
+    }
+    if (step.arg == "lighthouse=dark")
+    {
+        m_lampLit = false;
+        return true;
+    }
+    if (step.arg == "boat_lights=on")
+    {
+        m_boats = Boats::Home;
+        return true;
+    }
+    if (step.arg == "boat_lights=off")
+    {
+        m_boats = Boats::Strike;
+        return true;
+    }
     if (step.arg == "stair=collapsed")
     {
+        m_surgeFor = -1.0f; // the storm's props have the water of their own, and what it left
         return m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f);
     }
     if (step.arg == "island_lights=off")
@@ -110,6 +134,7 @@ bool TownSession::DoOpening(const beats::Step& step)
     if (step.arg == "scene=gallery")
     {
         m_opening = false;
+        m_boats = Boats::None;
         PutBody({m_town.spawn, m_town.spawnYaw, m_town.spawnPitch});
         DL_LOG_INFO("Stage", "the opening is over: the gallery at 23:30");
         StartGallery();
@@ -117,6 +142,11 @@ bool TownSession::DoOpening(const beats::Step& step)
     }
     for (const beats::Figure& f : m_places.Figures())
     {
+        if (f.with == thing && state == "here")
+        {
+            m_gone.erase(std::remove(m_gone.begin(), m_gone.end(), thing), m_gone.end());
+            return true;
+        }
         if (f.with == thing)
         {
             m_gone.push_back(thing);
@@ -128,6 +158,8 @@ bool TownSession::DoOpening(const beats::Step& step)
 
 void TownSession::UpdateOpening(float dt)
 {
+    m_surgeFor = m_surgeFor < 0.0f || !m_opening ? -1.0f : m_surgeFor + dt;
+    m_gpu.models.SetSurge(std::max(0.0f, m_surgeFor));
     if (!m_opening)
     {
         return;
@@ -136,6 +168,10 @@ void TownSession::UpdateOpening(float dt)
     {
         m_lightsOut = std::min(1.0f, m_lightsOut + dt / kLightsSeconds);
         m_gpu.models.SetLightsOut(m_lightsOut);
+    }
+    if (m_boats == Boats::Strike)
+    {
+        m_boatsOut = std::min(1.0f, m_boatsOut + dt / kBoatsSeconds);
     }
     const Vec3 feet = m_player.Feet();
     if (m_beat.Locked())

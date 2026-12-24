@@ -162,7 +162,6 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     m_gpu.models.SetPeopleFeet(std::move(feetOfAll));
     drawn = AddOpening(table, drawn);
-    drawn = AddEnding(table, drawn);
     // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a
     // safe place is no stride)
     const float stride = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
@@ -171,16 +170,21 @@ void TownSession::BuildDrawTable(const Frame& frame)
     // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every
     // lamp near.
     town::TorchLamp(Hand(), m_movingLamps);
-    if (m_lampLit)
+    if (m_lampLit && !m_ending.empty()) // from the town the light itself is all there is to see (town::AddLantern below)
     {
         m_movingLamps.push_back(LighthouseLamp());
     }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
+    const Vec3 lookedFrom = m_camera.Position();
+    const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
+    drawn = town::AddLantern(m_lampLit, eyeAt, table, drawn, kDrawCapacity);
+    if (m_boats != Boats::None)
+    {
+        drawn = town::AddBoatLights(m_boatsOut, m_gpu.models.Time(), eyeAt, table, drawn, kDrawCapacity);
+    }
     if (light.halos)
     {
-        const Vec3 at = m_camera.Position();
-        const float eyeAt[3] = {at.x, at.y, at.z};
         drawn = town::AddHalos(m_townLamps, eyeAt, light.haloCore, m_gpu.models.Time(), table, drawn, kDrawCapacity);
     }
     if (drawn >= kDrawCapacity && !m_tableFullTold)

@@ -244,7 +244,7 @@ class TownSession
     void StartOpening();
     /// What a step of the opening asks of the things, the body and the view; false: the game does not do it yet.
     bool DoOpening(const beats::Step& step);
-    void UpdateOpening(float dt);  ///< the island's lights on their way out
+    void UpdateOpening(float dt);  ///< the island's lights on their way out, the surge, the boats
     bool PutOn(const char* stand); ///< the body at a stand of data/opening.tsv
     int AddOpening(scene::SceneObject* table, int count) const; ///< the tin box on the bed
     // the finale at the studio's door and the ending (TownSessionEnding.cpp)
@@ -257,7 +257,6 @@ class TownSession
     void TakeLastPhoto(); ///< the picture on the screen kept as a file, before the overlay is drawn over it
     bool FaceToFace(const beats::Figure& f) const; ///< `f` is on the picture of the ending and stands before her
     bool EndingFacing(Vec3& at) const; ///< the eyes of the one who stands before her in the finale or the ending
-    int AddEnding(scene::SceneObject* table, int count) const; ///< the light of the lens
     PointLight LighthouseLamp() const;
     void DrawEnding(); ///< the photos that turn white, and the last one that comes up
     void StartGallery(); ///< beat 8 of the opening: the lighthouse gallery at 23:30, the tin box shut
@@ -357,6 +356,15 @@ class TownSession
     std::string m_endPeople;      ///< the group of data/ending.tsv that is seen
     LastPhoto m_endPhotos;        ///< the photos that turn white, and the last one (scene/LastPhoto.h)
     bool m_lampLit = false;       ///< the lamp of the lighthouse burns
+    enum class Boats
+    {
+        None,
+        Home,  ///< their lights are on the sea, on the way home
+        Strike ///< one after the other goes out
+    };
+    Boats m_boats = Boats::None;  ///< the boats of beat 7
+    float m_boatsOut = 0.0f;      ///< 0 .. 1: how far their lights are out (town::AddBoatLights)
+    float m_surgeFor = -1.0f;     ///< UNITS: seconds since the surge began (Models::SetSurge); negative: none
     bool m_lastFinder = false;    ///< the viewfinder stands over the last shot
     bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo
     std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken

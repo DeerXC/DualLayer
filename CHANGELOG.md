@@ -529,6 +529,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The moments a foot comes down, read from the pose shown, for the footsteps to sound by (2026-12-25, ARCHITECTURE The motion graph, `src/render/Footfalls.h`).
 - The finale's embrace keyed for its two figures, not yet in the game (2026-12-25, DESIGN 5.2, `data/motion/embrace_nagi.toml`, `embrace_sora.toml`).
 - The townspeople's idles: Teru, Suzu, Kochi and Gou stand, sit and talk each by keys of their own; a hand can be keyed as a place (2026-12-25, DESIGN 3.11, `data/motion/<person>.toml`).
+- The README says what is built: the game from the title to the ending, and what is still missing (2026-12-25, README).
+- The disasters of the opening are played: the surge over the quay and its people, the lighthouse that burns until 22:00, the four boats, the wreck only after the crash (2026-12-25, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
 
 ## m1-models (done, 2026-11-17)
 

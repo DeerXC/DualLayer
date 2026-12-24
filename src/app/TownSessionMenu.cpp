@@ -107,6 +107,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
 void TownSession::ShowTitle()
 {
     m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
+    m_lampLit = true;
     m_menu.OpenTitle();
     if (!m_menu.Enabled(menu::Item::Continue))
     {

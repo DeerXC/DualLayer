@@ -376,7 +376,7 @@ About 5 minutes, in 10 beats.
 | 2 | 19:40, the quay | Suzu rehearses on the stage: 「ナギ！？帰ってたの？……あとで聴きに来てよね」. Nagi: 「……うん」 | set off by coming near | Suzu alive, and a slightly awkward distance between them; the letters she means to give Nagi after singing (learned only in the night) |
 | 3 | 19:50, the stair | the climb home by the stair; Gou's timber prop under the lintel | walk | the camera lingers a little in passing; the cause of the stair |
 | 4 | 20:00, the house on the summit | the island puts out its lights (one switch), and the glow of the sea rises. Teru's note to Sora on the table: Sora is missing. The tin box on the bed (おねえちゃんへ); Nagi picks it up unopened: first find Sora, then look together | walk, pick up the box | the lights going out beyond the window, framed; the hook of keys |
-| 5 | 20:30, high in the market | time card. Wind and rain rise, the surge floods the quay, the glow turns white at once, the stage and the crowd are swallowed by the waves | no control for a few seconds | the quay from above, far views and sound only; the sea watch thread |
+| 5 | 20:30, high in the market | time card. Wind and rain rise, the surge floods the quay, white where the sea glowed, the stage and the crowd are swallowed by the waves | no control for a few seconds | the quay from above, far views and sound only; the sea watch thread |
 | 6 | 20:45, the foot of the stair | people fleeing the lower town crowd onto the stair, the prop breaks, and the stair falls before her eyes | set off at the foot of the stair | dust and rubble; the stair thread |
 | 7 | 22:00, on the long way round | time card. The lighthouse goes dark; a boat's horn at sea, then a crash. She runs toward the lighthouse | walk a short stretch | the dark lighthouse; the aerial and family threads; this long way is the way of the night |
 | 8 | 23:30, the lighthouse gallery | time card. The lamp is dark, and Teru is not there. She opens the tin box: photos and her mother's instant camera. The first back says ここから船が見える: it was taken right here. The photo glows in her hand | open the box (E) | close-up |
@@ -385,10 +385,10 @@ About 5 minutes, in 10 beats.
 
 | Disaster | How |
 |---|---|
-| The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s); the stage swaps to a broken one; the crowd fades out |
-| The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; people fade out into the dust |
-| The lighthouse goes dark | its light is turned off |
-| A boat strikes the reef | four far boat lights go out one after the other (`town::AddBoatLights(out, ...)` in `scene/Lamps.h`, moved from 0 to 1); sound only, and the boat is not animated |
+| The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s). It covers the people, who are gone as it does: the captain on the pier's foot at 2.3 s, the crowd and Suzu at 3.8 s. The stage is the broken one from the stair's fall on, with the rest of the storm's props |
+| The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; the people who came up from the lower town are on the flight above the prop, past it as it breaks, and gone with the blink |
+| The lighthouse goes dark | its light is turned off (`town::AddLantern`); behind the title and from 19:30 on it burns |
+| A boat strikes the reef | four far boat lights go out one after the other (`town::AddBoatLights(out, ...)` in `scene/Lamps.h`, moved from 0 to 1); sound only, and the boat is not animated. The view looks out to sea from the horn on. The wreck before the quay (8.8) is not shown before the crash |
 
 - She has no camera before the tin box: the camera and its strap are one part of her model, left undrawn until the box is open. Rejected: a second model without it, two files to keep alike.
 - The jumps in time also move her on the black: from the house to the market place over the quay (20:30), from the way out of the lower town to the road under the lighthouse (22:00), from its door to the gallery (23:30). The walk back down from the summit has nothing to show.
