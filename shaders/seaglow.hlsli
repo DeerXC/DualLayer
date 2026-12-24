@@ -405,7 +405,7 @@ float SeaDashes(float x, float z, float t, float4 foot)
     float square = 0.0f;
     for (int i = 0; i < 4; ++i)
     {
-        const bool next = i % 2 == 1;
+        const bool next = (i & 1) == 1;
         const bool large = i > 1;
         const float share = (next ? over : 1.0f - over) * (large ? part : 1.0f - part);
         if (share > 0.0f)
