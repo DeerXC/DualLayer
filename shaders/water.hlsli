@@ -295,7 +295,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
         // is mirrored as one unbroken stripe. A part of their tilt breaks the stripe and keeps the bars whole
         const float2 tilt = waves + SEA_TOWN_RIPPLES * SeaRipples(p.x, p.z, time, strength, waterGlow.z, float4(foot.xy, foot.zw * SEA_TOWN_FOOT));
         image = MarchReflection(p, reflect(-v, normalize(float3(-tilt.x, 1.0, -tilt.y))));
-        image *= broken;
+        image.a *= broken; // the part of it alone: its colour is multiplied by that part below
         skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the deep of the far sea)
     }
     // far out the sea is one flat deep colour to a hard horizon (6.6): sea_deep is its colour on the screen with the air before it, so
