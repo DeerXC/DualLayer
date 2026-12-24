@@ -415,6 +415,7 @@ class Models
     {
         Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;      // models.hlsl VSMain: the objects
         Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;       // models.hlsl PSMain: the light of everything
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> townNearPS;    // PSTownNear: the town, seen through where it hides the traveller
         Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneLayout;   // MeshVertex
         Microsoft::WRL::ComPtr<ID3D11VertexShader> batchVS;      // models.hlsl VSBatched: the baked town
         Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
@@ -563,6 +564,16 @@ class Models
     bool WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame);
     void DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
                    const Frustum* frustum = nullptr, int* triangles = nullptr);
+    /// Whether a square reaches between the eye of the picture and the traveller, where what hides them is seen through
+    /// (shaders/seethrough.hlsli); false with no figure in the picture.
+    bool BeforeFigure(const Picture& picture, const BatchCell& cell) const;
+    /// Moves the squares of m_cellOrder that `picks` holds for to m_cellNear, in their order.
+    template <typename Picks> void TakeNear(const std::vector<BatchCell>& cells, Picks picks)
+    {
+        const auto rest = std::stable_partition(m_cellOrder.begin(), m_cellOrder.end(), [&](std::uint32_t i) { return picks(cells[i]); });
+        m_cellNear.assign(m_cellOrder.begin(), rest);
+        m_cellOrder.erase(m_cellOrder.begin(), rest);
+    }
     void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
     void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
     /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
@@ -686,7 +697,7 @@ class Models
     GpuGrass m_grass;
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
-    std::vector<std::uint32_t> m_cellNear;  ///< those beside the eye, of the plants
+    std::vector<std::uint32_t> m_cellNear;  ///< those drawn with the shader of what is near (TakeNear)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     std::vector<Feet> m_peopleFeet;
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow

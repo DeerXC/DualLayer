@@ -154,11 +154,9 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
                 ++counter;
             };
             std::uint32_t drawn = 0;
-            if (!cards && !shadow) // the squares beside the eye come first in the order: their wood and cores fade (PSPlantNear)
+            if (!cards && !shadow) // beside the eye, and between it and the traveller, their wood and cores fade (PSPlantNear)
             {
-                const auto past = std::find_if(m_cellOrder.begin(), m_cellOrder.end(), [&](std::uint32_t i) { return BoxDistance(shape.cells[i], eyeAt) >= kPlantWhole; });
-                m_cellNear.assign(m_cellOrder.begin(), past);
-                m_cellOrder.erase(m_cellOrder.begin(), past);
+                TakeNear(shape.cells, [&](const BatchCell& cell) { return BoxDistance(cell, eyeAt) < kPlantWhole || BeforeFigure(picture, cell); });
                 if (!m_cellNear.empty())
                 {
                     context->PSSetShader(m_shaders.plantNearPS.Get(), nullptr, 0);

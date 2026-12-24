@@ -51,7 +51,7 @@
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
 // Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs,
-//          the materials and the entry points (VSMain, VSTextured, VSBatched, PSSky, PSMain, PSTextured, PSCutoutShadow;
+//          the materials and the entry points (VSMain, VSTextured, VSBatched, PSSky, PSMain, PSTownNear, PSTextured, PSCutoutShadow;
 //          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
 //          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the shafts, the sky on a ray, the fog, the halos) and
@@ -64,6 +64,7 @@
 
 #include "common.hlsli"
 #include "lighting.hlsli"
+#include "seethrough.hlsli"
 #include "rain.hlsli"
 
 #include "frame.hlsli"
@@ -282,7 +283,8 @@ float4 PSSkyMap(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Targe
 
 #include "wetground.hlsli" // the town mirrored in the wet ground of the storm night (PSWetGround)
 
-float4 PSMain(VSOut input) : SV_Target
+// The light of a pixel of the scene; `solid`: it is no water and no halo (known when the shader is compiled, so their code is left out).
+float4 ScenePS(VSOut input, bool solid)
 {
     // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.3)
     const float ndlWidth = fwidth(saturate(dot(normalize(input.worldNormal), normalize(toLight))));
@@ -298,11 +300,11 @@ float4 PSMain(VSOut input) : SV_Target
     const float3 l = normalize(toLight);
     const float3 v = normalize(eye - input.worldPosition);
 
-    if (input.knobs.x > 6.5)
+    if (!solid && input.knobs.x > 6.5)
     {
         return HaloPS(input);
     }
-    if (input.knobs.x > 3.5) // the sea (scene/SceneData.h kMatSea)
+    if (!solid && input.knobs.x > 3.5) // the sea (scene/SceneData.h kMatSea)
     {
         return WaterPS(input, l, v, viewPixel);
     }
@@ -366,6 +368,22 @@ float4 PSMain(VSOut input) : SV_Target
         return float4(sun, sun, sun, gradeMoment.x);
     }
     return float4(ThroughAir(shaded, input.worldPosition, surface.glow, input.position.xy, style), gradeMoment.x);
+}
+
+float4 PSMain(VSOut input) : SV_Target
+{
+    return ScenePS(input, false);
+}
+
+// The squares of the town between the eye and the traveller (render/ModelsScene.cpp DrawBatch): what stands before her is seen through
+// (seethrough.hlsli). The share of the pixel's samples that is left goes out in alpha (alpha-to-coverage, as the leaves). The ground stays
+// whole: the camera never lies behind it.
+float4 PSTownNear(VSOut input) : SV_Target
+{
+    const float through = input.knobs.x < -0.5 ? 0.0 : SeeThrough(input.worldPosition, eye, contact.xyz);
+    const float covered = saturate((1.0 - through) * 1.25 - 0.25 * PixelNoise(input.position.xy));
+    clip(covered - 0.01);
+    return float4(ScenePS(input, true).rgb, covered);
 }
 
 // ---- materials (render/Material.h, render/ModelsMaterials.cpp)

@@ -201,20 +201,26 @@ float4 PSPlant(VSPlantOut input) : SV_Target
     return float4(PlantShade(input, input.tone, ndlWidth), gradeMoment.x);
 }
 
+// How much of a plant between the eye and the traveller is left (seethrough.hlsli); with no figure in the picture all of it.
+float PlantLeft(float3 p)
+{
+    return contact.w > 0.0 ? 1.0 - SeeThrough(p, eye, contact.xyz) : 1.0;
+}
+
 // How much of a plant is drawn at a pixel: 0 at the eye, 1 from PLANT_WHOLE on.
 float PlantNear(float3 p)
 {
-    return smoothstep(PLANT_NEAR, PLANT_WHOLE, distance(p, eye));
+    return smoothstep(PLANT_NEAR, PLANT_WHOLE, distance(p, eye)) * PlantLeft(p);
 }
 
-// The wood and the core of the plants beside the eye.
+// The wood and the core of the plants beside the eye, or between it and the traveller.
 float4 PSPlantNear(VSPlantOut input) : SV_Target
 {
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     const float pattern = PixelNoise(input.position.xy);
     const float metres = distance(input.worldPosition, eye);
     const float whole = lerp(smoothstep(WOOD_NEAR, WOOD_WHOLE, metres), smoothstep(CORE_NEAR, CORE_WHOLE, metres), input.bough);
-    const float covered = saturate(whole * (1.0 - input.open) * 1.25 - 0.25 * pattern);
+    const float covered = saturate(whole * (1.0 - input.open) * PlantLeft(input.worldPosition) * 1.25 - 0.25 * pattern);
     clip(covered - 0.01);
     return float4(PlantShade(input, input.tone, ndlWidth), covered);
 }

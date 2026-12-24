@@ -352,9 +352,30 @@ bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& fram
     return true;
 }
 
+bool Models::BeforeFigure(const Picture& picture, const BatchCell& cell) const
+{
+    if (!(m_contact.w > 0.0f) || m_inPhoto)
+    {
+        return false;
+    }
+    // the box round the line from the eye to the figure, wider by the hole
+    const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
+    const float low[3] = {m_contact.x, m_contact.y, m_contact.z};
+    const float high[3] = {m_contact.x, m_contact.y + 1.55f, m_contact.z}; // seethrough.hlsli SEE_HIGH
+    const float wide = 0.6f;                                              // SEE_EDGE
+    for (int a = 0; a < 3; ++a)
+    {
+        if (cell.hi[a] < std::min(eyeAt[a], low[a]) - wide || cell.lo[a] > std::max(eyeAt[a], high[a]) + wide)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 // One baked mesh: the runs of its squares that `frustum` can see, one call each (render/Culling.h); a mesh without
 // squares in one call. `triangles` (the picture, not the shadow) counts what is drawn for the title
-// bar, and orders the squares nearest the eye first.
+// bar, orders the squares nearest the eye first, and sees through what stands before the traveller (BeforeFigure).
 void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
                        const Frustum* frustum, int* triangles)
 {
@@ -392,12 +413,25 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
         // the picture nearest first (render/Culling.h: early depth); the shadow in the buffer's order
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
         VisibleCells(batch.cells, visible, triangles != nullptr ? eyeAt : nullptr, m_cellOrder);
-        const std::uint32_t drawn = DrawRuns(batch.cells, m_cellOrder,
-                                             [&](std::uint32_t first, std::uint32_t count)
-                                             {
-                                                 context->DrawIndexed(count, first, 0);
-                                                 ++counter;
-                                             });
+        const auto draw = [&](std::uint32_t first, std::uint32_t count)
+        {
+            context->DrawIndexed(count, first, 0);
+            ++counter;
+        };
+        std::uint32_t drawn = 0;
+        if (triangles != nullptr)
+        {
+            TakeNear(batch.cells, [&](const BatchCell& cell) { return BeforeFigure(picture, cell); });
+            if (!m_cellNear.empty())
+            {
+                context->PSSetShader(m_shaders.townNearPS.Get(), nullptr, 0);
+                context->OMSetBlendState(m_coverageBlend.Get(), nullptr, 0xffffffff);
+                drawn += DrawRuns(batch.cells, m_cellNear, draw);
+                context->PSSetShader(m_shaders.scenePS.Get(), nullptr, 0);
+                context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
+            }
+        }
+        drawn += DrawRuns(batch.cells, m_cellOrder, draw);
         if (triangles != nullptr)
         {
             *triangles += static_cast<int>(drawn / 3);

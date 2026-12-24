@@ -59,6 +59,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ComPtr<ID3DBlob> batchBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSMain", out.sceneVS, &sceneBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSMain", out.scenePS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSTownNear", out.townNearPS);
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSBatched", out.batchVS, &batchBlob);
     ComPtr<ID3DBlob> plantBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSPlant", out.plantVS, &plantBlob);
@@ -203,6 +204,7 @@ void Models::UseShaders(ShaderSet& set)
     m_shaders = std::move(set);
     SetDebugName(m_shaders.sceneVS.Get(), "Models.VS");
     SetDebugName(m_shaders.scenePS.Get(), "Models.PS");
+    SetDebugName(m_shaders.townNearPS.Get(), "Models.TownNear.PS");
     SetDebugName(m_shaders.sceneLayout.Get(), "Models.InputLayout");
     SetDebugName(m_shaders.batchVS.Get(), "Models.Batch.VS");
     SetDebugName(m_shaders.batchLayout.Get(), "Models.Batch.InputLayout");

@@ -36,6 +36,7 @@
 #include "hlsl_shim.h"
 
 #include "../shaders/lighting.hlsli"
+#include "../shaders/seethrough.hlsli"
 #include "../shaders/rain.hlsli"
 #include "../shaders/sky.hlsli"
 
@@ -881,6 +882,26 @@ void TestNightBlue()
 // ---- 6. a wall under a lamp keeps its hue (docs/DESIGN.md 6.11, 6.12): the pale mint of the palette under a strong lamp, in the hue the
 // lamps' light has on a surface ([lighting] lamp_light, shaders/lighting.hlsli LampOnSurface). The amber of the glass itself (palette.py ACCENT)
 // makes it lemon, and so does the whole peach: a green surface takes a paler one. Grey stone, warm and violet walls take the peach whole.
+/// What hides the traveller from the camera is seen through (shaders/seethrough.hlsli, DESIGN 3.7).
+void TestSeeThrough()
+{
+    const float3 from(0.0f, 1.9f, -3.0f), feet(0.0f, 0.0f, 0.0f);
+    const auto on = [&](float x, float y, float z) { return SeeThrough(float3(x, y, z), from, feet); };
+    CHECK(Near(on(0.0f, 1.45f, -1.5f), 1.0f - SEE_LEFT, 1.0e-4f));  // halfway, before her chest
+    CHECK(Near(on(0.0f, 1.8f, -2.6f), 1.0f - SEE_LEFT, 1.0e-4f));   // close to the camera: the same hole on the screen
+    CHECK(on(0.5f, 1.45f, -1.5f) == 0.0f && on(0.0f, 2.4f, -1.5f) == 0.0f); // beside her, over her head
+    CHECK(on(0.0f, 1.0f, -0.2f) == 0.0f && on(0.0f, 1.0f, 2.0f) == 0.0f);   // what she leans on, and what is behind her
+    CHECK(SeeThrough(float3(0.0f, 3.0f, 0.0f), float3(0.0f, 5.0f, 0.0f), feet) >= 0.0f); // from straight above: a number
+    // soft: from whole to nothing over a hand's width of her outline, never back
+    float last = on(0.0f, 1.45f, -1.5f);
+    for (int k = 1; k <= 60; ++k)
+    {
+        const float now = on(0.01f * static_cast<float>(k), 1.45f, -1.5f);
+        CHECK(now <= last + 1.0e-6f && last - now < 0.12f);
+        last = now;
+    }
+}
+
 void TestLampOnWall()
 {
     dl::LightingSettings set;
@@ -916,6 +937,7 @@ int main()
     TestMoonlitGround();
     TestNightBlue();
     TestLampOnWall();
+    TestSeeThrough();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
