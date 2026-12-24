@@ -61,6 +61,7 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         m_actors.emplace_back();
         Actor& actor = m_actors.back();
         actor.name = member.name;
+        actor.open = member.open;
         actor.model = std::move(model);
         actor.hips = FindJoint(actor.model, "hips");
         if (BuildSkirt(actor.model, "Skirt", actor.skirt, error))
@@ -231,7 +232,6 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     }
     const float way = p.yaw + p.headTurn;
     const float away = std::hypot(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
-    const bool looks = std::fabs(p.headTurn) > 0.02f;
     const Vec3 seen{p.feet.x + away * std::sin(way), seenFrom.y, p.feet.z + away * std::cos(way)};
     std::vector<Affine> turns;
     if (seat.clip != nullptr)
@@ -247,7 +247,7 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
             pose = BlendPoses(SampleClip(*seat.before, seat.cycleBefore, joints), pose, seat.mixed * seat.mixed * (3.0f - 2.0f * seat.mixed));
         }
         const float target[3] = {away * std::sin(p.headTurn), seenFrom.y - p.feet.y, away * std::cos(p.headTurn)}; // model space
-        seat.look.Update(looks ? target : nullptr, pose.rise, fresh ? 10.0f : dt);
+        seat.look.Update(p.looks ? target : nullptr, pose.rise, fresh ? 10.0f : dt);
         seat.look.Apply(actor.model, pose);
         turns = PoseTurns(actor.model, pose, actor.hips);
     }
@@ -257,7 +257,7 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     }
     const Affine placed = PlacedAt(p.feet, p.yaw);
     const float eyes[3] = {seen.x, seen.y, seen.z};
-    seat.gaze.Apply(actor.model, turns, placed, looks ? eyes : nullptr);
+    seat.gaze.Apply(actor.model, turns, placed, p.looks ? eyes : nullptr);
     seat.springs.Update(actor.model, turns, placed, dt);
     seat.skin = SkinMatrices(actor.model, turns);
     if (actor.skirt.vertexCount > 0)
@@ -265,7 +265,7 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
         seat.skirt.Update(actor.skirt, actor.model, seat.skin, placed, dt, models.SkirtLook());
         models.SetSkinnedCloth(seat.index, actor.skirt.firstVertex, actor.skirt.vertexCount, seat.skirt.Drawn());
     }
-    const talk::Expression said = talk::ExpressionOf(actor.said);
+    const talk::Expression said = talk::ExpressionOf(actor.said, actor.open);
     seat.face.SetFace(said.name, said.weight);
     if (seat.face.Advance(dt))
     {

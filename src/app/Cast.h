@@ -72,6 +72,7 @@ class Cast
     struct Actor
     {
         std::string name;
+        bool open = false; ///< cast::Member::open
         SkinModel model;
         SkirtMesh skirt; ///< no vertices: the springs swing it
         std::vector<SkinClip> clips;

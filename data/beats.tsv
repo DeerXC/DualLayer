@@ -160,6 +160,7 @@ ending	5	key:aim	lock
 ending	5		props	nagi=last_photo			
 ending	5		props	people=photo			
 ending	5		shot	last_photo			
+ending	5		props	face=smile			
 ending	5		props	finder=up			
 ending	5	time:0.8	prompt	shutter			
 # 6: the close: the photo develops; the monologue

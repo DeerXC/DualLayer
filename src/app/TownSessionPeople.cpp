@@ -16,7 +16,7 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
 {
     for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
     {
-        cast::Placed p{s->person, stand::BodyOf(*s), s->yaw, 0.0f, 1u << scene::SceneryOf(moment).state, s->idle};
+        cast::Placed p{s->person, stand::BodyOf(*s), s->yaw, 0.0f, true, 1u << scene::SceneryOf(moment).state, s->idle};
         const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
         if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
         {
@@ -36,7 +36,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
     {
         if (m_sora.There())
         {
-            people.push_back({"sora", m_sora.Feet(), m_sora.Yaw(), 0.0f, 1u << scene::SceneryOf(day::Moment::Noon).state, stand::Idle::Stand});
+            people.push_back({"sora", m_sora.Feet(), m_sora.Yaw(), 0.0f, false, 1u << scene::SceneryOf(day::Moment::Noon).state, stand::Idle::Stand});
         }
         // all three moments, each for its own states: during a ripple two of them are on the screen
         for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
@@ -48,17 +48,29 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
     {
         if (m_opening && std::find(m_gone.begin(), m_gone.end(), f.with) == m_gone.end())
         {
-            people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), scene::kFestival, stand::Idle::Stand});
+            people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival, stand::Idle::Stand});
         }
     }
     for (const beats::Figure& f : m_endPlaces.Figures())
     {
         if (!m_ending.empty() && f.with == m_endPeople)
         {
-            people.push_back({f.name, f.feet, f.yaw, 0.0f, ~0u, stand::Idle::Stand});
+            // who stands before Nagi looks at her, as she does at them; on the gallery the two stand side by side and look into the lens
+            const bool looks = FaceToFace(f);
+            const float turn = looks ? stand::HeadTurn(f.feet, f.yaw, m_player.Feet()) : 0.0f;
+            people.push_back({f.name, f.feet, f.yaw, turn, looks, ~0u, stand::Idle::Stand});
         }
     }
     return people;
+}
+
+bool TownSession::FaceToFace(const beats::Figure& f) const
+{
+    const float x = f.feet.x - m_player.Feet().x;
+    const float z = f.feet.z - m_player.Feet().z;
+    const float away = std::sqrt(x * x + z * z);
+    return !m_ending.empty() && f.with == m_endPeople && away > 0.0f && away < 2.5f &&
+           x * std::sin(m_avatarYaw) + z * std::cos(m_avatarYaw) > 0.5f * away;
 }
 
 int TownSession::AddPlaceholders(const std::vector<cast::Placed>& people, scene::SceneObject* table, int count) const

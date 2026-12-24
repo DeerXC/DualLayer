@@ -1,6 +1,6 @@
 // CastList.h - who of the people has a model (docs/DESIGN.md 9, 12.2), from data/cast.tsv, and one person as placed in a frame.
-// Rows:    two columns split by a tab: the name of a figure as the talks, the stands and the scenes use it (suzu, crowd_a), and its
-//          cooked model (.dls; its clips are the .dla beside it). A line that starts with # is a comment.
+// Rows:    three columns split by tabs: the name of a figure as the talks, the stands and the scenes use it (suzu, crowd_a), its
+//          cooked model (.dls; its clips are the .dla beside it), and how much the face shows (quiet, open). A line that starts with # is a comment.
 // Without: a person with no row, or whose file is not there, is drawn as the coloured placeholder, so the models can come one by
 //          one and a fresh clone runs without any.
 // Plain C++, no Windows: tested without a window (tests/test_cast.cpp).
@@ -19,6 +19,7 @@ struct Member
 {
     std::string name;
     std::string file;
+    bool open = false; ///< their face shows everything (scene/Talk.h ExpressionOf)
 };
 
 /// The rows of data/cast.tsv. On a fault: false, `error` names the line, and `out` is empty.
@@ -27,9 +28,9 @@ inline bool Parse(const std::string& table, std::vector<Member>& out, std::strin
     out.clear();
     const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
     {
-        if (cells.size() != 2 || cells[0].empty() || cells[1].size() < 5 || cells[1].substr(cells[1].size() - 4) != ".dls")
+        if (cells.size() != 3 || (cells[2] != "quiet" && cells[2] != "open") || cells[0].empty() || cells[1].size() < 5 || cells[1].substr(cells[1].size() - 4) != ".dls")
         {
-            return tsv::Fail(error, number, "a row is a name and a .dls file");
+            return tsv::Fail(error, number, "a row is a name, a .dls file, and quiet or open");
         }
         for (const Member& m : out)
         {
@@ -38,7 +39,7 @@ inline bool Parse(const std::string& table, std::vector<Member>& out, std::strin
                 return tsv::Fail(error, number, cells[0] + " has a row already");
             }
         }
-        out.push_back({cells[0], cells[1]});
+        out.push_back({cells[0], cells[1], cells[2] == "open"});
         return true;
     });
     if (!ok)
@@ -55,6 +56,7 @@ struct Placed
     Vec3 feet{};
     float yaw = 0.0f;      ///< UNITS: radians: the body
     float headTurn = 0.0f; ///< UNITS: radians: the head over it, positive to the right
+    bool looks = false;    ///< at Nagi's eyes, as far as the head turns to her
     unsigned states = 0;   ///< the prop states they are there in
     stand::Idle idle = stand::Idle::Stand;
 };

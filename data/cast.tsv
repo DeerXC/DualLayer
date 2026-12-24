@@ -1,11 +1,12 @@
 # cast.tsv - the models of the people (docs/DESIGN.md 12.2); read by src/scene/CastList.h. One tab between the columns:
 #   name  a figure's name as data/people.tsv, data/stands.tsv, data/opening.tsv and data/ending.tsv have it
 #   file  its model as cooked by tools/skin/cook.py; its clips are the .dla beside it: idle, and talk, sit, crouch, walk where it has them
+#   face  how much a line shows on it: quiet or open (src/scene/Talk.h ExpressionOf)
 # nagi is the figure of her in the scenes of the ending where she is not steered; the traveller herself is [player] skin.
 # A person with no row, or whose file is not there, is the coloured placeholder. The files are not committed.
-nagi	build/skin/player.dls
-sora	build/skin/sora.dls
-teru	build/skin/teru.dls
-suzu	build/skin/suzu.dls
-kochi	build/skin/kochi.dls
-gou	build/skin/gou.dls
+nagi	build/skin/player.dls	quiet
+sora	build/skin/sora.dls	open
+teru	build/skin/teru.dls	quiet
+suzu	build/skin/suzu.dls	quiet
+kochi	build/skin/kochi.dls	quiet
+gou	build/skin/gou.dls	quiet

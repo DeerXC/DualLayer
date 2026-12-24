@@ -1,6 +1,6 @@
 // test_cast.cpp - the list of the people's models (src/scene/CastList.h, data/cast.tsv).
 // Checks:
-//   1. a row is a name and a .dls file; a fault names its line and leaves the list empty
+//   1. a row is a name, a .dls file, and quiet or open; a fault names its line and leaves the list empty
 //   2. the clip of each idle, and how tall a placeholder is
 //   3. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
 // Build and run (from the repository root):
@@ -32,9 +32,9 @@ void TestParse()
 {
     std::vector<dl::cast::Member> list;
     std::string error;
-    CHECK(dl::cast::Parse("# people\nsora\tbuild/cast/sora.dls\nsuzu\tb.dls\n", list, error));
-    CHECK(list.size() == 2 && list[0].name == "sora" && list[1].file == "b.dls");
-    for (const char* wrong : {"sora\n", "sora\tsora.vrm\n", "\tb.dls\n", "sora\ta.dls\nsora\tb.dls\n", "sora\ta.dls\tx\n"})
+    CHECK(dl::cast::Parse("# people\nsora\tbuild/skin/sora.dls\topen\nsuzu\tb.dls\tquiet\n", list, error));
+    CHECK(list.size() == 2 && list[0].name == "sora" && list[1].file == "b.dls" && list[0].open && !list[1].open);
+    for (const char* wrong : {"sora\n", "sora\ta.dls\n", "sora\tsora.vrm\topen\n", "\tb.dls\topen\n", "sora\ta.dls\topen\nsora\tb.dls\topen\n", "sora\ta.dls\tx\n"})
     {
         error.clear();
         CHECK(!dl::cast::Parse(wrong, list, error) && list.empty() && !error.empty());
@@ -46,9 +46,9 @@ void TestShown()
     using dl::stand::Idle;
     CHECK(std::string(dl::cast::ClipOf(Idle::Stand)) == "idle" && std::string(dl::cast::ClipOf(Idle::Sit)) == "sit");
     CHECK(std::string(dl::cast::ClipOf(Idle::Talk)) == "talk" && std::string(dl::cast::ClipOf(Idle::Crouch)) == "crouch");
-    const dl::cast::Placed sora{"sora", {}, 0.0f, 0.0f, 1u, Idle::Stand};
-    const dl::cast::Placed kochi{"kochi", {}, 0.0f, 0.0f, 1u, Idle::Sit};
-    const dl::cast::Placed suzu{"suzu", {}, 0.0f, 0.0f, 1u, Idle::Stand};
+    const dl::cast::Placed sora{"sora", {}, 0.0f, 0.0f, false, 1u, Idle::Stand};
+    const dl::cast::Placed kochi{"kochi", {}, 0.0f, 0.0f, false, 1u, Idle::Sit};
+    const dl::cast::Placed suzu{"suzu", {}, 0.0f, 0.0f, false, 1u, Idle::Stand};
     CHECK(dl::cast::PlaceholderHeight(kochi) < dl::cast::PlaceholderHeight(sora));
     CHECK(dl::cast::PlaceholderHeight(sora) < dl::cast::PlaceholderHeight(suzu));
 }

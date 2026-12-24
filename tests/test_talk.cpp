@@ -142,11 +142,12 @@ void TestParse()
 void TestExpressions()
 {
     using dl::talk::Face;
-    CHECK(dl::talk::ExpressionOf(Face::Neutral).name[0] == '\0');
+    CHECK(dl::talk::ExpressionOf(Face::Neutral, false).name[0] == '\0');
     for (const Face face : {Face::Smile, Face::Surprise, Face::Sorrow})
     {
-        const dl::talk::Expression e = dl::talk::ExpressionOf(face);
-        CHECK(e.name[0] != '\0' && e.weight > 0.0f && e.weight <= 1.0f);
+        const dl::talk::Expression quiet = dl::talk::ExpressionOf(face, false);
+        const dl::talk::Expression open = dl::talk::ExpressionOf(face, true);
+        CHECK(quiet.name[0] != '\0' && open.name[0] != '\0' && quiet.weight > 0.0f && quiet.weight <= open.weight && open.weight <= 1.0f);
     }
 }
 

@@ -225,7 +225,7 @@ float NeckAt(float2 uv)
 // of a pool, which would lay hard bands across the clothes. MToon also halves an added light; that is left out, as the
 // lamps' strength is set for the town and a figure under one should be as bright as the ground beside it.
 static const float RED_KEPT = 0.80;     // TUNE: 0.7 .. 1: of the red lamp's hue; all of it laid one flat red over the face
-static const float RED_STRENGTH = 0.72; // TUNE: 0.6 .. 1: of its light, which is set for the dark paints of the room
+static const float RED_STRENGTH = 0.62; // TUNE: 0.6 .. 1: of its light, which is set for the dark paints of the room
 static const float LAMPS_LEAST = 0.378; // of 180 degrees: a lamp ahead is drawn as if it stood this far round (FACE_LEAST)
 // `red`: how far the figure stands in the room of a red lamp (lighting.hlsli InRedRoom); 0 everywhere else.
 void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3 lit, out float3 onShade, out float red)

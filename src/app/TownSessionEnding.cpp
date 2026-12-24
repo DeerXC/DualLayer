@@ -118,6 +118,10 @@ bool TownSession::DoEnding(const beats::Step& step)
         // WHY in both sequences: a finished save goes on with the ending, and the doors of the town are not in the save
         return m_things.Set("studio door", true, m_moments);
     }
+    if (thing == "face")
+    {
+        return talk::ParseFace(state, m_endFace);
+    }
     if (step.arg == "lighthouse=lit")
     {
         m_lampLit = true;
@@ -217,14 +221,9 @@ bool TownSession::EndingFacing(Vec3& at) const
 {
     for (const beats::Figure& f : m_endPlaces.Figures())
     {
-        const float x = f.feet.x - m_player.Feet().x;
-        const float z = f.feet.z - m_player.Feet().z;
-        const float away = std::sqrt(x * x + z * z);
-        // WHY the angle: on the gallery Sora stands at her side, and both look into the lens
-        if (!m_ending.empty() && f.with == m_endPeople && away > 0.0f && away < 2.5f &&
-            x * std::sin(m_avatarYaw) + z * std::cos(m_avatarYaw) > 0.5f * away)
+        if (FaceToFace(f))
         {
-            at = {f.feet.x, f.feet.y + (f.name == "sora" ? 1.3f : 1.5f), f.feet.z};
+            at = {f.feet.x, f.feet.y + (f.name == "sora" ? 1.25f : 1.5f), f.feet.z};
             return true;
         }
     }

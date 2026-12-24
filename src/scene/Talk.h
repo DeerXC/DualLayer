@@ -140,18 +140,18 @@ struct Expression
     float weight;
 };
 
-/// WHY "relaxed" for a smile: "happy" half shuts the eyes at half its weight and shuts them at the whole of it, and the lines are quiet.
-/// TUNE: 0.4 .. 1
-inline Expression ExpressionOf(Face face)
+/// `open`: of one who shows everything, as Sora does; else of one who shows little. The portraits have the same faces
+/// (data/character/portraits.toml). WHY "relaxed" for a quiet smile: "happy" half shuts the eyes at half its weight. TUNE: 0.4 .. 1
+inline Expression ExpressionOf(Face face, bool open)
 {
     switch (face)
     {
     case Face::Smile:
-        return {"relaxed", 1.0f};
+        return open ? Expression{"happy", 1.0f} : Expression{"relaxed", 1.0f};
     case Face::Surprise:
-        return {"surprised", 0.6f};
+        return {"surprised", open ? 0.8f : 0.6f};
     case Face::Sorrow:
-        return {"sad", 0.8f};
+        return {"sad", open ? 1.0f : 0.8f};
     default:
         return {"", 0.0f};
     }

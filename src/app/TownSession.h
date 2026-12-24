@@ -231,6 +231,7 @@ class TownSession
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
+    talk::Face m_endFace = talk::Face::Neutral; ///< of everybody on the picture, by a step of the ending (`face=smile`)
     talk::Face m_herFace = talk::Face::Neutral; ///< of the line Nagi said in the last frame drawn: her body shows it in the next
     /// The scenes that play by themselves (TownSessionBeats.cpp): data/beats.tsv read, a frame of a scene, its picture.
     void LoadBeats();
@@ -249,6 +250,7 @@ class TownSession
     bool DoEnding(const beats::Step& step); ///< as DoOpening, for the rows `finale` and `ending`
     void UpdateEnding(float dt);
     void TakeLastPhoto(); ///< the picture on the screen kept as a file, before the overlay is drawn over it
+    bool FaceToFace(const beats::Figure& f) const; ///< `f` is on the picture of the ending and stands before her
     bool EndingFacing(Vec3& at) const; ///< the eyes of the one who stands before her in the finale or the ending
     int AddEnding(scene::SceneObject* table, int count) const; ///< the light of the lens
     PointLight LighthouseLamp() const;

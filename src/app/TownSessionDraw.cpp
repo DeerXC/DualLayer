@@ -109,8 +109,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
                 motion.lookSet = true;
                 motion.lookAt = facing;
             }
-            const talk::Expression expression = talk::ExpressionOf(m_herFace);
-            m_herFace = talk::Face::Neutral; // until a line of hers is drawn again
+            const talk::Expression expression = talk::ExpressionOf(m_herFace, false);
+            m_herFace = m_endFace; // until a line of hers is drawn again
             motion.face = expression.name;
             motion.faceWeight = expression.weight;
             motion.camera = m_camera.Position();
@@ -145,6 +145,13 @@ void TownSession::BuildDrawTable(const Frame& frame)
     drawn = AddLines(table, drawn, &hand); // after the pose: a line in her hand ends at the hand of this frame
     const std::vector<cast::Placed> people = PeopleNow();
     const Vec3 herEyes{m_player.Feet().x, m_player.Feet().y + 1.5f, m_player.Feet().z};
+    for (const cast::Placed& p : people)
+    {
+        if (m_endFace != talk::Face::Neutral)
+        {
+            m_gpu.cast.Say(p.name, m_endFace);
+        }
+    }
     m_gpu.cast.Place(m_gpu.models, people, herEyes, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
     drawn = AddPlaceholders(people, table, drawn);
     std::vector<Models::Feet> feetOfAll;
