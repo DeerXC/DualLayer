@@ -717,7 +717,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     if (out.opened)
     {
         m_words = m_things.Text();
-        m_wordsLeft = kWordsSeconds;
+        m_wordsLeft = WordsSeconds(m_words);
         DL_LOG_INFO("Stage", "%s: done in the past", m_town.things[static_cast<std::size_t>(m_shove.Thing())].name.c_str());
         m_shove.Drop(); // it stands for good: her hands are free
         return true;

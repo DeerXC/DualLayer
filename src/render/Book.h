@@ -5,8 +5,8 @@
 // Turning: a step goes through the sheets of a page and on to the next page (notepage::Turn). The layout is worked out
 //          at each call for the window of now (SetWindow, once a frame): it may change while the book is open.
 // Seen:    the facts of the open sheet lose their pencil dot the next time the page is shown.
-// Icon:    a line added to the page of facts, or help grown exact (10.9), shows for kIconSeconds in the corner with the
-//          start of the line. Lines that come together are shown one after the other. It waits while the book is open:
+// Icon:    a line added to the page of facts, or help grown exact (10.9), shows in the corner with the line, for as long as
+//          it takes to read (IconSeconds). Lines that come together are shown one after the other. It waits while the book is open:
 //          the line is then on the page itself.
 // Plain C++, no Windows: tested without a window (tests/test_book.cpp).
 #pragma once
@@ -28,9 +28,15 @@
 namespace dl::notepage
 {
 
-inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the icon of a new line stays (DESIGN 4)
+inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the icon of a new line stays at least (DESIGN 4)
 inline constexpr float kIconFade = 0.4f;    ///< UNITS: seconds it takes to come and to go, inside kIconSeconds
-inline constexpr std::size_t kIconCells = 24; ///< how much of the line the icon shows
+inline constexpr std::size_t kIconCells = 24; ///< the width of the line beside it; a longer one goes on in the next row
+
+/// How long the icon stays with `line`, UNITS: seconds.
+inline float IconSeconds(const std::string& line)
+{
+    return std::max(kIconSeconds, text::ReadSeconds(line));
+}
 
 class Book
 {
@@ -171,7 +177,7 @@ class Book
         if (!m_news.empty())
         {
             m_newsFor += dt;
-            if (m_newsFor >= kIconSeconds)
+            if (m_newsFor >= IconSeconds(m_news.front()))
             {
                 m_news.pop_front();
                 m_newsFor = 0.0f;
@@ -195,7 +201,7 @@ class Book
         return m_hint;
     }
 
-    /// The line the icon shows the start of; "" while there is none.
+    /// The line beside the icon; "" while there is none.
     std::string News() const
     {
         return m_news.empty() ? std::string() : m_news.front();
@@ -239,15 +245,21 @@ class Book
             return;
         }
         const float alpha =
-            std::clamp(std::min(m_newsFor, kIconSeconds - m_newsFor) / kIconFade, 0.0f, 1.0f);
+            std::clamp(std::min(m_newsFor, IconSeconds(m_news.front()) - m_newsFor) / kIconFade, 0.0f, 1.0f);
         const float scale = subtitle::ScaleFor(std::max(1.0f, std::floor(m_height / 540.0f)));
         const std::vector<std::string> rows = WrapText(m_news.front(), kIconCells);
-        const std::string line = rows.empty() ? std::string() : rows.front() + (rows.size() > 1 ? "..." : "");
         const float text = OverlayBatch::TextHeight(scale);
+        const float row = std::round(1.3f * text);
+        float wide = 0.0f;
+        for (const std::string& line : rows)
+        {
+            wide = std::max(wide, OverlayBatch::TextWidth(line.c_str(), scale));
+        }
+        const float tall = text + row * static_cast<float>(std::max<std::size_t>(rows.size(), 1) - 1);
         const float icon = std::round(1.6f * text); // the little book, a square
         const float pad = std::round(0.5f * text);
-        const float w = icon + OverlayBatch::TextWidth(line.c_str(), scale) + 3.0f * pad;
-        const float h = icon + 2.0f * pad;
+        const float w = icon + wide + 3.0f * pad;
+        const float h = std::max(icon, tall) + 2.0f * pad;
         const float x = m_width - w - 2.0f * pad;
         const float y = 2.0f * pad;
         batch.AddRect(x, y, w, h, {0.0f, 0.0f, 0.0f, 0.35f * alpha});
@@ -260,7 +272,11 @@ class Book
             batch.AddRect(x + pad + icon * 0.26f, y + pad + icon * 0.24f * static_cast<float>(k), icon * 0.44f,
                           std::max(1.0f, icon * 0.05f), Pencil(0.8f * alpha));
         }
-        batch.AddText(x + icon + 2.0f * pad, y + std::round((h - text) * 0.5f), scale, line.c_str(), {1.0f, 0.97f, 0.90f, alpha});
+        for (std::size_t i = 0; i < rows.size(); ++i)
+        {
+            const float at = y + std::round((h - tall) * 0.5f) + row * static_cast<float>(i);
+            batch.AddText(x + icon + 2.0f * pad, at, scale, rows[i].c_str(), {1.0f, 0.97f, 0.90f, alpha});
+        }
     }
 
   private:

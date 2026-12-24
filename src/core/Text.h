@@ -108,6 +108,18 @@ class Table
     bool m_on = false;
 };
 
+/// How long `line` (UTF-8) takes to read, UNITS: seconds: the time the eye needs to leave the picture for it, and about six
+/// characters of Japanese a second. TUNE: 1 .. 2, 0.12 .. 0.25
+inline float ReadSeconds(const std::string& line)
+{
+    std::size_t letters = 0;
+    for (const char c : line)
+    {
+        letters += (static_cast<unsigned char>(c) & 0xC0u) != 0x80u ? 1u : 0u; // the first byte of a character is any but 10xxxxxx
+    }
+    return 1.5f + 0.16f * static_cast<float>(letters);
+}
+
 /// The table of the game (loaded at the start by app/TownSession.cpp).
 inline Table& Lines()
 {

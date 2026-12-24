@@ -4,6 +4,8 @@
 #pragma once
 
 #include "core/Config.h"
+#include "core/Text.h"
+#include "scene/BeatPlay.h"
 #include "scene/FollowCamera.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
@@ -11,13 +13,20 @@
 #include "scene/Things.h"
 #include "scene/Town.h"
 
+#include <algorithm>
 #include <string>
 
 namespace dl
 {
 
 constexpr float kLeadSeconds = 6.0f;  // UNITS: seconds she says where to go on, after a save is opened
-constexpr float kWordsSeconds = 7.0f; // UNITS: seconds a line read or heard stays on the screen (the last second fades)
+constexpr float kWordsSeconds = 7.0f; // UNITS: seconds a line read or heard stays on the screen at least (the last second fades): WordsSeconds
+
+/// How long the line of a thing stays, UNITS: seconds: as long as a spoken one of its length, and the second in which it fades.
+inline float WordsSeconds(const std::string& line)
+{
+    return std::max(kWordsSeconds, beats::BeatPlay::LineSeconds(text::Say(line.c_str())) + 1.0f);
+}
 
 /// The follow camera's numbers from [camera] (docs/DESIGN.md 3.7), each kept in a range that still frames the figure.
 follow::Settings FollowSettingsFrom(const Config& config);

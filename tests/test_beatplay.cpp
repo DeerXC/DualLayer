@@ -13,6 +13,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 namespace
 {
@@ -53,7 +54,8 @@ void TestReal()
     Run(play, 5.0f, out);
     CHECK(play.Card() == nullptr && play.Black() == 0.0f && !play.Locked() && play.Prompt().empty());
     Run(play, 0.1f, out, {}, {"use"}); // far from the box E is not its key
-    CHECK(play.Playing() && out.empty());
+    CHECK(play.Playing() && out.size() == 1 && out[0]->act == dl::beats::Act::Shot); // the view shows her the box
+    out.clear();
     Run(play, 0.1f, out, {"tin_box"});
     CHECK(play.Prompt() == "use");
     Run(play, 0.1f, out);
@@ -75,6 +77,13 @@ void TestReal()
     CHECK(play.Line() != nullptr && play.Line()->who == "nagi" && play.LineAlpha() == 1.0f && !play.Locked());
     Run(play, BeatPlay::kLineSeconds, out);
     CHECK(play.Line() == nullptr && !play.Playing());
+    // a line stays as long as it takes to read: a short one the least, one of 27 characters (three bytes each) nearly 6 s
+    std::string line;
+    for (int i = 0; i < 27; ++i)
+    {
+        line += "\xE3\x81\x82";
+    }
+    CHECK(BeatPlay::LineSeconds(line.substr(0, 12)) == BeatPlay::kLineSeconds && std::fabs(BeatPlay::LineSeconds(line) - 5.82f) < 0.01f);
 }
 
 void TestFade()

@@ -122,15 +122,22 @@ void TestIcon()
     day.Learn("aerial_bent");
     day.Learn("bunting_tied");
     float shown = 0.0f;
-    for (int i = 0; i < 100; ++i)
+    float reading = 0.0f;
+    std::string last;
+    for (int i = 0; i < 200; ++i)
     {
         b.Update(0.1f, day);
+        if (b.News() != last)
+        {
+            last = b.News();
+            reading += last.empty() ? 0.0f : dl::notepage::IconSeconds(last);
+        }
         shown += b.News().empty() ? 0.0f : 0.1f;
         auto batch = std::make_unique<OverlayBatch>();
         b.Draw(*batch);
         CHECK(b.News().empty() == (batch->Count() == 0));
     }
-    CHECK(shown > 2.0f * kIconSeconds - 0.35f && shown < 2.0f * kIconSeconds + 0.35f); // one after the other
+    CHECK(shown > 2.0f * kIconSeconds - 0.35f && shown < reading + 0.35f); // one after the other, each as long as it takes to read
 
     b.OpenAt(Page::Knows, day);
     CHECK(b.Pages().Current().facts.size() == 3 && b.Pages().Current().facts[1].dot);
@@ -165,7 +172,8 @@ void TestHelp()
         b.Update(0.5f, day);
         shown += b.News().empty() ? 0.0f : 0.5f;
     }
-    CHECK(shown >= kIconSeconds - 0.6f && shown <= kIconSeconds + 0.1f);
+    const float whole = dl::notepage::IconSeconds(b.Help().line);
+    CHECK(shown >= whole - 0.6f && shown <= whole + 0.6f);
     b.OpenAt(Page::Knows, day);
     CHECK(!b.Place().helpRows.empty());
 }

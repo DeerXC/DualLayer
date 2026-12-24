@@ -88,7 +88,7 @@ std::string HandleUse(const town::TownData& town, town::Things& things, town::Tr
     if (!things.Text().empty())
     {
         words = things.Text();
-        wordsLeft = kWordsSeconds;
+        wordsLeft = WordsSeconds(words);
     }
     switch (result)
     {

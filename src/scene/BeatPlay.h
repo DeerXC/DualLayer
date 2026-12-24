@@ -3,12 +3,13 @@
 // stopped); the things and the shots are given to the game, which has them (app/TownSessionBeats.cpp).
 // Black:  0 the picture, 1 black. A fade runs from where the black stands to its end in its own seconds; a card stays
 //         until a fade_in begins.
-// Line:   shown for kLineSeconds, or until the next one; the last fade of it takes kLineFade.
+// Line:   shown for as long as it takes to read (LineSeconds), or until the next one; the last fade of it takes kLineFade.
 // Prompt: shown until its key is pressed. Of a place: a prompt whose step waited for a place belongs to it, so it is
 //         shown, and its key counts, only while the player stands there.
 // Plain C++, no Windows: tested without a window (tests/test_beatplay.cpp).
 #pragma once
 
+#include "core/Text.h"
 #include "scene/Beats.h"
 
 #include <algorithm>
@@ -21,8 +22,14 @@ namespace dl::beats
 class BeatPlay
 {
   public:
-    static constexpr float kLineSeconds = 4.0f; // TUNE: 3 .. 6
+    static constexpr float kLineSeconds = 4.0f; // TUNE: 3 .. 6: the least, for a short line
     static constexpr float kLineFade = 0.4f;
+
+    /// How long `line` (UTF-8) stays, UNITS: seconds.
+    static float LineSeconds(const std::string& line)
+    {
+        return std::max(kLineSeconds, text::ReadSeconds(line));
+    }
 
     /// Plays `sequence`, which must outlive the play. The player walks until a step stops them.
     void Start(const Sequence& sequence)
@@ -145,7 +152,7 @@ class BeatPlay
             break;
         case Act::Line:
             m_line = &s;
-            m_lineLeft = kLineSeconds;
+            m_lineLeft = LineSeconds(s.line);
             break;
         case Act::Prompt:
             m_prompt = s.arg;

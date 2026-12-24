@@ -17,7 +17,7 @@ opening	1		line		captain		ちょっと揺れたな。祭り、楽しんでこい
 # 2: 19:40, Suzu on the stage, set off by coming near
 opening	2	place:stage	line		suzu		ナギ！？帰ってたの？……あとで聴きに来てよね
 opening	2		shot	suzu_calls			
-opening	2	time:4	line		nagi		……うん
+opening	2	time:5	line		nagi		……うん
 # 3: 19:50, the stair: Gou's prop under the lintel, the camera lingers in passing; then the house, for whoever is new here
 # (the line is a placeholder until the author's)
 opening	3	place:stair_lintel	shot	stair_lintel			
@@ -27,14 +27,15 @@ opening	3		line		nagi		まず、家に帰ろう。灯台のとなり
 opening	4	place:house	lock				
 opening	4		shot	house_window			
 opening	4	time:1	props	island_lights=off			
-opening	4	time:8	free				
+# ... and what is left to do there: the view goes to the box before she is free
+opening	4	time:9	shot	box_close			
+opening	4	time:3	free				
 opening	4	place:bed	prompt	use			TAKE
-opening	4		shot	box_close			
 opening	4	key:use	props	tin_box=carried			
 # placeholder until the author's: why she goes out again, unread box in hand (DESIGN 5.1: first find Sora, then look together)
 opening	4	time:0.6	line		nagi		ソラがいない……。探さなきゃ。箱は、見つけてから一緒に
 # 5: 20:30, high in the market: time card; the surge floods the quay; no control for a few seconds
-opening	5	time:4.5	lock				
+opening	5	time:6.2	lock				
 opening	5		fade_out	1			
 opening	5	time:1	card	20:30			
 opening	5		props	light=night			
@@ -181,6 +182,7 @@ gallery	8		lock
 gallery	8		fade_out	0			
 gallery	8	time:1	card	23:30			
 gallery	8	time:2	fade_in	1			
+gallery	8		shot	tin_close			
 gallery	8	time:1	free				
 gallery	8	place:tin_box	prompt	use			
 gallery	8	key:use	props	tin_box=open			
