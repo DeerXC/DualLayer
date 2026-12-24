@@ -14,8 +14,8 @@ emissive = [0.0, 0.0, 0.0]
 shade = [0.78, 0.82, 1.02]
 shift = -0.05
 
-[rest]                              # heavy lids
-blink = 0.14
+[rest]                              # opened a little: the model's eyes are narrow
+blink = -0.12
 
 [_SKIN]
 factor = [0.86, 0.78, 0.73, 1.0]

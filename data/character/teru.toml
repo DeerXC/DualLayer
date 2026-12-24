@@ -13,8 +13,8 @@ emissive = [0.0, 0.0, 0.0]
 shade = [0.38, 0.38, 0.45]
 shift = -0.05
 
-[rest]                              # a level, tired look
-blink = 0.0
+[rest]                              # a level look: the model's eyes are narrow, and in a talk he looks down at Nagi
+blink = -0.22
 
 [_SKIN]
 factor = [0.84, 0.75, 0.70, 1.0]

@@ -28,10 +28,10 @@ start = [13.5, 1.02, -23.0, 5.498, 0.17]
 look = [1300, 0]
 frame = 100
 cut = [440, 20, 700]
-neutral = {}
-smile = { relaxed = 0.45, happy = 0.18, blink = 0.06 }
-surprise = { surprised = 0.85, oh = 0.25 }
-sorrow = { sad = 0.65 }
+neutral = { blink = 0.12 }
+smile = { relaxed = 0.45, happy = 0.18, blink = 0.18 }
+surprise = { surprised = 0.85, oh = 0.25, blink = 0.10 }
+sorrow = { sad = 0.65, blink = 0.12 }
 
 [suzu]                              # she laughs with the whole face
 start = [13.5, 1.02, -23.0, 5.498, 0.17]
