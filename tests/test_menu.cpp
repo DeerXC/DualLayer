@@ -7,7 +7,7 @@
 //      when the save loads, the cursor passing over it otherwise
 //   2. every transition: the title's five rows, the chapters (each of the four, back), the pause (each row, back), the
 //      settings from the title and from the pause (back to the screen that opened them), by their row and by the key; skip
-//      a row only when it is offered; a chapter not made passed over; keys with no menu shown do nothing
+//      a row only when it is offered; the pointer picks a row and nothing outside the rows; keys with no menu shown do nothing
 //   3. the volumes: stepped with left and right, set by a click, held to 0 .. 1, a volume between steps going to the
 //      next step; ApplyVolumes on each change, SaveSettings on leaving after a change and not otherwise
 //   4. the settings file: written and read back over other volumes, held to 0 .. 1, a key missing or not a number
@@ -166,13 +166,11 @@ void TestTitle()
     CursorTo(back, Item::Chapters);
     back.Press(Key::Confirm);
     CHECK(CursorTo(back, Item::Back) && back.Press(Key::Confirm) == Action::None && back.Shown() == Screen::Title);
-    // a chapter that is not made: faint, passed over, and the pointer does not pick it
+    // the pointer picks a row, and nothing outside the rows
     Menu some = Title();
-    some.SetChapters({Chapter::Opening, Chapter::FirstThread});
     CursorTo(some, Item::Chapters);
     some.Press(Key::Confirm);
-    CHECK(!some.Enabled(Item::Finale) && !CursorTo(some, Item::Finale) && CursorTo(some, Item::FirstThread));
-    some.Point(3);
+    some.Point(1);
     CHECK(AtCursor(some) == Item::FirstThread);
     some.Point(0);
     CHECK(AtCursor(some) == Item::Opening);

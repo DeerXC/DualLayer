@@ -5,8 +5,8 @@
 //          on a row, and answers with what the game must do (Action); it starts nothing itself.
 // Save:    the game writes the save (scene/ScenePlay.h); the menu only reads it. OpenTitle reads it with Day::LoadFile,
 //          and continue is offered only when it loads.
-// Faint:   a row that cannot be chosen is shown faint and passed over: continue without a save, a chapter whose part of
-//          the story is not made yet (SetChapters). Skip is no row at all unless it is offered (OpenPause).
+// Faint:   a row that cannot be chosen is shown faint and passed over: continue without a save. Skip is no row at
+//          all unless it is offered (OpenPause).
 // Volumes: left and right move the bar of the settings row under the cursor one step (volume_steps of [menu]), held to
 //          0 .. 1; a click sets it to the square clicked. Each change answers ApplyVolumes, so it is heard at once;
 //          leaving the settings after a change answers SaveSettings. Rejected: a bar picked with confirm and then moved
@@ -210,7 +210,6 @@ struct MenuSettings
     float viewFar = 5.0f;    ///< UNITS: metres, to here ([camera] far_distance), as follow::FarEnd holds it
     float viewStart = 3.0f;  ///< UNITS: metres, the distance the menu starts at ([camera] view_distance)
 };
-
 
 inline float MenuClamp(float v, float lo, float hi, float fallback)
 {
@@ -418,12 +417,6 @@ class Menu
         return PutBar(std::round(std::clamp(part, 0.0f, 1.0f) * n) / n);
     }
 
-    /// The chapters that can be played (the title starts with all four).
-    void SetChapters(const std::vector<Chapter>& playable)
-    {
-        m_playable = playable;
-    }
-
     Screen Shown() const
     {
         return m_screen;
@@ -441,23 +434,10 @@ class Menu
         return m_cursor;
     }
 
-    /// Whether a row can be chosen: every row but continue without a save that loads and a chapter not made yet.
+    /// Whether a row can be chosen: every row but continue without a save that loads.
     bool Enabled(Item item) const
     {
-        const auto made = [this](Chapter c)
-        { return std::find(m_playable.begin(), m_playable.end(), c) != m_playable.end(); };
-        switch (item)
-        {
-        case Item::Continue:
-            return m_canContinue;
-        case Item::Opening:
-        case Item::FirstThread:
-        case Item::FreePart:
-        case Item::Finale:
-            return made(ChapterOf(item));
-        default:
-            return true;
-        }
+        return item != Item::Continue || m_canContinue;
     }
 
     /// The screen the settings go back to (the title or the pause).
@@ -666,7 +646,6 @@ class Menu
     bool m_canContinue = false;
     std::string m_saveError;
     Chapter m_chapter = Chapter::Opening;
-    std::vector<Chapter> m_playable = {Chapter::Opening, Chapter::FirstThread, Chapter::FreePart, Chapter::Finale};
 };
 
 } // namespace dl::menu
