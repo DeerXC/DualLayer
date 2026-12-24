@@ -9,6 +9,43 @@
 #ifndef DL_WATER_HLSLI
 #define DL_WATER_HLSLI
 
+// The place on the screen (0 .. 1, from the top left) of the point `clip` of clip space, in front of the eye.
+float2 ScreenOf(float4 clip)
+{
+    return clip.xy / clip.w * float2(0.5, -0.5) + float2(0.5, 0.5);
+}
+
+// How far (metres, along the view) the point `clip` of clip space lies behind what the picture of `size` pixels shows at its place. saturate keeps
+// the read on the screen: a point found between two steps may lie a little off it.
+float BehindPicture(float4 clip, float2 size)
+{
+    return clip.w - SceneDepthAt(saturate(ScreenOf(clip)) * (size - 1.0));
+}
+
+// Where a step of the walk, `stepLength` metres long, went into the picture: halved between `front`, the last point before the picture, and `end`,
+// the end of the step behind it.
+float3 RefineHit(float3 front, float3 end, float stepLength, float2 size)
+{
+    float3 a = front;
+    float3 b = end;
+    for (int k = 0; k < SSR_REFINE; ++k)
+    {
+        const float3 m = (a + b) * 0.5;
+        // in only if no farther behind the front than a ray could go since the last point before it: a thing far in front
+        // of the one the ray meets (a rope before a wall) hides a point of the way, and is passed behind
+        const float inside = BehindPicture(mul(float4(m, 1.0), viewProjection), size);
+        if (inside > 0.0 && inside < SsrInside(stepLength) + 2.0 * length(m - a))
+        {
+            b = m;
+        }
+        else
+        {
+            a = m;
+        }
+    }
+    return b;
+}
+
 // Where the ray from the water, or from wet ground (wetground.hlsli), at p in the direction r (unit) meets the picture (reflect.hlsli):
 // xy the place on the screen, z how much of what is there to take (0 where the ray meets nothing on the screen), w the metres it went. The walk takes
 // `steps` steps, each `grow` times the one before.
@@ -21,6 +58,7 @@ float4 MarchHit(float3 p, float3 r, int steps, float grow)
     float width;
     float height;
     sceneDepth.GetDimensions(width, height);
+    const float2 size = float2(width, height);
     float3 before = p; // the last point in front of the picture
     float3 q = p;
     float stepLength = SSR_FIRST;
@@ -34,12 +72,13 @@ float4 MarchHit(float3 p, float3 r, int steps, float grow)
         {
             break; // behind the eye
         }
-        const float2 uv = clip.xy / clip.w * float2(0.5, -0.5) + float2(0.5, 0.5);
+        const float2 uv = ScreenOf(clip);
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || clip.w >= SSR_FAR)
         {
             break; // off the screen or past the far plane: what it meets is not in the picture
         }
-        const float front = SceneDepthAt(uv * float2(width, height));
+        // (the whole size here and one less in BehindPicture: a place falls on a pixel a little differently, and making them one would move the picture)
+        const float front = SceneDepthAt(uv * size);
         const float behind = clip.w - front;
         // where the picture holds nothing (its depth the far plane) no ray meets a thing: read back, that depth comes out a hair under
         // SSR_FAR, and rays just short of the far plane "met" the open sky there, a row of dark dashes across the far sea
@@ -47,33 +86,11 @@ float4 MarchHit(float3 p, float3 r, int steps, float grow)
         const float late = smoothstep(0.75, 1.0, (float)i / (float)steps); // the last steps fade: no hard end of the reach
         if (something && behind > 0.0 && behind < SsrThickness(stepLength) + hidden)
         {
-            // in: halve between the last point in front and this one to find where it went in
-            float3 a = before;
-            float3 b = q;
-            for (int k = 0; k < SSR_REFINE; ++k)
-            {
-                const float3 m = (a + b) * 0.5;
-                const float4 mc = mul(float4(m, 1.0), viewProjection);
-                const float2 muv = mc.xy / mc.w * float2(0.5, -0.5) + float2(0.5, 0.5);
-                // saturate keeps the read on the screen (the step's own read needs no guard: its uv was checked above); the two map
-                // a place to a pixel a little differently (width or width - 1), and making them one would move the picture
-                const float mFront = SceneDepthAt(saturate(muv) * float2(width - 1.0, height - 1.0));
-                // in only if no farther behind the front than a ray could go since the last point before it: a thing far in front
-                // of the one the ray meets (a rope before a wall) hides a point of the way, and is passed behind
-                const float inside = mc.w - mFront;
-                if (inside > 0.0 && inside < SsrInside(stepLength) + 2.0 * length(m - a))
-                {
-                    b = m;
-                }
-                else
-                {
-                    a = m;
-                }
-            }
+            const float3 b = RefineHit(before, q, stepLength, size);
             const float4 hc = mul(float4(b, 1.0), viewProjection);
-            const float2 huv = hc.xy / hc.w * float2(0.5, -0.5) + float2(0.5, 0.5);
-            if (hc.w - SceneDepthAt(saturate(huv) * float2(width - 1.0, height - 1.0)) <= SsrInside(stepLength))
+            if (BehindPicture(hc, size) <= SsrInside(stepLength))
             {
+                const float2 huv = ScreenOf(hc);
                 return float4(huv, SsrEdgeFade(huv.x, huv.y) * (1.0 - late), length(b - p));
             }
             // the thing that hid the ray hides the place it went in as well; what this step stands in is farther than it: that is met
