@@ -65,8 +65,8 @@ float3 Seen(const dl::LightingSettings& set, const dl::LightingSet& look, const 
     const StyleParams style = StyleOf(set, look);
     const float3 albedo(Linear(albedoSrgb.x), Linear(albedoSrgb.y), Linear(albedoSrgb.z));
     const float3 lightColor(look.sunColour[0] * look.sun, look.sunColour[1] * look.sun, look.sunColour[2] * look.sun);
-    const float3 skyLight = SkyLightOn(look, n);
     const float3 l = normalize(float3(look.toLight[0], look.toLight[1], look.toLight[2]));
+    const float3 skyLight = SkySide(SkyLightOn(look, n), n, l, Triple3(look.horizon), Triple3(look.skyTop), look.skySide);
     const float3 none(0, 0, 0);
     const float3 c = StyleShade(albedo, n, l, n, skyLight, lightColor, sun, 0.0f, 0.0f, none, none, 1.0f, style);
     return SoftShoulder(StyleGrade(NightOf(set, look, c * set.exposure), style, 0.0f, 0.0f), set.knee);
@@ -234,6 +234,7 @@ void TestLightingSets()
                         {"sky_light", &dl::LightingSet::skyLight},
                         {"sky_light_hue", &dl::LightingSet::skyLightHue},
                         {"sky_light_hue_flat", &dl::LightingSet::skyLightHueFlat},
+                        {"sky_side", &dl::LightingSet::skySide},
                         {"sky_band", &dl::LightingSet::skyBand},
                         {"sky_clouds", &dl::LightingSet::skyClouds},
                         {"sky_cloud_cover", &dl::LightingSet::skyCloudCover},

@@ -104,6 +104,11 @@ inline float LStar(const float3& c)
     return 116.0f * f - 16.0f;
 }
 
+inline float3 Triple3(const float c[3])
+{
+    return float3(c[0], c[1], c[2]);
+}
+
 // The sky light on a face of normal `n` in the set `look`, as the game makes it (render/ModelsScene.cpp MakeFrame:
 // SkyLightOf of the sky's zenith, then shaders/models.hlsl: blended by the height of the normal).
 inline float3 SkyLightOn(const dl::LightingSet& look, const float3& n)

@@ -7,6 +7,7 @@
 //      wide on the sun's side only; a sky with no cloud left as it was, no star under the horizon, the stars a few in a hundred
 //      pixels and only a pixel or two wide, the falling star only in its short run, and the keys of [lighting] that feed it
 //   2. the map of the sky that the sea mirrors
+//   3. the sky light of the evening brighter on the sun's side
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -33,6 +34,27 @@ namespace
 {
 
 // ---- 1. the sky of the look (docs/DESIGN.md 6.3, 6.11), shaders/sky.hlsli as C++
+/// The sky light is brighter on the sun's side (shaders/lighting.hlsli SkySide): walls in the shade part by it, the level ground does not change.
+void TestSkySide()
+{
+    const dl::LightingSet look = ShippedSet(dl::kLightEvening);
+    const float3 l(look.toLight[0], look.toLight[1], look.toLight[2]);
+    const float3 even(0.3f, 0.3f, 0.3f);
+    const auto on = [&](const float3& n, float side) { return SkySide(even, n, l, Triple3(look.horizon), Triple3(look.skyTop), side); };
+    const float3 west(-1.0f, 0.0f, 0.0f), east(1.0f, 0.0f, 0.0f), up(0.0f, 1.0f, 0.0f);
+    const auto grey = [](const float3& c) { return 0.2126f * c.x + 0.7152f * c.y + 0.0722f * c.z; };
+    CHECK(look.skySide > 0.3f);
+    CHECK(Near3(on(west, 0.0f), even, 1.0e-6f) && Near3(on(up, look.skySide), even, 1.0e-6f)); // no side, and a level face: as it was
+    const float3 near = on(west, look.skySide), far = on(east, look.skySide);
+    std::printf("  sky side: a wall toward the sun %.2f of the even light, one away %.2f\n", grey(near) / grey(even), grey(far) / grey(even));
+    CHECK(grey(near) > 1.8f * grey(far) && grey(far) > 0.55f * grey(even)); // two planes at a glance, and the dark one is no hole
+    CHECK(near.x / near.z > 1.1f * far.x / far.z);                          // the near one warmer
+    for (const int set : {dl::kLightNoon, dl::kLightNight, dl::kLightClear})
+    {
+        CHECK(ShippedSet(set).skySide == 0.0f);
+    }
+}
+
 void TestSky()
 {
     // a sweep of rays round the sky at one altitude
@@ -466,6 +488,7 @@ void TestSkyMap()
 
 int main()
 {
+    TestSkySide();
     TestSky();
     TestSkyMap();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

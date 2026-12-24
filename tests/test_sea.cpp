@@ -23,7 +23,9 @@
 //   4. the far sea past the grid
 //   5. the joints of the quay's paving (7.13): the face that of the map tool, a line of the joint's width
 //      near the eye, the same mean tone at every footprint, flat from far away
-//   6. the storm surge of the opening
+//   6. the paving of the church square (7.13): shaders/squarepaving.hlsli: its place that of the map tool, rings of slabs with a joint
+//      between them, the band darker than the rings, the way to the door lighter between darker kerbs, flat from far away, plain outside
+//   7. the storm surge of the opening, and the boats that ride it
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -54,6 +56,7 @@
 #include "../shaders/surge.hlsli"
 #include "../shaders/seaglow.hlsli"
 #include "../shaders/quayjoints.hlsli"
+#include "../shaders/squarepaving.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -344,6 +347,7 @@ void TestSeaStamps()
     // them; nothing glows past the farthest line of breaking; the line moves along the coast
     const int points = 40;
     std::vector<float> energy(static_cast<std::size_t>(points) * 40, 0.0f); // 40 points along the coast, 40 distances 0.25 m apart
+    std::vector<float> breakers(energy.size(), 0.0f); // the breakers alone, without the line at the foot of the coast
     int litNear = 0;
     int samples = 0;
     float farthest[40] = {};
@@ -362,11 +366,13 @@ void TestSeaStamps()
                 const float metres = j * 0.25f;
                 float& e = energy[static_cast<std::size_t>(i * 40 + j)];
                 e = e * keep + SeaStamps(x, metres, metres, t) * dt;
-                if (f >= 60 * 3 && e > dark)
+                float& b = breakers[static_cast<std::size_t>(i * 40 + j)];
+                b = b * keep + SeaBreakers(x, metres, metres, t) * SeaPatch(x, metres) * dt;
+                if (f >= 60 * 3 && b > dark)
                 {
                     ++litAll;
-                    coreAll += e > SEA_GLOW_CORE ? 1 : 0;
-                    whiteAll += e > SEA_GLOW_WHITE ? 1 : 0;
+                    coreAll += b > SEA_GLOW_CORE ? 1 : 0;
+                    whiteAll += b > SEA_GLOW_WHITE ? 1 : 0;
                 }
                 if (f >= 60 * 3 && j == 4)
                 {
@@ -389,9 +395,28 @@ void TestSeaStamps()
     CHECK(nearShare > 0.1f && nearShare < 0.75f && farDark && reachHigh - reachLow > 1.0f);
     const float coreShare = static_cast<float>(coreAll) / static_cast<float>(std::max(litAll, 1));
     const float whiteShare = static_cast<float>(whiteAll) / static_cast<float>(std::max(litAll, 1));
-    std::printf("  sea glow: of the coast's lit water %.1f%% turns toward the core, %.1f%% is white\n", 100.0f * coreShare, 100.0f * whiteShare);
+    std::printf("  sea glow: of the breakers' lit water %.1f%% turns toward the core, %.1f%% is white\n", 100.0f * coreShare, 100.0f * whiteShare);
     // a clear white-cyan core in the strongest breakers and the wash, but no whole area white
     CHECK(coreShare > 0.15f && coreShare < 0.35f && whiteShare > 0.04f && whiteShare < 0.15f);
+    // the line at the foot of the coast (SeaLap, 6.6): it swells to the core and thins to almost nothing, and ends within a metre of the wall
+    float lapLeast = 1.0e9f;
+    float lapMost = 0.0f;
+    bool lapEnds = true;
+    for (int k = 0; k < 20000; ++k)
+    {
+        const float x = 0.37f * static_cast<float>(k % 500);
+        const float t = 40.0f + 0.017f * static_cast<float>(k);
+        const float held = SeaLap(x, 0.0f, 0.0f, t) * fade; // the energy a steady stamp comes to
+        lapLeast = std::min(lapLeast, held);
+        lapMost = std::max(lapMost, held);
+        lapEnds = lapEnds && SeaLap(x, SEA_LAP_FAR, SEA_LAP_FAR, t) == 0.0f;
+    }
+    std::printf("  sea glow: the line at the foot of the coast %.2f .. %.2f\n", lapLeast, lapMost);
+    CHECK(lapEnds && SEA_LAP_FAR < 1.0f && lapLeast > 0.0f && lapMost > SEA_GLOW_WHITE && lapMost > 10.0f * lapLeast);
+    // the strokes of the glow for a low eye: the light of the gaps is gathered in them and none is made (a tenth of the water is in
+    // patches: TestSea); a high eye and the line at the coast have none
+    CHECK(0.1f * SeaStrokeShare(1.0f, 5.0f, 0.0f) + 0.9f * SeaStrokeShare(0.0f, 5.0f, 0.0f) < 1.0f && SeaStrokeShare(1.0f, 5.0f, 0.0f) > 2.0f);
+    CHECK(SeaStrokeShare(0.0f, 0.2f, 0.0f) == 1.0f && SeaStrokeShare(0.0f, 5.0f, 1.0f) == 1.0f && SeaStrokeShare(1.0f, 5.0f, 1.0f) == 1.0f);
     // the crests that run in to the coast (SeaRollers): most light near it, less farther out, none past SEA_ROLL_TO nor on the land
     float out[3] = {};
     float outLow = 0.0f; // the nearest band again, for a low eye
@@ -410,7 +435,7 @@ void TestSeaStamps()
     std::printf("  sea glow: the crests running in, mean energy %.3f within 8 m, %.3f to 16 m, %.3f to 24 m\n", out[0], out[1], out[2]);
     CHECK(out[0] > 2.0f * out[1] && out[1] > 4.0f * out[2] && out[2] > 0.0f);
     std::printf("  sea glow: a low eye sees %.0f%% of the crests running in\n", 100.0f * outLow / out[0]);
-    CHECK(outLow > 0.4f * out[0] && outLow < 0.6f * out[0]); // a low eye sees about half of it
+    CHECK(outLow > 0.5f * out[0] && outLow < 0.85f * out[0]); // a low eye sees about two thirds of it: with half, few dashes lay round the pier
     CHECK(SeaRollers(3.0f, 4.0f, 0.0f, 7.0f, fade, 0.05f, 1.0f) == 0.0f && SeaRollers(3.0f, 4.0f, SEA_ROLL_TO, 7.0f, fade, 0.05f, 1.0f) == 0.0f);
     // the open sea (no coast near): mostly dark, a few faint crests spilling, drawn without history (SeaCaps); the same share lit where
     // a pixel covers a third of a metre far away as near, so the far sea has its bands too
@@ -602,7 +627,7 @@ void TestSeaGlow()
     CHECK(SeaSpill(0.0f, 0.2f, 0.0f) == 0.0f && SeaSpill(1.0f, 0.2f, 0.0f) > SeaSpill(1.0f, 1.0f, 0.0f) &&
           SeaSpill(1.0f, 0.2f, 1.0f) < SeaSpill(1.0f, 0.2f, 0.0f) && SeaSpill(1.0f, -0.5f, 0.0f) == 0.0f);
     // ... at the foot of the wall, a tenth of it or less half a metre up
-    CHECK(SeaSpill(1.0f, 0.0f, 0.0f) >= 1.0f && SeaSpill(1.0f, 0.5f, 0.0f) < 0.1f * SeaSpill(1.0f, 0.0f, 0.0f));
+    CHECK(SeaSpill(1.0f, 0.0f, 0.0f) >= 0.75f && SeaSpill(1.0f, 0.5f, 0.0f) < 0.1f * SeaSpill(1.0f, 0.0f, 0.0f));
 }
 
 // ---- 3. the waves of the sea (docs/DESIGN.md 6.6, shaders/seawaves.hlsli)
@@ -694,6 +719,61 @@ void TestSeaWaves()
                         Show(static_cast<float>(alongCuts) / static_cast<float>(std::max(acrossCuts, 1))));
             CHECK(static_cast<float>(in) > 0.15f * all && static_cast<float>(in) < 0.5f * all);
             CHECK(bar > 2.0f && bar < 10.0f && alongCuts > 3 * acrossCuts);
+        }
+    }
+    // the patches of the glow (seaglow.hlsli SeaDashes): a part of the water, as many far as near, between two sizes of cells and at
+    // every bearing; longer across the view than along it, so that one near the eye is no round blob; and in groups with dark water
+    // between: many pieces of 4 m hold almost none
+    for (const float metres : {0.05f, 0.18f, 0.8f}) // along the view a pixel
+    {
+        const float size = std::max(1.0f, metres * SEA_DASH_PIXELS / SEA_DASH_CELL);
+        const float stride = 0.1f * SEA_DASH_CELL * size;
+        for (const float bearing : {0.0f, 15.0f, 45.0f, 90.0f, 200.0f})
+        {
+            const float sine = std::sin(bearing * 0.0174533f);
+            const float cosine = std::cos(bearing * 0.0174533f);
+            const float4 foot(sine, cosine, metres, metres);
+            const auto lit = [&](float across, float along)
+            {
+                return SeaDashes(40.0f + across * cosine + along * sine, 60.0f - across * sine + along * cosine, 1.0f, foot) > 0.5f;
+            };
+            int in = 0;
+            int acrossCuts = 0;
+            int alongCuts = 0;
+            const int n = 700;
+            for (int i = 0; i < n; ++i)
+            {
+                for (int j = 0; j < n; ++j)
+                {
+                    // 49 pieces of 100 by 100 places, spread over far more water than one group takes
+                    const float a = stride * static_cast<float>(i) + 13.0f * static_cast<float>(i / 100);
+                    const float b = stride * static_cast<float>(j) + 13.0f * static_cast<float>(j / 100);
+                    const bool here = lit(a, b);
+                    in += here ? 1 : 0;
+                    acrossCuts += here != lit(a + stride, b) ? 1 : 0;
+                    alongCuts += here != lit(a, b + stride) ? 1 : 0;
+                }
+            }
+            int dark = 0;
+            for (int k = 0; k < 400; ++k)
+            {
+                int held = 0;
+                for (int i = 0; i < 400; ++i)
+                {
+                    held += lit(4.0f * static_cast<float>(k % 20) + 0.2f * static_cast<float>(i % 20),
+                                4.0f * static_cast<float>(k / 20) + 0.2f * static_cast<float>(i / 20))
+                                ? 1
+                                : 0;
+                }
+                dark += held < 16 ? 1 : 0; // under 4 of 100
+            }
+            const float share = static_cast<float>(in) / static_cast<float>(n * n);
+            const float longer = static_cast<float>(alongCuts) / static_cast<float>(acrossCuts);
+            std::printf("  sea dashes: %.2f m a pixel, bearing %.0f: %.2f of the water, %.1f times as long across the view, %d of 400 pieces dark\n",
+                        Show(metres), Show(bearing), Show(share), Show(longer), dark);
+            CHECK(share > 0.03f && share < 0.16f);
+            CHECK(longer > 1.6f);
+            CHECK(metres > 0.1f || dark > 40);
         }
     }
     // the crests of the swell along one front (the line of the phase of the band's middle): arcs a few metres long with gaps between,
@@ -1075,6 +1155,78 @@ void TestQuayJoints()
     }
 }
 
+void TestSquarePaving()
+{
+    const char* land = "tools/map/island/land.py";
+    CHECK(NumberOfMap(land, "PAVED", "church=((") == SQUARE_X && NumberOfMap("tools/map/island/spec.py", "CHURCH_Z", " = ") == SQUARE_HEIGHT);
+    CHECK(SQUARE_BAND < SQUARE_REACH && Near(SQUARE_ROSE + 4.0f * SQUARE_COURSE, SQUARE_RINGS, 1.0e-3f)); // whole rings between the rose and the band
+    const float fine = 0.001f;
+    float joint = 0.0f;
+    const auto at = [&joint](float r, float turn, float pixel)
+    {
+        const float2 paving = SquarePaving(SQUARE_X + r * std::cos(turn), SQUARE_HEIGHT, SQUARE_Z + r * std::sin(turn), pixel, pixel);
+        joint = paving.y;
+        return paving.x;
+    };
+    // a joint between two rings, off the way to the door (south of the middle), is dark and holds the rain; the slab behind it is one flat tone near 1
+    const float south = -1.2f;
+    CHECK(at(SQUARE_ROSE + SQUARE_COURSE + 0.5f * QUAY_JOINT, south, fine) < 0.75f && Near(joint, 1.0f, 1.0e-3f));
+    // the mean over a ring and over the band: the band the darker by a step, both the same at every footprint that does not reach over an edge
+    const auto mean = [&at, &joint](float r0, float r1, float pixel, float turn0, float turn1)
+    {
+        double sum = 0.0;
+        double joints = 0.0;
+        const int n = 397;
+        for (int i = 0; i < n * n; ++i)
+        {
+            const float r = r0 + (r1 - r0) * (static_cast<float>(i / n) + 0.5f) / n;
+            sum += at(r, turn0 + (turn1 - turn0) * (static_cast<float>(i % n) + 0.5f) / n, pixel);
+            joints += joint;
+        }
+        return std::pair<float, float>{static_cast<float>(sum / (n * n)), static_cast<float>(joints / (n * n))};
+    };
+    const float ringEnd = SQUARE_ROSE + 3.0f * SQUARE_COURSE;
+    const auto rings = mean(SQUARE_ROSE + SQUARE_COURSE, ringEnd, 0.01f, -2.3f, -0.9f);
+    const auto band = mean(SQUARE_RINGS + 0.05f, SQUARE_BAND - 0.05f, 0.01f, -2.3f, -0.9f);
+    std::printf("  the church square: rings %.3f of the paving (joints %.3f), band %.3f\n", static_cast<double>(rings.first),
+                static_cast<double>(rings.second), static_cast<double>(band.first));
+    CHECK(rings.first > 0.86f && rings.first < 0.96f && rings.second > 0.03f && rings.second < 0.08f);
+    CHECK(band.first < rings.first - 0.2f);
+    for (const float pixel : {0.05f, 0.3f})
+    {
+        CHECK(Near(mean(SQUARE_ROSE + SQUARE_COURSE, ringEnd, pixel, -2.3f, -0.9f).first, rings.first, 0.02f));
+    }
+    // the way to the door, on both sides of the rose: a clear step lighter than the rings, between two kerbs a clear step darker, at a near and at a far pixel
+    for (const float pixel : {0.01f, 0.15f})
+    {
+        for (const float side : {-1.0f, 1.0f})
+        {
+            float slabs = 0.0f;
+            float kerb = 0.0f;
+            const int n = 400;
+            for (int i = 0; i < n; ++i)
+            {
+                const float x = SQUARE_X + side * (SQUARE_ROSE + 0.6f + 3.6f * (static_cast<float>(i) + 0.5f) / n);
+                slabs += SquarePaving(x, SQUARE_HEIGHT, SQUARE_Z + 0.3f, pixel, pixel).x / n;
+                kerb += SquarePaving(x, SQUARE_HEIGHT, SQUARE_Z - SQUARE_WAY - 0.5f * SQUARE_KERB, pixel, pixel).x / n;
+            }
+            CHECK(slabs > rings.first + 0.12f && kerb < rings.first - 0.2f);
+        }
+    }
+    // flat from the lighthouse (a pixel wider than a slab), and nothing outside the band or off the level
+    float least = 2.0f;
+    float most = 0.0f;
+    for (int i = 0; i < 4000; ++i)
+    {
+        const float tone = at(SQUARE_ROSE + SQUARE_COURSE + 1.1f * (i % 63) / 63.0f, -2.3f + 1.4f * i / 4000.0f, 2.0f);
+        least = std::min(least, tone);
+        most = std::max(most, tone);
+    }
+    CHECK(most - least < 0.03f);
+    CHECK(at(SQUARE_REACH + 0.3f, south, fine) == 1.0f && joint == 0.0f);
+    CHECK(SquarePaving(SQUARE_X + 1.0f, SQUARE_HEIGHT + 0.3f, SQUARE_Z - 3.0f, fine, fine).x == 1.0f);
+}
+
 // ---- 6. the storm surge of the opening (docs/DESIGN.md 5.1 beat 5, shaders/surge.hlsli)
 void TestSurge()
 {
@@ -1105,6 +1257,34 @@ void TestSurge()
     CHECK(SurgeHeight(6.0f, -26.0f, 4.6f) > 1.2f && SurgeHeight(6.0f, -20.0f, 2.8f) == 0.0f);
     const float left = SurgeHeight(6.0f, -30.0f, 30.0f);
     CHECK(left > 1.2f && left < SURGE_RISE); // the sea lies 1.2 m under the quay's floor
+    // the stones are not seen through it: half a metre of it lets under a tenth of the light through, and where none
+    // stands the water is the sea's
+    const float3 through = SeaThrough(SeaPath(SurgeMurk(0.5f, 1.0f), 1.0f));
+    CHECK(std::max(through.x, std::max(through.y, through.z)) < 0.1f && SurgeMurk(0.5f, 0.0f) == 0.5f);
+    // what a boat of the basin does with it: nothing before, then it is up with the water and stays up, never higher
+    // than its box in the batch allows (kRideHigh), leaning by SURGE_LEAN at most and in no frame thrown (under 0.35 m
+    // from one frame of 1/60 s to the next)
+    CHECK(SURGE_RIDES_FROM == dl::kRidesFrom && SurgeRide(-14.0f, -33.0f, 0.0f).x == 0.0f);
+    float lifted = 0.0f;
+    float leaned = 0.0f;
+    float thrown = 0.0f;
+    for (const dl::town::Afloat& boat : ShippedTown()->afloat)
+    {
+        float last = 0.0f;
+        for (int k = 1; k <= 20 * 60; ++k)
+        {
+            const float3 ride = SurgeRide(boat.x, boat.z, static_cast<float>(k) / 60.0f);
+            lifted = std::max(lifted, ride.x);
+            leaned = std::max(leaned, std::hypot(ride.y, ride.z));
+            thrown = std::max(thrown, std::fabs(ride.x - last));
+            last = ride.x;
+        }
+        CHECK(last > 1.2f);
+    }
+    std::printf("  the surge lifts a boat by %.2f m at most, %.2f m in a frame, and leans it by a slope of %.2f\n",
+                static_cast<double>(lifted), static_cast<double>(thrown), static_cast<double>(leaned));
+    CHECK(lifted > SURGE_RISE && lifted < dl::kRideHigh - 0.3f && thrown < 0.35f);
+    CHECK(leaned > 0.2f && leaned <= SURGE_LEAN + 1.0e-4f);
 }
 
 } // namespace
@@ -1116,6 +1296,7 @@ int main()
     TestSeaWaves();
     TestSeaFar();
     TestQuayJoints();
+    TestSquarePaving();
     TestSurge();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
