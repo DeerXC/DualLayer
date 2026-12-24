@@ -30,7 +30,7 @@ void TownSession::LoadTalks()
 
 const stand::Stand* TownSession::PersonInReach(bool free) const
 {
-    if (!free || m_opening || !m_ending.empty() || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
+    if (!free || m_opening || (!m_ending.empty() && m_endPeople != kCalmPeople) || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
         m_scene.Camera().Reach() > 0.0f || m_gpu.models.Switching())
     {
         return nullptr;
@@ -221,7 +221,7 @@ void TownSession::ShowPhoto()
 
 int TownSession::AddPeople(scene::SceneObject* table, int count) const
 {
-    if (!m_ending.empty())
+    if (!m_ending.empty() && m_endPeople != kCalmPeople)
     {
         return count; // the scene has people of its own (AddEnding)
     }

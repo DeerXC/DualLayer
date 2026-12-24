@@ -62,6 +62,11 @@ void TownSession::StartGallery()
 void TownSession::GoOnFromSave()
 {
     m_things.Set(kTinBox, true, m_moments);
+    if (m_scene.Progress().Has("sora"))
+    {
+        StartEnding("ending"); // the photos are white and no evening is left to go to: what is left to play is the ending
+        return;
+    }
     // the names on the church's board are what she does first: until they are copied, a game that goes on is shown the way again
     if (const beats::Sequence* lead = m_beats.Find("first_return"); lead != nullptr && !m_scene.Progress().Has(pages::kCopied))
     {

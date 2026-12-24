@@ -32,7 +32,7 @@ void TownSession::BookKeys(Frame& frame)
     m_book.Update(frame.dt, day);
     if (m_talk.Running() || m_fan.OnScreen())
     {
-        PhotoKeys(frame, q, (on ? 1 : 0) - (back ? 1 : 0));
+        PhotoKeys(frame, q && m_ending.empty(), (on ? 1 : 0) - (back ? 1 : 0));
         return;
     }
     if (!m_book.IsOpen())

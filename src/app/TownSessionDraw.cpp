@@ -248,7 +248,7 @@ void TownSession::Render(const Frame& frame)
             if (m_talk.Running())
             {
                 // E goes on with the talk, and the line is all there is to read; Q, and E over the raised photos, are told until done once
-                prompt = m_photosRaised || m_fan.OnScreen() ? prompt::Shown{}
+                prompt = m_photosRaised || m_fan.OnScreen() || !m_ending.empty() ? prompt::Shown{}
                                                               : prompt::Shown{prompt::Kind::Photos, 1.0f};
             }
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;

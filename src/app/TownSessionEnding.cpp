@@ -2,7 +2,8 @@
 // 5.4, 5.5). The steps are the rows `finale` and `ending` of data/beats.tsv, their places, shots and people the rows of
 // data/ending.tsv (scene/BeatPlaces.h); here is what each step does to the town.
 // Way in:  E at the studio's door in the evening, once the three threads are done (scene/Sight.h FinaleOpen).
-// Kept:    the flag `sora` is set as the ending begins and the game is saved there: an ending left half way counts as seen.
+// Kept:    the flag `sora` is set as the ending begins and the game is saved there: from then on the save goes on
+//          with the ending, from its beginning.
 // The last photo is the picture on the screen as the shutter is pressed: written beside the save, then shown as a card whose
 // picture comes up from the bare paper. WHY a file: the overlay draws a picture by its path already, and the player keeps it.
 #include "app/TownSession.h"

@@ -35,14 +35,12 @@ figure	crowd_b	-47.45 24.42 2.8	270	song
 figure	crowd_c	-45.6 24.42 2.9	270	song
 figure	crowd_d	-44.4 24.42 6	270	song
 
-# 4: the calm: she walks from the foot of the lighthouse; the people stand on the square and look at the sea
+# 4: the calm: she walks from the foot of the lighthouse; the people stand on the square and look at the sea.
+# Who has a line there is a row of data/stands.tsv with the flag sora, and talks as in the rest of the game (data/talk.tsv)
 stand	lighthouse_door	5 39 14	240 0	
 figure	sora	-1.2 58.4 12.2	120	calm
-figure	teru	-34.6 24.6 -0.6	190	calm
-figure	kochi	-33.2 24.6 -0.9	185	calm
-figure	gou	-38.6 24.6 0	185	calm
 figure	crowd_a	-31.4 24.6 -1	200	calm
-figure	crowd_b	-30.4 24.6 -0.4	210	calm
+figure	crowd_b	-30.8 24.6 -0.5	210	calm
 figure	crowd_c	-40.2 24.6 -0.4	170	calm
 
 # 5: the gallery: the last photo, the two sisters and the glowing sea

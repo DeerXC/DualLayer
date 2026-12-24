@@ -328,6 +328,7 @@ class TownSession
     bool m_opening = false;       ///< beats 0 to 7 play: no moment of the Day is on the screen, no book, no camera
     beats::BeatPlaces m_endPlaces; ///< data/ending.tsv
     std::string m_ending;         ///< the sequence that plays, "finale" or "ending"; empty: neither
+    static constexpr const char* kCalmPeople = "calm"; ///< the group with which the people of data/stands.tsv stand and talk again (5.5)
     std::string m_endPeople;      ///< the group of data/ending.tsv that is seen
     float m_whiteFor = -1.0f;     ///< UNITS: seconds since the photos began to turn white; negative: they are not shown
     bool m_lampLit = false;       ///< the lamp of the lighthouse burns

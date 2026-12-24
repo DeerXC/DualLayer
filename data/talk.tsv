@@ -4,6 +4,12 @@
 # bakes the glyphs of the lines; tests/test_talk.cpp checks every name, every flag a talk waits on and every glyph.
 # A start for the author's text: the lines DESIGN quotes.
 
+# the calm of the ending (5.5): one line of each main character on the square; the gaps are the author's
+calm.suzu	suzu	night	flag:sora		suzu	smile	聴いてくれた？
+calm.teru	teru	night	flag:sora		teru		？
+calm.kochi	kochi	night	flag:sora		kochi		？
+calm.gou	gou	night	flag:sora		gou		？
+
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each.
 secret.noon	*	noon	first		nagi		ソラには内緒にしてて
