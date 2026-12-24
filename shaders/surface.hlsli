@@ -116,6 +116,60 @@ float3 FilmLamps(float3 p, float3 n, float3 v)
     return RainFilmLimit(LeanToHue(sum, lampLight.rgb, 1.0) * RAIN_FILM_LAMP) * RainFilmGrain(p.x, p.z, length(eye - p) * gradeMoment.z / max(v.y, 0.02));
 }
 
+// What the contact shadow under the feet of the traveller and of the other people (6.7) leaves of the light at a point: the sun, the sky and the lamps are taken by one amount, so
+// what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was.
+float ContactLeft(Surface s, float3 l)
+{
+    const float3 lightFlat = float3(-l.x, 0.0, -l.z);
+    const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
+    float left = 1.0 - ContactShade(s.position - contact.xyz, s.normal.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
+    [loop]
+    for (int i = 0; i < CONTACT_OTHERS && contactOthers[i].w > 0.0; ++i)
+    {
+        // the darkest one counts, not their product: two people close together stand on one shadow
+        left = min(left, 1.0 - ContactShade(s.position - contactOthers[i].xyz, s.normal.y, away, contactOthers[i].w, contactShape.x, contactShape.y,
+                                            contactShape.z, contactShape.w));
+    }
+    return left;
+}
+
+// What is left of the sun or the moon at a point: the shadow and the clouds, then a part of the occlusion, the cover over the ground and the contact
+// shadow (`left`, ContactLeft). `diffuse` the cosine to the light, `cloud` how much a cloud takes, `view` the debug view (1: no shadow, no clouds).
+float SunLeft(Surface s, float3 l, float diffuse, float cloud, int view, float left)
+{
+    float sun = 1.0;
+    if (view != 1)
+    {
+        sun = ShadowAt(s.position, s.normal, diffuse) * CloudShade(s.position, l, time, cloud);
+    }
+    sun *= lerp(1.0, s.occlusion, styleArt.x);
+    sun *= lerp(1.0, COVER_MOON, saturate(s.normal.y) * (1.0 - s.open));
+    sun *= left;
+    return sun;
+}
+
+// A glass that is not lit mirrors the sky of the moment (6.12) over its own light `shaded`: the sky on the mirrored ray, held a little over the horizon
+// (the street it would mirror below is about as dark as the room behind), in the shade of what overhangs it. On the clear night it is held as high as the
+// fog reads the sky (fog_sky): the band over the horizon is brighter than the walls, and a dark window in it would look lit; and a part of its
+// colour is lost to the eye, as a stone's is (NightBlue).
+float3 GlassShade(Surface s, float3 v, float3 shaded)
+{
+    const float3 mirrored = reflect(-v, s.normal);
+    const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15 + cloudRim.w), mirrored.z)), 1.0) * s.occlusion;
+    const float dim = dot(sky, float3(0.2126, 0.7152, 0.0722));
+    return lerp(GlassMirror(shaded, lerp(sky, dim, nightBlue.w), saturate(dot(s.normal, v))), shaded, saturate(s.glow));
+}
+
+// The film of water `film` (0 .. 1) on level stone, over its light `shaded`: the stone darker, over it the sky in the way the eye meets it there (the map
+// of the sky at a level that blurs it as wet stone does) and the streaks of the lamps. `left`: ContactLeft.
+float3 FilmShade(Surface s, float3 v, float3 shaded, float film, float left)
+{
+    const float3 r = reflect(-v, s.normal);
+    const float3 sky = skyMap.SampleLevel(skyMapSampler, SkyMapUv(float3(r.x, max(r.y, 0.02), r.z)), 3.0).rgb * (left * s.occlusion);
+    const float mirror = film * RainFilmMirror(dot(s.normal, v));
+    return lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, s.normal, v) * (mirror * s.occlusion);
+}
+
 // The light the surface sends to the eye, before the air (ThroughAir). `sun`: what the shadow, the clouds and the contact shadow leave of the sun there. The debug
 // views of gradeParams.z leave a light out (1 the shadow, 2 the lamps) or keep only the lamps (4).
 float3 SurfaceShade(Surface s, out float sun)
@@ -141,58 +195,27 @@ float3 SurfaceShade(Surface s, out float sun)
     const float sheenEnd = max(s.ndlWidth, 1.0e-4);
     const float lobe = pow(saturate(dot(n, h)), max(RainSheenPower(s.power, wetness), 1.0)) * RainSheenStrength(s.shine, wetness);
     const float shine = RainSheenLimit(lobe, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd) * s.wet;
-    // the shadow of the sun or the moon and of the clouds, and the lamps of the moment
     const int view = (int)(gradeParams.z + 0.5);
-    sun = 1.0;
-    if (view != 1)
-    {
-        sun = ShadowAt(s.position, n, diffuse) * CloudShade(s.position, l, time, style.cloud);
-    }
-    sun *= lerp(1.0, s.occlusion, styleArt.x);
-    sun *= lerp(1.0, COVER_MOON, saturate(n.y) * (1.0 - s.open));
-    // the contact shadow under the traveller's feet (6.7): the sun, the sky and the lamps are taken by one amount, so
-    // what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was
-    const float3 lightFlat = float3(-l.x, 0.0, -l.z);
-    const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
-    float open = 1.0 - ContactShade(s.position - contact.xyz, n.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
-    [loop]
-    for (int i = 0; i < CONTACT_OTHERS && contactOthers[i].w > 0.0; ++i)
-    {
-        // the darkest one counts, not their product: two people close together stand on one shadow
-        open = min(open, 1.0 - ContactShade(s.position - contactOthers[i].xyz, n.y, away, contactOthers[i].w, contactShape.x, contactShape.y,
-                                            contactShape.z, contactShape.w));
-    }
-    sun *= open;
+    const float left = ContactLeft(s, l);
+    sun = SunLeft(s, l, diffuse, style.cloud, view, left);
     float film = wetness > 0.0 ? RainFilm(s.position.x, s.position.z, n.y, wetness) * s.wet : 0.0;
     if (film > 0.0)
     {
         film = lerp(film, wetness, QUAY_JOINT_WATER * s.joint); // a joint lies a little lower than its slabs, so more of the rain stands in it
     }
     LampSum lamps = LampsAt(s.position, n, v, albedo, s.shine, s.power);
-    lamps.diffuse *= s.occlusion * open;
-    skyLight *= open;
+    lamps.diffuse *= s.occlusion * left;
+    skyLight *= left;
     // glow: light of its own (a lamp, a hint, an orb), the same on every side
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, s.glow, lamps.diffuse, lamps.specular, s.rim, style);
-    // a glass that is not lit mirrors the sky of the moment (6.12): the sky on the mirrored ray, held a little over the horizon (the street
-    // it would mirror below is about as dark as the room behind), in the shade of what overhangs it. On the clear night it is held as high as the
-    // fog reads the sky (fog_sky): the band over the horizon is brighter than the walls, and a dark window in it would look lit; and a part of its
-    // colour is lost to the eye, as a stone's is (NightBlue)
     if (s.glass)
     {
-        const float3 mirrored = reflect(-v, n);
-        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15 + cloudRim.w), mirrored.z)), 1.0) * s.occlusion;
-        const float dim = dot(sky, float3(0.2126, 0.7152, 0.0722));
-        shaded = lerp(GlassMirror(shaded, lerp(sky, dim, nightBlue.w), saturate(dot(n, v))), shaded, saturate(s.glow));
+        shaded = GlassShade(s, v, shaded);
     }
-    shaded += RainReflect(skyZenith.rgb * (open * s.occlusion), wetness) * s.wet; // the sky as drawn, where the face sees it
+    shaded += RainReflect(skyZenith.rgb * (left * s.occlusion), wetness) * s.wet; // the sky as drawn, where the face sees it
     if (film > 0.0)
     {
-        // the film of water on level stone: the stone darker, over it the sky in the way the eye meets it there (the map of the sky at a level
-        // that blurs it as wet stone does) and the streaks of the lamps
-        const float3 r = reflect(-v, n);
-        const float3 sky = skyMap.SampleLevel(skyMapSampler, SkyMapUv(float3(r.x, max(r.y, 0.02), r.z)), 3.0).rgb * (open * s.occlusion);
-        const float mirror = film * RainFilmMirror(dot(n, v));
-        shaded = lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, n, v) * (mirror * s.occlusion);
+        shaded = FilmShade(s, v, shaded, film, left);
     }
     // bare stone in the dim light of the clear night turns blue, away from the lamps (6.11)
     shaded = NightBlue(shaded * gradeParams.x, nightBlue.rgb, skyFlat.w, nightBlue.w * (1.0 - lamps.used) * (1.0 - own)) / gradeParams.x;
