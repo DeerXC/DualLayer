@@ -2,8 +2,8 @@
 generator's ground, which stays the collider and the drawn base. Every measure is the plan's (land.PAVED, spec.SQUARE_Z, spec.ORCHARD).
 
 The paving lies a hair over the square's floor (PAVE_LIFT: the body stands at the floor, its feet 1.5 cm in the stone, which does not show), large slabs
-in courses along the square with joints of mortar between them, and a band of paler stone from the sea stair to the hall's arch: the axis the
-player arrives on. The orchard's terraces are the plan's solids (roofs.orchard, kept as the collider) with faces of dry stone, courses of uneven
+in courses along the square with joints of mortar between them, a border of long dark slabs with a gutter inside it, and a band of paler stone from the
+sea stair to the hall's arch: the axis the player arrives on. Without the border the floor ran evenly to every wall and read as unfinished. The orchard's terraces are the plan's solids (roofs.orchard, kept as the collider) with faces of dry stone, courses of uneven
 stones a little proud of each other, and a top of earth.
 
 B (twelve years on): the stone greyer and darker in the rain, slabs gone (the mortar bed shows) and some tilted; the terraces' earth gone
@@ -21,9 +21,15 @@ from island import land, palette, spec
 PAVE_LIFT = 0.015                  # the top of a slab over the square's floor: the lip at its edge no taller than a joint
 SLAB = (0.9, 0.6, 0.05)            # a slab: along the square, across it, its thickness
 JOINT = 0.025                      # the gap of mortar between two slabs
-PAVING = ((0.70, 0.67, 0.61), (0.66, 0.63, 0.58), (0.74, 0.70, 0.63))      # the tones of the slabs: a warm grey limestone
-AXIS = (0.82, 0.78, 0.69)          # the paler band from the sea stair to the arch
+PAVING = ((0.69, 0.66, 0.60), (0.62, 0.59, 0.54), (0.75, 0.71, 0.63))      # the tones of the slabs: a warm grey limestone
+AXIS = (0.80, 0.755, 0.655)          # the paler band from the sea stair to the arch
 AXIS_W = 1.8                       # its width
+BORDER = ((0.47, 0.47, 0.47), (0.43, 0.43, 0.44))      # the course of long slabs round the square, open where the pale band goes through it: a dark grey, since
+                                                       # a brown one read as a strip of bare sand
+BORDER_SLAB = (1.35, 0.45)         # one of them: along the side, across it
+GUTTER = 0.09                      # the open line between the border and the field, where the rain runs
+BED = (0.27, 0.26, 0.26)           # what shows in it and in the joints of the border: a bed a hair over the drawn ground (BED_LIFT), whose sand colour stood there before
+BED_LIFT = 0.005
 MORTAR = (0.44, 0.41, 0.37)
 DRY = ((0.66, 0.62, 0.55), (0.58, 0.55, 0.50), (0.72, 0.67, 0.58), (0.52, 0.49, 0.45))   # the stones of a dry wall
 GRASS = tuple(int(palette.GROUND["grass"][k:k + 2], 16) / 255 for k in (1, 3, 5))
@@ -40,6 +46,8 @@ def materials(moment):
     def of(colour):
         return colour if moment == "A" else greyer(colour)
     M = {"mortar": kit.flat("stone_mortar_" + moment, of(MORTAR)), "axis": kit.flat("stone_axis_" + moment, of(AXIS)),
+         "border0": kit.flat("stone_border0_" + moment, of(BORDER[0])), "border1": kit.flat("stone_border1_" + moment, of(BORDER[1])),
+         "bed": kit.flat("stone_bed_" + moment, of(BED)),
          "grass": kit.flat("stone_orchard_top_" + moment, GRASS)}
     for k, c in enumerate(PAVING):
         M["pave%d" % k] = kit.flat("stone_pave%d_%s" % (k, moment), of(c))
@@ -60,28 +68,49 @@ def square(moment):
     rng = random.Random(83)
     for xa, xb, ya in ((x0, cut0, y0), (cut0, cut1, cut_y), (cut1, x1, y0)):
         b.box(M["mortar"], xa, xb, ya, y1, z - SLAB[2] - 0.01, z - SLAB[2] + 0.005)
-    sx, sy = SLAB[0], SLAB[1]
-    rows = int((y1 - y0) / sy)
-    for r in range(rows):
-        ya0, yb = y0 + r * sy, y0 + (r + 1) * sy
-        shift = (r % 2) * sx / 2                                          # a running bond
-        x = x0 - shift
-        while x < x1 - 1e-3:
-            xa, xb = max(x, x0), min(x + sx, x1)
-            x += sx
-            if xb - xa < 0.15:
-                continue
-            ya = max(ya0, cut_y) if xb > cut0 and xa < cut1 else ya0
-            on_axis = abs(0.5 * (xa + xb) - hall_x) < AXIS_W / 2
-            if moment == "B" and not on_axis and rng.random() < 0.07:
-                continue                                                 # a slab gone: the mortar bed shows
-            mat = M["axis"] if on_axis else M["pave%d" % rng.randrange(len(PAVING))]
-            top = z + rng.uniform(-0.008, 0.004)
-            if moment == "B" and rng.random() < 0.06:                     # a slab lifted on one edge
-                c = Matrix.Translation((0.5 * (xa + xb), 0.5 * (ya + yb), top - SLAB[2] / 2 + 0.03)) @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 4, "X")
-                b.cube(mat, c, (xb - xa - JOINT, yb - ya - JOINT, SLAB[2]))
-                continue
-            b.box(mat, xa + JOINT / 2, xb - JOINT / 2, ya + JOINT / 2, yb - JOINT / 2, top - SLAB[2], top)
+
+    def slab(mat, xa, xb, ya, yb):
+        top = z + rng.uniform(-0.004, 0.004)
+        b.box(mat, xa + JOINT / 2, xb - JOINT / 2, ya + JOINT / 2, yb - JOINT / 2, top - SLAB[2], top)
+
+    ax0, ax1 = hall_x - AXIS_W / 2, hall_x + AXIS_W / 2
+    long, deep = BORDER_SLAB
+    inner = cut_y + deep                                                                         # the south side steps back before the sea stair; its inner line is one
+    south = [(xa, xb, ya, inner) for xa, xb, ya in ((x0, cut0, y0), (cut0, ax0, cut_y), (ax1, cut1, cut_y), (cut1, x1, y0))]
+    for xa, xb, ya, yb in south + [(x0, ax0, y1 - deep, y1), (ax1, x1, y1 - deep, y1)]:          # the border: south and north, then the ends
+        b.box(M["bed"], xa, xb, ya - (GUTTER if yb == y1 else 0.0), yb + (0.0 if yb == y1 else GUTTER), z - SLAB[2], spec.SQUARE_Z + BED_LIFT)
+        n = max(1, round((xb - xa) / long))
+        for k in range(n):
+            slab(M["border%d" % rng.randrange(2)], xa + (xb - xa) * k / n, xa + (xb - xa) * (k + 1) / n, ya, yb)
+    for xa in (x0, x1 - deep):
+        gut = GUTTER if xa == x0 else -GUTTER
+        b.box(M["bed"], min(xa, xa + gut), max(xa + deep, xa + deep + gut), y0, y1, z - SLAB[2], spec.SQUARE_Z + BED_LIFT)
+        n = round((y1 - deep - inner) / long)
+        step = (y1 - deep - inner) / n
+        for k in range(n):
+            slab(M["border%d" % rng.randrange(2)], xa, xa + deep, inner + k * step, inner + (k + 1) * step)
+    rows = round((y1 - cut_y) / SLAB[1])
+    for r in range(rows):                                                                        # the axis, two slabs wide, through the border
+        for xa in (ax0, hall_x):
+            slab(M["axis"], xa, xa + AXIS_W / 2, cut_y + (y1 - cut_y) * r / rows, cut_y + (y1 - cut_y) * (r + 1) / rows)
+    fy0, fy1 = inner + GUTTER, y1 - deep - GUTTER
+    rows = round((fy1 - fy0) / SLAB[1])
+    sx, sy = SLAB[0], (fy1 - fy0) / rows
+    for fx0, fx1 in ((x0 + deep + GUTTER, ax0), (ax1, x1 - deep - GUTTER)):                      # the field on both sides of it
+        for r in range(rows):
+            x = fx0 - (r % 2) * sx / 2                                                           # a running bond
+            while x < fx1 - 1e-3:
+                xa, xb = max(x, fx0), min(x + sx, fx1)
+                x += sx
+                if xb - xa < 0.15 or (moment == "B" and rng.random() < 0.07):                    # in B a slab gone: the mortar bed shows
+                    continue
+                ya, yb = fy0 + r * sy, fy0 + (r + 1) * sy
+                mat = M["pave%d" % rng.randrange(len(PAVING))]
+                if moment == "B" and rng.random() < 0.06:                                        # a slab lifted on one edge
+                    c = Matrix.Translation((0.5 * (xa + xb), 0.5 * (ya + yb), z - SLAB[2] / 2 + 0.03)) @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 4, "X")
+                    b.cube(mat, c, (xb - xa - JOINT, yb - ya - JOINT, SLAB[2]))
+                    continue
+                slab(mat, xa, xb, ya, yb)
     b.objects("square_" + moment, moment=moment)
 
 
