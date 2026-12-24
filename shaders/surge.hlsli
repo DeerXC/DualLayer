@@ -23,6 +23,8 @@
 #define SURGE_FOAM_NEXT 0.5f // ... and this much of its foam
 #define SURGE_APART 15.0f  // from one crest to the next
 #define SURGE_CRESTS 3
+// How much more light a metre of it takes than one of the still sea: sand and torn weed, which hide the stones.
+#define SURGE_MURK 30.0f
 #define SURGE_HULL 1.6f    // from the middle of a boat to where the water that carries it is read
 #define SURGE_LEAN 0.4f    // the steepest a boat leans: 22 degrees
 // KEEP IN SYNC: kRidesFrom in src/render/StaticBatch.h: the vertex of a boat has x of its middle and this in uv.x
@@ -79,6 +81,14 @@ float2 SurgeSlope(float x, float z, float t)
     const float e = 0.25f;
     const float here = SurgeHeight(x, z, t);
     return float2((SurgeHeight(x + e, z, t) - here) / e, (SurgeHeight(x, z + e, t) - here) / e);
+}
+
+// The metres of the still sea that `depth` metres of water count for where the surge stands `high` over it
+// (reflect.hlsli SeaUp). WHY: the clear water of the harbour showed the stones under the surge, and the pale coping, a
+// metre wide, stood in it as a band with hard edges.
+float SurgeMurk(float depth, float high)
+{
+    return depth * (1.0f + SURGE_MURK * saturate(high));
 }
 
 // How the surge carries a boat whose middle floats at (x, z): x the metres it is lifted, y and z the slopes it leans by

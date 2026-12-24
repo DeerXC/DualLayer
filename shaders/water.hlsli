@@ -359,11 +359,13 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
     // its place at rest (VSMain), the depth of the water from the copy of the depth under it (the distance along the view
     // turned into metres straight down; nothing behind it, the far plane: no bed), the foam of the shore, then SeaShade
     const float2 rest = input.colourUv;
+    const float surge = SurgeHeight(rest.x, rest.y, seaEnergy.z);
     SeaShore shore;
     shore.coast = SeaCoastAt(rest);
     const float behind = SceneDepthAt(pixel);
     shore.depth = behind >= SSR_FAR * 0.999 ? SEA_NO_BED
                                               : (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
+    shore.depth = SurgeMurk(shore.depth, surge);
     shore.bed = sceneColour.Load(int3(pixel, 0)).rgb;
     shore.foam = 0.0;
     if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) <= 0.0)
@@ -377,7 +379,7 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
         {
             const float crest = SeaCrests(rest.x, rest.y, shore.coast.w, time, seaParams.y, seaParams.z, seaParams.w, viewPixel * length(p - eye));
             const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, shore.coast.w));
-            const float dry = 1.0 - saturate(SurgeHeight(rest.x, rest.y, seaEnergy.z)); // the line of the old coast lies under the surge
+            const float dry = 1.0 - saturate(surge); // the line of the old coast lies under the surge
             shore.foam = max(shore.foam, dry * SEA_COAST_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
         }
     }
