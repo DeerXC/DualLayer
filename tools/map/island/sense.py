@@ -31,9 +31,10 @@ RULES = dict(
     sample=0.1,                  # the points on a triangle that stand for it are this far apart
     cell=0.2,                    # the grid that finds which pieces may touch
     line=dict(long=2.5, thin=5.0, end=1.0, head=1.8),      # a line: longer than `long`, `thin` times longer than wide; an end is its last `end` (a rail may run that far past its last post); it clears `head` over a way
-                                                           # (the nets of the lanes are ducked under, by the table of finds: a head, not a door's height)
+                                                           # (a head, not a door's height; what is no line keeps `view`)
     loose=('wood', 'cloth', 'foliage', 'flower', 'debris', 'paper', 'crate', 'rope', 'plank', 'box', 'pot', 'slats'),   # the roles of what is put down, not built
     light=('cloth', 'iron', 'rope', 'lit', 'net'),          # the roles a line is made of
+    view=(1.0, 2.6),             # what hangs over a way between these heights stands between the eye that follows a body and the body: the eye's ray is stopped by colliders, not by what is only drawn
     small=4.0,                   # a loose thing is no larger than this across
     buried=0.05,                 # in a wall: behind the line of the wall by this much
     roof=0.3,                    # on a roof: this far under the eave of the house it stands over, or higher
@@ -351,6 +352,31 @@ def hung_lines(tw, ways):
     return out
 
 
+def low_over_ways(tw, ways):
+    """Rule `view`: what hangs lower over a way than the camera that follows a body: (x, y, z of its lowest point over the way, its height over it, the size, the roles)."""
+    lo, hi = tw.rules['view']
+    p = tw.pts
+    height = np.full(len(p), np.inf)                                       # of each drawn point over the way under it
+    for w in ways:
+        line, z = np.asarray(w['p'], float), np.asarray(w['z'], float)
+        near = np.flatnonzero(((p[:, :2] > line.min(0) - w['w']) & (p[:, :2] < line.max(0) + w['w'])).all(1))
+        d, i = cKDTree(line).query(p[near, :2])
+        over = d < w['w'] / 2
+        dz = p[near[over], 2] - z[i[over]]
+        dz[dz < 0.0] = np.inf                                              # under the way: another floor
+        height[near[over]] = np.minimum(height[near[over]], dz)
+    least = np.full(tw.n, np.inf); np.minimum.at(least, tw.pt_piece, height)
+    hang = [k for k in range(1, tw.n) if lo < least[k] < hi and not tw.grounded[k]]
+    standing = {k for k in range(1, tw.n) if least[k] <= lo}               # a stall, a post: what stands on the way is walked round
+    out = []
+    for g in tw.groups(hang):
+        if any(other in standing for k in g for other, _at in tw.near.get(k, ())):
+            continue
+        x, y, z, size, roles, _tris = tw.describe(g)
+        out.append((x, y, z, float(min(least[k] for k in g)), size, roles))
+    return out
+
+
 def flights(t, blds, plan, drawn_by_art=()):
     """Rule `steps`: for every flight of the plan that the generator draws (edges.plan_stairs_walls; `drawn_by_art`: the ways whose flight is a piece of
     art, judged in its pictures) what breaks the rule, as (way, treads, length, rise, findings). It measures the treads that are drawn (blocks.flight_treads)."""
@@ -399,7 +425,7 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
     """The findings of the five rules, as lines of text, and their number by kind (GATE). The rules `stands`, `seen` and `hangs` are
     asked of each moment that is played on its own (checks.MOMENTS): a prop of one moment does not carry a prop of another. A finding of several
     moments is told once, with the moments it is found in."""
-    out, count = [], dict(air=0, roof=0, wall=0, line=0, steps=0, floor=0)
+    out, count = [], dict(air=0, roof=0, wall=0, line=0, steps=0, floor=0, view=0)
     found = {}                                                             # (kind, line) -> the moments it is found in
     for moment, state in MOMENTS:
         tw = Town(town, sea, t['Hc'], state)
@@ -420,11 +446,14 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
                 found.setdefault(('line', '    %7.1f %7.1f %6.1f  %4.1f m long%s%s  (%s)' % (
                     x, y, z, length, ', free at ' + ' and '.join(str(tuple(float(v) for v in f)) for f in free) if free else '',
                     ', %.2f m over a way' % head if head is not None and head < tw.rules['line']['head'] else '', named(x, y, t['finds']))), []).append(moment)
+        for x, y, z, high, size, roles in sorted(low_over_ways(tw, t["ways"])):
+            found.setdefault(('view', '    %7.1f %7.1f %6.1f  %4.2f m over a way, %4.1f m across, of %s  (%s)' % (x, y, z, high, size, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
         for name, share, high in over_a_floor(tw.tri, tw.role, entered_rooms()):
             found.setdefault(('floor', '    %-13s %3d%% of its floor, up to %.2f m over it' % (name, round(100 * share), high)), []).append(moment)
     for kind, title in (('air', 'stands: %d groups of pieces in the air'), ('roof', 'stands: %d loose things on a roof'),
                         ('wall', 'seen: %d loose things inside a wall'),
                         ('line', 'hangs: %d lines with a free end or under a head'),
+                        ('view', 'view: %d things hang over a way under the eye that follows a body'),
                         ('floor', 'floors: %d rooms with a layer over their floor')):
         lines = [(line, moments) for (k, line), moments in found.items() if k == kind]
         count[kind] = len(lines)

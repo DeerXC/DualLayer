@@ -209,7 +209,7 @@ def washing_line(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
 
 
 def nets_hung(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
-    """Nets hung to dry across a lane: two curtains a body ducks under, each tied to a hook on a wall or to a post where there is none (`ends`, span_ends)."""
+    """Nets hung to dry across a lane: two nets over the head of a body and of the camera that follows it, each tied to a hook on a wall or to a post where there is none (`ends`, span_ends)."""
     if ends is None:
         return
     (ax_, ay_, nx1, ny1, p1), (bx_, by_, nx2, ny2, p2) = ends
@@ -223,8 +223,8 @@ def nets_hung(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
         bx2, by2 = bx_ + sx * off, by_ + sy * off
         line_end(mesh, (ax2, ay2, nx1, ny1, p1), h, floor_at)
         line_end(mesh, (bx2, by2, nx2, ny2, p2), h, floor_at)
-        with mesh.part('cloth', False):
-            mesh.quad((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h - 0.65), (ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h - 0.65), (0.58, 0.52, 0.42))
+        a, b = np.array((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1)), np.array((bx2 + nx2 * 0.1, by2 + ny2 * 0.1))
+        G.net(G.At(mesh, (*(0.5 * (a + b)), h), math.atan2(b[1] - a[1], b[0] - a[0])), float(np.hypot(*(b - a))), 0.6, 0.0, 0.12, floats=7)
 
 
 def paper_lanterns(mesh, x, y, z, rng, **_):

@@ -485,7 +485,7 @@ FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), bulb=dict(x=(-19.0, 42.0), ste
 # height `at` over the floor where the prop meets its wall (hooks_row: its own `up`; a shrine: its top); `low`: how far over the floor a low wall is looked for under a prop (and under the floor: the top of a wall, on which it then stands `in` m back from the face),
 # a prop
 # that stands on a pier of its own (scenes.PIER); `span`: how long a hung line is when the table does not say
-HANG = dict(out=0.5, reach=1.0, low=0.3, span=2.8, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87, washing_line=2.3, nets_hung=2.5))
+HANG = dict(out=0.5, reach=1.0, low=0.3, span=2.8, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87, washing_line=2.3, nets_hung=3.35))
 FIND_REACH = 0.3                   # a prop is put on the drawn floor within this of the height of what holds it (finds.settle): over it, it finds no floor and the build stops
 SCENE_FLOOR = dict(below=1.6, above=1.0)   # the floor under another point of a scene on a slope (scenes.dress floor_at): within this under and over the floor of the scene
 MOLE_WIDTH = 3.6

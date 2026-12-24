@@ -90,5 +90,18 @@ class Stands(unittest.TestCase):
         self.assertEqual(self.air([boat]), [])
 
 
+class View(unittest.TestCase):
+    def test_what_hangs_low_over_a_way_is_found(self):
+        """A sheet between the head of a body and the eye that follows it; one over that eye, one beside the way and a stall that stands on it are none."""
+        z = spec.WATER_Z + 5.0
+        H = np.full(T.GX.shape, z)
+        way = dict(p=np.stack([np.linspace(0, 10, 41), np.zeros(41)], 1), z=np.full(41, z), w=2.0)
+        sheet, high, beside = box(2.0, 0.0, z + 2.0, 0.5, 1.0, 0.4), box(4.0, 0.0, z + 2.8, 0.5, 1.0, 0.4), box(6.0, 4.0, z + 2.0, 0.5, 1.0, 0.4)
+        stall, roof = box(8.0, 0.0, z, 0.5, 0.5, 2.2), box(8.0, 0.0, z + 2.2, 0.9, 0.9, 0.1)
+        found = sense.low_over_ways(sense.Town(town([sheet, high, beside, stall, roof]), spec.WATER_Z, H, dlt.EVENING), [way])
+        self.assertEqual(len(found), 1)
+        self.assertAlmostEqual(found[0][3], 2.0, places=2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -104,7 +104,7 @@ def harbour():
     a(F('crane', 'landmark', 38.4, -27.4, 'AB', 'the crane of the slipway'))
     a(F('east stair cat', 'story', 42.0, -23.4, 'AB', 'the lamp at the foot of the east stair: a cat on the step (A); its saucer (B)', prop='cat_saucer'))
     # ---- the warehouse lane
-    a(F('lane nets', 'story', -11.8, -11.08, 'A', "nets hung across the lane from wall to wall, drying: the way ducks under them", prop='nets_hung', span=3.0))
+    a(F('lane nets', 'story', -11.8, -11.08, 'A', "nets hung across the lane from wall to wall, drying: the way runs under them", prop='nets_hung', span=3.0))
     a(F('warehouse doors', 'story', 40.0, -9.3, 'AB', 'barrels of the fair (A); the doors burst by the sea, salt on the stone (B)', prop='barrels'))
     a(F('mule trough', 'story', -13.0, -11.6, 'AB', 'a trough and a ring for the mules: the mule road begins', prop='trough', against_wall=True))
     return f
@@ -177,7 +177,7 @@ def summit():
     a(F('well court', 'story', 8.6, 27.6, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
     a(F('well woman', 'person', 10.0, 28.5, 'A', 'a woman at the well, filling a jar for the night', prop='person', coat='woman', facing=4.1, read='THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.', district=d))
     a(F('well bench', 'story', 7.2, 27.9, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
-    a(F('arch washing', 'story', -17.0, -10.9, 'A', 'nets hung across the mule road below the bend, from wall to wall, to duck under', prop='nets_hung', span=3.0, district=d))
+    a(F('arch washing', 'story', -17.0, -10.9, 'A', 'nets hung across the mule road below the bend, from wall to wall, over the way', prop='nets_hung', span=3.0, district=d))
     a(F('keeper bench', 'story', -13.7, 26.2, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))
     a(F('north landing view', 'view', 4.3, 49.5, 'AB', 'the north landing: the whole north cliff in one view, the sea beyond', district=d))
     return f

@@ -254,6 +254,10 @@ def base_course(b, mat, u0, u1, out, foot, top, gaps=()):
         b.box(mat, at, u1, -out, 0.0, foot, top)
 
 
+# UNITS: metres over the sea: the height a wall lamp of the quay is given (the shade ends 0.85 under it): its shade hangs over the camera that follows a body along the front
+LAMP_Z = spec.QUAY_Z + 3.55
+
+
 def wall_lamp(b, M, u, g):
     """A lantern on an iron arm over a door, its foot at g - 0.5 on the wall."""
     b.tube(M["iron"], (u, -0.02, g - 0.5), (u, -0.6, g - 0.4), 0.02)
