@@ -71,6 +71,7 @@
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 #include "scene/Walk.h"
+#include "scene/WayBack.h"
 
 #include <array>
 #include <cstdint>
@@ -414,12 +415,7 @@ class TownSession
     CameraPose m_aimPose{};    ///< the player's own aim of the last frame, under that settling
 
     // ---- the state of the body
-    Vec3 m_safe{};           ///< the last place on a way that the body stood still on: where a fall and R come back to
-    float m_stood = 0.0f;    ///< UNITS: seconds the body has stood on the ground without a break
-    float m_sinking = -1.0f; ///< UNITS: seconds left of sinking in water before it comes back; negative: not sinking
-    Vec3 m_lastFeet{};       ///< where the solid body was a frame ago
-    float m_wedged = 0.0f;   ///< UNITS: seconds it has been neither standing nor falling
-    int m_falls = 0;
+    town::WayBack m_wayBack; ///< whether the body has to come back, and the last safe place: a fall and R end there (scene/WayBack.h)
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
     town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a fall (scene/EyeFollow.h)
     float m_avatarYaw = 0.0f; ///< the heading the traveller is drawn at (it turns towards the body's)

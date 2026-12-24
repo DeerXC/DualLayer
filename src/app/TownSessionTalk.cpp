@@ -95,7 +95,7 @@ void TownSession::TalkToPeople(Frame& frame)
         }
         return;
     }
-    const stand::Stand* person = PersonInReach(frame.walking && m_sinking < 0.0f && !m_book.IsOpen());
+    const stand::Stand* person = PersonInReach(frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen());
     if (person != nullptr && m_talk.Start(m_talks, *person, m_scene.Progress(), m_scene.Moment()))
     {
         DL_LOG_INFO("Stage", "talks with %s", person->person.c_str());

@@ -122,7 +122,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/LightingSettings.h`, `LightingSet.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]`, the four sets of light `[light.*]` and `[rain]`; the timing of the switch's circle |
 | `render/StaticBatch.h`, `SlimThings.h`, `MeshData`, `GroundMap.h`, `ShoreMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground; the distance of the sea from the coast |
 | `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles and the picture of each |
-| `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
+| `scene/Camera`, `EyeFollow.h`, `TownPlayer.h`, `WayBack.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls; when a body in the water, out of the town or wedged is brought back, and to where |
 | `scene/SceneData.h`, `Scenery.h`, `TownEffects.h`, `MapMarkers.h` | an object drawn one by one; what a picture shows, a prop state and a set of light; the sea and a line of bunting; the markers left on the map |
 
 ## One island

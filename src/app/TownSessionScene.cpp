@@ -70,7 +70,7 @@ void TownSession::PlayScene(Frame& frame)
     in.camera.dt = frame.dt;
     in.camera.raiseHeld = frame.raiseHeld;
     in.camera.shutterPressed = frame.shutterPressed;
-    in.camera.allowed = frame.walking && m_player.Grounded() && m_sinking < 0.0f && !m_shove.Holding() && !m_shot.Active() &&
+    in.camera.allowed = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_shove.Holding() && !m_shot.Active() &&
                         !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut && !sceneOfNight;
     in.camera.feet = here.feet;
     in.camera.yaw = here.yaw;
@@ -138,7 +138,7 @@ void TownSession::TieLines(Frame& frame)
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
     }
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
-    if (!frame.usePressed || !frame.walking || m_sinking >= 0.0f || m_shove.Holding() || !m_things.Held().empty() ||
+    if (!frame.usePressed || !frame.walking || m_wayBack.Sinking() || m_shove.Holding() || !m_things.Held().empty() ||
         m_scene.Camera().Reach() > 0.0f)
     {
         return;
@@ -201,9 +201,7 @@ void TownSession::PutBody(const ScenePlay::Place& at)
     m_camera.SetPose(m_player.Eye(), at.yaw, at.pitch);
     m_eyeFollow.Reset(m_player.Eye().y);
     m_avatarYaw = at.yaw;
-    m_safe = at.feet; // the old one can be across the island
-    m_stood = 0.0f;
-    m_wedged = 0.0f;
+    m_wayBack.Begin(at.feet);
     m_landDip = 0.0f;
     m_boom = 0.0f; // the camera moves out behind her again from her eye
     m_finderWarm = 0.0f;

@@ -269,7 +269,7 @@ void TownSession::Render(const Frame& frame)
             // the names of the map's data, for whoever builds it: the story shows none (the title of the window has it)
             std::snprintf(status, sizeof(status), "%s", m_story ? "" : m_town.NearestPlace(body.x, body.z));
             const photo::Viewfinder& finder = m_scene.Camera();
-            const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen() && !m_beat.Locked();
+            const bool free = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked();
             const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
             const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds && m_walkSeconds < kMapOfferSeconds + kMapOfferStays;
             prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
@@ -317,7 +317,7 @@ void TownSession::Render(const Frame& frame)
                 prompt = m_photosRaised || m_fan.OnScreen() || !m_ending.empty() ? prompt::Shown{}
                                                               : prompt::Shown{prompt::Kind::Photos, 1.0f};
             }
-            const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
+            const float under = m_wayBack.Sinking() ? 1.0f : 0.0f;
             const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_stopLeft > 0.0f || m_leadLeft > 0.0f;
             if (lineShown && !m_talk.Running() && m_beat.Prompt().empty())
             {
@@ -458,7 +458,7 @@ std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, co
                m_gpu.device->AdapterName().c_str(), m_gpu.device->Width(), m_gpu.device->Height(), speed, gpuText,
                static_cast<double>(body.x), static_cast<double>(body.y), static_cast<double>(body.z),
                m_gpu.models.StatusLine().c_str(), mode, m_town.NearestPlace(body.x, body.z),
-               m_things.Held().empty() ? "nothing" : m_things.Held().c_str(), static_cast<int>(m_scene.Progress().Facts().size()), m_falls,
+               m_things.Held().empty() ? "nothing" : m_things.Held().c_str(), static_cast<int>(m_scene.Progress().Facts().size()), m_wayBack.Falls(),
                kLightViewNames[m_lightView], m_book.OnMap() ? L" | map" : L"", m_book.IsOpen() && !m_book.OnMap() ? L" | notebook" : L"",
                !InMenu() ? L"" : m_story ? L" | pause" : L" | title", m_window.MouseCaptured() ? L"" : (m_book.IsOpen() ? L"" : L" | click for mouse look"), day::MomentWord(m_scene.Moment()),
                finder.Raised() >= 1.0f ? " | camera raised " : "", finder.Shown() != nullptr ? finder.Shown()->id.c_str() : "",

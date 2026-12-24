@@ -35,8 +35,6 @@ constexpr float kDefaultLandDip =
     // land_dip, 0 = off
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
-constexpr float kWedgedSpeed = 0.2f;    // UNITS: metres a second: slower than this in the air is no fall
-constexpr float kWedgedSeconds = 1.0f;  // UNITS: seconds of it after which the body goes back to its last safe place
 constexpr float kAsideEase = 5.0f;      // UNITS: 1 / seconds; the view of a talk stands beside the two in about half a second. TUNE
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
 static_assert(kFarPlane <= town::kViewDistance,
@@ -113,7 +111,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_player.Respawn();
     // the first frame: where the town file says (docs/DESIGN.md 10.6)
     m_camera.SetPose(m_player.Eye(), m_town.spawnYaw, m_town.spawnPitch);
-    m_safe = m_town.spawn;
+    m_wayBack.Begin(m_town.spawn);
     m_eyeFollow.Reset(m_player.Eye().y);
     m_avatarYaw = m_town.spawnYaw;
     m_collide = m_config.GetBool("collision", "enabled", true);
@@ -213,7 +211,7 @@ int TownSession::Run()
             KeepWords(frame);
             LookOfSora(frame.dt);
             m_traces.Update(frame.dt);
-            m_walkSeconds += frame.walking && m_sinking < 0.0f && !m_opening ? frame.dt : 0.0f;
+            m_walkSeconds += frame.walking && !m_wayBack.Sinking() && !m_opening ? frame.dt : 0.0f;
         }
         BuildDrawTable(frame);
         Render(frame);
@@ -680,7 +678,7 @@ float TownSession::StairShare(int gait) const
 
 void TownSession::WalkAndUse(const Frame& frame)
 {
-    const bool sinking = m_sinking >= 0.0f;
+    const bool sinking = m_wayBack.Sinking();
     if (Shoving(frame, sinking))
     {
         return; // the hands are on a thing to push: the body goes with it, it does not walk
@@ -791,57 +789,47 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
 
 void TownSession::ReturnFromFall(const Frame& frame)
 {
-    // into the water: it sinks for a moment, then comes back; below the sea or the town: a fall
-    if (m_sinking < 0.0f && m_town.Submerged(m_player.Feet()))
+    town::WayBack::Body body;
+    body.feet = m_player.SolidFeet();
+    body.grounded = m_player.Grounded();
+    body.inWater = m_town.Submerged(m_player.Feet());
+    body.lost = m_player.Feet().y < m_town.sea - 3.0f || m_player.JustRespawned();
+    body.asked = frame.resetPressed;
+    const bool wasSinking = m_wayBack.Sinking();
+    const bool back = m_wayBack.Update(body, frame.dt);
+    if (!wasSinking && m_wayBack.Sinking())
     {
-        m_sinking = town::kSinkSeconds;
         DL_LOG_INFO("Main", "into the water");
     }
-    bool back = frame.resetPressed;
-    if (m_sinking >= 0.0f)
-    {
-        m_sinking -= frame.dt;
-        back = back || m_sinking < 0.0f;
-    }
-    back = back || m_player.Feet().y < m_town.sea - 3.0f || m_player.JustRespawned();
-    // wedged between a steep face and a wall: neither standing nor falling, so no key gets it out
-    const Vec3 feet = m_player.SolidFeet();
-    const float moved = std::hypot(feet.x - m_lastFeet.x, feet.y - m_lastFeet.y, feet.z - m_lastFeet.z);
-    m_lastFeet = feet;
-    m_wedged = !m_player.Grounded() && moved < kWedgedSpeed * frame.dt ? m_wedged + frame.dt : 0.0f;
-    back = back || m_wedged > kWedgedSeconds;
     if (back)
     {
-        m_sinking = -1.0f;
-        m_wedged = 0.0f;
+        const Vec3 safe = m_wayBack.Safe();
         m_shove.Drop();
-        m_player.SetSpawn(m_safe);
+        m_player.SetSpawn(safe);
         m_player.Respawn();
         m_landDip = 0.0f;
         m_boom = 0.0f;
         m_eyeFollow.Reset(m_player.Eye().y);
         m_gaitSpeed = 0.0f;
         m_gpu.playerLean.Restart(); // the speed drops to 0 in one frame: a braking the body never did
-        m_stood = 0.0f;
         if (!frame.resetPressed)
         {
-            ++m_falls;
-            DL_LOG_INFO("Main", "fell: back at the %s", m_town.NearestPlace(m_safe.x, m_safe.z));
+            DL_LOG_INFO("Main", "fell: back at the %s", m_town.NearestPlace(safe.x, safe.z));
         }
     }
     // the last place on a way that it stood still on, out of the water, standing in all four prop states: a return there
     // never ends in a wall or in the air, whichever the screen shows by then, and never below a wall that it cannot climb
-    m_stood = m_player.Grounded() && m_sinking < 0.0f ? m_stood + frame.dt : 0.0f;
-    bool safe = m_stood > 0.5f && m_town.OnStreet(m_player.SolidFeet());
-    for (int state = 0; state < scene::kStateCount && safe; ++state)
+    const auto safeHere = [this]
     {
-        safe = FitsInTown(m_player, m_moments, m_town, state) &&
-               m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, state);
-    }
-    if (safe)
-    {
-        m_safe = m_player.Feet();
-    }
+        bool safe = m_town.OnStreet(m_player.SolidFeet());
+        for (int state = 0; state < scene::kStateCount && safe; ++state)
+        {
+            safe = FitsInTown(m_player, m_moments, m_town, state) &&
+                   m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, state);
+        }
+        return safe;
+    };
+    m_wayBack.Stand(m_player.Feet(), m_player.Grounded(), frame.dt, safeHere);
 }
 
 void TownSession::PlaceEye(const Frame& frame)
