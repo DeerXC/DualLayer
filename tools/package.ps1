@@ -30,10 +30,17 @@ if (-not $SkipBuild)
     & $msbuild (Join-Path $root "DualLayer.vcxproj") /m /nologo /v:q /p:Configuration=Release /p:Platform=x64
     if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] the build"; exit 1 }
 }
-foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "data\town_ao.png"), (Join-Path $root "build\skin\player.dls"))
+foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "data\town_ao.png"), (Join-Path $root "build\skin\player.dls"), (Join-Path $root "build\skin\player.dla"))
 {
     if (-not (Test-Path $made)) { Write-Host "[FAIL] $made is not there: docs/BUILD.md says how it is made"; exit 1 }
 }
+
+# WHY the pictures are read out of the model: it names each one by its path, and the cook chooses the names. A pattern of
+# names here leaves the pictures of another cook behind, and the character is drawn without them.
+$model = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $root "build\skin\player.dls")))
+$pictures = @([regex]::Matches($model, "build/skin/[\w\-]+\.png") | ForEach-Object { $_.Value } | Sort-Object -Unique)
+$lost = @($pictures | Where-Object { -not (Test-Path (Join-Path $root $_)) })
+if ($pictures.Count -eq 0 -or $lost.Count -gt 0) { Write-Host "[FAIL] player.dls names $($pictures.Count) picture(s), not there: $lost"; exit 1 }
 
 if (Test-Path $out) { Remove-Item $out -Recurse -Force } # only this script writes there
 [void](New-Item -ItemType Directory -Path $out, (Join-Path $out "build\skin") -Force)
@@ -47,7 +54,7 @@ $compiler = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\Redist\D3D\x64\d
 if (Test-Path $compiler) { Copy-Item $compiler $out }
 else { Write-Host "[WARN] $compiler is not there: the first start on another computer compiles the shaders again" }
 Copy-Item (Join-Path $root "config\default.ini") (Join-Path $out "config") # local.ini is this computer's own
-Get-ChildItem (Join-Path $root "build\skin") -File -Filter "player*" | Where-Object { $_.Extension -in ".dls", ".dla", ".png" } | Copy-Item -Destination (Join-Path $out "build\skin")
+foreach ($file in @("build\skin\player.dls", "build\skin\player.dla") + $pictures) { Copy-Item (Join-Path $root $file) (Join-Path $out "build\skin") }
 # for the tools and the tests alone
 foreach ($left in "data\test", "data\character", "data\motion\player.toml", "data\slice.csv", "data\town.source")
 {

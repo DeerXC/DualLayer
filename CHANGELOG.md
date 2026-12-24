@@ -492,6 +492,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The standard of her motion and the review that plays, traces and measures it (2026-12-24, DESIGN 6.7, `data/motion/standard.toml`, `tools/skin/review.py`).
 - The motions by that standard: a trunk that gives, a stop in two steps, four turns back, changes that keep every joint's speed (2026-12-24, DESIGN 6.7, ARCHITECTURE The motion graph).
 - The lamps that went out at 20:00 stay out in the storm, the two lanterns on the wall of the harbour office with them (2026-12-24, DESIGN 6.11).
+- The package takes the pictures that the cooked character names, and is not made when one is missing (2026-12-24, `tools/package.ps1`).
 
 ## m1-models (done, 2026-11-17)
 
