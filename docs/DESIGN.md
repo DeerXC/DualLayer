@@ -661,7 +661,7 @@ The island is a place to wander: streets, stairs, roofs and gardens form a net, 
 |---|---|---|---|
 | Harbour | 1 to 7 | the quay (the stage of the sea watch), the harbour office (the radio room upstairs) and the aerial pole, the photo studio (new), the fish shop (the old lock keeper's hut), the net loft, the boat sheds, the stone of the lock (scenery only) | aerial, sea watch, family, favours |
 | Market | 8 to 13 | the square and stalls, the market hall (Suzu's bag on its gallery), the stall stair | stair, sea watch |
-| Lanes | 13 to 21 | two north lanes, the well court (the fallen house removed) | clues |
+| Lanes | 13 to 21 | two north lanes, the well court | clues |
 | Church | 20 to 25 | the square, the church (the shelter, the board at the door), the bell tower, the cemetery; the crypt closed | sea watch, favours |
 | Summit | 26 to 40 | the lighthouse, the keeper's cottage (Nagi's home) | the end of the opening, the ending, family |
 | Shore | 0 to 3 | the north landing; the sea caves and the east shore closed | none |
@@ -680,7 +680,7 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 | the net-loft passage (`passage_w`), the keeper's timber stair (`keeperstair`), the north half of the arch lane (`upperarch_n`) | open | open in all three |
 | the south half of the arch lane (`upperarch_s`) | closed (nets across it) | open in all three: the arch lane becomes one way |
 | the stall stair (`stallstair`) | open | open at noon and in the evening; down in the night until the stair thread is done. B's stair, filled to its vault, is how it lies in the night |
-| the fallen house's slope (`fallenhouse`), the path of the market ruin (`m_ruin`) | closed (a house across each) | removed |
+| the path of the market ruin (`m_ruin`) | closed (a house across it) | removed |
 
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so the long way round of the night already exists.
 The stone stair hung on the wall of the harbour office stands in all three moments and leads to the radio room upstairs.

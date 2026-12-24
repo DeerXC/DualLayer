@@ -125,7 +125,6 @@ def ways():
         W('northup', 'street', 2.6, NORTH_UP, None, None, 'the upper north lane', hints=lane_hints(NORTH_UP, 'up')),
         W('st_lanes_e', 'stair', 2.0, [(27.0, 35.45), (17.0, 33.0), (16.0, 28.9)], on('northlow'), on('northup'), 'the steps of the well'),
         W('st_lanes_w', 'stair', 2.0, [(1.4, 36.4), (11.9, 28.2)], on('northlow'), on('northup'), 'the steps to the lighthouse'),
-        W('fallenhouse', 'path', 2.2, [(-21.0, 40.0), (-25.5, 41.6), (-28.6, 38.8), (-27.5, 35.5)], on('northlow'), on('northup'), 'the house across the north path', closed=True),
         W('keeperstair', 'stair', 1.8, [(-9.2, 32.5), (-14, 27), (-12.4, 22.6), (-10.9, 20.6)], on('northup'), on('lighthouseroad'), "the keeper's timber stair"),
         W('cliffpath_n', 'stair', 2.0, [(10.4, 35.3), (15.5, 41.5), (16.5, 45.5), (11.0, 48.5), (4.2, 49.5)], on('northlow'), 2.0, 'the cliff path to the north landing'),
         # --- the church headland

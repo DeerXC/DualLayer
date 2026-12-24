@@ -472,6 +472,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The shade of the clouds on the noon ground has no straight step: a corner of its noise is one number from every cell (2026-12-24, ARCHITECTURE, Style, `shaders/lighting.hlsli` `Hash21Exact`).
 - The open leaves of the church door stop the body and the camera: they are solids of the nave, drawn from the same numbers (2026-12-24, `solids/church.py` `door_leaves`, `spec.py` CHURCH_LEAF).
 - The wreck lies sunk by its stern before the quay, a boat that almost came home, in sight on the way from the church to the radio; the beach has neither boat nor ledge (2026-12-24; DESIGN 8.8, `spec.py` WRECK).
+- The house without windows across the north path is gone with its closed way: the slope below the upper north lane is whole down to the cliff (2026-12-24, DESIGN 7.3, `ways.py`).
 
 ## m1-models (done, 2026-11-17)
 

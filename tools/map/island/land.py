@@ -86,7 +86,7 @@ HOLDS = [[(-64.0, -9.7), (-64.0, -5.5), (-57.0, -3.0)], [(-57.0, -3.0), (-44.0, 
          [(45.0, -26.746), (50, -26.5), (54, -22.0), (55, -17.0), (52.5, -11.5), (52.5, -5.5), (50.5, -0.5), (47, 4.0), (44, 8.5)]]
 # the ways drawn again with the skeleton (DESIGN 7.13): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
 # is not faded out under them (the tiers still are); on the church headland not the church road (the notch's flank is beside it) nor the bell stair (the cellar's mound)
-WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'fallenhouse', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath',
+WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath',
                  'cemetery', 'cliffstair_w', 'upperarch_s')
 # tiers: the hillside as a few big level tops with steep risers `rise` m apart, the riser `wall` m wide in plan; not in the terrace fields (grown by `fields` m), only above `low`..`high` m
 TIERS = dict(rise=5.0, wall=1.6, blur=4.0, min_slope=0.05, fields=2.0, low=3.0, high=6.0)
@@ -136,7 +136,7 @@ STEEP = 45.0
 # `shrine` m of a shrine set in one; where the ground falls `fall` m or more within `reach` m of the edge, a kerb of dry stones of radius `kerb`, the next one
 # `gap` m on and by chance `miss` none, `out` m past the edge; elsewhere a loose stone of radius loose[1] by chance loose[0] for each `step` m and side,
 # `off` m (plus its radius) past the edge; a kerb stone lies on the ground, and where that is already `drop` m under the way there is none; each stone `rough`, `flat`, `sink` (as the boulders) in a tone of the rock's colour in `tone`
-PATH_EDGE = dict(ways=('olive', 'fallenhouse', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath'), fall=1.0, reach=2.0,
+PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath'), fall=1.0, reach=2.0,
                  gap=(0.3, 1.2), miss=0.45, kerb=(0.08, 0.26), out=0.0, step=1.5, loose=(0.5, (0.06, 0.12)), off=(0.25, 0.8), rough=0.25, flat=0.5,
                  sink=0.35, tone=(0.95, 1.15), shrine=2.5, drop=0.2)
 
@@ -374,7 +374,7 @@ GROUND = dict(
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
     # the ways outside the town, of earth (the olive path, the mule and lighthouse roads and the paths to the cliffs); every other way is paved
-    earth=('olive', 'fallenhouse', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
+    earth=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
 )
 # how the shader draws the map (written into the town file with it, src/render/GroundMap.h)
 BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04)   # metres: how far a little noise moves the edge of a

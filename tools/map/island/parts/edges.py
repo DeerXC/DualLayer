@@ -354,7 +354,7 @@ def cheek(mesh, base, thick, ends, tops, col, capcol):
         mesh.quad((*b0, zb - t), (*b1, zb - t), (*b1, zb), (*b0, zb), capcol)
 
 
-BLOCK = {'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across
+BLOCK = {'upperarch_s': 'net', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across
 
 
 HEIGHT = 3.2
