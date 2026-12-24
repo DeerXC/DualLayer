@@ -589,13 +589,13 @@ def net_heap(b, M, x, y, z, rng, r=0.7):
         b.sphere(M["float"], (x + math.cos(a) * r * 0.9, y + math.sin(a) * r * 0.6, z + 0.1), 0.07, subdiv=1)
 
 
-def bench(b, M, x, y, z, ang):
-    """A bench of slats on two cast-iron ends, against a wall."""
+def bench(b, M, x, y, z, ang, wide=1.6):
+    """A bench of slats `wide` long on two cast-iron ends, against a wall."""
     rot = Matrix.Translation((x, y, z)) @ Matrix.Rotation(ang, 4, "Z")
     for k in range(3):
-        b.cube(M["bench"], rot @ Matrix.Translation((0.0, -0.15 + k * 0.13, 0.45)), (1.6, 0.1, 0.04))
+        b.cube(M["bench"], rot @ Matrix.Translation((0.0, -0.15 + k * 0.13, 0.45)), (wide, 0.1, 0.04))
     for k in range(2):
-        b.cube(M["bench"], rot @ Matrix.Translation((0.0, 0.2, 0.62 + k * 0.14)) @ Matrix.Rotation(-0.25, 4, "X"), (1.6, 0.03, 0.1))
-    for s in (-0.7, 0.7):
+        b.cube(M["bench"], rot @ Matrix.Translation((0.0, 0.2, 0.62 + k * 0.14)) @ Matrix.Rotation(-0.25, 4, "X"), (wide, 0.03, 0.1))
+    for s in (0.1 - 0.5 * wide, 0.5 * wide - 0.1):
         b.cube(M["iron"], rot @ Matrix.Translation((s, 0.0, 0.22)), (0.05, 0.45, 0.44))
         b.cube(M["iron"], rot @ Matrix.Translation((s, 0.22, 0.6)), (0.05, 0.04, 0.4))

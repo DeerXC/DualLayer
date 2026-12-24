@@ -422,10 +422,10 @@ def quay_props():
     west, store, pier, east = HOUSES
     out = [("bollard", x, plan.quay_face(x) + plan.BOLLARD_IN, None) for x in plan.BOLLARDS]
     out += [("lamp", x, plan.quay_face(x) + plan.LAMP_IN, None) for x in plan.LAMPS]
-    out.append(("bench",) + in_front(west, -1.95, 0.35) + (west.angle,))
+    out.append(("bench",) + in_front(west, -1.95, 0.35) + ((west.angle, 1.6),))
     out.append(("crates",) + in_front(store, -2.25, 0.55) + (store.angle,))
     out.append(("net",) + in_front(store, -0.35, 1.0) + (None,))
-    out.append(("bench",) + in_front(pier, 2.0, 0.35) + (pier.angle,))
+    out.append(("bench",) + in_front(pier, 1.72, 0.35) + ((pier.angle, 1.05),))                         # between the shop's arch and the bank beside the sea stair
     out.append(("crates",) + in_front(east, 2.3, 0.55) + (east.angle,))
     out.append(("net",) + in_front(east, 0.9, 1.1) + (None,))
     return out
@@ -446,7 +446,7 @@ def build_quay(M):
         elif kind == "lamp":
             kit.quay_lamp(both, M, x, y, z, plan.LAMP_H)
         elif kind == "bench":
-            kit.bench(past, M, x, y, z, extra)
+            kit.bench(past, M, x, y, z, *extra)
         elif kind == "crates":
             kit.crates(past, M, x, y, z, extra, rng, n=5)
         elif kind == "net":

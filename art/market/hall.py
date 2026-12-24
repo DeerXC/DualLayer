@@ -96,7 +96,7 @@ def arcade(b, Mm, h, moment, rng):
     if moment == "A":                                                     # the fanlight: glass behind iron bars fanning from the middle
         pts = kit.arch_points(0.0, spring, r)
         for (ua, za), (ub, zb) in zip(pts, pts[1:]):
-            b.quad(Mm["glass"], [(0.0, 0.28, spring), (ub, 0.28, zb), (ua, 0.28, za)])
+            b.quad(Mm["glass"], [(0.0, 0.28, spring), (ua, 0.28, za), (ub, 0.28, zb)])
     for k in range(7):
         a = math.pi * k / 6
         b.tube(Mm["iron"], (0.0, 0.25, spring), (r * math.cos(a), 0.25, spring + r * math.sin(a)), 0.02, n=5)
