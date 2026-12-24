@@ -16,8 +16,9 @@ from shapely.geometry import Point, box
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
 import town  # noqa: E402
-from island import checks, finds, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
-from island.parts import church, edges, planting, tubs  # noqa: E402
+from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
+from island.mesh import Mesh  # noqa: E402
+from island.parts import beds, church, edges, houses, lighthouse, planting, scenes, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -260,6 +261,25 @@ class IslandTest(unittest.TestCase):
         def drawn_at(p):
             return drawn[np.floor((p[:, 1] - terrain.Y0) / terrain.RES).astype(int) + 1, np.floor((p[:, 0] - terrain.X0) / terrain.RES).astype(int) + 1]
         self.assertEqual(int((drawn_at(mid + nrm) == drawn_at(mid - nrm)).sum()), 0)
+
+    def test_rocks_that_meet_shade_each_other(self):
+        """One rock alone in the air sees the whole sky with every corner; a second one half a metre beside it takes some from both, and never more than land.CONTACT leaves."""
+        def rocks(*places):
+            n = len(places)
+            axes = {k: np.tile(np.eye(3)[i], (n, 1)) for i, k in enumerate("tun")}
+            return dict(at=np.array(places, float), size=np.full((n, 3), 2.0), shape=np.zeros(n, int), var=np.full(n, 0.5), **axes)
+        alone = beds.as_drawn(rocks((0, 0, 200)), self.t["Hc"])[3]
+        self.assertAlmostEqual(float(alone.min()), 1.0)
+        pair = beds.as_drawn(rocks((0, 0, 200), (1.6, 0, 200)), self.t["Hc"])[3]
+        self.assertLess(pair.min(), 0.75)
+        self.assertGreaterEqual(pair.min(), land.CONTACT["least"] - 1e-9)
+        self.assertAlmostEqual(float(pair.max()), 1.0)
+
+    def test_no_rock_stands_in_the_lighthouse(self):
+        rock = beds.island_rock(self.t, ground.triangles(self.t)[0], ground.kinds(self.t), world.in_art_ground, houses.rock_feet(self.t, self.blds))
+        corners = beds.rock_mesh(rock)[0].reshape(-1, 3)
+        inside = np.hypot(*(corners[:, :2] - spec.LIGHTHOUSE).T) < spec.LIGHT["r0"] - spec.LIGHT["wall"]
+        self.assertLess(corners[inside, 2].max(initial=-np.inf), spec.LIGHT["floor"])
 
     def test_the_scripted_walk_stays_on_the_pier(self):
         """tools/check.ps1 holds W and D together for 0.8 s (about 3.5 m) from the start, which is on a pier 2.4 m wide with the sea on both sides. The walk is along the pier,

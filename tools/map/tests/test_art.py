@@ -106,6 +106,8 @@ class ArtTest(unittest.TestCase):
         for m in moved:
             if m.mapped:
                 self.assertTrue((m.uvs >= 0).all() and (m.uvs <= 1).all())
+        with self.assertRaises(art.ArtError):                                # two pieces of one name: one would take the meshes of the other
+            art.atlas([self.pieces[0], self.pieces[0]])
 
     def test_ungrain(self):
         """The grain of the bake goes and the edges stay: on a noisy half of 200 beside a noisy half of 60 (two walls of the map, or a wall and its

@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, church, ferry, grass, harbour, home, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beds, church, ferry, grass, harbour, home, houses, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, png
 from .tufts import grass_of
@@ -122,7 +122,8 @@ def make_town(record=None):
     gv, _cell = G.triangles(t)                                         # the ground: terrain, level cells merged, one material: its colour is
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
     kinds = G.kinds(t)
-    rock_v, rock_c = beds.island_rock(t, gv, kinds, world.in_art_ground)                            # the rocks on the steep rock (parts/beds.py), solid
+    rock = beds.island_rock(t, gv, kinds, world.in_art_ground, houses.rock_feet(t, blds))               # the rocks on the steep rock (parts/beds.py)
+    rock_v, _of = beds.rock_mesh(rock)                                  # as solids; what is drawn of them is rock_art
     in_art = world.in_art_ground(gv.mean(axis=1))                      # the art's ground: colliders, its rock of a material of its own (town/area.py)
     art_rock = in_art & G.drawn_as_rock(kinds, gv)
     soup.add(gv[~art_rock], ground, np.where(in_art[~art_rock], dlt.COLLIDER, dlt.TERRAIN))
@@ -138,20 +139,20 @@ def make_town(record=None):
         record.update(moved.take(t, blds, sh, objects, gv))
     ov, oc, _oe, _ok, _os, orole, osolid = objects
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
-    soup.add(rock_v, mats.many(np.full(len(rock_v), M.ROLE_ID["rock"]), rock_c), dlt.SOLID)     # the rocks: they stop the body and the camera
+    soup.add(rock_v, mats.many([M.ROLE_ID["rock"]], [M.P["rock"]])[0], dlt.COLLIDER)     # the rocks: they stop the body and the camera
     sea(mats, soup)
     art_ground(soup, ground)                                           # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
-    stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], art_triangles()])     # what is drawn beside the ground, which grass keeps clear of
+    stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles()])     # what is drawn beside the ground, which grass keeps clear of
     out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
-    rock = np.zeros(len(V), bool)                                      # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
-    rock[:n_ground] = True                                             # the map from the height field, not as buildings
-    rock[n_ground:n_ground + len(ov)] = orole == M.ROLE_ID["rock"]
-    rock[n_ground + len(ov):n_ground + len(ov) + len(rock_v)] = True
+    is_rock = np.zeros(len(V), bool)                                    # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
+    is_rock[:n_ground] = True                                             # the map from the height field, not as buildings
+    is_rock[n_ground:n_ground + len(ov)] = orole == M.ROLE_ID["rock"]
+    is_rock[n_ground + len(ov):n_ground + len(ov) + len(rock_v)] = True
     V = to_game(V).astype(np.float32)
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     keep = np.linalg.norm(n, axis=1) > 1e-9
-    V, ids, kinds, n, rock = V[keep], ids[keep], kinds[keep], n[keep], rock[keep]
+    V, ids, kinds, n, is_rock = V[keep], ids[keep], kinds[keep], n[keep], is_rock[keep]
     flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
     V[flip] = V[flip][:, [0, 2, 1]]
     out.add_triangles(V, np.full(len(V), dlt.ALL_STATES, np.uint8), kinds, ids)
@@ -165,9 +166,9 @@ def make_town(record=None):
     sx, sy, _sz = spec.FIRST_FRAME
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()
-    out.plan = plan_of(t, V, kinds, rock)
+    out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats)
+    art_of(out, mats, rock_art(rock, t["Hc"]))
     of_the_night(out, mats, t)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()))
@@ -229,10 +230,31 @@ def art_triangles():
     return np.concatenate([m.positions[m.indices] for _n, meshes, _ao in art_pieces() for m in meshes if m.role != M.ROLE_ID["grass"]])
 
 
-def art_of(out, mats):
+def rock_art(rock, H):
+    """The island's rocks as one piece of art (art.baked's): drawn from their outer side only, with the sky each corner sees (beds.as_drawn) as its place on a
+    ramp from black to white (art.RAMP), which the occlusion map holds as the map of this piece: so the shade between rocks is drawn as the shade of the
+    hand-made art is, in its three tones, and neither the town file nor the shader has a case of its own. Rejected: a tone for each triangle, because the
+    shade then ends on the triangles' sides as a saw."""
+    tris, normals, tones, sky = beds.as_drawn(rock, H)
+    meshes = []
+    for k in np.unique(np.rint(tones / M.COLOUR_STEP)):                      # a mesh for each tone, in even steps
+        own = np.rint(tones / M.COLOUR_STEP) == k
+        corners = np.concatenate([tris[own].reshape(-1, 3), np.repeat(normals[own], 3, axis=0), sky[own].reshape(-1, 1)], axis=1)
+        corners, index = np.unique(np.round(corners, 4), axis=0, return_inverse=True)          # a corner that the parts of a face share is stored once
+        uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
+        colour = tuple(float(c) * float(k) * M.COLOUR_STEP for c in M.P["rock"])
+        meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), colour, M.ROLE_ID["rock"], False, True))
+    path = ROOT / "build" / "art" / "rock_ramp.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    png.write_grey(path, art.RAMP)
+    print("rock: %d rocks, %d triangles drawn" % (len(rock["at"]), len(tris)))
+    return ("island rocks", meshes, path)
+
+
+def art_of(out, mats, rock):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
-    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()]   # one mesh a window
+    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()] + [rock]   # one mesh a window; `rock`: the rocks (rock_art)
     night = [lit for name, meshes, _ao in pieces for lit in art.night_glass(name, meshes)]      # in the order of atlas's meshes
     rows, meshes = art.atlas(pieces)
     kept = [m.role != M.ROLE_ID["grass"] for m in meshes]                    # the art's ground is terrain (art_ground)
@@ -243,7 +265,13 @@ def art_of(out, mats):
         side, filled, mb = art.budget(sides)
         print("art: occlusion map %d x %d for %d pieces, %.0f%% filled, %.1f MB on the GPU (budget %d a side)" % (
             side, side, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
-    materials = mats.many([m.role for m in meshes], [m.albedo for m in meshes]) if meshes else []    # one material for each role and colour, shared by every piece
+    # one material for each role and colour, shared by every piece; the tones of the rocks finer, since a tone rounded in each channel is another hue (one rock pink, the next yellow)
+    fine = [name == rock[0] for name, own, _ao in pieces for m in own if m.role != M.ROLE_ID["grass"]]
+    materials = [None] * len(meshes)
+    for step, which in ((M.COLOUR_STEP, False), (M.COLOUR_STEP / 8, True)):
+        at = [k for k, f in enumerate(fine) if f == which]
+        for k, material in zip(at, mats.many([meshes[k].role for k in at], [meshes[k].albedo for k in at], step)):
+            materials[k] = material
     materials = [mats.night_glass(m.albedo) if n else material for m, material, n in zip(meshes, materials, night)]
     for m, material in zip(meshes, materials):
         out.art.append((dlt.ALL_STATES, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,

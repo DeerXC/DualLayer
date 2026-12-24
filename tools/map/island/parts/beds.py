@@ -9,18 +9,20 @@ are stopped by them.
     kit         the shapes of the rocks: boxes cut by planes
     rocks       the rocks: for each its place, its frame on the face, its size and its shape
     rock_mesh   their triangles
-    island_rock the island's rocks and their colours
+    occlusion   how much of the sky a point of a rock loses to the rocks beside it and to the mass it stands in
+    as_drawn    the rocks as they are drawn: cut fine enough to hold the occlusion, without what lies inside a neighbour
+    island_rock the island's rocks: those on the steep rock, on the feet of the houses (parts/houses.py) and the boulders (parts/boulders.py)
 
-The numbers are land.KIT and land.ROCKS; the beds' are land.BEDS and the dip is land.CLIFF's.
+The numbers are land.KIT, land.ROCKS, land.FOOT_ROCKS and land.CONTACT; the beds' are land.BEDS and the dip is land.CLIFF's.
 """
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.spatial import cKDTree
 from shapely import contains_xy
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
 
 from .. import ground as G, land as L, spec, terrain as T
-from ..mesh import P
 
 _CACHE = {}
 
@@ -73,7 +75,7 @@ def normal(p, H):
 
 
 def kit():
-    """The kit of rocks: KIT `count` shapes, each (points (n, 3), triangles (m, 3) wound to look out), inside the box of half a metre each way. A shape is a
+    """The kit of rocks: KIT `count` shapes, each (points (n, 3), triangles (m, 3) wound to look out, planes (k, 4): normal and distance), inside the box of half a metre each way. A shape is a
     box cut by planes, as a sculptor's first pass: a plane across some of its twelve edges (each its own depth), across some of its corners, and a few
     large cuts anywhere; every plane a little out of true. What is left is a rock of large flat faces of many sizes, none parallel."""
     if 'kit' in _CACHE:
@@ -109,28 +111,28 @@ def kit():
         tri = hull.simplices.copy()
         flip = (np.cross(pts[tri[:, 1]] - pts[tri[:, 0]], pts[tri[:, 2]] - pts[tri[:, 0]]) * hull.equations[:, :3]).sum(1) < 0
         tri[flip] = tri[flip][:, ::-1]
-        out.append((pts, tri))
+        out.append((pts, tri, np.unique(np.round(hull.equations, 6), axis=0)))
     _CACHE['kit'] = out
     return out
 
 
-def rocks(plan, H, room):
+def rocks(plan, H, room, b=L.ROCKS, facing=None):
     """The rocks on the triangles `plan` (n, 3, 3) of the steep rock: a dict of arrays, one row a rock: `at` its middle, `t`, `u`, `n` its frame (along the
     face, up it, out of it), `size` its length, height and depth along them, `shape` its shape of the kit, `var` its share of chance. `room`: for points, the
-    metres to the nearest way, house or cellar in plan.
+    metres to the nearest way, house or cellar in plan. `b`: the numbers, land.ROCKS or those of a kind of rock that differs from it.
+    `facing` (n, 3): the normals of the triangles where they are not the ground's (the feet of the houses), all steep.
 
     Points are drawn by chance on the rock; a point takes a rock as long as chance gives (ROCKS sizes), but no longer than the room there allows (`room`
     of ROCKS: a rock stands out of the face by a share of its depth, and keeps off what is built), turned to the face (the ground's normal blurred over
     BEDS normal_blur) with its length along the beds, then turned out of true. The long ones are placed first; a rock keeps `apart` of the two lengths
     from every other, so neighbours run into each other and no joint is a straight gap. A rock is sunk `sunk` of its depth into the face."""
-    b = L.ROCKS
     rng = np.random.default_rng(b['seed'])
     area = 0.5 * np.linalg.norm(np.cross(plan[:, 1] - plan[:, 0], plan[:, 2] - plan[:, 0]), axis=1)
     pick = rng.choice(len(plan), int(area.sum() / b['per']), p=area / area.sum())
     r = rng.random((len(pick), 2))
     r = np.where((r.sum(1) > 1)[:, None], 1 - r, r)
     p = plan[pick, 0] + (plan[pick, 1] - plan[pick, 0]) * r[:, :1] + (plan[pick, 2] - plan[pick, 0]) * r[:, 1:]
-    n, slope = normal(p, H)
+    n, slope = normal(p, H) if facing is None else (facing[pick], np.full(len(pick), 90.0))
     kind = rng.choice(len(b['sizes']), len(p), p=[share for share, _lo, _hi in b['sizes']])
     size = np.array([rng.uniform(b['sizes'][j][1], b['sizes'][j][2]) for j in kind])
     size = np.minimum(size, (room(p) - b['room'][0]) * b['room'][1])
@@ -165,11 +167,16 @@ def rocks(plan, H, room):
     return dict(at=at, t=t, u=u, n=n, size=np.stack([size, high, deep], 1), shape=rng.integers(0, L.KIT['count'], m), var=rng.random(m))
 
 
+def joined(*groups):
+    """Groups of rocks (as `rocks` gives them) as one; a rock's `var` keeps its own chance."""
+    return {k: np.concatenate([g[k] for g in groups]) for k in groups[0]}
+
+
 def rock_mesh(rk):
     """The triangles (n, 3, 3) of the rocks `rk` and, for each, the number of its rock."""
     tris, of = [], []
     shapes = kit()
-    for s, (pts, tri) in enumerate(shapes):
+    for s, (pts, tri, _planes) in enumerate(shapes):
         for i in np.flatnonzero(rk['shape'] == s):
             q = pts * rk['size'][i]
             w = rk['at'][i] + q[:, :1] * rk['t'][i] + q[:, 1:2] * rk['u'][i] + q[:, 2:] * rk['n'][i]
@@ -177,30 +184,116 @@ def rock_mesh(rk):
     return np.concatenate(tris), np.concatenate(of)
 
 
-def rock_colours(rk, of, tris):
-    """The colour of each triangle: the rock's colour in one of ROCKS `tones`, by the chance of its rock, and by where the face looks, from `under` (a face
-    that looks down: little of the sky reaches it) to `top` in `steps` even steps (each tone is a material of the town file). A rock of one tone lost its
-    faces in the shade, where the sun does not tell them apart."""
+def rock_tones(rk, of, tris):
+    """The tone of each triangle, a part of the rock's colour: one of ROCKS `tones` by the chance of its rock, times where the face looks, from `under` (a face
+    that looks down: little of the sky reaches it) to `top` in `steps` even steps (each tone is a material of the town file)."""
     b = L.ROCKS
     step = np.array(b['tones'])[(rk['var'] * len(b['tones'])).astype(int)]
     nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     up = np.rint((nrm[:, 2] / np.linalg.norm(nrm, axis=1) + 1.0) / 2.0 * (b['steps'] - 1)) / (b['steps'] - 1)
-    return np.array(P['rock'])[None, :] * (step[of] * (b['under'] + (b['top'] - b['under']) * up))[:, None]
+    return step[of] * (b['under'] + (b['top'] - b['under']) * up)
 
 
-def island_rock(t, gv, kinds, art):
-    """The island's rocks: (their triangles, their colours). They stand on the steep rock: the ground's triangles `gv` that the map of the kinds `kinds`
-    draws as rock (ground.drawn_as_rock) and the faces of the cliffs. `art`: for points (n, 2 or 3), whether an area of art draws its own rock there
-    (world.in_art_ground): left out."""
+def fine(tris, side):
+    """The triangles (n, 3, 3) cut into even smaller ones whose sides are at most `side` m, and for each the number of the one it is a part of."""
+    longest = np.linalg.norm(tris - np.roll(tris, 1, axis=1), axis=2).max(axis=1)
+    cuts = np.maximum(np.ceil(longest / side).astype(int), 1)
+    out, of = [], []
+    for k in np.unique(cuts):
+        own = np.flatnonzero(cuts == k)
+        # the weights of the second and the third corner at the corners of the k * k parts: those that stand as the whole does, then those turned round
+        parts = [((i, j), (i + 1, j), (i, j + 1)) for i in range(k) for j in range(k - i)]
+        parts += [((i + 1, j), (i + 1, j + 1), (i, j + 1)) for i in range(k) for j in range(k - i - 1)]
+        w = np.array(parts, float) / k                                        # (k * k, 3, 2)
+        a, b, c = (tris[own, q][:, None, None, :] for q in range(3))
+        out.append((a + (b - a) * w[None, :, :, :1] + (c - a) * w[None, :, :, 1:]).reshape(-1, 3, 3))
+        of.append(np.repeat(own, k * k))
+    return np.concatenate(out or [tris[:0]]), np.concatenate(of or [np.zeros(0, int)])
+
+
+def within(rk, i, p):
+    """How far the points p (n, 3) lie from the surface of rock i, in metres: under 0 inside it. The largest of the distances from its planes, which is the
+    distance itself in front of a face and a little less than it off an edge."""
+    size = rk['size'][i]
+    planes = kit()[rk['shape'][i]][2]                                          # (m, 4): n x + d is 0 on the face of the shape of the kit
+    q = (p - rk['at'][i]) @ np.stack([rk['t'][i], rk['u'][i], rk['n'][i]]).T
+    n = planes[:, :3] / size                                                   # the same planes for the rock stretched to its size
+    return ((q @ n.T + planes[:, 3]) / np.linalg.norm(n, axis=1)).max(axis=1)
+
+
+def occlusion(rk, p, n, of, H):
+    """(how much of the sky each point p (m, 3) of the rocks sees, 0 .. 1; whether it lies inside another rock or in the mass). `n` its face's normal, `of` its rock.
+
+    From the point steps are taken out along the normal (land.CONTACT steps). In the open the nearest surface is as far off as the step is long; what is missing
+    of that is something beside the point that hides a part of the sky. The steps weigh less the longer they are. The distances to the
+    rocks are known (`within`), and to the mass it is the height over the ground times the cosine of its slope, so no ray is cast."""
+    c = L.CONTACT
+    steps = np.array(c['steps'])
+    weight = np.array(c['weights'])
+    gy, gx = np.gradient(gaussian_filter(H, L.BEDS['normal_blur'] / T.RES), T.RES)
+    cosine = 1.0 / np.sqrt(1.0 + gx ** 2 + gy ** 2)
+
+    def mass(q):
+        return (q[:, 2] - at_grid(H, q[:, 0], q[:, 1])) * at_grid(cosine, q[:, 0], q[:, 1])
+    out = p[:, None, :] + n[:, None, :] * np.r_[0.0, steps][None, :, None]      # the point itself, then the steps out from it: (m, 1 + steps, 3)
+    near = mass(out.reshape(-1, 3)).reshape(out.shape[:2])
+    half = np.linalg.norm(rk['size'], axis=1) / 2
+    order = np.argsort(of, kind='stable')
+    first = np.searchsorted(of[order], np.arange(len(half) + 1))
+    tree = cKDTree(rk['at'])
+    for i in range(len(half)):
+        mine = order[first[i]:first[i + 1]]
+        if not len(mine):
+            continue
+        q = p[mine]
+        for j in tree.query_ball_point(rk['at'][i], half[i] + half.max() + steps[-1]):
+            if j == i:
+                continue
+            hit = mine[((q - rk['at'][j]) ** 2).sum(axis=1) < (half[j] + 2 * steps[-1]) ** 2]        # the points whose longest step can come near rock j
+            if len(hit):
+                near[hit] = np.minimum(near[hit], within(rk, j, out[hit].reshape(-1, 3)).reshape(len(hit), -1))
+    hidden = np.clip(1.0 - near[:, 1:] / steps, 0.0, 1.0) @ weight
+    return 1.0 - (1.0 - c['least']) * np.clip(hidden, 0.0, 1.0), near[:, 0] < -c['buried']
+
+
+def as_drawn(rk, H):
+    """The rocks as they are drawn: (triangles (n, 3, 3), their normals (n, 3), the tone of each, the sky each corner sees (n, 3)). They are cut twice as coarse as
+    CONTACT `side` first, and to `side` only where the shade changes by more than `step` over a triangle that is not all in the deep shade (`deep`): the open middle of a large face stays a few triangles.
+    A triangle whose three corners lie inside a neighbour or in the mass is left out: nobody sees it."""
+    c = L.CONTACT
+    tris, of = rock_mesh(rk)
+    nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
+
+    def shaded(cut, part):
+        seen, buried = occlusion(rk, cut.reshape(-1, 3), np.repeat(nrm[part], 3, axis=0), np.repeat(of[part], 3), H)
+        keep = ~buried.reshape(-1, 3).all(axis=1)
+        return cut[keep], part[keep], seen.reshape(-1, 3)[keep]
+    cut, part, seen = shaded(*fine(tris, 2 * c['side']))
+    again = (np.ptp(seen, axis=1) > c['step']) & (seen.max(axis=1) > c['deep'])
+    finer, own = fine(cut[again], c['side'])
+    finer, finer_part, finer_seen = shaded(finer, part[again][own])
+    cut, part, seen = (np.concatenate([a[~again], b]) for a, b in ((cut, finer), (part, finer_part), (seen, finer_seen)))
+    return cut, nrm[part], rock_tones(rk, of, tris)[part], seen
+
+
+def island_rock(t, gv, kinds, art, feet):
+    """The island's rocks (as `rocks` gives them). They stand on the steep rock: the ground's triangles `gv` that the map of the kinds `kinds`
+    draws as rock (ground.drawn_as_rock) and the faces of the cliffs; on the feet of the houses, `feet` (triangles, parts/houses.py rock_feet); and as boulders on the
+    grass. `art`: for points (n, 2 or 3), whether an area of art draws its own rock there (world.in_art_ground): left out."""
     from scipy.ndimage import distance_transform_edt
+    from . import boulders
     gv = np.asarray(gv, np.float64)
     faces = np.asarray(t['cliffs']['tris'], np.float64)
     plan = np.concatenate([gv[G.drawn_as_rock(kinds, gv) & ~art(gv.mean(axis=1))], faces[~art(faces.mean(axis=1))]])
-    if not len(plan):
-        return np.zeros((0, 3, 3)), np.zeros((0, 3))
-    x0, x1, y0, y1 = spec.BELLSTAIR['room']                                   # the cellar under its mound: a rock on the mound came through its roof
-    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']] + [box(x0, y0, x1, y1)])
-    off = distance_transform_edt(~(t['lane'] | t['quay'] | t['footprint'] | contains_xy(ways, T.GX, T.GY))) * T.RES
-    rk = rocks(plan, t['Hc'], lambda q: at_grid(off, q[:, 0], q[:, 1]))
-    tris, of = rock_mesh(rk)
-    return tris, rock_colours(rk, of, tris)
+    x0, x1, y0, y1 = spec.BELLSTAIR['room']                                   # the cellar under its mound: a rock on the mound came through its roof; and the tower's round room
+    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']] + [box(x0, y0, x1, y1), Point(spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'])])
+    trodden = t['lane'] | t['quay'] | contains_xy(ways, T.GX, T.GY)
+    off = distance_transform_edt(~(trodden | t['footprint'])) * T.RES
+    off_ways = distance_transform_edt(~trodden) * T.RES                         # a rock of a house's foot keeps off the ways, and stands on the house
+    groups = [rocks(plan, t['Hc'], lambda q: at_grid(off, q[:, 0], q[:, 1])), boulders.as_rocks(t['boulders'])]
+    if len(feet):
+        out = np.cross(feet[:, 1] - feet[:, 0], feet[:, 2] - feet[:, 0])
+        groups.append(rocks(feet, t['Hc'], lambda q: at_grid(off_ways, q[:, 0], q[:, 1]), dict(L.ROCKS, **L.FOOT_ROCKS),
+                            out / np.linalg.norm(out, axis=1, keepdims=True)))
+    return joined(*groups)

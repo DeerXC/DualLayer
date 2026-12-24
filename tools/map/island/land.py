@@ -98,12 +98,10 @@ TIER_FADE = 3.0
 # --- the cliffs (DESIGN 7.13, parts/cliffs.py): faces of rock of their own, not cells of the drawn ground. A cliff is a group of cells
 # steeper than `limit` degrees (the slope where the body cannot stand and the map draws a cliff, town/plan.py), grown over the ground steeper than `edge` degrees
 # when smoothed by `blur` cells (where the ground's map draws rock, GROUND rock_slope); it falls at least `drop` m and holds at least `cells` cells over the limit;
-# it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 7.13). The beds dip `dip` m per metre to the east, each with a seam
-# `seam` m high at its foot (BEDS below draws them); the lines of the beds on a face are simplified within `simplify`; a level triangle larger than `flat` m^2
-# (across a bend of a line) is split at its middle. The rock foot of a house (parts/houses.py) is laid in courses `bed` m thick, in the tones `tone` of the rock.
+# it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 7.13). The beds (BEDS below) dip `dip` m per metre to the east;
+# the lines of the beds on a face are simplified within `simplify`; a level triangle larger than `flat` m^2 (across a bend of a line) is split at its middle.
 CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=0.5, house=1.4,
-             bed=1.1, dip=0.04, seam=0.18, simplify=0.05, flat=0.05,
-             tone=dict(beds=(1.08, 0.8)))
+             dip=0.04, simplify=0.05, flat=0.05)
 
 # --- the beds of the rock (DESIGN 7.13, parts/beds.py): beds `thin` or `thick` m (`thin_share` of them thin; each its own, from `seed`) between the levels
 # `span`; the planes of the beds bend by a wave of `wave` m (one standard deviation) over about `wave_size` m. The face a block is turned to is the ground's
@@ -119,9 +117,18 @@ BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), th
 # `deep` of the smaller of the two; `sunk` of its depth is in the face; two rocks keep `apart` of the sum of their lengths; turned out of true by up to `turn` degrees
 # (about the face's normal, its upright, its length); `tones` of the rock colour (mesh.P), one for each rock by chance, times `under` for a face that looks straight down to `top` for one
 # that looks straight up, in `steps` steps.
-KIT = dict(seed=41, count=12, edges=0.4, edge=(0.6, 0.86), corners=0.45, corner=(0.55, 0.8), cuts=3, cut=(0.55, 0.85), untrue=0.2)
-ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.08, 5.0, 8.5), (0.37, 1.6, 3.6), (0.55, 0.4, 0.9)), room=(1.0, 1.4), high=(0.55, 1.0), pillars=(0.22, 1.3, 1.9),
-             deep=(0.7, 1.0), sunk=0.62, apart=0.36, turn=(8.0, 12.0, 8.0), tones=(0.9, 1.0, 1.08), under=0.72, top=1.12, steps=5)
+KIT = dict(seed=41, count=12, edges=0.4, edge=(0.6, 0.86), corners=0.45, corner=(0.55, 0.8), cuts=5, cut=(0.55, 0.85), untrue=0.2)
+ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.14, 3.2, 5.0), (0.42, 1.5, 3.0), (0.44, 0.4, 0.9)), room=(1.0, 1.4), high=(0.55, 1.0), pillars=(0.22, 1.3, 1.9),
+             deep=(0.7, 1.0), sunk=0.62, apart=0.36, turn=(8.0, 12.0, 8.0), tones=(0.9, 1.0, 1.08), under=0.84, top=1.12, steps=5)
+
+# the rocks on the feet of rock under the houses (parts/houses.py rock_feet): what differs from ROCKS. The large ones are smaller, since a foot is as wide as its
+# house; none is a pillar, which would hang on the wall; and more of them is in the face and they stand closer, so the foot reads as one outcrop and not as a wall with stones on it
+FOOT_ROCKS = dict(seed=43, per=0.9, sizes=((0.3, 1.6, 2.6), (0.45, 0.8, 1.5), (0.25, 0.4, 0.7)), room=(0.6, 1.2), pillars=(0.0, 1.3, 1.9), sunk=0.66, apart=0.24)
+# --- the shade where rocks meet (parts/beds.py occlusion): the distances out from a face that are asked, in metres, and what each weighs; `least`: the shade where nothing
+# of the sky is left, so that only a gap between rocks takes the deep tone and a face that merely looks down keeps its facets; a point more than
+# `buried` m inside a neighbour is not drawn; the drawn rocks are cut into triangles of at most `side` m where the shade changes by more
+# than `step` over them (twice as large elsewhere, and where all of it sees less than `deep` of the sky), whose corners hold the shade
+CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), least=0.35, buried=0.03, side=0.7, step=0.25, deep=0.5)
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces and the areas of art, over (from, to) metres of height at the shore, and out over
@@ -142,9 +149,9 @@ PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'ke
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
 # `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off a way's cells and `house` m off a house; a radius of `size` m (half at
-# `reach`), corners `rough` in or out, `flat` high, `sink` of its height under the ground; a tone of the rock's colour in `tone`
-BOULDERS = dict(seed=61, spacing=0.9, share=0.8, reach=3.0, below=0.15, way=1.5, house=0.8, size=(0.25, 0.65), rough=0.22, flat=0.7, sink=0.4,
-                tone=(0.82, 1.05))
+# `reach`), `wide` and `flat` (from, to) of its length across and high, tipped by up to `tip` degrees, `sink` of its height under the ground
+BOULDERS = dict(seed=61, spacing=0.9, share=0.8, reach=3.0, below=0.15, way=1.5, house=0.8, size=(0.25, 0.65), wide=(0.65, 0.95), flat=(0.5, 0.8), sink=0.3,
+                tip=14.0)
 
 # --- the plants (DESIGN 6.13; parts/planting.py places them, art/plants/look.py models them, tools/map/town/plants.py writes them for the game)
 # kinds: `shapes` how many prototypes; `crown` its radius and the heights of its base and top over the ground at size 1; `size` the smallest and the largest plant of

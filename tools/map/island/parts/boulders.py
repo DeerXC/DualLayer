@@ -3,7 +3,8 @@ larger near it. Before, the grass met the rock at a clean line, as if the rock h
 
     places  where they lie: on grass within `reach` m of rock and at least `below` m under it, its size and `way` m off the ways, off the houses; one chance in each square of
             `spacing` m, larger the nearer the rock
-    boulder_meshes  each as a broken stone: an icosahedron drawn out of true, flattened, turned, and sunk into the ground by a share of its size, a solid of role rock
+    as_rocks  each as a rock of the kit (parts/beds.py): a few large broken faces, sunk into the ground by a share of its height
+    stone   the small dry stone of the paths' edges (parts/edges.py): an icosahedron drawn out of true and flattened
 
 The numbers are land.BOULDERS.
 """
@@ -13,8 +14,6 @@ from shapely import contains_xy
 from shapely.ops import unary_union
 
 from .. import ground as G, land as L, terrain as T
-from ..mesh import P
-from .blocks import tone
 
 _T = (1 + 5 ** 0.5) / 2
 ICO_V = np.array([(-1, _T, 0), (1, _T, 0), (-1, -_T, 0), (1, -_T, 0), (0, -1, _T), (0, 1, _T), (0, -1, -_T), (0, 1, -_T), (_T, 0, -1), (_T, 0, 1),
@@ -59,19 +58,26 @@ def places(t, blds, kinds):
     return out
 
 
-def boulder_meshes(mesh, stones):
-    """Each boulder as a solid of role rock: an icosahedron with its corners drawn in or out by `rough`, flattened by `flat`, turned and sunk `sink` of
-    its size into the ground."""
+def as_rocks(stones):
+    """The boulders as rocks of the kit (parts/beds.py rocks): each a shape by the stone's own chance, twice its radius long, `wide` and `flat` of that across and high,
+    turned any way about the vertical, tipped by up to `tip` degrees, and sunk `sink` of its height into the ground."""
     b = L.BOULDERS
-    with mesh.part('rock', True):
-        for x, y, z, r, seed in stones:
-            rng = np.random.default_rng(seed)
-            stone(mesh, (x, y, z), r, rng, b['rough'], b['flat'], b['sink'], tone(P['rock'], rng.uniform(*b['tone'])))
+    rows = []
+    for x, y, z, r, seed in stones:
+        rng = np.random.default_rng(seed)
+        a, tip, way = rng.uniform(0, 2 * np.pi), np.radians(rng.uniform(0, b['tip'])), rng.uniform(0, 2 * np.pi)
+        up = np.array([np.sin(tip) * np.cos(way), np.sin(tip) * np.sin(way), np.cos(tip)])
+        t = np.array([np.cos(a), np.sin(a), 0.0])
+        t -= up * (t @ up)
+        t /= np.linalg.norm(t)
+        long, wide, high = 2 * r, 2 * r * rng.uniform(*b['wide']), 2 * r * rng.uniform(*b['flat'])
+        rows.append((np.array([x, y, z + high * (0.5 - b['sink'])]), t, np.cross(up, t), up, np.array([long, wide, high]), int(rng.integers(L.KIT['count'])), rng.random()))
+    return {k: np.array(v) for k, v in zip(('at', 't', 'u', 'n', 'size', 'shape', 'var'), zip(*rows))}
 
 
 def stone(mesh, at, r, rng, rough, flat, sink, col):
     """One broken stone into the open part of `mesh`: an icosahedron of radius r with its corners drawn in or out by up to `rough`, flattened to `flat` of its
-    height, turned by chance, its foot `sink` of its height under `at` (x, y, the ground's z). The dry stones of the paths' edges are the same (parts/edges.py)."""
+    height, turned by chance, its foot `sink` of its height under `at` (x, y, the ground's z)."""
     v = ICO_V * (1.0 + rng.uniform(-rough, rough, (len(ICO_V), 1)))
     v[:, 2] *= flat
     a = rng.uniform(0, 2 * np.pi)

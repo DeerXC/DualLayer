@@ -208,36 +208,58 @@ def plinth(mesh, H, b, zbot, door=None):
                 lo, hi = min(t1, nxt[6]), max(t1, nxt[6])
                 mesh.quad((*w1, lo), (*f1, lo), (*f1, hi), (*w1, hi), stone, 0, 0.7)
                 mesh.quad((*f1, lo), (*w1, lo), (*w1, hi), (*f1, hi), stone, 0, 0.7)
-    pad, ro, bed = b['pad'], p['rock_out'], land.CLIFF['bed']
-    beds = [tone(P['rock'], k) for k in land.CLIFF['tone']['beds']]
+    tops, faces = foot(H, b, zbot)
     with mesh.part('rock', False):
-        for (a, bb, nrm, _dot) in faces_of(b):
-            n_ = max(1, int(math.ceil(float(np.linalg.norm(bb - a)) / p['step'])))
-            u = (bb - a) / np.linalg.norm(bb - a)
-            sa, sb = a + nrm * p['out'] - u * p['out'], bb + nrm * p['out'] + u * p['out']
-            col = []
-            for k in range(n_ + 1):
-                f = k / n_
-                s_ = sa + (sb - sa) * f
-                g = float(T.height_at(H, *(a + (bb - a) * f + nrm * ro)))
-                col.append((a + (bb - a) * f, f, pad - p['deep'] if g < pad - p['deep'] else g - 0.2, s_))   # the rock's top: `deep` under the floor; under the ground where the drop is less
-            def at(k, z, top):                                                 # the face's point of column k at height z: further out the lower it is (a batter)
-                w, f, _t, _s = col[k]
-                o = min(ro + p['rock_batter'] * (top - z), p['rock_max'])     # never past the reach of wall_foot: its foot stays under the ground
-                return (*(w + nrm * o + u * o * (2 * f - 1)), z)
-            for k in range(n_):
-                (w0, f0, t0, s0), (w1, f1, t1, s1) = col[k], col[k + 1]
-                if t0 < pad - p['deep'] and t1 < pad - p['deep']:            # under the ground at both ends: no drop here
-                    continue
-                mesh.quad((*s0, t0), (*s1, t1), at(k + 1, t1, t1), at(k, t0, t0), tone(P['rock'], 1.15), 0, 0.9)     # its top, back to the plinth
-                m = 0
-                while True:                                                    # in beds of land.CLIFF's thickness, lighter and darker in turn, down to the foot of the walls
-                    z0a, z1a = t0 - m * bed, t1 - m * bed
-                    if min(z0a, z1a) <= zbot:
-                        break
-                    z0b, z1b = max(zbot, z0a - bed), max(zbot, z1a - bed)
-                    mesh.quad(at(k, z0b, t0), at(k + 1, z1b, t1), at(k + 1, z1a, t1), at(k, z0a, t0), beds[m % 2], 0, 0.9)
-                    m += 1
+        for q in tops:
+            mesh.quad(*q, tone(P['rock'], 1.15), 0, 0.9)
+        for q in faces:
+            mesh.quad(*q, P['rock'], 0, 0.9)
+
+
+def foot(H, b, zbot):
+    """The foot of rock of a house over a drop (land.PLINTH), as two lists of quads: its top, back to the plinth, and its face, one a column of `step` m. It stands
+    wherever the ground lies more than `deep` under the floor, from the foot of the walls up to `deep` under the floor, `rock_out` m out at its top and leaning
+    out `rock_batter` m for a metre down. The face is of one colour, the mass that the rocks of the kit are set into (parts/beds.py): bands of two tones
+    stood on it before and read as strata painted on a wall."""
+    p = land.PLINTH
+    pad, ro = b['pad'], p['rock_out']
+    tops, faces = [], []
+    for (a, bb, nrm, _dot) in faces_of(b):
+        n_ = max(1, int(math.ceil(float(np.linalg.norm(bb - a)) / p['step'])))
+        u = (bb - a) / np.linalg.norm(bb - a)
+        sa, sb = a + nrm * p['out'] - u * p['out'], bb + nrm * p['out'] + u * p['out']
+        col = []
+        for k in range(n_ + 1):
+            f = k / n_
+            g = float(T.height_at(H, *(a + (bb - a) * f + nrm * ro)))
+            col.append((a + (bb - a) * f, f, pad - p['deep'] if g < pad - p['deep'] else g - 0.2, sa + (sb - sa) * f))   # the rock's top: `deep` under the floor; under the ground where the drop is less
+
+        def at(k, z, top):                                                     # the face's point of column k at height z: further out the lower it is (a batter)
+            w, f, _t, _s = col[k]
+            o = min(ro + p['rock_batter'] * (top - z), p['rock_max'])         # never past the reach of wall_foot: its foot stays under the ground
+            return (*(w + nrm * o + u * o * (2 * f - 1)), z)
+        for k in range(n_):
+            (_w0, _f0, t0, s0), (_w1, _f1, t1, s1) = col[k], col[k + 1]
+            if t0 < pad - p['deep'] and t1 < pad - p['deep']:                # under the ground at both ends: no drop here
+                continue
+            tops.append(((*s0, t0), (*s1, t1), at(k + 1, t1, t1), at(k, t0, t0)))
+            faces.append((at(k, zbot, t0), at(k + 1, zbot, t1), at(k + 1, t1, t1), at(k, t0, t0)))
+    return tops, faces
+
+
+def rock_feet(t, blds):
+    """The faces of the feet of rock of all the houses as triangles (n, 3, 3) that look out, over the ground only: where rocks are set (parts/beds.py)."""
+    out = []
+    for b in blds:
+        if not b.get('plinth'):
+            continue
+        for p0, p1, p2, p3 in foot(t['Hc'], b, wall_foot(t['Hc'], b, t.get('hole')))[1]:
+            low0, low1 = (float(T.height_at(t['Hc'], *p[:2])) for p in (p0, p1))
+            if low0 >= p3[2] or low1 >= p2[2]:                                  # wholly under the ground at one end
+                continue
+            p0, p1 = (*p0[:2], max(p0[2], low0)), (*p1[:2], max(p1[2], low1))
+            out += [(p0, p1, p2), (p0, p2, p3)]
+    return np.array(out, float).reshape(-1, 3, 3)
 
 
 def wall_foot(H, b, hole=None):

@@ -38,6 +38,7 @@ ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", 
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 TYPES = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 GRAIN_ROWS = 128         # the rows `ungrain` takes at a time: what it works on stays in the processor's cache (twice as fast as a whole map at once)
+RAMP = np.tile(np.rint(np.linspace(0.0, 255.0, 64)).astype(np.uint8), (64, 1))      # an occlusion map that is a ramp from black (left) to white: a mesh with a shade at each corner reads it (ramp_at)
 TURN = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])     # the file's (x, y, z) to the island's: x, -z, y
 
 
@@ -55,6 +56,12 @@ class ArtMesh(NamedTuple):
     role: int                # island.mesh ROLE_ID
     both: bool               # drawn from both sides (a sheet: cloth, an awning)
     mapped: bool             # takes the occlusion map (a mesh without texture coordinates does not: leaves, louvres, iron)
+
+
+def ramp_at(value):
+    """Where on RAMP the value 0 .. 1 lies: from the middle of its first texel to the middle of its last."""
+    side = RAMP.shape[1]
+    return (0.5 + np.clip(value, 0.0, 1.0) * (side - 1)) / side
 
 
 def role_of(name):
@@ -257,7 +264,9 @@ def ungrain(grey, reach, tone):
 
 def atlas(pieces):
     """The town's one occlusion map of `pieces` (from `baked`, of every area): (grey rows, the meshes with their coordinates moved into it)."""
-
+    names = [name for name, _meshes, _ao in pieces]
+    if len(set(names)) < len(names):
+        raise ArtError("two pieces of art have one name: %s" % sorted({n for n in names if names.count(n) > 1}))
     grain = spec.ART_MAP["grain"]
     named = [(name, meshes, ao) for name, meshes, ao in pieces if ao is not None]
     with ThreadPoolExecutor() as pool:                                          # a map a thread: NumPy leaves Python's lock while it works
