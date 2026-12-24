@@ -159,7 +159,7 @@ void TestSky()
         const int size = 600;
         const float3 centre = ray(0.6f, 0.4f);
         const float3 across = normalize(float3(-centre.z, 0.0f, centre.x));
-        const float3 upward = normalize(Cross(centre, across));
+        const float3 upward = normalize(cross(centre, across));
         std::vector<float3> light(static_cast<size_t>(size) * size);
         for (int y = 0; y < size; ++y)
         {
@@ -320,7 +320,7 @@ void TestSky()
     const auto awayFrom = [&](float radians)
     {
         // a ray `radians` from the low sun, along the horizon
-        const float3 side = normalize(Cross(lowSun, float3(0.0f, 1.0f, 0.0f)));
+        const float3 side = normalize(cross(lowSun, float3(0.0f, 1.0f, 0.0f)));
         return normalize(lowSun * std::cos(radians) + side * std::sin(radians));
     };
     const float3 atSun = SkySunRings(plainSky, awayFrom(0.0f), lowSun);

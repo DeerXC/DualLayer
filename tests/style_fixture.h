@@ -39,12 +39,6 @@ inline StyleParams Neutral()
     return s;
 }
 
-// a x b (the shim of HLSL has no cross)
-inline float3 Cross(const float3& a, const float3& b)
-{
-    return float3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-
 // the config the game runs with: config/default.ini, read the way the game reads it
 inline bool ShippedConfig(dl::Config& out)
 {
@@ -180,15 +174,15 @@ inline float3 Srgb3(const float c[3])
     return float3(c[0], c[1], c[2]);
 }
 
-// The colour (sRGB) of the material `name` of the town in `layer` (0 the evening, 1 the storm night); magenta when
+// The colour (sRGB) of the material `name` of the town in `state` (0 the evening, 1 the storm night); magenta when
 // there is none (the checks then fail).
-inline float3 TownColour(const dl::town::TownData& t, const char* name, int layer)
+inline float3 TownColour(const dl::town::TownData& t, const char* name, int state)
 {
     for (const dl::town::Material& m : t.materials)
     {
         if (m.name == name)
         {
-            return Srgb3(layer == 0 ? m.a : m.b);
+            return Srgb3(state == 0 ? m.a : m.b);
         }
     }
     std::printf("  no material %s in the town\n", name);

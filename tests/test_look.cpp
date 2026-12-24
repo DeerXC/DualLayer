@@ -8,7 +8,7 @@
 //      evening lavender and pale (the fog in the colour of the sky at the horizon); the horizon of the sky of
 //      each is the colour its far land goes toward
 //   2. the four sets of light: every section there and read, every value in its range, noon brighter than the evening and the clear night
-//      darker, a colour as "#RRGGBB" or three numbers, nonsense pulled in, the set of each prop state and the names of --light
+//      darker, a colour as "#RRGGBB" or three numbers, nonsense pulled in, the names of --light
 //   3. the six walls of the plain houses (6.12) apart side by side in every set of light, their hues spread and the mood of each set kept
 //      on them
 //   4. the clear night's moonlit ground in its ultramarine, the walls upright beside it in their own hues
@@ -213,8 +213,8 @@ void TestLook()
 
 // ---- 2. the four sets of light (render/LightingSet.h, docs/DESIGN.md 6.4, 12.1): every section of config/default.ini
 // there and every key of it read as it is written (so in its range: a value pulled in would differ), the noon brighter
-// than the evening and the clear night darker; the colours as "#RRGGBB" or three numbers; nonsense pulled in; the set of
-// each game layer and the names of --light.
+// than the evening and the clear night darker; the colours as "#RRGGBB" or three numbers; nonsense pulled in; the
+// names of --light.
 void TestLightingSets()
 {
     dl::Config c;
@@ -494,7 +494,7 @@ void TestLightingSets()
         // rings 1.1 radians from the sun, toward the right edge of the view of the harbour from the pier), a coral or gold rim on the sun's side
         const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
         const float3 sun = normalize(float3(evening.toLight[0], evening.toLight[1], evening.toLight[2]));
-        const float3 side = normalize(Cross(sun, float3(0.0f, 1.0f, 0.0f)));
+        const float3 side = normalize(cross(sun, float3(0.0f, 1.0f, 0.0f)));
         const float3 ray = normalize(sun * std::cos(1.1f) + side * std::sin(1.1f));
         const float3 top(evening.skyTop[0], evening.skyTop[1], evening.skyTop[2]);
         const float3 horizon(evening.horizon[0], evening.horizon[1], evening.horizon[2]);
@@ -859,7 +859,7 @@ void TestNightBlue()
         CHECK(OkChroma(seen) >= (v < 0.05f ? 0.04f : 0.055f) && OkChroma(seen) <= 0.12f && OkHue(seen) >= 250.0f && OkHue(seen) <= 268.0f);
     }
     // brown wood has a colour of its own, under the night's blue sky too; stone, rock and an ochre wall have none (the linear colours the
-    // town file gives them in A: mesh.py P and spec.py PLAIN after the fit of materials.py)
+    // town file gives them in the evening: mesh.py P and spec.py PLAIN after the fit of materials.py)
     CHECK(OwnColour(float3(Linear(0.47f), Linear(0.36f), Linear(0.28f))) > 0.8f);
     CHECK(OwnColour(float3(Linear(0.62f), Linear(0.52f), Linear(0.44f))) == 0.0f);
     CHECK(OwnColour(float3(Linear(0.61f), Linear(0.52f), Linear(0.41f))) == 0.0f && OwnColour(float3(0.0f, 0.0f, 0.0f)) == 0.0f);

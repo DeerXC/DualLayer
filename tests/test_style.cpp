@@ -353,7 +353,7 @@ void TestSurface()
     haze.farAmount = 1.0f;
     const float3 base(0.8f, 0.7f, 0.6f);
     const float3 grey(0.2126f, 0.7152f, 0.0722f);
-    // the sky (6.10, S3c): the lean of the far distance, strongest at the horizon, none overhead, none when the
+    // the sky (6.3): the lean of the far distance, strongest at the horizon, none overhead, none when the
     // style is off
     CHECK(Near3(LeanToHue(base, haze.farTint, 0.0f), base, 0.0f));
     const float3 leant = LeanToHue(base, haze.farTint, 1.0f);
@@ -565,9 +565,9 @@ void TestLastPass()
     // the plain view (key L): no style, so the grade is the exposure and the shoulder alone
     const dl::GradeConstants plain = dl::MakeGrade(s, evening, night, true);
     bool flat = true;
-    for (int layer = 0; layer < 2; ++layer) // the evening, the storm night
+    for (int state = 0; state < 2; ++state) // the evening, the storm night
     {
-        const float(*m)[4] = &plain.moment[layer * 2];
+        const float(*m)[4] = &plain.moment[state * 2];
         flat = flat && m[0][2] == 1.0f && m[0][3] == 1.0f && m[1][0] == 0.0f && m[1][1] == 0.0f;
     }
     CHECK(flat);

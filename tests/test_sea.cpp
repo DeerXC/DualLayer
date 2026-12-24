@@ -481,7 +481,7 @@ void TestSeaStamps()
     CHECK(seam < 0.01f && least >= 0.0f && least < 0.1f && most > 0.9f && most <= 1.0f);
     // the high eye: sees the far glow better than the low one
     CHECK(SeaFromAbove(2.0f) == 0.0f && SeaFromAbove(58.0f) == 1.0f && SeaGlowAway(120.0f, 1.0f) > 1.5f * SeaGlowAway(120.0f, 0.0f));
-    // the traveller: nothing out of the water, a little standing in it, more walking, a burst where the feet go in
+    // Nagi: nothing out of the water, a little standing in it, more walking, a burst where the feet go in
     CHECK(dl::SeaStirEnergy(0.2f, 0.0f, 1.0f, dt, false) == 0.0f && dl::SeaStirEnergy(-3.0f, 0.0f, 1.0f, dt, true) == 0.0f);
     CHECK(dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true) > 0.0f &&
           dl::SeaStirEnergy(-0.2f, 0.0f, 2.0f, dt, true) > dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true));
