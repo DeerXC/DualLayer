@@ -17,7 +17,7 @@
 1150 tap E
 1200 report gou
 # the block: gripped, pushed until it stands
-1210 put 27.25 10.2 -5.95 0.19 -0.1
+1210 put 27.32 10.2 -5.6 0.19 -0.1
 1250 tap E
 1290 down W
 1470 up W

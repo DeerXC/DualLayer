@@ -455,7 +455,9 @@ def build_house(house):
             bands(builders[face], Mm, house, face, length, None if wall_top(house, moment) == house.eave else wall_top(house, moment), doors)
         if house.lamp is not None:
             face, u, level = house.lamp
-            kit.wall_lamp(builders[face], Mm, u, house.floor(level) + opening_size("store")[1] + 0.6)
+            g = house.floor(level) + opening_size("store")[1] + 0.6
+            kit.wall_lamp(builders[face], Mm, u, g)
+            builders[face].box(Mm["iron"], u - 0.06, u + 0.06, -0.035, 0.05, g - 0.62, g - 0.38)      # the plate the arm is bolted to the wall by
         kit.downpipe(builders["front"], Mm, house.u0 + 0.12, wall_top(house, moment), foot=house.foot)
         top = kit.Builder(house.frame)
         if moment == "B" and house.ruin_b:

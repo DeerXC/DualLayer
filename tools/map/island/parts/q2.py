@@ -1,13 +1,16 @@
 """The second question on the island (docs/DESIGN.md 8.10): why could nobody get up?
 
-The stall stair climbs from the market square to the hall lane between two houses, under a stone portal at their front on a level landing (a heavy thing is pushed on the level only). In A its lintel is cracked and held up by a timber prop (the mason will mend it after the fair);
-in B the lintel has fallen and the portal is filled to its vault. What is made, and what is played (the things of the town file, src/scene/Things.h):
+The stall stair climbs from the market square to the hall lane between two houses, under a stone portal at their front on a level landing (a heavy thing is pushed on the level only).
+Before the storm its lintel is cracked and held up by a timber prop (the mason will mend it after the fair); in the storm night the lintel has fallen, and broken steps and stones fill
+the portal to its vault. What is made, and what is played (the things of the town file, src/scene/Things.h):
 
-    lintel block   push the mason's stone block, set down on the landing, under the lintel beside the prop: in A the block stands there; in B the lintel stands, the fill is gone and the
-                   stair is open (the short way from the market to the lanes), the lamp of the hall is lit
-    apple crate    the first plan: push a crate of the fair's apples under it: in B the crate is rotted slats with a dark stain on the ground, and the fill stays
+    lintel block   push the mason's handcart, a stack of stone on it, into its place beside the prop, where the mason closes the stack to the lintel: in the night the lintel stands on the stone,
+                   the fill is gone and the stair is open (the short way from the market to the lanes), the lamp of the hall is lit
+    apple crate    the first plan: push a crate of the fair's apples under it: in the night its slats lie before the fill, the apples round them, and the fill stays
 
-All sizes are those of spec (STALL) and the heights of 7.4: the fill is over 2.6 m (a wall), the block is 0.55 m (a low wall), the slats a step.
+The lintel and the prop stand in the states before the storm, so they are a mesh of those states (town of_the_night). The town file has no mask for the night of a stair that was held
+up, so what that night shows, the fill or the lintel, is the look of a thing's box. All sizes are those of spec (STALL, CART, FALL, CRUSHED) and the heights of 7.4: the fill is a wall,
+the slats a step.
 """
 import math
 
@@ -15,9 +18,15 @@ import numpy as np
 
 from .. import spec
 from ..mesh import P
+from . import looks
 from .blocks import tone
+from .looks import CUBE, CYLINDER, SPHERE
 
 STONE = tuple(np.array(P['stone']) * 0.88)
+TIMBER = tone(P['wood'], 0.8)
+CRACK = (0.18, 0.15, 0.14)
+# the colours of the pieces of the fill (spec.FALL), darker than the stone on the cart, which stands before it
+RUBBLE = dict(earth=(0.27, 0.235, 0.21), tread=tone(P['stone'], 0.78), block=tone(P['stone'], 0.60), lintel=tone(STONE, 0.56), beam=TIMBER, crack=CRACK)
 
 
 def portal_frame(t):
@@ -37,59 +46,153 @@ def at(f, a, b, z):
     return (float(q[0]), float(q[1]), float(z))
 
 
-def portal_static(mesh, t):
-    """What stands at the portal whatever is done: the two jambs, the cracked lintel and the timber prop."""
+def jambs(mesh, t):
+    """What stands at the portal whatever is done: its two jambs, up to the foot of the lintel."""
     f = portal_frame(t)
-    p, u, n, z, w = f
+    _p, u, _n, z, w = f
     S = spec.STALL
-    ang = math.atan2(u[1], u[0])
-    half_w = w / 2
     with mesh.part('stone'):
         for sg in (-1, 1):
-            c = at(f, 0.0, sg * (half_w + S['jamb'] / 2), z - 0.4 + (S['height'] + 0.4) / 2)
-            mesh.box(c, (S['depth'], S['jamb'], S['height'] + 0.4), ang, STONE, tone(P['stone'], 1.05))
-        c = at(f, 0.0, 0.0, z + 0.5 * (S['lintel_bottom'] + S['lintel_top']))                                # the cracked lintel, in place
-        mesh.box(c, (S['depth'], w + 2 * S['jamb'], S['lintel_top'] - S['lintel_bottom']), ang, tone(STONE, 0.95), tone(P['stone'], 1.0))
-    with mesh.part('wood'):                                                                                   # the prop: a post from the floor to the lintel
-        c = at(f, 0.0, S['prop_b'], z + 0.5 * S['lintel_bottom'])
-        mesh.box(c, (0.2, 0.2, S['lintel_bottom']), ang, tone(P['wood'], 0.8))
-    with mesh.part('plaster', False):                                                                         # the crack: a dark line down the face of the lintel
-        for k in range(4):
-            c = at(f, -S['depth'] / 2 - 0.01, -0.9 + 0.55 * k, z + S['lintel_bottom'] + 0.25 + 0.07 * (k % 2))
-            mesh.box(c, (0.02, 0.5, 0.05), ang, (0.18, 0.15, 0.14))
+            c = at(f, 0.0, sg * (w / 2 + S['jamb'] / 2), z + 0.5 * (S['lintel_bottom'] - S['foot']))
+            mesh.box(c, (S['depth'], S['jamb'], S['lintel_bottom'] + S['foot']), math.atan2(u[1], u[0]), STONE, tone(P['stone'], 1.05))
 
 
-def thing_box(state, moment, mat, c, half, yaw=0.0, look=''):
-    return (state, moment, mat, c, half, yaw, look)                     # look: island/parts/looks.py
+def lintel_box(f):
+    """(centre, half size) of the lintel on its jambs."""
+    S = spec.STALL
+    return at(f, 0.0, 0.0, f[3] + 0.5 * (S['lintel_bottom'] + S['lintel_top'])), (S['depth'] / 2, f[4] / 2 + S['jamb'], 0.5 * (S['lintel_top'] - S['lintel_bottom']))
+
+
+def lintel_look(half):
+    """The lintel and the crack down its face, one thin zigzag of uneven width: a strip for each side of it, from corner to corner (spec.STALL crack)."""
+    S = spec.STALL
+    middle = 0.5 * (S['lintel_bottom'] + S['lintel_top'])
+    out = [(CUBE, (0.0, 0.0, 0.0), tuple(2 * h for h in half), 0.0, 0.0, tone(STONE, 0.95), 0.0)]
+    for (b0, h0, wide), (b1, h1, _w) in zip(S['crack'], S['crack'][1:]):
+        out.append((CUBE, (-half[0] - 0.002, 0.5 * (b0 + b1), 0.5 * (h0 + h1) - middle), (0.012, math.hypot(b1 - b0, h1 - h0) + 0.5 * wide, wide), 0.0, -math.atan2(h1 - h0, b1 - b0), CRACK, 0.0))
+    return out
+
+
+def prop_look(half):
+    """The timber prop: a post on a sole, a plate under the lintel and two braces to it, the shape of a thing that holds and is no part of the door."""
+    S = spec.STALL
+    side, (wide, thick), (out, down) = S['prop_side'], S['prop_head'], S['prop_brace']
+    top = half[2] - thick
+    parts = [(CUBE, (0.0, 0.0, -0.5 * thick), (side, side, 2 * half[2] - thick), 0.0, 0.0, TIMBER, 0.0),
+             (CUBE, (0.0, 0.0, half[2] - 0.5 * thick), (1.5 * side, wide, thick), 0.0, 0.0, tone(TIMBER, 1.15), 0.0),
+             (CUBE, (0.0, 0.0, -half[2] + S['paved'] + 0.04), (2.0 * side, 2.0 * side, 0.08), 0.0, 0.0, tone(TIMBER, 1.15), 0.0)]
+    for sg in (-1, 1):
+        parts.append((CUBE, (0.0, sg * 0.5 * out, top - 0.5 * down), (0.55 * side, math.hypot(out, down), 0.55 * side), 0.0, -math.atan2(down, sg * out), tone(TIMBER, 0.9), 0.0))
+    return parts
+
+
+def propped_lintel(mesh, t):
+    """The lintel and its prop, as the noon, the evening and the festival have them (town of_the_night): drawn, and the solid of each."""
+    f = portal_frame(t)
+    ang = math.atan2(f[1][1], f[1][0])
+    S = spec.STALL
+    lintel = lintel_box(f)
+    high = 0.5 * S['lintel_bottom']
+    prop = (at(f, *S['prop'], f[3] + high), (0.5 * S['prop_side'], 0.5 * S['prop_side'], high))
+    for role, (c, half), look in (('stone', lintel, lintel_look), ('wood', prop, prop_look)):
+        with mesh.part(role, False):
+            looks.to_mesh(mesh, c, half, ang, look(half))
+        with mesh.collider(), mesh.part(role, True):
+            mesh.box(c, tuple(2 * h for h in half), ang, STONE)
+
+
+def cart_look(half, home=False):
+    """The mason's handcart, inside its box: the bed, two wheels, the legs and the handle toward the one who pushes, and the stones on it, each a little out of line, a rope round them.
+    `home`: under the lintel, the mason's last stone and the plate on them close the stack to it."""
+    C, lift = spec.CART, spec.STALL['paved'] - 0.01                               # the box stands on the ground a hair under its foot, the cart on the paving
+    hu, hv, hw = half
+    bed, thick = C['bed']
+    across, wide, along = C['wheel']
+    wood, iron = tone(P['wood'], 1.05), (0.24, 0.22, 0.22)
+
+    def up(h):
+        return h + lift - hw
+    out = [(CUBE, (0.0, 0.0, up(bed - 0.5 * thick)), (2 * hu, 2 * hv - 2 * wide - 0.02, thick), 0.0, 0.0, wood, 0.0)]
+    shaft = C['handle'] - bed
+    for sg in (-1, 1):
+        out.append((CYLINDER, (along, sg * (hv - 0.5 * wide), up(0.5 * across)), (across, across, wide), 0.0, 0.5 * math.pi, iron, 0.0))
+        out.append((CUBE, (-hu + 0.03 + 0.5 * C['lean'], sg * (hv - 0.10), up(0.5 * (bed + C['handle']))), (0.05, 0.05, math.hypot(shaft, C['lean'])), 0.5 * math.pi, math.atan2(C['lean'], shaft), wood, 0.0))
+        out.append((CUBE, (-hu + 0.03 + C['lean'], sg * (hv - 0.10), up(0.5 * (bed - thick))), (0.05, 0.05, bed - thick), 0.0, 0.0, tone(wood, 0.75), 0.0))
+    out.append((CUBE, (-hu + 0.03, 0.0, up(C['handle'])), (0.05, 2 * hv - 0.06, 0.05), 0.0, 0.0, tone(wood, 0.75), 0.0))
+
+    def stone(foot, long, broad, high, turn, light):
+        return (CUBE, (hu - 0.5 * long - 0.02, 0.0, up(foot + 0.5 * high)), (long, broad, high - 0.012), turn, 0.0, tone(P['stone'], light), 0.0)
+
+    foot = bed
+    for long, broad, high, turn, light in C['stones']:
+        out.append(stone(foot, long, broad, high, turn, light))
+        foot += high
+    out.append((CUBE, (0.04, 0.0, up(C['rope'])), (0.56, 0.52, 0.045), 0.0, 0.0, (0.52, 0.42, 0.28), 0.0))
+    if home:
+        long, broad, thick = C['cap']
+        under = spec.STALL['lintel_bottom'] - spec.STALL['paved']                     # the foot of the lintel, over the paving
+        slong, sbroad, turn, light = C['last']
+        out.append(stone(foot, slong, sbroad, under - thick - foot, turn, light))
+        out.append((CUBE, (-spec.STALL['under'], 0.0, up(under - 0.5 * thick)), (long, broad, thick), 0.0, 0.0, tone(P['stone'], 1.12), 0.0))
+    return out
+
+
+def fill_boxes(f, ang):
+    """What fell, as the two boxes that close the portal, toward the square and toward the lane: broken steps and stones, the pieces of the lintel and of the prop, on a core of dark earth
+    that shuts what shows between them. Each piece is of the look of the box its middle is in (a look has 32 parts at most)."""
+    F = spec.FALL
+    (hu, hv, hw), z = F['half'], f[3] + F['middle']
+    out = []
+    for sg in (-1, 1):
+        mid = 0.5 * sg * hu
+        look = [(CUBE, (a - mid, b, h - F['middle']), size, turn, roll, tone(RUBBLE[kind], 1.0 if kind in ('earth', 'crack') else (0.90, 1.0, 1.08)[k % 3]), 0.0)
+                for k, (kind, a, b, h, *size, turn, roll) in enumerate(F['pieces']) if (a < 0) == (sg < 0)]
+        out.append((0, 'B', 'rubble', at(f, mid, 0.0, z), (0.5 * hu, hv, hw), ang, look))
+    return out
+
+
+def crate_look(half):
+    """The crate of apples on the paving: the ground that carries its box is under that."""
+    lift = 0.5 * spec.STALL['paved']
+    return [(shape, (u, v, w + lift), *rest) for shape, (u, v, w), *rest in looks.apple_crate((half[0], half[1], half[2] - lift))]
+
+
+def slats_look():
+    """The slats of the crushed crate and the apples that rolled out of it."""
+    C = spec.CRUSHED
+    wide, thick = C['slat']
+    foot = -C['half'][2]
+    out = [(CUBE, (a, b, foot + thick * (0.5 + 0.9 * k)), (long, wide, thick), turn, 0.0, tone(P['wood'], (0.75, 0.6)[k % 2]), 0.0) for k, (a, b, long, turn) in enumerate(C['slats'])]
+    return out + [(SPHERE, (a, b, foot + 0.5 * C['apple']), (C['apple'],) * 3, 0.0, 0.0, (0.56, 0.12, 0.10), 0.0) for a, b in C['apples']]
 
 
 def stall_things(t):
     """The things of the question, as dicts for the town file (island coordinates: half is (along x, along y, up) of the box)."""
     f = portal_frame(t)
-    p, u, n, z, w = f
+    _p, u, _n, z, _w = f
     S = spec.STALL
     ang = math.atan2(u[1], u[0])
-    out = []
-    # --- the stone block of the mason's pile: it goes under the lintel
-    bh = (0.3, 0.28, 0.27)
-    goal = at(f, S['under'], S['block_b'], z + 0.27)
-    px, py, _ = at(f, S['under'] - S['back'], S['block_b'], z + 0.27)                # on the landing in front of its place, turned as it will stand
-    lintel = dict(name='lintel block', verb='push', handle=(px, py, z + 1.0), item='', after='',
-                  text='THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.', boxes=[
-        thing_box(0, 'AB', 'block', (px, py, z + 0.27), bh, ang, 'stone block'),                                                                            # set down on the landing
-        thing_box(0, 'B', 'rubble', at(f, 0.0, 0.0, z + 1.5), (S['depth'] / 2 + 0.1, w / 2 + 0.2, 1.9), ang),                               # B: the portal filled to its vault
-        thing_box(0, 'B', 'rubble', at(f, -1.0, 0.1, z + 3.9), (0.7, 0.45, 0.25), ang + 0.4),                                           # ... and the fallen lintel on it
-        thing_box(1, 'AB', 'block', goal, bh, ang, 'stone block'),                                        # under the lintel, beside the prop
-        thing_box(1, 'B', 'stone', at(f, 0.0, 0.0, z + 0.5 * (S['lintel_bottom'] + S['lintel_top'])), (S['depth'] / 2, w / 2 + S['jamb'], 0.5 * (S['lintel_top'] - S['lintel_bottom'])), ang),   # B: the lintel stands
-        thing_box(1, 'B', 'lamp', (14.1, -3.55, spec.SQUARE_Z + 4.6), (0.12, 0.12, 0.2)),                                                # the lamp of the hall is lit
+    start = S['under'] - S['back']                                                # on the landing in front of the place, turned as it will stand
+    # --- the mason's handcart
+    half = spec.CART['half']
+    high = z + half[2] + 0.01
+    px, py, _ = at(f, start - half[0], S['cart_b'], z)                                # it is taken by its handle
+    over, over_half = lintel_box(f)
+    cart = dict(name='lintel block', verb='push', handle=(px, py, z + 1.0), item='', after='',
+                text='THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.', boxes=[
+        (0, 'AB', 'block', at(f, start, S['cart_b'], high), half, ang, cart_look(half)),
+        *fill_boxes(f, ang),
+        (1, 'AB', 'block', at(f, S['under'], S['cart_b'], high), half, ang, cart_look(half, home=True)),
+        (1, 'B', 'stone', over, over_half, ang, lintel_look(over_half)),                                       # in the night the lintel stands
+        (1, 'B', 'lamp', (14.1, -3.55, spec.SQUARE_Z + 4.6), (0.12, 0.12, 0.2), 0.0, ''),                        # the lamp of the hall is lit
     ])
-    out.append(lintel)
     # --- the first plan: a crate of apples
-    ax, ay, _ = at(f, S['under'] - S['back'], -S['block_b'] + 0.2, z + 0.27)                    # beside the block, in front of its own place
-    out.append(dict(name='apple crate', verb='push', handle=(ax, ay, z + 1.0), item='', after='',
-                    text='THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.', boxes=[
-        thing_box(0, 'AB', 'crate', (ax, ay, z + 0.27), (0.27, 0.27, 0.27), ang, 'apple crate'),
-        thing_box(1, 'A', 'crate', at(f, S['under'], -S['block_b'] + 0.2, z + 0.27), (0.27, 0.27, 0.27), ang, 'apple crate'),
-        thing_box(1, 'B', 'slats', at(f, S['under'], -S['block_b'] + 0.2, z + 0.06), (0.32, 0.3, 0.06), ang),                                  # B: rotted slats and rusted nails ...
-        thing_box(1, 'B', 'stain', at(f, S['under'], -S['block_b'] + 0.2, z + 0.01), (0.5, 0.5, 0.01), ang)]))                                  # ... and a dark stain on the ground
-    return out
+    box = (0.27, 0.27, 0.27)
+    ax, ay, _ = at(f, start - box[0], S['crate_b'], z)                             # as the cart, from the side of the square
+    slats = spec.CRUSHED['half']
+    apples = dict(name='apple crate', verb='push', handle=(ax, ay, z + 1.0), item='', after='',
+                  text='THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.', boxes=[
+        (0, 'AB', 'crate', at(f, start, S['crate_b'], z + 0.27), box, ang, crate_look(box)),
+        (1, 'A', 'crate', at(f, S['under'], S['crate_b'], z + 0.27), box, ang, crate_look(box)),
+        (1, 'B', 'slats', at(f, S['slats'], S['crate_b'], z + S['paved'] + slats[2]), slats, ang, slats_look())])
+    return [cart, apples]

@@ -180,13 +180,56 @@ HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2
 
 # --- the stall stair and its portal (Q2, docs/DESIGN.md 8.10): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
 STALLSTAIR = [(27.4, -8.93), (30.0, 4.2)]   # its foot on the east end of the square, so that with its landing no flight is over the stair grade (GRADE_DEG)
-STALL = dict(s=5.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_top=3.4, prop_b=0.55, block_b=0.75,
-             landing=(3.3, 6.5), under=-0.45, back=1.0,  # s: along the stair; b: across it (to the left of the way up); `landing`: the level part of the stair, from s to
-             # s, round the portal (a heavy thing is pushed on the level only, src/scene/Things.h); `under`: where the block and the crate of apples stand under the lintel,
-             # along the stair from its middle (its front half: behind it the stair narrows between the houses, edges.plan_stairs_walls); `back`: how far in front of
-             # that the mason has set down his block and the fair its crate, on the landing: each is pushed straight in
+STALL = dict(s=5.7, depth=1.2, jamb=0.72, foot=1.9, lintel_bottom=2.9, lintel_top=3.4,
+             landing=(3.3, 6.5), paved=0.11,            # `foot`: how far the jambs go down, past the square beside the stair; s: along the stair; b: across it (to the left of the way up); `landing`: the level part of the stair, from s to
+             # s, round the portal (a heavy thing is pushed on the level only, src/scene/Things.h); `paved`: its paving is drawn this far over the ground that carries the body, from 1.5 m
+             # in front of the portal's middle on: what stands there is drawn on the paving
+             under=-0.35, back=0.71,                    # where the handcart and the crate of apples stand under the lintel, along the stair from its middle; how far in front of that
+             # the mason has left his cart and the fair its crate, whole on the paving: each is pushed straight in
+             cart_b=0.64, crate_b=-0.80, slats=-1.08,   # their middles across the stair, with a way for a body between them; where the slats of the crate lie in the night, in front of the fill
+             # the crack: its corners down the face of the lintel, (b, height, the width of the crack from there to the next corner)
+             crack=((-0.52, 3.39, 0.022), (-0.40, 3.27, 0.016), (-0.17, 3.215, 0.021), (-0.21, 3.11, 0.012), (0.06, 3.045, 0.015), (0.03, 2.97, 0.008), (0.14, 2.905, 0.0)),
+             # the timber prop: its middle (along, across), its side; the plate on its head (across, thick), the two braces under the plate: how far out and how far down they go
+             prop=(0.46, -0.75), prop_side=0.16, prop_head=(1.10, 0.10), prop_brace=(0.42, 0.55),
              houses=(5.7, 11.7), west_d=3.5, east_d=2.4,       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths,
              house_gap=0.3, house_eave=6.2)                    # how far from the stair's edge they stand, their eave over the stair
+
+# the mason's handcart with its stack of stone (parts/q2.py; DESIGN 8.10): its half size (along, across, up); the bed's height and thickness, the wheels' width
+# across and their place along, the height of the handle and how far it leans back, the height of the rope round the stones; the stones from the foot up: (along, across, high,
+# turn in radians, tone); what the mason sets on them when the cart is home: his last stone, to the foot of `cap` (long, across, thick), the plate driven in under the lintel, as
+# deep as the lintel, so that its front edge is seen in the lintel's own face. UNITS: metres over the paving
+CART = dict(half=(0.40, 0.26, 0.99), bed=(0.36, 0.07), wheel=(0.46, 0.06, 0.08), handle=0.98, lean=0.12, rope=1.62, cap=(1.24, 0.66, 0.12),
+            stones=((0.56, 0.50, 0.53, 0.03, 1.02), (0.52, 0.48, 0.47, -0.06, 0.84), (0.54, 0.46, 0.49, 0.05, 1.05)), last=(0.52, 0.48, 0.04, 0.90))
+# the fallen portal in the storm night: the box of the fill that closes the stair, half along, across and up, and its middle over the ground; its pieces, each (what it is, along the
+# stair from the middle of the portal, across, height of its middle; long, wide, high; turn, roll across the stair). `tread`: a broken step, three of them with one roll a piece of the flight; `lintel`: a half
+# of the lintel; `crack`: the crack on it; `beam`: the prop; `earth`: the core
+FALL = dict(half=(0.72, 1.50, 1.90), middle=1.5, pieces=(
+    ('earth', -0.02, -0.60, 1.05, 0.58, 1.70, 2.30, 0.10, 0.08), ('earth', 0.03, 0.62, 1.00, 0.58, 1.70, 2.30, -0.12, -0.10), ('earth', 0.06, 0.0, 2.15, 0.40, 1.90, 0.60, 0.08, 0.10),
+    # the side of the square, from the paving up, the last ones back from the edge; the two pieces of the lintel among them
+    ('tread', -0.44, -0.87, 0.26, 0.5, 0.65, 0.33, 0.29, -0.14), ('tread', -0.43, -0.4, 0.35, 0.51, 0.64, 0.32, 0.05, -0.17),
+    ('block', -0.41, 0.17, 0.31, 0.45, 0.6, 0.46, -0.28, -0.14), ('block', -0.39, 0.83, 0.35, 0.5, 0.64, 0.53, -0.02, 0.15),
+    ('tread', -0.35, 0.04, 0.76, 0.5, 0.86, 0.33, 0.19, -0.14), ('block', -0.12, 0.34, 1.13, 0.49, 0.68, 0.48, 0.32, 0.27),
+    ('tread', -0.12, 0.86, 1.14, 0.47, 0.63, 0.37, 0.02, 0.12), ('block', -0.24, -0.82, 1.62, 0.53, 0.72, 0.53, -0.07, 0.32),
+    ('lintel', -0.24, -0.72, 2.02, 0.72, 1.1, 0.5, 0.0, -1.05), ('tread', -0.09, -0.58, 2.55, 0.5, 0.86, 0.38, 0.1, 0.45),
+    ('tread', -0.4, -0.9, 0.53, 0.62, 0.34, 0.22, 0.0, -0.25), ('tread', -0.4, -0.6, 0.71, 0.62, 0.34, 0.41, 0.0, -0.25),
+    ('tread', -0.4, -0.29, 0.88, 0.62, 0.34, 0.6, 0.0, -0.25), ('tread', -0.3, -0.3, 1.28, 0.5, 0.62, 0.34, -0.12, -0.3),
+    ('lintel', -0.26, 0.05, 1.72, 0.72, 1.55, 0.5, 0.0, -0.3), ('crack', -0.62, 0.327, 1.958, 0.02, 0.259, 0.02, 0.0, 1.83),
+    ('crack', -0.62, 0.349, 1.818, 0.02, 0.126, 0.02, 0.0, 0.36), ('crack', -0.62, 0.368, 1.672, 0.02, 0.273, 0.02, 0.0, 1.84),
+    ('tread', -0.16, 0.82, 2.24, 0.6, 0.34, 0.22, 0.0, 0.28), ('tread', -0.16, 0.52, 2.43, 0.6, 0.34, 0.41, 0.0, 0.28),
+    ('tread', -0.16, 0.22, 2.61, 0.6, 0.34, 0.6, 0.0, 0.28),
+    # the side of the lane, over the stair that climbs from it
+    ('tread', 0.43, -0.8, 0.35, 0.46, 0.92, 0.43, 0.2, 0.12), ('block', 0.38, -0.78, 0.71, 0.46, 0.81, 0.65, -0.17, -0.38),
+    ('tread', 0.43, 0.14, 0.74, 0.55, 0.93, 0.37, 0.11, 0.2), ('block', 0.42, 0.83, 0.7, 0.5, 0.81, 0.52, 0.08, -0.38),
+    ('block', 0.39, 0.78, 1.13, 0.5, 0.81, 0.57, 0.3, 0.39), ('tread', 0.34, -0.76, 1.62, 0.52, 0.92, 0.39, 0.12, -0.22),
+    ('block', 0.29, 0.05, 1.62, 0.55, 0.81, 0.52, 0.17, -0.41), ('block', 0.31, 0.8, 1.6, 0.56, 0.81, 0.6, -0.21, 0.22),
+    ('tread', 0.31, -0.76, 1.97, 0.48, 0.96, 0.36, -0.27, -0.29), ('tread', 0.29, 0.67, 2.04, 0.46, 0.96, 0.44, 0.24, 0.33),
+    ('tread', 0.21, 0.1, 2.4, 0.48, 0.96, 0.4, -0.05, -0.18), ('tread', 0.42, -0.73, 1.07, 0.62, 0.34, 0.22, 0.0, 0.3),
+    ('tread', 0.42, -0.38, 1.06, 0.62, 0.34, 0.41, 0.0, 0.3), ('tread', 0.42, -0.03, 1.05, 0.62, 0.34, 0.6, 0.0, 0.3),
+    # the prop, broken in two
+    ('beam', -0.6, 0.42, 0.86, 0.16, 1.1, 0.16, 0.08, 0.75), ('beam', -0.58, -0.52, 0.52, 0.16, 0.8, 0.16, -0.25, -0.35)))
+# the crate of apples in the night (DESIGN 8.10): its slats on the paving, half the box they lie in; each slat (along, across, long, turn), each apple (along, across). UNITS: metres
+CRUSHED = dict(half=(0.40, 0.38, 0.06), slat=(0.09, 0.022), slats=((-0.12, -0.10, 0.50, 0.3), (0.05, 0.08, 0.52, -0.5), (0.14, -0.14, 0.44, 1.1), (-0.10, 0.16, 0.40, 0.0), (0.02, -0.02, 0.46, 1.9)),
+               apples=((-0.22, 0.06), (0.20, 0.20), (0.24, -0.04), (-0.04, -0.24)), apple=0.08)
 
 WALL_FOOT = dict(reach=1.2, under=0.3)    # the foot of the walls of a building is `under` m under the lowest ground within `reach` m of its outline (houses.wall_foot)
 

@@ -322,8 +322,9 @@ SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)
 # --- paving in the map of the kinds (ground.py) besides the ways and the quay: the market square as a box (x0, y0, x1, y1), the church square as a circle
 PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 # --- places made level after the houses (world.build_world), each eased back to the ground over `ease` m: the tower's pad; the court before the upper hall's
-# door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops
-LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5)
+# door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops; the square carried on to the end wall of the
+# west house of the stall stair (x0, y0, x1, y1), whose store stands on it: the rock between them buried its door and its lantern
+LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 SHORE = dict(step=0.1)     # metres: one step of the distance from the coast that the town file holds for the glowing sea (DESIGN 6.6): a byte a point of the grid, 0 on land, at most 255 steps
 
@@ -371,6 +372,10 @@ GROUND = dict(
     slope_blur=1.5,        # metres, the sigma of that smoothing: rock and grass change over metres, not from cell to cell
     wall_slope=45.0,       # degrees: on a terrace, ground steeper than this (not smoothed) is the riser, a dry-stone wall
     sand_under=0.9,        # metres of height: sand and tide rock under it
+    # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock
+    # over a dark slope, plates with spikes between the stair and the wall of the mule road
+    banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9)),
+    bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
     # the ways outside the town, of earth (the olive path, the mule and lighthouse roads and the paths to the cliffs); every other way is paved

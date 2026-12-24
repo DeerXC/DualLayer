@@ -96,10 +96,10 @@ def noon_only(out, mats):
     out.add_triangles(V, np.full(len(V), dlt.NOON, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
 
 
-def of_the_night(out, mats):
-    """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, in the storm night, and the stage, whole before the storm and broken after it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
+def of_the_night(out, mats, t):
+    """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
+    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
         m = M.Mesh()
         make(m)
         V, C, _e, _k, _s, role, solid = m.arrays()
@@ -167,7 +167,7 @@ def make_town(record=None):
     out.plan = plan_of(t, V, kinds, rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats)
-    of_the_night(out, mats)
+    of_the_night(out, mats, t)
     noon_only(out, mats)                                               # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()))
     return out

@@ -21,7 +21,7 @@ INK = (0.16, 0.14, 0.16)
 
 
 def crate(h):
-    """A shipping crate of planks, its twelve edges battened in darker wood and a brace across the two faces that turn to the quay (the body of apple_crate). The
+    """A shipping crate of planks, its twelve edges battened in darker wood and a brace across the face that turns to the square (the body of apple_crate). The
     whole look lies inside the box (it is solid and pushed)."""
     hu, hv, hw = h
     t = 0.07                                                            # half the thickness of a batten
@@ -33,10 +33,10 @@ def crate(h):
     for sw in (-1, 1):                                                  # the edges of the top and the foot
         for s in (-1, 1):
             out.append((CUBE, (0.0, s * (hv - t), sw * (hw - t)), (2 * hu - 4 * t, 2 * t, 2 * t), 0.0, 0.0, dark, 0.0))
-            out.append((CUBE, (s * (hu - t), 0.0, sw * (hw - t)), (2 * t, 2 * hv - 4 * t, 2 * t), 0.0, 0.0, dark, 0.0))
+            if s < 0 or sw > 0:                                         # the foot of +u is not drawn: it is turned to the fill or the stair going up
+                out.append((CUBE, (s * (hu - t), 0.0, sw * (hw - t)), (2 * t, 2 * hv - 4 * t, 2 * t), 0.0, 0.0, dark, 0.0))
     brace = ((2 * hv - 4 * t) ** 2 + (2 * hw - 4 * t) ** 2) ** 0.5
-    for su in (-1, 1):                                                  # a brace from corner to corner on the faces of +u and -u (a turn round u: the tilt)
-        out.append((CUBE, (su * (hu - t), 0.0, 0.0), (2 * t * 0.9, brace, 2 * t), 0.0, 0.785, dark, 0.0))
+    out.append((CUBE, (t - hu, 0.0, 0.0), (2 * t * 0.9, brace, 2 * t), 0.0, 0.785, dark, 0.0))      # a brace from corner to corner on the face of -u (a turn round u: the tilt)
     return out
 
 
@@ -246,16 +246,6 @@ def chain(h):
 
 # ---------------------------------------------------------------------------------------------------- the market and the bell (solid boxes: inside)
 
-def stone_block(h):
-    """A cut block of stone waiting to be set, a rope sling round it: the stone, the two bands of rope."""
-    hu, hv, hw = h
-    stone = (0.70, 0.66, 0.58)
-    out = [(CUBE, (0.0, 0.0, 0.0), (2 * hu - 0.02, 2 * hv - 0.02, 2 * hw - 0.02), 0.0, 0.0, stone, 0.0)]
-    for su in (-0.5, 0.5):
-        out.append((CUBE, (su * hu, 0.0, 0.0), (0.05, 2 * hv, 2 * hw), 0.0, 0.0, (0.52, 0.42, 0.28), 0.0))
-    return out
-
-
 def apple_crate(h):
     """A crate of the fair, its top row of apples showing over the boards."""
     hu, hv, hw = h
@@ -267,7 +257,7 @@ def apple_crate(h):
 
 
 LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'paper lantern': paper_lantern, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
-         'stone block': stone_block, 'apple crate': apple_crate, 'cap stone': cap_stone, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
+         'cap stone': cap_stone, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
 
 WALL_REACH = 2.5                      # metres from the place of a mark to the wall its drawing is on
 WALL_THICK = 0.42                     # metres from the outline of a building to the inner face of its wall (the walls of the rooms are 0.4 m)

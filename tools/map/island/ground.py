@@ -65,6 +65,8 @@ def kinds(t):
 
     def paint(shape, kind):
         """The texels inside a shapely shape take a kind (only those of its bounding box are tested)."""
+        if shape.is_empty:
+            return
         minx, miny, maxx, maxy = shape.bounds
         win = (slice(max(0, int((miny - T.Y0) / s)), max(0, int((maxy - T.Y0) / s) + 2)), slice(max(0, int((minx - T.X0) / s)), max(0, int((maxx - T.X0) / s) + 2)))
         k[win][contains_xy(shape, XF[win], YF[win])] = KIND[kind]
@@ -84,7 +86,10 @@ def kinds(t):
     k[carve.quay_at(XF, YF)] = KIND['quay']
     for w in ways:                                   # the stone of a stair, over everything
         if w['id'] not in g['earth'] and w['kind'] == 'stair':
-            paint(LineString(w['p']).buffer(w['w'] / 2 + g['pave_wider']), 'stair')
+            stair = LineString(w['p'])
+            paint(stair.buffer(w['w'] / 2 + g['pave_wider']), 'stair')
+            for bank in g['banks']:                      # beside a bank the grass comes up to the steps: the stone past them ran down the slope in points
+                paint(box(*bank).intersection(stair.buffer(w['w'] / 2 + g['pave_wider'])).difference(stair.buffer(w['w'] / 2 - g['bank_under'])), 'grass')
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top
         cells = np.pad(t['cliffs']['cells'], ((0, 1), (0, 1)))
         k[cells[np.clip(((YF - T.Y0) / T.RES).astype(int), 0, cells.shape[0] - 1), np.clip(((XF - T.X0) / T.RES).astype(int), 0, cells.shape[1] - 1)]] = KIND['rock']
@@ -94,13 +99,15 @@ def kinds(t):
 def drawn_as_rock(k, tris):
     """Which triangles of the ground (n, 3, 3; the island's axes) are rock that rocks may be set into (parts/beds.py, DESIGN 7.13): those whose middle the map of the
     kinds `k` draws as rock (the slope smoothed over metres, so ground of 25 to 35 degrees beside a cliff too: left to the shader it read as a smooth slope of
-    the rock's colour), and those of grass steeper than a cliff's edge. A way, a terrace's wall, the sand and the quay stay what the map draws them."""
+    the rock's colour), and those of grass steeper than a cliff's edge, but on the banks of land.GROUND. A way, a terrace's wall, the sand and the quay stay what the map draws them."""
     s = L.GROUND['texel']
     mid = tris.mean(axis=1)
     ix = np.clip(((mid[:, 0] - T.X0) / s).astype(int), 0, k.shape[1] - 1)
     iy = np.clip(((mid[:, 1] - T.Y0) / s).astype(int), 0, k.shape[0] - 1)
     n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     steep = np.abs(n[:, 2]) < np.cos(np.radians(L.CLIFF['edge'])) * np.linalg.norm(n, axis=1)
+    for x0, y0, x1, y1 in L.GROUND['banks']:
+        steep &= ~((mid[:, 0] > x0) & (mid[:, 0] < x1) & (mid[:, 1] > y0) & (mid[:, 1] < y1))
     return (k[iy, ix] == KIND['rock']) | (steep & (k[iy, ix] == KIND['grass']))
 
 

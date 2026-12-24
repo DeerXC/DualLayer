@@ -1027,6 +1027,15 @@ Rejected: a stage that depends on the flag `sea_watch`, because the town file wo
 | First try that fails | propping it with a crate of apples: in the night the crate is crushed, apples roll everywhere, and the stair fell anyway (load: timber breaks) |
 | Result in the night | the stair stands and becomes the night's shortcut between the lower and the upper town |
 
+The portal and what is pushed are `island/parts/q2.py`, their sizes `spec.py` STALL, CART, FALL and CRUSHED.
+The cart waits on the landing with three stones, clearly lower than the lintel, so that only the timber is seen to hold it. Under the lintel the mason sets one more stone and a plate, which close the stack to it: a single block left two metres of air over it, and nothing showed why the stair would stand.
+A cart that was not used stands whole before the fill in the storm night. The fill is darker than its stone, so that the two read apart.
+The lintel and the prop are a mesh of the states before the storm. The fallen stair and the lintel that was held are looks of the thing's boxes, as the town file has no mask for the night of a mended stair.
+Rejected: such a mask, a new state in every reader of the town file for one portal.
+The cart, the crate and the fill stand on the drawn paving, 0.11 m over the ground that carries the body.
+The square reaches the end wall of the west house (`land.py` LEVEL stall_front): the bank of rock that lay between them buried the store's door, and its lantern hung in front of the rock.
+The bank on the right of the stair is grass (`land.py` GROUND banks): single steep cells of it were drawn as beds of rock, dark plates with spikes.
+
 ### 8.11 The family
 
 The finale.

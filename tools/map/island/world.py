@@ -44,6 +44,7 @@ def build_world():
                    L.LEVEL['court_ease'], keep=t['lane'])
     for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them
         T.flatten_poly(t, poly, top - L.LEVEL['orchard_under'], L.LEVEL['orchard_ease'], keep=t['lane'])
+    T.flatten_poly(t, sbox(*L.LEVEL['stall_front']), spec.SQUARE_Z, L.LEVEL['stall_ease'], keep=t['lane'])      # the square, to the wall of the stall house
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)
@@ -148,7 +149,7 @@ def objects(t, blds, sh, art=None):
                 procida.lane_arch(m, a)
         else:
             procida.lane_arch(m, a)
-    q2.portal_static(m, t)
+    q2.jambs(m, t)
     if 'porch' in art_replaces('pieces'):
         with m.collider():
             church.porch(m)
