@@ -154,7 +154,7 @@ float3 SurfaceShade(Surface s, out float sun)
     const float open = 1.0 - ContactShade(s.position - contact.xyz, n.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
     sun *= open;
     const float film = wetness > 0.0 ? RainFilm(s.position.x, s.position.z, n.y, wetness) * s.wet : 0.0;
-    LampSum lamps = LampsAt(s.position, n, v, s.shine, s.power);
+    LampSum lamps = LampsAt(s.position, n, v, albedo, s.shine, s.power);
     lamps.diffuse *= s.occlusion * open;
     skyLight *= open;
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side

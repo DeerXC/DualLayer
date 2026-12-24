@@ -72,14 +72,14 @@ int LitLampCount()
     return (gradeParams.z > 1.5 && gradeParams.z < 2.5) ? 0 : (int)lampCount.x;
 }
 
-// Every lamp of the moment on a surface (lighting.hlsli LampShade, added up). (Not called Lamps: that is the name of the buffer.)
+// Every lamp of the moment on a surface of colour `albedo` (lighting.hlsli LampShade, added up). (Not called Lamps: that is the name of the buffer.)
 // The pool of a lamp reaches lampCount.y of its range ([lighting] lamp_pool, 6.10 step 4): warmth at its foot, not wide soft pools that
 // run into one another; its glass, its halo and its streaks keep the whole range.
 // The torch is a beam held at the ground ahead: a point at the hand lights the feet and the body most and the ground a few metres off
 // at a grazing angle, hardly at all. For the town it stands TORCH_LIFT higher and shines lampCount.w times as bright, so the pool is
 // wide and even; the figure holding it takes the light of the hand as it is (character_pass.hlsli).
 #define TORCH_LIFT 2.0 // UNITS: metres
-LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
+LampSum LampsAt(float3 p, float3 n, float3 v, float3 albedo, float shine, float power)
 {
     LampSum sum;
     sum.diffuse = float3(0.0, 0.0, 0.0);
@@ -96,10 +96,9 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
         sum.specular += one.specular;
         sum.used = max(sum.used, LampUsed(distance(lampPos[i].xyz, p), lampPos[i].w));
     }
-    // on a surface the light of every lamp has one hue, softer than the amber of the glass (LeanToHue keeps its brightness). The light
-    // multiplies the colour of the surface channel by channel, and an amber with hardly any blue made a mint wall lemon (6.12). The glass, the
-    // glow in the air and the image on the water keep the amber: they are the lamp itself
-    sum.diffuse = LeanToHue(sum.diffuse, lampLight.rgb, 1.0);
+    // on a surface the light of every lamp has one hue, softer than the amber of the glass and paler on a green (LampOnSurface). The
+    // glass, the glow in the air and the image on the water keep the amber: they are the lamp itself
+    sum.diffuse = LampOnSurface(sum.diffuse, lampLight.rgb, albedo);
     return sum;
 }
 

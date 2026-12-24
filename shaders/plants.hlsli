@@ -177,7 +177,7 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
         sun = ShadowAt(clear, n, saturate(dot(n, l))) * CloudShade(p, l, time, style.cloud);
     }
     sun *= lerp(1.0, open, styleArt.x);
-    const LampSum lamps = LampsAt(p, n, v, 0.0, 8.0);
+    const LampSum lamps = LampsAt(p, n, v, albedo, 0.0, 8.0);
     float3 through = lightColor * (LEAF_THROUGH * sun);
     if (input.skyLeaf.y > 0.5)
     {

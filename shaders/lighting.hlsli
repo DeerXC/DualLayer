@@ -327,6 +327,20 @@ float3 LeanToHue(float3 c, float3 tint, float amount)
     return lerp(c, leaning, amount);
 }
 
+#define LAMP_GREEN 0.3f  // a surface whose red is this part under its green, or more, is a green one (a pale mint wall: 0.31)
+#define LAMP_PALER 0.45f // on it the light of a lamp goes this part of the way to a grey as bright
+
+// The light `light` of the lamps as the surface of colour `albedo` takes it (6.11: a wall keeps its hue): the hue `tint` (LeanToHue), paler on a
+// green surface. WHY: the light multiplies a surface channel by channel, and the lamp's strong red times a colour that is mostly green is a
+// yellow: a mint wall turns lemon. The eye takes a part of the lamp's own colour out of what it sees there. Grey stone, wood, warm and violet
+// walls (their red not under their green) take the whole peach: it warms them and leaves their hue in its family.
+float3 LampOnSurface(float3 light, float3 tint, float3 albedo)
+{
+    const float green = saturate((1.0f - albedo.x / max(max(albedo.x, albedo.y), 1.0e-5f)) / LAMP_GREEN);
+    const float bright = dot(tint, float3(0.2126f, 0.7152f, 0.0722f));
+    return LeanToHue(light, lerp(tint, float3(bright, bright, bright), LAMP_PALER * green), 1.0f);
+}
+
 // How much of the lean of the far distance the sky has at `altitude` (the y of the ray of sight, -1 .. 1): all of it at the horizon and below it, where
 // the far land melts into the sky, falling to none from 0.55 up (about 33 degrees), so that the sky overhead keeps its own colour.
 float SkyHorizonWeight(float altitude)

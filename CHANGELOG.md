@@ -443,6 +443,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The wet ground of the storm night mirrors the houses, the church's windows and the torch, and it is dry under the roofs and in the rooms (2026-12-24, DESIGN 6.2, 12.1, ARCHITECTURE, Wet ground).
 - The noon and the evening have heaps of cumulus with round tops, level feet and two flat tones, over a deeper blue at noon (2026-12-24, DESIGN 6.3, ARCHITECTURE, Sky).
 - The storm's houses and ground lie in the near-grey blue of the night, no longer dyed by its light (2026-12-24, DESIGN 6.11).
+- A mint wall under a lamp stays mint: the light of a lamp is paler on a green surface (2026-12-24, ARCHITECTURE, Lamps).
 
 ## m1-models (done, 2026-11-17)
 

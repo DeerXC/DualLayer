@@ -3987,8 +3987,8 @@ void TestNightBlue()
 }
 
 // ---- 6c2. a wall under a lamp keeps its hue (docs/DESIGN.md 6.11, 6.12): the pale mint of the palette under a strong lamp, in the hue the
-// lamps' light has on a surface ([lighting] lamp_light, shaders/scenelight.hlsli LampsAt). The amber of the glass itself (palette.py ACCENT)
-// makes it lemon: that is why the light has a hue of its own.
+// lamps' light has on a surface ([lighting] lamp_light, shaders/lighting.hlsli LampOnSurface). The amber of the glass itself (palette.py ACCENT)
+// makes it lemon, and so does the whole peach: a green surface takes a paler one. Grey stone, warm and violet walls take the peach whole.
 void TestLampOnWall()
 {
     dl::LightingSettings set;
@@ -3996,7 +3996,12 @@ void TestLampOnWall()
     const StyleParams style = StyleOf(set, ShippedSet(dl::kLightClear));
     const float3 mint(Linear(0.67f), Linear(0.79f), Linear(0.71f));
     const float3 amber(Linear(0xFD / 255.0f), Linear(0xCE / 255.0f), Linear(0x7A / 255.0f));
-    const float3 light = LeanToHue(amber * 1.5f, float3(set.lampLight[0], set.lampLight[1], set.lampLight[2]), 1.0f);
+    const float3 peach(set.lampLight[0], set.lampLight[1], set.lampLight[2]);
+    const float3 light = LampOnSurface(amber * 1.5f, peach, mint);
+    const float3 whole = LeanToHue(amber * 1.5f, peach, 1.0f);
+    CHECK(Near3(LampOnSurface(amber * 1.5f, peach, float3(0.4f, 0.4f, 0.4f)), whole, 1.0e-5f));   // grey stone
+    CHECK(Near3(LampOnSurface(amber * 1.5f, peach, float3(0.33f, 0.23f, 0.14f)), whole, 1.0e-5f)); // an ochre wall
+    CHECK(Near3(LampOnSurface(amber * 1.5f, peach, float3(0.45f, 0.39f, 0.60f)), whole, 1.0e-5f)); // a violet wall
     const float3 grey(0.2126f, 0.7152f, 0.0722f);
     CHECK(Near(dot(light, grey), dot(amber * 1.5f, grey), 1.0e-4f)); // the hue alone moves
     const auto seen = [&](const float3& lamp) { return SoftShoulder(StyleGrade(mint * lamp, style, 0.0f, 0.0f), set.knee); };
@@ -4004,7 +4009,9 @@ void TestLampOnWall()
     const float3 bare = seen(amber * 1.5f);
     std::printf("  a mint wall under a lamp: L %.2f chroma %.3f hue %.0f; in the amber of the glass chroma %.3f hue %.0f\n", Show(OkLab(now).x),
                 Show(OkChroma(now)), Show(OkHue(now)), Show(OkChroma(bare)), Show(OkHue(bare)));
-    CHECK(OkChroma(now) < 0.8f * OkChroma(bare) && OkHue(light) > 50.0f && OkHue(light) < 80.0f);
+    // it stays a green (the peach whole: hue 98, a lemon) and warmer than by day; the light itself is still a peach
+    CHECK(OkChroma(now) < 0.8f * OkChroma(bare) && OkHue(now) > 108.0f && OkHue(now) < 150.0f);
+    CHECK(OkHue(light) > 50.0f && OkHue(light) < 80.0f);
 }
 
 void TestMoonlitGround()
