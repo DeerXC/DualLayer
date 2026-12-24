@@ -107,6 +107,14 @@ void TestCamera()
     CHECK(!BeatPlay{}.HoldsCamera());
     CHECK(holds("first_return") && holds("aerial_saved") && holds("sea_watch_saved"));
     CHECK(!holds("chapter_finale"));
+    // two changes before one return: a scene each, one at a call; a flag taken back and set again has its scene again
+    using dl::beats::NextSaved;
+    std::set<std::string> seen{"ramp"};
+    const std::set<std::string> now{"aerial", "plain", "ramp", "sea_watch"};
+    CHECK(NextSaved(beats, now, seen) == beats.Find("aerial_saved"));
+    CHECK(NextSaved(beats, now, seen) == beats.Find("sea_watch_saved"));
+    CHECK(NextSaved(beats, now, seen) == nullptr && seen == now);
+    CHECK(NextSaved(beats, {"sea_watch"}, seen) == nullptr && NextSaved(beats, now, seen) == beats.Find("aerial_saved"));
 }
 
 void TestFade()

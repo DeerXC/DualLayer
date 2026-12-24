@@ -332,7 +332,7 @@ class TownSession
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 7.7 MB, too large for the stack
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
-    std::optional<std::set<std::string>> m_nightFlags; ///< the flags as the night was last seen (ShowSaved)
+    std::optional<std::set<std::string>> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved)
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
     talk::Talks m_talks;           ///< the people and all they can say
     clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)

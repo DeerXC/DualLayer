@@ -13,11 +13,30 @@
 #include "scene/Beats.h"
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace dl::beats
 {
+
+/// The scene `<flag>_saved` of the first flag in `now` that `seen` does not have, null for none. `seen` takes in the flags up to that one, so
+/// a second change made before the same return gets its scene at the next call; a flag taken back leaves it.
+inline const Sequence* NextSaved(const Beats& all, const std::set<std::string>& now, std::set<std::string>& seen)
+{
+    std::erase_if(seen, [&](const std::string& flag) { return now.count(flag) == 0; });
+    for (const std::string& flag : now)
+    {
+        if (seen.insert(flag).second)
+        {
+            if (const Sequence* saved = all.Find(flag + "_saved"))
+            {
+                return saved;
+            }
+        }
+    }
+    return nullptr;
+}
 
 class BeatPlay
 {

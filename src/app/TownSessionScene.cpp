@@ -218,20 +218,17 @@ void TownSession::PutBody(const ScenePlay::Place& at)
 void TownSession::ShowSaved()
 {
     const std::set<std::string>& now = m_scene.Progress().Flags();
-    if (m_nightFlags) // none yet: the first night of the session, and what a save holds is not new
-    {
-        for (const std::string& flag : now)
-        {
-            if (const beats::Sequence* saved = m_beats.Find(flag + "_saved"); saved != nullptr && m_nightFlags->count(flag) == 0)
-            {
-                m_beat.Start(*saved);
-                break;
-            }
-        }
-    }
-    if (!m_nightFlags || *m_nightFlags != now)
+    if (!m_nightFlags) // the first night of the session: what a save holds is not new
     {
         m_nightFlags = now;
+    }
+    if (m_beat.Playing())
+    {
+        return; // one scene after the other
+    }
+    if (const beats::Sequence* saved = beats::NextSaved(m_beats, now, *m_nightFlags))
+    {
+        m_beat.Start(*saved);
     }
 }
 
