@@ -1,6 +1,8 @@
 # Kochi as he sits, stands and talks (docs/DESIGN.md 3.11; tools/skin/keyed.py tells the format, tools/skin/rig.py the
 # controls). The harbour master, decades alone at the radio: the back bent over the set, the head ahead of it, slow; on
 # his feet a hand at the small of a stiff back. Phases are 0 .. 1 of a loop; metres and degrees.
+# The head is keyed level over the lean of the back: the look at who speaks to him comes on top (render/Attention.h), and a
+# chin keyed low as well hid the eyes.
 
 [loop.sit]                          # the forearms on the thighs, listening: the head turned a little to the set
 seconds = 7.2
@@ -94,7 +96,7 @@ hip_pitch = [[0, 3.0]]
 sp_pitch = [[0.05, 21.0], [0.25, 19.0], [0.38, 20.5], [0.54, 9.0], [0.62, 9.5], [0.8, 20.5]]
 sp_roll = [[0.18, 3.2], [0.68, -0.6]]
 sp_yaw = [[0.2, 3.0], [0.7, -1.0]]
-hd_pitch = [[0.05, -9.0], [0.3, -11.0], [0.56, -3.0], [0.82, -9.0]]
+hd_pitch = [[0.05, -19.0], [0.3, -21.0], [0.56, -13.0], [0.82, -19.0]]
 hd_yaw = [[0.15, -8.0], [0.4, -7.0], [0.7, 7.0], [0.88, 4.0]]
 hd_roll = [[0.2, -2.0], [0.7, 2.0]]
 l_x = [[0, -0.095]]
@@ -130,7 +132,7 @@ hip_pitch = [[0, 3.0]]
 sp_pitch = [[0.08, 15.0], [0.28, 18.0], [0.48, 15.0], [0.75, 18.0]]
 sp_roll = [[0.22, 3.0], [0.72, -0.4]]
 sp_yaw = [[0.16, 6.0], [0.65, 0.0]]
-hd_pitch = [[0.08, -11.0], [0.22, -4.0], [0.36, -11.0], [0.5, -4.0], [0.7, -10.0]]
+hd_pitch = [[0.08, -20.0], [0.22, -13.0], [0.36, -20.0], [0.5, -13.0], [0.7, -19.0]]
 hd_yaw = [[0.2, -5.0], [0.7, 4.0]]
 hd_roll = [[0.22, -3.0], [0.72, 2.0]]
 l_x = [[0, -0.095]]

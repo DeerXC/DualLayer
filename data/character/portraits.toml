@@ -29,9 +29,9 @@ look = [1300, 0]
 frame = 100
 cut = [440, 20, 700]
 neutral = {}
-smile = { relaxed = 0.45, happy = 0.18, blink = -0.10 }
-surprise = { surprised = 0.85, oh = 0.25, blink = -0.16 }
-sorrow = { sad = 0.50, blink = -0.16 }
+smile = { relaxed = 0.45, happy = 0.18, blink = 0.06 }
+surprise = { surprised = 0.85, oh = 0.25 }
+sorrow = { sad = 0.65 }
 
 [suzu]                              # she laughs with the whole face
 start = [13.5, 1.02, -23.0, 5.498, 0.17]
@@ -51,13 +51,13 @@ cut = [440, 140, 700]
 neutral = {}
 smile = { happy = 0.55 }
 surprise = { surprised = 0.70, oh = 0.30 }
-sorrow = { sad = 0.70, blink = -0.10 }
+sorrow = { sad = 0.85, blink = -0.10 }
 
 [gou]
 start = [13.5, 1.02, -23.0, 5.498, 0.17]
-look = [1300, 0]
-frame = 226                         # his eyes level: at first he looks up at his work
-cut = [492, 80, 600]
+look = [1300, 120]
+frame = 223                         # his chin is down: at first he looks up# his eyes level: at first he looks up at his work
+cut = [512, 10, 600]
 neutral = {}
 smile = { happy = 0.45, relaxed = 0.20, blink = -0.10 }
 surprise = { surprised = 0.95, oh = 0.30, blink = -0.16 }

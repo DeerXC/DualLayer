@@ -14,7 +14,7 @@ shade = [0.38, 0.38, 0.45]
 shift = -0.05
 
 [rest]                              # a level, tired look
-blink = 0.16
+blink = 0.0
 
 [_SKIN]
 factor = [0.84, 0.75, 0.70, 1.0]
