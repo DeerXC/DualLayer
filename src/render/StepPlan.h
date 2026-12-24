@@ -15,7 +15,7 @@
 //          metre ahead), so a foot's lift is only what the tread's height differs from the ramp: half a riser at the
 //          most.
 // Rhythm:  Early() says how far the landings fall short of the treads; the gait's cycle is held back or hurried by it
-//          (ClipGait::Shift), so after a step or two the strides meet the treads by themselves.
+//          (ClipGait::HoldBack), so after a step or two the strides meet the treads by themselves.
 // Space:   the world, left-handed, +Y up; the way ahead is (sin yaw, cos yaw).
 #include "render/FootIk.h"
 #include "render/SkinClip.h" // Stride
