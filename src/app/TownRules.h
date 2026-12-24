@@ -28,6 +28,14 @@ inline float WordsSeconds(const std::string& line)
     return std::max(kWordsSeconds, beats::BeatPlay::LineSeconds(text::Say(line.c_str())) + 1.0f);
 }
 
+/// Whether she has walked away from `from`, where a line was read: whoever walks on has read it.
+inline bool WalkedOff(Vec3 from, Vec3 feet)
+{
+    constexpr float kFar = 5.0f; // UNITS: metres. TUNE: 3 .. 8: a step or two back while reading keeps the line
+    const Vec3 way{feet.x - from.x, feet.y - from.y, feet.z - from.z};
+    return way.x * way.x + way.y * way.y + way.z * way.z > kFar * kFar;
+}
+
 /// The follow camera's numbers from [camera] (docs/DESIGN.md 3.7), each kept in a range that still frames the figure.
 follow::Settings FollowSettingsFrom(const Config& config);
 

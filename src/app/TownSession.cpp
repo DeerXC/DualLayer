@@ -209,9 +209,7 @@ int TownSession::Run()
             {
                 PushFlyingCamera(frame);
             }
-            // a line read goes with the moment it was read in, and as the camera comes to the eye
-            m_wordsLeft = frame.solidState == m_wordsState && AtEye() < 0.5f ? std::max(0.0f, m_wordsLeft - frame.dt) : 0.0f;
-            m_wordsState = frame.solidState;
+            KeepWords(frame);
             LookOfSora(frame.dt);
             m_traces.Update(frame.dt);
             m_walkSeconds += frame.walking && m_sinking < 0.0f && !m_opening ? frame.dt : 0.0f;
@@ -644,6 +642,14 @@ void TownSession::UpdateCamera(const Frame& frame)
     }
 }
 
+/// The line read goes after its time, with the moment it was read in, as the camera comes to the eye, and as she walks on.
+void TownSession::KeepWords(const Frame& frame)
+{
+    const bool stays = frame.solidState == m_wordsState && AtEye() < 0.5f && !WalkedOff(m_wordsAt, m_player.Feet());
+    m_wordsLeft = stays ? std::max(0.0f, m_wordsLeft - frame.dt) : 0.0f;
+    m_wordsState = frame.solidState;
+}
+
 void TownSession::MoveBody(const Frame& frame)
 {
     const Vec3 before = m_player.SolidFeet();
@@ -687,6 +693,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     }
     if (frame.usePressed && !sinking && !aiming)
     {
+        m_wordsAt = m_player.Feet();
         const std::string read =
             HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_words, m_wordsLeft);
         if (read == kChurchBoard && m_scene.Progress().Set(pages::kCopied))
@@ -744,6 +751,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     if (out.opened)
     {
         m_words = m_things.Text();
+        m_wordsAt = m_player.Feet();
         m_wordsLeft = WordsSeconds(m_words);
         DL_LOG_INFO("Stage", "%s: done", m_town.things[static_cast<std::size_t>(m_shove.Thing())].name.c_str());
         m_shove.Drop(); // it stands for good: her hands are free

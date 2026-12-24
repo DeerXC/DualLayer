@@ -199,6 +199,7 @@ class TownSession
     /// The viewfinder, the shutter and the way back (scene/ScenePlay.h), and what they ask for: the moment on the screen
     /// and the place of the body.
     void PlayScene(Frame& frame);
+    void KeepWords(const Frame& frame);
     /// What the lines did to the poles, and which of the two nights that makes it (scene/Things.h Mended): the solid of the night
     /// and the renderer's boats and wreck. Before the place of a return is tested, and once a frame.
     void FollowStorm();
@@ -435,6 +436,7 @@ class TownSession
     // ---- the words
     std::string m_words;      ///< the last line read or heard (a mark, a person, a thing taken or given)
     float m_wordsLeft = 0.0f; ///< UNITS: seconds the line still stays on the screen
+    Vec3 m_wordsAt{};         ///< where she stood as it came: it goes when she walks away from there
     int m_wordsState = 0;     ///< the prop state the line was read in: it goes with it
 
     // ---- the map page
