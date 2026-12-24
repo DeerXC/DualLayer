@@ -2085,6 +2085,14 @@ void TestRainWet()
           RainSheenStrength(0.9f, 1.0f) == 0.9f); // a face that shone keeps its shine
     CHECK(RainSheenPower(8.0f, 0.0f) == 8.0f && Near(RainSheenPower(8.0f, 1.0f), 28.0f, 1.0e-4f) &&
           RainSheenPower(100.0f, 1.0f) == 100.0f);
+    // the peak of the sheen is bent on a wet face: the same under the knee and on a dry face, only rising, never past the limit
+    bool rising = true;
+    for (float s = 0.0f; s < 1.0f; s += 0.01f)
+    {
+        rising = rising && RainSheenLimit(s + 0.01f, 1.0f) > RainSheenLimit(s, 1.0f);
+    }
+    CHECK(rising && RainSheenLimit(RAIN_SHEEN_KNEE, 1.0f) == RAIN_SHEEN_KNEE && RainSheenLimit(0.45f, 0.0f) == 0.45f &&
+          RainSheenLimit(0.45f, 1.0f) < RAIN_SHEEN_KNEE + RAIN_SHEEN_OVER);
     // ---- the sky under cloud
     CHECK(Near3(RainOvercast(sky, 0.0f), sky, 0.0f));
     const float3 night(0.10f, 0.14f, 0.30f);

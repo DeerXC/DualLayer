@@ -137,7 +137,8 @@ float3 SurfaceShade(Surface s, out float sun)
     const float3 albedo = RainDarken(s.albedo, RainWetness(n.y, styleMore.z) * (1.0 - saturate(s.glow)));
     // the sheen ends where the light leaves the face, in a cut one pixel wide (AAStep) just on the lit side
     const float sheenEnd = max(s.ndlWidth, 1.0e-4);
-    const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(s.power, wetness), 1.0)) * RainSheenStrength(s.shine, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd) * s.wet;
+    const float lobe = pow(saturate(dot(n, h)), max(RainSheenPower(s.power, wetness), 1.0)) * RainSheenStrength(s.shine, wetness);
+    const float shine = RainSheenLimit(lobe, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd) * s.wet;
     // the shadow of the sun or the moon and of the clouds, and the lamps of the moment
     const int view = (int)(gradeParams.z + 0.5);
     sun = 1.0;

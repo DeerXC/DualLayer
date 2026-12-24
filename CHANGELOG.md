@@ -464,6 +464,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The finale is a chapter of the title's menu (2026-12-24, DESIGN 4).
 - The photos are drawn from their spots as the world is now, one changed photo a frame; the fixed pictures are gone (2026-12-24, DESIGN 12.1).
 - `tools/package.ps1` makes a folder that runs on another computer, with its shaders compiled (2026-12-24, BUILD).
+- No patches of chalk on the wet hill of the storm: the peak of the moon's sheen on wet stone is bent (2026-12-24, ARCHITECTURE, Rain).
 
 ## m1-models (done, 2026-11-17)
 

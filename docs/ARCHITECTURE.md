@@ -333,6 +333,7 @@ Pure functions, run as C++ by `test_style.cpp`.
 ### Rain
 
 On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` in `shaders/rain.hlsli`, `SurfaceShade`): the stone under it darker, over it the map of the sky at a coarse level and each lamp in a long narrow lobe (`FilmLamps`, the sea's `WaterLobe`) in the peach the lamps have on a surface, its brightness limited (`RainFilmLimit`), broken by the grain of the stone.
+The moon behind the cloud leaves no bright spot either: the peak of the sheen is bent (`RainSheenLimit`), so a bend of a path that leans toward it is no patch of chalk.
 What of the town stands behind it is laid over it by a pass of its own (Wet ground).
 `shaders/rain_drops.hlsl` draws the rain of B: instanced quads made from vertex ids, fixed in the world, kept off by the shelter read from the moon's shadow map.
 

@@ -316,6 +316,18 @@ float RainSheenPower(float power, float wetness)
     return lerp(power, max(power, 28.0f), saturate(wetness));
 }
 
+#define RAIN_SHEEN_KNEE 0.10f // up to this part of the moon's light the sheen of a wet face stays as it is ...
+#define RAIN_SHEEN_OVER 0.06f // ... and what is over it comes near this much more and never passes it
+
+// The sheen `shine` of a face, its peak bent down as far as the face is wet. WHY: the moon behind the cloud has no disc (RainMoonCore), so it
+// leaves no bright spot; with the whole peak, half the moon's light on top of the stone's own, the bends of a path and the
+// foot of a slope that happen to lean toward it stood in the dark as patches of chalk.
+float RainSheenLimit(float shine, float wetness)
+{
+    const float over = max(shine - RAIN_SHEEN_KNEE, 0.0f) * saturate(wetness);
+    return shine - over + RAIN_SHEEN_OVER * over / (RAIN_SHEEN_OVER + over);
+}
+
 // The sky under cloud: its colour leans toward the grey of its own brightness, a little cool and a little darker (`overcast`: 0 .. 1).
 float3 RainOvercast(float3 sky, float overcast)
 {
