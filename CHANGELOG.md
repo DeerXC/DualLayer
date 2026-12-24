@@ -510,6 +510,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Lights of boats far out on the storm's sea that go out one after the other (2026-12-24, `src/scene/Lamps.h` AddBoatLights, DESIGN 5.1).
 - The quay's paving shows its joints: large slabs in staggered courses along the face, their lines fading with the size of a pixel (2026-12-24, DESIGN 7.13, `shaders/quayjoints.hlsli`).
 - The storm's rain splashes on the ground near the walker: small crowns of flat ticks on open level ground, dry under every roof (2026-12-24, DESIGN 6.11, `shaders/rain_drops.hlsl` VSSplash; closes KI-23).
+- The photo studio has a door of its own that is shut, forced by the storm or opened by one call, with a dark hall behind it; the stall beside it stands 1.5 m further east (2026-12-24, DESIGN 5.2, `art/harbour/studio.py`, `island/parts/studio.py`, `spec.py` STUDIO).
 
 ## m1-models (done, 2026-11-17)
 

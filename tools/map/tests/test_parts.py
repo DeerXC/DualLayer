@@ -13,7 +13,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, edges, ferry, harbour, home, lighthouse, radio_room, scenes, sea_watch, stage, wreck  # noqa: E402
+from island.parts import aerial, boats, church, edges, ferry, harbour, home, lighthouse, radio_room, scenes, sea_watch, stage, studio, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -123,6 +123,28 @@ class OfficeTest(unittest.TestCase):
         for t in things.values():
             for box in t["boxes"]:
                 self.assertLessEqual(len(box[6]), 32)
+
+
+class StudioTest(unittest.TestCase):
+    def test_the_door_fills_its_hole_and_opens_into_the_hall(self):
+        """Shut, the leaf fills the hole but for a finger; opened it swings into the hall, clear of its walls, and leaves the hole free but for its own thickness; forced by the
+        sea it leaves less than a body is wide. Between the leaf and the counter there is room for one who stands inside."""
+        S = spec.STUDIO
+        (u0, u1), (h0, h1), (v0, _v1) = S["door"]["u"], S["hall"]["u"], S["hall"]["v"]
+        t, n, c = studio.front()
+        thing = studio.door_things()[0]
+        self.assertEqual((thing["text"], thing["verb"]), ("", "open"))
+        reach = {}
+        for state, moment, _mat, at, half, turn, look in thing["boxes"]:
+            self.assertLessEqual(len(look), 32)
+            q = [np.array(at[:2]) + a * half[0] * np.array([np.cos(turn), np.sin(turn)]) + b * half[1] * np.array([-np.sin(turn), np.cos(turn)]) - c for a in (-1, 1) for b in (-1, 1)]
+            u, v = [p @ t for p in q], [p @ n for p in q]
+            self.assertTrue(h0 < min(u) and max(u) < h1 and 0.0 < min(v) and max(v) < S["hall"]["counter"][0], (state, moment))
+            reach[state, moment] = max(u)
+        self.assertLess(u1 - reach[0, "A"], 0.03)
+        self.assertGreater(u1 - reach[1, "A"], 0.85)
+        self.assertLess(u1 - reach[0, "B"], 0.6)
+        self.assertLess(v0, S["niche"])
 
 
 class BoatTest(unittest.TestCase):

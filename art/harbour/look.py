@@ -25,6 +25,7 @@ import loft                 # noqa: E402
 import office               # noqa: E402
 import planhouse            # noqa: E402
 import second               # noqa: E402
+import studio               # noqa: E402
 from island import spec     # noqa: E402
 
 PAD = plan.QUAY_Z                  # the quay
@@ -40,8 +41,8 @@ JITTER = 0.025                     # how far a window may stand off its grid: ha
 class House:
     """One building of the row: where it stands (x0, x1 of lots.QUAY_ROW; the front-centre and turn of lots.quay_frame, plan.HOUSES[tag]), its floors, its
     colours and what is on it. Its wall, roof and trim (doors, shutters, sign, awning) are spec.QUAY_LOOK's (DESIGN 6.12); its roof is the plan's gable
-    along the front (plan.HOUSES ridge, chimney). `ground` is 'shop' (one arch in the middle under an awning) or 'store' (a wide arch of plank doors to one
-    side and a small door). `vine`: where a bougainvillea climbs the front (u), `laundry`: the floor whose windows a line of washing hangs across."""
+    along the front (plan.HOUSES ridge, chimney). `ground` is 'shop' (one arch in the middle under an awning), 'store' (a wide arch of plank doors to one
+    side and a small door) or 'studio' (the photo studio, studio.py). `vine`: where a bougainvillea climbs the front (u), `laundry`: the floor whose windows a line of washing hangs across."""
 
     def __init__(self, name, tag, ground_h, upper, win, ground, seed, balcony_floor=None, west_pad=0.0, vine=None, laundry=None):
         p = plan.HOUSES[tag]
@@ -68,10 +69,10 @@ class House:
 
 
 # A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could step from the slope behind onto the
-# roof, so the modelled eave is the plan's or a hair over it. West to east: the shop of the west end, the boat store, the cafe by the pier, the boat store
+# roof, so the modelled eave is the plan's or a hair over it. West to east: the photo studio of the west end, the boat store, the cafe by the pier, the boat store
 # by the slipway. Their colours are spec.QUAY_LOOK's.
 HOUSES = [
-    House("west", "quay_west", 3.7, 4, (0.80, 1.50), "shop", 17, vine=2.5, laundry=2),
+    House("west", "quay_west", 3.7, 4, (0.80, 1.50), "studio", 17, vine=2.5, laundry=2),
     House("store", "quay_store", 4.0, 3, (0.72, 1.40), "store", 23, balcony_floor=0, west_pad=0.5),
     House("pier", "quay_pier", 3.7, 2, (0.80, 1.45), "shop", 29, balcony_floor=1),
     House("east", "quay_east", 3.6, 1, (0.80, 1.40), "store", 37, vine=0.95),
@@ -158,6 +159,8 @@ def openings(house, rng):
                 windows.append((x + jx, floor + house.sill + jz, WIN_W, house.win_h, f))
     if house.ground == "shop":
         return windows, [(0.0, 2.7, 1.9)], []
+    if house.ground == "studio":
+        return windows, [], [studio.door()]
     return windows, [(-house.w / 2 + 1.75, 3.0, 2.15)], [(house.w / 2 - 0.85, 0.9, 2.3)]
 
 
@@ -166,7 +169,10 @@ def body(M, house, windows, arches, doors, moment):
     cuts = [(Matrix.Translation((x, (REVEAL - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((w, REVEAL + 0.5, h, 1)), 0.0) for (x, z, w, h, _f) in windows]
     for (cu, w, spring) in arches:
         cuts += kit.arch_cuts(cu, w, spring, -0.5, -0.5, 0.5)
-    cuts += [(Matrix.Translation((cu, 0.1, (h - 0.5) / 2)) @ Matrix.Diagonal((w, 0.6, h + 0.5, 1)), 0.0) for (cu, w, h) in doors]
+    if house.ground == "studio":
+        cuts += studio.cuts()
+    else:
+        cuts += [(Matrix.Translation((cu, 0.1, (h - 0.5) / 2)) @ Matrix.Diagonal((w, 0.6, h + 0.5, 1)), 0.0) for (cu, w, h) in doors]
     kit.cut_block("%s_body_%s" % (house.name, moment), M["wash"], house.frame, house.u0, house.u1, 0.0, D, -0.6, house.h, cuts, moment=moment)
 
 
@@ -272,6 +278,8 @@ def build_house(M, house):
                 kit.balcony(b, Mm, bu0, bu1, bz, pots=moment == "A")
         if house.ground == "shop":
             shop_front(b, Mm, house, arches, rng, moment)
+        elif house.ground == "studio":
+            kit.wall_lamp(b, Mm, house.w / 2 - 0.6, house.ground_h)              # the rest of its front is a piece of its own (studio.py)
         else:
             store_front(b, Mm, house, arches, doors, rng, moment)
         bands(b, Mm, house, [(u - w / 2, u + w / 2, 0.0, top) for u, w, top in arches + doors])
@@ -422,7 +430,7 @@ def quay_props():
     west, store, pier, east = HOUSES
     out = [("bollard", x, plan.quay_face(x) + plan.BOLLARD_IN, None) for x in plan.BOLLARDS]
     out += [("lamp", x, plan.quay_face(x) + plan.LAMP_IN, None) for x in plan.LAMPS]
-    out.append(("bench",) + in_front(west, -1.95, 0.35) + ((west.angle, 1.6),))
+    out.append(("bench",) + in_front(west, -1.82, 0.35) + ((west.angle, 1.1),))                          # between the pipe and the studio's door
     out.append(("crates",) + in_front(store, -2.25, 0.55) + (store.angle,))
     out.append(("net",) + in_front(store, -0.35, 1.0) + (None,))
     out.append(("bench",) + in_front(pier, 1.72, 0.35) + ((pier.angle, 1.05),))                         # between the shop's arch and the bank beside the sea stair
@@ -457,7 +465,7 @@ def build_quay(M):
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for
 # (--only), so a change to one building bakes that building. Every piece stands in the scene while one is baked: they occlude each other.
-PIECES = ("row", "lanes", "quay", "second", "office", "gate", "hut", "loft")
+PIECES = ("row", "studio", "lanes", "quay", "second", "office", "gate", "hut", "loft")
 
 
 def build_art():
@@ -471,6 +479,7 @@ def build_art():
             if ob not in before:
                 ob["piece"] = name
     piece("row", lambda: [build_house(M, house) for house in HOUSES])
+    piece("studio", lambda: studio.build(M, HOUSES[0]))
     piece("lanes", lambda: ([build_arch(M, arch) for arch in ARCHES], build_passage(M)))
     piece("quay", lambda: build_quay(M))
     piece("second", lambda: second.build(M, REVEAL, WIN_W))

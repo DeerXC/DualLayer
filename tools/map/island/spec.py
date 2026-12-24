@@ -137,6 +137,15 @@ QUAY_LOOK = dict(hut=(0, 1, 1, True), quay_west=(4, 0, 0, True), quay_store=(1, 
                  office=(1, 0, 2, True), quay_pier=(4, 2, 4, True), seastair=(0, 1, 0, False), sea_roof=(1, None, 3, False), shed1=(2, None, 1, False),
                  shed2=(3, None, 0, False), shed3=(4, None, 3, False), eaststair=(2, 0, 2, False), quay_east=(0, 2, 1, True))
 
+# --- the photo studio, the ground floor of quay_west (DESIGN 5.2, 7.14, 8.11; art/harbour/studio.py, parts/studio.py). u along the front from its middle (east +), v into the house
+# from the face of the wall, z over the quay. `door`: its hole and the one leaf in it, `deep` behind the face, `t` thick, its lock at `lock`, hung at its west side so that who comes along the west
+# quay looks past it into the dark; `open`: degrees it stands open once Sora has opened it, `forced`: as the sea of the storm left it, too narrow a gap for a body (the front is
+# solid from wall to wall: the studio is looked into and not entered). `hall`: what is seen behind it. `windows`: the holes of the two shop windows, `niche` deep.
+STUDIO = dict(tag='quay_west',
+              door=dict(u=(-0.92, 0.08), h=2.2, lock=0.98, deep=0.16, t=0.05, open=88.0, forced=57.0, casing=0.12, colour=(0.56, 0.24, 0.19)),
+              hall=dict(u=(-1.02, 0.60), v=(0.30, 2.90), z=(0.02, 2.5), counter=(2.1, 2.5, 1.0)),
+              windows=((-2.18, -1.26), (0.82, 2.30)), sill=0.78, head=2.12, niche=0.42)
+
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
          ((-31.0, 5.0), LIGHTHOUSE, 3.0),       # the church square to the lighthouse (DESIGN 7.13; a fill house stood in it)
@@ -331,7 +340,8 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
                                    office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()), ('ground', (1.6, 1.0, -13.4, -2.85)), ('upper', (4.8, 5.0, -18.2, -0.15, 0.2))),
                                    loft=(('near', (24.29, 5.3, -19.11, 0.1, 0.1)), ('in', (25.15, 5.3, -15.58, 1.05, 0.0))),
-                                   row=QUAY_VIEWS, lanes=QUAY_VIEWS, second=QUAY_VIEWS),
+                                   row=QUAY_VIEWS, lanes=QUAY_VIEWS, second=QUAY_VIEWS,
+                                   studio=(('door', (-21.6, 1.0, -26.6, 0.681, 0.035)), ('front', (-17.0, 1.0, -27.6, -0.15, 0.08)))),
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)
            market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard', 'stalls'), bollards=(), lamps=(),

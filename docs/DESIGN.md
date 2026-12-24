@@ -409,6 +409,9 @@ About 3 minutes.
 | 3 | Under the red light of the darkroom Sora says she wanted to photograph the festival for her sister and to see their mother's photos. On the wall the old photo of the family of four; on its back 夕凪の空を照らす | none |
 | 4 | Nagi says what is in her heart: 「ひとりにして、ごめん。……今夜は一緒に、灯台で見よう」 | none |
 
+The studio is the ground floor of the west house of the quay row (`spec.STUDIO`): a red door of one leaf, as in Sora's drawing (8.11), between two shop windows, and behind it a hall that is dark, so what opens is a door into the dark. The leaf is hung on its west side: from the west, where she knocks and where E4 was taken, the eye goes past it into the house, where a leaf hung on the other side filled the hole and looked shut. The house stays solid from wall to wall, and nobody walks in.
+Rejected: a function that draws the open door, as the lantern of the lighthouse has one, because the leaf is a thing with two states and a thing of the town file already has them; the arch of the old shop front with its two leaves, because one of them had to stand open behind the other and the seam between them read as a bar of light.
+
 ### 5.3 The cost
 
 The miracle ends: the photos fade to white, and she can never cross again.

@@ -487,8 +487,8 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 33); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
-                                  // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box
+    CHECK(t.things.size() == 34); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
+                                  // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio (studio.py)
                                   // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py)
     struct Want
     {
@@ -575,6 +575,30 @@ void TestData()
         std::array<town::TriMesh, dl::scene::kStateCount> props;
         town::Moments moments(&none, props);
         CHECK(!things.Open(box) && things.Set("tin box", true, moments) && things.Open(box));
+    }
+    // the door of the photo studio (docs/DESIGN.md 5.2, 8.11): no hand uses it; shut before the storm, wide once the finale sets it open, a gap in the storm night
+    {
+        town::Things things;
+        things.Init(t);
+        std::size_t door = 0;
+        while (door < t.things.size() && t.things[door].name != "studio door")
+        {
+            ++door;
+        }
+        CHECK(door < t.things.size());
+        const town::ThingDef& d = t.things[door < t.things.size() ? door : 0];
+        CHECK(d.verb == town::Verb::Open && d.text.empty() && d.boxes.size() == 8);
+        unsigned states[2] = {};
+        for (const town::ThingBox& b : d.boxes)
+        {
+            states[b.state] |= b.states;
+        }
+        CHECK(states[0] == dl::scene::kAllStates && states[1] == dl::scene::kAllStates);
+        CHECK(things.Reachable({d.handle.x, 1.0f, d.handle.z}, dl::scene::kStateEvening) != static_cast<int>(door));
+        town::TriMesh none;
+        std::array<town::TriMesh, dl::scene::kStateCount> props;
+        town::Moments moments(&none, props);
+        CHECK(!things.Open(door) && things.Set("studio door", true, moments) && things.Open(door));
     }
     unsigned char head[12] = {'D', 'L', 'T', 'O', 'W', 'N', 0, 0, 7, 0, 0, 0}; // the version before this one
     town::TownData old;

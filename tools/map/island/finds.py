@@ -70,7 +70,7 @@ def harbour():
     a(F('mole boy', 'person', 46.0, -36.7, 'A', 'a boy fishing off the mole, his line in the water', on='mole', prop='person', coat='boy', facing=3.0, read='THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.'))
     a(F('mole lamp', 'story', 33.0, -42.1, 'AB', 'the harbour lamp half way along the mole: lit in A, its glass broken in B', on='mole', prop='mole_lamp'))
     # ---- the quay: the fair in A, its marks in B
-    a(F('quay stall w', 'story', *q(-17.0, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', awning='red'))
+    a(F('quay stall w', 'story', *q(-15.5, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', awning='red'))
     a(F('quay stall m', 'story', *q(31.0, 5.3), 'A', 'a stall: fried fish, a lantern, a cat', prop='stall', awning='blue'))
     a(F('quay stall e', 'story', *q(20.5, 5.3), 'A', 'a stall of nets and floats', prop='stall', awning='gold'))
     a(F('fair crowd', 'person', *q(-14.0, 1.2), 'A', 'two women at the rail, watching the shut gate', prop='person', coat='woman', facing=3.14, read='TWO WOMEN: THE GATE IS SHUT AND THE BOATS ARE WAITING. THE ORDER CAME FROM ABOVE, THEY SAY.'))
