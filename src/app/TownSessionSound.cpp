@@ -1,7 +1,8 @@
 // TownSessionSound.cpp - TownSession (app/TownSession.h), the sound of the running game (docs/DESIGN.md 10.8): the
-// ambience follows the moment, the point sounds follow her distance to their things (data/sources.tsv), and what
-// happens in the frame plays its sound once. A sound without a file is silent unless [sound] test_tones asks for its
-// tone. A played run mixes at volume 0, so a check at night is not heard. Without a sound device the game goes on.
+// ambience follows the moment and is duller under a roof, the point sounds follow her distance to their things
+// (data/sources.tsv), the sea her distance to the coast, the footsteps the gait and the ground, and what happens in the
+// frame plays its sound once. A sound without a file is silent unless [sound] test_tones asks for its tone. A played run mixes
+// at volume 0, so a check at night is not heard. Without a sound device the game goes on.
 #include "app/TownSession.h"
 
 #include "core/Log.h"
@@ -10,6 +11,13 @@
 
 namespace dl
 {
+namespace
+{
+
+constexpr float kRoofFrom = 1.9f; ///< UNITS: metres over the feet: higher than her head
+constexpr float kRoofTo = 14.0f;  ///< the church's vault
+
+} // namespace
 
 void TownSession::StartSound()
 {
@@ -28,14 +36,18 @@ void TownSession::StartSound()
         }
         return;
     }
+    m_sound.Coast().Build(m_town.shore, m_town.ground, m_town.sea);
     SetSoundVolumes();
     m_soundMoment = HeardMoment();
     m_sound.JumpToMoment(m_soundMoment);
 }
 
+/// The festival night and the calm of the ending are no moments of the day: both sound as the evening, whose sea,
+/// crickets and bunting belong to them, and not as the storm.
 day::Moment TownSession::HeardMoment() const
 {
-    return m_gpu.models.Target() == scene::kFestivalNight ? day::Moment::Evening : m_scene.Moment();
+    const scene::Scenery shown = m_gpu.models.Target();
+    return shown == scene::kFestivalNight || shown == scene::kCalm ? day::Moment::Evening : m_scene.Moment();
 }
 
 void TownSession::SetSoundVolumes()
@@ -89,10 +101,32 @@ void TownSession::PlaySounds(float seconds)
         }
     }
     const Vec3 ears = m_player.Eye();
+    const Vec3 feet = m_player.Feet();
+    const scene::Scenery shown = m_gpu.models.Target();
+    const sound::SeaReach sea = sound::ReadSeaReach(m_config);
+    float roof = 0.0f;
+    m_sound.SetRoofed(!InMenu() && m_moments.FloorAt(feet.x, feet.z, feet.y + kRoofTo, feet.y + kRoofFrom, shown.state, roof));
+    m_sound.SetDistance("quay_sea", InMenu() ? sea.outer : m_sound.Coast().Quay(ears), sea.inner, sea.outer);
+    m_sound.SetDistance("rock_sea", InMenu() ? sea.outer : m_sound.Coast().Rock(ears), sea.inner, sea.outer);
+    if (!InMenu() && !m_book.IsOpen() && m_gpu.playerGait.Ready() &&
+        m_sound.Feet().Take(m_gpu.playerGait.Cycle(), m_player.WalkSpeedNow(), m_player.Grounded(), seconds))
+    {
+        const bool rain = shown == scene::SceneryOf(day::Moment::Night);
+        m_sound.Step(sound::StepOn(m_town, feet, shown.state, rain, m_sound.Roofed()), m_sound.Feet().Slot(),
+                     sound::StepGain(m_player.WalkSpeedNow()), m_sound.Feet().Pitch());
+    }
+    int open = 0; // the doors and gates that stand open: one more is heard, whatever opened it
+    for (const town::ThingDef& thing : m_town.things)
+    {
+        const bool door = thing.name.find("door") != std::string::npos || thing.name.find("gate") != std::string::npos;
+        open += door && m_things.IsOpen(thing.name) ? 1 : 0;
+    }
+    m_sound.PlayWhenMore("door", open);
     for (const sound::Source& s : m_sources.All())
     {
         Vec3 at;
-        const bool heard = !m_opening && !InMenu() && s.Heard(m_scene.Progress()) && ThingAt(s.thing.c_str(), at);
+        const bool heard = !InMenu() && shown != scene::kCalm && s.Heard(m_scene.Progress(), m_opening, shown == scene::kFestivalNight) &&
+                           ThingAt(s.thing.c_str(), at);
         const float distance = heard ? std::sqrt((ears.x - at.x) * (ears.x - at.x) + (ears.y - at.y) * (ears.y - at.y) +
                                                  (ears.z - at.z) * (ears.z - at.z))
                                      : s.outer;

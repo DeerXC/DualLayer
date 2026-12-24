@@ -60,6 +60,24 @@ inline float ReadCrossfadeSeconds(const Config& config)
 /// drop from 1 to 0 in one step, the click its curve is there to avoid.
 constexpr float kMinFalloff = 1.0f; ///< metres
 
+/// How far the sea is heard from the nearest quay wall or rock of the coast (sound/Shore.h): it has no row in
+/// data/sources.tsv, since no thing of the map stands for it.
+struct SeaReach
+{
+    float inner = 3.0f;  ///< metres: heard in full within this
+    float outer = 40.0f; ///< metres: silent from here
+};
+
+/// [sound] sea_inner (0 or more) and sea_outer (at least kMinFalloff beyond it).
+inline SeaReach ReadSeaReach(const Config& config)
+{
+    const SeaReach d;
+    SeaReach reach;
+    reach.inner = std::max(config.GetFloat("sound", "sea_inner", d.inner), 0.0f);
+    reach.outer = std::max(config.GetFloat("sound", "sea_outer", d.outer), reach.inner + kMinFalloff);
+    return reach;
+}
+
 /// The ambience of the three moments, crossfaded (DESIGN 10.8: one loop a moment, crossfaded on a change of moment).
 /// Each moment has a level that runs toward 1 for the moment shown and toward 0 for the others, all the way in the
 /// fade's seconds; its gain is sin(level * pi / 2). In a fade from one moment to another the levels are 1 - t and t,
@@ -136,6 +154,20 @@ inline float DistanceGain(float distance, float inner, float outer)
     }
     const float t = (outer - distance) / (outer - inner);
     return t * t;
+}
+
+/// How long the ambience takes to change as she comes under a roof or leaves it.
+constexpr float kRoofSeconds = 0.6f;
+
+/// What a roof does to the ambience, `roof` 0 in the open .. 1 under one: its gain (6 dB down) and where its highs are
+/// cut (UNITS: Hz), both along octaves, as the ear counts them.
+inline float RoofGain(float roof)
+{
+    return std::pow(0.5f, roof);
+}
+inline float RoofCutoff(float roof)
+{
+    return 8000.0f * std::pow(900.0f / 8000.0f, roof);
 }
 
 /// The frequency of the test tone of the `index`-th sound of the list: semitones up from 220 Hz over two octaves, so

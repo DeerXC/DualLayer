@@ -1,20 +1,25 @@
 // Sound.h - the game's sound (docs/DESIGN.md 10.8), its core version: XAudio2 with three buses (sound/Mix.h) and a
 // voice for every sound of data/sounds.tsv (sound/SoundList.h), holding its WAV; while none is chosen it is silent, or
 // a test tone when Start is asked for tones.
-// The moments' ambience is crossfaded, a point source is heard by its distance, a sound of the effects is played once.
-// X3DAudio (direction, Doppler) and the footsteps come later. Without a sound device the game goes on silent: Start
-// says why, and every call after it does nothing.
+// The moments' ambience is crossfaded, a point source is heard by its distance, a sound of the effects is played once,
+// by the game or by itself some time into its moment (sound/Timer.h), and the feet take the steps of a file in turn
+// (sound/Steps.h). Under a roof the ambience is lower and duller. X3DAudio (direction, Doppler) comes later. Without a
+// sound device the game goes on silent: Start says why, and every call after it does nothing.
 // Threading: the game's thread only (XAudio2 mixes on a thread of its own; the settings made here are passed to it).
 #pragma once
 
 #include "core/Config.h"
 #include "scene/Day.h"
 #include "sound/Mix.h"
+#include "sound/Shore.h"
 #include "sound/SoundList.h"
+#include "sound/Steps.h"
+#include "sound/Timer.h"
 #include "sound/Wav.h"
 
 #include <cstdint>
 #include <memory>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -36,7 +41,7 @@ class Sound
     Sound(const Sound&) = delete;
     Sound& operator=(const Sound&) = delete;
 
-    /// The engine, the buses and a voice for every sound of `list` but the footsteps, each file read from `folder`;
+    /// The engine, the buses and a voice for every sound of `list`, each file read from `folder`;
     /// the loops and the points start at once, silent until their moment or their distance lets them be heard. False,
     /// with `error` said, when XAudio2 cannot start or a file cannot be read: nothing plays then.
     /// `tones`: a sound with no file has its test tone; without it such a sound has no voice, and Play of it does nothing.
@@ -80,6 +85,20 @@ class Sound
     /// (`outer`), in metres.
     void SetDistance(const std::string& name, float distance, float inner, float outer);
 
+    /// Plays step `slot` (0 .. kStepsInFile - 1) of the footsteps `name`, at `gain` and `pitch` (1: as in the file).
+    void Step(const std::string& name, int slot, float gain, float pitch);
+
+    /// Plays `name` when `count` is more than at the last call (the doors that stand open); the first call only notes it.
+    void PlayWhenMore(const std::string& name, int count);
+
+    /// Whether the listener is under a roof: Update moves the ambience there over kRoofSeconds.
+    void SetRoofed(bool roofed) { m_roofed = roofed; }
+    bool Roofed() const { return m_roofed; }
+
+    /// What the game's session asks of the town for the sounds: the coast, and the strikes of the feet.
+    Shore& Coast() { return m_coast; }
+    Footfalls& Feet() { return m_feet; }
+
     /// `seconds` of the game: the crossfade moved on (`fadeSeconds` all the way) and the gain of every voice set
     /// (VoiceGain: a loop, a point and a sound played once by their moment, a point also by its distance).
     void Update(float seconds, float fadeSeconds);
@@ -97,15 +116,22 @@ class Sound
         SoundInfo info;
         Wave wave;                            ///< the samples XAudio2 reads: kept here while the voice lives
         IXAudio2SourceVoice* source = nullptr;
-        float distanceGain = 0.0f;            ///< a point source: DistanceGain of the last SetDistance
+        float distanceGain = 0.0f;            ///< a point source: DistanceGain of the last SetDistance; a step: its gain
+        Timer timer;                          ///< a sound that plays by itself
+        int count = -1;                       ///< PlayWhenMore's last count; below 0: none yet
         bool retry = false;                   ///< a point source whose Play failed: started again at each Update
     };
 
     Voice* Find(const std::string& name) const;
     /// XAudio2's mastering limiter put on the master; false when it cannot be made.
     bool AddLimiter();
-    /// The voice's samples queued (once, or looping) and the voice started; false when XAudio2 refuses either.
-    bool SubmitAndStart(Voice& voice);
+    /// The voice's samples queued (once, or looping) and the voice started; false when XAudio2 refuses either. A step
+    /// queues the one in `slot` of its file.
+    bool SubmitAndStart(Voice& voice, int slot = 0);
+    /// The waits of the sounds that play by themselves in `moment` begun, all the others ended.
+    void BeginTimers(day::Moment moment);
+    /// The filter and the volume of the ambience's bus for m_roof.
+    void SetAmbience();
 
     std::unique_ptr<EngineWatch> m_watch; ///< told of a critical error on XAudio2's thread
     bool m_lostLogged = false;
@@ -118,6 +144,12 @@ class Sound
     std::vector<std::unique_ptr<Voice>> m_voices; ///< each at its own address, so the samples never move
     Volumes m_volumes;
     Crossfade m_fade;
+    std::mt19937 m_random{1980}; ///< the waits of the sounds that play by themselves: the same in every run
+    bool m_roofed = false;
+    float m_roof = 0.0f;         ///< 0 in the open .. 1 under a roof, on its way to m_roofed
+    Shore m_coast;
+    Footfalls m_feet;
+    std::string m_ground;        ///< the footsteps heard last
 };
 
 /// --sound-test: Start on data/sounds.tsv with the master at 0 (silent, so it can run at any hour), half a second in

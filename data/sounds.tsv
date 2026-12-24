@@ -1,43 +1,51 @@
-# The sounds the game needs (docs/DESIGN.md 10.8; sound/SoundList.h names the columns): name, kind, bus, moment, file,
-# what. A file is a 16-bit PCM WAV under data/sounds/ from a free library whose terms allow a game (credit noted where
-# asked; no generated effects, DESIGN 10.8); while the file is empty a test tone plays. tests/test_sound.cpp checks the
-# rows, one ambience for each moment, and that every sound the table of beats plays is here.
+# The sounds the game needs (docs/DESIGN.md 10.8; sound/SoundList.h names the columns): name, kind, bus, moment, plays, file,
+# what. A file is a 16-bit PCM WAV under data/sounds/, computed by tools/sound/make.py from the numbers of tools/sound/sounds.toml;
+# while the file is empty the sound is silent, or a test tone ([sound] test_tones). `plays`: empty, when the game says so; 3, by
+# itself 3 seconds into its moment; 25-60, again and again, 25 to 60 seconds apart. tests/test_sound.cpp checks the rows, one
+# ambience for each moment, and that every sound the table of beats plays is here.
 
 # the ambience, one loop a moment, crossfaded
-amb_noon	loop	ambience	noon		voices, gulls, the swell
-amb_evening	loop	ambience	evening		wind, rattling bunting, the swell, voices on the quay
-amb_night	loop	ambience	night		rain on stone and wood, wind, far thunder, breaking waves
+amb_noon	loop	ambience	noon		amb_noon.wav	the swell, a light wind, cicadas on the slope (voices still to be recorded)
+amb_evening	loop	ambience	evening		amb_evening.wav	wind, bunting that slaps, the swell, the first crickets; also the festival night and the calm
+amb_night	loop	ambience	night		amb_night.wav	rain on stone and wood, wind, breaking waves
 # point sources, heard by distance
-radio_evening	point	music	evening		the harbour office's radio: the warning repeated, and noise
-radio_noise	point	music	night		the radio at night while the aerial is down: noise only
-radio_clear	point	music	night		the radio at night once the aerial is up: the warning, clear (10.6)
-festival_music	point	music	noon		the festival music from the square's loudspeaker
-suzu_song	point	music	*		Suzu's song: a Taisho-era seaside song, sung by synthesis (DESIGN 10.8)
-church_voices	point	music	night		voices in the church at night
-quay_sea	point	ambience	*		the sea against the quay
+radio_evening	point	music	evening		radio_evening.wav	the harbour office's radio: the call before the warning, repeated, half lost in noise
+radio_noise	point	music	night		radio_noise.wav	the radio at night while the aerial is down: noise only
+radio_clear	point	music	night		radio_clear.wav	the radio at night once the aerial is up: the call, clear (10.6; the spoken warning still to be recorded)
+festival_music	point	music	noon		festival_music.wav	the festival's drums and hand bell from the square's loudspeaker
+festival_night	point	music	evening		festival_music.wav	the same drums in the festival night of the opening
+ferry_engine	point	effects	evening		ferry_engine.wav	the last ferry's engine at the mole in the festival night
+suzu_song	point	music	*			Suzu's song: a Taisho-era seaside song, sung by synthesis (DESIGN 10.8)
+church_voices	point	music	night			voices in the church at night
+quay_sea	point	ambience	*		quay_sea.wav	the sea against the quay: by the distance to the nearest quay wall
+rock_sea	point	ambience	*		rock_sea.wav	the sea on the rocks: by the distance to the nearest rock of the coast
 # played once
-bell	once	effects	noon		the opening bell, rung once at noon and heard over the island
-waves	once	effects	*		the waves on the black screen before the opening (DESIGN 5.1, beat 0)
-shutter	once	effects	*		the instant camera's shutter
-enter_photo	once	effects	*		stepping into a photo
-back_to_night	once	effects	*		holding Tab back to the night
-viewfinder_match	once	effects	*		the moment leaking in when the viewfinder lines up (3.1)
-page_turn	once	effects	*		a page of the notebook (4)
-pencil	once	effects	*		the pencil on the notebook (4)
-photo_hand	once	effects	*		the photos fanned in the hand (3.11)
-photo_show	once	effects	*		a photo shown (3.11)
-untie	once	effects	*		a rope untied
-tie	once	effects	*		a rope tied
-take_up	once	effects	*		a keg taken up (8.6)
-put_down	once	effects	*		a keg or a lamp put down on stone (8.6)
-cart	once	effects	*		the cart pushed
-surge	once	effects	*		the storm surge over the quay (5.1, beat 5)
-stair_collapse	once	effects	*		the stair falling (5.1, beat 6)
-lighthouse_out	once	effects	*		the lighthouse going dark (5.1, beat 7)
-boat_horn	once	effects	*		a fishing boat's horn at sea (5.1, beat 7)
-boat_crash	once	effects	*		the boat striking the rocks (5.1, beat 7)
-thunder	once	effects	night		thunder
-# footsteps: listed for later, not in the core version
-step_stone	step	effects	*		a footstep on stone
-step_wood	step	effects	*		a footstep on wood
-step_wet	step	effects	night		a footstep on wet ground at night
+bell	once	effects	noon	4	bell.wav	the opening bell, rung at noon and heard over the island
+gulls	once	effects	noon	12-35	gulls.wav	two gulls, far off
+ferry_horn	once	effects	noon	45-90	ferry_horn.wav	the ferry at the mole sounds its horn
+thunder	once	effects	night	25-60	thunder.wav	thunder, far off
+waves	once	effects	*		waves.wav	the waves on the black screen before the opening (DESIGN 5.1, beat 0)
+shutter	once	effects	*		shutter.wav	the instant camera's shutter, and the motor that rolls the print out
+enter_photo	once	effects	*		enter_photo.wav	stepping into a photo
+back_to_night	once	effects	*		back_to_night.wav	holding Tab back to the night
+viewfinder_match	once	effects	*		viewfinder_match.wav	the moment leaking in when the viewfinder lines up (3.1)
+page_turn	once	effects	*		page_turn.wav	a page of the notebook (4)
+pencil	once	effects	*		pencil.wav	the pencil on the notebook (4)
+photo_hand	once	effects	*		photo_hand.wav	the photos fanned in the hand (3.11)
+photo_show	once	effects	*		photo_show.wav	a photo shown (3.11)
+untie	once	effects	*		untie.wav	a rope untied
+tie	once	effects	*		tie.wav	a rope tied
+take_up	once	effects	*			a keg taken up (8.6)
+put_down	once	effects	*			a keg or a lamp put down on stone (8.6)
+door	once	effects	*		door.wav	a door or a gate opened
+cart	once	effects	*			the cart pushed (not in the core version)
+surge	once	effects	*		surge.wav	the storm surge over the quay (5.1, beat 5)
+stair_collapse	once	effects	*		stair_collapse.wav	the stair falling (5.1, beat 6)
+lighthouse_out	once	effects	*		lighthouse_out.wav	the lighthouse going dark (5.1, beat 7)
+boat_horn	once	effects	*		boat_horn.wav	a fishing boat's horn at sea (5.1, beat 7)
+boat_crash	once	effects	*		boat_crash.wav	the boat striking the rocks (5.1, beat 7)
+# footsteps, 8 in a file (sound/Steps.h)
+step_stone	step	effects	*		step_stone.wav	footsteps on dry stone
+step_wood	step	effects	*		step_wood.wav	footsteps on boards
+step_soft	step	effects	*		step_soft.wav	footsteps on grass, sand and earth
+step_wet	step	effects	*		step_wet.wav	footsteps on stone in the rain

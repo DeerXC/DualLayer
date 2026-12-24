@@ -6,7 +6,7 @@
 // noise, a beat playing a sound nobody listed) is caught here; the XAudio2 voices themselves are checked by the game's
 // silent --sound-test.
 // What is checked:
-//   1. the volumes and the crossfade of the config: read, held to their ranges, the defaults where a key is
+//   1. the volumes, the crossfade and the sea's reach of the config: read, held to their ranges, the defaults where a key is
 //      not written and equal to config/default.ini
 //   2. the crossfade: one moment at full and the rest silent after a jump; while fading the power of the loops adds up
 //      to 1 at every step; the end exact; a change of moment mid-fade with no jump; a fade of 0 seconds at once
@@ -17,13 +17,21 @@
 //      not a WAV, 8 bits, floats (plain or extensible), an extensible fmt too short, a chunk past the end, data before
 //      fmt, no samples refused with the WAV given back as it was
 //   6. the list: its rows checked (faults refused with the line); the real file: one ambience loop for each moment,
-//      every sound the table of beats plays in it as once or point (Play starts those), every file named in it there
+//      every sound the table of beats plays in it as once or point (Play starts those), every file named in it read
+//   7. a sound that plays by itself: once after its seconds, or again and again within its span, and not after its moment
+//   8. the feet: a strike as the phase passes 0 and 0.5, none standing or when the phase jumps, one at a landing; the
+//      eight steps of a file each taken once before one comes again
+//   9. the ground: a polygon of wood under the feet, the map of the ground elsewhere, stone wet in the rain
+//  10. the coast: found between land and water, quay and rock apart; the roof's gain and filter
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "scene/Beats.h"
 #include "sound/Mix.h"
+#include "sound/Shore.h"
 #include "sound/SoundList.h"
+#include "sound/Steps.h"
+#include "sound/Timer.h"
 #include "sound/Wav.h"
 
 #include <cmath>
@@ -31,6 +39,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <random>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -55,6 +65,9 @@ void TestVolumes()
     CHECK(Near(v.ambience, dl::sound::Volumes{}.ambience)); // not written: the default
     config.ParseString("[sound]\ncrossfade_seconds = 90\n");
     CHECK(Near(dl::sound::ReadCrossfadeSeconds(config), 30.0f)); // held to its range
+    // the reach of the sea: the outer at least a metre beyond the inner, so the fall is never a step from 1 to 0
+    config.ParseString("[sound]\nsea_inner = 10\nsea_outer = 4\n");
+    CHECK(Near(dl::sound::ReadSeaReach(config).inner, 10.0f) && Near(dl::sound::ReadSeaReach(config).outer, 11.0f));
     // the defaults of the code are those of config/default.ini
     dl::Config shipped;
     CHECK(shipped.LoadFile("config/default.ini").errors.empty());
@@ -63,7 +76,9 @@ void TestVolumes()
     CHECK(Near(sv.master, cv.master) && Near(sv.ambience, cv.ambience) && Near(sv.music, cv.music) &&
           Near(sv.effects, cv.effects));
     CHECK(Near(dl::sound::ReadCrossfadeSeconds(shipped), dl::sound::kCrossfadeSeconds));
-    CHECK(shipped.Has("sound", "crossfade_seconds")); // the section is there
+    CHECK(Near(dl::sound::ReadSeaReach(shipped).inner, dl::sound::SeaReach{}.inner) &&
+          Near(dl::sound::ReadSeaReach(shipped).outer, dl::sound::SeaReach{}.outer));
+    CHECK(shipped.Has("sound", "crossfade_seconds") && shipped.Has("sound", "sea_outer")); // the keys are there
 }
 
 float Power(const Crossfade& f)
@@ -160,7 +175,7 @@ void TestVoiceGain()
     f.Jump(Moment::Noon);
     // at noon the night's sound played once is silent; the sound of any moment is heard
     CHECK(Near(VoiceGain(thunder, f, 1.0f), 0.0f) && Near(VoiceGain(shutter, f, 1.0f), 1.0f));
-    CHECK(Near(VoiceGain(radio, f, 1.0f), 0.0f) && Near(VoiceGain(step, f, 1.0f), 0.0f));
+    CHECK(Near(VoiceGain(radio, f, 1.0f), 0.0f) && Near(VoiceGain(step, f, 0.7f), 0.7f));
     f.Jump(Moment::Night);
     CHECK(Near(VoiceGain(thunder, f, 0.5f), 1.0f) && Near(VoiceGain(radio, f, 0.5f), 0.5f));
 }
@@ -299,25 +314,31 @@ void TestList()
 {
     dl::sound::SoundList list;
     std::string error;
-    CHECK(list.Parse("# sounds\nrain\tloop\tambience\tnight\t\tthe rain\nbell\tonce\teffects\t*\tbell.wav\ta bell\n",
+    CHECK(list.Parse("# sounds\nrain\tloop\tambience\tnight\t\t\tthe rain\nbell\tonce\teffects\tnoon\t25-60\tbell.wav\ta bell\n",
                      error));
     CHECK(list.Sounds().size() == 2 && list.Find("bell") != nullptr && list.Find("bell")->file == "bell.wav");
     CHECK(list.Find("rain")->kind == dl::sound::SoundInfo::Kind::Loop && list.Find("rain")->moment == Moment::Night);
+    const dl::sound::SoundInfo* bell = list.Find("bell");
+    CHECK(bell != nullptr && Near(bell->playsFrom, 25.0f) && Near(bell->playsTo, 60.0f) && bell->playsAgain);
     const char* faults[] = {
-        "rain\tloop\tambience\tnight\tthe rain\n",       // five columns
-        "the rain\tloop\tambience\tnight\t\tthe rain\n", // not a name
-        "bell\tonce\teffects\t*\t\ta bell\n",            // a name twice (after the good row)
-        "rain\thum\tambience\tnight\t\tthe rain\n",      // no such kind
-        "rain\tloop\tvoices\tnight\t\tthe rain\n",       // no such bus
-        "rain\tloop\tambience\tdawn\t\tthe rain\n",      // no such moment
-        "rain\tloop\teffects\tnight\t\tthe rain\n",      // a loop is ambience
-        "rain\tloop\tambience\t*\t\tthe rain\n",         // a loop is of one moment
-        "rain\tonce\teffects\t*\train.mp3\tthe rain\n",  // not a WAV
-        "rain\tonce\teffects\t*\t\t\n",                  // what it is, not written
+        "rain\tloop\tambience\tnight\t\tthe rain\n",          // six columns
+        "the rain\tloop\tambience\tnight\t\t\tthe rain\n",    // not a name
+        "bell\tonce\teffects\t*\t\t\ta bell\n",               // a name twice (after the good row)
+        "rain\thum\tambience\tnight\t\t\tthe rain\n",         // no such kind
+        "rain\tloop\tvoices\tnight\t\t\tthe rain\n",          // no such bus
+        "rain\tloop\tambience\tdawn\t\t\tthe rain\n",         // no such moment
+        "rain\tloop\teffects\tnight\t\t\tthe rain\n",         // a loop is ambience
+        "rain\tloop\tambience\t*\t\t\tthe rain\n",            // a loop is of one moment
+        "rain\tonce\teffects\t*\t\train.mp3\tthe rain\n",     // not a WAV
+        "rain\tonce\teffects\t*\t\t\t\n",                     // what it is, not written
+        "rain\tonce\teffects\tnight\tsoon\t\tthe rain\n",     // plays is no number
+        "rain\tonce\teffects\tnight\t60-25\t\tthe rain\n",    // its span runs backward
+        "rain\tonce\teffects\t*\t25-60\t\tthe rain\n",        // by itself, but in no moment
+        "rain\tloop\tambience\tnight\t3\t\tthe rain\n",       // a loop does not wait
     };
     for (const char* f : faults)
     {
-        CHECK(!list.Parse(std::string("bell\tonce\teffects\t*\t\ta bell\n") + f, error) &&
+        CHECK(!list.Parse(std::string("bell\tonce\teffects\t*\t\t\ta bell\n") + f, error) &&
               error.find("line 2:") == 0 && list.Sounds().empty());
     }
     // the real list
@@ -338,11 +359,15 @@ void TestList()
     }
     for (const dl::sound::SoundInfo& s : list.Sounds())
     {
-        if (!s.file.empty() && !std::filesystem::exists("data/sounds/" + s.file))
+        dl::sound::Wave wave;
+        if (!s.file.empty() && !dl::sound::LoadWav("data/sounds/" + s.file, wave, error))
         {
-            std::printf("  line %d: data/sounds/%s is not there\n", s.row, s.file.c_str());
+            std::printf("  line %d: %s\n", s.row, error.c_str());
             CHECK(false);
         }
+        // a file of footsteps splits into its steps with nothing left over
+        CHECK(s.kind != dl::sound::SoundInfo::Kind::Step ||
+              wave.samples.size() % static_cast<std::size_t>(dl::sound::kStepsInFile * wave.channels) == 0);
     }
     dl::beats::Beats beats;
     std::string beatsText;
@@ -360,6 +385,131 @@ void TestList()
             CHECK(false);
         }
     }
+}
+
+void TestTimer()
+{
+    std::mt19937 random(1);
+    dl::sound::SoundInfo bell;
+    bell.playsFrom = bell.playsTo = 4.0f;
+    dl::sound::Timer timer;
+    CHECK(!timer.Take(bell, 100.0f, random)); // its moment is not shown
+    timer.Begin(bell, random);
+    int rung = 0;
+    for (int i = 0; i < 200; ++i)
+    {
+        rung += timer.Take(bell, 0.1f, random) ? 1 : 0;
+        CHECK(i != 38 || rung == 0); // 3.9 s
+    }
+    CHECK(rung == 1);
+    dl::sound::SoundInfo thunder;
+    thunder.playsFrom = 25.0f;
+    thunder.playsTo = 60.0f;
+    thunder.playsAgain = true;
+    timer.Begin(thunder, random);
+    float since = 0.0f;
+    int heard = 0;
+    for (int i = 0; i < 6000; ++i) // ten minutes
+    {
+        since += 0.1f;
+        if (timer.Take(thunder, 0.1f, random))
+        {
+            CHECK(since > 24.8f && since < 60.3f);
+            since = 0.0f;
+            ++heard;
+        }
+    }
+    CHECK(heard >= 9 && heard <= 24);
+    timer.End();
+    CHECK(!timer.Take(thunder, 100.0f, random));
+    timer.Begin(dl::sound::SoundInfo{}, random); // a sound that the game plays
+    CHECK(!timer.Take(dl::sound::SoundInfo{}, 100.0f, random));
+}
+
+void TestFeet()
+{
+    dl::sound::Footfalls feet;
+    std::set<int> slots;
+    int steps = 0;
+    float phase = 0.02f;
+    CHECK(!feet.Take(phase, 1.4f, true, 0.016f));
+    for (int i = 0; i < 480; ++i) // four cycles of 120 frames: eight strikes
+    {
+        phase += 1.0f / 120.0f;
+        phase -= phase >= 1.0f ? 1.0f : 0.0f;
+        if (feet.Take(phase, 1.4f, true, 0.016f))
+        {
+            ++steps;
+            slots.insert(feet.Slot());
+            const bool left = phase < 0.02f;
+            const bool right = phase >= 0.5f && phase < 0.52f;
+            CHECK(left || right);
+            CHECK(feet.Pitch() >= 0.95f && feet.Pitch() <= 1.051f);
+        }
+    }
+    CHECK(steps == 8 && slots.size() == 8);
+    CHECK(!feet.Take(0.45f, 1.4f, true, 0.016f) && !feet.Take(0.8f, 1.4f, true, 0.016f)); // the phase jumped
+    CHECK(!feet.Take(0.95f, 0.0f, true, 0.016f) && !feet.Take(0.05f, 0.0f, true, 0.016f)); // standing
+    CHECK(!feet.Take(0.05f, 1.4f, false, 0.3f) && feet.Take(0.05f, 0.0f, true, 0.016f));   // a landing
+    CHECK(dl::sound::StepGain(0.5f) < dl::sound::StepGain(4.0f) && Near(dl::sound::StepGain(50.0f), 1.0f));
+}
+
+void TestGround()
+{
+    // a square of boards 1 m up over grass in the west and paving in the east
+    dl::town::TownData town;
+    town.materials.resize(2);
+    town.materials[0].name = "stone 1";
+    town.materials[1].name = "wood 3";
+    town.vertices = {{-1, 1, -1}, {-1, 1, 1}, {1, 1, 1}, {1, 1, -1}};
+    dl::town::Polygon boards;
+    boards.material = 1;
+    boards.count = 4;
+    town.polygons.push_back(boards);
+    town.ground.texel = 10.0f;
+    town.ground.x0 = -10.0f;
+    town.ground.z0 = -5.0f;
+    town.ground.nx = 2;
+    town.ground.nz = 1;
+    town.ground.texels = {0, 0, 5, 0};
+    using dl::sound::StepOn;
+    CHECK(StepOn(town, {0.5f, 1.05f, 0.0f}, 0, true, false) == "step_wood");
+    CHECK(StepOn(town, {0.5f, 0.0f, 0.0f}, 0, false, false) == "step_stone"); // under the boards
+    CHECK(StepOn(town, {5.0f, 1.0f, 0.0f}, 0, true, false) == "step_wet");
+    CHECK(StepOn(town, {5.0f, 1.0f, 0.0f}, 0, true, true) == "step_stone"); // the rain does not reach it
+    CHECK(StepOn(town, {-5.0f, 0.0f, 0.0f}, 0, true, false) == "step_soft");
+    CHECK(StepOn(town, {-5.0f, 3.0f, 0.0f}, 0, true, true) == "step_wood"); // the floor of a house on the grass
+    CHECK(StepOn(town, {500.0f, 0.0f, 0.0f}, 0, false, false) == "step_stone"); // off the map
+}
+
+void TestShore()
+{
+    // land in the west, water in the east; the ground is a quay in the south
+    dl::ShoreMap shore;
+    shore.texel = 1.0f;
+    shore.step = 0.1f;
+    shore.nx = 6;
+    shore.nz = 20;
+    for (int i = 0; i < 6 * 20; ++i)
+    {
+        shore.distances.push_back(i % 6 < 3 ? std::uint8_t{0} : std::uint8_t{5});
+    }
+    dl::GroundMap ground;
+    ground.texel = 1.0f;
+    ground.nx = 6;
+    ground.nz = 20;
+    for (int i = 0; i < 6 * 20; ++i)
+    {
+        ground.texels.push_back(i / 6 < 8 ? std::uint8_t{7} : std::uint8_t{1});
+        ground.texels.push_back(0);
+    }
+    dl::sound::Shore coast;
+    CHECK(coast.Quay({0, 0, 0}) >= dl::sound::Shore::kFar * 0.99f); // no coast yet: far
+    coast.Build(shore, ground, 0.0f);
+    CHECK(coast.QuayPoints() == 9 && coast.RockPoints() == 9); // rows 1 .. 9 (a quay is seen 2 m off), 10 .. 18
+    CHECK(Near(coast.Quay({2.5f, 3.0f, 5.5f}), 3.0f) && Near(coast.Rock({2.5f, 0.0f, 5.5f}), 5.0f));
+    CHECK(Near(dl::sound::RoofGain(0.0f), 1.0f) && Near(dl::sound::RoofGain(1.0f), 0.5f));
+    CHECK(Near(dl::sound::RoofCutoff(0.0f), 8000.0f) && Near(dl::sound::RoofCutoff(1.0f), 900.0f, 0.01f));
 }
 
 } // namespace
@@ -382,6 +532,10 @@ int main()
     TestTones();
     TestWav();
     TestList();
+    TestTimer();
+    TestFeet();
+    TestGround();
+    TestShore();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

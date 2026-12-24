@@ -6,6 +6,7 @@
 // limiter holds such peaks under full scale instead of letting the device clip them.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#define XAUDIO2_HELPER_FUNCTIONS // XAudio2CutoffFrequencyToRadians
 #include <windows.h>
 #include <xapofx.h>
 #include <xaudio2.h>
@@ -101,7 +102,7 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
     }
     for (IXAudio2SubmixVoice*& bus : m_buses)
     {
-        if (FAILED(m_engine->CreateSubmixVoice(&bus, 2, kRate)))
+        if (FAILED(m_engine->CreateSubmixVoice(&bus, 2, kRate, XAUDIO2_VOICE_USEFILTER))) // the roof's filter (SetAmbience)
         {
             error = "a bus could not be made";
             Stop();
@@ -112,10 +113,6 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
     for (const SoundInfo& info : list.Sounds())
     {
         const std::size_t number = index++;
-        if (info.kind == SoundInfo::Kind::Step)
-        {
-            continue; // the footsteps are listed only (DESIGN 10.8's core version)
-        }
         if (info.file.empty() && !tones)
         {
             continue; // no file is chosen yet
@@ -126,7 +123,7 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         {
             voice->wave.rate = kRate;
             voice->wave.samples = Tone(ToneFrequency(number), ToneSeconds(info.kind), kRate, kToneGain,
-                                       info.kind != SoundInfo::Kind::Once);
+                                       info.kind == SoundInfo::Kind::Loop || info.kind == SoundInfo::Kind::Point);
         }
         else if (!LoadWav(folder + "/" + info.file, voice->wave, error))
         {
@@ -149,7 +146,7 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
             Stop();
             return false;
         }
-        if (info.kind != SoundInfo::Kind::Once)
+        if (info.kind == SoundInfo::Kind::Loop || info.kind == SoundInfo::Kind::Point)
         {
             voice->source->SetVolume(0.0f); // heard once its moment or its distance says so (Update)
             if (!SubmitAndStart(*voice))
@@ -215,7 +212,7 @@ void Sound::SetVolumes(const Volumes& volumes)
         return;
     }
     m_master->SetVolume(volumes.master);
-    m_buses[static_cast<int>(Bus::Ambience)]->SetVolume(volumes.ambience);
+    SetAmbience();
     m_buses[static_cast<int>(Bus::Music)]->SetVolume(volumes.music);
     m_buses[static_cast<int>(Bus::Effects)]->SetVolume(volumes.effects);
 }
@@ -223,11 +220,69 @@ void Sound::SetVolumes(const Volumes& volumes)
 void Sound::JumpToMoment(day::Moment moment)
 {
     m_fade.Jump(moment);
+    BeginTimers(moment);
 }
 
 void Sound::ShowMoment(day::Moment moment)
 {
     m_fade.Show(moment);
+    BeginTimers(moment);
+}
+
+void Sound::BeginTimers(day::Moment moment)
+{
+    for (const std::unique_ptr<Voice>& v : m_voices)
+    {
+        v->timer.End();
+        if (v->info.moment == moment)
+        {
+            v->timer.Begin(v->info, m_random);
+        }
+    }
+}
+
+void Sound::SetAmbience()
+{
+    IXAudio2SubmixVoice* bus = m_buses[static_cast<int>(Bus::Ambience)];
+    bus->SetVolume(m_volumes.ambience * RoofGain(m_roof));
+    // XAudio2 takes 2 sin(pi * cutoff / rate) and no more than 1, which is a sixth of the rate: 8000 Hz, and with OneOverQ
+    // 1 that lets everything through
+    const XAUDIO2_FILTER_PARAMETERS filter{LowPassFilter, XAudio2CutoffFrequencyToRadians(RoofCutoff(m_roof), kRate), 1.0f};
+    bus->SetFilterParameters(&filter);
+}
+
+void Sound::Step(const std::string& name, int slot, float gain, float pitch)
+{
+    Voice* v = Find(name);
+    if (v == nullptr || v->info.kind != SoundInfo::Kind::Step)
+    {
+        return;
+    }
+    if (name != m_ground)
+    {
+        DL_LOG_INFO("Sound", "the feet: %s", name.c_str()); // the log tells the ground, when that changes
+        m_ground = name;
+    }
+    v->distanceGain = gain;
+    v->source->SetVolume(VoiceGain(v->info, m_fade, gain)); // at once: the voice may play before the next Update
+    v->source->Stop(0);
+    v->source->FlushSourceBuffers();
+    v->source->SetFrequencyRatio(pitch);
+    SubmitAndStart(*v, slot);
+}
+
+void Sound::PlayWhenMore(const std::string& name, int count)
+{
+    Voice* v = Find(name);
+    if (v == nullptr)
+    {
+        return;
+    }
+    if (v->count >= 0 && count > v->count)
+    {
+        Play(name);
+    }
+    v->count = count;
 }
 
 void Sound::Play(const std::string& name)
@@ -237,7 +292,7 @@ void Sound::Play(const std::string& name)
     {
         return;
     }
-    if (v->info.kind == SoundInfo::Kind::Point)
+    if (v->info.kind != SoundInfo::Kind::Once)
     {
         v->distanceGain = 1.0f;
     }
@@ -292,12 +347,22 @@ void Sound::Update(float seconds, float fadeSeconds)
         m_lostLogged = true;
     }
     m_fade.Advance(seconds, fadeSeconds);
+    const float step = seconds / kRoofSeconds;
+    m_roof = m_roofed ? std::min(m_roof + step, 1.0f) : std::max(m_roof - step, 0.0f);
+    if (Running())
+    {
+        SetAmbience();
+    }
     for (const std::unique_ptr<Voice>& v : m_voices)
     {
         if (v->retry)
         {
             v->source->FlushSourceBuffers();
             v->retry = !SubmitAndStart(*v);
+        }
+        if (v->timer.Take(v->info, seconds, m_random))
+        {
+            Play(v->info.name);
         }
         v->source->SetVolume(VoiceGain(v->info, m_fade, v->distanceGain));
     }
@@ -356,13 +421,22 @@ bool Sound::AddLimiter()
     return ok;
 }
 
-bool Sound::SubmitAndStart(Voice& voice)
+bool Sound::SubmitAndStart(Voice& voice, int slot)
 {
     XAUDIO2_BUFFER buffer{};
     buffer.AudioBytes = static_cast<UINT32>(voice.wave.samples.size() * sizeof(std::int16_t));
     buffer.pAudioData = reinterpret_cast<const BYTE*>(voice.wave.samples.data());
     buffer.Flags = XAUDIO2_END_OF_STREAM;
-    buffer.LoopCount = voice.info.kind == SoundInfo::Kind::Once ? 0 : XAUDIO2_LOOP_INFINITE;
+    if (voice.info.kind == SoundInfo::Kind::Loop || voice.info.kind == SoundInfo::Kind::Point)
+    {
+        buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
+    }
+    if (voice.info.kind == SoundInfo::Kind::Step && !voice.info.file.empty())
+    {
+        const std::size_t frames = voice.wave.samples.size() / static_cast<std::size_t>(voice.wave.channels);
+        buffer.PlayLength = static_cast<UINT32>(frames / kStepsInFile);
+        buffer.PlayBegin = buffer.PlayLength * static_cast<UINT32>(slot);
+    }
     return SUCCEEDED(voice.source->SubmitSourceBuffer(&buffer)) && SUCCEEDED(voice.source->Start(0));
 }
 
@@ -417,10 +491,6 @@ int RunSoundTest(const Config& config)
     int voices = 0;
     for (std::size_t i = 0; i < heard.size(); ++i)
     {
-        if (list.Sounds()[i].kind == SoundInfo::Kind::Step)
-        {
-            continue;
-        }
         ++voices;
         if (heard[i] == 0)
         {
