@@ -5,79 +5,90 @@
 #   words S LINE                            LINE stands over the end of the clip for S seconds
 #   with FILE                               the steps of another played run come first
 #   FRAME WHAT ...                          a step of src/app/Script.h; `eye` is the camera of the film
+# A save stands ready for keys from frame 290 on.
 # A clip that names no eye is seen as the player sees it. Every clip runs without words, prompts and menu (overlay 0).
 
+# the night of the storm
 clip harbour title 90 390
 dip 1.0
 60 eye 36 10 -63 -20 21 8 0
 61 eye 29 7 -52 -20 20 8 8
 
-clip arrival title 470 740
+clip arrival title 470 720
 with tests/play_opening.txt
 
-clip lights title 3710 4090
+clip lights title 3600 3870
 with tests/play_opening.txt
 
-clip surge title 5250 5600
+clip surge title 5250 5520
 with tests/play_opening.txt
 
-clip lighthouse title 6960 7110 7400 7740
+clip lighthouse title 6960 7070 7400 7560
 with tests/play_opening.txt
 
-clip photo new 480 800
+# through a photo into its day: the harbour from the gallery, the same view in the storm and at noon
+clip photo new 340 640
 dip 0.6
+30 put -2.14 58.4 11.34 2.705 -0.689
 290 tap E
-500 down MOUSERIGHT
-640 tap MOUSELEFT
-650 up MOUSERIGHT
+350 down MOUSERIGHT
+480 tap MOUSELEFT
+490 up MOUSERIGHT
 
-clip run data/chapters/first_thread.txt 420 600 680 860
-60 put -2.5 1 -26.4 0.489 0.244
-120 down MOUSERIGHT
-170 tap MOUSELEFT
-180 up MOUSERIGHT
-360 put -16 1 -26 1.5708 0
-370 down SHIFT
-371 down W
-640 up W
-641 up SHIFT
-650 put -14 1 -26 1.5708 0
-652 eye 8 1.7 -27.2 -10 2.4 -25.6 0
-660 down SHIFT
-661 down W
+clip run data/chapters/first_thread.txt 1000 1130
+290 put -2.5 1 -26.4 0.489 0.244
+350 down MOUSERIGHT
+440 tap MOUSELEFT
+450 up MOUSERIGHT
+880 put -14 1 -26 1.5708 0
+882 eye 8 1.7 -27.2 -10 2.4 -25.6 0
+890 down SHIFT
+891 down W
 
-clip knot data/chapters/first_thread.txt 440 620
-60 put -2.5 1 -26.4 0.489 0.244
-120 down MOUSERIGHT
-170 tap MOUSELEFT
-180 up MOUSERIGHT
-340 put 1.0 1.0 -23.0 0.15 0.1
-460 tap E
-490 down D
-532 up D
-560 tap E
+# one thing changed at noon, and what it does to the night: the pole of the aerial from one place, before and after
+clip bent data/chapters/first_thread.txt 360 540
+290 put -2.5 1 -26.4 0.489 0.244
+300 eye 6.5 2.0 -28.5 -0.3 3.8 -21.8 0
+301 eye 5.6 2.0 -27.6 -0.3 3.8 -21.8 5
 
-clip saved data/chapters/first_thread.txt 860 1150
-60 put -2.5 1 -26.4 0.489 0.244
-120 down MOUSERIGHT
-170 tap MOUSELEFT
-180 up MOUSERIGHT
-340 put 1.0 1.0 -23.0 0.15 0.1
-460 tap E
-490 down D
-532 up D
-560 tap E
-600 down TAB
-670 up TAB
+clip into data/chapters/first_thread.txt 350 600
+290 put -2.5 1 -26.4 0.489 0.244
+350 down MOUSERIGHT
+440 tap MOUSELEFT
+450 up MOUSERIGHT
 
-clip calm data/chapters/finale.txt 5250 5500 5600 5900
+clip knot data/chapters/first_thread.txt 660 850
+290 put -2.5 1 -26.4 0.489 0.244
+350 down MOUSERIGHT
+440 tap MOUSELEFT
+450 up MOUSERIGHT
+570 put 1.0 1.0 -23.0 0.15 0.1
+690 tap E
+720 down D
+762 up D
+790 tap E
+
+clip saved data/chapters/first_thread.txt 870 1170
+290 put -2.5 1 -26.4 0.489 0.244
+350 down MOUSERIGHT
+440 tap MOUSELEFT
+450 up MOUSERIGHT
+570 put 1.0 1.0 -23.0 0.15 0.1
+690 tap E
+720 down D
+762 up D
+790 tap E
+820 eye 6.5 2.0 -28.5 -0.3 3.8 -21.8 0
+830 down TAB
+900 up TAB
+901 eye 5.6 2.0 -27.6 -0.3 3.8 -21.8 6
+
+# the sea after the storm
+clip calm data/chapters/finale.txt 5250 5500 5600 5960
 dip 0.8
 with tests/play_ending.txt
+words 4 DualLayer
 5240 eye 36 10 -63 -20 21 8 0
 5241 eye 29 7 -52 -20 20 8 8
-5590 eye -26 27 -9 10 0 -70 0
-5591 eye -22 26.5 -12 14 0 -70 8
-
-clip last data/chapters/finale.txt 7250 7700
-with tests/play_ending.txt
-words 3 DualLayer
+5590 eye 4 42 -50 4 0 -56 0
+5591 eye 4 36 -62 4 0 -68 8

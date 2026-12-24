@@ -278,6 +278,10 @@ void TownSession::SkipPlay(int frame)
     };
     done(m_playInput);
     done(m_playReport);
+    for (std::size_t i = 0; i < m_playInput; ++i) // a new game from the title is a new session: the film stays without words in it
+    {
+        m_overlay = m_play[i].kind == script::Step::Kind::Overlay ? m_play[i].width != 0 : m_overlay;
+    }
 }
 
 void TownSession::PlayInput()
