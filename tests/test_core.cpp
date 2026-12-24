@@ -8,7 +8,10 @@
 #include "core/Log.h"
 
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <system_error>
 
 namespace
 {
@@ -76,27 +79,24 @@ void TestConfig()
 
 void TestLog()
 {
-    dl::log::ResetForTest();
     CHECK(dl::log::FormatLine(12.3456, dl::log::Level::Warn, "Device", "hello") == "[  12.346] [WARN ] [Device] hello");
     CHECK(dl::log::FormatLine(0.0, dl::log::Level::Info, nullptr, "x") == "[   0.000] [INFO ] [-] x");
 
+    // a line below the least level is not written, one at it is
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "dual_test_core.log";
+    CHECK(dl::log::OpenFile(path.string().c_str()));
     dl::log::SetMinLevel(dl::log::Level::Warn);
     DL_LOG_INFO("T", "dropped %d", 1);
     DL_LOG_WARN("T", "kept %d", 2);
-    const auto lines = dl::log::Recent();
-    CHECK(lines.size() == 1);
-    CHECK(!lines.empty() && lines[0].find("[WARN ] [T] kept 2") != std::string::npos);
-
-    dl::log::SetMinLevel(dl::log::Level::Trace);
-    for (int i = 0; i < 400; ++i)
-    {
-        DL_LOG_TRACE("T", "line %d", i);
-    }
-    const auto recent = dl::log::Recent();
-    CHECK(recent.size() == dl::log::kRecentCapacity);            // the ring is bounded
-    CHECK(recent.back().find("line 399") != std::string::npos);  // newest last
-    CHECK(recent.front().find("line 144") != std::string::npos); // 400 - 256 = 144 is the oldest kept
-    dl::log::ResetForTest();
+    dl::log::SetMinLevel(dl::log::Level::Info);
+    dl::log::Close();
+    std::ifstream file(path);
+    std::string line;
+    CHECK(std::getline(file, line) && line.find("[WARN ] [T] kept 2") != std::string::npos);
+    CHECK(!std::getline(file, line));
+    file.close(); // Windows does not remove an open file
+    std::error_code failed;
+    std::filesystem::remove(path, failed);
 }
 
 void TestAssert()

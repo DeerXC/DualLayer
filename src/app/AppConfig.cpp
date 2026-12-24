@@ -12,10 +12,6 @@ namespace
 
 log::Level ParseLevel(const std::string& text)
 {
-    if (text == "trace")
-    {
-        return log::Level::Trace;
-    }
     if (text == "warn")
     {
         return log::Level::Warn;

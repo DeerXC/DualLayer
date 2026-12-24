@@ -3,7 +3,6 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
-#include <deque>
 #if defined(_WIN32)
 #include <share.h>
 #endif
@@ -22,9 +21,8 @@ namespace
 // globals).
 struct State
 {
-    Level minLevel = Level::Trace;
+    Level minLevel = Level::Info;
     std::FILE* file = nullptr;
-    std::deque<std::string> recent;
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 };
 
@@ -38,8 +36,6 @@ const char* LevelName(Level level)
 {
     switch (level)
     {
-    case Level::Trace:
-        return "TRACE";
     case Level::Info:
         return "INFO ";
     case Level::Warn:
@@ -102,11 +98,6 @@ void Write(Level level, const char* module, const char* fmt, ...)
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - s.start).count();
     const std::string line = FormatLine(seconds, level, module, message);
 
-    s.recent.push_back(line);
-    while (s.recent.size() > kRecentCapacity)
-    {
-        s.recent.pop_front();
-    }
     if (s.file != nullptr)
     {
         std::fprintf(s.file, "%s\n", line.c_str());
@@ -117,19 +108,5 @@ void Write(Level level, const char* module, const char* fmt, ...)
 #else
     std::fprintf(stderr, "%s\n", line.c_str());
 #endif
-}
-
-std::vector<std::string> Recent()
-{
-    const State& s = S();
-    return std::vector<std::string>(s.recent.begin(), s.recent.end());
-}
-
-void ResetForTest()
-{
-    State& s = S();
-    s.recent.clear();
-    s.start = std::chrono::steady_clock::now();
-    s.minLevel = Level::Trace;
 }
 } // namespace dl::log
