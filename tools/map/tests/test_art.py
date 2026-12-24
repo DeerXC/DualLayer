@@ -589,6 +589,25 @@ class ArtTest(unittest.TestCase):
             for a0, b0, a1, b1, top in flight[:-1]:
                 self.assertLess(highest(tris, (b0, b1, a1, a0), inset=0.01), top - 0.02, (name, top))
 
+    def test_stall_stair_has_edges(self):
+        """The edge of every tread of the stall stair stands out over its riser, level with the tread (land.STAIR nose, DESIGN 7.13): seen from the square the upper flight
+        shows its risers only, and without the edges it read as a smooth ramp."""
+        from island import land
+        from island.parts import blocks
+        t, blds = world.build_world()
+        flight = stall_flight(t, blds)
+        m = M.Mesh()
+        blocks.flight_noses(m, [(*tread, 0.0) for tread in flight], (1.0, 1.0, 1.0))
+        tris, (out, high) = np.array(m.V, np.float64), land.STAIR["nose"]
+        self.assertEqual(len(tris), 10 * len(flight))
+        for a0, b0, a1, b1, top in flight:
+            down = (np.add(a0, b0) - np.add(a1, b1)) / 2
+            front = np.add(a0, b0) / 2 + down / np.linalg.norm(down) * out / 2          # half way out from the riser
+            d = out / 8
+            over = highest(tris, [front + (x, y) for x, y in ((-d, -d), (d, -d), (d, d), (-d, d))])
+            self.assertAlmostEqual(over, top, delta=1e-6)
+            self.assertLess(high, land.STAIR["riser"] / 2)
+
     def test_market_rock_behind_the_plinths(self):
         """The rock and the ground of the market keep to the plan's at the plinths of the houses of the stall stair (DESIGN 7.13): right outside a plinth's face the drawn rock
         stands no higher than the plan's ground within 0.3 m of it, and before the store of the west house, under its lantern, all is as level as the square. The beds

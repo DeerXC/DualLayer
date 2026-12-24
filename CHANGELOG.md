@@ -561,6 +561,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The vertical soft blur in the evening picture was not drawn by the game: a retouched still had the traveller painted out; the item leaves the open list (2026-12-25, DESIGN 14).
 - The market: no ground lies over the treads of the stall stair and no bed of rock comes through the plinths of its two houses; the views of the hall and of the west house start on a floor (2026-12-25, DESIGN 7.13, `art/market/terrain.py`).
 - The market: the beds of rock behind the stalls stand out of the cliff on every face, without holes (2026-12-25, DESIGN 7.13, `art/market/terrain.py`).
+- The stall stair: its treads have edges, so the upper flight reads as steps from the square (2026-12-25, DESIGN 7.13, `land.STAIR` nose).
 
 ## m1-models (done, 2026-11-17)
 
