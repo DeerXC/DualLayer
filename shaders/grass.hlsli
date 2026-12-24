@@ -115,6 +115,10 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     s.position.y += 0.5 * height;
     s.shine = 0.0; // no highlight: on the turned normal of a clump it would be a white chip under a lamp
     s.wet = GRASS_WET;
+    if (styleMore.z > 0.0)
+    {
+        s.open = RainOpen(root, ground); // as the ground under it (models.hlsl PSMain)
+    }
     float sun;
     const float3 shaded = SurfaceShade(s, sun);
     const float up = along * along * (3.0 - 2.0 * along);

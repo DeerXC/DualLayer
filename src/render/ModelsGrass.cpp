@@ -39,7 +39,8 @@ bool Models::SetGrass(const GrassField& grass)
 }
 
 // The squares the frustum sees, nearest first, one call each: of a far square only the first rows, the tufts its distance still draws. The vertex shader works out the
-// light of a blade, so it reads what the pixel shader of the ground reads: the shadow map and the map of the kinds of ground.
+// light of a blade, so it reads what the pixel shader of the ground reads: the shadow map, the map of the kinds of ground, the glow of the sea,
+// the map of the sky (the film of rain mirrors it) and the map of the cover.
 void Models::DrawGrass(ID3D11DeviceContext* context, const Picture& picture)
 {
     if (m_grass.cells.empty() || !m_groundMap || m_grassQuality <= 0.0f)
@@ -52,11 +53,17 @@ void Models::DrawGrass(ID3D11DeviceContext* context, const Picture& picture)
     ID3D11ShaderResourceView* shadowMap = picture.shadowOn ? m_shadowSrv.Get() : nullptr;
     ID3D11ShaderResourceView* groundMap = m_groundMap.Get();
     ID3D11Buffer* ground = m_groundBuffer.Get();
-    ID3D11SamplerState* compare = m_shadowSampler.Get();
+    ID3D11SamplerState* samplers[2] = {m_shadowSampler.Get(), m_sampler.Get()};
+    ID3D11SamplerState* skyMapSampler = m_skyMapSampler.Get();
+    ID3D11ShaderResourceView* around[3] = {m_shoreMap.Get(), m_seaEnergyView[m_seaEnergyNow].Get(), m_skyMapView.Get()}; // t18, t19, t20
+    ID3D11ShaderResourceView* cover = m_coverMap.Get();
     context->VSSetShaderResources(0, 1, &shadowMap);
     context->VSSetShaderResources(7, 1, &groundMap);
     context->VSSetConstantBuffers(6, 1, &ground);
-    context->VSSetSamplers(0, 1, &compare);
+    context->VSSetShaderResources(18, 3, around);
+    context->VSSetShaderResources(22, 1, &cover);
+    context->VSSetSamplers(0, 2, samplers);
+    context->VSSetSamplers(5, 1, &skyMapSampler);
     context->IASetInputLayout(m_grassLayout.Get());
     context->VSSetShader(m_grassVertexShader.Get(), nullptr, 0);
     context->PSSetShader(m_grassPixelShader.Get(), nullptr, 0);
@@ -81,9 +88,11 @@ void Models::DrawGrass(ID3D11DeviceContext* context, const Picture& picture)
         ++m_drawCalls;
         m_batchTriangles += static_cast<int>(count * (indices / 3));
     }
-    ID3D11ShaderResourceView* none = nullptr; // the shadow map is drawn into again for the next picture: it must not stay bound
-    context->VSSetShaderResources(0, 1, &none);
-    context->VSSetShaderResources(7, 1, &none);
+    ID3D11ShaderResourceView* none[3] = {}; // most of these are drawn into again for the next picture: none may stay bound
+    context->VSSetShaderResources(0, 1, none);
+    context->VSSetShaderResources(7, 1, none);
+    context->VSSetShaderResources(18, 3, none);
+    context->VSSetShaderResources(22, 1, none);
     RestoreObjectPipeline(context, false); // ModelsMaterials.cpp
 }
 
