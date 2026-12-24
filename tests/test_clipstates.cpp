@@ -8,7 +8,7 @@
 // keys cut short. The fades: a change shows one frame on from the pose shown before it (no pop), half way the pose is half way,
 // at the end the new node's pose; a change in the middle of a fade starts from what was shown then; the IK's weight and
 // the landing's dip fade the same way. A clip played once holds its last frame. A brake from a run
-// shows one of four stops by the gait's quarter, at the frame with as far to go as the body (never back), plays on by time
+// shows one of two stops by the foot that lands next, at the frame with as far to go as the body (never back), plays on by time
 // once the body is still and gives way at its end or to keys; a slow brake and a brake longer than the clip stay the gait.
 // A start comes only from a stand at a running pace, with the leg stood on, goes by the metres moved and hands its landing
 // foot to the gait. A turn shows the clip's heading over the drawn one, ends facing back and is cancelled by letting go. A
@@ -108,9 +108,7 @@ struct Figure
             clips.push_back(Move("idle" + side, 10, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("start" + side, 11, 0.1f, 1.0f, 0.0f));
             clips.push_back(Move("stop" + side, 11, 0.1f, 0.8f, 0.0f));
-            clips.push_back(Move("stop_pass" + side, 11, 0.1f, 0.8f, 0.0f));
             clips.push_back(Move("turn" + side, 11, 0.0f, 0.0f, sign * 0.314159265f));
-            clips.push_back(Move("turn_pass" + side, 11, 0.0f, 0.0f, sign * 0.314159265f));
             clips.push_back(Move("shift" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("fall" + side, 9, 0.0f, 0.0f, 0.0f));
         }
@@ -366,7 +364,7 @@ void TestStop()
     states.Update(in);
     in.wishSpeed = 4.4f;
     CHECK(!states.Update(in) && f.Shows("ground")); // running on
-    in = Braking(4.4f, 0.6f, 0.95f);                 // the left foot about to land: the right brakes and is stood on
+    in = Braking(4.4f, 0.6f, 0.10f);                 // the left foot is down: the right lands, brakes and is stood on
     CHECK(states.Update(in) && f.Shows("stop_l") && states.Node().stance == 1);
     CHECK(Near(states.MoveFrame(), 2.0f, 1e-3f)); // 0.2 m of the clip's 0.8 gone: 0.6 to go, as the body
     CHECK(Near(states.IkWeight(), 1.0f));
@@ -385,18 +383,18 @@ void TestStop()
     CHECK(f.Shows("stop_l"));
     CHECK(states.Update(in) && f.Shows("ground")); // the last frame shown: the idle
 
-    // the stop by the gait's key pose nearest: a foot landing or a foot passing
+    // the stop by the foot that lands next: a foot already down cannot go where another keeps it
     const auto shown = [](MotionInput b)
     {
         Figure other;
         other.states.Update(b);
         return other.states.Node().name;
     };
-    CHECK(shown(Braking(4.4f, 0.6f, 0.05f)) == "stop_l" && shown(Braking(4.4f, 0.6f, 0.25f)) == "stop_pass_l");
-    CHECK(shown(Braking(4.4f, 0.6f, 0.45f)) == "stop_r" && shown(Braking(4.4f, 0.6f, 0.80f)) == "stop_pass_r");
+    CHECK(shown(Braking(4.4f, 0.6f, 0.07f)) == "stop_l" && shown(Braking(4.4f, 0.6f, 0.45f)) == "stop_l");
+    CHECK(shown(Braking(4.4f, 0.6f, 0.57f)) == "stop_r" && shown(Braking(4.4f, 0.6f, 0.95f)) == "stop_r");
     CHECK(shown(Braking(2.0f, 0.3f, 0.0f)) == "ground");  // a slow brake: the gaits slow down
     CHECK(shown(Braking(6.0f, 0.96f, 0.0f)) == "ground"); // a sprint: more to go than the clip has, not yet
-    CHECK(shown(Braking(5.0f, 0.79f, 0.0f)) == "stop_l"); // .. until the brake is within it
+    CHECK(shown(Braking(5.0f, 0.79f, 0.1f)) == "stop_l"); // .. until the brake is within it
 
     Figure again; // keys again in the stop: the ground (the body still runs)
     again.states.Update(Braking(4.0f, 0.5f, 0.0f));
@@ -431,7 +429,7 @@ void TestStart()
     CHECK(run.states.Update(in) && run.Shows("ground"));
     float phase = 1.0f;
     float metres = 1.0f;
-    CHECK(run.states.TakePhase(phase, metres) && Near(phase, 0.0f) && Near(metres, -0.11f, 1e-3f));
+    CHECK(run.states.TakePhase(phase, metres) && Near(phase, 0.5f) && Near(metres, -0.11f, 1e-3f));
     Figure cut; // let go of half way: the gait goes on as far before that foot as the clip had to go
     in = Moving(0.0f, 0.1f);
     cut.states.Update(in);
@@ -443,7 +441,7 @@ void TestStart()
     in.speed = 2.0f;
     in.moved = 0.2f; // (0.8 m of the clip's 1: not over yet)
     CHECK(cut.states.Update(in) && cut.states.TakePhase(phase, metres));
-    CHECK(Near(phase, 0.5f) && Near(metres, 0.8f, 1e-3f)); // 4 frames of 0.1 s at 2 m/s
+    CHECK(Near(phase, 0.0f) && Near(metres, 0.8f, 1e-3f)); // 4 frames of 0.1 s at 2 m/s
     Figure moving; // keys while still moving fast (a stop let go of): no start
     in = Moving(3.0f, 0.016f);
     moving.states.Update(in);
@@ -499,12 +497,12 @@ void TestTurn()
     in.wishSpeed = 0.0f;
     in.turningBack = false;
     CHECK(cancel.states.Update(in) && cancel.Shows("ground"));
-    Figure early; // the right foot passing: the turn keyed from there
+    Figure early; // the left foot down, the right one to land
     in = Moving(4.4f, 0.016f);
     in.wishSpeed = 4.4f;
     in.turningBack = true;
     in.cycle = 0.25f;
-    CHECK(early.states.Update(in) && early.Shows("turn_pass_l"));
+    CHECK(early.states.Update(in) && early.Shows("turn_l"));
     Figure slow; // a turn back at a walk: the gaits
     in = Moving(2.0f, 0.016f);
     slow.states.Update(in);

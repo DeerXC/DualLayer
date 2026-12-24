@@ -29,7 +29,7 @@ enum class MotionClock
 /// The numbers a condition can ask for, by the names the table uses (kGraphValueNames).
 enum class GraphValue
 {
-    Grounded, Back, Shift, Done, Fits, Air, Land, Speed, Last, Wish, Stance, Foot, Quarter, Count
+    Grounded, Back, Shift, Done, Fits, Air, Land, Speed, Last, Wish, Stance, Foot, Cycle, Count
 };
 
 using GraphValues = std::array<float, static_cast<std::size_t>(GraphValue::Count)>;

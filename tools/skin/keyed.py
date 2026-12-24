@@ -23,7 +23,8 @@ motion is made of keys and in-betweens. The kinds:
         comes before and after it without a corner, whatever is changed in either. Only the controls the move is about
         need keys of their own (seconds, value).
         body     how the game moves the body meanwhile (`path`): "brake" from `speed` to 0 in `brake` seconds,
-                 "launch" to `speed` at `accel`, "back" the two in turn, "still". Cooked as the clip's travel, by which the game finds the frame.
+                 "launch" to `share` of `speed` at `accel` and on to it at `drive` (Player::Steer), "back" the two in turn with
+                 `hold` seconds between them, "still". Cooked as the clip's travel, by which the game finds the frame.
         drop     m/s the body still comes down with at the start of a landing, as much of its fall as the knees are to take
         feet     keys in the WORLD of the move's start (seconds, across, ahead, up, pitch, yaw): two keys at one place
                  are a foot that stands there, however the body moves and turns over it (`turn`: keys of its heading).
@@ -196,14 +197,18 @@ def body_path(move):
     """(ahead(t), speed(t)) of the body in a move."""
     kind, v = move.get("path", "still"), float(move.get("speed", 0.0))
     brake, accel = float(move.get("brake", 0.24)), float(move.get("accel", 36.0))
-    up = v / accel if v else 0.0
+    share, drive, hold = float(move.get("share", 0.55)), float(move.get("drive", 10.0)), float(move.get("hold", 0.04))
+    quick = share * v / accel
+    up = quick + (1.0 - share) * v / drive
 
     def braking(t):
         t = min(t, brake)
         return v * t - v * t * t / (2.0 * brake), v * (1.0 - t / brake)
 
     def launching(t):
-        return (0.5 * accel * t * t, accel * t) if t < up else (0.5 * accel * up * up + v * (t - up), v)
+        z, s = 0.5 * accel * min(t, quick) ** 2, accel * min(t, quick)
+        slow = min(max(t - quick, 0.0), up - quick)
+        return z + s * slow + 0.5 * drive * slow * slow + v * max(t - up, 0.0), s + drive * slow
     if kind == "still":
         return lambda t: (0.0, 0.0)
     if kind == "steady":
@@ -216,7 +221,7 @@ def body_path(move):
         def back(t):
             if t <= brake:
                 return braking(t)
-            z, s = launching(t - brake)
+            z, s = launching(max(t - brake - hold, 0.0))
             return braking(brake)[0] - z, -s
         return back
     raise KeyFileError("no path named %s" % kind)

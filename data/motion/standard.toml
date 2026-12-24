@@ -42,11 +42,14 @@ kind = "gait"
 frames = [150, 300]
 keys = ["10 tap CONTROL", "20 down W"]
 [scene.walk.limits]
-cycle_seconds = [1.05, 1.3]             # a calm girl's tempo
-head_bounce = [1.4, 2.6]
+cycle_seconds = [1.15, 1.3]             # a calm girl's tempo
+head_bounce = [1.7, 3.2]
+highest_in_step = [0.5, 0.65]           # low as a foot lands, high over the standing leg
+standing_knee = [0.0, 18.0]             # nearly straight as the other foot passes: over 25 she walks in a crouch
+step_length = [33.0, 40.0]
 shoulders_turn = [13.0, 22.0]
 hips_turn = [10.0, 17.0]
-lean = [-1.0, 4.0]
+lean = [-5.0, 0.0]
 trunk_gives = [0.8, 3.0]
 left_arm_swing = [25.0, 42.0]
 right_arm_swing = [20.0, 38.0]
@@ -97,17 +100,21 @@ keys = ["60 down W"]
 head_sharp = [0.0, 1.8]
 hands_sharp = [0.0, 2.2]
 feet_sharp = [0.0, 7.5]
-hips_dip = [2.0, 6.0]
+hips_dip = [5.0, 10.0]                  # the weight sinks onto the first foot
+move_frames = [24, 36]                  # a low quick step, then a long one
 
 [scene.stop]
 kind = "change"
 frames = [140, 260]
 keys = ["60 down W", "150 up W"]
+later = [0, 5, 10, 15, 20, 25, 30, 35]  # frames: the keys let go at every phase of a stride, for feet_drag
 [scene.stop.limits]
+feet_drag = [0.0, 8.0]                  # cm a foot on the ground goes without leaving it, at the worst moment to let go
 head_sharp = [0.0, 1.8]
 hands_sharp = [0.0, 3.0]
 feet_sharp = [0.0, 9.5]
-hips_dip = [0.0, 4.0]
+hips_dip = [0.5, 6.5]
+move_frames = [58, 75]                  # brake, the weight over, the foot drawn in: under that no weight moves
 
 [scene.stop_pass]
 kind = "change"
@@ -117,7 +124,8 @@ keys = ["60 down W", "158 up W"]
 head_sharp = [0.0, 1.8]
 hands_sharp = [0.0, 3.0]
 feet_sharp = [0.0, 9.5]
-hips_dip = [0.0, 4.0]
+hips_dip = [0.5, 6.5]
+move_frames = [58, 75]                  # brake, the weight over, the foot drawn in: under that no weight moves
 
 [scene.stop_walk]
 kind = "change"
@@ -136,12 +144,18 @@ keys = ["60 down W", "141 up W", "141 down S"]
 head_sharp = [0.0, 4.0]                 # the whole figure turns round in a quarter of a second
 hands_sharp = [0.0, 4.0]
 feet_sharp = [0.0, 8.0]
+hips_dip = [3.5, 10.0]
+move_frames = [33, 48]                  # both feet stay down while the figure turns over them
 
 [scene.back]
 kind = "change"
 frames = [140, 230]
 keys = ["60 down W", "150 up W", "150 down S"]
+later = [0, 5, 10, 15, 20, 25, 30, 35]  # frames: the keys let go at every phase of a stride, for feet_drag
 [scene.back.limits]
+feet_drag = [0.0, 22.0]                 # the push off with it
 head_sharp = [0.0, 4.0]
 hands_sharp = [0.0, 4.0]
 feet_sharp = [0.0, 8.0]
+hips_dip = [3.5, 10.0]
+move_frames = [33, 48]                  # both feet stay down while the figure turns over them

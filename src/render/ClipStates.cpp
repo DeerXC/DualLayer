@@ -75,8 +75,8 @@ GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) co
     set(GraphValue::Last, m_lastSpeed);
     set(GraphValue::Wish, in.wishSpeed);
     set(GraphValue::Stance, static_cast<float>(in.stance));
-    set(GraphValue::Quarter, std::fmod(std::floor(in.cycle * 4.0f + 0.5f), 4.0f));
     flag(GraphValue::Foot, in.cycle >= 0.25f && in.cycle < 0.75f); // the right foot lands at 1/2
+    set(GraphValue::Cycle, in.cycle);
     return v;
 }
 

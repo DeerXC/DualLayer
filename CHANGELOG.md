@@ -493,6 +493,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The motions by that standard: a trunk that gives, a stop in two steps, four turns back, changes that keep every joint's speed (2026-12-24, DESIGN 6.7, ARCHITECTURE The motion graph).
 - The lamps that went out at 20:00 stay out in the storm, the two lanterns on the wall of the harbour office with them (2026-12-24, DESIGN 6.11).
 - The package takes the pictures that the cooked character names, and is not made when one is missing (2026-12-24, `tools/package.ps1`).
+- The walk, start, stop and turn back by measured 60 fps footage: a taller walk, a first step that pushes, no foot pulled over the ground at any phase of the stride (2026-12-24, DESIGN 3.7, 6.7, ARCHITECTURE Moves).
 
 ## m1-models (done, 2026-11-17)
 

@@ -71,7 +71,7 @@ class Player
         float eyeHeight = 1.55f;       ///< UNITS: metres, from the feet to the eye (the camera)
         float sprintMultiplier = 1.6f; ///< ground speed multiplier when sprint is held
         float walkSpeed = 4.4f;        ///< UNITS: metres per second (a jog: the body's usual pace)
-        float strollSpeed = 0.95f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
+        float strollSpeed = 1.04f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
         float startShare = 0.55f;      ///< 0 .. 1: of the wished speed, that comes at groundAccel
         float driveAccel = 10.0f;      ///< UNITS: m/s^2 the speed grows by over that share (the push of the first step)

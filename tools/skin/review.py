@@ -132,6 +132,17 @@ def gait_measures(trace, height):
         step = np.linalg.norm(np.diff(world[:, [0, 2]], axis=0), axis=1) * 100.0
         m[side + "_foot_slides"] = float(np.median(step[low[1:] & low[:-1]])) if (low[1:] & low[:-1]).any() else 0.0
     m["arms_differ"] = abs(swings[0] - swings[1])
+    # the step: how far the feet are apart, how straight the leg stood on is as the other passes it, and when in a step
+    # (0: the foot lands, 1: the other does) the hips are highest
+    left, right = body["leftFoot"][:frames], body["rightFoot"][:frames]
+    apart = left[:, 2] - right[:, 2]
+    m["step_length"] = size(apart) * 0.5 * percent
+    knees = [angle_between(body[s + "LowerLeg"] - body[s + "UpperLeg"], body[s + "Foot"] - body[s + "LowerLeg"])[:frames]
+             for s in ("left", "right")]
+    passing = np.abs(apart) < 0.12 * size(apart)
+    m["standing_knee"] = float(np.where(left[:, 1] < right[:, 1], *knees)[passing].mean())
+    twice = np.fft.rfft(curve(body["hips"][:, 1]))[2]
+    m["highest_in_step"] = float(-np.angle(twice) / (2.0 * np.pi)) % 1.0
     return {**m, **sharp_measures(trace)}
 
 
@@ -152,7 +163,27 @@ def change_measures(trace, height):
     moving = np.nonzero(off > 0.01)[0]
     settle = (moving[-1] + 1) / FPS if len(moving) else 0.0
     return {**sharp_measures(trace), "head_settles": settle,
+            "move_frames": float(sum(node != "ground" for node in trace["node"])),
             "hips_dip": float(body["hips"][0, 1] - body["hips"][:, 1].min()) * 100.0 / height}
+
+
+def feet_drag(trace):
+    """cm: the longest way that a foot goes along the ground without leaving it. In a change the clip keeps a planted foot at one
+    place before the body, so a foot that is down elsewhere as the change begins is pulled over the ground to it."""
+    longest = 0.0
+    for side in ("left", "right"):
+        toes = trace["joints"][side + "Toes"]  # the ball: the ankle goes round it as she turns
+        down = toes[:, 1] < np.percentile(toes[:, 1], 5) + 0.012
+        way = 0.0
+        for step, on in zip(np.linalg.norm(np.diff(toes[:, [0, 2]], axis=0), axis=1), down[1:] & down[:-1]):
+            way = way + step if on else 0.0
+            longest = max(longest, way)
+    return longest * 100.0
+
+
+def moved(keys, later):
+    """The keys of a scene with every line after the first `later` frames later."""
+    return keys[:1] + ["%d %s" % (int(k.split(" ", 1)[0]) + later, k.split(" ", 1)[1]) for k in keys[1:]]
 
 
 def stand_measures(trace, height):
@@ -241,6 +272,14 @@ def main():
         path = OUT / (name + ".tsv")
         play(["1 trace " + path.as_posix()] + scene["keys"], last + 2, standard["start"], a.skin)
         measures = MEASURE[scene["kind"]](cut(read_trace(path), first, last), standard["height"])
+        if "later" in scene:
+            drags = []
+            for later in scene["later"]:
+                play(["1 trace " + path.as_posix()] + moved(scene["keys"], later), last + later + 2, standard["start"], a.skin)
+                turned = min(first + 45, last) if "back" in name else last  # after a turn she runs on
+                drags.append(feet_drag(cut(read_trace(path), first + later, turned + later)))
+            measures["feet_drag"] = max(drags)
+            play(["1 trace " + path.as_posix()] + scene["keys"], last + 2, standard["start"], a.skin)
         limits = {**standard.get(scene["kind"], {}), **scene.get("limits", {})}
         rows = judge(measures, limits)
         bad = [r for r in rows if not r[4]]

@@ -80,9 +80,23 @@ class Review(unittest.TestCase):
         self.assertEqual((t["frame"][0], t["node"][0], t["cycle"][0]), (7, "stop_l", 0.25))
         self.assertEqual(list(review.in_body(t)["hips"][0]), [0.0, 1.0, 0.0])
 
+    def test_a_foot_pulled_over_the_ground_is_measured(self):
+        trace = runner()
+        for side in ("left", "right"):
+            trace["joints"][side + "Toes"] = np.tile([0.0, 0.04, 0.0], (len(trace["frame"]), 1))
+        self.assertAlmostEqual(review.feet_drag(trace), 0.0, places=6)
+        trace["joints"]["leftToes"][20:, 2] += np.minimum(np.arange(len(trace["frame"]) - 20) * 0.03, 0.30)
+        self.assertAlmostEqual(review.feet_drag(trace), 30.0, places=6)
+        trace["joints"]["leftToes"][20:32, 1] += 0.05  # the same way in the air is a step
+        self.assertLess(review.feet_drag(trace), 4.0)
+
+    def test_the_keys_of_a_scene_moved(self):
+        self.assertEqual(review.moved(["60 down W", "150 up W"], 5), ["60 down W", "155 up W"])
+
     def test_every_limit_of_the_standard_is_a_measure(self):
         standard = tomllib.loads(review.SCENES.read_text(encoding="utf-8"))
         known = {kind: measure(runner(), HEIGHT) for kind, measure in review.MEASURE.items()}
+        known["change"]["feet_drag"] = review.feet_drag(runner())  # from more than one trace (main)
         for name, scene in standard["scene"].items():
             for limit, (low, high) in {**standard.get(scene["kind"], {}), **scene.get("limits", {})}.items():
                 self.assertIn(limit, known[scene["kind"]], name)
