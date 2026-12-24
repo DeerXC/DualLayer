@@ -176,6 +176,7 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
             bench=(-1.5, -1.12, 4.1, 5.8, 0.45), basket=(0.92, 1.48, 5.92, 6.48, 0.5))   # the net loft: a hut on the roof of the first shed (its
 # frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof two slopes of `pitch` degrees to a ridge along the front, reaching `eave` over the walls (DESIGN 6.12); inside, the mending bench
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
+LOFT_HOIST = dict(u=1.25, out=1.25, over=0.45, mast=1.5)            # the beam over the loft's front that lifts the nets (only drawn): its u, how far out, over the ridge; the pennant's mast on it
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.1), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=3.2),
           dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (looked at, not climbed)
 CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.05, board=0.03, apart=0.035, lid=4, woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):
@@ -192,7 +193,7 @@ SQUARE_STALLS = ((5.5, -5.0, 'bread', 'gold', 1), (19.1, -8.2, 'greens', 'green'
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, toward the second roof
-NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.45)   # how the nets of the poles are drawn (only drawn: the
+NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.42)   # how the nets of the poles are drawn (only drawn: the
                                                                      # solid is NET_POLES): a pole each pole_every metres standing pole_over above
                                                                      # the net, strips `strip` metres wide hung from a rope that sags `sag` between poles, a
                                                                      # cork each float_every metres on it

@@ -2,8 +2,9 @@
 
     shed_crates   the fair's crates stacked from the quay to the roof of the second shed (each 1.1 m over the last: looked at, not climbed)
     net_poles      tarred poles hung with nets round the back and the west of the roof of the first shed
-    hung_net, rope_with_floats   how a net hangs: strips in folds from a sagging rope with cork floats
+    hung_net, rope_with_floats   how a net hangs: strips in folds from a sagging rope with painted floats
     loft           the net loft, a hut on the roof of the first shed: its walls, a pitched roof, a door toward the roofs
+    loft_life      the hoist, the floats, the pennant and the lantern on it
     orchard        the three terraces of the orchard over the warehouse lane: dry-stone walls, 1.3 to 1.7 m each , a floor of earth
 """
 import math
@@ -13,8 +14,11 @@ from shapely.geometry import box as sbox
 
 from .. import spec
 from ..mesh import P
+from . import goods as G
 from .blocks import Frame, tone
 from .fair import crate_stack
+
+FLOATS = (G.RED, G.CREAM, G.GOLD, G.CREAM)            # the floats of the nets, in the fair's colours
 
 
 def shed_crates(mesh, shed, rng):
@@ -64,6 +68,38 @@ def loft(mesh, shed):
             f.box(mesh, u0_, u1_, v0_, v1_, z0, z0 + top, wall)
 
 
+def loft_life(mesh, shed, rng):
+    """What tells the net loft from a shed, only drawn: a hoist over the ridge with a net in its hook and a pennant on its mast, floats in the fair's colours on strings
+    beside the door, and a lit lantern under the eave."""
+    f, l, h = Frame(shed), spec.LOFT, spec.LOFT_HOIST
+    at = G.At(mesh, (*f.pt(0.0, l['v0']), spec.SHEDROOF_Z), f.ang)
+    wood, iron = tone(G.PLANK, 0.8), (0.16, 0.15, 0.16)
+    mid = 0.5 * (l['v1'] - l['v0'])
+    ridge = l['wall'] + (mid + l['eave']) * math.tan(math.radians(l['pitch']))
+    u, top = h['u'], ridge + h['over']
+    at.bar('wood', (u, mid, ridge - 0.3), (u, mid, top + h['mast']), 0.06, wood, n=7, r1=0.035)          # the mast on the ridge and the beam it carries out over the front
+    at.bar('wood', (u, mid + 0.5, top), (u, -h['out'], top), 0.06, wood, n=6)
+    at.bar('iron', (u, mid, top + 0.9), (u, -h['out'] + 0.1, top + 0.03), 0.014, iron, n=4)
+    at.bar('cloth', (u, -h['out'] + 0.12, top), (u, -h['out'] + 0.12, 2.75), 0.014, (0.62, 0.54, 0.42), n=4)
+    for k, (r0, r1, w0, w1) in enumerate(((0.04, 0.10, 2.75, 2.55), (0.10, 0.20, 2.55, 2.2), (0.20, 0.24, 2.2, 1.85), (0.24, 0.16, 1.85, 1.6), (0.16, 0.03, 1.6, 1.5))):   # the net gathered in the hook
+        at.lathe('trim', u, -h['out'] + 0.12, ((r1, w1), (r0, w0)), tone((0.58, 0.52, 0.40), (1.0, 0.84)[k % 2]), n=10)
+    for k in range(7):
+        a = 0.9 * k
+        at.ball('flower', u + 0.21 * math.cos(a), -h['out'] + 0.12 + 0.21 * math.sin(a), 2.05 + 0.09 * (k % 3), (0.07, 0.07, 0.07), (G.RED, G.CREAM, G.GOLD)[k % 3])
+    tip = top + h['mast']
+    for k in range(5):                                                                                    # the pennant, in one soft wave
+        a, b, wa, wb = 0.26 * k, 0.26 * (k + 1), 0.24 * (1 - k / 5), 0.24 * (1 - (k + 1) / 5)
+        at.quad('trim', (u + a, mid + 0.05 * math.sin(1.4 * k), tip - 0.05), (u + b, mid + 0.05 * math.sin(1.4 * k + 1.4), tip - 0.05),
+                (u + b, mid + 0.05 * math.sin(1.4 * k + 1.4), tip - 0.05 - wb), (u + a, mid + 0.05 * math.sin(1.4 * k), tip - 0.05 - wa), G.RED if k % 2 == 0 else G.CREAM)
+    for u0 in (-1.5, -1.2, 0.95):                                                                         # floats on strings from nails under the eave
+        at.bar('cloth', (u0, -0.07, 2.5), (u0, -0.07, 0.8), 0.01, (0.62, 0.54, 0.42), n=3)
+        for k in range(7):
+            at.lathe('flower', u0, -0.1, ((0.05, 0.9 + 0.22 * k), (0.085, 0.98 + 0.22 * k), (0.05, 1.06 + 0.22 * k), (0.0, 1.06 + 0.22 * k)),
+                     (G.RED, G.CREAM, G.GOLD, G.BLUE)[(k + rng.integers(3)) % 4], n=8)
+    at.bar('iron', (-0.85, 0.0, 2.45), (-0.85, -0.42, 2.5), 0.016, iron)
+    G.barrel_lantern(at.sub(-0.85, -0.4, 2.52), 0.13, lit=True)
+
+
 def hung_net(mesh, a, b, side, top, low, col, rng):
     """Net hung from a rope between the points a and b (x, y), on the face of a wall that looks toward `side` (a unit vector across the line): strips of
     NETS['strip'] metres, the rope sagging between a and b, each strip ending at its own height over `low` (a net hangs in folds, not as a sheet). Drawn on
@@ -82,8 +118,9 @@ def hung_net(mesh, a, b, side, top, low, col, rng):
         mesh.quad(q[3], q[2], q[1], q[0], c)
 
 
-def rope_with_floats(mesh, a, b, z, col, rng):
-    """The rope along the top of a net between two poles, sagging NETS['sag'], with a cork float each NETS['float_every'] metres on it."""
+def rope_with_floats(mesh, a, b, z):
+    """The rope along the top of a net between two poles, sagging NETS['sag'], with a painted float each NETS['float_every'] metres on it: the line of colour that
+    shows from the quay and from the market where the nets are."""
     n = spec.NETS
     a = np.asarray(a, float); b = np.asarray(b, float)
     pts = [(a + (b - a) * t, z - n['sag'] * 4 * t * (1 - t)) for t in np.linspace(0, 1, 5)]
@@ -94,7 +131,7 @@ def rope_with_floats(mesh, a, b, z, col, rng):
     for k in range(1, count):
         t = k / count
         p = a + (b - a) * t; h = z - n['sag'] * 4 * t * (1 - t)
-        mesh.tube((p[0] - d[0] * 0.07, p[1] - d[1] * 0.07, h), (p[0] + d[0] * 0.07, p[1] + d[1] * 0.07, h), 0.055, 0.055, tone(col, rng.uniform(0.85, 1.1)), n=6)
+        mesh.tube((p[0] - d[0] * 0.07, p[1] - d[1] * 0.07, h), (p[0] + d[0] * 0.07, p[1] + d[1] * 0.07, h), 0.075, 0.075, FLOATS[k % len(FLOATS)], n=8)
 
 
 def net_poles(mesh, shed, rng):
@@ -127,7 +164,7 @@ def net_poles(mesh, shed, rng):
                 mesh.tube((p[0], p[1], z0 - 0.3), (p[0] + lean[0], p[1] + lean[1], z1 + n['pole_over']), 0.09, 0.07, tone(pole, rng.uniform(0.9, 1.1)), n=7)
         with mesh.part('cloth', False):
             for p, q in zip(posts, posts[1:]):
-                rope_with_floats(mesh, p, q, z1 + 0.05, cork, rng)
+                rope_with_floats(mesh, p, q, z1 + 0.05)
                 for s in (1.0, -1.0):
                     hung_net(mesh, p, q, side * s * (t / 2 + 0.02) / 0.04, z1 + 0.03, z0 + 0.6, net, rng)
 

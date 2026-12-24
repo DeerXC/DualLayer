@@ -176,6 +176,7 @@ def objects(t, blds, sh, art=None):
     else:
         roofs.loft(m, shed)
     roofs.net_poles(m, shed, np.random.default_rng(32))
+    roofs.loft_life(m, shed, np.random.default_rng(35))
     if 'orchard' in art_replaces('pieces'):
         with m.collider():
             roofs.orchard(m, np.random.default_rng(32))
