@@ -50,6 +50,62 @@ prompt::Kind LessonPrompt(ScenePlay::Lesson lesson)
 
 } // namespace
 
+// The gait of the figure from the way the body went in this frame, and her pose (Gpu::AnimatePlayerSkin).
+void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
+{
+    const float travel = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
+    const float walkSpeed = m_player.GetSettings().walkSpeed;
+    // Use actual travel rather than requested velocity, so pushing into a wall does not animate a run.
+    const float moved = frame.dt > 0.0f && travel <= 2.0f * walkSpeed * frame.dt ? travel : 0.0f;
+    // the speed on the ground that the legs run at, smoothed
+    const float speedNow = frame.dt > 0.0f && m_player.Grounded() ? moved / frame.dt : 0.0f;
+    m_gaitSpeed += (speedNow - m_gaitSpeed) * (1.0f - std::exp(-14.0f * frame.dt));
+    // with clips: the clips move on by the same metres on the ground (none in the air); the speed the
+    // gaits are weighed at is held in the air, so a landing comes down in the stride it left with
+    if (m_gpu.playerSkinIndex >= 0)
+    {
+        const Player::Settings& pace = m_player.GetSettings();
+        m_skinSpeed = m_player.Grounded() ? m_gaitSpeed : m_skinSpeed;
+        Gpu::PlayerMotion motion;
+        motion.speed = m_skinSpeed;
+        motion.moved = m_player.Grounded() ? moved : 0.0f;
+        motion.dt = frame.dt;
+        motion.paces = {pace.strollSpeed, pace.walkSpeed, pace.walkSpeed * pace.sprintMultiplier};
+        motion.grounded = m_player.Grounded();
+        motion.landWeight = m_player.LandWeight();
+        motion.bodySpeed = m_player.Grounded() ? m_player.WalkSpeedNow() : 0.0f;
+        motion.wishSpeed = m_player.WishSpeed();
+        motion.brakeLeft = m_player.BrakeLeft();
+        motion.turningBack = m_player.TurningBack();
+        motion.reach = m_scene.Camera().Reach();
+        motion.feet = feet;
+        motion.yaw = m_avatarYaw;
+        const int state = m_gpu.models.Target().state;
+        const int seen = m_things.Reachable(m_player.Feet(), state); // the thing E would use: she looks at it
+        motion.lookSet = seen >= 0;
+        motion.lookAt = seen >= 0 ? m_things.HandleOf(static_cast<std::size_t>(seen)) : Vec3{};
+        if (m_talk.Running()) // she looks at the one she talks with
+        {
+            motion.lookSet = true;
+            motion.lookAt = {m_talk.At().x, m_talk.At().y + 1.5f, m_talk.At().z};
+        }
+        else if (Vec3 facing; EndingFacing(facing)) // or at the one before her in the finale
+        {
+            motion.lookSet = true;
+            motion.lookAt = facing;
+        }
+        const talk::Expression expression = talk::ExpressionOf(m_herFace, false);
+        m_herFace = m_endFace; // until a line of hers is drawn again
+        motion.face = expression.name;
+        motion.faceWeight = expression.weight;
+        motion.camera = m_camera.Position();
+        motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
+            return m_moments.FloorAt(x, z, yTop, yBottom, state, y);
+        };
+        m_gpu.AnimatePlayerSkin(motion);
+    }
+}
+
 void TownSession::BuildDrawTable(const Frame& frame)
 {
     // what is drawn one by one: the town is in the static batch; here the sea, the things and the
@@ -69,56 +125,9 @@ void TownSession::BuildDrawTable(const Frame& frame)
     bool skinShown = false; // the cooked traveller is seen (third person)
     if (frame.orbit)
     {
-        const float travel = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
-        const float walkSpeed = m_player.GetSettings().walkSpeed;
-        // Use actual travel rather than requested velocity, so pushing into a wall does not animate a run.
-        const float moved = frame.dt > 0.0f && travel <= 2.0f * walkSpeed * frame.dt ? travel : 0.0f;
-        // the speed on the ground that the legs run at, smoothed
-        const float speedNow = frame.dt > 0.0f && m_player.Grounded() ? moved / frame.dt : 0.0f;
-        m_gaitSpeed += (speedNow - m_gaitSpeed) * (1.0f - std::exp(-14.0f * frame.dt));
-        // with clips: the clips move on by the same metres on the ground (none in the air); the speed the
-        // gaits are weighed at is held in the air, so a landing comes down in the stride it left with
-        if (m_gpu.playerSkinIndex >= 0)
+        if (!frame.still) // her last pose stays behind a menu
         {
-            const Player::Settings& pace = m_player.GetSettings();
-            m_skinSpeed = m_player.Grounded() ? m_gaitSpeed : m_skinSpeed;
-            Gpu::PlayerMotion motion;
-            motion.speed = m_skinSpeed;
-            motion.moved = m_player.Grounded() ? moved : 0.0f;
-            motion.dt = frame.dt;
-            motion.paces = {pace.strollSpeed, pace.walkSpeed, pace.walkSpeed * pace.sprintMultiplier};
-            motion.grounded = m_player.Grounded();
-            motion.landWeight = m_player.LandWeight();
-            motion.bodySpeed = m_player.Grounded() ? m_player.WalkSpeedNow() : 0.0f;
-            motion.wishSpeed = m_player.WishSpeed();
-            motion.brakeLeft = m_player.BrakeLeft();
-            motion.turningBack = m_player.TurningBack();
-            motion.reach = m_scene.Camera().Reach();
-            motion.feet = feet;
-            motion.yaw = m_avatarYaw;
-            const int state = m_gpu.models.Target().state;
-            const int seen = m_things.Reachable(m_player.Feet(), state); // the thing E would use: she looks at it
-            motion.lookSet = seen >= 0;
-            motion.lookAt = seen >= 0 ? m_things.HandleOf(static_cast<std::size_t>(seen)) : Vec3{};
-            if (m_talk.Running()) // she looks at the one she talks with
-            {
-                motion.lookSet = true;
-                motion.lookAt = {m_talk.At().x, m_talk.At().y + 1.5f, m_talk.At().z};
-            }
-            else if (Vec3 facing; EndingFacing(facing)) // or at the one before her in the finale
-            {
-                motion.lookSet = true;
-                motion.lookAt = facing;
-            }
-            const talk::Expression expression = talk::ExpressionOf(m_herFace, false);
-            m_herFace = m_endFace; // until a line of hers is drawn again
-            motion.face = expression.name;
-            motion.faceWeight = expression.weight;
-            motion.camera = m_camera.Position();
-            motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
-                return m_moments.FloorAt(x, z, yTop, yBottom, state, y);
-            };
-            m_gpu.AnimatePlayerSkin(motion);
+            MoveFigure(frame, feet);
         }
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
         // (and on the way to her eye until the camera is at her side: the arm's part ends there, render/CameraReach.h)

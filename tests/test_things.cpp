@@ -826,12 +826,18 @@ void TestShoveRules()
         f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
     }
     CHECK(things.Open(0));
-    for (int frame = 0; frame < 60; ++frame)
+    // ... at 240 frames a second too, where a frame's step is less than the last centimetre onto the goal; the body stays at its face
+    const float apart = f.x - things.Offset(0).x;
+    for (int frame = 0; frame < 240; ++frame)
     {
-        f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+        f = shove.Update(1.0f / 240.0f, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
     }
-    CHECK(!things.Open(0) && things.Offset(0).x < 1.2f);
+    CHECK(!things.Open(0) && things.Offset(0).x < 1.2f && std::fabs(f.x - things.Offset(0).x - apart) < 1.0e-3f);
     shove.Drop();
+    // set by the day (a save in which the push is done): it stands on its goal, solid there and not at its start, and no hand grips it
+    things.Reset(moments, traces);
+    CHECK(things.Set("crate", true, moments) && things.Open(0) && std::fabs(things.Offset(0).x - 1.5f) < 1.0e-4f);
+    CHECK(solidAt(1.5f, 0.0f, 0) && !solidAt(0.0f, 0.0f, 0) && things.Reachable({1.5f, 0.0f, -1.0f}, 0) == -1);
     // north into the tread: it stops before it, on its own floor
     things.Reset(moments, traces);
     CHECK(shove.Take(0, things, moments, body, {0.0f, 0.0f, -1.2f}, at) && std::fabs(shove.Axis().z - 1.0f) < 1.0e-4f);

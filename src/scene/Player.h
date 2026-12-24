@@ -164,6 +164,17 @@ class Player
         }
     }
 
+    /// Moves the body with a thing its hands hold (scene/Shove.h): the solid feet are at `feet` and stay on the ground.
+    void Carry(const Vec3& feet)
+    {
+        if (std::isfinite(feet.x) && std::isfinite(feet.y) && std::isfinite(feet.z))
+        {
+            m_feet = feet;
+            ResetMotion();
+            m_grounded = true;
+        }
+    }
+
     /// Where the feet are shown (the figure, the camera): the solid feet, eased over a step (Shown in the header).
     Vec3 Feet() const
     {

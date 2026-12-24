@@ -26,7 +26,7 @@
 //           what a menu chooses ends the session, and main.cpp makes the next one (app/GameStart.h).
 // Overlay:  drawn last (render/Hud.h, render/MapView.h): a dot, the one prompt of the key that does something now, a
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
-//           moment, the town and the camera stay as they were. After kMaxRecoveries tries the session says so and ends.
+//           moment, the town and the camera stay as they were. When that fails, or after kMaxRecoveries losses in one run, the session says so and ends.
 // Played:   --play (app/Script.h): the window stays hidden, time goes in fixed steps, the keys come from the script and
 //           its reports of the state go to a file (tools/check.ps1 step 4).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
@@ -155,6 +155,7 @@ class TownSession
         bool thirdPerson = false;  ///< [player] third_person
         bool orbit = false;        ///< walking in third person: the camera orbits the body
         int solidState = 0;        ///< the prop state whose solid the body meets now (Models::Target)
+        bool still = false;        ///< behind the notebook or a menu: nothing of the game moves on, the figure neither
         Vec3 feetBeforeMove{};     ///< where the feet were before the body moved (the gait of the avatar)
     };
 
@@ -283,6 +284,7 @@ class TownSession
     void PlaceEye(const Frame& frame);
     void PushFlyingCamera(const Frame& frame);
     void BuildDrawTable(const Frame& frame);
+    void MoveFigure(const Frame& frame, const Vec3& feet);
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the

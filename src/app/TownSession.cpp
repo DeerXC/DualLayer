@@ -27,6 +27,7 @@ namespace
 {
 
 constexpr double kShotStepSeconds = 1.0 / 60.0; // UNITS: seconds; --shot advances every frame by this (SetShot)
+constexpr double kLongestFrame = 0.1;           // UNITS: seconds; a frame that took longer counts as this (NextFrameSeconds)
 constexpr int kMaxRecoveries = 5;                   // after this many lost devices in one run the program gives up
 constexpr char kChurchBoard[] = "church board";         // the thing of the map whose names she copies (DESIGN 10.6)
 constexpr float kDefaultMouseSensitivity = 0.0022f; // UNITS: radians per count of the mouse. TUNE: [mouse] sensitivity
@@ -191,6 +192,8 @@ int TownSession::Run()
             MoveFilmCamera(frame.dt);
             m_gpu.models.Update(m_menus && !m_story ? frame.dt : 0.0f);
             frame.solidState = m_gpu.models.Target().state;
+            frame.feetBeforeMove = m_player.Feet();
+            frame.still = true;
         }
         else
         {
@@ -263,6 +266,7 @@ bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& ou
     }
     m_play = std::move(steps);
     input::SetPlayed();
+    SetSoundVolumes(); // silent from here on
     return true;
 }
 
@@ -449,6 +453,7 @@ void TownSession::SetShot(const std::string& path, int frames)
     m_shotPath = path;
     m_shotFrames = std::max(1, frames);
     m_frameIndex = 0;
+    SetSoundVolumes(); // silent from here on
 }
 
 bool TownSession::RecoverDevice(bool resetTest)
@@ -464,9 +469,12 @@ bool TownSession::RecoverDevice(bool resetTest)
     ++m_recoveries;
     if (m_recoveries > kMaxRecoveries || !m_gpu.Recover(m_window, m_config, m_adapter))
     {
-        DL_LOG_ERROR("Main", "the device could not be made again (%d tries)", m_recoveries);
-        MessageBoxA(m_window.Handle(), "The graphics device was lost and could not be recovered. See logs/dual.log",
-                    "DualLayer", MB_OK | MB_ICONERROR);
+        DL_LOG_ERROR("Main", "the device could not be made again (loss %d of this run)", m_recoveries);
+        if (IsWindowVisible(m_window.Handle()) != FALSE) // a shot or a played run has nobody at the screen to press OK
+        {
+            MessageBoxA(m_window.Handle(), "The graphics device was lost and could not be recovered. See logs/dual.log",
+                        "DualLayer", MB_OK | MB_ICONERROR);
+        }
         return false;
     }
     StartPhotos();
@@ -497,12 +505,14 @@ void TownSession::ReloadConfig()
     m_walk = m_config.GetBool("player", "walk", true);
 }
 
+// WHY a longest frame: after a hitch or a minimised window the whole pause would be one step, and what moves by speed times time (a pushed block, Sora on
+// her way) would be past a wall or at its end. The game stands still for the rest of the pause instead.
 double TownSession::NextFrameSeconds()
 {
     const std::int64_t now = Counter();
     const double seconds = static_cast<double>(now - m_last) / static_cast<double>(m_frequency);
     m_last = now;
-    return seconds;
+    return std::min(seconds, kLongestFrame);
 }
 
 bool TownSession::Orbiting() const
@@ -691,7 +701,6 @@ void TownSession::WalkAndUse(const Frame& frame)
 
 bool TownSession::Shoving(const Frame& frame, bool sinking)
 {
-    const float eye = m_player.GetSettings().eyeHeight;
     if (!m_shove.Holding())
     {
         // E at a thing to push, in A: grip it, the body square in front of the face
@@ -710,7 +719,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
             DL_LOG_INFO("Stage", "%s: no room to stand at its face", m_town.things[static_cast<std::size_t>(which)].name.c_str());
             return true; // E is spent: no other use of it this frame
         }
-        m_player.Place({at.x, at.y + eye, at.z});
+        m_player.Carry(at);
         m_avatarYaw = std::atan2(m_shove.Axis().x, m_shove.Axis().z);
         m_gpu.playerLean.Restart(); // put at the face and turned to it, not walked there (render/Lean.h)
         DL_LOG_INFO("Stage", "%s: gripped", m_town.things[static_cast<std::size_t>(which)].name.c_str());
@@ -732,7 +741,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     const Vec3 wish{fwd.x * frame.keys.moveForward + right.x * frame.keys.moveRight, 0.0f,
                     fwd.z * frame.keys.moveForward + right.z * frame.keys.moveRight};
     const town::Shove::Out out = m_shove.Update(frame.dt, wish, m_things, m_moments, m_traces, town::BodyOf(m_player), m_player.SolidFeet());
-    m_player.Place({out.feet.x, out.feet.y + eye, out.feet.z});
+    m_player.Carry(out.feet);
     if (out.opened)
     {
         m_words = m_things.Text();
@@ -770,6 +779,7 @@ void TownSession::ReturnFromFall(const Frame& frame)
     {
         m_sinking = -1.0f;
         m_wedged = 0.0f;
+        m_shove.Drop();
         m_player.SetSpawn(m_safe);
         m_player.Respawn();
         m_landDip = 0.0f;

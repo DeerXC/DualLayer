@@ -165,6 +165,7 @@ class Things
         m_town = &town;
         const std::size_t n = town.things.size();
         m_open.assign(n, false);
+        m_fixed.assign(n, false);
         m_read.assign(n, false);
         m_after.assign(n, -1);
         m_afterShut.assign(n, false);
@@ -315,7 +316,7 @@ class Things
     /// B), off it shut. Returns true when this move opened it.
     bool MoveTo(std::size_t i, const Vec3& to, Moments& moments, Traces& traces)
     {
-        const bool goal = AtGoal(i, to);
+        const bool goal = AtGoal(i, to) && GoalDistance(i, to) <= GoalDistance(i, m_offset[i]); // WHY nearer: a slow pull off the goal is no arrival
         m_offset[i] = goal ? m_goal[i] : to; // on its goal it stands exactly where the plan put it
         const bool opened = goal && !m_open[i];
         if (goal != m_open[i])
@@ -568,8 +569,8 @@ class Things
     }
 
     /// Puts the thing of this name into its open or its shut state, as a condition of the day asks (the aerial: scene/Ties.h
-    /// AerialBent), with no trace. It may be called every frame: a thing that is so already is left alone. False when there
-    /// is no such thing.
+    /// AerialBent), with no trace. It may be called every frame: a thing that is so already is left alone. A thing to push
+    /// that is set open stands on its goal for good: no hand grips it again. False when there is no such thing.
     bool Set(const std::string& name, bool open, Moments& moments)
     {
         for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
@@ -578,9 +579,15 @@ class Things
             {
                 continue;
             }
+            m_fixed[i] = open;
             if (m_open[i] != open)
             {
                 m_open[i] = open;
+                if (IsPush(i))
+                {
+                    m_offset[i] = open ? m_goal[i] : Vec3{};
+                    BuildMoving(i);
+                }
                 ApplyTo(moments);
             }
             return true;
@@ -597,6 +604,7 @@ class Things
         for (std::size_t i = 0; i < m_open.size(); ++i)
         {
             m_open[i] = false;
+            m_fixed[i] = false;
             m_read[i] = false;
             m_offset[i] = {};
             BuildMoving(i);
@@ -725,6 +733,7 @@ class Things
     std::string m_lastRead;
     scene::Picture m_picture; ///< what the camera shows; without a camera (the tests) everything is seen
     std::vector<bool> m_open;
+    std::vector<bool> m_fixed; ///< set open by the day (Set)
     std::vector<bool> m_read;
     std::vector<int> m_after; ///< the index of the thing that this one comes after, or -1
     std::vector<bool> m_afterShut; ///< it is there while that thing is shut, and not once it is open
@@ -784,6 +793,12 @@ class Things
         ThingBox m = b;
         m.centre = {b.centre.x + d.x, b.centre.y + d.y, b.centre.z + d.z};
         return m;
+    }
+
+    /// UNITS: metres on the ground from the offset `to` to the goal.
+    float GoalDistance(std::size_t i, const Vec3& to) const
+    {
+        return std::hypot(to.x - m_goal[i].x, to.z - m_goal[i].z);
     }
 
     /// The offset `to` is the goal's place on the ground (x and z: the height is the floor's).
@@ -891,6 +906,10 @@ class Things
             if (t.text.empty())
             {
                 continue; // no line to say: no hand uses it, the day sets it (Set)
+            }
+            if (t.verb == Verb::Push && m_fixed[i])
+            {
+                continue; // it holds what it was pushed under
             }
             if (state == scene::kStateStorm && t.verb != Verb::Read)
             {

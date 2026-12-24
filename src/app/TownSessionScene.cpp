@@ -37,7 +37,7 @@ void TownSession::FollowStorm()
             DL_LOG_INFO("Stage", "the stair is held up by stone");
         }
     }
-    else if (m_scene.Progress().Has("stair"))
+    if (m_scene.Progress().Has("stair"))
     {
         m_things.Set(kStoneBlock, true, m_moments);
     }

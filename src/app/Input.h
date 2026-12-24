@@ -11,6 +11,9 @@
 #define NOMINMAX
 #include <windows.h>
 
+#include <algorithm>
+#include <iterator>
+
 #include "scene/Camera.h"
 
 namespace dl::input
@@ -20,10 +23,11 @@ namespace dl::input
 inline bool g_played = false;
 inline bool g_playedDown[256] = {};
 
-/// A played run reads its keys from the script from now on.
+/// A played run reads its keys from the script from now on; none is down yet, whatever the run before it held.
 inline void SetPlayed()
 {
     g_played = true;
+    std::fill(std::begin(g_playedDown), std::end(g_playedDown), false);
 }
 
 /// In a played run: the key goes down or comes up.

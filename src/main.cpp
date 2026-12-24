@@ -643,6 +643,12 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         dl::log::Close();
         return 2;
     }
+    if (shots.empty() && (HasArg(argc, argv, "--shots") || HasArg(argc, argv, "--perf")))
+    {
+        DL_LOG_ERROR("Main", "the list of --shots or --perf holds no line that can be run"); // not the game in a window that no script waits for
+        dl::log::Close();
+        return 2;
+    }
 
     int width = config.GetInt("window", "width", 1600);
     int height = config.GetInt("window", "height", 900);
