@@ -117,7 +117,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     target.color->GetDesc(&size);
     picture.height = static_cast<float>(size.Height);
     WriteLamps(context, picture);
-    if (LightingOf(scenery).rain > 0.0f && !m_coverAsked)
+    if (LightingOf(scenery).rain > 0.0f)
     {
         DrawCoverMap(context, picture); // ModelsShadow.cpp
     }

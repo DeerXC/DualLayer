@@ -509,6 +509,7 @@ class Models
     /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
     /// (ModelsShadow.cpp). Made at the first storm night drawn after a town is set, then kept.
     void DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture);
+    bool EnsureCoverMap();
     void DrawSkyMap(ID3D11DeviceContext* context, const LayerTarget& target);
     void DrawSky(ID3D11DeviceContext* context);
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
@@ -582,7 +583,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_shadowSampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_shadowRaster;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_coverMap; // t22: what stands over the ground (DrawCoverMap)
-    bool m_coverAsked = false;                                   // whether DrawCoverMap has been tried for this town
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_coverTarget;
+    unsigned m_coverBits = 0; // the props the map holds (Picture::townBits); 0: not drawn yet
     std::array<GpuMesh, kShapeCount> m_meshes;
     // ---- the static batches: the base, drawn by every picture, and the props of each prop state (docs/DESIGN.md 12.1)
     GpuMesh m_batch;

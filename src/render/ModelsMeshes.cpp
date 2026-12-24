@@ -103,8 +103,9 @@ bool Models::SetStateProps(int state, BatchMesh mesh, float cellSize)
 
 bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const char* what)
 {
-    m_coverMap.Reset(); // another town: what stands over the ground is asked again (DrawCoverMap)
-    m_coverAsked = false;
+    m_coverMap.Reset(); // another town: what stands over the ground is drawn again (DrawCoverMap)
+    m_coverTarget.Reset();
+    m_coverBits = 0;
     SortIntoCells(mesh, cellSize);
     if (!m_device || !UploadBatch(mesh, target, "Models.Batch.VB", "Models.Batch.IB"))
     {

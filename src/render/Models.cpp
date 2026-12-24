@@ -156,7 +156,8 @@ void Models::Shutdown()
     m_bloomBuffer.Reset();
     ReleaseShadowMap();
     m_coverMap.Reset();
-    m_coverAsked = false;
+    m_coverTarget.Reset();
+    m_coverBits = 0;
     m_shadowSampler.Reset();
     m_shadowRaster.Reset();
     m_additiveBlend.Reset();

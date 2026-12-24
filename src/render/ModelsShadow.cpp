@@ -77,13 +77,53 @@ void Models::ReleaseShadowMap()
 // What stands over the ground: the town seen from straight above into one depth texture over the ground of the shore map, so
 // a point is under cover when something in the map is higher than it (shaders/surface.hlsli RainOpen). WHY a map and not the
 // shadow of the moon, which the drops take for cover: the moon stands low, and the lee of a house in the open would be dry.
-// WHY drawn once: the town does not move; the plants are left out, since a crown lets the rain through.
+// Drawn again only when the props of the picture are others than those it holds: a prop state stands still. The plants are left
+// out, since a crown lets the rain through.
 void Models::DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture)
 {
-    m_coverAsked = true;
-    if (!(m_shorePlace.z > 0.0f) || !(m_shorePlace.w > 0.0f))
+    if (m_coverBits == picture.townBits)
+    {
+        return;
+    }
+    m_coverBits = picture.townBits; // also when it fails below: it is not tried again at every picture
+    if (!(m_shorePlace.z > 0.0f) || !(m_shorePlace.w > 0.0f) || !EnsureCoverMap())
     {
         return; // a town without the map of its ground: it is wet everywhere
+    }
+    const StateGuard guard(context); // the picture's target, viewport and states come back at the end
+    BindScenePipeline(context);
+    ID3D11ShaderResourceView* none[1] = {};
+    context->PSSetShaderResources(22, 1, none); // a texture cannot be read and drawn into at once
+    context->OMSetRenderTargets(0, nullptr, m_coverTarget.Get());
+    const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(kCoverSize), static_cast<float>(kCoverSize), 0.0f, 1.0f};
+    context->RSSetViewports(1, &viewport);
+    context->ClearDepthStencilView(m_coverTarget.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+    context->RSSetState(m_shadowRaster.Get()); // both sides of a roof
+    context->PSSetShader(nullptr, nullptr, 0); // depth only
+    // straight down, row vectors: x of the ground across, z down the texture (its row 0 the south edge, as the shore map's),
+    // the depth 0 at kCoverTop and 1 kCoverDeep metres under it
+    FrameConstants above = MakeFrame(picture);
+    above.viewProjection = XMFLOAT4X4(2.0f * m_shorePlace.z, 0.0f, 0.0f, 0.0f,       //
+                                      0.0f, 0.0f, -1.0f / kCoverDeep, 0.0f,          //
+                                      0.0f, -2.0f * m_shorePlace.w, 0.0f, 0.0f,      //
+                                      -1.0f - 2.0f * m_shorePlace.x * m_shorePlace.z, //
+                                      1.0f + 2.0f * m_shorePlace.y * m_shorePlace.w, kCoverTop / kCoverDeep, 1.0f);
+    if (WriteFrame(context, above))
+    {
+        int draws = 0; // not of the picture: counted nowhere
+        DrawBatch(context, picture, m_batch, draws, nullptr);
+        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws, nullptr);
+        DL_LOG_INFO("Models", "map of the cover: %u x %u over %.0f x %.0f m, %d draws", kCoverSize, kCoverSize,
+                    static_cast<double>(1.0f / m_shorePlace.z), static_cast<double>(1.0f / m_shorePlace.w), draws);
+    }
+}
+
+// The texture of DrawCoverMap, made once for a device.
+bool Models::EnsureCoverMap()
+{
+    if (m_coverMap)
+    {
+        return true;
     }
     D3D11_TEXTURE2D_DESC desc{};
     desc.Width = kCoverSize;
@@ -112,34 +152,12 @@ void Models::DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture)
     {
         DL_LOG_WARN("Models", "the map of the cover (%u x %u) could not be made (0x%08X): the storm wets the rooms too",
                     kCoverSize, kCoverSize, static_cast<unsigned>(hr));
-        return;
+        return false;
     }
-    const StateGuard guard(context); // the picture's target, viewport and states come back at the end
-    context->OMSetRenderTargets(0, nullptr, write.Get());
-    const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(kCoverSize), static_cast<float>(kCoverSize), 0.0f, 1.0f};
-    context->RSSetViewports(1, &viewport);
-    context->ClearDepthStencilView(write.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
-    BindScenePipeline(context);
-    context->RSSetState(m_shadowRaster.Get()); // both sides of a roof
-    context->PSSetShader(nullptr, nullptr, 0); // depth only
-    // straight down, row vectors: x of the ground across, z down the texture (its row 0 the south edge, as the shore map's),
-    // the depth 0 at kCoverTop and 1 kCoverDeep metres under it
-    FrameConstants above = MakeFrame(picture);
-    above.viewProjection = XMFLOAT4X4(2.0f * m_shorePlace.z, 0.0f, 0.0f, 0.0f,       //
-                                      0.0f, 0.0f, -1.0f / kCoverDeep, 0.0f,          //
-                                      0.0f, -2.0f * m_shorePlace.w, 0.0f, 0.0f,      //
-                                      -1.0f - 2.0f * m_shorePlace.x * m_shorePlace.z, //
-                                      1.0f + 2.0f * m_shorePlace.y * m_shorePlace.w, kCoverTop / kCoverDeep, 1.0f);
-    if (WriteFrame(context, above))
-    {
-        int draws = 0; // not of the picture: counted nowhere
-        DrawBatch(context, picture, m_batch, draws, nullptr);
-        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws, nullptr);
-        SetDebugName(texture.Get(), "Models.Cover.Map");
-        m_coverMap = read;
-        DL_LOG_INFO("Models", "map of the cover: %u x %u over %.0f x %.0f m, %d draws", kCoverSize, kCoverSize,
-                    static_cast<double>(1.0f / m_shorePlace.z), static_cast<double>(1.0f / m_shorePlace.w), draws);
-    }
+    SetDebugName(texture.Get(), "Models.Cover.Map");
+    m_coverTarget = write;
+    m_coverMap = read;
+    return true;
 }
 
 // The shadow pass: the casters of this moment seen from the light, into the shadow map (depth only). Afterwards the
