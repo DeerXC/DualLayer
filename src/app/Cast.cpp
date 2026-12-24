@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <utility>
 
 namespace dl
 {
@@ -228,7 +229,14 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
 
     const char* still = cast::ClipOf(p.idle, false);
     const SkinClip* wanted = seat.speed > kWalks ? ClipFor(actor, {"walk"}) : ClipFor(actor, {cast::ClipOf(p.idle, actor.talks), still, "stand"});
-    if (wanted != seat.clip)
+    if (wanted != seat.clip && wanted == seat.before && seat.mixed < 1.0f)
+    {
+        // back before the change was through: it runs the other way from where it is (the smoothstep of 1 - x is 1 minus that of x)
+        std::swap(seat.clip, seat.before);
+        std::swap(seat.cycle, seat.cycleBefore);
+        seat.mixed = 1.0f - seat.mixed;
+    }
+    else if (wanted != seat.clip)
     {
         seat.before = seat.clip;
         seat.cycleBefore = seat.cycle;
