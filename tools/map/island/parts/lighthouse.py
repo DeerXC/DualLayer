@@ -73,7 +73,7 @@ def shell(mesh):
         mesh.cyl((x, y), L['r0'] + 0.5, L['r0'] + 0.3, f - 3.0, f - 1.0, tone(STONE, 0.8), n=20, k=0.8)                                  # the foot of the rock
         rb, drop = L['base']                                                     # the terrace wall: battered rubble stone, a dressed coping flush with the floor
         mesh.cyl((x, y), rb, L['pad_r'], f - drop, f - 0.35, tone(STONE, 0.72), n=28, k=0.9, cap=False)
-        mesh.cyl((x, y), L['pad_r'] + 0.06, L['pad_r'] + 0.06, f - 0.35, f - 0.02, tone(STONE, 1.05), n=28, k=0.7, cap=False)
+        mesh.cyl((x, y), L['pad_r'] + 0.06, L['pad_r'] + 0.06, f - 0.35, f - 0.02, tone(STONE, 1.05), n=28, k=0.7, cap=False, skip=(27, 0))   # open before the door (door_deg): the slope to it rises to the floor through here, and the coping stood 7 cm out of it, an edge without a top that stopped the body
 
 
 def helix_stair(mesh):
@@ -132,12 +132,12 @@ def lamp_room(mesh):
         for k in range(24):
             a = 2 * math.pi * k / 24
             mesh.box((x + (gr - 0.1) * math.cos(a), y + (gr - 0.1) * math.sin(a), top + 0.5), (0.08, 0.08, 1.0), 0.0, P['dark'])
-    with mesh.part('glass'):                                                                                 # the glass wall of the lamp room, with a door (one side open) on the east
+    with mesh.part('glass'):                                                                                 # the glass wall of the lamp room, with a door on the east and one on the west
         rg = 2.35
         for k in range(18):
             a0, a1 = 2 * math.pi * k / 18, 2 * math.pi * (k + 1) / 18
-            if k in (0, 17):
-                continue                                                                                     # the door: two sides open, 1.7 m
+            if k in (0, 17, 8, 9):
+                continue                                                                                     # a door: two sides open, 0.8 m. The one on the west is where the stair ends: the east one lies over the stair, 0.9 m up
             q = lambda a, z: (x + rg * math.cos(a), y + rg * math.sin(a), z)
             mesh.quad(q(a0, top), q(a1, top), q(a1, top + 2.4), q(a0, top + 2.4), P['glass'], 0, 0.2, 0.3)
     with mesh.part('iron', False):                                                                           # the frame of the glass: bars, drawn

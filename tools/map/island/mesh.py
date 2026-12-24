@@ -158,8 +158,8 @@ class Mesh:
             if cap:
                 self.tri(tuple(a), tuple(q01), tuple(q00), col, e, k); self.tri(tuple(b), tuple(q10), tuple(q11), col, e, k)
 
-    def cyl(self, c, r0, r1, z0, z1, col, n=14, k=0.4, cap=True, capcol=None, e=0.0):
-        for i in range(n):
+    def cyl(self, c, r0, r1, z0, z1, col, n=14, k=0.4, cap=True, capcol=None, e=0.0, skip=()):
+        for i in (i for i in range(n) if i not in skip):                          # skip: the sides left open, counted from the east
             a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
             p0 = (c[0] + r0 * math.cos(a0), c[1] + r0 * math.sin(a0), z0); p1 = (c[0] + r0 * math.cos(a1), c[1] + r0 * math.sin(a1), z0)
             q0 = (c[0] + r1 * math.cos(a0), c[1] + r1 * math.sin(a0), z1); q1 = (c[0] + r1 * math.cos(a1), c[1] + r1 * math.sin(a1), z1)
