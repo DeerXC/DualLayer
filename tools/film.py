@@ -2,6 +2,7 @@
 
     python tools/film.py                     # every clip, then the film: build/film/film.mp4
     python tools/film.py surge run           # only these clips again; the film is cut from the frames of all
+    python tools/film.py --cut               # nothing played: cut and encoded again from the frames that are there
     python tools/film.py --sheet             # and build/film/sheet.jpg, a picture a second, to judge the cut by
 
 A clip is a played run (src/app/Script.h), so the same table gives the same film again after the art, the light or a motion has changed.
@@ -124,17 +125,18 @@ def sheet(count):
 def main():
     parser = argparse.ArgumentParser(description="a film of the game, made by the game")
     parser.add_argument("clips", nargs="*", help="the clips to play again (default: all)")
+    parser.add_argument("--cut", action="store_true", help="play nothing: the frames are there")
     parser.add_argument("--sheet", action="store_true", help="a picture a second on one sheet")
     args = parser.parse_args()
     clips = read_cut(ROOT / "tools" / "film" / "cut.txt")
     unknown = set(args.clips) - {c["name"] for c in clips}
     if unknown:
         raise SystemExit("film: no clip called %s" % ", ".join(sorted(unknown)))
-    (ROOT / "build" / "check").mkdir(parents=True, exist_ok=True)
-    write_ways()
-    good = [play(c) for c in clips if not args.clips or c["name"] in args.clips]
-    if not all(good):
-        return 1
+    if not args.cut:
+        (ROOT / "build" / "check").mkdir(parents=True, exist_ok=True)
+        write_ways()
+        if not all([play(c) for c in clips if not args.clips or c["name"] in args.clips]):
+            return 1
     count = assemble(clips)
     if args.sheet:
         sheet(count)
@@ -144,6 +146,7 @@ def main():
                            "--", str(OUT / "reel"), str(film), str(RATE)], capture_output=True, text=True, timeout=1800)
     if said.returncode or not film.is_file():
         print(said.stdout[-1500:], said.stderr[-1500:])
+        film.unlink(missing_ok=True)  # an encoder that is stopped leaves a file that no player opens
         return 1
     print("film: %s, %.1f s, %.0f MB" % (film.relative_to(ROOT), count / RATE, film.stat().st_size / 1e6))
     return 0
