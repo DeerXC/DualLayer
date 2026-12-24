@@ -1,7 +1,7 @@
 # check.ps1 - one command for everything that a machine can check, so that only the look and the feel are left for the eye.
 #   .\tools\check.ps1                                   run it all, change nothing
 #   .\tools\check.ps1 -Quick                            the daily check: only the tests that the changes can reach, incremental builds,
-#                                                       no game run when nothing in src, shaders, config or data changed
+#                                                       no game run when nothing in src, shaders, config, data, the map or its art changed
 #   .\tools\check.ps1 -Fast                             build incrementally instead of a full rebuild (quicker, see below)
 #   .\tools\check.ps1 -Commit "feat(stage): ..."        ... and, only if everything passed: git add, git audit, git commit
 #   .\tools\check.ps1 -Commit "feat(stage): ..." -Push  ... and git push
@@ -9,10 +9,10 @@
 #   runner runs every logic test at each push. data/town.dlt is built again (step 1b) whenever the map changed since it was built.
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
-#         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, switches walking /
+#         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in the evening (layer A), walks, switches walking /
 #         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
-#         then a short run opens in B with the ripple from A, --photo-test grades two plain photos, --overlay-test draws a page of pictures, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump
-#         4b the map tool: dlmap check, and the Python tests of the map (tools/map/tests, about 90 s; left out by -Quick), which find a bake of the art
+#         then a short run opens in the storm night (layer B) with the ripple from the evening, --photo-test grades two plain photos, --overlay-test draws a page of pictures, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump
+#         4b the map tool: dlmap check, the glyphs of the text (tools/font/bake.py --check), and the Python tests of the tools (tools/tests) and of the map (tools/map/tests, about 90 s; left out by -Quick), which find a bake of the art
 #         that is older than the plan   5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
@@ -47,7 +47,9 @@ if ($Quick -and (Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path 
     }
 }
 $runtimeFiles = @($changedFiles | Where-Object { $_ -match '^(src|shaders|config|data)/' -or $_ -eq 'DualLayer.vcxproj' })
-$runtimeChanged = (-not $changedKnown) -or ($runtimeFiles.Count -gt 0)
+# the files the town is built from (tools/dlmap.py source_hash): data/town.dlt is not in git, so a change of it shows here only
+$mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|map/)' -or $_ -match '^art/.*\.(glb|png)$' }).Count -gt 0)
+$runtimeChanged = (-not $changedKnown) -or ($runtimeFiles.Count -gt 0) -or $mapChanged
 
 function Add-Result([string]$name, [string]$status, [string]$detail)
 {
@@ -113,8 +115,8 @@ $haveMsbuild = [bool](Get-Command msbuild -ErrorAction SilentlyContinue)
 if ($haveCl -and $haveMsbuild) { Add-Result "build tools" "OK" "cl and msbuild found" }
 else { Add-Result "build tools" "FAIL" ("cl: {0}, msbuild: {1}. Open a Developer PowerShell for VS and run this again." -f $haveCl, $haveMsbuild) }
 
-# ---- 1b. the town file: data/town.dlt is made by the map tool; when the map changed since it was built, it is built again here (about 2
-#      minutes), before the tests and the game read it. WHY here and not by hand: a test of an old town passes for the wrong reason.
+# ---- 1b. the town file: data/town.dlt is made by the map tool; when the map changed since it was built, it is built again here (about 5 s),
+#      before the tests and the game read it. WHY here and not by hand: a test of an old town passes for the wrong reason.
 Write-Host "== 1b. town file" -ForegroundColor Cyan
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "town file" "SKIP" "python not found: data/town.dlt is used as it is" }
 else
@@ -180,6 +182,7 @@ function Build-Config([string]$config, [string]$target)
 
 Write-Host "== 3. build" -ForegroundColor Cyan
 $buildStart = Get-Date
+$built = $false
 if ($SkipBuild) { Add-Result "build" "SKIP" "-SkipBuild" }
 elseif (-not $haveMsbuild) { Add-Result "build" "SKIP" "no build tools" }
 else
@@ -199,10 +202,11 @@ else
     }
     Build-Config "Debug" $target
     Build-Config "Release" $target
+    $built = $true
 }
 # the exe that step 4 runs must be newer than every C++ source: otherwise it is an old program. The shaders are not compared: the game
 # compiles them when it starts (render/ShaderCompiler.cpp), from the project folder, so a shader newer than the exe is the one that runs
-if ($Quick -and (Test-Path $exe))
+if ($Quick -and $built -and (Test-Path $exe))
 {
     # the files that changed were touched and built incrementally above; a time comparison with files that were not built (a shader, a
     # header that no object includes) would only be noise
@@ -214,9 +218,9 @@ elseif (Test-Path $exe)
     $newest = Get-ChildItem -Recurse -File -Path src -Include *.cpp, *.h | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($newest -and $newest.LastWriteTime -gt $exeTime)
     {
-        Add-Result "exe is current" "FAIL" ("{0} is newer than the exe: run without -SkipBuild / -Fast" -f $newest.Name)
+        Add-Result "exe is current" "FAIL" ("{0} is newer than the exe: build it (without -SkipBuild / -Fast)" -f $newest.Name)
     }
-    elseif (-not $SkipBuild -and -not $Fast -and $exeTime -lt $buildStart.AddSeconds(-2))
+    elseif ($built -and -not $Fast -and $exeTime -lt $buildStart.AddSeconds(-2))
     {
         Add-Result "exe is current" "FAIL" "the rebuild did not write the exe: an old program would be tested"
     }
@@ -240,7 +244,7 @@ $smokeReason = "-SkipSmoke"
 if ($Quick -and -not $runtimeChanged)
 {
     $SkipSmoke = $true
-    $smokeReason = "-Quick: nothing in src, shaders, config or data changed"
+    $smokeReason = "-Quick: nothing in src, shaders, config, data, the map or its art changed"
 }
 if ($SkipSmoke) { Add-Result "game" "SKIP" $smokeReason }
 elseif (Failed) { Add-Result "game" "SKIP" "an earlier step failed" }
@@ -322,31 +326,31 @@ else
         }
         else
         {
-            if ((Says "start" "NVIDIA") -and (Says "start" "layer A")) { Add-Result "game starts (Q-1)" "OK" "NVIDIA adapter, layer A" }
-            else { Add-Result "game starts (Q-1)" "WARN" ("not the NVIDIA adapter, or not in A? {0}" -f (Get-State "start")) }
+            if ((Says "start" "NVIDIA") -and (Says "start" "layer A")) { Add-Result "game starts" "OK" "NVIDIA adapter, layer A" }
+            else { Add-Result "game starts" "WARN" ("not the NVIDIA adapter, or not in A? {0}" -f (Get-State "start")) }
             $p0 = Get-Body "start"
             $onPier = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-State "start") -match $quayPlaces)
             Add-Result "starts on the pier" (Verdict $onPier) ("eye height {0}, the harbour in the state" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
-            Add-Result "walking is the default (Q-15)" (Verdict (Says "start" "| walk")) "the state says walk"
+            Add-Result "walking is the default" (Verdict (Says "start" "| walk")) "the state says walk"
             Add-Result "empty hands, a notebook (first minute)" (Verdict ((Says "start" "holding nothing") -and (Says "start" "knows 0"))) "the state says holding nothing, and no fact is known yet"
-            Add-Result "light on (E-21)" (Verdict (Says "start" "light full")) "the state says light full (the shadows, the lamps and the shoulder are in the picture)"
+            Add-Result "light on" (Verdict (Says "start" "light full")) "the state says light full (the shadows, the lamps and the shoulder are in the picture)"
             $p1 = Get-Body "walked"
             if ($p0 -and $p1)
             {
                 $ahead = [Math]::Sqrt(($p1[0] - $p0[0]) * ($p1[0] - $p0[0]) + ($p1[2] - $p0[2]) * ($p1[2] - $p0[2]))
                 $ok = ($ahead -gt 1.8) -and ([Math]::Abs($p1[1] - $standY) -lt 0.25)
-                Add-Result "W+D walks along the pier (Q-16)" (Verdict $ok) ("{0:N1} m walked, eye height {1:N2} m (about {2} standing)" -f $ahead, $p1[1], $standY)
+                Add-Result "W+D walks along the pier" (Verdict $ok) ("{0:N1} m walked, eye height {1:N2} m (about {2} standing)" -f $ahead, $p1[1], $standY)
             }
-            else { Add-Result "W+D walks along the pier (Q-16)" "FAIL" "no body position in the reports" }
-            Add-Result "F -> fly (Q-18)" (Verdict (Says "fly" "| fly")) "the state says fly"
-            Add-Result "F -> walk (Q-18)" (Verdict (Says "walk" "| walk")) "the state says walk"
+            else { Add-Result "W+D walks along the pier" "FAIL" "no body position in the reports" }
+            Add-Result "F -> fly" (Verdict (Says "fly" "| fly")) "the state says fly"
+            Add-Result "F -> walk" (Verdict (Says "walk" "| walk")) "the state says walk"
             Add-Result "M -> map opens" (Verdict (Says "map open" "| map")) "the state says map"
             Add-Result "M -> map closes" (Verdict (-not (Says "map closed" "| map"))) "the map is gone"
-            Add-Result "resize (Q-5)" (Verdict (Says "resized" "1000 x 700")) "no crash, 1000 x 700"
+            Add-Result "resize" (Verdict (Says "resized" "1000 x 700")) "no crash, 1000 x 700"
             $noclip = Says "noclip" "noclip"
-            Add-Result "N -> noclip (Q-14)" (Verdict $noclip) $(if ($noclip) { "the state says noclip" } else { "the state says: " + (Get-State "noclip") })
+            Add-Result "N -> noclip" (Verdict $noclip) $(if ($noclip) { "the state says noclip" } else { "the state says: " + (Get-State "noclip") })
             $collide = Says "collide" "collide"
-            Add-Result "N -> collide (Q-14)" (Verdict $collide) $(if ($collide) { "the state says collide" } else { "the state says: " + (Get-State "collide") })
+            Add-Result "N -> collide" (Verdict $collide) $(if ($collide) { "the state says collide" } else { "the state says: " + (Get-State "collide") })
             $recovered = [bool](Select-String -Path $logPath -Pattern "\] recovered \(" -Quiet -ErrorAction SilentlyContinue)
             Add-Result "F9 -> device made again" (Verdict ($recovered -and (Says "after F9" "layer"))) "the log says recovered and the game still draws"
         }
@@ -370,7 +374,7 @@ else
         elseif (-not $hasShutdown) { Add-Result "log" "FAIL" "no 'shutdown' line: the game did not end normally" }
         elseif ($warns.Count -gt 0) { Add-Result "log" "WARN" ("0 errors, {0} warning(s): read them in logs\dual.log" -f $warns.Count) }
         else { Add-Result "log" "OK" "0 errors, 0 warnings" }
-        Add-Result "no fall in the prologue" (Verdict ($falls.Count -eq 0)) ("{0} fall(s) in the log" -f $falls.Count)
+        Add-Result "no fall on the pier" (Verdict ($falls.Count -eq 0)) ("{0} fall(s) in the log" -f $falls.Count)
         $shadowMap = @($log | Where-Object { $_ -match "shadow map: \d+ x \d+" })
         $shadowOff = @($log | Where-Object { $_ -match "could not be made .*no shadows" })
         if ($shadowOff.Count -gt 0) { Add-Result "shadow map" "WARN" "the shadow map could not be made: the game ran without shadows (read logs\dual.log)" }
@@ -380,7 +384,7 @@ else
     else { Add-Result "log" "FAIL" "logs\dual.log was not written" }
 
     # The ripple (docs/DESIGN.md 12.1 keeps its composite for entering a photo). Nothing in the run above makes one, so a
-    # second short run opens with --layer B, which starts with a ripple from A: a composite of the two moments reaches the
+    # second short run opens with --layer B, which starts with a ripple from the evening: a composite of the two moments reaches the
     # screen (DrawRipple logs its first one; the pictures alone are made on every run's first frame), the run ends in B
     # and the log has no error. After the run above, which reads the log first.
     $ripplePath = Join-Path $playDir "play_ripple.txt"
@@ -453,14 +457,20 @@ else
     # paper, sees the pole, meets Kochi, ties the line to the lamp pole and comes back. The save holds what came of it.
     $threadSave = Join-Path $playDir "aerial_save.txt"
     $threadOut = Join-Path $playDir "play_aerial_out.txt"
-    # her walks, along the ways of the map as it is now (the logic tests of step 2 left the program)
+    # her walks, along the ways of the map as it is now. The logic tests of step 2 left the program, but -Quick builds only the tests
+    # that the changes reach: it may be missing or older than a commit, so it is built here
     $routeExe = Join-Path $root "build\tests\test_route.exe"
+    if ($Quick) { & .\tests\run_tests.ps1 -Quiet -Only route *>&1 | Out-Null }
+    $noWay = @()
     # the ways of all the played runs (tests/ways.tsv)
     foreach ($row in Get-Content (Join-Path $root "tests\ways.tsv") | Where-Object { $_ -and -not $_.StartsWith("#") })
     {
         $name, $moment, $ends = $row.Split("`t")
-        & $routeExe $moment $ends.Split(" ") | Set-Content (Join-Path $playDir $name) -Encoding ascii
+        $way = if (Test-Path $routeExe) { & $routeExe $moment $ends.Split(" ") }
+        if (-not $way -or $LASTEXITCODE -ne 0) { $noWay += $name }
+        Set-Content (Join-Path $playDir $name) -Value $way -Encoding ascii
     }
+    Add-Result "the ways of the played runs" (Verdict ($noWay.Count -eq 0)) $(if ($noWay.Count -eq 0) { "found on the map as it is" } else { "test_route.exe gave none for " + ($noWay -join ", ") })
     Remove-Item $logPath, $threadSave, $threadOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689", "--save", "`"$threadSave`"", "--play", "`"$(Join-Path $root 'tests\play_aerial.txt')`"", "`"$threadOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
@@ -697,8 +707,7 @@ else
 
 # ---- 4b. the map tool (tools/dlmap.py check): the island on paper, the harbour, the lint and the town file, about 10 s; -Quick only when the map changed
 Write-Host "== 4b. map tool" -ForegroundColor Cyan
-$mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|map/)' }).Count -gt 0)
-if ($Quick -and -not $mapChanged) { Add-Result "map tool" "SKIP" "-Quick: nothing in tools/dlmap.py or tools/map changed" }
+if ($Quick -and -not $mapChanged) { Add-Result "map tool" "SKIP" "-Quick: nothing in tools/dlmap.py, tools/map or the baked art changed" }
 elseif (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "map tool" "SKIP" "python not found" }
 else
 {
@@ -707,6 +716,18 @@ else
     $mapOut | Where-Object { $_ -match '^\[|FAIL' } | ForEach-Object { Write-Host "   $_" }
     if ($mapCode -eq 0) { Add-Result "map tool" "OK" "dlmap check: the island on paper, the harbour, the lint and the town file passed" }
     else { Add-Result "map tool" "FAIL" "dlmap check failed (exit code $mapCode): run python tools/dlmap.py check" }
+}
+
+# the tools beside the map: the baked glyphs against the text they are baked from, and the tests of tools/tests
+if (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "glyphs and tool tests" "SKIP" "python not found" }
+else
+{
+    & python tools/font/bake.py --check 2>&1 | ForEach-Object { Write-Host "   $_" }
+    Add-Result "glyphs" (Verdict ($LASTEXITCODE -eq 0)) "python tools/font/bake.py --check"
+    $toolOut = & python -m unittest discover -s tools/tests 2>&1 | ForEach-Object { "$_" }
+    $toolCode = $LASTEXITCODE
+    if ($toolCode -ne 0) { $toolOut | ForEach-Object { Write-Host "   $_" } }
+    Add-Result "tool tests" (Verdict ($toolCode -eq 0)) "python -m unittest discover -s tools/tests"
 }
 
 # the Python tests of the map: the art against the plan (tests/test_art.py: the ground that is drawn is the ground that is walked), the palette, the finds
