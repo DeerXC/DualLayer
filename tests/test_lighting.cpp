@@ -627,7 +627,7 @@ void TestShadowChain()
     const float away[3] = {2.0f, 2.0f, 0.5f}; // the east face: the sun is in the west
     const float east[3] = {1.0f, 0.0f, 0.0f};
     const float faceLit = ShadowLookup(fit, depth, size, set, away, east, l);
-    CHECK(faceLit >= 0.0f && faceLit <= 1.0f);
+    CHECK(faceLit < 0.01f);
 }
 
 void TestShadowGrazing()
@@ -845,6 +845,10 @@ void TestLightsGoOut()
     CHECK(red == 1);
     CHECK(right && dark <= 3 && stay == storm && storm == 3 + candles && candles > 0);
     // the choice of a frame and the halos follow it
+    if (lamps.size() < 2)
+    {
+        return; // no town: the checks above have failed
+    }
     const dl::PointLight& quay = lamps[1];
     const float eye[3] = {quay.pos[0], quay.pos[1], quay.pos[2]};
     dl::LampBatch all, less, none;
@@ -970,6 +974,11 @@ void TestHalos()
     namespace tn = dl::town;
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
+    CHECK(!lamps.empty());
+    if (lamps.empty())
+    {
+        return;
+    }
     dl::scene::SceneObject table[200] = {};
     // the lamps of the town, all of them drawn together round the traveller, and the torch: the torch is among the chosen,
     // and while the town has fewer lamps than there are places nothing is left out
