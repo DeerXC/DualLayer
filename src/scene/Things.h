@@ -1,36 +1,37 @@
 // Things.h - the things that change in the town (docs/DESIGN.md 3.3, 3.5, 3.6 and 8): a gate opened, a crate pushed
 // down a slip, a thing taken and given to a person, a mark read.
 // Data:      each thing comes from the model (data/town.dlt, scene/Town.h ThingDef): a handle and boxes, each box in
-//            one or both moments and in one state (shut or open), and, for a thing that exists only after another is
+//            some of the four prop states (scene/SceneData.h) and shut or open, and, for a thing that exists only after another is
 //            open, the name of that one (`after`; with a ! before it, for a thing that is there while the other is shut).
 // Verbs:     what the prompt says: OPEN (a gate), PUSH (a crate), TAKE (a paper: it goes to the hands, one thing at a
 //            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
-//            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
+//            refuses with his line and nothing is lost), READ (a mark, in the prop states it stands in: nothing changes
 //            but that it has been read, which the notebook uses; a mark that has been read is in the
 //            notebook and claims E no more). A thing with no line of text is used by no hand: the day sets it (Set), as the
 //            aerial, bent or straight by where the bunting was tied (docs/DESIGN.md 8.8), and the tin box, shut or open (5.1).
-// States:    A is the town before the storm (noon, the evening, the festival night: scene::kIntact), B the night after it. A
-//            thing is used in A and only marked in B. LIMIT: `Open` is one mark for all of A, so what is opened in the evening is
+// States:    before the storm (noon, the evening, the festival night: scene::kIntact) a thing is used; in the storm night it is
+//            only marked. LIMIT: `Open` is one mark for all the states before the storm, so what is opened in the evening is
 //            open at noon too; the moment a change was made in is the Day's (scene/Day.h).
-// Rule:      the causal rule. E at the handle, in A, standing, opens the thing; it opens in A and in B at once (what is
-//            done in A leaves its trace in B). Nothing in B opens anything: at the handle in B, E does nothing, except
-//            that a mark is read in either moment. An opening that would put a box of A where the body is, is refused.
+// Rule:      the causal rule. E at the handle, before the storm, standing, opens the thing; it opens in the storm night at once as
+//            well (what is done before leaves its trace there). Nothing done in the storm night opens anything: at the handle E
+//            does nothing there, except that a mark is read in any state. An opening that would put a box where the body is, is
+//            refused.
 // Push:      a thing to push is not opened by E: it is gripped (scene/Shove.h) and slid by hand, pushed or pulled, a little
 //            each frame (Slide, MoveTo). Its movers (the boxes of the shut state that stand where its first box stands: the
-//            crate of A and the stone of B under it) move together, so what is in B is always where A left it. A heavy
+//            crate and the stone it leaves in the storm night) move together, so the night has it where the day left it. A heavy
 //            thing slides on level ground only: the floor under its corners may differ by kPushSill (a seam between flags),
 //            so a tread stops it going up and an edge stops it going down (it is never lost over the quay or down a stair),
-//            and a wall of A stops it. Nothing else bounds it. On its goal (the place of its open state, DESIGN 3.6) it is
+//            and a wall stops it. Nothing else bounds it. On its goal (the place of its open state, DESIGN 3.6) it is
 //            open and the open state's boxes stand there; slid off it, it is shut again.
 // Solid:     the boxes of the state now are solids of their moments (Moments::SetExtra through ApplyTo). A paper and a
 //            mark are small things to look at and read, not walls: they are drawn and never solid.
 // Drawn:     AddDraw gives each box of the state now as its look (the parts the town file gives it: a crate of planks,
 //            a paper written in lines) or, with none, as a turned cube of its material's colour in that moment. A thing
 //            that can be used looks like itself, and within reach the prompt of E says its verb (scene/Prompts.h,
-//            DESIGN 10.5). The boxes of B of an opened thing carry its trace (Traces). A thing that does not exist yet
+//            DESIGN 10.5). The storm night's boxes of an opened thing carry its trace (Traces). A thing that does not exist yet
 //            (`after`) is neither drawn, solid nor in reach.
-// Traces:    a thing changed in A is marked in B by a faint warm glow, which comes up over kTraceRise seconds after the
-//            change and then stays (Traces). Every thing that changes in A uses the same rule.
+// Traces:    a changed thing is marked in the storm night by a faint warm glow, which comes up over kTraceRise seconds after the
+//            change and then stays (Traces). Every thing that changes uses the same rule.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -62,7 +63,7 @@ inline constexpr float kLookSpan = 0.5f;
 /// UNITS: metres the floor under a pushed thing may lie over or under its bottom, at any corner: a seam or a worn flag, not a tread (0.15 m and
 /// more): a heavy thing is not pushed up a stair, nor over an edge
 inline constexpr float kPushSill = 0.06f;
-/// UNITS: metres the ground of B may lie over or under a mover of B (the stone a crate leaves): it is not left over what B has lost
+/// UNITS: metres the ground of the storm night may lie over or under a mover there (the stone a crate leaves): it is not left over what the storm took
 inline constexpr float kPushRuin = 0.8f;
 /// UNITS: metres from its goal (on the ground) within which a pushed thing settles onto it (scene/Shove.h): the place is meant, not hit
 inline constexpr float kPushNear = 0.3f;
@@ -78,7 +79,7 @@ class Traces
   public:
     static constexpr int kMax = 64;
 
-    /// A thing (its id, from 0 .. kMax - 1) was changed in A: its trace starts to come up in B.
+    /// A thing (its id, from 0 .. kMax - 1) was changed: its trace starts to come up in the storm night.
     void Changed(int id)
     {
         if (id >= 0 && id < kMax && m_age[static_cast<std::size_t>(id)] < 0.0f)
@@ -86,7 +87,7 @@ class Traces
             m_age[static_cast<std::size_t>(id)] = 0.0f;
         }
     }
-    /// The thing is as it was again (R puts a room back): its trace is gone.
+    /// The thing is as it was again (pulled off its goal): its trace is gone.
     void Undo(int id)
     {
         if (id >= 0 && id < kMax)
@@ -114,7 +115,7 @@ class Traces
         const float t = m_age[static_cast<std::size_t>(id)] / kTraceRise;
         return t >= 1.0f ? 1.0f : t * t * (3.0f - 2.0f * t);
     }
-    /// Marks the B side of a changed thing: its colour toward the warm colour of a trace, a faint glow.
+    /// Marks the storm night's side of a changed thing: its colour toward the warm colour of a trace, a faint glow.
     void Mark(int id, scene::SceneObject& o) const
     {
         const float a = Amount(id);
@@ -147,16 +148,16 @@ class Things
     enum class Result
     {
         Nothing,     ///< no handle in reach
-        Opened,      ///< opened, in A and B
+        Opened,      ///< opened, before the storm and in its night
         AlreadyOpen, ///< in reach, but it is open
-        OnlyInPast,  ///< in reach in B: nothing done in B changes anything
-        Refused,     ///< opening would put a box of A where the body is
+        OnlyInPast,  ///< in the storm night, where nothing is changed. No thing but a mark is in reach there, so E never gives it
+        Refused,     ///< opening would put a box where the body is
         Taken,       ///< a paper taken: it is in the hands (Held)
         HandsFull,   ///< a take with the hands full
-        Given,       ///< handed over, and the thing opened (in A and in B)
+        Given,       ///< handed over, and the thing opened
         NeedsItem,   ///< a give without the thing in the hands: refused, at no cost (Text has his line)
         Read,        ///< a mark read (Text has it)
-        Grip,        ///< a thing to push, in A: it is moved by hand from here (scene/Shove.h), nothing has changed yet
+        Grip,        ///< a thing to push, before the storm: it is moved by hand from here (scene/Shove.h), nothing has changed yet
     };
 
     /// Builds the solids of every thing, shut and open, in every prop state. `town` must outlive this.
@@ -169,7 +170,6 @@ class Things
         m_read.assign(n, false);
         m_after.assign(n, -1);
         m_afterShut.assign(n, false);
-        m_lastRead.clear();
         m_mesh.assign(n * 2 * scene::kStateCount, TriMesh{});
         m_moving.assign(n * scene::kStateCount, TriMesh{});
         m_offset.assign(n, Vec3{});
@@ -278,8 +278,8 @@ class Things
         return dx * dx + dz * dz <= kPushNear * kPushNear;
     }
 
-    /// Moves the thing to `to` (from Slide, or its goal): its movers stand there in both moments; on its goal it is open (its trace starts in
-    /// B), off it shut. Returns true when this move opened it.
+    /// Moves the thing to `to` (from Slide, or its goal): its movers stand there in every state; on its goal it is open (its trace starts in
+    /// the storm night), off it shut. Returns true when this move opened it.
     bool MoveTo(std::size_t i, const Vec3& to, Moments& moments, Traces& traces)
     {
         const bool goal = AtGoal(i, to) && GoalDistance(i, to) <= GoalDistance(i, m_offset[i]); // WHY nearer: a slow pull off the goal is no arrival
@@ -386,12 +386,6 @@ class Things
     {
         return i < m_read.size() && m_read[i];
     }
-    /// The page (the `item`) of the mark read last, or "" when none has been read: the question the player is on.
-    const std::string& LastRead() const
-    {
-        return m_lastRead;
-    }
-
     /// Gives `moments` the solids of the things as they are now, and what of the town is solid in this night only (all but thing `except`: a thing to push asks what stands round it).
     void ApplyTo(Moments& moments, int except = -1) const
     {
@@ -424,14 +418,8 @@ class Things
         }
     }
 
-    /// The thing whose handle is nearest to the feet and in reach, or -1.
-    int InReach(const Vec3& feet) const
-    {
-        return Nearest(feet, -1);
-    }
-
-    /// The same, for the prop state on the screen: a mark is only there in a state that has a box of it, and only a mark is
-    /// used in B.
+    /// The thing whose handle is nearest to the feet and in reach in the prop state on the screen, or -1: a mark is only there in
+    /// a state that has a box of it, and only a mark is used in the storm night.
     int Reachable(const Vec3& feet, int state) const
     {
         return Nearest(feet, state);
@@ -443,7 +431,7 @@ class Things
         m_picture = picture;
     }
 
-    /// E: uses the thing in reach: in A it opens (a take or a give as its verb says), in B only a mark is read.
+    /// E: uses the thing in reach: before the storm it opens (a take or a give as its verb says), in the storm night only a mark is read.
     /// `balls` are the centres of the body's balls, `radius` their radius.
     Result Use(const Vec3& feet, const Vec3* balls, int ballCount, float radius, int state, Moments& moments,
                Traces& traces)
@@ -460,7 +448,6 @@ class Things
         {
             m_text = def.text;
             m_read[k] = true;
-            m_lastRead = def.item;
             return Result::Read;
         }
         if (def.verb == Verb::Push) // gripped and moved by hand (scene/Shove.h), open or not: it can be pulled off its goal again
@@ -513,7 +500,7 @@ class Things
         return Result::Opened;
     }
 
-    /// The thing of this name done in A without a hand on it (`--done`, to look at what B makes of it); its index, or -1
+    /// The thing of this name done without a hand on it (`--done`, to look at what the storm night makes of it); its index, or -1
     /// when there is no such thing or it cannot be opened.
     int Force(const std::string& name, Moments& moments, Traces& traces)
     {
@@ -561,12 +548,11 @@ class Things
         return false;
     }
 
-    /// Every thing shut again, the hands empty (a restart).
+    /// Every thing shut again, the hands empty: the tests begin again with it.
     void Reset(Moments& moments, Traces& traces)
     {
         m_held.clear();
         m_text.clear();
-        m_lastRead.clear();
         for (std::size_t i = 0; i < m_open.size(); ++i)
         {
             m_open[i] = false;
@@ -587,7 +573,7 @@ class Things
     }
 
     /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
-    /// is null) and else in the colour of its material; one object for the states of A it is in and one for B, whose colours
+    /// is null) and else in the colour of its material; one object for the states before the storm it is in and one for the storm night, whose colours
     /// differ and which carries the trace of an opened thing.
     /// Returns the new count.
     int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& traces, const Vec3* eye = nullptr) const
@@ -696,7 +682,6 @@ class Things
     const TownData* m_town = nullptr;
     std::string m_held;
     std::string m_text;
-    std::string m_lastRead;
     scene::Picture m_picture; ///< what the camera shows; without a camera (the tests) everything is seen
     std::vector<bool> m_open;
     std::vector<bool> m_fixed; ///< set open by the day (Set)
@@ -929,8 +914,8 @@ class Things
         return out;
     }
 
-    /// The thing whose handle is nearest to the feet and in reach; in a prop state only a thing that is used or read in it
-    /// counts (-1: any).
+    /// The thing whose handle is nearest to the feet and in reach; only a thing that is used or read in the prop state
+    /// `state` counts.
     int Nearest(const Vec3& feet, int state) const
     {
         if (m_town == nullptr)
@@ -964,9 +949,9 @@ class Things
             }
             if (state == scene::kStateStorm && t.verb != Verb::Read)
             {
-                continue; // nothing in B is used
+                continue; // nothing in the storm night is used
             }
-            if (state >= 0 && t.verb == Verb::Read && !HasBoxIn(i, state))
+            if (t.verb == Verb::Read && !HasBoxIn(i, state))
             {
                 continue; // a mark of another state is not here
             }
@@ -1032,7 +1017,7 @@ class Things
         }
     }
 
-    /// The box as a cube, in the prop states `states` (all of A, or B).
+    /// The box as a cube, in the prop states `states` (some before the storm, or the storm night).
     scene::SceneObject Box(const ThingBox& b, unsigned states) const
     {
         scene::SceneObject o{};

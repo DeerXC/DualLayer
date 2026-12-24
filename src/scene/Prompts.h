@@ -1,7 +1,8 @@
 // Prompts.h - which key prompt the screen shows now: the key and a verb, the only words of the game.
-// Rule:      at most one prompt. For E, in order of importance: while a thing to push is gripped, LET GO and nothing else; a thing of the past within reach that is still shut
-//            (OPEN, GRAB, TAKE, GIVE or READ, as its verb says; only in the past, because in the present a handle does
-//            nothing, except a mark, which is read in either moment). Last, and only when there is nothing for E:
+// Rule:      at most one prompt. For E, in order of importance: while a thing to push is gripped, LET GO and nothing else; a thing
+//            within reach that is still shut (OPEN, GRAB, TAKE, GIVE or READ, as its verb says; only before the storm, because
+//            in the storm night a handle does nothing, except a mark, which is read in any state). Last, and only when there is
+//            nothing for E:
 //            M MAP, offered to a player who has walked a while and has not opened the map yet. Nothing while the body
 //            does not walk or is sinking. The camera's three (Raise, Shutter, Return) are chosen by scene/ScenePlay.h, each until
 //            it is done once (docs/DESIGN.md 10.6); one for E goes before them.
@@ -19,8 +20,8 @@ namespace dl::prompt
 enum class Kind
 {
     Take,
-    Open, ///< a thing that changes, at its handle in A (scene/Things.h)
-    Push,   ///< a thing to push, at its handle in A: GRAB it (scene/Shove.h)
+    Open, ///< a thing that changes, at its handle before the storm (scene/Things.h)
+    Push,   ///< a thing to push, at its handle before the storm: GRAB it (scene/Shove.h)
     LetGo,  ///< a thing to push gripped: E lets go
     Give,   ///< a paper in the hands, to the person who wants it
     Read,   ///< a mark

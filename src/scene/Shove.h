@@ -1,15 +1,15 @@
-// Shove.h - the hands on a thing to push (docs/DESIGN.md 3.6): E at it, in A, grips the face of its first box nearest the
-// body; then the stick moves it any way on the ground, the body going with it, square to that face; E again or a
-// switch of the moment lets go. The grab and drag of the action adventure games: the body keeps its hold and its facing, the
+// Shove.h - the hands on a thing to push (docs/DESIGN.md 3.6): E at it, before the storm, grips the face of its first box nearest the
+// body; then the stick moves it any way on the ground, the body going with it, square to that face; E again
+// lets go, and so does the return to the night. The grab and drag of the action adventure games: the body keeps its hold and its facing, the
 // thing goes where the stick says, and the way it goes sets how fast: pushed ahead the quickest, sideways or pulled back slower
 // (the body walks sideways or backward, leaning on it less). The thing never turns: its faces stay where its goal wants them.
 // Weight:    the thing does not jump to the speed of a walk: it gathers speed (kAccel) up to the speed of its way (SpeedToward),
-//            and stops at once when let go of the stick. A pull out of a corner always gets it back, so it is never stuck where
-//            the puzzle is lost.
-// A frame:   the slide of the frame is tried (Things::Slide: level floor under it, nothing of A in its way); when it is
+//            and stops at once when let go of the stick. A pull out of a corner always gets it back, so it is never stuck
+//            where its goal is out of reach.
+// A frame:   the slide of the frame is tried (Things::Slide: level floor under it, nothing solid in its way); when it is
 //            refused, half of it, and so on, so that it comes up flush against a wall; then each of its parts along the thing's
 //            own sides, so that a slide at a slant against a wall goes on along the wall. Then the body's place after it (its
-//            balls clear of A and a floor under them, the thing not counted: on a push the body walks into where it was).
+//            balls clear of the walls and a floor under them, the thing not counted: on a push the body walks into where it was).
 // Settling:  pushed to within kPushNear of its goal (Things.h), it is let into its place: it slides onto the goal on its own
 //            and is open there (Things::MoveTo). Only on the way in: pulled away, it is shut and stays where it is pulled.
 // Plain logic, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
@@ -293,13 +293,13 @@ class Shove
         return out;
     }
 
-    /// The floor of A under `feet` within half a metre up or down; `y` its height.
+    /// The floor of the evening under `feet` within half a metre up or down; `y` its height.
     static bool FloorUnder(const Moments& moments, const Vec3& feet, float& y)
     {
         return moments.FloorAt(feet.x, feet.z, feet.y + 0.5f, feet.y - 0.5f, 0, y);
     }
 
-    /// The body's balls, kStepUp over `feet` (what the walking body steps onto is no wall to it), are clear of A (the floor under it the caller
+    /// The body's balls, kStepUp over `feet` (what the walking body steps onto is no wall to it), are clear of the solids of the evening (the floor under it the caller
     /// has found: FloorUnder).
     static bool Fits(const Moments& moments, const Body& body, const Vec3& feet)
     {

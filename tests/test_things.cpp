@@ -8,8 +8,7 @@
 //      are full); a give needs the thing in the hands, takes it and the thing opens in the evening and in the storm night,
 //      and a give without it, or with another, is refused with the line of the person and nothing is lost; a mark is read
 //      in the state it stands in, the evening or the storm night, and nothing changes; the nearest handle in reach wins;
-//      in the storm night only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read, and the
-//      page of the last one too; a thing that comes after another (`after`) is not in reach, not drawn and not solid
+//      in the storm night only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read; a thing that comes after another (`after`) is not in reach, not drawn and not solid
 //      before that one is open; a paper and a mark are drawn and never solid
 //   2. the data: the game starts in the evening; the things of the town with their verbs, items, pages of the notebook
 //      and what comes after what; a file of the version before this one is refused
@@ -141,7 +140,7 @@ void TestRules()
     };
     const Vec3 feet{0.5f, 0.0f, 0.5f};
     CHECK(blocked(0) && blocked(1));
-    CHECK(things.InReach(feet) == 0 && things.InReach({5.0f, 0.0f, 0.0f}) == -1);
+    CHECK(things.Reachable(feet, 0) == 0 && things.Reachable({5.0f, 0.0f, 0.0f}, 0) == -1);
     CHECK(use(feet, 1) == TR::Nothing); // in the storm night a door's handle is not reachable at all: nothing is used there
     CHECK(use({5.0f, 0.0f, 0.0f}, 0) == TR::Nothing);
     CHECK(use(feet, 0) == TR::Opened && things.Open(0) && things.Text() == "THE DOOR OPENS.");
@@ -174,8 +173,8 @@ void TestRules()
 
     // the nearest handle in reach wins (two papers 1.2 m apart)
     const Vec3 atPaper{10.0f, 0.0f, 0.3f};
-    CHECK(things.InReach(atPaper) == 1);
-    CHECK(things.InReach({10.0f, 0.0f, 0.9f}) == 2);
+    CHECK(things.Reachable(atPaper, 0) == 1);
+    CHECK(things.Reachable({10.0f, 0.0f, 0.9f}, 0) == 2);
     // a take: the paper to the hands, in the evening; the box of the paper is gone (state 1 has none of it)
     CHECK(use(atPaper, 1) == TR::Nothing); // not in the storm night
     CHECK(use(atPaper, 0) == TR::Taken && things.Held() == "paper" && things.Open(1) && things.Text() == "A PAPER.");
@@ -276,11 +275,11 @@ void TestRules()
         CHECK(t4.Use(atGate, b4, 3, 0.35f, 0, m4, tr4) == TR::Opened && t4.Exists(1) && t4.Exists(2));
         CHECK(!t4.Exists(3) && t4.Reachable(atLate, 1) == 1);
         CHECK(t4.Reachable(atLate, 0) == 1 && t4.Use(atLate, b4, 3, 0.35f, 0, m4, tr4) == TR::Read);
-        CHECK(t4.IsRead(1) && !t4.IsRead(0) && t4.LastRead() == "Q2" && t4.Text() == "LATE.");
+        CHECK(t4.IsRead(1) && !t4.IsRead(0) && t4.Text() == "LATE.");
         c = {70.0f, 1.0f, 3.7f};
         CHECK(m4.PushOut(c, 0.3f, 0) > 0.0f); // now it is solid
         t4.Reset(m4, tr4);
-        CHECK(!t4.Exists(1) && !t4.IsRead(1) && t4.LastRead().empty()); // a restart: not read, not there
+        CHECK(!t4.Exists(1) && !t4.IsRead(1)); // a restart: not read, not there
     }
     // a thing with no line of text is set by the day (the aerial, docs/DESIGN.md 8.8): no hand reaches it, Set turns it both ways, in one
     // prop state only, with no trace; asked again for the state it is in, it leaves the solids alone
@@ -301,7 +300,7 @@ void TestRules()
             Vec3 c{x, 1.0f, 0.4f};
             return m7.PushOut(c, 0.3f, state) > 0.01f;
         };
-        CHECK(t7.Reachable({90.0f, 0.0f, 0.5f}, 0) == -1 && t7.InReach({90.0f, 0.0f, 0.5f}) == -1);
+        CHECK(t7.Reachable({90.0f, 0.0f, 0.5f}, 0) == -1);
         CHECK(stands(90.0f, 1) && !stands(92.0f, 1) && !stands(90.0f, 0));
         CHECK(t7.Set("pole", true, m7) && t7.Open(0) && !stands(90.0f, 1) && stands(92.0f, 1));
         CHECK(t7.Set("pole", false, m7) && !t7.Open(0) && stands(90.0f, 1) && !stands(92.0f, 1));
