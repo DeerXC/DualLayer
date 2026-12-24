@@ -1041,11 +1041,12 @@ def apply_look(materials, path):
 def rest_face(cooked, rest):
     """Gives the figure a face of its own at rest: `rest` holds a weight for some expressions, whose moves are added to the
     vertices for good by it. An expression along the same moves (the lids' "blink" and each eye's own) keeps what is left of
-    its way, so a blink still ends shut."""
+    its way, so a blink still ends shut. A weight under 0 takes back what an earlier rest gave (tools/skin/portraits.py opens
+    lids that are low at rest)."""
     by = {e["name"]: e for e in cooked["expressions"]}
     for name, weight in rest.items():
-        if name not in by or not 0.0 <= weight <= 1.0:
-            raise CookError("the look's [rest] %s = %s: no such expression, or not 0 .. 1" % (name, weight))
+        if name not in by or not -0.5 <= weight <= 1.0:
+            raise CookError("the look's [rest] %s = %s: no such expression, or not -0.5 .. 1" % (name, weight))
         for vertex, move in by[name]["moves"]:
             cooked["positions"][vertex] += weight * np.asarray(move)
         for e in cooked["expressions"]:

@@ -11,19 +11,19 @@ sora	neutral	sora_neutral.png
 sora	smile	sora_smile.png
 sora	surprise	sora_surprise.png
 sora	sorrow	sora_sorrow.png
-teru	neutral	
-teru	smile	
-teru	surprise	
-teru	sorrow	
-suzu	neutral	
-suzu	smile	
-suzu	surprise	
-suzu	sorrow	
-kochi	neutral	
-kochi	smile	
-kochi	surprise	
-kochi	sorrow	
-gou	neutral	
-gou	smile	
-gou	surprise	
-gou	sorrow	
+teru	neutral	teru_neutral.png
+teru	smile	teru_smile.png
+teru	surprise	teru_surprise.png
+teru	sorrow	teru_sorrow.png
+suzu	neutral	suzu_neutral.png
+suzu	smile	suzu_smile.png
+suzu	surprise	suzu_surprise.png
+suzu	sorrow	suzu_sorrow.png
+kochi	neutral	kochi_neutral.png
+kochi	smile	kochi_smile.png
+kochi	surprise	kochi_surprise.png
+kochi	sorrow	kochi_sorrow.png
+gou	neutral	gou_neutral.png
+gou	smile	gou_smile.png
+gou	surprise	gou_surprise.png
+gou	sorrow	gou_sorrow.png
