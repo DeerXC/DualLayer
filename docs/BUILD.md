@@ -24,8 +24,8 @@ How to build, run and test the game, and the map tool that writes its island.
      The legwear's colour is read as the most common changed colour, or given by `--colour R,G,B` (DESIGN 6.7)
    - `python tools/skin/keyed.py build/skin/player.dls data/motion/player.toml build/skin/player.dla` cooks her motion from its keys (under a minute: the weight of every motion is solved, in six processes); again after every change of the keys or of the character. Then `python tools/skin/review.py` plays the motion scenes with the Release exe and measures them against `data/motion/standard.toml` (DESIGN 6.7), and `--film OUT.gif --beside OLD.dls` films two versions beside each other.
    - Sora: `python tools/skin/cook.py SORA.vrm build/skin/sora.dls --skirt --look data/character/sora.toml`; her motion, standing and walking, is `data/motion/sora.toml`, cooked by `keyed.py` in the same way.
-6. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle).
-7. A change of the renderer that should draw the same: `python tools/same.py frame save` before it, `frame check` after (the Release exe draws the views of `tools/perf.ps1` in both moments, compared pixel for pixel).
+6. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle, its maps and the marks of its plants).
+7. A change of the renderer that should draw the same: `python tools/same.py frame save` before it, `frame check` after (the Release exe draws the views of `tools/perf.ps1` in the evening and in the storm night, compared pixel for pixel).
 
 The options of the game, all optional:
 
@@ -33,14 +33,14 @@ The options of the game, all optional:
 |---|---|
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
-| `--layer A\|B\|N` | the moment of a developer view: B, the night, ripples in from A at the start; N is noon (without it, A) |
+| `--layer A\|B\|N` | the moment of a developer view: A the evening (also without the option), N noon, B the storm night, which ripples in from the evening at the start |
 | `--title` | the game from its title. A shown run with no option that places the start is one without it; a played run (`--play`) is one only with this option or the next |
 | `--story` | past the title: the save goes on, or a new game starts at night on the lighthouse gallery (`[story] start`), with the key lessons and the save; with `--start` it begins there |
 | `--save FILE` | the story's save in place of `%LOCALAPPDATA%\DualLayer\save.txt`; a played run reads and writes one only with it |
-| `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot` too, and for the lines A, B and S of `--shots` and `--perf` |
+| `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot` too, and for the lines A, B and S of `--shots` and `--perf` (the evening, the storm night and the ripple between them; a line that names a scenery has its own light) |
 | `--lights-out N` | the clear night with the lights of the island N of the way out, 0 .. 1 (`src/render/IslandLights.h`); in the list of `--shots` and in `tools/views.py` the lighting `clear=0.5` |
 | `--size WxH` | makes the window's client W by H pixels in place of `[window] width` and `height` |
-| `--done NAME` | starts with that thing done in A |
+| `--done NAME` | starts with that thing done, as by her hand before the storm |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |
 | `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`): each line names a scenery (noon, evening, night, clear, calm) with its own props and light, or `FROM>TO`, the ripple between two held part open (S is evening>night) |
 | `--perf LIST OUT` | measures the views of a list file in one run, without showing the window (`tools/perf.ps1`) |
@@ -58,6 +58,7 @@ The options of the game, all optional:
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
 Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear" --out build/art/round` draws any number of views, `NAME LIGHTS [X Y Z YAW [PITCH]]` each, in one run of the Release game (`--shots`), or those of a file with `"@FILE"`; 12 pictures of 1920x1080 take about 24 s, where a run of `--shot` for each takes 35 s.
+`python tools/walk.py NAME [--every 15]` draws every way of the island, a picture each 15 m in the evening and in the storm night, as sheets in `build/art/refit/walk_NAME`: what stands where it could not is found there (DESIGN 7.10).
 
 Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at four fixed views in each of the four lightings and in the step into a photo (a switch held part open), or with `-Pairs` in the ripple from each state to each other one, and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
 Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
@@ -74,7 +75,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | `.\tests\run_tests.ps1` | the same tests with MSVC, from a plain PowerShell (it enters the Visual Studio environment itself); `-Only town` for one, `-Changed` for what the uncommitted changes can reach, `-Quiet` for one line per passing test |
 | `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool |
 | `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
-| `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a scripted play of the game in a hidden window (about 30 s; the computer stays free), the map checks with the Python tests of the map (90 s) and a repository check. `-Quick` runs only what a change can reach |
+| `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a scripted play of the game in a hidden window (about 30 s; the computer stays free), the map checks with the Python tests of the map (90 s) and a repository check. `-Quick` runs only what a change can reach: the tests that see it, and the game when the code, the shaders, the config, the data, the map or its art changed |
 | `python tools/playthrough.py` | the whole game in one run on a save of its own, from a new game to the title after the ending (2.5 minutes): the full check plays the same parts, each from a save, and cannot see that one part never opens the next. By hand before a milestone; `--pictures 180` lays sheets out in `build/check/playthrough` for a look with fresh eyes |
 | `python tools/film.py` | a film of the game made by the game: the clips of `tools/film/cut.txt` played without a window and written as `build/film/film.mp4` (Blender encodes it); names of clips after it play only those again, `--sheet` lays out a picture a second |
 | `.\tools\package.ps1` | the game as a folder that starts on another computer without the repository (`build/package/DualLayer`, about 80 MB), played once from another folder; `-Zip` for the archive, `-SkipBuild` for the Release exe as it is, `-Name new` for a folder of its own beside the one before |
@@ -106,7 +107,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 
 ## Configuration
 
-`config/default.ini` holds the tunable values (a few debug keys and `[ripple]` are read when present), each with its unit and range in a comment beside it.
+`config/default.ini` holds the tunable values, each with its unit and range in a comment beside it.
 It is read at start and again on F5, except `[motion]`, `[player] skin`, `[render] batch_cell`, `[render] msaa`, `[render] smaa` and `[text] language` (ja or en), which are read at start only.
 The light of each moment is one of its four sections `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]` (DESIGN 6.4); F5 reloads them with the rest, so a set is tuned by eye in the running game.
 
@@ -118,16 +119,16 @@ What the tests cannot see: played in Debug after a change that touches the row.
 
 | No. | Area | Do | Expected |
 |---|---|---|---|
-| E-1 | First frame | start, look round; then start with `--layer B` | A on the pier in the warm evening; with `--layer B` the ripple ends on the same island in the light of B: the night, the fog and the rain |
+| E-1 | First frame | start, look round; then start with `--layer B` | the pier in the warm evening; with `--layer B` the ripple ends on the same island in the storm night: dark, with fog and rain |
 | E-21 | Light | press L six times | the title bar names each light view; plain shows the light without the style |
-| E-22 | Shadows | walk the quay in A, and in B with `--layer B`, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
+| E-22 | Shadows | walk the quay in the evening, and in the storm night with `--layer B`, turn slowly | long low shadows in the evening, short steep ones at night; no crawling or shimmer |
 | E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, run off a low wall and off a roof | weight without float; a long fall costs a short recovery |
-| E-39 | Push | in A grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
+| E-39 | Push | in the evening grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
 | E-42 | Notebook | press Q, turn with A and D, click the tabs and a photo, press M | the list, the album with N1's picture, what she knows, the map; a photo shows its back; Q or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 | E-49 | First minute | start the game and wait | no line shows and the corner is empty |
-| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side |
+| E-51 | Looks of all | walk the slice in the evening, and in the storm night with `--layer B`: the chalk drawings, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side |
 
 ## The map tool
 
@@ -156,8 +157,8 @@ A hand-made building or prop, from nothing to the game. Each gate is the author'
 | Step | Do | Gate |
 |---|---|---|
 | 1. Paper | its numbers in `spec.py` (one dict for the building); its solids in `island/solids/NAME.py` from the parts (`solids/parts.py`); the generator emits them as colliders | `dlmap check` and `route` green; the paper plan (`dlmap plan`) read |
-| 2. Picture | a first pass of the look script, seen in the game: `.\tools\harbour.ps1 -Only NAME -Shots` (the bake, then `tools/shots.py`: the piece's views of `spec.ART` `views` in A and B on one sheet, `build/art/NAME/shots.jpg`) | the author likes it |
-| 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`), both moments; look with `-Shots` | the author likes A and B |
+| 2. Picture | a first pass of the look script, seen in the game: `.\tools\harbour.ps1 -Only NAME -Shots` (the bake, then `tools/shots.py`: the piece's views of `spec.ART` `views` in the evening and in the storm night on one sheet, `build/art/NAME/shots.jpg`) | the author likes it |
+| 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`), both moments; look with `-Shots` | the author likes both |
 | 4. Bake | `.\tools\harbour.ps1 -Only NAME`: the blockout again if the plan is newer, the bake, the town file, `dlmap check`, the tests `route,town,things,slice,firstminute` | all green |
 | 5. In the game | `dlmap play` or `--start X Y Z YAW PITCH --layer A`; the cost with `.\tools\perf.ps1 -Only first` | the author has walked it |
 
@@ -169,6 +170,6 @@ The game draws only baked pieces, so `-Shots` bakes first (`git restore` the pie
 - `-Area market` (or any area of `spec.ART`) makes a piece of that area: `art/AREA/look.py` into `art/AREA_baked`. A new area starts with `.\tools\blender.ps1 -Area AREA -Preview -Out art/AREA_baked`, since the town, and so its blockout, needs a piece of every area.
 - After a change of the plan's ground in the market, its pieces `ground` and `rock` are baked together (`-Area market -Only ground,rock`): one without the other leaves a hole where they meet.
 - The plants (DESIGN 6.13): `python art/plants/leaves.py` draws the leaf picture, `.\tools\blender.ps1 -Script art\plants\look.py` models the prototypes, then `dlmap build`. Where they grow and how many, and the pots and planters of the squares: `PLANTS` in `tools/map/island/land.py`; the flowers and climbers and those placed by hand: `FLOWERS` there. A pot, a box or a wall of the art asks for its plant with `Builder.plant` (`art/harbour/kit.py`), so after a change of it the piece is baked again. The grass has no art: `GRASS` in the same file, then `dlmap build`.
-- `tools/blender.ps1` clears hung background Blenders, times out and shows only the scripts' lines (the full log is `build/art/blender.log`).
+- `tools/blender.ps1` clears the background Blenders that an earlier run of this copy of the repository left hanging, times out and shows only the scripts' lines (the full log is `build/art/blender.log`).
 
 Conventions of the Blender side are in [Conventions](CONVENTIONS.md), Hand-made art.
