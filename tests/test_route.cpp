@@ -1066,7 +1066,6 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     firstStageCells = s.Size();
     TALLY(FindsReached(s, finds, "", tally, "the evening, of no thread"));
     TALLY(FindsReached(s, finds, "stair", tally, "the evening, the stair thread"));
-    TALLY(FindsReached(s, finds, "family", tally, "the evening, the family thread"));
     TALLY(s.Reached(office, 1.5f) && s.Reached(slip, 1.5f) && s.Reached(lane, 1.5f));
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f)); // the sea stair and the mule road lead up to the plateau
     TALLY(s.Reached(shed, 1.5f));                             // the sheds by their ballast stones

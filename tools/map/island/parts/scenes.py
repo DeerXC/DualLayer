@@ -104,13 +104,16 @@ def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, **_):
         at.box('trim', -0.62, end, *sorted((s * 0.36, s * 0.33)), 0.7522, 0.7535, G.BLUE)
     top = 0.752
     places = ((-0.36, -0.2, -0.36, -0.72), (0.0, 0.2, 0.0, 0.72), (0.38, -0.2, 0.38, -0.72)) if not papers else ((-0.4, -0.2, -0.4, -0.72), (-0.1, 0.2, -0.1, 0.72), (0.02, -0.22, 0.2, -0.76))
+    if plates == 1:                                                           # one sits at the end: a wall may stand close behind the long side
+        places = ((-0.42, -0.1, -0.86, 0.0),)
     for k in range(plates):
         u, v, cu, cv = places[k]
+        back = math.pi / 2 if not cv else 0.0 if cv > 0 else math.pi           # the way the back of the chair looks
         G.plate(at.sub(u, v, top), 0.13)
         G.bowl(at.sub(u, v, top + 0.012), 0.085, G.GLAZE[k % 2], (0.80, 0.50, 0.26))
         at.bar('iron', (u + 0.17, v - 0.07, top + 0.006), (u + 0.17, v + 0.08, top + 0.006), 0.007, (0.66, 0.66, 0.66), n=4)
         at.lathe('trim', u - 0.17, v + 0.06, ((0.028, top), (0.036, top + 0.09), (0.03, top + 0.09), (0.0, top + 0.05)), G.GLAZE[1], n=8)
-        chair(at.sub(cu, cv, 0.0, (0.0 if cv > 0 else math.pi) + rng.uniform(-0.35, 0.35)), wood)
+        chair(at.sub(cu, cv, 0.0, back + rng.uniform(-0.35, 0.35)), wood)
     G.loaf(at.sub(-0.28, 0.24, top, 0.3), 0.3, 0.11, rng)
     G.jug(at.sub(-0.55, 0.26, top), 0.24, G.GLAZE[0])
     if papers:
