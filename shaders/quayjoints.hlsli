@@ -3,11 +3,11 @@
 // No moire:          a pixel shows the share of its footprint that lies in a joint (JointShare), worked out exactly and not sampled: a joint thinner
 //                    than a pixel is a fainter line, and where a pixel holds many slabs all of them have the same mean tone.
 //                    Rejected: a texture of the paving with its mip chain, which is one more file and one more sampler for lines two divisions give.
-// Plain HLSL that is also C++ through tests/hlsl_shim.h (tests/test_style.cpp, TestQuayJoints): scalars only.
+// Plain HLSL that is also C++ through tests/hlsl_shim.h (tests/test_sea.cpp, TestQuayJoints): scalars only.
 #ifndef DL_QUAYJOINTS_HLSLI
 #define DL_QUAYJOINTS_HLSLI
 
-// The line of the quay's face, z at x. KEEP IN SYNC: QUAY_FACE in tools/map/island/land.py (tests/test_style.cpp reads it there).
+// The line of the quay's face, z at x. KEEP IN SYNC: QUAY_FACE in tools/map/island/land.py (tests/test_sea.cpp reads it there).
 #define QUAY_FACE_Z -26.0f    // UNITS: metres
 #define QUAY_FACE_BOW 0.0035f // UNITS: 1 / metres
 #define QUAY_FACE_AT 11.0f    // UNITS: metres

@@ -22,7 +22,7 @@ namespace dl::town
 
 inline constexpr float kViewDistance =
     300.0f; ///< UNITS: metres: the far plane (render/Projection.h) must not be beyond it
-/// UNITS: metres: half the side of the sea plane. KEEP IN SYNC: shaders/seawaves.hlsli SEA_HALF (tests/test_style.cpp)
+/// UNITS: metres: half the side of the sea plane. KEEP IN SYNC: shaders/seawaves.hlsli SEA_HALF (tests/test_sea.cpp)
 inline constexpr float kSeaHalf = kViewDistance + 60.0f;
 /// UNITS: metres: the plane moves in steps of this. KEEP IN SYNC: shaders/seawaves.hlsli SEA_SNAP
 inline constexpr float kSeaSnap = 20.0f;

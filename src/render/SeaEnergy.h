@@ -12,7 +12,7 @@
 //          history and are drawn by the water itself (seaglow.hlsli SeaRollers, SeaCaps), out to the horizon.
 // Why:     a glow that is a function of the place and the time only (C8) lit calm water and had no history; a stamp that fades
 //          leaves a trail behind its cause and dies within about a second, as the light of the plankton does.
-// Plain data, no Direct3D: tested without a window (tests/test_style.cpp).
+// Plain data, no Direct3D: tested without a window (tests/test_sea.cpp).
 // UNITS: metres, seconds. Space: the game's, x east, z north; the texture's rows run from the map's south edge, as the map's.
 #include "render/ShoreMap.h"
 

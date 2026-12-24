@@ -13,7 +13,7 @@
 //             low, fine and pale in the haze, and a near one, larger and stronger.
 // Stars:      a grid of cells on the ray; a cell holds a star or not by a hash, at a place, a size and a tint of its own hash; it twinkles.
 // Falling:    the time is cut into periods; a period holds a falling star or not by a hash, with its own start and way across the sky.
-// Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_style.cpp runs them as C++
+// Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_sky.cpp runs them as C++
 //             through tests/hlsl_shim.h. The registers are read in shaders/atmosphere.hlsli (AtmosphereColour, SkyContent).
 // Needs:      shaders/lighting.hlsli first (AAStep; CloudNoise, the 2D value noise of the storm's layers).
 #ifndef DL_SKY_HLSLI
@@ -568,7 +568,7 @@ float3 SkyHeapPaint(float3 sky, float4 heap, float4 width, float3 lit, float3 sh
 // (the texture wraps, so there is no seam). Down: the root of its angle over the horizon, 0 at the horizon and 1 straight up, so the rows
 // lie closest at the horizon, whose sky a low eye sees in the sea.
 #define SKY_MAP_WIDTH 1024      // UNITS: texels. KEEP IN SYNC: render/SkyMap.h kSkyMapWidth ...
-#define SKY_MAP_HEIGHT 256      // ... and kSkyMapHeight (tests/test_style.cpp checks both)
+#define SKY_MAP_HEIGHT 256      // ... and kSkyMapHeight (tests/test_sky.cpp checks both)
 #define SKY_MAP_TEXEL 0.006136f // UNITS: radians: a texel across at the horizon, 2 pi / SKY_MAP_WIDTH
 
 // The place of the ray `ray` (unit, over the horizon) in the map (texture coordinates).

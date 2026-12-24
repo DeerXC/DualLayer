@@ -15,8 +15,8 @@
 //                 over the quay a step is 1 to 2 m, some 20 pixels, about a lantern; with 24 steps, each 1.3
 //                 times the last, they were 3 to 6 m long and met it in one row of the water and missed it in the next.
 //                 The wet ground, whose image is drawn out anyway, walks with fewer and longer ones (rain.hlsli WET_STEPS).
-// KEEP IN SYNC:   SSR_NEAR and SSR_FAR with kNearPlane and kFarPlane in src/render/Planes.h (tests/test_style.cpp checks).
-// Needs:          shaders/lighting.hlsli first (AAStep); scalar arithmetic: tests/test_style.cpp reads it as C++.
+// KEEP IN SYNC:   SSR_NEAR and SSR_FAR with kNearPlane and kFarPlane in src/render/Planes.h (tests/test_sea.cpp checks).
+// Needs:          shaders/lighting.hlsli first (AAStep); scalar arithmetic: tests/test_sea.cpp reads it as C++.
 #ifndef DL_REFLECT_HLSLI
 #define DL_REFLECT_HLSLI
 

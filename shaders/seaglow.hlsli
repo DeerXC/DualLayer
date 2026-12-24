@@ -9,7 +9,7 @@
 //                 seen under the surface, and the flash where a crest of the swell meets a post or a hull (SeaHit). The quays and
 //                 hulls near lit water take a little of it (SeaSpill); the bloom (6.3) gives the halo.
 // Needs:          shaders/lighting.hlsli and shaders/seawaves.hlsli first (Hash21, CloudNoise, the waves); scalar arithmetic:
-//                 tests/test_style.cpp reads it as C++.
+//                 tests/test_sea.cpp reads it as C++.
 #ifndef DL_SEAGLOW_HLSLI
 #define DL_SEAGLOW_HLSLI
 

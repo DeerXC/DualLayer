@@ -14,7 +14,7 @@
 //                  frame is the same function of the time, so a picture test sees what the game sees.
 // Rejected:        FFT cascades of a wave spectrum (richer, but busier than the flat colour of 6.6 wants, and far more code than
 //                  a bounded harbour needs); a baked looping tile of waves (one fetch, but no tuning per set of light).
-// Needs:           shaders/lighting.hlsli first (CloudNoise); scalar arithmetic: tests/test_style.cpp reads it as C++.
+// Needs:           shaders/lighting.hlsli first (CloudNoise); scalar arithmetic: tests/test_sea.cpp reads it as C++.
 #ifndef DL_SEAWAVES_HLSLI
 #define DL_SEAWAVES_HLSLI
 
@@ -22,7 +22,7 @@
 #define SEA_GRAVITY 9.81f         // UNITS: metres a second squared: the pace of a wave of deep water, omega = sqrt(g k)
 #define SEA_GRID_FIRST 0.15f      // UNITS: metres: the side of the middle cells of the sea's grid (scene/TownEffects.h AddSea) ...
 #define SEA_GRID_GROWTH 0.036f    // ... and the part each ring of cells is wider than the one inside it. KEEP IN SYNC: render/MeshData.h
-                                  // kSeaGridFirst, kSeaGridGrowth (tests/test_style.cpp checks)
+                                  // kSeaGridFirst, kSeaGridGrowth (tests/test_sea.cpp checks)
 #define SEA_COAST_LENGTH 6.0f     // UNITS: metres: the length of the waves that run in to the coast
 #define SEA_COAST_RISE 0.8f       // their height at the coast, a part of the swell's (half of it where they begin)
 #define SEA_COAST_FROM 4.0f       // UNITS: metres from the coast: whole up to here ...
@@ -90,7 +90,7 @@ float3 SeaMove(float x, float z, float t, float height, float length, float head
 // does not reach, the sky's pass draws the sea on to the horizon on the plane of its level (shaders/models.hlsl PSSky, water.hlsli
 // SeaShade), with the same functions as the grid, so the two meet without a seam.
 #define SEA_HALF 360.0f      // UNITS: metres: half the side of the grid's square. KEEP IN SYNC: scene/TownEffects.h kSeaHalf ...
-#define SEA_SNAP 20.0f       // UNITS: metres: ... and the steps the grid moves in, kSeaSnap (tests/test_style.cpp checks both)
+#define SEA_SNAP 20.0f       // UNITS: metres: ... and the steps the grid moves in, kSeaSnap (tests/test_sea.cpp checks both)
 #define SEA_FAR_MARGIN 20.0f // UNITS: metres inside the grid's edge and the far plane from which the far sea is drawn too, under the grid:
                              // the swell moves the grid's vertices by up to a metre, and no pixel may fall between the two
 
@@ -175,7 +175,7 @@ float3 SeaSwellNormal(float x, float z, float t, float height, float length, flo
 #define SEA_CAPILLARY 0.0015f // the slope variance of the waves shorter than any ripple (a sea of chop 1), never drawn: always roughness
 #define SEA_SPREAD_ACROSS 0.1667f // the part of a wind sea's slope variance across the wind (cos^4 spread: 1/6 across, 5/6 along)
 #define SEA_SPREAD_GAIN 1.389f    // the tilts' gain that keeps the ripples' whole slope variance that of the table along the wind
-                                  // (sum of w^2 over sum of (w cos^2 phi)^2, under the root; tests/test_style.cpp checks)
+                                  // (sum of w^2 over sum of (w cos^2 phi)^2, under the root; tests/test_sea.cpp checks)
 
 // Each ripple: x its angle from the wind (radians), y its length (metres), z its tilt (slope amplitude) on a sea of chop 1 before the
 // spread. Twelve lengths in no simple ratio and angles in no order, so their sum repeats nowhere a view can see (five drew a lattice);

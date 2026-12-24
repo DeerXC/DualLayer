@@ -11,7 +11,7 @@
 //            MakeRainDrops and MakeWet give nothing then.
 // UNITS:     metres; seconds; pixels at the height of the picture.
 // Plain data, no Windows, no Direct3D: tested without a window
-// (tests/test_style.cpp, TestRain).
+// (tests/test_rain.cpp, TestRain).
 #pragma once
 
 #include "core/Config.h"

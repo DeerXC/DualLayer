@@ -240,7 +240,7 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
         return float4(AtmosphereColour(ray, 1.0), gradeMoment.x);
     }
     // the size of one pixel on the sphere of rays: the step of the ray to the next pixel across (fwidth would add the steps across and
-    // down, about one and a half pixels, and draw every star that much larger than tests/test_style.cpp counts it)
+    // down, about one and a half pixels, and draw every star that much larger than tests/test_sky.cpp counts it)
     const float skyPixel = length(ddx(ray));
     float open;
     float3 sky = SkyContent(ray, skyPixel, 1.0, open);

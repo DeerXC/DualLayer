@@ -8,7 +8,7 @@
 // The caller:   says the seconds since the surge began (Models::SetSurge, 0: none). Stateless: every frame is the same function of the time.
 // Rejected:     the whole sea raised by one number: from above the quay it is a flat plate that comes up out of the ground, and the horizon
 //               rises with it.
-// Needs:        shaders/lighting.hlsli first (CloudNoise); scalar arithmetic: tests/test_style.cpp reads it as C++.
+// Needs:        shaders/lighting.hlsli first (CloudNoise); scalar arithmetic: tests/test_sea.cpp reads it as C++.
 #ifndef DL_SURGE_HLSLI
 #define DL_SURGE_HLSLI
 

@@ -8,7 +8,7 @@
 //              buffer hides them behind what is nearer, and the shadow map of the moon says where a roof stands over them.
 // Drops:       shaders/rain_drops.hlsl draws one quad for each drop (a streak along the fall) and calls these.
 // Plain HLSL that is also C++ through tests/hlsl_shim.h: only scalars and float3, no float2, no ddx, no texture (the tests of
-//              tests/test_style.cpp, TestRain, run these functions). The names `near` and `far` are not used (windows.h defines them).
+//              tests/test_rain.cpp, TestRain, run these functions). The names `near` and `far` are not used (windows.h defines them).
 #ifndef DL_RAIN_HLSLI
 #define DL_RAIN_HLSLI
 
@@ -369,7 +369,7 @@ float WetSpread(float metres, float beyond, float tanUp)
 
 #define RAIN_GRAIN_COARSE 14.0f // the grain of the stone in the film: cells to a metre, a hand wide ...
 #define RAIN_GRAIN_FINE 33.0f   // ... and a finger or two
-#define RAIN_GRAIN_MEAN 0.447f  // what the grain leaves on average (test_style adds it up)
+#define RAIN_GRAIN_MEAN 0.447f  // what the grain leaves on average (test_rain adds it up)
 
 // What the grain of the stone leaves of a lamp's streak at (x, z), 0.1 .. 1: the film dips between the grains. A size of grain fades to its
 // average before its spots, half a cell across, are smaller than a pixel of `footprint` metres of the ground (WetDetail): finer ones are

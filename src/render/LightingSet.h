@@ -12,7 +12,7 @@
 //            `hazeTint` is the exception: three linear numbers of which only the hue counts.
 // What is the same in every moment (the shadow map, the exposure, the style's masters) stays in [lighting]
 // (render/LightingSettings.h).
-// Plain data, no Windows, no Direct3D: tested without a window (tests/test_style.cpp TestLightingSets, TestLook).
+// Plain data, no Windows, no Direct3D: tested without a window (tests/test_look.cpp TestLightingSets, TestLook).
 #pragma once
 
 #include "core/Config.h"
