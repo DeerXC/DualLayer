@@ -591,7 +591,7 @@ class Models
     /// cbuffer Toon and the toon textures of material `index`, a skinned MToon one (render/CharacterLook.h
     /// MakeToonConstants); `outlinePerMetre` is the outline's width in this picture (OutlinePerMetre). False if the
     /// cbuffer could not be written.
-    bool BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre);
+    bool BindToon(ID3D11DeviceContext* context, std::size_t index, const LightingSet& light, float outlinePerMetre);
     /// Both sceneries into the two off-screen pictures, then the circle onto the picture of the frame, whose viewport is
     /// `viewport`. False if the pictures cannot be made or the circle's constants cannot be written: Draw then shows the
     /// target without a ripple.
@@ -749,16 +749,16 @@ class Models
     bool WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model);
     static FaceFrame FaceFrameOf(const GpuSkinned& model, const DirectX::XMMATRIX& world);
     void DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, bool shadow,
-                         float outlinePerMetre, int& counter);
-    void DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, float outlinePerMetre,
-                     int& counter);
+                         const LightingSet& light, float outlinePerMetre, int& counter);
+    void DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, const LightingSet& light,
+                     float outlinePerMetre, int& counter);
     /// The eyes and the brows of a figure, after its opaque parts.
     void DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face,
-                          float outlinePerMetre, int& counter);
+                          const LightingSet& light, float outlinePerMetre, int& counter);
     std::vector<GpuSkinned> m_skinnedModels;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;               // b5: cbuffer Joints, the joint palette
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_toonBuffer;                // b7: cbuffer Toon, one material's MToon values
-    CharacterLook m_characterLook; // [character] of the config: the outline and the hue of the light on a figure
+    CharacterLook m_characterLook; // [character] of the config: the outline and the rim of a figure
     int m_segments = 32;
     /// The drawn table as a range, so that a loop reads "for (const SceneObject& object : Objects())".
     struct ObjectRange

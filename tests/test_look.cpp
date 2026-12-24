@@ -264,6 +264,10 @@ void TestLightingSets()
                         {"look_black", &dl::LightingSet::black},
                         {"look_night_blue", &dl::LightingSet::nightBlue},
                         {"bloom_threshold", &dl::LightingSet::bloomThreshold},
+                        {"figure_light", &dl::LightingSet::figureLight},
+                        {"figure_lamps", &dl::LightingSet::figureLamps},
+                        {"figure_hue", &dl::LightingSet::figureHue},
+                        {"figure_rim", &dl::LightingSet::figureRim},
                         {"rain", &dl::LightingSet::rain}};
     struct Triple
     {
@@ -277,7 +281,8 @@ void TestLightingSets()
                               {"horizon", &dl::LightingSet::horizon, true},
                               {"bounce", &dl::LightingSet::bounce, true},
                               {"sky_cloud_rim", &dl::LightingSet::skyCloudRim, true},
-                              {"look_haze", &dl::LightingSet::hazeTint, false}};
+                              {"look_haze", &dl::LightingSet::hazeTint, false},
+                              {"figure_tint", &dl::LightingSet::figureTint, false}};
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
         const std::string section = std::string("light.") + dl::kLightingNames[i];

@@ -313,11 +313,11 @@ void Models::SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count
     model.clothChanged = true;
 }
 
-bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre)
+bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, const LightingSet& light, float outlinePerMetre)
 {
     const GpuMaterial& gpu = m_materials[index];
     const ToonConstants constants =
-        MakeToonConstants(gpu.toonValues, gpu.material.shading, m_characterLook, outlinePerMetre);
+        MakeToonConstants(gpu.toonValues, gpu.material.shading, m_characterLook, light, outlinePerMetre);
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_toonBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
     {
@@ -334,7 +334,7 @@ bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float out
 // iris, the highlight on it). Then the parts named throughHair once more, faintly and pulled toward the eye in front of
 // the fringe (VSThroughHair): the brows stay readable under the hair, as they are drawn by hand.
 void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face,
-                              float outlinePerMetre, int& counter)
+                              const LightingSet& light, float outlinePerMetre, int& counter)
 {
     context->OMSetDepthStencilState(m_layerDepth.Get(), 0);
     for (const bool throughHair : {false, true})
@@ -348,7 +348,7 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
             {
                 continue;
             }
-            if (!BindMaterial(context, index, false, face) || (gpu.toon && !BindToon(context, index, outlinePerMetre)))
+            if (!BindMaterial(context, index, false, face) || (gpu.toon && !BindToon(context, index, light, outlinePerMetre)))
             {
                 break;
             }
@@ -445,7 +445,7 @@ FaceFrame Models::FaceFrameOf(const GpuSkinned& model, const XMMATRIX& world)
 }
 
 void Models::DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, bool shadow,
-                             float outlinePerMetre, int& counter)
+                             const LightingSet& light, float outlinePerMetre, int& counter)
 {
     for (const SkinPart& part : model.parts)
     {
@@ -455,7 +455,7 @@ void Models::DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& mod
             continue; // after the opaque parts (DrawBlendedParts); the eyes and the brows cast no shadow of their own
         }
         if (!BindMaterial(context, material, shadow, face) ||
-            (!shadow && m_materials[material].toon && !BindToon(context, material, outlinePerMetre)))
+            (!shadow && m_materials[material].toon && !BindToon(context, material, light, outlinePerMetre)))
         {
             break;
         }
@@ -466,7 +466,7 @@ void Models::DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& mod
 
 // The outline: the parts that DrawsOutline names drawn again by VSOutline, pushed out along their normals, with the front
 // faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
-void Models::DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, float outlinePerMetre,
+void Models::DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, const LightingSet& light, float outlinePerMetre,
                          int& counter)
 {
     context->VSSetShader(m_shaders.outlineVS.Get(), nullptr, 0);
@@ -478,7 +478,7 @@ void Models::DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, 
         {
             continue;
         }
-        if (!BindMaterial(context, material, false, face) || !BindToon(context, material, outlinePerMetre))
+        if (!BindMaterial(context, material, false, face) || !BindToon(context, material, light, outlinePerMetre))
         {
             break;
         }
@@ -514,6 +514,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     context->PSSetConstantBuffers(7, 1, &toonBuffer);
     context->VSSetConstantBuffers(7, 1, &toonBuffer); // VSSkinned asks it which material the skirt covers
     // the outline: its width in this picture (from the projection's y scale), read by VSOutline with its width mask
+    const LightingSet& light = LightingOf(picture.scenery);
     const float outlinePerMetre =
         OutlinePerMetre(m_characterLook.outlinePixels, XMVectorGetY(picture.projection.r[1]));
     // none in the shadow pass, the wireframe, or at outline_px 0 (a hull of no width would only fight the figure)
@@ -548,14 +549,14 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         const UINT offset = 0;
         context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
         context->IASetIndexBuffer(model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
-        DrawOpaqueParts(context, model, face, shadow, outlinePerMetre, counter);
+        DrawOpaqueParts(context, model, face, shadow, light, outlinePerMetre, counter);
         if (!shadow)
         {
-            DrawBlendedParts(context, model, face, outlinePerMetre, counter);
+            DrawBlendedParts(context, model, face, light, outlinePerMetre, counter);
         }
         if (outline)
         {
-            DrawOutline(context, model, face, outlinePerMetre, counter);
+            DrawOutline(context, model, face, light, outlinePerMetre, counter);
         }
     }
     RestoreObjectPipeline(context, shadow);

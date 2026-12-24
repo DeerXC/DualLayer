@@ -104,6 +104,12 @@ struct LightingSet
     float black = 0.0f;          ///< LINEAR: 0 .. 0.05: the neutral light the darkest place of the picture keeps (6.2)
     float nightBlue = 0.0f;      ///< 0 .. 1: how much of the night's blue a dim grey takes ([lighting] night_blue; 6.11)
     float bloomThreshold = 1.0f; ///< 0 .. 8: the light after the exposure at which a pixel starts to glow ([bloom])
+    // ---- the figures (DESIGN 6.7; render/CharacterLook.h MakeToonConstants)
+    float figureLight = 1.0f; ///< 0.05 .. 8: the most light the sun and the sky together give a figure (FigureExposure)
+    float figureLamps = 1.0f; ///< 0.05 .. 8: the most light the lamps and the torch together give one; they come on top
+    float figureHue = 0.35f;  ///< 0 .. 1: how much of the hue of every light a figure takes (LightHue)
+    float figureTint[3] = {1.0f, 1.0f, 1.0f}; ///< linear, 0 .. 4: what the sun and the sky are multiplied by on a figure; only its hue counts (MakeToonConstants)
+    float figureRim = 1.0f;   ///< 0 .. 4: the band of light along the outline, as a part of [character] rim
     // ---- the weather
     float rain = 0.0f; ///< 0 .. 1: how much of the rain of [rain] falls (0: dry, no wet look)
 };
@@ -279,6 +285,11 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.black = Clamp(s.black, 0.0f, 0.05f, d.black);
     s.nightBlue = Clamp(s.nightBlue, 0.0f, 1.0f, d.nightBlue);
     s.bloomThreshold = Clamp(s.bloomThreshold, 0.0f, 8.0f, d.bloomThreshold);
+    s.figureLight = Clamp(s.figureLight, 0.05f, 8.0f, d.figureLight);
+    s.figureLamps = Clamp(s.figureLamps, 0.05f, 8.0f, d.figureLamps);
+    s.figureHue = Clamp(s.figureHue, 0.0f, 1.0f, d.figureHue);
+    Clamp3(s.figureTint, 0.0f, 4.0f, d.figureTint);
+    s.figureRim = Clamp(s.figureRim, 0.0f, 4.0f, d.figureRim);
     s.rain = Clamp(s.rain, 0.0f, 1.0f, d.rain);
     return s;
 }
@@ -343,6 +354,11 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.black = c.GetFloat(k, "look_black", d.black);
     s.nightBlue = c.GetFloat(k, "look_night_blue", d.nightBlue);
     s.bloomThreshold = c.GetFloat(k, "bloom_threshold", d.bloomThreshold);
+    s.figureLight = c.GetFloat(k, "figure_light", d.figureLight);
+    s.figureLamps = c.GetFloat(k, "figure_lamps", d.figureLamps);
+    s.figureHue = c.GetFloat(k, "figure_hue", d.figureHue);
+    ReadTriple(c, k, "figure_tint", s.figureTint);
+    s.figureRim = c.GetFloat(k, "figure_rim", d.figureRim);
     s.rain = c.GetFloat(k, "rain", d.rain);
     return Sanitize(s);
 }

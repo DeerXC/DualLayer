@@ -7,6 +7,7 @@
 //                   character material for the GPU (cbuffer Toon of shaders/character_pass.hlsli), made from the
 //                   cooked MToon values (render/SkinModel.h SkinToon).
 // Header only, no D3D: tests/test_mtoon.cpp checks it.
+#include "render/LightingSet.h"
 #include "core/Config.h"
 #include "render/SkinModel.h"
 #include "render/Skirt.h"
@@ -43,10 +44,6 @@ struct CharacterLook
 {
     float outlinePixels = 1.75f; ///< UNITS: pixels of a picture 1080 lines high (a taller picture: as many times more)
     float outlineShade = 0.55f;  ///< 0 .. 1: the line's colour is the lit colour under it times this
-    /// 0 .. 1: how much of the hue of the light (sun, moon, sky, lamps) a figure takes, the face and the body alike
-    /// (a share of its own for the face left a seam at the jaw, where the face meets the neck, which is the body's)
-    float lightHue = 0.35f;
-    float lightMost = 1.0f; ///< 0.2 .. 8: the most light the sun and the sky together give a figure (FigureExposure)
     float rim = 0.42f;      ///< 0 ..: the band of light along the outline toward the light, a share of that light
     float rimWidth = 0.35f; ///< 0 .. 1: its width, in 1 - N.V
     float skinEdge = 0.12f; ///< 0 ..: the red added where skin turns from light to shade, a share of the light
@@ -76,7 +73,7 @@ inline bool CharacterThree(const std::string& text, float out[3])
     return true;
 }
 
-/// [character] outline_px, outline_shade, light_hue, light_most, rim, rim_width and skin_edge, and [tights] (TightsLook's fields: colour as three numbers,
+/// [character] outline_px, outline_shade, rim, rim_width and skin_edge, and [tights] (TightsLook's fields: colour as three numbers,
 /// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale, toony); a missing key keeps its default,
 /// nonsense is pulled into its range, and a colour that is not three numbers keeps the default. A `facing` above
 /// `edge` is lowered to `edge`, and `warning` (when given) says so: TightsOpacity would hold the whole leg
@@ -89,8 +86,6 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
         CharacterClamp(c.GetFloat("character", "outline_px", d.outlinePixels), 0.0f, 8.0f, d.outlinePixels);
     s.outlineShade =
         CharacterClamp(c.GetFloat("character", "outline_shade", d.outlineShade), 0.0f, 1.0f, d.outlineShade);
-    s.lightHue = CharacterClamp(c.GetFloat("character", "light_hue", d.lightHue), 0.0f, 1.0f, d.lightHue);
-    s.lightMost = CharacterClamp(c.GetFloat("character", "light_most", d.lightMost), 0.2f, 8.0f, d.lightMost);
     s.rim = CharacterClamp(c.GetFloat("character", "rim", d.rim), 0.0f, 4.0f, d.rim);
     s.rimWidth = CharacterClamp(c.GetFloat("character", "rim_width", d.rimWidth), 0.0f, 1.0f, d.rimWidth);
     s.skinEdge = CharacterClamp(c.GetFloat("character", "skin_edge", d.skinEdge), 0.0f, 1.0f, d.skinEdge);
@@ -153,18 +148,18 @@ enum ToonSlot : std::size_t
     kToonSlots
 };
 
-/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (ten float4).
+/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (twelve float4).
 struct ToonConstants
 {
     float shade[4]; ///< rgb: the shade colour (times the shade texture); a: the shading shift
-    /// x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: the hue kept
+    /// x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: free
     float step[4];
     /// rgb: the emissive colour (times its texture), lit as a highlight; a: the most toony of the sun's ramp under
     /// the tights ([tights] toony; its own float4's spare w, so no float4 more)
     float emissive[4];
     float matcap[4];   ///< rgb: the matcap colour (0: no matcap texture); a: the rim's lighting mix
     float rim[4];      ///< rgb: the parametric rim colour; a: its Fresnel power
-    float outline[4];  ///< x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade; w: the most light
+    float outline[4];  ///< x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade; w: free
     float tights[4];   ///< rgb: the tights' colour; a: 1 where the material has their mask, 0 none
     /// x: their opacity facing the eye; y: the most they close at the edge; z: the stretch's share; w: the shade's
     /// share of the colour
@@ -175,8 +170,12 @@ struct ToonConstants
     /// had one: a tangle of grey threads); y: its width; z: the skin's warm edge
     /// (0: no skin); w: 1 where the emission is the hair's band
     float figure[4];
+    /// the light of the moment on a figure (LightingSet): x: the most of the sun and the sky; y: the most of the lamps;
+    /// z: the hue kept; w: free
+    float moment[4];
+    float tint[4]; ///< rgb: the hue the sun and the sky take on a figure, of luminance 1, so it changes no brightness; w: free
 };
-static_assert(sizeof(ToonConstants) == 160, "cbuffer Toon: ten float4");
+static_assert(sizeof(ToonConstants) == 192, "cbuffer Toon: twelve float4");
 
 /// Whether the game draws its outline round a material (6.7): every MToon material that is not blended (the eyes,
 /// brows and lashes are), and of the face's materials (Shading::Face) only those with VRoid's outline width texture:
@@ -202,10 +201,11 @@ inline float OutlinePerMetre(float pixels, float projectionY)
 }
 
 /// The constants of one material: the cooked MToon values, a texture that is missing counted as none (the GPU binds a
-/// white texel in its place, so the matcap's colour and the normal map's scale go to 0 instead), the hue of the light
-/// it keeps ([character] light_hue, one for the whole figure), and the outline (0 wide when DrawsOutline says no).
+/// white texel in its place, so the matcap's colour and the normal map's scale go to 0 instead), what the moment `light`
+/// gives a figure (its figure_ keys, the same for the face and the body: a share of its own for the face left a seam at
+/// the jaw), and the outline (0 wide when DrawsOutline says no).
 inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, const CharacterLook& look,
-                                       float outlinePerMetre)
+                                       const LightingSet& light, float outlinePerMetre)
 {
     ToonConstants k{};
     const bool face = shading == Shading::Face;
@@ -221,13 +221,20 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.step[1] = toon.giEqualization;
     // the face is lit by the normals of a sphere (render/SkinModel.h SkinFace): a normal map would add its creases
     k.step[2] = (toon.normalTexture.empty() || face) ? 0.0f : toon.normalScale;
-    k.step[3] = look.lightHue;
     k.matcap[3] = toon.rimLightingMix;
     k.rim[3] = toon.rimFresnelPower;
     k.outline[0] = toon.rimLift;
     k.outline[1] = DrawsOutline(toon, shading) ? outlinePerMetre : 0.0f;
     k.outline[2] = look.outlineShade;
-    k.outline[3] = look.lightMost;
+    k.moment[0] = light.figureLight;
+    k.moment[1] = light.figureLamps;
+    k.moment[2] = light.figureHue;
+    const float* tint = light.figureTint;
+    const float luma = std::max(0.2126f * tint[0] + 0.7152f * tint[1] + 0.0722f * tint[2], 1.0e-3f);
+    for (int i = 0; i < 3; ++i)
+    {
+        k.tint[i] = tint[i] / luma;
+    }
     // the tights: only on a material with their mask (the body's skin); a mask that could not be read counts as none
     const TightsLook& t = look.tights;
     for (int i = 0; i < 3; ++i)
@@ -247,7 +254,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.figure[1] = look.rimWidth;
     k.figure[2] = face || !toon.maskTexture.empty() ? look.skinEdge : 0.0f;
     k.figure[3] = toon.emissive[0] + toon.emissive[1] + toon.emissive[2] > 0.0f ? 1.0f : 0.0f;
-    k.figure[0] = face || k.figure[3] > 0.0f ? 0.0f : look.rim;
+    k.figure[0] = face || k.figure[3] > 0.0f ? 0.0f : look.rim * light.figureRim;
     return k;
 }
 

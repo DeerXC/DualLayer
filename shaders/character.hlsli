@@ -114,6 +114,15 @@ float3 LightHue(float3 light, float keep)
     return float3(grey, grey, grey) + (light - float3(grey, grey, grey)) * keep;
 }
 
+// How much of the moment's tint a surface of the colour `base` takes: all of it on white and grey, down to 0.4 on a warm
+// colour such as skin. A blue light on skin in the shade made arms blue. Read from the colour and not from the
+// material, so the face, the neck and the hands, which are of two materials, cannot part.
+float TintTaken(float3 base)
+{
+    const float warmth = saturate(2.0f * (base.x - base.z) / max(base.x, 1.0e-3f));
+    return 1.0f - 0.6f * warmth;
+}
+
 // How much of a lamp reaches a figure's surface at the cosine `ndl` to it: all of it on the side toward it, fading to
 // none on the side straight away from it, (min(0, N.L) + 1) as MToon fades a light it adds to the main one. Without it
 // a lamp would light every side of a figure, the far side in the shade colour.

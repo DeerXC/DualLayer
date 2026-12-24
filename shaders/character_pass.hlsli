@@ -9,7 +9,7 @@
 // Passes: the picture draws a part with VSSkinned and PSCharacter (an MToon material) or PSTextured (a plain one);
 //         then, for the parts the game outlines, VSOutline and PSOutline with the front faces culled (an inverted
 //         hull). The shadow pass draws VSSkinned alone, or with PSCutoutShadow for a cutout material, and no outline.
-// KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (160 bytes); VSSkinnedIn with
+// KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (192 bytes); VSSkinnedIn with
 //         struct SkinnedVertex in src/render/SkinModel.h and the skinned input layout in src/render/ModelsShaders.cpp.
 #include "character.hlsli"
 
@@ -28,8 +28,7 @@ cbuffer Joints : register(b5)
 cbuffer Toon : register(b7)
 {
     float4 toonShade;    // rgb: the shade colour (times its texture); a: the shading shift
-    float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none);
-                         // w: the hue kept
+    float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none)
     float4 toonEmissive; // rgb: the emissive colour (times its texture), lit as a highlight;
                          // a: the most toony of the sun's ramp under the tights (TightsToony)
     float4 toonMatcap;   // rgb: the matcap colour (0: none);
@@ -40,6 +39,8 @@ cbuffer Toon : register(b7)
     float4 toonTightsShape; // x: their opacity facing the eye; y: at the edge; z: the stretch; w: the shade's share
     float4 toonTightsFibre; // x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
     float4 toonFigure; // x: the rim's strength; y: its width; z: the skin's warm edge (0: no skin); w: 1 the hair's band
+    float4 toonMoment; // the light of the moment on a figure: x: the most of the sun and the sky; y: of the lamps; z: the hue kept
+    float4 toonTint;   // rgb: the hue the sun and the sky take on a figure, of luminance 1
 };
 
 Texture2D toonShadeTexture : register(t8);     // sRGB: times toonShade
@@ -197,7 +198,7 @@ float3 CharacterNormal(CharacterOut input, bool front)
     return front ? n : -n;
 }
 
-// The light that reaches a point of a figure, each part with only toonStep.w of its hue (LightHue: 6.7, a figure is
+// The light that reaches a point of a figure, each part with only toonMoment.z of its hue (LightHue: 6.7, a figure is
 // partly tinted by the moment).
 struct CharacterLighting
 {
@@ -227,10 +228,12 @@ float NeckAt(float2 uv)
 static const float RED_KEPT = 0.80;     // TUNE: 0.7 .. 1: of the red lamp's hue; all of it laid one flat red over the face
 static const float RED_STRENGTH = 0.62; // TUNE: 0.6 .. 1: of its light, which is set for the dark paints of the room
 static const float LAMPS_LEAST = 0.378; // of 180 degrees: a lamp ahead is drawn as if it stood this far round (FACE_LEAST)
-// `red`: how far the figure stands in the room of a red lamp (lighting.hlsli InRedRoom); 0 everywhere else.
-void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3 lit, out float3 onShade, out float red)
+// `red`: how far the figure stands in the room of a red lamp (lighting.hlsli InRedRoom); 0 everywhere else. `fixedLamps`: the
+// luminance of what reaches it from the lamps that stand, without the torch.
+void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3 lit, out float3 onShade, out float red, out float fixedLamps)
 {
     red = 0.0;
+    fixedLamps = 0.0;
     lit = float3(0.0, 0.0, 0.0);
     onShade = float3(0.0, 0.0, 0.0);
     float3 together = float3(0.0, 0.0, 0.0);  // on a face: all that is received ..
@@ -255,6 +258,7 @@ void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3
         const float fade = lerp(LampBackFade(ndl), 1.0, 0.5 * asFace);
         const float3 received = lampTint[i].xyz * (LampAttenuation(dist, range) * fade);
         const float shading = MToonShading(ndl, toonShade.w, toonStep.x);
+        fixedLamps += (i == 0 && lampCount.w > 1.0) ? 0.0 : dot(received, float3(0.2126, 0.7152, 0.0722)); // not the torch
         lit += received * shading;
         onShade += received * (1.0 - shading);
         together += received;
@@ -322,7 +326,7 @@ float3 FaceForm(float2 uv)
 }
 
 // `ndl`: FigureCosine. `toony`: the sun's ramp's (toonStep.x, softened under the tights by PSCharacter); the lamps keep the material's own.
-CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFace, float2 falls, StyleParams style, float toony)
+CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFace, float2 falls, StyleParams style, float toony, float3 base)
 {
     CharacterLighting light;
     const float3 l = normalize(toLight);
@@ -334,20 +338,26 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFac
     float3 lampsLit;
     float3 lampsOnShade;
     float red;
-    CharacterLampsAt(p, n, asFace, falls, lampsLit, lampsOnShade, red);
-    const float hueKept = lerp(toonStep.w, RED_KEPT, red); // under a red lamp a skin that keeps its own colour looks lit from elsewhere
-    lampsLit *= lerp(1.0, RED_STRENGTH, red);
-    lampsOnShade *= lerp(1.0, RED_STRENGTH, red);
-    light.lamps = LightHue(lampsLit, hueKept);
-    light.lampsOnShade = LightHue(lampsOnShade, hueKept);
+    float fixedLamps;
+    CharacterLampsAt(p, n, asFace, falls, lampsLit, lampsOnShade, red, fixedLamps);
+    const float hueKept = lerp(toonMoment.z, RED_KEPT, red); // under a red lamp a skin that keeps its own colour looks lit from elsewhere
+    const float3 luma = float3(0.2126, 0.7152, 0.0722);
+    // the red lamp has a strength of its own; every other light of a lamp is held under the moment's
+    const float lampsKept = lerp(FigureExposure(dot(lampsLit + lampsOnShade, luma), toonMoment.y), RED_STRENGTH, red);
+    light.lamps = LightHue(lampsLit, hueKept) * lampsKept;
+    light.lampsOnShade = LightHue(lampsOnShade, hueKept) * lampsKept;
     // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
     light.shading = MToonShading(ndl, toonShade.w, toony) * light.sun;
-    light.light = LightHue(lightColor, toonStep.w);
+    // among lamps the eye takes their light for the ruling one: the hue of the night goes, or a figure in the candle-lit
+    // church was cut out in lavender. Her own torch does not count, or she would carry a warm room with her
+    const float among = smoothstep(0.0, 0.5 * toonMoment.y, fixedLamps);
+    const float hue = toonMoment.z * (1.0 - 0.7 * among);
+    const float3 tint = lerp(toonTint.rgb, float3(1.0, 1.0, 1.0), lerp(1.0, among, TintTaken(base)));
+    light.light = LightHue(lightColor, hue) * tint;
     const float3 facing = lerp(skyDown, skyUp, n.y * 0.5 + 0.5); // what the sky gives a surface facing this way
     const float3 even = (skyDown + skyUp) * 0.5;                 // the same in every direction
-    light.sky = LightHue(lerp(facing, even, toonStep.y) * ambient, toonStep.w);
-    const float3 luma = float3(0.2126, 0.7152, 0.0722);
-    const float kept = FigureExposure(dot(lightColor + even * ambient, luma), toonOutline.w);
+    light.sky = LightHue(lerp(facing, even, toonStep.y) * ambient, hue) * tint;
+    const float kept = FigureExposure(dot(lightColor + even * ambient, luma), toonMoment.x);
     light.light *= kept * (1.0 - red); // a closed room: neither the moon nor the sky is in it
     light.sky *= kept * (1.0 - red);
     return light;
@@ -423,7 +433,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 l = normalize(toLight);
     // as the middle of the face: lit until the light has gone a quarter round the head
     const float ndl = lerp(FigureCosine(n, input.colourUv), FaceCosine(0.5, FaceTurnShown(dot(l, faceAhead.xyz), dot(l, faceSide.xyz))), neck);
-    CharacterLighting light = CharacterLightingAt(litAt, litN, ndl, max(faceSphere.w, neck), FaceFalls(input.colourUv), style, toony);
+    CharacterLighting light = CharacterLightingAt(litAt, litN, ndl, max(faceSphere.w, neck), FaceFalls(input.colourUv), style, toony, base.rgb);
     const float3 form = FaceForm(input.colourUv);
     light.sky *= form;
     light.lampsOnShade *= form;
@@ -483,7 +493,7 @@ float4 PSOutline(CharacterOut input) : SV_Target
     const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float3 n = normalize(input.worldNormal);
     const StyleParams style = Style();
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, FigureCosine(n, input.colourUv), faceSphere.w, FaceFalls(input.colourUv), style, toonStep.x);
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, FigureCosine(n, input.colourUv), faceSphere.w, FaceFalls(input.colourUv), style, toonStep.x, base.rgb);
     float3 lit = base.rgb;
     float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     if (toonTights.a > 0.5) // over the tights the line is the skin seen through them as they are at the edge

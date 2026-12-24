@@ -630,7 +630,7 @@ She is drawn up to two thirds of the act: past that the view is at her shoulder.
 The cosine to the sun or the moon, moved by the shading shift, picks between the lit colour (the base colour) and the shade colour through a ramp as narrow as the toony factor makes it (`MToonShading`); the shadow map and the clouds turn a point to its shade colour.
 The sky light is added on the lit colour, made even in every direction by the GI equalization, then the lamps in their smooth fall-off, the fog (`ThroughAir`) and the last grade.
 VRoid's emission (the hair's highlight) is lit by the light that falls there, the sky's too, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
-Every light keeps only `[character] light_hue` of its hue (`LightHue`): a figure is partly tinted by the moment, and the skin stays a skin colour.
+Every light keeps only the moment's `figure_hue` of its hue (`LightHue`): a figure is partly tinted by the moment, and the skin stays a skin colour.
 The face and the body keep the same share, so no seam shows at the jaw.
 The normal map bends the normal in the frame of the cooked tangents; the face takes the drawn shade below instead, and the normals of its sphere, moved with the head (`FaceCentre`), for how much of each lamp reaches it.
 `render/CharacterLook.h` makes cbuffer Toon (b7) from the cooked values; the textures are t8 .. t12, the normal map and the outline's mask read as plain numbers, without the sRGB curve, through `TextureCache`.
@@ -668,7 +668,9 @@ The town's shadow map cannot do it, as a texel of it is wider than a lock of hai
 Folds are strokes given in metres on the figure seen from the front or from behind, wide where the cloth is held and pointed at the end, with one hard edge.
 Rejected: a pass in the game that draws the hair again, moved along the light, as a stencil over the face; it follows the head's turn to the sun, but costs a pass, and the sun of this game stands low and mostly behind her.
 
-`FigureExposure` caps the light of the sun and the sky together on a figure at `[character] light_most`: noon throws 2.4 times on the town what a white blouse can show, and the skin, the blouse and every line on them were cut off.
+`FigureExposure` caps the light of the sun and the sky together on a figure at the moment's `figure_light`, and that of the lamps and the torch at its `figure_lamps`: a knee at 0.7 of the cap, under it all of the light, over it less and less. At noon the town gets 2.2 times what a white blouse can show, and at arm's length the torch gives more still.
+`figure_tint` turns the hue of the sun and the sky on a figure; it is divided by its luminance on the CPU, so a tint changes no brightness and the two can be tuned apart. The lamps are left out of it and stay warm, and among standing lamps the tint goes (not for the torch, which is always with her): with it a figure in the candle-lit church was cut out in lavender. A warm colour takes less of it (`TintTaken`), read from the colour itself, since the face and the neck are of two materials: whole, it made arms in the shade blue.
+The five values go into cbuffer Toon with each material, from the set of the picture that is drawn, so a ripple between two moments lights her in each by its own; the pixel shader gets a few more multiplications and no further texture.
 `FigureRim` lays a band of one strength along the outline on the light's side, not on the face (its sphere would ring the cheeks) and not on the hair (each strand had one, a tangle of grey threads).
 `SkinEdge` reddens the skin where it turns from light to shade; `HairBand` lets the painted band of light on the hair fade as the hair turns from the eye, which painted alone was an even ring (its pieces and teeth are the cooker's, `light_band`), and `HairBandLift` keeps it seen in the evening.
 

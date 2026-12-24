@@ -18,7 +18,7 @@
 //      its sphere and the body's share of the light's hue, no outline width where none is drawn; tights only with
 //      their mask, with each value of [tights] in its place
 //   7. the settings: the defaults, nonsense pulled in, a colour that is not three numbers, each key of [tights] read
-//      under its name, the keys of config/default.ini; cbuffer Toon has the nine float4 of ToonConstants
+//      under its name, the keys of config/default.ini; cbuffer Toon has the twelve float4 of ToonConstants
 //   8. the tights: their opacity facing the eye, thinned by the stretch, closed at the edge; the sheen a line down
 //      the leg where the normal faces the half vector; the weave around 1 close up, gone at a distance, its average 1;
 //      the cover it moves: the opacity times the weave where that fits under 1, its swing shrunk to the room nearer
@@ -131,6 +131,8 @@ void TestLightHue()
     const float3 grey = LightHue(sunset, 0.0f);
     CHECK(Near(grey.x, grey.y) && Near(grey.y, grey.z));
     const float3 luma(0.2126f, 0.7152f, 0.0722f);
+    CHECK(Near(TintTaken(float3(0.8f, 0.8f, 0.8f)), 1.0f)); // white takes the whole tint, skin a part, blue all
+    CHECK(TintTaken(float3(0.8f, 0.6f, 0.5f)) < 0.6f && Near(TintTaken(float3(0.1f, 0.1f, 0.4f)), 1.0f));
     const float3 part = LightHue(sunset, 0.3f);
     CHECK(Near(dot(part, luma), dot(sunset, luma))); // as bright as the light
     CHECK(part.x - part.z < sunset.x - sunset.z);    // less of its hue
@@ -194,7 +196,12 @@ void TestOutline()
 void TestConstants()
 {
     dl::CharacterLook look;
-    look.lightHue = 0.7f;
+    dl::LightingSet light; // each figure_ value apart from its default and from the others
+    light.figureHue = 0.7f;
+    light.figureLight = 0.45f;
+    light.figureLamps = 0.55f;
+    light.figureTint[0] = 0.5f; // a blue
+    light.figureRim = 1.5f;
     dl::SkinToon toon;
     toon.mtoon = true;
     toon.shadeColour[0] = 0.9f;
@@ -205,20 +212,23 @@ void TestConstants()
     toon.rimFresnelPower = 4.0f;
     toon.rimLift = 0.1f;
     // no textures: no matcap, no normal map
-    dl::ToonConstants k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
+    dl::ToonConstants k = dl::MakeToonConstants(toon, dl::Shading::Character, look, light, 0.003f);
     CHECK(Near(k.shade[0], 0.9f) && Near(k.shade[3], -0.05f) && Near(k.step[0], 0.95f));
     CHECK(Near(k.matcap[1], 0.0f) && Near(k.step[2], 0.0f));
-    CHECK(Near(k.step[3], 0.7f) && Near(k.rim[3], 4.0f) && Near(k.outline[0], 0.1f));
+    CHECK(Near(k.moment[0], 0.45f) && Near(k.moment[1], 0.55f) && Near(k.moment[2], 0.7f)); // the moment's
+    CHECK(Near(0.2126f * k.tint[0] + 0.7152f * k.tint[1] + 0.0722f * k.tint[2], 1.0f)); // the hue alone
+    CHECK(Near(k.tint[0], 0.5f * k.tint[2]) && k.tint[2] > 1.0f);
+    CHECK(Near(k.rim[3], 4.0f) && Near(k.outline[0], 0.1f));
     CHECK(Near(k.outline[1], 0.003f) && Near(k.outline[2], look.outlineShade));
     // with them
     toon.matcapTexture = "m.png";
     toon.normalTexture = "n.png";
-    k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
+    k = dl::MakeToonConstants(toon, dl::Shading::Character, look, light, 0.003f);
     CHECK(Near(k.matcap[1], 0.6f) && Near(k.step[2], 0.8f));
     // the face: no normal map (its sphere), the same share of the light's hue as the body (no seam at the jaw), and
     // no line without a width mask
-    k = dl::MakeToonConstants(toon, dl::Shading::Face, look, 0.003f);
-    CHECK(Near(k.step[2], 0.0f) && Near(k.step[3], 0.7f) && Near(k.outline[1], 0.0f));
+    k = dl::MakeToonConstants(toon, dl::Shading::Face, look, light, 0.003f);
+    CHECK(Near(k.step[2], 0.0f) && Near(k.moment[2], 0.7f) && Near(k.outline[1], 0.0f));
     // tights: none without their mask; with it, each value of [tights] in its own place (every one set apart from
     // its default and from the others, so a value in the wrong place shows)
     CHECK(k.tights[3] == 0.0f);
@@ -235,15 +245,15 @@ void TestConstants()
     look.tights.weave = 0.22f;
     look.tights.weaveScale = 900.0f;
     look.tights.toony = 0.35f;
-    k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
+    k = dl::MakeToonConstants(toon, dl::Shading::Character, look, light, 0.003f);
     CHECK(k.tights[3] == 1.0f && Near(k.tights[0], 0.11f) && Near(k.tights[1], 0.12f) && Near(k.tights[2], 0.13f));
     CHECK(Near(k.tightsShape[0], 0.4f) && Near(k.tightsShape[1], 0.93f) && Near(k.tightsShape[2], 0.31f) &&
           Near(k.tightsShape[3], 0.21f));
     CHECK(Near(k.tightsFibre[0], 0.7f) && Near(k.tightsFibre[1], 50.0f) && Near(k.tightsFibre[2], 0.22f) &&
           Near(k.tightsFibre[3], 900.0f));
-    CHECK(Near(k.figure[0], look.rim) && Near(k.figure[1], look.rimWidth) && Near(k.figure[2], look.skinEdge));
+    CHECK(Near(k.figure[0], look.rim * 1.5f) && Near(k.figure[1], look.rimWidth) && Near(k.figure[2], look.skinEdge));
     CHECK(k.figure[3] == 0.0f); // no emission: no hair
-    CHECK(dl::MakeToonConstants(toon, dl::Shading::Face, look, 0.003f).figure[0] == 0.0f);
+    CHECK(dl::MakeToonConstants(toon, dl::Shading::Face, look, light, 0.003f).figure[0] == 0.0f);
     CHECK(Near(k.emissive[3], 0.35f)); // the toony under the tights, in toonEmissive's spare w
 }
 
@@ -252,15 +262,14 @@ void TestSettings()
     dl::Config config;
     const dl::CharacterLook d{};
     dl::CharacterLook s = dl::ReadCharacterLook(config); // nothing in the file: the defaults
-    CHECK(Near(s.outlinePixels, d.outlinePixels) && Near(s.outlineShade, d.outlineShade) &&
-          Near(s.lightHue, d.lightHue));
-    config.ParseString("[character]\noutline_px = 40\noutline_shade = -1\nlight_hue = nan\n");
+    CHECK(Near(s.outlinePixels, d.outlinePixels) && Near(s.outlineShade, d.outlineShade));
+    config.ParseString("[character]\noutline_px = 40\noutline_shade = -1\nrim = nan\n");
     s = dl::ReadCharacterLook(config);
     CHECK(Near(s.outlinePixels, 8.0f) && Near(s.outlineShade, 0.0f));
-    CHECK(Near(s.lightHue, d.lightHue)); // not a number: the default
-    config.ParseString("[character]\nlight_hue = 0.6\n");
+    CHECK(Near(s.rim, d.rim)); // not a number: the default
+    config.ParseString("[character]\nrim = 0.6\n");
     s = dl::ReadCharacterLook(config);
-    CHECK(Near(s.lightHue, 0.6f)); // in range: read as it is
+    CHECK(Near(s.rim, 0.6f)); // in range: read as it is
     // [tights]: the defaults, nonsense pulled in, a colour of two numbers ignored, one of three read
     CHECK(Near(s.tights.facing, d.tights.facing) && Near(s.tights.colour[2], d.tights.colour[2]));
     config.ParseString("[tights]\ncolour = 0.2 0.1\nfacing = 3\nsheen_power = 0\nweave_scale = -5\n");
@@ -293,7 +302,7 @@ void TestSettings()
     // the keys of the config the game ships with
     dl::Config shipped;
     CHECK(shipped.LoadFile("config/default.ini").errors.empty());
-    for (const char* key : {"outline_px", "outline_shade", "light_hue"})
+    for (const char* key : {"outline_px", "outline_shade", "rim"})
     {
         CHECK(shipped.Has("character", key));
     }
