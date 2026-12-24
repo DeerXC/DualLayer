@@ -115,8 +115,8 @@ float3 SkyBankPaint(float3 sky, float3 ray, float3 bank, float3 light, float3 sh
 }
 
 #define SKY_STAR_CELL 0.021f // UNITS: radians: the height of a row of the stars' grid and about the width of its cells (22 pixels at 1080 lines)
-#define SKY_STAR_SHARE 0.48f // the part of the cells that hold a star where the stars stand densest ...
-#define SKY_STAR_GAP 0.28f   // ... and where they are fewest
+#define SKY_STAR_SHARE 0.62f // the part of the cells that hold a star where the stars stand densest ...
+#define SKY_STAR_GAP 0.17f   // ... and where they are fewest
 #define SKY_STAR_GROUP 7.0f  // the size of the groups and the gaps between them: a noise of the ray times this (about 8 degrees)
 #define SKY_STAR_GLOW 2.5f   // the radius of a star's soft glow over that of its core
 
@@ -146,8 +146,8 @@ float3 SkyStars(float3 ray, float pixel, float time)
     {
         return float3(0.0f, 0.0f, 0.0f);
     }
-    const float bright = pow(SkyHash3(c + float3(0.0f, 0.0f, 4.1f)), 3.0f); // most small, a few large
-    const float radius = min(pixel * (1.1f + 1.8f * bright), 0.45f * SKY_STAR_CELL / SKY_STAR_GLOW); // a core 2 to 5 pixels across
+    const float bright = pow(SkyHash3(c + float3(0.0f, 0.0f, 4.1f)), 4.0f); // most small and faint, a few large
+    const float radius = min(pixel * (1.3f + 1.7f * bright), 0.45f * SKY_STAR_CELL / SKY_STAR_GLOW); // a core 2 to 5 pixels across
     const float keep = radius * SKY_STAR_GLOW / SKY_STAR_CELL; // the part of the cell the star keeps from its sides
     const float height = (row + lerp(keep, 1.0f - keep, SkyHash3(c + float3(0.0f, 0.0f, 5.3f)))) * SKY_STAR_CELL;
     const float side = min(keep * SKY_STAR_CELL * columns / (6.2831853f * max(cos(height + SKY_STAR_CELL), 0.02f)), 0.5f); // the cell is narrower at its top
@@ -158,7 +158,7 @@ float3 SkyStars(float3 ray, float pixel, float time)
     const float twinkle = 0.85f + 0.15f * sin(time * (1.3f + 3.0f * h) + h * 40.0f);
     const float tintHash = SkyHash3(c + float3(0.0f, 0.0f, 2.2f));
     const float3 tint = tintHash < 0.08f ? float3(1.0f, 0.55f, 0.92f) : (tintHash < 0.16f ? float3(0.50f, 0.92f, 1.0f) : float3(0.9f, 0.94f, 1.0f));
-    return tint * ((core * (0.35f + 0.85f * bright) + glow * glow * (0.05f + 0.25f * bright)) * twinkle * smoothstep(0.03f, 0.18f, ray.y));
+    return tint * ((core * (0.16f + 1.04f * bright) + glow * glow * (0.05f + 0.25f * bright)) * twinkle * smoothstep(0.03f, 0.18f, ray.y));
 }
 
 // A falling star on the ray: the time is cut into periods of 6 s; about one period in three holds one, a streak that runs for 0.8 s from a

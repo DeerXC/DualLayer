@@ -467,6 +467,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - No patches of chalk on the wet hill of the storm: the peak of the moon's sheen on wet stone is bent (2026-12-24, ARCHITECTURE, Rain).
 - The streak of a lamp on the wet paving no longer sparkles: the grain of the stone fades with the footprint of a pixel (2026-12-24, ARCHITECTURE, Rain).
 - A lantern over the water is mirrored once, as short dashes: the ray of the reflection takes finer steps and what it finds must hold it (2026-12-24, ARCHITECTURE, Waves of the sea).
+- The clear night's stars are of mixed brightness: a few bright ones over many faint, in closer groups with emptier gaps (2026-12-24, DESIGN 6.11, `shaders/sky.hlsli`).
 
 ## m1-models (done, 2026-11-17)
 
