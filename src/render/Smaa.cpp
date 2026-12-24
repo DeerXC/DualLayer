@@ -295,8 +295,10 @@ void Smaa::End(ID3D11DeviceContext* context)
         {
             context->PSSetShaderResources(0, 6, none); // a target cannot be read and drawn into at once
             context->OMSetRenderTargets(1, &target, nullptr);
-            ID3D11ShaderResourceView* sources[6] = {m_pictureGamma.Get(),  m_edgesView.Get(),     m_area.Get(),
-                                                    m_search.Get(),        m_pictureLinear.Get(), m_weightsView.Get()};
+            // the slot of the texture that the pass draws into stays empty
+            ID3D11ShaderResourceView* edges = target == m_edgesTarget.Get() ? nullptr : m_edgesView.Get();
+            ID3D11ShaderResourceView* weights = target == m_weightsTarget.Get() ? nullptr : m_weightsView.Get();
+            ID3D11ShaderResourceView* sources[6] = {m_pictureGamma.Get(), edges, m_area.Get(), m_search.Get(), m_pictureLinear.Get(), weights};
             context->PSSetShaderResources(0, 6, sources);
             context->VSSetShader(vs, nullptr, 0);
             context->PSSetShader(ps, nullptr, 0);

@@ -380,6 +380,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     context->PSSetSamplers(3, 1, &sampler);
     ID3D11Buffer* toonBuffer = m_toonBuffer.Get();
     context->PSSetConstantBuffers(7, 1, &toonBuffer);
+    context->VSSetConstantBuffers(7, 1, &toonBuffer); // VSSkinned asks it which material the skirt covers
     // the outline: its width in this picture (from the projection's y scale), read by VSOutline with its width mask
     const float outlinePerMetre =
         OutlinePerMetre(m_characterLook.outlinePixels, XMVectorGetY(picture.projection.r[1]));
@@ -388,7 +389,6 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         !shadow && !m_wireframe && m_outlineVertexShader && m_outlinePixelShader && outlinePerMetre > 0.0f;
     if (outline)
     {
-        context->VSSetConstantBuffers(7, 1, &toonBuffer);
         context->VSSetSamplers(3, 1, &sampler);
     }
     for (GpuSkinned& model : m_skinnedModels)

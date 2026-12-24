@@ -42,14 +42,6 @@ bool Models::CreateRainResources()
     }
     SetDebugName(m_rainBlend.Get(), "Models.Rain.BlendState");
 
-    // the drops (their shaders: BuildShaders, which logged why when they failed)
-    if (!m_rainDropVertexShader || !m_rainDropPixelShader)
-    {
-        DL_LOG_ERROR("Models", "the drops of the rain are off: %s did not compile", kRainDropsShaderPath);
-        m_rainDropVertexShader.Reset();
-        m_rainDropPixelShader.Reset();
-        return false;
-    }
     D3D11_BUFFER_DESC cb{};
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
@@ -58,12 +50,17 @@ bool Models::CreateRainResources()
     if (FAILED(m_device->CreateBuffer(&cb, nullptr, &m_rainDropBuffer)))
     {
         DL_LOG_ERROR("Models", "the drops of the rain are off: their constant buffer failed");
-        m_rainDropBuffer.Reset();
+        return false;
+    }
+    SetDebugName(m_rainDropBuffer.Get(), "Models.Rain.Drops.CB");
+    // the drops (their shaders: BuildShaders, which logged why when they failed; F5 reads them again, so the buffer is made without them too)
+    if (!m_rainDropVertexShader || !m_rainDropPixelShader)
+    {
+        DL_LOG_ERROR("Models", "the drops of the rain are off: %s did not compile", kRainDropsShaderPath);
         m_rainDropVertexShader.Reset();
         m_rainDropPixelShader.Reset();
         return false;
     }
-    SetDebugName(m_rainDropBuffer.Get(), "Models.Rain.Drops.CB");
     return true;
 }
 

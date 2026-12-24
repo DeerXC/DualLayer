@@ -36,10 +36,9 @@ std::vector<ComPtr<IDXGIAdapter1>> EnumerateAdapters(IDXGIFactory2* factory)
         for (UINT i = 0;; ++i)
         {
             ComPtr<IDXGIAdapter1> adapter;
-            if (factory6->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter)) ==
-                DXGI_ERROR_NOT_FOUND)
+            if (FAILED(factory6->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))))
             {
-                break;
+                break; // DXGI_ERROR_NOT_FOUND after the last one
             }
             adapters.push_back(adapter);
         }
@@ -50,7 +49,7 @@ std::vector<ComPtr<IDXGIAdapter1>> EnumerateAdapters(IDXGIFactory2* factory)
         for (UINT i = 0;; ++i)
         {
             ComPtr<IDXGIAdapter1> adapter;
-            if (factory->EnumAdapters1(i, &adapter) == DXGI_ERROR_NOT_FOUND)
+            if (FAILED(factory->EnumAdapters1(i, &adapter)))
             {
                 break;
             }

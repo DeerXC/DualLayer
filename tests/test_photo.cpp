@@ -194,7 +194,7 @@ void TestNumbers()
     g.screen[0] = 0.002f;
     const dl::PhotoConstants a = dl::PhotoConstantsOf(g, look);
     CHECK(Near(a.grade[0][0], 1.0f) && Near(a.grade[0][3], 4.0f) && Near(a.grade[1][1], 12.0f));
-    CHECK(Near(a.grade[1][0], 0.0f) && Near(a.grade[1][2], 0.002f)); // no vignette; the screen's dither
+    CHECK(Near(a.grade[1][0], 0.0f) && Near(a.grade[1][2], 0.002f) && Near(a.grade[1][3], g.moment[1][3])); // no vignette; the screen's dither and black level
     CHECK(Near(a.look[0], 0.01f) && Near(a.look[1], 0.9f) && Near(a.look[2], 0.05f) && Near(a.look[3], 0.4f));
     // a photo of its own moment: a photo of noon graded as noon, of the evening as the evening, each as the screen
     // grades that moment, whatever the screen shows
