@@ -201,6 +201,7 @@ class ArtTest(unittest.TestCase):
         along = np.array([-front[1], front[0]])                                 # the frame's u: the front turned a quarter left, v goes in
         middle = np.array(b["c"]) + front * b["d"] / 2
         self.assertTrue(np.allclose(h["front"], middle, atol=0.002), (tag, middle))
+        self.assertAlmostEqual(float(front @ np.array(b["t"])), 0.0, delta=1e-6, msg=tag)        # its walls stand square to its front, as the art draws them
         if roof_only:                                                           # a house of the quay row (art/harbour/plan.py): its roof and chimney
             return self.assert_roof_copy(t, b, h, tag, front, along)
         self.assertAlmostEqual(h["turn"], np.arctan2(along[1], along[0]), delta=1e-4, msg=tag)

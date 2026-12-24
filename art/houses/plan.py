@@ -10,10 +10,10 @@ chimney's middle (u, v), its side and its top, or None. Heights in metres over t
 """
 
 HOUSES = dict(
-            fill1=dict(front=(-59.031, 6.795), turn=1.52122, w=6.119, d=5.459, foot=-1.560, pad=17.622, eave=23.622, roof='gable', ridge=26.177, over=0.45, along=True, storeys=2, ruin_b=False, chimney=dict(u=-1.11, v=2.47, side=0.6, top=26.73)),
+            fill1=dict(front=(-59.031, 6.795), turn=1.52122, w=6.119, d=5.459, foot=-1.560, pad=17.622, eave=23.622, roof='gable', ridge=26.177, over=0.45, along=True, storeys=2, ruin_b=False, chimney=dict(u=-1.12, v=2.54, side=0.6, top=26.73)),
             fill2=dict(front=(-41.707, -11.175), turn=2.20380, w=6.509, d=5.531, foot=6.602, pad=17.019, eave=23.019, roof='hip', ridge=25.832, over=0.45, along=True, storeys=2, ruin_b=False, chimney=dict(u=-0.06, v=2.77, side=0.6, top=26.38)),
             fill3=dict(front=(-11.229, -2.714), turn=0.61017, w=4.805, d=5.774, foot=10.933, pad=11.233, eave=24.662, roof='hip', ridge=27.081, over=0.45, along=False, storeys=3, ruin_b=True, chimney=dict(u=0.16, v=3.02, side=0.6, top=27.63)),
-            fill4=dict(front=(45.835, -10.593), turn=-1.73647, w=6.132, d=5.836, foot=0.700, pad=5.810, eave=14.810, roof='mansard', ridge=18.834, over=0.45, along=False, storeys=3, ruin_b=False, chimney=dict(u=0.13, v=2.93, side=0.6, top=19.38)),
+            fill4=dict(front=(45.835, -10.593), turn=-1.73647, w=6.132, d=5.836, foot=0.700, pad=5.810, eave=14.810, roof='mansard', ridge=18.834, over=0.45, along=True, storeys=3, ruin_b=False, chimney=dict(u=0.02, v=3.04, side=0.6, top=19.38)),
             halllane1=dict(front=(-5.584, -1.050), turn=0.56445, w=5.014, d=5.328, foot=11.196, pad=12.024, eave=25.981, roof='gable', ridge=28.535, over=0.45, along=True, storeys=3, ruin_b=False, chimney=dict(u=-1.19, v=2.78, side=0.6, top=29.09)),
             halllane2=dict(front=(17.388, 8.300), turn=0.02057, w=4.509, d=6.793, foot=16.611, pad=17.278, eave=27.939, roof='gable', ridge=30.072, over=0.45, along=False, storeys=3, ruin_b=False, chimney=None),
             halllane3=dict(front=(24.619, 7.830), turn=-0.12671, w=6.517, d=6.920, foot=13.471, pad=15.759, eave=26.155, roof='gable', ridge=29.309, over=0.45, along=True, storeys=3, ruin_b=True, chimney=dict(u=0.01, v=3.70, side=0.6, top=29.86)),

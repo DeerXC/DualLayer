@@ -333,7 +333,12 @@ def fill_house(t, H, x, y, streets, kd, owner, obst, rng, blds):
     pad = float(w['z'][j])
     if abs(T.height_at(H, x, y) - pad) > F['drop'] or pad < land.LOT['low'] or not_buildable(t, poly):
         return
-    blds.append(B('house', (x, y), tl, D, tv, front, pad, pad + float(rng.choice(F['eaves'])), roof=str(rng.choice(land.LOT_ROOFS[1:])), row='fill'))
+    b = B('house', (x, y), tl, D, tv, front, pad, pad + float(rng.choice(F['eaves'])), roof=str(rng.choice(land.LOT_ROOFS[1:])), row='fill')
+    # `front` looks at the nearest point of the street, `tv` runs along the street: on a bend they are up to 13 degrees off square. The art is drawn square to the
+    # front (test_art assert_house_copy), so the walls that stop the body stand as it does; the ground taken (poly) stays the street's
+    square = np.array([-front[1], front[0]])
+    b['t'] = tuple(map(float, square * np.sign(square @ tv)))
+    blds.append(b)
     obst.add(poly.buffer(F['apart']))
 
 

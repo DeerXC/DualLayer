@@ -551,6 +551,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The dry walls show their stones: terrace walls, the walls of lanes and stairs, plinths (2026-12-25, DESIGN 7.13, `shaders/masonry.hlsli`).
 - Rocks shade each other where they meet and are drawn from their outer side only; the boulders and the feet of the houses are rocks of the same kit (2026-12-25, DESIGN 7.13, `island/parts/beds.py`).
 - The hand-made plain houses stand on a plinth of dry stone up to their floor (2026-12-25, DESIGN 7.13, `island/parts/houses.py`).
+- The solids of the four fill houses stand as their walls are drawn, no longer turned by up to 13 degrees (2026-12-25, DESIGN 7.13, `lots.fill_house`).
 
 ## m1-models (done, 2026-11-17)
 
