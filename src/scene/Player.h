@@ -6,7 +6,10 @@
 // Solid:     SetTown gives the body the solid of the town of the model in both moments (scene/Moments.h). The moment is a parameter of every Update, so a body standing on something that is not
 //            in the new moment falls at once. Without a town nothing is solid.
 // Feel:      numbers of docs/DESIGN.md 3.7. There is no jump and no climb: what is higher than a step is a wall, and an
-//            edge is walked off. On the ground full speed comes in about 0.12 s (a body with weight, not a cursor). A
+//            edge is walked off. On the ground a body at rest answers at once: `startShare` of the wished speed comes at
+//            `groundAccel` (0.07 s), the rest at `driveAccel` (full speed after 0.27 s), as long as the first step takes to
+//            push the weight off. Turned back out of a run, the body stands `turnHoldSeconds` between the brake and
+//            the way back: the feet stay down and the figure turns over them. A
 //            brake (the keys let go or pointing back) takes `stopSeconds` from any speed: its deceleration is the speed
 //            it began with over that time, kept until the end, so the distance left is always v^2 / (2 a) and the
 //            figure can play its stop clip at the frame that has as far to go (BrakeLeft, render/ClipStates.h). A jog
@@ -70,6 +73,9 @@ class Player
         float walkSpeed = 4.4f;        ///< UNITS: metres per second (a jog: the body's usual pace)
         float strollSpeed = 0.95f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
+        float startShare = 0.55f;      ///< 0 .. 1: of the wished speed, that comes at groundAccel
+        float driveAccel = 10.0f;      ///< UNITS: m/s^2 the speed grows by over that share (the push of the first step)
+        float turnHoldSeconds = 0.04f; ///< UNITS: seconds a body turned back out of a run stands before it goes back
         float stopSeconds = 0.24f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.53 m)
         // UNITS: m/s^2 of steering in the air (a fall is committed: a third of the ground)
         float airAccel = 12.0f;
@@ -112,6 +118,9 @@ class Player
         m_s.walkSpeed = Clamp(Finite(settings.walkSpeed, defaults.walkSpeed), 0.0f, 20.0f);
         m_s.strollSpeed = Clamp(Finite(settings.strollSpeed, defaults.strollSpeed), 0.0f, m_s.walkSpeed);
         m_s.groundAccel = Clamp(Finite(settings.groundAccel, defaults.groundAccel), 1.0f, 1000.0f);
+        m_s.startShare = Clamp(Finite(settings.startShare, defaults.startShare), 0.0f, 1.0f);
+        m_s.driveAccel = Clamp(Finite(settings.driveAccel, defaults.driveAccel), 1.0f, 1000.0f);
+        m_s.turnHoldSeconds = Clamp(Finite(settings.turnHoldSeconds, defaults.turnHoldSeconds), 0.0f, 0.5f);
         m_s.stopSeconds = Clamp(Finite(settings.stopSeconds, defaults.stopSeconds), 0.02f, 2.0f);
         m_s.airAccel = Clamp(Finite(settings.airAccel, defaults.airAccel), 0.0f, 1000.0f);
         m_s.airSpeedMax = Clamp(Finite(settings.airSpeedMax, defaults.airSpeedMax), 1.0f, 20.0f);
@@ -352,6 +361,7 @@ class Player
   private:
     static constexpr float kMaxFrameSeconds = 0.1f;
     static constexpr float kMaxFallSpeed = 40.0f; // UNITS: metres per second
+    static constexpr float kTurnHoldFrom = 3.0f; // UNITS: m/s: turned back from less, the body goes back at once
     static constexpr float kMinBrake = 1.0f; // UNITS: m/s^2: a brake from almost no speed still ends
     static constexpr float kLandWeightSeconds = 0.42f; // UNITS: seconds for LandWeight to fall from 1 to 0
     static constexpr float kAirDrag = 1.5f;            // UNITS: m/s^2 that the air takes from keys that are let go
@@ -393,6 +403,7 @@ class Player
         m_wish = {};
         m_wishSpeed = 0.0f;
         m_brake = 0.0f;
+        m_hold = 0.0f;
         m_impactPending = false;
         m_recover = 0.0f;
         m_landWeight = 0.0f;
@@ -580,6 +591,14 @@ class Player
             {
                 accel = m_s.groundAccel;
                 m_brake = 0.0f;
+                if (m_hold > 0.0f && WalkSpeedNow() < 0.5f) // the brake has taken the run away: stand
+                {
+                    m_hold -= h;
+                    m_moveX = 0.0f;
+                    m_moveZ = 0.0f;
+                    return;
+                }
+                m_hold = 0.0f; // turned aside: it never stood
             }
             else
             {
@@ -587,6 +606,11 @@ class Player
                 if (!(m_brake > 0.0f))
                 {
                     m_brake = (std::max)(WalkSpeedNow() / m_s.stopSeconds, kMinBrake);
+                    m_hold = 0.0f;
+                }
+                if (wantsToMove && m_brake * m_s.stopSeconds >= kTurnHoldFrom) // (the speed the brake began with)
+                {
+                    m_hold = m_s.turnHoldSeconds;
                 }
                 accel = m_brake;
             }
@@ -622,6 +646,8 @@ class Player
             targetX = aimX;
             targetZ = aimZ;
         }
+        const float before = WalkSpeedNow();
+        const float wish = std::sqrt(targetX * targetX + targetZ * targetZ);
         const float dx = targetX - m_moveX;
         const float dz = targetZ - m_moveZ;
         const float gap = std::sqrt(dx * dx + dz * dz);
@@ -630,10 +656,24 @@ class Player
         {
             m_moveX = targetX;
             m_moveZ = targetZ;
+            Drive(before, wish, h);
             return;
         }
         m_moveX += dx * (most / gap);
         m_moveZ += dz * (most / gap);
+        Drive(before, wish, h);
+    }
+
+    /// Over `startShare` of the wished speed the speed on the ground grows by driveAccel only; its direction is free.
+    void Drive(float before, float wish, float h)
+    {
+        const float now = WalkSpeedNow();
+        const float most = (std::max)(before, m_s.startShare * wish) + m_s.driveAccel * h;
+        if (m_grounded && now > most)
+        {
+            m_moveX *= most / now;
+            m_moveZ *= most / now;
+        }
     }
 
     void Step(float h, float wishX, float wishZ, int state)
@@ -765,6 +805,7 @@ class Player
     float m_moveX = 0.0f; // UNITS: metres per second, the speed on the ground that comes from the keys
     float m_moveZ = 0.0f;
     float m_brake = 0.0f; // UNITS: m/s^2 of the brake under way (0: none), set when it began (Steer)
+    float m_hold = 0.0f;  // UNITS: seconds the body still stands before it goes back (turnHoldSeconds)
     float m_wallX = 0.0f; // UNITS: metres, the push of this step from solids that are not ground (AddWallPush)
     float m_wallZ = 0.0f;
     float m_vx = 0.0f; // UNITS: metres per second, the slide on the ground that does not come from the keys

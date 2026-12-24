@@ -54,6 +54,9 @@ void ApplyPlayerConfig(const Config& config, Player& player)
     settings.walkSpeed = config.GetFloat("player", "walk_speed", settings.walkSpeed);
     settings.strollSpeed = config.GetFloat("player", "stroll_speed", settings.strollSpeed);
     settings.groundAccel = config.GetFloat("player", "ground_accel", settings.groundAccel);
+    settings.startShare = config.GetFloat("player", "start_share", settings.startShare);
+    settings.driveAccel = config.GetFloat("player", "drive_accel", settings.driveAccel);
+    settings.turnHoldSeconds = config.GetFloat("player", "turn_hold_seconds", settings.turnHoldSeconds);
     settings.stopSeconds = config.GetFloat("player", "stop_seconds", settings.stopSeconds);
     settings.airAccel = config.GetFloat("player", "air_accel", settings.airAccel);
     settings.airSpeedMax = config.GetFloat("player", "air_speed_max", settings.airSpeedMax);

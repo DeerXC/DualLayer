@@ -62,11 +62,13 @@ bool Near(float a, float b, float eps)
 }
 
 /// The distance that the run-up costs: starting from a stand, the body is behind a body that had full speed at once by
-/// v^2 / (2 a).
+/// the integral of what is missing of v: over startShare of it at groundAccel, then over the rest at driveAccel.
 float RunUpLoss()
 {
     const Player::Settings s{};
-    return s.walkSpeed * s.walkSpeed / (2.0f * s.groundAccel);
+    const float v = s.walkSpeed;
+    const float rest = (1.0f - s.startShare) * v;
+    return (v * v - rest * rest) / (2.0f * s.groundAccel) + rest * rest / (2.0f * s.driveAccel);
 }
 
 /// The solid of a test room: boxes and ramps as triangles. A box is given by its centre and size. What stands in the
@@ -408,13 +410,13 @@ void TestFeel()
 {
     const Player::Settings s{};
     {
-        World w; // the run-up: not full speed in the first frame (a body with weight), full speed after 0.15 s
+        World w; // the run-up: over half the speed within 0.1 s, the rest with the push of the first step (0.31 s)
         w.Run(0.3f);
         w.Run(kDt, Keys(1.0f));
         CHECK(w.player.WalkSpeedNow() > 0.3f && w.player.WalkSpeedNow() < 0.2f * s.walkSpeed);
-        w.Run(0.10f, Keys(1.0f));
-        CHECK(w.player.WalkSpeedNow() > 0.75f * s.walkSpeed && w.player.WalkSpeedNow() < s.walkSpeed);
-        w.Run(0.05f, Keys(1.0f));
+        w.Run(0.08f, Keys(1.0f));
+        CHECK(w.player.WalkSpeedNow() > 0.55f * s.walkSpeed && w.player.WalkSpeedNow() < 0.7f * s.walkSpeed);
+        w.Run(0.25f, Keys(1.0f));
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
         const float z = w.player.Feet().z; // the stop: in stopSeconds, over v * T / 2, as BrakeLeft said at its start
         w.Run(kDt);
@@ -432,12 +434,25 @@ void TestFeel()
                     s.stopSeconds, left);
     }
     {
-        World w; // turning round on the ground brakes first, then runs back (stopSeconds and 0.12 s: weight, not a cursor)
+        World w; // turning round on the ground brakes first, stands turnHoldSeconds, then runs back
         w.Run(0.5f, Keys(1.0f));
         w.Run(0.1f, Keys(-1.0f));
         CHECK(w.player.WalkSpeedNow() < s.walkSpeed - 0.5f && w.player.TurningBack());
-        w.Run(s.stopSeconds + 0.1f, Keys(-1.0f));
+        w.Run(s.stopSeconds - 0.1f + 0.5f * s.turnHoldSeconds, Keys(-1.0f));
+        CHECK(w.player.WalkSpeedNow() == 0.0f); // still between the two
+        w.Run(0.5f * s.turnHoldSeconds + 0.35f, Keys(-1.0f));
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
+    }
+    {
+        World w; // a turn aside never stands
+        w.Run(0.5f, Keys(1.0f));
+        float slowest = s.walkSpeed;
+        for (int i = 0; i < 40; ++i)
+        {
+            w.Run(kDt, Keys(-0.3f, 1.0f));
+            slowest = std::fmin(slowest, w.player.WalkSpeedNow());
+        }
+        CHECK(slowest > 0.5f);
     }
     for (const float step : {1.0f / 30.0f, 1.0f / 60.0f, 1.0f / 240.0f}) // a fall of 3 m takes as long at any frame rate
     {

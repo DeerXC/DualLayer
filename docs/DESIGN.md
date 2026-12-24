@@ -212,7 +212,7 @@ Not made: free physics, throwing, an inventory, timers.
 
 ### 3.7 Player and camera
 
-- Movement has weight. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. An edge is walked off: the body keeps its speed, falls and lands with bent knees.
+- Movement has weight: a start answers the keys at once with about half the speed, and the first step pushes the rest. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. An edge is walked off: the body keeps its speed, falls and lands with bent knees.
 - There is no jump (author, 2026-12-24). A step of up to 0.45 m is walked and anything higher is a wall. A jump of 1.5 m was built and removed: with it turned off the solver of the ways still reached every find of every thread once a few stairs were set right, the walk to talks and photos asks nothing of it, and nine of the fourteen motions keyed by hand served it alone.
 - There is no climbing. Rejected (2026-12-23): pulling the body up onto ledges of up to 2 m and catching marked ones in a jump. The solver of the ways reached the same places with both turned off, and neither the hands nor the skirt looked right in it.
 - Flat roofs and planks are walked; tiled roofs are not.
