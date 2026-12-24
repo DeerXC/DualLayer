@@ -153,10 +153,10 @@ STUDIO = dict(tag='quay_west',
 # The darkroom of the studio (DESIGN 5.2), a closed room in the back of the same house: no way leads in, it is seen by the finale's fixed cameras alone. `origin`: its south-west
 # corner in the front's (u, v, z); all else in the room's own metres from there, (east, north, up). `photo`: the middle and the size of the picture of the family on the north
 # wall. `lamp`: the red lamp and its light: where, range (its pool on a surface is [lighting] lamp_pool of it, 3.6 m), strength, colour; it stands so far back in the house that no
-# pool reaches the hall. `cameras`: eye and what it looks at, with the game's 40 degrees; `wall`: the least from an eye to a wall. `people`: where the two stand and look.
+# pool reaches the hall. `cameras`: eye and what it looks at, with the lens that the game has at rest, 51 degrees upright and 81 across; `wall`: the least from an eye to a wall. `people`: where the two stand and look.
 DARKROOM = dict(origin=(-1.6, 4.6, 0.05), size=(3.2, 2.6, 2.4), wall=0.25, photo=(1.6, 1.5, 0.3), bench=(0.7, 2.5, 0.6, 0.86), line=(2.32, 1.92),
                 lamp=dict(at=(2.8, 1.95, 1.9), range=8.0, strength=30.0, colour=(1.0, 0.30, 0.22)),
-                cameras=(('both', (0.3, 0.3, 1.5), (1.7, 1.5, 1.1)), ('sora', (2.85, 1.4, 1.3), (1.3, 1.6, 1.0)), ('photo', (1.6, 1.5, 1.5), (1.6, 2.6, 1.5))),
+                cameras=(('both', (0.3, 0.3, 1.5), (1.7, 1.5, 1.1)), ('sora', (2.15, 1.75, 1.2), (1.3, 1.66, 1.05)), ('photo', (1.6, 2.04, 1.5), (1.6, 2.6, 1.5))),
                 people=(('sora', (1.3, 1.6), (1.0, -1.0)), ('nagi', (1.9, 1.0), (-1.0, 1.0))))
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)

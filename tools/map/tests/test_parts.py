@@ -157,6 +157,11 @@ class StudioTest(unittest.TestCase):
         self.assertTrue(-half < u and u + long < half and S["hall"]["v"][1] + 0.3 < v and v + deep < depth)
         for _name, (a, b, _h), _at in D["cameras"]:
             self.assertGreaterEqual(min(a, b, long - a, deep - b), D["wall"])
+        eye, at = next(c[1:] for c in D["cameras"] if c[0] == "sora")               # the picture of Sora has no part of her sister, who stands beside it (a body 0.25 m round)
+        nagi = next(p[1] for p in D["people"] if p[0] == "nagi")
+        to, off = np.subtract(at[:2], eye[:2]), np.subtract(nagi, eye[:2])
+        turn = math.acos(to @ off / (np.linalg.norm(to) * np.linalg.norm(off))) - math.asin(0.25 / np.linalg.norm(off))
+        self.assertGreater(math.degrees(turn), 41.0)
         a, b, h = D["lamp"]["at"]
         self.assertGreater(v + b - S["hall"]["v"][1], 0.45 * D["lamp"]["range"])
 

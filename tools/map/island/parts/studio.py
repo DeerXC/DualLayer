@@ -11,13 +11,16 @@ import numpy as np
 
 from .. import lots, spec
 from .blocks import tone
-from .looks import CUBE, CYLINDER, SPHERE, to_mesh
+from .looks import CUBE, CYLINDER, SPHERE
 
 S = spec.STUDIO
 IRON = (0.20, 0.21, 0.23)
 BLIND = (0.80, 0.75, 0.64)              # the blind behind the pane, drawn
-MUD, SILT = (0.25, 0.20, 0.15), (0.33, 0.28, 0.21)        # wet mud, and the paler line of the water's edge
-FILM = (0.40, 0.35, 0.29)               # silt dried thin on the stone
+MUD = (0.25, 0.20, 0.15)                 # wet mud
+FILM, DRIED = (0.40, 0.35, 0.29), (0.47, 0.43, 0.38)      # silt dried thin on the stone, and the paler reach of the waves over it
+# the bank of mud on the sill, from the hinge to the lock: u from the hole's west side, how far it comes out over the sill (v) and into the hall
+SILL_MUD = ((0.03, -0.06, 0.10), (0.08, -0.13, 0.24), (0.14, -0.165, 0.37), (0.23, -0.18, 0.41), (0.31, -0.165, 0.38), (0.36, -0.12, 0.46), (0.42, -0.115, 0.61), (0.51, -0.15, 0.69), (0.60, -0.20, 0.66),
+            (0.66, -0.205, 0.52), (0.71, -0.17, 0.48), (0.76, -0.10, 0.50), (0.83, -0.075, 0.42), (0.90, -0.08, 0.27), (0.97, -0.05, 0.12))
 RAW = (0.74, 0.58, 0.38)                # the wood under the paint, where it broke
 WATER = (0.15, 0.17, 0.17)
 STORM_TONE = 0.72                       # what stands out in the storm night is painted darker, as the aerial is (parts/aerial.py pole)
@@ -114,29 +117,32 @@ def leaf_boxes(state, moment, degrees):
 
 
 def mud_line(mesh):
-    """The line of the water on the wall at both sides of the door, a mesh of the storm's state (town of_the_night): a film of silt from the ground up, its top a pale edge that rises
-    and falls a little, as waves left it. WHY a mesh and no look of the thing: the wall was under water in that night whoever opened the door, and a look costs a place near the eye."""
+    """What the water left on the stone, a mesh of the storm's state (town of_the_night): on the wall at both sides of the door a film of silt, flat, up to a line that rises and falls a
+    little, a paler hand's breadth over it; on the sill one bank of mud with a broken edge. WHY a mesh and no look of the thing: the surge came in that night whoever opened the door, and
+    a look has no shape with a broken edge and costs places near the eye."""
     D, z = S["door"], S["mud"]
+    out = -0.029                                                                                   # before the face of the base course, with no edge of its own to cast a line
     with mesh.part("trim", False):
         for u0, u1, seed in ((-2.70, D["u"][0] - S["casing"], 5), (D["u"][1] + S["casing"], 2.70, 6)):
-            um, long, n = 0.5 * (u0 + u1), u1 - u0, 7
-            step = long / n
-            look = [(CUBE, (0.0, 0.0, -0.5 * z - 0.03), (long, 0.006, z - 0.06), 0.0, 0.0, FILM, 0.0)]
-            for k in range(n):
-                a, b = (0.022 * math.sin(1.9 * (k + e) + seed) for e in (0, 1))               # the height of the edge at both ends of the piece: the next one begins where this ends
-                lean = math.atan2(b - a, step)
-                look.append((CUBE, ((k + 0.5) * step - 0.5 * long, -0.001, 0.5 * (a + b) - 0.03), (0.007, step / math.cos(lean) + 0.004, 0.06), 0.5 * math.pi, lean, SILT, 0.0))
-            to_mesh(mesh, spot(um, -0.026, z), (0.5, 0.006, 0.04), turn(), look)
+            us = np.linspace(u0, u1, 15)
+            line = z - 0.04 + 0.022 * np.sin(1.9 * us + seed) + 0.010 * np.sin(6.1 * us + 2 * seed)
+            for a, b, za, zb in zip(us, us[1:], line, line[1:]):
+                mesh.quad(spot(a, out, 0.0), spot(b, out, 0.0), spot(b, out, zb), spot(a, out, za), FILM)
+                mesh.quad(spot(a, out, za), spot(b, out, zb), spot(b, out, zb + 0.05), spot(a, out, za + 0.05), DRIED)
+    with mesh.part("wood", False):                                                                 # mud keeps its brown as wood does; the stone's trim turns it to slate
+        columns = [[spot(D["u"][0] + u, v, h) for v, h in ((front, 0.034), (front + 0.04, 0.045), (0.5 * (front + back), 0.060), (back - 0.03, 0.045), (back, 0.033))]
+                   for u, front, back in SILL_MUD]
+        for p, q in zip(columns, columns[1:]):
+            for k in range(len(p) - 1):
+                mesh.quad(p[k], q[k], q[k + 1], p[k + 1], tone(MUD, 1.5 if k in (0, 3) else 1.3))
 
 
 def threshold():
-    """What the sea carried to the door and left: water standing on the floor inside, mud over the sill, weed, two planks, and one shoe on the paving. One box: far off each box is
+    """What the sea carried to the door and left: water standing on the floor inside, weed, two planks, and one shoe on the paving. One box: far off each box is
     an object, whatever is in it."""
     D, H = S["door"], S["hall"]
     um, z = 0.5 * (D["u"][0] + D["u"][1]), 0.05
     look = [(CUBE, (0.5 * (H["u"][0] + H["u"][1]) - um, 0.5 * (0.30 + H["counter"][0]), 0.0), (H["u"][1] - H["u"][0] - 0.05, H["counter"][0] - 0.30, 0.012), 0.0, 0.0, WATER, 0.0)]
-    for u, v, long, wide, high in ((-0.14, 0.04, 0.66, 0.36, 0.07), (0.16, 0.30, 0.66, 0.44, 0.06)):
-        look.append((SPHERE, (u, v, -0.02), (long, wide, high), 0.3 * u, 0.0, tone(MUD, 1.0 + 0.4 * abs(u)), 0.0))
     for u, v, yaw, long in ((0.10, -0.30, 0.30, 0.90), (-0.10, 0.12, -0.65, 0.66)):                       # planks of a boat or a stall, one over the sill
         look.append((CUBE, (u, v, 0.0 if v < 0 else 0.05), (long, 0.13, 0.025), yaw, 0.0, (0.40, 0.33, 0.26), 0.0))
     for u, v, yaw in ((-0.34, -0.10, 0.5), (0.30, -0.08, 2.4)):      # ribbons of weed

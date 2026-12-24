@@ -57,15 +57,31 @@ def hall(b, M):
     b.box(M["boards"], u0 + t, u1 - t, c0, c1, top, top + 0.04)
 
 
+LAP = 0.012                          # how far a casing stands into its hole
+
+
 def frame(b, M, u0, u1, z0, foot=False):
-    """A painted casing round a hole of the front, up to the line that all its heads share: `foot` for a window, which has a sill."""
-    out, z1, wide = 0.035, S["head"], S["casing"]
-    b.box(M["casing"], u0 - wide, u0, -out, 0.03, z0, z1)
-    b.box(M["casing"], u1, u1 + wide, -out, 0.03, z0, z1)
-    b.box(M["casing"], u0 - wide, u1 + wide, -out - 0.01, 0.03, z1, z1 + wide)
+    """A painted casing round a hole of the front, up to the line that all its heads share: `foot` for a window, which has a sill. WHY it laps into the hole: with its inner side
+    in the plane of the wall's reveal the two faces fought for each pixel, and the edge of the hole was a saw."""
+    out, back, z1, wide = 0.035, 0.06, S["head"], S["casing"]
+    b.box(M["casing"], u0 - wide, u0 + LAP, -out, back, z0, z1)
+    b.box(M["casing"], u1 - LAP, u1 + wide, -out, back, z0, z1)
+    b.box(M["casing"], u0 - wide, u1 + wide, -out - 0.01, back, z1 - LAP, z1 + wide)
     if foot:
         P = spec.PLAIN["sill"]
-        b.box(M["sill"], u0 - P["past"], u1 + P["past"], -P["out"], 0.10, z0 - P["h"], z0)
+        b.box(M["sill"], u0 - P["past"], u1 + P["past"], -P["out"], 0.10, z0 - P["h"], z0 + 0.008)       # a hair over the stone of its hole
+
+
+def sash(b, M, u0, u1, across, middle=False):
+    """The painted sash behind a window's casing: its four sides, a bar across it `across` over the sill, one up its middle when `middle`."""
+    z0, z1, wide, v0, v1 = S["sill"], S["head"], 0.045, 0.055, 0.095
+    for a, c in ((u0 - 0.01, u0 + wide), (u1 - wide, u1 + 0.01)):
+        b.box(M["casing"], a, c, v0, v1, z0, z1)
+    b.box(M["casing"], u0, u1, v0, v1 - 0.004, z0, z0 + wide)
+    b.box(M["casing"], u0, u1, v0, v1 - 0.004, z1 - wide, z1 + 0.01)
+    b.box(M["casing"], u0, u1, v0 + 0.004, v1 - 0.008, z0 + across - 0.015, z0 + across + 0.015)
+    if middle:
+        b.box(M["casing"], 0.5 * (u0 + u1) - 0.02, 0.5 * (u0 + u1) + 0.02, v0 + 0.002, v1 - 0.006, z0, z1)
 
 
 # ---------------------------------------------------------------------------------------------------- the show window
@@ -118,10 +134,10 @@ def show_window(b, M, u0, u1):
     """The prints before a dark cloth, those of the lowest row on the floor of the window; one is gone, and the cloth is unfaded where it hung."""
     z0, z1, um = S["sill"], S["head"], 0.5 * (u0 + u1)
     b.box(M["backing"], u0, u1, S["niche"] - 0.07, S["niche"] - 0.04, z0, z1)
-    b.box(M["frame"], u0, u1, 0.06, S["niche"] - 0.04, z0, z0 + 0.012)
+    b.box(M["frame"], u0, u1, 0.09, S["niche"] - 0.04, z0, z0 + 0.012)
     for u, z, w, h, what in PRINTS:
         print_(b, M, um + u, z0 + z, w, h, what)
-    b.box(M["casing"], u0 - 0.03, u1 + 0.03, 0.05, 0.08, z0 + 0.80, z0 + 0.825)                        # the one bar of its glass, between two rows
+    sash(b, M, u0, u1, 0.812)                                                                             # its bar between two rows of the prints
 
 
 def curtained(b, M, u0, u1, rng):
@@ -130,8 +146,7 @@ def curtained(b, M, u0, u1, rng):
     for a, c in ((u0 - 0.06, um + 0.03), (um - 0.03, u1 + 0.06)):
         kit.drape(b, M["curtain"], (a, 0.24, z1 + 0.06), (c, 0.24, z1 + 0.06), (0.0, -1.0), z1 - z0 + 0.42, rng, folds=4.0, cols=24, rows=5, depth=0.035)
     b.box(M["inside"], u0, u1, S["niche"] - 0.06, S["niche"] - 0.04, z0, z1)
-    b.box(M["casing"], um - 0.025, um + 0.025, 0.06, 0.10, z0 - 0.03, z1 + 0.03)
-    b.box(M["casing"], u0 - 0.04, u1 + 0.04, 0.06, 0.10, z0 + 0.66 * (z1 - z0), z0 + 0.66 * (z1 - z0) + 0.045)
+    sash(b, M, u0, u1, 0.68 * (z1 - z0), middle=True)
 
 
 # ---------------------------------------------------------------------------------------------------- the board, the sign, the pot
@@ -186,42 +201,48 @@ def reds(name, light, both=False):
 
 
 def relative(b, M, u, v, z, h, hair, cloth):
-    """One of the family in their photo, simple and painted: `h` from the lower edge to the top of the head, a head as wide as a painted child's drawing makes it. `hair`: "short", "long" or
-    "tails"."""
-    r = 0.030 if h > 0.17 else 0.026
-    top = z + h - r
-    b.quad(M[cloth], [(u - 1.35 * r, v, z), (u + 1.35 * r, v, z), (u + 0.95 * r, v, top - 0.9 * r), (u - 0.95 * r, v, top - 0.9 * r)])
+    """One of the family in their photo, simple and painted: `h` from the lower edge to the top of the head, a head as wide as a painted child's drawing makes it. `hair`: "short" (a cap
+    over the brow, the ears free, square shoulders and a collar), "long" or "tails"."""
+    r, short = 0.030 if h > 0.17 else 0.026, hair == "short"
+    top, slope = z + h - r, 1.30 if short else 0.95
+    b.quad(M[cloth], [(u - 1.45 * r, v, z), (u + 1.45 * r, v, z), (u + slope * r, v, top - 1.05 * r), (u - slope * r, v, top - 1.05 * r)])
     if hair == "long":
         b.quad(M["print_dark"], [(u - 1.12 * r, v - 0.001, top - 1.9 * r), (u + 1.12 * r, v - 0.001, top - 1.9 * r), (u + 1.0 * r, v - 0.001, top + 0.2 * r), (u - 1.0 * r, v - 0.001, top + 0.2 * r)])
     if hair == "tails":
         for s in (-1, 1):
             disc(b, M["print_dark"], u + 1.25 * s * r, v - 0.001, top - 0.15 * r, 0.42 * r)
-    disc(b, M["print_dark"], u, v - 0.001, top + 0.10 * r, 1.05 * r, n=20)
-    disc(b, M["print_pale"], u, v - 0.003, top - 0.12 * r, 0.84 * r, n=20)
-    b.quad(M["print_dark"], [(u - 0.80 * r, v - 0.0065, top + 0.22 * r), (u + 0.80 * r, v - 0.0065, top + 0.22 * r), (u + 0.55 * r, v - 0.0065, top + 0.66 * r), (u - 0.55 * r, v - 0.0065, top + 0.66 * r)])      # the fringe
+    if short:
+        b.quad(M["print_pale"], [(u, v - 0.001, top - 1.75 * r), (u + 0.42 * r, v - 0.001, top - 1.05 * r), (u, v - 0.001, top - 0.90 * r), (u - 0.42 * r, v - 0.001, top - 1.05 * r)])      # the collar
+        for s in (-1, 1):
+            disc(b, M["print_pale"], u + 0.88 * s * r, v - 0.001, top - 0.16 * r, 0.17 * r, n=10)
+    disc(b, M["print_dark"], u, v - 0.001, top + (0.24 if short else 0.10) * r, (0.88 if short else 1.05) * r, n=24)
+    disc(b, M["print_pale"], u, v - 0.003, top - 0.12 * r, 0.84 * r, n=24)
+    low, side = (0.42, 0.62) if short else (0.22, 0.80)
+    b.quad(M["print_dark"], [(u - side * r, v - 0.0065, top + low * r), (u + side * r, v - 0.0065, top + low * r), (u + 0.42 * r, v - 0.0065, top + 0.80 * r), (u - 0.42 * r, v - 0.0065, top + 0.80 * r)])      # the fringe
     for s in (-1, 1):
-        disc(b, M["print_dark"], u + 0.34 * s * r, v - 0.004, top - 0.12 * r, 0.10 * r, n=8)
+        disc(b, M["print_dark"], u + 0.34 * s * r, v - 0.004, top - 0.12 * r, 0.10 * r, n=10)
     smile = [(u + r * x, v - 0.007, top - r * y) for x, y in ((-0.26, 0.42), (0.0, 0.56), (0.26, 0.42), (0.0, 0.50))]
     b.quad(M["print_dark"], smile)
 
 
 def family(b, M):
-    """The old photo of the family of four, framed: the parents behind, the two girls before them, the sea and the lighthouse at their backs."""
+    """The old photo of the family of four: the parents behind, the two girls before them, the sea and the lighthouse at their backs. Its frame is pale with a dark line inside, so that it
+    stands off the red wall."""
     u, z, size = DARK["photo"]
     wall = DARK["size"][1] - 0.02
     k = 0.5 * size
-    b.box(M["dark_wood"], u - k - 0.045, u + k + 0.045, wall - 0.030, wall, z - k - 0.045, z + k + 0.045)
-    b.box(M["dark_pale"], u - k - 0.018, u + k + 0.018, wall - 0.034, wall - 0.030, z - k - 0.018, z + k + 0.018)
+    for mat, more, near, far in (("print_sky", 0.045, 0.030, 0.0), ("print_dark", 0.028, 0.032, 0.030), ("print_pale", 0.020, 0.034, 0.032)):
+        b.box(M[mat], u - k - more, u + k + more, wall - near, wall - far, z - k - more, z + k + more)
     v = wall - 0.037
     b.box(M["print_sky"], u - k, u + k, v, wall - 0.034, z - k, z + k)
-    b.box(M["print_mid"], u - k, u + k, v - 0.001, v, z - k, z - 0.10 * size)                               # the sea
-    b.quad(M["print_pale"], [(u + 0.34 * size, v - 0.002, z - 0.10 * size), (u + 0.42 * size, v - 0.002, z - 0.10 * size), (u + 0.40 * size, v - 0.002, z + 0.22 * size), (u + 0.36 * size, v - 0.002, z + 0.22 * size)])
-    disc(b, M["print_dark"], u + 0.38 * size, v - 0.001, z + 0.24 * size, 0.030 * size)
+    b.box(M["print_sea"], u - k, u + k, v - 0.001, v, z - k, z - 0.10 * size)                               # the sea
+    b.quad(M["print_pale"], [(u + 0.38 * size, v - 0.002, z - 0.10 * size), (u + 0.46 * size, v - 0.002, z - 0.10 * size), (u + 0.44 * size, v - 0.002, z + 0.22 * size), (u + 0.40 * size, v - 0.002, z + 0.22 * size)])
+    disc(b, M["print_dark"], u + 0.42 * size, v - 0.001, z + 0.24 * size, 0.030 * size)
     foot = z - k
-    relative(b, M, u - 0.050, v - 0.004, foot, 0.245, "short", "print_dark")
-    relative(b, M, u + 0.032, v - 0.005, foot, 0.222, "long", "print_cloth")
-    relative(b, M, u - 0.022, v - 0.013, foot, 0.140, "long", "print_pale")
-    relative(b, M, u + 0.052, v - 0.014, foot, 0.108, "tails", "print_sky")
+    relative(b, M, u - 0.078, v - 0.004, foot, 0.250, "short", "print_coat")
+    relative(b, M, u + 0.018, v - 0.005, foot, 0.222, "long", "print_cloth")
+    relative(b, M, u - 0.026, v - 0.013, foot + 0.004, 0.128, "long", "print_pale")
+    relative(b, M, u + 0.062, v - 0.014, foot + 0.004, 0.102, "tails", "print_sky")
 
 
 def tray(b, M, u, v, z, print_in):
@@ -267,7 +288,7 @@ def darkroom(house, rng):
     shelf of boxes, the curtain before its door."""
     M = dict(wall=reds("wash_dark", 0.50), floor=reds("bench_dark_floor", 0.36), joint=reds("bench_dark_joint", 0.18), dark_wood=reds("bench_dark", 0.30), dark_top=reds("bench_dark_top", 0.36), dark_iron=reds("iron_dark", 0.16),
              dark_pale=reds("casing_dark_pale", 0.80), dark_paper=reds("casing_dark_paper", 1.0), dark_bath=reds("casing_dark_bath", 0.16), dark_cloth=reds("cloth_dark", 0.22, both=True), glass=reds("lamp_glass_dark", 1.0),
-             print_dark=reds("casing_print_dark", 0.14), print_mid=reds("casing_print_mid", 0.50), print_cloth=reds("casing_print_cloth", 0.62), print_sky=reds("casing_print_sky", 0.84), print_pale=reds("casing_print_pale", 1.0))
+             print_dark=reds("casing_print_dark", 0.14), print_mid=reds("casing_print_mid", 0.50), print_coat=reds("casing_print_coat", 0.47), print_sea=reds("casing_print_sea", 0.66), print_cloth=reds("casing_print_cloth", 0.52), print_sky=reds("casing_print_sky", 0.84), print_pale=reds("casing_print_pale", 1.0))
     b = kit.Builder(house.frame @ Matrix.Translation(DARK["origin"]))
     (long, deep, high), t = DARK["size"], 0.02
     b.box(M["floor"], 0, long, 0, deep, -0.01, 0.012)                                                     # over the floor of the cut, which has the wall's blue
