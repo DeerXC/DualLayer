@@ -49,6 +49,20 @@ def stall_flight(t, blds):
     return [tread[:5] for tread in blocks.flight_treads(p, z, width, lambda x, y: terrain.surface(t["Hc"], x, y), clip)]
 
 
+def in_a_building(points):
+    """Which points (n, 3) lie inside the market hall, the keeper's cottage or a house of the stall stair, where the art draws no rock (art/market/terrain.py clear_of)."""
+    from island.solids import cottage, hall
+    x, y = points[:, 0], points[:, 1]
+    out = np.zeros(len(points), bool)
+    for x0, x1, y0, y1 in ((hall.X0, hall.X1, hall.Y0, hall.Y1),
+                           (cottage.cottage_x(-cottage.HALF), cottage.cottage_x(cottage.HALF), cottage.cottage_y(0.0), cottage.cottage_y(cottage.D))):
+        out |= (x > x0) & (x < x1) & (y > y0) & (y < y1)
+    for h in art_plan("market").HOUSES.values():
+        u, v = in_house(h, points)
+        out |= (abs(u) < h["w"] / 2) & (v > 0.0) & (v < h["d"])
+    return out
+
+
 def highest(tris, corners, inset=0.0):
     """The highest point of the triangles (n, 3, 3) over a quadrilateral of the plan, drawn in by `inset`; -inf where none lies over it. Upright triangles are left out."""
     from shapely.geometry import Polygon
@@ -512,7 +526,6 @@ class ArtTest(unittest.TestCase):
         """The rock the art draws reaches the ground the art draws (DESIGN 7.13): the plan's two kinds of ground share a line of corners, and each of them lies on an
         edge of the drawn rock (art/market/terrain.py pushes no bed out there), so a bake of one without the other leaves a hole that this finds. Not inside the market
         hall, the keeper's cottage and the houses of the stall stair, where the art draws no rock (clear_of)."""
-        from island.solids import cottage, hall
         from island import ground as G
         from scipy.spatial import cKDTree
         t, _blds = world.build_world()
@@ -520,12 +533,7 @@ class ArtTest(unittest.TestCase):
         inside, rock = world.in_art_ground(gv.mean(axis=1)), G.drawn_as_rock(G.kinds(t), gv)
         gentle, steep = gv[inside & ~rock].reshape(-1, 3), gv[inside & rock].reshape(-1, 3)
         line = np.unique(gentle[cKDTree(steep).query(gentle)[0] < 1e-6], axis=0)
-        for x0, x1, y0, y1 in ((hall.X0, hall.X1, hall.Y0, hall.Y1),
-                               (cottage.cottage_x(-cottage.HALF), cottage.cottage_x(cottage.HALF), cottage.cottage_y(0.0), cottage.cottage_y(cottage.D))):
-            line = line[~((line[:, 0] > x0) & (line[:, 0] < x1) & (line[:, 1] > y0) & (line[:, 1] < y1))]
-        for h in art_plan("market").HOUSES.values():
-            u, v = in_house(h, line)
-            line = line[~((abs(u) < h["w"] / 2) & (v > 0.0) & (v < h["d"]))]
+        line = line[~in_a_building(line)]
         tris = market_piece("rock")
         a = tris.reshape(-1, 3)
         ab = np.roll(tris, -1, axis=1).reshape(-1, 3) - a                                       # the three edges of every triangle
@@ -535,6 +543,32 @@ class ArtTest(unittest.TestCase):
             k = np.clip(((p - a) * ab).sum(axis=1) / long2, 0.0, 1.0)
             gap = np.sqrt((((a + ab * k[:, None]) - p) ** 2).sum(axis=1).min())
             self.assertLess(gap, 0.02, p)                                                       # faces that turn less than FLAT are merged: 15 mm at the most
+
+    def test_market_rock_faces_out(self):
+        """Before every steep triangle of the plan in the market the drawn rock has a face that is seen from outside (DESIGN 7.13): the plan's cliff faces are wound the other way
+        round than its steep ground, so their beds went into the rock, and the faces that turned away left holes with the sky in them."""
+        from island import ground as G
+        t, _blds = world.build_world()
+        gv, _cell = G.triangles(t)
+        steep = gv[world.in_art_ground(gv.mean(axis=1)) & G.drawn_as_rock(G.kinds(t), gv)]
+        steep = steep[~in_a_building(steep.mean(axis=1))]
+        tris = market_piece("rock")
+        a, e1, e2 = tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
+        n = np.cross(e1, e2)
+        holes = []
+        for tri in steep:
+            out = np.cross(tri[1] - tri[0], tri[2] - tri[0])
+            out *= np.sign(out[2]) / np.linalg.norm(out)
+            faces = n @ out                                                          # the drawn faces turned to one who looks along -out
+            k = np.flatnonzero(faces > 1e-9)
+            s = tri.mean(axis=0) + out * 0.6 - a[k]                                  # from 0.6 m before the plan's face to 0.3 m behind it
+            depth = (s * n[k]).sum(axis=1) / faces[k]
+            u = (np.cross(s, e2[k]) @ out) / faces[k]
+            v = (np.cross(e1[k], s) @ out) / faces[k]
+            if not ((depth > 0.0) & (depth < 0.9) & (u > -1e-6) & (v > -1e-6) & (u + v < 1.0 + 1e-6)).any():
+                holes.append(tuple(np.round(tri.mean(axis=0), 2)))
+        self.assertGreater(len(steep), 100)
+        self.assertEqual(holes, [])
 
     def test_stall_stair_is_clear(self):
         """No triangle of the market's drawn ground or rock lies over a tread of the stall stair (DESIGN 7.13): the ramp of the ground, which the treads cross at their

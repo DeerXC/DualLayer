@@ -78,6 +78,12 @@ def objects(name, bm, mats, moment):
     bm.free()
 
 
+def facing_up(tris):
+    """The triangles, each wound so that its normal points up, out of the ground: the plan's cliff faces are wound the other way round than its steep ground."""
+    down = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])[:, 2] < 0.0
+    return np.where(down[:, None, None], tris[:, [0, 2, 1]], tris)
+
+
 def from_tris(tris):
     bm = bmesh.new()
     for t in tris:
@@ -186,7 +192,7 @@ def distance(c, corners):
 def rock(moment):
     """The rock faces of the area in one moment: cut on the planes of the beds and of their seams, each band's faces pushed out along their normal (a bed
     by its own amount, a seam back into the rock), the sides that the push opens between two bands left as the ledges."""
-    tris = np.concatenate([blockout_tris("rock_AB"), blockout_tris("steep_AB")])
+    tris = facing_up(np.concatenate([blockout_tris("rock_AB"), blockout_tris("steep_AB")]))
     bm = from_tris(tris)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     clear_of(bm, box(HALL.X0 + 0.2, HALL.X1 - 0.2, HALL.Y0 + 0.2, HALL.Y1 - 0.2))
