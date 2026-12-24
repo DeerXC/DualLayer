@@ -502,7 +502,9 @@ else
     $seaDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
     $missing = @()
     if ($seaDay -notmatch "(?m)^flags = .*\bsea_watch\b") { $missing += "sea_watch" }
-    foreach ($word in "suzu_letters", "suzu_practice", "sea_from_square", "stage_dress") { if ($seaDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
+    foreach ($word in "suzu_letters", "suzu_practice", "sea_from_square") { if ($seaDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
+    # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
+    if ($seaDay -match "(?m)^facts = .*\bstage_dress\b") { $missing += "an empty stage in E1" }
     if ([regex]::Matches($seaLog, "walked there in").Count -ne 2) { $missing += "a walk to its end" }
     if ($seaLog -notmatch "E1 shown to suzu") { $missing += "E1 shown to Suzu" }
     $seaErrs = [regex]::Matches($seaLog, "\[ERROR\]").Count
