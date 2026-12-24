@@ -306,6 +306,12 @@ void TestData()
         CHECK((IdOf(t.Pick(p.name, Day(), Moment::Evening, "")) == "secret.evening") == keeps);
         CHECK(IdOf(t.Pick(p.name, Day(), Moment::Night, "")).rfind("secret", 0) != 0);
     }
+    // in full once: the second person hears Nagi's line alone, and goes on with their own talk
+    Day second;
+    dl::talk::Apply(*t.Pick("suzu", second, Moment::Noon, ""), second, Moment::Noon);
+    const dl::talk::Entry* shorter = t.Pick("teru", second, Moment::Noon, "");
+    CHECK(second.Has("secret_told") && IdOf(shorter) == "short.noon" && shorter->lines.size() == 1);
+    CHECK(IdOf(t.Pick("teru", second, Moment::Evening, "")) == "short.evening");
     // a person first met at night has met Nagi: the first noon after is no first meeting, and says no secret
     Day night;
     night.Talk("teru", Moment::Night);

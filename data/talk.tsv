@@ -11,10 +11,13 @@ calm.kochi	kochi	night	flag:sora		kochi		？
 calm.gou	gou	night	flag:sora		gou		？
 
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
-# (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each.
-secret.noon	*	noon	first		nagi		ソラには内緒にしてて
+# (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
+# the first person of the game; to the others Nagi's line alone, and their own talk goes on at once
+short.noon	*	noon	first flag:secret_told		nagi		ソラには内緒にしてて
+short.evening	*	evening	first flag:secret_told		nagi		ソラには内緒にしてて
+secret.noon	*	noon	first	set:secret_told	nagi		ソラには内緒にしてて
 secret.noon					*	smile	……わかった、サプライズね
-secret.evening	*	evening	first		nagi		ソラには内緒にしてて
+secret.evening	*	evening	first	set:secret_told	nagi		ソラには内緒にしてて
 secret.evening					*	smile	……わかった、サプライズね
 # the sea watch (8.9), at noon: Suzu is shown the dress that no one has seen. What Nagi says from the heart needs the
 # letters; without them the talk stops at the question (her uneasy answer is not written yet)
