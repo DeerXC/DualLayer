@@ -7,7 +7,6 @@
 #include "core/Log.h"
 #include "render/MenuScreen.h"
 
-#include <cmath>
 
 namespace dl
 {

@@ -1,6 +1,5 @@
 // TownSession.cpp - TownSession (app/TownSession.h): the start, the frame loop, the keys, the camera and the body.
-// The map and the notebook are in TownSessionMap.cpp, the photos and the moments in TownSessionScene.cpp, the picture and the title bar in TownSessionDraw.cpp, the free
-// rules of the town in TownRules.cpp.
+// app/TownSession.h says what the other files hold.
 #include "app/TownSession.h"
 
 #include "app/AppConfig.h"
@@ -347,8 +346,8 @@ void TownSession::PlayInput()
             }
             break;
         case script::Step::Kind::Report:
-        case script::Step::Kind::Picture: // once the frame is drawn (Render)
-            break; // after the frame is drawn (PlayReports)
+        case script::Step::Kind::Picture: // both once the frame is drawn (PlayReports, Render)
+            break;
         }
     }
     PlayWalk();
@@ -703,7 +702,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
 {
     if (!m_shove.Holding())
     {
-        // E at a thing to push, in A: grip it, the body square in front of the face
+        // E at a thing to push, before the storm: grip it, the body square in front of the face
         if (!frame.usePressed || sinking || m_scene.Camera().Reach() > 0.0f || !scene::IsIntact(frame.solidState) || !m_player.Grounded())
         {
             return false;

@@ -17,8 +17,6 @@
 #include <DirectXMath.h>
 
 #include <cmath>
-#include <cstdint>
-#include <string>
 #include <vector>
 
 namespace dl

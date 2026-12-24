@@ -6,7 +6,7 @@
 //           the markers left on the map, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc opens the pause, in a developer view it gives the mouse back and a second Esc quits),
-//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space turns over the photograph in her hands, E opens a thing of the past,
+//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space turns over the photograph in her hands, E opens a thing within reach,
 //           L looks at the light in parts (everything, no shadows, no lamps, only the shadow
 //           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last way the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
@@ -31,8 +31,9 @@
 //           its reports of the state go to a file (tools/check.ps1 step 4).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
 // Files:    TownSession.cpp (the start, the loop, the keys, the camera, the body), TownSessionMap.cpp
-//           (the map and the notebook), TownSessionMenu.cpp (the start of a game, the title and the pause), TownSessionScene.cpp (the camera, the photos and the moments), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
-//           rules of the town in app/TownRules.h.
+//           (the map and the notebook), TownSessionMenu.cpp (the start of a game, the title and the pause), TownSessionScene.cpp (the camera, the photos and the moments), TownSessionDraw.cpp (the draw table, the render, the title bar),
+//           TownSessionBeats.cpp (the scenes that play by themselves), TownSessionOpening.cpp, TownSessionEnding.cpp, TownSessionPhotos.cpp (the photos as
+//           drawn), TownSessionSight.cpp (Sora's sight), TownSessionSound.cpp, TownSessionTalk.cpp; the free rules of the town in app/TownRules.h.
 #pragma once
 
 #include "app/GameStart.h"
@@ -125,7 +126,7 @@ class TownSession
     /// --from-eye: the picture alone from her eye through the viewfinder's lens, no figure, no people and no overlay: a place
     /// judged as a photo of it would show it.
     void SetFromEye() { m_fromEye = true; }
-    /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
+    /// --done NAME: that thing is done from the start, as by her hand before the storm (scene/Things.h Force).
     void SetDone(const std::string& name);
     /// --play SCRIPT OUT (main.cpp): time goes in fixed steps of 1/60 s, as for a shot; the keys are the script's
     /// (input::SetPlayed), each step happens at its frame, and each report writes the frame, its label and the state
@@ -288,7 +289,7 @@ class TownSession
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the
-    /// layer (A before the storm, B after it), the mode, the place, what is held, the notebook, the falls, the light. tools/check.ps1 reads it.
+    /// layer (A: the props before the storm, B: those of the storm), the mode, the place, what is held, the notebook, the falls, the light. tools/check.ps1 reads it.
     std::wstring StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const;
     /// --play: the steps of the frame `m_playFrame` that come before the keys are read (keys, resize, close).
     void PlayInput();
@@ -312,7 +313,7 @@ class TownSession
     std::array<town::TriMesh, scene::kStateCount> m_props; ///< [state]: its solid props (docs/DESIGN.md 12.1)
     town::Moments m_moments; ///< the four states: the island and the props, with the things as they are now
     Player m_player;
-    town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
+    town::Things m_things;   ///< the things that change: opened before the storm, their traces shown after it (scene/Things.h)
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
     town::MapMarkers m_markers;
@@ -456,7 +457,7 @@ class TownSession
     std::int64_t m_last = 0;
     double m_fpsTimer = 0.0;
     std::string m_shotPath; ///< --shot: where the picture goes; empty in a normal run
-    FramedShot m_shot;          ///< a shot the camera frames by itself (scene/FramedShot.h): for the `shot` of a beat (scene/Beats.h; the table is not played yet)
+    FramedShot m_shot;          ///< a shot the camera frames by itself (scene/FramedShot.h): for the `shot` of a beat (scene/Beats.h)
     CameraPose m_followPose{};  ///< the follow camera's own pose of the last frame, under the shot
     int m_shotFrames = 0;   ///< --shot: frames to run before the picture
     int m_frameIndex = 0;   ///< frames drawn so far (only --shot counts them)

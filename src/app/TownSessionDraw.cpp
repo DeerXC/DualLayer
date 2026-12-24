@@ -198,7 +198,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     if (drawn >= kDrawCapacity && !m_tableFullTold)
     {
-        // what comes last (the figure, the halos) is left out: say so once, not silently
+        // what comes last (the halos of the lamps) is left out: say so once, not silently
         DL_LOG_WARN("Main", "the draw table is full (%d objects): what is added last is not drawn", kDrawCapacity);
         m_tableFullTold = true;
     }

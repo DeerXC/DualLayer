@@ -5,8 +5,6 @@
 #include "core/Log.h"
 #include "render/Projection.h"
 
-#include <algorithm>
-
 namespace dl
 {
 
@@ -93,13 +91,13 @@ std::string HandleUse(const town::TownData& town, town::Things& things, town::Tr
     switch (result)
     {
     case TR::Opened:
-        DL_LOG_INFO("Stage", "%s: done in the past", name);
+        DL_LOG_INFO("Stage", "%s: done", name);
         break;
     case TR::Taken:
         DL_LOG_INFO("Stage", "%s: taken (%s)", name, things.Held().c_str());
         break;
     case TR::Given:
-        DL_LOG_INFO("Stage", "%s: given, and it is done in the past", name);
+        DL_LOG_INFO("Stage", "%s: given, and it is done", name);
         break;
     case TR::NeedsItem:
         DL_LOG_INFO("Stage", "%s: refused (he wants something else; nothing is lost)", name);
@@ -111,7 +109,7 @@ std::string HandleUse(const town::TownData& town, town::Things& things, town::Tr
         DL_LOG_INFO("Stage", "%s: read", name);
         break;
     case TR::OnlyInPast:
-        DL_LOG_INFO("Stage", "%s: nothing done in the present changes it", name);
+        DL_LOG_INFO("Stage", "%s: nothing done after the storm began changes it", name);
         break;
     case TR::Refused:
         DL_LOG_INFO("Stage", "%s not opened: it would close on the body", name);

@@ -130,16 +130,16 @@ struct Gpu
     /// Call it before PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
-    /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing when no
+    /// faces its +Z, as yaw 0 does), in every prop state; `shown` false hides it (first person). Nothing when no
     /// traveller was read.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);
     /// Whether she wears her mother's camera and its strap: not before the tin box is open (docs/DESIGN.md 5.1).
     void WearCamera(bool worn);
-    /// UNITS: metres, world: the traveller's right fist as posed now, standing at `feet` and facing `yaw`. False, `out`
-    /// unchanged, with no traveller or no such joint.
     /// A line of --play's `trace`: the frame, the feet and the heading of the body, its speed, the motion shown and the gait's
     /// phase, then the place in the world of each joint of kTraced as drawn, the springs too. The first line names the columns.
     void TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, float speed) const;
+    /// UNITS: metres, world: the traveller's right fist as posed now, standing at `feet` and facing `yaw`. False, `out`
+    /// unchanged, with no traveller or no such joint.
     bool PlayerHand(const Vec3& feet, float yaw, Vec3& out) const;
 
     bool Init(const Window& window, const Config& config, int adapter);

@@ -1,5 +1,5 @@
-// TownRules.h - the rules of the town that need nothing of the session but its objects: what E does (a thing of the
-// past), the one key prompt, whether the body fits in a moment, and the numbers of the
+// TownRules.h - the rules of the town that need nothing of the session but its objects: what E does (a thing in
+// reach), the one key prompt, whether the body fits in a moment, and the numbers of the
 // follow camera from the config. Free functions over the objects of scene/; app/TownSession calls them.
 #pragma once
 
@@ -35,7 +35,7 @@ follow::Settings FollowSettingsFrom(const Config& config);
 /// less than its radius, so that standing on a floor fits) and its feet are not under the island's one water.
 bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int state);
 
-/// What E does when it is pressed on the ground: a thing of the past within reach (it opens, is taken or given before
+/// What E does when it is pressed on the ground: a thing of the town within reach (it opens, is taken or given before
 /// the storm only, the causal rule; its trace comes up after it; a mark is read in every state). Every outcome goes to the log; a
 /// refusal never changes the state. The line of the thing goes to `words`. Gives back the name of a mark that was read, else empty.
 std::string HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,

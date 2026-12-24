@@ -24,7 +24,7 @@ namespace
 
 constexpr char kMaterialTestFile[] = "data/test/materials.ini";
 
-/// --material-test: a checker cube and a cut-out leaf about three metres in front of the start, in both moments, drawn
+/// --material-test: a checker cube and a cut-out leaf about three metres in front of the start, in every prop state, drawn
 /// with the materials of data/test/materials.ini (textures from tools/test_textures.py). Nothing of the town changes:
 /// without the flag no model is drawn with a material.
 void AddMaterialTest(Models& models, const town::TownData& town)
@@ -424,8 +424,8 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     {
         AddMaterialTest(models, town);
     }
-    // --skin-test: the figure on the planks of the pier, 2.2 m ahead of the start and 1.1 m right, facing it, in both
-    // moments, so that its shadow falls on the deck (4 m ahead and 2.4 m left it stood in the water off the pier's end);
+    // --skin-test: the figure on the planks of the pier, 2.2 m ahead of the start and 1.1 m right, facing it, in every
+    // prop state, so that its shadow falls on the deck (4 m ahead and 2.4 m left it stood in the water off the pier's end);
     // read again after a lost device, as the materials are
     skinFigureIndex = -1;
     if (skinTest)

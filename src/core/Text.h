@@ -1,4 +1,4 @@
-// Text.h - the language of the words on the screen (docs/DESIGN.md 1.1: the island speaks Japanese).
+// Text.h - the language of the words on the screen (docs/DESIGN.md 1.2: the island speaks Japanese).
 // Rule:      the game keeps every line in English, as the town file, the notebook and the prompts have it, and the screen
 //            says it in the language of [text] language at the moment it is drawn (render/Hud.h, render/MapView.h). The
 //            English line is the key, as in gettext: a line with no row is said in English, so a missing row is seen,

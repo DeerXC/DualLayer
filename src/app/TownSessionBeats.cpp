@@ -1,5 +1,5 @@
 // TownSessionBeats.cpp - TownSession (app/TownSession.h), the scenes that play by themselves (docs/DESIGN.md 5, 10.6,
-// 12.2): the start of the slice on the lighthouse gallery and Nagi's line at the first return. The rows are in
+// 12.1): the start of the slice on the lighthouse gallery and Nagi's line at the first return. The rows are in
 // data/beats.tsv, their state on the screen in scene/BeatPlay.h; here are the things, the shots and the drawing.
 #include "app/TownRules.h"
 #include "app/TownSession.h"

@@ -16,7 +16,6 @@
 #include "scene/TownEffects.h"
 
 #include <algorithm>
-#include <cmath>
 #include <filesystem>
 
 namespace dl
