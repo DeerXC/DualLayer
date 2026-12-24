@@ -8,8 +8,9 @@ What:   the changed files are what differs from the last commit (staged, unstage
         affected when
           1. a changed file is one of its sources, or is reached from them through `#include "..."` (followed to any depth, looked up
              next to the including file, in src/, in tests/ and from the root, as the compiler's include path does), or
-          2. the code of the test names a data file (`"data/..."`, `"config/..."`) that changed (the map tool writes data/town.dlt, and
-             `python tools/dlmap.py check` fails when it is older than the study).
+          2. the code of the test names a file that it reads (`"data/..."`, `"config/..."`, `"shaders/..."`, `"tools/..."`) and that changed, or
+          3. it reads data/town.dlt and a file that the town is built from changed (TOWN_SOURCES; `python tools/dlmap.py check` fails when the
+             town file is older than they are).
         Everything is affected (all tests listed) when tests/run_tests.ps1 or this file changed, when a deleted file was under src/ or
         tests/, when the table of tests cannot be read, or when git cannot be asked.
 Output: lines that start with `# ` are for the person (what was found); every other line is the name of a test, in the order of the
@@ -32,8 +33,9 @@ INCLUDE_DIRS = ("src", "tests", "")  # as in `cl ... /I src`, plus the folder of
 ROW = re.compile(r'@\{\s*Name\s*=\s*"([^"]+)"\s*;\s*Sources\s*=\s*@\(([^)]*)\)')
 QUOTED = re.compile(r'"([^"]+)"')
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
-DATA = re.compile(r'"((?:data|config)/[A-Za-z0-9_./-]+)"')
+DATA = re.compile(r'"((?:data|config|shaders|tools)/[A-Za-z0-9_./-]+)"')
 EVERYTHING = ("tests/run_tests.ps1", "tools/affected_tests.py")
+TOWN_SOURCES = re.compile(r"^(tools/dlmap\.py$|tools/map/|art/.*\.(glb|png)$)")  # what tools/dlmap.py source_hash reads: the study and the baked art
 
 
 def git_lines(*args):
@@ -45,7 +47,8 @@ def git_lines(*args):
 
 
 def changed_files(since):
-    names = set(git_lines("diff", "--name-only", since))
+    # WHY --no-renames: git gives a renamed file its new name only, and a test that still includes the old one would not be found
+    names = set(git_lines("diff", "--name-only", "--no-renames", since))
     names.update(git_lines("ls-files", "--others", "--exclude-standard"))
     return sorted(n.replace("\\", "/") for n in names)
 
@@ -80,7 +83,7 @@ def resolve(include, includer):
 
 
 def closure(sources):
-    """Every file that the sources reach through quoted includes, and the data files that their text names."""
+    """Every file that the sources reach through quoted includes, and the files to read that their text names."""
     seen = set()
     data = set()
     todo = list(sources)
@@ -135,7 +138,7 @@ def main(argv):
             hit = next((c for c in changed if c in data), None)
             if hit:
                 reasons[name] = "reads %s" % hit
-            elif name != "route" and "data/town.dlt" in data and any(c == "tools/dlmap.py" or c.startswith("tools/map/") for c in changed):
+            elif name != "route" and "data/town.dlt" in data and any(TOWN_SOURCES.match(c) for c in changed):
                 reasons[name] = "reads data/town.dlt, which the map tool builds from what changed"
             # (the route test reads it too and floods the whole island for each stage and each body: about three minutes, so a change of the map alone does not select it for -Quick;
             # run `.\tests\run_tests.ps1 -Only route` before a push that changes the map. A change of the test itself, of src or of tests/reach.h selects it as for any test)
