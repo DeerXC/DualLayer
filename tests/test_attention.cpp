@@ -69,14 +69,9 @@ dl::SkinModel Body()
 }
 
 constexpr int kHips = 0;
-constexpr int kChest = 2;
 constexpr int kNeck = 4;
 constexpr int kHead = 5;
 constexpr int kNose = 6;
-constexpr int kLeftUpperLeg = 7;
-constexpr int kLeftKnee = 8;
-constexpr int kRightUpperLeg = 9;
-constexpr int kRightKnee = 10;
 
 std::vector<Affine> Globals(const dl::SkinModel& model, const dl::ClipPose& pose)
 {

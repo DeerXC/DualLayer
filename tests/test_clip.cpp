@@ -33,7 +33,6 @@ using dl::Affine;
 using dl::Quat;
 
 constexpr char kFigure[] = "data/test/figure.dls";
-constexpr float kPi = 3.14159265f;
 
 bool Near(float a, float b, float tolerance = 1.0e-4f)
 {

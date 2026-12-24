@@ -26,7 +26,7 @@ class Stations(unittest.TestCase):
 
     def test_open_both_ways_faces_along_the_way(self):
         rows = self.run_with([])
-        self.assertEqual(len(rows), 2)                          # one station, in A and B
+        self.assertEqual(len(rows), 2)                          # one station, in both moments
         self.assertAlmostEqual(rows[0][6], np.pi / 2)            # facing +x
 
     def test_a_house_behind_turns_the_body(self):

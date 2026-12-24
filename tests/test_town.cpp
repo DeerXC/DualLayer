@@ -639,7 +639,7 @@ void TestStepUp()
 } // namespace
 
 /// The ground is lit as a surface and not as a heap of triangles (TownBake.h SmoothNormals: a smoothing group with a crease angle of 55 degrees). Looked at through Bake, the batch of the
-/// game: (1) every normal is of unit length and faces up; (2) where the ground is gentle the normals of the vertices of neighbouring triangles that meet at one place are the same (a hill is
+/// game: (1) every normal is of unit length; (2) where the ground is gentle the normals of the vertices of neighbouring triangles that meet at one place are the same (a hill is
 /// one surface: before, 29% of the faces of the island were more than 15 degrees from their neighbour and each was lit alone); (3) where two faces are more than 55 degrees apart
 /// (a cliff, a cutting, the edge of a terrace) the two normals at that place are not the same (the crease stays sharp).
 void TestSmoothGround()
@@ -647,7 +647,7 @@ void TestSmoothGround()
     const town::TownData& t = Town();
     const dl::BatchMesh mesh = t.Bake(town::TownData::kBase);
     CHECK(!mesh.vertices.empty());
-    // vertices of the ground by place (a millimetre): the normals that were given there
+    // vertices of the ground by place (a centimetre): the normals that were given there
     std::unordered_map<long long, std::vector<Vec3>> at;
     const auto key = [](const float* p)
     {
@@ -865,7 +865,7 @@ void TestArt()
 }
 
 // The view-projection of the game's camera at `eye`, turned yaw and pitch (scene/Camera.cpp Forward), with the lens of
-// render/Projection.h (70 degrees vertical, 16:9, near 0.1, far 300), row-major for row vectors as DirectXMath stores
+// render/Projection.h (70 degrees vertical, the lens of a camera pulled in by a wall, 16:9, near 0.1, far 300), row-major for row vectors as DirectXMath stores
 // it. Written out here so that the test needs no DirectXMath.
 void CameraMatrix(const Vec3& eye, float yaw, float pitch, float out[16])
 {

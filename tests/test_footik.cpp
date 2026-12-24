@@ -223,8 +223,6 @@ std::vector<Affine> Solve(const dl::SkinModel& model, std::vector<Affine> turns,
     return turns;
 }
 
-// A crouch made shallower (ClipPose::lift): the hips go up by the lift, the ankles stay where the clip put them, so
-// the knees straighten.
 // The lock: a planted foot stays where it was put down while the body moves under it, lets go past lockRelease and
 // goes back to the clip's ankle in lockReturnSeconds; a jump of the body (a respawn) lets go at once.
 void TestLock()
