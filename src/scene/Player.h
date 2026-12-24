@@ -3,8 +3,9 @@
 // Body:      three balls of the collision radius, one above the other: at the feet, at the eye (the camera) and one
 //            halfway, so that the body cannot slip between thin parts. The camera is the eye; the feet are the point on
 //            the ground.
-// Solid:     SetTown gives the body the solid of the town of the model in both moments (scene/Moments.h). The moment is a parameter of every Update, so a body standing on something that is not
-//            in the new moment falls at once. Without a town nothing is solid.
+// Solid:     SetTown gives the body the solid of the town in its four prop states (scene/Moments.h). The state is a parameter of
+//            every Update, so a body standing on something that is not in the new state falls at once. Without a town nothing
+//            is solid.
 // Feel:      numbers of docs/DESIGN.md 3.7. There is no jump and no climb: what is higher than a step is a wall, and an
 //            edge is walked off. On the ground a body at rest answers at once: `startShare` of the wished speed comes at
 //            `groundAccel` (0.07 s), the rest at `driveAccel` (full speed after 0.27 s), as long as the first step takes to
@@ -49,9 +50,9 @@
 // Falling:   a body that falls below kFallBelow goes back to the spawn point (JustRespawned tells it).
 // Space:     left-handed, +Y up. With the forward direction f on the ground, right = (f.z, 0, -f.x).
 // UNITS:     metres, seconds, metres per second.
-// Note:      no std::min / std::max here: windows.h may define them as macros (docs/CONVENTIONS.md).
-// Files:     the step up, the hold on its lip are defined in scene/PlayerStep.h,
-//            included at the end of this header (header-only: the tests build it with g++ alone).
+// Note:      std::max stands in brackets here: windows.h may define max as a macro (docs/CONVENTIONS.md).
+// Files:     the step up and the hold on its lip are defined in scene/PlayerStep.h, included at the end of this header
+//            (header-only: the tests build it with g++ alone).
 #pragma once
 
 #include "scene/Camera.h" // Vec3
@@ -133,7 +134,7 @@ class Player
         return m_s;
     }
 
-    /// The town of the model in both moments (BORROWS; null: none, the default).
+    /// The solid of the town in its four prop states (BORROWS; null: none, the default).
     void SetTown(const town::Moments* moments)
     {
         m_town = moments;
@@ -222,7 +223,7 @@ class Player
     }
 
     /// Where the keys wanted to go in the last Update, on the ground (x, z), as a unit direction; (0, 0) when no key
-    /// was held. The puzzle reads it to know whether the body pushes against the block.
+    /// was held. The figure turns toward it (app/TownSession.cpp).
     Vec3 WishDirection() const
     {
         return m_wish;
@@ -386,10 +387,23 @@ class Player
     static constexpr float kRecoverMax = 0.40f;       // .. at most
     static constexpr float kRecoverSpeed = 0.45f;     // the part of the walking speed that a recovering body has
     static constexpr float kProbe = 0.03f; // UNITS: metres, how far below the feet the ground is looked for
-    static constexpr float kFallBelow =
-        -21.0f;                              // UNITS: metres: lower than any ground a body can reach (the sea is at -8)
+    // UNITS: metres: lower than any ground a body can reach. The town returns a body from the sea (at -0.2) long before
+    // (app/TownSession.cpp ReturnFromFall): this is for a body without a town or under it.
+    static constexpr float kFallBelow = -21.0f;
     static constexpr float kTouch = 1.0e-5f; // UNITS: metres: a push of less than this counts as no contact
+    static constexpr float kRising = 0.01f;  // UNITS: m/s: a body that goes up faster than this stands on nothing
+    static constexpr float kStoodStill = 0.5f;     // UNITS: m/s: under it the brake of a turn has taken the run away
+    static constexpr float kWeightDrop = 0.6f;     // UNITS: metres: a shorter fall leaves no LandWeight
+    static constexpr float kWeightBase = 0.30f;    // the LandWeight of a longer one ..
+    static constexpr float kWeightPerMetre = 0.22f; // .. and this much more for each metre of it
     static constexpr float kImpactMin = 2.0f;      // UNITS: metres per second; a softer landing is not reported
+    // the step up (scene/PlayerStep.h)
+    static constexpr float kFootPart = 0.6f;    // the front of the round foot that bears, as a part of the radius
+    static constexpr float kLookDown = 0.3f;    // UNITS: metres under the feet that the looks for a riser still see
+    static constexpr float kStepLift = 0.002f;  // UNITS: metres the body is set over the floor of the step
+    static constexpr float kStepRoom = 0.01f;   // UNITS: metres: pushed down by more, the body has no room over the step
+    static constexpr float kStepGain = 0.25f;   // the part of the move by which the step up has to get further ..
+    static constexpr float kStepNearlyAll = 0.95f; // .. or this part of the whole move, when that is less
     static constexpr int kMaxSteps = 32;
     static constexpr int kBalls = 3;
 
@@ -578,6 +592,14 @@ class Player
     /// held on the lip (HoldOnLip) until its round foot is over the step. True when it went up.
     bool StepUp(const Vec3& start, float dx, float dz, int state);
 
+    /// The floor of a step ahead of a body at `start` that moves `along` metres the way (ux, uz): `lip`, its height.
+    /// False when the way ahead is level, a ramp or a wall.
+    bool FindLip(const Vec3& start, float ux, float uz, float along, int state, float& lip) const;
+
+    /// The move (dx, dz) made again from `start` at the height `lip`. False, with the body where the plain move left it, when it does
+    /// not fit there or gets no further than the plain move did.
+    bool ClimbOnto(const Vec3& start, float dx, float dz, float lip, int state);
+
     /// True when the ground between the front of the foot and the floor of a step rises somewhere by a riser (more than
     /// kRiserRise over kRiserSpacing: steeper than 45 degrees), and not by a slope: a ramp of the town is at most 32.
     bool RiserBetween(const Vec3& start, float ux, float uz, float along, float lip, int state) const;
@@ -588,75 +610,86 @@ class Player
     /// Ends (false) when the foot stands by itself or the floor is no longer there.
     bool HoldOnLip(int state);
 
-    /// Moves the speed on the ground toward (targetX, targetZ) by at most the acceleration of this moment. In the air
-    /// the target gives only the direction (and the speed, when it is more than the body has): the body keeps its
-    /// speed, up to airSpeedMax, and the keys bend it.
+    /// Moves the speed on the ground toward (targetX, targetZ) by at most the acceleration of this moment.
     void Steer(float targetX, float targetZ, float h)
     {
         float accel = m_s.airAccel;
-        if (m_grounded)
+        const bool steers = m_grounded ? SteerGround(targetX, targetZ, h, accel) : SteerAir(targetX, targetZ, h);
+        if (steers)
         {
-            const bool wantsToMove = targetX * targetX + targetZ * targetZ > 1.0e-6f;
-            const bool goesOn = targetX * m_moveX + targetZ * m_moveZ >= 0.0f;
-            if (wantsToMove && goesOn)
-            {
-                accel = m_s.groundAccel;
-                m_brake = 0.0f;
-                if (m_hold > 0.0f && WalkSpeedNow() < 0.5f) // the brake has taken the run away: stand
-                {
-                    m_hold -= h;
-                    m_moveX = 0.0f;
-                    m_moveZ = 0.0f;
-                    return;
-                }
-                m_hold = 0.0f; // turned aside: it never stood
-            }
-            else
-            {
-                // a brake: set once, from the speed it begins with, so it ends after stopSeconds whatever the speed
-                if (!(m_brake > 0.0f))
-                {
-                    m_brake = (std::max)(WalkSpeedNow() / m_s.stopSeconds, kMinBrake);
-                    m_hold = 0.0f;
-                }
-                if (wantsToMove && m_brake * m_s.stopSeconds >= kTurnHoldFrom) // (the speed the brake began with)
-                {
-                    m_hold = m_s.turnHoldSeconds;
-                }
-                accel = m_brake;
-            }
+            MoveToward(targetX, targetZ, accel, h);
         }
-        else
+    }
+
+    /// On the ground: `accel` is that of the start, or of the brake when the keys are let go or point back. False while the body
+    /// stands between the brake and the way back (turnHoldSeconds).
+    bool SteerGround(float targetX, float targetZ, float h, float& accel)
+    {
+        const bool wantsToMove = targetX * targetX + targetZ * targetZ > 1.0e-6f;
+        const bool goesOn = targetX * m_moveX + targetZ * m_moveZ >= 0.0f;
+        if (wantsToMove && goesOn)
         {
-            m_brake = 0.0f; // a brake begins again on the ground
-            // a sprint gives its speed back to the limit of the air, at once but not in one step
-            float cur = std::sqrt(m_moveX * m_moveX + m_moveZ * m_moveZ);
-            if (cur > m_s.airSpeedMax)
+            accel = m_s.groundAccel;
+            m_brake = 0.0f;
+            if (m_hold > 0.0f && WalkSpeedNow() < kStoodStill) // the brake has taken the run away: stand
             {
-                const float to = (std::max)(m_s.airSpeedMax, cur - kAirOverspeedBrake * h);
+                m_hold -= h;
+                m_moveX = 0.0f;
+                m_moveZ = 0.0f;
+                return false;
+            }
+            m_hold = 0.0f; // turned aside: it never stood
+            return true;
+        }
+        // a brake: set once, from the speed it begins with, so it ends after stopSeconds whatever the speed
+        if (!(m_brake > 0.0f))
+        {
+            m_brake = (std::max)(WalkSpeedNow() / m_s.stopSeconds, kMinBrake);
+            m_hold = 0.0f;
+        }
+        if (wantsToMove && m_brake * m_s.stopSeconds >= kTurnHoldFrom) // (the speed the brake began with)
+        {
+            m_hold = m_s.turnHoldSeconds;
+        }
+        accel = m_brake;
+        return true;
+    }
+
+    /// In the air the target gives only the direction (and the speed, when it is more than the body has): the body keeps its
+    /// speed, up to airSpeedMax, and the keys bend it. False without a key: the air only drags a little.
+    bool SteerAir(float& targetX, float& targetZ, float h)
+    {
+        m_brake = 0.0f; // a brake begins again on the ground
+        // a sprint gives its speed back to the limit of the air, at once but not in one step
+        float cur = std::sqrt(m_moveX * m_moveX + m_moveZ * m_moveZ);
+        if (cur > m_s.airSpeedMax)
+        {
+            const float to = (std::max)(m_s.airSpeedMax, cur - kAirOverspeedBrake * h);
+            m_moveX *= to / cur;
+            m_moveZ *= to / cur;
+            cur = to;
+        }
+        const float tgt = std::sqrt(targetX * targetX + targetZ * targetZ);
+        if (tgt < 1.0e-3f)
+        {
+            if (cur > 1.0e-4f)
+            {
+                const float to = (std::max)(0.0f, cur - kAirDrag * h);
                 m_moveX *= to / cur;
                 m_moveZ *= to / cur;
-                cur = to;
             }
-            const float tgt = std::sqrt(targetX * targetX + targetZ * targetZ);
-            if (tgt < 1.0e-3f)
-            {
-                // no key: the body keeps going, with a little drag
-                if (cur > 1.0e-4f)
-                {
-                    const float to = (std::max)(0.0f, cur - kAirDrag * h);
-                    m_moveX *= to / cur;
-                    m_moveZ *= to / cur;
-                }
-                return;
-            }
-            // the keys give the direction; the speed that the body has is kept (or raised to the wish)
-            const float keep = cur > tgt ? cur : tgt;
-            const float aimX = targetX / tgt * keep;
-            const float aimZ = targetZ / tgt * keep;
-            targetX = aimX;
-            targetZ = aimZ;
+            return false;
         }
+        // the keys give the direction; the speed that the body has is kept (or raised to the wish)
+        const float keep = cur > tgt ? cur : tgt;
+        targetX = targetX / tgt * keep;
+        targetZ = targetZ / tgt * keep;
+        return true;
+    }
+
+    /// The speed on the ground goes toward the target by at most `accel` * `h`, held back at the start of a run (Drive).
+    void MoveToward(float targetX, float targetZ, float accel, float h)
+    {
         const float before = WalkSpeedNow();
         const float wish = std::sqrt(targetX * targetX + targetZ * targetZ);
         const float dx = targetX - m_moveX;
@@ -667,11 +700,12 @@ class Player
         {
             m_moveX = targetX;
             m_moveZ = targetZ;
-            Drive(before, wish, h);
-            return;
         }
-        m_moveX += dx * (most / gap);
-        m_moveZ += dz * (most / gap);
+        else
+        {
+            m_moveX += dx * (most / gap);
+            m_moveZ += dz * (most / gap);
+        }
         Drive(before, wish, h);
     }
 
@@ -687,6 +721,7 @@ class Player
         }
     }
 
+    /// One small step of `h` seconds, in the order of the Method in the header.
     void Step(float h, float wishX, float wishZ, int state)
     {
         const bool stood = m_grounded;
@@ -694,105 +729,35 @@ class Player
         const Vec3 start = m_feet; // the step up tries this step's move again from here (StepUp)
         const float moveDx = (m_moveX + m_vx) * h;
         const float moveDz = (m_moveZ + m_vz) * h;
+        Fly(h);
 
-        // gravity: the move is the average speed of the step, so that a fall of H takes sqrt(2H / g) at any frame rate
-        float newVy = m_vy - m_s.gravity * h;
-        newVy = newVy < -kMaxFallSpeed ? -kMaxFallSpeed : newVy;
-        m_feet.x += (m_moveX + m_vx) * h;
-        m_feet.z += (m_moveZ + m_vz) * h;
-        m_feet.y += 0.5f * (m_vy + newVy) * h;
-        m_vy = newVy;
         const float vyBeforeContact = m_vy;
-
         const Vec3 moved = m_feet;
         m_wallX = 0.0f;
         m_wallZ = 0.0f;
         ResolveBody(state, true, stood); // on the ground: its push is straight up
-
-        // the push points away from what was hit: take the part of the speed that goes into it away (a floor ends a
-        // fall, a ceiling ends a rise, a slope turns the fall into a slide)
-        const float px = m_feet.x - moved.x;
-        const float py = m_feet.y - moved.y;
-        const float pz = m_feet.z - moved.z;
-        const float push = std::sqrt(px * px + py * py + pz * pz);
-        if (push > 1.0e-5f)
-        {
-            const float nx = px / push;
-            const float ny = py / push;
-            const float nz = pz / push;
-            const float into = m_vx * nx + m_vy * ny + m_vz * nz;
-            if (into < 0.0f)
-            {
-                m_vx -= into * nx;
-                m_vy -= into * ny;
-                m_vz -= into * nz;
-            }
-        }
-        // the walk: only the pushes of solids that are not ground (AddWallPush) take the part into them away
+        TakeContactSpeed(moved);
         const float keptMoveX = m_moveX;
         const float keptMoveZ = m_moveZ;
-        const float wallPush = std::sqrt(m_wallX * m_wallX + m_wallZ * m_wallZ);
-        if (wallPush > 1.0e-5f)
-        {
-            const float hx = m_wallX / wallPush;
-            const float hz = m_wallZ / wallPush;
-            const float walkInto = m_moveX * hx + m_moveZ * hz;
-            if (walkInto < 0.0f)
-            {
-                m_moveX -= walkInto * hx;
-                m_moveZ -= walkInto * hz;
-            }
-        }
+        const bool wall = TakeWallSpeed();
+
         // a riser, a kerb or a lip that the walk met: up onto it, and the walk keeps its speed
         const float beforeStep = m_feet.y;
-        if (stood && wallPush > 1.0e-5f && StepUp(start, moveDx, moveDz, state))
+        if (stood && wall && StepUp(start, moveDx, moveDz, state))
         {
             m_moveX = keptMoveX;
             m_moveZ = keptMoveZ;
             m_vy = 0.0f;
             m_shown -= m_feet.y - beforeStep; // shown where it was: the rise is eased in (Shown)
         }
-        const bool stands = m_vy <= 0.01f && StandsOnSomething(state);
-        if (stands)
-        {
-            m_lip = false;
-        }
-        m_grounded = stands || (stood && m_vy <= 0.01f && HoldOnLip(state));
-        const float beforeSnap = m_feet.y;
-        if (!m_grounded && stood && m_vy <= 0.01f && SnapToGround(state))
-        {
-            m_shown += beforeSnap - m_feet.y; // a step down is eased too
-            m_grounded = true;
-            m_vy = 0.0f; // it walked down: no fall speed is gathered, so there is no landing and no dip
-        }
+        FindGround(stood, state);
         if (m_grounded)
         {
             m_vx = 0.0f; // standing: the friction of the ground stops a slide
             m_vz = 0.0f;
             if (!stood) // the moment of contact (a body that already stood, or that was snapped down, has no landing)
             {
-                const float drop = m_airPeak - m_feet.y;
-                m_lastDrop = drop > 0.0f ? drop : 0.0f;
-                if (drop > kSoftDrop)
-                {
-                    const float seconds = kRecoverBase + kRecoverPerMetre * (drop - kSoftDrop);
-                    m_recover = seconds < kRecoverMax ? seconds : kRecoverMax;
-                }
-                if (drop > 0.6f)
-                {
-                    const float weight = 0.30f + 0.22f * drop;
-                    m_landWeight = weight < 1.0f ? weight : 1.0f;
-                }
-                if (vyBeforeContact < -kImpactMin)
-                {
-                    m_impactSpeed = -vyBeforeContact;
-                    m_impactPending = true;
-                }
-                // a landing keeps most of the speed: a hard one costs a part of it, a soft one nothing
-                const float hit = Clamp((-vyBeforeContact - kLandFrom) / (kLandFull - kLandFrom), 0.0f, 1.0f);
-                const float keepSpeed = 1.0f - kLandKeepLoss * hit;
-                m_moveX *= keepSpeed;
-                m_moveZ *= keepSpeed;
+                Land(vyBeforeContact);
             }
             m_airPeak = m_feet.y;
         }
@@ -805,6 +770,107 @@ class Player
             Respawn();
             m_respawned = true;
         }
+    }
+
+    /// Gravity and the move of `h` seconds, through everything: the push out of the solid comes after it. The height moves by the
+    /// average speed of the step, so that a fall of H takes sqrt(2H / g) at any frame rate.
+    void Fly(float h)
+    {
+        float newVy = m_vy - m_s.gravity * h;
+        newVy = newVy < -kMaxFallSpeed ? -kMaxFallSpeed : newVy;
+        m_feet.x += (m_moveX + m_vx) * h;
+        m_feet.z += (m_moveZ + m_vz) * h;
+        m_feet.y += 0.5f * (m_vy + newVy) * h;
+        m_vy = newVy;
+    }
+
+    /// The push from `moved` to where the body is now points away from what was hit: the part of the fall and of the slide that goes
+    /// into it is taken away (a floor ends a fall, a ceiling ends a rise, a slope turns the fall into a slide).
+    void TakeContactSpeed(const Vec3& moved)
+    {
+        const float px = m_feet.x - moved.x;
+        const float py = m_feet.y - moved.y;
+        const float pz = m_feet.z - moved.z;
+        const float push = std::sqrt(px * px + py * py + pz * pz);
+        if (push > kTouch)
+        {
+            const float nx = px / push;
+            const float ny = py / push;
+            const float nz = pz / push;
+            const float into = m_vx * nx + m_vy * ny + m_vz * nz;
+            if (into < 0.0f)
+            {
+                m_vx -= into * nx;
+                m_vy -= into * ny;
+                m_vz -= into * nz;
+            }
+        }
+    }
+
+    /// The walk: only the pushes of solids that are not ground (AddWallPush) take the part into them away. True when there was one.
+    bool TakeWallSpeed()
+    {
+        const float wallPush = std::sqrt(m_wallX * m_wallX + m_wallZ * m_wallZ);
+        if (!(wallPush > kTouch))
+        {
+            return false;
+        }
+        const float hx = m_wallX / wallPush;
+        const float hz = m_wallZ / wallPush;
+        const float walkInto = m_moveX * hx + m_moveZ * hz;
+        if (walkInto < 0.0f)
+        {
+            m_moveX -= walkInto * hx;
+            m_moveZ -= walkInto * hz;
+        }
+        return true;
+    }
+
+    /// Whether the body is on the ground now: it stands by itself, is held on the lip of a step, or (when it stood in the last
+    /// step) follows ground that dropped away by no more than the snap.
+    void FindGround(bool stood, int state)
+    {
+        const bool stands = m_vy <= kRising && StandsOnSomething(state);
+        if (stands)
+        {
+            m_lip = false;
+        }
+        m_grounded = stands || (stood && m_vy <= kRising && HoldOnLip(state));
+        const float beforeSnap = m_feet.y;
+        if (!m_grounded && stood && m_vy <= kRising && SnapToGround(state))
+        {
+            m_shown += beforeSnap - m_feet.y; // a step down is eased too
+            m_grounded = true;
+            m_vy = 0.0f; // it walked down: no fall speed is gathered, so there is no landing and no dip
+        }
+    }
+
+    /// The landing of a fall that touched the ground at `vyBeforeContact`: the recovery and the weight go by the metres fallen, the dip
+    /// of the camera and the speed that is lost by the speed of the impact.
+    void Land(float vyBeforeContact)
+    {
+        const float drop = m_airPeak - m_feet.y;
+        m_lastDrop = drop > 0.0f ? drop : 0.0f;
+        if (drop > kSoftDrop)
+        {
+            const float seconds = kRecoverBase + kRecoverPerMetre * (drop - kSoftDrop);
+            m_recover = seconds < kRecoverMax ? seconds : kRecoverMax;
+        }
+        if (drop > kWeightDrop)
+        {
+            const float weight = kWeightBase + kWeightPerMetre * drop;
+            m_landWeight = weight < 1.0f ? weight : 1.0f;
+        }
+        if (vyBeforeContact < -kImpactMin)
+        {
+            m_impactSpeed = -vyBeforeContact;
+            m_impactPending = true;
+        }
+        // a landing keeps most of the speed: a hard one costs a part of it, a soft one nothing
+        const float hit = Clamp((-vyBeforeContact - kLandFrom) / (kLandFull - kLandFrom), 0.0f, 1.0f);
+        const float keepSpeed = 1.0f - kLandKeepLoss * hit;
+        m_moveX *= keepSpeed;
+        m_moveZ *= keepSpeed;
     }
 
     const town::Moments* m_town = nullptr;
