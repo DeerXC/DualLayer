@@ -1,8 +1,8 @@
-# run_tests.ps1 - builds and runs the logic tests with MSVC (and builds the tools that are not part of the game, if any).
+# run_tests.ps1 - builds and runs the logic tests with MSVC.
 # Run it from a "Developer PowerShell for VS" in the repository folder (tools\check.ps1 runs it too, and finds that environment
 # by itself):
 #   .\tests\run_tests.ps1               every test
-#   .\tests\run_tests.ps1 -Only stage   one test (the name in the table below); -Only route,town,things for several
+#   .\tests\run_tests.ps1 -Only route   one test (the name in the table below); -Only route,town,things for several
 #   .\tests\run_tests.ps1 -Quiet        one line for each test that passes (its verdict); the whole output only of one that fails
 #   .\tests\run_tests.ps1 -Changed      only the tests that the uncommitted changes can reach (tools/affected_tests.py: what
 #                                       git says changed, and what each test includes); if that cannot be told, every test runs
@@ -130,28 +130,6 @@ $tests = @(
     @{ Name = "script";    Sources = @("tests\test_script.cpp");                                                             Flags = @("/WX") }
 )
 
-# Tools that are kept in the repository but are not part of the game: they are only BUILT, so that they cannot rot unseen.
-# None at the moment.
-$tools = @()
-
-function Build-One($entry, [string]$exe)
-{
-    foreach ($s in $entry.Sources)
-    {
-        if (-not (Test-Path $s)) { Write-Host "missing source: $s" -ForegroundColor Red; exit 2 }
-    }
-    $flags = @($entry.Flags)
-    # WHY captured and written with Write-Host: whatever a PowerShell function lets through becomes part of its return value
-    # (the compiler output and the exit code came back as one array, which never equals 0). Write-Host goes to the
-    # information stream, which tools\check.ps1 collects with *>&1, so it can still read every line.
-    $out = & cl /nologo /std:c++20 /EHsc /W4 @flags /I src /Fo:build\tests\ "/Fe:$exe" @($entry.Sources) 2>&1
-    $code = [int]$LASTEXITCODE
-    # quiet: a clean build says nothing (cl prints the names of its sources); a warning or an error is shown
-    $shown = if ($Quiet -and $code -eq 0) { @($out | Where-Object { "$_" -match "warning|error" }) } else { $out }
-    $shown | ForEach-Object { Write-Host "$_" }
-    return $code
-}
-
 # WHY every name: `-Only route,typo` ran route alone and said that all had passed
 $unknown = @($Only | Where-Object { $tests.Name -notcontains $_ })
 if ($unknown.Count -gt 0)
@@ -161,7 +139,7 @@ if ($unknown.Count -gt 0)
 }
 
 # ---- the tests, built and run side by side
-# WHY in parallel: one after the other the 33 tests took about 290 s, nearly all of it the compiler on one core. Each test is
+# WHY in parallel: one after the other the tests (33 of them then) took about 290 s, nearly all of it the compiler on one core. Each test is
 # its own program that reads files (data/town.dlt, the shaders) and writes at most into a folder of its own, so they cannot disturb each other; each is
 # compiled into its own folder of objects (build\tests\NAME\), because two tests compile the same .cpp (Config.cpp) and one
 # folder would let them overwrite each other's object. A test is two steps, build then run; at most one step a logical core
@@ -296,15 +274,6 @@ foreach ($t in $picked)
         Write-Host ("test " + $t.Name + ": FAILED") -ForegroundColor Red
         if ($failed -notcontains $t.Name) { $failed += $t.Name }
         if ($firstCode -eq 0) { $firstCode = $code }
-    }
-}
-if ($Only.Count -eq 0 -and $null -eq $selected)
-{
-    foreach ($t in $tools)
-    {
-        Write-Host ("== build-only " + $t.Name) -ForegroundColor Cyan
-        $code = Build-One $t ("build\tests\" + $t.Name + ".exe")
-        if ($code -ne 0) { Write-Host ("tool " + $t.Name + ": the build failed") -ForegroundColor Red; exit $code }
     }
 }
 if ($ran -eq 0) # only with -Changed: a name of -Only that is no test ended the script above
