@@ -1,4 +1,5 @@
 // test_stepplan.cpp - the landing places on a stair (src/render/StepPlan.h).
+// Build (from the repository root): g++ -std=c++20 -O2 -Wall -Wextra -Isrc tests/test_stepplan.cpp src/render/StepPlan.cpp -o test_stepplan
 #include "render/StepPlan.h"
 
 #include <algorithm>
