@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from island import lots, mesh as M, spec, terrain, world            # noqa: E402
 from island.geo import place, seeded         # noqa: E402
-from island.parts import edges, harbour, houses         # noqa: E402
+from island.parts import edges, harbour, houses, lighthouse         # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
 
 
@@ -468,6 +468,43 @@ class ArtTest(unittest.TestCase):
         slate, *saturated = [mats.to_lch(c) for c in spec.PLAIN["roofs"]]
         self.assertTrue(0.02 <= slate[1] <= 0.03 and 220.0 <= slate[2] <= 270.0, slate)
         self.assertTrue(all(0.06 <= C <= 0.105 for _L, C, _h in saturated), saturated)
+
+    @staticmethod
+    def corners(area, piece):
+        """(the corners of every triangle (n, 3, 3) of a piece, the material's sides aside; their normals)."""
+        (_name, meshes, _ao), = [p for p in art.baked(ROOT / spec.ART[area]["baked"]) if p[0] == piece]
+        return (np.concatenate([m.positions[m.indices] for m in meshes]),
+                np.concatenate([m.normals[m.indices] for m in meshes]))
+
+    @staticmethod
+    def inside(tris, lo, hi, step=0.05):
+        """How many points of the triangles, taken about every `step` m, lie in the box."""
+        n = 0
+        for t in tris[(tris.min(1) < hi).all(1) & (tris.max(1) > lo).all(1)]:
+            k = int(np.ceil(np.linalg.norm(t - np.roll(t, 1, axis=0), axis=1).max() / step)) + 1
+            u, v = np.meshgrid(np.linspace(0, 1, k), np.linspace(0, 1, k))
+            u, v = u[u + v <= 1 + 1e-9], v[u + v <= 1 + 1e-9]
+            p = t[0] + u[:, None] * (t[1] - t[0]) + v[:, None] * (t[2] - t[0])
+            n += int(((p > lo) & (p < hi)).all(1).sum())
+        return n
+
+    def test_lighthouse_is_round(self):
+        """DESIGN 6.12: the tower is drawn with four sides to each of the collider's, shaded round (the normals of a
+        side's corners differ), its trim reaches at most 0.35 m out of the collider where a body walks, and the way in
+        at the door is free of it."""
+        tris, normals = self.corners("summit", "lighthouse")
+        (cx, cy), L = spec.LIGHTHOUSE, spec.LIGHT
+        r = np.hypot(tris[..., 0] - cx, tris[..., 1] - cy)
+        z = tris[..., 2] - L["floor"]
+        shaft = (np.abs(r - [[lighthouse.radius(h) for h in row] for row in z]) < 0.005).all(1) & (z.min(1) > 4.0) & (z.max(1) < 17.5)
+        angles = np.degrees(np.arctan2(tris[shaft][..., 1] - cy, tris[shaft][..., 0] - cx))
+        self.assertGreaterEqual(len(np.unique(np.rint(angles) % 360)), 4 * lighthouse.N)
+        self.assertLess(float(np.abs((normals[shaft] * normals[shaft][:, :1]).sum(-1)).min()), 0.9999)
+        low = (z > 0.05) & (z < 2.0)
+        self.assertLess(float((r[low] - np.array([lighthouse.radius(h) for h in z[low]])).max()), 0.35)
+        half = 3.6 * np.tan(np.pi / lighthouse.N) - 0.03                             # the reveals run toward the middle
+        self.assertEqual(self.inside(tris, np.array([cx + 3.6, cy - half, L["floor"] + 0.1]),
+                                     np.array([cx + 5.0, cy + half, L["floor"] + 2.3])), 0)
 
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney
