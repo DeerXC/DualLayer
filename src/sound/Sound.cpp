@@ -26,6 +26,8 @@ namespace
 
 constexpr int kRate = 48000;     ///< the rate of the buses and of the test tones
 constexpr float kToneGain = 0.25f; ///< a test tone at a quarter of full scale
+constexpr float kTestInner = 3.0f; ///< UNITS: metres: the sound test's fall-off; its listener stands at every source
+constexpr float kTestOuter = 40.0f;
 
 /// How long a test tone lasts: a sound played once is a short beep, a loop two seconds of a steady tone.
 float ToneSeconds(SoundInfo::Kind kind)
@@ -358,7 +360,7 @@ int RunSoundTest(const Config& config)
     }
     Volumes volumes = ReadVolumes(config);
     volumes.master = 0.0f; // silent: the graph runs all the same
-    const MixSettings mix = ReadMixSettings(config);
+    const float crossfade = ReadCrossfadeSeconds(config);
     sound.SetVolumes(volumes);
     sound.JumpToMoment(day::Moment::Noon);
     // the samples each voice played while its own volume was above 0: a voice that runs silent counts for nothing
@@ -376,10 +378,10 @@ int RunSoundTest(const Config& config)
             for (const SoundInfo& s : list.Sounds())
             {
                 sound.Play(s.name);
-                sound.SetDistance(s.name, 0.0f, mix.pointInner, mix.pointOuter);
+                sound.SetDistance(s.name, 0.0f, kTestInner, kTestOuter);
             }
         }
-        sound.Update(0.02f, mix.crossfadeSeconds);
+        sound.Update(0.02f, crossfade);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
         for (std::size_t i = 0; i < heard.size(); ++i)
         {

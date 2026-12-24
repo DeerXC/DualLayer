@@ -90,7 +90,7 @@ void TownSession::PlaySounds(float seconds)
                                      : s.outer;
         m_sound.SetDistance(s.sound, distance, s.inner, s.outer);
     }
-    m_sound.Update(seconds, sound::ReadMixSettings(m_config).crossfadeSeconds);
+    m_sound.Update(seconds, sound::ReadCrossfadeSeconds(m_config));
     std::string heard; // the log tells which point sounds reach her, when that changes
     for (const sound::Source& s : m_sources.All())
     {

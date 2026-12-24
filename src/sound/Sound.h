@@ -1,5 +1,6 @@
 // Sound.h - the game's sound (docs/DESIGN.md 10.8), its core version: XAudio2 with three buses (sound/Mix.h) and a
-// voice for every sound of data/sounds.tsv (sound/SoundList.h), holding its WAV or, while none is chosen, a test tone.
+// voice for every sound of data/sounds.tsv (sound/SoundList.h), holding its WAV; while none is chosen it is
+// silent, or a test tone when Start is asked for tones.
 // The moments' ambience is crossfaded, a point source is heard by its distance, a sound of the effects is played once.
 // X3DAudio (direction, Doppler) and the footsteps come later. Without a sound device the game goes on silent: Start
 // says why, and every call after it does nothing.
