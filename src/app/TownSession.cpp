@@ -402,7 +402,24 @@ void TownSession::PlayWalk()
         m_walkWay.clear();
         return;
     }
-    const Vec3& to = m_walkWay[m_walkAt];
+    // She steers for a place a little ahead on the way itself. Steered for the next point, which may be the far end of a
+    // stair, a body that takes a corner in an arc stays beside the way and passes the foot of the stair.
+    constexpr float kAhead = 1.0f; // UNITS: metres
+    Vec3 to = m_walkWay[m_walkAt];
+    if (m_walkAt > 0)
+    {
+        const Vec3& from = m_walkWay[m_walkAt - 1];
+        const float x = to.x - from.x;
+        const float z = to.z - from.z;
+        const float length = std::hypot(x, z);
+        if (length > kAhead)
+        {
+            const float along = ((feet.x - from.x) * x + (feet.z - from.z) * z) / length;
+            const float share = std::clamp((along + kAhead) / length, 0.0f, 1.0f);
+            to.x = from.x + x * share;
+            to.z = from.z + z * share;
+        }
+    }
     const float yaw = std::atan2(to.x - feet.x, to.z - feet.z);
     m_camera.SetPose(m_camera.Position(), yaw, m_camera.Pitch());
     m_followPose.yaw = yaw; // under a framed shot the keys follow the view beneath it (LookWithMouse)
