@@ -89,11 +89,14 @@ public:
 
 private:
     /// One offset of the last change: a turn as a vector (its axis, as long as its angle in radians), or metres in
-    /// the first number for the rise and the side; x0 at the change, changing at v0 a second.
+    /// the first number for the rise and the side; x0 at the change, changing at v0 a second. w0: how fast the new
+    /// node's pose moves by itself, known a frame later: only the difference of the two speeds has to die out.
     struct Offset
     {
         float x0[3] = {};
         float v0[3] = {};
+        float w0[3] = {};
+        float At(int i, float fade, float t, float first) const;
     };
     void Enter(const MotionEdge& edge, const MotionInput& in);
     /// True when the present clip is over: shown to its last frame; by the metres, when this frame's go past its end.
@@ -101,6 +104,7 @@ private:
     /// The numbers of the graph's conditions, as `edge` sees them.
     GraphValues Values(const MotionInput& in, const MotionEdge& edge) const;
     void MeasureOffsets(const ClipPose& target);
+    void MeasureTargetSpeed(const ClipPose& target);
     /// Moves the present clip's frame on; `entered`: its node began this frame.
     void MoveOn(const MotionInput& in, bool entered);
 
@@ -116,6 +120,9 @@ private:
     ClipPose m_shownBefore;       ///< what Blend gave the frame before (the speed of the offsets)
     bool m_shownSet = false;
     bool m_offsetsDue = false;    ///< a change happened: the next Blend measures the offsets
+    bool m_speedDue = false;      ///< .. and the one after it the speed of the new node's own pose
+    ClipPose m_firstTarget;       ///< the new node's pose in the frame of the change
+    int m_hips = -1;
     float m_lastDt = 0.0f;
     float m_shownDt = 0.0f; ///< UNITS: seconds from m_shownBefore to m_shown: the speed at a change is over these
     float m_firstDt = 0.0f; ///< UNITS: seconds of the frame of the change: the offsets are one frame on from the start

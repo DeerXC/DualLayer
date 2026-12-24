@@ -43,6 +43,7 @@ bool ClipStates::Set(MotionGraph graph, const ClipGait& clips, std::string& erro
     m_s = settings;
     m_graph = std::move(graph);
     m_clips = std::move(found);
+    m_hips = clips.Hips();
     return true;
 }
 
@@ -240,6 +241,35 @@ float InertialOffset(float x0, float v0, float t1, float t)
     return x0 * place + v0 * t1 * speed;
 }
 
+float ClipStates::Offset::At(int i, float fade, float t, float first) const
+{
+    return InertialOffset(x0[i], v0[i], fade, t) - InertialOffset(0.0f, w0[i], fade - first, t - first);
+}
+
+/// WHY: the offset alone kept the whole speed of what was shown, and the new clip's own speed came on top of it: a leg
+/// that swung ahead in both went twice as fast for the first frames, up to 19 cm per frame per frame at a foot.
+void ClipStates::MeasureTargetSpeed(const ClipPose& target)
+{
+    if (m_lastDt <= 0.0f || m_firstTarget.turns.size() != target.turns.size())
+    {
+        return;
+    }
+    for (std::size_t j = 0; j < m_offsets.size() && j < target.turns.size(); ++j)
+    {
+        TurnVector(OffsetOf(target.turns[j], m_firstTarget.turns[j]), m_offsets[j].w0);
+        for (float& w : m_offsets[j].w0)
+        {
+            w /= m_lastDt;
+        }
+    }
+    if (m_extraYaw != 0.0f && m_hips >= 0 && static_cast<std::size_t>(m_hips) < m_offsets.size())
+    {
+        m_offsets[static_cast<std::size_t>(m_hips)].w0[1] = 0.0f; // the drawn heading's turn taken back, no motion
+    }
+    m_riseOffset.w0[0] = (target.rise - m_firstTarget.rise) / m_lastDt;
+    m_sideOffset.w0[0] = (target.side - m_firstTarget.side) / m_lastDt;
+}
+
 void ClipStates::MeasureOffsets(const ClipPose& target)
 {
     const std::size_t n = target.turns.size();
@@ -280,6 +310,13 @@ ClipPose ClipStates::Blend(const ClipPose& target)
     if (m_offsetsDue && m_shown.turns.size() == target.turns.size())
     {
         MeasureOffsets(target);
+        m_firstTarget = target;
+        m_speedDue = true;
+    }
+    else if (m_speedDue)
+    {
+        MeasureTargetSpeed(target);
+        m_speedDue = false;
     }
     m_offsetsDue = false;
     ClipPose out = target;
@@ -294,7 +331,7 @@ ClipPose ClipStates::Blend(const ClipPose& target)
             float v[3];
             for (int i = 0; i < 3; ++i)
             {
-                v[i] = InertialOffset(o.x0[i], o.v0[i], m_fadeSeconds, t);
+                v[i] = o.At(i, m_fadeSeconds, t, m_firstDt);
             }
             const float angle = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
             if (angle < 1.0e-6f)
@@ -305,8 +342,8 @@ ClipPose ClipStates::Blend(const ClipPose& target)
             const Quat turn{v[0] * s, v[1] * s, v[2] * s, std::cos(0.5f * angle)};
             out.turns[j] = Multiply(turn, target.turns[j]);
         }
-        out.rise += InertialOffset(m_riseOffset.x0[0], m_riseOffset.v0[0], m_fadeSeconds, t);
-        out.side += InertialOffset(m_sideOffset.x0[0], m_sideOffset.v0[0], m_fadeSeconds, t);
+        out.rise += m_riseOffset.At(0, m_fadeSeconds, t, m_firstDt);
+        out.side += m_sideOffset.At(0, m_fadeSeconds, t, m_firstDt);
     }
     m_shownBefore = m_shown;
     m_shown = out;

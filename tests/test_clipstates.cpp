@@ -332,6 +332,32 @@ MotionInput Braking(float speed, float left, float cycle)
     return in;
 }
 
+/// Two clips that turn a joint at one speed: a change between them is the target itself, never that speed twice.
+void TestSpeedOnce()
+{
+    Figure f;
+    const float dt = 1.0f / 60.0f;
+    const float rate = 6.0f; // radians a second
+    float angle = 0.0f;
+    const auto step = [&](const MotionInput& in)
+    {
+        f.states.Update(in);
+        angle += rate * in.dt;
+        return AngleOf(f.states.Blend(OneTurn(angle))) - angle;
+    };
+    step(Moving(4.4f, dt));
+    step(Moving(4.4f, dt));
+    float most = 0.0f;
+    for (int k = 0; k < 10; ++k)
+    {
+        MotionInput in = Braking(4.4f, 0.6f, 0.1f);
+        in.dt = dt;
+        most = std::fmax(most, std::fabs(step(in)));
+    }
+    CHECK(f.Shows("stop_l"));
+    CHECK(most < 0.6f * rate * dt); // with the clip's speed on top of the shown one it led by more than a frame's way
+}
+
 void TestStop()
 {
     Figure f;
@@ -590,6 +616,7 @@ int main()
     TestTransitions();
     TestLandingAtRest();
     TestFades();
+    TestSpeedOnce();
     TestOnce();
     TestSet();
     TestShift();
