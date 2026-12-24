@@ -14,6 +14,7 @@
 //                 says whether the ray went into the thing or passed behind it (SsrInside). WHY 56 steps: over the 10 to 20 m to what hangs
 //                 over the quay a step is 1 to 2 m, some 20 pixels, about a lantern; with 24 steps, each 1.3
 //                 times the last, they were 3 to 6 m long and met it in one row of the water and missed it in the next.
+//                 The wet ground, whose image is drawn out anyway, walks with fewer and longer ones (rain.hlsli WET_STEPS).
 // KEEP IN SYNC:   SSR_NEAR and SSR_FAR with kNearPlane and kFarPlane in src/render/Planes.h (tests/test_style.cpp checks).
 // Needs:          shaders/lighting.hlsli first (AAStep); scalar arithmetic: tests/test_style.cpp reads it as C++.
 #ifndef DL_REFLECT_HLSLI
@@ -34,13 +35,13 @@ float SsrLinearDepth(float d)
     return SSR_FAR * SSR_NEAR / (SSR_FAR - d * (SSR_FAR - SSR_NEAR));
 }
 
-// The length of the step `i` (0 ..) of the walk.
-float SsrStep(int i)
+// The length of the step `i` (0 ..) of a walk whose steps grow by `grow`.
+float SsrStep(int i, float grow)
 {
     float size = SSR_FIRST;
     for (int k = 0; k < i; ++k)
     {
-        size *= SSR_GROW;
+        size *= grow;
     }
     return size;
 }

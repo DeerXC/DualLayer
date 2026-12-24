@@ -249,6 +249,8 @@ float RainFilmMirror(float nv)
 #define WET_BREAK 0.012f        // the tilt toward the eye and away, which breaks the ends of the image into short strokes across the view ...
 #define WET_BREAK_SIZE 0.09f    // UNITS: metres: ... over this length
 #define WET_ROUGH 0.04f         // ... and the tilt either way of the outer two of the three rays of a pixel: their mean has no hard edge where one misses
+#define WET_STEPS 36            // the steps of each of the three rays (reflect.hlsli), fewer than the water's ...
+#define WET_GROW 1.16f          // ... and how much longer each is than the last: the image is drawn out up and down, so a step may be coarser here
 #define WET_TOP 0.16f           // the part of the height of the screen over which the image fades toward its top, where the walls go on unseen
 
 // Smooth value noise, 0 .. 1, on RainHash. WHY not CloudNoise: a corner reached from two cells can round to two numbers there (lighting.hlsli

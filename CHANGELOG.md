@@ -473,6 +473,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The open leaves of the church door stop the body and the camera: they are solids of the nave, drawn from the same numbers (2026-12-24, `solids/church.py` `door_leaves`, `spec.py` CHURCH_LEAF).
 - The wreck lies sunk by its stern before the quay, a boat that almost came home, in sight on the way from the church to the radio; the beach has neither boat nor ledge (2026-12-24; DESIGN 8.8, `spec.py` WRECK).
 - The house without windows across the north path is gone with its closed way: the slope below the upper north lane is whole down to the cliff (2026-12-24, DESIGN 7.3, `ways.py`).
+- The rays of the wet ground take 36 steps in place of 56: 0.2 to 0.3 ms less in the storm night (2026-12-24, ARCHITECTURE, Wet ground).
 
 ## m1-models (done, 2026-11-17)
 

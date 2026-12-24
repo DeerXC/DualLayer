@@ -10,8 +10,9 @@
 #define DL_WATER_HLSLI
 
 // Where the ray from the water, or from wet ground (wetground.hlsli), at p in the direction r (unit) meets the picture (reflect.hlsli):
-// xy the place on the screen, z how much of what is there to take (0 where the ray meets nothing on the screen), w the metres it went.
-float4 MarchHit(float3 p, float3 r)
+// xy the place on the screen, z how much of what is there to take (0 where the ray meets nothing on the screen), w the metres it went. The walk takes
+// `steps` steps, each `grow` times the one before.
+float4 MarchHit(float3 p, float3 r, int steps, float grow)
 {
     if (r.y <= 0.0)
     {
@@ -25,7 +26,7 @@ float4 MarchHit(float3 p, float3 r)
     float stepLength = SSR_FIRST;
     float hidden = 0.0; // the metres walked since then behind something nearer ...
     float cover = 0.0;  // ... and the depth of that thing
-    for (int i = 0; i < SSR_STEPS; ++i)
+    for (int i = 0; i < steps; ++i)
     {
         q += r * stepLength;
         const float4 clip = mul(float4(q, 1.0), viewProjection);
@@ -43,7 +44,7 @@ float4 MarchHit(float3 p, float3 r)
         // where the picture holds nothing (its depth the far plane) no ray meets a thing: read back, that depth comes out a hair under
         // SSR_FAR, and rays just short of the far plane "met" the open sky there, a row of dark dashes across the far sea
         const bool something = front < SSR_FAR * 0.999;
-        const float late = smoothstep(0.75, 1.0, (float)i / (float)SSR_STEPS); // the last steps fade: no hard end of the reach
+        const float late = smoothstep(0.75, 1.0, (float)i / (float)steps); // the last steps fade: no hard end of the reach
         if (something && behind > 0.0 && behind < SsrThickness(stepLength) + hidden)
         {
             // in: halve between the last point in front and this one to find where it went in
@@ -94,7 +95,7 @@ float4 MarchHit(float3 p, float3 r)
             before = q;
             hidden = 0.0;
         }
-        stepLength *= SSR_GROW;
+        stepLength *= grow;
     }
     return float4(0.0, 0.0, 0.0, 0.0);
 }
@@ -102,7 +103,7 @@ float4 MarchHit(float3 p, float3 r)
 // What of the picture that ray meets: rgb the colour of the picture there (already finished: exposed, in its air), a how much of it to take.
 float4 MarchReflection(float3 p, float3 r)
 {
-    const float4 hit = MarchHit(p, r);
+    const float4 hit = MarchHit(p, r, SSR_STEPS, SSR_GROW);
     return hit.z > 0.0 ? float4(sceneColour.SampleLevel(sceneSampler, hit.xy, 0.0).rgb, hit.z) : float4(0.0, 0.0, 0.0, 0.0);
 }
 

@@ -87,7 +87,7 @@ float4 PSWetGround(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Ta
     for (int ray = 0; ray < 3; ++ray)
     {
         const float2 tilt = float2(-away.y, away.x) * sideways + away * (along + WET_ROUGH * (float)(ray - 1));
-        const float4 hit = MarchHit(p, reflect(-v, normalize(float3(tilt.x, 1.0, tilt.y))));
+        const float4 hit = MarchHit(p, reflect(-v, normalize(float3(tilt.x, 1.0, tilt.y))), WET_STEPS, WET_GROW);
         const float kept = hit.z * smoothstep(0.0, WET_TOP, hit.y);
         if (kept > 0.0)
         {

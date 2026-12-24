@@ -347,7 +347,7 @@ What of the town stands behind it is laid over it by a pass of its own (Wet grou
 In the storm night the houses, the church's lit windows and the torch lie on the wet ground.
 The pass is one triangle over the picture after everything opaque, reading the copies made for the water; it runs only in a set with rain and is timed as `water`.
 For each pixel the place comes back from the depth, and the normal from the places of the pixels beside it.
-Level ground sends three rays through the copy, by the walk of the water (`MarchHit`), tilted a little apart, and mixes what they meet by the film's own mirror (`RainFilmMirror`); a miss keeps the sky that the film shows.
+Level ground sends three rays through the copy, by the walk of the water (`MarchHit`) in 36 steps in place of its 56 (`WET_STEPS`: 0.2 to 0.3 ms less; the image is drawn out, so the coarser steps do not show; with 28, small pale holes did), tilted a little apart, and mixes what they meet by the film's own mirror (`RainFilmMirror`); a miss keeps the sky that the film shows.
 Around each hit the picture is averaged up and down over the lobe of the wet grain (`WetSpread`): nothing at the foot of a wall, long for what stands far behind the ground.
 The image is strong in puddles and weak on the stone between them (`WetPuddle`).
 The patterns are fixed in the world and fade where a pixel grows coarser than they are (`WetDetail`), so they hold still under a walking eye; toward the top of the screen the image fades, since the walls go on past it.

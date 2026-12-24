@@ -2923,16 +2923,23 @@ void TestReflect()
     bool fine = true;
     for (int i = 0; i < SSR_STEPS; ++i)
     {
-        reach += SsrStep(i);
-        thickEnough = thickEnough && SsrThickness(SsrStep(i)) >= SsrStep(i);
+        reach += SsrStep(i, SSR_GROW);
+        thickEnough = thickEnough && SsrThickness(SsrStep(i, SSR_GROW)) >= SsrStep(i, SSR_GROW);
         // what the halvings found is asked more narrowly than a step is, and never under the length of the last of them
-        narrow = narrow && SsrInside(SsrStep(i)) < SsrThickness(SsrStep(i)) && SsrInside(SsrStep(i)) > SsrStep(i) / 32.0f;
+        narrow = narrow && SsrInside(SsrStep(i, SSR_GROW)) < SsrThickness(SsrStep(i, SSR_GROW)) && SsrInside(SsrStep(i, SSR_GROW)) > SsrStep(i, SSR_GROW) / 32.0f;
         // up to 20 m, where the lanterns over the quay's water are, a step is no longer than 2.5 m
-        fine = fine && (reach > 20.0f || SsrStep(i) < 2.5f);
+        fine = fine && (reach > 20.0f || SsrStep(i, SSR_GROW) < 2.5f);
     }
     std::printf("reflect: %d steps from %.2f m reach %.0f m, the last %.1f m long\n", SSR_STEPS,
-                static_cast<double>(SsrStep(0)), static_cast<double>(reach), static_cast<double>(SsrStep(SSR_STEPS - 1)));
-    CHECK(SsrStep(0) <= 0.2f && reach > 0.5f * dl::kFarPlane && thickEnough && narrow && fine);
+                static_cast<double>(SsrStep(0, SSR_GROW)), static_cast<double>(reach), static_cast<double>(SsrStep(SSR_STEPS - 1, SSR_GROW)));
+    CHECK(SsrStep(0, SSR_GROW) <= 0.2f && reach > 0.5f * dl::kFarPlane && thickEnough && narrow && fine);
+    // the walk from the wet ground: fewer steps, past the whole of the ground that has an image (wetground.hlsli WET_FAR, 90 m)
+    float wetReach = 0.0f;
+    for (int i = 0; i < WET_STEPS; ++i)
+    {
+        wetReach += SsrStep(i, WET_GROW);
+    }
+    CHECK(WET_STEPS < SSR_STEPS && wetReach > 90.0f && wetReach < reach);
     // the edge of the screen: nothing there, all of it inside
     CHECK(SsrEdgeFade(0.0f, 0.5f) == 0.0f && SsrEdgeFade(0.5f, 1.0f) == 0.0f && SsrEdgeFade(0.5f, 0.5f) == 1.0f);
     CHECK(SsrEdgeFade(0.05f, 0.5f) > 0.0f && SsrEdgeFade(0.05f, 0.5f) < 1.0f);
