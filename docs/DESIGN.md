@@ -1279,8 +1279,8 @@ The body's numbers are in `config/default.ini`; how far a run off an edge carrie
 
 Performance, on the author's computer (a laptop with an RTX 5060) at 1920×1080: the GPU takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo, which gives about 60 fps on a mid-range desktop card.
 `tools/perf.ps1` measures a few fixed views at 1920×1080 in each of the four lightings and in the step into a photo, and says each time within the budget or over it.
-A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass; screen-space reflections and depth of field go too once they are built. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of ten views fell from 5.3 to 3.5 ms (2026-12-25, `tools/perf.ps1 -Only lighthouse,olive`).
-Today a frame takes 2.5 to 4.4 ms at 1920×1080 (noon the least, the evening and the storm night the most), and 4.9 to 6.1 ms in the step into a photo.
+A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass. The reflections on wet ground are still drawn at low quality; they are to go too, and depth of field once it is built. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of ten views fell from 5.3 to 3.5 ms (2026-12-25, `tools/perf.ps1 -Only lighthouse,olive`).
+On 2026-12-25 all 20 measured views were within the budget; the slowest took 4.97 ms.
 
 ## 12. Order of work
 
@@ -1297,10 +1297,9 @@ The world and the rendering:
 - Lighting: one `LightingSet` struct, four sets (6.4). Every value is in `config/default.ini` under `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]`, reloaded live with F5 and tuned by eye.
 - The values of the evening and of the storm night sat in three places (a record of the town file, two keys for each number in `[lighting]`, a function of the style); they are merged into the sets, and `MakeFrame` looks up the current set in place of a test of the moment.
 - Rejected: the lighting in the map data, because each change would rebuild the 39 MB town file and could not be reloaded live.
-- The picture: HDR exists ([Architecture](ARCHITECTURE.md), Passes over the picture). The picture and its depth have 4 samples a pixel and the town's cut-out materials use alpha-to-coverage (Samples); SMAA 1x runs over the graded picture before the overlay (The last pass); the traveller's hair and lashes still clip.
-- The core adds 4×MSAA: the picture and depth multisampled, resolved before the copy for the water's reflection and before post-processing (depth takes the nearest sample). Cut-out materials use alpha-to-coverage: the town's now, VRoid's hair and lashes still to come.
+- The picture: HDR exists ([Architecture](ARCHITECTURE.md), Passes over the picture). The picture and its depth have 4 samples a pixel and the town's cut-out materials use alpha-to-coverage (Samples), and so do the hair and the clothes cut out by their alpha, while the lashes and the brows blend. The multisampled picture is resolved before the copy for the water's reflection and before post-processing (depth takes the nearest sample). SMAA 1x runs over the graded picture before the overlay (The last pass).
 - Screen-space reflections on wet ground (built): a pass after the opaque one reuses the water's walk and takes the place and the normal from the depth; the houses, the torch and the church's windows are mirrored in puddles and paving on the storm night (ARCHITECTURE, Wet ground).
-- The full version also adds stylised PBR highlights (on wet stone, glass and metal only: GGX with a roughness for each material, quantised to a hard edge), a filmic tone curve (of the AgX kind) and auto exposure (entering the church or the darkroom).
+- Not built, of the full version: stylised PBR highlights (on wet stone, glass and metal only: GGX with a roughness for each material, quantised to a hard edge), a filmic tone curve (of the AgX kind) and auto exposure (entering the church or the darkroom).
 - Rejected: the whole scene in PBR, because the picture would turn realistic and part from the target picture and from the toon-shaded characters.
 - Stepping into a photo keeps the composite of the ripple (two full renders of the scene and a mask), each side with its own lighting and prop batch.
 - Live photos: an offscreen target of 512², with its own copy for reflections, drawn by the passes of the frame with the lighting of the photo's moment and the current prop state, then a shader that grades it as an instant photo (`render/ModelsPhoto.cpp`, `render/PhotoTargets.h`, `shaders/photo.hlsl`; the look in `[photo]`). The people of the moment are in it, Nagi and Sora are not. Rejected: pictures made beforehand, which a change of the island, of the light or of the aerial made wrong.
@@ -1313,7 +1312,7 @@ The logic and the data:
 - `Day` holds all progress in one struct: the flags (each thread, each favour), the known facts, whom she talked with in which moment, the photos entered, the things moved (the cart, where the bunting line is tied). The props shown, the conditions of talk, the list, help (10.9) and the ending ask only `Day`.
 - The rules of the day (3.14) keep `Ledger`'s engine: a rule is a row of a thing, the place facts it needs, the place facts it excludes, and a result; the first matching row applies, and no history is stored.
 - The table's content is replaced: things (a light thing, the bunting line, the timber prop, the block, the cart, a candle, a lamp under glass, paper, a person), place facts (open sky, under the eaves, below the tide line, the aerial's line), results (blown away, flooded, broken, standing, out, lit, received, noise).
-- The table moves from C++ literals into `tools/map/island/rules.py` and is baked into the town file, so C++ and Python read one copy; the Python tests stop reading `Ledger.h` with regular expressions. `tests/test_ledger.cpp` is rewritten for the new table.
+- The table moves from C++ literals into `tools/map/island/rules.py` and is baked into the town file, so C++ and Python read one copy. `tests/test_ledger.cpp` holds the table.
 - Talk data (3.11): `data/talk.tsv`, one row for each line (its columns and conditions: `scene/Talk.h`), the people who speak in `data/people.tsv`, read by the game at run time and again with F5. Checks: every name in a condition exists, and every character is baked into the glyph atlas. The subtitle and its portrait card: `render/Subtitle.h`; who has a portrait, by face: `data/portraits.tsv`.
 - Rejected: talk in the map data, because one changed line would rebuild the 39 MB town file.
 - Saving (4): `Day` written as text of `key = value` with a version number, read back with the existing INI reader (`core/Config`), kept under `%LOCALAPPDATA%`. The chapter menu is a few preset `Day`s in the data.
@@ -1325,39 +1324,25 @@ The logic and the data:
 The checks and the tests:
 
 - The map's checks and the route solver: 7.10.
-- `test_layer_guard` and `test_lantern` are deleted; `test_ripple`, `test_ledger` and `test_route` are rewritten for the new design; the other tests move from the two layers to prop states.
 - Rejected: the route solver dropped for a plain check of connection, because the game would lose the test that proves it can be finished.
 
 The order and the structure:
 
-- Delete first, then build. The known items below are removed first, one commit at a time, with the tests green after each; for a while the game is one island in the evening light, without switching. Then the four states, the photos, `Day` and the rest are added.
+- The old was deleted first, one commit at a time with the tests green after each, then the four states, the photos, `Day` and the rest were built.
 - Rejected: deleting while building, because two systems would be kept up at once, the tests would double, and remnants would be left behind.
-- One class for each system: `Day`, talk, the table of beats, sound and the photo renderer are each a class with its own tests. `TownSession` (about 70 members today) only wires them together, and it shrinks as the old goes.
+- One class for each system: `Day`, talk, the table of beats, sound and the photo renderer are each a class with its own tests. `TownSession` only wires them together.
 - Rejected: splitting `TownSession` before the work starts, because it costs 1 day more.
 
-The known items to delete, each with its code, data, checks and words:
-
-- The static batch of the storm night alone (about 670,000 triangles), and the models and materials that only it had.
-- The table of twelve years.
-- The lantern: `LanternClip`, `lanternMode`, the sphere of `Moments::PushOut`, the lantern as the device of the switch.
-- The map view's two pages, before and after the storm, and its view of the differences.
-- The map's fog (`MapMemory`'s walked cells), the reveal by overlooks, and the marker posts in the world (10.4).
-- The drawing of the lantern compass (`Flame`, `Guidance::AddDraw`) and the little gold squares on handles (`Things`) (10.5, 10.9).
-- Q1: the winch of the lock, the Alba, the crew list, the carved bollard, Mira's letter. The stone of the lock stays as scenery.
-- The stations P1 to P3 on the quay, and the jumping platform of T2.
-- Q3: the bell rope and the festival's steps where the rope was borrowed. The bell tower rings once, at noon only.
-- The entrances and the contents of the sea caves, the crypt and the east shore.
-- The old rules of the art: the pull of hues (the pull of `palette.py`), the pink-magenta light over everything, tinted blacks, the sky always as the brightest large surface, thick fog, a medium glow, a thin warm rim on clouds (except at sunset), the sea's white wave lines, the four rings of light round lamps (`lamp_rings`).
-- The generated townspeople (`art/people/`), once the VRoid crowd exists.
+Of the known items to delete one is left: the look test of generated townspeople (`art/people/`), whose place the VRoid crowd has taken.
 
 Kept from the old Q2: the stall stair, the mason, the block and the crate of apples.
 
 ### 12.2 Schedule
 
-Delete first, then build (12.1); art first (8.7); then one playable vertical slice before the rest; at any time there is a version that can be handed in.
+The old deleted first (12.1); art first (8.7); then one playable vertical slice before the rest; at any time there is a version that can be handed in.
 The days are the core's (8.7).
 
-| Dates | Phase | Content | Days |
+| Dates (plan of 2026-12-17) | Phase | Content | Days |
 |---|---|---|---|
 | 12/17 to 12/18 | Docs | `docs/DESIGN.md` rewritten in English, reviewed; the repository's docs replaced | 2 |
 | 12/19 to 12/28 | Delete the old, one world | the known items of 12.1 removed; the base and four small batches; `LightingSet` with four sets; 4×MSAA; `checks.py`; tests moved to prop states; `perf.ps1` by state | 9.25 |
@@ -1371,8 +1356,9 @@ The days are the core's (8.7).
 | 2/27 | Checkpoint 4 | playable from the title to the ending | |
 | 2/28 to 3/2 | Polish, hand in | | 2.5 |
 
-On the estimate the plan reaches 2 March, about 11.5 days after 18 February.
-No content is cut; the real pace has to catch up.
+The work runs ahead of the table: on 2026-12-25 the game is played from the title to the ending (checkpoint 4), with the three threads and all the figures. What the core still lacks is listed in 8.7.
+On the estimate of 2026-12-17 the plan reached 2 March, about 11.5 days after 18 February.
+No content is cut.
 A reckoning each Sunday compares what is done with the table, and when behind, items move in the order of 8.7.
 After 18 February the work follows the order of the full version in 8.7.
 
