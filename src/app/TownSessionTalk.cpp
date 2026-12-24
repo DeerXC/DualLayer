@@ -10,7 +10,10 @@
 #include "scene/TownEffects.h"
 #include "scene/TownPlayer.h"
 
+#include <algorithm>
 #include <cmath>
+#include <utility>
+#include <vector>
 
 namespace dl
 {
@@ -104,19 +107,19 @@ void TownSession::TalkToPeople(Frame& frame)
 void TownSession::StepAside(const Frame& frame)
 {
     constexpr float kBeside = 0.70f;    // UNITS: radians (40 degrees) off the line between the two. TUNE: under 0.45 she hides the other
-    constexpr float kProfile = 1.20f;   // UNITS: radians (70 degrees): the two from the side, where a wall leaves no room for kBeside
+    constexpr float kTurns[] = {0.0f, 0.30f, 0.60f, 0.87f}; // UNITS: radians past kBeside, to 90 degrees: the two from the side
     constexpr float kHeadHigh = 1.4f;   // UNITS: metres over the feet: what must be seen of each, sitting or standing
-    constexpr float kLeastRoom = 2.0f;  // UNITS: metres the camera needs behind the middle of the two
+    constexpr float kRooms[] = {2.0f, 1.4f}; // UNITS: metres the camera needs behind the middle of the two; the second one, tight, before a back
     const Vec3 her = m_player.Feet();
     const Vec3 at = m_talk.At();
     const Vec3 middle{0.5f * (her.x + at.x), her.y + kHeadHigh, 0.5f * (her.z + at.z)};
     const float line = std::atan2(at.x - her.x, at.z - her.z);
-    const auto sees = [&](float yaw)
+    const auto sees = [&](float yaw, float least)
     {
         const Vec3 forward = follow::Forward(yaw, m_camera.Pitch());
         const float room = town::CameraClearDistance(m_moments, middle, forward, m_viewDistance, frame.solidState, frame.solidState);
         const Vec3 eye = town::Along(middle, forward, -room);
-        bool open = room > kLeastRoom;
+        bool open = room > least;
         for (const Vec3& feet : {her, at})
         {
             const Vec3 way{feet.x - eye.x, feet.y + kHeadHigh - eye.y, feet.z - eye.z};
@@ -129,19 +132,23 @@ void TownSession::StepAside(const Frame& frame)
         }
         return open;
     };
-    // beside them on this side, on the other one, then from the side; behind the other's back, who then speaks unseen, comes last
     const float here = follow::BesideYaw(m_camera.Yaw(), line, kBeside);
     const int side = std::remainder(here - line, 6.2831853f) < 0.0f ? -1 : 1;
-    const float behind = line + 3.1415927f;
-    m_asideYaw = here;
-    for (const float yaw : {here, line + side * kBeside, line - side * kBeside, line + side * kProfile, line - side * kProfile, behind - side * kBeside, behind + side * kBeside})
+    // From the least turn to the greatest, on this side and on the other. Behind the other's back, who then speaks unseen, comes last.
+    std::vector<std::pair<float, float>> views{{here, kRooms[0]}}; // the yaw and the room it needs; first the view as it is
+    for (const float room : kRooms)
     {
-        if (sees(yaw))
+        for (const float turn : kTurns)
         {
-            m_asideYaw = yaw;
-            break;
+            views.push_back({line + side * (kBeside + turn), room});
+            views.push_back({line - side * (kBeside + turn), room});
         }
     }
+    const float behind = line + 3.1415927f;
+    views.push_back({behind - side * kBeside, kRooms[0]});
+    views.push_back({behind + side * kBeside, kRooms[0]});
+    const auto found = std::find_if(views.begin(), views.end(), [&](const std::pair<float, float>& v) { return sees(v.first, v.second); });
+    m_asideYaw = found != views.end() ? found->first : here;
     m_aside = true;
 }
 
