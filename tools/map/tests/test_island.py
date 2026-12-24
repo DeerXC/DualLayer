@@ -18,7 +18,7 @@ import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beds, church, edges, houses, lighthouse, planting, scenes, tubs  # noqa: E402
+from island.parts import beds, church, edges, houses, lighthouse, planting, scenes, stage, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -161,7 +161,7 @@ class IslandTest(unittest.TestCase):
         mark on a wall, whose prompt showed all the same."""
         shapes = plants.prototypes()
         grown = []
-        for p in planting.flowers(town.art_marks()):
+        for p in planting.flowers(town.art_marks()) + planting.borders(self.t, self.blds) + planting.falls(self.t):
             v, tri, _solid = shapes["%s_%d" % (p.kind, p.shape + 1)]
             c, s = math.cos(p.yaw), math.sin(p.yaw)
             grown.append((v[tri, :3] * p.size) @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + (p.x, p.y, p.z))
@@ -172,6 +172,38 @@ class IslandTest(unittest.TestCase):
                 at, reach = np.array([c[0], c[2], c[1]]), np.array([r, r, half[1]]) + 0.15
                 over = ((tri.min(axis=1) < at + reach) & (tri.max(axis=1) > at - reach)).all(axis=1)
                 self.assertFalse(over.any(), name)
+
+    def test_the_borders_run_along_the_foot_of_things(self):
+        """Each border of low plants (land.FLOWERS borders) has a row of them, on the ground under their feet, none in a way, a house or at a find; and the rows are the same each time."""
+        b, grown = land.FLOWERS["borders"], planting.borders(self.t, self.blds)
+        self.assertEqual(grown, planting.borders(self.t, self.blds))
+        ways = planting.ways_of(self.t)
+        for row in b["lines"]:
+            self.assertGreaterEqual(sum(p.key.startswith("border %s " % row["name"]) for p in grown), 2, row["name"])
+        for p in grown:
+            at = Point(p.x, p.y)
+            self.assertFalse(ways.contains(at) or any(h["poly"].contains(at) for h in self.blds), p)
+            self.assertGreaterEqual(min(math.hypot(p.x - f.xy[0], p.y - f.xy[1]) for f in self.t["finds"]), b["find"] - 0.01, p)
+            self.assertLessEqual(p.z, terrain.surface(self.t["Hc"], p.x, p.y) + 0.001, p)
+
+    def test_what_falls_over_a_wall_hangs_free(self):
+        """What hangs over the walls of the terraces (land.FLOWERS falls) has its foot on the edge of a wall, ends over the lower tread, stays out of the ways, and is seen from one."""
+        f, grown = land.FLOWERS["falls"], planting.falls(self.t)
+        ways = planting.ways_of(self.t)
+        self.assertTrue(20 <= len(grown) <= 90, len(grown))
+        tops = [(q, top) for _name, q, _n, top, _high in planting.edges_of_walls(self.t)]
+        for p in grown:
+            self.assertTrue(any((np.hypot(*(q - (p.x, p.y)).T) + np.abs(top - p.z) < 0.01).any() for q, top in tops), p)
+            out = (math.sin(p.yaw), -math.cos(p.yaw))                  # the way it faces: its own -y turned by its yaw
+            lower = terrain.surface(self.t["Hc"], p.x + 0.45 * out[0], p.y + 0.45 * out[1])
+            self.assertGreater(p.z + land.FLOWERS["kinds"][p.kind]["base"] * p.size, lower - 0.1, p)
+            self.assertTrue(f["clear"] < ways.distance(Point(p.x + 0.3 * out[0], p.y + 0.3 * out[1])) < f["way"], p)
+
+    def test_the_stage_takes_its_flowers_with_it(self):
+        """The geraniums of the stage stand on the earth of its tubs and are gone in the storm night, which broke it."""
+        pots = planting.stage_pots(stage.flower_places())
+        self.assertTrue(len(pots) == 2 and all(p.intact and p.kind == "geranium" for p in pots))
+        self.assertTrue(all(abs(p.x - spec.STAGE["c"][0]) < stage.HALF_U and abs(p.y - spec.STAGE["c"][1]) < stage.HALF_V for p in pots))
 
     def test_trees_and_stones_stand_on_the_ground_under_all_of_their_foot(self):
         """No plant, boulder or stone of a path hangs over its low side or stands on ground steeper than land.STEEP; every plant by hand found its place."""

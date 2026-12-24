@@ -54,4 +54,4 @@ def plants_of(out, mats, plants):
     coloured = [p for p in plants if kinds[p.kind].get("petals")]
     petals = dict(zip(map(id, coloured), mats.many([M.ROLE_ID["flower"]] * len(coloured), [kinds[p.kind]["petals"][p.petals] for p in coloured], step=1.0 / 255))) if coloured else {}
     for p, green in zip(plants, greens):
-        out.plants.append((index[p.kind, p.shape], dlt.ALL_STATES, int(green), int(petals.get(id(p), green)), (p.x, p.z, p.y), -p.yaw, p.size))
+        out.plants.append((index[p.kind, p.shape], dlt.INTACT if p.intact else dlt.ALL_STATES, int(green), int(petals.get(id(p), green)), (p.x, p.z, p.y), -p.yaw, p.size))

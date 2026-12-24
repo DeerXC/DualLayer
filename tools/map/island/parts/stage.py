@@ -158,20 +158,18 @@ def microphone(m):
         bar(m, (u, v + 0.09, DECK + 1.27), (u, v + 0.15, DECK + 1.31), 0.028, tone(IRON, 2.6), 0.022, n=10)
 
 
-def flower_tubs(m, rng):
-    """A tub of flowers on each front corner of the deck."""
-    for side in (-1, 1):
-        u, v = side * (HALF_U - 0.42), -HALF_V + 0.24
-        x, y, z = on_stage(u, v, DECK)
+def flower_places():
+    """Where the geraniums stand in their tubs on the front corners of the deck: the earth in each, (x, y, z)."""
+    return [on_stage(side * (HALF_U - 0.42), -HALF_V + 0.24, DECK + 0.19) for side in (-1, 1)]
+
+
+def flower_tubs(m):
+    """A tub on each front corner of the deck; the geraniums in them are plants of the game (planting.stage_pots). Rejected: balls for leaves and flowers, which read as polygons from the deck."""
+    for x, y, z in flower_places():
         with m.part("wood", False):
-            m.cyl((x, y), 0.13, 0.16, z, z + 0.20, tone(POST, 0.9), n=12)
-        with m.part("foliage", False):
-            m.blob(np.array([x, y, z + 0.25]), 0.17, 0.6, (0.40, 0.56, 0.30), rng)
-        with m.part("flower", False):
-            for k in range(9):
-                t = 2.4 * k
-                r = 0.05 + 0.012 * k
-                m.blob(np.array([x + r * math.cos(t), y + r * math.sin(t), z + 0.36 - 0.35 * r]), 0.035, 0.8, ((0.92, 0.34, 0.28), (0.97, 0.93, 0.85), (0.95, 0.74, 0.28))[k % 3], rng)
+            m.cyl((x, y), 0.13, 0.16, z - 0.19, z + 0.01, tone(POST, 0.9), n=16)
+        with m.part("stone", False):
+            m.cyl((x, y), 0.14, 0.14, z, z + 0.014, (0.33, 0.27, 0.21), n=16)
 
 
 def whole(m):
@@ -204,7 +202,7 @@ def whole(m):
     horn(m, -u, -v - 0.02, high + 0.16, math.radians(-115.0))
     horn(m, u, -v - 0.02, high + 0.16, math.radians(-65.0))
     microphone(m)
-    flower_tubs(m, np.random.default_rng(S["seed"]))
+    flower_tubs(m)
     with m.collider(), m.part("wood", True):
         timber(m, 0.0, 0.0, 0.5 * DECK - 0.1, (2 * HALF_U, 2 * HALF_V, DECK + 0.2), POST)
         tread, wide, middle = S["steps"]

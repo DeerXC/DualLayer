@@ -46,7 +46,11 @@ CARDS = dict(pine=dict(card=0.90, cover=3.4, tilt=(15, 50), up=False),
              geraniums=dict(card=0.24, cover=2.8, tilt=(12, 50), up=False, leaves="geranium", petals="umbels"),
              geranium=dict(card=0.24, cover=2.8, tilt=(12, 50), up=False, leaves="geranium", petals="umbels"),
              ivy=dict(card=0.27, cover=2.8, tilt=(8, 32), up=False, leaves="ivy"),
-             ivyfall=dict(card=0.22, cover=3.0, tilt=(8, 32), up=False, leaves="ivy"))
+             ivyfall=dict(card=0.22, cover=3.0, tilt=(8, 32), up=False, leaves="ivy"),
+             creeper=dict(card=0.30, cover=2.6, tilt=(6, 26), up=False, leaves="ivy"),
+             curtain=dict(card=0.24, head=0.14, cover=3.0, tilt=(8, 36), up=False, leaves="shrub", petals="umbels"),
+             spires=dict(card=0.24, head=0.11, cover=3.2, tilt=(8, 30), up=True, leaves="cypress", petals="umbels"),
+             carpet=dict(card=0.22, head=0.13, cover=2.8, tilt=(12, 50), up=False, leaves="shrub", petals="umbels"))
 ROUND = dict(pine=0.5, olive=0.5, cypress=0.95, shrub=0.5)                                    # how much of a normal is the whole crown's, the rest the mass's: the crown reads as one before its masses do
 UNEVEN = 0.22                                  # each card's normals lean this much their own way, so the edge of the light runs along leaves
 SHADE = (0.45, 1.0)                            # the sky seen at the underside of a mass low in the crown, and on top
@@ -125,12 +129,13 @@ class Part:
 
 class Crown(NamedTuple):
     """What the core and the cards of a crown ask of it: `light` (a point, its mass) its normal and the sky it sees there, `flowers` whether the point is in a patch of flowers, `fits`
-    where a card may have its middle."""
+    where a card may have its middle, `airy` how many of its last masses are heads of flowers: cards alone, without a core, so that they stay light and the green shows between them."""
     centres: np.ndarray
     radii: np.ndarray
     light: Callable
     flowers: Callable = lambda q: False
     fits: Callable = lambda q: True
+    airy: int = 0
 
 
 def tree(kind, centres, radii, crown):
@@ -167,7 +172,7 @@ def core(part, crown):
         balls.append([[np.array(v.co) for v in f.verts] for f in bm.faces])
         bm.free()
     centres, radii = crown.centres, crown.radii
-    for k, (c, r) in enumerate(zip(centres, radii)):
+    for k, (c, r) in enumerate(zip(centres[:len(centres) - crown.airy], radii)):
         for f in balls[int(max(r) > SMALL)]:
             corners = [c + CORE * r * v for v in f]
             if all(inside(q, centres, radii, k, CORE * 0.97) for q in corners):
@@ -181,18 +186,21 @@ def core(part, crown):
 def cards(part, look, crown, rng):
     """The cards of leaves: spread evenly over each mass (the golden angle), none where the mass lies in another, each a square that leans off the surface."""
     centres, radii = crown.centres, crown.radii
+    leafy, leafy_radii = centres[:len(centres) - crown.airy], radii[:len(centres) - crown.airy]
     storm = np.random.default_rng(len(centres))                                  # its own draws, so the storm does not move a card
     for k, (c, r) in enumerate(zip(centres, radii)):
         area = 4 * math.pi * (((r[0] * r[1]) ** 1.6 + 2 * (r[0] * r[2]) ** 1.6) / 3) ** (1 / 1.6)       # of an ellipsoid (Thomsen)
-        n = int(round(look["cover"] * area / look["card"] ** 2))
+        head = k >= len(centres) - crown.airy                                    # a small head of flowers: three or four small cards
+        side = look["head"] if head else look["card"]
+        n = max(3, int(round(look["cover"] * area / side ** 2))) if head else int(round(look["cover"] * area / side ** 2))
         for i in range(n):
             z = 1.0 - 2.0 * (i + 0.5) / n
             a = i * math.pi * (3.0 - math.sqrt(5.0)) + rng.uniform(-0.3, 0.3)
             way = np.array([math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a), z])
             at = c + 0.93 * r * way
-            if inside(at, centres, radii, k, 0.9) or not crown.fits(at):
+            if (not head and inside(at, leafy, leafy_radii, k, 0.9)) or not crown.fits(at):
                 continue
-            flower = crown.flowers(at)
+            flower = head or crown.flowers(at)
             column, row = TILES[look["petals"] if flower else look["leaves"]]
             u0, u1 = TILE * column + INSET, TILE * (column + 1) - INSET
             v0, v1 = 1.0 - TILE * (row + 1) + INSET, 1.0 - TILE * row - INSET    # Blender's v goes up, the picture's down (the exporter turns it round)
@@ -208,7 +216,7 @@ def cards(part, look, crown, rng):
             lean = math.radians(rng.uniform(*look["tilt"])) * (1 if look["up"] or rng.random() < 0.5 else -1)
             up = up * math.cos(lean) + face * math.sin(lean)                    # the card turned about its own foot: its top stands off the mass
             own = UNEVEN * rng.normal(size=3)
-            half = 0.5 * look["card"] * rng.uniform(0.85, 1.15)
+            half = 0.5 * side * rng.uniform(0.85, 1.15)
             corners = [(at - half * across - half * up, (u0, v0)), (at + half * across - half * up, (u1, v0)),
                        (at + half * across + half * up, (u1, v1)), (at - half * across + half * up, (u0, v1))]
             for j in (0, 1, 2, 0, 2, 3):
@@ -256,10 +264,10 @@ def trunk(part, kind, centres, crown, rng):
 
 
 # ------------------------------------------------------------------------------------------------------- the flowers and the climbers (land.FLOWERS): a wall is y = 0, out is -y
-def against(masses, patches=(), wall=True, out=0.30):
-    """The Crown of masses against a wall or over a box: rows (x, y, z, radius along the wall, out of it, up). `patches`: (x, y, z, radius) of the flowers. Its normals are the masses'
+def against(masses, patches=(), wall=True, out=0.30, airy=()):
+    """The Crown of masses against a wall or over a box: rows (x, y, z, radius along the wall, out of it, up). `patches`: (x, y, z, radius) of the flowers, `airy`: more masses that are heads of flowers. Its normals are the masses'
     turned by `out` toward the open, so a climber takes the light of its wall with a few lumps; the sky it sees falls toward the wall and under a mass."""
-    m = np.array(masses, float)
+    m = np.array([*masses, *airy], float)
     centres, radii = m[:, :3], m[:, 3:]
     f = np.array(patches, float).reshape(-1, 4)
     open_way = np.array([0.0, -0.85, 0.53]) if wall else np.array([0.0, 0.0, 1.0])
@@ -271,7 +279,7 @@ def against(masses, patches=(), wall=True, out=0.30):
         return n, SHADE[0] + (SHADE[1] - SHADE[0]) * min(max(0.35 + 0.65 * in_mass, 0.0), 1.0)
 
     return Crown(centres, radii, light, lambda q: bool((((f[:, :3] - q) ** 2).sum(axis=1) < f[:, 3] ** 2).any()),
-                 (lambda q: q[1] < -0.02) if wall else (lambda q: True))
+                 (lambda q: q[1] < -0.02) if wall else (lambda q: True), len(airy))
 
 
 def on_top(masses, picks, share, rng):
@@ -346,7 +354,88 @@ def ivyfall(wood, rng):
     return against(masses, out=0.45)
 
 
-CLIMBERS = dict(bougainvillea=bougainvillea, crest=crest, geraniums=geraniums, geranium=geranium, ivy=ivy, ivyfall=ivyfall)
+def creeper(wood, rng):
+    """A tall climber on a blank wall: from a broad foot six fingers of leaves fan out flat over it, each on its own stem and of its own height, with the wall between them. The stems go on under the foot, since the
+    ground at a wall falls beside a stair. Rejected: a few
+    round masses on two stems, and one closed sheet; both read as a small tree before the wall."""
+    s, turn = rng.choice((-1.0, 1.0)), rng.uniform(0.0, 6.0)
+    masses = [(s * x, -0.09, z, 0.24, 0.10, r) for x, z, r in ((-0.85, 0.16, 0.18), (-0.52, 0.26, 0.26), (-0.18, 0.32, 0.30), (0.18, 0.30, 0.28), (0.54, 0.24, 0.24), (0.88, 0.14, 0.17))]
+    #         where a finger leaves the foot, how far out it goes, its height, half its width
+    for k, (x, away, top, wide) in enumerate(((-0.60, -1.10, 2.15, 0.23), (-0.36, -0.66, 3.55, 0.27), (-0.10, -0.12, 2.75, 0.22), (0.14, 0.34, 4.20, 0.29), (0.38, 0.86, 3.25, 0.25), (0.62, 1.02, 1.80, 0.21))):
+        top *= rng.uniform(0.93, 1.03)
+
+        def on(f):
+            """The place at the part f of the finger: it goes out faster near its tip, in a slow bend."""
+            return s * (x + away * f ** 1.5 + 0.09 * math.sin(5.0 * f + turn + 2.0 * k)), 0.3 + (top - 0.3) * f
+
+        n = int(round(top / 0.24))
+        for j in range(n):
+            f = (j + 0.5) / n
+            r = wide * (0.62 + 0.55 * math.sin(math.pi * min(1.25 * f, 1.0)) - 0.42 * f ** 2) * rng.uniform(0.82, 1.12)
+            px, pz = on(f)
+            masses.append((px + rng.uniform(-0.04, 0.04), -0.05 - 0.10 * r, pz, r, 0.07, 0.19 if r > 0.13 else 0.16))
+            if j % 3 == k % 3 and 0.3 < f < 0.9:                                  # a side shoot, so no finger has an even edge
+                way = rng.choice((-1.0, 1.0))
+                masses.append((px + way * (r + 0.09), -0.05, pz + 0.10, 0.12, 0.055, 0.10))
+        limb(wood, [(*on(f)[:1], -0.045, on(f)[1] - (1.7 if f == 0.0 else 0.0)) for f in (0.0, 0.25, 0.5, 0.75, 0.95)], [0.042, 0.034, 0.028, 0.022, 0.012], sides=5)
+    return against(masses, out=0.72)
+
+
+def florets(masses, on, count, size, rng, out=(0.0, -0.75, 0.55)):
+    """Small heads of flowers over the masses `on`: `count` on each, spread over the side that looks `out`, with leaves between them."""
+    way, more = np.array(out) / np.linalg.norm(out), []
+    for k in on:
+        x, y, z, *r = masses[k]
+        for i in range(count):
+            d = way + 0.75 * rng.normal(size=3)
+            q = np.array((x, y, z)) + 1.02 * np.array(r) * d / np.linalg.norm(d)
+            f = size * rng.uniform(0.75, 1.2)
+            more.append((*q, f, f, 0.85 * f))
+    return more
+
+
+def curtain(wood, rng):
+    """What falls over the top of a wall: a low head along the edge and strands of unequal length down the face, the longest off the middle, with small heads of flowers near the edge."""
+    s = rng.choice((-1.0, 1.0))
+    masses = [(x * s, -0.06 + rng.uniform(-0.03, 0.03), 0.07, 0.24, 0.17, rng.uniform(0.12, 0.17)) for x in (-0.78, -0.42, -0.05, 0.33, 0.70)]
+    heads = len(masses)
+    for x, long in ((-0.88, 0.42), (-0.62, 0.86), (-0.34, 1.22), (-0.06, 0.72), (0.18, 0.98), (0.46, 0.50), (0.72, 0.68), (0.92, 0.28)):
+        long *= rng.uniform(0.85, 1.05)
+        n = max(2, int(round(long / 0.26)))
+        for k in range(n):
+            r = 0.155 - 0.075 * k / n
+            masses.append((s * (x + 0.02 * k), -0.20 + 0.02 * k / n, 0.02 - (k + 0.5) * long / n, r, 0.10 - 0.03 * k / n, 0.66 * long / n))
+    picks = [0, 2, 3] + [k for k in range(heads, len(masses)) if masses[k][2] > -0.6]
+    return against(masses, out=0.40, airy=florets(masses, [picks[i] for i in rng.permutation(len(picks))[:9]], 3, 0.055, rng))
+
+
+def spires(wood, rng):
+    """A tuft with upright spikes of flowers over it: low leaves that stand up, and eleven thin spikes of unequal height, each a column of small heads that ends in a point."""
+    masses = [(0.0, 0.0, 0.17, 0.21, 0.19, 0.19), (0.20, 0.05, 0.12, 0.17, 0.15, 0.15), (-0.19, -0.05, 0.12, 0.17, 0.15, 0.15)]
+    turn, airy = rng.uniform(0, 2 * math.pi), []
+    for k in range(11):
+        a, r = turn + 2.4 * k, 0.03 + 0.028 * k
+        tall = rng.uniform(0.62, 0.88) * (1.0 - 0.022 * k)
+        foot, tip = np.array((0.7 * r * math.cos(a), 0.6 * r * math.sin(a), 0.1)), np.array((1.35 * r * math.cos(a), 1.1 * r * math.sin(a), tall))
+        limb(wood, [foot, 0.5 * (foot + tip), tip], [0.008, 0.007, 0.004], sides=3)
+        for j in range(5):
+            f = 0.46 + 0.125 * j
+            airy.append((*(foot + f * (tip - foot)), 0.040 - 0.006 * j, 0.040 - 0.006 * j, 0.055))
+    return against(masses, wall=False, airy=airy)
+
+
+def carpet(wood, rng):
+    """A mat that spreads over the ground from the foot of a rock: flat masses of unequal size, thin at its rim, small heads of flowers scattered over some of them."""
+    masses = [(0.0, 0.0, 0.10, 0.36, 0.30, 0.17)]
+    turn = rng.uniform(0, 2 * math.pi)
+    for k in range(7):
+        a, r = turn + 2.4 * k, 0.24 + 0.055 * k
+        w = rng.uniform(0.17, 0.27)
+        masses.append((1.1 * r * math.cos(a), 0.72 * r * math.sin(a), 0.05, w, 0.85 * w, rng.uniform(0.08, 0.13)))
+    return against(masses, wall=False, airy=florets(masses, (0, 0, 2, 5, 6), 4, 0.05, rng, out=(0.0, -0.2, 1.0)))
+
+
+CLIMBERS = dict(bougainvillea=bougainvillea, crest=crest, geraniums=geraniums, geranium=geranium, ivy=ivy, ivyfall=ivyfall, creeper=creeper, curtain=curtain, spires=spires, carpet=carpet)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- into Blender, and out

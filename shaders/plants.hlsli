@@ -46,6 +46,9 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
 #define LEAF_SKY 1.0      // leaves that look up catch this much more of the sky: a crown in the shade keeps a lit top
 
+#define LEAF_LOW float3(0.74, 0.70, 0.52) // LINEAR: the leaves of the lower mass of a crown, a part of its green: darker and warmer, so a crown stands on a dark foot before pale stone ...
+#define LEAF_LOW_FROM 0.52 // ... whole where a leaf sees this much of the sky ...
+#define LEAF_LOW_TO 0.80   // ... and gone where it sees this much
 #define LEAF_FAR 0.70     // the side of a crown away from the sun has this part of the sky's light: the sky there is the darker half
 #define LEAF_SIDE 0.42    // the sky over the horizon toward the sun: this part of its colour falls on the side of a crown that faces it ...
 #define LEAF_SIDE_CUT 0.52 // ... from this cosine to that sky
@@ -168,6 +171,7 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
     const float open = OcclusionSteps(input.skyLeaf.x, styleArt.y, styleArt.z, styleArt.w); // the shade in flat steps, as on a wall
     const float wetness = RainWetness(n.y, styleMore.z);
     albedo = RainDarken(albedo, wetness);
+    albedo *= lerp(float3(1.0, 1.0, 1.0), LEAF_LOW, input.skyLeaf.y * (1.0 - smoothstep(LEAF_LOW_FROM, LEAF_LOW_TO, input.skyLeaf.x)));
     float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * open * (1.0 + LEAF_SKY * input.skyLeaf.y * smoothstep(0.18, 0.30, n.y));
     float sun = 1.0;
     if (gradeParams.z < 0.5 || gradeParams.z > 1.5) // (the debug view 1 has no shadows)

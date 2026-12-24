@@ -194,7 +194,8 @@ def make_town(record=None):
     art_of(out, mats, rock_art(rock, t["Hc"]))
     of_the_night(out, mats, t, sh.by_day)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
-    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()))
+    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t)
+              + planting.stage_pots(stage.flower_places()))
     return out
 
 

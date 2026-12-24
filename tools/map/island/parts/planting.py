@@ -27,6 +27,7 @@ class Plant(NamedTuple):
     shape: int              # which of the kind's prototypes
     tint: int               # which of the kind's greens
     petals: int = 0         # which of the kind's colours of flowers (land.FLOWERS)
+    intact: bool = False    # True: gone in the storm night (it stands on what the storm broke)
 
     def crown(self):
         """(radius, base, top) of its crown: metres, the heights over the sea."""
@@ -156,6 +157,83 @@ def flowers(marks):
         n, rng = f['kinds'][kind], seeded(f['seed'], 'placed', k)
         out.append(Plant(kind, 'placed %d' % k, x, y, z, math.radians(faces + 90.0), size, int(rng.integers(n['shapes'])), int(rng.integers(len(n['tints']))), petals))
     return out
+
+
+def grown(kind, key, x, y, z, turn, size, petals, rng):
+    """A plant of land.FLOWERS, its shape and its green drawn from `rng`."""
+    n = L.FLOWERS['kinds'][kind]
+    return Plant(kind, key, float(x), float(y), float(z), turn, float(size), int(rng.integers(n['shapes'])), int(rng.integers(len(n['tints']))), petals)
+
+
+def ways_of(t):
+    """The ways as one area."""
+    return unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
+
+
+def borders(t, blds):
+    """The low plants along the foot of a rock, or of a wall (land.FLOWERS borders): one draw for each place of a line, so a place left out moves no other."""
+    b, out = L.FLOWERS['borders'], []
+    ways, houses = ways_of(t), unary_union([h['poly'] for h in blds])
+    finds = unary_union([Point(*f.xy).buffer(b['find']) for f in t['finds']])
+    for row in b['lines']:
+        line = LineString(row['line'])
+        for k in range(int(line.length / b['every']) + 1):
+            rng = seeded(L.FLOWERS['seed'], 'border', row['name'], k)
+            u, v, take, turn, size = rng.random(5)
+            at = line.interpolate(k * b['every'])
+            x, y = at.x + b['wander'] * (2 * u - 1), at.y + b['wander'] * (2 * v - 1)
+            kind, petals = row['kinds'][k % len(row['kinds'])]
+            least, most = row.get('size', b['size'])
+            size = least + (most - least) * size
+            z, steep = T.footing(lambda px, py: soil(t['Hc'], px, py), x, y, 0.2 * L.FLOWERS['kinds'][kind]['wide'] * size)    # (a wide one goes into the slope: none stands off it)
+            p = Point(x, y)
+            if take < b['gap'] or steep > b['steep'] or ways.distance(p) < b['way'] or houses.distance(p) < b['house'] or finds.contains(p):
+                continue
+            out.append(grown(kind, 'border %s %d' % (row['name'], k), x, y, z, 2 * math.pi * turn, size, petals, rng))
+    return out
+
+
+def edges_of_walls(t):
+    """The tops that a plant can fall over: (its name, the points along the edge, the way out at each, the height of the edge, the height of the wall under it)."""
+    c = L.TERRACE_WALL
+    for piece in t['terrace_walls']:
+        p = piece['p']
+        d = np.r_[0.0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+        s = np.arange(0.5 * L.FLOWERS['falls']['every'], d[-1], L.FLOWERS['falls']['every'])
+        n = -terraces.normals(p)                                                    # the upper tread is on the left of the line
+        n = np.stack([np.interp(s, d, n[:, 0]), np.interp(s, d, n[:, 1])], 1)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        q = np.stack([np.interp(s, d, p[:, 0]), np.interp(s, d, p[:, 1])], 1) + n * (c['front'] + c['overhang'])
+        top = np.interp(s, d, piece['top'])
+        yield 'terrace %.0f %.0f' % tuple(p[0]), q, n, top + c['cap'], top - np.interp(s, d, piece['low'])
+    for o in spec.ORCHARD:
+        x = np.arange(o['x0'] + 0.5 * L.FLOWERS['falls']['every'], o['x1'], L.FLOWERS['falls']['every'])
+        q, n = np.stack([x, np.full(len(x), o['y0'])], 1), np.tile((0.0, -1.0), (len(x), 1))
+        yield 'orchard %.0f' % o['y0'], q, n, np.full(len(x), o['top']), o['top'] - soil(t['Hc'], x, np.full(len(x), o['y0'] - 0.4))
+
+
+def falls(t):
+    """What hangs over the tops of the terrace walls beside a way (land.FLOWERS falls)."""
+    f, out = L.FLOWERS['falls'], []
+    ways = ways_of(t)
+    finds = unary_union([Point(*w.xy).buffer(f['find']) for w in t['finds']])
+    for name, q, n, top, high in edges_of_walls(t):
+        for k in range(len(q)):
+            rng = seeded(L.FLOWERS['seed'], 'fall', name, k)
+            take, pick, size = rng.random(3)
+            at = Point(*(q[k] + 0.3 * n[k]))
+            if take > f['often'] or high[k] < f['least'] or not f['clear'] < ways.distance(at) < f['way'] or finds.contains(at):
+                continue
+            kind, petals = f['kinds'][int(pick * len(f['kinds']))]
+            longest = f['reach'] * high[k] / -L.FLOWERS['kinds'][kind]['base']
+            size = float(np.clip(longest * (0.8 + 0.2 * size), *f['size']))
+            out.append(grown(kind, 'fall %s %d' % (name, k), *q[k], top[k], math.atan2(n[k, 1], n[k, 0]) + 0.5 * math.pi, size, petals, rng))
+    return out
+
+
+def stage_pots(places):
+    """The geraniums on the front corners of the stage (stage.flower_places), (x, y, z) each: they go with the stage in the storm."""
+    return [grown('geranium', 'stage %d' % k, *at, 2.0 * k, 0.8, 2 * k, seeded(L.FLOWERS['seed'], 'stage', k))._replace(intact=True) for k, at in enumerate(places)]
 
 
 def herbs(H, pots):
