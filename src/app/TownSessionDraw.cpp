@@ -30,7 +30,7 @@ namespace
 
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
-constexpr float kMapOfferStays = 30.0f; // UNITS: seconds of walking it stays. TUNE: 15 .. 60: a prompt that never goes is not read any more
+constexpr float kMapOfferStays = 15.0f; // UNITS: seconds of walking it stays. TUNE: 10 .. 60: a prompt that never goes is not read any more
 
 prompt::Kind LessonPrompt(ScenePlay::Lesson lesson)
 {

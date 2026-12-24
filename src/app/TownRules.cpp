@@ -139,7 +139,8 @@ prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& thing
     prompt::Shown shown = prompt::Choose(in);
     if (in.thing != prompt::Kind::Count && shown.kind == in.thing)
     {
-        shown.label = town.things[static_cast<std::size_t>(handle)].label.c_str(); // the thing is named over its key
+        const std::string& label = town.things[static_cast<std::size_t>(handle)].label;
+        shown.label = label == "?" ? "" : label.c_str(); // the thing is named over its key; one that has no name yet has the key alone
     }
     return shown;
 }
