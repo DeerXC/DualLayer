@@ -369,6 +369,18 @@ class Models
         m_contact = DirectX::XMFLOAT4(feet.x, feet.y, feet.z, shown ? 1.0f : 0.0f);
     }
 
+    /// Where the feet of one of the other people are, and the prop states they are there in.
+    struct Feet
+    {
+        DirectX::XMFLOAT3 at;
+        unsigned states;
+    };
+    /// All of them, for their contact shadows; a picture shows those of its state nearest to its eye (kContactOthers).
+    void SetPeopleFeet(std::vector<Feet> feet)
+    {
+        m_peopleFeet = std::move(feet);
+    }
+
     /// Where the traveller's feet are and how fast they move over the ground (metres a second), for the light they stir in
     /// the glowing sea (render/SeaEnergy.h SeaStirEnergy). Call it every frame; out of the water it stirs nothing.
     void SetWaterStir(const DirectX::XMFLOAT3& feet, float speed);
@@ -619,6 +631,7 @@ class Models
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellNear;  ///< those beside the eye, of the plants
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
+    std::vector<Feet> m_peopleFeet;
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped

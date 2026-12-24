@@ -251,6 +251,25 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the contact shadow under the traveller's feet (6.7): its radius is 0 when no figure is drawn, so the shader skips it
     frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f && !m_inPhoto ? m_lighting.contactRadius : 0.0f);
     std::memcpy(&frame.contactShape, style.contact, sizeof(style.contact));
+    // the other people's: those of this state nearest to the eye. With fewer than there are places the rest stay 0, which ends the list
+    std::vector<std::pair<float, const Feet*>> closest;
+    for (const Feet& f : m_peopleFeet)
+    {
+        if ((f.states & picture.stateBit) != 0)
+        {
+            const float x = f.at.x - picture.eye.x;
+            const float y = f.at.y - picture.eye.y;
+            const float z = f.at.z - picture.eye.z;
+            closest.push_back({x * x + y * y + z * z, &f});
+        }
+    }
+    const std::size_t shown = (std::min)(closest.size(), kContactOthers);
+    std::partial_sort(closest.begin(), closest.begin() + static_cast<std::ptrdiff_t>(shown), closest.end());
+    for (std::size_t i = 0; i < shown; ++i)
+    {
+        const XMFLOAT3& at = closest[i].second->at;
+        frame.contactOthers[i] = XMFLOAT4(at.x, at.y, at.z, m_lighting.contactRadius);
+    }
     // the rain of the set (6.11): the stone is wet, the sky overcast and the fog thicker; a dry set and the plain view
     // are as they were
     const RainWet wet = MakeWet(m_rain, light.rain, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));

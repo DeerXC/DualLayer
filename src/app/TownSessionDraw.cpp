@@ -147,6 +147,12 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const Vec3 herEyes{m_player.Feet().x, m_player.Feet().y + 1.5f, m_player.Feet().z};
     m_gpu.cast.Place(m_gpu.models, people, herEyes, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
     drawn = AddPlaceholders(people, table, drawn);
+    std::vector<Models::Feet> feetOfAll;
+    for (const cast::Placed& p : people)
+    {
+        feetOfAll.push_back({{p.feet.x, p.feet.y, p.feet.z}, p.states});
+    }
+    m_gpu.models.SetPeopleFeet(std::move(feetOfAll));
     drawn = AddOpening(table, drawn);
     drawn = AddEnding(table, drawn);
     // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a

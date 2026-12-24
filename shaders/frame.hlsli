@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 688 and 1056 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 848 and 1056 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI
@@ -11,6 +11,7 @@
 #define MAX_LAMPS 32
 #endif
 
+#define CONTACT_OTHERS 10 // KEEP IN SYNC: kContactOthers in src/render/ModelsInternal.h
 cbuffer Frame : register(b0)
 {
     float4x4 viewProjection; // View * Projection
@@ -74,6 +75,7 @@ cbuffer Frame : register(b0)
     float4 seaShallow;      // rgb: the sea's own colour seen steeply (the set's sea_shallow, as seaDeep), w: how bright its foam is (sea_foam)
     float4 nightBlue;       // rgb: the blue a dim grey turns to at night ([lighting] night_blue, linear, luminance 1; lighting.hlsli NightBlue), w: how
                             // much of it (the set's look_night_blue, 0 by day)
+    float4 contactOthers[CONTACT_OTHERS]; // the feet of the other people nearest to the eye, as `contact`; the first with w 0 ends the list
 };
 
 // Whether the prop state drawn now is the one after the storm: the colours of B of the batch and the ground, the torn leaves, the

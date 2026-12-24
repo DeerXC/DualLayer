@@ -154,7 +154,14 @@ float3 SurfaceShade(Surface s, out float sun)
     // what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was
     const float3 lightFlat = float3(-l.x, 0.0, -l.z);
     const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
-    const float open = 1.0 - ContactShade(s.position - contact.xyz, n.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
+    float open = 1.0 - ContactShade(s.position - contact.xyz, n.y, away, contact.w, contactShape.x, contactShape.y, contactShape.z, contactShape.w);
+    [loop]
+    for (int i = 0; i < CONTACT_OTHERS && contactOthers[i].w > 0.0; ++i)
+    {
+        // the darkest one counts, not their product: two people close together stand on one shadow
+        open = min(open, 1.0 - ContactShade(s.position - contactOthers[i].xyz, n.y, away, contactOthers[i].w, contactShape.x, contactShape.y,
+                                            contactShape.z, contactShape.w));
+    }
     sun *= open;
     float film = wetness > 0.0 ? RainFilm(s.position.x, s.position.z, n.y, wetness) * s.wet : 0.0;
     if (film > 0.0)

@@ -51,6 +51,8 @@ constexpr float kShadowHalfDepth =
 constexpr float kShadowAhead =
     0.35f; // the box is centred this part of its radius ahead of the camera, on the ground plane
 
+constexpr std::size_t kContactOthers = 10; // KEEP IN SYNC: CONTACT_OTHERS in shaders/frame.hlsli
+
 // KEEP IN SYNC: cbuffer Frame and cbuffer Object in shaders/models.hlsl (field for field).
 struct Models::FrameConstants
 {
@@ -98,6 +100,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 skyFlat;        // rgb: linear: the sky light on a surface that looks straight up (SkyLightOf), w: night_dim
     DirectX::XMFLOAT4 seaShallow;     // rgb: the sea's own colour seen steeply (sea_shallow, linear, over the exposure), w: sea_foam
     DirectX::XMFLOAT4 nightBlue;      // rgb: the blue of the night at a luminance of 1 (MakeStyle), w: look_night_blue
+    DirectX::XMFLOAT4 contactOthers[kContactOthers]; // the feet of the other people nearest to the eye, as contact; w 0 ends the list
 };
 
 // KEEP IN SYNC: cbuffer Step in shaders/seaenergy.hlsl (field for field). Written once a frame (StepSeaGlow).
