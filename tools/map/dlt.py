@@ -81,14 +81,21 @@ MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
 ART_MAP = "town_ao.png"                         # the occlusion map of the art meshes, beside the town file (src/scene/Town.h kArtMap)
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
-MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 4096, 1024
+MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_LAMPS, MAX_PLAN = 4000000, 1023, 1024, 1024, 64, 4096, 1024
 
 class DltError(ValueError):
     """A file or a town that the game would refuse."""
 
 
 def _name(text):
-    raw = text.encode("ascii", "replace")[:255]
+    """A text of the file: a byte of length and its letters. One that the byte cannot hold or the font cannot show is refused: cut, it would no longer be found in the table of the
+    translation, whose keys are these texts."""
+    try:
+        raw = text.encode("ascii")
+    except UnicodeEncodeError:
+        raise DltError("a text with a letter outside ASCII: %r" % text) from None
+    if len(raw) > 255:
+        raise DltError("a text of %d bytes, 255 at most: %r" % (len(raw), text[:60]))
     return struct.pack("<B", len(raw)) + raw
 
 

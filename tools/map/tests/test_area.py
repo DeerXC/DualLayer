@@ -113,5 +113,13 @@ class AreaTest(unittest.TestCase):
         np.testing.assert_allclose(f, [math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch)], atol=1e-6)
 
 
+class NameTest(unittest.TestCase):
+    def test_a_text_the_file_cannot_hold_is_refused(self):
+        self.assertEqual(dlt._name("a" * 255)[:1], b"\xff")
+        for text in ("a" * 256, "caf\u00e9"):
+            with self.assertRaises(dlt.DltError):
+                dlt._name(text)
+
+
 if __name__ == "__main__":
     unittest.main()
