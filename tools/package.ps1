@@ -2,6 +2,7 @@
 #   .\tools\package.ps1                 build Release, make build\package\DualLayer and play it from another folder
 #   .\tools\package.ps1 -SkipBuild      with the Release exe as it is
 #   .\tools\package.ps1 -Zip            also build\package\DualLayer.zip
+#   .\tools\package.ps1 -Name new       build\package\new in its place: the folder before it stays, someone may be playing from it
 # What:  the exe, config, shaders, the tables and pictures of data that the game reads, the town file and the cooked character. The last
 #        two are made on this computer and are not in git.
 # Shaders: compiled by the test below and packed with the game, so that the first start there does not wait about 20 s for them.
@@ -14,12 +15,14 @@
 #        pause, the finale's chapter up to its photo. The log must hold no error.
 param(
     [switch]$SkipBuild,
-    [switch]$Zip
+    [switch]$Zip,
+    [string]$Name = "DualLayer"
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $root "build\package\DualLayer"
+if ($Name -notmatch "^[\w\-]+$") { Write-Host "[FAIL] -Name is the name of a folder"; exit 1 }
+$out = Join-Path $root "build\package\$Name"
 $exe = Join-Path $root "build\x64\Release\DualLayer.exe"
 
 if (-not $SkipBuild)
@@ -35,12 +38,23 @@ foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "dat
     if (-not (Test-Path $made)) { Write-Host "[FAIL] $made is not there: docs/BUILD.md says how it is made"; exit 1 }
 }
 
-# WHY the pictures are read out of the model: it names each one by its path, and the cook chooses the names. A pattern of
+# the models that are cooked: the player's, and of the table of the people those that are there (the others are drawn as placeholders)
+$cast = @(Get-Content (Join-Path $root "data\cast.tsv") -Encoding UTF8 | Where-Object { $_ -match "^[^#].*\t(build/skin/\w+)\.dls" } | ForEach-Object { $Matches[1] })
+$models = @(@("build/skin/player") + $cast | Sort-Object -Unique | Where-Object { Test-Path (Join-Path $root "$_.dls") })
+# WHY the pictures are read out of a model: it names each one by its path, and the cook chooses the names. A pattern of
 # names here leaves the pictures of another cook behind, and the character is drawn without them.
-$model = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $root "build\skin\player.dls")))
-$pictures = @([regex]::Matches($model, "build/skin/[\w\-]+\.png") | ForEach-Object { $_.Value } | Sort-Object -Unique)
-$lost = @($pictures | Where-Object { -not (Test-Path (Join-Path $root $_)) })
-if ($pictures.Count -eq 0 -or $lost.Count -gt 0) { Write-Host "[FAIL] player.dls names $($pictures.Count) picture(s), not there: $lost"; exit 1 }
+$cooked = @()
+foreach ($model in $models)
+{
+    $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $root "$model.dls")))
+    $pictures = @([regex]::Matches($text, "build/[\w\-/]+\.png") | ForEach-Object { $_.Value })
+    if ($pictures.Count -eq 0 -and $model -eq "build/skin/player") { Write-Host "[FAIL] $model.dls names no picture"; exit 1 }
+    $cooked += @("$model.dls") + $pictures
+    if (Test-Path (Join-Path $root "$model.dla")) { $cooked += "$model.dla" }
+}
+$cooked = @($cooked | Sort-Object -Unique)
+$lost = @($cooked | Where-Object { -not (Test-Path (Join-Path $root $_)) })
+if ($lost.Count -gt 0) { Write-Host "[FAIL] the models name what is not there: $lost"; exit 1 }
 
 if (Test-Path $out) { Remove-Item $out -Recurse -Force } # only this script writes there
 [void](New-Item -ItemType Directory -Path $out, (Join-Path $out "build\skin") -Force)
@@ -54,7 +68,11 @@ $compiler = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\Redist\D3D\x64\d
 if (Test-Path $compiler) { Copy-Item $compiler $out }
 else { Write-Host "[WARN] $compiler is not there: the first start on another computer compiles the shaders again" }
 Copy-Item (Join-Path $root "config\default.ini") (Join-Path $out "config") # local.ini is this computer's own
-foreach ($file in @("build\skin\player.dls", "build\skin\player.dla") + $pictures) { Copy-Item (Join-Path $root $file) (Join-Path $out "build\skin") }
+foreach ($file in $cooked)
+{
+    [void](New-Item -ItemType Directory -Path (Split-Path -Parent (Join-Path $out $file)) -Force)
+    Copy-Item (Join-Path $root $file) (Join-Path $out $file)
+}
 # for the tools and the tests alone
 foreach ($left in "data\test", "data\character", "data\motion\player.toml", "data\slice.csv", "data\town.source")
 {
