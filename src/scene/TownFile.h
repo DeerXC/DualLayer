@@ -1,5 +1,5 @@
-// TownFile.h - TownData reads data/town.dlt (scene/Town.h): Load and Parse, the Parse* of the sections that later
-// versions added, and the Reader of the bytes that refuses a file cut short. Part of scene/Town.h, which includes
+// TownFile.h - TownData reads data/town.dlt (scene/Town.h): Load and Parse, a Parse* for each section in the order of
+// the file, and the Reader of the bytes that refuses a file cut short. Part of scene/Town.h, which includes
 // it at its end; the doc comments are on the declarations in the class. The Parse* templates name their parameter
 // R here: outside the class the name Reader means the member struct, and the definition would not match its
 // declaration (MSVC C2244).
@@ -145,8 +145,28 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     bool ok = r.F32(sea) && r.F32(spawn.x) && r.F32(spawn.y) && r.F32(spawn.z) && r.F32(spawnYaw) &&
               r.F32(spawnPitch) && r.U8(start) && start <= 1;
     startState = start;
+    ok = ok && ParseMaterials(r) && ParsePlaces(r) && ParseStreets(r) && ParsePolygons(r) && ParseThings(r) &&
+         ParseLamps(r) && ParsePlan(r) && ParseArt(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) &&
+         ParseRules(r) && ParsePlants(r) && ParseGrass(r) && NamesResolve();
+    if (!ok)
+    {
+        error = "the town file is cut short or damaged";
+        *this = TownData{};
+        return false;
+    }
+    if (r.Left() != 0)
+    {
+        error = "the town file has bytes after its end";
+        *this = TownData{};
+        return false;
+    }
+    return true;
+}
+
+inline bool TownData::ParseMaterials(Reader& r)
+{
     std::uint32_t n = 0;
-    ok = ok && r.U32(n) && n < 1024u;
+    bool ok = r.U32(n) && n < 1024u;
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Material m;
@@ -157,14 +177,26 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         m.shinesB = shinesB != 0;
         materials.push_back(m);
     }
-    ok = ok && r.U32(n) && n < 1024u;
+    return ok;
+}
+
+inline bool TownData::ParsePlaces(Reader& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 1024u;
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Place p;
         ok = r.Name(p.name) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z);
         places.push_back(p);
     }
-    ok = ok && r.U32(n) && n < 1024u;
+    return ok;
+}
+
+inline bool TownData::ParseStreets(Reader& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 1024u;
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Street st;
@@ -178,7 +210,13 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         }
         streets.push_back(st);
     }
-    ok = ok && r.U32(n) && n < 4000000u;
+    return ok;
+}
+
+inline bool TownData::ParsePolygons(Reader& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 4000000u;
     polygons.reserve(ok ? n : 0u);
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
@@ -200,16 +238,23 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         }
         polygons.push_back(p);
     }
-    ok = ok && r.U32(n) && n < 64u;
+    return ok;
+}
+
+inline bool TownData::ParseThings(Reader& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 64u;
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         ThingDef t;
         std::uint16_t boxes = 0;
         std::uint8_t verb = 0;
         ok = r.Name(t.name) && r.U8(verb) && verb < kVerbCount && r.Name(t.item) && r.Name(t.after) &&
-             r.Name(t.text) && r.Name(t.label) && !t.label.empty() && r.F32(t.handle.x) && r.F32(t.handle.y) && r.F32(t.handle.z) && r.U16(boxes) && boxes >= 1 &&
-             (verb != static_cast<std::uint8_t>(Verb::Take) || !t.item.empty()) &&
-             (verb != static_cast<std::uint8_t>(Verb::Give) || !t.item.empty());
+             r.Name(t.text) && r.Name(t.label) && !t.label.empty() && r.F32(t.handle.x) && r.F32(t.handle.y) &&
+             r.F32(t.handle.z) && r.U16(boxes) && boxes >= 1;
+        t.verb = static_cast<Verb>(verb);
+        ok = ok && ((t.verb != Verb::Take && t.verb != Verb::Give) || !t.item.empty()); // both name what the hands hold
         for (std::uint16_t k = 0; ok && k < boxes; ++k)
         {
             ThingBox b;
@@ -219,10 +264,15 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
                  b.half.x > 0.0f && b.half.y > 0.0f && b.half.z > 0.0f && ReadParts(r, b.parts);
             t.boxes.push_back(b);
         }
-        t.verb = static_cast<Verb>(verb);
         things.push_back(t);
     }
-    ok = ok && r.U32(n) && n < 4096u;
+    return ok;
+}
+
+inline bool TownData::ParseLamps(Reader& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 4096u;
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Lamp lamp;
@@ -231,24 +281,33 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
              lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.states >= 1 && lamp.states <= scene::kAllStates;
         lamps.push_back(lamp);
     }
-    std::uint16_t pnx = 0;
-    std::uint16_t pnz = 0;
-    ok = ok && r.F32(plan.cell) && r.F32(plan.x0) && r.F32(plan.z0) && r.U16(pnx) && r.U16(pnz) &&
-         plan.cell > 0.0f && pnx > 0 && pnz > 0 && pnx <= 1024 && pnz <= 1024;
-    if (ok)
+    return ok;
+}
+
+inline bool TownData::ParsePlan(Reader& r)
+{
+    std::uint16_t nx = 0;
+    std::uint16_t nz = 0;
+    bool ok = r.F32(plan.cell) && r.F32(plan.x0) && r.F32(plan.z0) && r.U16(nx) && r.U16(nz) && plan.cell > 0.0f &&
+              nx > 0 && nz > 0 && nx <= 1024 && nz <= 1024;
+    if (!ok)
     {
-        plan.nx = pnx;
-        plan.nz = pnz;
-        const std::size_t cells = static_cast<std::size_t>(pnx) * static_cast<std::size_t>(pnz);
-        plan.sheet.resize(cells);
-        ok = r.Bytes(plan.sheet.data(), cells);
-        for (std::size_t k = 0; ok && k < cells; ++k)
-        {
-            ok = plan.sheet[k] < kPlanClassCount;
-        }
+        return false;
     }
-    ok = ok && ParseArt(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) && ParseRules(r) &&
-         ParsePlants(r) && ParseGrass(r);
+    plan.nx = nx;
+    plan.nz = nz;
+    const std::size_t cells = static_cast<std::size_t>(nx) * static_cast<std::size_t>(nz);
+    plan.sheet.resize(cells);
+    ok = r.Bytes(plan.sheet.data(), cells);
+    for (std::size_t k = 0; ok && k < cells; ++k)
+    {
+        ok = plan.sheet[k] < kPlanClassCount;
+    }
+    return ok;
+}
+
+inline bool TownData::NamesResolve() const
+{
     for (const ThingDef& t : things)
     {
         bool found = t.after.empty();
@@ -257,19 +316,10 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         {
             found = found || u.name == after;
         }
-        ok = ok && found; // what a thing comes after is a thing of the town
-    }
-    if (!ok)
-    {
-        error = "the town file is cut short or damaged";
-        *this = TownData{};
-        return false;
-    }
-    if (r.Left() != 0)
-    {
-        error = "the town file has bytes after its end";
-        *this = TownData{};
-        return false;
+        if (!found)
+        {
+            return false;
+        }
     }
     return true;
 }
@@ -354,7 +404,7 @@ bool TownData::ParseGround(R& r)
     bool ok = r.F32(ground.texel) && r.F32(ground.x0) && r.F32(ground.z0) && r.U16(nx) && r.U16(nz) && r.U8(count);
     const bool none = count == 0 && nx == 0 && nz == 0;
     ok = ok && (none || (count == kGroundKinds && nx > 0 && nz > 0 && nx <= 2048 && nz <= 2048 && ground.texel > 0.0f));
-    // in the file's order: the colour in A and in B of each kind, then of the grass high and of the scrub; then the six
+    // in the file's order: the colour before the storm and in the storm night of each kind, then of the grass high and of the scrub; then the six
     // numbers of the slow variation and of the brush
     float numbers[6 * kGroundColours + 6] = {};
     ok = ok && r.Floats(numbers, none ? 18 : 6 * kGroundColours + 6);

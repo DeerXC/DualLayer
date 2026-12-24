@@ -1,32 +1,31 @@
 // Town.h - the town, loaded as data (docs/DESIGN.md 7.1, 7.10).
 // File:      data/town.dlt, written by `python tools/dlmap.py build` (tools/map/dlt.py describes the format and has a
-//            reader with the rules of Parse): the materials (an sRGB colour in A and in B,
-//            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
-//            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day; 26: the plants; 27: the grass; 28: the flowers; 30: no grips; 31: the two nights. A change of the town is made in the map
-//            tool and built again; nothing here knows how the town was made.
+//            reader with the rules of Parse): the materials (an sRGB colour before the storm and one of the storm night,
+//            and whether it shines in each), the places of the plan, the streets (its ways), the polygons of the town
+//            (their kind and their material), the things that change, the lamps, the plan for the map, and then the sections named below. kVersion (scene/TownTypes.h) goes up with every change of the
+//            format, and a file of another version is refused. A change of the town is made in the map tool and built again; nothing
+//            here knows how the town was made.
 // States:    one island in four prop states (docs/DESIGN.md 12.1, scene/SceneData.h): every polygon, art mesh, box of a
 //            thing, lamp and way carries the mask of the states it is in. What is in all four is the base, what is
 //            in fewer a prop of each of its states (Bake, BuildMesh). The map tool writes all four on everything but the boxes of the
 //            things (drawn one by one, scene/Things.h), the ferry, the whole batch and solid of noon and of the festival night, and what the night
 //            of the aerial decides on (scene::IsSwitched): polygons drawn from squares of their own in the base batch, one store
 //            for all the states they are in. The batches of the other two states are empty.
-//            "A" below is the island before the storm (scene::kIntact), "B" after it.
 // Kinds:     solid (walls, roofs, bridges...), terrain (the ground), overlay (paving, treads, cloth laid
-//            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
+//            on or hung in the town: drawn, not solid), water (a body under its surface is in the
 //            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
 //            never drawn).
 // Drawn:     Bake gives the static batches, the base and the props of each state: every polygon as a fan of triangles, both
 //            sides (the polygons have no fixed winding), the terrain from above only. Colours are
 //            the file's own (no stone tint), a shining material glows; each vertex carries the colour and the glow of
-//            its material in A and in B, and the vertex shader takes those of the moment it draws. The stone, the plaster, the tile and the ground
+//            its material before the storm and in the storm night, and the vertex shader takes those of the state it draws. The stone, the plaster, the tile and the ground
 //            (Painted) take the hand-painted look of the style of the light (alpha 1: blotches, tall rain stains, the
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
 //            nothing else of the stone path of the shader applies. The water is not drawn: the sea round the eye is
 //            (scene/TownEffects.h); the water polygons only say where a body is in the water (Submerged).
 // Art:       version 13: the meshes of the hand-made town (docs/ARCHITECTURE.md, Hand-made art), each with its own normals and the place of each vertex in
 //            the occlusion map (kArtMap, beside the file), drawn in the same batches (Bake), never solid (their colliders are).
-// Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name.
+// Shots:     version 17: framed shots by name, of which the map tool writes none (scene/BeatPlaces.h has those of the scenes).
 // Ground:    version 18: the map of the kinds of ground (docs/DESIGN.md 7.13, render/GroundMap.h).
 //            The terrain then takes its colour from it in the shader (Bake marks its vertices kMatGround), not from its material.
 // Shore:     version 25: the distance of the sea from the coast (docs/DESIGN.md 6.6, render/ShoreMap.h), for the glow of the shore.
@@ -50,7 +49,6 @@
 #include "render/ShoreMap.h"
 #include "render/StaticBatch.h"
 #include "scene/Ledger.h"
-#include "scene/Moments.h"
 #include "scene/SceneData.h"
 #include "scene/TownTypes.h"
 #include "scene/TriMesh.h"
@@ -90,19 +88,6 @@ class TownData
     std::vector<Plant> plants;           ///< the plants (version 26)
     GrassField grass;                    ///< the grass (version 27)
 
-    /// The shot of this name, or null.
-    const Shot* FindShot(const char* name) const
-    {
-        for (const Shot& s : shots)
-        {
-            if (s.name == name)
-            {
-                return &s;
-            }
-        }
-        return nullptr;
-    }
-
     /// True when an art mesh takes the occlusion map (kArtMap): the game then loads it.
     bool NeedsArtMap() const
     {
@@ -126,7 +111,7 @@ class TownData
     template <class Reader>
     static bool ReadParts(Reader& r, std::vector<ThingPart>& parts);
 
-    /// The art meshes (version 13): every one with a moment mask of 1 .. 3, known flags, a material that exists, 3 to 2^20 vertices
+    /// The art meshes (version 13): every one with a mask of prop states of 1 .. 15, known flags, a material that exists, 3 to 2^20 vertices
     /// that are numbers and lie in the occlusion map, and whole triangles whose indices are under its vertex count.
     template <class Reader>
     bool ParseArt(Reader& r);
@@ -246,6 +231,19 @@ class TownData
   private:
     struct Reader;
 
+    // The sections of the file that Parse reads first, in this order; each gives false for a count, an index or a mask
+    // that no town has.
+    bool ParseMaterials(Reader& r);
+    bool ParsePlaces(Reader& r);
+    bool ParseStreets(Reader& r);
+    bool ParsePolygons(Reader& r); ///< with their vertices, and which of them are water
+    bool ParseThings(Reader& r);
+    bool ParseLamps(Reader& r);
+    bool ParsePlan(Reader& r);
+
+    /// What a thing comes after (ThingDef::after) is a thing of the town.
+    bool NamesResolve() const;
+
     /// True when a mask of prop states `states` belongs to the batch or the solid of `state`: kBase takes a mask of all
     /// four, a state a mask that holds it and is not all four (its props).
     static bool InState(int state, std::uint8_t states)
@@ -278,9 +276,9 @@ class TownData
         return false;
     }
 
-    /// A vertex of material m with everything but its place and normal: the linear colour of A and of B, the city flag
-    /// (`painted`), the parameters of the shader (`params`: material code, shine strength, shininess, glow in A) and the
-    /// glow of B.
+    /// A vertex of material m with everything but its place and normal: the linear colours before the storm and of the storm night, the city flag
+    /// (`painted`), the parameters of the shader (`params`: material code, shine strength, shininess, glow before the storm) and the
+    /// glow of the storm night.
     static BatchVertex LookOf(const Material& m, bool painted, const float params[4]);
 
     /// A material whose name starts with "glass" is a window (DESIGN 6.11): drawn with the code scene::kMatGlass and, in
