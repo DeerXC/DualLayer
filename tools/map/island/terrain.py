@@ -6,7 +6,7 @@ The ways, the squares and the buildings are cut into it afterwards (carve.py, wo
 """
 import numpy as np
 from scipy.interpolate import RBFInterpolator
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, map_coordinates
 from shapely import contains_xy, distance, points
 from shapely.geometry import LineString, Polygon
 from skimage.draw import polygon as skpoly
@@ -287,6 +287,25 @@ def detail(t, art):
 
 
 # ---------------------------------------------------------------------------------------------------- levelling
+
+def cell_corners(H):
+    """The heights of the four corners of each cell [j, i]: (j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)."""
+    return H[:-1, :-1], H[:-1, 1:], H[1:, 1:], H[1:, :-1]
+
+
+def cell_slope(H):
+    """Degrees of the slope of each cell, from its corners."""
+    a, b, c, d = cell_corners(H)
+    gx = ((b - a) + (c - d)) / 2 / RES
+    gy = ((d - a) + (c - b)) / 2 / RES
+    return np.degrees(np.arctan(np.hypot(gx, gy)))
+
+
+def cut_terraces(t):
+    """Take the ground that was cut or filled by more than land.TERRACE_CUT m, and the points next to it, out of the terraces. WHY: a riser of a terrace gets no face of rock
+    (parts/cliffs.py), and the cut of the market square through the hillside was drawn in cells of 0.5 m, a row of spikes."""
+    t['terraced'] &= ~binary_dilation(np.abs(t['Hc'] - t['uncut']) > L.TERRACE_CUT, np.ones((3, 3)))
+
 
 def flatten_poly(t, poly, z, margin=1.6, reach=None, keep=None):
     """Level ground at z inside poly, easing out over `margin` metres, on land only (`reach`: how far past the polygon the ground may change; `keep`: cells not changed)."""

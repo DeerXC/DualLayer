@@ -45,9 +45,11 @@ def build_world():
     for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them
         T.flatten_poly(t, poly, top - L.LEVEL['orchard_under'], L.LEVEL['orchard_ease'], keep=t['lane'])
     T.flatten_poly(t, sbox(*L.LEVEL['stall_front']), spec.SQUARE_Z, L.LEVEL['stall_ease'], keep=t['lane'])      # the square, to the wall of the stall house
+    T.flatten_poly(t, sbox(*L.LEVEL['hut_front']), spec.QUAY_Z, L.LEVEL['hut_ease'], keep=t['lane'])             # the quay, to the door of the lock keeper's hut
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)
+    T.cut_terraces(t)
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
     t['boulders'] = boulders.places(t, blds, ground.kinds(t))                   # stones fallen at the foot of the rock (DESIGN 7.13)
     # none on the tower's round

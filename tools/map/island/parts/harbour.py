@@ -397,6 +397,10 @@ def hut(mesh, rng):
     with mesh.part('stone'):
         for b in HS.steps():
             emit_block(mesh, b, tuple(np.array(P['stone']) * 0.9))
+    step, middle = spec.HUT['step'], HS.y(sum(spec.HUT['door']) / 2)
+    with mesh.collider(), mesh.part('stone'):
+        low = HS.FLOOR - step['rise']
+        mesh.wedge((HS.x(HS.HALF + step['ramp']), middle), (HS.x(HS.HALF), middle), spec.HUT['door'][1] - spec.HUT['door'][0], low, HS.FLOOR, low, col)
     with mesh.part('wood'):
         for b in HS.furniture():
             emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7) if b.what == 'bed' else IRON)

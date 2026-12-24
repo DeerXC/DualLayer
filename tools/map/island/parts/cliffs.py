@@ -25,22 +25,9 @@ from ..mesh import P
 from . import beds
 
 
-def cell_corners(H):
-    """The heights of the four corners of each cell [j, i]: (j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)."""
-    return H[:-1, :-1], H[:-1, 1:], H[1:, 1:], H[1:, :-1]
-
-
 def any_corner(m):
     """For each cell: whether any of its four corners is set in the mask m of the points of the grid."""
     return m[:-1, :-1] | m[:-1, 1:] | m[1:, 1:] | m[1:, :-1]
-
-
-def cell_slope(H):
-    """Degrees of the slope of each cell, from its corners."""
-    a, b, c, d = cell_corners(H)
-    gx = ((b - a) + (c - d)) / 2 / T.RES
-    gy = ((d - a) + (c - b)) / 2 / T.RES
-    return np.degrees(np.arctan(np.hypot(gx, gy)))
 
 
 def no_pinch(R):
@@ -62,13 +49,13 @@ def region(t, blds):
     `house` m: where the ground meets a house is a step of its own, DESIGN 7.13)."""
     c = L.CLIFF
     H = t['Hc']
-    seed = cell_slope(H) > c['limit']
-    grow = cell_slope(gaussian_filter(H, c['blur'])) > c['edge']
+    seed = T.cell_slope(H) > c['limit']
+    grow = T.cell_slope(gaussian_filter(H, c['blur'])) > c['edge']
     lane = nd.distance_transform_edt(~t['lane']) * T.RES < c['way']
     moved = (t['slide'][0] != 0) | (t['slide'][1] != 0)
     centres = (T.GX[:-1, :-1] + T.RES / 2, T.GY[:-1, :-1] + T.RES / 2)
     houses = unary_union([b['poly'].buffer(c['house']) for b in blds])
-    ok = ((np.minimum.reduce(cell_corners(H)) > c['above']) & ~any_corner(t['terraced'] | t['hole'] | moved | lane | ~t['land']) &
+    ok = ((np.minimum.reduce(T.cell_corners(H)) > c['above']) & ~any_corner(t['terraced'] | t['hole'] | moved | lane | ~t['land']) &
           ~shapely.contains_xy(houses, *centres))
     R = no_pinch((seed | grow) & ok)
     lab, n = nd.label(R)
@@ -76,7 +63,7 @@ def region(t, blds):
         return R
     ids = np.arange(1, n + 1)
     seeds = nd.sum(seed & R, lab, ids)
-    drop = np.asarray(nd.maximum(np.maximum.reduce(cell_corners(H)), lab, ids)) - np.asarray(nd.minimum(np.minimum.reduce(cell_corners(H)), lab, ids))
+    drop = np.asarray(nd.maximum(np.maximum.reduce(T.cell_corners(H)), lab, ids)) - np.asarray(nd.minimum(np.minimum.reduce(T.cell_corners(H)), lab, ids))
     return np.isin(lab, ids[(seeds >= c['cells']) & (drop >= c['drop'])])
 
 

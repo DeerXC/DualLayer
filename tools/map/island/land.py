@@ -302,6 +302,8 @@ TERRACES = [
     ([(-8, 20), (-2, 26), (14, 27), (22, 22), (16, 16), (6, 24), (-4, 22)], 1.2),                                  # the keeper's gardens over the upper lane
 ]
 TERRACE = dict(above=3.0, blur=2.0, lift=0.15, fade=3.0)   # only over `above` m; the blur (cells) of the ground whose lines of equal height the steps follow; the tread's lift; fade in from the field's edge
+# ground that a square, a way or a house has cut or filled by more than this many metres is no terrace any more: what is steep there is a cliff (terrain.cut_terraces)
+TERRACE_CUT = 0.5
 # the step from one tread to the next is a built dry-stone wall (DESIGN 7.13, parts/terraces.py), not a riser of the height field: its line is the step's
 # line of equal height. Metres. `front`, `back`: the face at its top and the back of the wall from that line (the ground's step lies between them: `slide`); `batter`: how far the face
 # leans back for a metre of height; `foot`: how far the face goes under the lower tread; `shade`: the shaded band at its foot; the cap is `cap` over the upper tread, `cap_thick` thick,
@@ -361,8 +363,10 @@ SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)
 PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 # --- places made level after the houses (world.build_world), each eased back to the ground over `ease` m: the tower's pad; the court before the upper hall's
 # door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops; the square carried on to the end wall of the
-# west house of the stall stair (x0, y0, x1, y1), whose store stands on it: the rock between them buried its door and its lantern
-LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3)
+# west house of the stall stair (x0, y0, x1, y1), whose store stands on it: the rock between them buried its door and its lantern; the quay carried on before the
+# door of the lock keeper's hut (x0, y0, x1, y1), where the foot of the hill lay on its step and against the wall
+LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
+             hut_front=(-24.6, -25.4, -21.8, -21.4), hut_ease=1.8)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 SHORE = dict(step=0.1)     # metres: one step of the distance from the coast that the town file holds for the glowing sea (DESIGN 6.6): a byte a point of the grid, 0 on land, at most 255 steps
 
@@ -408,6 +412,7 @@ GROUND = dict(
     kinds=('grass', 'rock', 'wall', 'sand', 'earth', 'paving', 'stair', 'quay'),
     rock_slope=35.0,       # degrees: rock where the ground, smoothed over `slope_blur` m, is steeper
     slope_blur=1.5,        # metres, the sigma of that smoothing: rock and grass change over metres, not from cell to cell
+    verge=1.5,             # metres from a way: there rock is only what is steeper than `rock_slope` itself, not smoothed: the slope at the foot of a cliff was drawn as teeth of rock on the path
     wall_slope=45.0,       # degrees: on a terrace, ground steeper than this (not smoothed) is the riser, a dry-stone wall
     sand_under=0.9,        # metres of height: sand and tide rock under it
     # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock

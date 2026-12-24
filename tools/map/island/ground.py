@@ -47,7 +47,7 @@ def texels():
 
 def kinds(t):
     """The map of the kinds of ground: the number (KIND) of each texel's kind, uint8 [iy, ix]. Each rule paints over the ones before it: grass, rock where the ground is
-    steep, the walls of the terraces, sand under the tide line, the earth paths, paving (the other ways and the squares), the quay, the stone of the stairs."""
+    steep, grass on the gentle ground beside a way, the walls of the terraces, sand under the tide line, the earth paths, paving (the other ways and the squares), the quay, the stone of the stairs."""
     g = L.GROUND
     XF, YF = texels()
     s = g['texel']
@@ -64,6 +64,10 @@ def kinds(t):
     slope = np.degrees(np.arctan(np.hypot(lx, ly)))
     k = np.full(XF.shape, KIND['grass'], np.uint8)
     k[at_texels(smooth_slope) > g['rock_slope']] = KIND['rock']
+    # the slope of the cell that holds the texel: read between the points of the grid, the foot of a wall took half of the wall's slope
+    own = np.pad(T.cell_slope(H), ((0, 1), (0, 1)))[np.clip(((YF - T.Y0) / T.RES).astype(int), 0, H.shape[0] - 1), np.clip(((XF - T.X0) / T.RES).astype(int), 0, H.shape[1] - 1)]
+    verge = distance_transform_edt(~t['lane']) * T.RES < g['verge']
+    k[(k == KIND['rock']) & (at_texels(verge) > 0.5) & (own < g['rock_slope'])] = KIND['grass']
     k[(at_texels(t['terraced']) > 0.5) & (at_texels(slope) > g['wall_slope'])] = KIND['wall']
     k[at_texels(H) < g['sand_under']] = KIND['sand']
 

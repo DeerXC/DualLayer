@@ -198,7 +198,9 @@ def rock(moment):
     for f in bm.faces:                                                            # a seam and the beds on both sides of it differ, so no merge crosses a band
         k, seam = band(f.calc_center_median())
         f.material_index = 0 if seam else 1 + k % len(ROCK)
-    bmesh.ops.dissolve_limit(bm, angle_limit=FLAT, use_dissolve_boundaries=False, verts=bm.verts[:], edges=bm.edges[:], delimit={"MATERIAL"})
+    edge = {v for e in bm.edges if e.is_boundary for v in e.verts}                # the line shared with the ground keeps its faces: a merged one left a crack along the path
+    bmesh.ops.dissolve_limit(bm, angle_limit=FLAT, use_dissolve_boundaries=False, verts=[v for v in bm.verts if v not in edge],
+                             edges=[e for e in bm.edges if not edge.intersection(e.verts)], delimit={"MATERIAL"})
     rim = {key(v.co) for e in bm.edges if e.is_boundary for v in e.verts}     # where the rock meets the ground: stays on the plan's face
     bands = {}
     for f in bm.faces:
