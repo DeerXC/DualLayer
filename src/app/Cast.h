@@ -19,6 +19,7 @@
 
 #include <array>
 #include <deque>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -78,11 +79,12 @@ class Cast
         std::vector<SkinClip> clips;
         int hips = -1;
         talk::Face said = talk::Face::Neutral;
+        bool talks = false; ///< a line of theirs was on the screen in the last frame drawn
         std::array<Seat, kWorldSeats + 1> seats;
     };
 
     Actor* Find(const std::string& name);
-    static const SkinClip* ClipFor(const Actor& actor, const char* name);
+    static const SkinClip* ClipFor(const Actor& actor, std::initializer_list<const char*> names);
     void Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt);
 
     std::deque<Actor> m_actors; ///< WHY a deque: a face and a gaze borrow from the model beside them, which must not move

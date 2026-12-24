@@ -253,8 +253,9 @@ inline OverlayColor PlaceholderColour(const std::string& name, talk::Face face)
 }
 
 /// The subtitle of `layout` into `batch`, `alpha` of it (0 .. 1: its fade in and out): the name Arrange measured, the
-/// card of `who` with `face` when the layout has one.
-inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& who, talk::Face face, float alpha)
+/// card of `who` with `face` when the layout has one: `picture` is its file, and while none is made (empty) a colour and the face's word
+/// stand there.
+inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& who, talk::Face face, float alpha, const std::string& picture = {})
 {
     const float a = std::clamp(alpha, 0.0f, 1.0f);
     for (int band = 0; band < kGradientBands; ++band)
@@ -266,11 +267,19 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& w
     if (layout.card.w > 0.0f)
     {
         const Box& c = layout.card;
-        const Box& p = layout.photo;
         batch.AddRect(c.x, c.y, c.w, c.h, {0.95f, 0.93f, 0.87f, a}); // the paper
-        OverlayColor picture = PlaceholderColour(who, face);
-        picture.a = a;
-        batch.AddRect(p.x, p.y, p.w, p.h, picture);
+    }
+    if (layout.card.w > 0.0f && !picture.empty())
+    {
+        batch.AddPicture(layout.photo.x, layout.photo.y, layout.photo.w, layout.photo.h, picture, {1.0f, 1.0f, 1.0f, a});
+    }
+    else if (layout.card.w > 0.0f)
+    {
+        const Box& c = layout.card;
+        const Box& p = layout.photo;
+        OverlayColor colour = PlaceholderColour(who, face);
+        colour.a = a;
+        batch.AddRect(p.x, p.y, p.w, p.h, colour);
         // centred on whole pixels: a dot's edge on a half pixel lies on the centres of two pixels, and the rasteriser
         // takes either of them by the float's last bit, so strokes would come out one or two pixels wide
         const float wordW = OverlayBatch::TextWidth(FaceWord(face), layout.wordScale);

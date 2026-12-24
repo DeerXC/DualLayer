@@ -9,6 +9,7 @@
 #include "scene/Stands.h"
 #include "scene/Tsv.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -68,20 +69,32 @@ inline float PlaceholderHeight(const Placed& p)
     return p.name == "sora" ? 1.25f : low ? 1.15f : 1.65f;
 }
 
-/// The clip that shows an idle. A model without that clip shows its first one that is called idle.. (render: app/Cast.cpp).
-inline const char* ClipOf(stand::Idle idle)
+/// The loop that shows an idle, `talks`: while a line of theirs is said. A model without it shows the one without the talk,
+/// then `stand`, then its first loop that is called idle.. (app/Cast.cpp ClipFor).
+inline const char* ClipOf(stand::Idle idle, bool talks)
 {
     switch (idle)
     {
     case stand::Idle::Talk:
         return "talk";
     case stand::Idle::Sit:
-        return "sit";
+        return talks ? "sit_talk" : "sit";
     case stand::Idle::Crouch:
         return "crouch";
     default:
-        return "idle";
+        return talks ? "talk" : "stand";
     }
+}
+
+/// 0 .. 1: where in its loops a person starts, the same each time for the same name, so that no two who stand together breathe as one.
+inline float PhaseOf(const std::string& name)
+{
+    std::uint32_t h = 2166136261u; // FNV-1a
+    for (const char c : name)
+    {
+        h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
+    }
+    return static_cast<float>(h % 997u) / 997.0f;
 }
 
 } // namespace dl::cast

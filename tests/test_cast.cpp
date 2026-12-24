@@ -44,8 +44,11 @@ void TestParse()
 void TestShown()
 {
     using dl::stand::Idle;
-    CHECK(std::string(dl::cast::ClipOf(Idle::Stand)) == "idle" && std::string(dl::cast::ClipOf(Idle::Sit)) == "sit");
-    CHECK(std::string(dl::cast::ClipOf(Idle::Talk)) == "talk" && std::string(dl::cast::ClipOf(Idle::Crouch)) == "crouch");
+    CHECK(std::string(dl::cast::ClipOf(Idle::Stand, false)) == "stand" && std::string(dl::cast::ClipOf(Idle::Sit, false)) == "sit");
+    CHECK(std::string(dl::cast::ClipOf(Idle::Stand, true)) == "talk" && std::string(dl::cast::ClipOf(Idle::Sit, true)) == "sit_talk");
+    CHECK(std::string(dl::cast::ClipOf(Idle::Talk, false)) == "talk" && std::string(dl::cast::ClipOf(Idle::Crouch, true)) == "crouch");
+    const float teru = dl::cast::PhaseOf("teru");
+    CHECK(teru >= 0.0f && teru < 1.0f && teru == dl::cast::PhaseOf("teru") && teru != dl::cast::PhaseOf("suzu"));
     const dl::cast::Placed sora{"sora", {}, 0.0f, 0.0f, false, 1u, Idle::Stand};
     const dl::cast::Placed kochi{"kochi", {}, 0.0f, 0.0f, false, 1u, Idle::Sit};
     const dl::cast::Placed suzu{"suzu", {}, 0.0f, 0.0f, false, 1u, Idle::Stand};

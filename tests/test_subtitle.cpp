@@ -355,6 +355,16 @@ void TestDraw(const dl::talk::Talks& talks)
 
 void TestPortraits(const dl::talk::Talks& talks)
 {
+    // a card with a picture: its file is one run of the batch, in the place of the colour and the word
+    static OverlayBatch batch;
+    const Layout withCard = Arrange(1280.0f, 720.0f, "NAGI", "A LINE", true);
+    dl::subtitle::Draw(batch, withCard, "nagi", Face::Smile, 0.5f, "a.png");
+    int pictures = 0;
+    for (const dl::OverlayRun& run : batch.Runs())
+    {
+        pictures += run.picture == "a.png" ? run.count : 0;
+    }
+    CHECK(pictures == 6);
     dl::portraits::Portraits p;
     std::string error;
     std::string four;

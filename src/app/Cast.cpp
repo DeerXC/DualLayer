@@ -110,21 +110,24 @@ void Cast::Say(const std::string& name, talk::Face face)
     if (Actor* actor = Find(name); actor != nullptr)
     {
         actor->said = face;
+        actor->talks = true;
     }
 }
 
-const SkinClip* Cast::ClipFor(const Actor& actor, const char* name)
+const SkinClip* Cast::ClipFor(const Actor& actor, std::initializer_list<const char*> names)
 {
-    const SkinClip* idle = nullptr;
-    for (const SkinClip& clip : actor.clips)
+    for (const char* name : names)
     {
-        if (clip.name == name)
+        for (const SkinClip& clip : actor.clips)
         {
-            return &clip;
+            if (clip.name == name)
+            {
+                return &clip;
+            }
         }
-        idle = idle == nullptr && clip.name.rfind("idle", 0) == 0 ? &clip : idle;
     }
-    return idle;
+    const auto idle = std::find_if(actor.clips.begin(), actor.clips.end(), [](const SkinClip& clip) { return clip.name.rfind("idle", 0) == 0; });
+    return idle != actor.clips.end() ? &*idle : nullptr;
 }
 
 void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, unsigned now, float dt)
@@ -169,6 +172,7 @@ void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const 
     for (Actor& actor : m_actors)
     {
         actor.said = talk::Face::Neutral;
+        actor.talks = false;
         for (std::size_t i = 0; i < kWorldSeats; ++i)
         {
             Seat& s = actor.seats[i];
@@ -221,14 +225,15 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     seat.feet = p.feet;
     seat.yaw = p.yaw;
 
-    const SkinClip* wanted = ClipFor(actor, seat.speed > kWalks ? "walk" : cast::ClipOf(p.idle));
+    const char* still = cast::ClipOf(p.idle, false);
+    const SkinClip* wanted = seat.speed > kWalks ? ClipFor(actor, {"walk"}) : ClipFor(actor, {cast::ClipOf(p.idle, actor.talks), still, "stand"});
     if (wanted != seat.clip)
     {
         seat.before = seat.clip;
         seat.cycleBefore = seat.cycle;
         seat.mixed = seat.before == nullptr ? 1.0f : 0.0f;
         seat.clip = wanted;
-        seat.cycle = 0.0f;
+        seat.cycle = wanted != nullptr && wanted->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(actor.name);
     }
     const float way = p.yaw + p.headTurn;
     const float away = std::hypot(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);

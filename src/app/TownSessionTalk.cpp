@@ -264,10 +264,11 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     }
     m_gpu.cast.Say(who, face);
     const talk::Person* speaker = m_talks.FindPerson(who);
+    const portraits::PortraitInfo* card = m_portraits.Find(who, face);
     const subtitle::Layout layout = subtitle::Arrange(
         static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()),
-        speaker != nullptr ? speaker->shown : std::string(), text, m_portraits.Find(who, face) != nullptr);
-    subtitle::Draw(*m_hud, layout, who, face, alpha);
+        speaker != nullptr ? speaker->shown : std::string(), text, card != nullptr);
+    subtitle::Draw(*m_hud, layout, who, face, alpha, card != nullptr && !card->file.empty() ? "data/portraits/" + card->file : std::string());
 }
 
 } // namespace dl
