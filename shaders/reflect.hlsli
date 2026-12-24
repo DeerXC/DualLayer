@@ -10,7 +10,10 @@
 //                 waves too.
 // The walk:       SSR_STEPS steps along the ray, the first SSR_FIRST metres long, each SSR_GROW times the one before: fine
 //                 near the water, where a mistake shows, coarse far away, where the fog hides it. When a step goes behind
-//                 what the copy shows, SSR_REFINE halvings between the last two steps find the place where it went in.
+//                 what the copy shows, SSR_REFINE halvings between the last two steps find the place where it went in, and the depth there
+//                 says whether the ray went into the thing or passed behind it (SsrInside). WHY 56 steps: over the 10 to 20 m to what hangs
+//                 over the quay a step is 1 to 2 m, some 20 pixels, about a lantern; with 24 steps, each 1.3
+//                 times the last, they were 3 to 6 m long and met it in one row of the water and missed it in the next.
 // KEEP IN SYNC:   SSR_NEAR and SSR_FAR with kNearPlane and kFarPlane in src/render/Planes.h (tests/test_style.cpp checks).
 // Needs:          shaders/lighting.hlsli first (AAStep); scalar arithmetic: tests/test_style.cpp reads it as C++.
 #ifndef DL_REFLECT_HLSLI
@@ -18,10 +21,11 @@
 
 #define SSR_NEAR 0.1f     // UNITS: metres
 #define SSR_FAR 300.0f    // UNITS: metres
-#define SSR_STEPS 24
+#define SSR_STEPS 56
 #define SSR_FIRST 0.15f   // UNITS: metres
-#define SSR_GROW 1.3f
+#define SSR_GROW 1.1f
 #define SSR_REFINE 5
+#define SSR_HIDDEN 3.0f // the steps a ray may be behind a nearer thing and still meet what the thing hides from its last point in front
 
 // The distance from the eye (metres, along the view) of a depth of the depth buffer (0 at the near plane .. 1 at the far plane): the
 // inverse of the perspective of Projection.h, d = f / (f - n) - f n / ((f - n) z).
@@ -47,6 +51,15 @@ float SsrStep(int i)
 float SsrThickness(float stepLength)
 {
     return max(0.5f, stepLength * 1.5f);
+}
+
+// How far behind the front of what the copy shows (metres) the place found by the halvings of a step may lie for the ray to have gone into
+// the thing: the depth of a lantern or a post, and a few lengths of the last halving. Behind by more, the ray passed at the back of it and the
+// halvings only found the edge of its outline: taken for a hit, a hanging lantern stood in the water three times too tall and in fine lines,
+// one for each step of the walk and each ripple.
+float SsrInside(float stepLength)
+{
+    return max(0.4f, 3.0f * stepLength / (float)(1 << SSR_REFINE));
 }
 
 // How much of a reflection found at the place (u, v) of the screen (0 .. 1) is kept: none at the edge, where the picture ends and what

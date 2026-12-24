@@ -2902,14 +2902,20 @@ void TestReflect()
     // no step longer than what SsrThickness takes a thing to be
     float reach = 0.0f;
     bool thickEnough = true;
+    bool narrow = true;
+    bool fine = true;
     for (int i = 0; i < SSR_STEPS; ++i)
     {
         reach += SsrStep(i);
         thickEnough = thickEnough && SsrThickness(SsrStep(i)) >= SsrStep(i);
+        // what the halvings found is asked more narrowly than a step is, and never under the length of the last of them
+        narrow = narrow && SsrInside(SsrStep(i)) < SsrThickness(SsrStep(i)) && SsrInside(SsrStep(i)) > SsrStep(i) / 32.0f;
+        // up to 20 m, where the lanterns over the quay's water are, a step is no longer than 2.5 m
+        fine = fine && (reach > 20.0f || SsrStep(i) < 2.5f);
     }
     std::printf("reflect: %d steps from %.2f m reach %.0f m, the last %.1f m long\n", SSR_STEPS,
                 static_cast<double>(SsrStep(0)), static_cast<double>(reach), static_cast<double>(SsrStep(SSR_STEPS - 1)));
-    CHECK(SsrStep(0) <= 0.2f && reach > 0.5f * dl::kFarPlane && thickEnough);
+    CHECK(SsrStep(0) <= 0.2f && reach > 0.5f * dl::kFarPlane && thickEnough && narrow && fine);
     // the edge of the screen: nothing there, all of it inside
     CHECK(SsrEdgeFade(0.0f, 0.5f) == 0.0f && SsrEdgeFade(0.5f, 1.0f) == 0.0f && SsrEdgeFade(0.5f, 0.5f) == 1.0f);
     CHECK(SsrEdgeFade(0.05f, 0.5f) > 0.0f && SsrEdgeFade(0.05f, 0.5f) < 1.0f);

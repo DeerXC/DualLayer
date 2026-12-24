@@ -23,6 +23,8 @@ float4 MarchHit(float3 p, float3 r)
     float3 before = p; // the last point in front of the picture
     float3 q = p;
     float stepLength = SSR_FIRST;
+    float hidden = 0.0; // the metres walked since then behind something nearer ...
+    float cover = 0.0;  // ... and the depth of that thing
     for (int i = 0; i < SSR_STEPS; ++i)
     {
         q += r * stepLength;
@@ -41,7 +43,8 @@ float4 MarchHit(float3 p, float3 r)
         // where the picture holds nothing (its depth the far plane) no ray meets a thing: read back, that depth comes out a hair under
         // SSR_FAR, and rays just short of the far plane "met" the open sky there, a row of dark dashes across the far sea
         const bool something = front < SSR_FAR * 0.999;
-        if (something && behind > 0.0 && behind < SsrThickness(stepLength))
+        const float late = smoothstep(0.75, 1.0, (float)i / (float)SSR_STEPS); // the last steps fade: no hard end of the reach
+        if (something && behind > 0.0 && behind < SsrThickness(stepLength) + hidden)
         {
             // in: halve between the last point in front and this one to find where it went in
             float3 a = before;
@@ -54,7 +57,10 @@ float4 MarchHit(float3 p, float3 r)
                 // saturate keeps the read on the screen (the step's own read needs no guard: its uv was checked above); the two map
                 // a place to a pixel a little differently (width or width - 1), and making them one would move the picture
                 const float mFront = SceneDepthAt(saturate(muv) * float2(width - 1.0, height - 1.0));
-                if (mc.w > mFront)
+                // in only if no farther behind the front than a ray could go since the last point before it: a thing far in front
+                // of the one the ray meets (a rope before a wall) hides a point of the way, and is passed behind
+                const float inside = mc.w - mFront;
+                if (inside > 0.0 && inside < SsrInside(stepLength) + 2.0 * length(m - a))
                 {
                     b = m;
                 }
@@ -65,10 +71,29 @@ float4 MarchHit(float3 p, float3 r)
             }
             const float4 hc = mul(float4(b, 1.0), viewProjection);
             const float2 huv = hc.xy / hc.w * float2(0.5, -0.5) + float2(0.5, 0.5);
-            const float late = smoothstep(0.75, 1.0, (float)i / (float)SSR_STEPS); // the last steps fade: no hard end of the reach
-            return float4(huv, SsrEdgeFade(huv.x, huv.y) * (1.0 - late), length(b - p));
+            if (hc.w - SceneDepthAt(saturate(huv) * float2(width - 1.0, height - 1.0)) <= SsrInside(stepLength))
+            {
+                return float4(huv, SsrEdgeFade(huv.x, huv.y) * (1.0 - late), length(b - p));
+            }
+            // the thing that hid the ray hides the place it went in as well; what this step stands in is farther than it: that is met
+            if (hidden > 0.0 && front > cover + SsrThickness(stepLength))
+            {
+                return float4(uv, SsrEdgeFade(uv.x, uv.y) * (1.0 - late), length(q - p));
+            }
         }
-        before = q;
+        // behind a thing it does not meet, the ray may already have gone into the wall that the thing hides: the wall is asked for from
+        // the last point in front of everything, or it is missed and a line of sky lies in its image. No more than a few steps: a
+        // rope or a post hides no more
+        if (something && behind > 0.0 && hidden < SSR_HIDDEN * stepLength)
+        {
+            hidden += stepLength;
+            cover = front;
+        }
+        else
+        {
+            before = q;
+            hidden = 0.0;
+        }
         stepLength *= SSR_GROW;
     }
     return float4(0.0, 0.0, 0.0, 0.0);
@@ -88,6 +113,7 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_OPEN_OUT 16.0 // ... and are whole from here
 #define SEA_FOAM_CUT 0.7  // the crests' foam near the coast is drawn where SeaCrests is over this
 #define SEA_TOWN_RIPPLES 0.3 // the part of the ripples' tilt the town's image in the sea takes (MarchReflection)
+#define SEA_TOWN_FOOT 2.0 // ... of the ripples a footprint this many times the pixel's draws: a shorter one breaks a lantern into crumbs of a pixel or two
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and the lit lamps,
 // each in the same microfacet lobe of the slope variance `variance` along and across the view (the sun's disc and a lamp's glass
@@ -264,7 +290,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
         // the town is mirrored by one ray a pixel through the copy of the picture: a ray turned by the whole ripples, a few pixels
         // long, lands on a thin bar of the town one pixel and beside it the next, and draws dark outlines; without them a lit window
         // is mirrored as one unbroken stripe. A part of their tilt breaks the stripe and keeps the bars whole
-        const float2 tilt = waves + SEA_TOWN_RIPPLES * ripples;
+        const float2 tilt = waves + SEA_TOWN_RIPPLES * SeaRipples(p.x, p.z, time, strength, waterGlow.z, float4(foot.xy, foot.zw * SEA_TOWN_FOOT));
         image = MarchReflection(p, reflect(-v, normalize(float3(-tilt.x, 1.0, -tilt.y))));
         skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the deep of the far sea)
     }
