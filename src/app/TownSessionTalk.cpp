@@ -18,8 +18,11 @@ namespace dl
 void TownSession::LoadTalks()
 {
     std::string error;
+    m_sora.Start(nullptr); // she holds a pointer into the ways, which are read again; LookOfSora starts her anew
+    m_soraIn.clear();
     if (!m_talks.Load("data/people.tsv", "data/talk.tsv", error) || !m_portraits.Load("data/portraits.tsv", m_talks, error) ||
-        !m_stands.Load("data/stands.tsv", m_talks, error) || !m_clues.Load("data/clues.tsv", error))
+        !m_stands.Load("data/stands.tsv", m_talks, error) || !m_clues.Load("data/clues.tsv", error) ||
+        !m_soraWays.Load("data/sora.tsv", error))
     {
         DL_LOG_ERROR("Main", "the talks are not read: %s", error.c_str());
     }
@@ -209,6 +212,12 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
     if (m_fromEye)
     {
         return count; // the fixed pictures of the photos (tools/photos.py) show the place: a placeholder would stay in them
+    }
+    if (m_sora.There())
+    {
+        const OverlayColor c = subtitle::PlaceholderColour("sora", talk::Face::Neutral);
+        count = town::AddPerson(m_sora.Feet(), m_sora.Yaw(), 1.25f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(day::Moment::Noon).state,
+                                table, count, kDrawCapacity);
     }
     // all three moments, each for its own states: during a ripple two of them are on the screen
     for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})

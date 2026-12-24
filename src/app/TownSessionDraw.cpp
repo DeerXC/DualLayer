@@ -240,6 +240,10 @@ void TownSession::Render(const Frame& frame)
                     AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {prompt::Kind::ShowPhoto, 1.0f});
                 }
             }
+            if (m_talk.Shown() == nullptr && !m_book.IsOpen())
+            {
+                DrawSight();
+            }
             if (m_talk.Shown() != nullptr && !m_fan.Raised() && !m_fan.Showing())
             {
                 DrawTalk();

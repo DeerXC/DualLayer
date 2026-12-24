@@ -56,11 +56,13 @@
 #include "scene/ScenePlay.h"
 #include "scene/Scenery.h"
 #include "scene/Shove.h"
+#include "scene/Sight.h"
 #include "scene/Stands.h"
 #include "scene/TalkPlay.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
+#include "scene/Walk.h"
 
 #include <array>
 #include <cstdint>
@@ -194,6 +196,10 @@ class TownSession
     /// The line said now, as a film's subtitle.
     void DrawTalk();
     void LearnClues(); ///< from what she has read, entered and stands close to
+    bool SoraNear() const;                    ///< she is there, on Nagi's level (3.15)
+    void KeepFromSora(const Vec3& before);    ///< Nagi stops by herself; `before`: her feet before this frame's step
+    void LookOfSora(float dt);
+    void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
     /// The scenes that play by themselves (TownSessionBeats.cpp): the start of the story, a frame of one, its picture.
     void StartBeats();
@@ -266,6 +272,14 @@ class TownSession
     clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)
     std::string m_readNow;         ///< the thing read since the last look at the clues
     stand::Stands m_stands;        ///< where they stand in each moment
+    walk::Ways m_soraWays;         ///< data/sora.tsv
+    walk::Walker m_sora;           ///< Sora at noon
+    std::string m_soraIn;          ///< the photo m_sora was started for
+    sight::SightSettings m_sightSettings;
+    sight::StopLine m_stopLine;
+    bool m_heldBack = false;       ///< this frame's step toward Sora was taken back
+    float m_stopLeft = 0.0f;       ///< UNITS: seconds the line of the stop still stays
+    float m_sightFade = 0.0f;      ///< 0 .. 1, eased: how far the photo has faded
     portraits::Portraits m_portraits;
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it
     beats::BeatPlay m_beat;       ///< the scene that plays by itself, if any

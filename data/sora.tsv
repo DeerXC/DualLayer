@@ -1,0 +1,10 @@
+# sora.tsv - where Sora walks at noon (docs/DESIGN.md 3.15); read by src/scene/Walk.h. She has just taken the photo and goes on.
+# Columns, split by one tab:
+#   photo   the photo Nagi entered by, one of the noon
+#   points  her feet, x y z in metres in the game's axes, with ; between two points. The last point lies beside the ways Nagi needs: she
+#           stays there, and until the finale Nagi comes no nearer than [sight] stop_distance
+# The ways are those test_route prints for the night, without the points that lie within 0.45 m of the line between their neighbours.
+N1	8 38.8 18; 6.5 39 18; 6 37.4 20; 3.5 35.6 20.5; 3.5 35.7 21; 2.5 35.2 21; 2 34.8 22; 0.5 34 22; 0.5 34 22.5; -3.5 31.8 22.5; -3.5 31.8 22; -5.5 30.8 22; -6.5 30.1 21; -11.5 27.8 21; -13.5 25.9 24; -13.5 24 27.5; -10 21.3 31; -10 20.4 33; -20.5 18.9 33; -22.5 19.5 33; -24.5 21.1 33.5; -24.5 21.1 35; -26.5 22 34.5; -28 22.1 33.5; -29 22.3 28.5; -30 22.7 28; -30.5 23.2 26; -31.5 23.4 26; -31.5 24.9 22.5; -31.5 25 19; -36 25 19; -36 24.8 12.5; -32 24.6 12
+N2	-8 1 -25; -8 1 -26; -14.5 1 -26; -14.5 1 -26.5; -27.5 1 -26.5; -30.5 0.1 -26.5; -30.5 0.1 -24
+N3	14 17.1 6; 18.5 17.3 6; 24 15.9 6; 24 15.9 7
+N6	-31 24.6 3; -31 24.7 11.5

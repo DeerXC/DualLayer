@@ -86,6 +86,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
         DL_LOG_INFO("Main", "text: %s (%zu lines of Japanese)", loaded ? "Japanese" : "English", text::Lines().Rows().size());
     }
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
+    m_sightSettings = sight::ReadSightSettings(m_config);
     if (std::string error; !m_scene.Spots().Load("data/photos.tsv", error))
     {
         DL_LOG_ERROR("Main", "no photo can be entered: %s", error.c_str());
@@ -200,6 +201,7 @@ int TownSession::Run()
                 PushFlyingCamera(frame);
             }
             m_wordsLeft = std::max(0.0f, m_wordsLeft - frame.dt);
+            LookOfSora(frame.dt);
             m_traces.Update(frame.dt);
             m_walkSeconds += frame.walking && m_sinking < 0.0f ? frame.dt : 0.0f;
         }
@@ -427,6 +429,7 @@ void TownSession::ReloadConfig()
     m_gpu.overlay.ReloadShaders(m_gpu.device->GetDevice());
     m_gpu.finder.ReloadShaders(m_gpu.device->GetDevice());
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
+    m_sightSettings = sight::ReadSightSettings(m_config);
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     LoadTalks();
     SetSoundVolumes();
@@ -569,7 +572,9 @@ void TownSession::UpdateCamera(const Frame& frame)
 
 void TownSession::MoveBody(const Frame& frame)
 {
+    const Vec3 before = m_player.SolidFeet();
     WalkAndUse(frame);
+    KeepFromSora(before);
     ReturnFromFall(frame);
     PlaceEye(frame);
 }

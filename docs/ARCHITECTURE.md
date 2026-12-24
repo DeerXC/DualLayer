@@ -54,7 +54,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 
 | Module | Job |
 |---|---|
-| `app/TownSession` | the frame loop, in named steps; `TownSessionMap.cpp` the map and the notebook, `TownSessionScene.cpp` the step into a photo and back as `ScenePlay` decides it, `TownSessionTalk.cpp` the people and their talks, `TownSessionDraw.cpp` the draw table, the render and the title bar |
+| `app/TownSession` | the frame loop, in named steps; `TownSessionMap.cpp` the map and the notebook, `TownSessionScene.cpp` the step into a photo and back as `ScenePlay` decides it, `TownSessionTalk.cpp` the people and their talks, `TownSessionSight.cpp` Sora's sight, `TownSessionDraw.cpp` the draw table, the render and the title bar |
 | `app/Script.h`, `Input.h` | the keyboard as the game reads it; the script of a played run (`--play`), whose keys take its place |
 | `app/TownRules` | the rules the session calls: what E does, the one key prompt, whether the body fits in a moment, the follow camera's numbers |
 | `app/Gpu` | every GPU object, made and lost together |

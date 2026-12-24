@@ -111,6 +111,11 @@ class ScenePlay
     {
         return m_moment;
     }
+    /// The photo she is in; empty in the night, and in a moment she was put into without one.
+    const std::string& Through() const
+    {
+        return m_through;
+    }
     /// 0 .. 1: how much of the hold of Tab is done.
     float Returning() const
     {
@@ -187,6 +192,7 @@ class ScenePlay
                 m_left = {in.camera.feet, in.camera.yaw, in.camera.pitch};
             }
             m_day.Enter(entered->id);
+            m_through = entered->id;
             m_moment = entered->moment;
             m_held = 0.0f;
             out.go = true;
@@ -204,6 +210,7 @@ class ScenePlay
         m_held = 0.0f;
         m_ties.LetGo(m_moment, m_day);
         m_moment = day::Moment::Night;
+        m_through.clear();
         m_returned = true;
         if (m_rules != nullptr)
         {
@@ -242,6 +249,7 @@ class ScenePlay
     }
 
     day::Day m_day;
+    std::string m_through;
     day::Moment m_moment = day::Moment::Night; ///< a game starts, and goes on, in the night (DESIGN 4)
     photo::PhotoSpots m_spots;
     photo::Viewfinder m_camera;

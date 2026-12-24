@@ -203,7 +203,10 @@ class Fan
     bool m_back = false;
     float m_shown = -1.0f; ///< UNITS: seconds since the photo left the hand; negative: none is shown
 
-    static void Paint(OverlayBatch& batch, const pages::AlbumPhoto& photo, const Card& c, bool back, bool words)
+    friend void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, float faded, float width, float height);
+
+    /// `faded`: 0 the picture as it is, 1 the bare paper.
+    static void Paint(OverlayBatch& batch, const pages::AlbumPhoto& photo, const Card& c, bool back, bool words, float faded = 0.0f)
     {
         const OverlayColor pencil{0.25f, 0.25f, 0.28f, 1.0f};
         batch.AddTilted(c.x + 0.02f * c.w, c.y + 0.02f * c.w, c.w, c.h, c.angle, "", {0.0f, 0.0f, 0.0f, 0.35f}); // its shadow
@@ -234,7 +237,9 @@ class Fan
         const float py = c.y - up * std::cos(c.angle);
         const bool noon = !photo.id.empty() && photo.id[0] == 'N';
         const OverlayColor plain = noon ? OverlayColor{0.78f, 0.76f, 0.66f, 1.0f} : OverlayColor{0.80f, 0.56f, 0.40f, 1.0f};
-        batch.AddTilted(px, py, side, side, c.angle, photo.picture, photo.picture.empty() ? plain : OverlayColor{});
+        OverlayColor tint = photo.picture.empty() ? plain : OverlayColor{};
+        tint.a *= 1.0f - faded;
+        batch.AddTilted(px, py, side, side, c.angle, photo.picture, tint);
         if (words)
         {
             const float top = c.y - 0.5f * c.h + 0.06f * c.w + side;
@@ -243,5 +248,18 @@ class Fan
         }
     }
 };
+
+/// The photo she is in, at the lower right, its picture gone by `faded` (0 .. 1) as Sora's sight falls on her (DESIGN 3.15). It rises
+/// within the first fifth of the fade.
+inline void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, float faded, float width, float height)
+{
+    Card c;
+    c.h = 0.30f * height;
+    c.w = c.h * subtitle::kCardAspect;
+    c.x = width - 0.70f * c.w;
+    c.y = height * (0.76f + 0.45f * (1.0f - Ease(5.0f * faded)));
+    c.angle = 0.06f;
+    Fan::Paint(batch, photo, c, false, false, std::clamp(faded, 0.0f, 1.0f));
+}
 
 } // namespace dl::photofan

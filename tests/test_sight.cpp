@@ -18,6 +18,7 @@
 
 #include "check.h"
 #include "scene/Sight.h"
+#include "scene/Walk.h"
 
 #include <algorithm>
 #include <cmath>
@@ -210,6 +211,46 @@ void TestLine()
     CHECK(std::string(dl::sight::kStopEntry) == "sight.stop");
 }
 
+void TestWalk()
+{
+    using dl::Vec3;
+    dl::walk::Ways ways;
+    std::string error;
+    CHECK(ways.Parse("N1\t0 0 0; 0 0 4; 4 1 4\n", error));
+    CHECK(ways.Find("N2") == nullptr && ways.Find("N1") != nullptr && ways.Find("N1")->size() == 3);
+    CHECK(!ways.Parse("E1\t0 0 0; 1 0 0\n", error)); // she is met at noon only
+    CHECK(!ways.Parse("N1\t0 0 0\n", error));
+    CHECK(!ways.Parse("N1\t0 0 0; 0 0 0\n", error));
+    CHECK(!ways.Parse("N1\t0 0 0; 1 0 x\n", error));
+    CHECK(ways.Find("N1")->size() == 3); // the ways of before are kept
+
+    dl::walk::Walker sora;
+    CHECK(!sora.There() && sora.AtEnd());
+    sora.Start(ways.Find("N1"));
+    const float dt = 1.0f / 60.0f;
+    const auto pass = [&](float seconds, const Vec3& nagi)
+    {
+        for (float t = 0.0f; t < seconds; t += dt)
+        {
+            sora.Update(dt, nagi);
+        }
+    };
+    pass(5.0f, {0.0f, 20.0f, 0.0f});
+    CHECK(sora.Feet().z == 0.0f); // Nagi is on the tower above: not near
+    pass(1.0f, {0.0f, 0.0f, 3.0f});
+    CHECK(sora.Feet().z == 0.0f); // in her way
+    pass(1.0f, {0.0f, 0.0f, -5.0f});
+    CHECK(std::fabs(sora.Feet().z - dl::walk::kSpeed) < 0.05f);
+    pass(10.0f, {0.0f, 30.0f, -5.0f}); // once off she goes on, to the end
+    CHECK(sora.AtEnd() && sora.Feet().x == 4.0f && sora.Feet().y == 1.0f);
+    CHECK(std::fabs(sora.Yaw() - 1.5708f) < 0.1f); // along the last stretch, +x
+    sora.Start(nullptr);
+    CHECK(!sora.There());
+
+    CHECK(ways.Load("data/sora.tsv", error));
+    CHECK(ways.Find("N1") != nullptr && ways.Find("N2") != nullptr && ways.Find("N3") != nullptr && ways.Find("N6") != nullptr);
+}
+
 void TestSettings()
 {
     using dl::sight::ReadSightSettings;
@@ -255,6 +296,7 @@ int main()
     TestStop();
     TestFinale();
     TestLine();
+    TestWalk();
     TestSettings();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
