@@ -322,7 +322,7 @@ QUAY_Z = 1.0
 # the middle of their arch (it ran due north, 7 degrees across the arch, its foot 1.5 m out on the quay); w its width
 PASSAGE_W = dict(foot=(-8.3, -20.604), top=(-9.759, -9.802), w=2.4)
 # the quay row's views, shared by its three pieces (row, lanes, second): its west end with the corner house, the middle by the sea stair, the sheds and the east end
-MARKET_VIEWS = (('arrival', (15.0, 8.6, -9.0, 0.0, 0.05)), ('hall', (17.0, 2.0, -40.0, -0.05, 0.18)), ('square', (6.0, 8.6, -7.5, 1.45, 0.0)), ('stall', (23.0, 8.6, -7.8, 1.0, 0.05)),
+MARKET_VIEWS = (('arrival', (15.0, 8.6, -9.0, 0.0, 0.05)), ('hall', (9.2, 1.0, -38.0, 0.17, 0.18)), ('square', (6.0, 8.6, -7.5, 1.45, 0.0)), ('stall', (23.0, 8.6, -7.8, 1.0, 0.05)),
                 ('west_steps', (-7.4, 11.2, -4.8, 1.45, -0.15)), ('east', (25.0, 8.6, -8.4, 1.4, 0.05)), ('fallen', (3.5, 8.6, -8.0, -0.6, 0.05)),
                 ('orchard', (34.6, 7.5, -9.0, 0.6, 0.1)))
 QUAY_VIEWS = (('west', (-10.0, 1.0, -26.0, -0.35, 0.25)), ('middle', (8.0, 1.0, -25.0, 0.45, 0.2)), ('east', (34.0, 1.0, -27.0, 0.5, 0.2)), ('first', ()))
@@ -358,7 +358,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)
            market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard', 'stalls'), bollards=(), lamps=(),
-                       views=dict(stall_w=(('near', (21.5, 8.6, -5.5, 1.2, 0.15)),) + MARKET_VIEWS,
+                       views=dict(stall_w=(('near', (24.8, 8.6, -6.6, 0.1, 0.15)),) + MARKET_VIEWS,
                                   hall=(('upper', (14.0, 16.0, -0.4, 1.42, 0.1)), ('upper_w', (19.5, 16.0, -0.9, -1.0, 0.1)), ('front', (15.0, 8.6, -8.8, 0.0, 0.3))))),
            # the summit (DESIGN 7.2, Q4): the keeper's cottage, then the lighthouse; the art does not draw its ground
            summit=dict(baked='art/summit_baked', area=(-12.0, 2.0, 14.0, 24.0), ground=False, houses=(), arches=(), flights=(), pieces=('cottage', 'lighthouse'), bollards=(),

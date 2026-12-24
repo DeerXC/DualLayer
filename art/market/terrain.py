@@ -4,6 +4,8 @@ colliders, so what the body walks on and is stopped by stays the plan's, and the
 The ground: the generator's gentle triangles of the area, taken from the blockout as they are, of material `ground_` (role grass): the town adds them as
 terrain (town art_ground), so the terrain's shader draws them with the map of the kinds, the paths and the brush edges, as everywhere else; a vertex on the
 area's edge is the same number as its neighbour's outside, so the smooth normals and the colours run on across it. They are the base the art changes.
+Under the treads of the stall stair the drawn ground is cut along their outline and lies land.STAIR art_under lower: a tread is level with the ramp of the ground at its
+middle, so the ramp came up to 7 cm through the back of every tread. The collider keeps the ramp.
 
 The rock: the rock faces of the area and the ground it draws as rock (island/ground.py drawn_as_rock: where the map of the kinds draws rock, or grass steeper
 than a cliff's edge), cut on even beds of land.CLIFF bed, dip and seam (the island outside sets rocks of a kit into its rock, island/parts/beds.py). Each bed stands out along its face's normal (on a cliff level, a lit ledge on top; on a slope of 30 degrees mostly up, a step) and the seam at its
@@ -24,7 +26,8 @@ import numpy as np
 from mathutils import Vector
 
 import kit
-from island import land
+import plan
+from island import land, spec
 from island.solids import cottage as COTTAGE, hall as HALL
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,6 +38,8 @@ PROUD = (0.30, 0.20, 0.04)         # how far a bed stands out of the plan's face
 LEAN = 0.8                         # the share of that lost across the bed: a leaning bed at its top, an overhanging one at its foot, so beds side by side face the light differently
 FLAT = math.radians(4.0)           # faces of one band whose planes differ by less than this are merged before the beds are pushed out
 ROCK = ((0.86, 0.80, 0.68), (0.54, 0.49, 0.42), (0.74, 0.67, 0.55))      # the beds: pale limestone, a dark bed, a warm middle one
+BESIDE = 0.5                       # m from the wall of a house of the stall stair over which the beds come out to their full reach: none stands across its plinth
+LEAN_IN = 0.005                    # the cut under the stall stair narrows toward its floor by this share: the terrain is drawn from above, and an upright side has no upper face
 LEDGE = (0.42, 0.38, 0.33)         # the seams and the faces between two beds (the ledges' fronts and undersides)
 
 
@@ -81,10 +86,51 @@ def from_tris(tris):
 
 
 def ground():
-    """The gentle ground of the area, as the generator made it: one mesh in both moments, drawn as terrain; the rest is the rock's."""
+    """The gentle ground of the area, as the generator made it, but cut out from under the treads of the stall stair: one mesh in both moments, drawn as terrain; the
+    rest is the rock's."""
     tris = blockout_tris("ground_AB")
-    objects("ground", from_tris(tris), [kit.flat("ground_market", (0.5, 0.5, 0.4))], "AB")
-    print("terrain: ground %d triangles" % len(tris))
+    bm = from_tris(tris)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)                       # its triangles share their edges, so a cut leaves no crack
+    foot, head = (Vector(p) for p in spec.STALLSTAIR)
+    up = (head - foot).normalized()
+    left = Vector((-up.y, up.x))
+    rows = [(foot + up * s + left * half, foot + up * s - left * half) for s, half in plan.STALL_FLIGHT]
+    parts = [(r0, r1, l1, l0) for (l0, r0), (l1, r1) in zip(rows, rows[1:])]
+    for part in parts:
+        cut(bm, part)
+    under = list({f for part in parts for f in inside(bm, part)})
+    sides = bmesh.ops.extrude_face_region(bm, geom=under)       # the ground's edge along the treads goes straight down
+    for v in sides["geom"]:
+        if isinstance(v, bmesh.types.BMVert):
+            v.co -= Vector((*(left * (LEAN_IN * (v.co.xy - foot).dot(left))), land.STAIR["art_under"]))
+    bmesh.ops.delete(bm, geom=[f for f in under if f.is_valid], context="FACES")          # (the extrusion of an open sheet keeps the faces it copied)
+    objects("ground", bm, [kit.flat("ground_market", (0.5, 0.5, 0.4))], "AB")
+    print("terrain: ground %d triangles, %d faces under the stall stair" % (len(tris), len(under)))
+
+
+def near(bm, corners):
+    """The faces of `bm` whose boxes in plan touch that of an outline (corners (x, y))."""
+    x0, x1 = min(p[0] for p in corners), max(p[0] for p in corners)
+    y0, y1 = min(p[1] for p in corners), max(p[1] for p in corners)
+    return [f for f in bm.faces if min(v.co.x for v in f.verts) < x1 and max(v.co.x for v in f.verts) > x0 and min(v.co.y for v in f.verts) < y1 and max(v.co.y for v in f.verts) > y0]
+
+
+def ways_out(corners):
+    """[(a point, the way out)] of the sides of a convex outline, its corners anticlockwise from above."""
+    return [(Vector((p[0], p[1], 0.0)), Vector((q[1] - p[1], p[0] - q[0], 0.0)).normalized()) for p, q in zip(corners, corners[1:] + corners[:1])]
+
+
+def inside(bm, corners):
+    """The faces whose middle lies in a convex outline."""
+    return [f for f in near(bm, corners) if all((f.calc_center_median() - p).dot(out) < 0.0 for p, out in ways_out(corners))]
+
+
+def cut(bm, corners):
+    """Cuts the faces near a convex outline along the lines of its sides, so that every face lies inside it or outside."""
+    for p, out in ways_out(corners):
+        faces = near(bm, corners)
+        geom = list({v for f in faces for v in f.verts}) + list({e for f in faces for e in f.edges}) + faces
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=p, plane_no=out, dist=1e-4)
 
 
 def level(c):
@@ -109,13 +155,32 @@ def profile(k, c):
     return 1.0 - LEAN * (t if k % 2 == 0 else 1.0 - t)
 
 
-def clear_of(bm, x0, x1, y0, y1):
-    """Takes away what of the bank lies between these lines, inside a building, to the middle of its walls: the plan's bank runs on under it. Its foot stood in the passage of the
-    market hall before the shut door, and its beds, which stand out of the plan's face, came up to 0.2 m through the floor of the keeper's cottage."""
-    for co, no in (((x0, 0, 0), (1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, 1, 0)), ((0, y1, 0), (0, 1, 0))):
-        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector(co), plane_no=Vector(no), dist=1e-4)
-    inside = [f for f in bm.faces if x0 < f.calc_center_median().x < x1 and y0 < f.calc_center_median().y < y1]
-    bmesh.ops.delete(bm, geom=inside, context="FACES")
+def clear_of(bm, corners):
+    """Takes away what of the bank lies inside this outline (anticlockwise from above), inside a building: the plan's bank runs on under it. Its foot stood in the passage of the
+    market hall before the shut door, and its beds, which stand out of the plan's face, came up to 0.2 m through the floor of the keeper's cottage and out through the
+    walls of the houses of the stall stair. The edge that is left is the rock's rim, where no bed stands out, so along a wall the rock keeps to the plan's bank."""
+    cut(bm, corners)
+    bmesh.ops.delete(bm, geom=inside(bm, corners), context="FACES")
+
+
+def box(x0, x1, y0, y1):
+    return ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+
+
+def outline(h):
+    """The outline of a house of plan.HOUSES at the faces of its walls."""
+    along = Vector((math.cos(h["turn"]), math.sin(h["turn"])))
+    into = Vector((-along.y, along.x))
+    return tuple(Vector(h["front"]) + along * u + into * v for u, v in ((-h["w"] / 2, 0.0), (h["w"] / 2, 0.0), (h["w"] / 2, h["d"]), (-h["w"] / 2, h["d"])))
+
+
+def distance(c, corners):
+    """How far a point stands in plan from the sides of an outline."""
+    at, best = Vector((c.x, c.y)), math.inf
+    for p, q in zip(corners, corners[1:] + corners[:1]):
+        t = min(1.0, max(0.0, (at - p).dot(q - p) / (q - p).length_squared))
+        best = min(best, (at - p - (q - p) * t).length)
+    return best
 
 
 def rock(moment):
@@ -124,9 +189,12 @@ def rock(moment):
     tris = np.concatenate([blockout_tris("rock_AB"), blockout_tris("steep_AB")])
     bm = from_tris(tris)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    clear_of(bm, HALL.X0 + 0.2, HALL.X1 - 0.2, HALL.Y0 + 0.2, HALL.Y1 - 0.2)
+    clear_of(bm, box(HALL.X0 + 0.2, HALL.X1 - 0.2, HALL.Y0 + 0.2, HALL.Y1 - 0.2))
     half = COTTAGE.WALL / 2
-    clear_of(bm, COTTAGE.cottage_x(half - COTTAGE.HALF), COTTAGE.cottage_x(COTTAGE.HALF - half), COTTAGE.cottage_y(half), COTTAGE.cottage_y(COTTAGE.D - half))
+    clear_of(bm, box(COTTAGE.cottage_x(half - COTTAGE.HALF), COTTAGE.cottage_x(COTTAGE.HALF - half), COTTAGE.cottage_y(half), COTTAGE.cottage_y(COTTAGE.D - half)))
+    walls = [outline(house) for house in plan.HOUSES.values()]
+    for corners in walls:
+        clear_of(bm, corners)
     no = Vector((CLIFF["dip"], 0.0, 1.0)).normalized()                            # the normal of the planes z + dip x = constant
     lo, hi = min(level(v.co) for v in bm.verts), max(level(v.co) for v in bm.verts)
     for k in range(int(math.floor(lo / CLIFF["bed"])), int(math.floor(hi / CLIFF["bed"])) + 1):
@@ -153,7 +221,8 @@ def rock(moment):
                 push[v] = push.get(v, Vector()) + f.normal * f.calc_area()
         for v, n in push.items():
             if n.length > 1e-9 and key(v.co) not in rim:
-                v.co += n.normalized() * (-RECESS if seam else most * profile(k, v.co))   # on a cliff out level, on a slope mostly up (a step)
+                share = min(1.0, min(distance(v.co, corners) for corners in walls) / BESIDE)
+                v.co += n.normalized() * share * (-RECESS if seam else most * profile(k, v.co))   # on a cliff out level, on a slope mostly up (a step)
         for f in tops:
             f.material_index = 0 if seam else 1 + k % len(ROCK)
     mats = [kit.flat("rock_ledge_" + moment, LEDGE if moment == "A" else kit.faded(LEDGE))]

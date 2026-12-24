@@ -12,6 +12,10 @@ HOUSES = dict(stall_w=dict(front=(27.468, -0.352), turn=1.37531, w=6.0, d=3.5, f
                            chimney=dict(u=0.21, v=1.86, side=0.55, top=19.89)),
               stall_e=dict(front=(30.607, -0.974), turn=-1.76628, w=6.0, d=2.4, foot=8.722, pad=11.333, eave=17.533, ridge=18.14, over=0.28, chimney=None))
 
+# the treads of the stall stair as drawn (blocks.flight_treads): (metres up the line of spec.STALLSTAIR, half their width there) where the width changes, up to the last
+# tread, which lies in the hall lane, whose paving runs over it
+STALL_FLIGHT = ((0.0, 1.3), (3.92, 1.3), (6.72, 0.8), (12.68, 0.8), (13.01, 1.3))
+
 # the fallen house of the market (edges.fallen_house, the way m_ruin): in A a house across the middle of the way, in the frame of its west side (its
 # front); its gables on the way's line, the ridge along it; `pad` the way's height at its south end (its door), `eave` and `ridge` over the north end.
 # In B the stumps of its side walls (spec.FALLEN_HOUSE) at the heights `stumps` of the way along it

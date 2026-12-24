@@ -16,10 +16,10 @@ import math
 
 import numpy as np
 
-from .. import spec
+from .. import spec, terrain as T
 from ..mesh import P
 from . import looks
-from .blocks import tone
+from .blocks import flight_sides, flight_treads, tone
 from .looks import CUBE, CYLINDER, SPHERE
 
 STONE = tuple(np.array(P['stone']) * 0.88)
@@ -55,6 +55,17 @@ def jambs(mesh, t):
         for sg in (-1, 1):
             c = at(f, 0.0, sg * (w / 2 + S['jamb'] / 2), z + 0.5 * (S['lintel_bottom'] - S['foot']))
             mesh.box(c, (S['depth'], S['jamb'], S['lintel_bottom'] + S['foot']), math.atan2(u[1], u[0]), STONE, tone(P['stone'], 1.05))
+
+
+def stair_sides(mesh, t, plan):
+    """The sides of the flight, stone down into the bank: the art lays the ground under its treads lower (art/market/terrain.py), and from the square one looks under them.
+    `plan`: the stairs and walls (edges.plan_stairs_walls)."""
+    p, z, width, clip = next(item[2:] for item in plan if item[0] == 'flight' and item[1] == 'stallstair')
+
+    def ground(x, y):
+        return T.surface(t['Hc'], x, y)
+    with mesh.part('stone', False):
+        flight_sides(mesh, flight_treads(p, z, width, ground, clip), ground, tuple(np.array(P['stone']) * 0.95))
 
 
 def lintel_box(f):

@@ -204,6 +204,15 @@ def stair_dressing(mesh, p, z, width, ground, col=None, topcol=None, clip=None):
         mesh.quad((*a0, zp), (*b0, zp), (*b0, zt), (*a0, zt), col, 0, 0.8)                           # the riser
 
 
+def flight_sides(mesh, treads, ground, col):
+    """The two sides of a flight (`flight_treads`), where the ground does not come up to its treads: a face under each end of each tread, from its top down into the
+    ground. Drawn, not solid."""
+    for a0, b0, a1, b1, zt, zp in treads:
+        for p, q in ((a1, a0), (b0, b1)):
+            foot = min(zp, float(ground(*p)), float(ground(*q))) - L.STAIR['side_under']
+            mesh.quad((*p, foot), (*q, foot), (*q, zt), (*p, zt), col, 0, 0.8)
+
+
 def emit_block(mesh, b, col):
     """A block of island/solids emitted as a box."""
     mesh.box((0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), 0.0, col)

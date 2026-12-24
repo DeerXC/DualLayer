@@ -558,6 +558,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Tiled roofs are slid off: a body on one goes down the fall line and over the eave, and stands on flat roofs and plaster as before (2026-12-25, DESIGN 7.4, `Player::SlideOnTiles`; closes KI-43)
 - The leaves of the church door are a lighter green than the doors of the town: open in the room, where no sun comes, they read as black slabs (2026-12-25, `art/church/nave.py` LEAF).
 - The vertical soft blur in the evening picture was not drawn by the game: a retouched still had the traveller painted out; the item leaves the open list (2026-12-25, DESIGN 14).
+- The market: no ground lies over the treads of the stall stair and no bed of rock comes through the plinths of its two houses; the views of the hall and of the west house start on a floor (2026-12-25, DESIGN 7.13, `art/market/terrain.py`).
 
 ## m1-models (done, 2026-11-17)
 
