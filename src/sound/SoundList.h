@@ -1,6 +1,6 @@
 // SoundList.h - the sounds the game needs (docs/DESIGN.md 10.8), from data/sounds.tsv: what each is, how it plays,
-// on which bus, in which moment, and the file it is read from once one is chosen (until
-// then it is silent, or a test tone with [sound] test_tones = 1).
+// on which bus, in which moment, and the file it is read from once one is chosen (until then it is silent, or
+// a test tone with [sound] test_tones = 1).
 // Rows:    six columns split by tabs:
 //            name    the name the game and the table of beats use (letters, digits and _)
 //            kind    loop (a moment's ambience), point (a source heard by distance, looping), once (played once),

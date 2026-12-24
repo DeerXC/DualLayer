@@ -24,9 +24,10 @@ namespace dl::sound
 namespace
 {
 
-constexpr int kRate = 48000;     ///< the rate of the buses and of the test tones
-constexpr float kToneGain = 0.25f; ///< a test tone at a quarter of full scale
-constexpr float kTestInner = 3.0f; ///< UNITS: metres: the sound test's fall-off; its listener stands at every source
+constexpr float kRetrySeconds = 5.0f; ///< with no sound device: how often Start is tried again
+constexpr int kRate = 48000;          ///< the rate of the buses and of the test tones
+constexpr float kToneGain = 0.25f;    ///< a test tone at a quarter of full scale
+constexpr float kTestInner = 3.0f;    ///< UNITS: metres: the sound test's fall-off; its listener stands at every source
 constexpr float kTestOuter = 40.0f;
 
 /// How long a test tone lasts: a sound played once is a short beep, a loop two seconds of a steady tone.
@@ -67,6 +68,7 @@ Sound::Sound() = default;
 bool Sound::Start(const SoundList& list, const std::string& folder, std::string& error, bool tones)
 {
     Stop();
+    m_noDevice = false;
     // S_OK or S_FALSE: this thread's COM, to be undone in Stop; RPC_E_CHANGED_MODE: COM is set up already in another
     // mode, which XAudio2 works with too, and is not this class's to undo
     m_comToUndo = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
@@ -87,6 +89,7 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
     if (FAILED(m_engine->CreateMasteringVoice(&m_master)))
     {
         error = "no sound device";
+        m_noDevice = true;
         Stop();
         return false;
     }
@@ -258,6 +261,21 @@ void Sound::SetDistance(const std::string& name, float distance, float inner, fl
     {
         v->distanceGain = DistanceGain(distance, inner, outer);
     }
+}
+
+bool Sound::RetryDue(float seconds)
+{
+    if (!m_noDevice)
+    {
+        return false;
+    }
+    m_silentSeconds += seconds;
+    if (m_silentSeconds < kRetrySeconds)
+    {
+        return false;
+    }
+    m_silentSeconds = 0.0f;
+    return true;
 }
 
 bool Sound::Lost() const

@@ -19,9 +19,13 @@ void TownSession::StartSound()
         DL_LOG_ERROR("Sound", "the sounds are not read: %s", error.c_str());
         return;
     }
+    const bool told = m_sound.NoDevice(); // a try after the first one that found no device: the log has it already
     if (!m_sound.Start(m_sounds, "data/sounds", error, m_config.GetBool("sound", "test_tones", false)))
     {
-        DL_LOG_WARN("Sound", "the game is silent: %s", error.c_str());
+        if (!told || !m_sound.NoDevice())
+        {
+            DL_LOG_WARN("Sound", "the game is silent: %s", error.c_str());
+        }
         return;
     }
     SetSoundVolumes();
@@ -48,6 +52,10 @@ void TownSession::PlaySounds(float seconds)
 {
     if (!m_sound.Running())
     {
+        if (m_sound.RetryDue(seconds)) // a device can be plugged in while the game runs
+        {
+            StartSound();
+        }
         return;
     }
     if (m_sound.Lost())

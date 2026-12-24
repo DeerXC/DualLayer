@@ -1,6 +1,6 @@
 // Sound.h - the game's sound (docs/DESIGN.md 10.8), its core version: XAudio2 with three buses (sound/Mix.h) and a
-// voice for every sound of data/sounds.tsv (sound/SoundList.h), holding its WAV; while none is chosen it is
-// silent, or a test tone when Start is asked for tones.
+// voice for every sound of data/sounds.tsv (sound/SoundList.h), holding its WAV; while none is chosen it is silent, or
+// a test tone when Start is asked for tones.
 // The moments' ambience is crossfaded, a point source is heard by its distance, a sound of the effects is played once.
 // X3DAudio (direction, Doppler) and the footsteps come later. Without a sound device the game goes on silent: Start
 // says why, and every call after it does nothing.
@@ -49,6 +49,15 @@ class Sound
     {
         return m_master != nullptr;
     }
+
+    /// Whether the last Start found no sound device. One can be plugged in later, so Start is worth another call.
+    bool NoDevice() const
+    {
+        return m_noDevice;
+    }
+    /// While there is no device: true once every kRetrySeconds of the `seconds` it is told, when Start should be called
+    /// again (Sound.cpp).
+    bool RetryDue(float seconds);
 
     /// Whether XAudio2 reported a critical error (the device removed, the audio service restarted): every voice is
     /// silent from then on, and the game should Stop and Start again. Logged once, in the Update after it came.
@@ -101,6 +110,8 @@ class Sound
     std::unique_ptr<EngineWatch> m_watch; ///< told of a critical error on XAudio2's thread
     bool m_lostLogged = false;
     bool m_comToUndo = false;
+    bool m_noDevice = false;      ///< the last Start found no sound device
+    float m_silentSeconds = 0.0f; ///< UNITS: seconds without a device since the last try (RetryDue)
     IXAudio2* m_engine = nullptr;
     IXAudio2MasteringVoice* m_master = nullptr;
     IXAudio2SubmixVoice* m_buses[static_cast<int>(Bus::Count)] = {};
