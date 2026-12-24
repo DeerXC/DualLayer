@@ -3905,7 +3905,9 @@ void TestHouseWalls()
             }
             if (m == dl::kLightNight || m == dl::kLightClear)
             {
-                CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= 0.03f);
+                // the storm a near-grey blue, chroma 0.02 to 0.03; the clear night an ultramarine
+                CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= (m == dl::kLightNight ? 0.018f : 0.03f));
+                CHECK(m != dl::kLightNight || meanChroma <= 0.03f);
             }
             // a wall in the shade of a day keeps its colour (6.2: lightness 0.6 to 0.7 of the lit side): the light the sunlit
             // ground throws back (bounce) lights it as the sky does. The evening's low sun lights the ground little, and its three

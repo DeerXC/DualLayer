@@ -442,6 +442,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The church is lit by candles in the storm night, its windows stand in the depth of the wall, the niche behind the altar has stars, and the cemetery's wall no longer runs through the nave (2026-12-24, DESIGN 6.11, ARCHITECTURE, Lamps, `art/church/nave.py`).
 - The wet ground of the storm night mirrors the houses, the church's windows and the torch, and it is dry under the roofs and in the rooms (2026-12-24, DESIGN 6.2, 12.1, ARCHITECTURE, Wet ground).
 - The noon and the evening have heaps of cumulus with round tops, level feet and two flat tones, over a deeper blue at noon (2026-12-24, DESIGN 6.3, ARCHITECTURE, Sky).
+- The storm's houses and ground lie in the near-grey blue of the night, no longer dyed by its light (2026-12-24, DESIGN 6.11).
 
 ## m1-models (done, 2026-11-17)
 
