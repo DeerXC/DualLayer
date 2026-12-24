@@ -26,7 +26,7 @@ GALLERY = "-2.14 58.4 11.34 2.705 -0.3"     # where a game that goes on from a s
 # script of tests/, its first and last frame that belong to the story, None: up to its close (after 9400 the opening's tries the menus; the aerial's
 # opens the tin box again before 500, as it starts without the opening), and where she is put first, None: where the part before left her
 PARTS = [("play_opening", 60, 9400, None), ("play_aerial", 500, None, None), ("play_sea_watch", 300, None, GALLERY), ("play_stair", 290, None, None),
-         ("play_ending", 290, None, None)]
+         ("play_family", 290, None, None), ("play_ending", 290, None, None)]
 FLAGS = ["aerial", "sea_watch", "stair", "sora"]                     # the threads the save must hold at the end (src/scene/Day.h)
 REPORTS = [("finale", "finale 1"), ("ending", "ending 1"), ("calm", "ending 4"), ("photo", "ending 6")]
 GAP = 120                                   # frames between two parts: a put settles

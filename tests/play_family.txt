@@ -1,5 +1,5 @@
 # The family's clues (docs/DESIGN.md 8.11), played by tools/check.ps1 as the game goes on from the save of tests/play_stair.txt:
-# Teru in the lower town at night, E3, and Teru before the lighthouse in the evening.
+# Teru in the lower town at night, E3, Teru before the lighthouse in the evening, and the two clues at home in the night.
 290 put 13.6 8.3 -8.3 0.3 0
 330 tap E
 420 tap E
@@ -18,4 +18,12 @@
 1160 down TAB
 1230 up TAB
 1450 report back
-1460 close
+# home in the night: the hook of keys with its empty place, and the drawings on the wall of Sora's room. The view looks closely at what is
+# read for four seconds
+1470 put 6.3 34.85 9.7 0.436 -0.035
+1530 tap E
+1560 report hook
+1800 put 4.75 34.85 7.9 4.5 0
+1860 tap E
+2110 report drawings
+2130 close

@@ -526,7 +526,7 @@ else
     $familyLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $familyDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
     $missing = @()
-    if ($familyDay -notmatch "(?m)^facts = .*\bteru_studio\b") { $missing += "teru_studio" }
+    foreach ($word in "teru_studio", "spare_key", "chalk_drawings") { if ($familyDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
     if ($familyDay -notmatch "(?m)^talked = .*\bteru:evening\b") { $missing += "Teru in the evening" }
     if ($familyDay -notmatch "(?m)^photos = .*\bE3\b") { $missing += "E3" }
     $familyErrs = [regex]::Matches($familyLog, "\[ERROR\]").Count

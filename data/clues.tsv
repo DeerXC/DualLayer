@@ -26,7 +26,7 @@ stone_arch	read:hall arch
 lintel_crack	photo:N4
 handcart_stone	near:lintel block
 
-# the family (8.11). The two things of the night at home are not on the map yet
+# the family (8.11)
 spare_key	read:key hook
 chalk_drawings	read:chalk drawings
 studio_door	photo:E4
