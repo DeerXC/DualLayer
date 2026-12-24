@@ -405,6 +405,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The return that finds the aerial straight shows it, with the boats behind; no prompt to untie right after a knot, none for the notebook under the raised camera (2026-12-24; `data/beats.tsv` aerial_saved).
 - N1 is taken again with the new boats, ropes and trees; N2 and E2 show no change (2026-12-24; `data/photos/`).
 - N1, N2 and E2 are taken again under the new clouds and light (2026-12-24; `data/photos/`).
+- As a talk begins the view turns to stand beside the two, so she no longer hides the other one, who turns to her (2026-12-24; DESIGN 3.11, `src/scene/FollowCamera.h` BesideYaw).
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 - A keyed landing at rest, a way down for each leap, the stop, the turn and both jumps keyed again (2026-12-23; DESIGN 6.7, ARCHITECTURE Skinned characters, `data/motion/player.toml`, `player.graph`).

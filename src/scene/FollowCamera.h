@@ -177,4 +177,13 @@ inline float Lift(const Settings& s, float boom, float fovDeg)
     return HeadBelow(s) * 2.0f * boom * std::tan(halfFov); // under 0 near: the centre is lowered, the head sits high
 }
 
+/// The yaw from which two who stand face to face are both seen: `yaw` itself when it lies at least `least` off their
+/// line (the yaw `line` from her to the other one, seen from either end), else the nearest one that does.
+inline float BesideYaw(float yaw, float line, float least)
+{
+    const float off = std::remainder(yaw - line, 6.2831853f);
+    const float held = std::clamp(std::fabs(off), least, 3.1415927f - least);
+    return line + (off < 0.0f ? -held : held);
+}
+
 } // namespace dl::follow

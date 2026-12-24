@@ -438,6 +438,16 @@ void TestFramedShot()
     CHECK(!shot.Active() && Near(shot.View(a).yaw, 3.0f));
 }
 
+// In a talk the view stands beside the line of the two: far enough off it from either end, on the side it was on.
+void TestBeside()
+{
+    using dl::follow::BesideYaw;
+    CHECK(Near(BesideYaw(0.1f, 0.0f, 0.7f), 0.7f) && Near(BesideYaw(-0.1f, 0.0f, 0.7f), -0.7f));
+    CHECK(Near(BesideYaw(1.2f, 0.0f, 0.7f), 1.2f)); // beside them already: nothing turns
+    CHECK(Near(BesideYaw(3.0f, 0.0f, 0.7f), 3.1415927f - 0.7f)); // from the other end, behind the other one
+    CHECK(Near(std::remainder(BesideYaw(-3.1f, 3.1f, 0.7f) - 3.8f, 6.2831853f), 0.0f)); // across the seam of the circle
+}
+
 int main()
 {
     TestStart();
@@ -448,6 +458,7 @@ int main()
     TestEyeFollow();
     TestFollow();
     TestZoom();
+    TestBeside();
     TestFramedShot();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

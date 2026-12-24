@@ -6,7 +6,9 @@
 #include "app/Input.h"
 #include "core/Log.h"
 #include "render/Subtitle.h"
+#include "scene/FollowCamera.h"
 #include "scene/TownEffects.h"
+#include "scene/TownPlayer.h"
 
 #include <cmath>
 
@@ -75,7 +77,51 @@ void TownSession::TalkToPeople(Frame& frame)
     {
         DL_LOG_INFO("Stage", "talks with %s", person->person.c_str());
         frame.usePressed = false;
+        StepAside(frame);
     }
+}
+
+void TownSession::StepAside(const Frame& frame)
+{
+    constexpr float kBeside = 0.70f;    // UNITS: radians (40 degrees) off the line between the two. TUNE: under 0.45 she hides the other
+    constexpr float kHeadHigh = 1.4f;   // UNITS: metres over the feet: what must be seen of each, sitting or standing
+    constexpr float kLeastRoom = 2.0f;  // UNITS: metres the camera needs behind the middle of the two
+    const Vec3 her = m_player.Feet();
+    const Vec3 at = m_talk.At();
+    const Vec3 middle{0.5f * (her.x + at.x), her.y + kHeadHigh, 0.5f * (her.z + at.z)};
+    const float line = std::atan2(at.x - her.x, at.z - her.z);
+    const auto sees = [&](float yaw)
+    {
+        const Vec3 forward = follow::Forward(yaw, m_camera.Pitch());
+        const float room = town::CameraClearDistance(m_moments, middle, forward, m_viewDistance, frame.solidState, frame.solidState);
+        const Vec3 eye = town::Along(middle, forward, -room);
+        bool open = room > kLeastRoom;
+        for (const Vec3& feet : {her, at})
+        {
+            const Vec3 way{feet.x - eye.x, feet.y + kHeadHigh - eye.y, feet.z - eye.z};
+            const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
+            for (float d = 0.2f; d < length - 0.4f && open; d += 0.15f)
+            {
+                Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};
+                open = m_moments.PushOut(ball, 0.08f, frame.solidState) <= 0.0f;
+            }
+        }
+        return open;
+    };
+    // from the least turn to the greatest: beside them on this side, on the other one, then the two behind the other's back
+    const float here = follow::BesideYaw(m_camera.Yaw(), line, kBeside);
+    const int side = std::remainder(here - line, 6.2831853f) < 0.0f ? -1 : 1;
+    const float behind = line + 3.1415927f;
+    m_asideYaw = here;
+    for (const float yaw : {here, line + side * kBeside, line - side * kBeside, behind - side * kBeside, behind + side * kBeside})
+    {
+        if (sees(yaw))
+        {
+            m_asideYaw = yaw;
+            break;
+        }
+    }
+    m_aside = true;
 }
 
 void TownSession::PhotoKeys(Frame& frame, bool q, int step)
@@ -170,8 +216,14 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
         for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
         {
             const Vec3 body = stand::BodyOf(*s);
-            const float head = s->yaw + stand::HeadTurn(body, s->yaw, m_player.Feet());
             const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
+            float yaw = s->yaw;
+            if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
+            {
+                const float toHer = std::atan2(m_player.Feet().x - body.x, m_player.Feet().z - body.z);
+                yaw += m_between * std::remainder(toHer - yaw, 6.2831853f); // who stands turns to her while they talk
+            }
+            const float head = yaw + stand::HeadTurn(body, yaw, m_player.Feet());
             const OverlayColor c = subtitle::PlaceholderColour(s->person, talk::Face::Neutral);
             count = town::AddPerson(body, head, low ? 1.15f : 1.65f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(moment).state, table,
                                     count, kDrawCapacity);
