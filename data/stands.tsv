@@ -17,6 +17,9 @@ kochi	evening	-0.4 1.0 -22.0	200	stand
 kochi	night	2.85 5.0 -17.04	0	sit	aerial
 kochi	night	-46.56 24.42 5.4	270	sit	!aerial
 shelter	night	-41.6 24.42 6.3	137	stand	!aerial
+teru	noon	13.0 8.3 -6.5	230	stand	
+teru	evening	1.8 39.53 14.0	72	stand	
+teru	night	14.0 8.3 -7.0	200	stand	
 suzu	noon	15.0 16.0 -0.6	180	stand	
 suzu	evening	-35.0 24.6 1.0	180	stand	sea_watch
 suzu	evening	10.0 1.6 -23.15	150	stand	

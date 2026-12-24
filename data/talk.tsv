@@ -32,7 +32,10 @@ practice.suzu	suzu	noon			suzu		？
 remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
 # word passed on, read from the threads' flags
 word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだって
-word.teru	teru	night	flag:aerial		teru		港が閉まったって
+# Teru says first what he has seen, the clue of the studio (8.11), and the word of the harbour from the second talk on
+word.teru	teru	night	flag:aerial talked:night		teru		港が閉まったって
+studio.teru	teru	night		learn:teru_studio	teru	sorrow	写真館も見た。鍵がかかってた
+light.teru	teru	evening			teru		？
 # lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方からずっと雑音で……
 noise.kochi	kochi	evening		learn:kochi_noise	kochi		最近ザーザーうるさくてな。天気のせいだろ

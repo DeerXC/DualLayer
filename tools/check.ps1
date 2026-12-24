@@ -538,6 +538,23 @@ else
     $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
     Add-Result "the stair, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $stairErrs, $proc.ExitCode)
 
+    # The family's clues from that save (tests/play_family.txt): Teru in the lower town at night, E3, Teru before the lighthouse
+    $familyOut = Join-Path $playDir "play_family_out.txt"
+    Remove-Item $logPath, $familyOut -ErrorAction SilentlyContinue
+    $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_family.txt')`"", "`"$familyOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    $familyLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+    $familyDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
+    $missing = @()
+    if ($familyDay -notmatch "(?m)^facts = .*\bteru_studio\b") { $missing += "teru_studio" }
+    if ($familyDay -notmatch "(?m)^talked = .*\bteru:evening\b") { $missing += "Teru in the evening" }
+    if ($familyDay -notmatch "(?m)^photos = .*\bE3\b") { $missing += "E3" }
+    $familyErrs = [regex]::Matches($familyLog, "\[ERROR\]").Count
+    $ok = ($missing.Count -eq 0) -and ($familyErrs -eq 0) -and ($proc.ExitCode -eq 0)
+    $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
+    Add-Result "the family's clues, played" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $familyErrs, $proc.ExitCode)
+
     # The finale and the ending from that save (tests/play_ending.txt): the studio's door, the scenes, the calm on foot, the last photo
     $endingOut = Join-Path $playDir "play_ending_out.txt"
     $lastPhoto = Join-Path $playDir "last_photo.png"

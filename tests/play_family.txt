@@ -1,0 +1,21 @@
+# The family's clues (docs/DESIGN.md 8.11), played by tools/check.ps1 as the game goes on from the save of tests/play_stair.txt:
+# Teru in the lower town at night, E3, and Teru before the lighthouse in the evening.
+290 put 13.6 8.3 -8.3 0.3 0
+330 tap E
+420 tap E
+480 report night
+490 put 9.5 38.21 16.47 -1.9199 0.3142
+530 down MOUSERIGHT
+570 tap MOUSELEFT
+580 up MOUSERIGHT
+760 report evening
+770 put 3 39.1 14.4 -1.8 0
+820 tap E
+910 tap E
+1000 tap E
+1090 tap E
+1150 report teru
+1160 down TAB
+1230 up TAB
+1450 report back
+1460 close
