@@ -12,14 +12,13 @@ from .. import finds as table, land as L, spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import street_lamp, tone
-from . import fair, harbour, looks, tubs
+from . import fair, goods as G, harbour, looks, stalls, tubs
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
 COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32))
 SKIN = (0.80, 0.64, 0.52)
 NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
 GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit')    # what each person is doing: the one gesture of the evening (A)
-AWNING = dict(red=(0.82, 0.22, 0.18), blue=(0.2, 0.42, 0.58), gold=(0.92, 0.72, 0.22))
 WARM = (1.0, 0.78, 0.46)
 
 
@@ -84,19 +83,60 @@ def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
             arm(+1, -0.6, 0.05, 0.05); arm(-1, -0.6, 0.05, 0.05)
 
 
-def table_supper(mesh, x, y, z, rng, plates=2, candle=True, **_):
-    """A table laid for supper, with chairs and a candle (`candle` False: none, for a table in the wind)."""
-    cloth = (0.88, 0.84, 0.76)
-    box(mesh, 'wood', x, y, z, 1.4, 0.8, 0.74, tone(P['wood'], 0.9))
-    box(mesh, 'cloth', x, y, z + 0.74, 1.46, 0.86, 0.03, cloth, solid=False)
+def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, **_):
+    """A table laid for supper, with chairs and a candle (`candle` False: none, for a table in the wind); `papers`: the accounts of the fair lie open at its other end."""
+    with mesh.part('wood'), mesh.collider():
+        mesh.box((x, y, z + 0.37), (1.4, 0.8, 0.74), 0.0, P['wood'])
+    at, wood, linen = G.At(mesh, (x, y, z)), tone(G.PLANK, 0.8), (0.92, 0.88, 0.80)
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            at.box('wood', su * 0.62 - 0.035, su * 0.62 + 0.035, sv * 0.33 - 0.035, sv * 0.33 + 0.035, 0.0, 0.7, wood)
+        at.box('wood', su * 0.62 - 0.02, su * 0.62 + 0.02, -0.33, 0.33, 0.16, 0.22, wood)
+    at.box('wood', -0.62, 0.62, -0.02, 0.02, 0.16, 0.22, wood)
+    at.box('wood', -0.64, 0.64, -0.35, 0.35, 0.6, 0.7, tone(wood, 0.85))
+    for k in range(4):
+        at.box('wood', -0.7, 0.7, -0.4 + 0.2 * k + 0.004, -0.2 + 0.2 * k - 0.004, 0.7, 0.74, G.shade(G.PLANK, rng))
+    end = 0.2 if papers else 0.62                                            # the cloth: over the whole table, or its west end beside the papers
+    at.box('cloth', -0.62, end, -0.41, 0.41, 0.741, 0.752, linen)
+    for s in (-1, 1):
+        hem = at.sub(0.5 * (end - 0.62), s * 0.412, 0.75, 0.0 if s < 0 else math.pi)
+        G.valance(hem, end + 0.62, 0.2, 6 if papers else 9, (linen, tone(linen, 0.94)))
+        at.box('trim', -0.62, end, *sorted((s * 0.36, s * 0.33)), 0.7522, 0.7535, G.BLUE)
+    top = 0.752
+    places = ((-0.36, -0.2, -0.36, -0.72), (0.0, 0.2, 0.0, 0.72), (0.38, -0.2, 0.38, -0.72)) if not papers else ((-0.4, -0.2, -0.4, -0.72), (-0.1, 0.2, -0.1, 0.72), (0.02, -0.22, 0.2, -0.76))
     for k in range(plates):
-        box(mesh, 'plaster', x - 0.45 + 0.45 * k, y, z + 0.77, 0.26, 0.26, 0.03, (0.92, 0.9, 0.84), solid=False)
-    for sx in (-0.9, 0.9):
-        box(mesh, 'wood', x + sx, y, z, 0.4, 0.4, 0.46, tone(P['wood'], 0.8), solid=False)
-    if plates > 2:
-        box(mesh, 'wood', x, y + 0.65, z, 0.4, 0.4, 0.46, tone(P['wood'], 0.8), solid=False)
+        u, v, cu, cv = places[k]
+        G.plate(at.sub(u, v, top), 0.13)
+        G.bowl(at.sub(u, v, top + 0.012), 0.085, G.GLAZE[k % 2], (0.80, 0.50, 0.26))
+        at.bar('iron', (u + 0.17, v - 0.07, top + 0.006), (u + 0.17, v + 0.08, top + 0.006), 0.007, (0.66, 0.66, 0.66), n=4)
+        at.lathe('trim', u - 0.17, v + 0.06, ((0.028, top), (0.036, top + 0.09), (0.03, top + 0.09), (0.0, top + 0.05)), G.GLAZE[1], n=8)
+        chair(at.sub(cu, cv, 0.0, (0.0 if cv > 0 else math.pi) + rng.uniform(-0.35, 0.35)), wood)
+    G.loaf(at.sub(-0.28, 0.24, top, 0.3), 0.3, 0.11, rng)
+    G.jug(at.sub(-0.55, 0.26, top), 0.24, G.GLAZE[0])
+    if papers:
+        for k, (u, v, turn) in enumerate(((0.36, -0.02, 0.12), (0.55, 0.16, -0.2), (0.52, -0.22, 0.4))):
+            sheet = at.sub(u, v, 0.742 + 0.004 * k, turn)
+            sheet.box('cloth', -0.1, 0.1, -0.14, 0.14, 0.0, 0.003, (0.94, 0.91, 0.82))
+            for r in range(5):
+                sheet.box('cloth', -0.075, 0.075 - 0.03 * (r % 3), 0.09 - 0.045 * r, 0.1 - 0.045 * r, 0.003, 0.004, (0.24, 0.24, 0.34))
+        for k, col in enumerate((G.BLUE, G.RED)):
+            at.sub(0.52, 0.3, 0.742 + 0.045 * k, 0.1 - 0.25 * k).box('trim', -0.14, 0.14, -0.09, 0.09, 0.0, 0.043, col)
     if candle:
-        glow(mesh, x, y, z + 0.8, 0.09, (1.0, 0.7, 0.35))
+        u, v = (0.16, 0.05) if papers else (0.2, 0.0)
+        at.lathe('iron', u, v, ((0.06, top), (0.06, top + 0.012), (0.018, top + 0.02), (0.018, top + 0.05), (0.03, top + 0.055), (0.0, top + 0.055)), (0.62, 0.50, 0.26), n=10)
+        at.lathe('cloth', u, v, ((0.014, top + 0.05), (0.014, top + 0.17), (0.0, top + 0.175)), (0.95, 0.92, 0.84), n=8)
+        glow(mesh, x + u, y + v, z + top + 0.18, 0.025, (1.0, 0.7, 0.35))
+
+
+def chair(at, wood):
+    """A chair, its back toward +v: four legs, a seat of boards, two rails in the back."""
+    for su in (-1, 1):
+        at.box('wood', su * 0.18 - 0.02, su * 0.18 + 0.02, -0.19, -0.15, 0.0, 0.43, wood)
+        at.box('wood', su * 0.18 - 0.02, su * 0.18 + 0.02, 0.15, 0.19, 0.0, 0.92, wood)
+    for k in range(3):
+        at.box('wood', -0.21, 0.21, -0.21 + 0.14 * k + 0.004, -0.07 + 0.14 * k - 0.004, 0.43, 0.46, tone(G.PLANK, 0.92 + 0.08 * (k % 2)))
+    for w in (0.6, 0.8):
+        at.box('wood', -0.17, 0.17, 0.155, 0.18, w, w + 0.09, G.PLANK)
 
 
 def planters(mesh, x, y, z, rng, herbs, **_):
@@ -248,21 +288,9 @@ def lamp_stand(mesh, x, y, z, rng, **_):
     lantern(mesh, x, y, z)
 
 
-def stall(mesh, x, y, z, rng, awning='red', **_):
-    """A stall of the fair (A): a counter, four posts, a striped awning, goods."""
-    col = AWNING[awning]
-    box(mesh, 'wood', x, y, z, 2.2, 1.0, 1.0, tone(P['wood'], 0.95))
-    for sx in (-1.0, 1.0):                                                                  # posts under both edges of the awning: it rests on them
-        post(mesh, 'wood', x + sx, y - 0.68, z, 2.3, 0.05, tone(P['wood'], 0.8))
-        post(mesh, 'wood', x + sx, y + 0.58, z, 2.7, 0.05, tone(P['wood'], 0.8))
-    for k in range(4):
-        with mesh.part('cloth', False):
-            mesh.quad((x - 1.1 + k * 0.55, y - 0.7, z + 2.3), (x - 1.1 + (k + 1) * 0.55, y - 0.7, z + 2.3), (x - 1.1 + (k + 1) * 0.55, y + 0.6, z + 2.7),
-                      (x - 1.1 + k * 0.55, y + 0.6, z + 2.7), col if k % 2 == 0 else (0.94, 0.9, 0.78))
-    for k in range(3):
-        box(mesh, 'wood', x - 0.6 + 0.6 * k, y, z + 1.0, 0.3, 0.3, 0.2, [(0.9, 0.6, 0.3), (0.5, 0.64, 0.4), (0.8, 0.4, 0.3)][k], solid=False)
-    glow(mesh, x, y - 0.45, z + 2.15, 0.12)
-    post(mesh, 'iron', x, y - 0.45, z + 2.21, 0.12, 0.01, P['dark'])                        # the lantern hangs from the awning
+def stall(mesh, x, y, z, rng, goods='fish', awning='red', foot=1, **_):
+    """A stall of the fair on the quay (parts/stalls.py), a lit lantern under its awning."""
+    stalls.fair_stall(mesh, x, y, z, goods, awning, rng, *spec.QUAY_COUNTER, lamp=True, foot=foot)
 
 
 def barrels(mesh, x, y, z, rng, **_):
@@ -366,10 +394,23 @@ def stone_pile(mesh, x, y, z, rng, **_):
 
 
 def crates(mesh, x, y, z, rng, **_):
-    for k in range(3):
-        box(mesh, 'wood', x + 0.6 * (k % 2) - 0.3, y, z + 0.5 * (k // 2), 0.55, 0.55, 0.5, tone(P['wood'], 1.0 + 0.1 * k))
-    with mesh.part('flower', False):
-        mesh.blob(np.array([x, y, z + 0.62]), 0.2, 0.5, (0.74, 0.28, 0.2), rng, colvar=0.1)
+    """The apples of the fair (A): two open crates heaped with them, a third on one of the two, a cloth over its edge, some that rolled off. The three boxes are what stops the body."""
+    at = G.At(mesh, (x, y, z))
+    for u, w in ((-0.3, 0.0), (0.3, 0.0), (-0.3, 0.5)):
+        with mesh.part('wood'), mesh.collider():
+            mesh.box((x + u, y, z + w + 0.25), (0.55, 0.55, 0.5), 0.0, P['wood'])
+        c = at.sub(u, 0.0, w, rng.uniform(-0.03, 0.03))
+        G.open_crate(c, 0.53, 0.53, 0.42 if u > 0 or w else 0.48, G.shade(G.CRATE, rng), rng, slats=4)
+        if u > 0 or w:
+            G.heap(c, 0.48, 0.48, 0.39, 0.058, (G.APPLE, G.APPLE, (0.86, 0.36, 0.20)), rng, leaves=0.2, layers=1)
+    edge = at.sub(-0.3, -0.28, 0.93)
+    for j in range(8):                                                       # the cloth: in folds over the front of the upper crate
+        a, b = -0.22 + 0.04 * j, -0.18 + 0.04 * j
+        va, vb = -0.02 * (j % 2), -0.02 * ((j + 1) % 2)
+        edge.quad('trim', (a, 0.2, 0.05), (b, 0.2, 0.05), (b, vb, 0.0), (a, va, 0.0), (G.BLUE, G.CREAM)[(j // 2) % 2])
+        edge.quad('trim', (a, va, 0.0), (b, vb, 0.0), (b, vb - 0.02, -0.26 + 0.04 * (j % 3)), (a, va - 0.02, -0.26 + 0.04 * (j % 3)), (G.BLUE, G.CREAM)[(j // 2) % 2])
+    for u, v in ((-0.12, 0.36), (0.66, 0.12), (0.74, -0.14)):                 # on the side of the square: before the crates its edge falls to the lane
+        at.ball('flower', u, v, 0.045, (0.052, 0.052, 0.05), G.APPLE, n=8)
 
 
 def on_wall(mesh, role, x, y, z, nrm, w, d, h, col, solid=False, e=0.0):
@@ -507,7 +548,7 @@ BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskin
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets).items()}
 
 # the scenes that carry a light: prop -> (height, range, intensity)
-LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), shrine=(1.3, 5.0, 6.0), mole_lamp=(2.9, 12.0, 14.0))
+LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), shrine=(1.3, 5.0, 6.0), mole_lamp=(2.9, 12.0, 14.0))
 
 
 # How a prop is held (the cure for things that float: where a prop is, is decided by what holds it, not by a number):

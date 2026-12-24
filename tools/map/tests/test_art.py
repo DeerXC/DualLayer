@@ -539,7 +539,7 @@ class ArtTest(unittest.TestCase):
         t, blds = world.build_world()
         tagged = {b["tag"]: b for b in blds if b.get("tag")}
         self.assertEqual(set(P.HOUSES), set(piece["houses"]))
-        self.assertEqual(set(piece["pieces"]), {"hall", P.FALLEN["way"], "orchard", "stalls"})
+        self.assertEqual(set(piece["pieces"]), {"hall", P.FALLEN["way"], "orchard"})
         for tag, h in P.HOUSES.items():
             self.assert_house_copy(t, tagged[tag], h, tag)
         F, f = P.FALLEN, spec.FALLEN_HOUSE
@@ -563,11 +563,6 @@ class ArtTest(unittest.TestCase):
         self.assertTrue(np.allclose(F["stumps"], [np.interp(k / 3.0, (0, 1), (z[i0], z[i1])) for k in range(4)], atol=0.002))
         lane = next(w for w in t["ways"] if w["id"] == "halllane")
         x, _ya, yb = spec.HALL_UPPER["stair"]
-        from island.parts.fair import square_stalls
-        self.assertEqual(len(P.STALLS), len(square_stalls()))
-        for (sx, sy), (gx, gy) in zip(P.STALLS, square_stalls()):
-            self.assertAlmostEqual(sx, gx, delta=0.002)
-            self.assertAlmostEqual(sy, gy, delta=0.002)
         self.assertAlmostEqual(P.HALL_LANE_Z, float(lane["z"][int(np.argmin(np.hypot(*(lane["p"] - np.array([x, yb])).T)))]), delta=0.002)
 
     def test_art_ground_is_the_plans(self):

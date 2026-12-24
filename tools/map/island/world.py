@@ -192,7 +192,7 @@ def objects(t, blds, sh, art=None):
             harbour.hut(m, np.random.default_rng(6))
     else:
         harbour.hut(m, np.random.default_rng(6))
-    fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
+    fair.fair_things(m)
     if 'hall' in art_replaces('pieces'):
         with m.collider():
             landmarks.market_hall(m, np.random.default_rng(4), t)

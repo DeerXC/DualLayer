@@ -26,7 +26,6 @@ import kit                  # noqa: E402
 import plan                 # noqa: E402
 import hall                 # noqa: E402
 import ground               # noqa: E402
-import props                # noqa: E402
 import terrain              # noqa: E402
 from island import spec     # noqa: E402
 
@@ -90,7 +89,7 @@ def build_fallen_b():
     b.objects("fallen_B", moment="B")
 
 
-PIECES = tuple(house.tag for house in HOUSES) + ("hall", "fallen", "square", "orchard", "stalls", "ground", "rock")
+PIECES = tuple(house.tag for house in HOUSES) + ("hall", "fallen", "square", "orchard", "ground", "rock")
 
 
 def build_art():
@@ -109,6 +108,5 @@ def build_art():
     piece("fallen", lambda: (build_house(FALLEN_A), build_fallen_b()))
     piece("square", ground.build_square)
     piece("orchard", ground.build_orchard)
-    piece("stalls", props.build_stalls)
     piece("ground", terrain.build_ground)
     piece("rock", terrain.build_rock)

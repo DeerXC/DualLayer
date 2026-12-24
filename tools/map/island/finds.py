@@ -76,9 +76,9 @@ def harbour():
     a(F('mole boy', 'person', 46.0, -36.7, 'A', 'a boy fishing off the mole, his line in the water', on='mole', prop='person', coat='boy', facing=3.0, read='THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.'))
     a(F('mole lamp', 'story', 33.0, -42.1, 'AB', 'the harbour lamp half way along the mole: lit in A, its glass broken in B', on='mole', prop='mole_lamp'))
     # ---- the quay: the fair in A, its marks in B
-    a(F('quay stall w', 'story', *q(-14.3, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', awning='red'))
-    a(F('quay stall m', 'story', *q(31.0, 5.3), 'A', 'a stall: fried fish, a lantern, a cat', prop='stall', awning='blue'))
-    a(F('quay stall e', 'story', *q(20.5, 5.3), 'A', 'a stall of nets and floats', prop='stall', awning='gold'))
+    a(F('quay stall w', 'story', *q(-14.3, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', goods='fish', awning='red', foot=-1))
+    a(F('quay stall m', 'story', *q(31.0, 5.3), 'A', 'a stall: fried fish, a lantern, a cat', prop='stall', goods='fried', awning='blue', foot=1))
+    a(F('quay stall e', 'story', *q(20.5, 5.3), 'A', 'a stall of nets and floats', prop='stall', goods='nets', awning='gold', foot=1))
     a(F('quay barrels', 'story', *q(36.2, 5.8), 'AB', 'barrels of the fair (A); the same barrels, burst and white with salt (B)', prop='barrels'))
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 'AB', 'three rings for the lines of boats in the stone of the west quay', prop='rings'))
@@ -122,7 +122,7 @@ def market():
     a(F('hall arch', 'clue', 17.6, -4.2, 'B', 'a tablet on the wall beside the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.', district=d))
     a(F('ledgers', 'story', 13.9, 0.2, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', on='hall_upper', district=d))
-    a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, district=d))
+    a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, papers=True, district=d))
     a(F('hall clock', 'landmark', 15.0, 2.2, 'AB', 'the clock of the hall, stopped (B)', on='hall_upper', district=d))
     a(F('hall shrine', 'story', 14.0, 5.2, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
     a(F('orchard ladders', 'story', 39.6, -7.0, 'A', "olive pickers' ladders and baskets", on='orchard1', prop='ladders_baskets', district=d))

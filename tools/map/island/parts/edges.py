@@ -10,7 +10,8 @@ from shapely.strtree import STRtree
 from .. import land, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
-from .blocks import flight_treads, stair_dressing
+from . import goods as G
+from .blocks import flight_treads, stair_dressing, tone
 from .boulders import stone as broken_stone
 
 def grave_wall_plan():
@@ -93,11 +94,19 @@ def benches(mesh, t):
             else:
                 continue
             z = max(foot)
-            mesh.box((c[0], c[1], z + 0.45), (1.8, 0.45, 0.10), ang, P['wood'])
-            mesh.box((c[0] - f[0] * 0.18, c[1] - f[1] * 0.18, z + 0.80), (1.8, 0.07, 0.45), ang, P['wood'])
+            seat = G.At(mesh, (c[0], c[1], z), ang)                           # its front toward -v when the view lies there
+            way = -1.0 if np.dot(seat.pt(0.0, -1.0, 0.0)[:2] - c, f) > 0 else 1.0
+            for k in range(3):                                                 # three slats to sit on, two to lean on, on cast sides
+                a, b = way * (0.2 - 0.14 * k), way * (0.08 - 0.14 * k)
+                seat.box('wood', -0.9, 0.9, *sorted((a, b)), 0.45 - 0.01 * (k == 1), 0.49 - 0.01 * (k == 1), tone(P['wood'], (1.3, 1.2, 1.38)[k]))
+            for k in range(2):
+                v = -way * (0.2 + 0.035 * k)
+                seat.box('wood', -0.9, 0.9, v - 0.018, v + 0.018, 0.62 + 0.18 * k, 0.75 + 0.18 * k, tone(P['wood'], (1.2, 1.34)[k]))
             for s, g in zip((-0.7, 0.7), foot):
-                q = c + side * s
-                mesh.box((q[0], q[1], (g - 0.05 + z + 0.44) / 2), (0.1, 0.35, z + 0.44 - g + 0.05), ang, P['dark'])
+                iron, low = (0.24, 0.30, 0.28), g - 0.05 - z
+                for v0, w0, v1, w1 in ((0.2, low, 0.14, 0.44), (-0.24, low, -0.17, 0.44), (0.19, 0.44, -0.18, 0.44), (-0.17, 0.44, -0.24, 0.96),      # the legs, the seat's bearer, the back's,
+                                       (0.19, 0.44, 0.22, 0.66), (0.24, 0.67, -0.21, 0.70), (0.17, 0.22, -0.2, 0.22)):                          # the arm and its post, the stretcher
+                    seat.bar('iron', (s, way * v0, w0), (s, way * v1, w1), 0.022, iron, n=6)
 
 
 def plan_stairs_walls(t, blds):

@@ -182,6 +182,13 @@ CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.05, board=0.03, apart=0
 # a crate at most about this long, deep and high (the block is cut into whole ones); the boards on a side, the gap between them and their thickness; the most a crate stands in from its place
 # in the block; the boards of a lid; the parts of the two woods and of the faded blue; the part of the crates that hold fruit, seen between the boards; the cloth thrown over an edge (wide, hanging)
 SLIP_CRATES = [dict(x=40.5, off=1.2, size=(1.2, 1.2), high=1.2, turn=0.3), dict(x=44.0, off=1.6, size=(1.2, 1.2), high=1.2, turn=0.3)]   # A: two blocks of them by the slipway, `off` from the face of the quay
+# the stalls of the fair (parts/stalls.py, DESIGN 6.5), from the middle of the counter: `wide`; `stock` the low box of goods at its end (its middle along and across, its size, its height: under a
+# step, 0.45, so it is walked over); `lip` how far the top stands out, `cloth` the scallops along it; the awning's `front` and `back` rail (across, high), its posts' half width, how far it
+# reaches `over` them, the number of its `stripes`, how far it sags, the scallops at its end; `tray` the share of the counter's depth that the leaning trays take, `lean` their slope
+FAIR_STALL = dict(wide=2.2, stock=(1.46, 0.0, 0.6, 0.95, 0.4), lip=0.07, cloth=0.2, front=(-0.78, 2.84), back=(0.62, 3.05), post=0.038, over=0.1, stripes=11, sag=0.07, scallop=0.22, tray=0.46, lean=0.3)
+QUAY_COUNTER, SQUARE_COUNTER = (1.0, 1.0), (1.2, 1.1)               # the counters' depth and height, on the quay and on the market square
+SQUARE_STALLS = ((5.5, -5.0, 'bread', 'gold', 1), (19.1, -8.2, 'greens', 'green', -1), (19.1, -5.0, 'cloth', 'blue', -1), (22.5, -5.0, 'fruit', 'red', 1))   # the market's: the middle (x, y), the
+# goods, the awning's colour, the end its stock stands at; none on the hall's axis (x 11.5 to 18.5) nor by the foot of the stall stair (x 27)
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, toward the second roof
@@ -199,7 +206,7 @@ HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2
                   # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -5, v 4)
                   furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(3.6, 5.6, 4.3, 5.1, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45),
                                  # a hall of 13 m is furnished as a meeting room: a tall press on the west end wall behind the committee's
-                                 # table, two forms in rows before it, the spare forms stacked on the east end wall; the way from the door to the
+                                 # table, two forms in rows before it, the spare forms stacked on the east end wall, the crates of its lanterns under the parapet; the way from the door to the
                                  # loggia (u within 1.2 of 0) stays free
                                  press=(-6.6, -6.05, 1.8, 3.4, 2.3), form1=(-3.3, -2.9, 1.4, 3.6, 0.45), form2=(-2.2, -1.8, 1.4, 3.6, 0.45),
                                  stack=(6.0, 6.6, 1.4, 3.6, 1.1)))
@@ -361,7 +368,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                    studio=(('door', (-21.6, 1.0, -26.6, 0.681, 0.035)), ('front', (-17.0, 1.0, -27.6, -0.15, 0.08)))),
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)
-           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard', 'stalls'), bollards=(), lamps=(),
+           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard'), bollards=(), lamps=(),
                        views=dict(stall_w=(('near', (24.8, 8.6, -6.6, 0.1, 0.15)),) + MARKET_VIEWS,
                                   hall=(('upper', (14.0, 16.0, -0.4, 1.42, 0.1)), ('upper_w', (19.5, 16.0, -0.9, -1.0, 0.1)), ('front', (15.0, 8.6, -8.8, 0.0, 0.3))))),
            # the summit (DESIGN 7.2, Q4): the keeper's cottage, then the lighthouse; the art does not draw its ground

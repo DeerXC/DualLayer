@@ -1,0 +1,241 @@
+"""The stalls of the fair (docs/DESIGN.md 6.5): three on the quay (finds, scenes.stall) and four on the market square (spec.SQUARE_STALLS), each known from afar
+by the two colours of its awning and near by what it sells.
+
+What stops the body is one box, the counter, and one low box at its end, the stock: both are kept as colliders and drawn as boards, trays and goods. Every
+measure is spec.FAIR_STALL's.
+"""
+import math
+
+from .. import spec
+from . import goods as G
+from .blocks import tone
+
+S = spec.FAIR_STALL
+FISH, NETS, FRIED, FRUIT, BREAD, GREENS, CLOTH = 'fish', 'nets', 'fried', 'fruit', 'bread', 'greens', 'cloth'
+COLOURS = dict(red=G.RED, blue=G.BLUE, gold=G.GOLD, green=(0.36, 0.52, 0.34))
+
+
+def fair_stall(mesh, x, y, z, what, awning, rng, deep, high, lamp=False, foot=1):
+    """A stall with the middle of its counter at (x, y) on the floor z, its front to the south: `what` it sells, the colour of its `awning`, the counter `deep` and
+    `high`, whether a lit lantern hangs under it, and the end (-1 west, 1 east) its stock stands at."""
+    at = G.At(mesh, (x, y, z))
+    wide = S['wide']
+    with mesh.part('wood'), mesh.collider():
+        mesh.box((x, y, z + 0.5 * high), (wide, deep, high), 0.0, G.PLANK)
+        u, v, su, sv, h = S['stock']
+        mesh.box((x + foot * u, y + v, z + 0.5 * h), (su, sv, h), 0.0, G.PLANK)
+    counter(at, wide, deep, high, COLOURS[awning], rng)
+    awning_roof(at, wide, COLOURS[awning], lamp)
+    GOODS[what](at, wide, deep, high, rng)
+    stock(at.sub(foot * S['stock'][0], S['stock'][1], 0.0), what, rng)
+
+
+def counter(at, wide, deep, high, colour, rng):
+    """The counter: upright boards in a frame of posts and rails, each its own tone, a top of four planks that stands out over them, a scalloped cloth along its front."""
+    u, v, t = 0.5 * wide, 0.5 * deep, 0.025
+    at.box('wood', -u + 0.04, u - 0.04, -v + 0.04, v - 0.04, 0.0, high - 0.06, tone(G.PLANK, 0.35))
+    for a, b, n, across in ((-u, u, 11, False), (-v, v, 5, True)):
+        for s in (-1, 1):
+            for k in range(n):
+                p, q = a + (b - a) * k / n + 0.006, a + (b - a) * (k + 1) / n - 0.006
+                side = sorted((s * (u if across else v), s * ((u if across else v) - t)))
+                shade = G.shade(G.PLANK, rng)
+                at.box('wood', *((*side, p, q) if across else (p, q, *side)), 0.05, high - 0.05, shade)
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            at.box('wood', *sorted((su * (u + 0.015), su * (u - 0.07))), *sorted((sv * (v + 0.015), sv * (v - 0.07))), 0.0, high - 0.05, tone(G.PLANK, 0.7))
+    for w in (0.06, high - 0.2):
+        at.box('wood', -u - 0.02, u + 0.02, -v - 0.022, v + 0.022, w, w + 0.07, tone(G.PLANK, 0.7))
+    out = S['lip']
+    for k in range(4):
+        a, b = -v - out + (2 * v + 2 * out) * k / 4, -v - out + (2 * v + 2 * out) * (k + 1) / 4
+        at.box('wood', -u - out + 0.012 * (k % 2), u + out - 0.012 * ((k + 1) % 2), a + 0.004, b - 0.004, high - 0.05, high, G.shade(G.PLANK, rng))
+    G.valance(at.sub(0.0, -v - out - 0.004, high - 0.012), wide + 2 * out, S['cloth'], 9, (colour, G.CREAM))
+    for s in (-1, 1):
+        G.valance(at.sub(s * (u + out + 0.004), 0.0, high - 0.012, s * math.pi / 2), deep + 2 * out, S['cloth'], 4, (colour, G.CREAM))
+
+
+def awning_roof(at, wide, colour, lamp):
+    """Four posts with rails and braces, and the awning over them: stripes that sag between the front rail and the back one, a scallop at the end of each."""
+    (v0, w0), (v1, w1), r = S['front'], S['back'], S['post']
+    u = 0.5 * wide - 0.06
+    dark = tone(G.PLANK, 0.7)
+    for s in (-1, 1):
+        for v, w in ((v0, w0), (v1, w1)):
+            at.box('wood', s * u - r, s * u + r, v - r, v + r, 0.0, w, dark)
+            at.box('wood', s * u - 1.6 * r, s * u + 1.6 * r, v - 1.6 * r, v + 1.6 * r, 0.0, 0.10, dark)
+            at.bar('wood', (s * u, v, w - 0.36), (s * (u - 0.3), v, w - 0.05), 0.022, dark, n=4)
+        at.bar('wood', (s * u, v0, w0 - 0.04), (s * u, v1, w1 - 0.04), 0.028, dark, n=4)
+    for v, w in ((v0, w0), (v1, w1)):
+        at.box('wood', -u - 0.12, u + 0.12, v - 0.028, v + 0.028, w - 0.08, w - 0.02, dark)
+    n, parts, half = S['stripes'], 5, 0.5 * wide + S['over']
+    a, b = v0 - S['over'], v1 + S['over']
+
+    def top(f):
+        """The point of the awning at the share f of its slope: (v, w)."""
+        return a + (b - a) * f, w0 + (w1 - w0) * (a + (b - a) * f - v0) / (v1 - v0) + 0.015 - S['sag'] * 4 * f * (1 - f)
+    for k in range(n):
+        p, q = -half + 2 * half * k / n, -half + 2 * half * (k + 1) / n
+        for j in range(parts):
+            (va, wa), (vb, wb) = top(j / parts), top((j + 1) / parts)
+            at.quad('trim', (p, va, wa), (q, va, wa), (q, vb, wb), (p, vb, wb), (colour, G.CREAM)[k % 2])
+    G.valance(at.sub(0.0, *top(0.0)), 2 * half, S['scallop'], n, (colour, G.CREAM))
+    for s in (-1, 1):                                                          # the awning's sides hang a hand over the rails
+        for j in range(parts):
+            (va, wa), (vb, wb) = top(j / parts), top((j + 1) / parts)
+            at.quad('trim', (s * half, va, wa), (s * half, vb, wb), (s * half, vb, wb - 0.12), (s * half, va, wa - 0.12), (colour, G.CREAM)[j % 2])
+    for s in (-1, 1):                                                          # a small lit lantern of the fair at each end of the front rail: a row of them hid the goods
+        G.barrel_lantern(at.sub(s * (u - 0.2), v0 + 0.02, w0 - 0.08), 0.075, long=1.1, lit=True)
+    if lamp:
+        at.bar('iron', (0.0, v0 + 0.02, w0 - 0.08), (0.0, v0 + 0.02, w0 - 0.2), 0.006, (0.12, 0.11, 0.12), n=3)
+        for w in (w0 - 0.475, w0 - 0.215):
+            at.lathe('iron', 0.0, v0 + 0.02, ((0.055, w), (0.055, w + 0.018), (0.0, w + 0.018)), (0.12, 0.11, 0.12))
+        x, y, z = at.pt(0.0, v0 + 0.02, w0 - 0.46)
+        with at.mesh.part('lit', False):
+            for (h0, r0), (h1, r1) in (((0.0, 0.05), (0.05, 0.085)), ((0.05, 0.085), (0.20, 0.085)), ((0.20, 0.085), (0.25, 0.05))):
+                at.mesh.cyl((x, y), r0, r1, z + h0, z + h1, G.LAMP_PAPER, n=10, cap=False, e=0.9)
+
+
+# ---------------------------------------------------------------------------------------------------- what each sells
+
+def show(at, wide, deep, high, n=3):
+    """The frames of the `n` trays that lean toward the buyer along the front of the counter, on the ledger board that tips them, with their width and depth."""
+    w, d = (wide - 0.1) / n, S['tray'] * deep
+    at.box('wood', -0.5 * wide + 0.05, 0.5 * wide - 0.05, -0.5 * deep + d - 0.08, -0.5 * deep + d - 0.03, high, high + S['lean'] * d - 0.02, tone(G.PLANK, 0.7))
+    lean = math.atan(S['lean'])
+    return [at.sub(-0.5 * wide + 0.05 + (k + 0.5) * w, -0.5 * deep + 0.5 * d - 0.02, high + 0.5 * S['lean'] * d, 0.0, lean) for k in range(n)], w - 0.03, d
+
+
+def fish_stall(at, wide, deep, high, rng):
+    frames, w, d = show(at, wide, deep, high)
+    for k, f in enumerate(frames):
+        G.tray(f, w, d, 0.09, G.CRATE_BLUE, G.ICE)
+        G.ice(f, w - 0.05, d - 0.04, 0.05, rng)
+        G.fish_row(f, w - 0.1, d - 0.08, 0.06, k, rng)
+        G.card(f.sub(0.28 * w, 0.5 * d - 0.02, 0.12))
+    for k in range(5):                                                          # the day's best on hooks over the back
+        u = -0.7 + 0.35 * k
+        v, w = S['back'][0] - 0.02, S['back'][1] - 0.05
+        at.bar('iron', (u, v, w), (u, v, 1.90), 0.005, (0.2, 0.2, 0.2), n=3)
+        G.fish(at.hung(u, v, 1.72), 0.44, tone(G.FISH[k % 3], 1.04))
+    G.basket(at.sub(-0.8, 0.28, high), 0.2, 0.22)
+    G.heap(at.sub(-0.8, 0.28, high), 0.26, 0.26, 0.17, 0.05, (G.LEMON,), rng, leaves=0.3, long=1.25)
+    G.jug(at.sub(0.82, 0.32, high), 0.3, G.GLAZE[0])
+
+
+def net_stall(at, wide, deep, high, rng):
+    for k, (u, v, r) in enumerate(((-0.78, -0.26, 0.17), (-0.42, -0.3, 0.14), (-0.62, 0.06, 0.16), (-0.12, -0.24, 0.17), (-0.25, 0.1, 0.13))):
+        G.glass_float(at.sub(u, v, high), r, G.GLASS_FLOATS[k % 3])
+    G.coil(at.sub(0.35, -0.2, high), 0.24, 4, 0.032)
+    G.coil(at.sub(0.84, 0.12, high), 0.2, 5, 0.024, G.CORK)
+    G.net(at.sub(-0.15, 0.58, S['back'][1] - 0.12), 1.7, 1.35, 0.12, 0.12, floats=9)
+    for k in range(9):                                                          # painted corks on a string along the front
+        at.ball('flower', 0.62 + 0.055 * (k % 3), -0.42 + 0.06 * (k // 3), high + 0.03, (0.045, 0.045, 0.05), (G.CORK, G.RED, G.CREAM)[k // 3], n=7)
+    G.bolt(at.sub(0.35, 0.3, high, 0.1), 0.6, 0.07, G.NET)
+
+
+def fried_stall(at, wide, deep, high, rng):
+    """Fried fish: the iron pan on its brazier, a rack of fish on skewers, plates, lemons."""
+    p = at.sub(-0.62, -0.05, high)
+    p.lathe('iron', 0.0, 0.0, ((0.2, 0.0), (0.27, 0.16), (0.24, 0.16), (0.2, 0.1), (0.0, 0.1)), (0.22, 0.20, 0.20), n=12)
+    p.lathe('iron', 0.0, 0.0, ((0.24, 0.2), (0.34, 0.29), (0.32, 0.29), (0.23, 0.22), (0.0, 0.22)), (0.16, 0.15, 0.17), n=14)
+    p.bar('iron', (0.3, -0.1, 0.27), (0.62, -0.26, 0.36), 0.018, (0.16, 0.15, 0.17))
+    for k in range(4):
+        G.fish(p.sub(0.02, -0.15 + 0.1 * k, 0.235, 0.3), 0.32, G.CRUST, G.CRUMB)
+    r = at.sub(0.42, -0.22, high, 0.0, math.atan(S['lean']))
+    G.tray(r, 0.86, 0.46, 0.06, G.CRATE, (0.93, 0.90, 0.82))
+    for k in range(8):
+        f = r.sub(-0.35 + 0.1 * k, 0.03, 0.05, math.pi / 2 + rng.uniform(-0.08, 0.08))
+        G.fish(f, 0.34, G.shade(G.CRUST, rng), G.CRUMB)
+        f.bar('wood', (-0.16, 0.0, 0.015), (-0.25, 0.0, 0.015), 0.006, G.CRUMB, n=3)
+    for k in range(6):
+        G.plate(at.sub(0.05, 0.3, high + 0.02 * k), 0.13)
+    G.basket(at.sub(0.42, 0.3, high), 0.17, 0.16)
+    G.heap(at.sub(0.42, 0.3, high), 0.24, 0.24, 0.12, 0.05, (G.LEMON,), rng, leaves=0.4, long=1.25)
+    G.jug(at.sub(0.86, 0.28, high), 0.32, G.GLAZE[1])
+
+
+def fruit_stall(at, wide, deep, high, rng):
+    frames, w, d = show(at, wide, deep, high)
+    for f, colour, r, long in zip(frames, (G.ORANGE, G.APPLE, G.LEMON), (0.058, 0.055, 0.05), (1.0, 1.0, 1.25)):
+        G.tray(f, w, d, 0.11, G.CRATE, tone(colour, 0.7))
+        G.heap(f, w - 0.05, d - 0.05, 0.05, r, (colour,), rng, leaves=0.12, long=long)
+        G.card(f.sub(0.22 * w, 0.5 * d - 0.03, 0.2))
+    G.basket(at.sub(-0.66, 0.3, high), 0.24, 0.24, handle=True)
+    G.heap(at.sub(-0.66, 0.3, high), 0.34, 0.34, 0.19, 0.045, (G.PLUM,), rng)
+    G.open_crate(at.sub(0.5, 0.32, high), 0.7, 0.36, 0.22, G.CRATE, rng)
+    G.heap(at.sub(0.5, 0.32, high), 0.62, 0.3, 0.17, 0.055, (G.LEMON, G.ORANGE), rng, leaves=0.2)
+
+
+def bread_stall(at, wide, deep, high, rng):
+    frames, w, d = show(at, wide, deep, high, 2)
+    G.tray(frames[0], w, d, 0.07, G.CRATE, (0.92, 0.88, 0.78))
+    for k in range(7):
+        G.loaf(frames[0].sub(-0.5 * w + 0.12 + 0.128 * k, 0.0, 0.04, math.pi / 2 + rng.uniform(-0.1, 0.1)), 0.86 * d, 0.13, rng)
+    G.cheese(at.sub(0.34, -0.26, high), 0.22, 0.15)
+    G.cheese(at.sub(0.84, -0.28, high), 0.18, 0.11, False)
+    G.cheese(at.sub(0.84, -0.28, high + 0.11), 0.15, 0.10)
+    G.basket(at.sub(-0.66, 0.28, high), 0.25, 0.2)
+    for k in range(5):
+        G.loaf(at.sub(-0.66 + 0.09 * (k - 2), 0.28, high + 0.17 + 0.03 * (k % 2), 1.2 + 0.15 * k), 0.4, 0.11, rng)
+    for k in range(4):
+        G.jug(at.sub(0.05 + 0.27 * k, 0.32, high), 0.26 + 0.04 * (k % 2), G.GLAZE[k % 3])
+
+
+def green_stall(at, wide, deep, high, rng):
+    frames, w, d = show(at, wide, deep, high)
+    G.tray(frames[0], w, d, 0.1, G.CRATE, tone(G.LEAF, 0.6))
+    for k in range(6):
+        G.cabbage(frames[0].sub(-0.2 + 0.2 * (k % 3), -0.14 + 0.26 * (k // 3), 0.05, 0.9 * k), 0.125)
+    G.tray(frames[1], w, d, 0.1, G.CRATE, tone(G.TOMATO, 0.5))
+    G.heap(frames[1], w - 0.05, d - 0.05, 0.05, 0.055, (G.TOMATO,), rng, leaves=0.25)
+    G.tray(frames[2], w, d, 0.1, G.CRATE, tone(G.LEAF, 0.6))
+    for k in range(4):
+        G.carrots(frames[2].sub(-0.24 + 0.16 * k, -0.02, 0.05 + 0.02 * (k % 2), rng.uniform(-0.15, 0.15)), 4, rng)
+    for k in range(5):
+        G.bouquet(at.sub(-0.84 + 0.42 * k, 0.36, high), 0.13, G.BLOOMS[k % 4], rng)
+
+
+def cloth_stall(at, wide, deep, high, rng):
+    for k, (u, v) in enumerate(((-0.78, -0.3), (-0.28, -0.32), (0.22, -0.3))):
+        G.cloth_pile(at.sub(u, v, high, 0.06 * (k - 1)), 0.42, 0.36, ((G.BLUE, G.CREAM, G.BLUE, (0.62, 0.74, 0.80)), (G.RED, G.GOLD, G.CREAM), (G.CREAM, (0.44, 0.60, 0.50), G.CREAM, G.GOLD, G.RED))[k])
+    for k, col in enumerate((G.GOLD, G.BLUE, G.RED)):
+        G.bolt(at.sub(0.75, -0.36 + 0.17 * k, high, 0.04 * k), 0.5, 0.08, col)
+    G.bolt(at.sub(0.75, -0.27, high + 0.14), 0.5, 0.08, G.CREAM)
+    for k, col in enumerate(((0.62, 0.74, 0.80), G.RED, G.CREAM, G.GOLD)):        # lengths hung from the back rail, in folds
+        u0 = -0.86 + 0.44 * k
+        for j in range(8):
+            a, b = u0 + 0.05 * j, u0 + 0.05 * (j + 1)
+            va, vb = 0.50 + 0.03 * (j % 2), 0.50 + 0.03 * ((j + 1) % 2)
+            at.quad('trim', (a, 0.6, S['back'][1] - 0.1), (b, 0.6, S['back'][1] - 0.1), (b, vb, 1.32 + 0.1 * (k % 2)), (a, va, 1.32 + 0.1 * (k % 2)), tone(col, (1.0, 0.88)[j % 2]))
+
+
+GOODS = {FISH: fish_stall, NETS: net_stall, FRIED: fried_stall, FRUIT: fruit_stall, BREAD: bread_stall, GREENS: green_stall, CLOTH: cloth_stall}
+
+
+def stock(at, what, rng):
+    """What waits at the stall's end, inside the low box that a step goes over: a crate and a sack or a basket, of the goods of the stall."""
+    _u, _v, su, sv, h = S['stock']
+    wood = G.CRATE_BLUE if what in (FISH, NETS, FRIED) else G.CRATE
+    c = at.sub(0.0, 0.5 * sv - 0.24, 0.0, 0.05)
+    G.open_crate(c, su - 0.05, 0.42, h - 0.08, wood, rng)
+    if what in (FISH, FRIED):
+        G.ice(c, su - 0.1, 0.38, h - 0.14, rng)
+        G.fish_row(c, su - 0.12, 0.36, h - 0.12, 0, rng)
+    elif what == NETS:
+        for k in range(3):
+            G.glass_float(c.sub(-0.17 + 0.17 * k, 0.0, h - 0.24), 0.1, G.GLASS_FLOATS[k])
+    elif what == CLOTH:
+        G.cloth_pile(c.sub(0.0, 0.0, h - 0.2), su - 0.14, 0.32, (G.CREAM, G.BLUE, G.GOLD))
+    else:
+        colour = {FRUIT: G.APPLE, BREAD: G.CRUST, GREENS: G.TOMATO}[what]
+        G.heap(c, su - 0.1, 0.36, h - 0.15, 0.055, (colour,), rng, leaves=0.15)
+    f = at.sub(-0.06, -0.5 * sv + 0.22, 0.0)
+    if what in (NETS, FISH):
+        G.coil(f, 0.2, 5, 0.03)
+    elif what == CLOTH:
+        G.basket(f, 0.2, 0.24)
+        for k in range(3):
+            G.bolt(f.sub(-0.08 + 0.08 * k, 0.0, 0.2, 1.3 + 0.2 * k), 0.3, 0.045, (G.RED, G.CREAM, G.BLUE)[k])
+    else:
+        G.sack(f, 0.18, 0.32, {FRIED: G.LEMON, FRUIT: G.PLUM, BREAD: G.CRUMB, GREENS: (0.86, 0.72, 0.46)}[what])

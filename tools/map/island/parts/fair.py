@@ -4,22 +4,21 @@ What hangs is held (docs/DESIGN.md 7.10): each end of a line of bunting is a hoo
 under it; each bulb of the quay hangs on an arm from the facade behind it. Until 2026-12-14 the lines were pairs of end points written here as numbers, on the
 generator's walls of that day: after the art replaced the houses most ended in the air, and the 23 m line over the square always had.
 """
-import contextlib
 import math
 
 import numpy as np
 
 from .. import terrain as T, spec
 from ..mesh import P
+from . import stalls
 from .blocks import tone
-from .houses import drawn_box
 
 yf = T.quay_face
 
 
 FAIR_STRIPES = [(0.82, 0.22, 0.18), (0.95, 0.88, 0.70), (0.2, 0.42, 0.55), (0.92, 0.72, 0.22)]
 CRATE_WOODS = [(0.62, 0.48, 0.32), (0.50, 0.37, 0.27), (0.44, 0.56, 0.62)]                        # two woods and the faded blue of the fish crates (art/harbour/kit.py CRATE, CRATE_B)
-FAIR_FRUIT = [(0.95, 0.55, 0.12), (0.95, 0.85, 0.25), (0.45, 0.62, 0.22)]                         # oranges, lemons, greens (art/market/props.py FRUIT)
+FAIR_FRUIT = [(0.95, 0.55, 0.12), (0.95, 0.85, 0.25), (0.45, 0.62, 0.22)]                         # oranges, lemons, greens
 
 
 def bunting(mesh, p0, p1, sag):
@@ -95,33 +94,10 @@ def crate_stack(mesh, centre, ang, size, z0, z1, rng, cloth=False):
                 mesh.quad(foot[0], foot[1], edge[1], edge[0], FAIR_STRIPES[n % 2], 0, 0.7)
 
 
-def square_stalls():
-    """The places (x, y) of the fair's stalls on the market square: on a grid, a few left out, none on the hall's axis nor by the foot of the stall stair (x 27)."""
-    rng = np.random.default_rng(12)
-    out = []
-    for x in np.arange(5.5, 25.5, 3.4):
-        for y in (-8.2, -5.0):
-            if rng.random() < 0.3 or 11.5 < x < 18.5 or x > 24.0:
-                continue
-            out.append((float(x), y))
-    return out
-
-
-def fair_things(mesh, H, art_stalls=False):
-    """Stalls and crates (what hangs is `hung`, made once the faces it hangs on are). `art_stalls`: the stalls of the square are drawn by art (spec.ART pieces
-    'stalls'): their solid counters stay, as the collider."""
-    k = 0
-    for x, y in square_stalls():                                  # stalls on the market square
-        with (mesh.collider() if art_stalls else contextlib.nullcontext()):
-            z = spec.SQUARE_Z
-            with mesh.part('wood'):
-                mesh.box((x, y, z + 0.55), (2.2, 1.2, 1.1), 0, P['wood'])
-            with mesh.part('cloth', False):
-                for j in range(4):
-                    mesh.quad((x - 1.1 + j * 0.55, y - 0.9, z + 2.3), (x - 1.1 + (j + 1) * 0.55, y - 0.9, z + 2.3), (x - 1.1 + (j + 1) * 0.55, y + 0.7, z + 2.8), (x - 1.1 + j * 0.55, y + 0.7, z + 2.8), FAIR_STRIPES[(j + k) % 4], 0, 0.7)
-            for sx in (-1.0, 1.0):
-                drawn_box(mesh, 'wood', (x + sx, y - 0.8, z + 1.2), (0.08, 0.08, 2.3), 0, P['wood'])
-        k += 1
+def fair_things(mesh):
+    """The stalls of the market square and the crates by the slipway (what hangs is `hung`, made once the faces it hangs on are)."""
+    for k, (x, y, what, awning, foot) in enumerate(spec.SQUARE_STALLS):
+        stalls.fair_stall(mesh, x, y, spec.SQUARE_Z, what, awning, np.random.default_rng(60 + k), *spec.SQUARE_COUNTER, foot=foot)
     rng = np.random.default_rng(35)
     for c in spec.SLIP_CRATES:
         crate_stack(mesh, (c['x'], yf(c['x']) + c['off']), c['turn'], c['size'], spec.QUAY_Z, spec.QUAY_Z + c['high'], rng)

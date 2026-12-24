@@ -116,7 +116,6 @@ def net_poles(mesh, shed, rng):
             ((r['west'] + t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['back'] + t / 2)),
             ((r['east'] - t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['side']))]
     pole = tone(P['dark'], 1.2)
-    cork = (0.80, 0.56, 0.30)
     for (u0, v0), (u1, v1) in runs:
         a, b = f.pt(u0, v0), f.pt(u1, v1)
         side = (b - a) / np.linalg.norm(b - a); side = np.array([-side[1], side[0]])
