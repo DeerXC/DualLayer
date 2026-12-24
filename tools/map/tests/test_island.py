@@ -275,6 +275,19 @@ class IslandTest(unittest.TestCase):
                     x, y = flight["p"][k] + side * across
                     self.assertLess(terrain.height_at(self.t["Hc"], x, y) - flight["z"][k], 0.2, (c["flight"], round(float(x), 2), round(float(y), 2)))
 
+    def test_a_holding_wall_goes_from_the_ground_to_over_the_road(self):
+        for w in land.HOLDING_WALLS:
+            a, b = np.array(w["a"]), np.array(w["b"])
+            out = np.array([-(b - a)[1], (b - a)[0]]) / np.linalg.norm(b - a) * (land.HOLDING_WALL["thick"] / 2 + 0.25)
+            drops = 0
+            for f in np.linspace(0.1, 0.9, 9):
+                low, high = sorted(float(terrain.height_at(self.t["Hc"], *(a + (b - a) * f + s * out))) for s in (-1, 1))
+                self.assertLess(w["foot"], low)
+                if high - low > 3.0:                                             # (elsewhere the wall runs into the bank)
+                    drops += 1
+                    self.assertGreater(w["top"], high + 0.4)
+            self.assertTrue(drops)
+
     def test_rocks_that_meet_shade_each_other(self):
         """One rock alone in the air sees the whole sky with every corner; a second one half a metre beside it takes some from both, and never more than land.CONTACT leaves."""
         def rocks(*places):

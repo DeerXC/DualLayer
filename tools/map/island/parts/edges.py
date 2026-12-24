@@ -160,6 +160,11 @@ def plan_stairs_walls(t, blds):
             s_ += 1.2
         for row in cheeks.values():
             out += mitred(p, row)
+    for hw in land.HOLDING_WALLS:                                                       # the walls that hold the mule road at the ends of a fill
+        (xa, ya), (xb, yb) = hw['a'], hw['b']
+        w = land.HOLDING_WALL
+        for low, high, thick, tone_ in ((hw['foot'], hw['top'], w['thick'], 0.97), (hw['top'], hw['top'] + w['coping'], w['thick'] + 2 * w['lip'], 1.08)):
+            out.append(('wall', ((xa + xb) / 2, (ya + yb) / 2, (low + high) / 2), (math.hypot(xb - xa, yb - ya), thick, high - low), math.atan2(yb - ya, xb - xa), tone_))
     for w in ways:                 # walls beside the lanes; beside a path of the hills, a kerb or loose stones (path_edges)
         if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('nocarve'):
             continue

@@ -321,6 +321,12 @@ BESIDE = dict(way=1.5, under=0.2, eave=1.5, deep=3.0)
 # (parts/edges.py aprons)
 BEHIND = dict(of=('quay_west', 'shed1', 'shed2', 'hall'), deep=1.4, past=0.3, under=0.2, held=1.35,
               wide=0.65, lip=0.04, edge=0.9, step=0.5)
+# the fill behind the west houses of the quay (BEHIND) ends at their corners, and there the mule road stood over a bare step of 6 to 7 m: a wall of dry stone
+# from its foot under the lowest ground up to a parapet holds the road at each: from a to b (the middle line of the wall, xy), its `foot` and `top`; all are `thick` m
+# with a `coping` that stands `lip` out on both sides
+HOLDING_WALL = dict(thick=0.5, coping=0.1, lip=0.06)
+HOLDING_WALLS = [dict(a=(-21.95, -14.0), b=(-24.2, -14.25), foot=3.2, top=12.2),       # west of the west house, over the heap
+                 dict(a=(-17.4, -13.05), b=(-15.1, -12.93), foot=0.8, top=9.1)]         # the gap between the west house and the store
 # --- the cut of a way (carve.cut, carve.profile): a shoulder `street` m wide beside a street or a ramp, `other` m beside the rest, eased back to the ground; a
 # corridor `corridor` m past its edge that a later way's shoulder does not change. Its heights: the ground under its line blurred over `blur` m, each pinned end
 # pulling it over `pull` m (at most half the way), each hint over `hint` m
