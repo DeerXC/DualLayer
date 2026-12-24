@@ -37,6 +37,8 @@ namespace dl
 {
 inline constexpr float kButtonGap = 0.02f;  ///< between the plan and its buttons, a part of the plan's size
 inline constexpr float kButtonPart = 0.25f; ///< a button's width, a part of the plan's size
+inline constexpr float kButtonsTop = 22.0f; ///< UNITS: pixels from the plan's top to the first button
+inline constexpr float kButtonSpace = 8.0f; ///< UNITS: pixels between two buttons
 
 /// Where the paper goes and what part of the plan it shows. `valid` is false without a town or a screen. With a plan
 /// the window shows the whole plan (zoom 1), or a part of it (zoom up to 4), never beyond the plan's edge and its
@@ -129,7 +131,7 @@ inline void MapOptionRect(const MapFrame& f, int k, float& x, float& y, float& w
     w = f.size * kButtonPart;
     h = std::max(20.0f, f.size * 0.052f);
     x = f.px + f.size * (1.0f + kButtonGap);
-    y = f.py + 22.0f + static_cast<float>(k) * (h + 8.0f);
+    y = f.py + kButtonsTop + static_cast<float>(k) * (h + kButtonSpace);
 }
 
 /// The button under a point of the screen (a MapOption), or -1.
@@ -151,6 +153,205 @@ inline int MapOptionAt(const MapFrame& f, float sx, float sy)
     return -1;
 }
 
+namespace map_detail
+{
+inline constexpr float kLabelInset = 8.0f; ///< UNITS: pixels from a button's edge to its label
+inline constexpr float kLabelRows = 11.0f; ///< a button's height in dots of its label: the letter and the room round it
+
+/// Whether a point of the screen is on the paper, or no more than `m` pixels beside it (below 0: that far inside).
+inline bool OnPaper(const MapFrame& f, float x, float y, float m)
+{
+    return x >= f.px - m && x <= f.px + f.size + m && y >= f.py - m && y <= f.py + f.size + m;
+}
+
+/// The ink of the plan. With a `cache` it is made again only when what it shows has changed.
+inline void DrawInk(OverlayBatch& b, const MapScene& s, const MapFrame& f, MapCache* cache)
+{
+    if (cache != nullptr)
+    {
+        MapCacheKey key;
+        key.plan = &s.town->plan;
+        key.px = f.px;
+        key.py = f.py;
+        key.size = f.size;
+        key.wx0 = f.wx0;
+        key.wz1 = f.wz1;
+        key.extent = f.extent;
+        if (!cache->layer)
+        {
+            cache->layer = std::make_unique<OverlayBatch>();
+            cache->valid = false;
+        }
+        if (!cache->valid || !(cache->key == key))
+        {
+            cache->layer->Clear();
+            BuildTerrain(*cache->layer, s, f);
+            cache->key = key;
+            cache->valid = true;
+            ++cache->rebuilds;
+        }
+        b.Append(*cache->layer);
+    }
+    else
+    {
+        BuildTerrain(b, s, f);
+    }
+}
+
+/// North: a small arrow with its letter, top right.
+inline void DrawNorth(OverlayBatch& b, const MapFrame& f, float u)
+{
+    const float cx = f.px + f.size - 12.0f * u;
+    const float cy = f.py + 14.0f * u;
+    b.AddTriangle(cx, cy - 7.0f * u, cx + 3.5f * u, cy + 3.0f * u, cx, cy + 1.0f * u, {0.20f, 0.17f, 0.16f, 0.95f});
+    b.AddTriangle(cx, cy - 7.0f * u, cx - 3.5f * u, cy + 3.0f * u, cx, cy + 1.0f * u, {0.45f, 0.40f, 0.36f, 0.95f});
+    const float text = std::max(2.0f, std::floor(u * 0.8f));
+    b.AddText(cx - 0.5f * OverlayBatch::TextWidth("N", text), cy + 5.0f * u, text, "N",
+              {0.20f, 0.17f, 0.16f, 0.95f});
+}
+
+/// The markers, each in the shape the player chose.
+inline void DrawMarkers(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
+{
+    if (s.markers == nullptr)
+    {
+        return;
+    }
+    for (int k = 0; k < s.markers->MarkerCount(); ++k)
+    {
+        const town::MapMarker& m = s.markers->Marker(k);
+        float mx = 0.0f;
+        float my = 0.0f;
+        f.ToScreen(m.x, m.z, mx, my);
+        if (OnPaper(f, mx, my, 0.0f))
+        {
+            DrawMarker(b, m.type, mx, my, u, MarkerInk(1.0f));
+        }
+    }
+}
+
+/// The player: an arrow that points where the camera looks.
+inline void DrawPlayerArrow(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
+{
+    float ax = 0.0f;
+    float ay = 0.0f;
+    f.ToScreen(s.player.x, s.player.z, ax, ay);
+    if (OnPaper(f, ax, ay, 0.0f))
+    {
+        const float dx = std::sin(s.yaw);
+        const float dy = -std::cos(s.yaw);
+        const float nx = -dy;
+        const float ny = dx;
+        const auto arrow = [&](float k, const OverlayColor& c)
+        {
+            b.AddTriangle(ax + dx * 8.0f * u * k, ay + dy * 8.0f * u * k,
+                          ax - dx * 5.0f * u * k + nx * 5.0f * u * k, ay - dy * 5.0f * u * k + ny * 5.0f * u * k,
+                          ax - dx * 2.0f * u * k, ay - dy * 2.0f * u * k, c);
+            b.AddTriangle(ax + dx * 8.0f * u * k, ay + dy * 8.0f * u * k,
+                          ax - dx * 5.0f * u * k - nx * 5.0f * u * k, ay - dy * 5.0f * u * k - ny * 5.0f * u * k,
+                          ax - dx * 2.0f * u * k, ay - dy * 2.0f * u * k, c);
+        };
+        arrow(1.35f, {0.96f, 0.94f, 0.88f, 1.0f});
+        arrow(1.0f, {0.60f, 0.10f, 0.08f, 1.0f});
+    }
+}
+
+/// Her pencil: the photos entered and the place of help when stuck.
+inline void DrawPencil(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
+{
+    const float pencil = std::max(1.0f, 0.5f * u);
+    const float text = std::max(1.0f, std::floor(0.8f * u));
+    for (const MapSpot& spot : s.spots)
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        f.ToScreen(spot.x, spot.z, x, y);
+        if (OnPaper(f, x, y, -12.0f * u))
+        {
+            constexpr float kRing = 12.0f; // wider than the arrow (10.8)
+            DrawPencilRing(b, x, y, kRing * u, 2.0f * pencil);
+            const float w = OverlayBatch::TextWidth(spot.id.c_str(), text);
+            const float h = OverlayBatch::TextHeight(text);
+            const float left = x + kRing * u + w + 3.0f * text < f.px + f.size ? x + (kRing + 1.0f) * u : x - (kRing + 1.0f) * u - w;
+            b.AddRect(left - text, y - 0.5f * h - text, w + 2.0f * text, h + 2.0f * text, {0.94f, 0.90f, 0.80f, 0.9f});
+            b.AddText(left, y - 0.5f * h, text, spot.id.c_str(), {0.22f, 0.20f, 0.20f, 1.0f});
+        }
+    }
+    float x = 0.0f;
+    float y = 0.0f;
+    f.ToScreen(s.circleX, s.circleZ, x, y);
+    if (s.circle && OnPaper(f, x, y, -16.0f * u))
+    {
+        DrawPencilRing(b, x, y, 16.0f * u, 2.0f * pencil);
+    }
+}
+
+/// The buttons beside the paper: clickable, so the mouse does all of it.
+inline void DrawButtons(OverlayBatch& b, const MapScene& s, const MapFrame& f)
+{
+    const char* labels[kOptCount] = {text::Say(words::kOptZoomIn), text::Say(words::kOptZoomOut),
+                                     text::Say(words::kOptCenter), text::Say(words::kOptMark)};
+    for (int k = 0; k < kOptCount; ++k)
+    {
+        float bx = 0.0f, by = 0.0f, bw = 0.0f, bh = 0.0f;
+        MapOptionRect(f, k, bx, by, bw, bh);
+        b.AddRect(bx, by, bw, bh, {0.10f, 0.12f, 0.14f, 0.78f});
+        b.AddFrame(bx, by, bw, bh, 1.0f, {0.94f, 0.90f, 0.80f, 0.95f});
+        const float fit = std::floor((bw - 2.0f * kLabelInset) / (static_cast<float>(10 * font::kAdvance - 1)));
+        const float text = std::max(1.0f, std::min(std::floor(bh / kLabelRows), fit));
+        b.AddText(bx + kLabelInset, by + 0.5f * (bh - OverlayBatch::TextHeight(text)), text, labels[k], {1, 1, 1, 1});
+        if (k == kOptMarker)
+        {
+            // the shape the next marker will have, at the right end of the button (a flag stands on its point)
+            DrawMarker(b, s.markerType, bx + bw - 1.1f * bh, by + (s.markerType <= 0 ? 0.92f : 0.5f) * bh,
+                       std::max(0.5f, 0.075f * bh), MarkerInk(1.0f));
+        }
+    }
+}
+
+/// The keys at the foot of the paper.
+inline void DrawKeyHints(OverlayBatch& b, const MapFrame& f)
+{
+    float unit = std::max(2.0f, std::floor(f.page.h / 320.0f));
+    struct Hint
+    {
+        const char* key;
+        const char* verb;
+    };
+    const Hint hints[4] = {{"E", text::Say(words::kOptMark)}, {"T", text::Say(words::kHintType)},
+                           {"+ -", text::Say(words::kHintZoom)}, {"M", text::Say(words::kHintClose)}};
+    const auto measure = [&](float un)
+    {
+        const float pad = 2.0f * un;
+        float total = 0.0f;
+        for (const Hint& h : hints)
+        {
+            total += OverlayBatch::TextWidth(h.key, un) + 2.0f * pad + 3.0f * un +
+                     OverlayBatch::TextWidth(h.verb, un) + 8.0f * un;
+        }
+        return total - 8.0f * un;
+    };
+    while (unit > 1.0f && measure(unit) > 0.96f * f.page.w)
+    {
+        unit -= 1.0f;
+    }
+    const float pad = 2.0f * unit;
+    const float total = measure(unit);
+    float x = std::floor(f.page.x + 0.5f * (f.page.w - total));
+    const float y = f.py + f.size + 3.0f + 5.0f * unit;
+    const float row = OverlayBatch::TextHeight(unit) + 2.0f * pad;
+    b.AddRect(x - 3.0f * unit, y - pad - unit, total + 6.0f * unit, row + 2.0f * unit, {0.0f, 0.0f, 0.0f, 0.55f});
+    for (const Hint& h : hints)
+    {
+        const float keyWidth = OverlayBatch::TextWidth(h.key, unit) + 2.0f * pad;
+        b.AddFrame(x, y - pad, keyWidth, row, std::max(1.0f, std::floor(unit * 0.5f)), {1.0f, 0.86f, 0.45f, 1.0f});
+        b.AddText(x + pad, y, unit, h.key, {1.0f, 0.86f, 0.45f, 1.0f});
+        b.AddText(x + keyWidth + 3.0f * unit, y, unit, h.verb, {1.0f, 1.0f, 1.0f, 1.0f});
+        x += keyWidth + 3.0f * unit + OverlayBatch::TextWidth(h.verb, unit) + 8.0f * unit;
+    }
+}
+} // namespace map_detail
+
 /// Draws the map on its page: the ground with the ink of the plan, the marks, the buttons and the keys at its foot. With a `cache` the ink is made again only when it changes.
 inline void BuildMap(OverlayBatch& b, const MapScene& s, const MapFrame& f, MapCache* cache = nullptr)
 {
@@ -160,188 +361,22 @@ inline void BuildMap(OverlayBatch& b, const MapScene& s, const MapFrame& f, MapC
         return;
     }
     const float u = std::max(1.0f, f.size / 180.0f); // one unit of the marks: about 3.5 px on a 640 px paper
-    const town::Plan& plan = s.town->plan;
-    const auto onPaper = [&](float x, float y, float m)
-    { return x >= f.px - m && x <= f.px + f.size + m && y >= f.py - m && y <= f.py + f.size + m; };
     // the plan's own ground, a little darker than the page (render/NotebookPage.h draws the page)
     b.AddRect(f.px, f.py, f.size, f.size, {0.94f, 0.90f, 0.80f, 0.97f});
-    // the ink
-    if (plan.Valid())
+    if (s.town->plan.Valid())
     {
-        if (cache != nullptr)
-        {
-            MapCacheKey key;
-            key.plan = &plan;
-            key.px = f.px;
-            key.py = f.py;
-            key.size = f.size;
-            key.wx0 = f.wx0;
-            key.wz1 = f.wz1;
-            key.extent = f.extent;
-            if (!cache->layer)
-            {
-                cache->layer = std::make_unique<OverlayBatch>();
-                cache->valid = false;
-            }
-            if (!cache->valid || !(cache->key == key))
-            {
-                cache->layer->Clear();
-                md::BuildTerrain(*cache->layer, s, f);
-                cache->key = key;
-                cache->valid = true;
-                ++cache->rebuilds;
-            }
-            b.Append(*cache->layer);
-        }
-        else
-        {
-            md::BuildTerrain(b, s, f);
-        }
+        md::DrawInk(b, s, f, cache);
     }
     // the things that change, as they are now
     md::DrawThings(b, s, f, u);
     // the frame
     b.AddFrame(f.px - 3.0f, f.py - 3.0f, f.size + 6.0f, f.size + 6.0f, 3.0f, md::Warm(1.0f));
     b.AddFrame(f.px, f.py, f.size, f.size, 1.0f, {0.25f, 0.22f, 0.20f, 0.8f});
-    // north: a small arrow with its letter, top right
-    {
-        const float cx = f.px + f.size - 12.0f * u;
-        const float cy = f.py + 14.0f * u;
-        b.AddTriangle(cx, cy - 7.0f * u, cx + 3.5f * u, cy + 3.0f * u, cx, cy + 1.0f * u, {0.20f, 0.17f, 0.16f, 0.95f});
-        b.AddTriangle(cx, cy - 7.0f * u, cx - 3.5f * u, cy + 3.0f * u, cx, cy + 1.0f * u, {0.45f, 0.40f, 0.36f, 0.95f});
-        const float text = std::max(2.0f, std::floor(u * 0.8f));
-        b.AddText(cx - 0.5f * OverlayBatch::TextWidth("N", text), cy + 5.0f * u, text, "N",
-                  {0.20f, 0.17f, 0.16f, 0.95f});
-    }
-    // the markers: the shape the player chose
-    if (s.markers != nullptr)
-    {
-        for (int k = 0; k < s.markers->MarkerCount(); ++k)
-        {
-            const town::MapMarker& m = s.markers->Marker(k);
-            float mx = 0.0f;
-            float my = 0.0f;
-            f.ToScreen(m.x, m.z, mx, my);
-            if (onPaper(mx, my, 0.0f))
-            {
-                md::DrawMarker(b, m.type, mx, my, u, md::MarkerInk(1.0f));
-            }
-        }
-    }
-    // the player: an arrow that points where the camera looks
-    {
-        float ax = 0.0f;
-        float ay = 0.0f;
-        f.ToScreen(s.player.x, s.player.z, ax, ay);
-        if (onPaper(ax, ay, 0.0f))
-        {
-            const float dx = std::sin(s.yaw);
-            const float dy = -std::cos(s.yaw);
-            const float nx = -dy;
-            const float ny = dx;
-            const auto arrow = [&](float k, const OverlayColor& c)
-            {
-                b.AddTriangle(ax + dx * 8.0f * u * k, ay + dy * 8.0f * u * k,
-                              ax - dx * 5.0f * u * k + nx * 5.0f * u * k, ay - dy * 5.0f * u * k + ny * 5.0f * u * k,
-                              ax - dx * 2.0f * u * k, ay - dy * 2.0f * u * k, c);
-                b.AddTriangle(ax + dx * 8.0f * u * k, ay + dy * 8.0f * u * k,
-                              ax - dx * 5.0f * u * k - nx * 5.0f * u * k, ay - dy * 5.0f * u * k - ny * 5.0f * u * k,
-                              ax - dx * 2.0f * u * k, ay - dy * 2.0f * u * k, c);
-            };
-            arrow(1.35f, {0.96f, 0.94f, 0.88f, 1.0f});
-            arrow(1.0f, {0.60f, 0.10f, 0.08f, 1.0f});
-        }
-    }
-    // her pencil, over the arrow: the photos entered (she stands on a photo's spot as she comes back from it), and the place
-    // of help when stuck
-    {
-        const float pencil = std::max(1.0f, 0.5f * u);
-        const float text = std::max(1.0f, std::floor(0.8f * u));
-        for (const MapSpot& spot : s.spots)
-        {
-            float x = 0.0f;
-            float y = 0.0f;
-            f.ToScreen(spot.x, spot.z, x, y);
-            if (onPaper(x, y, -12.0f * u))
-            {
-                constexpr float kRing = 12.0f; // wider than the arrow (10.8)
-                md::DrawPencilRing(b, x, y, kRing * u, 2.0f * pencil);
-                const float w = OverlayBatch::TextWidth(spot.id.c_str(), text);
-                const float h = OverlayBatch::TextHeight(text);
-                const float left = x + kRing * u + w + 3.0f * text < f.px + f.size ? x + (kRing + 1.0f) * u : x - (kRing + 1.0f) * u - w;
-                b.AddRect(left - text, y - 0.5f * h - text, w + 2.0f * text, h + 2.0f * text, {0.94f, 0.90f, 0.80f, 0.9f});
-                b.AddText(left, y - 0.5f * h, text, spot.id.c_str(), {0.22f, 0.20f, 0.20f, 1.0f});
-            }
-        }
-        float x = 0.0f;
-        float y = 0.0f;
-        f.ToScreen(s.circleX, s.circleZ, x, y);
-        if (s.circle && onPaper(x, y, -16.0f * u))
-        {
-            md::DrawPencilRing(b, x, y, 16.0f * u, 2.0f * pencil);
-        }
-    }
-    // the buttons beside the paper: clickable, so the mouse does all of it
-    {
-        const char* labels[kOptCount] = {text::Say(words::kOptZoomIn), text::Say(words::kOptZoomOut),
-                                         text::Say(words::kOptCenter), text::Say(words::kOptMark)};
-        for (int k = 0; k < kOptCount; ++k)
-        {
-            float bx = 0.0f, by = 0.0f, bw = 0.0f, bh = 0.0f;
-            MapOptionRect(f, k, bx, by, bw, bh);
-            b.AddRect(bx, by, bw, bh, {0.10f, 0.12f, 0.14f, 0.78f});
-            b.AddFrame(bx, by, bw, bh, 1.0f, {0.94f, 0.90f, 0.80f, 0.95f});
-            const float fit = std::floor((bw - 16.0f) / (static_cast<float>(10 * font::kAdvance - 1)));
-            const float text = std::max(1.0f, std::min(std::floor(bh / 11.0f), fit));
-            b.AddText(bx + 8.0f, by + 0.5f * (bh - OverlayBatch::TextHeight(text)), text, labels[k], {1, 1, 1, 1});
-            if (k == kOptMarker)
-            {
-                // the shape the next marker will have, at the right end of the button (a flag stands on its point)
-                md::DrawMarker(b, s.markerType, bx + bw - 1.1f * bh, by + (s.markerType <= 0 ? 0.92f : 0.5f) * bh,
-                               std::max(0.5f, 0.075f * bh), md::MarkerInk(1.0f));
-            }
-        }
-    }
-
-    // the keys at the foot of the paper
-    {
-        float unit = std::max(2.0f, std::floor(f.page.h / 320.0f));
-        struct Hint
-        {
-            const char* key;
-            const char* verb;
-        };
-        const Hint hints[4] = {{"E", text::Say(words::kOptMark)}, {"T", text::Say(words::kHintType)},
-                               {"+ -", text::Say(words::kHintZoom)}, {"M", text::Say(words::kHintClose)}};
-        const auto measure = [&](float un)
-        {
-            const float pad = 2.0f * un;
-            float total = 0.0f;
-            for (const Hint& h : hints)
-            {
-                total += OverlayBatch::TextWidth(h.key, un) + 2.0f * pad + 3.0f * un +
-                         OverlayBatch::TextWidth(h.verb, un) + 8.0f * un;
-            }
-            return total - 8.0f * un;
-        };
-        while (unit > 1.0f && measure(unit) > 0.96f * f.page.w)
-        {
-            unit -= 1.0f;
-        }
-        const float pad = 2.0f * unit;
-        const float total = measure(unit);
-        float x = std::floor(f.page.x + 0.5f * (f.page.w - total));
-        const float y = f.py + f.size + 3.0f + 5.0f * unit;
-        const float row = OverlayBatch::TextHeight(unit) + 2.0f * pad;
-        b.AddRect(x - 3.0f * unit, y - pad - unit, total + 6.0f * unit, row + 2.0f * unit, {0.0f, 0.0f, 0.0f, 0.55f});
-        for (const Hint& h : hints)
-        {
-            const float keyWidth = OverlayBatch::TextWidth(h.key, unit) + 2.0f * pad;
-            b.AddFrame(x, y - pad, keyWidth, row, std::max(1.0f, std::floor(unit * 0.5f)), {1.0f, 0.86f, 0.45f, 1.0f});
-            b.AddText(x + pad, y, unit, h.key, {1.0f, 0.86f, 0.45f, 1.0f});
-            b.AddText(x + keyWidth + 3.0f * unit, y, unit, h.verb, {1.0f, 1.0f, 1.0f, 1.0f});
-            x += keyWidth + 3.0f * unit + OverlayBatch::TextWidth(h.verb, unit) + 8.0f * unit;
-        }
-    }
+    md::DrawNorth(b, f, u);
+    md::DrawMarkers(b, s, f, u);
+    md::DrawPlayerArrow(b, s, f, u);
+    md::DrawPencil(b, s, f, u); // over the arrow: she stands on a photo's spot as she comes back from it
+    md::DrawButtons(b, s, f);
+    md::DrawKeyHints(b, f);
 }
 } // namespace dl
