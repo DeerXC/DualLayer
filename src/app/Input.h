@@ -46,6 +46,12 @@ inline bool IsDown(int virtualKey)
     {
         return virtualKey > 0 && virtualKey < 256 && g_playedDown[virtualKey];
     }
+    // WHY: GetAsyncKeyState reads the physical buttons of the mouse, the messages of the window the buttons as the person
+    // set them in Windows; a mouse for the left hand would raise the camera with the button that presses the shutter
+    if ((virtualKey == VK_LBUTTON || virtualKey == VK_RBUTTON) && GetSystemMetrics(SM_SWAPBUTTON) != 0)
+    {
+        virtualKey = virtualKey == VK_LBUTTON ? VK_RBUTTON : VK_LBUTTON;
+    }
     return (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 }
 
