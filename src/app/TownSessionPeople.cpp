@@ -59,7 +59,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
             // who stands before Nagi looks at her, as she does at them; on the gallery the two stand side by side and look into the lens
             const bool looks = FaceToFace(f);
             const float turn = looks ? stand::HeadTurn(f.feet, f.yaw, m_player.Feet()) : 0.0f;
-            people.push_back({f.name, f.feet, f.yaw, turn, looks, ~0u, stand::Idle::Stand});
+            people.push_back({f.name, f.feet, f.yaw, turn, looks, ~0u, stand::Idle::Stand, false, f.with});
         }
     }
     return people;

@@ -10,13 +10,13 @@
 590 report door
 600 tap E
 700 report finale
-3300 report ending
-5480 report calm
-5490 walk build/check/way_lighthouse.txt
-7230 report gallery
-7330 down MOUSERIGHT
-7390 up MOUSERIGHT
-7540 tap MOUSELEFT
-8030 report photo
-9290 report title
-9300 close
+3480 report ending
+5660 report calm
+5670 walk build/check/way_lighthouse.txt
+7410 report gallery
+7510 down MOUSERIGHT
+7570 up MOUSERIGHT
+7720 tap MOUSELEFT
+8210 report photo
+9470 report title
+9480 close

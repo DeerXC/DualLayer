@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <iterator>
 #include <utility>
 
 namespace dl
@@ -86,7 +87,19 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
             DL_LOG_INFO("Cast", "%s stands without a clip: %s", member.name.c_str(), error.c_str());
             actor.clips.clear();
         }
+        // the scenes keyed for two have a file of their own (tools/skin/keyed.py data/motion/embrace_*.toml); most figures have none
+        std::vector<SkinClip> scenes;
+        if (ReadSkinClips(member.file.substr(0, member.file.size() - 4) + "_scenes.dla", actor.model, scenes, error))
+        {
+            actor.clips.insert(actor.clips.end(), std::make_move_iterator(scenes.begin()), std::make_move_iterator(scenes.end()));
+        }
         const int first = models.AddSkinnedModel(actor.model, "Models.Skinned.Cast");
+        if (first < 0)
+        {
+            DL_LOG_ERROR("Cast", "%s is a placeholder: the GPU did not take the model", member.name.c_str());
+            m_actors.pop_back();
+            continue;
+        }
         for (std::size_t i = 0; i < actor.seats.size(); ++i)
         {
             Seat& seat = actor.seats[i];
@@ -121,6 +134,22 @@ void Cast::Say(const std::string& name, talk::Face face)
         actor->said = face;
         actor->talks = true;
     }
+}
+
+Vec3 Cast::FeetOf(const cast::Placed& p)
+{
+    if (const Actor* actor = Find(p.name); actor != nullptr)
+    {
+        for (std::size_t i = 0; i < kWorldSeats; ++i)
+        {
+            const Seat& s = actor->seats[i];
+            if (s.taken && s.posed && Apart(s.feet, p.feet) < 0.01f)
+            {
+                return s.root;
+            }
+        }
+    }
+    return p.feet;
 }
 
 const SkinClip* Cast::ClipFor(const Actor& actor, std::initializer_list<const char*> names)
@@ -176,7 +205,13 @@ void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const 
             Pose(models, *actor, *seat, p, seenFrom, dt);
             ++m_posed;
         }
-        models.SetSkinnedPose(seat->index, {seat->feet.x, seat->feet.y, seat->feet.z}, seat->yaw, p.states, seat->skin);
+        else // far off or in another moment: the pose is kept, the place goes on (Sora walks away at noon)
+        {
+            seat->root = {p.feet.x + seat->root.x - seat->feet.x, p.feet.y + seat->root.y - seat->feet.y, p.feet.z + seat->root.z - seat->feet.z};
+            seat->feet = p.feet;
+            seat->yaw = p.yaw;
+        }
+        models.SetSkinnedPose(seat->index, {seat->root.x, seat->root.y, seat->root.z}, seat->yaw, p.states, seat->skin);
     }
     for (Actor& actor : m_actors)
     {
@@ -211,14 +246,35 @@ void Cast::PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people,
             seat.posed = false; // still, as a photo is: nothing swings on from the photo before
             Pose(models, actor, seat, *p, seenFrom, 0.0f);
         }
-        models.SetSkinnedPose(seat.index, {seat.feet.x, seat.feet.y, seat.feet.z}, seat.yaw, p != people.end() ? p->states : 0u, seat.skin);
+        models.SetSkinnedPose(seat.index, {seat.root.x, seat.root.y, seat.root.z}, seat.yaw, p != people.end() ? p->states : 0u, seat.skin);
     }
+}
+
+bool Cast::PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, ClipPose& pose)
+{
+    const auto find = [&](const std::string& name)
+    { return std::find_if(actor.clips.begin(), actor.clips.end(), [&](const SkinClip& c) { return c.name == name; }); };
+    const auto loop = find(p.scene);
+    if (p.scene.empty() || loop == actor.clips.end())
+    {
+        return false;
+    }
+    const auto in = find(p.scene + "_in");
+    const bool leads = in != actor.clips.end();
+    const cast::SceneAt at = cast::SceneTime(seat.sceneSeconds, leads ? static_cast<float>(in->frames - 1) / in->fps : 0.0f,
+                                             static_cast<float>(loop->frames) / loop->fps);
+    const std::size_t joints = actor.model.joints.size();
+    pose = at.in ? SampleClipAt(*in, at.seconds * in->fps, joints)
+                 : SampleClip(*loop, at.seconds * loop->fps / static_cast<float>(loop->frames), joints);
+    const float ahead = leads ? ValueAt(in->travel, at.in ? at.seconds * in->fps : static_cast<float>(in->frames - 1)) : 0.0f;
+    seat.root = {p.feet.x + ahead * std::sin(p.yaw), p.feet.y, p.feet.z + ahead * std::cos(p.yaw)};
+    return true;
 }
 
 void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt)
 {
     const float moved = std::hypot(p.feet.x - seat.feet.x, p.feet.z - seat.feet.z);
-    const bool fresh = !seat.posed || Apart(seat.feet, p.feet) > kJump;
+    const bool fresh = !seat.posed || Apart(seat.feet, p.feet) > kJump || seat.scene != p.scene;
     if (fresh)
     {
         seat.springs.Reset();
@@ -232,7 +288,10 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     }
     seat.posed = true;
     seat.feet = p.feet;
+    seat.root = p.feet;
     seat.yaw = p.yaw;
+    seat.sceneSeconds = fresh ? 0.0f : seat.sceneSeconds + dt;
+    seat.scene = p.scene;
 
     const char* still = cast::ClipOf(p.idle, false);
     const SkinClip* wanted = seat.speed > kWalks ? ClipFor(actor, {"walk"}) : ClipFor(actor, {cast::ClipOf(p.idle, actor.talks), still, "stand"});
@@ -257,7 +316,13 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     const float high = p.reads ? p.feet.y + kPhotoHigh : seenFrom.y;
     const Vec3 seen{p.feet.x + reach * std::sin(way), high, p.feet.z + reach * std::cos(way)};
     std::vector<Affine> turns;
-    if (seat.clip != nullptr)
+    ClipPose keyed;
+    const bool inScene = PoseScene(actor, seat, p, keyed);
+    if (inScene)
+    {
+        turns = PoseTurns(actor.model, keyed, actor.hips);
+    }
+    else if (seat.clip != nullptr)
     {
         const std::size_t joints = actor.model.joints.size();
         const float metres = fresh ? 0.0f : moved;
@@ -278,9 +343,9 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     {
         turns = RelaxedPose(actor.model, kArmDown, kElbowBend);
     }
-    const Affine placed = PlacedAt(p.feet, p.yaw);
+    const Affine placed = PlacedAt(seat.root, p.yaw);
     const float eyes[3] = {seen.x, seen.y, seen.z};
-    seat.gaze.Apply(actor.model, turns, placed, p.looks ? eyes : nullptr);
+    seat.gaze.Apply(actor.model, turns, placed, p.looks && !inScene ? eyes : nullptr); // a keyed scene turns the heads itself
     seat.springs.Update(actor.model, turns, placed, dt);
     seat.skin = SkinMatrices(actor.model, turns);
     if (actor.skirt.vertexCount > 0)

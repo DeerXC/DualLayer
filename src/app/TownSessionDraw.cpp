@@ -141,6 +141,11 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
+    const std::vector<cast::Placed> people = PeopleNow();
+    if (m_gpu.cast.Has("nagi") && std::any_of(people.begin(), people.end(), [](const cast::Placed& p) { return p.name == "nagi"; }))
+    {
+        skinShown = false; // a scene has a figure of her, and there is one Nagi
+    }
     m_gpu.WearCamera(!m_boxShut || !m_ending.empty()); // the ending shuts the box as well, and she keeps the camera
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     if (m_traceOut != nullptr && skinShown)
@@ -153,7 +158,6 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.PlayerHand(feet, m_avatarYaw, hand);
     }
     drawn = AddLines(table, drawn, &hand); // after the pose: a line in her hand ends at the hand of this frame
-    const std::vector<cast::Placed> people = PeopleNow();
     const Vec3 herEyes{m_player.Feet().x, m_player.Feet().y + 1.5f, m_player.Feet().z};
     for (const cast::Placed& p : people)
     {
@@ -167,7 +171,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     std::vector<Models::Feet> feetOfAll;
     for (const cast::Placed& p : people)
     {
-        feetOfAll.push_back({{p.feet.x, p.feet.y, p.feet.z}, p.states});
+        const Vec3 at = m_gpu.cast.FeetOf(p);
+        feetOfAll.push_back({{at.x, at.y, at.z}, p.states});
     }
     m_gpu.models.SetPeopleFeet(std::move(feetOfAll));
     drawn = AddOpening(table, drawn);

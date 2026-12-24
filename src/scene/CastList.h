@@ -9,6 +9,8 @@
 #include "scene/Stands.h"
 #include "scene/Tsv.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -61,6 +63,7 @@ struct Placed
     unsigned states = 0;   ///< the prop states they are there in
     stand::Idle idle = stand::Idle::Stand;
     bool reads = false; ///< looks down at the photo that Nagi holds out, in place of her eyes
+    std::string scene = {}; ///< a scene keyed for its figures (embrace): <scene>_in once, then <scene> round and round; none of them: the idle
 };
 
 /// UNITS: metres: how tall the placeholder of a person is: a child, someone low, anyone else.
@@ -96,6 +99,21 @@ inline float PhaseOf(const std::string& name)
         h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
     }
     return static_cast<float>(h % 997u) / 997.0f;
+}
+
+/// Where a scene stands `seconds` after its start: the move that leads in, of `moveSeconds`, then the loop, of `loopSeconds`.
+struct SceneAt
+{
+    bool in = false;     ///< the move is still played
+    float seconds = 0.0f; ///< of the move, or of the loop
+};
+inline SceneAt SceneTime(float seconds, float moveSeconds, float loopSeconds)
+{
+    if (seconds < moveSeconds)
+    {
+        return {true, std::max(0.0f, seconds)};
+    }
+    return {false, loopSeconds > 0.0f ? std::fmod(seconds - moveSeconds, loopSeconds) : 0.0f};
 }
 
 } // namespace dl::cast

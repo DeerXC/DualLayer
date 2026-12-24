@@ -7,6 +7,7 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
 #include "scene/CastList.h"
 
+#include <cmath>
 #include <cstdio>
 #include <set>
 #include <string>
@@ -83,6 +84,11 @@ void TestData()
 
 int main()
 {
+    // a scene for two: the move once, then the loop round and round
+    CHECK(dl::cast::SceneTime(0.0f, 3.6f, 6.0f).in && dl::cast::SceneTime(3.5f, 3.6f, 6.0f).in);
+    CHECK(!dl::cast::SceneTime(3.6f, 3.6f, 6.0f).in && dl::cast::SceneTime(3.6f, 3.6f, 6.0f).seconds == 0.0f);
+    CHECK(std::fabs(dl::cast::SceneTime(10.6f, 3.6f, 6.0f).seconds - 1.0f) < 1.0e-4f);
+    CHECK(!dl::cast::SceneTime(0.0f, 0.0f, 6.0f).in); // without a move the loop begins at once
     TestParse();
     TestShown();
     TestData();

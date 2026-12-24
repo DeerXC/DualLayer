@@ -97,7 +97,9 @@ finale	1	time:1.2	line		nagi	sorrow	ソラ
 finale	2	time:4	props	studio=open			
 finale	2		props	people=door			
 finale	2	time:1	line		sora	surprise	……おねえちゃん？
-finale	2	time:4	props	photos=white			
+finale	2	time:2.5	props	people=embrace			
+finale	2		shot	studio_embrace			
+finale	2	time:4.5	props	photos=white			
 # 3: under the red light of the darkroom; its lamp burns in the scenery of the calm alone (DESIGN 5.2). What Sora says is the author's
 # to write: she wanted to photograph the festival for her sister and to see their mother's photos. The words on the back of the
 # family's photo are a line, as the back is not made

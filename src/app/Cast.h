@@ -36,6 +36,9 @@ class Cast
     /// Whether `name` is drawn as a model.
     bool Has(const std::string& name) const;
 
+    /// Where the feet of `p` are drawn: the place of the list, moved on by the steps a keyed scene has taken since. Call it after Place.
+    Vec3 FeetOf(const cast::Placed& p);
+
     /// The people of this frame that have a model take their seats, and the seats nobody took are empty. `seenFrom`: the eyes
     /// that a turned head looks at. `now`: the prop states on the screen; a seat of another moment keeps its pose.
     void Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, unsigned now, float dt);
@@ -63,6 +66,9 @@ class Cast
         float cycle = 0.0f;               ///< of `clip`
         float cycleBefore = 0.0f;
         float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
+        std::string scene;         ///< cast::Placed::scene of the last pose
+        float sceneSeconds = 0.0f; ///< UNITS: seconds since it began
+        Vec3 root{};               ///< the feet, moved on by the steps the scene has taken
         std::vector<Affine> skin;
         SpringBones springs;
         Skirt skirt;
@@ -86,6 +92,8 @@ class Cast
 
     Actor* Find(const std::string& name);
     static const SkinClip* ClipFor(const Actor& actor, std::initializer_list<const char*> names);
+    /// The pose of `p.scene`, and seat.root moved by its steps; false when the figure has no such clip.
+    static bool PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, ClipPose& pose);
     void Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt);
 
     std::deque<Actor> m_actors; ///< WHY a deque: a face and a gaze borrow from the model beside them, which must not move

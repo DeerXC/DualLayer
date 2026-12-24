@@ -9,6 +9,10 @@ stand	studio_door	-18.5 1 -23.2	17 0
 stand	chapter	-21.6 1 -26.6	39 2	
 shot	studio_door	-20.8 2.3 -25.4	-18.3 2 -22.6	0 60 0
 figure	sora	-18.1 1 -22.1	197	door
+# she holds her: 0.75 m from hips to hips, face to face, as data/motion/embrace_*.toml is keyed; seen from the side
+figure	nagi	-18.5 1 -23.2	17	embrace
+figure	sora	-18.281 1 -22.483	197	embrace
+shot	studio_embrace	-20.1 2.1 -22.95	-18.35 2.13 -22.62	0 60 0
 
 # the darkroom in the back of the same house (tools/map/island/spec.py DARKROOM): a closed room, seen by these four shots only
 stand	darkroom	-18.561 1.05 -16.644	304 0	
