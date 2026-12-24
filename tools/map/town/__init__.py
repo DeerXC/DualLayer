@@ -96,16 +96,23 @@ def ferries(out, mats):
         out.add_triangles(to_game(V), np.full(len(V), state, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
 
 
-def of_the_night(out, mats, t):
+def of_the_night(out, mats, t, by_day):
     """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
-    them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
-        m = M.Mesh()
-        make(m)
+    them nearer the quay in that night, and the wreck of the night of a broken one; and `by_day`, the persons who are there at
+    noon and in the evening alone (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
+    def put(m, states, solid_kind=dlt.OVERLAY):
+        """Adds a mesh in `states` (a mask), what it says is solid as `solid_kind`."""
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
-        kinds = np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8)
+        kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], dlt.OVERLAY).astype(np.uint8)
         out.add_triangles(to_game(V[kept]), np.full(kept.sum(), states, np.uint8), kinds[kept], mats.many(role, C)[kept])
+    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM),
+                         (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
+                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
+        m = M.Mesh()
+        make(m)
+        put(m, states)
+    put(by_day, dlt.NOON | dlt.EVENING, dlt.SOLID)
     for part, colour in enumerate(church.FLAME):                           # a flame's own colours: in the one accent of what shines it was lost on a wall that a candle lights
         V = to_game(church.nave_flames(part).arrays()[0])
         flame = out.add_material("lit flame %d" % part, colour, colour, True, True)
@@ -174,7 +181,7 @@ def make_town(record=None):
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats, rock_art(rock, t["Hc"]))
-    of_the_night(out, mats, t)
+    of_the_night(out, mats, t, sh.by_day)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()))
     return out

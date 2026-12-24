@@ -354,6 +354,24 @@ class IslandTest(unittest.TestCase):
         self.assertGreaterEqual(sum(1 for f in fs if f.read), 7)
         self.assertGreaterEqual(len(fs), 70)
 
+    def test_nobody_of_the_finds_stands_where_the_surge_runs(self):
+        """A person of the finds on the quay, the pier or the mole is there at noon and in the evening alone, drawn, solid and read (finds.moments_of, DESIGN 5.1): the people of the
+        festival night are the rows of data/opening.tsv, and the surge takes them. One who stands higher is in every moment of A."""
+        from island import finds
+        from island.parts import scenes
+        people = [f for f in self.t["finds"] if f.kind == "person"]
+        low = {f.id for f in people if f.z < spec.SURGE_LINE}
+        self.assertEqual(low, {"fisherman", "mole boy", "fair crowd"})
+        sh = world.shared(self.t, self.blds)
+        world.objects(self.t, self.blds, sh)
+        V = sh.by_day.arrays()[0]
+        for f in people:
+            near = (np.abs(V[:, :, :2] - np.array(f.xy)).max(axis=(1, 2)) < 1.8).any()
+            self.assertEqual(near, f.id in low, f.id)
+        states = {th["name"]: [town.states_of(b[1]) for b in th["boxes"]] for th in scenes.read_things((), people)}
+        self.assertEqual({name for name, of in states.items() if not any(s & dlt.FESTIVAL for s in of)}, low)
+        self.assertTrue(all(s & dlt.EVENING and s & dlt.NOON for of in states.values() for s in of))
+
     def closing(self, wid, state):
         """The island with way `wid` not walked in prop state `state` (open in the other three)."""
         return dict(self.t, ways=[dict(w, states=dlt.ALL_STATES & ~state) if w["id"] == wid else w for w in self.t["ways"]])

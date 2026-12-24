@@ -8,14 +8,14 @@ rows for 7.10's rule of two districts. The island's `y` is the game's `z` and it
 """
 from island import finds
 
-from . import MOMENT
+from . import states_of
 
 STANDS = ('view', 'clue', 'reward', 'mark', 'way')        # kinds that are a floor to stand on: the others are props that may stand on the spot
 
 
 def rows(fs):
     """`fs`: the table of finds as the island holds it (t['finds'], each at the height of its floor)."""
-    return [('F', f.id, f.kind, MOMENT[f.moments], round(f.xy[0], 3), round(f.z, 3), round(f.xy[1], 3), f.after, 1 if f.kind in STANDS and not f.after else 0,
+    return [('F', f.id, f.kind, states_of(finds.moments_of(f)), round(f.xy[0], 3), round(f.z, 3), round(f.xy[1], 3), f.after, 1 if f.kind in STANDS and not f.after else 0,
              finds.THREAD.get(f.question, '')) for f in fs]
 
 

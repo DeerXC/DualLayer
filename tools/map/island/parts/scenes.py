@@ -8,7 +8,7 @@ import zlib
 
 import numpy as np
 
-from .. import land as L, spec
+from .. import finds as table, land as L, spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import street_lamp, tone
@@ -574,7 +574,7 @@ def LineString_dist(a, b, x, y):
     return float(np.hypot(*(a + ab * t - np.array([x, y]))))
 
 
-def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None):
+def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None, by_day=None):
     """Every scene of the island (the finds in A), each with its own generator, so that a change to one leaves the others as they were.
 
     A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
@@ -625,7 +625,8 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=N
         mesh.mark('prop', f.id, x, y, z)
         args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         args['herbs'], args['soil'] = herbs, soil
-        BUILDERS[f.prop](mesh, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
+        into = by_day if by_day is not None and table.moments_of(f) != f.moments else mesh      # a mesh of the states the find is in (world.Shared.by_day)
+        BUILDERS[f.prop](into, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 
 
@@ -712,7 +713,7 @@ def read_things(walls, finds_):
         z = f.z
         look = f.args.get('look', '')
         if f.kind == 'person':                          # a person's line: a mark the size of a coin at the feet, which the figure hides
-            boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ('A', 'B') if m in f.moments]
+            boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ([table.moments_of(f)] if f.moments != 'AB' else ('A', 'B'))]
         elif look:
             how, half = looks.MOUNTS[look]
             if how == 'wall':

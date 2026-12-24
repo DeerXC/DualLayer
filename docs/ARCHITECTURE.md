@@ -137,7 +137,7 @@ The map tool writes all four states on everything but:
 - the boxes of the things, drawn one by one (`scene/Things.h`);
 - the lamps, by the nights they are dark (`spec.LAMP_NIGHTS`), and the way of the stall stair, shut in the storm night;
 - the ferry, which lies in one place at noon and in another in the festival night (`town/__init__.py ferries`, DESIGN 5.1);
-- what `of_the_night` lists in the same file. Before the storm: the propped lintel of the stall stair, the whole stage, the pale trace in the home, the boats of the day. In the storm night: the broken stage, the shelter and the flames in the church, Suzu's bag, the line of mud on the studio. In the festival and the storm night: the note in the home. By the aerial: the boats and the wreck (below).
+- what `of_the_night` lists in the same file. Before the storm: the propped lintel of the stall stair, the whole stage, the pale trace in the home, the boats of the day. At noon and in the evening alone: the persons of the finds on the quay. In the storm night: the broken stage, the shelter and the flames in the church, Suzu's bag, the line of mud on the studio. In the festival and the storm night: the note in the home. By the aerial: the boats and the wreck (below).
 
 So every state has a small batch and a small solid of its own.
 

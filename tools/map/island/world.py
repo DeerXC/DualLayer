@@ -92,12 +92,13 @@ class Shared:
     homeless: list = None    # the props that found no floor under them (scenes.dress): the checks hold it empty
     room_lamps: list = None  # the lamps that hang in the rooms (scenes.room_lamps): the town's lights are read from it
     herbs: list = None       # the plants of the scenes' pots (scenes.dress): (x, y, z, size)
+    by_day: object = None    # a Mesh: the persons who are there at noon and in the evening alone (finds.moments_of)
     doors: list = None       # the doors of the houses (houses.windows): (x, y, the way out) of each, kept clear by the grass
     marks: list = None       # the named things made (Mesh.mark): what tools/map/moved.py compares between two builds
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], herbs=[], doors=[], marks=[])
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], herbs=[], doors=[], marks=[], by_day=M.Mesh())
 
 
 HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, q4.cottage)
@@ -251,7 +252,8 @@ def objects(t, blds, sh, art=None):
     faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
     bare = sea_watch.water_lines(m, faces)
     sh.herbs = []
-    sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)))
+    sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)),
+                               by_day=sh.by_day)
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none + bare

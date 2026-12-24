@@ -55,6 +55,12 @@ def clues(finds):
     return [(f.id, THREAD[f.question], f.district) for f in finds if f.kind in CLUES]
 
 
+def moments_of(f):
+    """The moments the find is in, as the town file takes them (town.MOMENT): its row's, but a person on ground that the surge reaches stands there at noon and in the evening
+    alone (spec.SURGE_LINE)."""
+    return 'noon+evening' if f.kind == 'person' and f.moments == 'A' and f.z < spec.SURGE_LINE else f.moments
+
+
 def F(id_, kind, x, y, moments='AB', desc='', question='', prop='', read='', after='', district='harbour', on='', over=0.0, at=None, **args):
     return Find(id_, kind, (float(x), float(y)), moments, desc, question, prop, args, read, after, district, on, float(over), at)
 

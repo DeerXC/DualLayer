@@ -443,6 +443,9 @@ WRECK = dict(at=(-10.0, -32.6, -0.25), heading=200.0, heel=14.0, trim=15.0, scal
              mast=((1.18, 0.0, 3.6), (-0.04, -1.64, 2.43)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
              sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 3.4, 'fold': 0.2, 'sand': -0.45, 'cells': (14, 4), 'torn': ((1, 3), (4, 2), (5, 1), (7, 3), (9, 2), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
              seed=71)
+# the persons of the finds whose floor lies lower than this are on the quay, the pier or the mole, where the surge of the opening runs (shaders/surge.hlsli: its highest crest
+# reaches 3.8 m); they are gone on the festival night, whose people are the rows of data/opening.tsv, and in the night after it (finds.moments_of)
+SURGE_LINE = 4.0
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3
 CHURCH_Z = 24.6
