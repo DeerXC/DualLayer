@@ -129,6 +129,7 @@ def build_town(args):
     import town as town_
     t = time.time()
     path = args.out or TOWN_FILE
+    source = source_hash()                                      # before the build: a file saved while it runs leaves the town out of date
     snap = {} if path == TOWN_FILE else None                    # only the town of the game is compared with the one before it
     town = town_.make_town(snap)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -138,13 +139,13 @@ def build_town(args):
         from town import slice_csv
         slice_csv.write(os.path.join(os.path.dirname(path), "slice.csv"), town.finds)
         with open(TOWN_SOURCE, "w", encoding="utf-8", newline="\n") as f:
-            f.write(source_hash() + "\n")
+            f.write(source + "\n")
     print("%s: %d polygons (%d terrain, %d water), %d materials, %d places, %d lamps, %d thing(s), %d plants, %.2f MB, in %.1f s" % (
         os.path.relpath(path, REPO), summary["polygons"], summary["kinds"][dlt.TERRAIN], summary["kinds"][dlt.WATER], len(summary["materials"]), len(summary["places"]), summary["lamps"],
         len(summary["things"]), len(summary["plants"]), size / 1e6, time.time() - t))
     if snap is not None:
         import moved
-        snap["source"] = source_hash()
+        snap["source"] = source
         old = moved.save(snap, MOVED_DIR)
         print(moved.summary(old, snap) if old else "moved since the last build: no build before this one to compare with (build/moved)")
     return summary
@@ -277,7 +278,7 @@ def main(argv=None):
     sub.add_parser("sense", help="the audit of sense: what stands on nothing, hangs on nothing or is no stair (the town file must be built)").set_defaults(fn=cmd_sense)
     sub.add_parser("moved", help="what moved on the island between the last two builds, by district").set_defaults(fn=cmd_moved)
     sub.add_parser("numbers", help="the numbers and tables that docs/DESIGN.md quotes").set_defaults(fn=cmd_numbers)
-    sub.add_parser("plan", help="the net of ways in A and in B").set_defaults(fn=cmd_plan)
+    sub.add_parser("plan", help="the net of ways (build/dlmap/net.png)").set_defaults(fn=cmd_plan)
     p = sub.add_parser("shot", help="pictures of the island from named places (a study)")
     p.add_argument("names", nargs="*", help="firstB firstA aerialA ... (shot list names them)")
     p.add_argument("--large", action="store_true", help="1600 x 900 with supersampling (800 x 450 otherwise)")
