@@ -38,6 +38,7 @@ PROUD = (0.30, 0.20, 0.04)         # how far a bed stands out of the plan's face
 LEAN = 0.8                         # the share of that lost across the bed: a leaning bed at its top, an overhanging one at its foot, so beds side by side face the light differently
 FLAT = math.radians(4.0)           # faces of one band whose planes differ by less than this are merged before the beds are pushed out
 ROCK = ((0.86, 0.80, 0.68), (0.54, 0.49, 0.42), (0.74, 0.67, 0.55))      # the beds: pale limestone, a dark bed, a warm middle one
+UNDER_FLOOR = 0.1                  # m under the cottage's floor up to which the rock below it is drawn
 BESIDE = 0.5                       # m from the wall of a house of the stall stair over which the beds come out to their full reach: none stands across its plinth
 LEAN_IN = 0.005                    # the cut under the stall stair narrows toward its floor by this share: the terrain is drawn from above, and an upright side has no upper face
 LEDGE = (0.42, 0.38, 0.33)         # the seams and the faces between two beds (the ledges' fronts and undersides)
@@ -161,12 +162,17 @@ def profile(k, c):
     return 1.0 - LEAN * (t if k % 2 == 0 else 1.0 - t)
 
 
-def clear_of(bm, corners):
+def clear_of(bm, corners, floor=-math.inf):
     """Takes away what of the bank lies inside this outline (anticlockwise from above), inside a building: the plan's bank runs on under it. Its foot stood in the passage of the
     market hall before the shut door, and its beds, which stand out of the plan's face, came up to 0.2 m through the floor of the keeper's cottage and out through the
-    walls of the houses of the stall stair. The edge that is left is the rock's rim, where no bed stands out, so along a wall the rock keeps to the plan's bank."""
+    walls of the houses of the stall stair. The edge that is left is the rock's rim, where no bed stands out, so along a wall the rock keeps to the plan's bank.
+    What lies under `floor` stays: the cottage stands over the edge of the cliff, and without the rock under it the sky showed through below its corner."""
     cut(bm, corners)
-    bmesh.ops.delete(bm, geom=inside(bm, corners), context="FACES")
+    if math.isfinite(floor):
+        faces = inside(bm, corners)
+        geom = list({v for f in faces for v in f.verts}) + list({e for f in faces for e in f.edges}) + faces
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector((0.0, 0.0, floor)), plane_no=Vector((0.0, 0.0, 1.0)), dist=1e-4)
+    bmesh.ops.delete(bm, geom=[f for f in inside(bm, corners) if f.calc_center_median().z > floor], context="FACES")
 
 
 def box(x0, x1, y0, y1):
@@ -197,7 +203,9 @@ def rock(moment):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     clear_of(bm, box(HALL.X0 + 0.2, HALL.X1 - 0.2, HALL.Y0 + 0.2, HALL.Y1 - 0.2))
     half = COTTAGE.WALL / 2
-    clear_of(bm, box(COTTAGE.cottage_x(half - COTTAGE.HALF), COTTAGE.cottage_x(COTTAGE.HALF - half), COTTAGE.cottage_y(half), COTTAGE.cottage_y(COTTAGE.D - half)))
+    cottage = box(COTTAGE.cottage_x(half - COTTAGE.HALF), COTTAGE.cottage_x(COTTAGE.HALF - half), COTTAGE.cottage_y(half), COTTAGE.cottage_y(COTTAGE.D - half))
+    floor = COTTAGE.FLOOR - UNDER_FLOOR
+    clear_of(bm, cottage, floor)
     walls = [outline(house) for house in plan.HOUSES.values()]
     for corners in walls:
         clear_of(bm, corners)
@@ -229,6 +237,8 @@ def rock(moment):
             if n.length > 1e-9 and key(v.co) not in rim:
                 share = min(1.0, min(distance(v.co, corners) for corners in walls) / BESIDE)
                 v.co += n.normalized() * share * (-RECESS if seam else most * profile(k, v.co))   # on a cliff out level, on a slope mostly up (a step)
+                if all((v.co - p).dot(out) < 0.0 for p, out in ways_out(cottage)):
+                    v.co.z = min(v.co.z, floor)                                   # no bed comes up through the cottage's floor
         for f in tops:
             f.material_index = 0 if seam else 1 + k % len(ROCK)
     mats = [kit.flat("rock_ledge_" + moment, LEDGE if moment == "A" else kit.faded(LEDGE))]

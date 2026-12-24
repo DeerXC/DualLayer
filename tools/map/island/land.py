@@ -100,8 +100,9 @@ TIER_FADE = 3.0
 # when smoothed by `blur` cells (where the ground's map draws rock, GROUND rock_slope); it falls at least `drop` m and holds at least `cells` cells over the limit;
 # it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 7.13). The beds (BEDS below) dip `dip` m per metre to the east;
 # the lines of the beds on a face are simplified within `simplify`; a level triangle larger than `flat` m^2 (across a bend of a line) is split at its middle.
+# The rock that the market's art draws (art/market/terrain.py) lies in even beds `bed` m deep, each with a seam `seam` m high at its foot.
 CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=0.5, house=1.4,
-             dip=0.04, simplify=0.05, flat=0.05)
+             bed=1.1, dip=0.04, seam=0.18, simplify=0.05, flat=0.05)
 
 # --- the beds of the rock (DESIGN 7.13, parts/beds.py): beds `thin` or `thick` m (`thin_share` of them thin; each its own, from `seed`) between the levels
 # `span`; the planes of the beds bend by a wave of `wave` m (one standard deviation) over about `wave_size` m. The face a block is turned to is the ground's
