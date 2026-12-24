@@ -106,12 +106,13 @@ bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const 
     {
         return false;
     }
+    target.slim = FindSlim(mesh);
     // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
     const double megabytes = static_cast<double>(mesh.vertices.size() * sizeof(BatchVertex) +
                                                  mesh.indices.size() * sizeof(std::uint32_t)) /
                              (1024.0 * 1024.0);
-    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells", what, mesh.objects,
-                mesh.indices.size() / 3, mesh.vertices.size(), megabytes, mesh.cells.size());
+    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells, %zu slim things", what, mesh.objects,
+                mesh.indices.size() / 3, mesh.vertices.size(), megabytes, mesh.cells.size(), target.slim.size());
     return true;
 }
 

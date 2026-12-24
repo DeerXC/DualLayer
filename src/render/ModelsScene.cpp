@@ -337,7 +337,7 @@ void Models::SetSeaFields(FrameConstants& frame, const Picture& picture, const L
     // as the lights of the island go out (5.1 beat 4) the same energy counts for more: the glow grows wider and fainter crests show, and
     // its brightest keeps the colour of the set
     const float dark = std::max(LightsOutOf(picture.scenery), 0.0f);
-    frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, m_surge, 0.0f);
+    frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, m_surge, SeesThrough() ? 1.0f : 0.0f);
 }
 
 bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame)
@@ -354,7 +354,7 @@ bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& fram
 
 bool Models::BeforeFigure(const Picture& picture, const BatchCell& cell) const
 {
-    if (!(m_contact.w > 0.0f) || m_inPhoto)
+    if (!SeesThrough())
     {
         return false;
     }
@@ -371,6 +371,71 @@ bool Models::BeforeFigure(const Picture& picture, const BatchCell& cell) const
         }
     }
     return true;
+}
+
+void Models::WriteSlim(ID3D11DeviceContext* context, const Picture& picture, const std::vector<SlimThing>& slim)
+{
+    m_slimNear.clear();
+    if (!SeesThrough())
+    {
+        return;
+    }
+    const float eye[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
+    const float feet[3] = {m_contact.x, m_contact.y, m_contact.z};
+    for (const SlimThing& thing : slim)
+    {
+        if (const float share = SlimBefore(thing, eye, feet); share > 0.0f)
+        {
+            m_slimNear.push_back({share, &thing});
+        }
+    }
+    std::sort(m_slimNear.begin(), m_slimNear.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    m_slimNear.resize((std::min)(m_slimNear.size(), kSlimShown));
+    if (!m_slimBuffer)
+    {
+        D3D11_BUFFER_DESC cb{};
+        cb.ByteWidth = sizeof(SlimConstants);
+        cb.Usage = D3D11_USAGE_DYNAMIC;
+        cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+        cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        if (FAILED(m_device->CreateBuffer(&cb, nullptr, &m_slimBuffer)))
+        {
+            m_slimNear.clear();
+            return; // an unbound constant buffer reads 0: no slim thing, the round hole alone
+        }
+        SetDebugName(m_slimBuffer.Get(), "Models.Slim.CB");
+    }
+    SlimConstants constants{};
+    for (std::size_t i = 0; i < m_slimNear.size(); ++i)
+    {
+        const SlimThing& t = *m_slimNear[i].second;
+        constants.a[i] = XMFLOAT4(t.a[0], t.a[1], t.a[2], t.radius);
+        constants.b[i] = XMFLOAT4(t.b[0], t.b[1], t.b[2], m_slimNear[i].first);
+    }
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (SUCCEEDED(context->Map(m_slimBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+    {
+        std::memcpy(mapped.pData, &constants, sizeof(constants));
+        context->Unmap(m_slimBuffer.Get(), 0);
+    }
+    ID3D11Buffer* buffer = m_slimBuffer.Get();
+    context->PSSetConstantBuffers(9, 1, &buffer);
+}
+
+bool Models::HoldsSlim(const BatchCell& cell) const
+{
+    return std::any_of(m_slimNear.begin(), m_slimNear.end(), [&](const auto& held)
+    {
+        const SlimThing& t = *held.second;
+        for (int k = 0; k < 3; ++k)
+        {
+            if (cell.hi[k] < std::min(t.a[k], t.b[k]) - t.radius || cell.lo[k] > std::max(t.a[k], t.b[k]) + t.radius)
+            {
+                return false;
+            }
+        }
+        return true;
+    });
 }
 
 // One baked mesh: the runs of its squares that `frustum` can see, one call each (render/Culling.h); a mesh without
@@ -421,7 +486,8 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
         std::uint32_t drawn = 0;
         if (triangles != nullptr)
         {
-            TakeNear(batch.cells, [&](const BatchCell& cell) { return BeforeFigure(picture, cell); });
+            WriteSlim(context, picture, batch.slim);
+            TakeNear(batch.cells, [&](const BatchCell& cell) { return BeforeFigure(picture, cell) || HoldsSlim(cell); });
             if (!m_cellNear.empty())
             {
                 context->PSSetShader(m_shaders.townNearPS.Get(), nullptr, 0);

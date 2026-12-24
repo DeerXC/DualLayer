@@ -593,9 +593,9 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The net loft: a hoist with a gathered net and a pennant over its ridge, painted floats along the nets and by the door, a lantern (2026-12-25, DESIGN 6.5, `spec.LOFT`, `island/parts/roofs.py`)
 - What hung between a walking body and the camera behind it is raised: the nets over the lane and the mule road, drawn as nets, and three wall lamps of the quay; the audit of sense lists such things over the ways (2026-12-25, DESIGN 7.10, `island/sense.py` view)
 - The blank walls beside the stall stair: the end of the market hall has string courses, two blind arches and a stain, the stall house stands its base course on the square with a box of flowers under its window (2026-12-25, DESIGN 6.12, `art/market/hall.py` free_end, `art/market/look.py` stall_w)
-- What stands between the camera and the traveller is seen through: a post, a lamp, a branch or a beam has a soft hole of her shape (2026-12-25, DESIGN 3.7, `shaders/seethrough.hlsli`).
 - DESIGN 8.7 lists what the core version still lacks and what of the full version is built already (2026-12-25, DESIGN 8.7, 14)
 - The first climb without spikes and teeth of rock at the path's edge, and the ground before the door of the lock keeper's hut level (2026-12-25, DESIGN 7.13, `land.py` TERRACE_CUT, GROUND verge, LEVEL hut_front)
+- What stands between the camera and the traveller is seen through: a slim thing goes whole, a wide one has a soft hole of her shape; a post no longer stops the camera (2026-12-25, DESIGN 3.7, `shaders/seethrough.hlsli`, `render/SlimThings.h`).
 
 ## m1-models (done, 2026-11-17)
 

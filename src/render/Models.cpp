@@ -159,6 +159,7 @@ void Models::Shutdown()
         m_seaEnergyView[i].Reset();
     }
     m_seaStepBuffer.Reset();
+    m_slimBuffer.Reset();
     m_seaEnergyLive = false;
     m_rainDropBuffer.Reset();
     m_noDepthState.Reset();

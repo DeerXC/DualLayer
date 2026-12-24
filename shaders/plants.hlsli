@@ -201,10 +201,10 @@ float4 PSPlant(VSPlantOut input) : SV_Target
     return float4(PlantShade(input, input.tone, ndlWidth), gradeMoment.x);
 }
 
-// How much of a plant between the eye and the traveller is left (seethrough.hlsli); with no figure in the picture all of it.
+// How much of a plant between the eye and the traveller is left (seethrough.hlsli); in a view that does not follow them all of it.
 float PlantLeft(float3 p)
 {
-    return contact.w > 0.0 ? 1.0 - SeeThrough(p, eye, contact.xyz) : 1.0;
+    return seaEnergy.w > 0.0 ? 1.0 - SeeThrough(p, normalize(eye - p), eye, contact.xyz) : 1.0;
 }
 
 // How much of a plant is drawn at a pixel: 0 at the eye, 1 from PLANT_WHOLE on.

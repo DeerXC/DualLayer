@@ -69,6 +69,7 @@
 #include "render/SeaEnergy.h"
 #include "render/ShoreMap.h"
 #include "render/Image.h"
+#include "render/SlimThings.h"
 #include "render/StaticBatch.h"
 #include "render/TextureCache.h"
 #include "scene/SceneData.h"
@@ -378,6 +379,13 @@ class Models
         m_contact = DirectX::XMFLOAT4(feet.x, feet.y, feet.z, shown ? 1.0f : 0.0f);
     }
 
+    /// Whether what stands between the camera and the traveller is seen through (shaders/seethrough.hlsli): while the camera follows her,
+    /// not in a view that is framed for something else.
+    void SetSeenThrough(bool on)
+    {
+        m_seenThrough = on;
+    }
+
     /// Where the feet of one of the other people are, and the prop states they are there in.
     struct Feet
     {
@@ -469,6 +477,7 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         UINT indexCount = 0;
         std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
+        std::vector<SlimThing> slim;  ///< its posts, beams and rails (render/SlimThings.h)
     };
 
     /// One picture drawn into (the frame's, or one of the ripple's two): colour (the float picture before the grade,
@@ -566,6 +575,15 @@ class Models
                    const Frustum* frustum = nullptr, int* triangles = nullptr);
     /// Whether a square reaches between the eye of the picture and the traveller, where what hides them is seen through
     /// (shaders/seethrough.hlsli); false with no figure in the picture.
+    bool SeesThrough() const
+    {
+        return m_seenThrough && m_contact.w > 0.0f && !m_inPhoto;
+    }
+    /// The slim things of `batch` that stand before the figure, the most hiding first, into m_slimNear and the constant buffer of
+    /// townNearPS.
+    void WriteSlim(ID3D11DeviceContext* context, const Picture& picture, const std::vector<SlimThing>& slim);
+    /// Whether a part of one of m_slimNear can lie in the square.
+    bool HoldsSlim(const BatchCell& cell) const;
     bool BeforeFigure(const Picture& picture, const BatchCell& cell) const;
     /// Moves the squares of m_cellOrder that `picks` holds for to m_cellNear, in their order.
     template <typename Picks> void TakeNear(const std::vector<BatchCell>& cells, Picks picks)
@@ -700,6 +718,7 @@ class Models
     std::vector<std::uint32_t> m_cellNear;  ///< those drawn with the shader of what is near (TakeNear)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     std::vector<Feet> m_peopleFeet;
+    bool m_seenThrough = false;
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
@@ -834,6 +853,8 @@ class Models
     void StepSeaGlow(ID3D11DeviceContext* context);
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_seaEnergyTarget[2];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_seaEnergyView[2];
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_slimBuffer;        // models.hlsl cbuffer Slim (b9)
+    std::vector<std::pair<float, const SlimThing*>> m_slimNear; // the share left out of each and the thing (WriteSlim)
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_seaStepBuffer;     // seaenergy.hlsl cbuffer Step (b0)
     int m_seaEnergyNow = 0;       // which of the two textures holds the energy of this frame
     SeaEnergyGrid m_seaGrid;      // their texels over the map of the shore

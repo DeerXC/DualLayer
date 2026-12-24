@@ -100,11 +100,18 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 seaGlow;        // rgb: the core of the sea's glow (sea_glow_colour times sea_glow, linear, over the exposure), w: metres of a whole byte of the shore map (0: none)
     DirectX::XMFLOAT4 shoreMap;       // the shore map over the ground: x, z its south-west corner, 1 / its width, 1 / its depth (metres)
     DirectX::XMFLOAT4 seaDeep;        // rgb: the sea's own colour toward the horizon (sea_deep, linear, over the exposure), w: sea_crests
-    DirectX::XMFLOAT4 seaEnergy;      // the energy of the glowing sea (render/SeaEnergy.h, over the shore map): x sea_glow_fade, y what it counts for; z: the seconds since the surge began (SetSurge), w unused
+    DirectX::XMFLOAT4 seaEnergy;      // the energy of the glowing sea (render/SeaEnergy.h, over the shore map): x sea_glow_fade, y what it counts for; z: the seconds since the surge began (SetSurge), w: 1: seen through (SeesThrough)
     DirectX::XMFLOAT4 skyFlat;        // rgb: linear: the sky light on a surface that looks straight up (SkyLightOf), w: night_dim
     DirectX::XMFLOAT4 seaShallow;     // rgb: the sea's own colour seen steeply (sea_shallow, linear, over the exposure), w: sea_foam
     DirectX::XMFLOAT4 nightBlue;      // rgb: the blue of the night at a luminance of 1 (MakeStyle), w: look_night_blue
     DirectX::XMFLOAT4 contactOthers[kContactOthers]; // the feet of the other people nearest to the eye, as contact; w 0 ends the list
+};
+
+// KEEP IN SYNC: cbuffer Slim in shaders/models.hlsl. Written for a batch with something before the traveller (DrawBatch).
+struct SlimConstants
+{
+    DirectX::XMFLOAT4 a[kSlimShown]; // one end of the line, w: the radius (metres)
+    DirectX::XMFLOAT4 b[kSlimShown]; // the other end, w: the share left out; 0 ends the list
 };
 
 // KEEP IN SYNC: cbuffer Step in shaders/seaenergy.hlsl (field for field). Written once a frame (StepSeaGlow).

@@ -378,9 +378,19 @@ float4 PSMain(VSOut input) : SV_Target
 // The squares of the town between the eye and the traveller (render/ModelsScene.cpp DrawBatch): what stands before her is seen through
 // (seethrough.hlsli). The share of the pixel's samples that is left goes out in alpha (alpha-to-coverage, as the leaves). The ground stays
 // whole: the camera never lies behind it.
+cbuffer Slim : register(b9)
+{
+    float4 slimA[SEE_SLIM]; // SeeSlim: one end and the radius (metres); KEEP IN SYNC: SlimConstants in render/ModelsInternal.h
+    float4 slimB[SEE_SLIM]; // the other end and the share left out; those with none come last
+};
+
 float4 PSTownNear(VSOut input) : SV_Target
 {
-    const float through = input.knobs.x < -0.5 ? 0.0 : SeeThrough(input.worldPosition, eye, contact.xyz);
+    float through = input.knobs.x < -0.5 ? 0.0 : SeeThrough(input.worldPosition, normalize(input.worldNormal), eye, contact.xyz);
+    for (int i = 0; i < SEE_SLIM && slimB[i].w > 0.0; ++i)
+    {
+        through = max(through, SeeSlim(input.worldPosition, slimA[i].xyz, slimA[i].w, slimB[i].xyz, slimB[i].w));
+    }
     const float covered = saturate((1.0 - through) * 1.25 - 0.25 * PixelNoise(input.position.xy));
     clip(covered - 0.01);
     return float4(ScenePS(input, true).rgb, covered);

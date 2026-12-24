@@ -886,12 +886,25 @@ void TestNightBlue()
 void TestSeeThrough()
 {
     const float3 from(0.0f, 1.9f, -3.0f), feet(0.0f, 0.0f, 0.0f);
-    const auto on = [&](float x, float y, float z) { return SeeThrough(float3(x, y, z), from, feet); };
+    const auto on = [&](float x, float y, float z) { return SeeThrough(float3(x, y, z), float3(0.0f, 0.0f, -1.0f), from, feet); };
     CHECK(Near(on(0.0f, 1.45f, -1.5f), 1.0f - SEE_LEFT, 1.0e-4f));  // halfway, before her chest
     CHECK(Near(on(0.0f, 1.8f, -2.6f), 1.0f - SEE_LEFT, 1.0e-4f));   // close to the camera: the same hole on the screen
-    CHECK(on(0.5f, 1.45f, -1.5f) == 0.0f && on(0.0f, 2.4f, -1.5f) == 0.0f); // beside her, over her head
+    CHECK(on(0.55f, 1.45f, -1.5f) == 0.0f && on(0.0f, 2.6f, -1.5f) == 0.0f); // beside her, over her head
+    // a slim thing goes whole, from its foot to its head, and nothing beside it
+    const auto slim = [](float x, float y, float z)
+    { return SeeSlim(float3(x, y, z), float3(0.0f, 0.0f, -1.5f), 0.1f, float3(0.0f, 3.0f, -1.5f), 1.0f); };
+    CHECK(Near(slim(0.1f, 0.0f, -1.5f), 1.0f - SEE_LEFT, 1.0e-4f) && Near(slim(0.0f, 3.0f, -1.4f), 1.0f - SEE_LEFT, 1.0e-4f));
+    CHECK(slim(0.2f, 1.0f, -1.5f) == 0.0f && slim(0.0f, 3.2f, -1.5f) == 0.0f);
+    // the wall of a lane, along the line from the eye to her and 0.35 m beside it, stays whole
+    for (int k = 0; k <= 20; ++k)
+    {
+        const float3 wall(0.35f, 1.2f, -3.0f + 0.15f * static_cast<float>(k));
+        CHECK(SeeThrough(wall, float3(1.0f, 0.0f, 0.0f), from, feet) < 0.12f);
+    }
+    // a table before her legs stays
+    CHECK(on(0.0f, 0.75f, -0.9f) == 0.0f);
     CHECK(on(0.0f, 1.0f, -0.2f) == 0.0f && on(0.0f, 1.0f, 2.0f) == 0.0f);   // what she leans on, and what is behind her
-    CHECK(SeeThrough(float3(0.0f, 3.0f, 0.0f), float3(0.0f, 5.0f, 0.0f), feet) >= 0.0f); // from straight above: a number
+    CHECK(SeeThrough(float3(0.0f, 3.0f, 0.0f), float3(0.0f, 1.0f, 0.0f), float3(0.0f, 5.0f, 0.0f), feet) >= 0.0f); // from straight above: a number
     // soft: from whole to nothing over a hand's width of her outline, never back
     float last = on(0.0f, 1.45f, -1.5f);
     for (int k = 1; k <= 60; ++k)

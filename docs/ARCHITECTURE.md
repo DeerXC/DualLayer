@@ -120,7 +120,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Device`, `ShaderCompiler`, `ShaderCache`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time, the results kept on disk; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
 | `render/LightingSettings.h`, `LightingSet.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]`, the four sets of light `[light.*]` and `[rain]`; the timing of the switch's circle |
-| `render/StaticBatch.h`, `MeshData`, `GroundMap.h`, `ShoreMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground; the distance of the sea from the coast |
+| `render/StaticBatch.h`, `SlimThings.h`, `MeshData`, `GroundMap.h`, `ShoreMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground; the distance of the sea from the coast |
 | `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles and the picture of each |
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
 | `scene/SceneData.h`, `Scenery.h`, `TownEffects.h`, `MapMarkers.h` | an object drawn one by one; what a picture shows, a prop state and a set of light; the sea and a line of bunting; the markers left on the map |

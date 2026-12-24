@@ -233,6 +233,7 @@
     <ClInclude Include="src\render\Culling.h" />
     <ClInclude Include="src\render\Plants.h" />
     <ClInclude Include="src\render\Grass.h" />
+    <ClInclude Include="src\render\SlimThings.h" />
     <ClInclude Include="src\render\StaticBatch.h" />
     <ClInclude Include="src\scene\EyeFollow.h" />
     <ClInclude Include="src\scene\Lamps.h" />

@@ -14,6 +14,7 @@
 
 #include "check.h"
 #include "render/Culling.h"
+#include "render/SlimThings.h"
 #include "render/StaticBatch.h"
 
 #include <cmath>
@@ -118,6 +119,75 @@ void TestCells()
     dl::BatchMesh none;
     dl::SortIntoCells(none, 16.0f);
     CHECK(none.cells.empty());
+}
+
+// a box of 24 vertices, turned by `turn` about the vertical
+void AddBox(dl::BatchMesh& m, float x, float y, float z, float hx, float hy, float hz, float turn)
+{
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        for (const float side : {-1.0f, 1.0f})
+        {
+            const auto first = static_cast<std::uint32_t>(m.vertices.size());
+            for (int c = 0; c < 4; ++c)
+            {
+                float p[3] = {};
+                p[axis] = side;
+                p[(axis + 1) % 3] = c == 0 || c == 3 ? -1.0f : 1.0f;
+                p[(axis + 2) % 3] = c < 2 ? -1.0f : 1.0f;
+                const float px = p[0] * hx;
+                const float pz = p[2] * hz;
+                dl::BatchVertex v{};
+                v.position[0] = x + px * std::cos(turn) - pz * std::sin(turn);
+                v.position[1] = y + p[1] * hy;
+                v.position[2] = z + px * std::sin(turn) + pz * std::cos(turn);
+                v.uv[0] = v.uv[1] = -1.0f;
+                m.vertices.push_back(v);
+            }
+            for (const std::uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u})
+            {
+                m.indices.push_back(first + i);
+            }
+        }
+    }
+}
+
+void TestSlim()
+{
+    dl::BatchMesh m;
+    AddBox(m, 0.1f, 1.5f, -1.5f, 0.1f, 1.5f, 0.1f, 0.0f); // a post
+    AddBox(m, 9.0f, 2.0f, 4.0f, 2.0f, 0.1f, 0.1f, 0.8f);  // a beam across the axes
+    AddBox(m, 3.0f, 0.5f, 0.0f, 0.5f, 0.5f, 0.5f, 0.0f);  // a crate
+    AddBox(m, 5.0f, 0.1f, 0.0f, 0.1f, 0.1f, 0.1f, 0.0f);  // a loaf
+    AddBox(m, 0.0f, 1.5f, 9.0f, 4.0f, 1.5f, 0.1f, 0.0f);  // a wall
+    const std::vector<dl::SlimThing> slim = dl::FindSlim(m);
+    CHECK(slim.size() == 2);
+    if (slim.size() != 2)
+    {
+        return;
+    }
+    const dl::SlimThing& post = slim[0];
+    CHECK(std::fabs(post.a[0] - 0.1f) < 1.0e-3f && std::fabs(post.b[2] + 1.5f) < 1.0e-3f && post.radius < 0.15f);
+    CHECK(std::fabs(std::fabs(post.a[1] - post.b[1]) - 3.0f) < 1.0e-3f);
+    const float feet[3] = {0.0f, 0.0f, 0.0f};
+    const float eye[3] = {0.0f, 1.9f, -3.0f};
+    CHECK(dl::SlimBefore(post, eye, feet) == 1.0f && dl::SlimBefore(slim[1], eye, feet) == 0.0f);
+    const float behind[3] = {0.0f, 1.9f, 3.0f};
+    CHECK(dl::SlimBefore(post, behind, feet) == 0.0f); // it stands on her other side
+    // she runs past it: it goes and comes back in small steps
+    float last = 0.0f;
+    float most = 0.0f;
+    for (int k = -150; k <= 150; ++k)
+    {
+        const float x = 0.01f * static_cast<float>(k);
+        const float e[3] = {x, 1.9f, -3.0f};
+        const float f[3] = {x, 0.0f, 0.0f};
+        const float now = dl::SlimBefore(post, e, f);
+        CHECK(std::fabs(now - last) < 0.2f);
+        last = now;
+        most = std::max(most, now);
+    }
+    CHECK(most == 1.0f && last == 0.0f);
 }
 
 // a perspective of Direct3D (left-handed, depth 0 .. 1) looking along +z from the origin: 90 degrees, near 0.1, far 300
@@ -243,6 +313,7 @@ int main()
 {
     TestSrgb();
     TestCells();
+    TestSlim();
     TestFrustum();
     TestObjectOutside();
     TestRuns();
