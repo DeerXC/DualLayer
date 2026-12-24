@@ -46,6 +46,9 @@ void TestConfig()
     CHECK(c.GetInt("WINDOW", "HEIGHT", 0) == 900);
     CHECK(c.GetBool("render", "vsync", false) == true);
     CHECK(c.GetFloat("render", "clear_r", 0.0f) == 0.25f);
+    dl::Config odd;
+    odd.ParseString("[a]\nx = nan\ny = inf\n");
+    CHECK(odd.GetFloat("a", "x", 2.0f) == 2.0f && odd.GetFloat("a", "y", 2.0f) == 2.0f);
     CHECK(c.GetString("render", "name", "") == "a#b"); // '#' without whitespace before it is not a comment
     CHECK(c.GetString("render", "colour", "") == "#8F69DA"); // nor a '#' that begins the value (a colour of a set of light)
     CHECK(c.Has("render", "note") && c.GetString("render", "note", "x").empty()); // "# ..." alone: a comment, empty

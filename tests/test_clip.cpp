@@ -24,6 +24,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 
 namespace
 {
@@ -169,6 +170,19 @@ void TestFile(const dl::SkinModel& model)
     bad[0] = 'X';
     CHECK(refused(bad));
     CHECK(refused(std::vector<std::uint8_t>(file.bytes.begin(), file.bytes.end() - 5)));
+    // the sync frame, then the last number of the last turn: not a number, and a turn of no length
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    std::vector<std::uint8_t> noSync = file.bytes;
+    ClipFile head;
+    head.Header(1);
+    head.Name("walk");
+    std::memcpy(noSync.data() + head.bytes.size() + 16, &nan, 4);
+    CHECK(refused(noSync));
+    std::vector<std::uint8_t> noTurn = file.bytes;
+    std::memcpy(noTurn.data() + noTurn.size() - 4, &nan, 4);
+    CHECK(refused(noTurn));
+    std::fill(noTurn.end() - 16, noTurn.end(), std::uint8_t{0});
+    CHECK(refused(noTurn));
     std::vector<std::uint8_t> extra = file.bytes;
     extra.push_back(0);
     CHECK(refused(extra));

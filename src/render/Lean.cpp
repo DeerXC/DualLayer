@@ -35,8 +35,7 @@ void TurnInModelSpace(const std::vector<Affine>& rest, ClipPose& pose, int j, fl
     TurnJointInModel(rest, pose, j, Compose(RotationAxis(across, pitch), RotationAxis(ahead, -bank)));
 }
 
-/// x held to lo .. hi; a value that is not a number is `fallback`. WHY: min and max pass NaN through, and the config
-/// reads "nan" as a number.
+/// x held to lo .. hi; a value that is not a number is `fallback`. WHY: min and max pass NaN through.
 float Held(float x, float lo, float hi, float fallback)
 {
     return std::isfinite(x) ? Clamp(x, lo, hi) : fallback;

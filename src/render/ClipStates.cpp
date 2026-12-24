@@ -211,6 +211,33 @@ void TurnVector(const Quat& q, float out[3])
     out[2] = q.z * longer;
 }
 
+/// The same turn as `v`, told the other way round its axis (its angle less a whole turn) when that lies nearer to `to`.
+/// WHY: a vector goes from +pi to -pi as the turn passes half a round, and the difference of the two over a frame was
+/// a speed of a whole turn a frame: the hips spun once round when a turn back was let go just then.
+void NearTurn(float v[3], const float to[3])
+{
+    const float angle = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (angle < 1.5707963f)
+    {
+        return; // the other way is over 1.5 pi long, and `to` is at most pi
+    }
+    const float other = (angle - 6.2831853f) / angle;
+    float here = 0.0f;
+    float there = 0.0f;
+    for (int i = 0; i < 3; ++i)
+    {
+        here += (v[i] - to[i]) * (v[i] - to[i]);
+        there += (v[i] * other - to[i]) * (v[i] * other - to[i]);
+    }
+    if (there < here)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            v[i] *= other;
+        }
+    }
+}
+
 } // namespace
 
 float TurnHeading(float yaw, float target, float dt, float rate, float maxRate, float rise, float& speed)
@@ -284,6 +311,7 @@ void ClipStates::MeasureOffsets(const ClipPose& target)
             // the offset a frame before against the same target: its change is the speed
             float last[3];
             TurnVector(OffsetOf(m_shownBefore.turns[j], target.turns[j]), last);
+            NearTurn(last, o.x0);
             for (int i = 0; i < 3; ++i)
             {
                 o.v0[i] = (o.x0[i] - last[i]) / m_shownDt;

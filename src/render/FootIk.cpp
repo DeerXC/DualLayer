@@ -421,7 +421,7 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
                 const float lifted = std::sin(3.14159265f * u);
                 // as high as the step is long: a foot 2 cm off its place that was lifted in full read as a stamp
                 const float length = std::sqrt(m_back[k][0] * m_back[k][0] + m_back[k][1] * m_back[k][1]);
-                clipAnkle[k][1] += m_s.stepHeight * std::min(length / m_s.lockRelease, 1.0f) * lifted * lifted;
+                clipAnkle[k][1] += m_s.stepHeight * std::min(length / std::max(m_s.lockRelease, 1.0e-3f), 1.0f) * lifted * lifted;
             }
             // WHY the end shown once: a way back cut off at its last whole frame left the foot short of the clip's
             // ankle (and a step still lifted), and the lock that came next put it there in one frame

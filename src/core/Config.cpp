@@ -1,6 +1,7 @@
 #include "core/Config.h"
 
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -153,7 +154,9 @@ float Config::GetFloat(const std::string& section, const std::string& key, float
     }
     char* end = nullptr;
     const double v = std::strtod(it->second.c_str(), &end);
-    return (*end == '\0') ? static_cast<float>(v) : fallback;
+    // WHY finite: strtod reads "nan" and "inf" as numbers, and std::clamp lets a NaN through
+    const float value = static_cast<float>(v);
+    return (*end == '\0' && std::isfinite(value)) ? value : fallback;
 }
 
 bool Config::GetBool(const std::string& section, const std::string& key, bool fallback) const

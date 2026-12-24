@@ -18,6 +18,7 @@
 #include "check.h"
 #include "render/ClipStates.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -607,6 +608,27 @@ void TestInertial()
     CHECK(Near(AngleOf(f.states.Blend(OneTurn(1.0f))), 1.0f));
 }
 
+/// A joint that passes half a turn from the new pose in the frame of the change goes on as fast as it went.
+void TestHalfTurn()
+{
+    Figure f;
+    f.states.Blend(OneTurn(3.0f));
+    f.states.Update(Off(0.035f));
+    f.states.Blend(OneTurn(3.3f));
+    f.states.Update(Off(0.008f));
+    float before = AngleOf(f.states.Blend(OneTurn(0.0f)));
+    float most = 0.0f;
+    for (int k = 0; k < 20; ++k)
+    {
+        f.states.Update(Off(0.008f));
+        const float now = AngleOf(f.states.Blend(OneTurn(0.0f)));
+        most = std::max(most, std::fabs(std::remainder(now - before, 6.2831853f)));
+        before = now;
+    }
+    CHECK(most < 0.6f);
+    CHECK(Near(std::remainder(before, 6.2831853f), 0.0f));
+}
+
 } // namespace
 
 int main()
@@ -623,6 +645,7 @@ int main()
     TestTurn();
     TestTurnFigure();
     TestInertial();
+    TestHalfTurn();
     TestHeading();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

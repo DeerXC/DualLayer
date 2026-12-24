@@ -153,13 +153,15 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
         const std::uint64_t need = static_cast<std::uint64_t>(tracks) * kNameBytes +
                                    static_cast<std::uint64_t>(frames) *
                                        (4 * frameValues + 16 * static_cast<std::uint64_t>(tracks));
-        if (frames == 0 || tracks > static_cast<std::uint32_t>(kMaxJoints) || !(clip.fps > 0.0f) ||
+        if (frames == 0 || tracks > static_cast<std::uint32_t>(kMaxJoints) || !(clip.fps > 0.0f) || !std::isfinite(clip.fps) ||
+            !std::isfinite(clip.loopMetres) || !std::isfinite(clip.syncFrame) ||
             need > bytes.size() - read.at)
         {
             error = "clip '" + clip.name + "' has counts the file cannot hold";
             return false;
         }
         clip.frames = static_cast<int>(frames);
+        bool sound = true;
         for (std::uint32_t t = 0; t < tracks; ++t)
         {
             const std::string name = read.Text(kNameBytes);
@@ -176,6 +178,7 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
             clip.side.push_back(read.F32());
             clip.travel.push_back(read.F32());
             clip.heading.push_back(read.F32());
+            sound = sound && std::isfinite(clip.rise.back() + clip.side.back() + clip.travel.back() + clip.heading.back());
             for (std::uint32_t t = 0; t < tracks; ++t)
             {
                 Quat q;
@@ -183,8 +186,15 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
                 q.y = read.F32();
                 q.z = read.F32();
                 q.w = read.F32();
+                // a turn is a quaternion of length 1; the comparison is false for one that is not a number
+                sound = sound && std::fabs(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w - 1.0f) < 0.01f;
                 clip.turns.push_back(q);
             }
+        }
+        if (read.ok && !sound)
+        {
+            error = "clip '" + clip.name + "' has a value that is not a number or a turn that is none";
+            return false;
         }
         clips.push_back(std::move(clip));
     }
