@@ -204,7 +204,7 @@ class Fan
     float m_shown = -1.0f; ///< UNITS: seconds since the photo left the hand; negative: none is shown
 
     friend void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height);
-    friend void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height);
+    friend void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float laid, const subtitle::Box& lines);
     friend void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, float faded, float width, float height);
 
     /// `faded`: 0 the picture as it is, 1 the bare paper.
@@ -278,7 +278,8 @@ inline void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i
 }
 
 /// The last photo in the middle, its picture come up by `shown` (DESIGN 5.4). It keeps the middle square of the screen's picture.
-inline void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height)
+/// `laid`: from there (0) onto the lines of the list (1), whose place is `lines`: it covers their middle.
+inline void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float laid = 0.0f, const subtitle::Box& lines = {})
 {
     Card c;
     c.h = 0.70f * height;
@@ -286,6 +287,13 @@ inline void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float 
     c.x = 0.5f * width;
     c.y = 0.42f * height;
     c.angle = -0.02f;
+    const float t = Ease(laid);
+    const float covers = 0.80f * lines.h; // its height on the page: the headings of the list stay in sight
+    c.h += (covers - c.h) * t;
+    c.w = c.h * subtitle::kCardAspect;
+    c.x += (lines.x + 0.5f * lines.w - c.x) * t;
+    c.y += (lines.y + 0.5f * lines.h - c.y) * t;
+    c.angle += 0.07f * t; // as something laid down by hand
     Fan::Paint(batch, photo, c, false, false, 1.0f - std::clamp(shown, 0.0f, 1.0f));
 }
 

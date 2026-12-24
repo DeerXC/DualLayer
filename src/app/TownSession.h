@@ -348,6 +348,7 @@ class TownSession
     bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo
     std::string m_lastPhoto;      ///< its file, once written
     float m_developed = 0.0f;     ///< UNITS: seconds since then
+    float m_laidFor = -1.0f;      ///< UNITS: seconds since the page of the list came under it; negative: it has not
     std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken
     bool m_lightsLeave = false;   ///< the island puts its lights out
     float m_lightsOut = 0.0f;     ///< 0 .. 1: how far (Models::SetLightsOut)

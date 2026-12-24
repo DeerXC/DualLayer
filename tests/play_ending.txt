@@ -18,5 +18,5 @@
 7060 up MOUSERIGHT
 7210 tap MOUSELEFT
 7700 report photo
-8600 report title
-8610 close
+8960 report title
+8970 close

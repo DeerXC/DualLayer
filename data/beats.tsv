@@ -152,6 +152,7 @@ ending	5	time:0.8	prompt	shutter
 ending	6	key:shutter	sound	shutter			
 ending	6		props	last_photo=developing			
 ending	6	time:6	line		nagi		あの夜を覚えているのは、私だけ
+ending	6	time:6	props	last_photo=page			
 ending	6	time:6	fade_out	2			
 ending	6	time:3	props	scene=title			
 

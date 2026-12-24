@@ -205,6 +205,24 @@ class Book
         return Arrange(m_width, m_height, m_settings, m_pages.Current(), m_hint.any ? m_hint.line : std::string());
     }
 
+    /// The page of the list as a picture, for the last photo to lie on (DESIGN 5.4): the book stays shut, so the game goes on and no key turns it.
+    void TakeOutList(const day::Day& day)
+    {
+        m_pages.Show(pages::Page::List, day, 0);
+    }
+    /// `up`: 0 under the edge of the screen, 1 in its place. TakeOutList first. Returns where its lines are, for what lies on them.
+    Box DrawList(OverlayBatch& batch, float up, float seconds) const
+    {
+        Layout page = Lowered(Place(), std::round((1.0f - up) * m_height));
+        for (Box& tab : page.tabs)
+        {
+            tab.y = 2.0f * m_height; // out of the picture: nothing is turned to here
+        }
+        batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, 0.55f * up});
+        notepage::Draw(batch, page, m_pages.Current(), seconds, m_settings, -1);
+        return page.content;
+    }
+
     /// The open book over a dimmed view, or the icon of a new line. The map's ink is the caller's (render/MapView.h), on
     /// Place().content.
     void Draw(OverlayBatch& batch) const

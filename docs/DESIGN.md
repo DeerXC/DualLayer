@@ -429,7 +429,7 @@ About 5 minutes.
 - The ending places people by the flags, as the night does (3.5). The three threads are the condition of the finale, so the people they save are all there. A favour left undone leaves its person off the square and the name on the list, and the photo still covers the list.
 - The opening and the ending answer each other. The opening opens the tin box in the storm, on the lighthouse gallery, beside the dark lamp; the ending presses the shutter in the calm, on the same gallery, beside the lit lamp.
 - The places, shots and people are `data/ending.tsv`. The photo is the picture on the screen as the shutter is pressed, cut to a square and kept beside the save as `last_photo.png`: it is the player's own. Rejected: a picture made beforehand, the same for everyone.
-- The save is written as the finale ends, and goes on with the ending from its beginning: no evening is left to go back to. Rejected: a save that goes on in the storm night, where nothing is left to do. The darkroom, the lines of the calm but Suzu's (5.5), the page of the list under the photo and the credits are not made yet; the studio's door stands at a house of the quay for now.
+- The save is written as the finale ends, and goes on with the ending from its beginning: no evening is left to go back to. Rejected: a save that goes on in the storm night, where nothing is left to do. The darkroom, the lines of the calm but Suzu's (5.5), and the credits are not made yet; the studio's door stands at a house of the quay for now.
 - The opening's first picture is the glowing sea and the crowd that does not know; the last picture that can be walked is the glowing sea and the crowd that lived. Both use the same lighting (6.4).
 
 ### 5.5 The walk in the calm

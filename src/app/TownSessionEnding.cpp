@@ -27,6 +27,8 @@ namespace
 constexpr float kWhiteEach = 0.45f;   // UNITS: seconds between two photos that turn white
 constexpr float kWhiteSeconds = 1.6f; // UNITS: seconds one of them takes
 constexpr float kDevelop = 5.0f;      // UNITS: seconds the last photo takes to come up. TUNE: 4 .. 8
+constexpr float kPageUp = 1.4f;       // UNITS: seconds the page of the list takes to come up under it. WHY so slow: its last line, Sora, fades as it passes
+constexpr float kLayDown = 1.2f;      // ... and the photo to lie down on it
 constexpr Vec3 kLampAt{-4.0f, 59.45f, 14.0f}; // UNITS: metres: the lamp of the lighthouse (tools/map/island/spec.py LIGHT)
 
 /// The light of the lens: a band between each two ribs of the drawn one (art/), which is dark and has the shape of a barrel.
@@ -127,6 +129,13 @@ bool TownSession::DoEnding(const beats::Step& step)
         m_takeLast = true;
         return true;
     }
+    if (step.arg == "last_photo=page")
+    {
+        m_book.TakeOutList(m_scene.Progress());
+        m_sound.Play("page_turn");
+        m_laidFor = 0.0f;
+        return true;
+    }
     if (step.arg == "scene=ending")
     {
         m_whiteFor = -1.0f;
@@ -150,6 +159,7 @@ void TownSession::UpdateEnding(float dt)
 {
     m_whiteFor = m_whiteFor < 0.0f ? m_whiteFor : m_whiteFor + dt;
     m_developed = m_lastPhoto.empty() ? 0.0f : m_developed + dt;
+    m_laidFor = m_laidFor < 0.0f ? m_laidFor : m_laidFor + dt;
 }
 
 void TownSession::TakeLastPhoto()
@@ -249,7 +259,13 @@ void TownSession::DrawEnding()
     {
         pages::AlbumPhoto last;
         last.picture = m_lastPhoto;
-        photofan::DrawLast(*m_hud, last, photofan::Ease(m_developed / kDevelop), width, height);
+        subtitle::Box lines{};
+        if (m_laidFor >= 0.0f)
+        {
+            lines = m_book.DrawList(*m_hud, photofan::Ease(m_laidFor / kPageUp), m_laidFor);
+        }
+        const float laid = std::clamp((m_laidFor - kPageUp) / kLayDown, 0.0f, 1.0f); // the page first, then the photo onto it
+        photofan::DrawLast(*m_hud, last, photofan::Ease(m_developed / kDevelop), width, height, laid, lines);
     }
 }
 

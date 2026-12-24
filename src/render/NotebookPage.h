@@ -420,6 +420,24 @@ inline OverlayColor Pencil(float alpha)
     return {0.30f, 0.28f, 0.27f, alpha};
 }
 
+/// `layout` moved down by `by` pixels: what the page of the list has (tabs, title, rows), for a page on its way into the picture.
+inline Layout Lowered(Layout layout, float by)
+{
+    layout.page.y += by;
+    layout.title.y += by;
+    layout.content.y += by;
+    layout.help.y += by;
+    for (Box& tab : layout.tabs)
+    {
+        tab.y += by;
+    }
+    for (Placed& row : layout.rows)
+    {
+        row.box.y += by;
+    }
+    return layout;
+}
+
 /// The page of `layout` (arranged for `shown`; a row or a photo `shown` no longer has is skipped) into `batch`,
 /// `seconds` after it was shown; `turned` the photo of the album shown by its back (-1: none). The line of help is the
 /// one Arrange was given.
