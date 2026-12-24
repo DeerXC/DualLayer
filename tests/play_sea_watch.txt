@@ -4,45 +4,49 @@
 # the ways that the aerial's thread has walked.
 300 walk build/check/way_hall.txt
 2300 walk tests/way_gallery.txt
-2440 report hall
+# the bag on the west form: its letters are what lets Nagi say it (the fact suzu_letters);
+# the view looks closely at it for four seconds, and no camera is raised meanwhile
+2384 put 13.65 16 -0.15 -1.571 -0.2
+2394 tap E
+2640 report hall
 # into N3: Suzu practises; the secret, then E1 shown, and what Nagi says once she has read the letters
-2450 put 11.4 16 0.4 1.955 -0.052
-2510 down MOUSERIGHT
-2550 tap MOUSELEFT
-2560 up MOUSERIGHT
-2720 report noon3
-2730 put 13.4 16 -0.5 1.6 -0.1
-2760 tap E
-2810 tap E
-2860 tap E
-2910 tap Q
-2944 tap D
-2952 tap D
-2960 tap D
-2968 tap D
-2976 tap D
-2984 tap D
-3020 tap E
-3300 tap E
-3360 tap E
-3420 tap E
-3460 report suzu
-3470 down TAB
-3540 up TAB
-3780 report back
+2650 put 11.4 16 0.4 1.955 -0.052
+2710 down MOUSERIGHT
+2750 tap MOUSELEFT
+2760 up MOUSERIGHT
+2920 report noon3
+2930 put 13.4 16 -0.5 1.6 -0.1
+2960 tap E
+3010 tap E
+3060 tap E
+3110 tap Q
+3144 tap D
+3152 tap D
+3160 tap D
+3168 tap D
+3176 tap D
+3184 tap D
+3220 tap E
+3500 tap E
+3560 tap E
+3620 tap E
+3660 report suzu
+3670 down TAB
+3740 up TAB
+3980 report back
 # N6 from the church square, and out of it straight into E1 on the quay
-3790 put -36.8 24.6 0.6 3.211 -0.209
-3850 down MOUSERIGHT
-3890 tap MOUSELEFT
-3900 up MOUSERIGHT
-4060 report noon6
-4070 put 14.5 1 -22 4.363 0.035
-4130 down MOUSERIGHT
-4170 tap MOUSELEFT
-4180 up MOUSERIGHT
-4340 report evening1
-4350 down TAB
-4420 up TAB
-4660 put -49.8 24.42 6.2 4.0 -0.1
-4720 report church
-4730 close
+3990 put -36.8 24.6 0.6 3.211 -0.209
+4050 down MOUSERIGHT
+4090 tap MOUSELEFT
+4100 up MOUSERIGHT
+4260 report noon6
+4270 put 11.6 1.05 -26.2 -0.489 0.157
+4330 down MOUSERIGHT
+4370 tap MOUSELEFT
+4380 up MOUSERIGHT
+4540 report evening1
+4550 down TAB
+4620 up TAB
+4860 put -49.8 24.42 6.2 4.0 -0.1
+4920 report church
+4930 close

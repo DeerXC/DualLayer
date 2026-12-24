@@ -505,8 +505,7 @@ else
     $seaOut = Join-Path $playDir "play_sea_watch_out.txt"
     & $routeExe night -2.14 58.4 11.34 15 17.3 5.6 | Set-Content (Join-Path $playDir "way_hall.txt") -Encoding ascii
     Remove-Item $logPath, $seaOut -ErrorAction SilentlyContinue
-    # WHY the fact is written in: Suzu's bag of letters is not on the map yet; with it the run reads it in the game
-    [IO.File]::WriteAllText($seaSave, ($threadDay -replace "(?m)^facts = ", "facts = suzu_letters "))
+    [IO.File]::WriteAllText($seaSave, $threadDay)
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_sea_watch.txt')`"", "`"$seaOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
     if (-not $proc.WaitForExit(360000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
@@ -514,7 +513,7 @@ else
     $seaDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
     $missing = @()
     if ($seaDay -notmatch "(?m)^flags = .*\bsea_watch\b") { $missing += "sea_watch" }
-    foreach ($word in "suzu_practice", "sea_from_square", "stage_dress") { if ($seaDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
+    foreach ($word in "suzu_letters", "suzu_practice", "sea_from_square", "stage_dress") { if ($seaDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
     if ([regex]::Matches($seaLog, "walked there in").Count -ne 2) { $missing += "a walk to its end" }
     if ($seaLog -notmatch "E1 shown to suzu") { $missing += "E1 shown to Suzu" }
     $seaErrs = [regex]::Matches($seaLog, "\[ERROR\]").Count
