@@ -45,7 +45,7 @@ Requirements, build steps, keys, configuration and tests are in [docs/BUILD.md](
 |---|---|
 | The causal rule | src/scene/Day.h, src/scene/Ties.h, src/scene/Things.h |
 | Photos and the viewfinder | src/scene/PhotoSpots.h, src/scene/Viewfinder.h, src/render/ViewfinderPass.h |
-| Collision and the walking body | src/scene/TriMesh.h, src/scene/Moments.h, src/scene/Player.h, src/scene/PlayerLedges.h |
+| Collision and the walking body | src/scene/TriMesh.h, src/scene/Moments.h, src/scene/Player.h, src/scene/PlayerStep.h |
 | The skinned character | src/render/SkinModel.h, src/render/ClipStates.h, src/render/FootIk.h, tools/skin/cook.py |
 | Light and shadows | shaders/lighting.hlsli, shaders/scenelight.hlsli, src/render/ShadowMath.h, src/render/Lights.h |
 | Route proof | tests/test\_route.cpp |

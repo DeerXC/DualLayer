@@ -50,7 +50,7 @@
 // Space:     left-handed, +Y up. With the forward direction f on the ground, right = (f.z, 0, -f.x).
 // UNITS:     metres, seconds, metres per second.
 // Note:      no std::min / std::max here: windows.h may define them as macros (docs/CONVENTIONS.md).
-// Files:     the step up, the hold on its lip are defined in scene/PlayerLedges.h,
+// Files:     the step up, the hold on its lip are defined in scene/PlayerStep.h,
 //            included at the end of this header (header-only: the tests build it with g++ alone).
 #pragma once
 
@@ -839,4 +839,4 @@ class Player
 };
 } // namespace dl
 
-#include "scene/PlayerLedges.h"
+#include "scene/PlayerStep.h"

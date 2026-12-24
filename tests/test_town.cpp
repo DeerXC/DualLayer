@@ -15,7 +15,7 @@
 //      body walks along each, there and back, where the plan says it is open, and is stopped on it or under the water
 //      where it says closed
 //   7. the water: under a water is in the water, over it is not
-//   8. the step up of the body (src/scene/PlayerLedges.h StepUp): a stair of risers of 0.19 m is walked up and down
+//   8. the step up of the body (src/scene/PlayerStep.h StepUp): a stair of risers of 0.19 m is walked up and down
 //      at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
 //      0.1 m); a ledge of 0.40 m is a step, of 0.60 m and more a wall to the walk; no step where a beam leaves no room
 //      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp

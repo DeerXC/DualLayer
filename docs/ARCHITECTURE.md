@@ -64,7 +64,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of the island |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
 | `scene/Moments.h` | the solid of the island, shared by the four prop states, with the solid props of each state and the things of each as they stand |
-| `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), fall, landing; at an edge: step up |
+| `scene/Player.h`, `PlayerStep.h` | the walking body: three paces (walk, jog, sprint), fall, landing; at an edge: step up |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
 | `scene/Lamps.h` | the lamps of the town and the torch as the renderer wants them; their halos |

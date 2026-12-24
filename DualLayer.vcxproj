@@ -237,7 +237,7 @@
     <ClInclude Include="src\render\Book.h" />
     <ClInclude Include="src\scene\Camera.h" />
     <ClInclude Include="src\scene\Player.h" />
-    <ClInclude Include="src\scene\PlayerLedges.h" />
+    <ClInclude Include="src\scene\PlayerStep.h" />
     <ClInclude Include="src\scene\FollowCamera.h" />
     <ClInclude Include="src\scene\TownPlayer.h" />
     <ClInclude Include="src\scene\Moments.h" />

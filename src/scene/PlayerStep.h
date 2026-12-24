@@ -1,4 +1,4 @@
-// PlayerLedges.h - the walking body at an edge (scene/Player.h Step): the step up onto a riser,
+// PlayerStep.h - the walking body at an edge (scene/Player.h Step): the step up onto a riser,
 // the riser told from a ramp, and the hold on the lip of the step.
 // Part of scene/Player.h, which includes it at its end; the doc comments are on the declarations in the class.
 #pragma once
