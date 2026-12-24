@@ -251,7 +251,7 @@ class TownSession
     void StartGallery(); ///< beat 8 of the opening: the lighthouse gallery at 23:30, the tin box shut
     void PlayBeats(Frame& frame);
     void DrawBeats();
-    void LookAtSheet(const std::string& read); ///< a sheet that lies flat is shown from above as it is read
+    void LookAtSheet(const std::string& read); ///< a sheet or a mark is shown from close as it is read (scene/SheetView.h)
     /// The sound of the running game (TownSessionSound.cpp).
     void StartSound();
     void SetSoundVolumes();

@@ -414,6 +414,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The stair's thread in the story: N4, Gou, the clues, and the pushed block kept in the save; played by `tools/check.ps1` (2026-12-24, DESIGN 8.10, `tests/play_stair.txt`).
 - The finale at the studio's door and the ending, played to the title: fixed shots by name, the calm on foot, the last photo taken from the screen; the lighthouse can be entered and its gallery reached on foot (2026-12-24, DESIGN 5.2, 5.4, `data/ending.tsv`, `tests/play_ending.txt`).
 - E4 placed and taken; the finale's door is the arch of the house on the west quay that becomes the studio (2026-12-24, DESIGN 3.13, 5.2, `data/ending.tsv`).
+- What is read is shown from close, on a wall as on a table: the hook of keys and Sora's drawing at home (2026-12-24, DESIGN 3.7, `src/scene/SheetView.h`).
 - E is offered only for a person or a thing the picture shows (2026-12-24, DESIGN 3.11, `src/scene/Picture.h`).
 - Teru in the three moments, the clue of the locked studio, and E3 before the lighthouse's door (2026-12-24, DESIGN 8.11, 9, `data/stands.tsv`, `data/talk.tsv`, `tests/play_family.txt`).
 - The calm: the four who speak stand on the square and can be talked to, and a save made after the finale goes on with the ending (2026-12-24, DESIGN 5.4, 5.5, `data/stands.tsv`, `data/talk.tsv`).

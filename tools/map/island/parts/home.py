@@ -224,16 +224,17 @@ def chalk_lines(m):
 
 
 def drawing_thing():
-    """The drawing as a mark to read in the storm night, from beside the bed: its look is the line of the ground under the figures."""
+    """The drawing as a mark to read in the storm night, from beside the bed: its box is as large as the drawing, for the view that reads it
+    (scene/SheetView.h), and its look is the line of the ground under the figures."""
     d, wall = H["drawing"], bed_wall()
     colour, wide, points = GROUND
-    mid, w, up = d["at"][0] + 0.75, d["at"][1], 0.10      # the box stands higher than a sheet that lies flat, which the game would show from above (TownSessionBeats.cpp LookAtSheet)
+    mid, w, up = d["at"][0] + 0.75, d["at"][1], 0.50      # the drawing is 1.5 wide and 1.0 high
     look = []
     for (a0, h0), (a1, h1) in zip(points, points[1:]):                        # the box is turned to the wall: its u runs to the south, its v off the wall
         look.append((CUBE, (0.75 - 0.5 * (a0 + a1), 0.0, 0.5 * (h0 + h1) - up), (a1 - a0 + 0.01, 0.002, d["thick"] * wide), 0.0, 0.0, colour, 0.0))
     x, y, _z = wall.at(d["reader"][1], 0.0, d["reader"][0])
     return dict(name="chalk drawings", verb="read", handle=(x, y, CS.FLOOR + 1.0), item="", after="", text=GAP,
-                boxes=[(0, "B", "mark", tuple(wall.at(mid, w + up, 0.004)), (0.5, 0.002, up), -0.5 * math.pi, look)])
+                boxes=[(0, "B", "mark", tuple(wall.at(mid, w + up, 0.004)), (0.75, 0.002, up), -0.5 * math.pi, look)])
 
 
 # ---------------------------------------------------------------------------------------------------- the note

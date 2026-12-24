@@ -19,6 +19,7 @@
 //   5. the looks (tools/map/island/parts/looks.py): a part turns with its box; the marks are drawn as their parts, and
 //      the look of the crate of apples, which is solid, lies inside its box
 //   6. what the picture does not show is not in reach: every thing to read is offered when its sheet is looked at, and not with the back to it
+//   7. a sheet is read from above, a mark on a wall from before it, whole (scene/SheetView.h)
 //   6. the two nights: the night's pole says which of them it is, and what is solid in one of them only
 //   7. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
 //      undo
@@ -28,6 +29,7 @@
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Shove.h"
+#include "scene/SheetView.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
@@ -1032,6 +1034,26 @@ void TestSeen()
     CHECK(marks > 0 && wrong == 0);
 }
 
+// The view that reads a mark: a flat sheet from above, a mark on a wall from straight before it on the reader's side, whole in the picture.
+void TestSheetView()
+{
+    const float half = std::tan(0.5f * 55.0f * 0.017453292f);
+    town::ThingBox box;
+    box.centre = {3.0f, 36.0f, 8.0f};
+    box.half = {0.15f, 0.004f, 0.2f};
+    Vec3 eye{};
+    CHECK(town::SheetEye(box, {5.0f, 35.0f, 8.0f}, 55.0f, 1.78f, eye) && eye.y > box.centre.y + 0.5f && eye.x > box.centre.x);
+    box.half = {0.75f, 0.5f, 0.002f};
+    box.yaw = -1.5707963f; // its thin side along x
+    CHECK(town::SheetEye(box, {5.0f, 35.0f, 8.3f}, 55.0f, 1.78f, eye));
+    const float d = eye.x - box.centre.x;
+    CHECK(d > 0.0f && std::fabs(eye.z - box.centre.z) < 0.001f && std::fabs(eye.y - box.centre.y) < 0.001f);
+    CHECK(0.5f <= 0.76f * d * half && 0.75f <= 0.76f * d * half * 1.78f);
+    CHECK(town::SheetEye(box, {1.0f, 35.0f, 8.3f}, 55.0f, 1.78f, eye) && eye.x < box.centre.x);
+    box.half = {0.3f, 0.5f, 0.2f};
+    CHECK(!town::SheetEye(box, {5.0f, 35.0f, 8.0f}, 55.0f, 1.78f, eye)); // a stand or a crate: no sheet
+}
+
 int main(int argc, char** argv)
 {
     g_showWay = argc > 1 && std::string(argv[1]) == "way"; // test_things way: print the way found to a place that the test says is closed
@@ -1044,6 +1066,7 @@ int main(int argc, char** argv)
     TestLooks();
     TestTraces();
     TestSeen();
+    TestSheetView();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
