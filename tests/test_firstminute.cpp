@@ -6,7 +6,7 @@
 // dark lighthouse at the top of the island, in sight from the first frame. There is no marker: nothing is "the next thing to
 // do" (3.4); help comes only when the player is stuck (10.9). What is checked:
 //   1. the rays: from the camera of the first frame, and from the eye, the shaft of the lighthouse is seen (nothing of the town
-//      in the way)
+//      that is solid in the evening is in the way: the island, the props and the things)
 //   2. the first frame: the shaft of the lighthouse is inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
 //   3. the opening: the game opens in the evening
@@ -14,10 +14,13 @@
 
 #include "check.h"
 #include "scene/FollowCamera.h"
+#include "scene/Moments.h"
+#include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TownPlayer.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -50,45 +53,37 @@ struct Meshes
     town::TriMesh island;
     std::array<town::TriMesh, dl::scene::kStateCount> props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
+    town::Things things;
     Meshes()
         : island(Town().BuildMesh(town::TownData::kBase)),
           props(Town().BuildProps()), moments(&island, props)
     {
+        things.Init(Town());
+        things.ApplyTo(moments);
     }
     Meshes(const Meshes&) = delete;
     Meshes& operator=(const Meshes&) = delete;
 };
 
-/// True when the segment from `from` to `to` meets a triangle of `mesh` (Moeller-Trumbore, along cells of the grid).
-bool Blocked(const town::TriMesh& mesh, const Vec3& from, const Vec3& to)
+/// UNITS: metres: the ball that Blocked moves along the line, and its step: less than the ball is wide, so no thin wall is stepped over.
+constexpr float kSightRadius = 0.02f;
+constexpr float kSightStep = 0.03f;
+
+/// True when something solid in `state` lies on the line from `from` to `to`: the island, the props of the state or a thing.
+bool Blocked(const town::Moments& moments, const Vec3& from, const Vec3& to, int state)
 {
     const Vec3 d = tri::Sub(to, from);
-    const float length = std::sqrt(tri::Dot(d, d));
-    bool hit = false;
-    for (float t = 0.0f; t <= length && !hit; t += 2.0f)
+    const int steps = static_cast<int>(std::ceil(std::sqrt(tri::Dot(d, d)) / kSightStep));
+    for (int i = 0; i <= steps; ++i)
     {
-        const float f = t / length;
-        mesh.ForEachNear(from.x + d.x * f, from.z + d.z * f, 3.0f,
-                         [&](const Vec3& a, const Vec3& b, const Vec3& c)
-                         {
-                             const Vec3 e1 = tri::Sub(b, a);
-                             const Vec3 e2 = tri::Sub(c, a);
-                             const Vec3 h = tri::Cross(d, e2);
-                             const float det = tri::Dot(e1, h);
-                             if (hit || std::fabs(det) < 1.0e-9f)
-                             {
-                                 return;
-                             }
-                             const float inv = 1.0f / det;
-                             const Vec3 s = tri::Sub(from, a);
-                             const float u = inv * tri::Dot(s, h);
-                             const Vec3 q = tri::Cross(s, e1);
-                             const float v = inv * tri::Dot(d, q);
-                             const float tt = inv * tri::Dot(e2, q);
-                             hit = u >= 0.0f && u <= 1.0f && v >= 0.0f && u + v <= 1.0f && tt > 0.001f && tt < 0.999f;
-                         });
+        const float f = static_cast<float>(i) / static_cast<float>(steps);
+        Vec3 ball{from.x + d.x * f, from.y + d.y * f, from.z + d.z * f};
+        if (moments.PushOut(ball, kSightRadius, state) > 0.0f)
+        {
+            return true;
+        }
     }
-    return hit;
+    return false;
 }
 
 /// The camera of the first frame: the follow camera settled, as app/TownSession.cpp PlaceEye places it with the numbers of
@@ -176,7 +171,9 @@ void TestRays()
                 static_cast<double>(v.eye.z), static_cast<double>(v.camera.x), static_cast<double>(v.camera.y),
                 static_cast<double>(v.camera.z));
     const Vec3 lighthouse = LighthouseShaft();
-    CHECK(!Blocked(m.island, v.camera, Toward(v.camera, lighthouse, 0.2f)) && !Blocked(m.island, v.eye, Toward(v.eye, lighthouse, 0.2f)));
+    const int state = Town().startState;
+    CHECK(!Blocked(m.moments, v.camera, Toward(v.camera, lighthouse, 0.2f), state) && !Blocked(m.moments, v.eye, Toward(v.eye, lighthouse, 0.2f), state));
+    CHECK(Blocked(m.moments, v.camera, Toward(v.camera, lighthouse, -1.0f), state)); // a line that goes on into the shaft meets it
 }
 
 void TestFirstFrame()
