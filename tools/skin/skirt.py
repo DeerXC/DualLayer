@@ -2,42 +2,61 @@
 
 VRoid's skirt is a cone of 60 columns with shallow waves: 6 rows of particles, too few to fold over a raised thigh, and
 no cloth in the waves to give when the thigh comes up, so it bunched at the hip. This one is cut as the real garment is:
-PLEATS knife pleats, all turned the same way, each a face as wide as its share of the round, a fold under the next pleat
+knife pleats (24 on Nagi's), all turned the same way, each a face as wide as its share of the round, a fold under the next pleat
 and the way back up to the next crease. The round of cloth is then half as long again as the round of the hem, and a
 raised thigh opens the pleats instead of pulling the skirt along.
 
-The outline is fitted to the figure: at the waist it is VRoid's own band, at the hem an ellipse (HEM), between them the
+The outline is fitted to the figure: at the waist it is VRoid's own band, at the hem an ellipse, between them the
 larger of a straight fall and the body with room for the pleats. The weights of VRoid's skirt are taken over by place,
 smoothed; the game tells the waistband from the rest by them (render/Skirt.h). The picture is painted here too: the cloth's
 colour, the stripe, and the shade that is always there, under each crease and on the way back.
+The measures are each person's own, in the table [skirt] of their look (Cut). A dress is cut through at the waist first
+(parting.py): the bodice stays VRoid's, the skirt under it is this one, its waistband over the seam.
 """
+import dataclasses
 import io
 
 import numpy as np
 from PIL import Image
 
+import parting
 from carry import quantized
 
-PLEATS = 24
-FACE = (0.0, 0.5)                   # columns of a face from its crease, shares of a pleat's part of the round; the last
-LAP = (0.42, 0.34)                  # column is the fold, this share of a pleat under the next one: at the band, at the hem
-DEPTH = (0.004, 0.007)              # metres from the crease in to the fold: seen along the hem each fold is a tooth so deep
-ROWS = (1.114, 1.095, 1.076, 1.045, 1.010, 0.970, 0.928, 0.886, 0.844, 0.802, 0.762, 0.728, 0.698)   # metres up
-CAGE = 2 * PLEATS                   # columns of the cage
 BAND = 2                            # rows of quads that are the waistband: flat, and carried by the hips (render/Skirt.cpp)
-HEM = (0.212, 0.158, 0.184, -0.006) # metres: half the hem's width, its depth ahead and behind, and its middle's z
-HIDDEN = (0.875, 1.085, 0.22)       # metres: the body from the top of the thighs to the waistband, and how far aside
-CLEAR = 0.007                       # metres between the body and the fold
+FACE = (0.0, 0.5)                   # columns of a face from its crease, shares of a pleat's part of the round; the last is the fold
 WAY = 0.020                         # metres round a place over which VRoid's weights are averaged
 
 CELL = 96                           # texels across a pleat, from crease to crease, the way back included
 BACK = 24                           # of them the way back
 TALL = 1024
-CLOTH = (44, 57, 100)               # sRGB
-STRIPE = (226, 228, 234)
-STRIPES = ((0.717, 0.725), (0.733, 0.741))      # metres up
-UNDER = 0.50                        # what is left of the light under the next crease
-CREASE = 1.9                       # and on the pressed edge
+
+
+@dataclasses.dataclass(frozen=True)
+class Cut:
+    """How one person's skirt is cut: the table [skirt] of the look (data/character/NAME.toml), which says what each is."""
+    cloth: str                      # a part of the material's name
+    pleats: int
+    columns: int                    # of the cage; the game's reach round the skirt is counted in them (48)
+    rows: tuple                     # metres up, from the top of the waistband to the hem
+    lap: tuple                      # how much of a pleat lies under the next one: at the band, at the hem
+    depth: tuple                    # metres from the crease in to the fold, at the band and at the hem
+    hem: tuple                      # metres: half its width, its depth ahead and behind, and its middle's z
+    hidden: tuple                   # metres: the body taken out from here up to here, and how far aside
+    clear: float                    # metres between the body and the fold
+    colour: tuple                   # sRGB
+    stripe: tuple                   # sRGB
+    stripes: tuple                  # metres up: from, to
+    under: float                    # what is left of the light under the next crease
+    crease: float                   # and the light on the pressed edge
+    waist: float = 0.0              # metres: a dress is cut through here, and the skirt sewn on (0: the cloth is a skirt)
+
+
+def read_cut(table):
+    """The Cut of a look's table [skirt]."""
+    try:
+        return Cut(**{k: tuple(v) if isinstance(v, list) else v for k, v in table.items()})
+    except TypeError as e:
+        raise ValueError("[skirt]: %s" % str(e).replace("Cut.__init__() ", ""))
 
 
 def ellipse(turn, half, ahead, behind):
@@ -61,21 +80,21 @@ def round_smooth(r, passes):
     return r
 
 
-def outline(skirt, body):
+def outline(cut, skirt, body):
     """Radii (rows, 360) of the creases, a degree apart, and the z of the axis they stand round at each row: the waist lies ahead
     of the middle of the hem, and turns taken round one axis crowded the pleats at the small of the back."""
     turns = np.radians(np.arange(360.0))
-    held = np.concatenate([q[np.abs(q[:, 1] - ROWS[BAND]) < 0.02] for q in (skirt, body)])
+    held = np.concatenate([q[np.abs(q[:, 1] - cut.rows[BAND]) < 0.02] for q in (skirt, body)])
     middle = 0.5 * (held[:, 2].min() + held[:, 2].max())
     band = ellipse(turns, np.abs(held[:, 0]).max(), held[:, 2].max() - middle, held[:, 2].max() - middle)
-    band = round_smooth(np.maximum(band, widest(held, ROWS[BAND], middle, turns) + 0.003), 40)
+    band = round_smooth(np.maximum(band, widest(held, cut.rows[BAND], middle, turns) + 0.003), 40)
     radii, axis = [], []
-    for y in ROWS:
-        t = np.clip((ROWS[BAND] - y) / (ROWS[BAND] - ROWS[-1]), 0, 1)
-        z = middle + (HEM[3] - middle) * t
-        fall = band + (ellipse(turns, *HEM[:3]) - band) * t ** 0.85
-        depth = DEPTH[0] + (DEPTH[1] - DEPTH[0]) * t
-        need = widest(body, y, z, turns) + CLEAR + depth if t > 0 else 0.0
+    for y in cut.rows:
+        t = np.clip((cut.rows[BAND] - y) / (cut.rows[BAND] - cut.rows[-1]), 0, 1)
+        z = middle + (cut.hem[3] - middle) * t
+        fall = band + (ellipse(turns, *cut.hem[:3]) - band) * t ** 0.85
+        depth = cut.depth[0] + (cut.depth[1] - cut.depth[0]) * t
+        need = widest(body, y, z, turns) + cut.clear + depth if t > 0 else 0.0
         radii.append(round_smooth(np.maximum(fall, need), 40) if t > 0 else band)
         axis.append(z)
     return np.array(radii), np.array(axis)
@@ -86,53 +105,53 @@ def columns():
     return [(f, 0.0, f * 0.45) for f in FACE] + [(1.0, 1.0, 1.0)]
 
 
-def sheet(skirt, body):
+def sheet(cut, skirt, body):
     """The places (rows, columns, 3) of the cage."""
-    radii, axis = outline(skirt, body)
+    radii, axis = outline(cut, skirt, body)
     turns = np.radians(np.arange(361.0))
     grid = []
-    for k, y in enumerate(ROWS):
+    for k, y in enumerate(cut.rows):
         r = np.append(radii[k], radii[k][0])
         ring = np.column_stack((r * np.sin(turns), r * np.cos(turns)))
         gone = np.concatenate(([0], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))))
-        t = np.clip((ROWS[BAND] - y) / (ROWS[BAND] - ROWS[-1]), 0, 1)
-        lap, depth = LAP[0] + (LAP[1] - LAP[0]) * t, DEPTH[0] + (DEPTH[1] - DEPTH[0]) * t
+        t = np.clip((cut.rows[BAND] - y) / (cut.rows[BAND] - cut.rows[-1]), 0, 1)
+        lap, depth = cut.lap[0] + (cut.lap[1] - cut.lap[0]) * t, cut.depth[0] + (cut.depth[1] - cut.depth[0]) * t
         if k <= BAND:
             lap, depth = 0.0, 0.0
         row = []
-        for pleat in range(PLEATS):
+        for pleat in range(cut.pleats):
             for c, (share, under, deep) in enumerate(columns()):
                 at = (share if k > BAND else c / 3) + under * lap
-                turn = np.interp((pleat + at) / PLEATS % 1.0 * gone[-1], gone, turns)
+                turn = np.interp((pleat + at) / cut.pleats % 1.0 * gone[-1], gone, turns)
                 radius = np.interp(turn, turns, r) - deep * depth
                 row.append((radius * np.sin(turn), y, radius * np.cos(turn) + axis[k]))
         grid.append(row)
     return np.array(grid)
 
 
-def cage(skirt, body):
+def cage(cut, skirt, body):
     """The cage the pleats hang on (render/Skirt.h): the outline without its folds, a crease and the middle of a face a pleat, row
     by row; and the triangles that say which way is out."""
-    radii, axis = outline(skirt, body)
+    radii, axis = outline(cut, skirt, body)
     turns = np.radians(np.arange(361.0))
     out = []
-    for k, y in enumerate(ROWS):
+    for k, y in enumerate(cut.rows):
         r = np.append(radii[k], radii[k][0])
         ring = np.column_stack((r * np.sin(turns), r * np.cos(turns)))
         gone = np.concatenate(([0], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))))
-        turn = np.interp(np.arange(CAGE) / CAGE * gone[-1], gone, turns)
+        turn = np.interp(np.arange(cut.columns) / cut.columns * gone[-1], gone, turns)
         radius = np.interp(turn, turns, r)
-        out.append(np.column_stack((radius * np.sin(turn), np.full(CAGE, y), radius * np.cos(turn) + axis[k])))
+        out.append(np.column_stack((radius * np.sin(turn), np.full(cut.columns, y), radius * np.cos(turn) + axis[k])))
     return np.array(out)
 
 
-def faces(grid):
+def faces(cut, grid):
     """The drawn mesh: each face and each way back a strip of its own, so a crease is sharp. Places, uvs, triangles, and
     per vertex its row and column in the grid."""
     rows, across = grid.shape[:2]
     per = len(FACE) + 1
     p, n, uv, tri = [], [], [], []
-    for pleat in range(PLEATS):
+    for pleat in range(cut.pleats):
         first = pleat * per
         face = [(first + c, (columns()[c][0]) * (CELL - BACK)) for c in range(per)]
         back = [(first + per - 1, CELL - BACK), ((first + per) % across, CELL)]
@@ -147,21 +166,26 @@ def faces(grid):
                         a, b, d, e = at[r, c], at[r, c + 1], at[r + 1, c], at[r + 1, c + 1]
                         # the way back runs against the face it lies under: cut along the other diagonal, both bend alike. Cut
                         # the same way they crossed when the cloth twisted, a dark tooth on the face at every row
-                        cut = ((a, d, b), ((r, c), (r + 1, c), (r, c + 1))), ((b, d, e), ((r, c + 1), (r + 1, c), (r + 1, c + 1)))
+                        halves = ((a, d, b), ((r, c), (r + 1, c), (r, c + 1))), ((b, d, e), ((r, c + 1), (r + 1, c), (r + 1, c + 1)))
                         if strip is back:
-                            cut = ((a, d, e), ((r, c), (r + 1, c), (r + 1, c + 1))), ((a, e, b), ((r, c), (r + 1, c + 1), (r, c + 1)))
-                        for corners, keys in cut:
+                            halves = ((a, d, e), ((r, c), (r + 1, c), (r + 1, c + 1))), ((a, e, b), ((r, c), (r + 1, c + 1), (r, c + 1)))
+                        for corners, keys in halves:
                             f = np.cross(corners[1] - corners[0], corners[2] - corners[0])
                             for key in keys:
                                 normal[key] += f
                             tri.append([start + q[0] * wide + q[1] for q in keys])
                 normal /= np.maximum(np.linalg.norm(normal, axis=2, keepdims=True), 1e-12)
+                if cut.waist > 0 and top == 0:                      # sewn on a bodice the band is as round as that is
+                    ring = grid[BAND]
+                    middle, breadth, deep = ring[:, 2].min() + np.ptp(ring[:, 2]) / 2, np.ptp(ring[:, 0]) / 2, np.ptp(ring[:, 2]) / 2
+                    even = (at - (0, 0, middle)) * (breadth ** -2, 0, deep ** -2)
+                    normal = even / np.linalg.norm(even, axis=2, keepdims=True) * np.sign(np.sum(even * normal))
                 p += list(at.reshape(-1, 3))
                 n += list(normal.reshape(-1, 3))
-                uv += [((pleat * CELL + u) / (PLEATS * CELL), (ROWS[0] - ROWS[r]) / (ROWS[0] - ROWS[-1]))
+                uv += [((pleat * CELL + u) / (cut.pleats * CELL), (cut.rows[0] - cut.rows[r]) / (cut.rows[0] - cut.rows[-1]))
                        for r in range(top, low + 1) for _, u in strip]
     p, n, tri = np.array(p), np.array(n), np.array(tri)
-    out = p * (1, 0, 1) - (0, 0, HEM[3])
+    out = p * (1, 0, 1) - (0, 0, cut.hem[3])
     if (np.sum(n * out, 1)).mean() < 0:                             # the game's front: the cross product along the normal
         n, tri = -n, tri[:, [0, 2, 1]]
     return p, n, np.array(uv), tri
@@ -177,51 +201,51 @@ def weights_from(cooked, old, p):
     return near / near.sum(1, keepdims=True) @ dense
 
 
-def picture():
-    """The skirt's picture: a column of CELL texels a pleat, the band and the hem as ROWS lie."""
+def sewn_on(cooked, dense, band):
+    """The weights of a skirt sewn on a dress: the rows `band` go with the bodice alone, whatever joint carries it there, and
+    every row under them with the skirt's springs alone. VRoid's own run from the one into the other over half the skirt,
+    and the game takes a row that the springs carry little of for the waistband (render/Skirt.h)."""
+    swings = [j["joint"] for spring in cooked["springs"] if spring["name"] == "Skirt" for j in spring["joints"]]
+    out = np.zeros_like(dense)
+    out[:, swings] = dense[:, swings]
+    out[band] = dense[band] - out[band]
+    out[~band, swings[0]] += 1e-6                                   # a row that no spring carries yet
+    return out / out.sum(1, keepdims=True)
+
+
+def picture(cut):
+    """The skirt's picture: a column of CELL texels a pleat, the band and the hem as the rows lie."""
     linear = lambda c: (np.array(c, float) / 255) ** 2.2
-    y = ROWS[0] - (np.arange(TALL) + 0.5) / TALL * (ROWS[0] - ROWS[-1])
-    t = np.clip((ROWS[BAND] - y) / (ROWS[BAND] - ROWS[-1]), 0, 1)[:, None]
+    y = cut.rows[0] - (np.arange(TALL) + 0.5) / TALL * (cut.rows[0] - cut.rows[-1])
+    t = np.clip((cut.rows[BAND] - y) / (cut.rows[BAND] - cut.rows[-1]), 0, 1)[:, None]
     x = np.arange(CELL) + 0.5
     face = CELL - BACK
-    lap = (LAP[0] + (LAP[1] - LAP[0]) * t) / (1 + LAP[0] + (LAP[1] - LAP[0]) * t)
+    lap = (cut.lap[0] + (cut.lap[1] - cut.lap[0]) * t) / (1 + cut.lap[0] + (cut.lap[1] - cut.lap[0]) * t)
     hidden = face * (1 - lap)                                       # texels from the crease to where the next one covers
     u = np.broadcast_to(x[None], (TALL, CELL))
-    shade = 1 - (1 - UNDER) * np.clip((u - hidden + 4 + 10 * t) / (4 + 10 * t), 0, 1) ** 1.5
-    shade = np.where(u < face, shade, UNDER * 0.9)
+    shade = 1 - (1 - cut.under) * np.clip((u - hidden + 4 + 10 * t) / (4 + 10 * t), 0, 1) ** 1.5
+    shade = np.where(u < face, shade, cut.under * 0.9)
     shade = shade * (1.05 - 0.10 * np.clip(u / face, 0, 1))         # the face turns from the light toward its fold
-    shade = np.where(u < 7, 1 + (CREASE - 1) * np.clip((7 - u) / 4, 0, 1), shade)
-    band = y[:, None] > ROWS[BAND]
-    seam = np.abs(y[:, None] - ROWS[BAND]) < 0.0012
+    shade = np.where(u < 7, 1 + (cut.crease - 1) * np.clip((7 - u) / 4, 0, 1), shade)
+    band = y[:, None] > cut.rows[BAND]
+    seam = np.abs(y[:, None] - cut.rows[BAND]) < 0.0012
     shade = np.where(band, 1.06, shade)
     shade = np.where(seam, 0.55, shade)
-    colour = np.broadcast_to(linear(CLOTH), (TALL, CELL, 3)).copy()
-    for low, high in STRIPES:
+    colour = np.broadcast_to(linear(cut.colour), (TALL, CELL, 3)).copy()
+    for low, high in cut.stripes:
         edge = np.clip(np.minimum(y - low, high - y) / 0.0004 + 0.5, 0, 1)[:, None, None]
-        colour = colour * (1 - edge) + linear(STRIPE) * edge
+        colour = colour * (1 - edge) + linear(cut.stripe) * edge
     colour = np.clip(colour * shade[..., None], 0, 1)
     cell = np.round(255 * colour ** (1 / 2.2)).astype(np.uint8)
     data = io.BytesIO()
-    Image.fromarray(np.tile(cell, (1, PLEATS, 1))).save(data, "PNG")
+    Image.fromarray(np.tile(cell, (1, cut.pleats, 1))).save(data, "PNG")
     return data.getvalue()
 
 
-def drop(cooked, vertices):
-    """Takes `vertices` out of the arrays; the triangles and the expressions are numbered anew."""
-    keep = np.ones(len(cooked["positions"]), bool)
-    keep[vertices] = False
-    number = np.cumsum(keep) - 1
-    for key in ("positions", "normals", "uvs", "joint_ids", "weights", "tangents"):
-        cooked[key] = cooked[key][keep]
-    cooked["indices"] = number[cooked["indices"]].astype(np.uint32)
-    for e in cooked["expressions"]:
-        e["moves"] = [(int(number[v]), d) for v, d in e["moves"] if keep[v]]
-
-
-def hide(cooked):
-    """Takes out the triangles of the body that the skirt covers in every pose (HIDDEN): in the fold of a raised hip the skin
+def hide(cut, cooked):
+    """Takes out the triangles of the body that the skirt covers in every pose (Cut.hidden): in the fold of a raised hip the skin
     comes up as high as the waistband, and no shape of the skirt is outside it there."""
-    low, high, wide = HIDDEN
+    low, high, wide = cut.hidden
     place = cooked["positions"]
     under = (place[:, 1] > low) & (place[:, 1] < high) & (np.abs(place[:, 0]) < wide)
     runs, first, gone = [], 0, 0
@@ -238,22 +262,26 @@ def hide(cooked):
     print("skirt: %d triangles of the body under it taken out" % gone)
 
 
-def replace(cooked, images, name="Bottoms"):
-    """Puts the pleated skirt in the place of the part whose material's name holds `name`."""
-    [index] = [k for k, p in enumerate(cooked["parts"]) if name in cooked["materials"][p["material"]]["name"]]
-    part = cooked["parts"][index]
+def replace(cooked, images, cut):
+    """Puts the pleated skirt in the place of the cloth `cut` names, or of what hangs under the waist of a dress."""
+    part = parting.part_of(cooked, cut.cloth)
+    if cut.waist > 0:
+        part = parting.part_at(cooked, part, cut.waist, "Skirt")
     span = slice(part["first"], part["first"] + part["count"])
     old = np.unique(cooked["indices"][span])
     body = np.unique(np.concatenate([cooked["indices"][q["first"]:q["first"] + q["count"]] for q in cooked["parts"]
                                      if cooked["materials"][q["material"]]["body"]]))
-    grid = sheet(cooked["positions"][old].astype(float), cooked["positions"][body].astype(float))
-    p, n, uv, tri = faces(grid)
-    particles = cage(cooked["positions"][old].astype(float), cooked["positions"][body].astype(float))
+    grid = sheet(cut, cooked["positions"][old].astype(float), cooked["positions"][body].astype(float))
+    p, n, uv, tri = faces(cut, grid)
+    particles = cage(cut, cooked["positions"][old].astype(float), cooked["positions"][body].astype(float))
     p = np.concatenate((p, particles.reshape(-1, 3)))                # the cage's vertices follow the drawn ones
-    way = particles.reshape(-1, 3) * (1, 0, 1) - (0, 0, HEM[3])
+    way = particles.reshape(-1, 3) * (1, 0, 1) - (0, 0, cut.hem[3])
     n = np.concatenate((n, way / np.linalg.norm(way, axis=1)[:, None]))
     uv = np.concatenate((uv, np.zeros((particles.size // 3, 2))))
-    ids, weights = quantized(weights_from(cooked, old, p))
+    dense = weights_from(cooked, old, p)
+    if cut.waist > 0:
+        dense = sewn_on(cooked, dense, p[:, 1] > cut.rows[BAND] - 1e-6)
+    ids, weights = quantized(dense)
     across = np.cross(n, (0.0, 1.0, 0.0))
     across /= np.maximum(np.linalg.norm(across, axis=1), 1e-9)[:, None]
     # the part leaves the run of triangles, and comes back at its end
@@ -261,18 +289,18 @@ def replace(cooked, images, name="Bottoms"):
     for q in cooked["parts"]:
         if q["first"] > part["first"]:
             q["first"] -= part["count"]
-    drop(cooked, old)
+    parting.drop(cooked, old)
     first = len(cooked["positions"])
     for key, more in (("positions", p), ("normals", n), ("uvs", uv), ("joint_ids", ids), ("weights", weights),
                       ("tangents", np.column_stack((across, np.ones(len(across)))))):
         cooked[key] = np.concatenate((cooked[key], more.astype(cooked[key].dtype)))
     part["first"], part["count"] = len(cooked["indices"]), tri.size
     cooked["indices"] = np.concatenate((cooked["indices"], (tri.ravel() + first).astype(np.uint32)))
-    cooked["cage"] = (len(cooked["positions"]) - particles.size // 3, len(ROWS), CAGE, 1 + 2 * LAP[1])
+    cooked["cage"] = (len(cooked["positions"]) - particles.size // 3, len(cut.rows), cut.columns, 1 + 2 * cut.lap[1])
     material = cooked["materials"][part["material"]]
-    images.append((picture(), "png"))
+    images.append((picture(cut), "png"))
     material["image"] = material["toon"]["shade_image"] = len(images) - 1
     material["toon"]["normal_image"] = material["toon"]["emissive_image"] = -1
-    hide(cooked)
+    hide(cut, cooked)
     print("skirt: %d pleats, %d vertices, %d triangles, a cage of %d" % (
-        PLEATS, len(p), len(tri), particles.size // 3))
+        cut.pleats, len(p), len(tri), particles.size // 3))

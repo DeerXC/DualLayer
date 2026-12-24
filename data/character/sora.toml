@@ -1,0 +1,128 @@
+# Sora's colours over her VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7), after her sister's (nagi.toml): the same
+# skin, brows and light on the hair, an iris a little lighter. What the values mean is said there.
+
+[_Hair_00_HAIR]
+emissive = [0.21, 0.30, 0.51]
+factor = [1.0, 1.0, 1.0, 1.0]
+shade = [0.50, 0.50, 0.58]
+shift = -0.05
+toony = 0.90
+
+[HairBack]
+emissive = [0.0, 0.0, 0.0]
+factor = [1.0, 1.0, 1.0, 1.0]
+shade = [0.50, 0.50, 0.58]
+shift = -0.05
+
+[springs.Hair]
+drag = 0.50
+stiffness = 0.70
+
+[Skirt]
+shade = [0.62, 0.60, 0.70]
+
+[Tops]
+shade = [0.62, 0.60, 0.70]
+
+[_SKIN]
+factor = [0.90, 0.86, 0.85, 1.0]
+shade = [0.86, 0.68, 0.70]
+
+[Face_00_SKIN]
+shade = [0.86, 0.68, 0.69]
+
+[EyeIris]
+ramp = [[0.68, 0.60, 0.46], [1.70, 1.55, 1.15]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[EyeHighlight]
+factor = [0.95, 1.0, 1.08, 1.0]
+
+[FaceBrow]
+factor = [0.12, 0.17, 0.36, 1.0]
+shade = [0.10, 0.14, 0.32]
+
+[[cast]]
+on = "Face_00_SKIN"
+by = "_Hair_00_HAIR"
+ways = [[0.05, 0.66, 0.75]]
+far = 0.040
+soft = 0.0010
+above = 1.161
+colour = [0.74, 0.54, 0.56]
+
+[[cast]]                            # the hem on the legs, all round
+on = "Body_00_SKIN"
+by = "Skirt"
+ways = [[0.0, 0.7, 0.7], [0.0, 0.7, -0.7], [0.7, 0.7, 0.0], [-0.7, 0.7, 0.0]]
+far = 0.10
+soft = 0.012
+colour = [0.55, 0.48, 0.50]
+
+[[cast]]                            # the bodice on itself: the collar over the front, the sleeves on the sides
+on = "Tops_01_CLOTH"
+by = "Tops_01_CLOTH"
+within = 0.12
+ways = [[0.25, 0.80, 0.55], [0.25, 0.80, -0.55]]
+far = 0.04
+soft = 0.002
+colour = [0.71, 0.69, 0.79]
+
+[Socks]                             # white cotton: painted on the skin, they took its colour in light and shade
+factor = [0.92, 0.91, 0.89, 1.0]
+shade = [0.62, 0.60, 0.70]
+
+[[part]]
+on = "Body_00_SKIN"
+under = 0.180                       # metres: the edge VRoid painted
+name = "Socks"
+swell = 0.003
+
+[Collar]
+shade = [0.66, 0.62, 0.70]
+
+[[cast]]                            # the collar on the dress: soft, and narrow
+on = "Tops_01_CLOTH"
+by = "Collar"
+ways = [[0.0, 0.85, 0.5], [0.0, 0.85, -0.5], [0.6, 0.8, 0.0], [-0.6, 0.8, 0.0]]
+far = 0.02
+soft = 0.003
+colour = [0.62, 0.64, 0.70]
+
+# Her round collar and the buttons (tools/skin/collar.py Collar): metres at rest, y up, sRGB colours.
+[collar]
+cloth = "Tops_01_CLOTH"
+neckline = 1.046
+inner = 0.062
+middle = -0.023
+width = [0.050, 0.038, 0.044]
+gap = 2.0
+corner = 24.0
+fold = 0.009
+edge = 0.003
+colour = [242, 236, 224]
+painted = 0.945
+dress = [138, 154, 130]
+buttons = [0.965, 0.930, 0.895]
+button = 0.0055
+
+# The skirt of her dress (tools/skin/skirt.py Cut): metres at rest, y up, sRGB colours. Fewer and wider pleats than her
+# sister's, to the knee, and one stripe of the collar's cream.
+[skirt]
+cloth = "Tops_01_CLOTH"
+waist = 0.858
+pleats = 16
+columns = 48
+rows = [0.874, 0.862, 0.850, 0.826, 0.796, 0.758, 0.716, 0.672, 0.626, 0.578, 0.526, 0.470, 0.415]
+lap = [0.12, 0.24]
+depth = [0.002, 0.0045]
+hem = [0.186, 0.158, 0.162, 0.000]
+hidden = [0.655, 0.850, 0.150]
+clear = 0.006
+colour = [138, 154, 130]
+stripe = [236, 229, 215]
+stripes = [[0.448, 0.460]]
+under = 0.80                        # light cotton: dark folds seen edge on broke the outline into flecks
+crease = 1.12

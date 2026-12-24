@@ -129,3 +129,20 @@ folds = [[0.030, -0.124, 1.300, -0.114, 1.210, -0.110, 1.120], [0.022, 0.116, 1.
          [0.022, 0.150, 1.296, 0.206, 1.320, 0.290, 1.328], [0.020, -0.150, 1.296, -0.206, 1.320, -0.274, 1.326],
          [0.016, 0.318, 1.318, 0.324, 1.360], [0.016, -0.322, 1.318, -0.314, 1.362]]
 colour = [0.71, 0.69, 0.79]
+
+# Her skirt (tools/skin/skirt.py Cut): metres at rest, y up, sRGB colours.
+[skirt]
+cloth = "Bottoms"                   # the material of VRoid's skirt, which this one replaces
+pleats = 24
+columns = 48                        # of the cage
+rows = [1.114, 1.095, 1.076, 1.045, 1.010, 0.970, 0.928, 0.886, 0.844, 0.802, 0.762, 0.728, 0.698]
+lap = [0.42, 0.34]                  # share of a pleat under the next one: at the band, at the hem
+depth = [0.004, 0.007]              # from the crease in to the fold: seen along the hem each fold is a tooth so deep
+hem = [0.212, 0.158, 0.184, -0.006] # half the hem's width, its depth ahead and behind, and its middle's z
+hidden = [0.875, 1.085, 0.22]       # the body from the top of the thighs to the waistband, and how far aside
+clear = 0.007                       # between the body and the fold
+colour = [44, 57, 100]
+stripe = [226, 228, 234]
+stripes = [[0.717, 0.725], [0.733, 0.741]]
+under = 0.50                        # what is left of the light under the next crease
+crease = 1.9                        # and on the pressed edge

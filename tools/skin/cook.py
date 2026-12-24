@@ -122,6 +122,8 @@ import carry  # noqa: E402
 import cast  # noqa: E402
 import faceshade  # noqa: E402
 import glb  # noqa: E402
+import collar  # noqa: E402
+import parting  # noqa: E402
 import skirt  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -1001,15 +1003,21 @@ LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi
 PAINTS = ("spots", "ramp", "hair")     # no values of MToon: kept for the paint_* below
 
 
+def look_tables(path):
+    try:
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        raise CookError("the look %s: %s" % (path, e))
+
+
 def apply_look(materials, path):
     """Replaces MToon values of the materials by those of the TOML file `path`: a table for each part of a material's
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
-    try:
-        with open(path, "rb") as f:
-            tables = tomllib.load(f)
-    except (OSError, tomllib.TOMLDecodeError) as e:
-        raise CookError("the look %s: %s" % (path, e))
+    tables = look_tables(path)
+    for key in ("skirt", "part", "collar"):                                  # cook_file has cut the cloth by these already
+        tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
         named = [m for m in materials if part in m["name"]]
@@ -1240,8 +1248,16 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
     `tuck`: the cloth the body is drawn in under (tuck_under). `pleats`: VRoid's skirt gives way to the pleated one
     (skirt.py)."""
     cooked, images = cook(source, scale)
-    if pleats:
-        skirt.replace(cooked, images)
+    tables = look_tables(look) if look is not None else {}
+    try:
+        for p in tables.get("part", []):                              # before the skirt: its cage is known by a vertex's number
+            parting.sew(cooked, **p)
+        if "collar" in tables:
+            collar.add(cooked, images, collar.Collar(**tables["collar"]))
+        if pleats:
+            skirt.replace(cooked, images, skirt.read_cut(tables.get("skirt", {})))
+    except (TypeError, ValueError) as e:
+        raise CookError("%s: %s" % (look or "--skirt without --look", e))
     if tuck is not None:
         print("cook: %d vertices of the body drawn in under *%s*" % (tuck_under(cooked, tuck), tuck))
     if look is not None:
@@ -1302,7 +1318,7 @@ def main():
     parser.add_argument("--tights", help="the tights' mask (tools/skin/tights.py) for the body's material")
     parser.add_argument("--look", help="colours over the file's own (data/character/nagi.toml)")
     parser.add_argument("--tuck", help="a part of a cloth's material name: the body is drawn in under it")
-    parser.add_argument("--skirt", action="store_true", help="put the pleated skirt in place of VRoid's (skirt.py)")
+    parser.add_argument("--skirt", action="store_true", help="put the pleated skirt in place of VRoid's (skirt.py), by [skirt] of the look")
     parser.add_argument("--camera", action="store_true", help="add the camera on its strap (tools/skin/carry.py)")
     args = parser.parse_args()
     try:
