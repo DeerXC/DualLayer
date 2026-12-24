@@ -37,11 +37,6 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
     ID3D11SamplerState* compare =
         m_shadowSampler.Get(); // the shader declares the shadow sampler even when there are no shadows
     context->PSSetSamplers(0, 1, &compare);
-    // the noise of the cumulus (shaders/models.hlsl t16, t17, s4): read by the sky
-    ID3D11ShaderResourceView* cloud[2] = {m_cloudBase.Get(), m_cloudDetail.Get()};
-    ID3D11SamplerState* cloudSampler = m_cloudSampler.Get();
-    context->PSSetShaderResources(16, 2, cloud);
-    context->PSSetSamplers(4, 1, &cloudSampler);
     // the map of the sky (t20, s5: ModelsSkyMap.cpp): read by the sea, which mirrors it, and by the fog
     ID3D11ShaderResourceView* skyMap = m_skyMapView.Get();
     ID3D11SamplerState* skyMapSampler = m_skyMapSampler.Get();

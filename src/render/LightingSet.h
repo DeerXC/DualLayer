@@ -54,7 +54,7 @@ struct LightingSet
     float skyLightHueFlat = 1.0f; ///< 0 .. 1: the same on a face that looks straight up, which sees the whole sky (SkyLightOf)
     float skyBand = 0.5f;       ///< 0.05 .. 1: the sine of the height at which the sky has turned from horizon to zenith
     float skyClouds = 0.0f;     ///< 0 .. 1: the clouds and the banks of the sky, how strong (shaders/sky.hlsli)
-    float skyCloudCover = 0.0f; ///< 0 .. 1: the coverage of the layer of cumulus (0: none, the march is skipped)
+    float skyCloudCover = 0.0f; ///< 0 .. 1: how many of the heaps of cumulus stand in the sky (0: none)
     float skyCloudLight = 1.0f; ///< 0 .. 1: how much of the sun or the moon the clouds take
     float skyCloudShade = 0.85f; ///< 0.2 .. 1.5: the value of the shaded side of a cloud, a part of the sky's own
     float skyCloudRim[3] = {1.0f, 1.0f, 1.0f}; ///< LINEAR: the rim of a cumulus on the sun's side round a low sun (unused under a high one)

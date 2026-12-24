@@ -102,35 +102,43 @@ float3 SkyContent(float3 ray, float pixel, float disc, out float open)
         return lerp(SkyStormClouds(bare, ray, toLight, storm.heaps, storm.closed, lit, fwidth(storm.heaps)), bare, open);
     }
     float3 sky = bare;
-    // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: the
-    // layer of cumulus, then the banks over the horizon, the far one pale in the haze and the near one taller over it
+    // the clouds of the look (shaders/sky.hlsli), lit by the sun or the moon, their shade between the zenith and the haze
     const float3 shade = lerp(skyZenith.rgb, fogColor, 0.2) * skyZenith.w;
     // how much of the sun or the moon the lit side of a cloud and a bank takes (skyBand.y, the sky_cloud_light of the set): little at sunset
-    // and at night, so that the clouds are darker than the sky (6.3); their rims keep the full colour of the light
+    // and at night, so that the clouds are darker than the sky (6.3)
     const float3 sunlit = lerp(shade, lightColor, skyBand.y);
-    // the rim of a cloud toward the light: the colour of the light, and round a low sun the colour of its rings there (a coral or gold
-    // rim of a dark cloud at sunset, 6.3)
-    const float low = SkySunLow(toLight);
-    const float3 rimLight = lerp(lightColor, SkyRingColour(acos(saturate(dot(ray, toLight)))), low);
     float hidden = 0.0;
-    if (skyClouds > 0.0)
+    if (skyCover > 0.0)
     {
-        // the cumulus: its shaded side takes 0.3 of the light its lit side takes (a pale grey-blue at noon, apart from the sky; at
-        // sunset, when the lit side takes little, about the dark body itself); its rim round a low sun the set's own colour
-        // (sky_cloud_rim), already divided by the exposure, so it reaches the grade as written and stays under the knee that greys
-        const float3 cloud = SkyCloudMarch(ray, toLight, skyCover, time, low > 0.0);
-        const float3 cloudShade = lerp(shade, lightColor, 0.3 * skyBand.y);
-        // each cut of the cloud one pixel wide (AAStep): the change of the march's result over a pixel, taken after the march (inside
-        // its loop and its branches the neighbouring pixels may not run the same code, and their derivatives are undefined)
-        sky = SkyCloudSteps(sky, ray, cloud, fwidth(cloud), sunlit, cloudShade, cloudRim.rgb, fogColor, low, skyClouds);
+        // the noon and the evening: three rows of heaps, painted from the farthest to the nearest
+        const float low = SkySunLow(toLight);
+        const float2 at = SkyHeapPlace(ray, time);
+        // the way to the sun on the map: across the view by the sine of the bearing to it, up by its height (so it turns evenly all round)
+        const float3 across = normalize(float3(ray.z, 0.0, -ray.x) + float3(1.0e-5, 0.0, 0.0));
+        const float2 toward = normalize(float2(dot(across, toLight), toLight.y));
+        const float4 farRow = SkyHeap(at, SkyHeapFar(), toward, skyCover);
+        const float4 middleRow = SkyHeap(at, SkyHeapMiddle(), toward, skyCover);
+        const float4 nearRow = SkyHeap(at, SkyHeapNear(), toward, skyCover);
+        const float3 dim = SkyHeapShade(skyZenith.rgb, fogColor, skyZenith.w, lightColor, skyBand.y, low);
+        // the rim round a low sun in the set's own colour (sky_cloud_rim), already divided by the exposure, so it reaches the grade as written;
+        // on the sun's half of the sky only: a white noon cloud has no warm rim
+        const float rim = low * saturate(2.0 * dot(ray, toLight));
+        sky = SkyHeapPaint(sky, farRow, fwidth(farRow), sunlit, dim, cloudRim.rgb, rim, bare, 0.45, skyClouds);
+        sky = SkyHeapPaint(sky, middleRow, fwidth(middleRow), sunlit, dim, cloudRim.rgb, rim, bare, 0.2, skyClouds);
+        sky = SkyHeapPaint(sky, nearRow, fwidth(nearRow), sunlit, dim, cloudRim.rgb, rim, bare, 0.0, skyClouds);
+        hidden = max(farRow.x, max(middleRow.x, nearRow.x)) > 0.0 ? skyClouds : 0.0;
+    }
+    else if (skyClouds > 0.0)
+    {
+        // the clear night: two banks over the horizon, the far one pale in the haze and the near one taller over it, their rims the moon's
         const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
         const float3 bankShade = lerp(shade, bare, 0.4);
         const float3 bankLit = lerp(lerp(shade, sunlit, 0.35), bare, 0.4);
-        const float3 bankRim = rimLight * 2.0;
+        const float3 bankRim = lightColor * 2.0;
         sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, bankRim, bare, 0.45, skyClouds);
         const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, bare, 0.25, skyClouds);
-        hidden = max(saturate(cloud.x * SKY_CLOUD_SKIN), max(farBank.x, nearBank.x)) * skyClouds;
+        hidden = max(farBank.x, nearBank.x) * skyClouds;
     }
     open = 1.0 - hidden; // behind the clouds
     return sky;

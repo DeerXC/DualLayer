@@ -1,15 +1,10 @@
 // sky.hlsli - the content of the sky of the look (docs/DESIGN.md 6.3, 6.11): the clouds of every moment, the banks over the horizon, the
 //             stars and a falling star of the clear night, the rings round a low sun and the overcast of the storm night. Everything comes
-//             from the direction of the ray of sight; the cumulus reads two noise textures (render/CloudNoise.h), the rest none.
-// Clouds:     one layer of cumulus between SKY_CLOUD_FLOOR and SKY_CLOUD_TOP over the sea, drifting with the wind. Its shape follows
-//             Schneider's real-time volumetric cloudscapes (2015, 2017): a Perlin-Worley base eroded by low Worley octaves, a height
-//             gradient of the cumulus type (a flat floor, a rounded top), a coverage remap by a wide weather map (clouds in groups with
-//             gaps), and Worley detail that eats the edge into billows (SkyCloudShape). The ray of sight is marched to the first point
-//             inside a cloud (SkyCloudMarch); the light there is the sun left after the cloud toward it (Beer-Lambert), with three
-//             octaves of multiple scattering (Hillaire 2016, SkyCloudLightShare) and the powder term (Schneider, SkyCloudPowder); the
-//             rim is a thin band just inside the silhouette on the sun's side, in a colour of its own; and the result is cut into the
-//             toon steps of the look, lit, shade and the rim (SkyCloudSteps).
-// Banks:      the low clouds over the horizon, as backgrounds of the references paint them: soft flat banks with a billowing top, not
+//             from the direction of the ray of sight; no texture is read.
+// Clouds:     the noon and the evening have heaps of cumulus in three rows (SkyHeap), the storm night three layers of heaps over all of it
+//             (SkyStormHeaps). Both are unions of discs: one smooth number says how deep a pixel is in a cloud, and the line where it passes 0 is the
+//             outline. Each is painted in flat tones.
+// Banks:      the faint low clouds over the horizon of the clear night: soft flat banks with a billowing top, not
 //             balls. Their shape is a sum of 3D value noise read on the direction of the ray round the horizon (so that it has no seam), squashed
 //             upright (wider than tall), cut by a top that wanders round the ring; it is denser lower and fades out at the top, so the edge
 //             billows by itself. The light is found by reading the density again a little toward the light (and up): a
@@ -20,53 +15,13 @@
 // Falling:    the time is cut into periods; a period holds a falling star or not by a hash, with its own start and way across the sky.
 // Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_style.cpp runs them as C++
 //             through tests/hlsl_shim.h. The registers are read in shaders/atmosphere.hlsli (AtmosphereColour, SkyContent).
-// Needs:      shaders/lighting.hlsli first (CloudNoise, the 2D value noise of the overcast deck), and SkyCloudBaseAt and SkyCloudDetailAt
-//             (float4 of float3 uvw, one tile per unit): the two noise textures of the cumulus read wrapped and trilinear, from the
-//             textures in shaders/models.hlsl, from the same bytes on the CPU in tests/test_style.cpp.
+// Needs:      shaders/lighting.hlsli first (AAStep; CloudNoise, the 2D value noise of the storm's layers).
 #ifndef DL_SKY_HLSLI
 #define DL_SKY_HLSLI
 
 #define SKY_SUN_CORE 220.0f // the power of the cosine of the bright core of the halo round the sun or the moon (atmosphere.hlsli) ...
 #define SKY_SUN_DISC 0.8f   // ... and the part of its light where it reads as the disc: the sun's width the column on the water is measured by
                             // (reflect.hlsli COLUMN_ACROSS)
-
-// UNITS: kilometres over the sea: the flat floor of the layer of cumulus and its top (the eye is at most a few tens of metres up: the
-// march starts at the sea)
-#define SKY_CLOUD_FLOOR 1.2f
-#define SKY_CLOUD_TOP 2.4f
-// UNITS: kilometres: the most of a ray's way through the layer that is marched; a ray near the horizon crosses it for tens of kilometres,
-// where the haze hides the clouds anyway
-#define SKY_CLOUD_REACH 14.0f
-// UNITS: 1 / kilometre: the light a cloud of full density takes per kilometre (the extinction coefficient of Beer-Lambert)
-#define SKY_CLOUD_EXTINCTION 8.0f
-// The samples of the march across the layer (SkyCloudMarch)
-#define SKY_CLOUD_STEPS 12
-// UNITS: kilometres: the side of one tile of the base noise (a heap of about a third of it), of the detail noise (its billows), and of
-// the weather map (a group of clouds and the gap beside it)
-#define SKY_CLOUD_BASE_TILE 10.0f
-#define SKY_CLOUD_DETAIL_TILE 1.3f
-#define SKY_CLOUD_WEATHER_TILE 31.0f
-// How much of the edge the detail may eat (Schneider's 0.2 is for soft volumes; a toon edge needs deeper billows to show them)
-#define SKY_CLOUD_ERODE 0.35f
-// UNITS: kilometres: the detail fades out between half of this and this from the eye (farther, a billow is under a pixel)
-#define SKY_CLOUD_DETAIL_FAR 10.0f
-// The density of the cloud is its shape times this, up to 1: dense a short way inside the edge (a cumulus has a skin)
-#define SKY_CLOUD_SKIN 6.0f
-// The forward scattering of the droplets (the g of Henyey-Greenstein)
-#define SKY_CLOUD_G 0.6f
-// UNITS: kilometres: the walk toward the sun
-#define SKY_CLOUD_SUN_WALK 0.6f
-// UNITS: kilometres: the half step of the central differences of the normal of the rim
-#define SKY_CLOUD_NORMAL_STEP 0.05f
-// UNITS: pixels: the width of the rim inside the silhouette
-#define SKY_CLOUD_RIM_PIXELS 3.0f
-// The narrow lobe of the silver lining: its g and its weight against the broad lobe of SKY_CLOUD_G
-#define SKY_CLOUD_SILVER_G 0.9f
-#define SKY_CLOUD_SILVER 0.3f
-// The probe along the ray of sight at the surface, as a part of the distance to it (the same number of pixels near and far)
-#define SKY_CLOUD_EDGE_PROBE 0.016f
-// How far the powder darkens the light where the ray only grazes the cloud (0 none)
-#define SKY_CLOUD_POWDER 0.6f
 
 // A number in 0 .. 1 of a point of space, the same for the same point.
 float SkyHash3(float3 p)
@@ -108,254 +63,6 @@ float SkyFbm3(float3 p, int octaves)
         amplitude *= 0.5f;
     }
     return n / (1.0f - 2.0f * amplitude); // the sum of the amplitudes, 1 - 0.5^octaves
-}
-// `v` moved from the range lo .. hi to newLo .. newHi, straight, not clamped (a value under lo lands under newLo).
-float SkyRemap(float v, float lo, float hi, float newLo, float newHi)
-{
-    return newLo + (v - lo) * (newHi - newLo) / (hi - lo);
-}
-
-// UNITS: kilometres: how far the field of cloud has drifted with the wind after `time` seconds (a wind of about 7 metres a second)
-float3 SkyCloudWind(float time)
-{
-    return float3(time * 0.0067f, 0.0f, time * 0.0025f);
-}
-
-// The height gradient of the cumulus type: 0 at the floor of the layer, 1 within its lowest 7 percent (a flat floor), falling from a
-// third of the way up to 0 at the top, so that only the strongest heaps reach high (a rounded top). `h` 0 at the floor, 1 at the top.
-float SkyCumulusGradient(float h)
-{
-    return smoothstep(0.0f, 0.07f, h) * (1.0f - smoothstep(0.35f, 1.0f, h));
-}
-
-// The base shape of the layer of cumulus at the point p (kilometres, the eye at the origin), before the detail: above 0 inside a cloud,
-// the more the deeper, below 0 outside. `cover` 0 .. 1 is the coverage before the weather map (0 none); the field drifts with the wind
-// (`time`, seconds). A smooth field (its features a few kilometres across): the rim takes its normal from it (SkyCloudRim).
-// 1. the base: the Perlin-Worley (R) eroded by the low Worley octaves (G, B, A): remapped from (their sum - 1) .. 1, so that where the
-//    Worley sum is high the Perlin-Worley must be higher to stay (separate heaps, not one sheet);
-// 2. the height gradient: a flat floor and a rounded top;
-// 3. the coverage remap: only a base over 1 - coverage is cloud, stretched back to 0 .. 1; the coverage is `cover` times the weather
-//    map, a wide Worley field, so clouds stand in groups with open sky between.
-float SkyCloudBaseShape(float3 p, float cover, float time)
-{
-    const float h = (p.y - SKY_CLOUD_FLOOR) / (SKY_CLOUD_TOP - SKY_CLOUD_FLOOR); // 0 at the floor, 1 at the top
-    if (h <= 0.0f || h >= 1.0f)
-    {
-        return -1.0f;
-    }
-    const float3 q = p + SkyCloudWind(time);
-    const float weather = SkyCloudBaseAt(float3(q.x, 0.0f, q.z) / SKY_CLOUD_WEATHER_TILE).y;
-    const float coverage = saturate(cover * SkyRemap(weather, 0.2f, 0.7f, 0.6f, 1.4f));
-    const float4 base = SkyCloudBaseAt(q / SKY_CLOUD_BASE_TILE);
-    const float low = base.y * 0.625f + base.z * 0.25f + base.w * 0.125f;
-    // the eroded base spends about 0.6 .. 0.9 (tests/test_style.cpp prints it): stretched to 0 .. 1, so a coverage is about a share
-    const float eroded = SkyRemap(base.x, low - 1.0f, 1.0f, 0.0f, 1.0f);
-    const float heap = SkyRemap(eroded, 0.6f, 0.9f, 0.0f, 1.0f) * SkyCumulusGradient(h);
-    return SkyRemap(heap, 1.0f - coverage, 1.0f, 0.0f, 1.0f);
-}
-
-// The shape of the layer of cumulus at p: the base shape (SkyCloudBaseShape) with the detail, inverted Worley octaves at a small tile
-// taken off the edge, as round billows on the sides and the top and as wisps (the inverse) at the floor; a point that the base leaves
-// outside is not read (the detail only takes away).
-float SkyCloudShape(float3 p, float cover, float time)
-{
-    const float cloud = SkyCloudBaseShape(p, cover, time);
-    if (cloud <= 0.0f)
-    {
-        return cloud;
-    }
-    const float h = (p.y - SKY_CLOUD_FLOOR) / (SKY_CLOUD_TOP - SKY_CLOUD_FLOOR);
-    const float4 detail = SkyCloudDetailAt((p + SkyCloudWind(time)) / SKY_CLOUD_DETAIL_TILE);
-    const float fine = detail.x * 0.625f + detail.y * 0.25f + detail.z * 0.125f;
-    const float near = 1.0f - smoothstep(0.5f, 1.0f, length(p) / SKY_CLOUD_DETAIL_FAR);
-    const float erode = lerp(fine, 1.0f - fine, saturate(h * 10.0f)) * SKY_CLOUD_ERODE * near;
-    return SkyRemap(cloud, erode, 1.0f, 0.0f, 1.0f);
-}
-
-// The density of the cloud at p: 0 outside, 1 from a short way inside the edge on (a cumulus is dense to its skin).
-float SkyCloudDensity(float3 p, float cover, float time)
-{
-    return saturate(SkyCloudShape(p, cover, time) * SKY_CLOUD_SKIN);
-}
-
-// The optical depth (the extinction times the density, summed over the way) from p along `dir` for `reach` kilometres, in `samples`
-// pieces whose lengths double (the first an eighth of the next three together for four): fine near p, where a small fold casts its
-// shadow, coarse far off.
-float SkyCloudDepth(float3 p, float3 dir, float reach, int samples, float cover, float time)
-{
-    float piece = reach / (float)((1 << samples) - 1); // 1 + 2 + 4 + .. = 2^samples - 1 pieces of the first's length
-    float start = 0.0f;
-    float depth = 0.0f;
-    for (int j = 0; j < samples; ++j)
-    {
-        depth += SkyCloudDensity(p + dir * (start + 0.5f * piece), cover, time) * piece;
-        start += piece;
-        piece *= 2.0f;
-    }
-    return depth * SKY_CLOUD_EXTINCTION;
-}
-
-// Henyey-Greenstein: how much of the light a cloud scatters at the angle whose cosine is `cosine` from its way (1: straight on),
-// (1 - g^2) / (1 + g^2 - 2 g cos)^1.5, scaled so that a cloud that scatters evenly everywhere gives 1 (the 4 pi of the sphere left out).
-// With g 0.6 water droplets throw most of it forward: about 10 looking at the sun, 1 at 60 degrees from it, 0.4 at a right angle.
-float SkyCloudPhase(float cosine, float g)
-{
-    const float k = 1.0f + g * g - 2.0f * g * cosine;
-    return (1.0f - g * g) / (k * sqrt(k));
-}
-
-// The share of the light of a fully lit point that reaches a point `depth` (optical depth) inside the cloud toward the sun, seen at the
-// angle `cosine` from the sun. Beer-Lambert alone, exp(-depth), leaves a thick cloud black; the light that has scattered more than once
-// is counted by Hillaire's octaves (2016): each octave takes half the extinction, half the scattering and half the eccentricity of the
-// phase of the one before, so the higher octaves reach deep and spread evenly. Three octaves; the sum divided by that of a point in the
-// open (depth 0), so 1 is fully lit.
-float SkyCloudLightShare(float depth, float cosine)
-{
-    float lit = 0.0f;
-    float all = 0.0f;
-    float extinction = 1.0f;
-    float scattering = 1.0f;
-    float g = SKY_CLOUD_G;
-    for (int i = 0; i < 3; ++i)
-    {
-        const float w = scattering * SkyCloudPhase(cosine, g);
-        lit += w * exp(-depth * extinction);
-        all += w;
-        extinction *= 0.5f;
-        scattering *= 0.5f;
-        g *= 0.5f;
-    }
-    return lit / all;
-}
-
-// The powder term (Schneider 2015): light reaches the eye from a point by scattering in the cloud round it, so where there is little cloud
-// round it (the limb of a heap, where the ray only grazes it) less comes: 1 - exp(-2 depth), `depth` the optical depth of the cloud
-// round the point. It darkens the folds between the heaps; it is a sight away from the sun's effect (looking toward the sun the forward
-// scattering of the thin limb wins: the rim), so it fades as the ray turns to the sun.
-float SkyCloudPowder(float depth)
-{
-    return 1.0f - exp(-2.0f * depth);
-}
-
-// How strongly the cloud at the point p of its surface on the ray of sight `ray` shows a rim (0 .. about 3; SkyCloudSteps cuts it at 0.6
-// and keeps it to a band SKY_CLOUD_RIM_PIXELS wide inside the silhouette): the product of two gates, once per pixel at the surface.
-// 1. the side: the normal of the smooth base shape (SkyCloudBaseShape; the billows of the detail would turn it from pixel to pixel and
-//    break the band into patches), the way the shape falls off fastest, its gradient by central differences (six reads); the rim is on
-//    the side of the silhouette toward the sun across the picture (the normal and the way to the sun both taken across the ray), and
-//    within a few degrees of the sun, where that way is lost, all round.
-// 2. the forward scattering: the phase of two Henyey-Greenstein lobes (Schneider's silver lining), the broad one of the cloud's light and
-//    a narrow one (g SKY_CLOUD_SILVER_G) that opens round the sun, over the phase 60 degrees from the sun: 1 there, under 0.3 on the
-//    side of the sky away from the sun (no rim there), more toward the sun.
-float SkyCloudRim(float3 p, float3 ray, float3 toLight, float cover, float time)
-{
-    const float e = SKY_CLOUD_NORMAL_STEP;
-    const float3 dx = float3(e, 0.0f, 0.0f);
-    const float3 dy = float3(0.0f, e, 0.0f);
-    const float3 dz = float3(0.0f, 0.0f, e);
-    const float3 slope = float3(SkyCloudBaseShape(p + dx, cover, time) - SkyCloudBaseShape(p - dx, cover, time),
-                                SkyCloudBaseShape(p + dy, cover, time) - SkyCloudBaseShape(p - dy, cover, time),
-                                SkyCloudBaseShape(p + dz, cover, time) - SkyCloudBaseShape(p - dz, cover, time));
-    const float3 normalAcross = slope * -1.0f - ray * dot(slope * -1.0f, ray); // outward (the shape grows inward), across the ray
-    const float3 sunAcross = toLight - ray * dot(toLight, ray);
-    const float sunOff = length(sunAcross); // the sine of the angle between the ray and the sun
-    const float sunSide = saturate(dot(normalAcross, sunAcross) / max(length(normalAcross) * sunOff, 1.0e-6f));
-    const float side = lerp(1.0f, sunSide, smoothstep(0.03f, 0.12f, sunOff));
-    const float cosine = dot(ray, toLight);
-    const float forward = max(SkyCloudPhase(cosine, SKY_CLOUD_G), SKY_CLOUD_SILVER * SkyCloudPhase(cosine, SKY_CLOUD_SILVER_G)) /
-                          SkyCloudPhase(0.5f, SKY_CLOUD_G);
-    return side * forward;
-}
-
-// The ray of sight through the layer of cumulus: x how deep the ray goes into a cloud, the most of SkyCloudShape over the samples, held at
-// the skin (1 / SKY_CLOUD_SKIN): above 0 where the ray meets a cloud, 0 or below where it does not (a field that runs on across the
-// silhouette, so that its change over a pixel gives the edge its width: SkyCloudSteps); y the light of the first point of the cloud
-// (SkyCloudLightShare with the powder, 0 .. 1); z the strength of the rim (SkyCloudRim). SKY_CLOUD_STEPS samples across the layer find the
-// first point inside a cloud, and six halvings between it and the sample before it set it on the cloud's surface (to a sixty-fourth of a
-// step: a coarser point would stipple the line between the lit side and the shade); the samples go on past it until one is at the skin,
-// and a ray that meets nothing costs all of them. None under 1.7 degrees over the horizon, where the haze hides the layer.
-// The rim (SkyCloudRim) only when `rim`, round a low sun.
-float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, bool rim)
-{
-    if (ray.y < 0.03f || cover <= 0.0f)
-    {
-        return float3(0.0f, 0.0f, 0.0f);
-    }
-    const float near = SKY_CLOUD_FLOOR / ray.y;
-    const float far = min(SKY_CLOUD_TOP / ray.y, near + SKY_CLOUD_REACH);
-    const float stride = (far - near) / (float)SKY_CLOUD_STEPS;
-    const float skin = 1.0f / SKY_CLOUD_SKIN;
-    float outside = near;  // the last sample outside a cloud
-    float inside = -1.0f;  // the first sample inside one (none yet)
-    float deepest = -1.0f; // the most of the shape over the samples so far
-    for (int i = 0; i <= SKY_CLOUD_STEPS; ++i)
-    {
-        const float t = near + stride * (float)i;
-        const float shape = SkyCloudShape(ray * t, cover, time);
-        deepest = max(deepest, shape);
-        if (inside < 0.0f)
-        {
-            if (shape > 0.0f)
-            {
-                inside = t;
-            }
-            else
-            {
-                outside = t;
-            }
-        }
-        // held at the skin, the field is the same whether the march stops here or goes on: it stops
-        if (deepest >= skin)
-        {
-            break;
-        }
-    }
-    if (inside < 0.0f)
-    {
-        return float3(deepest, 0.0f, 0.0f);
-    }
-    for (int k = 0; k < 6; ++k)
-    {
-        const float middle = 0.5f * (outside + inside);
-        if (SkyCloudShape(ray * middle, cover, time) > 0.0f)
-        {
-            inside = middle;
-        }
-        else
-        {
-            outside = middle;
-        }
-    }
-    const float3 p = ray * inside;
-    const float cosine = dot(ray, toLight);
-    const float share = SkyCloudLightShare(SkyCloudDepth(p, toLight, SKY_CLOUD_SUN_WALK, 4, cover, time), cosine);
-    // the mean density of the probe along the ray (0 .. 1) and the optical depth it stands for over a tenth of a kilometre
-    const float probe = SKY_CLOUD_EDGE_PROBE * inside;
-    const float density = SkyCloudDepth(p, ray, probe, 2, cover, time) / (SKY_CLOUD_EXTINCTION * probe);
-    const float powder = lerp(1.0f, SkyCloudPowder(density * SKY_CLOUD_EXTINCTION * 0.1f), SKY_CLOUD_POWDER * (1.0f - saturate(cosine)));
-    const float edge = rim ? SkyCloudRim(p, ray, toLight, cover, time) : 0.0f;
-    return float3(min(deepest, skin), share * powder, edge);
-}
-
-// The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the silhouette where cloud.x
-// passes 0, the light cut at a half into `lit` (the colour of the side toward the light) and `shade`; the rim cut at 0.6 into `rimLight` in
-// a band SKY_CLOUD_RIM_PIXELS wide inside the silhouette, laid on by `rimAmount` 0 .. 1 (round a low sun: a white noon cloud has no warm
-// rim); `amount` 0 .. 1 of all of it. Each cut is one pixel wide (AAStep): `width` is how much each of the three changes over a pixel
-// (fwidth in the pixel shader, 0 for hard cuts); the silhouette's pixel lies just inside it, as the ray outside has no light of a cloud to
-// show. Near the horizon the clouds go into the colour of the haze.
-float3 SkyCloudSteps(float3 sky, float3 ray, float3 cloud, float3 width, float3 lit, float3 shade, float3 rimLight, float3 haze,
-                     float rimAmount, float amount)
-{
-    const float silhouette = max(width.x, 1.0e-4f);
-    const float covered = AAStep(0.5f * silhouette, cloud.x, silhouette);
-    float3 colour = lerp(shade, lit, AAStep(0.5f, cloud.y, width.y));
-    // the pixels from the silhouette inward: the field over its change per pixel (where it is held at the skin it has no change: far in).
-    // The band is counted on the picture: the march finds the silhouette where a sample first lands in the cloud, where its surface is
-    // seldom seen edge-on, so a rim from the angle of its normal (1 - |N.V|) would not follow the silhouette.
-    const float inward = cloud.x / silhouette;
-    const float band = 1.0f - AAStep(SKY_CLOUD_RIM_PIXELS, inward, 1.0f);
-    colour = lerp(colour, rimLight, AAStep(0.6f, cloud.z, width.z) * band * rimAmount);
-    colour = lerp(colour, haze, (1.0f - smoothstep(0.03f, 0.30f, ray.y)) * 0.55f);
-    return lerp(sky, colour, covered * amount);
 }
 
 // How deep the ray is in a bank (above 0: in it; it is 0 at the edge): the noise read round the horizon at `scale` (features of about
@@ -680,6 +387,166 @@ float3 SkyStormClouds(float3 bare, float3 ray, float3 toMoon, float3 heaps, floa
     steps = lerp(lerp(steps, tone.z, corner.z), tone.z, AAStep(0.0f, heaps.z, width.z));
     const float far = SKY_STORM_FAR * (1.0f - smoothstep(0.0f, SKY_STORM_HAZE, ray.y));
     return bare * (SKY_STORM_DARK * pow(SKY_STORM_RATIO, lerp(steps, 1.7f, far)));
+}
+
+// ---- The clouds of the day (6.3): heaps of cumulus drawn as a painter draws them, in three rows one behind the other. Each is a flat
+// shape of two tones with a round, billowed top and a nearly level foot, worked out for the pixel itself, so its edges are a pixel wide.
+// Where:      a heap lies on a map of the sky with the bearing across and ln((1 + sin h) / cos h) of the height h up (Mercator's), on which a
+//             small circle of the sky is a circle everywhere: the billows stay round at any height.
+// What:       a row is a ring of equal cells, and a cell holds one heap or none, whole inside it. A heap is a union of discs, one place in
+//             each square of a grid finer than it; a disc stands there if its middle lies under the heap's roof, two bumps of its own width.
+#define SKY_HEAP_SMALL 0.22f     // how much the small billows on the large ones push the outline
+#define SKY_HEAP_LEAST -0.7f     // the depth taken for all that lies farther outside: no use of it reaches there, and it changes evenly
+#define SKY_HEAP_WIND 0.00003f   // turns a second round the ring: about a pixel in seven seconds
+#define SKY_HEAP_RIM 3.0f        // UNITS: pixels: the width of the rim inside the outline
+#define SKY_HEAP_CURTAIN 0.5f    // the light hangs down from the roof by up to this part of its height ...
+#define SKY_HEAP_CAP 0.8f        // ... and this many squares of the grid, so that every top is lit
+#define SKY_HEAP_LIFT 0.25f      // UNITS: squares of the grid: a lit disc stands this much nearer the sun than its billow: the shade is left under it
+#define SKY_HEAP_FOOT 0.35f      // how far the foot of a heap goes into the air behind it
+
+// The place of the ray `ray` on the map at the time `time`: x in turns round the horizon, y as above (about the height in radians, low down).
+float2 SkyHeapPlace(float3 ray, float time)
+{
+    const float flat = max(sqrt(ray.x * ray.x + ray.z * ray.z), 1.0e-3f);
+    return float2(atan2(ray.x, ray.z + 1.0e-7f) / 6.2831853f + 0.5f + time * SKY_HEAP_WIND, log((1.0f + ray.y) / flat));
+}
+
+// One row of heaps.
+struct SkyHeapRow
+{
+    float count;   // the cells round the horizon
+    float share;   // the part of them that holds a heap
+    float billows; // the squares of the grid across a cell: the more, the smaller the billows
+    float base;    // the height of the feet on the map
+    float low;     // the least and the most a heap stands over its foot, on the map
+    float high;
+    float seed;
+};
+
+// The rows, near to far: the farther, the smaller, the more of them and the nearer the horizon.
+SkyHeapRow SkyHeapNear()
+{
+    SkyHeapRow row;
+    row.count = 7.0f;
+    row.share = 0.8f;
+    row.billows = 11.0f;
+    row.base = 0.075f;
+    row.low = 0.16f;
+    row.high = 0.40f;
+    row.seed = 23.0f;
+    return row;
+}
+SkyHeapRow SkyHeapMiddle()
+{
+    SkyHeapRow row;
+    row.count = 11.0f;
+    row.share = 0.6f;
+    row.billows = 13.0f;
+    row.base = 0.05f;
+    row.low = 0.08f;
+    row.high = 0.17f;
+    row.seed = 41.0f;
+    return row;
+}
+SkyHeapRow SkyHeapFar()
+{
+    SkyHeapRow row;
+    row.count = 19.0f;
+    row.share = 0.5f;
+    row.billows = 11.0f;
+    row.base = 0.022f;
+    row.low = 0.04f;
+    row.high = 0.075f;
+    row.seed = 67.0f;
+    return row;
+}
+
+// The heap of the row `row` at the place `at` of the map: x how deep it is inside (above 0 in it, 0 on the outline), y how deep in its lit
+// part, z how far the billow there faces the sun (its middle 0, its edge toward the sun about 1), w the height over the foot in squares of
+// the grid. `toward` is the way to the sun on the map (unit); `cover` 0 .. 1 thins the row.
+// The light: the discs near the roof are lit, down to a depth of each column's own, and each is drawn again a little nearer the sun. The union
+// of these is the lit part: its lower edge is a row of arcs too, and where no lit disc reaches is the shade.
+float4 SkyHeap(float2 at, SkyHeapRow row, float2 toward, float cover)
+{
+    const float cells = at.x * row.count;
+    const float cell = floor(cells);
+    const float id = cell - row.count * floor(cell / row.count); // the ring closes: the last cell is beside the first
+    const float size = 6.2831853f / (row.count * row.billows);   // a square of the grid on the map
+    const float y = (at.y - row.base) / size;
+    float4 heap = float4(SKY_HEAP_LEAST, SKY_HEAP_LEAST, 0.0f, y);
+    const float top = lerp(row.low, row.high, SkyHash3(float3(id, 1.0f, row.seed))) / size;
+    if (y < -1.0f || y > top * 1.15f + 1.5f || SkyHash3(float3(id, 2.0f, row.seed)) > row.share * cover)
+    {
+        return heap; // under its foot, over its top or no heap: the open sky costs three hashes
+    }
+    const float x = (cells - cell) * row.billows;
+    // its half width and middle: the widest heap with its largest disc ends inside the cell, so no cell asks its neighbour for a heap
+    const float wide = lerp(0.20f, 0.33f, SkyHash3(float3(id, 3.0f, row.seed))) * row.billows;
+    const float middle = lerp(0.45f, 0.55f, SkyHash3(float3(id, 4.0f, row.seed))) * row.billows;
+    const float side = SkyHash3(float3(id, 5.0f, row.seed)) < 0.5f ? -1.0f : 1.0f;
+    const float ix = floor(x - 0.5f);
+    const float iy = floor(y - 0.5f);
+    for (int i = -1; i <= 2; ++i)
+    {
+        const float cx = ix + (float)i;
+        const float column = cx + id * row.billows;
+        const float turret = lerp(0.72f, 1.12f, SkyHash3(float3(column, 3.0f, row.seed))); // the roof of each column a little higher or lower
+        const float curtain = lerp(0.3f, 0.8f, SkyHash3(float3(column, 4.0f, row.seed)));
+        for (int j = -1; j <= 2; ++j)
+        {
+            const float3 c = float3(column, iy + (float)j, row.seed);
+            const float px = cx + 0.1f + 0.8f * SkyHash3(c + float3(0.0f, 0.0f, 5.0f));
+            const float py = iy + (float)j + 0.1f + 0.8f * SkyHash3(c + float3(0.0f, 0.0f, 9.0f));
+            const float u = (px - middle) / (0.67f * wide);
+            const float s = (px - middle - side * 0.4f * wide) / (0.6f * wide); // a lower shoulder on one side
+            const float roof = top * turret * max(sqrt(saturate(1.0f - u * u)), 0.5f * sqrt(saturate(1.0f - s * s)));
+            if (py < roof && py > -0.4f && roof > 0.8f)
+            {
+                const float dx = x - px;
+                const float dy = y - py;
+                const float r2 = lerp(0.5f, 1.15f, SkyHash3(c));
+                const float deep = r2 - dx * dx - dy * dy;
+                if (deep > heap.x)
+                {
+                    heap.x = deep;
+                    heap.z = dx * toward.x + dy * toward.y;
+                }
+                const float sunward = 0.5f * roof * (px - middle) / wide * toward.x; // a low sun lights the side toward it farther down
+                if (roof - py < SKY_HEAP_CAP + SKY_HEAP_CURTAIN * roof * curtain + sunward)
+                {
+                    const float lx = dx - SKY_HEAP_LIFT * toward.x;
+                    const float ly = dy - SKY_HEAP_LIFT * toward.y;
+                    heap.y = max(heap.y, r2 - lx * lx - ly * ly);
+                }
+            }
+        }
+    }
+    const float small = SKY_HEAP_SMALL * SkyBillows(3.0f * x + 3.0f * id * row.billows, 3.0f * y, 0.0f, row.seed + 1.0f).x;
+    const float under = max(-y, 0.0f); // the discs that hang under the foot are cut nearly level
+    heap.x = max(heap.x + small - 6.0f * under * under, SKY_HEAP_LEAST);
+    heap.y = max(heap.y + 1.6f * small, SKY_HEAP_LEAST);
+    return heap;
+}
+
+// The shaded side of a heap: the light of the sky there, `value` of it (the set's sky_cloud_shade), and a little of the light `sun`, of which the
+// lit side takes `take` (sky_cloud_light). By day the cyan of the low sky, round a low sun (`low` 1, SkySunLow) the violet of the zenith.
+float3 SkyHeapShade(float3 zenith, float3 horizon, float value, float3 sun, float take, float low)
+{
+    return lerp(lerp(zenith, horizon, lerp(0.8f, 0.15f, low)) * value, sun, 0.17f * take);
+}
+
+// The sky `sky` with a heap of SkyHeap over it, `width` how much each number of `heap` changes over a pixel (every cut is one pixel wide, AAStep):
+// `lit` and `shade` its two tones; `rim` the colour of the band inside its outline toward a low sun, laid on by `rimAmount` 0 .. 1; `air` the bare
+// sky behind it, which its foot goes into a part of the way and the whole of it by `far` 0 .. 1. `amount` 0 .. 1 of all of it.
+float3 SkyHeapPaint(float3 sky, float4 heap, float4 width, float3 lit, float3 shade, float3 rim, float rimAmount, float3 air, float far, float amount)
+{
+    float3 colour = lerp(shade, lit, AAStep(0.0f, heap.y, width.y));
+    const float low = 1.0f - smoothstep(-0.4f, 1.6f, heap.w);
+    colour = lerp(colour, air, far + (1.0f - far) * SKY_HEAP_FOOT * low);
+    // the pixels from the outline inward: the depth over its change per pixel
+    const float band = 1.0f - AAStep(SKY_HEAP_RIM * (1.0f - far), heap.x / max(width.x, 1.0e-4f), 1.0f);
+    colour = lerp(colour, rim, band * smoothstep(0.1f, 0.5f, heap.z) * (1.0f - low) * rimAmount * (1.0f - far));
+    return lerp(sky, colour, AAStep(0.0f, heap.x, width.x) * amount);
 }
 
 // ---- The map of the sky (DESIGN 6.6): the sky over the horizon drawn once a picture into a texture with its mip chain, for the sea to

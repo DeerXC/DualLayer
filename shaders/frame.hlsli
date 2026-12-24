@@ -19,7 +19,7 @@ cbuffer Frame : register(b0)
     float3 toLight; // the direction FROM a surface TO the light (unit length)
     float ambient;  // 1 = the sky light as the theme says
     float3 lightColor;
-    float skyCover; // 0 .. 1: the coverage of the layer of cumulus (sky.hlsli SkyCloudShape: the set's sky_cloud_cover)
+    float skyCover; // 0 .. 1: how much of the rows of heaps stands in the sky (sky.hlsli SkyHeap: the set's sky_cloud_cover); 0: none
     float3 skyUp; // the sky light on a surface that looks up (the zenith of the sky: render/LightingSettings.h SkyLightOf)
     float stars;     // 0 .. 2: the stars and falling stars of the sky (sky.hlsli): the set's `stars`, 0 by day
     float3 skyDown; // the ground light on a surface that looks down
@@ -56,7 +56,7 @@ cbuffer Frame : register(b0)
                             // water_lamps; water.hlsli WaterLights), z: the bearing the wind runs toward (radians from north toward
                             // east; the set's wind: the ripples spread round it, seawaves.hlsli SeaSpread), w: the level of the sea (metres)
     float4 windows;         // rgb: the light of a lit window (window_colour times window_glow, linear), w: the share of the windows lit (the set's windows)
-    float4 cloudRim;        // rgb: the rim of a cumulus round a low sun (the set's sky_cloud_rim, linear, divided by the exposure; sky.hlsli), w: the tangent of
+    float4 cloudRim;        // rgb: the rim of a heap of cloud round a low sun (the set's sky_cloud_rim, linear, divided by the exposure; sky.hlsli), w: the tangent of
                             // the height at which the fog reads the colour of the sky (the set's fog_sky; atmosphere.hlsli FogColour)
     float4 seaGlow;         // rgb: the white-cyan core of the glow of the sea (the set's sea_glow_colour times sea_glow, linear, divided by the
                             // exposure; 0: none; seaglow.hlsli), w: the metres of a whole byte of the map of the shore (0: the town has none)

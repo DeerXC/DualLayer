@@ -166,7 +166,6 @@
     <ClInclude Include="src\render\SeaEnergy.h" />
     <ClInclude Include="src\render\SkyMap.h" />
     <ClInclude Include="src\render\Image.h" />
-    <ClInclude Include="src\render\CloudNoise.h" />
     <ClInclude Include="src\render\LayerRipple.h" />
     <ClInclude Include="src\render\LightingSet.h" />
     <ClInclude Include="src\render\LightingSettings.h" />

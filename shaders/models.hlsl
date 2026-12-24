@@ -3,8 +3,7 @@
 //          moment, once per moment); t0 and s0 the shadow map and its comparison sampler; t3, t4 and s1 the copy of the picture
 //          and of its depth that the water reflects (reflect.hlsli), bound for the water only. b4 Material, t6 and s3 (wrapped): the
 //          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp). b5 Joints, b7 Toon
-//          and t8 .. t13: the skinned characters (character_pass.hlsli; render/ModelsSkinned.cpp). t16, t17 and s4: the noise of the
-//          cumulus (sky.hlsli), bound with the scene's pipeline.
+//          and t8 .. t13: the skinned characters (character_pass.hlsli; render/ModelsSkinned.cpp).
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour
 //          before the grade into a float picture (it may be far over 1), alpha the grade it takes (gradeMoment.x); the last pass
 //          grades it onto the screen (shaders/post.hlsl). Do not apply a gamma curve or the grade here.
@@ -53,7 +52,7 @@
 //          storm night) keeps its glow.
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
-// Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), the cloud noise (t16, t17, s4), cbuffer Object, the vertex structs,
+// Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs,
 //          the materials and the entry points (VSMain, VSTextured, VSBatched, PSSky, PSMain, PSTextured, PSCutoutShadow;
 //          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
 //          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
@@ -70,20 +69,6 @@
 #include "rain.hlsli"
 
 #include "frame.hlsli"
-
-// The noise textures of the layer of cumulus (render/CloudNoise.h, made at start-up; render/ModelsScene.cpp BindScenePipeline): the base
-// and the detail of its shape, read by sky.hlsli SkyCloudShape. Wrapped and trilinear; the march has no derivatives, so the level is 0.
-Texture3D cloudBase : register(t16);
-Texture3D cloudDetail : register(t17);
-SamplerState cloudSampler : register(s4);
-float4 SkyCloudBaseAt(float3 uvw)
-{
-    return cloudBase.SampleLevel(cloudSampler, uvw, 0);
-}
-float4 SkyCloudDetailAt(float3 uvw)
-{
-    return cloudDetail.SampleLevel(cloudSampler, uvw, 0);
-}
 
 #include "sky.hlsli"
 

@@ -1,11 +1,9 @@
 // Models.cpp - Init, Shutdown, the render states, the settings, the keys, the clock and Draw (render/Models.h).
 #include "render/ModelsInternal.h"
 
-#include "render/CloudNoise.h"
 #include "render/StateGuard.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -83,7 +81,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");
     m_textures.Init(m_device.Get());
     if (!CreateStates() || !CreateRippleResources() || !CreatePostResources() || !CreateMeshes(m_segments) ||
-        !CreateMaterialResources() || !CreateSkinResources() || !CreateCloudNoise() || !CreateSkyMap())
+        !CreateMaterialResources() || !CreateSkinResources() || !CreateSkyMap())
     {
         Shutdown();
         return false;
@@ -193,9 +191,6 @@ void Models::Shutdown()
     m_shoreMap.Reset();
     m_shoreByte = 0.0f;
     m_colourSampler.Reset();
-    m_cloudBase.Reset();
-    m_cloudDetail.Reset();
-    m_cloudSampler.Reset();
     m_skyMapTarget.Reset();
     m_skyMapView.Reset();
     m_skyMapSampler.Reset();
@@ -426,61 +421,6 @@ bool Models::CreateStates()
     SetDebugName(m_layerDepth.Get(), "Models.Layer.DepthState");
     SetDebugName(m_sampler.Get(), "Models.Ripple.Sampler");
     SetDebugName(m_artSampler.Get(), "Models.Art.Sampler");
-    return true;
-}
-
-// The noise of the cumulus: made once here on the CPU (a fixed hash, the same bytes every run) and uploaded as two
-// immutable 3D textures of one level (the march reads level 0: it has no derivatives to pick another). The time it
-// takes is logged: about a quarter of a million Worley texels.
-bool Models::CreateCloudNoise()
-{
-    const auto start = std::chrono::steady_clock::now();
-    const std::vector<std::uint8_t> base = MakeCloudBase();
-    const std::vector<std::uint8_t> detail = MakeCloudDetail();
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    const auto upload = [&](const std::vector<std::uint8_t>& bytes, int size, ComPtr<ID3D11ShaderResourceView>& view)
-    {
-        D3D11_TEXTURE3D_DESC desc{};
-        desc.Width = desc.Height = desc.Depth = static_cast<UINT>(size);
-        desc.MipLevels = 1;
-        desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-        desc.Usage = D3D11_USAGE_IMMUTABLE;
-        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-        D3D11_SUBRESOURCE_DATA data{};
-        data.pSysMem = bytes.data();
-        data.SysMemPitch = static_cast<UINT>(size) * 4;
-        data.SysMemSlicePitch = static_cast<UINT>(size * size) * 4;
-        ComPtr<ID3D11Texture3D> texture;
-        HRESULT hr = m_device->CreateTexture3D(&desc, &data, &texture);
-        if (SUCCEEDED(hr))
-        {
-            hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &view);
-        }
-        return hr;
-    };
-    HRESULT hr = upload(base, kCloudBaseSize, m_cloudBase);
-    if (SUCCEEDED(hr))
-    {
-        hr = upload(detail, kCloudDetailSize, m_cloudDetail);
-    }
-    D3D11_SAMPLER_DESC sampler{};
-    sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
-    sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D11_TEXTURE_ADDRESS_WRAP; // the noise tiles
-    sampler.ComparisonFunc = D3D11_COMPARISON_NEVER;
-    sampler.MaxLOD = D3D11_FLOAT32_MAX;
-    if (SUCCEEDED(hr))
-    {
-        hr = m_device->CreateSamplerState(&sampler, &m_cloudSampler);
-    }
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Models", "cloud noise textures failed (0x%08X)", static_cast<unsigned>(hr));
-        return false;
-    }
-    SetDebugName(m_cloudBase.Get(), "Models.CloudBase");
-    SetDebugName(m_cloudDetail.Get(), "Models.CloudDetail");
-    SetDebugName(m_cloudSampler.Get(), "Models.Cloud.Sampler");
-    DL_LOG_INFO("Models", "cloud noise %d^3 and %d^3 made in %.0f ms", kCloudBaseSize, kCloudDetailSize, ms);
     return true;
 }
 

@@ -60,7 +60,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT3 toLight;          // unit vector from a surface TO the light
     float ambient;
     DirectX::XMFLOAT3 lightColor; // linear
-    float skyCover;               // 0 .. 1: the coverage of the layer of cumulus (sky_cloud_cover)
+    float skyCover;               // 0 .. 1: how many of the heaps of cloud stand in the sky (sky_cloud_cover)
     DirectX::XMFLOAT3 skyUp;    // linear: the sky light on a surface that looks up
     float stars;       // 0 .. 2: the stars of the sky (shaders/sky.hlsli): 0 in A
     DirectX::XMFLOAT3 skyDown; // linear: the ground light on a surface that looks down

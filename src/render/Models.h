@@ -599,11 +599,6 @@ class Models
     DirectX::XMFLOAT4 m_shorePlace = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // its corner and 1 / its size (Frame shoreMap)
     TextureCache m_textures;                                     // the colour textures of materials, each file once
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_colourSampler; // s3: the colour textures, wrapped, anisotropic
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_cloudBase;   // t16: the base noise of the cumulus (render/CloudNoise.h)
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_cloudDetail; // t17: its detail noise
-    Microsoft::WRL::ComPtr<ID3D11SamplerState> m_cloudSampler;      // s4: wrapped, trilinear
-    /// The two noise textures of the cumulus, made on the CPU (render/CloudNoise.h), and their sampler.
-    bool CreateCloudNoise();
     // ---- the map of the sky that the sea mirrors (render/SkyMap.h, ModelsSkyMap.cpp)
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_skyMapTarget;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_skyMapView; // t20: every level
