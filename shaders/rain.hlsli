@@ -439,7 +439,7 @@ float RainMoonGlow(float overcast)
 // glint of 0.16 still drew a few hundred thin dashes on the sea seen from the air.
 float RainGlint(float overcast)
 {
-    return 1.0f - smoothstep(0.0f, 0.4f, saturate(overcast));
+    return RainMoonGlow(overcast);
 }
 
 // Wet air holds light: the halo of a lamp is 30% stronger at a wet look of 1 (6.11, "light in rain").

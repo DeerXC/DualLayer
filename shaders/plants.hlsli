@@ -21,7 +21,7 @@
 //            under it stands while the walker only passes a tree. Once the eye is in the crown (PlantOpen) all its wood and its core go together: wood without leaves
 //            before the camera would read as a stump.
 // Wind:      the corner is moved by wind.hlsli before it is drawn, in the picture and in the shadow map alike, by the time and the wind of the frame.
-// Needs:     scenelight.hlsli, atmosphere.hlsli and wind.hlsli first, cbuffer Object, sceneSampler (s1). KEEP IN SYNC: the two structs of src/render/Plants.h.
+// Needs:     scenelight.hlsli, atmosphere.hlsli, surface.hlsli (StyleAt) and wind.hlsli first, cbuffer Object, sceneSampler (s1). KEEP IN SYNC: the two structs of src/render/Plants.h.
 #ifndef DL_PLANTS_HLSLI
 #define DL_PLANTS_HLSLI
 
@@ -164,8 +164,7 @@ float3 PlantShade(VSPlantOut input, float3 albedo, float ndlWidth)
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
     const float3 v = normalize(eye - p);
-    StyleParams style = Style();
-    style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
+    const StyleParams style = StyleAt(ndlWidth);
     const float open = OcclusionSteps(input.skyLeaf.x, styleArt.y, styleArt.z, styleArt.w); // the shade in flat steps, as on a wall
     const float wetness = RainWetness(n.y, styleMore.z);
     albedo = RainDarken(albedo, wetness);
@@ -208,7 +207,7 @@ float PlantNear(float3 p)
 float4 PSPlantNear(VSPlantOut input) : SV_Target
 {
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
-    const float pattern = frac(52.9829189 * frac(dot(input.position.xy, float2(0.06711056, 0.00583715)))); // (interleaved gradient noise, Jimenez 2014)
+    const float pattern = PixelNoise(input.position.xy);
     const float metres = distance(input.worldPosition, eye);
     const float whole = lerp(smoothstep(WOOD_NEAR, WOOD_WHOLE, metres), smoothstep(CORE_NEAR, CORE_WHOLE, metres), input.bough);
     const float covered = saturate(whole * (1.0 - input.open) * 1.25 - 0.25 * pattern);
