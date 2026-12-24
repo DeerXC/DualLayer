@@ -35,7 +35,7 @@ cbuffer Toon : register(b7)
     float4 toonMatcap;   // rgb: the matcap colour (0: none);
                          // a: the rim's lighting mix (0: as it is, 1: times the light)
     float4 toonRim;      // rgb: the parametric rim colour; a: its Fresnel power
-    float4 toonOutline;  // x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
+    float4 toonOutline;  // x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade; w: the most light (FigureExposure)
     float4 toonTights;      // rgb: the tights' colour; a: 1 where the material has their mask (t14), 0 none
     float4 toonTightsShape; // x: their opacity facing the eye; y: at the edge; z: the stretch; w: the shade's share
     float4 toonTightsFibre; // x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
@@ -456,7 +456,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     // the game's rim, over the tights too: mostly the surface's colour, so navy stays cloth
     // and no skin shines at the edge of the tights
     const float3 surface = lerp(base.rgb, toonTights.rgb, cover);
-    // a surface that lies flat to the sky and is seen along it is all rim: the lap of the skirt in a climb was a grey sheet
+    // a surface that lies flat to the sky and is seen along it is all rim: without this a level part of the skirt is a grey sheet
     const float edge = (1.0 - 0.9 * smoothstep(0.35, 0.8, n.y)) * (1.0 - neck);
     shaded += edge * lerp(surface, float3(1.0, 1.0, 1.0), 0.25) * (light.light * light.sun + 0.5 * light.sky) *
               (toonFigure.x * FigureRim(saturate(dot(n, v)), ndl, toonFigure.y));

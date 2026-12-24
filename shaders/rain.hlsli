@@ -1,4 +1,4 @@
-// rain.hlsli - the maths of the rain of B (docs/DESIGN.md 6.11): drops that live in the world, the wet look of stone and sky, and the sea
+// rain.hlsli - the maths of the rain of the storm night (docs/DESIGN.md 6.11): drops that live in the world, the wet look of stone and sky, and the sea
 //              and the halos in the rain.
 //              No texture and no constant buffer.
 // Why:         the first rain was three layers of streaks fixed to the screen: it did not change with the distance, did not move against
@@ -283,8 +283,8 @@ float3 RainDarken(float3 albedo, float wetness)
 }
 
 // A wet face mirrors the sky above it (`sky`: its zenith as it is drawn): a part of it is added, whatever the colour of the face, so that a
-// shadow is not lost in the rain. The sky as drawn and not the sky light: the shade of B is lit far above its dark sky (6.3), and a mirror
-// of that lifted light made a wet stone lighter than a dry one (more than this part lifts the deepest dark of B out of the numbers of 6.10).
+// shadow is not lost in the rain. The sky as drawn and not the sky light: the shade of the storm night is lit far above its dark sky (6.3), and a mirror
+// of that lifted light made a wet stone lighter than a dry one (more than this part lifts its deepest dark out of the numbers of 6.10).
 float3 RainReflect(float3 sky, float wetness)
 {
     return sky * (0.3f * saturate(wetness));
@@ -434,10 +434,9 @@ float RainMoonGlow(float overcast)
 }
 
 // ---- the sea and the lamps in the rain (docs/DESIGN.md 6.11) ----------------------------------------------------------------------
-// The glint of the sun or the moon on water. Under cloud there is none: 1 in the clear (an overcast of 0: A, and the plain view), 0 from 0.4 (the
-// overcast of B in the rain is 0.6). The sky of B in the rain has no moon disc (RainMoonCore), so the water must not show one: at 0.16, which the
-// first version left at 0.6, a few hundred dashes of it were still on the sea from the air (75% of the 834 small bright marks measured on the
-// picture were long and thin, and none was round, as a ring is).
+// The glint of the sun or the moon on water. Under cloud there is none: 1 in the clear (an overcast of 0: the dry sets of light, and the plain
+// view), 0 from 0.4 on, as the glow round the moon. The sky of the storm night has no moon disc (RainMoonCore), so the water must not show one: a
+// glint of 0.16 still drew a few hundred thin dashes on the sea seen from the air.
 float RainGlint(float overcast)
 {
     return 1.0f - smoothstep(0.0f, 0.4f, saturate(overcast));

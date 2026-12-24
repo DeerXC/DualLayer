@@ -100,7 +100,7 @@ float4 MarchHit(float3 p, float3 r, int steps, float grow)
     return float4(0.0, 0.0, 0.0, 0.0);
 }
 
-// What of the picture that ray meets: rgb the colour of the picture there (already finished: exposed, in its air), a how much of it to take.
+// What of the picture that ray meets: rgb the colour of the picture there (in its air, before the exposure and the grade), a how much of it to take.
 float4 MarchReflection(float3 p, float3 r)
 {
     const float4 hit = MarchHit(p, r, SSR_STEPS, SSR_GROW);

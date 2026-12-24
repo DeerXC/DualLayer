@@ -35,7 +35,8 @@ float SsrLinearDepth(float d)
     return SSR_FAR * SSR_NEAR / (SSR_FAR - d * (SSR_FAR - SSR_NEAR));
 }
 
-// The length of the step `i` (0 ..) of a walk whose steps grow by `grow`.
+// The length of the step `i` (0 ..) of a walk whose steps grow by `grow`, for the tests: the walk itself (water.hlsli MarchHit) carries the length
+// from step to step, one product each.
 float SsrStep(int i, float grow)
 {
     float size = SSR_FIRST;

@@ -9,8 +9,8 @@
 //          halves it four times more, PSBloomUp brings each level back up and adds it (times the radius) to the level
 //          above; the grade adds the half level, its strength and tint from [bloom] (render/BloomSettings.h). The
 //          filters are the "dual" filter of Kawase as Bjorge showed it (SIGGRAPH 2015): few taps of the bilinear
-//          sampler, each covering four texels, so a wide blur is cheap; a level a quarter of the size of the one before
-//          blurs four times as far for the same cost.
+//          sampler, each covering four texels, so a wide blur is cheap; a level half as wide and half as high as the one before
+//          blurs twice as far for a quarter of the cost.
 // Slots:   t0 = the picture (render/ModelsPost.cpp), t1 = a level of the bloom (the one read), s0 = linear clamp,
 //          b0 = Grade, b1 = Bloom, t2 = the multisampled depth (PSNearestDepth), t3 and b8 = the multisampled colour and the
 //          exposure (PSResolveColour). The vertex shader is ripple.hlsl
@@ -47,7 +47,7 @@ cbuffer Resolve : register(b8)
 
 cbuffer Bloom : register(b1)
 {
-    float4 bloomShape; // x: threshold of A, y: of B, z: radius (the weight of a level added above), w: exposure
+    float4 bloomShape; // x: threshold of the picture of alpha 0, y: of alpha 1, z: radius (the weight of a level added above), w: exposure
     float4 bloomAdd;   // x: strength over the sum of the levels' weights (0: off), y: tint, z: knee (the soft start, a part of the threshold)
     float4 bloomHueA;  // rgb: the hue of the light of alpha 0, luminance 1
     float4 bloomHueB;  // rgb: the same for alpha 1
@@ -74,9 +74,9 @@ float BloomLuminance(float3 c)
 
 // The part of a light over the threshold, with a soft start: below threshold - width nothing, a quadratic curve up to threshold + width,
 // then all of what is over the threshold (the soft knee of the bloom of many engines: no hard edge where a gradient crosses the threshold).
-// Brightness is the luminance, not the brightest channel: the peach sky of A is high in red alone and must not glow all over, while a lamp
+// Brightness is the luminance, not the brightest channel: the peach sky of the evening is high in red alone and must not glow all over, while a lamp
 // and the sun's own disc are bright in every channel.
-// The threshold is the moment's (the alpha of the picture: 0 A, 1 B).
+// The threshold is the moment's (the alpha of the picture: 0 the one on the screen, 1 the one behind the ripple).
 float3 OverThreshold(float3 c, float moment)
 {
     const float bright = BloomLuminance(c);

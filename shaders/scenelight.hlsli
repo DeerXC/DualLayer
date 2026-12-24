@@ -73,7 +73,7 @@ int LitLampCount()
 }
 
 // Every lamp of the moment on a surface of colour `albedo` (lighting.hlsli LampShade, added up). (Not called Lamps: that is the name of the buffer.)
-// The pool of a lamp reaches lampCount.y of its range ([lighting] lamp_pool, 6.10 step 4): warmth at its foot, not wide soft pools that
+// The pool of a lamp reaches lampCount.y of its range ([lighting] lamp_pool): warmth at its foot, not wide soft pools that
 // run into one another; its glass, its halo and its streaks keep the whole range.
 // The torch is a beam held at the ground ahead: a point at the hand lights the feet and the body most and the ground a few metres off
 // at a grazing angle, hardly at all. For the town it stands TORCH_LIFT higher and shines lampCount.w times as bright, so the pool is

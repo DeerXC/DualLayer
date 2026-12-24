@@ -21,7 +21,7 @@
 
 #define SKY_SUN_CORE 220.0f // the power of the cosine of the bright core of the halo round the sun or the moon (atmosphere.hlsli) ...
 #define SKY_SUN_DISC 0.8f   // ... and the part of its light where it reads as the disc: the sun's width the column on the water is measured by
-                            // (reflect.hlsli COLUMN_ACROSS)
+                            // (reflect.hlsli WATER_SUN_SPREAD)
 
 // A number in 0 .. 1 of a point of space, the same for the same point.
 float SkyHash3(float3 p)

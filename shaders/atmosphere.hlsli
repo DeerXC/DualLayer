@@ -16,7 +16,7 @@ float NearSea(float y)
 
 #define SHAFT_REACH 48.0 // UNITS: metres: how far along the ray of sight the light shafts are looked for (the shadow map is 60 m round)
 
-// A number 0 .. 1 that differs from pixel to pixel (interleaved gradient noise): it moves the samples along a ray, so that the steps of
+// A number 0 .. 1 that differs from pixel to pixel (interleaved gradient noise, Jimenez 2014): it moves the samples along a ray, so that the steps of
 // the march do not show as bands.
 float PixelNoise(float2 pixel)
 {
@@ -60,7 +60,7 @@ float3 LightShafts(float3 dir, float metres, float2 pixel)
 }
 
 // The bands of the sky by the sine of the height of a ray: the horizon colour (fogColor) at the horizon, the zenith colour from the height
-// skyBand.x up (the sky_band of the set of light: low for a sky that is mostly its zenith, the dense navy of B), and below the horizon
+// skyBand.x up (the sky_band of the set of light: low for a sky that is mostly its zenith, the dense navy of the night), and below the horizon
 // the haze a little darker.
 float3 SkyGradient(float altitude)
 {
@@ -75,9 +75,9 @@ float3 AtmosphereColour(float3 ray, float disc)
 {
     const float alignment = saturate(dot(ray, toLight));
     // Broad glow and a soft bright core; no noise or sky textures.
-    // in the rain of B (6.11) the moon is behind cloud: a soft glow and no disc (styleMore.w is 0 in A and in the plain view)
+    // in the rain of the storm night (6.11) the moon is behind cloud: a soft glow and no disc (styleMore.w is 0 in the dry sets of light and in the plain view)
     const float halo = pow(alignment, 20.0) * 0.23 * RainMoonGlow(styleMore.w) + pow(alignment, SKY_SUN_CORE) * 0.37 * disc * RainMoonCore(styleMore.w);
-    // the horizon of the sky has the hue that the far land fades to (StyleSky, 6.10 S3c): no band of the colour of the model over the pale hills
+    // the horizon of the sky has the hue that the far land fades to (StyleSky, 6.3): no band of the colour of the model over the pale hills
     const float3 gradient = RainOvercast(StyleSky(SkyGradient(ray.y), ray.y, Style()), styleMore.w);
     // round a low sun the rings of the evening (6.3); none round a high sun or the moon
     return SkySunRings(gradient, ray, toLight) + lightColor * (skyForward.w * halo * smoothstep(-0.02, 0.10, ray.y));
@@ -205,7 +205,7 @@ float4 HaloPS(VSOut input)
     const float end = depth / max(dot(ray, skyForward.xyz), 1.0e-3) + input.knobs.y;
     const float edge = saturate(1.0 - across2 / (radius * radius));
     const float fog = SceneFog(centre);
-    // wet air holds light: the glow is stronger in the rain (styleMore.z is the wet look of B, 0 in A and in the plain view)
+    // wet air holds light: the glow is stronger in the rain (styleMore.z is the wet look, 0 in the dry sets of light and in the plain view)
     const float strength = input.knobs.w * RainHaloBoost(styleMore.z) * (1.0 - fog);
     const float glow = strength * HaloScatter(along, across2, end, input.knobs.y) * edge * edge;
     // 8 (scene/SceneData.h kMatHaloOver): it covers what stands behind the lamp, the sky, and not the lamp's own glass or a thing before it
@@ -214,7 +214,7 @@ float4 HaloPS(VSOut input)
     return float4(input.tone.rgb * glow, cover);
 }
 
-// The air between the eye and a lit point, then the grade: fog (what is far melts into the background; a thing that
+// The air between the eye and a lit point: fog (what is far melts into the background; a thing that
 // glows, `glow` 0 .. 1, is seen through more of it, as a lamp in the mist), the light shafts of the air in front of the fog. The grade comes in the last pass (shaders/post.hlsl). `pixel`: SV_Position.xy (the
 // noise of the shafts).
 float3 ThroughAir(float3 shaded, float3 worldPos, float glow, float2 pixel, StyleParams style)

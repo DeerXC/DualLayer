@@ -3,7 +3,7 @@
 // Object:    `color` the colour of the wood in the moment drawn and in its w the height the crown begins at (metres at size 1), `params.x` the bit of the prop state drawn: a plant that is not in it is folded to a point; `params.y` the radius of the
 //            prototype's crown (metres), `params.z` how pale the undersides of its leaves are (0 .. 1), -1 for a climber, `params.w` the prototype's height (metres).
 // Flowers:   a card or a part of the core whose `leaf` is 2 or more takes the colour of the flowers in place of the green: masses of colour in the crown, no single petals.
-// Storm:     in B the storm has torn the cards of a low draw (the part of `leaf` after the point): a card of leaves is gone, one of petals shows the green it stood on, so no
+// Storm:     after the storm (StormLook) the wind has torn the cards of a low draw (the part of `leaf` after the point): a card of leaves is gone, one of petals shows the green it stood on, so no
 //            core lies bare. What bends and presses a crown is wind.hlsli's; a gust also turns leaves over (LeafTurned): an olive, whose leaves are pale underneath, flashes
 //            silver as the gust goes through it. A card turns when the gust is strong enough for it and back as it falls, so nothing flickers.
 // Light:     the steps of the town (scenelight.hlsli, lighting.hlsli), in one short function for the wood, the core and the cards. The normals of a card are those of the mass
@@ -64,10 +64,10 @@ struct VSPlantIn
     float2 picture : TEXCOORD0;
     float2 skyLeaf : TEXCOORD1; // x: the share of the sky it sees, y: 0 wood, from 1 leaves, from 2 petals
     float4 place : PLACE;       // of the plant: its foot, its turn about Y
-    float4 greenA : GREEN0;     // the colour of its leaves in A, its size
-    float4 greenB : GREEN1;     // in B, the prop states it is in
-    float3 petalA : PETAL0;     // the colour of its flowers in A
-    float3 petalB : PETAL1;     // in B
+    float4 greenA : GREEN0;     // the colour of its leaves before the storm, its size
+    float4 greenB : GREEN1;     // after the storm, the prop states it is in
+    float3 petalA : PETAL0;     // the colour of its flowers before the storm
+    float3 petalB : PETAL1;     // after it
 };
 
 struct VSPlantOut

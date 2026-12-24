@@ -14,7 +14,7 @@
 #define GRASS_EARS 0x1000000u // KEEP IN SYNC: render/Grass.h kGrassEars, kGrassBed, kGrassWild, kGrassRadius
 #define GRASS_BED 0x2000000u
 #define GRASS_WILD 0x4000000u
-#define GRASS_GROWN 1.7       // on a bed the grass is this much higher in B: no one cuts it
+#define GRASS_GROWN 1.7       // on a bed the grass is this much higher after the storm (StormLook)
 #define GRASS_OVER 0.18       // UNITS: metres: a blade may stand this far out on earth or sand, so the line of the edge is broken
 #define GRASS_SUNLIT 3.0      // the lift of a tip is for light up to this many times the colour (the full sun): under a lamp or in the sheen of the rain it would be white
 #define GRASS_RADIUS 0.25

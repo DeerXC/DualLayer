@@ -382,7 +382,7 @@ float SkyHorizonWeight(float altitude)
     return 1.0f - smoothstep(0.08f, 0.55f, altitude);
 }
 
-// The sky leaning to the hue of the far distance (6.10, S3c): the fog takes its colour from the
+// The sky leaning to the hue of the far distance (6.3): the fog takes its colour from the
 // sky (atmosphere.hlsli FogColour), so the far land has that hue too. The brightness of the sky is kept. With a farAmount of 0 (the plain view) the sky is as it was.
 float3 StyleSky(float3 sky, float altitude, StyleParams s)
 {
@@ -455,7 +455,7 @@ float3 StyleGrade(float3 c0, StyleParams s, float ndcX, float ndcY)
     g = float3(max(g.x, 0.0f), max(g.y, 0.0f), max(g.z, 0.0f));
     // A light that is far over the knee (a lamp on a pale ground, the sun on a lit wall) goes toward the grey of its own
     // brightness, as a bright light does on film: the soft shoulder that follows keeps the hue and so turned every such light into one flat
-    // orange, with no grade left in it (6.10, S3d). From 0.9 to 2.4 of the brightest channel; with a highlight of 0 (the plain view) nothing.
+    // orange, with no grade left in it (6.10). From 0.9 to 2.4 of the brightest channel; with a highlight of 0 (the plain view) nothing.
     const float peak = max(g.x, max(g.y, g.z));
     const float toGrey = smoothstep(0.9f, 2.4f, peak) * s.highlight;
     const float own = dot(g, grey);

@@ -70,7 +70,7 @@ void GroundAround(float2 p, out float brush, out uint first, out float firstWeig
     }
 }
 
-// The colour of a kind at a point in `moment` (0 A, 1 B). Only the grass changes, and slowly: warm low and greyer high (by
+// The colour of a kind at a point in `moment` (0 before the storm, 1 after it: StormLook). Only the grass changes, and slowly: warm low and greyer high (by
 // the height), with patches of scrub of about 10 m; nothing changes from cell to cell.
 float3 GroundKindColour(uint kind, float3 position, uint moment)
 {

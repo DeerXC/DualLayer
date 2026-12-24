@@ -1,5 +1,5 @@
-// rain_drops.hlsl - the rain of B as drops in the world (docs/DESIGN.md 6.11): one quad for each drop, drawn instanced, after everything
-//                   else of the picture of B, depth tested against what the picture has drawn (a wall hides the drops behind it) and not
+// rain_drops.hlsl - the rain of the storm night as drops in the world (docs/DESIGN.md 6.11): one quad for each drop, drawn instanced, after everything
+//                   else of its picture, depth tested against what the picture has drawn (a wall hides the drops behind it) and not
 //                   written.
 // Instances:        0 .. n0 - 1: near streaks, then the middle ones, then the far ones (three boxes round the camera, each larger and
 //                   sparser than the one before). A drop is a place in the world that its number gives; the

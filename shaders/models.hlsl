@@ -1,4 +1,4 @@
-// models.hlsl - the cube, the sphere, the cylinder, the torus and the floor: one directional light, a little sky light.
+// models.hlsl - the shaders of the scene: the town, the ground, the sky, the sea, the plants, the grass and the characters.
 // Slots:   b0 Frame (the camera and the light, once per frame), b1 Object (once per draw call), b2 Lamps (the point lights of the
 //          moment, once per moment); t0 and s0 the shadow map and its comparison sampler; t3, t4 and s1 the copy of the picture
 //          and of its depth that the water reflects (reflect.hlsli), bound for the water only. b4 Material, t6 and s3 (wrapped): the
@@ -7,10 +7,9 @@
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour
 //          before the grade into a float picture (it may be far over 1), alpha the grade it takes (gradeMoment.x); the last pass
 //          grades it onto the screen (shaders/post.hlsl). Do not apply a gamma curve or the grade here.
-//          Since M2 the light colour, the light direction and the sky colours come from the theme of the layer being drawn (themes are never mixed).
-// Faces:   the theme also brings fog (the colour of the background), the stone of the city (a tint) and its
-//          weathering (uneven blocks, moss on what looks up). Only the city takes them (color.a = 1): the key objects of one
-//          layer and everything that glows keep their own colours. Glowing things are seen through more of the fog.
+//          The light colour, the light direction and the sky colours come from the set of light of the scenery being drawn (two sets are never mixed).
+// Faces:   only the stone of the city (color.a = 1) takes the tint, the weathering, the paint and the damp (surface.hlsli CityAlbedo); everything
+//          else keeps its own colour. The fog hides less of what glows (atmosphere.hlsli ThroughAir).
 // Batched: the fixed town comes baked into one vertex buffer for both moments (render/StaticBatch.h): VSBatched takes
 //          the world position, normal, colour and parameters from the vertex (the colour and the glow before or after
 //          the storm, StormLook), VSMain from the constant buffer Object. Both hand them to the same PSMain, so a baked
@@ -30,7 +29,7 @@
 // Skinned: character_pass.hlsli: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints and
 //          hands the moved vertex to VSTextured; an MToon material is lit by PSCharacter (docs/DESIGN.md 6.7, character.hlsli), a
 //          plain one by PSTextured, and the game draws an outline round a figure (VSOutline, PSOutline).
-// Light:   the sun of A and the moon of B light a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
+// Light:   the sun or the moon lights a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
 //          VSBatched, draw into it with the matrix of the light and no pixel shader), the lamps of the moment light it too (cbuffer
 //          Lamps: up to MAX_LAMPS point lights chosen by render/Lights.h), and the sky and the glow of the surface are added; the
 //          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. What is far
@@ -39,10 +38,9 @@
 //          sun-less side is lit by the zenith of the sky as it is drawn (SkyLightOf), clouds drift their shadows over the town, an edge has a rim,
 //          rays of light stand in the air (LightShafts: a march along the ray of sight through the shadow map), and the picture is
 //          graded (contrast, colour, a soft dark corner); the stone is painted with soft blotches and is damp near the water; the sky
-//          at the horizon leans to a colour (StyleSky). In the rain of B (docs/DESIGN.md 6.11, rain.hlsli) the
-//          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the eight registers at the end of
-//          cbuffer Frame (gradeParams2 and the seven after it), set by
-//          render/LightingSettings.h (MakeStyle); with all of them 0 the light is the plain one (the debug view "plain").
+//          at the horizon leans to a colour (StyleSky). In the rain of the storm night (docs/DESIGN.md 6.11, rain.hlsli) the
+//          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the registers of cbuffer Frame that
+//          render/LightingSettings.h (MakeStyle) sets; with all of them 0 the light is the plain one (the debug view "plain").
 // Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/ModelsScene.cpp
 //          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
 //          of the lamps, and a part ([lighting] occlusion_sun) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
@@ -60,9 +58,9 @@
 //          water.hlsli (the waves, the reflections, the glints), surface.hlsli (the light of a point, for the town, the ground and the grass).
 //          wetground.hlsli (the town mirrored in the wet ground: PSWetGround) follows PSSkyMap.
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 848, 160, 1056, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 848, 160, 1056, 80 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
-//          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
+//          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the drops of the rain (rain_drops.hlsl) read too.
 
 #include "common.hlsli"
 #include "lighting.hlsli"
@@ -125,9 +123,9 @@ struct VSBatchIn
 {
     float3 position : POSITION; // world space
     float3 normal : NORMAL;     // world space
-    float4 color : COLOR;   // the colour in A (a: the city flag)
-    float4 params : TEXCOORD0; // material code, shine strength, shininess, glow in A
-    float4 colorB : COLOR1; // the colour in B, its glow in B
+    float4 color : COLOR;   // the colour before the storm (a: the city flag)
+    float4 params : TEXCOORD0; // material code, shine strength, shininess, glow before the storm
+    float4 colorB : COLOR1; // the colour after the storm, its glow then (StormLook)
     float2 uv : TEXCOORD1; // in the occlusion map; -1: none
 };
 
@@ -207,10 +205,10 @@ VSOut VSBatched(VSBatchIn input)
     output.position = mul(float4(input.position, 1.0), viewProjection);
     output.worldPosition = input.position;
     output.worldNormal = input.normal;
-    // the colour and the glow of the prop state this picture draws: B after the storm, A before it
-    const bool inB = StormLook();
-    output.tone = float4(inB ? input.colorB.rgb : input.color.rgb, input.color.a);
-    output.knobs = float4(input.params.xyz, inB ? input.colorB.a : input.params.w);
+    // the colour and the glow of the prop state this picture draws, before or after the storm
+    const bool storm = StormLook();
+    output.tone = float4(storm ? input.colorB.rgb : input.color.rgb, input.color.a);
+    output.knobs = float4(input.params.xyz, storm ? input.colorB.a : input.params.w);
     output.uv = input.uv;
     output.colourUv = float2(0.0, 0.0);
     return output;

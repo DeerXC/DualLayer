@@ -133,7 +133,7 @@ float3 SurfaceShade(Surface s, out float sun)
     const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0) * (1.0 - own));
     float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * s.occlusion;
     const float diffuse = saturate(dot(n, l));
-    // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
+    // wet stone in the rain of the storm night (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in the dry sets of light)
     const float wetness = RainWetness(n.y, styleMore.z) * s.open * (1.0 - saturate(s.glow));
     // under a roof the stone is damp in that night: as dark as the wet, or the dry ground would shine beside it, without the sheen and the film
     const float3 albedo = RainDarken(s.albedo, RainWetness(n.y, styleMore.z) * (1.0 - saturate(s.glow)));
@@ -171,7 +171,7 @@ float3 SurfaceShade(Surface s, out float sun)
     LampSum lamps = LampsAt(s.position, n, v, albedo, s.shine, s.power);
     lamps.diffuse *= s.occlusion * open;
     skyLight *= open;
-    // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side
+    // glow: light of its own (a lamp, a hint, an orb), the same on every side
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, s.glow, lamps.diffuse, lamps.specular, s.rim, style);
     // a glass that is not lit mirrors the sky of the moment (6.12): the sky on the mirrored ray, held a little over the horizon (the street
     // it would mirror below is about as dark as the room behind), in the shade of what overhangs it. On the clear night it is held as high as the

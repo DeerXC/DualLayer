@@ -1,4 +1,4 @@
-// ripple.hlsl - puts two pictures of the scene (layer images) together: one outside a circle, one inside it.
+// ripple.hlsl - puts the pictures of two sceneries together: one outside a circle, one inside it.
 // Slots:   t0 = the picture OUTSIDE the circle, t1 = the picture INSIDE it, s0 = linear sampler, b0 = Ripple.
 // Colour:  the pictures are float pictures before the grade (linear, alpha the moment whose grade a pixel takes), and so is
 //          the picture this writes; the last pass grades it (shaders/post.hlsl). No gamma curve here (docs/CONVENTIONS.md).

@@ -21,8 +21,8 @@ float3 GradeMoment(float3 c, float4 first, float4 second, float2 ndc)
     return SoftShoulder(StyleGrade(c * first.x, s, ndc.x, ndc.y), first.y);
 }
 
-// The ordered dither of the pixel at `pixel` (SV_Position.xy), `strength` in linear light: four values in a 2 x 2
-// pattern, centred on 0.
+// The ordered dither of the pixel at `pixel` (SV_Position.xy), `strength` in linear light: four values in a pattern
+// 2 pixels wide and 4 high, centred on 0.
 float OrderedDither(float2 pixel, float strength)
 {
     return (frac(dot(floor(pixel), float2(0.5, 0.25))) - 0.375) * strength;

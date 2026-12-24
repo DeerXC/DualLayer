@@ -18,7 +18,7 @@ cbuffer Frame : register(b0)
     float3 eye;              // the camera, in the world
     float time;              // UNITS: seconds since the start: the waves, the streaks, the foam
     float3 toLight; // the direction FROM a surface TO the light (unit length)
-    float ambient;  // 1 = the sky light as the theme says
+    float ambient;  // how strong the sky light is: 1 in every set of light (render/ModelsScene.cpp MakeFrame)
     float3 lightColor;
     float skyCover; // 0 .. 1: how much of the rows of heaps stands in the sky (sky.hlsli SkyHeap: the set's sky_cloud_cover); 0: none
     float3 skyUp; // the sky light on a surface that looks up (the zenith of the sky: render/LightingSettings.h SkyLightOf)
@@ -27,15 +27,15 @@ cbuffer Frame : register(b0)
     float skyClouds; // 0 .. 1: the clouds and the banks of the sky, how strong (shaders/sky.hlsli)
     float3 fogColor; // the sky at the horizon before its lean and its clouds (SkyGradient)
     float fogDensity; // UNITS: 1 / metres: the part of the light lost per metre at the height of the sea (lighting.hlsli FogAmount)
-    float3 tint;      // the stone of the city in this layer
-    float weathering; // 0 .. 1: uneven blocks, moss on what looks up
+    float3 tint;      // multiplies the colour of the city's stone: white, the town has its own colours (MakeFrame)
+    float weathering; // 0 .. 1: uneven blocks, moss on what looks up (surface.hlsli CityAlbedo): 0 (MakeFrame)
     float4 skyRight;  // xyz: perspective-scaled camera right; w: the metres over which the fog thins by e (the set's fog_height)
     float4 skyUpRay;  // xyz: perspective-scaled camera up; w: the height up to which the stone is damp ([lighting] damp_from)
     float4 skyForward; // xyz: camera forward; w: halo weight
     float4 skyZenith; // rgb: linear zenith; w: the value of the shaded side of a cloud, a part of the sky's (sky_cloud_shade)
     float4x4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
-    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: 1 in the prop state after the storm (StormLook)
+    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps, 5 plain: render/Models.h SetDebugView), w: 1 in the prop state after the storm (StormLook)
     float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
     float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
                             // (the set of light: sky_band), y: how much of the sun or the moon the clouds take
@@ -78,7 +78,7 @@ cbuffer Frame : register(b0)
     float4 contactOthers[CONTACT_OTHERS]; // the feet of the other people nearest to the eye, as `contact`; the first with w 0 ends the list
 };
 
-// Whether the prop state drawn now is the one after the storm: the colours of B of the batch and the ground, the torn leaves, the
+// Whether the prop state drawn now is the one after the storm: the second colours of the batch and the ground, the torn leaves, the
 // flattened grass. (The light is not asked: the calm of the ending is this state under the clear night.)
 bool StormLook()
 {
@@ -100,7 +100,7 @@ SamplerComparisonState shadowSampler : register(s0);
 
 // The share of the moon (or the sun) that reaches a point: 1 in the open, 0 under a roof, an arch or in the lee of a wall. The point is
 // compared with the shadow map as it is: a point on a surface should be lifted a little off it by the caller (the surface is in the map
-// itself). The map covers a box round the camera: outside it, and in its last tenth, the point is in the open. 1 when the frame has no
+// itself). The map covers a box round the camera: outside it the point is in the open, and the shadow fades out over the last 0.08 of its side. 1 when the frame has no
 // shadow (shadowParams.w is 0).
 float MoonReach(float3 p)
 {
