@@ -246,7 +246,7 @@ class Book
         }
         const float alpha =
             std::clamp(std::min(m_newsFor, IconSeconds(m_news.front()) - m_newsFor) / kIconFade, 0.0f, 1.0f);
-        const float scale = subtitle::ScaleFor(std::max(1.0f, std::floor(m_height / 540.0f)));
+        const float scale = subtitle::ScaleFor(std::max(1.0f, std::floor(m_height / 440.0f)));
         const std::vector<std::string> rows = WrapText(m_news.front(), kIconCells);
         const float text = OverlayBatch::TextHeight(scale);
         const float row = std::round(1.3f * text);

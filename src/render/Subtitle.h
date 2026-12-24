@@ -48,7 +48,7 @@ constexpr float kMarginBelow = 0.07f;   ///< from the last row's bottom to the w
 constexpr float kTextWidth = 0.55f;     ///< the widest a row may be, of the window's width
 constexpr float kCardHeight = 0.12f;    ///< the card, of the window's height: 86 px against the line's 24 at 720
 constexpr float kGapToCard = 0.02f;     ///< between the card and the text, of the window's height
-constexpr float kGradientTop = 0.70f;   ///< the gradient starts at most this far down (higher when the card is higher)
+constexpr float kGradientTop = 0.62f;   ///< the gradient starts at most this far down (higher when the card is higher)
 constexpr float kGradientDark = 0.55f;  ///< its alpha at the window's bottom
 constexpr int kGradientBands = 48;      ///< flat bands, each a little darker: OverlayBatch adds each shape in one
                                         ///< colour. The darkest step is 0.55 (2n - 1) / n^2 of alpha: 2.3 % at 48
@@ -295,6 +295,10 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& w
     if (layout.name.w > 0.0f)
     {
         const char* name = layout.nameText.c_str();
+        // a ground of its own: it stands where the gradient is still faint, mostly on her skirt
+        const float pad = std::round(3.0f * nameShadow);
+        const Box& n = layout.name;
+        batch.AddRect(std::round(n.x) - 2.0f * pad, std::round(n.y) - pad, std::round(n.w) + 4.0f * pad, std::round(n.h) + 2.0f * pad, {0.0f, 0.0f, 0.0f, 0.5f * a});
         batch.AddText(layout.name.x + nameShadow, layout.name.y + nameShadow, layout.nameScale, name, dark);
         batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name, {1.0f, 0.86f, 0.45f, a}); // the gold of the keys: a grey name was lost on her shirt
     }
