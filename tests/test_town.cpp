@@ -659,7 +659,10 @@ void TestSmoothGround()
     {
         const float len = std::sqrt(v.normal[0] * v.normal[0] + v.normal[1] * v.normal[1] + v.normal[2] * v.normal[2]);
         bad += std::fabs(len - 1.0f) > 1.0e-3f ? 1 : 0;
-        at[key(v.position)].push_back({v.normal[0], v.normal[1], v.normal[2]});
+        if (v.params[0] == dl::scene::kMatGround) // the ground alone: the rocks and the houses have flat faces
+        {
+            at[key(v.position)].push_back({v.normal[0], v.normal[1], v.normal[2]});
+        }
     }
     CHECK(bad == 0);
     int places = 0, gentleSame = 0, gentle = 0, sharp = 0, sharpApart = 0;
