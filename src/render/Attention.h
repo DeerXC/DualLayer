@@ -1,7 +1,7 @@
 #pragma once
 
-// Attention.h - where the traveller's head turns, and what she does when still (docs/DESIGN.md 6.7, Motion in
-//               layers: after the lean, before the foot IK). Plain maths, tested without a window
+// Attention.h - where the traveller's head turns, and what she does when still (docs/DESIGN.md 6.7;
+//               ARCHITECTURE, Skinned characters: after the lean, before the foot IK). Plain maths, tested without a window
 //               (tests/test_attention.cpp).
 // HeadLook: the neck and head turn toward a point: the yaw and pitch that see it from the eyes (LookAngles), held to
 //           the head's reach, eased with a time constant so the head arrives softly; the eyes then finish the look

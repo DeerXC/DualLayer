@@ -1,7 +1,7 @@
 #pragma once
 
 // SkinClip.h - the clips that move a skinned character (tools/skin/keyed.py writes them, a .dla file): sampled between
-//              frames with slerp, looped, and blended by the speed of the body (docs/DESIGN.md 6.7, Motion in layers:
+//              frames with slerp, looped, and blended by the speed of the body (docs/DESIGN.md 6.7; ARCHITECTURE, Skinned characters:
 //              the base layer). Plain data and maths: no Direct3D, so it is tested without a window
 //              (tests/test_clip.cpp); app/Gpu turns the pose into the joint palette.
 // A clip holds, for every frame, the turn of each joint it drives (in the joint's own axes, as render/SkinModel's pose)
@@ -42,7 +42,7 @@ Quat Slerp(const Quat& a, const Quat& b, float t);
 
 struct SkinClip
 {
-    std::string name;            ///< "idle", "walk", "run", "sprint"
+    std::string name;            ///< "idle_l", "walk", "run", "stop_l": a loop, a gait or a move
     int frames = 0;              ///< frames of the loop (the last runs on into the first)
     float fps = 30.0f;
     float loopMetres = 0.0f;     ///< UNITS: metres the body moves in one loop; 0: not a gait (the idle)

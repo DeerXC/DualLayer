@@ -1,6 +1,6 @@
 #pragma once
 
-// FootIk.h - the feet set on the step or slope beneath them, after the clips (docs/DESIGN.md 6.7, Motion in layers:
+// FootIk.h - the feet set on the step or slope beneath them, after the clips (docs/DESIGN.md 6.7; ARCHITECTURE, Skinned characters:
 //            the first layer over the base). Plain maths: no Direct3D, tested without a window (tests/test_footik.cpp).
 // Why:     a clip is made on flat ground. On a stair one foot stands a step higher or lower than the body's feet (the
 //          point the body stands on, under its middle), so without a layer it sinks into the step or hangs over it.
@@ -107,7 +107,6 @@ public:
     /// model has no such legs (the IK then does nothing).
     bool Set(const SkinModel& model, const FootIkSettings& settings);
     bool Ready() const { return m_ready; }
-    void SetSettings(const FootIkSettings& settings) { m_s = settings; }
 
     /// Moves the legs of the pose `turns` (from PoseTurns; the hips' place row holds the clip's `rise`). The model
     /// stands with its feet at `feet` (world) turned by `yaw` round Y. `weight` 0 .. 1 (0: the turns are left as they
@@ -120,8 +119,6 @@ public:
     /// UNITS: metres: the lift of each foot (0 left, 1 right) and the drop of the hips (<= 0) after the last Apply.
     float Lift(int side) const { return m_lift[side]; }
     float HipsDrop() const { return m_drop; }
-    /// UNITS: metres the hips went down besides, so no leg was pulled straighter than lockKneeMin (step 2).
-    float ReachDrop() const { return m_reachDrop; }
 
 private:
     struct Leg

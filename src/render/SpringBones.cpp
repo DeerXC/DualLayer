@@ -236,7 +236,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     // k * kStepSeconds - startLeftover into the frame, and reads the body as it was then: one body for all the steps
     // of a 30 Hz frame would put the frame's whole motion into its first step. After the steps one more pass only
     // draws, with the body as it is now: each tail on its way to the next step, by the share of a step the time left
-    // over holds (none at dt 0: the game standing still, a map open). Drawn at the last step instead, a frame
+    // over holds (none at dt 0: the figure of --skin-test standing still). Drawn at the last step instead, a frame
     // between two steps (above 60 Hz) would tilt the bone under a tail standing still, then jump at the step
     const float startLeftover = m_leftover;
     m_leftover += dt;

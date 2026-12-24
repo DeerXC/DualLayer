@@ -1,7 +1,7 @@
 #pragma once
 
 // ClipStates.h - what the traveller shows each frame: the present node of the motion graph (render/MotionGraph.h), the
-//                frame of its clip, and the change from what was shown before (docs/DESIGN.md 6.7, Motion in layers).
+//                frame of its clip, and the change from what was shown before (docs/DESIGN.md 6.7; ARCHITECTURE, Skinned characters).
 //                Plain data and maths: no Direct3D, tested without a window (tests/test_clipstates.cpp).
 // Clocks:  a move's clip is shown at the frame that fits the body, which moves by its own rules (scene/Player.h):
 //          Travel  the frame whose travel is the metres moved since the move began (a start);

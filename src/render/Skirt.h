@@ -77,7 +77,7 @@ struct SkirtMesh
 /// it. False, with `error`, when there is no cage, spring, part or joint, or the part's vertices are not one run.
 bool BuildSkirt(const SkinModel& model, const char* springName, SkirtMesh& out, std::string& error);
 
-/// The springs called `springName` taken out of the model: the sections move their part instead.
+/// The springs called `springName` taken out of the model: the cage moves their part instead.
 void RemoveSprings(SkinModel& model, const char* springName);
 
 /// The skirt of one figure over time.

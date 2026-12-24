@@ -1,6 +1,6 @@
 #pragma once
 
-// CameraReach.h - she takes the camera from her back and brings it to her eye (docs/DESIGN.md 3.1; 6.7, Motion in layers: the
+// CameraReach.h - she takes the camera from her back and brings it to her eye (docs/DESIGN.md 3.1; 6.7; ARCHITECTURE, Skinned characters: the
 //                 last layer over the arms). Plain maths: no Direct3D, tested without a window (tests/test_reach.cpp).
 // Why:     the camera hangs on her back, and the viewfinder came up by itself while she stood still under it. The view
 //          leaves her back for her eye in a third of a second, so only the first part of the act is ever seen from

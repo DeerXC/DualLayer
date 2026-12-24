@@ -1,4 +1,4 @@
-// HandRoom.h - the arms give way so that the hands stay outside the skirt (docs/DESIGN.md 6.7, Motion in layers: after the
+// HandRoom.h - the arms give way so that the hands stay outside the skirt (docs/DESIGN.md 6.7; ARCHITECTURE, Skinned characters: after the
 //              skirt, which hangs by the legs alone).
 // Why:         the clips are keyed without the skirt, and the skirt moves by the legs of the moment. A hand cleared of it by
 //              keys in one motion was in it again in the next one, and in every fade between two.

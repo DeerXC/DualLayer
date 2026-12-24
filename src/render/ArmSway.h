@@ -1,6 +1,6 @@
 #pragma once
 
-// ArmSway.h - the arms have weight (docs/DESIGN.md 6.7, Motion in layers: on the pose, after ArmFollow). Plain maths: no
+// ArmSway.h - the arms have weight (docs/DESIGN.md 6.7; ARCHITECTURE, Skinned characters: on the pose, after ArmFollow). Plain maths: no
 //             Direct3D, tested without a window (tests/test_armsway.cpp).
 // Why:     a keyed arm knows nothing of what the body is thrown into. In the air it held one pose until the ground, at a
 //          landing and after a hard stop it hung as if the body had not moved.

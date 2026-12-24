@@ -1,6 +1,6 @@
 #pragma once
 
-// ArmFollow.h - the arms follow the body a little late (docs/DESIGN.md 6.7, Motion in layers: on the pose, after the lean).
+// ArmFollow.h - the arms follow the body a little late (docs/DESIGN.md 6.7; ARCHITECTURE, Skinned characters: on the pose, after the lean).
 //               Plain maths: no Direct3D, tested without a window (tests/test_armfollow.cpp).
 // Why:     in a keyed pose upper arm, forearm and hand reach their place in the same frame and stop there, and the arm moves as
 //          one stiff piece. In a body the elbow comes after the shoulder and the hand after the elbow, and each swings a

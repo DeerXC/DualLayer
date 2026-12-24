@@ -153,7 +153,7 @@ enum ToonSlot : std::size_t
     kToonSlots
 };
 
-/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (nine float4).
+/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (ten float4).
 struct ToonConstants
 {
     float shade[4]; ///< rgb: the shade colour (times the shade texture); a: the shading shift

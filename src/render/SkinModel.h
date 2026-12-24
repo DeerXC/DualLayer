@@ -111,7 +111,7 @@ struct SkinToon
     float outlineWidth = 0.0f;
     float outlineColour[3] = {0, 0, 0};
     float outlineLightingMix = 1.0f;
-    int renderQueueOffset = 0;       ///< -9 .. 9: among the blended materials, a lower one is drawn first
+    int renderQueueOffset = 0;       ///< -9 .. 9: VRoid's order among the blended materials; read, not used: the parts are drawn in the order of the file
     /// linear; empty: none. On the body the tights' mask (tools/skin/tights.py: R where the tights are, G their thinning
     /// by stretch); on the face its drawn shade (tools/skin/faceshade.py: R the light's turn round the head, in shares of
     /// 180 degrees, at which a texel falls into the shade). docs/DESIGN.md 6.7
@@ -232,7 +232,7 @@ struct SkinModel
 };
 
 /// The .dls file at `path` into `out`. False, with `error` saying why, when it cannot be read, is not a skin file of
-/// version 4, has more than kMaxJoints joints, a joint before its parent, a part, index, move, spring joint or collider
+/// version 5, has more than kMaxJoints joints, a joint before its parent, a part, index, move, spring joint or collider
 /// out of range, a spring that is not a chain of parent and child, or bytes left over; `out` is then unchanged.
 bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error);
 
@@ -279,7 +279,7 @@ bool JointPlace(const SkinModel& model, const std::vector<Affine>& skin, int joi
 /// vertex weighted all to the head, so the sphere turns with the head. False, `out` unchanged, without a face.
 bool FaceCentre(const SkinFace& face, const std::vector<Affine>& skin, float out[3]);
 
-/// Where vertex `v` goes under the skinning matrices (the vertex shader's sum, on the CPU, for the tests).
+/// Where vertex `v` goes under the skinning matrices (the vertex shader's sum, on the CPU).
 void SkinPoint(const SkinnedVertex& v, const std::vector<Affine>& skin, float out[3]);
 
 } // namespace dl

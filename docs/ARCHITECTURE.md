@@ -532,7 +532,7 @@ VRoid's hair joints hit at 0.1 to 1 cm while their strands lie 1 to 3 cm round t
 The chains are swung parents first, each against the pose as the chains before it left it, so a chain hanging from another's joint follows its swing.
 A joint of the hair stays within `[motion] hair_swing` of its rest, a cone as VRM's extension VRMC_springBone_limit has it: without it a fall gathered the locks to a knot or laid them over the face.
 The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the rest carried on: the inertia is a step's motion less the drag, so steps of another length would swing them otherwise (at 240 Hz a skirt settled twice as fast as at 60).
-A frame is held to 1/30 s, and a frame of 0 s (a map open) takes no step.
+A frame is held to 1/30 s, and a frame of 0 s takes no step.
 A jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
 
 ### The skirt
@@ -564,7 +564,7 @@ The angle to the target is found from the look-at's offset in the head, in the h
 Each eye turns by the spec's range maps: the angle held to the map's input range and scaled to its output, by the inner map toward the nose and the outer map away from it, round the model's axes as they are in the eye at rest (`TurnInModelSpace`), after the springs and before `SkinMatrices`.
 The look-at sets the eye's turn in place of the clip's, as VRM does; past 90 degrees to the side the turn fades, gone at 120, so the eyes come back ahead for a target behind the head instead of flipping from one side to the other.
 The figure of `--skin-test` looks at the camera; its eyes turn only when it has `leftEye` and `rightEye` joints, as a cooked character given by `--skin-file` has and the committed test figure has not.
-The traveller has no target yet.
+The traveller looks at what `render/Attention.h` is given: the thing in reach, or the aim of an idle glance.
 
 ### The props
 
@@ -764,7 +764,7 @@ The drawn heading turns toward the keys as `1 - exp(-22 dt)` of the error, cappe
 ### The test figure
 
 `tools/skin/figure.py` writes and cooks a small test figure (`data/test/figure.dls`), which `--skin-test` stands in the town; `--skin-file` puts a cooked character in its place ([Build](BUILD.md), Build and run).
-`tools/skin/tests` (the cook, the rig and the keyed motion), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_motiongraph.cpp`, `test_footik.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp`, `test_prop.cpp` and `test_cloth.cpp` check the maths.
+`tools/skin/tests` (the cook, the rig and the keyed motion), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_motiongraph.cpp`, `test_footik.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp`, `test_prop.cpp` and `test_skirt.cpp` check the maths.
 Without the flag `tools/same.py frame` proves the town unchanged.
 
 ### The traveller
