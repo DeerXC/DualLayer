@@ -1,0 +1,21 @@
+# The ways of the played runs (tests/play_*.txt), printed by build/tests/test_route.exe from the map as it is into build/check/: read by
+# tools/check.ps1 and tools/playthrough.py. A row is three columns split by tabs:
+#   file    what `walk build/check/FILE` of a script names
+#   moment  the moment whose floors the solver walks
+#   ends    the feet at the start and at the end: x y z x y z, metres
+# the opening (tests/play_opening.txt)
+way_pier.txt	evening	9 1.2 -32.5 7 1 -26.5
+way_market.txt	evening	7 1.2 -26.5 13 8.4 -8.5
+way_house.txt	evening	13 8.5 -8.5 5 34.8 8.5
+way_foot.txt	night	15 8.5 -8.5 24.5 8.4 -7
+way_long.txt	night	22 8.5 -7 -8 7.4 -10
+way_door.txt	night	-10 28 19 5 39 14
+# the aerial (tests/play_aerial.txt)
+way_church.txt	night	-2.14 58.4 11.34 -36.95 24.6 2.85
+way_shelter.txt	night	-36.95 24.6 2.85 -42.7 24.42 7.4
+way_radio.txt	night	-42.7 24.42 7.4 3.7 5.0 -17.7
+way_quay.txt	night	3.5 5.0 -18.0 5.2 1.0 -26.9
+way_back.txt	night	4.3 1.0 -23.5 3.7 5.0 -17.7
+# the sea watch (tests/play_sea_watch.txt) and the ending (tests/play_ending.txt)
+way_hall.txt	night	-2.14 58.4 11.34 15 17.3 5.6
+way_lighthouse.txt	night	5 39 14 -3.2 58.4 10.7

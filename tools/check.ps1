@@ -478,9 +478,12 @@ else
     $threadOut = Join-Path $playDir "play_aerial_out.txt"
     # her walks, along the ways of the map as it is now (the logic tests of step 2 left the program)
     $routeExe = Join-Path $root "build\tests\test_route.exe"
-    $ways = @{ "way_church.txt" = "-2.14 58.4 11.34 -36.95 24.6 2.85"; "way_shelter.txt" = "-36.95 24.6 2.85 -42.7 24.42 7.4"
-        "way_radio.txt" = "-42.7 24.42 7.4 3.7 5.0 -17.7"; "way_quay.txt" = "3.5 5.0 -18.0 5.2 1.0 -26.9"; "way_back.txt" = "4.3 1.0 -23.5 3.7 5.0 -17.7" }
-    foreach ($way in $ways.Keys) { & $routeExe night $ways[$way].Split(" ") | Set-Content (Join-Path $playDir $way) -Encoding ascii }
+    # the ways of all the played runs (tests/ways.tsv)
+    foreach ($row in Get-Content (Join-Path $root "tests\ways.tsv") | Where-Object { $_ -and -not $_.StartsWith("#") })
+    {
+        $name, $moment, $ends = $row.Split("`t")
+        & $routeExe $moment $ends.Split(" ") | Set-Content (Join-Path $playDir $name) -Encoding ascii
+    }
     Remove-Item $logPath, $threadSave, $threadOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689", "--save", "`"$threadSave`"", "--play", "`"$(Join-Path $root 'tests\play_aerial.txt')`"", "`"$threadOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
@@ -490,7 +493,7 @@ else
     $missing = @()
     foreach ($word in "aerial", "names_copied") { if ($threadDay -notmatch "(?m)^flags = .*\b$word\b") { $missing += $word } }
     foreach ($word in "shelter_radio", "radio_noise", "aerial_bent", "bunting_tied", "aerial_askew", "kochi_noise") { if ($threadDay -notmatch "(?m)^facts = .*\b$word\b") { $missing += $word } }
-    if ([regex]::Matches($threadLog, "walked there in").Count -ne $ways.Count) { $missing += "a walk to its end" }
+    if ([regex]::Matches($threadLog, "walked there in").Count -ne 5) { $missing += "a walk to its end" }
     if ([regex]::Matches($threadLog, "the aerial stands: the night is shown").Count -ne 1) { $missing += "the view of the mended aerial, once" }
     if ($threadLog -notmatch "log paper clear: read") { $missing += "the clear log paper" }
     # the photos (DESIGN 12.1): drawn at the start, and again in the night after the line was tied elsewhere at noon
@@ -503,7 +506,6 @@ else
     # The sea watch from that save (tests/play_sea_watch.txt): the hall, Suzu, the photo that asks her, the church
     $seaSave = Join-Path $playDir "play_sea_watch_save.txt"
     $seaOut = Join-Path $playDir "play_sea_watch_out.txt"
-    & $routeExe night -2.14 58.4 11.34 15 17.3 5.6 | Set-Content (Join-Path $playDir "way_hall.txt") -Encoding ascii
     Remove-Item $logPath, $seaOut -ErrorAction SilentlyContinue
     [IO.File]::WriteAllText($seaSave, $threadDay)
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_sea_watch.txt')`"", "`"$seaOut`"" -WorkingDirectory $root -PassThru
@@ -558,7 +560,6 @@ else
     # The finale and the ending from that save (tests/play_ending.txt): the studio's door, the scenes, the calm on foot, the last photo
     $endingOut = Join-Path $playDir "play_ending_out.txt"
     $lastPhoto = Join-Path $playDir "last_photo.png"
-    & $routeExe "night" "5" "39" "14" "-3.2" "58.4" "10.7" | Set-Content (Join-Path $playDir "way_lighthouse.txt") -Encoding ascii
     Remove-Item $logPath, $endingOut, $lastPhoto -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_ending.txt')`"", "`"$endingOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
@@ -583,9 +584,6 @@ else
     # their order, the hand-over to the gallery, the pause, the title again and two chapters.
     $openingOut = Join-Path $playDir "play_opening_out.txt"
     $openingSave = Join-Path $playDir "opening_save.txt"
-    $ways = @{ "way_pier.txt" = "evening 9 1.2 -32.5 7 1 -26.5"; "way_market.txt" = "evening 7 1.2 -26.5 13 8.4 -8.5"; "way_house.txt" = "evening 13 8.5 -8.5 5 34.8 8.5"
-        "way_foot.txt" = "night 15 8.5 -8.5 24.5 8.4 -7"; "way_long.txt" = "night 22 8.5 -7 -8 7.4 -10"; "way_door.txt" = "night -10 28 19 5 39 14" }
-    foreach ($way in $ways.Keys) { & $routeExe $ways[$way].Split(" ") | Set-Content (Join-Path $playDir $way) -Encoding ascii }
     Remove-Item $logPath, $openingOut, $openingSave -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $exe -ArgumentList "--title", "--save", "`"$openingSave`"", "--play", "`"$(Join-Path $root 'tests\play_opening.txt')`"", "`"$openingOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle

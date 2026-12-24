@@ -479,6 +479,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Suzu's bag on a form of the market hall in the storm night, with the letters, her school clothes and her shoes (2026-12-24, DESIGN 8.9, `spec.py` SUZU_BAG).
 - The stage of the festival on the quay, its back to the houses: whole before the storm, broken in both storm nights (2026-12-24, DESIGN 8.9, `island/parts/stage.py`, `spec.py` STAGE).
 - Suzu stands on the stage in the evening and E1 looks up at her from the quay's edge; the played sea watch reads the letters in the hall (2026-12-24, DESIGN 8.9, `tests/play_sea_watch.txt`).
+- `tools/playthrough.py` plays the whole game in one run on a save of its own; the ways of the played runs are one table (2026-12-24, BUILD, `tests/ways.tsv`).
 
 ## m1-models (done, 2026-11-17)
 
