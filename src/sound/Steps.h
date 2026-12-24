@@ -1,7 +1,5 @@
-// Steps.h - the footsteps (docs/DESIGN.md 10.8): when a foot comes down, from the phase of the gait that is shown, and
-// on what, from the town file. sound/Sound.h plays the step.
-// Moments: the gaits' cycle is 0 at the left foot's strike and 0.5 at the right's (render/SkinClip.h), so a step is heard
-//          as the phase passes one of the two: the ear and the picture cannot come apart, whatever the pace.
+// Steps.h - the footsteps (docs/DESIGN.md 10.8): which of the recorded steps a foot takes, how loud, and on what ground, from
+// the town file. When a foot comes down is read from the pose shown (render/Footfalls.h); sound/Sound.h plays the step.
 // Files:   the WAV of a step holds kStepsInFile steps in slots of one length (tools/sound/recipes.py); a foot takes
 //          another one than the foot before, at a pitch a little apart, so that no two steps in a row are the same.
 // Plain C++, no Windows: tested without a window or a sound device (tests/test_sound.cpp).
@@ -22,23 +20,19 @@ namespace dl::sound
 
 inline constexpr int kStepsInFile = 8;
 
-/// Tells the feet's strikes from the frames.
-class Footfalls
+/// Which step of its file each footfall takes. The falls themselves come from the pose shown (render/Footfalls.h).
+class StepPick
 {
   public:
-    /// One frame: the gait's phase (0 .. 1), the speed on the ground in m/s, whether the body stands on something.
-    /// True when a foot came down in it.
-    bool Take(float phase, float speed, bool grounded, float seconds)
+    /// The feet of this frame, whether each came down in it. True when a step is to be heard: one for a landing on both
+    /// feet, and none for a fall that was heard already, as the pose stands still while the game does.
+    bool Take(bool left, bool right)
     {
-        const float moved = phase - m_phase + (phase < m_phase ? 1.0f : 0.0f);
-        // a phase that jumps is a move handing its foot to the gait (ClipGait::SetCycle), not a leg swung through
-        const bool struck = grounded && speed > kLeastSpeed && moved < kMostPhase &&
-                            std::floor(2.0f * m_phase) != std::floor(2.0f * (m_phase + moved));
-        const bool landed = grounded && m_air > kLeastAir;
-        m_phase = phase;
-        m_air = grounded ? 0.0f : m_air + seconds;
-        m_count += struck || landed ? 1u : 0u;
-        return struck || landed;
+        const bool now = left || right;
+        const bool heard = now && !m_down;
+        m_down = now;
+        m_count += heard ? 1u : 0u;
+        return heard;
     }
 
     /// Which step of the file the last foot takes: 3 on each time, which visits all 8 before it repeats.
@@ -54,19 +48,14 @@ class Footfalls
     }
 
   private:
-    static constexpr float kLeastSpeed = 0.3f; ///< UNITS: m/s: slower, the feet only settle
-    static constexpr float kMostPhase = 0.25f; ///< a frame of a sprint moves the phase by under 0.1
-    static constexpr float kLeastAir = 0.2f;   ///< UNITS: seconds: a fall from a step is not heard as a landing
-
-    float m_phase = 0.0f;
-    float m_air = 0.0f; ///< UNITS: seconds since the feet left the ground
+    bool m_down = false; ///< a foot came down in the frame before
     unsigned m_count = 0;
 };
 
-/// How loud a step is at `speed` m/s: a walk softly, a sprint in full.
-inline float StepGain(float speed)
+/// How loud a step is at `speed` m/s: a walk softly, a sprint in full; `both` feet at once, a landing, not softly.
+inline float StepGain(float speed, bool both = false)
 {
-    return std::clamp(0.35f + 0.12f * speed, 0.35f, 1.0f);
+    return std::clamp(0.35f + 0.12f * speed, both ? 0.8f : 0.35f, 1.0f);
 }
 
 /// Whether (x, z) lies inside the polygon `v[0 .. count)` seen from above (a line to the east crosses its edges an odd

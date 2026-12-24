@@ -19,8 +19,8 @@
 //   6. the list: its rows checked (faults refused with the line); the real file: one ambience loop for each moment,
 //      every sound the table of beats plays in it as once or point (Play starts those), every file named in it read
 //   7. a sound that plays by itself: once after its seconds, or again and again within its span, and not after its moment
-//   8. the feet: a strike as the phase passes 0 and 0.5, none standing or when the phase jumps, one at a landing; the
-//      eight steps of a file each taken once before one comes again
+//   8. the feet: a fall heard once however long its frame lasts, a landing on both feet as one step; the eight steps of a
+//      file each taken once before one comes again
 //   9. the ground: a polygon of wood under the feet, the map of the ground elsewhere, stone wet in the rain
 //  10. the coast: found between land and water, quay and rock apart; the roof's gain and filter
 // Returns 1 when a check fails.
@@ -428,30 +428,22 @@ void TestTimer()
 
 void TestFeet()
 {
-    dl::sound::Footfalls feet;
+    dl::sound::StepPick feet;
     std::set<int> slots;
-    int steps = 0;
-    float phase = 0.02f;
-    CHECK(!feet.Take(phase, 1.4f, true, 0.016f));
-    for (int i = 0; i < 480; ++i) // four cycles of 120 frames: eight strikes
+    CHECK(!feet.Take(false, false));
+    for (int i = 0; i < 8; ++i)
     {
-        phase += 1.0f / 120.0f;
-        phase -= phase >= 1.0f ? 1.0f : 0.0f;
-        if (feet.Take(phase, 1.4f, true, 0.016f))
-        {
-            ++steps;
-            slots.insert(feet.Slot());
-            const bool left = phase < 0.02f;
-            const bool right = phase >= 0.5f && phase < 0.52f;
-            CHECK(left || right);
-            CHECK(feet.Pitch() >= 0.95f && feet.Pitch() <= 1.051f);
-        }
+        CHECK(feet.Take(i % 2 == 0, i % 2 == 1));
+        CHECK(!feet.Take(i % 2 == 0, i % 2 == 1)); // the same fall seen again
+        CHECK(!feet.Take(false, false));
+        CHECK(feet.Pitch() >= 0.95f && feet.Pitch() <= 1.051f);
+        slots.insert(feet.Slot());
     }
-    CHECK(steps == 8 && slots.size() == 8);
-    CHECK(!feet.Take(0.45f, 1.4f, true, 0.016f) && !feet.Take(0.8f, 1.4f, true, 0.016f)); // the phase jumped
-    CHECK(!feet.Take(0.95f, 0.0f, true, 0.016f) && !feet.Take(0.05f, 0.0f, true, 0.016f)); // standing
-    CHECK(!feet.Take(0.05f, 1.4f, false, 0.3f) && feet.Take(0.05f, 0.0f, true, 0.016f));   // a landing
+    CHECK(slots.size() == 8);
+    const int before = feet.Slot();
+    CHECK(feet.Take(true, true) && feet.Slot() == (before + 3) % 8); // a landing on both feet is one step
     CHECK(dl::sound::StepGain(0.5f) < dl::sound::StepGain(4.0f) && Near(dl::sound::StepGain(50.0f), 1.0f));
+    CHECK(dl::sound::StepGain(0.0f, true) > dl::sound::StepGain(1.0f));
 }
 
 void TestGround()

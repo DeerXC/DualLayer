@@ -1,6 +1,6 @@
 // TownSessionSound.cpp - TownSession (app/TownSession.h), the sound of the running game (docs/DESIGN.md 10.8): the
 // ambience follows the moment and is duller under a roof, the point sounds follow her distance to their things
-// (data/sources.tsv), the sea her distance to the coast, the footsteps the gait and the ground, and what happens in the
+// (data/sources.tsv), the sea her distance to the coast, the footsteps her feet and the ground, and what happens in the
 // frame plays its sound once. A sound without a file is silent unless [sound] test_tones asks for its tone. A played run mixes
 // at volume 0, so a check at night is not heard. Without a sound device the game goes on.
 #include "app/TownSession.h"
@@ -108,12 +108,13 @@ void TownSession::PlaySounds(float seconds)
     m_sound.SetRoofed(!InMenu() && m_moments.FloorAt(feet.x, feet.z, feet.y + kRoofTo, feet.y + kRoofFrom, shown.state, roof));
     m_sound.SetDistance("quay_sea", InMenu() ? sea.outer : m_sound.Coast().Quay(ears), sea.inner, sea.outer);
     m_sound.SetDistance("rock_sea", InMenu() ? sea.outer : m_sound.Coast().Rock(ears), sea.inner, sea.outer);
-    if (!InMenu() && !m_book.IsOpen() && m_gpu.playerGait.Ready() &&
-        m_sound.Feet().Take(m_gpu.playerGait.Cycle(), m_player.WalkSpeedNow(), m_player.Grounded(), seconds))
+    const bool left = m_gpu.playerSteps.Fell(0); // of the frame before: this one's pose is not made yet
+    const bool right = m_gpu.playerSteps.Fell(1);
+    if (!InMenu() && !m_book.IsOpen() && m_sound.Feet().Take(left, right))
     {
         const bool rain = shown == scene::SceneryOf(day::Moment::Night);
         m_sound.Step(sound::StepOn(m_town, feet, shown.state, rain, m_sound.Roofed()), m_sound.Feet().Slot(),
-                     sound::StepGain(m_player.WalkSpeedNow()), m_sound.Feet().Pitch());
+                     sound::StepGain(m_player.WalkSpeedNow(), left && right), m_sound.Feet().Pitch());
     }
     int open = 0; // the doors and gates that stand open: one more is heard, whatever opened it
     for (const town::ThingDef& thing : m_town.things)

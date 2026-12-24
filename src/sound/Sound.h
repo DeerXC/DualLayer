@@ -95,9 +95,9 @@ class Sound
     void SetRoofed(bool roofed) { m_roofed = roofed; }
     bool Roofed() const { return m_roofed; }
 
-    /// What the game's session asks of the town for the sounds: the coast, and the strikes of the feet.
+    /// What the game's session asks for the sounds: the coast, and which step a foot takes.
     Shore& Coast() { return m_coast; }
-    Footfalls& Feet() { return m_feet; }
+    StepPick& Feet() { return m_feet; }
 
     /// `seconds` of the game: the crossfade moved on (`fadeSeconds` all the way) and the gain of every voice set
     /// (VoiceGain: a loop, a point and a sound played once by their moment, a point also by its distance).
@@ -148,7 +148,7 @@ class Sound
     bool m_roofed = false;
     float m_roof = 0.0f;         ///< 0 in the open .. 1 under a roof, on its way to m_roofed
     Shore m_coast;
-    Footfalls m_feet;
+    StepPick m_feet;
     std::string m_ground;        ///< the footsteps heard last
 };
 
