@@ -2093,6 +2093,15 @@ void TestRainWet()
     }
     CHECK(rising && RainSheenLimit(RAIN_SHEEN_KNEE, 1.0f) == RAIN_SHEEN_KNEE && RainSheenLimit(0.45f, 0.0f) == 0.45f &&
           RainSheenLimit(0.45f, 1.0f) < RAIN_SHEEN_KNEE + RAIN_SHEEN_OVER);
+    // the grain of the wet stone keeps the light of a lamp's streak as it fades with the footprint of a pixel: the average that is
+    // left where it is gone is that of the grain in full
+    double grain = 0.0;
+    for (int i = 0; i < 90000; ++i)
+    {
+        grain += RainFilmGrain(0.0137f * static_cast<float>(i % 300), 0.0137f * static_cast<float>(i / 300), 0.0f);
+    }
+    CHECK(Near(static_cast<float>(grain / 90000.0), RAIN_GRAIN_MEAN, 0.02f) &&
+          Near(RainFilmGrain(1.23f, 4.56f, 0.1f), RAIN_GRAIN_MEAN, 1.0e-6f));
     // ---- the sky under cloud
     CHECK(Near3(RainOvercast(sky, 0.0f), sky, 0.0f));
     const float3 night(0.10f, 0.14f, 0.30f);

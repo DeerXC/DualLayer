@@ -291,11 +291,20 @@ float WetSpread(float metres, float beyond, float tanUp)
     return WET_STREAK * beyond / ((metres + beyond) * 2.0f * tanUp);
 }
 
-// What the grain of the stone leaves of a lamp's streak at (x, z), 0.1 .. 1: the film dips between the grains, a hand wide and less.
-float RainFilmGrain(float x, float z)
+#define RAIN_GRAIN_COARSE 14.0f // the grain of the stone in the film: cells to a metre, a hand wide ...
+#define RAIN_GRAIN_FINE 33.0f   // ... and a finger or two
+#define RAIN_GRAIN_MEAN 0.447f  // what the grain leaves on average (test_style adds it up)
+
+// What the grain of the stone leaves of a lamp's streak at (x, z), 0.1 .. 1: the film dips between the grains. A size of grain fades to its
+// average before its spots, half a cell across, are smaller than a pixel of `footprint` metres of the ground (WetDetail): finer ones are
+// dots of one pixel, and the streak that moves over the ground with the walker sparkles.
+float RainFilmGrain(float x, float z, float footprint)
 {
-    const float n = 0.5f * (CloudNoise(x * 14.0f, z * 14.0f) + CloudNoise(x * 33.0f + 4.7f, z * 33.0f - 8.3f));
-    return lerp(0.1f, 1.0f, smoothstep(0.40f, 0.70f, n));
+    const float coarse = WetDetail(footprint, 0.5f / RAIN_GRAIN_COARSE);
+    const float fine = WetDetail(footprint, 0.5f / RAIN_GRAIN_FINE);
+    const float n = 0.5f * (lerp(0.5f, WetNoise(x * RAIN_GRAIN_COARSE, z * RAIN_GRAIN_COARSE), coarse) +
+                            lerp(0.5f, WetNoise(x * RAIN_GRAIN_FINE + 4.7f, z * RAIN_GRAIN_FINE - 8.3f), fine));
+    return lerp(RAIN_GRAIN_MEAN, lerp(0.1f, 1.0f, smoothstep(0.40f, 0.70f, n)), coarse);
 }
 
 // The image of a lamp `light` on the film, its brightness bent toward RAIN_FILM_MOST, its hue kept: under a lamp the image without a limit
