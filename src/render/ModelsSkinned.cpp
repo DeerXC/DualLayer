@@ -25,7 +25,8 @@ namespace
 /// cbuffer Joints (shaders/character_pass.hlsli): three rows a joint, each a row of the skinning matrix written for
 /// column vectors (row_major float3x4), so a joint is the TRANSPOSE of the row-vector Affine, its last column
 /// dropped.
-/// After the palette one uint4: the run of vertices a cloth moves (first, count, 0, 0).
+/// After the palette a uint4, the run of vertices a cloth moves (first, count, 0, 0), and a float4, its span (the hem and
+/// the top at rest, 0, 0).
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
 constexpr UINT kJointBufferBytes = kPaletteBytes + 32;
@@ -359,11 +360,142 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
     context->OMSetDepthStencilState(m_depthState.Get(), 0);
 }
 
+// The face and the cloth as last set, once, before the first pass that draws the model.
+void Models::UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model)
+{
+    if (model.movesChanged)
+    {
+        D3D11_MAPPED_SUBRESOURCE moves{};
+        if (SUCCEEDED(context->Map(model.moves.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &moves)))
+        {
+            std::memcpy(moves.pData, model.pendingMoves.data(), model.pendingMoves.size() * sizeof(float));
+            context->Unmap(model.moves.Get(), 0);
+            model.movesChanged = false;
+        }
+    }
+    ID3D11ShaderResourceView* movesView = model.movesView.Get();
+    context->VSSetShaderResources(13, 1, &movesView);
+    // a model without a cloth binds nothing, and its run of 0 reads none
+    if (model.clothChanged)
+    {
+        D3D11_MAPPED_SUBRESOURCE cloth{};
+        if (SUCCEEDED(context->Map(model.cloth.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &cloth)))
+        {
+            std::memcpy(cloth.pData, model.pendingCloth.data(), model.pendingCloth.size() * sizeof(float));
+            context->Unmap(model.cloth.Get(), 0);
+            model.clothChanged = false;
+        }
+    }
+    ID3D11ShaderResourceView* clothView = model.clothView.Get();
+    context->VSSetShaderResources(15, 1, &clothView);
+}
+
+// The pose into cbuffer Joints. False when it cannot be written.
+bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model)
+{
+    D3D11_MAPPED_SUBRESOURCE map{};
+    if (FAILED(context->Map(m_jointBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
+    {
+        return false;
+    }
+    // only the joints of the model are written; the rest of the discarded buffer is never read (the reader checked
+    // that every vertex names a joint of its model)
+    float* rows = static_cast<float*>(map.pData);
+    for (const Affine& joint : model.skin)
+    {
+        for (std::size_t r = 0; r < kJointRows; ++r)
+        {
+            *rows++ = joint.m[0][r];
+            *rows++ = joint.m[1][r];
+            *rows++ = joint.m[2][r];
+            *rows++ = joint.m[3][r];
+        }
+    }
+    std::uint32_t* run = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(map.pData) + kPaletteBytes);
+    run[0] = model.clothFirst;
+    run[1] = model.clothView ? model.clothCount : 0u;
+    run[2] = 0u;
+    run[3] = 0u;
+    float* span = reinterpret_cast<float*>(run + 4);
+    span[0] = model.clothSpan[0];
+    span[1] = model.clothSpan[1];
+    span[2] = 0.0f;
+    span[3] = 0.0f;
+    context->Unmap(m_jointBuffer.Get(), 0);
+    return true;
+}
+
+// The face in the world, for the light on it; a model without a face keeps the default.
+FaceFrame Models::FaceFrameOf(const GpuSkinned& model, const XMMATRIX& world)
+{
+    // the centre of the face's sphere: where the head has taken it (model space), then into the world
+    FaceFrame face;
+    float posed[3];
+    if (FaceCentre(model.face, model.skin, posed))
+    {
+        XMStoreFloat3(&face.centre, XMVector3TransformCoord(XMVectorSet(posed[0], posed[1], posed[2], 1.0f), world));
+        // the head's turn from its rest (rows: where x, y and z of the model at rest went), then the model's
+        const Affine& head = model.skin[static_cast<std::size_t>(model.face.joint)];
+        const auto turned = [&](int row)
+        { return XMVector3Normalize(XMVector3TransformNormal(XMVectorSet(head.m[row][0], head.m[row][1], head.m[row][2], 0.0f), world)); };
+        XMStoreFloat3(&face.side, turned(0));
+        XMStoreFloat3(&face.ahead, turned(2));
+    }
+    return face;
+}
+
+void Models::DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, bool shadow,
+                             float outlinePerMetre, int& counter)
+{
+    for (const SkinPart& part : model.parts)
+    {
+        const std::size_t material = static_cast<std::size_t>(part.material);
+        if (model.Hides(part) || m_materials[material].material.alphaMode == AlphaMode::Blend)
+        {
+            continue; // after the opaque parts (DrawBlendedParts); the eyes and the brows cast no shadow of their own
+        }
+        if (!BindMaterial(context, material, shadow, face) ||
+            (!shadow && m_materials[material].toon && !BindToon(context, material, outlinePerMetre)))
+        {
+            break;
+        }
+        context->DrawIndexed(part.indexCount, part.firstIndex, 0);
+        ++counter;
+    }
+}
+
+// The outline: the parts that DrawsOutline names drawn again by VSOutline, pushed out along their normals, with the front
+// faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
+void Models::DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, float outlinePerMetre,
+                         int& counter)
+{
+    context->VSSetShader(m_shaders.outlineVS.Get(), nullptr, 0);
+    for (const SkinPart& part : model.parts)
+    {
+        const std::size_t material = static_cast<std::size_t>(part.material);
+        const GpuMaterial& gpu = m_materials[material];
+        if (model.Hides(part) || !gpu.toon || !DrawsOutline(gpu.toonValues, gpu.material.shading))
+        {
+            continue;
+        }
+        if (!BindMaterial(context, material, false, face) || !BindToon(context, material, outlinePerMetre))
+        {
+            break;
+        }
+        context->RSSetState(m_backFaceState.Get());
+        context->PSSetShader(m_shaders.outlinePS.Get(), nullptr, 0);
+        ID3D11ShaderResourceView* widthMask = gpu.toonTextures[kToonOutlineWidth];
+        context->VSSetShaderResources(12, 1, &widthMask);
+        context->DrawIndexed(part.indexCount, part.firstIndex, 0);
+        ++counter;
+    }
+    context->VSSetShader(m_shaders.skinnedVS.Get(), nullptr, 0);
+}
+
 // Every skinned model of this moment: its palette into cbuffer Joints and its world matrix into cbuffer Object once,
 // then one draw a part with the part's material (BindMaterial: the same state as the material models, so a skinned
-// cutout part casts the shadow of its cut too; an MToon part also its cbuffer Toon). In the picture the outline
-// follows: the parts that DrawsOutline names drawn again by VSOutline, pushed out along their normals, with the front
-// faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
+// cutout part casts the shadow of its cut too; an MToon part also its cbuffer Toon). In the picture the blended parts and
+// the outline follow.
 void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter)
 {
     if (m_skinnedModels.empty() || !m_shaders.skinnedVS || !m_shaders.skinnedLayout)
@@ -397,61 +529,11 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             continue;
         }
-        // the face as last set, once, before the first pass that draws the model
-        if (model.movesChanged)
-        {
-            D3D11_MAPPED_SUBRESOURCE moves{};
-            if (SUCCEEDED(context->Map(model.moves.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &moves)))
-            {
-                std::memcpy(moves.pData, model.pendingMoves.data(), model.pendingMoves.size() * sizeof(float));
-                context->Unmap(model.moves.Get(), 0);
-                model.movesChanged = false;
-            }
-        }
-        ID3D11ShaderResourceView* movesView = model.movesView.Get();
-        context->VSSetShaderResources(13, 1, &movesView);
-        // the cloth as last set, the same way; a model without one binds nothing, and its run of 0 reads none
-        if (model.clothChanged)
-        {
-            D3D11_MAPPED_SUBRESOURCE cloth{};
-            if (SUCCEEDED(context->Map(model.cloth.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &cloth)))
-            {
-                std::memcpy(cloth.pData, model.pendingCloth.data(), model.pendingCloth.size() * sizeof(float));
-                context->Unmap(model.cloth.Get(), 0);
-                model.clothChanged = false;
-            }
-        }
-        ID3D11ShaderResourceView* clothView = model.clothView.Get();
-        context->VSSetShaderResources(15, 1, &clothView);
-        D3D11_MAPPED_SUBRESOURCE map{};
-        if (FAILED(context->Map(m_jointBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
+        UploadPendingMoves(context, model);
+        if (!WritePalette(context, model))
         {
             continue;
         }
-        // only the joints of the model are written; the rest of the discarded buffer is never read (the reader checked
-        // that every vertex names a joint of its model)
-        float* rows = static_cast<float*>(map.pData);
-        for (const Affine& joint : model.skin)
-        {
-            for (std::size_t r = 0; r < kJointRows; ++r)
-            {
-                *rows++ = joint.m[0][r];
-                *rows++ = joint.m[1][r];
-                *rows++ = joint.m[2][r];
-                *rows++ = joint.m[3][r];
-            }
-        }
-        std::uint32_t* run = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(map.pData) + kPaletteBytes);
-        run[0] = model.clothFirst;
-        run[1] = model.clothView ? model.clothCount : 0u;
-        run[2] = 0u;
-        run[3] = 0u;
-        float* span = reinterpret_cast<float*>(run + 4);
-        span[0] = model.clothSpan[0];
-        span[1] = model.clothSpan[1];
-        span[2] = 0.0f;
-        span[3] = 0.0f;
-        context->Unmap(m_jointBuffer.Get(), 0);
         const XMMATRIX world =
             XMMatrixRotationY(model.yaw) * XMMatrixTranslation(model.position.x, model.position.y, model.position.z);
         // the colour is the texture's (times the factor), not the city's (a = 0), a little shine and no glow: as the
@@ -460,68 +542,21 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             continue;
         }
-        // the centre of the face's sphere: where the head has taken it (model space), then into the world
-        FaceFrame face;
-        float posed[3];
-        if (FaceCentre(model.face, model.skin, posed))
-        {
-            XMStoreFloat3(&face.centre, XMVector3TransformCoord(XMVectorSet(posed[0], posed[1], posed[2], 1.0f), world));
-            // the head's turn from its rest (rows: where x, y and z of the model at rest went), then the model's
-            const Affine& head = model.skin[static_cast<std::size_t>(model.face.joint)];
-            const auto turned = [&](int row)
-            { return XMVector3Normalize(XMVector3TransformNormal(XMVectorSet(head.m[row][0], head.m[row][1], head.m[row][2], 0.0f), world)); };
-            XMStoreFloat3(&face.side, turned(0));
-            XMStoreFloat3(&face.ahead, turned(2));
-        }
+        const FaceFrame face = FaceFrameOf(model, world);
         ID3D11Buffer* vertexBuffer = model.vertexBuffer.Get();
         const UINT stride = sizeof(SkinnedVertex);
         const UINT offset = 0;
         context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
         context->IASetIndexBuffer(model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
-        for (const SkinPart& part : model.parts)
-        {
-            const std::size_t material = static_cast<std::size_t>(part.material);
-            if (model.Hides(part) || m_materials[material].material.alphaMode == AlphaMode::Blend)
-            {
-                continue; // after the opaque parts (DrawBlendedParts); the eyes and the brows cast no shadow of their own
-            }
-            if (!BindMaterial(context, material, shadow, face) ||
-                (!shadow && m_materials[material].toon && !BindToon(context, material, outlinePerMetre)))
-            {
-                break;
-            }
-            context->DrawIndexed(part.indexCount, part.firstIndex, 0);
-            ++counter;
-        }
+        DrawOpaqueParts(context, model, face, shadow, outlinePerMetre, counter);
         if (!shadow)
         {
             DrawBlendedParts(context, model, face, outlinePerMetre, counter);
         }
-        if (!outline)
+        if (outline)
         {
-            continue;
+            DrawOutline(context, model, face, outlinePerMetre, counter);
         }
-        context->VSSetShader(m_shaders.outlineVS.Get(), nullptr, 0);
-        for (const SkinPart& part : model.parts)
-        {
-            const std::size_t material = static_cast<std::size_t>(part.material);
-            const GpuMaterial& gpu = m_materials[material];
-            if (model.Hides(part) || !gpu.toon || !DrawsOutline(gpu.toonValues, gpu.material.shading))
-            {
-                continue;
-            }
-            if (!BindMaterial(context, material, false, face) || !BindToon(context, material, outlinePerMetre))
-            {
-                break;
-            }
-            context->RSSetState(m_backFaceState.Get());
-            context->PSSetShader(m_shaders.outlinePS.Get(), nullptr, 0);
-            ID3D11ShaderResourceView* widthMask = gpu.toonTextures[kToonOutlineWidth];
-            context->VSSetShaderResources(12, 1, &widthMask);
-            context->DrawIndexed(part.indexCount, part.firstIndex, 0);
-            ++counter;
-        }
-        context->VSSetShader(m_shaders.skinnedVS.Get(), nullptr, 0);
     }
     RestoreObjectPipeline(context, shadow);
 }

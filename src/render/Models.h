@@ -743,7 +743,15 @@ class Models
     };
     /// A face buffer of `vertices` moves, all 0, for `model`; false when it could not be made (logged).
     bool MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name);
-    /// The eyes and the brows of a figure, after its opaque parts (ModelsSkinned.cpp).
+    // ---- the parts of DrawSkinnedModels, one model each (ModelsSkinned.cpp)
+    void UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model);
+    bool WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model);
+    static FaceFrame FaceFrameOf(const GpuSkinned& model, const DirectX::XMMATRIX& world);
+    void DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, bool shadow,
+                         float outlinePerMetre, int& counter);
+    void DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, float outlinePerMetre,
+                     int& counter);
+    /// The eyes and the brows of a figure, after its opaque parts.
     void DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face,
                           float outlinePerMetre, int& counter);
     std::vector<GpuSkinned> m_skinnedModels;
