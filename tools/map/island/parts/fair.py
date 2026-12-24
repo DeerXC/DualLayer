@@ -147,7 +147,7 @@ def hung(mesh, faces, ground):
             at = ground(e[0], e[1], e[2] - 0.5 * (lo + hi), below=0.5 * (hi - lo), above=0.5 * (hi - lo))
             if at is None:
                 break
-            with mesh.part('wood', False):                                             # no wall: a fair pole from the floor
+            with mesh.part('wood', True):                                              # no wall: a fair pole from the floor, which stops the body and the camera
                 mesh.cyl((at[0], at[1]), 0.07, 0.05, at[2], e[2] + 0.15, tuple(np.array(P['wood']) * 0.8), n=8)
             ends.append(np.array([at[0], at[1], e[2]]))
         if len(ends) < 2:

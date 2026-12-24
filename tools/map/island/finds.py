@@ -111,12 +111,11 @@ def market():
     a = f.append
     d = 'market'
     a(F('stair head', 'view', 15.0, -9.4, 'AB', 'the harbour and the sea through the gap of the stair, the lighthouse above (overlook 1)', on='way:seastair', district=d))
-    a(F('keeper searching', 'person', 11.0, -5.2, 'A', 'the lighthouse keeper looking for his child, a lantern in his hand', question='Q4', prop='person', coat='keeper', facing=2.4, read='THE KEEPER: HAVE YOU SEEN MY CHILD? I GAVE THE CHILD A LIGHT TO CARRY.', district=d))
     a(F('mason', 'person', 25.6, -8.0, 'A', 'the mason at the foot of the stall stair, looking up at the cracked lintel', question='Q2', prop='person', coat='mason', facing=-0.6, read='THE MASON: THE LINTEL IS CRACKED. AFTER THE FAIR I WILL MEND IT. UNTIL THEN TIMBER WILL HOLD.', district=d))
     a(F('stone pile', 'story', 24.0, -8.4, 'A', "the mason's pile of cut stone", question='Q2', prop='stone_pile', district=d))
     a(F('apple stack', 'story', 21.9, -8.9, 'A', "a crate of the fair's apples", on='square', question='Q2', prop='crates', district=d))
     a(F('prop stub', 'clue', 28.28, -4.46, 'B', 'the rotted stub of the timber prop under the fallen lintel', 'Q2', look='stub', read='A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.', district=d))
-    a(F('hall arch', 'clue', 15.0, -2.6, 'B', 'the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.', district=d))
+    a(F('hall arch', 'clue', 17.6, -4.2, 'B', 'a tablet on the wall beside the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.', district=d))
     a(F('ledgers', 'story', 13.9, 0.2, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', on='hall_upper', district=d))
     a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, district=d))

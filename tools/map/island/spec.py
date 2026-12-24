@@ -391,8 +391,8 @@ QUAY_STONE = dict(block=1.3, course=0.55, foot=-0.65, front=0.8, lip=0.05, copin
 WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84, 0.70), **{'from': -22.0},
                    lines=((0.81, 0.30, (0.05, 0.06, 0.02, 0.06, 0.04)), (1.08, 0.25, (0.06, 0.06, 0.03)), (1.42, 0.12, (0.03, 0.06, 0.05, 0.06, 0.02)), (1.93, 0.0, (0.06, 0.02, 0.06, 0.06))))
 # Suzu's bag in the storm night (parts/sea_watch.py, DESIGN 8.9): the piece of the upper hall's furniture (HALL_UPPER) that it stands `on`, its middle this far from the `end` nearest the door; its `size` along the form,
-# across it and up, the colour of its `canvas`; the folded `clothes` this far along from it
-SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.27), canvas=(0.62, 0.70, 0.66), clothes=0.62)
+# across it and up, the colour of its `canvas`; the folded `clothes` this far along from it; it stands `back` from the form's middle line, and the `letter` that is read lies this far before that line
+SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.27), canvas=(0.62, 0.70, 0.66), clothes=0.62, back=0.06, letter=0.11)
 # the stage of the festival (parts/stage.py, DESIGN 8.9), its back to the houses, open to the sea: the middle `c` of its deck (x, y), its `size` along the quay and across it, the height `deck` over the quay (too
 # high to walk up without its steps); the `planks` across it and their thickness `plank`; the posts: their side, how far they stand `inset` from the edge, `high` over the quay; the two steps at
 # the west end (a tread, how wide, where along v); the moon on the painted cloth (u, height, radius); the number of paper `lanterns`; the `microphone` (u, v); `mark`: where the singer's feet stand (u, v); the `light` of its lanterns (u, v, w, range, strength)
@@ -434,13 +434,13 @@ MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen
 MOLE_FOOT = -1.3                   # its foot in the water
 # --- the fair's lines (parts/fair.py hung, DESIGN 7.10): each (end, end, sag); an end is where the line should end: it becomes a hook on the wall drawn within
 # FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. Over the church square
-# three lines; across the sea stair two and across the west passage one, from house to house; over the market square five from the hooks in the hall's front
-# down to poles along the square's south edge (until 2026-12-14 one line of 23 m from nothing to nothing).
+# three lines; across the sea stair two and across the west passage one, from house to house; over the market square four from the hooks in the hall's front
+# down to poles along the square's south edge, none before the head of the sea stair (until 2026-12-14 one line of 23 m from nothing to nothing).
 CHURCH_BUNTING_Z = 30.8
 FAIR_LINES = (((-40, 8.5, CHURCH_BUNTING_Z + 1.0), (-27, 0, CHURCH_BUNTING_Z), 0.8), ((-40, 0.5, CHURCH_BUNTING_Z + 0.5), (-27, 7, CHURCH_BUNTING_Z + 0.6), 0.7),
               ((-36, 12, CHURCH_BUNTING_Z + 0.6), (-30, -2, CHURCH_BUNTING_Z), 0.6),
               ((12.4, -19.5, 9.5), (17.6, -19.5, 9.3), 0.5), ((12.4, -14, 9.8), (17.6, -14, 9.6), 0.5), ((-15.4, -16, 12.5), (-11.0, -16, 12.5), 0.5)) + tuple(
-                  ((13.8 + 0.6 * k, -3.3, 12.6), (5.0 + 5.0 * k, -9.0, 12.2), 0.7) for k in range(5))
+                  ((13.8 + 0.6 * k, -3.3, 12.6), (5.0 + 5.0 * k, -9.0, 12.2), 0.7) for k in (0, 1, 3, 4))
 # `bulb`: the quay's small lights, one every `step` m from x[0] to x[1], `off` m behind the quay's face and `z` high (waving by `wave`), each on an arm `arm` m
 # long from the facade drawn within `reach` m behind it; the wire runs between two that are no more than `span` m apart
 FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), bulb=dict(x=(-19.0, 42.0), step=3.1, off=6.0, z=5.2, wave=0.25, arm=0.25, reach=1.5, span=6.5))

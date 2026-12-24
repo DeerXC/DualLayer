@@ -162,7 +162,7 @@ def cap_stone(h):
 
 
 def plaque(h):
-    """A stone tablet set in the pier of the arch, its lines cut in it."""
+    """A stone tablet on the wall beside the arch, its lines cut in it."""
     out = [(CUBE, (0.0, 0.01, 0.0), (0.52, 0.02, 0.34), 0.0, 0.0, (0.80, 0.76, 0.66), 0.0)]
     rows = ["##########", "..........", "####.#####", "..........", "#######..."]
     return out + cells(rows, 0.04, (0.30, 0.27, 0.24), 0.0, 'wall', 0.004, 0.022)
@@ -271,7 +271,7 @@ MOUNTS = {**{k: ('wall', (0.38, 0.02, 0.28)) for k in DRAWINGS if k != 'mason ma
 # What each thing is called on the screen, over the key of its prompt (src/render/Hud.h): a noun in English, the key of its Japanese in data/text_ja.tsv. The name of a
 # thing is how the files know it ('chalk 3'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
 LABELS = {
-    'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man', 'keeper searching': 'keeper',
+    'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
     'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'office gate': 'gate', 'office door': 'door', 'radio': 'radio', 'log paper noise': 'log paper',

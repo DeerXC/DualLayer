@@ -279,6 +279,18 @@ class SeaWatchThingsTest(unittest.TestCase):
         self.assertLessEqual(y + 0.5 * spec.SUZU_BAG["size"][0], -3.4 + v1)
 
 
+    def test_the_letter_lies_before_the_bag(self):
+        """The sheet that is read is boxes[0] (the view centres it): on the form, clear of the bag, and at the bag's middle along the form."""
+        b, box = spec.SUZU_BAG, sea_watch.bag_thing()["boxes"][0]
+        x, y, _z = sea_watch.form()
+        (lx, ly, _lz), (hx, _hy, hz) = box[3], box[4]
+        self.assertLess(hz, 0.02)                                                    # a sheet that lies flat (TownSessionBeats kSheetThick)
+        self.assertAlmostEqual(ly, y)
+        self.assertGreater(lx - hx - 0.01, x - b["back"] + 0.5 * b["size"][1])
+        u0, u1 = spec.HALL_UPPER["furniture"][b["on"]][:2]
+        self.assertLess(lx + hx + 0.01, x + 0.5 * (u1 - u0))
+
+
 class HomeTest(unittest.TestCase):
     def test_both_are_read_in_the_night_alone_inside_the_room(self):
         """The names are those of data/clues.tsv; each is read from the floor of the room, in reach (1.6 m) of what is seen, and not from the path before the door."""

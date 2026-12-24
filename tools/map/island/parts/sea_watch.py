@@ -111,7 +111,8 @@ def shoe(mesh, x, y, z, turn):
 
 def bag(mesh):
     """A cloth bag that stands open, its strap fallen over the form, and beside it what she changed out of: a folded skirt, a blouse with its ribbon, her shoes on the floor."""
-    x, y, z = form()
+    fx, y, z = form()
+    x = fx - B["back"]
     wide, deep, high = B["size"]
     canvas, dark, inside = B["canvas"], tone(B["canvas"], 0.72), tone(B["canvas"], 0.35)
 
@@ -128,13 +129,13 @@ def bag(mesh):
         between(mesh, well, lip, inside, inward=True)
         filled(mesh, well, inside)
         side = x + 0.5 * deep
-        points = [np.array(p) for p in ((side - 0.012, y + 0.36 * wide, z + 0.90 * high), (side + 0.012, y + 0.36 * wide, z + 0.45 * high), (side + 0.05, y + 0.33 * wide, z + 0.02), (x + 0.205, y + 0.26 * wide, z + 0.008),
-                                        (x + 0.216, y + 0.12 * wide, z - 0.13), (x + 0.216, y - 0.06 * wide, z - 0.17), (x + 0.214, y - 0.20 * wide, z - 0.10), (x + 0.200, y - 0.30 * wide, z + 0.008),
-                                        (side + 0.04, y - 0.34 * wide, z + 0.02), (side + 0.012, y - 0.36 * wide, z + 0.45 * high), (side - 0.012, y - 0.36 * wide, z + 0.90 * high))]
+        points = [np.array(p) for p in ((side - 0.012, y + 0.36 * wide, z + 0.90 * high), (side + 0.012, y + 0.36 * wide, z + 0.45 * high), (side + 0.05, y + 0.42 * wide, z + 0.02), (fx + 0.205, y + 0.40 * wide, z + 0.008),
+                                        (fx + 0.216, y + 0.18 * wide, z - 0.13), (fx + 0.216, y - 0.06 * wide, z - 0.17), (fx + 0.214, y - 0.24 * wide, z - 0.10), (fx + 0.200, y - 0.40 * wide, z + 0.008),
+                                        (side + 0.04, y - 0.42 * wide, z + 0.02), (side + 0.012, y - 0.36 * wide, z + 0.45 * high), (side - 0.012, y - 0.36 * wide, z + 0.90 * high))]
         line = curve_through(points[0] - (0.0, 0.0, 0.05), points, 3)
         for a, b in zip(line, line[1:]):
             mesh.tube(a, b, 0.011, 0.011, dark, n=5, cap=False)
-        cy = y - B["clothes"]
+        x, cy = fx, y - B["clothes"]
         folded(mesh, x, cy, z, 0.30, 0.36, 0.075, (0.24, 0.30, 0.46))
         folded(mesh, x + 0.005, cy + 0.01, z + 0.075, 0.27, 0.32, 0.055, (0.94, 0.93, 0.88))
         top = z + 0.132
@@ -161,7 +162,7 @@ STAMP, ADDRESS = (0.38, 0.50, 0.62), (0.24, 0.24, 0.34)
 def letters(mesh):
     """The letters in the mouth of the bag, a bundle and one that has slipped, each with its red edge, a stamp and the lines of an address; the rearmost shows the edges of its flap behind."""
     x, y, z = form()
-    z += B["size"][2]
+    x, z = x - B["back"], z + B["size"][2]
     for k, (u, v, w, lean) in enumerate(((-0.03, 0.02, 0.055, 0.05), (-0.018, 0.0, 0.045, -0.04), (-0.006, 0.015, 0.05, 0.02), (0.008, -0.01, 0.035, -0.10), (0.024, 0.045, 0.02, 0.16))):
         ca, sa = math.cos(lean), math.sin(lean)
         shade = 0.88 + 0.04 * (k % 3)
@@ -183,10 +184,10 @@ def lines_thing():
 
 
 def bag_thing():
-    """The bag as a mark to read: its look is the one letter that lies on the form, between the bag and the clothes (the rest is in `bag`: the parts of looks near an eye are few,
+    """The bag as a mark to read: its look is the one letter that lies on the form before the bag, inside the loop of the strap: the view of a sheet (TownSession LookAtSheet) has it in the middle and the whole bag over it (the rest is in `bag`: the parts of looks near an eye are few,
     tests/test_things.cpp)."""
     x, y, z = form()
     look = [(CUBE, (0.0, 0.0, 0.0), (0.115, 0.165, 0.005), 0.0, 0.0, PAPER, 0.0), (CUBE, (0.035, 0.06, 0.003), (0.028, 0.022, 0.002), 0.0, 0.0, STAMP, 0.0),
             (CUBE, (0.0, -0.01, 0.003), (0.007, 0.09, 0.002), 0.0, 0.0, ADDRESS, 0.0)]
     return dict(name="suzu bag", verb="read", handle=(x + 0.3, y, hall.FLOOR + 1.0), item="", after="", text=GAP,
-                boxes=[(0, "B", "mark", (x + 0.07, y - 0.5 * B["size"][0] - 0.10, z + 0.004), (0.06, 0.085, 0.004), 0.35, look)])
+                boxes=[(0, "B", "mark", (x + B["letter"], y, z + 0.004), (0.06, 0.085, 0.004), 0.12, look)])

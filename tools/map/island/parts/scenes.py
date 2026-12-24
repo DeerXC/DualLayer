@@ -15,10 +15,10 @@ from .blocks import street_lamp, tone
 from . import fair, harbour, looks, tubs
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
-COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40))
+COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), mason=(0.50, 0.46, 0.40))
 SKIN = (0.80, 0.64, 0.52)
 NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
-GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit', keeper='lantern', mason='point')    # what each person is doing: the one gesture of the evening (A)
+GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit', mason='point')    # what each person is doing: the one gesture of the evening (A)
 AWNING = dict(red=(0.82, 0.22, 0.18), blue=(0.2, 0.42, 0.58), gold=(0.92, 0.72, 0.22))
 WARM = (1.0, 0.78, 0.46)
 
@@ -41,7 +41,7 @@ def glow(mesh, x, y, z, s=0.14, col=WARM):
 
 def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
     """A figure of A, built as a person is drawn: a cloak that is wide at the foot and narrows to the shoulders (a trapezoid in four rings), shoulders, a neck, a head with a hood or a hat, two
-    arms, and one gesture that says what he is doing (mending a net, fishing, holding a hand out, sitting, holding a lantern, pointing). The figure faces `facing` (radians, from +y round
+    arms, and one gesture that says what he is doing (mending a net, fishing, holding a hand out, sitting, pointing). The figure faces `facing` (radians, from +y round
     to +x). Solid, so that he stands in the way as a person does: only the cloak is (a cylinder 0.55 m across at the foot).
     """
     col = COATS.get(coat, COATS['fisher'])
@@ -82,13 +82,8 @@ def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
             arm(+1, -0.15, 0.55, 0.12); arm(-1, -0.6, 0.05, 0.05)                       # a hand held out, palm up
         elif g == 'point':
             arm(+1, 0.25, 0.55, 0.15); arm(-1, -0.6, 0.05, 0.05)                        # an arm raised and pointing
-        elif g == 'lantern':
-            arm(+1, -0.40, 0.45, 0.04); arm(-1, -0.6, 0.05, 0.05)
-            mesh.box((x + ux * 0.45 + rx * 0.26, y + uy * 0.45 + ry * 0.26, z0 + 0.82), (0.12, 0.12, 0.16), 0.0, (1.0, 0.8, 0.45), e=1.0)   # the lantern in his hand
         else:
             arm(+1, -0.6, 0.05, 0.05); arm(-1, -0.6, 0.05, 0.05)
-    if coat == 'keeper':
-        glow(mesh, x + ux * 0.45 + rx * 0.26, y + uy * 0.45 + ry * 0.26, z0 + 0.82, 0.16)
 
 
 def table_supper(mesh, x, y, z, rng, plates=2, candle=True, **_):
@@ -396,10 +391,10 @@ def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
         nx, ny = facing
         foot = min([z] + [soil(x - ny * a + nx * o, y + nx * a + ny * o) - PIER_SUNK for a in (-0.4, 0.4) for o in (0.0, 0.3)])
         on_wall(mesh, 'stone', x, y, foot, facing, 0.8, 0.3, z + 1.86 - foot, tone(P['stone'], 0.82), solid=True)
-        on_wall(mesh, 'stone', x - facing[0] * 0.05, y - facing[1] * 0.05, z + 1.86, facing, 0.94, 0.52, 0.1, tone(P['stone'], 0.95))
+        on_wall(mesh, 'stone', x - facing[0] * 0.05, y - facing[1] * 0.05, z + 1.86, facing, 0.94, 0.52, 0.1, tone(P['stone'], 0.95), solid=True)
         x, y = x + facing[0] * 0.3, y + facing[1] * 0.3
-    on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9))
-    on_wall(mesh, 'plaster', x + facing[0] * 0.14, y + facing[1] * 0.14, z + 1.1, facing, 0.4, 0.04, 0.4, (0.2, 0.18, 0.2))
+    on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9), solid=pier)     # out of a wall's face 0.14 m, on a pier 0.44 m: there it stops the body and the camera
+    on_wall(mesh, 'plaster', x + facing[0] * 0.14, y + facing[1] * 0.14, z + 1.1, facing, 0.4, 0.04, 0.4, (0.2, 0.18, 0.2), solid=pier)
     glow(mesh, x + facing[0] * 0.2, y + facing[1] * 0.2, z + 1.15, 0.1, (1.0, 0.72, 0.4))
 
 
