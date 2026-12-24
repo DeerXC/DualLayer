@@ -70,13 +70,14 @@ Config::ParseResult Config::ParseString(const std::string& text)
     while (std::getline(in, line))
     {
         ++lineNo;
-        const std::string t = Trim(line);
+        std::string t = Trim(line);
         if (t.empty() || t[0] == '#' || t[0] == ';')
         {
             continue;
         }
         if (t[0] == '[')
         {
+            t = Trim(StripInlineComment(t));
             if (t.back() != ']')
             {
                 result.errors.push_back("line " + std::to_string(lineNo) + ": section is missing ']'");

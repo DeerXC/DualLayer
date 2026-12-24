@@ -65,6 +65,10 @@ void TestConfig()
     CHECK(bad.errors.size() == 1 && bad.entries == 0);
     CHECK(d.GetInt("a", "b", 3) == 3);
 
+    // a comment after a section; a number that is none
+    c.ParseString("[a]\nk = 1\n[b]   # note\nk = nan\nm = inf\n");
+    CHECK(c.GetInt("a", "k", 0) == 1 && c.GetFloat("b", "k", 2.0f) == 2.0f && c.GetFloat("b", "m", 3.0f) == 3.0f);
+
     // a second parse replaces the first (this is what F5 does)
     c.ParseString("[window]\nwidth = 800\n");
     CHECK(c.GetInt("window", "width", 0) == 800 && !c.Has("window", "height"));
