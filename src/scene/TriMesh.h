@@ -119,17 +119,6 @@ class TriMesh
         return static_cast<int>(m_tris.size());
     }
 
-    /// Calls f(a, b, c) once for every triangle that is filed in a cell within `r` of (x, z) on the ground plane.
-    template <class F> void ForEachNear(float x, float z, float r, F&& f) const
-    {
-        ForEachFiled(x - r, x + r, z - r, z + r,
-                     [&](const Entry& e)
-                     {
-                         const Tri& t = m_tris[e.tri];
-                         f(t.a, t.b, t.c);
-                     });
-    }
-
     /// Calls f(a, b, c) once for every triangle that is filed in a cell within `r` of the ball centre `c` on the ground
     /// plane, except those that cannot touch the ball: a triangle whose box is farther from `c` than sqrt(limitD2) is
     /// left out. `limitD2` is read again for every triangle, so a caller that is looking for the closest point can pass

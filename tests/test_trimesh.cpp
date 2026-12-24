@@ -226,7 +226,8 @@ void TestOnce(const std::vector<T>& tris, const TriMesh& mesh, unsigned seed, in
         const float z = u(-60.0f, 60.0f);
         const float r = u(0.5f, 14.0f);
         std::vector<long long> met;
-        mesh.ForEachNear(x, z, r, [&](const Vec3& a, const Vec3&, const Vec3&) { met.push_back(Key(a)); });
+        const float anyHeight = 1.0e30f; // every triangle of the cells, whatever its height
+        mesh.ForEachNearBall({x, 0.0f, z}, r, anyHeight, [&](const Vec3& a, const Vec3&, const Vec3&) { met.push_back(Key(a)); });
         std::vector<long long> sorted = met;
         std::sort(sorted.begin(), sorted.end());
         twice += std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end() ? 1 : 0;
