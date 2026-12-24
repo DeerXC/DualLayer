@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 
 namespace dl
 {
@@ -32,6 +33,11 @@ bool TownSession::AtStudio() const
 {
     if (!m_story || !m_ending.empty() || m_beat.Playing() || m_talk.Running() || m_scene.Moment() != day::Moment::Evening ||
         m_gpu.models.Switching() || m_scene.Progress().Has("sora") || !sight::FinaleOpen(m_scene.Progress()))
+    {
+        return false;
+    }
+    // the ending works the night out as a return does: a line in her hands, or tied to the aerial since, would undo the rescue of the boats
+    if (m_scene.Ties().Held() != nullptr || tie::AerialBent(m_scene.Ties(), m_scene.Progress(), day::Moment::Night))
     {
         return false;
     }
@@ -177,12 +183,15 @@ void TownSession::TakeLastPhoto()
         const auto row = screen.rgba.begin() + static_cast<std::ptrdiff_t>(((top + y) * screen.width + left) * 4);
         square.rgba.insert(square.rgba.end(), row, row + static_cast<std::ptrdiff_t>(square.width) * 4);
     }
-    const std::string path = (m_settingsFile.empty() ? std::filesystem::path("logs") : m_settingsFile.parent_path()).string() + "/last_photo.png";
+    const std::filesystem::path file = (m_settingsFile.empty() ? std::filesystem::path("logs") : m_settingsFile.parent_path()) / "last_photo.png";
+    const std::u8string name = file.generic_u8string(); // WHY not string(): it converts to the system code page, and the user's name is part of the path
+    const std::string path(name.begin(), name.end());
     if (!WriteImage(path.c_str(), square, error))
     {
         DL_LOG_ERROR("Stage", "the last photo was not written: %s", error.c_str());
         return;
     }
+    m_gpu.overlay.ForgetPicture(path); // the ending may be seen twice in one run
     m_endPhotos.Take(path);
     DL_LOG_INFO("Stage", "the last photo is in %s", path.c_str());
 }

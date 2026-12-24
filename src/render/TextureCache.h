@@ -33,6 +33,9 @@ class TextureCache
     /// outline), so the sampler must not turn them from sRGB; the same file asked for both ways is read twice.
     ID3D11ShaderResourceView* Get(const std::string& path, bool linear = false);
 
+    /// The file has been written anew: the next Get reads it again.
+    void Forget(const std::string& path);
+
     /// A white texel: what a material without a texture (or with a file that failed) samples, so the shader needs no
     /// branch. Made the first time it is asked for.
     ID3D11ShaderResourceView* White();

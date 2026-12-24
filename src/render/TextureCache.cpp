@@ -42,6 +42,12 @@ ID3D11ShaderResourceView* TextureCache::Get(const std::string& path, bool linear
     return m_entries.back().view.Get();
 }
 
+void TextureCache::Forget(const std::string& path)
+{
+    const std::string key = TextureKey(path);
+    std::erase_if(m_entries, [&](const Entry& entry) { return entry.key == key; });
+}
+
 ID3D11ShaderResourceView* TextureCache::White()
 {
     if (!m_white)

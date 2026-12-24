@@ -46,6 +46,12 @@ class Overlay
     /// opens). False when it cannot be read.
     bool LoadPicture(const std::string& path);
 
+    /// The file of a picture has been written anew: the next Draw with it reads it again.
+    void ForgetPicture(const std::string& path)
+    {
+        m_files.Forget(path);
+    }
+
     /// `width` and `height`: the size of the bound render target in pixels.
     void Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int width, int height);
 
