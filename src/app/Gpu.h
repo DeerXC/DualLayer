@@ -16,6 +16,7 @@
 #include "render/Smaa.h"
 #include "render/ViewfinderPass.h"
 #include "render/ClipStates.h"
+#include "render/Footfalls.h"
 #include "render/FootIk.h"
 #include "scene/Player.h"
 #include "render/Attention.h"
@@ -77,6 +78,7 @@ struct Gpu
     ClipStates playerStates;   ///< what is shown now by the motion graph, and the changes ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
     ArmFollow playerArms;      ///< the arms a little behind the pose ([motion] arm_late, hand_late)
+    Footfalls playerSteps;    ///< the feet that came down in this frame (what a footstep sounds by)
     ArmSway playerSway;        ///< and their weight: what the body is thrown into swings them ([motion] arm_sway)
     Lean playerLean;           ///< the back leaned into turns and changes of speed ([motion] lean_*)
     HeadLook playerLook;       ///< the head turned toward what is in reach or a glance (render/Attention.h)

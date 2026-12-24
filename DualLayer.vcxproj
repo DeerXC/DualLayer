@@ -201,6 +201,7 @@
     <ClInclude Include="src\render\CameraReach.h" />
     <ClInclude Include="src\render\ArmFollow.h" />
     <ClInclude Include="src\render\ArmSway.h" />
+    <ClInclude Include="src\render\Footfalls.h" />
     <ClInclude Include="src\render\Lean.h" />
     <ClInclude Include="src\render\HandRoom.h" />
     <ClInclude Include="src\render\Skirt.h" />

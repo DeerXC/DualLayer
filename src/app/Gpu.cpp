@@ -226,6 +226,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerLook.Update(looking ? lookModel : nullptr, pose.rise, m.dt);
     playerLook.Apply(playerSkin, pose);
     std::vector<Affine> turns = PoseTurns(playerSkin, pose, playerGait.Hips());
+    playerSteps.Update(playerSkin, turns, m.grounded, m.dt);
     // the first layer over it: the feet on the floor under them
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
@@ -293,7 +294,7 @@ void Gpu::TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, fl
         {
             std::fprintf(out, "\t%s.x\t%s.y\t%s.z", name, name, name);
         }
-        std::fputs("\tgaze.x\tgaze.y\tgaze.z\n", out);
+        std::fputs("\tgaze.x\tgaze.y\tgaze.z\tstep\n", out);
     }
     const float at[3] = {feet.x, feet.y, feet.z};
     const Affine placed = PlacedAt(at, yaw);
@@ -317,7 +318,7 @@ void Gpu::TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, fl
         ahead[k] = h.m[2][0] * placed.m[0][k] + h.m[2][1] * placed.m[1][k] + h.m[2][2] * placed.m[2][k];
     }
     write(ahead);
-    std::fputc('\n', out);
+    std::fprintf(out, "\t%d\n", (playerSteps.Fell(0) ? 1 : 0) + (playerSteps.Fell(1) ? 2 : 0)); // 1 the left foot came down, 2 the right
 }
 
 bool Gpu::PlayerHand(const Vec3& feet, float yaw, Vec3& out) const
@@ -572,6 +573,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
                 sway.gain = config.GetFloat("motion", "arm_sway", sway.gain);
                 sway.swings = config.GetFloat("motion", "arm_swings", sway.swings);
                 playerSway.Set(playerSkin, sway);
+                playerSteps.Set(playerSkin);
             }
             if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
             {
