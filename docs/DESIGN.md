@@ -511,6 +511,8 @@ One world model, one copy of the geometry; between moments only the lighting and
 | Clear night, the sea glowing | the opening from 19:30 to 20:30 (before the storm); the calm of the ending (after it) | new; this is the target picture (6.10) |
 | Storm night | the opening's storm; the night that is explored, with lighter rain | today's B with rain, changed by 6.11 |
 
+The evening's shade is half of what a walker sees, since the low sun reaches the roofs, the towers and the quay and few of the streets. Its sky is not even: an upright face on the sun's side gets 0.7 more of the sky's light, leaning to the coral of the horizon, one turned away gets about a third less, leaning to the violet of the zenith, and the level ground takes the whole sky (`sky_side`, `shaders/lighting.hlsli SkySide`). So a wall parts from its neighbour, and a tread from its riser, where no sun falls.
+Rejected: a stronger sun alone, which made the bell tower orange, drew the six walls into one hue (`TestLook` holds them apart, and the sun is as gold as it allows) and left the market, the sea stair and the olive path as they were; more light of the sky alone, which lifts the shade and leaves its planes alike.
 Rejected: three lightings, because 19:30 is already the blue hour after sunset (6.11), a light unlike the evening's gold and violet.
 The prop states are four too (12.1).
 

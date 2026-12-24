@@ -425,6 +425,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     constants.count[2] = LightsOutOf(picture.scenery);
     constants.count[3] = lamps.moving > 0 ? m_lighting.torchPool : 1.0f;
     std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));
+    constants.light[3] = LightingOf(picture.scenery).skySide;
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));
     D3D11_MAPPED_SUBRESOURCE mapped{};

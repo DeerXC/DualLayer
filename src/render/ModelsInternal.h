@@ -164,7 +164,7 @@ struct LampConstants
     float count[4];           // x: how many lamps are on, y: the part of its range a lamp's pool reaches, z: how far the lights are out (render/IslandLights.h), w: how many times brighter the torch lights the town than its hand (1: no torch)
     float pos[kMaxLamps][4];  // xyz: where (world), w: range (metres)
     float tint[kMaxLamps][4]; // rgb: colour times strength (linear), w: what is left of it while it goes out
-    float light[4];           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: unused
+    float light[4];           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: the set's sky_side (shaders/lighting.hlsli SkySide)
 };
 
 // (the size of cbuffer Frame is checked in Models::Init: a private struct cannot be named out here)

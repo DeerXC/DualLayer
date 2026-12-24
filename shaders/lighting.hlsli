@@ -389,6 +389,20 @@ float3 StyleSky(float3 sky, float altitude, StyleParams s)
     return LeanToHue(sky, s.farTint, SkyHorizonWeight(altitude) * s.farAmount);
 }
 
+// The sky light on a face of normal `n` while the sky is brighter on the side of the low sun `l` (the set's sky_side, `side`): an upright face on
+// that side gets the part `side` more of it, leaning to the hue of the horizon there; one turned away gets less, leaning to the hue of the zenith.
+// It is the first order of a sky that is not even, as skyUp and skyDown are along the height: a street in the shade keeps its planes apart by it.
+#define SKY_SIDE_FAR 0.5f // what is lost on the far side, a part of what the near side wins: at 1 a wall there was near black
+float3 SkySide(float3 skyLight, float3 n, float3 l, float3 horizon, float3 zenith, float side)
+{
+    const float level = max(sqrt(l.x * l.x + l.z * l.z), 1.0e-3f);
+    const float toward = side * (n.x * l.x + n.z * l.z) / level; // 0 on the level, where the whole sky is seen
+    const float3 sky = toward > 0.0f ? horizon : zenith;
+    const float grey = max(0.2126f * sky.x + 0.7152f * sky.y + 0.0722f * sky.z, 1.0e-4f);
+    const float3 hue = lerp(float3(1.0f, 1.0f, 1.0f), sky * (1.0f / grey), saturate(abs(toward)));
+    return skyLight * hue * (1.0f + toward * (toward > 0.0f ? 1.0f : SKY_SIDE_FAR));
+}
+
 // What a surface looks like in the style: the light that is the sum of the plain one (the sky light, the sun in hard steps, the highlight, the
 // glow of the surface and the lamps) and the rim. `sun`: what the shadow and the clouds leave of the sun (0 ..
 // 1); `shine`: the highlight (already with its strength); `glow`: the light of its own; `lampDiffuse` and `lampSpecular`: the lamps

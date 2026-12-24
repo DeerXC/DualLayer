@@ -92,7 +92,7 @@ cbuffer Lamps : register(b2)
                                 // w: how many times brighter the torch, the first lamp, lights the town than the hand that holds it (1: no torch)
     float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
     float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear), w: what is left of it while it goes out, 0 .. 1 (in rgb already)
-    float4 lampLight;           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: unused
+    float4 lampLight;           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: how much brighter the sky is on the sun's side (the set's sky_side; lighting.hlsli SkySide)
 };
 
 Texture2D<float> shadowMap : register(t0);
