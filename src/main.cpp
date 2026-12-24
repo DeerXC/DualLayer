@@ -6,8 +6,8 @@
 // Args:    --adapter N   choose the N-th adapter listed in the log (overrides [render] adapter)
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
-//          --layer A|B|N A the evening, N noon, B the storm night, which ripples in from A at the start: a developer view (the town
-//                        starts in A)
+//          --layer A|B|N A the evening (the town's own start), N noon, B the storm night, which ripples in from the evening at
+//                        the start: a developer view (the letters are those of tools/check.ps1 and of the title bar)
 //          --light noon|evening|night|clear   every picture is drawn in that set of light (render/LightingSet.h,
 //                        [light.NAME] of the config), whatever the moment; a developer view of the four lightings
 //          --size WxH    the window's client size in place of [window] width and height (tools/perf.ps1 measures at
@@ -38,7 +38,8 @@
 //                        start); with --start it begins there instead
 //          --save FILE   the save of the story in place of %LOCALAPPDATA%\DualLayer\save.txt; a played run saves only with it
 //          --from-eye    with --shot or --shots: from her eye through the viewfinder's lens, no figure and no overlay
-//          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it)
+//          --done NAME   the thing of that name is done from the start, as by her hand before the storm (to look
+//                        at the trace it leaves)
 //          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
 //          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of
 //                        1/60 s, the keys are the script's (the keyboard is not read) and its reports of the state go to
@@ -96,6 +97,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -112,42 +114,6 @@ extern "C"
 namespace
 {
 
-/// The N of `--adapter N`, or -2 when it was not given.
-int ParseAdapterArg(int argc, char** argv)
-{
-    for (int i = 1; i + 1 < argc; ++i)
-    {
-        if (std::strcmp(argv[i], "--adapter") == 0)
-        {
-            return std::atoi(argv[i + 1]);
-        }
-    }
-    return -2;
-}
-
-/// The W and H of `--size WxH` into `width` and `height`, which keep their values when the option is missing or
-/// malformed (the log says so).
-void ParseSizeArg(int argc, char** argv, int& width, int& height)
-{
-    for (int i = 1; i + 1 < argc; ++i)
-    {
-        if (std::strcmp(argv[i], "--size") == 0)
-        {
-            int w = 0;
-            int h = 0;
-            if (sscanf_s(argv[i + 1], "%dx%d", &w, &h) == 2 && w > 0 && h > 0)
-            {
-                width = w;
-                height = h;
-            }
-            else
-            {
-                DL_LOG_ERROR("Main", "--size %s: not WxH; the window keeps %d x %d", argv[i + 1], width, height);
-            }
-        }
-    }
-}
-
 /// One picture of a shot run (--shot, --shots) or one view of a cost run (--perf): where it goes (the view's name for
 /// --perf), after how many frames or seconds, and from where.
 struct Shot
@@ -158,7 +124,7 @@ struct Shot
     std::string moment;     ///< the MOMENT of the list's line, as --perf OUT names it; empty: as --layer or the town says
     dl::scene::Scenery scenery; ///< what it shows (with a moment)
     dl::scene::Scenery target;  ///< what the ripple held part open goes to; the same as `scenery`: no ripple
-    bool ownLight = false;  ///< the moment names its light, over --light (A, B and S do not)
+    bool ownLight = false;  ///< the moment names its light, over --light (the letters A, B and S do not)
     float lightsOut = 0.0f; ///< how far the island's lights are out: `clear=0.5` in a list
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
     float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
@@ -228,66 +194,238 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
     }
 }
 
-/// --shot FILE [N], --shots LIST and --perf LIST OUT: the shots and measures of this run, none in a normal run.
-std::vector<Shot> ParseShotArgs(int argc, char** argv)
+/// A check of one part that opens no window and ends the program.
+enum class SelfTest
 {
-    std::vector<Shot> shots;
-    for (int i = 1; i + 1 < argc; ++i)
+    None,
+    Sound,
+    Crash,
+    Photo,
+    Overlay
+};
+
+/// Where shots come from: --shot FILE [N], or the LIST of --shots or --perf.
+struct ShotSource
+{
+    const char* option = "";
+    std::string path;
+    int frames = 120; ///< --shot only
+};
+
+/// The command line, read once (the options are described at the top of this file).
+struct Options
+{
+    SelfTest selfTest = SelfTest::None; ///< the first one given
+    std::optional<int> adapter;         ///< the first one given
+    int width = 0;                      ///< UNITS: pixels: [window] width and height, or --size
+    int height = 0;
+
+    std::vector<ShotSource> shots; ///< in the order given
+    bool list = false;             ///< --shots or --perf is there, so a run without a shot is a mistake
+    std::string perfOut;
+
+    bool played = false;
+    std::string playScript;
+    std::string playOut;
+
+    bool title = false;
+    bool story = false;
+    bool view = false; ///< an option that looks at something else than the story
+    std::optional<std::string> save;
+    int startCount = 0; ///< how many numbers of `start` were given: 0, 4 or 5 (as Shot)
+    float start[5] = {};
+    std::optional<int> startState; ///< --layer, as a prop state
+
+    std::string light;
+    std::optional<float> lightsOut;
+    bool fromEye = false;
+    bool resetKey = false;
+    std::vector<std::string> done;
+
+    bool materialTest = false;
+    bool skinTest = false;
+    std::string skinFile;
+    std::string skinFace;
+    std::string skinProp;
+    std::string playerSkinFile;
+};
+
+/// Reads the command line; an option without the values it needs sets none. Nothing is opened here: the
+/// lists and the script are read when the run needs them.
+/// WHY the loop does not skip the words of a value: no value has the name of an option, so it needs no count
+/// of the words that each option takes.
+Options ParseOptions(int argc, char** argv, const dl::Config& config)
+{
+    Options o;
+    o.width = config.GetInt("window", "width", 1600);
+    o.height = config.GetInt("window", "height", 900);
+    for (int i = 1; i < argc; ++i)
     {
-        if (std::strcmp(argv[i], "--shot") == 0)
+        const std::string word = argv[i];
+        const int values = argc - 1 - i; // how many words follow
+        // ---- a test in place of the game
+        if (word == "--sound-test" && o.selfTest == SelfTest::None)
         {
-            Shot shot;
-            shot.path = argv[i + 1];
-            if (i + 2 < argc && argv[i + 2][0] != '-')
+            o.selfTest = SelfTest::Sound;
+        }
+        if (word == "--crash-test" && o.selfTest == SelfTest::None)
+        {
+            o.selfTest = SelfTest::Crash;
+        }
+        if (word == "--photo-test" && o.selfTest == SelfTest::None)
+        {
+            o.selfTest = SelfTest::Photo;
+        }
+        if (word == "--overlay-test" && o.selfTest == SelfTest::None)
+        {
+            o.selfTest = SelfTest::Overlay;
+        }
+        // ---- the device and the window
+        if (word == "--adapter" && values >= 1 && !o.adapter)
+        {
+            o.adapter = std::atoi(argv[i + 1]);
+        }
+        if (word == "--size" && values >= 1)
+        {
+            int w = 0;
+            int h = 0;
+            if (sscanf_s(argv[i + 1], "%dx%d", &w, &h) == 2 && w > 0 && h > 0)
+            {
+                o.width = w;
+                o.height = h;
+            }
+            else
+            {
+                DL_LOG_ERROR("Main", "--size %s: not WxH; the window keeps %d x %d", argv[i + 1], o.width, o.height);
+            }
+        }
+        // ---- hidden runs
+        if (word == "--shot" && values >= 1)
+        {
+            ShotSource shot{"--shot", argv[i + 1]};
+            if (values >= 2 && argv[i + 2][0] != '-')
             {
                 shot.frames = std::atoi(argv[i + 2]);
             }
+            o.shots.push_back(shot);
+        }
+        if (word == "--shots" || word == "--perf")
+        {
+            o.list = true;
+            if (values >= 1)
+            {
+                o.shots.push_back({word == "--perf" ? "--perf" : "--shots", argv[i + 1]});
+            }
+            if (word == "--perf" && values >= 2 && o.perfOut.empty())
+            {
+                o.perfOut = argv[i + 2];
+            }
+        }
+        if (word == "--play" && values >= 2)
+        {
+            o.played = true;
+            o.playScript = argv[i + 1];
+            o.playOut = argv[i + 2];
+        }
+        // ---- the start
+        o.title = o.title || word == "--title";
+        o.story = o.story || word == "--story";
+        o.view = o.view || word == "--start" || word == "--layer" || word == "--material-test" || word == "--skin-test" ||
+                 word == "--skin-file";
+        if (word == "--save" && values >= 1 && !o.save)
+        {
+            o.save = argv[i + 1];
+        }
+        if (word == "--start" && values >= 4)
+        {
+            o.startCount = values >= 5 && std::strncmp(argv[i + 5], "--", 2) != 0 ? 5 : 4;
+            for (int k = 0; k < o.startCount; ++k)
+            {
+                o.start[k] = static_cast<float>(std::atof(argv[i + 1 + k]));
+            }
+        }
+        if (word == "--layer" && values >= 1)
+        {
+            const char letter = argv[i + 1][0];
+            o.startState = letter == 'A' || letter == 'a'   ? dl::scene::kStateEvening
+                           : letter == 'N' || letter == 'n' ? dl::scene::kStateNoon
+                                                            : dl::scene::kStateStorm;
+        }
+        // ---- what is shown and how
+        if (word == "--light" && values >= 1)
+        {
+            o.light = argv[i + 1];
+        }
+        if (word == "--lights-out" && values >= 1)
+        {
+            o.lightsOut = static_cast<float>(std::atof(argv[i + 1]));
+        }
+        o.fromEye = o.fromEye || word == "--from-eye";
+        o.resetKey = o.resetKey || word == "--reset-key";
+        if (word == "--done" && values >= 1)
+        {
+            o.done.push_back(argv[i + 1]);
+        }
+        // ---- the materials and the figures
+        o.materialTest = o.materialTest || word == "--material-test";
+        o.skinTest = o.skinTest || word == "--skin-test";
+        if (word == "--skin-file" && values >= 1)
+        {
+            o.skinFile = argv[i + 1];
+            o.skinTest = true;
+        }
+        if (word == "--skin-face" && values >= 1)
+        {
+            o.skinFace = argv[i + 1];
+        }
+        if (word == "--skin-prop" && values >= 1)
+        {
+            o.skinProp = argv[i + 1];
+        }
+        if (word == "--player-skin" && values >= 1)
+        {
+            o.playerSkinFile = argv[i + 1];
+        }
+    }
+    return o;
+}
+
+/// The shots and measures of this run in the order of the command line, none in a normal run.
+std::vector<Shot> ReadShots(const Options& options)
+{
+    std::vector<Shot> shots;
+    for (const ShotSource& source : options.shots)
+    {
+        if (std::strcmp(source.option, "--shot") == 0)
+        {
+            Shot shot;
+            shot.path = source.path;
+            shot.frames = source.frames;
             shots.push_back(shot);
         }
-        if (std::strcmp(argv[i], "--shots") == 0)
+        else
         {
-            ReadRunList(argv[i + 1], "--shots", false, shots);
-        }
-        if (std::strcmp(argv[i], "--perf") == 0)
-        {
-            ReadRunList(argv[i + 1], "--perf", true, shots);
+            ReadRunList(source.path.c_str(), source.option, std::strcmp(source.option, "--perf") == 0, shots);
         }
     }
     return shots;
 }
 
-/// The OUT of `--perf LIST OUT`, or null.
-const char* ParsePerfOut(int argc, char** argv)
+/// The steps of --play's SCRIPT into `steps`, none without the option. False (and the log says why) when it cannot be read.
+bool ReadPlay(const Options& options, std::vector<dl::script::Step>& steps)
 {
-    for (int i = 1; i + 2 < argc; ++i)
+    if (!options.played)
     {
-        if (std::strcmp(argv[i], "--perf") == 0)
-        {
-            return argv[i + 2];
-        }
+        return true;
     }
-    return nullptr;
-}
-
-/// `--play SCRIPT OUT`: the steps of SCRIPT into `steps` and OUT into `out`. False (and the log says why) when SCRIPT
-/// cannot be read; true with `out` null when the option is not given.
-bool ParsePlayArgs(int argc, char** argv, std::vector<dl::script::Step>& steps, const char*& out)
-{
-    out = nullptr;
-    for (int i = 1; i + 2 < argc; ++i)
+    std::string error;
+    if (!dl::script::Load(options.playScript, steps, error))
     {
-        if (std::strcmp(argv[i], "--play") == 0)
-        {
-            std::string error;
-            if (!dl::script::Load(argv[i + 1], steps, error))
-            {
-                DL_LOG_ERROR("Main", "--play %s: %s", argv[i + 1], error.c_str());
-                return false;
-            }
-            out = argv[i + 2];
-            DL_LOG_INFO("Main", "--play %s: %zu steps, the reports go to %s", argv[i + 1], steps.size(), out);
-        }
+        DL_LOG_ERROR("Main", "--play %s: %s", options.playScript.c_str(), error.c_str());
+        return false;
     }
+    DL_LOG_INFO("Main", "--play %s: %zu steps, the reports go to %s", options.playScript.c_str(), steps.size(),
+                options.playOut.c_str());
     return true;
 }
 
@@ -352,7 +490,7 @@ void WriteMeasure(const char* outPath, const Shot& shot, dl::Window& window)
     }
 }
 
-/// The start of one shot over the town's (as --start changes it: ApplyStartArgs).
+/// The start of one shot over the town's (as --start changes it: ApplyStart).
 void ApplyShotStart(const Shot& shot, dl::town::TownData& town, float defaultPitch)
 {
     if (shot.startCount >= 4)
@@ -365,67 +503,37 @@ void ApplyShotStart(const Shot& shot, dl::town::TownData& town, float defaultPit
 
 /// --start and --layer: a start of the town's own replaced (to look at a place of the town; the town file is not changed).
 /// The pitch is optional: without it the start looks at [camera] pitch, a little down (docs/DESIGN.md 3.7).
-void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defaultPitch)
+void ApplyStart(const Options& options, dl::town::TownData& town, float defaultPitch)
 {
-    for (int i = 1; i < argc; ++i)
+    if (options.startCount >= 4)
     {
-        if (std::strcmp(argv[i], "--start") == 0 && i + 4 < argc)
-        {
-            town.spawn = {static_cast<float>(std::atof(argv[i + 1])), static_cast<float>(std::atof(argv[i + 2])),
-                          static_cast<float>(std::atof(argv[i + 3]))};
-            town.spawnYaw = static_cast<float>(std::atof(argv[i + 4]));
-            const bool pitchGiven = i + 5 < argc && std::strncmp(argv[i + 5], "--", 2) != 0;
-            town.spawnPitch = pitchGiven ? static_cast<float>(std::atof(argv[i + 5])) : defaultPitch;
-            DL_LOG_INFO("Main", "start from the command line: %.2f %.2f %.2f, yaw %.2f, pitch %.2f", town.spawn.x,
-                        town.spawn.y, town.spawn.z, town.spawnYaw, town.spawnPitch);
-        }
-        if (std::strcmp(argv[i], "--layer") == 0 && i + 1 < argc)
-        {
-            const char word = argv[i + 1][0];
-            town.startState = word == 'A' || word == 'a'   ? dl::scene::kStateEvening
-                              : word == 'N' || word == 'n' ? dl::scene::kStateNoon
-                                                           : dl::scene::kStateStorm;
-        }
+        town.spawn = {options.start[0], options.start[1], options.start[2]};
+        town.spawnYaw = options.start[3];
+        town.spawnPitch = options.startCount == 5 ? options.start[4] : defaultPitch;
+        DL_LOG_INFO("Main", "start from the command line: %.2f %.2f %.2f, yaw %.2f, pitch %.2f", town.spawn.x,
+                    town.spawn.y, town.spawn.z, town.spawnYaw, town.spawnPitch);
     }
-}
-
-bool HasArg(int argc, char** argv, const char* option)
-{
-    for (int i = 1; i < argc; ++i)
-    {
-        if (std::strcmp(argv[i], option) == 0)
-        {
-            return true;
-        }
-    }
-    return false;
+    town.startState = options.startState.value_or(town.startState);
 }
 
 /// How the game begins: --title on the title, --story past it (the save goes on, else the gallery), a run without an option that
 /// looks at something else on the title; None for a developer view.
 /// WHY not in every run: the shots, the measures and the played check look at a place of the town in a moment they name.
-dl::GameStart StartOf(int argc, char** argv, bool shots, bool played)
+dl::GameStart StartOf(const Options& options, bool shots)
 {
     if (shots)
     {
         return dl::GameStart::None;
     }
-    if (HasArg(argc, argv, "--title"))
+    if (options.title)
     {
         return dl::GameStart::Title;
     }
-    if (HasArg(argc, argv, "--story"))
+    if (options.story)
     {
         return dl::GameStart::Continue;
     }
-    for (const char* other : {"--start", "--layer", "--material-test", "--skin-test", "--skin-file"})
-    {
-        if (HasArg(argc, argv, other))
-        {
-            return dl::GameStart::None;
-        }
-    }
-    return played ? dl::GameStart::None : dl::GameStart::Title;
+    return options.view || options.played ? dl::GameStart::None : dl::GameStart::Title;
 }
 
 /// [story] start of the config over the town's own start. False, logged, when it is not five numbers.
@@ -447,20 +555,17 @@ bool ApplyStoryStart(const dl::Config& config, dl::town::TownData& town)
 }
 
 /// Where the story is saved: --save, else the player's own folder; empty (nothing is saved) for a played run without it.
-std::filesystem::path SavePath(int argc, char** argv, bool played)
+std::filesystem::path SavePath(const Options& options)
 {
-    for (int i = 1; i + 1 < argc; ++i)
+    if (options.save)
     {
-        if (std::strcmp(argv[i], "--save") == 0)
-        {
-            return argv[i + 1];
-        }
+        return *options.save;
     }
     wchar_t folder[MAX_PATH] = {}; // WHY the wide call: the folder has the name of the person, in any script
-    const DWORD length = played ? 0 : GetEnvironmentVariableW(L"LOCALAPPDATA", folder, MAX_PATH);
+    const DWORD length = options.played ? 0 : GetEnvironmentVariableW(L"LOCALAPPDATA", folder, MAX_PATH);
     if (length == 0 || length >= MAX_PATH)
     {
-        if (!played)
+        if (!options.played)
         {
             DL_LOG_WARN("Main", "LOCALAPPDATA is not set: the story is not saved");
         }
@@ -469,48 +574,39 @@ std::filesystem::path SavePath(int argc, char** argv, bool played)
     return std::filesystem::path(folder) / "DualLayer" / "save.txt";
 }
 
-/// The town on GPU objects of its own: the game until its window closes, or one shot (`shot` not null). Returns the
-/// exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips remember time, the scenery,
-/// its ripple and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
-int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adapter, const dl::town::TownData& town,
-            int argc, char** argv, const Shot* shot, const char* perfOut, const std::vector<dl::script::Step>* play,
-            const char* playOut, bool playAppend)
+/// What the options say of the GPU objects, before Gpu::Init reads it.
+void ApplyToGpu(const Options& options, dl::Gpu& gpu)
 {
-    dl::Gpu gpu(town);
-    for (int i = 1; i < argc; ++i)
+    gpu.materialTest = options.materialTest;
+    gpu.skinTest = options.skinTest;
+    gpu.skinFile = options.skinFile;
+    gpu.skinFace = options.skinFace;
+    gpu.skinProp = options.skinProp;
+    gpu.playerSkinFile = options.playerSkinFile;
+    if (options.lightsOut)
     {
-        gpu.materialTest = gpu.materialTest || std::strcmp(argv[i], "--material-test") == 0;
-        gpu.skinTest = gpu.skinTest || std::strcmp(argv[i], "--skin-test") == 0;
-        if (std::strcmp(argv[i], "--skin-file") == 0 && i + 1 < argc)
+        gpu.models.SetLightsOut(*options.lightsOut);
+    }
+    if (!options.light.empty())
+    {
+        gpu.light = dl::LightingByName(options.light);
+        if (gpu.light < 0)
         {
-            gpu.skinFile = argv[++i];
-            gpu.skinTest = true;
-        }
-        if (std::strcmp(argv[i], "--skin-face") == 0 && i + 1 < argc)
-        {
-            gpu.skinFace = argv[++i];
-        }
-        if (std::strcmp(argv[i], "--skin-prop") == 0 && i + 1 < argc)
-        {
-            gpu.skinProp = argv[++i];
-        }
-        if (std::strcmp(argv[i], "--player-skin") == 0 && i + 1 < argc)
-        {
-            gpu.playerSkinFile = argv[++i];
-        }
-        if (std::strcmp(argv[i], "--lights-out") == 0 && i + 1 < argc)
-        {
-            gpu.models.SetLightsOut(static_cast<float>(std::atof(argv[++i])));
-        }
-        if (std::strcmp(argv[i], "--light") == 0 && i + 1 < argc)
-        {
-            gpu.light = dl::LightingByName(argv[++i]);
-            if (gpu.light < 0)
-            {
-                DL_LOG_ERROR("Main", "--light %s: not noon, evening, night or clear; each moment keeps its own", argv[i]);
-            }
+            DL_LOG_ERROR("Main", "--light %s: not noon, evening, night or clear; each moment keeps its own",
+                         options.light.c_str());
         }
     }
+}
+
+/// The town on GPU objects of its own: the game until its window closes, or one shot (`shot` not null). `play`: the steps of
+/// --play, or null. Returns the exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips
+/// remember time, the scenery, its ripple and the last pose; made again, a shot of a batch starts from the same nothing as a
+/// run of its own.
+int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adapter, const dl::town::TownData& town,
+            const Options& options, const Shot* shot, const std::vector<dl::script::Step>* play, bool playAppend)
+{
+    dl::Gpu gpu(town);
+    ApplyToGpu(options, gpu);
     if (shot != nullptr && shot->ownLight)
     {
         gpu.light = -1; // the light of the scenery named by the list's line, over --light
@@ -526,18 +622,18 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         return 1;
     }
     int code = 0;
-    dl::GameStart start = StartOf(argc, argv, shot != nullptr, play != nullptr);
+    dl::GameStart start = StartOf(options, shot != nullptr);
     int frames = 0; // --play: the frames of the sessions before
     do
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
-        if (HasArg(argc, argv, "--from-eye"))
+        if (options.fromEye)
         {
             session->SetFromEye();
         }
         if (start != dl::GameStart::None)
         {
-            session->StartGame(start, SavePath(argc, argv, play != nullptr));
+            session->StartGame(start, SavePath(options));
         }
         else if (shot != nullptr && !shot->moment.empty())
         {
@@ -563,23 +659,17 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         {
             session->SetShot(shot->path, shot->frames);
         }
-        for (int i = 1; i + 1 < argc; ++i)
+        for (const std::string& name : options.done)
         {
-            if (std::strcmp(argv[i], "--done") == 0)
-            {
-                session->SetDone(argv[i + 1]);
-            }
+            session->SetDone(name);
         }
-        for (int i = 1; i < argc; ++i)
+        if (options.resetKey)
         {
-            if (std::strcmp(argv[i], "--reset-key") == 0)
-            {
-                session->AllowResetKey();
-            }
+            session->AllowResetKey();
         }
-        if (play != nullptr && !session->SetPlay(*play, playOut, playAppend || frames > 0))
+        if (play != nullptr && !session->SetPlay(*play, options.playOut, playAppend || frames > 0))
         {
-            DL_LOG_ERROR("Main", "--play: %s cannot be written", playOut);
+            DL_LOG_ERROR("Main", "--play: %s cannot be written", options.playOut.c_str());
             code = 1;
         }
         if (code == 0)
@@ -588,9 +678,9 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
             code = session->Run();
             frames = session->PlayedFrames();
         }
-        if (code == 0 && shot != nullptr && shot->seconds > 0.0 && perfOut != nullptr)
+        if (code == 0 && shot != nullptr && shot->seconds > 0.0 && !options.perfOut.empty())
         {
-            WriteMeasure(perfOut, *shot, window); // before Shutdown: the view's GPU objects are still alive
+            WriteMeasure(options.perfOut.c_str(), *shot, window); // before Shutdown: the view's GPU objects are still alive
         }
         start = session->Next();
     } while (code == 0 && start != dl::GameStart::None); // each choice of the menu is a session of its own (app/GameStart.h)
@@ -608,70 +698,50 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     dl::Config config;
     dl::Camera camera;
     dl::LoadConfig(config, camera);
-    for (int i = 1; i < argc; ++i)
+    const Options options = ParseOptions(argc, argv, config);
+    if (options.selfTest == SelfTest::Crash)
     {
-        if (std::strcmp(argv[i], "--sound-test") == 0)
-        {
-            const int sound = dl::sound::RunSoundTest(config);
-            dl::log::Close();
-            return sound;
-        }
-        if (std::strcmp(argv[i], "--crash-test") == 0)
-        {
-            volatile int* nowhere = nullptr; // volatile: the compiler must keep the write
-            *nowhere = 1;
-        }
-        if (std::strcmp(argv[i], "--photo-test") == 0)
-        {
-            const int photo = dl::RunPhotoTest();
-            dl::log::Close();
-            return photo;
-        }
-        if (std::strcmp(argv[i], "--overlay-test") == 0)
-        {
-            const int overlay = dl::RunOverlayTest();
-            dl::log::Close();
-            return overlay;
-        }
+        volatile int* nowhere = nullptr; // volatile: the compiler must keep the write
+        *nowhere = 1;
     }
-    const std::vector<Shot> shots = ParseShotArgs(argc, argv);
-    const char* perfOut = ParsePerfOut(argc, argv);
-    std::vector<dl::script::Step> play;
-    const char* playOut = nullptr;
-    if (!ParsePlayArgs(argc, argv, play, playOut))
+    if (options.selfTest != SelfTest::None)
+    {
+        const int failed = options.selfTest == SelfTest::Sound   ? dl::sound::RunSoundTest(config)
+                           : options.selfTest == SelfTest::Photo ? dl::RunPhotoTest()
+                                                                 : dl::RunOverlayTest();
+        dl::log::Close();
+        return failed;
+    }
+    const std::vector<Shot> shots = ReadShots(options);
+    std::vector<dl::script::Step> steps;
+    if (!ReadPlay(options, steps))
     {
         dl::log::Close();
         return 2;
     }
-    if (shots.empty() && (HasArg(argc, argv, "--shots") || HasArg(argc, argv, "--perf")))
+    if (shots.empty() && options.list)
     {
         DL_LOG_ERROR("Main", "the list of --shots or --perf holds no line that can be run"); // not the game in a window that no script waits for
         dl::log::Close();
         return 2;
     }
+    const std::vector<dl::script::Step>* play = options.played ? &steps : nullptr;
+    const bool shown = shots.empty() && !options.played; // else nobody is at the screen: no window, no box to press OK in
 
-    int width = config.GetInt("window", "width", 1600);
-    int height = config.GetInt("window", "height", 900);
-    ParseSizeArg(argc, argv, width, height);
     dl::Window window;
-    if (!window.Create(instance, L"DualLayer", width, height, shots.empty() && playOut == nullptr))
+    if (!window.Create(instance, L"DualLayer", options.width, options.height, shown))
     {
         return 1;
     }
 
-    int adapter = config.GetInt("render", "adapter", -1);
-    const int adapterArg = ParseAdapterArg(argc, argv);
-    if (adapterArg != -2)
-    {
-        adapter = adapterArg;
-    }
+    const int adapter = options.adapter.value_or(config.GetInt("render", "adapter", -1));
 
     static dl::town::TownData town; // WHY static: a few MB, kept for the whole run
     std::string error;
     if (!town.Load(dl::town::kPath, error))
     {
         DL_LOG_ERROR("Main", "the town could not be loaded: %s", error.c_str());
-        if (shots.empty() && playOut == nullptr)
+        if (shown)
         {
             MessageBoxA(window.Handle(), "The town could not be loaded. See logs/dual.log", "DualLayer",
                         MB_OK | MB_ICONERROR);
@@ -681,17 +751,16 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
                 town.materials.size(), town.places.size(), town.things.size());
     const float defaultPitch = config.GetFloat("camera", "pitch", -0.15f);
-    if (StartOf(argc, argv, !shots.empty(), playOut != nullptr) != dl::GameStart::None)
+    if (StartOf(options, !shots.empty()) != dl::GameStart::None)
     {
         ApplyStoryStart(config, town);
     }
-    ApplyStartArgs(argc, argv, town, defaultPitch); // over the story's
+    ApplyStart(options, town, defaultPitch); // over the story's
 
     int code = 0;
     if (shots.empty())
     {
-        code = RunTown(window, config, camera, adapter, town, argc, argv, nullptr, nullptr, playOut ? &play : nullptr,
-                       playOut, false);
+        code = RunTown(window, config, camera, adapter, town, options, nullptr, play, false);
     }
     // every shot from the same start as a run of its own: the town's start (after --start and --layer), the config
     // and the camera as read, the shot's own start over them
@@ -708,8 +777,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         dl::Camera shotCamera = camera;
         DL_LOG_INFO("Main", "shot %zu of %zu: %s", k + 1, shots.size(), shots[k].path.c_str());
         // WHY append after the first shot: OUT then holds the reports of every shot, in order
-        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k], perfOut,
-                       playOut ? &play : nullptr, playOut, k > 0);
+        code = RunTown(window, shotConfig, shotCamera, adapter, town, options, &shots[k], play, k > 0);
     }
     DL_LOG_INFO("Main", "shutdown");
     dl::log::Close();
