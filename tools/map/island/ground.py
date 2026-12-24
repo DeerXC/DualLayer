@@ -21,7 +21,7 @@ from . import carve, land as L, terrain as T
 
 SQUARE_PAVED = box(*L.PAVED['square'])                     # the market square, paved
 CHURCH_PAVED = L.PAVED['church']                           # the church square, paved: centre, radius
-WALL_LEAN = 0.01                                           # metres: the lean of the walls of a cut under a flight (under_flights)
+WALL_LEAN = 0.002                                          # metres: the lean of the walls of a cut under a flight (under_flights)
 RING = L.SEA_RING                                          # the ground is drawn this far out from the coast
 KIND = {k: i for i, k in enumerate(L.GROUND['kinds'])}    # the number of each kind in the map
 
