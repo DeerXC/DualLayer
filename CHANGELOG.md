@@ -548,6 +548,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The remnants of the design of two worlds are out of the code and its words, and the long functions of the renderer, the shaders, the body, the town file and the tests of the picture are in named parts (2026-12-25, `docs/ARCHITECTURE.md` Modules, `git log --grep "^refactor"`).
 - The caption of a thing read goes as she walks on, and the tin box on the bed has its lid, band and rim (2026-12-25, `src/app/TownRules.h` WalkedOff, `src/app/TownSessionOpening.cpp`).
 - The speaker's name has a dark ground, the notes are larger in a window of 900 rows, the map is offered for 15 s, and the mended aerial is shown from nearer (2026-12-25, `src/render/Subtitle.h`, `src/render/Book.h`, `src/app/TownSessionBeats.cpp`).
+- The dry walls show their stones: terrace walls, the walls of lanes and stairs, plinths (2026-12-25, DESIGN 7.13, `shaders/masonry.hlsli`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -286,6 +286,9 @@ class TownData
     /// (tools/map/town/art.py window_meshes).
     static bool IsGlass(const Material& m);
 
+    /// Whether a material is a dry-stone wall (tools/map/island/mesh.py role "masonry"), whose stones the shader draws.
+    static bool IsMasonry(const Material& m);
+
     /// The vertices of one side of polygon p, all with the normal n and the look of `look`, and its fan of triangles:
     /// (0, k, k + 1) when `forward`, (0, k + 1, k) for the other side.
     void AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const BatchVertex& look,

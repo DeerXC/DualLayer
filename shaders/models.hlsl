@@ -149,6 +149,7 @@ struct VSOut
 
 // The parts of the shader by job (each says what it needs first):
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
+#include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryTone)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
@@ -269,6 +270,8 @@ float4 PSMain(VSOut input) : SV_Target
     const float viewPixel = length(fwidth(normalize(input.worldPosition - eye)));
     // ... and the size of a pixel on the ground, in metres (the least width of an edge between kinds of ground)
     const float groundPixel = length(fwidth(input.worldPosition.xz));
+    // ... and on a wall, in metres
+    const float wallPixel = max(length(ddx(input.worldPosition)), length(ddy(input.worldPosition)));
     // ... and along and across the paving of the quay
     const float2 quayPixel = fwidth(QuayPlace(input.worldPosition));
     const float3 n = normalize(input.worldNormal);
@@ -301,6 +304,10 @@ float4 PSMain(VSOut input) : SV_Target
         // the style: the stone painted by hand and damp near the water (the city only: what keeps its own colour is left as it is)
         surface.own = OwnColour(input.tone.rgb);
         surface.albedo = city ? CityAlbedo(input.tone.rgb, input.worldPosition, n, style) : input.tone.rgb;
+        if (abs(input.knobs.x - 3.0) < 0.5) // a dry-stone wall (scene/SceneData.h kMatMasonry): the tone of its stones and their joints
+        {
+            surface.albedo *= MasonryTone(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.x, n.y, n.z, wallPixel);
+        }
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;
         surface.glow = input.knobs.w;

@@ -48,7 +48,7 @@ inline TriMesh TownData::BuildMesh(int state) const
 inline bool TownData::Painted(const std::string& name)
 {
     static const char* const kPrefixes[] = {"stone", "rock",  "paving", "sand",   "plaster", "roof",
-                                            "chimney", "grass", "field", "debris", "ground"};
+                                            "chimney", "grass", "field", "debris", "ground", "masonry"};
     for (const char* prefix : kPrefixes)
     {
         if (name.rfind(prefix, 0) == 0)
@@ -139,6 +139,11 @@ inline std::vector<PlantShape> TownData::BakePlants() const
 inline bool TownData::IsGlass(const Material& m)
 {
     return m.name.rfind("glass", 0) == 0;
+}
+
+inline bool TownData::IsMasonry(const Material& m)
+{
+    return m.name.rfind("masonry", 0) == 0;
 }
 
 inline BatchVertex TownData::LookOf(const Material& m, bool painted, const float params[4])
@@ -324,6 +329,10 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     {
         params[0] = scene::kMatGlass;
         params[1] = 1.0f;
+    }
+    if (IsMasonry(m))
+    {
+        params[0] = scene::kMatMasonry;
     }
     const BatchVertex look = LookOf(m, Painted(m.name), params);
     Vec3 n = FanNormal(p);

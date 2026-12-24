@@ -333,7 +333,7 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
         if kind == 'cheek':
             cheek(mesh, c[2] - size[2] / 2, size[1], item[6], item[5], tuple(np.array(stone) * tone), tread)
             continue
-        with mesh.part('stone', True):
+        with mesh.part('masonry', True):
             mesh.box(c, size, ang, stone, tread)
 
 
@@ -344,7 +344,7 @@ def cheek(mesh, base, thick, ends, tops, col, capcol):
     if (b - a) @ (-na[1], na[0]) > 0.0:                                                        # `across` looks to the left of the way or to its right, by the side of the flight
         na, nb = -na, -nb
     w = thick / 2
-    with mesh.part('stone', True):
+    with mesh.part('masonry', True):
         mesh.ramp((a - na * w, a + na * w), (b - nb * w, b + nb * w), tops[0], tops[1], base, col, col)
     w = thick / 2 + 0.04
     za, zb, t = tops[0] + 0.08, tops[1] + 0.08, 0.1

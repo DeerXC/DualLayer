@@ -225,7 +225,7 @@ void TestDrawn()
         bool noWater = true;
         for (const dl::BatchVertex& v : drawn.vertices)
         {
-            noWater = noWater && !(v.params[0] > 1.5f && v.params[0] < 6.5f);
+            noWater = noWater && v.params[0] != dl::scene::kMatSea;
         }
         CHECK(noWater);
         // the alpha is 1 for what is painted by hand (stone, plaster, tile, ground) and 0 for what keeps its own

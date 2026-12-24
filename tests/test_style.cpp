@@ -18,6 +18,8 @@
 //   5. the last pass (Grade.h), the bloom, the tone-mapped resolve of a pixel's samples (KarisWeight: a flat colour unchanged, a lamp over a dark
 //      roof nearer the roof than the plain mean), the tables of SMAA, and the settings: the defaults, nonsense pulled in, the keys of the config,
 //      MakeStyle (plain = zeros, the master, the shafts need the shadows, the evening and the night differ)
+//   6. the dry stone (7.13): shaders/masonry.hlsli as C++: the same mean tone at every footprint, flat from far away, no upright joint
+//      through three courses (TestMasonry)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -39,6 +41,7 @@
 #include "hlsl_shim.h"
 
 #include "../shaders/lighting.hlsli"
+#include "../shaders/masonry.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -803,6 +806,42 @@ void TestSettings()
     }
 }
 
+// ---- the stones of a dry-stone wall (shaders/masonry.hlsli; DESIGN 7.13)
+void TestMasonry()
+{
+    // the wall's tone has one mean at every footprint: near, where the joints are lines, and far, where the wall is flat
+    for (const float pixel : {0.004f, 0.03f, 0.08f, 0.3f})
+    {
+        double sum = 0.0;
+        bool held = true; // between the darkest joint and the lightest stone
+        const int n = 300;
+        for (int i = 0; i < n * n; ++i)
+        {
+            const float along = (static_cast<float>(i % n) + 0.5f) / n * 40.0f;
+            const float up = (static_cast<float>(i / n) + 0.5f) / n * 12.0f;
+            const float tone = MasonryTone(0.8f * along, up, 0.6f * along, -0.6f, 0.0f, 0.8f, pixel);
+            held = held && tone >= MASONRY_TONE_LOW * MASONRY_JOINT_TONE - 1.0e-4f && tone <= MASONRY_TONE_HIGH + 1.0e-4f;
+            sum += tone;
+        }
+        CHECK(held && Near(static_cast<float>(sum / (n * n)), MASONRY_TONE_MEAN, 0.03f));
+    }
+    CHECK(MasonryTone(1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 1.0f, 1.0f) == MASONRY_TONE_MEAN);
+    // no joint runs up through three courses: over a joint between two stones lies a stone in most of the courses above
+    int through = 0;
+    int joints = 0;
+    for (int i = 0; i < 4000; ++i)
+    {
+        const float x = 0.01f * static_cast<float>(i);
+        const auto joint = [x](float y) { return MasonryStone(x, y, 3.0f, 0.0f, 0.0f, 1.0f).x < 0.5f * MASONRY_JOINT; };
+        if (joint(2.5f * MASONRY_COURSE))
+        {
+            ++joints;
+            through += joint(3.5f * MASONRY_COURSE) && joint(4.5f * MASONRY_COURSE) ? 1 : 0;
+        }
+    }
+    CHECK(joints > 100 && through * 20 < joints);
+}
+
 } // namespace
 
 int main()
@@ -816,6 +855,7 @@ int main()
     TestResolve();
     TestSmaa();
     TestSettings();
+    TestMasonry();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

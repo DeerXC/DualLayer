@@ -133,7 +133,7 @@ def terrace_walls(mesh, pieces):
     stone = P['stone']
     col_face, col_cap, col_shade = (tone(stone, c['tone'][k]) for k in ('face', 'cap', 'shade'))
     up = np.array([0.0, 0.0, 1.0])
-    with mesh.part('stone', True):
+    with mesh.part('masonry', True):
         for pc in pieces:
             p, top, low = pc['p'], pc['top'], pc['low']
             m = miter_offsets(p)                                                 # to the left, scaled at a turn so the faces of two segments meet on the mitre

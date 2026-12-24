@@ -85,12 +85,13 @@ inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of 
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
 // Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
-// surface, 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 4 the sea, 7 a halo, 8 one that covers. KEEP IN SYNC: the shader compares with these numbers.
+// surface, 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 3 dry stone (kMatMasonry), 4 the sea, 7 a halo, 8 one that covers. KEEP IN SYNC: the shader compares with these numbers.
 inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
 inline constexpr float kMatGlass =
     1.0f; ///< a window's glass (DESIGN 6.11, 6.12): lit warm or mirroring the sky; its shine strength holds its draw (WindowDraw)
 inline constexpr float kMatLamp =
     2.0f; ///< the glass of a lamp: in the place of the shininess, when it goes out (scene/Lamps.h TimeLights)
+inline constexpr float kMatMasonry = 3.0f; ///< a dry-stone wall (docs/DESIGN.md 7.13): its courses are drawn by the shader (shaders/masonry.hlsli)
 inline constexpr float kMatSea =
     4.0f; ///< the sea (docs/DESIGN.md 6.6): drawn after everything solid, over a copy of the picture; its `glow` is how opaque it is
 inline constexpr float kMatHalo =
