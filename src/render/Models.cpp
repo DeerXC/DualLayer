@@ -58,7 +58,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    static_assert(sizeof(FrameConstants) == 848, "cbuffer Frame is 53 registers of 16 bytes");
+    static_assert(sizeof(FrameConstants) == 864, "cbuffer Frame is 54 registers of 16 bytes");
     cb.ByteWidth = sizeof(FrameConstants);
     HRESULT hr = m_device->CreateBuffer(&cb, nullptr, &m_frameBuffer);
     if (SUCCEEDED(hr))
@@ -595,10 +595,10 @@ void Models::LoadLighting(const Config& config)
     }
     m_rain = ReadRainSettings(config);
     m_bloom = ReadBloomSettings(config);
-    DL_LOG_INFO("Models", "lighting: shadows %s %d (radius %.0f m), lamps %s, exposure %.2f, knee %.2f",
+    DL_LOG_INFO("Models", "lighting: shadows %s %d (radius %.0f m, near %.0f m), lamps %s, exposure %.2f, knee %.2f",
                 m_lighting.shadows ? "on" : "off", m_lighting.shadowSize, static_cast<double>(m_lighting.shadowRadius),
-                m_lighting.pointLights ? "on" : "off", static_cast<double>(m_lighting.exposure),
-                static_cast<double>(m_lighting.knee));
+                static_cast<double>(m_lighting.shadowNear), m_lighting.pointLights ? "on" : "off",
+                static_cast<double>(m_lighting.exposure), static_cast<double>(m_lighting.knee));
 }
 
 void Models::SetLighting(const LightingSettings& settings)
@@ -612,7 +612,7 @@ void Models::SetLighting(const LightingSettings& settings)
     {
         ReleaseShadowMap(); // no shadows: the memory goes back
     }
-    else if (m_shadowSize != m_lighting.shadowSize || !m_shadowDsv)
+    else if (m_shadowSize != m_lighting.shadowSize || !m_shadowDsv[0])
     {
         if (!CreateShadowMap(m_lighting.shadowSize))
         {

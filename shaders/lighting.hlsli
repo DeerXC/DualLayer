@@ -101,6 +101,19 @@ float ShadowEdgeFade(float u, float v)
     return saturate(edge * 10.0f);
 }
 
+// The filter of a shadow's edge: a tent over 5 x 5 texels in 3 x 3 compared samples, since the bilinear filter of the hardware adds up 2 x 2 texels
+// at each. A sample stands between two texels where their weights in the tent ask it to. Along one axis: `s` (0 .. 1) the place of the point between
+// two texels; TentPlace the three places in texels from the texel before it, TentWeight their weights, 12 together. A box of 3 x 3 left the stair of
+// the texels in every slanting edge.
+float3 TentPlace(float s)
+{
+    return float3((3.0f - 2.0f * s) / (4.0f - 3.0f * s) - 2.0f, (3.0f + s) / 7.0f, s / (1.0f + 3.0f * s) + 2.0f);
+}
+float3 TentWeight(float s)
+{
+    return float3(4.0f - 3.0f * s, 7.0f, 1.0f + 3.0f * s);
+}
+
 // The glow of a lamp in the air (DESIGN 6.3): the light a lamp scatters toward the eye from the air along one ray of sight, summed
 // from the eye to the first surface. The light scattered at a point is taken as 1 / (core^2 + r^2), r its distance to the lamp: the
 // inverse square, softened by `core` metres so it has a finite heart. Along a ray whose nearest point to the lamp is `along` metres from

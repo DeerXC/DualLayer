@@ -14,8 +14,8 @@ namespace dl
 
 using scene::SceneObject;
 
-// The shadow map: one 32-bit depth texture that is drawn into (as a depth buffer) and then read by the model shader (as
-// a texture): typeless, with a depth view and a shader view of its own.
+// The shadow map: a 32-bit depth texture of two slices, the wide box round the camera and the near one, that is drawn into (as depth buffers) and
+// then read by the model shader (as one array): typeless, with a depth view for each slice and a shader view of both.
 bool Models::CreateShadowMap(int size)
 {
     ReleaseShadowMap();
@@ -23,27 +23,20 @@ bool Models::CreateShadowMap(int size)
     desc.Width = static_cast<UINT>(size);
     desc.Height = static_cast<UINT>(size);
     desc.MipLevels = 1;
-    desc.ArraySize = 1;
+    desc.ArraySize = 2;
     desc.Format = DXGI_FORMAT_R32_TYPELESS;
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
     HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &m_shadowTexture);
-    if (SUCCEEDED(hr))
+    for (UINT slice = 0; slice < 2 && SUCCEEDED(hr); ++slice)
     {
-        D3D11_DEPTH_STENCIL_VIEW_DESC depthView{};
-        depthView.Format = DXGI_FORMAT_D32_FLOAT;
-        depthView.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-        depthView.Texture2D.MipSlice = 0;
-        hr = m_device->CreateDepthStencilView(m_shadowTexture.Get(), &depthView, &m_shadowDsv);
+        const CD3D11_DEPTH_STENCIL_VIEW_DESC depthView(D3D11_DSV_DIMENSION_TEXTURE2DARRAY, DXGI_FORMAT_D32_FLOAT, 0, slice, 1);
+        hr = m_device->CreateDepthStencilView(m_shadowTexture.Get(), &depthView, &m_shadowDsv[slice]);
     }
     if (SUCCEEDED(hr))
     {
-        D3D11_SHADER_RESOURCE_VIEW_DESC shaderView{};
-        shaderView.Format = DXGI_FORMAT_R32_FLOAT;
-        shaderView.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-        shaderView.Texture2D.MostDetailedMip = 0;
-        shaderView.Texture2D.MipLevels = 1;
+        const CD3D11_SHADER_RESOURCE_VIEW_DESC shaderView(D3D11_SRV_DIMENSION_TEXTURE2DARRAY, DXGI_FORMAT_R32_FLOAT, 0, 1, 0, 2);
         hr = m_device->CreateShaderResourceView(m_shadowTexture.Get(), &shaderView, &m_shadowSrv);
     }
     if (FAILED(hr))
@@ -54,17 +47,19 @@ bool Models::CreateShadowMap(int size)
         return false;
     }
     SetDebugName(m_shadowTexture.Get(), "Models.Shadow.Depth");
-    SetDebugName(m_shadowDsv.Get(), "Models.Shadow.DSV");
+    SetDebugName(m_shadowDsv[0].Get(), "Models.Shadow.Wide");
+    SetDebugName(m_shadowDsv[1].Get(), "Models.Shadow.Near");
     SetDebugName(m_shadowSrv.Get(), "Models.Shadow.SRV");
     m_shadowSize = size;
-    DL_LOG_INFO("Models", "shadow map: %d x %d", size, size);
+    DL_LOG_INFO("Models", "shadow map: 2 x %d x %d", size, size);
     return true;
 }
 
 void Models::ReleaseShadowMap()
 {
     m_shadowSrv.Reset();
-    m_shadowDsv.Reset();
+    m_shadowDsv[0].Reset();
+    m_shadowDsv[1].Reset();
     m_shadowTexture.Reset();
     m_shadowSize = 0;
 }
@@ -155,7 +150,41 @@ bool Models::EnsureCoverMap()
     return true;
 }
 
-// The shadow pass: the casters of this moment seen from the light, into the shadow map (depth only). Afterwards the
+// What casts in the box `fit`, seen from the light, into one slice of the shadow map (depth only). False when the constants could not be written.
+bool Models::DrawCasters(ID3D11DeviceContext* context, const Picture& picture, const ShadowFit& fit, ID3D11DepthStencilView* slice)
+{
+    context->OMSetRenderTargets(0, nullptr, slice);
+    context->ClearDepthStencilView(slice, D3D11_CLEAR_DEPTH, 1.0f, 0);
+    BindScenePipeline(context);
+    context->RSSetState(m_shadowRaster.Get());
+    context->PSSetShader(nullptr, nullptr, 0); // depth only
+    FrameConstants lightFrame = MakeFrame(picture);
+    std::memcpy(&lightFrame.viewProjection, fit.viewProj, sizeof(fit.viewProj)); // the same shaders, seen from the light
+    if (!WriteFrame(context, lightFrame))
+    {
+        return false;
+    }
+    int draws = 0; // not of the picture: counted nowhere
+    // the squares in the shadow box: its four sides only, as the shadow raster does not clip depth
+    const Frustum shadowFrustum = FrustumOf(fit.viewProj, true);
+    DrawBatch(context, picture, m_batch, draws, &shadowFrustum);
+    DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws, &shadowFrustum);
+    DrawPlants(context, picture, true, shadowFrustum, draws); // ModelsPlants.cpp
+    for (const SceneObject& object : Objects())
+    {
+        // what casts: the objects of this moment that are solid things, not water, not glow, not a halo
+        if ((object.states & picture.stateBit) != 0 && !scene::IsSea(object.checker) && !scene::IsHalo(object.checker) &&
+            object.glow <= 0.05f && !ObjectOutside(shadowFrustum, object))
+        {
+            DrawObject(context, object, draws);
+        }
+    }
+    DrawMaterialModels(context, picture, true, draws); // ModelsMaterials.cpp
+    DrawSkinnedModels(context, picture, true, draws);  // ModelsSkinned.cpp
+    return true;
+}
+
+// The shadow pass: the casters of this moment into both slices of the map. Afterwards the
 // picture's own target, viewport and pipeline are bound again, and the map is bound to t0 for the model shader.
 void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
 {
@@ -168,39 +197,11 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
     context->RSGetViewports(&savedViewports, &savedViewport);
     ID3D11ShaderResourceView* noView[1] = {}; // the map cannot be read while it is drawn into
     context->PSSetShaderResources(0, 1, noView);
-    context->OMSetRenderTargets(0, nullptr, m_shadowDsv.Get());
     const D3D11_VIEWPORT mapViewport{0.0f, 0.0f, static_cast<float>(m_shadowSize), static_cast<float>(m_shadowSize),
                                      0.0f, 1.0f};
     context->RSSetViewports(1, &mapViewport);
-    context->ClearDepthStencilView(m_shadowDsv.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
-    BindScenePipeline(context);
-    context->RSSetState(m_shadowRaster.Get());
-    context->PSSetShader(nullptr, nullptr, 0); // depth only
-    FrameConstants lightFrame = MakeFrame(picture);
-    std::memcpy(&lightFrame.viewProjection, picture.fit.viewProj,
-                sizeof(picture.fit.viewProj)); // the same shaders, seen from the light
-    if (WriteFrame(context, lightFrame))
-    {
-        int draws = 0; // not of the picture: counted nowhere
-        // the squares in the shadow box: its four sides only, as the shadow raster does not clip depth
-        const Frustum shadowFrustum = FrustumOf(picture.fit.viewProj, true);
-        DrawBatch(context, picture, m_batch, draws, &shadowFrustum);
-        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws,
-                  &shadowFrustum);
-        DrawPlants(context, picture, true, shadowFrustum, draws); // ModelsPlants.cpp
-        for (const SceneObject& object : Objects())
-        {
-            // what casts: the objects of this moment that are solid things, not water, not glow, not a halo
-            if ((object.states & picture.stateBit) != 0 && !scene::IsSea(object.checker) &&
-                !scene::IsHalo(object.checker) && object.glow <= 0.05f && !ObjectOutside(shadowFrustum, object))
-            {
-                DrawObject(context, object, draws);
-            }
-        }
-        DrawMaterialModels(context, picture, true, draws); // ModelsMaterials.cpp
-        DrawSkinnedModels(context, picture, true, draws);  // ModelsSkinned.cpp
-        picture.shadowOn = true;
-    }
+    picture.shadowOn = DrawCasters(context, picture, picture.fit, m_shadowDsv[0].Get()) &&
+                       DrawCasters(context, picture, picture.fitNear, m_shadowDsv[1].Get());
     ID3D11RenderTargetView* renderView = savedView.Get();
     context->OMSetRenderTargets(1, &renderView, savedDepth.Get());
     if (savedViewports > 0)

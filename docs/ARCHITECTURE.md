@@ -109,7 +109,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/SeaEnergy.h`, `SkyMap.h`, `Grass.h`, `Plants.h`, `Culling.h`, `GpuTimer` | the numbers and layouts of the passes below: the grid and the stamps of the glowing sea, the size of the map of the sky, the rows of the grass and the plants, the squares a view can see; the GPU time of the passes. All but `GpuTimer` are tested without a window |
 | `render/Material`, `TextureCache`, `TextureKey.h` | a material (base colour texture and factor, cutout, two sides) read from an ini section; colour textures read once each |
 | `render/IslandLights.h` | how far the lights of the island are out, and the moment each goes out |
-| `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
+| `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the two shadow boxes |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
 | `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `ArmFollow`, `ArmSway`, `Attention`, `Footfalls`, `FootIk`, `StepPlan` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the look of the head and what a still body does, the moment a foot comes down, the feet set on the ground |
@@ -150,7 +150,7 @@ A material has two colours, one for the three states before the storm (`kIntact`
 ### Squares of the batch
 
 The batch's triangles are sorted into squares of the ground (`SortIntoCells`, `[render] batch_cell`, 16 m), each with its range of indices and its box.
-A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the shadow box's four sides (its raster does not clip depth). An object drawn one by one is tested by the ball round it (`ObjectOutside`).
+A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the four sides of a shadow box (its raster does not clip depth). An object drawn one by one is tested by the ball round it (`ObjectOutside`).
 The picture draws them nearest first, so the depth test skips most hidden pixels; squares that follow each other in the buffer are one call.
 `test_town` proves on the real town that no triangle of a culled square can be seen from the views of `tools/perf.ps1`.
 

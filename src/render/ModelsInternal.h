@@ -105,6 +105,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 seaShallow;     // rgb: the sea's own colour seen steeply (sea_shallow, linear, over the exposure), w: sea_foam
     DirectX::XMFLOAT4 nightBlue;      // rgb: the blue of the night at a luminance of 1 (MakeStyle), w: look_night_blue
     DirectX::XMFLOAT4 contactOthers[kContactOthers]; // the feet of the other people nearest to the eye, as contact; w 0 ends the list
+    DirectX::XMFLOAT4 shadowNear; // from the clip place in the wide shadow map to that in the near one: xyz the offset, w the scale (ShadowMath.h ShadowNear)
 };
 
 // KEEP IN SYNC: cbuffer Slim in shaders/models.hlsl. Written for a batch with something before the traveller (DrawBatch).
@@ -222,7 +223,8 @@ struct Models::Picture
     DirectX::XMFLOAT3 up{};      // camera up / projection y scale
     DirectX::XMFLOAT3 forward{}; // camera forward
     bool wantShadow = false;     // the moment has a light above the horizon and the map exists
-    ShadowFit fit;               // the shadow box (valid when wantShadow)
+    ShadowFit fit;               // the wide shadow box (valid when wantShadow)
+    ShadowFit fitNear;           // the near one, the second slice of the map
     bool shadowOn = false;       // the map of this moment is drawn: the model shader looks it up
     float height = 1.0f;         // UNITS: pixels: how high it is (a blade of grass is at least a pixel wide)
     Frustum cameraFrustum;       // what the camera sees, for the squares of the batch

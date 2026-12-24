@@ -28,7 +28,39 @@ StyleParams Style()
     return s;
 }
 
-// What the sun or the moon leaves of a surface: 1 lit, down to 1 - strength in a shadow. `ndl`: how squarely the light falls on it.
+// The part of the light that reaches a point of the shadow map, 0 .. 1: the compared samples round `clip` (its place in the clip space of `slice`) under
+// a tent of 5 x 5 texels (lighting.hlsli TentPlace, TentWeight).
+float ShadowTaps(float3 clip, float slice, float bias)
+{
+    const float2 at = (clip.xy * float2(0.5, -0.5) + float2(0.5, 0.5)) / shadowParams.x + 0.5; // in texels
+    const float2 texel = floor(at);
+    const float2 between = at - texel;
+    const float3 placeX = TentPlace(between.x);
+    const float3 placeY = TentPlace(between.y);
+    const float3 weightX = TentWeight(between.x);
+    const float3 weightY = TentWeight(between.y);
+    float sum = 0.0;
+    [unroll]
+    for (int j = 0; j < 3; ++j)
+    {
+        [unroll]
+        for (int i = 0; i < 3; ++i)
+        {
+            const float2 uv = (texel - 0.5 + float2(placeX[i], placeY[j])) * shadowParams.x;
+            sum += weightX[i] * weightY[j] * shadowMap.SampleCmpLevelZero(shadowSampler, float3(uv, slice), clip.z - bias);
+        }
+    }
+    return sum / 144.0;
+}
+
+// 1 inside a box of the map, falling to 0 at its sides (ShadowEdgeFade) and outside its depth.
+float ShadowInside(float3 clip)
+{
+    return clip.z < 1.0 && clip.z > 0.0 ? ShadowEdgeFade(clip.x * 0.5 + 0.5, clip.y * 0.5 + 0.5) : 0.0;
+}
+
+// What the sun or the moon leaves of a surface: 1 lit, down to 1 - strength in a shadow, by the wide map. `ndl`: how squarely the light falls on
+// it. The figures and the leaves read it: their own folds and cards would throw small hard shadows on themselves in the near one.
 float ShadowAt(float3 worldPos, float3 n, float ndl)
 {
     if (shadowParams.w <= 0.0)
@@ -36,27 +68,37 @@ float ShadowAt(float3 worldPos, float3 n, float ndl)
         return 1.0;
     }
     // the surface is moved along its normal (more where the light grazes it) before it is compared with the map: no acne
-    const float3 p = worldPos + n * (shadowParams.z * (1.5 - ndl));
-    const float4 lp = mul(float4(p, 1.0), lightViewProj);
-    const float2 uv = lp.xy * float2(0.5, -0.5) + float2(0.5, 0.5);
-    const float fade = ShadowEdgeFade(uv.x, uv.y);
-    if (fade <= 0.0 || lp.z >= 1.0 || lp.z <= 0.0)
+    const float3 clip = mul(float4(worldPos + n * (shadowParams.z * (1.5 - ndl)), 1.0), lightViewProj).xyz;
+    const float fade = ShadowInside(clip);
+    const float lightAmount = fade > 0.0 ? lerp(1.0, ShadowTaps(clip, 0.0, shadowParams.y), fade) : 1.0;
+    return 1.0 - shadowParams.w * (1.0 - lightAmount);
+}
+
+// The same for the town and the ground: by the near map where it reaches, whose texels are as much smaller as its box is, and over its last tenth
+// into the wide one. The bias and the way along the normal are counted in texels, so they shrink with it and a shadow starts at the foot of its thing.
+float ShadowOnTown(float3 worldPos, float3 n, float ndl)
+{
+    if (shadowParams.w <= 0.0)
     {
         return 1.0;
     }
-    const float z = lp.z - shadowParams.y;
-    float sum = 0.0;
-    [unroll]
-    for (int j = -1; j <= 1; ++j)
+    const float way = shadowParams.z * (1.5 - ndl);
+    float3 clip = mul(float4(worldPos + n * (way / shadowNear.w), 1.0), lightViewProj).xyz;
+    clip = clip * float3(shadowNear.ww, 1.0) + shadowNear.xyz;
+    const float fade = ShadowInside(clip);
+    float wide = 1.0;
+    [branch]
+    if (fade < 1.0)
     {
-        [unroll]
-        for (int i = -1; i <= 1; ++i)
-        {
-            sum += shadowMap.SampleCmpLevelZero(shadowSampler, uv + float2(i, j) * shadowParams.x, z);
-        }
+        wide = ShadowAt(worldPos, n, ndl);
     }
-    const float lightAmount = lerp(1.0, sum / 9.0, fade);
-    return 1.0 - shadowParams.w * (1.0 - lightAmount);
+    float close = 1.0;
+    [branch]
+    if (fade > 0.0)
+    {
+        close = 1.0 - shadowParams.w * (1.0 - ShadowTaps(clip, 1.0, shadowParams.y / shadowNear.w));
+    }
+    return lerp(wide, close, fade);
 }
 
 struct LampSum

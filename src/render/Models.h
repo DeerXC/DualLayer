@@ -594,6 +594,7 @@ class Models
     }
     void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
     void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
+    bool DrawCasters(ID3D11DeviceContext* context, const Picture& picture, const ShadowFit& fit, ID3D11DepthStencilView* slice);
     /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
     /// (ModelsShadow.cpp). Made at the first storm night drawn after a town is set, then kept.
     void DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture);
@@ -673,7 +674,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_additiveBlend; ///< the bloom's levels, added
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_haloBlend;     ///< the halos: added; a covering one (kMatHaloOver) dims what is behind it
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_shadowTexture;
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_shadowDsv;
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_shadowDsv[2]; // the wide box, the near one
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_shadowSrv;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_shadowSampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_shadowRaster;

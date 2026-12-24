@@ -108,6 +108,24 @@ inline ShadowFit FitSunShadow(const float toLight[3], const float centre[3], flo
     return fit;
 }
 
+/// From the clip place of the wide box to that of the near one: place * (scale, scale, 1) + offset. Both boxes look along the same light with the
+/// same axes and the same depth, so one is the other moved and made larger, and the shader needs no second matrix.
+struct ShadowNear
+{
+    float offset[3] = {};
+    float scale = 1.0f;
+};
+
+inline ShadowNear NearInWide(const ShadowFit& nearFit, const ShadowFit& wideFit)
+{
+    ShadowNear n;
+    n.scale = wideFit.texelWorld / nearFit.texelWorld;
+    n.offset[0] = nearFit.viewProj[12] - wideFit.viewProj[12] * n.scale;
+    n.offset[1] = nearFit.viewProj[13] - wideFit.viewProj[13] * n.scale;
+    n.offset[2] = nearFit.viewProj[14] - wideFit.viewProj[14];
+    return n;
+}
+
 /// Where a world point goes: x, y in -1 .. 1 across the box, z in 0 .. 1 along the light (0 on the light's side).
 inline void ShadowClip(const ShadowFit& fit, const float p[3], float out[3])
 {

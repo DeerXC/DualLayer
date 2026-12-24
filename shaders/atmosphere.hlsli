@@ -50,7 +50,7 @@ float3 LightShafts(float3 dir, float metres, float2 pixel)
         float passed = 1.0;
         if (fade > 0.0 && lp.z < 1.0 && lp.z > 0.0)
         {
-            passed = shadowMap.SampleCmpLevelZero(shadowSampler, uv, lp.z - shadowParams.y);
+            passed = shadowMap.SampleCmpLevelZero(shadowSampler, float3(uv, 0.0), lp.z - shadowParams.y);
         }
         const float air = lerp(0.35, 1.0, saturate(exp(-(p.y - waterGlow.w) / skyRight.w)));
         sum += lerp(1.0, passed, fade) * air;

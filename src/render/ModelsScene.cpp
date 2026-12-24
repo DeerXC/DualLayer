@@ -169,15 +169,20 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     const LightingSet& light = LightingOf(scenery);
     XMFLOAT3 toLight{};
     XMStoreFloat3(&toLight, XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
-    picture.wantShadow = m_lighting.shadows && m_shadowDsv && m_shadowSrv && toLight.y > 0.05f;
+    picture.wantShadow = m_lighting.shadows && m_shadowDsv[0] && m_shadowDsv[1] && m_shadowSrv && toLight.y > 0.05f;
     if (picture.wantShadow)
     {
         const float flat = std::sqrt(forward.x * forward.x + forward.z * forward.z);
-        const float ahead = m_lighting.shadowRadius * kShadowAhead;
-        const float centre[3] = {eye.x + (flat > 1.0e-4f ? forward.x / flat : 0.0f) * ahead, eye.y - 2.0f,
-                                 eye.z + (flat > 1.0e-4f ? forward.z / flat : 1.0f) * ahead};
         const float lightDir[3] = {toLight.x, toLight.y, toLight.z};
-        picture.fit = FitSunShadow(lightDir, centre, m_lighting.shadowRadius, kShadowHalfDepth, m_shadowSize);
+        const auto fitOf = [&](float radius)
+        {
+            const float ahead = radius * kShadowAhead;
+            const float centre[3] = {eye.x + (flat > 1.0e-4f ? forward.x / flat : 0.0f) * ahead, eye.y - 2.0f,
+                                     eye.z + (flat > 1.0e-4f ? forward.z / flat : 1.0f) * ahead};
+            return FitSunShadow(lightDir, centre, radius, kShadowHalfDepth, m_shadowSize);
+        };
+        picture.fit = fitOf(m_lighting.shadowRadius);
+        picture.fitNear = fitOf(m_lighting.shadowNear);
     }
     // what the camera sees, for the squares of the batch
     XMFLOAT4X4 cameraMatrix{};
@@ -260,6 +265,8 @@ void Models::SetShadowFields(FrameConstants& frame, const Picture& picture) cons
     {
         XMStoreFloat4x4(&frame.lightViewProj, XMMatrixTranslation(0.0f, 0.0f, 0.0f)); // (the shader does not look at it)
     }
+    const ShadowNear close = picture.wantShadow ? NearInWide(picture.fitNear, fit) : ShadowNear{};
+    frame.shadowNear = XMFLOAT4(close.offset[0], close.offset[1], close.offset[2], close.scale);
     const float depthBias = picture.wantShadow ? m_lighting.shadowBias * fit.texelWorld / fit.depthRange : 0.0f;
     const float normalOffset = picture.wantShadow ? m_lighting.shadowNormal * fit.texelWorld : 0.0f;
     frame.shadow = XMFLOAT4(texel, depthBias, normalOffset, picture.shadowOn ? m_lighting.shadowStrength : 0.0f);

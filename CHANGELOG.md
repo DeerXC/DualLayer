@@ -598,6 +598,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - What stands between the camera and the traveller is seen through: a slim thing goes whole, a wide one has a soft hole of her shape; a post no longer stops the camera (2026-12-25, DESIGN 3.7, `shaders/seethrough.hlsli`, `render/SlimThings.h`).
 - The road to the lighthouse and the mule road have low coped walls where the ground falls away and worn flags down their middle (2026-12-25, DESIGN 7.13, `land.ROAD_WALL`, `ROAD_FLAGS`).
 - Windows show a dark room, on some a curtain, and a slanted shine in place of a flat piece of the sky (2026-12-25, DESIGN 6.12, `shaders/lighting.hlsli` GlassMirror).
+- The shadows of what is near have clean edges: a second, denser shadow map 20 m round the camera (2026-12-25, DESIGN 6.3, `render/ShadowMath.h`).
 
 ## m1-models (done, 2026-11-17)
 

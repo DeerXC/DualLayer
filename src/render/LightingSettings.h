@@ -28,6 +28,7 @@ struct LightingSettings
     bool shadows = true;        ///< a shadow map of the sun or the moon (a lamp casts none)
     int shadowSize = 2048;      ///< texels along a side: 512 .. 4096, a power of two
     float shadowRadius = 60.0f; ///< UNITS: metres: the map covers this far round the camera (half its width)
+    float shadowNear = 20.0f;   ///< UNITS: metres: the second map, as many texels round the camera's near ground, where an edge is seen from close by
     float shadowStrength =
         0.85f;                 ///< 0 .. 1: how much of the direct light a shadow takes (the sky light is never taken)
     float shadowBias = 3.0f;   ///< texels: depth bias; more takes acne away and lifts the shadow off its object
@@ -122,6 +123,7 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     LightingSettings s = in;
     s.shadowSize = LightingShadowSize(in.shadowSize);
     s.shadowRadius = LightingClamp(in.shadowRadius, 15.0f, 200.0f, d.shadowRadius);
+    s.shadowNear = LightingClamp(in.shadowNear, 4.0f, s.shadowRadius, d.shadowNear);
     s.shadowStrength = LightingClamp(in.shadowStrength, 0.0f, 1.0f, d.shadowStrength);
     s.shadowBias = LightingClamp(in.shadowBias, 0.0f, 20.0f, d.shadowBias);
     s.shadowNormal = LightingClamp(in.shadowNormal, 0.0f, 10.0f, d.shadowNormal);
@@ -172,6 +174,7 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.shadows = c.GetBool("lighting", "shadows", d.shadows);
     s.shadowSize = c.GetInt("lighting", "shadow_size", d.shadowSize);
     s.shadowRadius = c.GetFloat("lighting", "shadow_radius", d.shadowRadius);
+    s.shadowNear = c.GetFloat("lighting", "shadow_near", d.shadowNear);
     s.shadowStrength = c.GetFloat("lighting", "shadow_strength", d.shadowStrength);
     s.shadowBias = c.GetFloat("lighting", "shadow_bias", d.shadowBias);
     s.shadowNormal = c.GetFloat("lighting", "shadow_normal", d.shadowNormal);

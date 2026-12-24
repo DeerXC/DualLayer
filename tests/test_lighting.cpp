@@ -430,6 +430,19 @@ void TestShadowFit()
         }
         CHECK(finite && Near(k[0], 0.0f, 1.0e-4f) && Near(k[2], 0.5f, 1.0e-4f));
     }
+    // the near box in the wide one: a point goes to the same place by its own matrix and by the wide one with the offset and the scale
+    const dl::ShadowFit close = dl::FitSunShadow(toLight, centre, 16.0f, 160.0f, 2048);
+    const dl::ShadowNear in = dl::NearInWide(close, fit);
+    for (const float step : {-9.0f, 0.0f, 4.0f, 11.0f})
+    {
+        const float point[3] = {centre[0] + step, centre[1] + 0.3f * step, centre[2] - 0.7f * step};
+        float own[3], wide[3];
+        dl::ShadowClip(close, point, own);
+        dl::ShadowClip(fit, point, wide);
+        CHECK(Near(wide[0] * in.scale + in.offset[0], own[0], 1.0e-4f) && Near(wide[1] * in.scale + in.offset[1], own[1], 1.0e-4f) &&
+              Near(wide[2] + in.offset[2], own[2], 1.0e-5f));
+    }
+    CHECK(Near(in.scale, 60.0f / 16.0f, 1.0e-4f));
     const dl::ShadowFit silly = dl::FitSunShadow(toLight, centre, -5.0f, 0.0f, 3);
     CHECK(silly.texelWorld > 0.0f && std::isfinite(silly.depthRange) && silly.depthRange >= 2.0f);
 }
@@ -628,6 +641,19 @@ void TestShadowChain()
     const float east[3] = {1.0f, 0.0f, 0.0f};
     const float faceLit = ShadowLookup(fit, depth, size, set, away, east, l);
     CHECK(faceLit < 0.01f);
+}
+
+/// The tent of a shadow's edge (TentPlace, TentWeight): the weights are 12 along an axis wherever the point lies, and the middle of their weight is the
+/// point itself, so an edge moves evenly over the texels and leaves no stair.
+void TestShadowTent()
+{
+    for (float s = 0.0f; s < 1.0f; s += 0.09f)
+    {
+        const float3 place = TentPlace(s);
+        const float3 weight = TentWeight(s);
+        CHECK(Near(weight.x + weight.y + weight.z, 12.0f, 1.0e-5f));
+        CHECK(Near((place.x * weight.x + place.y * weight.y + place.z * weight.z) / 12.0f, s, 1.0e-5f));
+    }
 }
 
 void TestShadowGrazing()
@@ -1067,6 +1093,7 @@ int main()
     TestSelect();
     TestTorch();
     TestShadowFit();
+    TestShadowTent();
     TestShadowChain();
     TestShadowGrazing();
     TestSettings();
