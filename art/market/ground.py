@@ -15,6 +15,7 @@ import random
 from mathutils import Matrix
 
 import kit
+import plan
 from island import land, palette, spec
 
 PAVE_LIFT = 0.015                  # the top of a slab over the square's floor: the lip at its edge no taller than a joint
@@ -48,18 +49,21 @@ def materials(moment):
 
 
 def square(moment):
-    """The paving of the market square in one moment, over land.PAVED square."""
+    """The paving of the market square in one moment, over land.PAVED square, short of the first tread of the sea stair (plan.PAVED_CUT): a slab over it
+    lay 8 cm above the tread, and a foot there was seen sunk in the stone."""
     x0, y0, x1, y1 = land.PAVED["square"]
+    cut0, cut1, cut_y = plan.PAVED_CUT
     hall_x = spec.HALL["c"][0]
     z = spec.SQUARE_Z + PAVE_LIFT
     M = materials(moment)
     b = kit.Builder(Matrix())
     rng = random.Random(83)
-    b.box(M["mortar"], x0, x1, y0, y1, z - SLAB[2] - 0.01, z - SLAB[2] + 0.005)
+    for xa, xb, ya in ((x0, cut0, y0), (cut0, cut1, cut_y), (cut1, x1, y0)):
+        b.box(M["mortar"], xa, xb, ya, y1, z - SLAB[2] - 0.01, z - SLAB[2] + 0.005)
     sx, sy = SLAB[0], SLAB[1]
     rows = int((y1 - y0) / sy)
     for r in range(rows):
-        ya, yb = y0 + r * sy, y0 + (r + 1) * sy
+        ya0, yb = y0 + r * sy, y0 + (r + 1) * sy
         shift = (r % 2) * sx / 2                                          # a running bond
         x = x0 - shift
         while x < x1 - 1e-3:
@@ -67,6 +71,7 @@ def square(moment):
             x += sx
             if xb - xa < 0.15:
                 continue
+            ya = max(ya0, cut_y) if xb > cut0 and xa < cut1 else ya0
             on_axis = abs(0.5 * (xa + xb) - hall_x) < AXIS_W / 2
             if moment == "B" and not on_axis and rng.random() < 0.07:
                 continue                                                 # a slab gone: the mortar bed shows

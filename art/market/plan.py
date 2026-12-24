@@ -20,3 +20,6 @@ FALLEN = dict(way="m_ruin", front=(-1.23, -4.407), turn=-1.65669, w=3.961, d=2.6
 
 # the market hall (landmarks.market_hall): the height of the hall lane where its outside stair meets it (the stair runs from the upper floor up to it)
 HALL_LANE_Z = 17.194
+
+# where the paving of the square stops short: the first tread of the sea stair (x0, x1 of its width; its top edge y, ways.py seastair)
+PAVED_CUT = (12.5, 17.5, -9.0)
