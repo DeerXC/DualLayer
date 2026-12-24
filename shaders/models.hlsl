@@ -229,8 +229,12 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
         const float3 at = eye + ray * far;
         if (!SeaGridHolds(eye.xz, at.xz, far * dot(ray, skyForward.xyz), SSR_FAR))
         {
-            const float3 sea = SeaShade(at, at.xz, -ray, normalize(toLight), seaPixel, position.xy, SeaCoastAt(at.xz), SEA_NO_BED,
-                                        float3(0.0, 0.0, 0.0), 0.0, false);
+            SeaShore offshore;
+            offshore.coast = SeaCoastAt(at.xz);
+            offshore.depth = SEA_NO_BED;
+            offshore.bed = float3(0.0, 0.0, 0.0);
+            offshore.foam = 0.0;
+            const float3 sea = SeaShade(at, at.xz, -ray, normalize(toLight), seaPixel, position.xy, offshore, false);
             return float4(max(sea, 0.0), gradeMoment.x);
         }
         return float4(AtmosphereColour(ray, 1.0), gradeMoment.x);
