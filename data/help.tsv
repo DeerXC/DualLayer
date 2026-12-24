@@ -35,8 +35,8 @@ stair	handcart_stone	the stall stair	階段の踊り場に、何か置いてあ�
 
 # the family, the finale (8.11). No place: Nagi's home (the cottage has no named place), the photo backs,
 # Teru in the lower town, the studio (not built, 7.14)
-#sora	spare_key		家の鍵かけが、気になる	家の鍵かけを、まだ見ていない
-#sora	chalk_drawings		ソラの部屋に、何かあるかもしれない	ソラの部屋の壁を、まだ見ていない
+sora	spare_key		家の鍵かけが、気になる	家の鍵かけを、まだ見ていない
+sora	chalk_drawings		ソラの部屋に、何かあるかもしれない	ソラの部屋の壁を、まだ見ていない
 #sora	backs_of_mum		ソラは、写真の裏に何か書いていた	写真の裏を、まだ全部は読んでいない
 sora	teru_studio		父さんは、下町でソラを探している	夜の下町で、父さんにまだ聞いていない
 sora	studio_door		ソラの写真に、扉が写っていた	夕方の扉の写真に、まだ入っていない（E4）

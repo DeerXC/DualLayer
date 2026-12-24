@@ -487,6 +487,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Nagi wears the camera only once the tin box is open (2026-12-24, DESIGN 5.1).
 - Nagi's home tells of the family: the key hooks with one place long empty, Sora's chalk drawing of Mum and the studio, Teru's note on the table; the chalk marks of the lanes are part of the static mesh (2026-12-24, DESIGN 8.11, `island/parts/home.py`, `spec.py` HOME).
 - The stall stair as one place: a fill of broken steps and the split lintel in the storm night, the mason's handcart whose stack of stone holds the lintel, one crack, a braced prop, the store's door and lantern free of the rock (2026-12-24, DESIGN 8.10, `island/parts/q2.py`, `spec.py` STALL).
+- The notebook's two hints that lead home, to the key hooks and to Sora's drawing, are on (2026-12-24, DESIGN 8.11, `data/help.tsv`).
 
 ## m1-models (done, 2026-11-17)
 
