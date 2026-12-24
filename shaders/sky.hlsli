@@ -403,6 +403,13 @@ float3 SkyStormClouds(float3 bare, float3 ray, float3 toMoon, float3 heaps, floa
 #define SKY_HEAP_CAP 0.8f        // ... and this many squares of the grid, so that every top is lit
 #define SKY_HEAP_LIFT 0.25f      // UNITS: squares of the grid: a lit disc stands this much nearer the sun than its billow: the shade is left under it
 #define SKY_HEAP_FOOT 0.35f      // how far the foot of a heap goes into the air behind it
+#define SKY_HEAP_DOME 0.67f      // the half width of the main bump of a roof, a part of the heap's own half width
+#define SKY_HEAP_SHOULDER 0.5f   // the lower bump beside it: its height, a part of the main one's ...
+#define SKY_HEAP_SIDE 0.4f       // ... how far to the side it stands ...
+#define SKY_HEAP_BROAD 0.6f      // ... and its half width, both parts of the heap's own half width
+#define SKY_HEAP_LEAST_ROOF 0.8f // UNITS: squares of the grid: no disc stands under a lower roof
+#define SKY_HEAP_HANG 0.4f       // UNITS: squares of the grid: how far under the foot the middle of a disc may lie
+#define SKY_HEAP_LEVEL 6.0f      // how sharply the outline is pushed in under the foot: the more, the more level it is
 
 // The place of the ray `ray` on the map at the time `time`: x in turns round the horizon, y as above (about the height in radians, low down).
 float2 SkyHeapPlace(float3 ray, float time)
@@ -461,6 +468,15 @@ SkyHeapRow SkyHeapFar()
     return row;
 }
 
+// The height of a heap's roof over its foot at `across` from the heap's middle, `high` at the top: a half ellipse and a lower shoulder on the side `side`
+// (-1 or 1). All in squares of the grid; `wide` the heap's own half width.
+float SkyHeapRoof(float across, float high, float wide, float side)
+{
+    const float u = across / (SKY_HEAP_DOME * wide);
+    const float s = (across - side * SKY_HEAP_SIDE * wide) / (SKY_HEAP_BROAD * wide);
+    return high * max(sqrt(saturate(1.0f - u * u)), SKY_HEAP_SHOULDER * sqrt(saturate(1.0f - s * s)));
+}
+
 // The heap of the row `row` at the place `at` of the map: x how deep it is inside (above 0 in it, 0 on the outline), y how deep in its lit
 // part, z how far the billow there faces the sun (its middle 0, its edge toward the sun about 1), w the height over the foot in squares of
 // the grid. `toward` is the way to the sun on the map (unit); `cover` 0 .. 1 thins the row.
@@ -497,10 +513,8 @@ float4 SkyHeap(float2 at, SkyHeapRow row, float2 toward, float cover)
             const float3 c = float3(column, iy + (float)j, row.seed);
             const float px = cx + 0.1f + 0.8f * SkyHash3(c + float3(0.0f, 0.0f, 5.0f));
             const float py = iy + (float)j + 0.1f + 0.8f * SkyHash3(c + float3(0.0f, 0.0f, 9.0f));
-            const float u = (px - middle) / (0.67f * wide);
-            const float s = (px - middle - side * 0.4f * wide) / (0.6f * wide); // a lower shoulder on one side
-            const float roof = top * turret * max(sqrt(saturate(1.0f - u * u)), 0.5f * sqrt(saturate(1.0f - s * s)));
-            if (py < roof && py > -0.4f && roof > 0.8f)
+            const float roof = SkyHeapRoof(px - middle, top * turret, wide, side);
+            if (py < roof && py > -SKY_HEAP_HANG && roof > SKY_HEAP_LEAST_ROOF)
             {
                 const float dx = x - px;
                 const float dy = y - py;
@@ -523,7 +537,7 @@ float4 SkyHeap(float2 at, SkyHeapRow row, float2 toward, float cover)
     }
     const float small = SKY_HEAP_SMALL * SkyBillows(3.0f * x + 3.0f * id * row.billows, 3.0f * y, 0.0f, row.seed + 1.0f).x;
     const float under = max(-y, 0.0f); // the discs that hang under the foot are cut nearly level
-    heap.x = max(heap.x + small - 6.0f * under * under, SKY_HEAP_LEAST);
+    heap.x = max(heap.x + small - SKY_HEAP_LEVEL * under * under, SKY_HEAP_LEAST);
     heap.y = max(heap.y + 1.6f * small, SKY_HEAP_LEAST);
     return heap;
 }
