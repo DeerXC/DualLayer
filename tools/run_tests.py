@@ -12,7 +12,7 @@ Usage, from any folder:
 
 Where the sources of a test come from: the g++ line in the header comment of tests/test_<name>.cpp is the one list of them, so
 there is nothing to keep in step here. Each test is a program of its own that needs no window and no GPU. The tests that read
-data/town.dlt (town, route, things, map, firstminute, lighting, ledger) need that file: it is not in git; --export (or python tools/dlmap.py
+data/town.dlt (town, route, things, map, firstminute, lighting, look, rain, ledger) need that file: it is not in git; --export (or python tools/dlmap.py
 build) makes it.
 Exit code: 0 when every selected test built and passed, 1 when one did not, 2 when the call itself was wrong.
 """
@@ -74,8 +74,8 @@ def find_compiler(wanted):
 
 
 # WHY -fno-ipa-modref on g++ 13: g++ 13.3 (Ubuntu 24.04) marks a const reference parameter as never read when the function only
-# passes the struct it points to on by value (tests/test_style.cpp TestLightingSets, onScreen: RainOvercast(sky, ...)); the
-# caller then drops its store into the temporary, and the callee reads stale stack, so `style` fails 13 to 16 checks with
+# passes the struct it points to on by value (tests/test_look.cpp TestLightingSets, onScreen: RainOvercast(sky, ...)); the
+# caller then drops its store into the temporary, and the callee reads stale stack, so `look` fails 13 to 16 checks with
 # values that change from run to run. The summary is visible with -fdump-ipa-modref ("parm 2 flags: ... no_direct_read").
 # g++ 14, clang, MSVC and -O0 are not affected; the flag turns off only that analysis, for g++ 13 only.
 def compiler_flags(compiler):
