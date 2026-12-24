@@ -650,6 +650,31 @@ void TestLanding()
 
 void TestRampsAndSteps()
 {
+    // a ramp of many pieces, as the town's ground is: no seam between two of them stops the body at any pace
+    for (const float pace : {0.6f, 0.75f, 1.0f, 1.36f})
+    {
+        Room room;
+        room.Box(0.0f, kFloor - 0.1f, -5.0f, 10.0f, 0.2f, 10.0f);
+        for (int k = 0; k < 24; ++k)
+        {
+            const float z = 0.5f * static_cast<float>(k);
+            const float low = kFloor + 0.61f * z;
+            const float high = kFloor + 0.61f * (z + 0.5f);
+            room.Quad({-1.0f, low, z}, {1.0f, low, z}, {1.0f, high, z + 0.5f}, {-1.0f, high, z + 0.5f}, kBoth);
+        }
+        room.Build();
+        World up(&room);
+        up.PlaceFeet({0.0f, kFloor, -4.0f});
+        up.player.SetPace(pace);
+        up.Run(0.6f, Keys(1.0f));
+        float slowest = 100.0f;
+        for (int k = 0; k < 600 && up.player.Feet().z < 11.0f; ++k)
+        {
+            up.Run(kDt, Keys(1.0f));
+            slowest = std::fmin(slowest, up.player.WalkSpeedNow());
+        }
+        CHECK(up.player.Feet().z >= 11.0f && slowest > 0.95f * pace * Player::Settings{}.walkSpeed);
+    }
     // up and down ramps of 15 .. 32 degrees, 8 m long, between two floors
     for (float degrees : {15.0f, 22.0f, 27.0f, 32.0f})
     {

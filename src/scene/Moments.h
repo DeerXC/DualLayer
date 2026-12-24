@@ -96,6 +96,9 @@ class Moments
     /// (wx, wz). Each contact is asked on its own: the push of a floor that is touched in the same step must not be mixed in, or a wall that is pressed on
     /// while the body rests on a floor would be taken for ground (the sum of a push up and a push back points up when
     /// the floor is the deeper one).
+    /// A triangle that is itself ground is no wall to a ball over it, though the push off its edge points back: on a slope
+    /// of many triangles a ball a little deep in one touches the edge of the next, and took it for a riser. The run up a
+    /// stair stopped dead at such a seam every two metres. A real riser has a face of its own, which pushes.
     void WallPush(const Vec3& c, float r, int state, float groundFacing, float& wx, float& wz) const
     {
         if (!IsState(state))
@@ -120,7 +123,7 @@ class Moments
                                       return;
                                   }
                                   const float dist = std::sqrt(d2);
-                                  if (slides || d.y < groundFacing * dist)
+                                  if (slides || (d.y < groundFacing * dist && !IsGroundUnder(c, a, b, t, groundFacing)))
                                   {
                                       wx += d.x / dist * (r - dist);
                                       wz += d.z / dist * (r - dist);
@@ -183,6 +186,15 @@ class Moments
             look(m, false);
         }
         return !ground;
+    }
+
+    /// True when the triangle faces up enough to be ground and the point is over its plane.
+    static bool IsGroundUnder(const Vec3& c, const Vec3& a, const Vec3& b, const Vec3& t, float groundFacing)
+    {
+        Vec3 n = tri::Cross(tri::Sub(b, a), tri::Sub(t, a));
+        const float up = n.y < 0.0f ? -1.0f : 1.0f;
+        const float length = std::sqrt(tri::Dot(n, n));
+        return up * n.y >= groundFacing * length && up * tri::Dot(n, tri::Sub(c, a)) > 0.0f;
     }
 
     /// True when a ball of radius `r` resting with its lowest point at `feet` has something under it that faces up (the

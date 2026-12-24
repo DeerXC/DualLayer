@@ -209,6 +209,8 @@ The length of a step, the steepest ground stood on and the highest step up are i
 
 Walking into a riser lifts the body onto the floor beyond it (`StepUp`).
 The solid body rises in one step; the view eases after it in 0.07 s, so a stair looks like a ramp.
+A ball that overlaps two triangles of one slope is pushed by the edge of the next one as by a wall; ground under the ball (`IsGroundUnder`) is therefore no wall to it. Without that rule the walk up a flight stopped dead at a seam of the terrain.
+A body that walks down a slope is set on it each step (`SnapToGround`), its height found by halving between two steps of the search: whole steps of 2.5 cm showed as a jitter of the hips.
 
 ## Light
 

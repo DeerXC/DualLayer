@@ -614,6 +614,17 @@ class Player
             m_feet.y = before.y - down;
             if (StandsOnSomething(state))
             {
+                // the height itself between this step and the last: whole steps alone let the body go down a slope
+                // in jerks of up to kSnapStep
+                float air = down - kSnapStep;
+                float ground = down;
+                for (int i = 0; i < 5; ++i)
+                {
+                    const float mid = 0.5f * (air + ground);
+                    m_feet.y = before.y - mid;
+                    (StandsOnSomething(state) ? ground : air) = mid;
+                }
+                m_feet.y = before.y - ground;
                 ResolveBody(state, false, true); // settle on it: the probe found it a few centimetres below
                 if (StandsOnSomething(state) && m_feet.y < before.y)
                 {
