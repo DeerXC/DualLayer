@@ -1033,7 +1033,7 @@ Suzu's thread.
 | Clues | night: the marks of past storms' water on the harbour wall (tide). Night: Suzu's bag on the gallery of the market hall, with letters to Nagi never sent (Nagi has hardly written since she left); Suzu changed into her stage dress there and meant to give Nagi the letters after singing. N3: Suzu practising. N6: the sea seen from the church square too. E1: Suzu in her stage dress |
 | The act | talk to Suzu at noon. 1: show E1, the stage dress she made in secret and has shown no one: 「……なんで知ってるの？」 2: only after reading the letters can Nagi say what is in her heart: 「スズがいなくなるのは、もう嫌だ」 3: Suzu: 「……今年は、教会の前で歌う」. Where she sings, the people go |
 | First tries that fail | 1: a storm tonight, without evidence; she laughs at such a clear sky. 2: the warning, once the aerial is mended; she says the forecast says midnight and they will be done singing before nine. 3: the photo, without knowing of the letters; she believes, and only says uneasily that she will think about it |
-| Result in the night | no one on the quay; everyone in the church |
+| Result in the night | no one on the quay; everyone in the church. The first return shows it for four seconds, as it does the aerial (8.8) |
 | Nagi's growth | for the first time in the game Nagi says what is in her heart. There are no choices, and the line appears only once she knows |
 
 The marks of old water are on the corner house's pier beside the way along the quay (`island/parts/sea_watch.py`, `spec.py` WATER_LINES): four lines, the highest over a head, each with the sign of a water level and a date that no longer reads. They stand there in every state and are read in the storm night.

@@ -179,6 +179,10 @@ void TownSession::PlayBeats(Frame& frame)
             m_shot.Start(LookAt(eye, at), 0.01f, beats::BeatPlay::kLineSeconds, 0.01f);
             DL_LOG_INFO("Stage", "the aerial stands: the night is shown");
         }
+        else if (const beats::Shot* shot = s->act == beats::Act::Shot ? m_endPlaces.FindShot(s->arg) : nullptr; shot != nullptr)
+        {
+            m_shot.Start(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
+        }
         else if (s->act == beats::Act::Sound)
         {
             m_sound.Play(s->arg);

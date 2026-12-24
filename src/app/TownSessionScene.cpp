@@ -80,15 +80,14 @@ void TownSession::PlayScene(Frame& frame)
                m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, night);
     };
     const bool away = !m_scene.Returned();
-    const bool bent = !m_scene.Progress().Has("aerial");
     const ScenePlay::Output out = m_scene.Update(in);
     if (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr)
     {
         m_beat.Start(*m_beats.Find("first_return"));
     }
-    else if (m_story && bent && m_scene.Progress().Has("aerial") && m_beats.Find("aerial_saved") != nullptr)
+    else if (m_story && m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty())
     {
-        m_beat.Start(*m_beats.Find("aerial_saved")); // the return that shows what the line tied elsewhere has done
+        ShowSaved();
     }
     FollowStorm(); // the evening's pole follows the line as it is tied
 
@@ -210,6 +209,26 @@ void TownSession::PutBody(const ScenePlay::Place& at)
     m_skinSpeed = 0.0f;
     m_gpu.playerLean.Restart();
     m_gpu.playerSprings.Reset();
+}
+
+void TownSession::ShowSaved()
+{
+    const std::set<std::string>& now = m_scene.Progress().Flags();
+    if (m_nightFlags) // none yet: the first night of the session, and what a save holds is not new
+    {
+        for (const std::string& flag : now)
+        {
+            if (const beats::Sequence* saved = m_beats.Find(flag + "_saved"); saved != nullptr && m_nightFlags->count(flag) == 0)
+            {
+                m_beat.Start(*saved);
+                break;
+            }
+        }
+    }
+    if (!m_nightFlags || *m_nightFlags != now)
+    {
+        m_nightFlags = now;
+    }
 }
 
 } // namespace dl

@@ -34,6 +34,9 @@ figure	teru	-5.2 58.4 15	100	lamp
 figure	nagi	-5.6 58.4 14.2	60	lamp
 figure	sora	-5 58.4 14	40	lamp
 
+# the church in the night she returns to after the sea watch (data/beats.tsv sea_watch_saved)
+shot	church_night	-43.2 26.3 4.3	-51 25.3 4.5	0 4 0
+
 # 3: the church by candlelight: Suzu sings, everyone listens
 shot	church_song	-43.2 26.3 4.3	-51 25.3 4.5	0 14 0
 figure	suzu	-51.1 24.42 4.4	90	song
@@ -51,6 +54,8 @@ figure	sora	-1.2 58.4 12.2	120	calm
 figure	crowd_a	-31.4 24.6 -1	200	calm
 figure	crowd_b	-30.8 24.6 -0.5	210	calm
 figure	crowd_c	-40.2 24.6 -0.4	170	calm
+# first the square and who stands there: from the door the lighthouse itself hides them, and she might walk past
+shot	square_calm	-28 28.2 -8	-36 26 1	0 5 0
 
 # 5: the gallery: the last photo, the two sisters and the glowing sea
 place	lighthouse_gallery	-3.2 58.4 10.7	1.6	

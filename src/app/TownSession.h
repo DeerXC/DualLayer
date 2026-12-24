@@ -76,6 +76,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <memory>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -247,6 +249,8 @@ class TownSession
     int AddOpening(scene::SceneObject* table, int count) const; ///< the tin box on the bed
     // the finale at the studio's door and the ending (TownSessionEnding.cpp)
     bool AtStudio() const; ///< E there begins the finale: the evening, the three threads done
+    /// Back in the night: what was changed since it was last seen is shown once, by the sequence FLAG_saved of data/beats.tsv.
+    void ShowSaved();
     void StartEnding(const char* sequence);
     bool DoEnding(const beats::Step& step); ///< as DoOpening, for the rows `finale` and `ending`
     void UpdateEnding(float dt);
@@ -325,6 +329,7 @@ class TownSession
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 7.7 MB, too large for the stack
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
+    std::optional<std::set<std::string>> m_nightFlags; ///< the flags as the night was last seen (ShowSaved)
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
     talk::Talks m_talks;           ///< the people and all they can say
     clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)

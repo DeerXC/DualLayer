@@ -31,20 +31,20 @@
 3660 report suzu
 3670 down TAB
 3740 up TAB
-3980 report back
+4160 report back
 # N6 from the church square, and out of it straight into E1 on the quay
-3990 put -36.8 24.6 0.6 3.211 -0.209
-4050 down MOUSERIGHT
-4090 tap MOUSELEFT
-4100 up MOUSERIGHT
-4260 report noon6
-4270 put 11.6 1.05 -26.2 -0.4538 0.0349
-4330 down MOUSERIGHT
-4370 tap MOUSELEFT
-4380 up MOUSERIGHT
-4540 report evening1
-4550 down TAB
-4620 up TAB
-4860 put -49.8 24.42 6.2 4.0 -0.1
-4920 report church
-4930 close
+4170 put -36.8 24.6 0.6 3.211 -0.209
+4230 down MOUSERIGHT
+4270 tap MOUSELEFT
+4280 up MOUSERIGHT
+4440 report noon6
+4450 put 11.6 1.05 -26.2 -0.4538 0.0349
+4510 down MOUSERIGHT
+4550 tap MOUSELEFT
+4560 up MOUSERIGHT
+4720 report evening1
+4730 down TAB
+4800 up TAB
+5040 put -49.8 24.42 6.2 4.0 -0.1
+5100 report church
+5110 close
