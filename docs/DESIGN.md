@@ -1023,21 +1023,25 @@ The core version takes about 75.5 days:
 - the scenes: the glowing sea 2; the opening 4; the finale and the ending 2; the notebook and the map 2.5; the photo studio 2.5 (an existing house refitted: a sign, photos in the window, a small darkroom); other props 3; guidance 1.25;
 - the rest: performance 0.25; art 12.25; sound 4.25 (without X3DAudio and footsteps); menu, saving, chapters 2; tests and polish 2.5.
 
-- In the core Kochi is first an existing static figure in other colours.
-- The stair thread is not in the core: the stall stair stays down in the night, and the finale needs two threads, the aerial and the sea watch.
+- Two things of the full version were built early: Kochi is a VRoid figure of his own, and the stair thread is played with Gou. So the finale needs all three threads (`scene/Sight.h` kFinaleThreads).
 - The core's one favour is tying the awning.
 
-The full version follows after 18 February, about 25.5 days, in this order, the technical highlights first:
+Of the core these are missing (2026-12-25):
 
-1. Picture technique 4.25: screen-space reflections on wet ground 1.5, stylised PBR highlights 1.5, a filmic tone curve and auto exposure 1.25 (12.1).
-2. Live photos 1.5.
-3. A smooth glyph atlas 1; the fan of photos in the hand 1.
-4. The art made later: the other half of the plants 2.5, hard spots of light at noon 0.5, film grain 0.25.
-5. The stair thread, with Gou, 3.
-6. The route solver rewritten 1.5; the core relies on the connectivity check of `checks.py`.
-7. Kochi in VRoid 1.
-8. Polish 2.
-9. The rest: the photo studio rebuilt by `docs/BUILD.md` 1.5; small items 3 (X3DAudio, footsteps, the two-shot on showing, fading names and handwriting, memories at overlooks, chalk drawings, the low-quality switch); the favours of the barrel and the candles 1; the walk in the calm of the ending 1; the festival guide map 0.5.
+- the sounds and Suzu's song: the system runs, and no row of `data/sounds.tsv` has a file yet;
+- tying the awning: the awning and its pole stand at the fish shop, and nothing sets the flag `awning`;
+- depth of field in close views (6.7);
+- the crowd at noon and in the evening (8.11): its four models stand in the night, the opening and the ending;
+- the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's are not given, and the darkroom, the calm and the credits wait for their lines (5.4);
+- the uncoached play (10.6) and the polish after it.
+
+The full version follows after 18 February, in this order, the technical highlights first (about 25.5 days as estimated, less what is built):
+
+1. Picture technique: stylised PBR highlights 1.5, a filmic tone curve and auto exposure 1.25 (12.1). Built: screen-space reflections on wet ground.
+2. A smooth glyph atlas 1. Built: live photos; the fan of photos in the hand.
+3. The art made later: hard spots of light at noon 0.5, film grain 0.25. Built: the plants, both halves (6.13).
+4. Polish 2.
+5. The rest: X3DAudio and the footsteps' sounds (the moments a foot comes down are found, `render/Footfalls.h`), handwriting, memories at overlooks, the chalk drawings at 5 places; the favours of the barrel and the candles 1; the festival guide map 0.5. Built: the two-shot on showing, fading names, the low-quality switch, the photo studio by `docs/BUILD.md`, the walk in the calm, the route solver.
 
 When behind, a reckoning each Sunday moves items to the full version in this order:
 
@@ -1381,6 +1385,7 @@ The game:
 - Suzu's singing voice: singing synthesis for now (10.8). Whether a schoolmate can sing it is the author's to ask; decided by mid-January at the latest.
 - The looks of Teru, Suzu, Kochi, Gou and the 4 models of the crowd (6.7) are a first version from VRoid's templates: the author has not judged them yet. Open with them: Teru's cap and keys, Gou's towel, Kochi's moustache and a low bun or a kerchief for the old woman, which no template has (props).
 - Yuu's grave (about a quarter day): a headstone in the cemetery, visited at noon or at night, where Nagi says one line. Not decided.
+- The words: the placeholders in `data/*.tsv` are marked there, and the names on the list wait for the author (4).
 - The project's name: DualLayer (two layers) now has three moments; whether the name still fits is not decided.
 - The passage into a photo: played, the ripple of today feels abrupt and ordinary, though it is seen many times.
 
