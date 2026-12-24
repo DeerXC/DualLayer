@@ -25,6 +25,7 @@ namespace
 {
 
 constexpr Vec3 kLampAt{-4.0f, 59.45f, 14.0f}; // UNITS: metres: the lamp of the lighthouse (tools/map/island/spec.py LIGHT)
+constexpr float kDoorSeconds = 1.1f;          // UNITS: seconds the studio's door takes to open. TUNE: 0.8 .. 1.6
 
 } // namespace
 
@@ -106,7 +107,7 @@ bool TownSession::DoEnding(const beats::Step& step)
     if (step.arg == "studio=open")
     {
         // WHY in both sequences: a finished save goes on with the ending, and the doors of the town are not in the save
-        return m_things.Set("studio door", true, m_moments);
+        return m_ending == "finale" ? m_things.Swing("studio door", kDoorSeconds, m_moments) : m_things.Set("studio door", true, m_moments);
     }
     if (thing == "face")
     {
@@ -156,6 +157,7 @@ bool TownSession::DoEnding(const beats::Step& step)
 void TownSession::UpdateEnding(float dt)
 {
     m_endPhotos.Update(dt);
+    m_things.Update(dt);
 }
 
 void TownSession::TakeLastPhoto()
@@ -231,7 +233,7 @@ void TownSession::DrawEnding()
         for (std::size_t i = 0; i < photos.size(); ++i)
         {
             const int which = static_cast<int>(i);
-            photofan::DrawInRow(*m_hud, photos[i], which, static_cast<int>(photos.size()), m_endPhotos.White(which), width, height);
+            photofan::DrawInRow(*m_hud, photos[i], which, static_cast<int>(photos.size()), m_endPhotos.White(which), width, height, m_endPhotos.In(which));
         }
     }
     if (!m_endPhotos.Picture().empty())

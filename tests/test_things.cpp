@@ -17,6 +17,7 @@
 //   4. the things to push of the town (the mason's block, the crate of apples) reach their goals by hand
 //   5. the looks (tools/map/island/parts/looks.py): a part turns with its box; the marks are drawn as their parts, and
 //      the look of the crate of apples, which is solid, lies inside its box
+//      a leaf that opens turns round the hinge its two places give
 //   6. what the picture does not show is not in reach: every thing to read is offered when its sheet is looked at, and not with the back to it
 //   7. a sheet is read from above, a mark on a wall from before it, whole (scene/SheetView.h)
 //   6. the two nights: the night's pole says which of them it is, and what is solid in one of them only
@@ -1072,6 +1073,53 @@ void TestLooks()
 
 // What the picture does not show is not in reach. Each thing to read of the town, from the place of its handle: looked at where its sheet or
 // mark is, it is offered; with the back to it, never.
+/// A leaf turns round its hinge, which no file names: it is found from the two places (Things::Swung).
+void TestSwing()
+{
+    town::ThingBox shut; // a leaf of 2 m on the hinge (10, 20), along +x, then a quarter on: along +z
+    shut.centre = {11.0f, 1.0f, 20.0f};
+    town::ThingBox open = shut;
+    open.centre = {10.0f, 1.0f, 21.0f};
+    open.yaw = 1.5707963f;
+    const town::ThingBox half = town::Things::Swung(shut, open, 0.5f);
+    CHECK(std::fabs(half.centre.x - 10.7071f) < 1e-3f && std::fabs(half.centre.z - 20.7071f) < 1e-3f && std::fabs(half.yaw - 0.7854f) < 1e-3f);
+    open.yaw = 0.0f; // no turn: it slides
+    CHECK(std::fabs(town::Things::Swung(shut, open, 0.5f).centre.x - 10.5f) < 1e-4f);
+
+    const town::TownData& t = Town();
+    town::Things things;
+    things.Init(t);
+    town::Moments moments;
+    town::Traces traces;
+    const auto drawn = [&] // where the parts of the studio's leaf stand before the storm: the first of them
+    {
+        std::vector<dl::scene::SceneObject> out(4096);
+        const auto leaf = std::find_if(t.things.begin(), t.things.end(), [](const town::ThingDef& d) { return d.name == "studio door"; });
+        const Vec3 eye = leaf->boxes[0].centre;
+        out.resize(static_cast<std::size_t>(things.AddDraw(out.data(), 0, static_cast<int>(out.size()), traces, &eye)));
+        const dl::scene::SceneObject* best = nullptr;
+        float nearest = 1.6f;
+        for (const dl::scene::SceneObject& o : out)
+        {
+            const float off = std::hypot(o.position[0] - eye.x, o.position[2] - eye.z);
+            if (best == nullptr && off < nearest && (o.states & dl::scene::kIntact) != 0u)
+            {
+                best = &o;
+            }
+        }
+        CHECK(best != nullptr);
+        return best != nullptr ? best->yaw : 0.0f;
+    };
+    const float before = drawn();
+    CHECK(things.Swing("studio door", 1.0f, moments) && !things.Swing("no such door", 1.0f, moments));
+    CHECK(std::fabs(drawn() - before) < 1e-3f); // open for the body, and still shut to the eye
+    things.Update(0.5f);
+    const float middle = std::fabs(std::remainder(drawn() - before, 6.2831853f));
+    things.Update(0.6f);
+    const float after = std::fabs(std::remainder(drawn() - before, 6.2831853f));
+    CHECK(std::fabs(after - 88.0f * 0.0174533f) < 0.01f && std::fabs(middle - 0.5f * after) < 0.01f);
+}
+
 void TestSeen()
 {
     const town::TownData& data = Town();
@@ -1145,6 +1193,7 @@ int main(int argc, char** argv)
     TestShoveRules();
     TestPushedHome();
     TestLooks();
+    TestSwing();
     TestTraces();
     TestMendedStair();
     TestSeen();

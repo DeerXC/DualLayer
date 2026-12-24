@@ -38,13 +38,14 @@ void TestRow()
 {
     dl::LastPhoto p;
     p.ShowRow(true);
+    CHECK(p.In(0) == 0.0f);
     bool ordered = true;
     for (int frame = 0; frame < 600; ++frame)
     {
         p.Update(1.0f / 60.0f);
         for (int i = 1; i < 9; ++i)
         {
-            ordered = ordered && p.White(i) <= p.White(i - 1);
+            ordered = ordered && p.White(i) <= p.White(i - 1) && p.In(i) <= p.In(i - 1) && (p.White(0) == 0.0f || p.In(i) == 1.0f);
         }
     }
     CHECK(ordered && p.RowShown() && p.White(0) == 1.0f && p.White(8) == 1.0f);

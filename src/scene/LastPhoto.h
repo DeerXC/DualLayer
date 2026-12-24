@@ -13,8 +13,10 @@ namespace dl
 class LastPhoto
 {
   public:
-    static constexpr float kWhiteAfter = 0.8f;   ///< UNITS: seconds the row is seen before the first turns
-    static constexpr float kWhiteEach = 0.45f;   ///< UNITS: seconds between two photos that turn white
+    static constexpr float kInEach = 0.09f;      ///< UNITS: seconds between two photos that come into the row
+    static constexpr float kInSeconds = 0.5f;    ///< UNITS: seconds one of them takes
+    static constexpr float kWhiteAfter = 1.3f;   ///< UNITS: seconds from the first one coming in to the first one turning white: all nine are in
+    static constexpr float kWhiteEach = 0.38f;   ///< UNITS: seconds between two photos that turn white
     static constexpr float kWhiteSeconds = 1.6f; ///< UNITS: seconds one of them takes
     static constexpr float kDevelop = 5.0f;      ///< UNITS: seconds the last photo takes to come up. TUNE: 4 .. 8
     static constexpr float kPageUp = 1.4f;       ///< UNITS: seconds the page takes to come up. WHY so slow: its last line, Sora, fades as it passes
@@ -50,6 +52,11 @@ class LastPhoto
     bool RowShown() const
     {
         return m_row >= 0.0f;
+    }
+    /// 0 .. 1: how far photo `i` of the row has come in.
+    float In(int i) const
+    {
+        return Part(m_row - kInEach * static_cast<float>(i), kInSeconds);
     }
     /// 0 .. 1: how white photo `i` of the row is.
     float White(int i) const

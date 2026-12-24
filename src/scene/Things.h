@@ -535,6 +535,54 @@ class Things
         return false;
     }
 
+    /// Set to open, and seen to turn on its hinge for `seconds`. What is solid is the open state at once: nobody walks in a scene.
+    bool Swing(const std::string& name, float seconds, Moments& moments)
+    {
+        for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
+        {
+            if (m_town->things[i].name == name && !m_open[i])
+            {
+                m_swinging = static_cast<int>(i);
+                m_swung = 0.0f;
+                m_swingRate = 1.0f / std::max(seconds, 0.01f);
+            }
+        }
+        return Set(name, true, moments);
+    }
+
+    /// Time for what turns (Swing).
+    void Update(float dt)
+    {
+        m_swung = std::min(1.0f, m_swung + m_swingRate * dt);
+        m_swinging = m_swung < 1.0f ? m_swinging : -1;
+    }
+
+    /// The leaf `share` (0 .. 1) of the way from its box `shut` to its box `open`. Two places of a stiff body on a floor and the turn
+    /// between them leave one point that did not move: the hinge. It lies on the middle line between the two centres, half their
+    /// distance times cot(turn / 2) off it, so the town file needs no hinge of its own.
+    static ThingBox Swung(const ThingBox& shut, const ThingBox& open, float share)
+    {
+        ThingBox b = open;
+        const float turn = std::remainder(open.yaw - shut.yaw, 6.2831853f);
+        const float dx = open.centre.x - shut.centre.x;
+        const float dz = open.centre.z - shut.centre.z;
+        if (std::fabs(turn) < 0.01f) // no turn, no hinge: it slides
+        {
+            b.centre = {shut.centre.x + share * dx, shut.centre.y + share * (open.centre.y - shut.centre.y), shut.centre.z + share * dz};
+            return b;
+        }
+        const float off = 0.5f / std::tan(0.5f * turn);
+        const float hingeX = shut.centre.x + 0.5f * dx - off * dz;
+        const float hingeZ = shut.centre.z + 0.5f * dz + off * dx;
+        const float c = std::cos(share * turn);
+        const float s = std::sin(share * turn);
+        const float x = shut.centre.x - hingeX;
+        const float z = shut.centre.z - hingeZ;
+        b.yaw = shut.yaw + share * turn;
+        b.centre = {hingeX + x * c - z * s, shut.centre.y + share * (open.centre.y - shut.centre.y), hingeZ + x * s + z * c};
+        return b;
+    }
+
     /// Every thing shut again, the hands empty: the tests begin again with it.
     void Reset(Moments& moments, Traces& traces)
     {
@@ -584,7 +632,7 @@ class Things
                     continue;
                 }
                 // a mover where it stands now; the open state's boxes stand where the plan put them
-                const ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], m_offset[i]) : t.boxes[k];
+                const ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], m_offset[i]) : m_swinging == static_cast<int>(i) ? OnItsWay(t, k) : t.boxes[k];
                 for (const unsigned side : {scene::kIntact, scene::kStorm})
                 {
                     const unsigned states = b.states & side;
@@ -671,6 +719,24 @@ class Things
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started
     std::vector<Vec3> m_goal;      ///< ... and from where it started to its goal
     std::vector<std::vector<bool>> m_mover; ///< [thing][box]: a box that moves with a thing to push
+
+    int m_swinging = -1;      ///< the thing that turns on its hinge now (Swing), or -1
+    float m_swung = 1.0f;     ///< 0 .. 1: how far, in time
+    float m_swingRate = 1.0f; ///< UNITS: 1 / seconds
+
+    /// Box `k` of the open state of `t`, as far as it has swung from the shut box at its height in the same moment.
+    ThingBox OnItsWay(const ThingDef& t, std::size_t k) const
+    {
+        const ThingBox& open = t.boxes[k];
+        for (const ThingBox& shut : t.boxes)
+        {
+            if (shut.state == 0 && (shut.states & open.states) != 0u && std::fabs(shut.centre.y - open.centre.y) < 0.01f)
+            {
+                return Swung(shut, open, m_swung * m_swung * (3.0f - 2.0f * m_swung));
+            }
+        }
+        return open;
+    }
 
     /// The movers of a thing to push: the boxes of the shut state that stand where its first box stands; its goal: its first box, shut to
     /// open (the open state's box of the same moments as the first).

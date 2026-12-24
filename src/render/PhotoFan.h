@@ -203,7 +203,7 @@ class Fan
     bool m_back = false;
     float m_shown = -1.0f; ///< UNITS: seconds since the photo left the hand; negative: none is shown
 
-    friend void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height);
+    friend void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height, float in);
     friend void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float laid, const subtitle::Box& lines);
     friend void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, float faded, float width, float height);
 
@@ -265,7 +265,8 @@ inline void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, floa
 }
 
 /// Photo `i` of `count` laid in a row over the picture as the miracle ends, its picture gone by `faded` (DESIGN 5.2, 5.3).
-inline void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height)
+/// `in`: from over the upper edge (0) to its place (1).
+inline void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height, float in = 1.0f)
 {
     Card c;
     c.h = std::min(0.26f * height, 0.84f * width / (static_cast<float>(std::max(count, 1)) * 1.12f * subtitle::kCardAspect));
@@ -274,6 +275,7 @@ inline void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i
     c.x = 0.5f * width + 1.12f * c.w * off;
     c.y = 0.17f * height + 0.02f * height * ((i % 2) == 0 ? 1.0f : -1.0f);
     c.angle = 0.03f * ((i % 3) == 0 ? 1.0f : -1.0f);
+    c.y -= (1.0f - Ease(in)) * (c.y + 0.6f * c.h);
     Fan::Paint(batch, photo, c, false, false, faded);
 }
 

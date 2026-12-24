@@ -515,6 +515,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The photo studio has a door of its own that is shut, forced by the storm or opened by one call, with a dark hall behind it; the stall beside it stands 2.7 m further east (2026-12-24, DESIGN 5.2, `art/harbour/studio.py`, `island/parts/studio.py`, `spec.py` STUDIO).
 - The people are drawn as models by the rows of `data/cast.tsv`, each with clips, springs, a moving skirt, a gaze and a face, in the photos too; who has no file stays a placeholder (2026-12-25, ARCHITECTURE The people, `src/app/Cast`).
 - The return to the night shows Suzu in the church once she is saved, and the calm of the ending begins with the square (2026-12-25, DESIGN 8.9, `data/beats.tsv`).
+- The studio's door turns on its hinge in the finale, and the photos of the tin box come in one after the other (2026-12-25, DESIGN 5.2, `src/scene/Things.h` Swing).
 - The embrace is seen from inside the door, against the harbour at sunset (2026-12-25, `data/ending.tsv`).
 - E beside a thing to push goes to whom she looks at, and a talk between walls is seen from the side (2026-12-25, DESIGN 3.11).
 - The played run stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/app/PlayedRun.h`).
