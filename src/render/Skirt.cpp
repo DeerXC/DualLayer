@@ -106,6 +106,8 @@ constexpr float kJump = 0.6f;      ///< UNITS: metres in a frame that are no wal
 constexpr float kMostPush = 6.0f;  ///< UNITS: metres a second squared: a landing shakes the hem, no more
 constexpr float kWidth = 0.4f;     ///< UNITS: radians to each side of a raised thigh that it lifts whole
 constexpr float kMost = 1.55f;     ///< UNITS: radians: what a thigh raised over the waist lifts the skirt to: the rest is its weight
+constexpr float kLap = 0.35f;      ///< UNITS: radians more than its bone that a level thigh lifts the skirt by: its flesh lies over the bone ..
+constexpr float kLapFrom = 0.9f;   ///< .. and from how far raised on
 constexpr float kBend = 0.8f;      ///< UNITS: radians a link: the most the cloth bends down past what lifts it
 constexpr float kFree = 0.25f;     ///< UNITS: radians the hips may turn a pleat out with no thigh raised toward it
 constexpr float kAirSeconds = 0.12f; ///< UNITS: seconds over which the speed the air sees is averaged
@@ -597,7 +599,8 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         {
             const float raised = std::acos(std::clamp(Dot(t, plumb), -1.0f, 1.0f));
             const float toward = std::acos(std::clamp(Dot(Unit(t - plumb * Dot(t, plumb)), away[c]), -1.0f, 1.0f));
-            most = std::max(most, std::min(raised, kMost) * std::cos(std::max(0.0f, toward - kWidth)));
+            const float over = kLap * Smooth(kLapFrom, kMost, raised); // the lap of a thigh near level lies over its bone
+            most = std::max(most, std::min(raised + over, kMost + kLap) * std::cos(std::max(0.0f, toward - kWidth)));
         }
         for (std::size_t k = links - 1; k > 0; --k)
         {

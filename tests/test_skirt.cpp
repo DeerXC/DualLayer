@@ -258,7 +258,7 @@ void TestRaised()
     const dl::SkirtMesh mesh = Mesh(model);
     dl::Skirt still;
     still.Update(mesh, model, std::vector<dl::Affine>(model.joints.size()), dl::Affine{}, kDt, dl::SkirtSettings{});
-    for (const float degrees : {20.0f, 40.0f, 60.0f})
+    for (const float degrees : {20.0f, 40.0f, 60.0f, 80.0f})
     {
         const std::vector<dl::Affine> skin = Raised(model, degrees * kPi / 180.0f);
         dl::Skirt skirt;
