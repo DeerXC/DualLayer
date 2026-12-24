@@ -19,7 +19,8 @@ struct GradeConstants
 {
     float moment[4][4]; ///< [0 .. 1] the picture of alpha 0, [2 .. 3] of alpha 1: (exposure, knee, contrast,
                         ///< saturation), (vignette, highlight, 0, black level)
-    float screen[4];    ///< x: the dither in linear light (the slow gradients of the sky on an eight-bit screen)
+    float screen[4];    ///< x: the dither in linear light (the slow gradients of the sky on an eight-bit screen); y: 1 when the picture is smaller
+                        ///< than the screen
 };
 static_assert(sizeof(GradeConstants) == 80, "cbuffer Grade of shaders/post.hlsl is 5 registers of 16 bytes");
 

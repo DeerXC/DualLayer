@@ -189,7 +189,8 @@ void Models::DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* scr
                        bool bloom)
 {
     const GpuScope postTime(m_timer, context, GpuTimer::kPost);
-    const GradeConstants grade = MakeGrade(m_lighting, LightingOf(OnScreen()), LightingOf(Target()), m_debugView == kDebugViewPlain);
+    GradeConstants grade = MakeGrade(m_lighting, LightingOf(OnScreen()), LightingOf(Target()), m_debugView == kDebugViewPlain);
+    grade.screen[1] = m_pictureScale < 1.0f ? 1.0f : 0.0f;
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context->Map(m_gradeBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {

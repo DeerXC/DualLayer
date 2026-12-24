@@ -123,6 +123,7 @@ $tests = @(
     @{ Name = "viewfinder"; Sources = @("tests\test_viewfinder.cpp", "src\core\Config.cpp");                              Flags = @("/WX") },
     @{ Name = "ties";      Sources = @("tests\test_ties.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "lastphoto"; Sources = @("tests\test_lastphoto.cpp");                                                         Flags = @("/WX") },
+    @{ Name = "quality"; Sources = @("tests\test_quality.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "cast";      Sources = @("tests\test_cast.cpp");                                                              Flags = @("/WX") },
     @{ Name = "subtitle";  Sources = @("tests\test_subtitle.cpp", "src\core\Config.cpp");                                    Flags = @("/WX") },
     @{ Name = "photofan";  Sources = @("tests\test_photofan.cpp", "src\core\Config.cpp");                                    Flags = @("/WX") },

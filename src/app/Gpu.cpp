@@ -4,6 +4,7 @@
 #include "render/CharacterProps.h"
 #include "render/Image.h"
 #include "render/Material.h"
+#include "render/QualitySettings.h"
 #include "render/ShaderCompiler.h"
 #include "render/SmaaSettings.h"
 #include "render/SkinModel.h"
@@ -400,8 +401,10 @@ bool Gpu::InitDevice(const Window& window, const Config& config, int adapter)
     }
     timer.Init(device->GetDevice()); // a device without timestamp queries is not an error: the title bar says gpu n/a
     models.SetTimer(&timer);
-    models.SetSamples(config.GetInt("render", "msaa", 4)); // the pictures' samples a pixel (DESIGN 12.1)
-    models.SetGrassQuality(config.GetFloat("render", "grass_quality", 1.0f));
+    const QualitySettings quality = ReadQuality(config); // [render] quality (DESIGN 11)
+    models.SetPictureScale(quality.scale);
+    models.SetSamples(quality.samples); // the pictures' samples a pixel (DESIGN 12.1)
+    models.SetGrassQuality(quality.grass);
     if (ReadSmaaOn(config))
     {
         smaa.Init(device->GetDevice(), &timer); // a failure is logged: the picture is drawn without it

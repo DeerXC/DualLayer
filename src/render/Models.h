@@ -119,6 +119,11 @@ class Models
     /// The samples of a pixel of the pictures ([render] msaa: 1 off, 4 the default), lowered to what the device can do
     /// for the picture and its depth; the pictures are made again at the next frame. Call it after Init.
     void SetSamples(int requested);
+    /// 0.25 .. 1: the picture's width and height as a part of the screen's (render/QualitySettings.h); the grade enlarges it.
+    void SetPictureScale(float scale)
+    {
+        m_pictureScale = std::clamp(scale, 0.25f, 1.0f);
+    }
 
     /// How much of the grass is drawn, 0 .. 1 (render/Grass.h): for a slow GPU. The trees and the flowers do not change: they hold the picture together.
     void SetGrassQuality(float quality) { m_grassQuality = std::clamp(quality, 0.0f, 1.0f); }
@@ -838,6 +843,7 @@ class Models
     UINT m_photoSize = 0;
     ReflectCopies m_photoReflect;
     bool m_inPhoto = false; // a photo is being drawn: without the traveller and what she carries
+    float m_pictureScale = 1.0f; // SetPictureScale
     UINT m_pictureWidth = 0;
     UINT m_pictureHeight = 0;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_gradeBuffer;

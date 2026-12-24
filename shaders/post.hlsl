@@ -36,7 +36,7 @@ cbuffer Grade : register(b0)
     float4 moment[4]; // [0 .. 1] the grade of alpha 0, [2 .. 3] of alpha 1, each:
                       //   x exposure, y knee of the shoulder, z contrast, w saturation;
                       //   x vignette, y how far a light over the knee goes to grey, z unused, w the black level
-    float4 screen;    // x: the dither (linear light), yzw: unused
+    float4 screen;    // x: the dither (linear light), y: 1 when the picture is smaller than the screen and is enlarged, zw: unused
 };
 
 // a slot no pass of the scene uses: the resolve runs in the middle of the scene (before the water) and leaves b0 .. b7 as they are
@@ -149,7 +149,7 @@ float4 PSBloomUp(VSOut input) : SV_Target
 
 float4 PSGrade(VSOut input) : SV_Target
 {
-    float4 c = picture.Load(int3(int2(input.position.xy), 0));
+    float4 c = screen.y > 0.0 ? picture.SampleLevel(linearClamp, input.uv, 0.0) : picture.Load(int3(int2(input.position.xy), 0));
     const float2 ndc = input.uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
     const float b = saturate(c.a);
     // the bloom, pulled toward the hue of the moment's light, added before the grade (it was found after the exposure: back to the light

@@ -1,5 +1,6 @@
 // Models.cpp - Init, Shutdown, the render states, the settings, the keys, the clock and Draw (render/Models.h).
 #include "render/ModelsInternal.h"
+#include "render/QualitySettings.h"
 
 #include "render/StateGuard.h"
 
@@ -706,17 +707,20 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     D3D11_VIEWPORT viewport{};
     UINT viewportCount = 1;
     context->RSGetViewports(&viewportCount, &viewport);
+    D3D11_VIEWPORT inner = viewport; // of the picture: the screen's, or smaller at low quality; every pass up to the grade takes it
+    inner.Width = ScaledPixels(viewport.Width, m_pictureScale);
+    inner.Height = ScaledPixels(viewport.Height, m_pictureScale);
     if (!screenView || viewportCount == 0 || !(viewport.Width > 0.0f) || !(viewport.Height > 0.0f) ||
-        !EnsurePicture(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height)))
+        !EnsurePicture(static_cast<UINT>(inner.Width), static_cast<UINT>(inner.Height)))
     {
         return; // the log has said why; the screen keeps the clear colour of Device
     }
     // the ripple's two pictures with the frame's own: made at the first frame, they cost a stall of that frame. A
     // failure here is not one of this frame: DrawRipple asks again and draws one picture if they still cannot be made
-    EnsureLayerTargets(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height));
+    EnsureLayerTargets(static_cast<UINT>(inner.Width), static_cast<UINT>(inner.Height));
     // the energy of the glowing sea, once a frame before its pictures (ModelsSeaGlow.cpp); it binds a target of its own
     StepSeaGlow(context);
-    context->RSSetViewports(1, &viewport);
+    context->RSSetViewports(1, &inner);
     const float* horizon = LightingOf(OnScreen()).horizon;
     const float clear[4] = {horizon[0], horizon[1], horizon[2], 0.0f}; // linear, before the grade (alpha: shaders/post.hlsl)
     context->ClearRenderTargetView(m_picture.renderView.Get(), clear);
