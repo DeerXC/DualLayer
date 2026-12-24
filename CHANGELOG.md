@@ -444,6 +444,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The noon and the evening have heaps of cumulus with round tops, level feet and two flat tones, over a deeper blue at noon (2026-12-24, DESIGN 6.3, ARCHITECTURE, Sky).
 - The storm's houses and ground lie in the near-grey blue of the night, no longer dyed by its light (2026-12-24, DESIGN 6.11).
 - A mint wall under a lamp stays mint: the light of a lamp is paler on a green surface (2026-12-24, ARCHITECTURE, Lamps).
+- The ripples of the sea come in groups with short crests: no comb of straight lines on the noon sea (2026-12-24, ARCHITECTURE, Waves of the sea).
 
 ## m1-models (done, 2026-11-17)
 

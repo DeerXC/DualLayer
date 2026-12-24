@@ -217,6 +217,25 @@ float4 SeaRippleOf(int i, float heading)
     return float4(sin(a), cos(a), r.y, r.z * SeaSpread(r.x));
 }
 
+// The groups of the ripples. WHY: a sine runs in straight crests without an end, and where a pixel draws only two or three of the twelve their
+// crests cross in a net or stand as a comb. A wind sea has short crests in groups that come and go, so a slow noise bends the crests of each
+// ripple and swells and stills them; no ripple is drawn less sharply, and the whole slope variance stays the same.
+#define SEA_GROUP_LONG 14.0f  // UNITS: metres: the size of the patches of the noise for the ripples over SEA_GROUP_PART ...
+#define SEA_GROUP_SHORT 4.5f  // ... and for the shorter ones: some of their lengths each
+#define SEA_GROUP_PART 1.2f   // UNITS: metres
+#define SEA_GROUP_BEND 0.10f  // how far the noise moves the place of a crest, a part of a patch: the crests turn by up to a dozen degrees
+#define SEA_GROUP_TURNS 8.0f  // UNITS: radians: how fast a ripple swells and stills over the noise: about one group in a patch
+
+// The noise of the patches of `size` metres at (x, z) at the time t, two numbers about -0.5 .. 0.5. The patches run with the wind (its way `way`)
+// at half the pace of a ripple a fifth of their size, as a group of waves of deep water does.
+float2 SeaGroups(float x, float z, float t, float2 way, float size)
+{
+    const float run = 0.5f * t * sqrt(SEA_GRAVITY * 0.2f * size / 6.2831853f);
+    const float u = (x - way.x * run) / size;
+    const float w = (z - way.y * run) / size;
+    return float2(CloudNoise(u + 3.7f, w - 8.1f) - 0.5f, CloudNoise(u - 12.9f, w + 5.3f) - 0.5f);
+}
+
 // The slope of the ripples at the place (x, z) at the time t, a sea of ripples `strength` with the wind toward `wind`: each runs at
 // the pace of a wave of deep water of its length (omega = sqrt(g k)) and is kept as far as a pixel of footprint `foot` shows it
 // (SeaShown).
@@ -224,12 +243,20 @@ float2 SeaRipples(float x, float z, float t, float strength, float wind, float4 
 {
     float2 slope = float2(0.0f, 0.0f);
     const float chop = SeaChop(strength);
+    const float2 way = float2(sin(wind), cos(wind));
+    const float2 longer = SeaGroups(x, z, t, way, SEA_GROUP_LONG);
+    const float2 shorter = SeaGroups(x, z, t, way, SEA_GROUP_SHORT);
     for (int i = 0; i < SEA_RIPPLES; ++i)
     {
         const float4 r = SeaRippleOf(i, wind);
         const float k = 6.2831853f / r.z;
         const float shown = SeaShown(r.z, SeaFootAlong(foot, r.x, r.y));
-        const float tilt = r.w * chop * shown * cos(k * (r.x * x + r.y * z) - t * sqrt(SEA_GRAVITY * k));
+        const float2 group = r.z > SEA_GROUP_PART ? longer : shorter;
+        const float bend = SEA_GROUP_BEND * (r.z > SEA_GROUP_PART ? SEA_GROUP_LONG : SEA_GROUP_SHORT);
+        const float crests = cos(k * (r.x * (x + bend * group.x) + r.y * (z + bend * group.y)) - t * sqrt(SEA_GRAVITY * k));
+        // the swelling is a cosine of its own for each ripple: times the root of 2 its mean square is 1
+        const float swelling = 1.4142136f * cos(SEA_GROUP_TURNS * (group.x + group.y) + 2.4f * (float)i);
+        const float tilt = r.w * chop * shown * swelling * crests;
         slope.x += r.x * tilt;
         slope.y += r.y * tilt;
     }

@@ -3620,6 +3620,35 @@ void TestSeaWaves()
         }
         last = left;
     }
+    // no comb: where a pixel draws few of the ripples (0.35 m of water: the four longest), none of them is one even sine over a wide water. The
+    // share of the drawn variance that one sine of a ripple's own length and way holds over 96 m by 96 m is under a sixth (one of four even
+    // sines would hold a quarter or more)
+    {
+        const float4 foot = SeaFootprint(float3(0.0f, 1.0f, 0.0f), 0.35f);
+        float most = 0.0f;
+        for (int i = 0; i < 4; ++i)
+        {
+            const float4 r = SeaRippleOf(i, 0.0f);
+            const float k = 6.2831853f / r.z;
+            double even = 0.0;
+            double odd = 0.0;
+            double square = 0.0;
+            const int side = 160;
+            for (int a = 0; a < side * side; ++a)
+            {
+                const float x = 0.6f * static_cast<float>(a % side);
+                const float z = 0.6f * static_cast<float>(a / side);
+                const float2 slope = SeaRipples(x, z, 3.0f, 0.7f, 0.0f, foot);
+                const float along = slope.x * r.x + slope.y * r.y;
+                even += along * std::cos(k * (r.x * x + r.y * z));
+                odd += along * std::sin(k * (r.x * x + r.y * z));
+                square += along * along;
+            }
+            most = std::max(most, static_cast<float>(2.0 * (even * even + odd * odd) / (square * side * side)));
+        }
+        std::printf("  sea ripples: one even sine holds at most %.2f of the slopes a coarse pixel draws\n", Show(most));
+        CHECK(most < 0.16f);
+    }
     std::printf("  sea roughness: slope variance %.4f along, %.4f across in all; %.4f, %.4f left out far away\n",
                 static_cast<double>(total.x), static_cast<double>(total.y), static_cast<double>(last.x), static_cast<double>(last.y));
     const float2 nearLeft = SeaSlopeVariance(0.7f, 0.0f, 0.0f, 20.0f, 0.0f, SeaFootprint(low, 0.0001f));
