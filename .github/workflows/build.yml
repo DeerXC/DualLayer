@@ -10,6 +10,15 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # data/town.dlt is not in git, and the tests and the game read it
+      - name: Town file
+        run: |
+          python -m pip install -r tools/map/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/dlmap.py build
       - uses: microsoft/setup-msbuild@v3
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Logic tests
