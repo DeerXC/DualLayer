@@ -3,7 +3,7 @@
 import math
 import numpy as np
 import shapely
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box as sbox
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
@@ -106,7 +106,8 @@ def plan_stairs_walls(t, blds):
     The same in both moments, so it is planned once: a list of (kind, centre, size, angle, tone).
     """
     H = t['Hc']
-    foot = unary_union([b['poly'].buffer(0.35) for b in blds]); shapely.prepare(foot)
+    x, ya, yb = spec.HALL_UPPER['stair']                                           # no wall stands across the mouth of the stair to the upper hall
+    foot = unary_union([b['poly'].buffer(0.35) for b in blds] + [sbox(x - 2.1, ya, x + 2.1, yb + 0.5)]); shapely.prepare(foot)
     ways = t['ways']
     lane_boxes = [LineString(w['p']).buffer(w['w'] / 2 + 0.2) for w in ways]
     lane_tree = STRtree(lane_boxes)
@@ -150,6 +151,8 @@ def plan_stairs_walls(t, blds):
                 far = np.abs(d - d[i]) > 3.0                                       # nor in the way of the stair itself where it comes back close (a hairpin): its other leg is walked
                 if far.any() and (np.hypot(*(p[far] - q).T) < half + 0.3).any():
                     continue
+                if any(ways[k] is not w and lane_boxes[k].contains(Point(*q)) for k in lane_tree.query(Point(*q))):
+                    continue                                                       # nor across another way: a lane that crosses the head of a stair is walked through
                 if not foot.contains(Point(*q)):
                     cheeks[sg].append((i, j, nrm * sg, min(reach, half) + 0.18,
                                        ('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(s_ / 1.2) % 3),

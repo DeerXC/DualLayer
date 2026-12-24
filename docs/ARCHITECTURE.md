@@ -62,7 +62,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of the island |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
 | `scene/Moments.h` | the solid of the island, shared by the four prop states, with the solid props of each state and the things of each as they stand |
-| `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up |
+| `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), fall, landing; at an edge: step up |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
 | `scene/Lamps.h` | the lamps of the town and the torch as the renderer wants them; their halos |
@@ -163,12 +163,11 @@ Each grid cell stores the bounding box of its triangles in one row, so most tria
 The answers are the same as those of a loop over every triangle (`tests/test_trimesh.cpp`).
 
 `Player` is three balls (feet, waist, eye).
-A frame is cut into steps shorter than the radius, so nothing is jumped through.
-Each step: accelerate toward the keys, apply gravity (stronger falling), jump, move, push out.
+A frame is cut into steps shorter than the radius, so nothing is passed through.
+Each step: accelerate toward the keys, apply gravity, move, push out.
 The push removes the speed that goes into what was hit, so a floor ends a fall and a steep slope turns it into a slide.
 A probe under the feet decides standing.
 The length of a step, the steepest ground stood on and the highest step up are in [Conventions](CONVENTIONS.md), Body and collision.
-Coyote time and a jump buffer forgive a late or early jump.
 
 ### Step up
 
@@ -504,7 +503,7 @@ A collider keeps the tail out at the nearest point that also keeps the bone's le
 One push can leave the tail inside: a capsule further along its axis, or another ball that overlaps the first (the balls of an arm), so the pushes go round all the chain's colliders again, four rounds at most.
 VRoid's hair joints hit at 0.1 to 1 cm while their strands lie 1 to 3 cm round the bone, so the cooker widens the hit radius to the strand's own thickness, never past the room at rest, and puts a ball in each ear for the hair (`tools/skin/cook.py` Hair): a swinging strand keeps its thickness off the head, the ears and the collar, and the hair at rest stays where VRoid put it.
 The chains are swung parents first, each against the pose as the chains before it left it, so a chain hanging from another's joint follows its swing.
-A joint of the hair stays within `[motion] hair_swing` of its rest, a cone as VRM's extension VRMC_springBone_limit has it: without it a leap gathered the locks to a knot or laid them over the face.
+A joint of the hair stays within `[motion] hair_swing` of its rest, a cone as VRM's extension VRMC_springBone_limit has it: without it a fall gathered the locks to a knot or laid them over the face.
 The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the rest carried on: the inertia is a step's motion less the drag, so steps of another length would swing them otherwise (at 240 Hz a skirt settled twice as fast as at 60).
 A frame is held to 1/30 s, and a frame of 0 s (a map open) takes no step.
 A jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
@@ -553,7 +552,7 @@ The prop is placed by an offset in the model's axes at rest from where the joint
 The strap lies in the plane through the left shoulder and the right hip. In each of 720 directions round the body the outermost cloth is found by a ray, and a line over these heights is averaged with its neighbours again and again and never let under the cloth (`draped`): the number of times is the strap's stiffness. Rejected: the convex hull of the section, which is what a taut string does; it touched the shoulder, the chest and the hip and stood off everything between them, so the strap looked like a hoop and the camera like a sticker.
 Across it is a flat ribbon of one width, square to its way and to the body's normal under it, over the highest layer of cloth there. Every point has the joint weights of the nearest cloth, averaged along the strap. What a texture makes clear is no cloth: VRoid's blouse carries the skirt of a coat that is not worn.
 The camera hangs in the strap: turned 44 degrees toward its slope, the upper ring in the strap's plane, so that the shoulder, the ring and the camera are one line; its back is on the blouse. The light that does not get in between is painted on the blouse (`[[cast]]` in `data/character/nagi.toml`).
-It is held by a joint of its own, a spring of one bone like those of the hair, so it swings a little late and settles after a stop. The joint belongs to the bone that moves the cloth under it, the chest. On the lower back's bone, as it was, the strap bent by 36 degrees above the camera in the run and went into the collar in a jump. The strap goes over from the camera's way of moving to the body's within 55 mm above, below the collar, and 100 mm at the hip.
+It is held by a joint of its own, a spring of one bone like those of the hair, so it swings a little late and settles after a stop. The joint belongs to the bone that moves the cloth under it, the chest. On the lower back's bone, as it was, the strap bent by 36 degrees above the camera in the run and went into the collar in the air. The strap goes over from the camera's way of moving to the body's within 55 mm above, below the collar, and 100 mm at the hip.
 Its shapes are rings of points joined (`Mesh.loft`), with normals averaged round each edge, so its edges are lit as round ones; only the large parts have an outline.
 A strap made by hand in Blender was rejected: it would be wrong after every change of the clothes.
 
@@ -636,13 +635,12 @@ The legs are solved from the feet, and a smooth path of a foot does not make a s
 One pitch rolls the foot over its ball or its heel with the lowest point of the sole at the keyed height, so the heel strike, the flat foot and the push-off are one curve; a foot keyed further than the leg is long brings the pelvis down, on a curve without a corner.
 A loop or a gait is a closed cubic spline through its keys (even second derivative, also over the seam); a gait keys one limb by the phase of its own stride and the other side reads it half a loop later, with keys of its own where the sides should differ.
 The foot on the ground goes back under the body at exactly the gait's speed, so it does not slide by construction.
-Keys say what a pose looks like and nothing of what a body can do: a start, a stop or a leap drawn through its keys is carried by nothing while no foot is down. `tools/skin/dynamics.py` therefore takes the keys of a move as the intention and finds the motion next to it that has weight (spacetime constraints, Witkin and Kass 1988).
+Keys say what a pose looks like and nothing of what a body can do: a start, a stop or a landing drawn through its keys is carried by nothing while no foot is down. `tools/skin/dynamics.py` therefore takes the keys of a move as the intention and finds the motion next to it that has weight (spacetime constraints, Witkin and Kass 1988).
 With the centre of mass c of fifteen segments, the push of the ground on each kilogram is f = c'' + g. Asked for are f = 0 while no foot is down, never a pull, no push aside past friction, an even course of f, a spin that only the push changes, a leg that pushes off as long as keyed, and controls near their keys with little bend; all are residuals of one least-squares problem over the controls of every frame, solved by Gauss-Newton with a sparse matrix in seven rounds.
 A planted foot, the frames of the motions a move joins and the lean of the body (its line is the pose) are held or nearly so.
 The gaits are cooked as keyed: solved, a run rose and fell twice as far and lost the pose it holds in the air, and a gait is style first (DESIGN 6.7).
 The legs of a gait are thought of as angles of thigh and knee at ten phases of the stride and turned into places of the foot, since a foot keyed near the hip throws the thigh up. The back's roll in a gait is the one that keeps the head over the feet and the shoulders level: a twist of a back that leans ahead tips the shoulders, and that read as swaying.
-A leap has g = 0, since the game carries the body along its arc; the clip only keeps its own centre of mass from shaking.
-A move (start, stop, turn, shift of weight, leap) names the loop or gait and the phase it comes from and goes to: the pose and its speed there are its first and last key, so it joins both without a corner even after either is changed.
+A move (start, stop, turn, shift of weight, landing) names the loop or gait and the phase it comes from and goes to: the pose and its speed there are its first and last key, so it joins both without a corner even after either is changed.
 Its feet are keyed in the world of its start, where two equal keys are a foot that stands, while the body goes along its `path`.
 A name in `_l` gives its mirror in `_r`, so every move exists for both feet.
 The file (`.dla` version 3) holds per frame the joints' turns, the hips' metres up and across, the metres ahead and the heading of the body.
@@ -657,18 +655,15 @@ What may be shown and what leads from one to another is a table, `data/motion/pl
 A node is a motion: its clip, the clock that finds the clip's frame, whether the foot IK works, the leg stood on afterwards and the phase of the gait it ends at.
 An edge goes from some nodes to one with a fade and conditions on named numbers of the body (speed, what the keys ask for, the metres left to brake, the foot landing next); every frame the first edge of the file that holds is taken, so the order of the lines is the precedence.
 It replaced a switch of seven states in which a second stop would have meant a change in five places; as a table it is one line for the node and one for each way in.
-`render/ClipStates.h` walks the graph and runs the clocks; `ground` is the speed blend and `landing`, for a body that comes down slowly or from high up with the keys held, the same with the hips sunk by `Player::LandWeight` (`landing_dip`); the back folds over the hips by `landing_fold` through the spring of `Lean`, so it comes a little later and swings past upright, and the arms open by `landing_open`, clear of the skirt over the bent thighs.
-Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two leaps by the leg behind and a third from standing, after a `squat` that lasts as long as `Player` holds the body on the ground (`[player] squat_seconds`), and two turns.
-From the top of its arc a leap goes over to a way down of its own (`jump_reach_l`, `jump_reach_r`, `jump_down`), with the foot ahead that the ground will meet; only a longer drop comes to the loop `fall`. One loop for all had the right leg ahead, so every other running leap changed legs in the air.
-A landing at rest is a clip (`land`, `land_deep` from a drop of 2.5 m): the knees take the weight, the chest goes over them, the arms come after. Keys and a jump cut it short at once. Rejected for it: the sunk hips alone, which bend the knees but tell no weight.
-A landing at a run's speed is a clip too (`land_run_l`, `land_run_r`): the foot ahead stands, the knee gives, the body rises over it into the next stride. Its frame is found by the metres moved, so the foot stays where it came down at every speed. The sunk run cycle it replaced slid that foot by up to 2 cm a frame and had both feet under her.
+`render/ClipStates.h` walks the graph and runs the clocks; `ground` is the speed blend and `landing`, for a body that comes down with the keys held, the same with the hips sunk by `Player::LandWeight` (`landing_dip`); the back folds over the hips by `landing_fold` through the spring of `Lean`, so it comes a little later and swings past upright, and the arms open by `landing_open`, clear of the skirt over the bent thighs.
+Which foot is where decides the variant: four stops (each foot landing, each foot passing), two starts by the leg stood on, two turns, and two falls by the foot that was coming down next, which is ahead in the fall and which the gait goes on from.
+A landing at rest is a clip (`land`, `land_deep` from a drop of 2.5 m): the knees take the weight, the chest goes over them, the arms come after. Keys cut it short at once. Rejected for it: the sunk hips alone, which bend the knees but tell no weight.
 A clip played by the metres is over in the frame whose metres go past its end, and the gait begins as far on as the body is past it; held on its last frame, the figure stood still for two frames at a run.
 A move that ends with a foot landing hands that phase to the gait's cycle (`ClipStates::TakePhase`, `ClipGait::SetCycle`); left before its end, the cycle is put as many metres before that phase as the body would still have moved.
-Air shows the leap by its time while rising and the fall's loop while falling, mixed by the vertical speed.
-A jump enters the air at once, a fall only after 0.12 s, so the lip of a step is no fall.
+The air shows a loop (`fall_l`, `fall_r`) after 0.04 s off the ground: `Player` sets the body down on a step at once, so more than that is a drop. After 0.12 s, as it was, a drop of 1.7 m was half over and the run's stride stood still in the air.
 Every change is an inertialization: the new node's pose is shown at once, plus each joint's offset from it to what was shown at the change (a turn about one axis, and metres for the hips' place), and the offset dies out over the edge's fade along `InertialOffset`.
 That curve is a polynomial of the fifth degree that starts at the offset with the speed it was changing at over the frame before and ends at 0 with no speed and no acceleration; an offset at rest dies out as 1 - smootherstep, a speed away from 0 is taken as none, and a fast one toward 0 ends it sooner so it never overshoots.
-A change in the middle of a fade takes its offset from what was shown, so nothing jumps.
+A change in the middle of a fade takes its offset from what was shown, so nothing snaps.
 The first frame shown after a change is already one frame along that curve; begun at 0, it repeated the pose of the frame before and the figure stood still for a frame at every change.
 It replaced a frozen pose slerped toward the new one: the freeze held the old motion still for 0.15 s (a stop began on a pose with no motion in it), and two live states sampled together would cost twice the work and stack when fades overlap; the offset needs one sample of the new state and an axis and two numbers a joint.
 
@@ -872,8 +867,8 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 
 Each file in `tests/` is its own program, built from the command in its header; none needs a window or a GPU.
 `tests/run_tests.ps1` runs them side by side, one step a core, the slow `route` first; the commands are in [Build](BUILD.md), Tests.
-`test_route.cpp` plays the island with a solver: a flood over cells of one prop state that walks and jumps.
-The evening is flooded from the start on the quay and the storm night from the lighthouse gallery; noon is checked as the evening's copy but for the day ferry, which no jump reaches, and the photo spots that move between states are not in the data yet.
+`test_route.cpp` plays the island with a solver: a flood over cells of one prop state that walks and falls, and counts a find only when a way leads back from it.
+The evening is flooded from the start on the quay and the storm night from the lighthouse gallery; noon is checked as the evening's copy but for the day ferry, which nobody reaches, and the photo spots that move between states are not in the data yet.
 It plays in stages (the evening, the night, each thread with finds from the gallery to its clues and its act) with two bodies, the intended one and a maximal one, and reports any way round an act.
 
 ## Debugging

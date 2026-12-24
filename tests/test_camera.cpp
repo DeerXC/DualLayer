@@ -181,8 +181,8 @@ void TestPoseAndSafety()
     CHECK(Near(c.Position().z, -3.0f) && Near(c.Yaw(), 0.0f) && Near(c.Pitch(), 0.0f));
 }
 
-/// The third-person eye follows a jump with a lag (scene/EyeFollow.h): the figure rises in the picture while it goes up
-/// and the landing is seen, stairs are followed closely, and a teleport is followed at once.
+/// The third-person eye follows a fall with a lag (scene/EyeFollow.h): the figure goes down in the picture and the
+/// landing is seen, stairs are followed closely, and a teleport is followed at once.
 void TestEyeFollow()
 {
     using dl::town::EyeFollow;
@@ -197,15 +197,14 @@ void TestEyeFollow()
         CHECK(Near(e.Held(), 1.55f, 1e-5f));
     }
     {
-        // a jump of 1.5 m (take-off at 9.1 m/s, 27.5 m/s^2 up and 34.4 down): the held eye is behind the body all the
-        // way up (at most 0.5 m) and the figure is seen to rise; on the way down the lag is at most 0.8 m; after the
-        // landing the eye settles in half a second
+        // a fall of 3 m at 34 m/s^2: the held eye stays over the body, at most 0.8 m; after the landing it settles in
+        // half a second
         EyeFollow e;
-        e.Reset(1.55f);
-        float body = 1.55f;
-        float v = 9.08f; // a jump of 1.5 m: top after 0.33 s
-        float worstUp = 0.0f;
-        float worstDown = 0.0f;
+        const float floor = 1.55f;
+        float body = floor + 3.0f;
+        e.Reset(body);
+        float v = 0.0f;
+        float worst = 0.0f;
         bool landed = false;
         int landedAt = -1;
         float settled = -1.0f;
@@ -213,27 +212,25 @@ void TestEyeFollow()
         {
             if (!landed)
             {
-                v -= (v > 0.0f ? 27.5f : 34.4f) * dt;
+                v -= 34.0f * dt;
                 body += v * dt;
-                if (body <= 1.55f && v < 0.0f)
+                if (body <= floor)
                 {
-                    body = 1.55f;
+                    body = floor;
                     landed = true;
                     landedAt = i;
                 }
             }
             const float held = e.Update(body, landed, dt);
-            worstUp = std::fmax(worstUp, body - held);
-            worstDown = std::fmax(worstDown, held - body);
+            CHECK(held >= body - 1e-4f);
+            worst = std::fmax(worst, held - body);
             if (landed && settled < 0.0f && std::fabs(held - body) < 0.02f)
             {
                 settled = static_cast<float>(i - landedAt) * dt; // seconds after the landing
             }
         }
-        std::printf("  eye over a jump: lags %.2f m behind going up, %.2f m ahead coming down\n",
-                    static_cast<double>(worstUp), static_cast<double>(worstDown));
-        CHECK(worstUp > 0.25f && worstUp <= EyeFollow::kMaxLagUp + 1e-4f);
-        CHECK(worstDown <= EyeFollow::kMaxLagDown + 1e-4f);
+        std::printf("  eye over a fall: at most %.2f m over the body's\n", static_cast<double>(worst));
+        CHECK(worst > 0.25f && worst <= EyeFollow::kMaxLagDown + 1e-4f);
         CHECK(settled > 0.0f && settled < 0.5f);
         CHECK(Near(e.Held(), 1.55f, 0.005f));
     }

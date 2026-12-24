@@ -47,7 +47,7 @@ class ShrineTest(unittest.TestCase):
 
 class AerialTest(unittest.TestCase):
     def test_a_hand_reaches_the_knot_and_a_body_passes(self):
-        """The knot at a hand's height in both shapes; 0.8 m free (bent, 0.7) between the mast and the rail of the office's stair, as high as a body and a jump (4 m)."""
+        """The knot at a hand's height in both shapes; 0.8 m free (bent, 0.7) between the mast and the rail of the office's stair, as high as two bodies (4 m)."""
         rail = spec.OFFICE["y0"] - spec.OFFICE["stair"]["out"]
         for bent in (False, True):
             self.assertAlmostEqual(aerial.point(spec.AERIAL["knot"], bent)[2] - spec.QUAY_Z, 1.6, delta=0.05)
@@ -238,8 +238,8 @@ class StageTest(unittest.TestCase):
             self.assertLess(V[:, 0].max(), 12.4)
 
     def test_it_is_walked_up_by_its_steps(self):
-        """The deck is no step but a ledge that a jump reaches (DESIGN 3.7); each of the steps is one that is walked."""
-        self.assertTrue(0.45 < spec.STAGE["deck"] <= 1.35)
+        """The deck is no step (DESIGN 3.7); each of the steps is one that is walked."""
+        self.assertGreater(spec.STAGE["deck"], 0.45)
         self.assertLessEqual(spec.STAGE["deck"] / 3, 0.45)
 
     def test_the_singer_stands_on_the_deck(self):

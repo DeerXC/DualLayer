@@ -163,7 +163,7 @@ void TownSession::PhotoKeys(Frame& frame, bool q, int step)
         {
             m_fan.Choose(by);
         }
-        if (frame.jumpPressed)
+        if (frame.turnOverPressed)
         {
             m_fan.TurnOver();
         }
@@ -173,7 +173,7 @@ void TownSession::PhotoKeys(Frame& frame, bool q, int step)
     {
         frame.keys.moveForward = 0.0f;
         frame.keys.moveRight = 0.0f;
-        frame.jumpPressed = false;
+        frame.turnOverPressed = false;
     }
 }
 

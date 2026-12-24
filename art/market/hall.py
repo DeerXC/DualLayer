@@ -120,7 +120,7 @@ def arcade(b, Mm, h, moment, rng):
 
 
 def loggia(b, Mm, h, moment):
-    """The upper hall, open on the square: its side walls and its back wall with the door to the outside stair (the plan's solids), the parapet (a ledge of
+    """The upper hall, open on the square: its side walls and its back wall with the door to the outside stair (the plan's solids), the parapet (of
     0.95 m), five columns and the architrave, a floor of stone, the tie beams to the back wall."""
     w2, d, f, top = h.w / 2, h.d, h.floor, h.top
     d0, d1 = h.door

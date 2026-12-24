@@ -2,21 +2,21 @@
 // start, what each act opens, and what no body can get past. Reads data/town.dlt and data/slice.csv (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
-// The solver: a flood over cells of 0.5 m of one prop state. From a cell the body walks to a neighbour (a step up of at most 0.45 m, or a jump up
-// of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and
-// halfway); never in the air. The water is not walked. A handle is reached in the evening within its reach.
+// The solver: a flood over cells of 0.5 m of one prop state. From a cell the body walks to one of its eight neighbours (a step up of at most
+// 0.45 m, any drop that lands, no slope over 53 degrees; it fits there and
+// halfway). There is no jump: a find counts only when a way leads back from it to the start (Returns). The water is not walked. A handle is reached in the evening within its reach.
 // The grid is split by state (7.10): the evening and the storm night are flooded each on its own. Noon is the evening's copy today (every
 // polygon, way and box of a thing is in noon exactly when it is in the evening, but for the aerial's, bent in one and straight in the
-// other, and the day ferry's, which no jump reaches: NoonOutOfReach), so the evening's flood is noon's; the festival night is
+// other, and the day ferry's, which nobody reaches: NoonOutOfReach), so the evening's flood is noon's; the festival night is
 // not played. The night is one state: the solver walks the solid and not the ways (the stall stair's way is closed in the night, 7.3), so
 // the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
 // spots are not in the data yet, so the evening is flooded from the start on the quay and the night from the lighthouse gallery.
 // Ways: test_route [every] x y z [names of the things done] prints the way found to (x, y, z) in the evening;
-// test_route night fx fy fz x y z prints the way of the night from (fx, fy, fz) with no jump, cell by cell (`walk` of a
+// test_route night fx fy fz x y z prints the way of the night from (fx, fy, fz), cell by cell (`walk` of a
 // --play script takes it);
 // test_route probe x y z ... prints the floor and the fit there in the evening and in the night.
-// The stages, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a running jump
-// over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
+// The stages, each proved with the intended body and with the maximal body (which only ever has more: a step up of 0.6 m, and a run off an
+// edge by the rule of reach.h; TestRunOffReach in test_player.cpp holds the rule to the real controller):
 //   0. the evening, nothing done: from the start the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast
 //      stones, the west quay by the sea gate, the office, the stall stair, the belfry, the lamp room, the handles of the stair's act and every
 //      find of the evening are reached; the radio room of the office is not (its stair is locked by day)
@@ -75,13 +75,11 @@ const town::TownData& Town()
 constexpr float kCell = 0.5f;
 bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
-// a jump onto a ledge: the jump of the body less 0.15 m for the arc (the main path asks 1.2 m, optional routes 1.3 m:
-// docs/DESIGN.md 11). main() fails when the jump of the controller is less than this.
-constexpr float kStep = 1.35f;
-// Maximal: the whole jump and more (Player::Settings::jumpHeight is 1.5 m; there is no climb). The solver's numbers are
-// above the controller's on purpose: a way round that the solver does not find is not there for the real body either
-constexpr float kStepMax = 1.75f;
-// the body of the game: the running jump of the maximal body comes from these (reach.h)
+// what the body walks up (Player::Settings::stepHeight). main() fails when the controller's is less than this.
+constexpr float kStep = 0.45f;
+// Maximal: a little more than the step of the controller, on purpose: a way round that the solver does not find is not there for the real body either
+constexpr float kStepMax = 0.6f;
+// the body of the game: how far it runs off an edge comes from these (reach.h)
 const dl::Player::Settings kBody{};
 // the prop states the solver floods (scene/SceneData.h)
 constexpr int kEvening = dl::scene::kStateEvening;
@@ -171,6 +169,7 @@ class Solver
     void Flood(const Vec3& from, int state)
     {
         m_seen.clear();
+        m_from.clear();
         m_open.clear();
         m_all.clear();
         m_edges.clear();
@@ -200,15 +199,16 @@ class Solver
             {
                 break;
             }
-            // walking is done: now the running jumps from the edges, to places that walking did not reach (the arc is the costly part: it is tried only for those)
+            // walking is done: now the runs off the edges, to places that walking did not reach (the arc is the costly part: it is tried only for those)
             std::vector<Node> edges;
             edges.swap(m_edges);
             for (const Node& n : edges)
             {
                 m_current = n.parent;
-                LongJumps(n);
+                RunsOff(n);
             }
         }
+        FindReturns();
     }
     /// The stair of the harbour office (tools/map/island/spec.py OFFICE stair) rises 40 degrees, too steep for the lattice, whose body fits on 32: where the flood has
     /// come to one end of it, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does.
@@ -247,11 +247,29 @@ class Solver
             }
         }
         Visit(Ix(head.x), Iz(head.z), head.y);
+        const auto top = m_seen.find(Key(Ix(head.x), Iz(head.z), head.y));
+        if (top != m_seen.end())
+        {
+            m_from[static_cast<std::size_t>(m_current)].push_back(top->second); // the stair is walked both ways
+        }
         return true;
     }
     void OnFoot()
     {
         m_onFoot = true;
+    }
+    /// True when a cell within `r` metres (on the ground plane) and 2 m (up and down) of `p` leads back to the start on the quay (FindReturns, which every flood ends with).
+    bool Returns(const Vec3& p, float r) const
+    {
+        for (std::size_t k = 0; k < m_all.size(); ++k)
+        {
+            const float dx = X(m_all[k].i) - p.x, dz = Z(m_all[k].j) - p.z;
+            if (m_back[k] && dx * dx + dz * dz <= r * r && std::fabs(m_all[k].y - p.y) < 2.0f)
+            {
+                return true;
+            }
+        }
+        return false;
     }
     /// The prop state of the last flood (kEvening, kNight).
     int State() const
@@ -278,7 +296,7 @@ class Solver
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
         return (m_state == kEvening || d.verb == town::Verb::Read) && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
     }
-    /// Prints the way the flood found to near `p`: its jumps and every 8th cell.
+    /// Prints the way the flood found to near `p`: its runs off an edge and every 8th cell.
     void Way(const Vec3& p) const
     {
         int best = -1;
@@ -347,18 +365,46 @@ class Solver
     }
 
   private:
+    /// Marks the cells of the last flood from which the ways lead to the start on the quay (Returns). The body cannot jump: into a garden under a
+    /// wall it may fall and not climb out, and there the key R gives it back to the last way it stood on (app/TownSession.cpp ReturnFromFall).
+    void FindReturns()
+    {
+        m_back.assign(m_all.size(), 0);
+        std::vector<int> open;
+        for (std::size_t k = 0; k < m_all.size(); ++k)
+        {
+            if (std::fabs(X(m_all[k].i) - m_t.spawn.x) + std::fabs(Z(m_all[k].j) - m_t.spawn.z) < kCell && std::fabs(m_all[k].y - m_t.spawn.y) < 0.5f)
+            {
+                m_back[k] = 1;
+                open.push_back(static_cast<int>(k));
+            }
+        }
+        while (!open.empty()) // against the ways
+        {
+            const std::vector<int>& from = m_from[static_cast<std::size_t>(open.back())];
+            open.pop_back();
+            for (const int f : from)
+            {
+                if (!m_back[static_cast<std::size_t>(f)])
+                {
+                    m_back[static_cast<std::size_t>(f)] = 1;
+                    open.push_back(f);
+                }
+            }
+        }
+    }
     struct Node
     {
         int i, j;
         float y;
         int parent = -1;
-        char how = 'w'; ///< w walk, j running jump (Maximal only)
+        char how = 'w'; ///< w walk, r a run off an edge (Maximal only)
     };
     int m_state = kEvening; ///< the state of the flood (Flood)
     int m_current = -1;
-    std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may jump from, waiting for the walking to be done (Flood)
+    std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may run off, waiting for the walking to be done (Flood)
     char m_how = 'w';
-    bool m_onFoot = false; ///< no jump and no drop: the way a player takes who follows the stairs (OnFoot)
+    bool m_onFoot = false; ///< no drop: the way a player takes who follows the stairs (OnFoot)
 
     const town::TownData& m_t;
     town::TriMesh m_island;
@@ -371,7 +417,9 @@ class Solver
     float m_radius = 0.35f;
     float m_x0 = 0.0f, m_z0 = 0.0f;
     int m_nx = 0, m_nz = 0;
-    std::unordered_set<long long> m_seen;
+    std::unordered_map<long long, int> m_seen;  ///< the cell of each key in m_all
+    std::vector<char> m_back;                   ///< [cell]: the ways lead from it to the start (FindReturns)
+    std::vector<std::vector<int>> m_from;       ///< [cell]: the cells from which the body gets to it in one move
     std::vector<Node> m_open;
     std::vector<Node> m_all;
 
@@ -617,19 +665,33 @@ class Solver
             return;
         }
         const long long key = Key(i, j, y);
-        if (Seen(key))
+        for (const long long k : {key, key - 1, key + 1})
         {
-            return;
+            const auto had = m_seen.find(k);
+            if (had != m_seen.end())
+            {
+                if (m_current >= 0)
+                {
+                    m_from[static_cast<std::size_t>(had->second)].push_back(m_current);
+                }
+                return;
+            }
         }
         if (!Fits(X(i), y + 0.05f, Z(j), m_state))
         {
             return;
         }
-        m_seen.insert(key);
+        const int index = static_cast<int>(m_all.size());
+        m_seen.emplace(key, index);
         const Node node{i, j, y, m_current, m_how};
         m_open.push_back(node);
         m_all.push_back(node);
-        m_open.back().parent = static_cast<int>(m_all.size()) - 1; // (in the open list: its own index)
+        m_from.emplace_back();
+        if (m_current >= 0)
+        {
+            m_from.back().push_back(m_current);
+        }
+        m_open.back().parent = index; // (in the open list: its own index)
     }
 
     /// True when the body stands at an edge: a near cell has no floor within a step of its own height (a gap, a drop, a
@@ -649,26 +711,26 @@ class Solver
         return false;
     }
 
-    /// Maximal body: a running jump from an edge over a gap, as far as JumpReach says for the height of the landing,
-    /// with the body clear of the solid every 0.25 m along the arc.
-    void LongJumps(const Node& n)
+    /// Maximal body: a run off an edge over a gap, as far as RunOffReach says for the depth of the landing, with the body
+    /// clear of the solid every 0.25 m along the arc.
+    void RunsOff(const Node& n)
     {
         const float x = X(n.i), z = Z(n.j);
-        const int span = static_cast<int>(dl::reach::kLongJumpCap / kCell);
+        const int span = static_cast<int>(dl::reach::kRunOffCap / kCell);
         for (int dj = -span; dj <= span; ++dj)
         {
             for (int di = -span; di <= span; ++di)
             {
                 const float dist = std::sqrt(static_cast<float>(di * di + dj * dj)) * kCell;
-                if (dist <= 1.0f || dist > dl::reach::kLongJumpCap)
+                if (dist <= 1.0f || dist > dl::reach::kRunOffCap)
                 {
-                    continue; // up to 1 m is the walk and the jump up of Expand
+                    continue; // up to 1 m is the walk of Expand
                 }
                 const float nx = x + static_cast<float>(di) * kCell;
                 const float nz = z + static_cast<float>(dj) * kCell;
                 float y = 0.0f;
-                if (!Floor(nx, nz, n.y + kBody.jumpHeight, n.y - 30.0f, m_state, y) ||
-                    dist > dl::reach::JumpReach(kBody, y - n.y))
+                if (!Floor(nx, nz, n.y, n.y - 30.0f, m_state, y) ||
+                    dist > dl::reach::RunOffReach(kBody, y - n.y))
                 {
                     continue;
                 }
@@ -680,11 +742,9 @@ class Solver
                 {
                     continue; // a landing under the water or in a wall (Visit would refuse it after the arc): the arc is not worth it either
                 }
-                // the arc: the straight line up to the landing and a bump of the rest of the jump over it (a high
-                // estimate of the arc, which only ever lets the body through more), the body checked every 0.25 m
-                // along it, the middle first
-                const float rise = y - n.y;
-                const float bump = std::max(0.0f, kBody.jumpHeight - std::max(0.0f, rise));
+                // the arc: it falls with the square of the way, so it is over the straight line down to the landing; the body is
+                // checked every 0.25 m along it, the middle first
+                const float fall = n.y - y;
                 const int samples = std::max(2, static_cast<int>(std::ceil(dist / 0.25f)));
                 bool clear = true;
                 for (int q = 0; q < samples && clear; ++q)
@@ -696,12 +756,12 @@ class Solver
                         continue;
                     }
                     const float t = static_cast<float>(k) / static_cast<float>(samples);
-                    const float height = n.y + rise * t + bump * 4.0f * t * (1.0f - t);
+                    const float height = n.y - fall * t * t;
                     clear = Fits(x + (nx - x) * t, height, z + (nz - z) * t, m_state);
                 }
                 if (clear)
                 {
-                    m_how = 'j';
+                    m_how = 'r';
                     Visit(n.i + di, n.j + dj, y);
                 }
             }
@@ -713,40 +773,22 @@ class Solver
         const float x = X(n.i), z = Z(n.j);
         const float step = m_onFoot ? 0.45f : m_max ? kStepMax : kStep;
         const float drop = m_onFoot ? 1.0f : 30.0f;
-        // a walk to a neighbour; a jump up onto a ledge reaches 1 m (two cells), over a gap at the height of the ledge
-        for (int dj = -2; dj <= 2; ++dj)
+        const int way[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+        for (const auto& w : way)
         {
-            for (int di = -2; di <= 2; ++di)
+            const float nx = x + static_cast<float>(w[0]) * kCell;
+            const float nz = z + static_cast<float>(w[1]) * kCell;
+            // up in two halves: a stair of 32 degrees rises two risers in a cell, more than a step, and a wall rises at one of the halves
+            float half = 0.0f;
+            float y = 0.0f;
+            const bool level = Floor((x + nx) * 0.5f, (z + nz) * 0.5f, n.y + step, n.y - drop, m_state, half);
+            const float from = level ? std::max(n.y, half) : n.y;
+            if (!Floor(nx, nz, from + step, n.y - drop, m_state, y) || !Fits((x + nx) * 0.5f, std::max(n.y, y) + 0.05f, (z + nz) * 0.5f, m_state))
             {
-                const bool near = std::abs(di) + std::abs(dj) == 1;
-                if (!near && (di == 0 && dj == 0))
-                {
-                    continue;
-                }
-                const float nx = x + static_cast<float>(di) * kCell;
-                const float nz = z + static_cast<float>(dj) * kCell;
-                float y = 0.0f;
-                if (!Floor(nx, nz, n.y + step, n.y - drop, m_state, y))
-                {
-                    continue;
-                }
-                if (!near && m_onFoot)
-                {
-                    continue;
-                }
-                if (!near && y < n.y + 0.3f)
-                {
-                    continue; // the far cells only for a jump up
-                }
-                const float top = std::max(n.y, y) + 0.05f;
-                if (!Fits((x + nx) * 0.5f, top, (z + nz) * 0.5f, m_state) ||
-                    (!near && !Fits(x, n.y + step, z, m_state)))
-                {
-                    continue;
-                }
-                m_how = 'w';
-                Visit(n.i + di, n.j + dj, y);
+                continue;
             }
+            m_how = 'w';
+            Visit(n.i + w[0], n.j + w[1], y);
         }
         if (m_max && AtEdge(n))
         {
@@ -872,7 +914,7 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::st
         }
         ++n;
         const bool isKnown = std::find(known.begin(), known.end(), f.id) != known.end();
-        if (s.Reached(f.at, 2.5f))
+        if (s.Returns(f.at, 2.5f))
         {
             ++reached;
             if (isKnown)
@@ -937,7 +979,7 @@ bool OfNoonAlone(const town::Polygon& p)
 }
 
 /// True when no body gets onto what is solid at noon alone: from every solid of the base that rises over the water it is farther than the
-/// furthest running jump and the 0.5 m of a closed gap (docs/DESIGN.md 11), measured between the boxes of the polygons on the plan, which is
+/// furthest run off an edge and the 0.5 m of a closed gap (docs/DESIGN.md 11), measured between the boxes of the polygons on the plan, which is
 /// never more than between the polygons.
 bool NoonOutOfReach(const town::TownData& t)
 {
@@ -973,7 +1015,7 @@ bool NoonOutOfReach(const town::TownData& t)
         }
     }
     constexpr float kDrop = 0.5f; // UNITS: metres: the parapet of the mole, the highest take-off there, is 0.4 m over the ferry's bulwark
-    const float closed = dl::reach::JumpReach(dl::Player::Settings{}, -kDrop) + 0.5f;
+    const float closed = dl::reach::RunOffReach(dl::Player::Settings{}, -kDrop) + 0.5f;
     for (const Box& b : base)
     {
         for (const Box& s : ship)
@@ -1248,7 +1290,7 @@ int main(int argc, char** argv)
         s.Way({static_cast<float>(std::atof(argv[1])), static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3]))});
         return 0;
     }
-    CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never jumps what the real body cannot
+    CHECK(kStep <= kBody.stepHeight + 1.0e-4f); // the solver never steps up what the real body cannot
     Town(); // loaded here, once: the threads below only read it
     CHECK(NoonIsEvening(Town())); // noon is walked as the evening's copy (the flood of the evening is noon's)
     CHECK(NoonOutOfReach(Town()));

@@ -17,7 +17,7 @@ from shapely.geometry import Point
 
 from island.checks import known_open
 
-from .model import CONTACT, GRADE_DEG, JUMP, STEP, TOUCH
+from .model import CONTACT, GRADE_DEG, STEP, TOUCH
 
 SAMPLE = 0.25          # metres between two samples along a contact
 KNOWN_OPEN = {'every dead end gives something (7.7)': ('loft', "the net loft: its things to find are B's, built with Part B"),
@@ -51,12 +51,11 @@ def contact_heights(a, b):
 
 def classify(dz):
     """What a difference in height says (7.4), seen from the lower side going up."""
-    dz = abs(dz)
-    return 'step' if dz <= STEP else 'jump' if dz <= JUMP else 'wall'
+    return 'step' if abs(dz) <= STEP else 'wall'
 
 
 def contacts(plan):
-    """The joins the outlines make: [(a, b, kind, point)], kind step or jump (both ways) or drop (from the higher, one way)."""
+    """The joins the outlines make: [(a, b, kind, point)], kind step (both ways) or drop (from the higher, one way)."""
     P = plan.platforms
     declared = {frozenset((e.a, e.b)) for e in plan.edges}
     out = []
@@ -69,13 +68,9 @@ def contacts(plan):
         kinds = defaultdict(list)
         for pt, za, zb in cs:
             kinds[classify(za - zb)].append((pt, za, zb))
-        best = None
-        for k in ('step', 'jump'):
-            if len(kinds[k]) * SAMPLE >= CONTACT:
-                best = k; break
-        if best:
-            pt, za, zb = kinds[best][len(kinds[best]) // 2]
-            out.append((a.id, b.id, best, pt))
+        if len(kinds['step']) * SAMPLE >= CONTACT:
+            pt, za, zb = kinds['step'][len(kinds['step']) // 2]
+            out.append((a.id, b.id, 'step', pt))
         elif kinds['wall']:
             pt, za, zb = kinds['wall'][len(kinds['wall']) // 2]
             hi, lo = (a.id, b.id) if za > zb else (b.id, a.id)
@@ -92,12 +87,10 @@ def check_edge(plan, e):
     dz = a.z_at(*e.at) - b.z_at(*e.at)
     if e.kind in ('step', 'door') and abs(dz) > STEP + 1e-6:
         return f"{e.kind} {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a step"
-    if e.kind == 'jump' and not (STEP < abs(dz) <= JUMP + 1e-6):
-        return f"jump {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a ledge (0.45 to 1.35)"
     if e.kind == 'drop' and dz <= STEP:
         return f"drop {e.a}-{e.b} at {e.at}: {e.a} is not higher by more than a step"
-    if e.kind == 'wall' and abs(dz) <= JUMP and not e.name.startswith(('parapet', 'wall of')):
-        return f"wall {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m does not close a way (over 1.35 m, a parapet, or the wall of a building)"
+    if e.kind == 'wall' and abs(dz) <= STEP and not e.name.startswith(('parapet', 'wall of')):
+        return f"wall {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m does not close a way (over 0.45 m, a parapet, or the wall of a building)"
     return ''
 
 

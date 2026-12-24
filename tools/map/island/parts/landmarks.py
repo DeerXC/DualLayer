@@ -10,8 +10,8 @@ from .blocks import emit_block
 
 def market_hall(mesh, rng, t):
     """The market hall (docs/DESIGN.md 7.5, 7.12): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on
-    the square, its door on an outside stair from the hall lane, a gable roof and the clock turret. The upper floor is a floor of the second street: the body climbs the parapet of
-    the loggia from nowhere (it is 0.95 m, a ledge) and drops from it to the square (a fall of 7.7 m costs a recovery, no more)."""
+    the square, its door on an outside stair from the hall lane, a gable roof and the clock turret. The parapet of the loggia is 0.95 m high: nobody
+    falls over it."""
     (cx, cy), w, d = spec.HALL['c'], spec.HALL['w'], spec.HALL['d']
     sq = spec.SQUARE_Z
     u = spec.HALL_UPPER
@@ -25,7 +25,7 @@ def market_hall(mesh, rng, t):
         for b in HS.arcade() + HS.upper_walls():                                                                                    # the piers, the lintel, the upper walls
             emit_block(mesh, b, col)
     with mesh.part('stone'):
-        for b in HS.loggia():                                                                                                       # the parapet (a ledge), the columns, the architrave
+        for b in HS.loggia():                                                                                                       # the parapet, the columns, the architrave
             emit_block(mesh, b, stone)
     with mesh.part('wood', False):
         for x in HS.column_xs():                                                                                                    # the tie beams, from the architrave over each column to the back wall

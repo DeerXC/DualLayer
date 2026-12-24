@@ -35,7 +35,7 @@ constexpr float kDefaultLandDip =
     // land_dip, 0 = off
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
-constexpr float kWedgedSpeed = 0.2f;    // UNITS: metres a second: slower than this in the air is no fall and no top of a jump
+constexpr float kWedgedSpeed = 0.2f;    // UNITS: metres a second: slower than this in the air is no fall
 constexpr float kWedgedSeconds = 1.0f;  // UNITS: seconds of it after which the body goes back to its last safe place
 constexpr float kAsideEase = 5.0f;      // UNITS: 1 / seconds; the view of a talk stands beside the two in about half a second. TUNE
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
@@ -550,7 +550,7 @@ void TownSession::ReadKeys(Frame& frame)
         m_walk = !m_walk;
         DL_LOG_INFO("Main", "movement: %s", m_walk ? "walk" : "fly");
     }
-    frame.jumpPressed = input::PressedOnce(VK_SPACE, m_jumpDown, focused);
+    frame.turnOverPressed = input::PressedOnce(VK_SPACE, m_turnOverDown, focused);
     if (input::PressedOnce(VK_CONTROL, m_strollDown, focused))
     {
         m_stroll = !m_stroll; // Ctrl: walk or jog, until pressed again (Shift still sprints)
@@ -624,8 +624,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     Player::Input move;
     move.moveForward = sinking ? 0.0f : frame.keys.moveForward;
     move.moveRight = sinking ? 0.0f : frame.keys.moveRight;
-    const bool aiming = m_scene.Camera().Reach() > 0.0f; // the camera in her hands: small steps, no jump, nothing opened
-    move.jumpPressed = frame.jumpPressed && !sinking && !aiming;
+    const bool aiming = m_scene.Camera().Reach() > 0.0f; // the camera in her hands: small steps, nothing opened
     move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && m_config.GetBool("player", "sprint", true);
     move.stroll = m_stroll || aiming;
     m_player.Update(move, m_camera.Forward(), frame.solidState, frame.dt);
@@ -683,13 +682,13 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
         DL_LOG_INFO("Stage", "%s: gripped", m_town.things[static_cast<std::size_t>(which)].name.c_str());
         return true; // the E that gripped is spent: read again below, it would let go in the same frame
     }
-    // E, a jump or the night after the storm lets go (a thing settling onto its goal gets there first)
-    const bool letGo = frame.usePressed || frame.jumpPressed || !scene::IsIntact(frame.solidState) || sinking;
+    // E or the night after the storm lets go (a thing settling onto its goal gets there first)
+    const bool letGo = frame.usePressed || !scene::IsIntact(frame.solidState) || sinking;
     if (letGo && !m_shove.Settling())
     {
         m_shove.Drop();
         DL_LOG_INFO("Stage", "let go");
-        return frame.usePressed; // E is spent; a jump jumps
+        return frame.usePressed; // E is spent
     }
     // the way the player steers, on the ground, from the camera (as Player::Update reads it)
     const Vec3 f = m_camera.Forward();
@@ -751,10 +750,10 @@ void TownSession::ReturnFromFall(const Frame& frame)
             DL_LOG_INFO("Main", "fell: back at the %s", m_town.NearestPlace(m_safe.x, m_safe.z));
         }
     }
-    // the last place it stood still on, out of the water, standing in all four prop states: a return there never ends in a
-    // wall or in the air, whichever the screen shows by then
+    // the last place on a way that it stood still on, out of the water, standing in all four prop states: a return there
+    // never ends in a wall or in the air, whichever the screen shows by then, and never below a wall that it cannot climb
     m_stood = m_player.Grounded() && m_sinking < 0.0f ? m_stood + frame.dt : 0.0f;
-    bool safe = m_stood > 0.5f;
+    bool safe = m_stood > 0.5f && m_town.OnStreet(m_player.SolidFeet());
     for (int state = 0; state < scene::kStateCount && safe; ++state)
     {
         safe = FitsInTown(m_player, m_moments, m_town, state) &&
@@ -768,11 +767,6 @@ void TownSession::ReturnFromFall(const Frame& frame)
 
 void TownSession::PlaceEye(const Frame& frame)
 {
-    float peak = 0.0f;
-    if (m_player.ConsumeLanding(peak))
-    {
-        DL_LOG_INFO("Player", "jump peak %.2f m", static_cast<double>(peak));
-    }
     float impact = 0.0f;
     if (m_player.ConsumeImpact(impact))
     {

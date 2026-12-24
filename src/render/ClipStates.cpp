@@ -63,10 +63,8 @@ GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) co
     const auto set = [&v](GraphValue which, float value) { v[static_cast<std::size_t>(which)] = value; };
     const auto flag = [&set](GraphValue which, bool on) { set(which, on ? 1.0f : 0.0f); };
     flag(GraphValue::Grounded, in.grounded);
-    flag(GraphValue::Jumping, in.jumping);
     flag(GraphValue::Back, in.turningBack);
     flag(GraphValue::Shift, in.shift);
-    flag(GraphValue::Squat, in.squatting);
     flag(GraphValue::Done, Ended(in));
     const SkinClip* next = m_clips[static_cast<std::size_t>(edge.to)];
     flag(GraphValue::Fits, next != nullptr && in.brakeLeft > 0.0f && in.brakeLeft <= next->travel.back());
@@ -78,7 +76,6 @@ GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) co
     set(GraphValue::Stance, static_cast<float>(in.stance));
     set(GraphValue::Quarter, std::fmod(std::floor(in.cycle * 4.0f + 0.5f), 4.0f));
     flag(GraphValue::Foot, in.cycle >= 0.25f && in.cycle < 0.75f); // the right foot lands at 1/2
-    flag(GraphValue::Behind, in.cycle < 0.125f || in.cycle >= 0.625f); // each foot from its passing to the other's
     return v;
 }
 
@@ -113,10 +110,10 @@ void ClipStates::Enter(const MotionEdge& edge, const MotionInput& in)
     const SkinClip* left = Clip();
     m_phase = left != nullptr ? Node().phase : -1.0f;
     m_phaseMetres = 0.0f;
-    if (m_phase >= 0.0f && Node().clock != MotionClock::Air) // a landing is the foot's landing, however long the air
+    if (m_phase >= 0.0f)
     {
-        // by the time left and not the clip's travel: a turn goes back over its own way
-        const float seconds = (LastFrame(left) - m_moveFrame) / left->fps;
+        // by the time left and not the clip's travel: a turn goes back over its own way; a loop has no end to wait for
+        const float seconds = Node().clock == MotionClock::Loop ? 0.0f : (LastFrame(left) - m_moveFrame) / left->fps;
         m_phaseMetres = std::max(0.0f, seconds) * in.speed;
         if (Node().clock == MotionClock::Travel && Ended(in))
         {
@@ -327,16 +324,6 @@ float ClipStates::Dip(float landWeight) const
     // out over the fade when the landing gives way to the ground, so the last of the weight does not drop out at once
     const float target = !m_graph.Nodes().empty() && Node().dip ? 1.0f : 0.0f;
     return std::max(0.0f, landWeight) * m_s.landingDip * (m_dipFrom + (target - m_dipFrom) * Ease(m_fade));
-}
-
-ClipPose AirPose(const SkinClip& jump, const SkinClip& fall, std::size_t joints, float airSeconds, float vy)
-{
-    // all leap above +1 m/s up, all fall under 2 m/s down: the change comes round the top of the arc
-    const float falling = std::clamp((1.0f - vy) / 3.0f, 0.0f, 1.0f);
-    ClipPose pose = BlendPoses(SampleClipOnce(jump, airSeconds, joints),
-                               SampleClip(fall, airSeconds * fall.fps / static_cast<float>(fall.frames), joints), falling);
-    pose.rise = 0.0f;
-    return pose;
 }
 
 void TurnFigure(const SkinModel& model, ClipPose& pose, int hips, float yaw)

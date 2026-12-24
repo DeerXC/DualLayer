@@ -87,14 +87,13 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | mouse, arrow keys | turn the camera |
 | Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
-| Space | jump |
 | E | use what the prompt names: open, push, take, give, read, untie, tie or talk |
 | right button (held) | raise the camera to the eye |
 | left button | the shutter: into a photo when it lines up with the world and the frame is warm |
 | Tab (held 1 s) | from a photo's moment back to the night |
 | Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over. In a talk: the photos in her hand; A and D or the wheel choose, Space turns one over, E shows it |
 | M | the notebook's map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
-| R | back to the last place the body stood still on |
+| R | back to the last way the body stood still on |
 | Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse). In a developer view (`--start`, `--layer`): free the mouse; a second Esc quits |
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug: fly / fly without collision (Space and E up, Q down) |
@@ -121,9 +120,8 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-21 | Light | press L six times | the title bar names each light view; plain shows the light without the style |
 | E-22 | Shadows | walk the quay in A, and in B with `--layer B`, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
 | E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
-| E-38 | Body | walk, sprint, stop, jump, drop off a roof | weight without float; one jump height; a long fall costs a short recovery |
+| E-38 | Body | walk, sprint, stop, run off a low wall and off a roof | weight without float; a long fall costs a short recovery |
 | E-39 | Push | in A grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
-| E-40 | Ledges | jump at ledges and walls of several heights | ledges up to 1.35 m are jumped onto; higher ones are walls |
 | E-42 | Notebook | press Q, turn with A and D, click the tabs and a photo, press M | the list, the album with N1's picture, what she knows, the map; a photo shows its back; Q or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 | E-49 | First minute | start the game and wait | no line shows and the corner is empty |

@@ -103,7 +103,7 @@ def slice_plan(made=None):
     shed2 = Platform('shed2', s2['poly'], SHEDS, H, 'roof', 'the roof of the second boat shed')
     shed3 = Platform('shed3', s3['poly'], SHEDS, H, 'roof', 'the roof of the east shed')
     roof_stair = Platform('roof_stair', rect(34.6, -15.5, 36.4, -11.4).difference(built).difference(lane.poly), ([(35.5, -11.4), (35.5, -15.5)], [6.5, SHEDS]), H, 'stair', name='the little stair down to the shed roofs')
-    crates = [Platform(f'crate{k + 1}', uv(s2, c['u0'], c['u1'], c['v0'], c['v1']), c['top'], H, 'block', "the fair's crates, the ladder to the roof of the second shed")
+    crates = [Platform(f'crate{k + 1}', uv(s2, c['u0'], c['u1'], c['v0'], c['v1']), c['top'], H, 'block', "the fair's crates, stacked against the second shed")
               for k, c in enumerate(spec.CRATES)]
     P += [sea_roof, shed1, loft, shed2, shed3, roof_stair] + crates
     E += [Edge('shed1', 'loft', 'door', tuple(Frame(s1).pt(0, l['v0'])), name='the door of the net loft'),

@@ -67,7 +67,7 @@ class House:
         self.frame = Matrix.Translation((*self.front, PAD)) @ Matrix.Rotation(self.angle, 4, "Z")
 
 
-# A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could jump from the slope behind onto the
+# A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could step from the slope behind onto the
 # roof, so the modelled eave is the plan's or a hair over it. West to east: the shop of the west end, the boat store, the cafe by the pier, the boat store
 # by the slipway. Their colours are spec.QUAY_LOOK's.
 HOUSES = [

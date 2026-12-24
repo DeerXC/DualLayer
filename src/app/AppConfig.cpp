@@ -58,9 +58,6 @@ void ApplyPlayerConfig(const Config& config, Player& player)
     settings.airAccel = config.GetFloat("player", "air_accel", settings.airAccel);
     settings.airSpeedMax = config.GetFloat("player", "air_speed_max", settings.airSpeedMax);
     settings.gravity = config.GetFloat("player", "gravity", settings.gravity);
-    settings.fallGravityScale = config.GetFloat("player", "fall_gravity_scale", settings.fallGravityScale);
-    settings.squatSeconds = config.GetFloat("player", "squat_seconds", settings.squatSeconds);
-    settings.jumpHeight = config.GetFloat("player", "jump_height", settings.jumpHeight);
     settings.stepHeight = config.GetFloat("player", "step_height", settings.stepHeight);
     player.SetSettings(settings);
 }

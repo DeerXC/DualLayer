@@ -188,7 +188,7 @@ void TownSession::MenuKeys(Frame& frame)
         }
     }
     frame.usePressed = false; // the menu's keys are no keys of the game
-    frame.jumpPressed = false;
+    frame.turnOverPressed = false;
     frame.shutterPressed = false;
     DoMenu(action);
 }

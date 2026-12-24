@@ -364,7 +364,7 @@ void TestSun()
     CHECK(RimTerm(0.0f, 1.0f, 0.0f) <= 1.0f);
 
     // the contact shadow under the feet (ContactShade): all of the strength at the feet, none past the radius, only
-    // falling outward, none on a wall or a jump's height away, and stretched away from the light with its near end kept
+    // falling outward, none on a wall or a wall's height away, and stretched away from the light with its near end kept
     const float3 none3(0, 0, 0);
     const float3 east(1, 0, 0); // away from the light: +x
     CHECK(ContactShade(none3, 1.0f, none3, 0.0f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f);
@@ -381,7 +381,7 @@ void TestSun()
     }
     CHECK(contactFalling);
     CHECK(ContactShade(float3(0.1f, 0, 0), 0.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f); // a wall
-    CHECK(ContactShade(float3(0.1f, -0.6f, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f); // a jump
+    CHECK(ContactShade(float3(0.1f, -0.6f, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f); // in the air
     CHECK(ContactShade(float3(0.1f, -0.3f, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) <
           ContactShade(float3(0.1f, 0.0f, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f));
     // stretched by 1: it reaches 1.5 radii away from the light, still ends one radius toward it, keeps its width

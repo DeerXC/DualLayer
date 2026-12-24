@@ -7,29 +7,24 @@
 //   2. walking: forward, back and sideways at the walking speed (after the short run-up of the acceleration); two keys
 //      are not faster; looking up or down does not slow it; the walk direction (WishDirection) is a unit vector, (0, 0)
 //      without keys
-//   3. jumping: a jump rises exactly the jump height, the landing is reported once, a jump pressed shortly before
-//      the landing happens at the landing (jump buffer), a jump shortly after leaving an edge still works (coyote time)
+//   3. edges: a body that walks off one falls
 //   4. states: the red cube stops the body in the evening and not in the storm night; standing on top of an object and
-//      switching to the state in which it does not exist makes the body fall; the cylinder can be jumped onto
+//      switching to the state in which it does not exist makes the body fall
 //   5. falling off the floor puts the body back at the spawn point
-//   6. FEEL: full speed in about 0.12 s and a stop in stopSeconds (0.24 s, v * T / 2 metres); the jump has ONE height (a tap and a held key
-//      are the same), a round arc (the fall is a little faster than the rise, 1.5 m, up in 0.33 s, down in 0.30 s);
-//      the air steers more slowly than the ground; a hard landing is reported once (for the camera dip); a wall takes
-//      away the walk into it (no stored speed), also when the floor pushes in the same step; the running jump covers
-//      2.4 .. 3.0 m (the level design relies on it) and a jump takes 0.55 .. 0.70 s; the air bends the way of the body
-//      by less than 1.1 m in a whole jump (it is committed)
-//   6b. MOMENTUM: three paces (walk, jog, sprint; sprint wins over walk); a walk jump keeps its speed through the air, a sprint gives back what is more than airSpeedMax at
-//      take-off, keys let go in the air do not stop the body, a landing keeps most of the speed; Launch is 1 at the
-//      take-off and 0 after 0.14 s, LandingSoon rises before the contact and is 0 in the rise
+//   6. FEEL: full speed in about 0.12 s and a stop in stopSeconds (0.24 s, v * T / 2 metres); a fall takes sqrt(2h / g)
+//      at any frame rate; the air steers more slowly than the ground; a hard landing is reported once (for the camera
+//      dip); a wall takes away the walk into it (no stored speed), also when the floor pushes in the same step
+//   6b. MOMENTUM: three paces (walk, jog, sprint; sprint wins over walk); a jog keeps its speed through the air, a sprint
+//      gives back what is more than airSpeedMax at the edge, keys let go in the air do not stop the body, a landing keeps
+//      most of the speed; LandingSoon is 0 at the edge and rises before the contact
 //   7. RAMPS AND STEPS: up and down ramps of 15 .. 32 degrees at full speed without a stop; walking DOWN a 27 degree
 //      ramp the body stays on the ground in every frame (no small hops: the camera does not shake); a step down of 0.3
 //      m keeps the body on the ground, one of 0.8 m does not; walking off an edge still falls
 //   8. a long random run in the evening and the storm night: never a bad number, never inside a solid
 //   9. bad input (NaN, zero or negative time, a huge frame, nonsense settings) changes nothing that matters
-//  10. JUMP REACH: the furthest gap that a sprinting body crosses (the jump pressed about the edge, on the level, 1 m
-//      up and 1.65 m up) is never more than the rule of tests/reach.h, which the maximal body of tests/test_route.cpp
-//      jumps by, and not far less
-//  11. LANDING: a fall of more than 2.6 m leaves a recovery (slow, no sprint) and a full jump does not;
+//  10. RUN-OFF REACH: the furthest that a sprinting body lands from an edge, on floors 0.6 to 3 m under it, is never
+//      more than the rule of tests/reach.h, by which the maximal body of tests/test_route.cpp falls, and not far less
+//  11. LANDING: a fall of more than 2.6 m leaves a recovery (slow, no sprint) and one of 1.5 m does not;
 //      every landing leaves a LandWeight that dies away (there is no climb)
 //  12. STANDING ON A SLOPE: standing still on 20, 30 and 50 degrees for 10 s moves the feet by less than 1 cm
 // Returns 1 when a check fails.
@@ -165,7 +160,6 @@ struct World
         for (int i = 0; i < frames; ++i)
         {
             player.Update(input, look, state, dt);
-            input.jumpPressed = false; // a key goes down once
         }
     }
 
@@ -175,20 +169,45 @@ struct World
     }
 };
 
-Player::Input Keys(float forward, float right = 0.0f, bool jump = false)
+Player::Input Keys(float forward, float right = 0.0f)
 {
     Player::Input input;
     input.moveForward = forward;
     input.moveRight = right;
-    input.jumpPressed = jump;
     return input;
 }
 
-/// The jump key is up. The input has no state of the key after the press (the jump has one height), so this is Keys:
-/// the tests that let the key go say so by calling it.
-Player::Input Released(float forward = 0.0f)
+/// A floor at `height` whose edge is at z = 0, and past it a floor at 0: what a body that runs along +Z falls onto.
+void TwoFloors(Room& room, float height)
 {
-    return Keys(forward);
+    room.Box(0.0f, height - 0.1f, -10.0f, 20.0f, 0.2f, 20.0f);
+    room.Box(0.0f, -0.1f, 10.0f, 20.0f, 0.2f, 40.0f);
+    room.Build();
+}
+
+/// Runs along +Z from 4 m before the edge of TwoFloors until the feet have left the ground; false when they never do.
+bool RunOff(World& w, float height, const Player::Input& input, float dt = kDt)
+{
+    w.PlaceFeet({0.0f, height, -4.0f});
+    w.Run(0.1f);
+    for (int i = 0; i < 1200; ++i)
+    {
+        w.Run(dt, input, kAhead, dt);
+        if (!w.player.Grounded())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Goes on with `input` until the body stands.
+void Fall(World& w, const Player::Input& input, float dt = kDt)
+{
+    for (int i = 0; i < 2400 && !w.player.Grounded(); ++i)
+    {
+        w.Run(dt, input, kAhead, dt);
+    }
 }
 
 void TestStanding()
@@ -275,86 +294,6 @@ void TestWalking()
     }
 }
 
-void TestJumping()
-{
-    for (float h : {0.5f, 1.2f, 2.0f}) // a held jump rises the jump height, measured as the highest point of the feet
-    {
-        World w;
-        Player::Settings s;
-        s.jumpHeight = h;
-        w.player.SetSettings(s);
-        w.Run(0.3f);
-        w.Run(0.02f, Keys(0.0f, 0.0f, true));
-        float top = kFloor;
-        for (int i = 0; i < 240; ++i)
-        {
-            w.Run(kDt);
-            top = w.player.Feet().y > top ? w.player.Feet().y : top;
-        }
-        CHECK(Near(top - kFloor, h, 0.03f));
-        CHECK(w.player.Grounded() && Near(w.player.Feet().y, kFloor, 0.005f)); // and it is back down
-    }
-    {
-        World w; // the landing is reported once, with the peak
-        w.Run(0.3f);
-        w.Run(kDt, Keys(0.0f, 0.0f, true));
-        float peak = -1.0f;
-        int landings = 0;
-        for (int i = 0; i < 240; ++i)
-        {
-            w.Run(kDt);
-            float p = 0.0f;
-            if (w.player.ConsumeLanding(p))
-            {
-                ++landings;
-                peak = p;
-            }
-        }
-        CHECK(landings == 1 && Near(peak, w.player.GetSettings().jumpHeight, 0.03f));
-        float none = 0.0f;
-        CHECK(!w.player.ConsumeLanding(none));
-    }
-    {
-        World w; // no jump in the air
-        w.Run(0.3f);
-        w.Run(kDt, Keys(0.0f, 0.0f, true));
-        w.Run(0.3f);
-        const float vBefore = w.player.VerticalSpeed();
-        w.Run(kDt, Keys(0.0f, 0.0f, true)); // pressed in the air, far from the ground: nothing happens now
-        CHECK(w.player.VerticalSpeed() <= vBefore + 0.1f);
-    }
-    {
-        World w; // a jump pressed a moment before the landing happens at the landing (jump buffer)
-        w.Run(0.3f);
-        w.Run(kDt, Keys(0.0f, 0.0f, true));
-        int guard = 0;
-        const float fine = 1.0f / 240.0f; // a finer clock: the body falls fast and could skip the window
-        while (!(w.player.VerticalSpeed() < 0.0f && w.player.Feet().y - kFloor < 0.12f) && guard++ < 2400)
-        {
-            w.Run(fine, {}, kAhead, fine);
-        }
-        CHECK(guard < 2400);
-        w.Run(fine, Keys(0.0f, 0.0f, true), kAhead, fine); // pressed less than 0.12 m above the floor
-        float rising = 0.0f;
-        for (int i = 0; i < 12; ++i)
-        {
-            w.Run(kDt);
-            rising = w.player.VerticalSpeed() > rising ? w.player.VerticalSpeed() : rising;
-        }
-        CHECK(rising > 5.0f);
-    }
-    {
-        World w; // no jump with jump height 0
-        Player::Settings s;
-        s.jumpHeight = 0.0f;
-        w.player.SetSettings(s);
-        w.Run(0.3f);
-        w.Run(0.5f, Keys(0.0f, 0.0f, true));
-        float p = 0.0f;
-        CHECK(!w.player.ConsumeLanding(p) && Near(w.player.Feet().y, kFloor, 0.005f));
-    }
-}
-
 void TestEdge()
 {
     // walk +Z off the end of the floor (it ends at z = 15), with a clock of 1/120 s so that the moment is found exactly
@@ -370,19 +309,6 @@ void TestEdge()
         }
         return guard < 1200;
     };
-    {
-        World w; // coyote time: a jump right after leaving the edge still works
-        CHECK(walkOff(w));
-        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
-        CHECK(w.player.VerticalSpeed() > 5.0f);
-    }
-    {
-        World w; // 0.2 s after leaving the edge it does not
-        CHECK(walkOff(w));
-        w.Run(0.2f, Keys(1.0f), kAhead, dt);
-        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
-        CHECK(w.player.VerticalSpeed() < 1.0f);
-    }
     {
         World w; // the fall ends at the spawn point
         CHECK(walkOff(w));
@@ -476,54 +402,6 @@ void TestStates()
         w.Run(1.0f);
         CHECK(w.player.Grounded() && Near(w.player.Feet().y, blockTop, 0.01f));
     }
-    {
-        World w(&room); // the block can be jumped onto from the floor (the jump height is above its height)
-        w.PlaceFeet({1.1f - 1.1f, kFloor, kRowZ});
-        w.Run(0.3f);
-        w.Run(kDt, Keys(1.0f, 0.0f, true), east);
-        w.Run(0.3f, Keys(1.0f),
-              east); // forward for a short time only: a longer walk crosses the top and leaves on the other side
-        w.Run(0.6f);
-        CHECK(w.player.Grounded() && w.player.Feet().y > blockTop - 0.1f);
-    }
-}
-
-/// The highest point of the feet above the floor in a jump from a stand, and the seconds up and down.
-struct Arc
-{
-    float peak = 0.0f;
-    float up = 0.0f;
-    float down = 0.0f;
-};
-
-Arc JumpArc(bool holdUntilLanding)
-{
-    World w;
-    w.Run(0.3f);
-    const float dt = 1.0f / 240.0f;
-    w.Run(dt, Keys(0.0f, 0.0f, true), kAhead, dt); // the key goes down (and is held in this step)
-    while (w.player.Grounded()) // the knees bend first
-    {
-        w.Run(dt, holdUntilLanding ? Keys(0.0f) : Released(), kAhead, dt);
-    }
-    Arc arc;
-    bool risen = false;
-    for (int i = 0; i < 2400; ++i)
-    {
-        w.Run(dt, holdUntilLanding ? Keys(0.0f) : Released(), kAhead, dt);
-        arc.peak = w.player.Feet().y - kFloor > arc.peak ? w.player.Feet().y - kFloor : arc.peak;
-        if (!risen && w.player.VerticalSpeed() <= 0.0f)
-        {
-            risen = true;
-            arc.up = static_cast<float>(i + 1) * dt;
-        }
-        if (risen && w.player.Grounded())
-        {
-            arc.down = static_cast<float>(i + 1) * dt - arc.up;
-            break;
-        }
-    }
-    return arc;
 }
 
 void TestFeel()
@@ -561,63 +439,31 @@ void TestFeel()
         w.Run(s.stopSeconds + 0.1f, Keys(-1.0f));
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
     }
+    for (const float step : {1.0f / 30.0f, 1.0f / 60.0f, 1.0f / 240.0f}) // a fall of 3 m takes as long at any frame rate
     {
-        const Arc full = JumpArc(true);  // the key held: the jump has one height, and a round arc
-        const Arc tap = JumpArc(false);  // the key let go at once: the same
-        CHECK(Near(full.peak, s.jumpHeight, 0.03f));
-        CHECK(Near(tap.peak, full.peak, 0.01f));
-        CHECK(full.up > 0.0f && full.down > 0.0f && full.down < 0.97f * full.up); // the fall is a little faster
-        CHECK(full.down > 0.80f * full.up);                                        // .. and not a drop
-        CHECK(full.up > 0.30f && full.up < 0.36f);
-        CHECK(full.up + full.down > 0.55f && full.up + full.down < 0.70f);
-        std::printf("  jump: up %.3f s, down %.3f s, full %.2f m, key let go at once %.2f m\n",
-                    static_cast<double>(full.up),
-                    static_cast<double>(full.down), static_cast<double>(full.peak), static_cast<double>(tap.peak));
-    }
-    {
-        World w; // letting go of the key in the rise changes nothing (the jump has one height)
-        w.Run(0.3f);
-        w.Run(kDt, Keys(0.0f, 0.0f, true));
-        float top = 0.0f;
-        for (int i = 0; i < 144; ++i)
+        World w;
+        w.PlaceFeet({0.0f, kFloor + 3.0f, 0.0f});
+        float seconds = 0.0f;
+        while (!w.player.Grounded() && seconds < 2.0f)
         {
-            w.Run(kDt, i < 6 ? Keys(0.0f) : Released());
-            top = w.player.Feet().y - kFloor > top ? w.player.Feet().y - kFloor : top;
+            w.Run(step, {}, kAhead, step);
+            seconds += step;
         }
-        CHECK(top > s.jumpHeight - 0.03f && top < s.jumpHeight + 0.03f);
+        CHECK(Near(seconds, std::sqrt(2.0f * 3.0f / s.gravity), step + 0.01f));
     }
     {
         // the air steers more slowly than the ground: the same 0.1 s of a key to the side after full speed forward
         // takes the body on the ground further to the side than in the air (a brake is slow on both: stopSeconds)
-        World air;
-        air.Run(0.5f, Keys(1.0f));
-        air.Run(kDt, Keys(1.0f, 0.0f, true));
-        const float airStart = air.player.Feet().x;
+        Room room;
+        TwoFloors(room, 3.0f);
+        World air(&room);
+        CHECK(RunOff(air, 3.0f, Keys(1.0f)));
         air.Run(0.1f, Keys(0.0f, 1.0f));
-        const float airDrift = std::fabs(air.player.Feet().x - airStart);
+        CHECK(!air.player.Grounded());
         World ground;
         ground.Run(0.5f, Keys(1.0f));
-        const float groundStart = ground.player.Feet().x;
         ground.Run(0.1f, Keys(0.0f, 1.0f));
-        const float groundDrift = std::fabs(ground.player.Feet().x - groundStart);
-        CHECK(groundDrift > airDrift + 0.05f);
-    }
-    {
-        // a jump is committed: a key to the side pressed 0.2 s after take-off, forward still held, bends the way by
-        // about a metre by the landing (the ground turns the body at once)
-        World w;
-        w.Run(0.5f, Keys(1.0f));
-        const float x0 = w.player.Feet().x;
-        w.Run(kDt, Keys(1.0f, 0.0f, true));
-        int guard = 0;
-        do
-        {
-            w.Run(kDt, guard > 12 ? Keys(1.0f, 1.0f) : Keys(1.0f));
-        } while (!w.player.Grounded() && guard++ < 200);
-        CHECK(guard > 30 && guard < 60);
-        const float bent = w.player.Feet().x - x0;
-        std::printf("  a jump with a key to the side from 0.2 s bends the way by %.2f m\n", static_cast<double>(bent));
-        CHECK(bent > 0.3f && bent < 1.1f);
+        CHECK(std::fabs(ground.player.Feet().x) > std::fabs(air.player.Feet().x) + 0.05f);
     }
     {
         World w; // a hard landing is reported once, with the falling speed; walking on the floor is not a landing
@@ -657,35 +503,19 @@ void TestFeel()
         slide.Run(0.5f, Keys(1.0f), {0.7071f, 0.0f, 0.7071f});
         CHECK(slide.player.Feet().z > 0.8f && slide.player.Feet().x < 2.0f - 0.25f - 0.3f);
     }
-    {
-        // the running jump on the flat floor: the town is built round it
-        World w;
-        w.PlaceFeet({0.0f, kFloor, -8.0f}); // the floor runs from z = -9 to z = 15
-        w.Run(0.5f, Keys(1.0f));
-        const float dt = 1.0f / 240.0f;
-        const float takeoff = w.player.Feet().z;
-        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
-        int guard = 0;
-        do
-        {
-            w.Run(dt, Keys(1.0f), kAhead, dt);
-        } while (!w.player.Grounded() && guard++ < 2400);
-        const float distance = w.player.Feet().z - takeoff;
-        std::printf("  running jump: %.2f m\n", static_cast<double>(distance));
-        CHECK(distance > 2.4f && distance < 3.0f);
-    }
 }
 
-/// Momentum: what the body keeps in the air and at a landing, and what it tells the figure (Launch, LandingSoon).
+/// Momentum: what the body keeps in the air and at a landing, and what it tells the figure (LandingSoon).
 void TestMomentum()
 {
     const Player::Settings s{};
     const float dt = 1.0f / 240.0f;
+    Room room;
+    TwoFloors(room, 3.0f);
     {
-        // a walk jump keeps its speed all the way through the air (a body that is not asked for more or less)
-        World w;
-        w.Run(0.5f, Keys(1.0f));
-        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
+        // a jog keeps its speed all the way through the air (a body that is not asked for more or less)
+        World w(&room);
+        CHECK(RunOff(w, 3.0f, Keys(1.0f), dt));
         float least = 1.0e9f;
         float most = 0.0f;
         for (int i = 0; i < 60; ++i)
@@ -712,112 +542,66 @@ void TestMomentum()
     }
     {
         // a sprint gives back what is more than the air keeps, in a few hundredths of a second, and keeps the rest
-        World w;
+        World w(&room);
         Player::Input run = Keys(1.0f);
         run.sprint = true;
-        w.Run(0.6f, run);
-        CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed * s.sprintMultiplier, 0.01f));
-        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
+        CHECK(RunOff(w, 3.0f, run, dt));
+        CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed * s.sprintMultiplier, 0.1f));
         w.Run(0.20f, Keys(1.0f), kAhead, dt);
         CHECK(!w.player.Grounded() && Near(w.player.WalkSpeedNow(), s.airSpeedMax, 0.05f));
     }
     {
         // keys let go in the air do not stop the body: after 0.3 s it still goes at four fifths of its speed
-        World w;
-        w.Run(0.5f, Keys(1.0f));
-        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
+        World w(&room);
+        CHECK(RunOff(w, 3.0f, Keys(1.0f), dt));
         w.Run(0.3f, Keys(0.0f), kAhead, dt);
         CHECK(!w.player.Grounded() && w.player.WalkSpeedNow() > 0.8f * s.walkSpeed);
     }
     {
         // a landing with the keys held keeps most of the speed (a hard one costs a part of it, a soft one nothing)
-        World w;
-        w.Run(0.5f, Keys(1.0f));
-        w.Run(kDt, Keys(1.0f, 0.0f, true));
-        int guard = 0;
-        while (!w.player.Grounded() && guard++ < 200)
-        {
-            w.Run(kDt, Keys(1.0f));
-        }
+        World w(&room);
+        CHECK(RunOff(w, 3.0f, Keys(1.0f)));
+        Fall(w, Keys(1.0f));
         CHECK(w.player.Grounded() && w.player.WalkSpeedNow() > 0.7f * s.walkSpeed);
-        World hop; // a hop of 0.3 m: a few hundredths lost at most
-        Player::Settings low;
-        low.jumpHeight = 0.3f;
-        hop.player.SetSettings(low);
-        hop.Run(0.5f, Keys(1.0f));
-        hop.Run(kDt, Keys(1.0f, 0.0f, true));
-        guard = 0;
-        while (!hop.player.Grounded() && guard++ < 200)
-        {
-            hop.Run(kDt, Keys(1.0f));
-        }
-        CHECK(hop.player.WalkSpeedNow() > 0.94f * s.walkSpeed);
+        Room low;
+        TwoFloors(low, 0.6f);
+        World kerb(&low);
+        CHECK(RunOff(kerb, 0.6f, Keys(1.0f)));
+        Fall(kerb, Keys(1.0f));
+        CHECK(kerb.player.WalkSpeedNow() > 0.9f * s.walkSpeed);
     }
     {
-        // Launch: 1 at the take-off, 0 after 0.14 s, 0 when the body walks; LandingSoon: 0 in the rise, 0 at the top,
-        // near 1 just before the contact, 0 on the ground
-        World w;
-        w.Run(0.3f);
-        CHECK(w.player.Launch() == 0.0f && w.player.LandingSoon() == 0.0f);
-        w.Run(dt, Keys(0.0f, 0.0f, true), kAhead, dt);
-        CHECK(w.player.Grounded() && w.player.Launch() == 0.0f); // out of a stand the knees bend first ..
-        int steps = 1;
-        for (; w.player.Grounded() && steps < 200; ++steps)
-        {
-            CHECK(w.player.Squatting());
-            w.Run(dt, Keys(0.0f), kAhead, dt);
-        }
-        const float waited = static_cast<float>(steps) * dt;
-        CHECK(!w.player.Squatting() && Near(waited, w.player.GetSettings().squatSeconds, 0.02f));
-        CHECK(w.player.Launch() > 0.9f);
-        World runs; // .. and a body that moves jumps at once
-        runs.Run(0.5f, Keys(1.0f));
-        runs.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
-        CHECK(!runs.player.Grounded() && !runs.player.Squatting());
-        w.Run(0.10f, Keys(0.0f), kAhead, dt);
-        CHECK(w.player.Launch() > 0.0f && w.player.Launch() < 0.5f && w.player.LandingSoon() == 0.0f);
-        w.Run(0.06f, Keys(0.0f), kAhead, dt);
-        CHECK(w.player.Launch() == 0.0f);
-        float soonAtTop = 1.0f;
+        // LandingSoon: 0 on the ground and at the edge, near 1 just before the contact
+        World w(&room);
+        CHECK(RunOff(w, 3.0f, Keys(1.0f), dt));
+        CHECK(w.player.LandingSoon() == 0.0f);
         float soonMax = 0.0f;
         float soonAt03 = 0.0f; // the value when the feet are 0.3 m over the floor: the figure is reaching already
-        bool seen = false;
         for (int i = 0; i < 400 && !w.player.Grounded(); ++i)
         {
-            w.Run(dt, Keys(0.0f), kAhead, dt);
-            if (std::fabs(w.player.VerticalSpeed()) < 0.5f)
-            {
-                soonAtTop = w.player.LandingSoon();
-            }
+            w.Run(dt, Keys(1.0f), kAhead, dt);
             soonMax = w.player.LandingSoon() > soonMax ? w.player.LandingSoon() : soonMax;
-            if (!seen && w.player.VerticalSpeed() < -2.0f && w.player.Feet().y - kFloor < 0.30f)
-            {
-                soonAt03 = w.player.LandingSoon();
-                seen = true;
-            }
+            soonAt03 = w.player.Feet().y > 0.3f ? w.player.LandingSoon() : soonAt03;
         }
-        CHECK(soonAtTop == 0.0f && soonMax > 0.9f && seen && soonAt03 > 0.3f);
+        CHECK(soonMax > 0.9f && soonAt03 > 0.3f);
         w.Run(0.1f);
-        CHECK(w.player.Grounded() && w.player.LandingSoon() == 0.0f && w.player.Launch() == 0.0f);
+        CHECK(w.player.Grounded() && w.player.LandingSoon() == 0.0f);
     }
 }
 
-/// A fall of 4 m: the body walks slowly for a moment (no sprint) and lands heavily; a full jump on the level does
+/// A fall of 4 m: the body walks slowly for a moment (no sprint) and lands heavily; one of 1.5 m does
 /// neither.
 void TestLanding()
 {
     const Player::Settings s{};
     {
-        World w;
-        w.Run(0.5f, Keys(1.0f));
-        w.Run(kDt, Keys(1.0f, 0.0f, true));
-        int guard = 0;
-        do
-        {
-            w.Run(kDt, Keys(1.0f));
-        } while (!w.player.Grounded() && guard++ < 200);
-        CHECK(w.player.Grounded() && !w.player.Recovering()); // a full jump of 1.6 m is not a fall
-        CHECK(Near(w.player.LastDrop(), s.jumpHeight, 0.1f));
+        Room room;
+        TwoFloors(room, 1.5f);
+        World w(&room);
+        CHECK(RunOff(w, 1.5f, Keys(1.0f)));
+        Fall(w, Keys(1.0f));
+        CHECK(w.player.Grounded() && !w.player.Recovering()); // 1.5 m is not a long fall
+        CHECK(Near(w.player.LastDrop(), 1.5f, 0.1f));
         CHECK(w.player.LandWeight() > 0.5f && w.player.LandWeight() < 0.7f); // but the knees bend
         w.Run(0.5f, Keys(1.0f));
         CHECK(Near(w.player.LandWeight(), 0.0f, 1e-6f)); // and it dies away
@@ -965,7 +749,6 @@ void TestRandomRun()
         {
             w.state = 1 - w.state; // the state changes, often while the body is inside the other state's objects
         }
-        input.jumpPressed = next() < 0.01f;
         const float dt = 1.0f / 200.0f + next() * (1.0f / 20.0f - 1.0f / 200.0f);
         w.player.Update(input, look, w.state, dt);
         const Vec3 f = w.player.Feet();
@@ -1033,91 +816,65 @@ void TestBadInput()
     nonsense.eyeHeight = -4.0f;
     nonsense.walkSpeed = 1.0e9f;
     nonsense.gravity = 0.0f;
-    nonsense.jumpHeight = infinity;
     nonsense.groundAccel = -5.0f;
     nonsense.stopSeconds = notANumber;
     nonsense.airAccel = infinity;
-    nonsense.fallGravityScale = 0.0f;
     nonsense.airSpeedMax = -3.0f;
     s.player.SetSettings(nonsense);
     const Player::Settings fixed = s.player.GetSettings();
     CHECK(std::isfinite(fixed.radius) && fixed.radius >= 0.05f && fixed.radius <= 1.0f);
-    CHECK(fixed.eyeHeight >= fixed.radius + 0.1f - 1e-6f && fixed.walkSpeed <= 20.0f && fixed.gravity >= 1.0f &&
-          fixed.jumpHeight <= 5.0f);
+    CHECK(fixed.eyeHeight >= fixed.radius + 0.1f - 1e-6f && fixed.walkSpeed <= 20.0f && fixed.gravity >= 1.0f);
     CHECK(fixed.groundAccel >= 1.0f && std::isfinite(fixed.stopSeconds) && fixed.airAccel <= 1000.0f &&
-          fixed.fallGravityScale >= 1.0f && fixed.airSpeedMax >= 1.0f);
+          fixed.airSpeedMax >= 1.0f);
     s.player.Respawn();
     s.Run(1.0f);
     CHECK(std::isfinite(s.player.Feet().y));
 }
 
-/// One run at a gap: the body runs at the edge of a floor and presses the jump `offset` metres of running after the
-/// edge (negative: before it; after it is the coyote time), holding forward, and lands or does not on a floor `rise`
-/// over the first, `gap` away.
-bool CrossesGap(float gap, float rise, bool sprint, float offset)
+/// How far past the edge of a floor `drop` metres over the next the feet touch down, out of a sprint, started from
+/// `lead` metres before the edge (the frame that leaves the edge falls differently each time).
+float LandsAt(float drop, float lead)
 {
     Room room;
-    room.Box(0.0f, -0.1f, -10.0f, 20.0f, 0.2f, 20.0f);             // the first floor: its top at 0, its edge at z = 0
-    // the second floor: its top at rise, its edge at z = gap
-    room.Box(0.0f, rise - 0.1f, gap + 10.0f, 20.0f, 0.2f, 20.0f);
-    room.Build();
+    TwoFloors(room, drop);
     World w(&room);
-    w.PlaceFeet({0.0f, 0.0f, -12.0f});
+    w.PlaceFeet({0.0f, drop, -lead});
     Player::Input input = Keys(1.0f);
-    input.sprint = sprint;
-    bool pressed = false;
-    for (int frame = 0; frame < 300; ++frame)
+    input.sprint = true;
+    w.Run(0.1f);
+    bool left = false;
+    for (int frame = 0; frame < 600; ++frame)
     {
-        input.jumpPressed = !pressed && w.player.Feet().z >= offset;
-        pressed = pressed || input.jumpPressed;
-        w.player.Update(input, kAhead, 0, kDt);
-        const Vec3 f = w.player.Feet();
-        if (pressed && w.player.Grounded())
+        w.Run(kDt, input);
+        left = left || !w.player.Grounded();
+        if (left && w.player.Grounded())
         {
-            return f.z > gap - 0.35f && std::fabs(f.y - rise) < 0.05f;
-        }
-        if (f.y < rise - 3.0f)
-        {
-            return false;
-        }
-    }
-    return false;
-}
-
-/// The furthest gap that the real body crosses (from a sprint, the jump pressed at any of several moments about the
-/// edge), found from above in steps of 0.05 m.
-float FurthestGap(float rise, float from)
-{
-    for (float gap = from; gap > 1.0f; gap -= 0.05f)
-    {
-        for (float offset = -0.5f; offset <= 1.2f; offset += 0.1f)
-        {
-            if (CrossesGap(gap, rise, true, offset))
-            {
-                return gap;
-            }
+            return w.player.Feet().z;
         }
     }
     return 0.0f;
 }
 
-/// reach.h is the rule by which the maximal body of the route solver jumps (docs/DESIGN.md 3.7 and 11). It must never
-/// be less than what the controller does (else a way round a puzzle is not seen), and it must not be far above it (else
-/// the proof asks too much of the town).
-void TestJumpReach()
+/// reach.h is the rule by which the maximal body of the route solver runs off an edge (docs/DESIGN.md 3.7 and 11). It
+/// must never be less than what the controller does (else a way round a puzzle is not seen), and it must not be far
+/// above it (else the proof asks too much of the town).
+void TestRunOffReach()
 {
     const Player::Settings s{};
-    for (const float rise : {0.0f, 0.8f, 1.4f})
+    for (const float drop : {0.6f, 1.5f, 3.0f})
     {
-        const float rule = dl::reach::JumpReach(s, rise);
-        const float measured = FurthestGap(rise, rule + 0.4f);
-        std::printf("  jump reach, floor %+.2f m: controller %.2f m, rule %.2f m\n", static_cast<double>(rise),
+        const float rule = dl::reach::RunOffReach(s, -drop);
+        float measured = 0.0f;
+        for (float lead = 4.0f; lead < 4.12f; lead += 0.01f)
+        {
+            measured = std::fmax(measured, LandsAt(drop, lead));
+        }
+        std::printf("  run off an edge of %.2f m: controller %.2f m, rule %.2f m\n", static_cast<double>(drop),
                     static_cast<double>(measured), static_cast<double>(rule));
         CHECK(measured <= rule);
-        CHECK(measured >= rule - 0.35f);
+        CHECK(measured >= rule - 0.45f);
     }
-    // a flight of more than the apex is not a jump
-    CHECK(dl::reach::JumpReach(s, s.jumpHeight + 0.1f) == 0.0f);
+    CHECK(dl::reach::RunOffReach(s, 0.1f) == 0.0f); // nothing rises in the air
 }
 
 /// Stands on a ramp of `degrees` (along +Z) for `seconds` without keys; returns how far the feet moved on the ground
@@ -1159,12 +916,11 @@ int main()
 {
     TestStanding();
     TestWalking();
-    TestJumping();
     TestEdge();
     TestStates();
     TestFeel();
     TestRampsAndSteps();
-    TestJumpReach();
+    TestRunOffReach();
     TestMomentum();
     TestLanding();
     TestRandomRun();

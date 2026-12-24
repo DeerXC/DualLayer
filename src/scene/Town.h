@@ -55,6 +55,7 @@
 #include "scene/TownTypes.h"
 #include "scene/TriMesh.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -175,6 +176,31 @@ class TownData
             }
         }
         return best != nullptr ? best->name.c_str() : "";
+    }
+
+    /// True when `feet` stand on one of the ways: within half its width of its middle line, on the ground, and within
+    /// `up` metres of its surface. Every way leads back to the quay on foot (tests/test_town.cpp walks each of them
+    /// there and back), which a garden under a terrace wall need not.
+    bool OnStreet(const Vec3& feet, float up = 0.6f) const
+    {
+        for (const Street& s : streets)
+        {
+            for (std::size_t i = 1; i < s.line.size(); ++i)
+            {
+                const Vec3& a = s.line[i - 1];
+                const Vec3 ab{s.line[i].x - a.x, s.line[i].y - a.y, s.line[i].z - a.z};
+                const float length2 = ab.x * ab.x + ab.z * ab.z;
+                const float along = (feet.x - a.x) * ab.x + (feet.z - a.z) * ab.z;
+                const float t = length2 > 0.0f ? std::clamp(along / length2, 0.0f, 1.0f) : 0.0f;
+                const float dx = feet.x - (a.x + ab.x * t);
+                const float dz = feet.z - (a.z + ab.z * t);
+                if (dx * dx + dz * dz <= 0.25f * s.width * s.width && std::fabs(feet.y - (a.y + ab.y * t)) <= up)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /// `Bake(kBase)`, `BuildMesh(kBase)`: what is in all four prop states.

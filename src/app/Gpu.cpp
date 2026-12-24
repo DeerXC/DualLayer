@@ -133,9 +133,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // the base layer: the state's pose, cross-faded from what was shown (DESIGN 6.7, Motion in layers)
     MotionInput in;
     in.grounded = m.grounded;
-    in.jumping = m.jumping;
     in.landWeight = m.landWeight;
-    in.squatting = m.squatting;
     in.dt = m.dt;
     in.speed = m.bodySpeed;
     in.moved = m.moved;
@@ -169,9 +167,11 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     {
         target = playerGait.GroundPose(playerSkin, m.speed);
     }
-    else if (playerStates.Node().clock == MotionClock::Air)
+    else if (playerStates.Node().clock == MotionClock::Loop) // the fall: the body's own way down carries the height
     {
-        target = AirPose(*playerStates.Clip(), *playerGait.Find("fall"), joints, playerStates.AirSeconds(), m.verticalSpeed);
+        const SkinClip& loop = *playerStates.Clip();
+        target = SampleClip(loop, playerStates.MoveFrame() / static_cast<float>(loop.frames), joints);
+        target.rise = 0.0f;
     }
     else // a move: its clip at the frame its clock found, turned as far as the clip has turned
     {

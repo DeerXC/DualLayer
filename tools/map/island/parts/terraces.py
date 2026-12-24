@@ -42,7 +42,7 @@ def plan(t, blds):
 
     A line of a step is sampled every `every` m; a tread is read at the point of the grid nearest to `tread` m from the line, which lies on that side of the line and
     within a cell's diagonal of it, so on the tread even where the treads are narrow (on the steep hillside a tread is 1.2 m wide). A point keeps its wall where: the
-    step is a ledge (`low` m or more) and no more than one rise, the ground on both sides is still as the terraces left it (a way's cut or a house's eases the step into a slope, where a wall would stand on nothing), and it is clear of the ways, the houses and the
+    step is a wall (`low` m or more) and no more than one rise, the ground on both sides is still as the terraces left it (a way's cut or a house's eases the step into a slope, where a wall would stand on nothing), and it is clear of the ways, the houses and the
     orchard's own terraces."""
     c = L.TERRACE_WALL
     H = t['Hc']

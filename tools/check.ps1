@@ -9,7 +9,7 @@
 #   runner runs every logic test at each push. data/town.dlt is built again (step 1b) whenever the map changed since it was built.
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
-#         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
+#         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, switches walking /
 #         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
 #         then a short run opens in B with the ripple from A, --photo-test grades two plain photos, --overlay-test draws a page of pictures, --sound-test plays every sound silently, --crash-test leaves a stack and a minidump
 #         4b the map tool: dlmap check, and the Python tests of the map (tools/map/tests, about 90 s; left out by -Quick), which find a bake of the art
@@ -235,7 +235,6 @@ elseif (Test-Path $exe)
 $standY = 2.60
 $quayPlaces = '(quay|pier|harbour office|boat sheds|slipway)'
 Write-Host "== 4. the game, played in a hidden window (about 30 s; the computer stays free)" -ForegroundColor Cyan
-$jumpTried = $false
 $logPath = Join-Path $root "logs\dual.log"
 $smokeReason = "-SkipSmoke"
 if ($Quick -and -not $runtimeChanged)
@@ -261,9 +260,6 @@ else
 168 up W
 168 up D
 210 report walked
-# Space held for 0.6 s: the full jump (a tap is a small hop); the height is read from the log
-210 down SPACE
-246 up SPACE
 336 tap F
 366 report fly
 396 tap F
@@ -342,7 +338,6 @@ else
                 Add-Result "W+D walks along the pier (Q-16)" (Verdict $ok) ("{0:N1} m walked, eye height {1:N2} m (about {2} standing)" -f $ahead, $p1[1], $standY)
             }
             else { Add-Result "W+D walks along the pier (Q-16)" "FAIL" "no body position in the reports" }
-            $jumpTried = $true
             Add-Result "F -> fly (Q-18)" (Verdict (Says "fly" "| fly")) "the state says fly"
             Add-Result "F -> walk (Q-18)" (Verdict (Says "walk" "| walk")) "the state says walk"
             Add-Result "M -> map opens" (Verdict (Says "map open" "| map")) "the state says map"
@@ -381,24 +376,6 @@ else
         if ($shadowOff.Count -gt 0) { Add-Result "shadow map" "WARN" "the shadow map could not be made: the game ran without shadows (read logs\dual.log)" }
         elseif ($shadowMap.Count -gt 0) { Add-Result "shadow map" "OK" $shadowMap[0].Trim() }
         else { Add-Result "shadow map" "WARN" "no shadow map line in the log: shadows off in [lighting]?" }
-        if ($jumpTried)
-        {
-            $peaks = @($log | Where-Object { $_ -match "jump peak [0-9.]+ m" })
-            if ($peaks.Count -eq 0) { Add-Result "Space jumps (Q-17)" "FAIL" "no 'jump peak' line in logs\dual.log" }
-            else
-            {
-                $m = [regex]::Match($peaks[$peaks.Count - 1], "jump peak ([0-9.]+) m")
-                $peak = [double]::Parse($m.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture)
-                $jumpWanted = 1.5   # the jump_height of config/default.ini (1.5 m when the key is not found)
-                $iniFile = Join-Path (Split-Path $PSScriptRoot -Parent) "config\default.ini"
-                if (Test-Path $iniFile)
-                {
-                    $iniJump = Select-String -Path $iniFile -Pattern '^\s*jump_height\s*=\s*([0-9.]+)' | Select-Object -First 1
-                    if ($iniJump) { $jumpWanted = [double]::Parse($iniJump.Matches[0].Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture) }
-                }
-                Add-Result "Space jumps (Q-17)" (Verdict (($peak -gt ($jumpWanted - 0.2)) -and ($peak -lt ($jumpWanted + 0.2)))) ("the feet rose {0:N2} m ({1:N2} wanted: jump_height of the config)" -f $peak, $jumpWanted)
-            }
-        }
     }
     else { Add-Result "log" "FAIL" "logs\dual.log was not written" }
 

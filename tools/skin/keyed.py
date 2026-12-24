@@ -18,16 +18,13 @@ motion is made of keys and in-betweens. The kinds:
                  `speed`, so it is still on the ground by construction; then `swing` keys (phase, ahead, up) carry it
                  round, leaving and landing with the ground's speed.
 
-[move.NAME]  a change between two of them: a start, a stop, a turn, a leap. `enter` and `leave` name a loop or a gait
+[move.NAME]  a change between two of them: a start, a stop, a turn, a landing. `enter` and `leave` name a loop or a gait
         and its phase: the pose AND its speed there are the first and last key of every control, so a move joins what
-        comes before and after it without a corner, whatever is changed in either. `enter` may be an earlier move too, with
-        the second at which the game leaves it: the way down of a leap goes on from the way up. From a pose it set off at
-        rest, and every limb stopped for a tenth of a second at the top. Only the controls the move is about
+        comes before and after it without a corner, whatever is changed in either. Only the controls the move is about
         need keys of their own (seconds, value).
         body     how the game moves the body meanwhile (`path`): "brake" from `speed` to 0 in `brake` seconds,
                  "launch" to `speed` at `accel`, "back" the two in turn, "still". Cooked as the clip's travel, by which the game finds the frame.
-        gravity  0 in the air, where the game itself lets the body fall (else 9.81), from `air` seconds on, the legs still pushing before; `drop`: m/s the body still comes down
-                 with at the start of a landing, as much of its fall as the knees are to take
+        drop     m/s the body still comes down with at the start of a landing, as much of its fall as the knees are to take
         feet     keys in the WORLD of the move's start (seconds, across, ahead, up, pitch, yaw): two keys at one place
                  are a foot that stands there, however the body moves and turns over it (`turn`: keys of its heading).
 
@@ -238,8 +235,7 @@ class Move:
     def __init__(self, data, sources):
         self.seconds = float(data["seconds"])
         self.path = body_path(data)
-        self.gravity, self.drop = float(data.get("gravity", dynamics.GRAVITY)), float(data.get("drop", 0.0))
-        self.air = float(data.get("air", 0.0))
+        self.drop = float(data.get("drop", 0.0))
         self.turn = open_curve(*zip(*data["turn"]), 0.0, 0.0) if "turn" in data else (lambda t: 0.0)
         ends = []
         for key, t in (("enter", 0.0), ("leave", self.seconds)):
@@ -268,9 +264,7 @@ class Move:
         self.feet = {p: self.foot(p, data.get("feet", {}).get(p[0], []), a, da, b, db) for p in ("l_", "r_")}
 
     def rate(self, source, t):
-        """Phases a second of an end: by its own time standing, by the metres the body moves in a gait; seconds in a move."""
-        if isinstance(source, Move):
-            return 1.0
+        """Phases a second of an end: by its own time standing, by the metres the body moves in a gait."""
         return abs(self.path(t)[1]) / source.metres if isinstance(source, Gait) else 1.0 / source.seconds
 
     def stands(self, t, foot):
@@ -336,8 +330,7 @@ def move_frames(move, times):
         heading.append(np.radians(move.turn(times[t])))
     held = [k < HELD or k >= HELD + len(times) for k in range(len(poses))]
     held[HELD] = held[-HELD - 1] = True
-    loose = range(HELD + int(round(move.air * FPS)))
-    return dynamics.Frames(poses, travel, heading, held, move.gravity, loose=loose if move.air else ())
+    return dynamics.Frames(poses, travel, heading, held)
 
 
 def settled(turns, hold, closed):

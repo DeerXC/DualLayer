@@ -124,14 +124,14 @@ def ways():
         W('northlow', 'street', 2.6, NORTH_LOW, on('olive'), None, 'the lower north lane', hints=lane_hints(NORTH_LOW, 'low')),
         W('northup', 'street', 2.6, NORTH_UP, None, None, 'the upper north lane', hints=lane_hints(NORTH_UP, 'up')),
         W('st_lanes_e', 'stair', 2.0, [(27.0, 35.45), (17.0, 33.0), (16.0, 28.9)], on('northlow'), on('northup'), 'the steps of the well'),
-        W('st_lanes_w', 'stair', 2.0, [(1.4, 36.4), (11.9, 28.2)], on('northlow'), on('northup'), 'the steps to the lighthouse'),
+        W('st_lanes_w', 'stair', 2.0, [(0.2, 36.0), (9.2, 30.3)], on('northlow'), on('northup'), 'the steps to the lighthouse'),
         W('keeperstair', 'stair', 1.8, [(-9.2, 32.5), (-14, 27), (-12.4, 22.6), (-10.9, 20.6)], on('northup'), on('lighthouseroad'), "the keeper's timber stair"),
-        W('cliffpath_n', 'stair', 2.0, [(10.4, 35.3), (15.5, 41.5), (16.5, 45.5), (11.0, 48.5), (4.2, 49.5)], on('northlow'), 2.0, 'the cliff path to the north landing'),
+        W('cliffpath_n', 'stair', 2.0, [(11.2, 36.3), (15.5, 41.5), (16.5, 45.5), (11.0, 48.5), (4.2, 49.5)], on('northlow'), 2.0, 'the cliff path to the north landing'),
         # --- the church headland
         W('cemetery', 'street', 2.2, [(-33.0, 10.8), (-33.4, 13.2), (-38.0, 14.4), (-47, 13.8), (-56, 11.5), (-57.5, 5.5), (-55, 1.5)], CHURCH_Z, None, 'the cemetery garden path', js=['churchsq_n']),
         W('bellstair', 'stair', spec.BELLSTAIR['w'], [(spec.BELLSTAIR['x'], spec.BELLSTAIR['y0']), (spec.BELLSTAIR['x'], spec.BELLSTAIR['landing'][1] - 0.4)], on('cemetery'), spec.BELLSTAIR['floor'],
           'the bell stair: down from the cemetery path to the cellar under the mound'),
-        W('cliffstair_w', 'stair', 2.4, [(-55, 1.5), (-61, 0.5), (-58, -3), (-63, -5.5), (-57.5, -8.5), (-62.5, -11.4), (-64.0, -9.7)], on('cemetery'), 1.9, 'the cliff stair'),
+        W('cliffstair_w', 'stair', 2.4, [(-55, 1.5), (-61, 0.5), (-58, -3), (-63, -5.5), (-57.5, -8.5), (-62.5, -11.4), (-64.0, -9.7)], on('cemetery'), 1.9, 'the cliff stair', landing=(0.0, 1.0)),
         W('upperarch_s', 'street', 2.4, [(-33.4, 13.2), (-33.5, 17), (-34, 22)], on('cemetery'), None, 'the arch lane, south half (nets across it)', closed=True),
         W('upperarch_n', 'street', 2.4, [(-34, 22), (-34.5, 26), (-33.5, 30)], on('upperarch_s'), on('northup'), 'the arch lane, north half'),
     ]

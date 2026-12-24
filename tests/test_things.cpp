@@ -390,7 +390,7 @@ struct World
     }
 
     /// Every place the body walks to from `from` in `state` inside the box [x0, x1] x [z0, z1]: a step up of at
-    /// most 1.2 m (the jump of the main path), any drop that lands; cells of 0.5 m. True when it comes within 1 m of
+    /// most 0.45 m, any drop that lands; cells of 0.5 m. True when it comes within 1 m of
     /// `to`.
     bool Reaches(const Vec3& from, const Vec3& to, int state, float x0, float x1, float z0, float z1) const
     {
@@ -462,7 +462,7 @@ struct World
                 const float nx2 = x + static_cast<float>(di[k]) * cell;
                 const float nz2 = z + static_cast<float>(dj[k]) * cell;
                 float y = 0.0f;
-                if (!moments.FloorAt(nx2, nz2, n.y + 1.2f, n.y - 12.0f, state, y) || y < Town().sea - 3.0f)
+                if (!moments.FloorAt(nx2, nz2, n.y + 0.45f, n.y - 12.0f, state, y) || y < Town().sea - 3.0f)
                 {
                     continue;
                 }

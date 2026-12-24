@@ -7,7 +7,7 @@ in B the lintel has fallen and the portal is filled to its vault. What is made, 
                    stair is open (the short way from the market to the lanes), the lamp of the hall is lit
     apple crate    the first plan: push a crate of the fair's apples under it: in B the crate is rotted slats with a dark stain on the ground, and the fill stays
 
-All sizes are those of spec (STALL) and the heights of 7.4: the fill is over 2.6 m (a wall), the block is 0.55 m (a ledge), the slats a step.
+All sizes are those of spec (STALL) and the heights of 7.4: the fill is over 2.6 m (a wall), the block is 0.55 m (a low wall), the slats a step.
 """
 import math
 

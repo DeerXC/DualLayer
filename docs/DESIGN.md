@@ -212,11 +212,12 @@ Not made: free physics, throwing, an inventory, timers.
 
 ### 3.7 Player and camera
 
-- Movement has weight. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. One jump height, with coyote time and a jump buffer. Out of a stand the knees bend for 0.07 s first, as straight legs that are in the air at once have no weight; a body that moves jumps at once.
-- There is no climbing. A step of up to 0.45 m is walked, a ledge of up to 1.35 m is jumped onto, and what is higher is a wall. Rejected (2026-12-23): pulling the body up onto ledges of up to 2 m and catching marked ones in a jump. The solver of the ways reached the same places with both turned off, and neither the hands nor the skirt looked right in it.
+- Movement has weight. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. An edge is walked off: the body keeps its speed, falls and lands with bent knees.
+- There is no jump (author, 2026-12-24). A step of up to 0.45 m is walked and anything higher is a wall. A jump of 1.5 m was built and removed: with it turned off the solver of the ways still reached every find of every thread once a few stairs were set right, the walk to talks and photos asks nothing of it, and nine of the fourteen motions keyed by hand served it alone.
+- There is no climbing. Rejected (2026-12-23): pulling the body up onto ledges of up to 2 m and catching marked ones in a jump. The solver of the ways reached the same places with both turned off, and neither the hands nor the skirt looked right in it.
 - Flat roofs and planks are walked; tiled roofs are not.
-- Stairs are walked without a jump (steps up to 0.45 m), and the view eases over them.
-- No fall damage. Falling into the water, or pressing R, returns her to the last safe place.
+- Stairs are walked (steps up to 0.45 m), and the view eases over them.
+- No fall damage. Falling into the water, or pressing R, returns her to the last way she stood on. Every way leads back to the quay on foot; a garden under a terrace wall, into which she can fall, need not.
 - The follow camera starts 3 m behind at 55 degrees, a little above the head and looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone.
 - The wheel (or a settings row) sets its distance from 1.5 to 5 m; closer than 3 m the lens narrows toward 45 degrees and the head rises in the frame, so a close view does not stretch her. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`).
 - At an overlook (7.6), when a landmark first comes into view (7.8), in the opening and the ending (5) and when a photo is shown (3.11), the camera frames a shot by itself, easing in and out over a second or two.
@@ -685,15 +686,14 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so the long way round of the night already exists.
 The stone stair hung on the wall of the harbour office stands in all three moments and leads to the radio room upstairs.
 By day it is locked: a chained gate at its foot and a screen beside it, and the upper door shut. In the storm night the wind has blown the gate and the door open, so the radio room is reached at night and only then.
-Rejected: the old way up, pushing the ballast crate to jump onto a 4 m platform, because the radio room should be no jumping puzzle.
+Rejected: the old way up, pushing the ballast crate under a 4 m platform to climb it, because the way to the radio room should be no puzzle of its own.
 
 ### 7.4 Heights that speak
 
 | Top over the ground below | Reads as | Used for |
 |---|---|---|
 | up to 0.45 m | a step | kerbs, stairs |
-| 0.45 to 1.35 m | a ledge: jumped onto | garden walls, crates, low roofs |
-| over 1.35 m, or no top | a wall: closed | house walls, terraces, cliffs |
+| over 0.45 m | a wall: closed going up, a drop going down | garden walls, parapets, crates, house walls, terraces, cliffs |
 
 What closes a way is only what the island has on that one day (a shut gate, nets hung across a passage) and the stall stair, down in the night.
 
@@ -764,7 +764,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - The treads of a stair are drawn on the ramp that the body walks (`parts/blocks.py flight_treads`, `land.STAIR`). A tread's edge is where the ground along the line crosses a whole number of risers, so every riser is equal and a level stretch comes out as a landing. On a curve the treads are wedges that meet, and a flight is as narrow as its narrowest place within 1.5 m, so its sides are lines.
 - Rejected for the stairs: straight flights with level landings at every turn, because they need new ways and new ground under them; treads level with their upper edge, because the feet on the ramp would sink half a riser into each.
 - A bench stands only where the ground under its legs and seat is level (`spec.BENCH`).
-- The route solver walks the geometry with the step, the jump and the switch, and fails on any way round an act (`tests/test_route.cpp`). Its grid is split by state: noon, evening, the night with the stair down, the night with the stair standing. It enters a photo only at the 10 spots and returns to the night anywhere (3.1).
+- The route solver walks the geometry with the step, the fall and the switch, and fails on any way round an act (`tests/test_route.cpp`). Its grid is split by state: noon, evening, the night with the stair down, the night with the stair standing. It enters a photo only at the 10 spots and returns to the night anywhere (3.1).
 - The solver's stages are the four threads: each starts on the lighthouse gallery in the night and walks to its clues, its spot and the place of its act.
 - Every random draw of the generator is seeded by what it makes (`geo.seeded`): a house by its place, a row of lots by its lane and side, a cell by the cell, a find by its id, a piece by its name. An index in a list, or a generator shared with other things, is never used. So a change of the ground or of one house moves only what it touches (`test_island.py`).
 - `dlmap build` compares the island with the one built before it and reports what was added, removed or moved by 1 cm or more, by district (`tools/map/moved.py`; `dlmap moved` for the list).
@@ -1132,7 +1132,6 @@ Uncoached play stays the test: whether a new player finds the way alone.
 | propped by timber, or propped by stone | breaks, or stands |
 | marks of the water on a wall, the mud line of the night | the surge reaches here |
 | a lamp under the eaves or under glass | rain does not put it out |
-| a wall whose top is below the chest | can be jumped onto |
 | a lit window at night | someone is there; something was saved |
 | the words on a photo's back | what Sora was thinking and where she went |
 | Sora's chalk drawings | Sora was here (7.7) |
@@ -1169,13 +1168,13 @@ Help points only to something to read; it never names an act.
 
 | Item | Value |
 |---|---|
-| Required horizontal gap | none (optional ways up to 2.5 m) |
-| Closed gap | wider than the furthest jump plus 0.5 m (heights: 7.4) |
+| Required horizontal gap | none |
+| Closed gap | wider than a run off its higher edge carries, plus 0.5 m (heights: 7.4) |
 | Switch | never needed in the air; entering a photo only at its spot, the return to the night anywhere (3.1) |
 | A miss costs | a stair back or a wet step |
 | Slopes | streets 24 degrees, ramps 27, stairs 32 |
 
-The body's numbers are in `config/default.ini`; the furthest jump is measured by `tests/test_player.cpp` and held by `tests/reach.h`.
+The body's numbers are in `config/default.ini`; how far a run off an edge carries is measured by `tests/test_player.cpp` and held by `tests/reach.h`.
 
 Performance, on the author's computer (a laptop with an RTX 5060) at 1920×1080: the GPU takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo, which gives about 60 fps on a mid-range desktop card.
 `tools/perf.ps1` measures a few fixed views at 1920×1080 in each of the four lightings and in the step into a photo, and says each time within the budget or over it.

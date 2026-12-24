@@ -104,10 +104,7 @@ struct Gpu
         float dt = 0.0f;            ///< UNITS: seconds
         std::vector<float> paces;   ///< the body's walk, jog and sprint (m/s), each shown as its own clip
         bool grounded = true;
-        bool jumping = false;
-        float verticalSpeed = 0.0f; ///< UNITS: m/s, up
         float landWeight = 0.0f;    ///< 0 .. 1
-        bool squatting = false;     ///< the knees bend for a jump out of a stand (Player::Squat)
         float bodySpeed = 0.0f;     ///< UNITS: m/s: the body's speed on the ground (Player::WalkSpeedNow), unsmoothed
         float wishSpeed = 0.0f;     ///< UNITS: m/s the keys ask for (Player::WishSpeed; 0: no key)
         float brakeLeft = 0.0f;     ///< UNITS: metres the brake still takes the body (Player::BrakeLeft)

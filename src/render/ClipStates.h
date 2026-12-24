@@ -8,6 +8,7 @@
 //          Brake   the body brakes in a fixed time, so the metres left are known each frame and the clip shows the frame
 //                  with as far to go to its end; the feet stay where the clip plants them. Once the body stands, the
 //                  clip plays on by time;
+//          Loop    the fall, by time and round again;
 //          Time    a turn back: the clip's heading is added to the one the body had when it began (ExtraYaw is the
 //                  difference from the drawn heading, which turns at once toward the keys).
 // Feet:    the graph's `foot` is the gait's: the left lands at 0 of the cycle, the right at 1/2; the nearer one picks
@@ -16,7 +17,7 @@
 // Changes: every change is an inertialization: the new pose is shown at once, plus the offset from it to what was shown
 //          at the change, and that offset dies out over the edge's fade along InertialOffset, a curve that starts at the
 //          offset with the speed it was changing at and ends at rest. The old pose is no longer sampled, and a change in
-//          the middle of a fade takes its offset from what was shown, so nothing ever jumps. The foot IK's weight fades
+//          the middle of a fade takes its offset from what was shown, so nothing ever snaps. The foot IK's weight fades
 //          in the same time.
 #include "render/MotionGraph.h"
 #include "render/SkinClip.h"
@@ -28,9 +29,7 @@ namespace dl
 struct MotionInput
 {
     bool grounded = true;
-    bool jumping = false;     ///< left the ground by a jump (Player::Jumping)
     float landWeight = 0.0f;  ///< 0 .. 1 (Player::LandWeight)
-    bool squatting = false;   ///< bends the knees before a jump out of a stand (Player::Squatting)
     float dt = 0.0f;          ///< UNITS: seconds
     float speed = 0.0f;       ///< UNITS: m/s on the ground (Player::WalkSpeedNow)
     float moved = 0.0f;       ///< UNITS: metres moved on the ground this frame
@@ -66,8 +65,6 @@ public:
     const SkinClip* Clip() const { return m_clips.empty() ? nullptr : m_clips[static_cast<std::size_t>(m_at)]; }
     /// 0 .. 1: how far the fade into the present node has come (1: over).
     float Fade() const { return m_fade; }
-    /// UNITS: seconds since the feet left the ground (0 on the ground).
-    float AirSeconds() const { return m_airSeconds; }
     /// Where the gait goes on after the move left this frame: true once, with the phase its clip ends at and the metres
     /// the clip still had to go (0 when it was shown to its end, below 0 when the body is past it).
     bool TakePhase(float& phase, float& metres);
@@ -115,7 +112,7 @@ private:
     float m_dipFrom = 0.0f;       ///< the share of the landing's dip at the last change
     float m_fade = 1.0f;
     float m_fadeSeconds = 0.15f;  ///< the length of the present fade
-    float m_airSeconds = 0.0f;
+    float m_airSeconds = 0.0f;    ///< UNITS: seconds since the feet left the ground (0 on the ground)
     ClipPose m_shown;             ///< what Blend gave last
     ClipPose m_shownBefore;       ///< what Blend gave the frame before (the speed of the offsets)
     bool m_shownSet = false;
@@ -139,11 +136,6 @@ private:
 /// +X, as the drawn heading): the hips' turn followed by the same turn said in their own axes at rest, so every
 /// joint under them goes along. Nothing for a joint out of range.
 void TurnFigure(const SkinModel& model, ClipPose& pose, int hips, float yaw);
-
-/// The pose of the air: the leap's clip `jump` (from the take-off, `airSeconds`) while rising and `fall` (a loop) while
-/// falling, mixed by the vertical speed `vy` (m/s: all leap above +1, all fall under -2). No rise: the body's own arc
-/// carries the height.
-ClipPose AirPose(const SkinClip& jump, const SkinClip& fall, std::size_t joints, float airSeconds, float vy);
 
 /// UNITS: radians: the drawn heading `yaw` turned toward `target` over `dt` seconds: the error closes as
 /// 1 - exp(-rate dt) (quick and soft at its end), but never faster than `maxRate` radians a second, so a key pressed

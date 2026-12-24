@@ -5,7 +5,7 @@ heights of 7.4 or by a thing (a stair, a ladder, a plank, rubble). Some platform
 
 Edges come from two places:
     declared   an Edge of the data (a door, a stair, a ladder, a plank, a wall that closes a contact): its kind is checked against the heights at its point
-    contact    two platforms whose outlines touch over 0.8 m: classified by 7.4 from the heights along the contact (step, jump, drop)
+    contact    two platforms whose outlines touch over 0.8 m: classified by 7.4 from the heights along the contact (step, drop)
 Lengths are metres in the plan of the island: x east, y north, z up.
 """
 from dataclasses import dataclass, field
@@ -14,7 +14,6 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
 
 STEP = 0.45            # a step: walked (DESIGN 7.4)
-JUMP = 1.35            # a ledge: jumped onto (the jump of 1.5 m less 0.15 m for the arc)
 TOUCH = 0.5            # outlines closer than this touch (the thickness of a wall or a kerb)
 CONTACT = 0.8          # a contact shorter than this is a corner, not a way
 GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, rubble=32, rock=32)
@@ -68,7 +67,7 @@ class Platform:
 
 @dataclass
 class Edge:
-    """A declared join at point `at`: kind is step, jump, drop (a to b only), door, stair, ladder, plank, rubble or wall (closed)."""
+    """A declared join at point `at`: kind is step, drop (a to b only), door, stair, ladder, plank, rubble or wall (closed)."""
     a: str
     b: str
     kind: str

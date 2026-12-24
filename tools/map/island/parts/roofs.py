@@ -1,10 +1,10 @@
 """The second street of the harbour (docs/DESIGN.md 7.5, 7.12): what stands on the roofs and between the levels, as solids the body goes up.
 
-    crate_ladder   the fair's crates stacked from the quay to the roof of the second shed (each 1.1 m over the last: a jump)
+    shed_crates   the fair's crates stacked from the quay to the roof of the second shed (each 1.1 m over the last: looked at, not climbed)
     net_poles      tarred poles hung with nets round the back and the west of the roof of the first shed
     hung_net, rope_with_floats   how a net hangs: strips in folds from a sagging rope with cork floats
     loft           the net loft, a hut on the roof of the first shed: its walls, a pitched roof, a door toward the roofs
-    orchard        the three terraces of the orchard over the warehouse lane: dry-stone walls, 1.3 to 1.7 m each (ledges), a floor of earth
+    orchard        the three terraces of the orchard over the warehouse lane: dry-stone walls, 1.3 to 1.7 m each , a floor of earth
 """
 import math
 
@@ -17,7 +17,7 @@ from .blocks import Frame, tone
 from .fair import crate_stack
 
 
-def crate_ladder(mesh, shed, rng):
+def shed_crates(mesh, shed, rng):
     """The fair's crates, stacked against the front of the second shed: three blocks 1.1 m apart, and the roof 1.0 m over the last."""
     f = Frame(shed)
     for k, c in enumerate(spec.CRATES):
@@ -111,7 +111,7 @@ def net_poles(mesh, shed, rng):
     with mesh.part('cloth'):                                                                # the solid: thin walls along the back, the west and the north of the east
         f.box(mesh, r['west'], r['east'], r['back'], r['back'] + t, z0 - 0.3, z1, tone(net, 0.45))
         f.box(mesh, r['west'], r['west'] + t, r['front'], r['back'], z0 - 0.3, z1, tone(net, 0.45))
-        f.box(mesh, r['east'] - t, r['east'], r['side'], r['back'], z0 - 0.3, z1, tone(net, 0.45))   # the lane cannot be jumped from onto the roof
+        f.box(mesh, r['east'] - t, r['east'], r['side'], r['back'], z0 - 0.3, z1, tone(net, 0.45))   # the lane does not lead onto the roof
     runs = [((r['west'] + t / 2, r['front']), (r['west'] + t / 2, r['back'] + t / 2)),           # (u, v) ends of each line of poles
             ((r['west'] + t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['back'] + t / 2)),
             ((r['east'] - t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['side']))]

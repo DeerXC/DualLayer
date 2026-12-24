@@ -2,7 +2,7 @@
 
 The stair: ten flights of 1.3 m, one along each wall in turn (east going north, north going west, west going south, south going east), with a level landing of 1 m by 1 m in each corner:
 a flight is 2.2 m long and rises 1.3 m (30 degrees). The belfry floor is the landing at the top and the slab over the middle, the west wall and the south wall; the east and north walls
-are open over the last flights (a parapet of 0.95 m closes them: a ledge). The floor of the ground room is the square's level; the door is the one place a body enters.
+are open over the last flights (a parapet of 0.95 m closes them). The floor of the ground room is the square's level; the door is the one place a body enters.
 """
 import numpy as np
 
@@ -69,7 +69,7 @@ def belfry(mesh, b):
     with mesh.part('wood'):
         for (a0, a1, b0, b1) in ((x0, x0 + L, y0, y1), (x0 + L, x1, y0, y0 + L), (x0 + L, x1 - L, y0 + L, y1 - L)):
             mesh.box((0.5 * (a0 + a1), 0.5 * (b0 + b1), zt - th / 2), (a1 - a0, b1 - b0, th), 0.0, WOOD, tone(P['wood'], 1.05))
-        for (a0, a1, b0, b1) in ((x1 - L - 0.12, x1 - L, y0 + L, y1 - L), (x0 + L, x1 - L, y1 - L - 0.12, y1 - L)):      # parapets on the edge of the floor over the open stairwell (0.95 m: a ledge)
+        for (a0, a1, b0, b1) in ((x1 - L - 0.12, x1 - L, y0 + L, y1 - L), (x0 + L, x1 - L, y1 - L - 0.12, y1 - L)):      # parapets on the edge of the floor over the open stairwell (0.95 m)
             mesh.box((0.5 * (a0 + a1), 0.5 * (b0 + b1), zt + 0.475), (a1 - a0, b1 - b0, 0.95), 0.0, tone(WOOD, 0.9))
     cx, cy = b['c']
     zb = zt + 0.9

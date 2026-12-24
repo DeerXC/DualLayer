@@ -77,7 +77,7 @@ struct LightingSettings
     float contactStrength = 0.75f; ///< 0 .. 1: how much of the light it takes at its middle (ContactShade)
     float contactSoftness = 0.6f;  ///< 0.05 .. 1: the part of the radius its edge fades over (1: a gradient from the middle)
     float contactStretch = 0.0f;   ///< 0 .. 3: how much longer it is away from the sun or the moon (0: a round disc)
-    float contactFade = 0.6f;      ///< UNITS: metres: the height above or below the feet over which it fades (a jump, a step)
+    float contactFade = 0.6f;      ///< UNITS: metres: the height above or below the feet over which it fades (a fall, a step)
 };
 
 /// What the model shader reads for the style (cbuffer Frame, from gradeParams2 on: shaders/models.hlsl). Four floats

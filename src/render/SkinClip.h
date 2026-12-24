@@ -79,10 +79,6 @@ struct ClipPose
 /// slerped, the last frame running on into the first. `jointCount` is the model's number of joints.
 ClipPose SampleClip(const SkinClip& clip, float cycle, std::size_t jointCount);
 
-/// A clip played once (the jump): the frame at `seconds` from its sync frame (the take-off the cooker found), slerped
-/// as SampleClip, held on its last frame when the time has run past the end.
-ClipPose SampleClipOnce(const SkinClip& clip, float seconds, std::size_t jointCount);
-
 /// A clip played once at `frame` (any real number of frames from its first, held at the first and the last): the two
 /// frames round it slerped. A move is sampled so, its frame found by the metres moved or the time.
 ClipPose SampleClipAt(const SkinClip& clip, float frame, std::size_t jointCount);
@@ -117,7 +113,7 @@ class ClipGait
 public:
     /// Takes the clips for `model`; false, with `error`, when one of idle_l, idle_r, walk and run is missing or a gait
     /// has no length. The gaits (walk, run and, when there is one, sprint) must be faster one after the other. Every
-    /// other clip is kept for Find: the moves of the graph, the jump and the fall.
+    /// other clip is kept for Find: the moves of the graph and the fall.
     bool Set(const SkinModel& model, std::vector<SkinClip> clips, std::string& error);
     bool Ready() const { return m_ready; }
 

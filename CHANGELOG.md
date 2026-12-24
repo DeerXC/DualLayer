@@ -483,6 +483,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - `tools/playthrough.py` plays the whole game in one run on a save of its own; the ways of the played runs are one table (2026-12-24, BUILD, `tests/ways.tsv`).
 - The notebook has a line for every clue and every step of help (placeholders), with their characters in the font; help and the talks ask only for what the game can show; a save goes on with the next lead said aloud (2026-12-24, DESIGN 10.9, `tests/test_clues.cpp`).
 - The line of a thing read stands over its name, in larger letters, and goes with its moment; a photo without a spot is left out of the album and the hand (2026-12-24, `src/render/Hud.h`).
+- The jump is gone: the town is walked, stepped and fallen off, each street there and back with no hop, and R gives her back to the last way she stood on (2026-12-24, DESIGN 3.7, 7.4; closes KI-30, KI-10).
 
 ## m1-models (done, 2026-11-17)
 
@@ -500,10 +501,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 |---|---|---|
 | KI-29, KI-17 | The feel of the body and the figure, and the shadows, lamps, first frame and map, are tuned from the author's play only. | Tune `[player]` and `[lighting]` after an uncoached play (E-38, E-1, E-21, E-22 in [Build](docs/BUILD.md)). |
 | KI-23 | The storm's rain is drops in the air only since 2494ef0 removed its rings, rills and lamp images; DESIGN 6.11 wants it mostly on the ground: the town's reflections are there, the splashes are not. | The author chooses in Part C: a new ground rain, or a new rule in 6.11. |
-| KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
-| KI-10 | A fall returns to the last place stood still, which may be just before a jump that keeps failing. | Decide from play. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
 | KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |
 | KI-01 | Shaders are compiled at run time. | Precompile for the release build. |

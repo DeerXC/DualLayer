@@ -160,17 +160,6 @@ class Motion(OnTheFigure):
                           m.path(t)[0] - c["r_x"] * np.sin(yaw) + c["r_z"] * np.cos(yaw)))
         self.assertTrue(np.allclose(spots, (0.05, 0.4), atol=1e-6))
 
-    def test_a_move_goes_on_from_the_middle_of_another(self):
-        sources = {"walk": keyed.Gait(WALK), "stand": keyed.still_pose({})}
-        up = sources["up"] = keyed.Move({"enter": ["stand", 0.0], "leave": ["stand", 0.0], "seconds": 0.6,
-                                         "keys": {"l_swing": [[0.3, 40.0]]}}, sources)
-        down = keyed.Move({"enter": ["up", 0.2], "leave": ["stand", 0.0], "seconds": 0.4}, sources)
-        h = 1e-4
-        self.assertAlmostEqual(down.controls(0.0)["l_swing"], up.controls(0.2)["l_swing"], places=6)
-        rate = (up.controls(0.2 + h)["l_swing"] - up.controls(0.2)["l_swing"]) / h
-        self.assertGreater(rate, 50.0)                               # degrees a second: the arm is on its way ..
-        self.assertAlmostEqual((down.controls(h)["l_swing"] - down.controls(0.0)["l_swing"]) / h, rate, delta=1.0)  # .. and stays so
-
     def test_paths(self):
         brake = keyed.body_path({"path": "brake", "speed": 4.0, "brake": 0.25})
         self.assertAlmostEqual(brake(1.0)[0], 0.5)
@@ -193,7 +182,7 @@ class Motion(OnTheFigure):
                 for track, quat in zip(c["tracks"], q):
                     turns[self.rig.index[track]] = clips.rows_of(quat)
                 g = clips.model_globals(self.joints, turns, rise)
-                if name != "fall" and not name.startswith("jump"):
+                if name != "fall":
                     self.assertGreater(min(p[1] for s in ("left", "right") for p in self.sole(g, s)), -0.005, name)
                 knee, ankle = (g[i][3] for i in (shin, self.rig.index["leftFoot"]))
                 front = np.array([0, 0, 1.0]) @ self.rig.rest[thigh].T @ g[thigh][:3, :3]

@@ -12,11 +12,11 @@
 //   5. the start: the body stands on the quay in the evening and the storm night, out of the water; walking north from it for 0.8 s keeps
 //      it on the quay (tools/check.ps1 does that in the game and reads the height of the eye)
 //   6. the streets (the ways of the island, tools/map/island/layout.py): each ends at two places of the town; the real
-//      body walks along each without a jump where the plan says it is open, and is stopped on it or under the water
+//      body walks along each, there and back, where the plan says it is open, and is stopped on it or under the water
 //      where it says closed
 //   7. the water: under a water is in the water, over it is not
-//   8. the step up of the body (src/scene/PlayerLedges.h StepUp): a stair of risers of 0.19 m is walked up and down without a
-//      jump and at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
+//   8. the step up of the body (src/scene/PlayerLedges.h StepUp): a stair of risers of 0.19 m is walked up and down
+//      at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
 //      0.1 m); a ledge of 0.40 m is a step, of 0.60 m and more a wall to the walk; no step where a beam leaves no room
 //      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp
 //   9. the squares of the batch (src/render/StaticBatch.h, Culling.h): the town's batch sorted into squares of 16 m
@@ -253,7 +253,6 @@ struct Walker
     town::Things things; ///< the things of the town in their first state: a fill in a portal (the stall stair in the storm night) and the gate are solids too
     Player body;
     int state = 0; ///< the prop state its body meets (scene/SceneData.h)
-    int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
     explicit Walker(const town::TownData& t)
         : island(t.BuildMesh(town::TownData::kBase)),
@@ -276,20 +275,19 @@ struct Walker
         }
     }
 
-    /// Walks to (x, z), steering round what the straight way meets and hopping once when a facet of the ground is too
-    /// steep to walk (KI-30). False when no steering and no hop makes
-    /// headway, or when it falls far.
+    /// Walks to (x, z), steering round what the straight way meets. False when no steering makes headway, or when it
+    /// falls far.
     bool WalkTo(float x, float z)
     {
         // A player steers: when the way straight at the target makes no headway for 0.4 s, the walker bends away from
         // it by an angle (to one side for 0.5 s, then to the other, with wider and then smaller angles) and tries
         // again. Only a way that no steering opens (a puzzle, a wall, a gap) ends the walk, 1.5 s after the last try.
-        constexpr float kBends[6] = {0.5f, -0.5f, 1.0f, -1.0f, 1.6f, -1.6f};
+        constexpr int kTries = 6;
+        constexpr float kBends[kTries] = {0.5f, -0.5f, 1.0f, -1.0f, 1.6f, -1.6f};
         float bestD = 1.0e9f;
         float sinceBetter = 0.0f;
         float bend = 0.0f;
         float bendLeft = 0.0f;
-        float hopLeft = 0.0f;
         int tries = 0;
         for (int i = 0; i < 60 * 40; ++i)
         {
@@ -305,21 +303,11 @@ struct Walker
                 bestD = d;
                 sinceBetter = 0.0f;
             }
-            else if (bendLeft <= 0.0f && (sinceBetter += kDt) > (tries < 6 ? 0.4f : 1.5f))
+            else if (bendLeft <= 0.0f && (sinceBetter += kDt) > (tries < kTries ? 0.4f : 1.5f))
             {
-                if (tries >= 6)
+                if (tries >= kTries)
                 {
-                    // a player would hop over a facet that is too steep to walk: one hop of 0.7 s toward the target,
-                    // once for each stall, and a second stall that a hop does not open ends the walk
-                    if (hops > 3 || hopLeft < 0.0f)
-                    {
-                        return false;
-                    }
-                    ++hops;
-                    hopLeft = 0.7f;
-                    tries = 0;
-                    sinceBetter = 0.0f;
-                    bestD = d;
+                    return false;
                 }
                 bend = kBends[tries++];
                 bendLeft = 0.5f;
@@ -338,14 +326,49 @@ struct Walker
             const float sb = std::sin(bend);
             Player::Input in;
             in.moveForward = 1.0f;
-            if (hopLeft > 0.0f)
-            {
-                in.jumpPressed = hopLeft > 0.7f - kDt * 1.5f;
-                hopLeft -= kDt;
-            }
             body.Update(in, {(cb * dx - sb * dz) / d, 0.0f, (sb * dx + cb * dz) / d}, state, kDt);
         }
         return false;
+    }
+
+    /// Walks a way `width` metres wide from the first point of its middle line to the last. Where a stair leaves the way or a trough stands in it a
+    /// player keeps to one side, so each point is walked to on five places across the way, from each of those that the point before was reached on, and
+    /// the way is walked when one of them gets to its end at its height. Returns the point that none reached; the count of points when all were.
+    std::size_t WalkWay(const std::vector<Vec3>& line, float width)
+    {
+        PlaceAt({line.front().x, line.front().y + 0.1f, line.front().z});
+        std::vector<Player> on;
+        if (body.Grounded())
+        {
+            on.push_back(body);
+        }
+        const float side = width * 0.5f - body.GetSettings().radius;
+        for (std::size_t k = 1; k < line.size(); ++k)
+        {
+            const Vec3 at = line[k];
+            const Vec3 before = line[k - 1];
+            const float length = std::max(std::hypot(at.x - before.x, at.z - before.z), 1.0e-3f);
+            std::vector<Player> next;
+            for (const float part : {0.0f, 0.5f, -0.5f, 1.0f, -1.0f})
+            {
+                const float off = side * part / length;
+                for (const Player& from : on)
+                {
+                    body = from;
+                    if (WalkTo(at.x - (at.z - before.z) * off, at.z + (at.x - before.x) * off) && Near(body.Feet().y, at.y, 0.8f))
+                    {
+                        next.push_back(body);
+                        break;
+                    }
+                }
+            }
+            if (next.empty())
+            {
+                return k;
+            }
+            on = next;
+        }
+        return on.empty() ? 0 : line.size();
     }
 };
 
@@ -394,22 +417,36 @@ void TestStreets()
         joined = joined && s.line.size() >= 2 && ends >= 2;
     }
     CHECK(joined);
+    // OnStreet, where R gives the body back to: on every way, off it at its side, over it and in a garden under a wall
+    bool on = true;
+    for (const town::Street& s : t.streets)
+    {
+        on = on && t.OnStreet(s.line.front()) && t.OnStreet(s.line.back()) &&
+             !t.OnStreet({s.line.front().x, s.line.front().y + 30.0f, s.line.front().z});
+    }
+    CHECK(on && !t.OnStreet({-24.5f, 17.0f, 20.0f}));
     {
         int walked = 0;
         std::string wrong;
         for (const town::Street& s : t.streets)
         {
             Walker w(t);
-            const Vec3 start{s.line.front().x, s.line.front().y + 0.1f, s.line.front().z};
-            w.PlaceAt(start);
-            bool ok = w.body.Grounded();
             std::size_t at = 0; // the point of the line that it was walking to when it stopped
-            for (std::size_t k = 1; ok && k < s.line.size(); ++k)
+            bool ok = true;
+            for (const bool back : {false, true}) // there and back: nobody is left at the far end of a way
             {
-                at = k;
-                ok = w.WalkTo(s.line[k].x, s.line[k].z);
+                std::vector<Vec3> line = s.line;
+                if (back)
+                {
+                    std::reverse(line.begin(), line.end());
+                }
+                const std::size_t k = ok ? w.WalkWay(line, s.width) : line.size();
+                if (k < line.size())
+                {
+                    ok = false;
+                    at = back ? line.size() - 1 - k : k;
+                }
             }
-            ok = ok && w.WalkTo(s.line.back().x, s.line.back().z) && Near(w.body.Feet().y, s.line.back().y, 0.8f);
             walked += ok ? 1 : 0;
             const bool open = ((s.kind >> 2) & dl::scene::kEvening) != 0; // open in the evening
             if (ok != open)
@@ -463,13 +500,11 @@ void AddBlock(town::TriMesh& m, float x0, float x1, float y0, float y1, float z0
     }
 }
 
-/// Walks the body along +z for `seconds` with no jump key; returns the highest the feet were and whether it ever left
-/// the ground by a jump.
+/// Walks the body along +z for `seconds`; returns the highest the feet were and the frames it was off the ground.
 struct StepWalk
 {
     float top = -1.0e9f;
     float endZ = 0.0f;
-    bool jumped = false;
     int airFrames = 0;
     float eyeStep = 0.0f; ///< UNITS: metres: the largest change of the shown eye in one frame
     float offRamp = 0.0f; ///< UNITS: metres: the most the solid feet were over `ramp` (when it is given)
@@ -501,7 +536,6 @@ StepWalk WalkUp(const town::TriMesh& mesh, float seconds, float forward = 1.0f, 
             w.offRamp = std::max(w.offRamp, body.SolidFeet().y - ramp(body.SolidFeet().z));
         }
         w.top = std::max(w.top, body.Feet().y);
-        w.jumped = w.jumped || body.Jumping();
         w.airFrames += body.Grounded() ? 0 : 1;
     }
     w.endZ = body.Feet().z;
@@ -511,7 +545,7 @@ StepWalk WalkUp(const town::TriMesh& mesh, float seconds, float forward = 1.0f, 
 void TestStepUp()
 {
     // a stair of ten risers of 0.19 m and treads of 0.28 m (as the stairs of the town, drawn as steps): walked up
-    // without a jump and with the feet on the ground nearly all the way, and walked down again
+    // with the feet on the ground nearly all the way, and walked down again
     town::TriMesh stair;
     AddBlock(stair, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
     for (int k = 0; k < 10; ++k)
@@ -521,15 +555,15 @@ void TestStepUp()
     }
     stair.Build();
     const StepWalk up = WalkUp(stair, 3.0f);
-    std::printf("  step up: a stair of 10 x 0.19 m: the feet reach %.2f m, %d frames in the air, %s; the eye moves "
+    std::printf("  step up: a stair of 10 x 0.19 m: the feet reach %.2f m, %d frames in the air; the eye moves "
                 "%.3f m in a frame at most\n",
-                static_cast<double>(up.top), up.airFrames, up.jumped ? "a jump" : "no jump",
+                static_cast<double>(up.top), up.airFrames,
                 static_cast<double>(up.eyeStep));
-    CHECK(up.top > 1.85f && !up.jumped && up.airFrames < 20 && up.endZ > 4.0f);
-    CHECK(up.eyeStep < 0.1f); // shown smoothly: a riser of 0.19 m is not one jump of the camera
+    CHECK(up.top > 1.85f && up.airFrames < 20 && up.endZ > 4.0f);
+    CHECK(up.eyeStep < 0.1f); // shown smoothly: a riser of 0.19 m does not jerk the camera
     const StepWalk down = WalkUp(stair, 3.0f, -1.0f, {0.0f, 1.9f, 6.0f});
     CHECK(down.endZ < -2.0f && down.airFrames < 30);
-    // single ledges: 0.40 m is a step; from 0.60 m on a ledge stops the walk (up to the height of the jump it is jumped onto)
+    // single ledges: 0.40 m is a step; from 0.60 m on a ledge stops the walk
     for (const auto& [height, climbs] : {std::pair<float, bool>{0.40f, true}, {0.60f, false}, {1.2f, false}, {3.0f, false}})
     {
         town::TriMesh ledge;
@@ -537,7 +571,7 @@ void TestStepUp()
         AddBlock(ledge, -3.0f, 3.0f, 0.0f, height, 0.0f, 6.0f);
         ledge.Build();
         const StepWalk w = WalkUp(ledge, 2.6f);
-        CHECK((w.top > height - 0.05f) == climbs && !w.jumped);
+        CHECK((w.top > height - 0.05f) == climbs);
         CHECK(climbs ? w.endZ > 3.0f : w.endZ < 0.0f);
     }
     // a ledge of 0.40 m under a beam that leaves no room for the body over it: refused

@@ -23,13 +23,13 @@ enum class MotionClock
     Travel,  ///< the frame whose travel is the metres moved since the node began
     Brake,   ///< the frame with as far to go as the body has to its stop; by time once it stands
     Time,
-    Air,     ///< by the seconds off the ground, then the fall as the body comes down
+    Loop,    ///< by time, the last frame running on into the first (the fall)
 };
 
 /// The numbers a condition can ask for, by the names the table uses (kGraphValueNames).
 enum class GraphValue
 {
-    Grounded, Jumping, Back, Shift, Done, Fits, Air, Land, Speed, Last, Wish, Stance, Foot, Behind, Quarter, Squat, Count
+    Grounded, Back, Shift, Done, Fits, Air, Land, Speed, Last, Wish, Stance, Foot, Quarter, Count
 };
 
 using GraphValues = std::array<float, static_cast<std::size_t>(GraphValue::Count)>;

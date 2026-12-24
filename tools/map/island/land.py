@@ -276,7 +276,7 @@ TERRACE = dict(above=3.0, blur=2.0, lift=0.15, fade=3.0)   # only over `above` m
 # line of equal height. Metres. `front`, `back`: the face at its top and the back of the wall from that line (the ground's step lies between them: `slide`); `batter`: how far the face
 # leans back for a metre of height; `foot`: how far the face goes under the lower tread; `shade`: the shaded band at its foot; the cap is `cap` over the upper tread, `cap_thick` thick,
 # `overhang` past the face. A wall stands where the step, read at the point of the grid nearest to `tread` m to each side of its line (half a cell's diagonal and a little: a point
-# on that side), is at least `low` high (a ledge, DESIGN 7.4) and is still as the terraces left
+# on that side), is at least `low` high (a wall, DESIGN 7.4) and is still as the terraces left
 # it (within `uncut`: a way's cut or a house's eases the step into a slope, where a wall would stand on nothing), `way` from the edge of a way and `house` from a house; its line
 # is simplified within `simplify`, sampled every `every` m and kept in pieces of at least `length`.
 TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.1, cap_thick=0.14, overhang=0.05, low=0.45, way=1.0, house=0.5,

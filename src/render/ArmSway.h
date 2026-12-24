@@ -6,7 +6,7 @@
 //          landing and after a hard stop it hung as if the body had not moved.
 // Method:  an arm is a rod hung from a shoulder. Seen from the shoulder, whose acceleration in the world is a, every part of it
 //          is pushed by e = -a (what holds it up against gravity while standing still pushes it up in a fall). So
-//          1. a is the change of the shoulder's speed in the world over the frame: the body's jump, fall, brake and turn, and
+//          1. a is the change of the shoulder's speed in the world over the frame: the body's fall, brake and turn, and
 //             what the pose moves the shoulder. No more than kMostKick a frame: a landing stops the body in one, and the knees
 //             take the most of it.
 //          2. for the rod along u with its middle at d and a radius of inertia k the turn it is given is (u x e) d / k^2
@@ -16,7 +16,7 @@
 //             the hands came up to her cheek in a fall and before the belly in a brake
 //          The spring is slow (about 1.7 swings a second), so a run's quick steps move the arms little and a fall, a landing
 //          and a brake much.
-//          Rejected: poses for all of it. A leap has another height each time, and a change of motion comes at any frame.
+//          Rejected: poses for all of it. A fall has another height each time, and a change of motion comes at any frame.
 #include "render/SkinClip.h"
 
 namespace dl
@@ -24,7 +24,7 @@ namespace dl
 
 struct ArmSwaySettings
 {
-    float gain = 0.35f;    ///< 0: none, 1: as a rod that hangs free but for the spring: hands before the face in a leap
+    float gain = 0.35f;    ///< 0: none, 1: as a rod that hangs free but for the spring: hands before the face in a fall
     float swings = 1.7f;   ///< UNITS: 1 / seconds: the spring's own swings
     float damping = 0.5f;  ///< zeta: 1 comes to rest without swinging past
 };

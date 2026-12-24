@@ -174,7 +174,7 @@ def objects(t, blds, sh, art=None):
             roofs.orchard(m, np.random.default_rng(32))
     else:
         roofs.orchard(m, np.random.default_rng(32))
-    roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
+    roofs.shed_crates(m, tagged['shed2'], np.random.default_rng(33))
     if 'office' in art_replaces('pieces'):
         with m.collider():
             harbour.office(m, np.random.default_rng(5))

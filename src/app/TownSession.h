@@ -6,9 +6,9 @@
 //           the markers left on the map, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc opens the pause, in a developer view it gives the mouse back and a second Esc quits),
-//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), E opens a thing of the past,
+//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space turns over the photograph in her hands, E opens a thing of the past,
 //           L looks at the light in parts (everything, no shadows, no lamps, only the shadow
-//           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
+//           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last way the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
 //           level of detail, Q / E down / up (flying), F8 a ripple from the evening to the storm night or back, the right button holds
 //           the camera to the eye, the left one presses its shutter, Tab held goes back to the night (docs/DESIGN.md 3.1). F9 (only with [debug] device_reset_key = 1) throws the GPU
@@ -17,8 +17,8 @@
 //           is (or takes the one there away), M or Esc closes it. Time stands still while it is open.
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
 //           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). The
-//           wheel sets its distance (m_viewDistance). It does not follow a jump exactly: the eye lags while the body rises and
-//           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
+//           wheel sets its distance (m_viewDistance). It does not follow a fall exactly: the eye lags
+//           (scene/EyeFollow.h), so that a fall has height in the picture. A landing lowers the eye for a moment
 //           by the length of the fall ([camera] land_dip). The
 //           first frame looks where the town file says (spawn yaw and pitch): the quay, the sea gate and the dark
 //           lighthouse (tests/test_firstminute.cpp).
@@ -141,7 +141,7 @@ class TownSession
         float dt = 0.0f;           ///< UNITS: seconds since the last frame
         double seconds = 0.0;      ///< the same as a double (the frame rate)
         CameraInput keys;          ///< the movement keys
-        bool jumpPressed = false;  ///< Space went down in this frame
+        bool turnOverPressed = false; ///< Space went down in this frame
         bool usePressed = false;   ///< E went down
         bool resetPressed = false; ///< R went down
         bool raiseHeld = false;    ///< the right button is down, the mouse in the game's hands
@@ -385,14 +385,14 @@ class TownSession
     CameraPose m_aimPose{};    ///< the player's own aim of the last frame, under that settling
 
     // ---- the state of the body
-    Vec3 m_safe{};           ///< the last place the body stood still on: where a fall comes back to
+    Vec3 m_safe{};           ///< the last place on a way that the body stood still on: where a fall and R come back to
     float m_stood = 0.0f;    ///< UNITS: seconds the body has stood on the ground without a break
     float m_sinking = -1.0f; ///< UNITS: seconds left of sinking in water before it comes back; negative: not sinking
     Vec3 m_lastFeet{};       ///< where the solid body was a frame ago
     float m_wedged = 0.0f;   ///< UNITS: seconds it has been neither standing nor falling
     int m_falls = 0;
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
-    town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a jump (scene/EyeFollow.h)
+    town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a fall (scene/EyeFollow.h)
     float m_avatarYaw = 0.0f; ///< the heading the traveller is drawn at (it turns towards the body's)
     float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the traveller runs at (smoothed)
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
@@ -454,7 +454,7 @@ class TownSession
     bool m_collideDown = false;
     bool m_layerDown = false;
     bool m_walkDown = false;
-    bool m_jumpDown = false;
+    bool m_turnOverDown = false;
     bool m_strollDown = false;
     bool m_stroll = false; ///< Ctrl turned the walk on: the body walks at strollSpeed instead of jogging
     bool m_resetDown = false;

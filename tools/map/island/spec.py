@@ -29,7 +29,7 @@ COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2),   # the ke
                windows=(-1.5, 1.5), win_w=0.8, sill=1.0, win_top=2.1, slate=(-0.8, 0.8, 1.0, 2.0))   # the south windows; the chalk map's slate between them
 # The grammar of the prototype (DESIGN 6.9, 6.12; parts/procida.py). The houses of the quay row follow it as the style frame, before every house does. UNITS: metres.
 PROCIDA = dict(kinds=('house', 'warehouse'),
-               reach=4.0,                    # a terrace is lots.clear_roofs' margin over the walkable ground within this: a running jump (3.6 m) and a little
+               reach=4.0,                    # a terrace is lots.clear_roofs' margin over the walkable ground within this: what a body that runs off an edge crosses, and a little
                chamfer=0.18,                 # the outer edges of a mass are cut by this: lime wash rounds every edge
                base=0.9, base_tone=0.82,     # the band painted darker at the foot of the walls
                arch=dict(width=2.2, depth=1.0, ring=0.07, head=0.3, margin=1.6),     # the arch of the ground floor on the harbour: its head is this under the first floor; no wider than the house less `margin`
@@ -42,12 +42,12 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                white=(0.97, 0.96, 0.93),
                lane_arch=dict(ways=('passage_w', 'seastair', 'eaststair'),   # the lanes from the quay that pass under a house: the row is one mass over them (lots.arches)
                               depth=2.0,       # how far back from the front the house goes over the lane
-                              clear=3.4,       # the springing of the arch over the highest point of the lane under it: a head (1.72 m) over a jump (1.5 m) and a hand
+                              clear=3.4,       # the springing of the arch over the highest point of the lane under it: twice a head (1.72 m)
                               over=0.7,        # the wall over the crown of the arch, at the least
                               overlap=0.2,     # into the houses on each side, so that no slit shows where their walls are not parallel
                               pier=0.4,        # on a side whose house is lower than the crown, the house over the lane is this much wider than the gap: a pier over the
                                                # lower roof that takes the thrust of the arch, where 0.2 m of wall beside the ring could not. No wider: at 0.5 m its
-                                               # top is a run-up from which the maximal body jumps to the roofs east of the sea stair and into the net loft (route)
+                                               # top is a run-up from which the maximal body falls to the roofs east of the sea stair and into the net loft (route)
                               join=1.0,        # a gap of no more than this between two buildings of the row, with no lane in it, is closed by a shared wall
                               recess=1.2, shade=0.55),     # a shared wall between hand-made fronts stands this far behind them, this dark: the joint stays a line of shadow
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
@@ -73,7 +73,7 @@ HOUSE_SEED = 1
 QUAY_HOUSE = dict(depth=8.5, shed=7.0,              # the depth of a house of the quay row and of a boat shed
                   eave={1: 4.3, 2: 6.8, 3: 10.0})   # the eave over the quay of a house of the row by its storeys, where lots.QUAY_ROW names none
 # no tiled roof can be reached from the ground (DESIGN 2, principle 3, 7.1; lots.clear_roofs): its eave is at least `margin` over the highest walkable ground within
-# `reach` of its outline, more than a body jumps (1.35 m); a house whose eave lies more than `below` under that ground is left as it is
+# `reach` of its outline, far more than a step; a house whose eave lies more than `below` under that ground is left as it is
 ROOF_CLEAR = dict(margin=2.2, reach=1.2, below=3.0)
 HOUSE = dict(storey=3.0,                                  # the height of a storey: a house has (eave - floor) / storey of them, at least one (lots.B)
              window=dict(bay=2.0, side_bay=2.4,           # one window in each bay of a wall, `bay` wide on the front, `side_bay` on a side wall
@@ -135,7 +135,7 @@ VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlo
          ((-31.0, 5.0), LIGHTHOUSE, 3.0),       # the church square to the lighthouse (DESIGN 7.13; a fill house stood in it)
          ((-4.5, 23.0), (-46.5, 5.0), 3.0)]     # the top of the lighthouse road (overlook 3) to the middle of the church (DESIGN 7.10; a fill house and a cypress of the re-roll stood in it)
 
-# --- the second street (docs/DESIGN.md 7.5, 7.12): roofs that are walked, the crate ladder, the gangway to the mole
+# --- the second street (docs/DESIGN.md 7.5, 7.12): roofs that are walked, the fair's crates, the gangway to the mole
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
@@ -144,7 +144,7 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
 # frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof two slopes of `pitch` degrees to a ridge along the front, reaching `eave` over the walls (DESIGN 6.12); inside, the mending bench
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.1), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=3.2),
-          dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (a jump)
+          dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (looked at, not climbed)
 CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.05, board=0.03, apart=0.035, lid=4, woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):
 # a crate at most about this long, deep and high (the block is cut into whole ones); the boards on a side, the gap between them and their thickness; the most a crate stands in from its place
 # in the block; the boards of a lid; the parts of the two woods and of the faded blue; the part of the crates that hold fruit, seen between the boards; the cloth thrown over an edge (wide, hanging)
@@ -161,7 +161,7 @@ GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fa
 FAIR_BOATS = [(11.4, -30.2), (11.4, -35.6), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
-HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
+HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
                   # the fair committee's furniture (island/solids/hall.py committee_furniture): u0, u1 from the hall's middle along its front, v0, v1 in from its front,
                   # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -5, v 4)
                   furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(3.6, 5.6, 4.3, 5.1, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45),
@@ -343,8 +343,8 @@ WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84
 # Suzu's bag in the storm night (parts/sea_watch.py, DESIGN 8.9): the piece of the upper hall's furniture (HALL_UPPER) that it stands `on`, its middle this far from the `end` nearest the door; its `size` along the form,
 # across it and up, the colour of its `canvas`; the folded `clothes` this far along from it
 SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.27), canvas=(0.62, 0.70, 0.66), clothes=0.62)
-# the stage of the festival (parts/stage.py, DESIGN 8.9), its back to the houses, open to the sea: the middle `c` of its deck (x, y), its `size` along the quay and across it, the height `deck` over the quay (low enough to
-# jump onto from the front, too high to walk up without its steps); the `planks` across it and their thickness `plank`; the posts: their side, how far they stand `inset` from the edge, `high` over the quay; the two steps at
+# the stage of the festival (parts/stage.py, DESIGN 8.9), its back to the houses, open to the sea: the middle `c` of its deck (x, y), its `size` along the quay and across it, the height `deck` over the quay (too
+# high to walk up without its steps); the `planks` across it and their thickness `plank`; the posts: their side, how far they stand `inset` from the edge, `high` over the quay; the two steps at
 # the west end (a tread, how wide, where along v); the moon on the painted cloth (u, height, radius); the number of paper `lanterns`; the `microphone` (u, v); `mark`: where the singer's feet stand (u, v); the `light` of its lanterns (u, v, w, range, strength)
 STAGE = dict(c=(10.0, -22.6), size=(4.0, 2.8), deck=0.6, planks=13, plank=0.05, post=0.11, inset=0.12, high=3.35, steps=(0.32, 0.95, 0.75), moon=(0.85, 2.35, 0.34), lanterns=5,
              microphone=(0.0, -1.0), mark=(0.0, -0.55), light=(0.0, -1.45, 2.3, 7.0, 15.0), seed=89,
@@ -380,7 +380,7 @@ SHEDROOF_Z = 5.3
 # --- the mole that closes the harbour (control points of a spline)
 MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34, -42.0), (44, -38.0), (50, -33.5), (54, -29.0), (57.5, -26.5)]
 MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen over it from the quay and the pier (it was 2.3 and hid the sea);
-                                   # 0.6 m over the rocks of the east cove, a clear ledge (1.5 was 0.50 m: neither a step nor a ledge)
+                                   # 0.6 m over the rocks of the east cove, clearly a wall (1.5 was 0.50 m, which read as a step)
 MOLE_FOOT = -1.3                   # its foot in the water
 # --- the fair's lines (parts/fair.py hung, DESIGN 7.10): each (end, end, sag); an end is where the line should end: it becomes a hook on the wall drawn within
 # FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. Over the church square
@@ -410,7 +410,7 @@ MOLE_WALL = dict(height=0.9, thick=0.5, run=3, every=7, phase=2, cap=0.14, pier=
 MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)
 
 # --- the day ferry (parts/ferry.py; DESIGN 5.1), at noon only: coming alongside the outer side of the mole, its bow turned a little toward it. `c` the middle of its
-# waterline, `heading` in degrees from east toward north; between it and the mole stay more than the 4.4 m of the pier's end, so no jump boards it. UNITS: metres over
+# waterline, `heading` in degrees from east toward north; between it and the mole stay more than the 4.4 m of the pier's end, so nobody boards it. UNITS: metres over
 # the water, u from its middle toward the bow
 DAY_FERRY = dict(c=(18.0, -54.3), heading=9.5, length=22.0, beam=5.6, draught=1.0, boot=0.45, deck=1.35, bulwark=0.75, sheer=0.6, stripe=0.42, rake=1.9,
                  white=(0.98, 0.97, 0.92), accent=(0.16, 0.62, 0.64), roof=0.12,
@@ -471,7 +471,7 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
 PIER_STUFF = dict(deck='raw timber', stringers='raw timber', bents='tarred timber')   # what each part of the pier is made of, which gives its look: the deck,
                                                         # the beams under its edges, and the bents (two piles and their braces every 3 m)
-PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, more than any jump, so that the basin
+PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, so that the basin
                                                         # reads as one water and the mole is not reached from the pier
 # The lock keeper's hut (solids/hut.py; art/harbour/hut.py): a room that is walked, square to the axes, its south wall toward the gate, in its frame (u east
 # from its middle, v north from the outer face of its south wall, heights over its floor). `floor` over the sea (0.6 m over the quay, two steps of `step`

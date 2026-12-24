@@ -196,7 +196,7 @@ void TownSession::PlayBeats(Frame& frame)
     {
         frame.keys = CameraInput{};
         frame.usePressed = false;
-        frame.jumpPressed = false;
+        frame.turnOverPressed = false;
         frame.raiseHeld = false;
         frame.shutterPressed = false;
         frame.returnHeld = false;

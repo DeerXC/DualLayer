@@ -7,7 +7,7 @@
 //   2. a body standing on the ground at the middle of a way, and at its edge, with no key held, stays: the share of the 1.5 s tests in which it slides more than 0.4 m and ends 0.2 m lower
 //      is at most kSlideShare (the ground at the edge of a way is not too steep to stand on).
 //   3. a body put on the spot of a photo (data/photos.tsv) stands there, in the photo's town and in the storm night: it is not in a wall and does not slide or fall.
-//   4. a body dropped along the lines where a slot between a bank and a wall, or between two houses, once held it, and one jumping under the belfry's floor, comes to
+//   4. a body dropped along the lines where a slot between a bank and a wall, or between two houses, once held it comes to
 //      stand and leaves the place on its own (kSlots; found by thousands of random runs, which take minutes and stay out of the tests).
 // Prints what it found, so that a failure says where. Returns 1 when a check fails.
 
@@ -257,20 +257,19 @@ constexpr Slot kSlots[] = {
     {"beside the market hall's east wall", {22.35f, 17.5f, 3.3f}, {22.35f, 13.0f, -1.0f}},
 };
 
-/// Sprints with the body for `seconds` in `direction`, with a jump every `jumpEvery` frames (0: none).
-void Run(Player& body, Vec3 direction, float seconds, int jumpEvery, int state)
+/// Sprints with the body for `seconds` in `direction`.
+void Run(Player& body, Vec3 direction, float seconds, int state)
 {
     Player::Input in;
     in.moveForward = 1.0f;
     in.sprint = true;
     for (int f = 1; static_cast<float>(f) * kDt <= seconds; ++f)
     {
-        in.jumpPressed = jumpEvery > 0 && f % jumpEvery == 0;
         body.Update(in, direction, state, kDt);
     }
 }
 
-/// True when the body, left alone for two seconds, stands, and a run with jumps in one of 16 directions takes it 3 m away.
+/// True when the body, left alone for two seconds, stands, and a run in one of 16 directions takes it 3 m away.
 bool Leaves(Player body, int state)
 {
     for (int f = 0; f < 120; ++f)
@@ -282,7 +281,7 @@ bool Leaves(Player body, int state)
     {
         const float a = static_cast<float>(k) * 6.2831853f / 16.0f;
         Player run = body;
-        Run(run, {std::sin(a), 0.0f, std::cos(a)}, 3.0f, 30, state);
+        Run(run, {std::sin(a), 0.0f, std::cos(a)}, 3.0f, state);
         if (std::hypot(run.SolidFeet().x - at.x, run.SolidFeet().z - at.z) > 3.0f)
         {
             return true;
@@ -314,29 +313,6 @@ void TestSlots(const World& w)
             }
             CHECK(held == 0);
         }
-        // the flight under the edge of the belfry's floor: a sprint to the wall and jumps back up toward the floor, whose slab is thinner than the
-        // space between two of the body's balls
-        int held = 0;
-        for (const int jumpEvery : {15, 20, 25, 35})
-        {
-            for (const float a : {0.3927f, 0.7854f})
-            {
-                body.SetSpawn({-35.5f, 35.05f, 8.5f});
-                body.Respawn();
-                for (int f = 0; f < 20; ++f)
-                {
-                    body.Update({}, {0.0f, 0.0f, 1.0f}, state, kDt);
-                }
-                Run(body, {-1.0f, 0.0f, 0.0f}, 0.101f, 0, state);
-                Run(body, {std::sin(a), 0.0f, std::cos(a)}, 0.834f, jumpEvery, state);
-                held += Leaves(body, state) ? 0 : 1;
-            }
-        }
-        if (held > 0)
-        {
-            std::printf("  state %d: %d of 8 bodies that jumped under the belfry's floor are held there\n", state, held);
-        }
-        CHECK(held == 0);
     }
 }
 

@@ -317,7 +317,7 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(result["the sea watch thread (8.9) has two or more clues in more than one district"], (False, "0 clues"))
 
     def test_the_second_street_is_built(self):
-        """The floors that the plan names are in the world: the crate ladder, the gangway to the mole, the orchard."""
+        """The floors that the plan names are in the world: the fair's crates, the gangway to the mole, the orchard."""
         sh = world.shared(self.t, self.blds)
         a = world.objects(self.t, self.blds, sh, art=town.art_triangles())[0]      # (with the art's walls: what leans on one is not made without it)
 

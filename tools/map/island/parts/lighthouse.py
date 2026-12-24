@@ -126,7 +126,7 @@ def lamp_room(mesh):
     gr = L['gallery_r']
     with mesh.part('stone'):
         ring(mesh, x, y, r_in - 0.02, gr, top - 0.4, top, tone(STONE, 0.9), tone(STONE, 1.0))        # the head of the wall and the gallery: one ring slab from the floor of the lamp room out to the rail (the stair comes up inside it)
-    with mesh.part('iron'):                                                                                  # the rail of the gallery: a thin wall 1.0 m high (a ledge)
+    with mesh.part('iron'):                                                                                  # the rail of the gallery: a thin wall 1.0 m high
         mesh.cyl((x, y), gr - 0.05, gr - 0.05, top, top + 1.0, P['dark'], n=24, k=0.4, cap=False)
     with mesh.part('iron', False):                                                                           # its posts, drawn
         for k in range(24):

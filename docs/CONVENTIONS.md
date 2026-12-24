@@ -43,7 +43,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Item | Rule | Where |
 |---|---|---|
 | Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera follows behind (`[camera]`, `scene/FollowCamera.h`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
-| Feel | walk, stroll, sprint, jump and gravity are set in `[player]`; coyote time and the code defaults are at the top of `Player.h` | `config/default.ini` |
+| Feel | walk, stroll, sprint and gravity are set in `[player]`; the code defaults are at the top of `Player.h` | `config/default.ini` |
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s, so nothing is passed through | `Player::Update` |
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
 | Stairs | a step up to 0.45 m is walked; a stair is stood on as the ramp under its noses | `[player] step_height` |

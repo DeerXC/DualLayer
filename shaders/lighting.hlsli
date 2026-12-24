@@ -297,7 +297,7 @@ float RimTerm(float ndv, float ndl, float ny)
 // (0, 0, 0 when the light is overhead: then it is round). Its shape is an ellipse in the ground plane: `radius` across,
 // (1 + stretch) times that along `away`, its centre moved along `away` so that its near end stays at the feet. Its
 // edge fades over the outer `softness` of it (smoothstep of the elliptical distance), only on what faces up (a wall
-// or a step's riser keeps its light), and it fades over `fade` metres above or below the feet (a jump lifts it away).
+// or a step's riser keeps its light), and it fades over `fade` metres above or below the feet (a fall lifts it away).
 // The caller multiplies the light by 1 minus it, so what is left is the sky's own colour, never black (6.3).
 // 0 when the radius or the strength is 0.
 float ContactShade(float3 offset, float ny, float3 away, float radius, float strength, float softness, float stretch,

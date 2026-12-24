@@ -303,34 +303,11 @@ r_elbow = [[0.120, 92.000], [0.240, 98.000], [0.360, 100.000]]
 l = [[0.07, -0.045, 0.34, 0, 0, -0.8], [0.16, -0.045, 0.34, 0, 12, -50], [0.24, -0.045, 0.34, 0, 40, -105], [0.33, 0.07, 0.1, 0.11, 54, -150], [0.42, 0.07, -0.36, 0.11, 10, -176]]
 r = [[0.07, 0.085, 0.48, 0.15, 0, -10], [0.14, 0.08, 0.75, 0, -6, -58], [0.24, 0.08, 0.75, 0, 0, -112], [0.34, 0.08, 0.75, 0, 58, -160]]
 
-# ---- the air: one leg pushes, the other knee is up; coming down both legs reach for the ground
+# ---- the fall off an edge, and how it ends
 
-[pose.push_l]                       # the left leg straight behind the leap, the right knee driving up
-hip_y = 0.02
-hip_pitch = 12.0
-hip_yaw = -5.0
-sp_pitch = -3.0
-sp_yaw = 7.0
-hd_pitch = -10.0
-l_x = -0.055
-l_z = -0.25
-l_y = 0.0
-l_pitch = 66.0
-r_x = 0.07
-r_z = 0.21
-r_y = 0.1
-r_pitch = 30.0
-l_swing = 30.0
-l_sh_up = 2.0
-r_swing = -15.0
-l_out = 24.0
-r_out = 26.0
-l_elbow = 72.0
-r_elbow = 70.0
-
-[loop.fall]                         # the legs let down one before the other, one arm higher than the other
+[loop.fall_l]                       # the left leg left behind, the right let down before it, one arm higher than the other
 seconds = 0.9
-[loop.fall.keys]
+[loop.fall_l.keys]
 hip_pitch = [[0.0, 14.0], [0.5, 10.0]]
 hip_yaw = [[0.000, -5.000]]
 hip_roll = [[0.0, 3.5], [0.5, 0.5]]
@@ -338,11 +315,11 @@ sp_pitch = [[0.12, 12.0], [0.62, 7.0]]
 sp_yaw = [[0.100, 6.000], [0.600, 3.000]]
 hd_pitch = [[0.2, -12.0], [0.7, -16.0]]
 l_x = [[0.0, -0.080]]
-l_z = [[0.000, -0.240], [0.500, -0.190]]
+l_z = [[0.000, -0.130], [0.500, -0.090]]
 l_y = [[0.1, 0.12], [0.6, 0.07]]
 l_pitch = [[0.1, 64.0], [0.6, 52.0]]
 r_x = [[0.0, 0.085]]
-r_z = [[0.15, 0.40], [0.65, 0.35]]
+r_z = [[0.15, 0.27], [0.65, 0.23]]
 r_y = [[0.25, 0.05], [0.75, 0.00]]
 r_pitch = [[0.25, 4.0], [0.75, -6.0]]
 l_swing = [[0.000, 16.000], [0.500, 9.000]]
@@ -355,188 +332,6 @@ l_wr_down = [[0.2, -6.0], [0.7, 6.0]]
 r_wr_down = [[0.35, -6.0], [0.85, 6.0]]
 l_curl = [[0.0, 26.0]]
 r_curl = [[0.0, 30.0]]
-
-[move.jump_l]
-enter = ["push_l", 0.0]
-leave = ["fall", 0.0]
-seconds = 0.52
-gravity = 0
-[move.jump_l.keys]
-hip_pitch = [[0.12, 12.0], [0.34, 9.0]]
-sp_pitch = [[0.080, -2.000], [0.260, 10.000]]
-hd_pitch = [[0.12, -12.0], [0.34, -12.0]]
-l_swing = [[0.120, 28.000], [0.240, 23.000], [0.340, 18.000], [0.420, 14.000]]
-r_swing = [[0.120, -17.000], [0.240, -18.000], [0.360, -16.000]]
-l_out = [[0.100, 24.000], [0.200, 27.000], [0.360, 34.000]]
-r_out = [[0.100, 26.000], [0.200, 29.000], [0.360, 36.000]]
-l_elbow = [[0.120, 80.000], [0.240, 84.000], [0.360, 80.000]]
-r_elbow = [[0.120, 68.000], [0.280, 62.000]]
-[move.jump_l.feet]
-l = [[0.08, -0.06, -0.46, 0.12, 88, 0.4], [0.17, -0.066, -0.47, 0.25, 98, 0.4], [0.27, -0.071, -0.38, 0.3, 96, 0.4], [0.36, -0.074, -0.36, 0.27, 90, 0.4], [0.44, -0.077, -0.31, 0.18, 76, 0.4]]
-r = [[0.08, 0.07, 0.28, 0.145, 26, -0.4], [0.17, 0.075, 0.31, 0.14, 22, -0.4], [0.27, 0.079, 0.325, 0.12, 15, -0.4], [0.4, 0.083, 0.35, 0.07, 7, -0.4]]
-
-[pose.bent]                         # knees and hips folded over the whole feet, the arms a little behind the back's line, the right further: the end of the squat
-hip_y = -0.144
-hip_pitch = 15.8
-sp_pitch = 14.5
-hd_pitch = -19.2
-l_x = -0.066
-l_z = 0.070
-l_yaw = 0.4
-r_x = 0.074
-r_z = 0.120
-r_yaw = 3.2
-l_swing = -16.4
-r_swing = -25.2
-l_out = 18.0
-r_out = 22.0
-l_elbow = 32.0
-r_elbow = 35.6
-l_sh_up = -2.0
-r_sh_up = -2.0
-sp_yaw = 4.5
-hd_yaw = -3.0
-
-[move.squat]                        # a jump out of a stand: the knees bend for the push (Player squat_seconds)
-enter = ["idle_l", 0.0]
-leave = ["bent", 0.0]
-seconds = 0.08
-
-[move.squat_low]                    # the same out of a landing, whose knees are bent already: she stays down for the push
-enter = ["bent", 0.0]
-leave = ["bent", 0.0]
-seconds = 0.08
-
-[move.jump_up]                      # from the squat: the body one long line, then the right knee comes up half way against the left arm, the shin hanging
-enter = ["bent", 0.0]
-leave = ["fall", 0.0]
-seconds = 0.52
-gravity = 0
-air = 0.10
-[move.jump_up.keys]
-hip_y = [[0.040, -0.004], [0.10, 0.030], [0.30, 0.000]]
-hip_x = [[0.06, 0.000], [0.30, 0.000]]
-hip_roll = [[0.06, 0.0], [0.30, 1.0]]
-hip_yaw = [[0.08, 0.0], [0.34, -6.0]]
-hip_pitch = [[0.04, 3.65], [0.1, -4.15], [0.2, -0.25], [0.32, 6.9]]
-sp_roll = [[0.06, 0.0]]
-sp_pitch = [[0.05, 1.7], [0.12, -2.2], [0.21, 0.4], [0.33, 6.9]]
-sp_yaw = [[0.05, 2], [0.14, 7], [0.34, 4.5]]
-hd_pitch = [[0.05, -8.0], [0.12, 5.0], [0.22, -3.0], [0.34, -10.0]]
-l_swing = [[0.04, -1.8], [0.1, 12.2], [0.16, 17.8], [0.24, 19.2], [0.36, 13.6]]
-r_swing = [[0.05, -22.8], [0.12, -27.6], [0.22, -23.6], [0.36, -19.6]]
-l_out = [[0.1, 18.9], [0.2, 24.4], [0.36, 33.2]]
-r_out = [[0.1, 24.2], [0.2, 29.7], [0.36, 35.2]]
-l_elbow = [[0.08, 59.2], [0.16, 73.2], [0.28, 62]]
-r_elbow = [[0.1, 46.8], [0.22, 50.8], [0.36, 53.2]]
-l_sh_up = [[0.06, -0.8], [0.16, 2.8], [0.34, 0]]
-r_sh_up = [[0.06, -0.8], [0.16, 2.8], [0.34, 0]]
-hd_yaw = [[0.10, -6.0], [0.30, -3.0]]
-[move.jump_up.feet]
-l = [[0.035, -0.066, -0.01, -0.04, 74, 0.4], [0.11, -0.066, -0.1, -0.055, 88, 0.4], [0.24, -0.07, -0.16, 0, 84, 0.4], [0.38, -0.076, -0.18, 0.06, 70, 0.4]]
-r = [[0.035, 0.074, 0.07, -0.025, 70, 0.8], [0.09, 0.075, 0.12, 0, 66, 0.8], [0.2, 0.078, 0.2, 0.055, 52, 0.8], [0.29, 0.08, 0.24, 0.065, 38, 0.8], [0.42, 0.082, 0.29, 0.05, 18, -0.4]]
-
-# ---- coming down: from the top of the arc (data/motion/player.graph) the way down has a clip of its own by the leap;
-# the loop `fall` is only for a longer drop
-
-[pose.glide_l]                      # move.jump_l at the top of the arc
-hip_pitch = 10.0
-hip_yaw = -5.0
-sp_pitch = 10.0
-sp_yaw = 6.0
-hd_pitch = -12.0
-l_x = -0.072
-l_z = -0.37
-l_y = 0.295
-l_pitch = 95.0
-l_yaw = 0.4
-r_x = 0.079
-r_z = 0.32
-r_y = 0.118
-r_pitch = 14.0
-r_yaw = -0.4
-l_swing = 20.0
-r_swing = -17.0
-l_out = 31.0
-r_out = 33.0
-l_elbow = 80.0
-r_elbow = 66.0
-
-[pose.touch_l]                      # the end of the way down: the right heel about to meet the ground far ahead, the left leg open behind
-hip_y = -0.010
-hip_pitch = 8.0
-hip_yaw = -6.0
-hip_roll = 2.0
-sp_pitch = 5.0
-sp_yaw = 10.0
-hd_yaw = -4.0
-hd_pitch = -13.0
-l_x = -0.062
-l_z = -0.5
-l_y = 0.35
-l_pitch = 100.0
-l_yaw = 0.4
-r_x = 0.062
-r_z = 0.41
-r_y = 0.0
-r_pitch = -12.0
-r_yaw = -0.4
-l_swing = 19.0
-r_swing = -20.0
-l_out = 32.0
-r_out = 34.0
-l_elbow = 76.0
-r_elbow = 70.0
-l_sh_up = 2.0
-r_sh_up = 2.0
-
-[move.jump_reach_l]                 # out of a run: the right foot reaches far ahead for the ground and the legs stay open to it
-enter = ["glide_l", 0.0]
-leave = ["touch_l", 0.0]
-seconds = 0.33
-gravity = 0
-[move.jump_reach_l.keys]
-hip_pitch = [[0.05, 10.0], [0.16, 9.5]]
-sp_pitch = [[0.050, 9.500], [0.180, 7.000], [0.270, 5.500]]
-hd_pitch = [[0.16, -13.0]]
-l_out = [[0.050, 31.000], [0.170, 32.000], [0.270, 32.000]]
-r_out = [[0.050, 33.000], [0.170, 34.000], [0.270, 34.000]]
-l_swing = [[0.050, 20.000], [0.170, 20.000], [0.270, 19.000]]
-r_swing = [[0.050, -17.000], [0.170, -19.000], [0.270, -20.000]]
-[move.jump_reach_l.feet]
-l = [[0.05, -0.07, -0.37, 0.31, 95, 0.4], [0.15, -0.066, -0.42, 0.335, 98, 0.4], [0.25, -0.064, -0.48, 0.348, 99, 0.4]]
-r = [[0.05, 0.078, 0.335, 0.112, 12, -0.4], [0.14, 0.072, 0.378, 0.085, 3, -0.4], [0.24, 0.065, 0.41, 0.045, -8, -0.4]]
-
-# ---- landing in the run: the right foot stands from the touch to the push, the knee gives and the body goes over it;
-# the hips sink first, the chest after them, the arms open and drop last; the left knee comes through into its stride
-
-[move.land_run_l]                   # after jump_reach_l
-enter = ["touch_l", 0.0]
-leave = ["run", 0.0]
-seconds = 0.32
-drop = 3.0
-path = "steady"
-speed = 4.4
-[move.land_run_l.keys]
-hip_y = [[0.017, -0.050], [0.045, -0.115], [0.085, -0.165], [0.120, -0.155], [0.165, -0.115], [0.210, -0.085], [0.265, -0.072]]
-hip_x = [[0.080, 0.012], [0.200, 0.005]]
-hip_pitch = [[0.030, 11.000], [0.080, 17.000], [0.140, 19.000], [0.220, 18.000]]
-hip_roll = [[0.080, 2.500], [0.200, 0.000]]
-hip_yaw = [[0.080, -4.000], [0.200, 3.000]]
-sp_pitch = [[0.040, 6.000], [0.085, 11.000], [0.125, 15.000], [0.190, 13.000], [0.250, 11.000]]
-sp_yaw = [[0.080, 8.000], [0.200, -6.000]]
-hd_pitch = [[0.050, -15.000], [0.100, -21.000], [0.150, -21.000], [0.210, -23.000]]
-l_out = [[0.050, 32.000], [0.110, 31.000], [0.180, 27.000], [0.260, 24.000]]
-r_out = [[0.050, 34.000], [0.110, 33.000], [0.180, 29.000], [0.260, 27.000]]
-l_swing = [[0.050, 18.000], [0.110, 13.000], [0.190, 3.000]]
-r_swing = [[0.050, -19.000], [0.110, -11.000], [0.190, 3.000]]
-l_elbow = [[0.100, 68.000], [0.200, 78.000]]
-r_elbow = [[0.100, 72.000], [0.200, 90.000]]
-l_sh_up = [[0.050, 2.000], [0.120, -1.000]]
-r_sh_up = [[0.050, 2.000], [0.120, -1.000]]
-[move.land_run_l.feet]              # seconds, across, ahead, up, pitch, yaw
-l = [[0.065, -0.06, -0.02, 0.27, 92, 0.4], [0.11, -0.06, 0.36, 0.2, 72, 0.4], [0.155, -0.055, 0.75, 0.14, 44, 0.4], [0.21, -0.045, 1.27, 0.1, 10, 0.4], [0.265, -0.036, 1.62, 0.07, -6, 0.4]]
-r = [[0.034, 0.055, 0.41, 0, 0, -0.4], [0.12, 0.055, 0.41, 0, 6, -0.4], [0.205, 0.055, 0.41, 0, 56, -0.4], [0.26, 0.05, 0.5, 0.17, 94, -0.4]]
 
 [pose.down]                         # both legs down together with soft knees, toes first, the arms still up from the fall
 hip_pitch = 9.0
@@ -562,23 +357,6 @@ l_elbow = 48.0
 r_elbow = 50.4
 l_sh_up = 1.6
 r_sh_up = 1.6
-
-[move.jump_down]                    # out of a stand: the raised knee is let down and the legs close
-enter = ["jump_up", 0.28]          # when the game goes over to it (player.graph)
-leave = ["down", 0.0]
-seconds = 0.32
-gravity = 0
-[move.jump_down.keys]
-hip_pitch = [[0.12, 7.0]]
-hd_pitch = [[0.14, -14.0]]
-l_out = [[0.16, 32.75], [0.26, 34.1]]
-r_out = [[0.16, 33], [0.26, 34.35]]
-l_swing = [[0.16, 14]]
-r_swing = [[0.16, -18.5], [0.26, -15]]
-r_elbow = [[0.16, 49.2], [0.26, 50.4]]
-[move.jump_down.feet]
-l = [[0.05, -0.07, -0.18, 0.025, 80, 0.4], [0.14, -0.067, -0.1, 0.035, 68, 0.4], [0.24, -0.063, 0.01, 0.04, 46, -0.2]]
-r = [[0.05, 0.079, 0.28, 0.095, 35, 1.1], [0.14, 0.075, 0.235, 0.065, 32, 2.6], [0.24, 0.07, 0.175, 0.03, 28, 4.4]]
 
 # ---- landing at rest: toes, then heels, the right foot a moment before the left; the hips sink far with the chest over
 # the knees, the arms come down after them; she comes up a little past the stand and sinks into it, arms and head last

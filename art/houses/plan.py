@@ -23,5 +23,5 @@ HOUSES = dict(
             northlow1=dict(front=(-16.199, 40.262), turn=-0.29028, w=7.010, d=7.198, foot=2.405, pad=14.130, eave=19.930, roof='hip', ridge=23.179, over=0.45, along=False, storeys=2, ruin_b=False, chimney=dict(u=0.00, v=3.63, side=0.6, top=23.73)),
             northlow2=dict(front=(-7.420, 38.412), turn=-0.12569, w=6.512, d=4.492, foot=2.056, pad=13.471, eave=20.287, roof='hip', ridge=22.677, over=0.45, along=True, storeys=2, ruin_b=False, chimney=None),
             northlow3=dict(front=(7.326, 37.834), turn=0.02781, w=6.514, d=4.523, foot=1.027, pad=12.784, eave=18.921, roof='hip', ridge=21.214, over=0.45, along=True, storeys=2, ruin_b=False, chimney=dict(u=0.23, v=2.43, side=0.6, top=21.76)),
-            northlow4=dict(front=(21.299, 37.826), turn=-0.10091, w=5.006, d=6.045, foot=3.249, pad=13.964, eave=21.488, roof='gable', ridge=23.801, over=0.45, along=False, storeys=3, ruin_b=False, chimney=None),
+            northlow4=dict(front=(21.299, 37.826), turn=-0.10091, w=5.006, d=6.045, foot=3.235, pad=13.964, eave=21.488, roof='gable', ridge=23.801, over=0.45, along=False, storeys=3, ruin_b=False, chimney=None),
             northlow5=dict(front=(33.900, 25.036), turn=1.96039, w=6.989, d=6.861, foot=13.505, pad=15.912, eave=27.722, roof='mansard', ridge=32.485, over=0.45, along=True, storeys=3, ruin_b=False, chimney=None))

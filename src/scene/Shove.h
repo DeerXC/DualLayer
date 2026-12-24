@@ -1,5 +1,5 @@
 // Shove.h - the hands on a thing to push (docs/DESIGN.md 3.6): E at it, in A, grips the face of its first box nearest the
-// body; then the stick moves it any way on the ground, the body going with it, square to that face; E again, a jump or a
+// body; then the stick moves it any way on the ground, the body going with it, square to that face; E again or a
 // switch of the moment lets go. The grab and drag of the action adventure games: the body keeps its hold and its facing, the
 // thing goes where the stick says, and the way it goes sets how fast: pushed ahead the quickest, sideways or pulled back slower
 // (the body walks sideways or backward, leaning on it less). The thing never turns: its faces stay where its goal wants them.

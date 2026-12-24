@@ -15,15 +15,14 @@ to make the sum below least (spacetime constraints: Witkin and Kass 1988; Liu an
     the spin            the change of the angular momentum about the centre of mass is what the push makes about it from its
                         place under the feet: with no foot down it stays, so arms and back answer the legs
 
-Moves only (a start, a stop, a leap). A gait is style first and is cooked as it is keyed: solved, a run rose and fell twice
+Moves only (a start, a stop, a landing). A gait is style first and is cooked as it is keyed: solved, a run rose and fell twice
 as far and lost the pose it holds in the air.
 
 The feet that stand are not moved. The figure is 15 weights at the middles of its limbs (SEGMENTS). The sum is one of
 squares of what is nearly linear in the controls, so it is solved in a few rounds of linear systems (Gauss-Newton), the
 turns of the weights with the controls measured by small steps.
 
-What the game does to the body counts too: a clip's `path` and `turn` are in the places; in the air the game itself lets
-the body fall, so there `gravity = 0` and the clip's own centre of mass goes on evenly."""
+What the game does to the body counts too: a clip's `path` and `turn` are in the places."""
 import concurrent.futures
 import os
 
@@ -131,8 +130,8 @@ def soles(controls):
 class Frames:
     """What a solve knows of each frame: its controls, where the game has the body, what bears it."""
 
-    def __init__(self, poses, travel, heading, held, gravity, loose=()):
-        self.poses, self.gravity = [dict(p) for p in poses], gravity
+    def __init__(self, poses, travel, heading, held):
+        self.poses = [dict(p) for p in poses]
         self.travel, self.heading = np.asarray(travel, np.float64), np.asarray(heading, np.float64)
         self.held = np.asarray(held, bool)      # not to be moved: the frames before and after a move
         c, s = np.cos(self.heading), np.sin(self.heading)
@@ -140,10 +139,9 @@ class Frames:
         self.turn = np.stack([np.stack([c, z, s], -1), np.stack([z, z + 1, z], -1), np.stack([-s, z, c], -1)], -2)
         self.feet = []
         for k, pose in enumerate(self.poses):
-            ends = [np.array([e[0], 0.0, e[1]]) for pair in (soles(pose) if gravity > 0.0 else ()) for e in pair]
+            ends = [np.array([e[0], 0.0, e[1]]) for pair in soles(pose) for e in pair]
             self.feet.append(np.array([self.turn[k] @ e + [0, 0, self.travel[k]] for e in ends]))
         self.down = np.array([len(f) > 0 for f in self.feet])
-        self.loose = set(loose)                 # frames in which the push is not asked for
 
 
 def names_of(poses):
@@ -188,7 +186,7 @@ def solve(body, fr, rounds=ROUNDS, report=None):
     free[fr.held] = 0.0
     u = np.zeros((n, m))
     step = np.array([STEP[k[2:] in GIVE_LIMB or k[2:] in GIVE_HEEL or (k in GIVE and k not in ("hip_x", "hip_y"))] for k, _ in names])
-    g = np.array([0.0, fr.gravity, 0.0])
+    g = np.array([0.0, GRAVITY, 0.0])
     w = body.mass
     live = np.flatnonzero((free > 0).ravel())
     column = -np.ones(n * m, int)
@@ -211,8 +209,8 @@ def solve(body, fr, rounds=ROUNDS, report=None):
 
     lengths = long_legs(np.array([world(f, keyed[f]) for f in range(n)]))[1]
     pushes = np.array([[np.clip((q.get(p + "pitch", 0.0) - FLAT_UNDER) / 20.0, 0.0, 1.0) * (q[p + "y"] <= DOWN_UNDER)
-                        for p in ("l_", "r_")] for q in fr.poses]) * (fr.gravity > 0.0)
-    span = [k for k in range(1, n - 1) if k not in fr.loose]
+                        for p in ("l_", "r_")] for q in fr.poses])
+    span = list(range(1, n - 1))
     for turn in range(rounds):
         now = keyed + u
         x = np.array([world(f, now[f]) for f in range(n)])

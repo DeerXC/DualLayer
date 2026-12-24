@@ -16,10 +16,10 @@ The numbers are land.KIT and land.ROCKS; the beds' are land.BEDS and the dip is 
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 from shapely import contains_xy
-from shapely.geometry import LineString
+from shapely.geometry import LineString, box
 from shapely.ops import unary_union
 
-from .. import ground as G, land as L, terrain as T
+from .. import ground as G, land as L, spec, terrain as T
 from ..mesh import P
 
 _CACHE = {}
@@ -117,7 +117,7 @@ def kit():
 def rocks(plan, H, room):
     """The rocks on the triangles `plan` (n, 3, 3) of the steep rock: a dict of arrays, one row a rock: `at` its middle, `t`, `u`, `n` its frame (along the
     face, up it, out of it), `size` its length, height and depth along them, `shape` its shape of the kit, `var` its share of chance. `room`: for points, the
-    metres to the nearest way or house in plan.
+    metres to the nearest way, house or cellar in plan.
 
     Points are drawn by chance on the rock; a point takes a rock as long as chance gives (ROCKS sizes), but no longer than the room there allows (`room`
     of ROCKS: a rock stands out of the face by a share of its depth, and keeps off what is built), turned to the face (the ground's normal blurred over
@@ -198,7 +198,8 @@ def island_rock(t, gv, kinds, art):
     plan = np.concatenate([gv[G.drawn_as_rock(kinds, gv) & ~art(gv.mean(axis=1))], faces[~art(faces.mean(axis=1))]])
     if not len(plan):
         return np.zeros((0, 3, 3)), np.zeros((0, 3))
-    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
+    x0, x1, y0, y1 = spec.BELLSTAIR['room']                                   # the cellar under its mound: a rock on the mound came through its roof
+    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']] + [box(x0, y0, x1, y1)])
     off = distance_transform_edt(~(t['lane'] | t['quay'] | t['footprint'] | contains_xy(ways, T.GX, T.GY))) * T.RES
     rk = rocks(plan, t['Hc'], lambda q: at_grid(off, q[:, 0], q[:, 1]))
     tris, of = rock_mesh(rk)

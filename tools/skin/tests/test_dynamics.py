@@ -4,8 +4,7 @@
 
 A run keyed with its pelvis highest as the foot leaves is carried by nothing in the air; solved, the push is near 0 in the
 flight and never a pull in the stand. The feet that stand and the frames that are held are
-where they were keyed, a leg that pushes off is about as long, and no control is far from its keys. In the air of a leap the
-centre of mass goes on evenly though a leg is drawn up.
+where they were keyed, a leg that pushes off is about as long, and no control is far from its keys.
 """
 import pathlib
 import sys
@@ -31,7 +30,7 @@ RUN = {"seconds": 0.5, "speed": 3.6, "duty": 0.32, "contact": 0.26, "lift": 0.1,
 def push(body, fr, poses):
     """The acceleration of the centre of mass and gravity, every frame but the first and the last."""
     c = np.array([body.mass @ (body.weights(p) @ fr.turn[f].T + [0, 0, fr.travel[f]]) for f, p in enumerate(poses)])
-    return (c[2:] - 2 * c[1:-1] + c[:-2]) * dynamics.FPS ** 2 + [0, fr.gravity, 0]
+    return (c[2:] - 2 * c[1:-1] + c[:-2]) * dynamics.FPS ** 2 + [0, dynamics.GRAVITY, 0]
 
 
 class Weight(unittest.TestCase):
@@ -43,7 +42,7 @@ class Weight(unittest.TestCase):
         held = np.zeros(n, bool)
         held[:2] = held[-2:] = True
         cls.frames = dynamics.Frames([gait.controls(k / dynamics.FPS / gait.seconds) for k in range(n)],
-                                     np.arange(n) * gait.speed / dynamics.FPS, np.zeros(n), held, dynamics.GRAVITY)
+                                     np.arange(n) * gait.speed / dynamics.FPS, np.zeros(n), held)
         cls.solved = dynamics.solve(cls.body, cls.frames)
 
     def test_nothing_carries_it_in_the_air(self):
@@ -63,22 +62,6 @@ class Weight(unittest.TestCase):
                         self.assertEqual(old.get(p + k, 0.0), new.get(p + k, 0.0))
             self.assertLess(abs(old["hip_y"] - new["hip_y"]), 0.07)
             self.assertLess(abs(old["hip_pitch"] - new["hip_pitch"]), 8.0)
-
-    def test_a_leg_drawn_up_leaves_the_flight_even(self):
-        n = 24
-        up = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(n) / (n - 1))
-        poses = [{"hip_y": 0.0, "l_y": 0.2, "r_y": 0.2 + 0.3 * u, "l_z": 0.0, "r_z": 0.25 * u, "l_x": -0.06, "r_x": 0.06} for u in up]
-        held = np.zeros(n, bool)
-        held[:2] = held[-2:] = True
-        fr = dynamics.Frames(poses, np.zeros(n), np.zeros(n), held, 0.0)
-        out = dynamics.solve(self.body, fr)
-        self.assertEqual(out[0], poses[0])
-        self.assertEqual(out[-1], poses[-1])
-
-        def shaken(q):
-            com = np.array([self.body.mass @ self.body.weights(p) for p in q])
-            return np.abs(np.diff(com, 2, axis=0)).sum()
-        self.assertLess(shaken(out), 0.6 * shaken(poses))
 
 
 if __name__ == "__main__":
