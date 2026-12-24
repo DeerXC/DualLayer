@@ -36,6 +36,10 @@ class Cast
     /// Whether `name` is drawn as a model.
     bool Has(const std::string& name) const;
 
+    /// Who stands between the camera at `eye` and Nagi's head at `her` is drawn in part; `follows` false: the camera is not behind her,
+    /// everybody is whole. Call it after Place.
+    void ClearView(Models& models, const Vec3& eye, const Vec3& her, bool follows, float dt);
+
     /// Where the feet of `p` are drawn: the place of the list, moved on by the steps a keyed scene has taken since. Call it after Place.
     Vec3 FeetOf(const cast::Placed& p);
 
@@ -68,6 +72,7 @@ class Cast
         float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
         std::string scene;         ///< cast::Placed::scene of the last pose
         float sceneSeconds = 0.0f; ///< UNITS: seconds since it began
+        float seen = 1.0f;         ///< of the pixels, eased (cast::SeenShare)
         Vec3 root{};               ///< the feet, moved on by the steps the scene has taken
         std::vector<Affine> skin;
         SpringBones springs;

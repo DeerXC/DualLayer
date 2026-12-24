@@ -2,7 +2,7 @@
 // skinned vertex, the MToon light of a figure (docs/DESIGN.md 6.7) and the outline the game draws round it. Included
 // by models.hlsl after the materials: it reads cbuffer Material (BaseColour, faceSphere), the frame, the shadow, the
 // lamps and the fog as every model does. The formulas are in character.hlsli (tested as C++ by tests/test_mtoon.cpp).
-// Slots:  b5 Joints (VS) with the run of cloth, t15 the cloth's places and normals (VS), b7 Toon (VS and PS: one material's MToon values, render/CharacterLook.h ToonConstants),
+// Slots:  b5 Joints (VS, and PS for the share seen) with the run of cloth, t15 the cloth's places and normals (VS), b7 Toon (VS and PS: one material's MToon values, render/CharacterLook.h ToonConstants),
 //         t8 .. t12 its textures (t12 in the VS too) and t14 the mask (the tights' on the body, the drawn shade on the face), sampled with the colours' sampler s3. A
 //         missing texture is a white texel; the constants then say "none" (a matcap colour of 0, a normal scale of 0,
 //         no tights).
@@ -22,8 +22,17 @@ cbuffer Joints : register(b5)
 {
     row_major float3x4 jointPalette[256];
     uint4 clothRun;
-    float4 clothSpan; // x, y: the rest heights of the cloth's hem and top
+    float4 clothSpan; // x, y: the rest heights of the cloth's hem and top; z: the share of the figure's pixels that is drawn
 };
+
+// The pixels of a figure that stands between the camera and the traveller are left out in a pattern (Models::SetSkinnedSeen): each
+// place of a square of 4 x 4 has its own threshold (Bayer's order, which spreads the holes evenly). No blending, so nothing is sorted.
+static const float kSeenOrder[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+void LeaveHoles(float2 pixel)
+{
+    const uint2 at = uint2(pixel) & 3;
+    clip(clothSpan.z - (kSeenOrder[at.y * 4 + at.x] + 0.5) / 16.0);
+}
 
 cbuffer Toon : register(b7)
 {
@@ -414,6 +423,7 @@ float CharacterAlpha(float alpha, float covered, float faint)
 
 float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
 {
+    LeaveHoles(input.position.xy);
     const float4 base = BaseColour(input.colourUv);
     const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float3 n = CharacterNormal(input, front);
@@ -489,6 +499,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
 // the moment (a dark line in the sun, a darker one at night); a cutout material cuts its line where it cuts itself.
 float4 PSOutline(CharacterOut input) : SV_Target
 {
+    LeaveHoles(input.position.xy);
     const float4 base = BaseColour(input.colourUv);
     const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float3 n = normalize(input.worldNormal);

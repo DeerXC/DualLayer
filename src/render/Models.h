@@ -356,6 +356,8 @@ class Models
     /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
     /// the weights changed: each call uploads the whole list.
     void SetSkinnedMoves(int index, const std::vector<float>& moves);
+    /// The share (0 .. 1) of the pixels of skinned model `index` that is drawn, the holes in an even pattern; its shadow stays whole.
+    void SetSkinnedSeen(int index, float share);
     /// The heights the cloth of skinned model `index` hangs between, from its points `rest` (xyz) at rest: the body there gives way to it in depth
     /// (shaders/character_pass.hlsli VSSkinned).
     void SetSkinnedClothSpan(int index, const std::vector<float>& rest);
@@ -742,6 +744,7 @@ class Models
         float clothSpan[2] = {0.0f, 0.0f}; ///< metres at rest: the hem and the top of the cloth
         std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
         bool clothChanged = false;
+        float seen = 1.0f; ///< SetSkinnedSeen
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned states = scene::kAllStates;

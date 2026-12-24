@@ -253,6 +253,14 @@ void Models::SetSkinnedMoves(int index, const std::vector<float>& moves)
     model.movesChanged = true;
 }
 
+void Models::SetSkinnedSeen(int index, float share)
+{
+    if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
+    {
+        m_skinnedModels[static_cast<std::size_t>(index)].seen = std::clamp(share, 0.0f, 1.0f);
+    }
+}
+
 void Models::SetSkinnedClothSpan(int index, const std::vector<float>& rest)
 {
     if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()) || rest.empty())
@@ -419,7 +427,7 @@ bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model)
     float* span = reinterpret_cast<float*>(run + 4);
     span[0] = model.clothSpan[0];
     span[1] = model.clothSpan[1];
-    span[2] = 0.0f;
+    span[2] = model.seen;
     span[3] = 0.0f;
     context->Unmap(m_jointBuffer.Get(), 0);
     return true;
@@ -506,6 +514,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     context->VSSetShader(m_shaders.skinnedVS.Get(), nullptr, 0);
     ID3D11Buffer* jointBuffer = m_jointBuffer.Get();
     context->VSSetConstantBuffers(5, 1, &jointBuffer);
+    context->PSSetConstantBuffers(5, 1, &jointBuffer);
     ID3D11Buffer* materialBuffer = m_materialBuffer.Get();
     context->PSSetConstantBuffers(4, 1, &materialBuffer);
     ID3D11SamplerState* sampler = m_colourSampler.Get();

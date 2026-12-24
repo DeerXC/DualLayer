@@ -136,6 +136,21 @@ void Cast::Say(const std::string& name, talk::Face face)
     }
 }
 
+void Cast::ClearView(Models& models, const Vec3& eye, const Vec3& her, bool follows, float dt)
+{
+    constexpr float kEase = 12.0f; // UNITS: 1 / seconds: gone or back in about a quarter of a second. TUNE: 8 .. 20
+    for (Actor& actor : m_actors)
+    {
+        for (std::size_t i = 0; i < kWorldSeats; ++i)
+        {
+            Seat& s = actor.seats[i];
+            const float wanted = follows && s.taken ? cast::SeenShare(eye, her, s.root) : 1.0f;
+            s.seen += (wanted - s.seen) * (1.0f - std::exp(-kEase * dt));
+            models.SetSkinnedSeen(s.index, s.seen);
+        }
+    }
+}
+
 Vec3 Cast::FeetOf(const cast::Placed& p)
 {
     if (const Actor* actor = Find(p.name); actor != nullptr)

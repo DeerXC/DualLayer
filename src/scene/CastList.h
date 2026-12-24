@@ -101,6 +101,30 @@ inline float PhaseOf(const std::string& name)
     return static_cast<float>(h % 997u) / 997.0f;
 }
 
+/// How much of a person who stands at `feet` is drawn while the camera at `eye` follows Nagi, whose head is at `her`: kGhost for one
+/// in the way, whose body the line between the two goes through or who has the camera in it, else 1.
+/// WHY not the camera pulled in as before a wall: it would jump at everybody she walks past.
+inline constexpr float kGhost = 0.2f;
+inline float SeenShare(const Vec3& eye, const Vec3& her, const Vec3& feet)
+{
+    constexpr float kBody = 0.38f;   // UNITS: metres round the middle: shoulders and sleeves
+    constexpr float kTall = 1.85f;   // UNITS: metres
+    constexpr float kBeside = 0.45f; // UNITS: metres: who is this near to her stands with her and hides little
+    const float x = her.x - eye.x;
+    const float z = her.z - eye.z;
+    const float length = std::hypot(x, z);
+    if (length < 0.01f)
+    {
+        return 1.0f;
+    }
+    // the place on the line nearest to the person, seen from above, in metres from the eye
+    const float along = std::clamp(((feet.x - eye.x) * x + (feet.z - eye.z) * z) / length, 0.0f, length);
+    const float across = std::hypot(eye.x + x * along / length - feet.x, eye.z + z * along / length - feet.z);
+    const float height = eye.y + (her.y - eye.y) * along / length;
+    const bool between = along < length - kBeside && across < kBody && height > feet.y && height < feet.y + kTall;
+    return between ? kGhost : 1.0f;
+}
+
 /// Where a scene stands `seconds` after its start: the move that leads in, of `moveSeconds`, then the loop, of `loopSeconds`.
 struct SceneAt
 {

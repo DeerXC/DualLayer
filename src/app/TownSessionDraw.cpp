@@ -167,6 +167,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         }
     }
     m_gpu.cast.Place(m_gpu.models, people, herEyes, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
+    m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), herEyes, frame.orbit && !m_talk.Running() && !m_shot.Active(), frame.dt);
     drawn = AddPlaceholders(people, table, drawn);
     std::vector<Models::Feet> feetOfAll;
     for (const cast::Placed& p : people)
