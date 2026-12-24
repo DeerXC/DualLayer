@@ -156,8 +156,7 @@ class ScenePlay
     }
 
     /// Where the save is, read now when there is one. False, with `error`, when there is one that cannot be read: the
-    /// Day is then a new one, and the unreadable file is kept beside the save as `path` + ".bad", as the next return
-    /// writes a new save over `path`.
+    /// Day is then a new one, and the unreadable file is kept (KeepAside).
     bool OpenSave(const std::filesystem::path& path, std::string& error)
     {
         m_path = path;
@@ -171,17 +170,24 @@ class ScenePlay
             m_returned = true;
             return true;
         }
-        std::filesystem::path aside = path;
-        aside += ".bad";
-        std::filesystem::copy_file(path, aside, std::filesystem::copy_options::overwrite_existing, failed);
+        KeepAside(path, error);
         return false;
     }
 
-    /// The save goes to `path` from now on and what is there is not read: a new game, whose first return writes over an old
-    /// save; empty: nothing is written (a chapter, which OpenSave has read from its own file).
-    void SaveTo(const std::filesystem::path& path)
+    /// The save goes to `path` from now on: a new game, whose first return writes over an old save; empty: nothing is written (a
+    /// chapter, which OpenSave has read from its own file). An old save that can be read is given up by the choice of a new
+    /// game; one that cannot is kept (KeepAside), because the menu offered nothing else. False, with `error`, for that one.
+    bool SaveTo(const std::filesystem::path& path, std::string& error)
     {
         m_path = path;
+        std::error_code failed;
+        day::Day old;
+        if (path.empty() || !std::filesystem::exists(path, failed) || old.LoadFile(path, error))
+        {
+            return true;
+        }
+        KeepAside(path, error);
+        return false;
     }
 
     Output Update(Input in)
@@ -223,7 +229,7 @@ class ScenePlay
         out.at = m_left;
         if (!WriteSave())
         {
-            out.error = "the save could not be written";
+            out.error += out.error.empty() ? "the save could not be written" : "; the save could not be written";
         }
         return out;
     }
@@ -246,6 +252,16 @@ class ScenePlay
     }
 
   private:
+    /// An unreadable save is copied to `path` + ".bad", as the next return writes a new save over `path`; `error` says so.
+    static void KeepAside(const std::filesystem::path& path, std::string& error)
+    {
+        std::filesystem::path aside = path;
+        aside += ".bad";
+        std::error_code failed;
+        std::filesystem::copy_file(path, aside, std::filesystem::copy_options::overwrite_existing, failed);
+        error += failed ? "; it could not be kept as .bad" : "; it is kept as .bad";
+    }
+
     /// Back to the night: a line in her hands is let go, and the table of the day says what the storm made of the rest.
     void Settle(std::string& error)
     {

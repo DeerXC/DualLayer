@@ -59,15 +59,18 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
         {
             DL_LOG_ERROR("Main", "%s: %s", chapter, error.c_str());
         }
-        m_scene.SaveTo({}); // a look at a chapter leaves the player's save alone
+        m_scene.SaveTo({}, error); // a look at a chapter leaves the player's save alone
     }
     else if (start != GameStart::Continue)
     {
-        m_scene.SaveTo(save);
+        if (!m_scene.SaveTo(save, error))
+        {
+            DL_LOG_WARN("Main", "the old save is not read, a new game starts: %s", error.c_str());
+        }
     }
     else if (!m_scene.OpenSave(save, error))
     {
-        DL_LOG_WARN("Main", "the save is not read, a new game starts and the old file is kept as .bad: %s", error.c_str());
+        DL_LOG_WARN("Main", "the save is not read, a new game starts: %s", error.c_str());
     }
     m_book.Settle(m_scene.Progress()); // what the save holds is not new
     const bool saved = m_scene.Returned();
@@ -95,6 +98,11 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
         {
             StartGallery();
         }
+    }
+    if (m_sound.Running())
+    {
+        m_soundMoment = HeardMoment(); // the title showed the festival: its end is no return from a photo
+        m_sound.JumpToMoment(m_soundMoment);
     }
     if (m_play.empty() && GetForegroundWindow() == m_window.Handle())
     {

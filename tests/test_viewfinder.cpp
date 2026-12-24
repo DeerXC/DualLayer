@@ -353,6 +353,9 @@ void TestSave()
         ScenePlay play;
         CHECK(!play.OpenSave(path, error) && !error.empty() && !play.Progress().Entered("N1"));
         CHECK(std::filesystem::exists(folder / "deep" / "save.txt.bad"));
+        std::filesystem::remove(folder / "deep" / "save.txt.bad");
+        ScenePlay fresh; // a new game chosen over it keeps it too
+        CHECK(!fresh.SaveTo(path, error) && std::filesystem::exists(folder / "deep" / "save.txt.bad"));
     }
     {
         ScenePlay play; // left inside a photo: before the first return nothing is saved, after it what was done there is
@@ -367,7 +370,7 @@ void TestSave()
     }
     {
         ScenePlay fresh; // a new game beside an old save: the save is not read, and stays until the first return
-        fresh.SaveTo(path);
+        CHECK(fresh.SaveTo(path, error));
         CHECK(!fresh.Progress().Knows("radio_noise") && fresh.Leave() && std::filesystem::exists(path));
         dl::day::Day old;
         CHECK(old.LoadFile(path, error) && old.Knows("radio_noise"));
@@ -375,7 +378,7 @@ void TestSave()
         CHECK(old.LoadFile(path, error) && !old.Knows("radio_noise"));
         ScenePlay chapter; // a chapter: read from its file, written nowhere
         CHECK(chapter.OpenSave(path, error) && chapter.Returned());
-        chapter.SaveTo({});
+        CHECK(chapter.SaveTo({}, error));
         chapter.Progress().Learn("aerial_bent");
         CHECK(chapter.Leave() && old.LoadFile(path, error) && !old.Knows("aerial_bent"));
     }
