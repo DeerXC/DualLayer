@@ -493,6 +493,8 @@ else
     if ([regex]::Matches($threadLog, "walked there in").Count -ne $ways.Count) { $missing += "a walk to its end" }
     if ([regex]::Matches($threadLog, "the aerial stands: the night is shown").Count -ne 1) { $missing += "the view of the mended aerial, once" }
     if ($threadLog -notmatch "log paper clear: read") { $missing += "the clear log paper" }
+    # the photos (DESIGN 12.1): drawn at the start, and again in the night after the line was tied elsewhere at noon
+    if ([regex]::Matches($threadLog, "the photos show the world as it is").Count -lt 2) { $missing += "the photos drawn again" }
     $threadErrs = [regex]::Matches($threadLog, "\[ERROR\]").Count
     $ok = ($missing.Count -eq 0) -and ($threadErrs -eq 0) -and ($proc.ExitCode -eq 0)
     $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }

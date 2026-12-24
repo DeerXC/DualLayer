@@ -317,7 +317,7 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
 // faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
 void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter)
 {
-    if (m_skinnedModels.empty() || !m_skinnedVertexShader || !m_skinnedLayout)
+    if (m_skinnedModels.empty() || !m_skinnedVertexShader || !m_skinnedLayout || m_inPhoto)
     {
         return;
     }

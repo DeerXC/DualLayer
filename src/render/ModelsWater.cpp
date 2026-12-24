@@ -36,14 +36,9 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
         copy->GetDesc(&desc);
         return desc.Width == pictureDesc.Width && desc.Height == pictureDesc.Height;
     };
-    if (!sameSize(m_reflectColour.Get()) || !sameSize(m_reflectDepth.Get()))
+    if (!sameSize(m_reflect.colour.Get()) || !sameSize(m_reflect.depth.Get()))
     {
-        m_reflectColour.Reset();
-        m_reflectColourTarget.Reset();
-        m_reflectColourView.Reset();
-        m_reflectDepth.Reset();
-        m_reflectDepthTarget.Reset();
-        m_reflectDepthView.Reset();
+        m_reflect = ReflectCopies{};
         D3D11_TEXTURE2D_DESC desc{};
         desc.Width = pictureDesc.Width;
         desc.Height = pictureDesc.Height;
@@ -53,14 +48,14 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
         desc.SampleDesc.Count = 1;
         desc.Usage = D3D11_USAGE_DEFAULT;
         desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET; // copied into at 1 sample, resolved into at more
-        HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflectColour);
+        HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflect.colour);
         if (SUCCEEDED(hr))
         {
-            hr = m_device->CreateRenderTargetView(m_reflectColour.Get(), nullptr, &m_reflectColourTarget);
+            hr = m_device->CreateRenderTargetView(m_reflect.colour.Get(), nullptr, &m_reflect.colourTarget);
         }
         if (SUCCEEDED(hr))
         {
-            hr = m_device->CreateShaderResourceView(m_reflectColour.Get(), nullptr, &m_reflectColourView);
+            hr = m_device->CreateShaderResourceView(m_reflect.colour.Get(), nullptr, &m_reflect.colourView);
         }
         // the depth: typeless, so that at one sample the picture's depth (R32_TYPELESS) can be copied into it, and
         // drawn into as R32_FLOAT by ResolveDepth at more
@@ -68,14 +63,14 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
         {
             desc.Format = DXGI_FORMAT_R32_TYPELESS;
             desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-            hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflectDepth);
+            hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflect.depth);
         }
         if (SUCCEEDED(hr))
         {
             D3D11_RENDER_TARGET_VIEW_DESC write{};
             write.Format = DXGI_FORMAT_R32_FLOAT;
             write.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-            hr = m_device->CreateRenderTargetView(m_reflectDepth.Get(), &write, &m_reflectDepthTarget);
+            hr = m_device->CreateRenderTargetView(m_reflect.depth.Get(), &write, &m_reflect.depthTarget);
         }
         if (SUCCEEDED(hr))
         {
@@ -83,7 +78,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
             read.Format = DXGI_FORMAT_R32_FLOAT;
             read.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
             read.Texture2D.MipLevels = 1;
-            hr = m_device->CreateShaderResourceView(m_reflectDepth.Get(), &read, &m_reflectDepthView);
+            hr = m_device->CreateShaderResourceView(m_reflect.depth.Get(), &read, &m_reflect.depthView);
         }
         if (FAILED(hr))
         {
@@ -95,25 +90,20 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
                              "sky only, no halos",
                              pictureDesc.Width, pictureDesc.Height, static_cast<unsigned>(hr));
             }
-            m_reflectColour.Reset();
-            m_reflectColourTarget.Reset();
-            m_reflectColourView.Reset();
-            m_reflectDepth.Reset();
-            m_reflectDepthTarget.Reset();
-            m_reflectDepthView.Reset();
+            m_reflect = ReflectCopies{};
             return false;
         }
-        SetDebugName(m_reflectColour.Get(), "Models.Reflect.Colour");
-        SetDebugName(m_reflectDepth.Get(), "Models.Reflect.Depth");
+        SetDebugName(m_reflect.colour.Get(), "Models.Reflect.Colour");
+        SetDebugName(m_reflect.depth.Get(), "Models.Reflect.Depth");
     }
     if (m_samples == 1)
     {
-        context->CopyResource(m_reflectColour.Get(), target.color.Get());
-        context->CopyResource(m_reflectDepth.Get(), target.depth.Get());
+        context->CopyResource(m_reflect.colour.Get(), target.color.Get());
+        context->CopyResource(m_reflect.depth.Get(), target.depth.Get());
     }
     else
     {
-        ResolveColour(context, target, m_reflectColourTarget.Get());
+        ResolveColour(context, target, m_reflect.colourTarget.Get());
         ResolveDepth(context, target);
     }
     return true;
@@ -123,7 +113,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
 // picture is unbound while its depth is read, then bound again with the scene's pipeline.
 void Models::ResolveDepth(ID3D11DeviceContext* context, const LayerTarget& target)
 {
-    ID3D11RenderTargetView* copy = m_reflectDepthTarget.Get();
+    ID3D11RenderTargetView* copy = m_reflect.depthTarget.Get();
     context->OMSetRenderTargets(1, &copy, nullptr);
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
     ID3D11ShaderResourceView* depth = target.depthShaderView.Get();
@@ -147,12 +137,12 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
 // test: the shader reads the depth itself and leaves out every pixel that is no level ground.
 void Models::DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& scenery)
 {
-    if (!(LightingOf(scenery).rain > 0.0f) || !(m_rain.wet > 0.0f) || !m_reflectColourView)
+    if (!(LightingOf(scenery).rain > 0.0f) || !(m_rain.wet > 0.0f) || !m_reflect.colourView)
     {
         return;
     }
     const GpuScope waterTime(m_timer, context, GpuTimer::kWater);
-    ID3D11ShaderResourceView* views[2] = {m_reflectColourView.Get(), m_reflectDepthView.Get()};
+    ID3D11ShaderResourceView* views[2] = {m_reflect.colourView.Get(), m_reflect.depthView.Get()};
     context->PSSetShaderResources(3, 2, views);
     ID3D11SamplerState* sampler = m_sampler.Get();
     context->PSSetSamplers(1, 1, &sampler);
@@ -174,10 +164,10 @@ void Models::DrawWater(ID3D11DeviceContext* context)
     {
         m_timer->Begin(context, GpuTimer::kWater);
     }
-    if (m_reflectColourView)
+    if (m_reflect.colourView)
     {
         // what the water reflects: the picture as it was before the water (CopyForReflection), at t3 and t4, s1
-        ID3D11ShaderResourceView* views[2] = {m_reflectColourView.Get(), m_reflectDepthView.Get()};
+        ID3D11ShaderResourceView* views[2] = {m_reflect.colourView.Get(), m_reflect.depthView.Get()};
         context->PSSetShaderResources(3, 2, views);
     }
     // the copies and the map of the shore (t18) are read with the linear, clamped sampler of the ripple (s1)

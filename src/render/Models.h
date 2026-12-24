@@ -253,6 +253,13 @@ class Models
         }
     }
 
+    /// A picture for a photo (docs/DESIGN.md 12.1): `scenery` seen from `eye`, its objects `objects` (read in this call only),
+    /// `size` pixels a side, not graded; the traveller, her torch and her shadow are not in it, whoever stands on the screen now.
+    /// Call it before Draw. The result is valid until the next call; nullptr (logged) when it could not be made.
+    ID3D11ShaderResourceView* DrawPhoto(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
+                                        const DirectX::XMFLOAT3& eye, const scene::Scenery& scenery, const scene::SceneObject* objects,
+                                        int count, UINT size);
+
     /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner: the base
     /// batch, what is in all four prop states, that every picture draws, sorted into squares of `cellSize` metres (0:
     /// one square, nothing culled) and put on the GPU. Nothing of it is kept on the CPU but its squares: call it after
@@ -433,12 +440,12 @@ class Models
     /// bloom of DrawBloom when `bloom`.
     void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport,
                    bool bloom);
-    /// The picture `target` as it is now, one sample a pixel, into m_reflectColour and m_reflectDepth: the colour
+    /// The picture `target` as it is now, one sample a pixel, into m_reflect.colour and m_reflect.depth: the colour
     /// resolved, the depth the nearest of each pixel's samples (ResolveDepth). The water reflects them, the halos read the
     /// depth. After everything opaque and before the water; it leaves `target` bound.
     /// False (the copies are released: the water keeps its sky, no halos) when they cannot be made.
     bool CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& target);
-    /// The nearest sample of each pixel of `target`'s depth into m_reflectDepth (shaders/post.hlsl PSNearestDepth).
+    /// The nearest sample of each pixel of `target`'s depth into m_reflect.depth (shaders/post.hlsl PSNearestDepth).
     void ResolveDepth(ID3D11DeviceContext* context, const LayerTarget& target);
     /// Unbinds the copies of CopyForReflection from the water's slots.
     void UnbindReflection(ID3D11DeviceContext* context);
@@ -689,12 +696,16 @@ class Models
     // ---- the samples of a pixel (SetSamples)
     UINT m_samples = 1;
     // ---- the copies of the picture and its depth, one sample a pixel (CopyForReflection): the water, the halos
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectColour;
-    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_reflectColourTarget; // written by ResolveColour at more than 1 sample
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectColourView;
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectDepth; // R32_FLOAT: written by ResolveDepth, or a copy at 1 sample
-    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_reflectDepthTarget;
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectDepthView;
+    struct ReflectCopies
+    {
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> colour;
+        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> colourTarget; ///< written by ResolveColour at more than 1 sample
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> colourView;
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> depth; ///< R32_FLOAT: written by ResolveDepth, or a copy at 1 sample
+        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> depthTarget;
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthView;
+    };
+    ReflectCopies m_reflect;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_nearestDepthShader; // post.hlsl PSNearestDepth
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_wetGroundShader;    // models.hlsl PSWetGround
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_resolveColourShader; // post.hlsl PSResolveColour
@@ -740,6 +751,11 @@ class Models
     std::array<LayerTarget, 2> m_targets; // [0] = the scenery on the screen, [1] = the one behind the ripple
     // ---- the picture of the frame before the grade and the pass that grades it (render/ModelsPost.cpp)
     LayerTarget m_picture;
+    // ---- the picture of a photo and its own copies for the water (DrawPhoto): of the photo's size, so the frame's stay as they are
+    LayerTarget m_photoPicture;
+    UINT m_photoSize = 0;
+    ReflectCopies m_photoReflect;
+    bool m_inPhoto = false; // a photo is being drawn: without the traveller and what she carries
     UINT m_pictureWidth = 0;
     UINT m_pictureHeight = 0;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_gradePixelShader;

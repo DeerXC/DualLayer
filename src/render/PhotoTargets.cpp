@@ -1,4 +1,4 @@
-// PhotoTargets.cpp - the live photos' pictures and their grade (render/PhotoTargets.h; docs/DESIGN.md 12.1).
+// PhotoTargets.cpp - the live photos and their grade (render/PhotoTargets.h; docs/DESIGN.md 12.1).
 #include "render/PhotoTargets.h"
 
 #include "core/Log.h"
@@ -18,11 +18,6 @@ namespace dl
 namespace
 {
 
-// KEEP IN SYNC: kPictureFormat of src/render/ModelsInternal.h (the scene's shaders write this float picture; that
-// header is for the files of Models only)
-constexpr DXGI_FORMAT kPhotoPictureFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
-// the depth of the screen and of the ripple's layers (docs/CONVENTIONS.md): typeless, so it can also be read as R32
-constexpr DXGI_FORMAT kDepthTexture = DXGI_FORMAT_R32_TYPELESS;
 // a photo as it is shown: eight bits, sRGB (the grade writes linear light through the sRGB view)
 constexpr DXGI_FORMAT kPhotoFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
@@ -40,16 +35,6 @@ D3D11_TEXTURE2D_DESC Square(DXGI_FORMAT format, UINT bind)
     return d;
 }
 
-/// A shader view of a typeless depth texture, read as R32_FLOAT.
-HRESULT DepthReadView(ID3D11Device* device, ID3D11Texture2D* texture, ComPtr<ID3D11ShaderResourceView>& out)
-{
-    D3D11_SHADER_RESOURCE_VIEW_DESC read{};
-    read.Format = DXGI_FORMAT_R32_FLOAT;
-    read.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-    read.Texture2D.MipLevels = 1;
-    return device->CreateShaderResourceView(texture, &read, &out);
-}
-
 } // namespace
 
 bool PhotoTargets::Create(ID3D11Device* device, int count)
@@ -61,62 +46,12 @@ bool PhotoTargets::Create(ID3D11Device* device, int count)
         Release();
         return false;
     };
-    const UINT drawnBind = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-    const D3D11_TEXTURE2D_DESC drawn = Square(kPhotoPictureFormat, drawnBind);
-    const D3D11_TEXTURE2D_DESC depth = Square(kDepthTexture, D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE);
-    const D3D11_TEXTURE2D_DESC copy = Square(kPhotoPictureFormat, D3D11_BIND_SHADER_RESOURCE);
-    const D3D11_TEXTURE2D_DESC depthCopy = Square(kDepthTexture, D3D11_BIND_SHADER_RESOURCE);
     // a kept photo has its whole chain of mips (10, to 1 x 1), made after each grade: shown small in the hand or the
     // album, it is read from the level of its size, where one level would shimmer as it moves
-    D3D11_TEXTURE2D_DESC kept = Square(kPhotoFormat, drawnBind);
+    D3D11_TEXTURE2D_DESC kept = Square(kPhotoFormat, D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE);
     kept.MipLevels = 0;
     kept.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
-    HRESULT hr = device->CreateTexture2D(&drawn, nullptr, &m_picture);
-    if (SUCCEEDED(hr))
-    {
-        hr = device->CreateRenderTargetView(m_picture.Get(), nullptr, &m_pictureView);
-    }
-    if (SUCCEEDED(hr))
-    {
-        hr = device->CreateShaderResourceView(m_picture.Get(), nullptr, &m_pictureShaderView);
-    }
-    if (FAILED(hr))
-    {
-        return fail("the photo's picture", hr);
-    }
-    hr = device->CreateTexture2D(&depth, nullptr, &m_depth);
-    if (SUCCEEDED(hr))
-    {
-        D3D11_DEPTH_STENCIL_VIEW_DESC write{};
-        write.Format = DXGI_FORMAT_D32_FLOAT;
-        write.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-        hr = device->CreateDepthStencilView(m_depth.Get(), &write, &m_depthView);
-    }
-    if (SUCCEEDED(hr))
-    {
-        hr = DepthReadView(device, m_depth.Get(), m_depthShaderView);
-    }
-    if (FAILED(hr))
-    {
-        return fail("the photo's depth", hr);
-    }
-    hr = device->CreateTexture2D(&copy, nullptr, &m_reflectColour);
-    if (SUCCEEDED(hr))
-    {
-        hr = device->CreateShaderResourceView(m_reflectColour.Get(), nullptr, &m_reflectColourView);
-    }
-    if (SUCCEEDED(hr))
-    {
-        hr = device->CreateTexture2D(&depthCopy, nullptr, &m_reflectDepth);
-    }
-    if (SUCCEEDED(hr))
-    {
-        hr = DepthReadView(device, m_reflectDepth.Get(), m_reflectDepthView);
-    }
-    if (FAILED(hr))
-    {
-        return fail("the photo's copies for the water", hr);
-    }
+    HRESULT hr = S_OK;
     m_photos.resize(static_cast<std::size_t>(std::max(count, 0)));
     for (Kept& p : m_photos)
     {
@@ -172,10 +107,6 @@ bool PhotoTargets::Create(ID3D11Device* device, int count)
         return fail("the photo's shaders", hr);
     }
     m_gradeShader = grade; // last: Ready() says all of the above is there
-    SetDebugName(m_picture.Get(), "Photo.Picture");
-    SetDebugName(m_depth.Get(), "Photo.Depth");
-    SetDebugName(m_reflectColour.Get(), "Photo.Reflect.Colour");
-    SetDebugName(m_reflectDepth.Get(), "Photo.Reflect.Depth");
     DL_LOG_INFO("Photo", "%d photos of %u x %u", count, kSize, kSize);
     return true;
 }
@@ -187,50 +118,16 @@ void PhotoTargets::Release()
     m_constants.Reset();
     m_noCull.Reset();
     m_photos.clear();
-    m_reflectDepthView.Reset();
-    m_reflectDepth.Reset();
-    m_reflectColourView.Reset();
-    m_reflectColour.Reset();
-    m_depthShaderView.Reset();
-    m_depthView.Reset();
-    m_depth.Reset();
-    m_pictureShaderView.Reset();
-    m_pictureView.Reset();
-    m_picture.Reset();
 }
 
-void PhotoTargets::Begin(ID3D11DeviceContext* context, const float clear[4])
+void PhotoTargets::Grade(ID3D11DeviceContext* context, int photo, ID3D11ShaderResourceView* picture,
+                         const PhotoConstants& constants)
 {
-    if (!Ready())
-    {
-        return;
-    }
-    ID3D11RenderTargetView* target = m_pictureView.Get();
-    context->OMSetRenderTargets(1, &target, m_depthView.Get());
-    context->ClearRenderTargetView(target, clear);
-    context->ClearDepthStencilView(m_depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
-    const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(kSize), static_cast<float>(kSize), 0.0f, 1.0f};
-    context->RSSetViewports(1, &viewport);
-}
-
-void PhotoTargets::CopyForReflections(ID3D11DeviceContext* context)
-{
-    if (!Ready())
-    {
-        return;
-    }
-    context->CopyResource(m_reflectColour.Get(), m_picture.Get());
-    context->CopyResource(m_reflectDepth.Get(), m_depth.Get());
-}
-
-void PhotoTargets::Grade(ID3D11DeviceContext* context, int photo, const PhotoConstants& constants)
-{
-    if (!Ready() || photo < 0 || photo >= Count())
+    if (!Ready() || picture == nullptr || photo < 0 || photo >= Count())
     {
         return;
     }
     context->UpdateSubresource(m_constants.Get(), 0, nullptr, &constants, 0, 0);
-    // the picture is read, so it is no target now
     ID3D11RenderTargetView* target = m_photos[static_cast<std::size_t>(photo)].renderView.Get();
     context->OMSetRenderTargets(1, &target, nullptr);
     context->OMSetBlendState(nullptr, nullptr, 0xffffffff);
@@ -244,7 +141,6 @@ void PhotoTargets::Grade(ID3D11DeviceContext* context, int photo, const PhotoCon
     context->PSSetShader(m_gradeShader.Get(), nullptr, 0);
     ID3D11Buffer* buffer = m_constants.Get();
     context->PSSetConstantBuffers(0, 1, &buffer);
-    ID3D11ShaderResourceView* picture = m_pictureShaderView.Get();
     context->PSSetShaderResources(0, 1, &picture);
     context->Draw(3, 0);
     ID3D11ShaderResourceView* none = nullptr;
@@ -315,6 +211,21 @@ bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2
     return true;
 }
 
+/// A picture of one colour as the scene leaves it for the grade (linear floats); empty when it cannot be made.
+ComPtr<ID3D11ShaderResourceView> PlainPicture(ID3D11Device* device, float grey)
+{
+    const std::vector<float> texels(static_cast<std::size_t>(PhotoTargets::kSize) * PhotoTargets::kSize * 4, grey);
+    const D3D11_SUBRESOURCE_DATA data{texels.data(), PhotoTargets::kSize * 4 * static_cast<UINT>(sizeof(float)), 0};
+    const D3D11_TEXTURE2D_DESC desc = Square(DXGI_FORMAT_R32G32B32A32_FLOAT, D3D11_BIND_SHADER_RESOURCE);
+    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<ID3D11ShaderResourceView> view;
+    if (SUCCEEDED(device->CreateTexture2D(&desc, &data, &texture)))
+    {
+        device->CreateShaderResourceView(texture.Get(), nullptr, &view);
+    }
+    return view;
+}
+
 } // namespace
 
 int RunPhotoTest()
@@ -366,27 +277,10 @@ int RunPhotoTest()
     // above 0, and a tuning of 0 is a fair choice of look
     const PhotoLookSettings look;
     const PhotoConstants constants = PhotoConstantsOf(plain, look);
-    const float black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-    const float light[4] = {0.8f, 0.8f, 0.8f, 1.0f};
-    photos.Begin(context.Get(), black);
-    photos.Grade(context.Get(), 0, constants);
-    photos.Begin(context.Get(), light);
-    photos.CopyForReflections(context.Get());
-    photos.Grade(context.Get(), 1, constants);
-    // made again, as after a lost device: the same number of photos, ready, and both graded anew, so what is read
-    // back below is what the remade targets hold. The old first photo is held here, so a new one cannot take its
-    // address: a different texture after Remake is one made again, not one kept
-    const ComPtr<ID3D11Texture2D> before = photos.PhotoTexture(0);
-    if (!photos.Remake(device.Get()) || photos.Count() != 2 || !photos.Ready() ||
-        photos.PhotoTexture(0) == before.Get())
-    {
-        DL_LOG_ERROR("Photo", "photo test: the photo targets could not be made again with their 2 photos");
-        return 1;
-    }
-    photos.Begin(context.Get(), black);
-    photos.Grade(context.Get(), 0, constants);
-    photos.Begin(context.Get(), light);
-    photos.Grade(context.Get(), 1, constants);
+    const ComPtr<ID3D11ShaderResourceView> black = PlainPicture(device.Get(), 0.0f);
+    const ComPtr<ID3D11ShaderResourceView> light = PlainPicture(device.Get(), 0.8f);
+    photos.Grade(context.Get(), 0, black.Get(), constants);
+    photos.Grade(context.Get(), 1, light.Get(), constants);
     const int mid = static_cast<int>(PhotoTargets::kSize / 2);
     const std::vector<std::pair<int, int>> points = {{mid, mid}, {0, 0}};
     std::vector<Pixel> dark;
@@ -424,8 +318,7 @@ int RunPhotoTest()
     // step of eight bits, too small to read) spreads the four pixels of one 2 x 2 cell, which are one value without it
     GradeConstants dithered = plain;
     dithered.screen[0] = 0.05f;
-    photos.Begin(context.Get(), light);
-    photos.Grade(context.Get(), 1, PhotoConstantsOf(dithered, look));
+    photos.Grade(context.Get(), 1, light.Get(), PhotoConstantsOf(dithered, look));
     std::vector<Pixel> cell;
     const std::vector<std::pair<int, int>> cellPoints = {{mid, mid}, {mid + 1, mid}, {mid, mid + 1}, {mid + 1, mid + 1}};
     if (!ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), 0, cellPoints, cell))

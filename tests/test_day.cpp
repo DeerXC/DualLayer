@@ -261,9 +261,27 @@ void TestChapters()
 
 } // namespace
 
+/// What a photo of a moment can show: a change of noon is seen at noon and in the evening, one of the evening not at noon.
+void TestSeen()
+{
+    Day day;
+    const std::string noon = day.Seen(Moment::Noon);
+    const std::string evening = day.Seen(Moment::Evening);
+    CHECK(noon != evening);
+    CHECK(day.Move("bunting_line", Moment::Evening, "lamp_pole"));
+    CHECK(day.Seen(Moment::Noon) == noon && day.Seen(Moment::Evening) != evening);
+    CHECK(day.Move("bunting_line", Moment::Noon, "lamp_pole"));
+    CHECK(day.Seen(Moment::Noon) != noon);
+    // what she knows and whom she met stands in no picture; a flag may
+    const std::string before = day.Seen(Moment::Noon);
+    CHECK(day.Learn("aerial_bent") && day.Talk("kochi", Moment::Evening) && day.Enter("E2") && day.Seen(Moment::Noon) == before);
+    CHECK(day.Set("stair") && day.Seen(Moment::Noon) != before);
+}
+
 int main()
 {
     TestRecords();
+    TestSeen();
     TestSave();
     TestRefused();
     TestFile();

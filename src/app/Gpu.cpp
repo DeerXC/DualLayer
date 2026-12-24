@@ -8,6 +8,7 @@
 #include "render/SmaaSettings.h"
 #include "render/SkinModel.h"
 #include "render/StaticBatch.h"
+#include "scene/Day.h"
 #include "scene/Lamps.h"
 
 #include <algorithm>
@@ -311,6 +312,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     {
         smaa.Init(device->GetDevice(), &timer); // a failure is logged: the picture is drawn without it
     }
+    photos.Create(device->GetDevice(), static_cast<int>(day::Photos().size())); // a failure is logged
     finder.Init(device->GetDevice()); // a failure is logged: the camera is then raised without its frame
     LogShaderCache(); // every shader of the game is made by now
     models.LoadRipple(config);   // the ripple between the moments: [ripple] in the config
@@ -540,6 +542,7 @@ void Gpu::Shutdown()
 {
     overlay.Shutdown();
     finder.Shutdown();
+    photos.Release();
     smaa.Shutdown();
     models.Shutdown();
     timer.Shutdown();

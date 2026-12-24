@@ -98,7 +98,7 @@ struct AlbumPhoto
     std::string id; ///< "N1" .. "E4"
     bool entered = false;
     std::string back;    ///< the line on its back; "" when the data gives none
-    std::string picture; ///< its fixed picture for the overlay; "" when there is none yet
+    std::string picture; ///< its picture by the name the overlay has for it (photo::PictureName); "" when there is none yet
 };
 
 struct FactLine
@@ -179,7 +179,7 @@ class Pages
         m_backs = backs;
     }
 
-    /// The fixed picture of each photo, by id, as the overlay names it (render/OverlayBatch.h AddPicture); a photo without
+    /// The picture of each photo, by id, as the overlay names it (render/OverlayBatch.h AddPicture); a photo without
     /// one is drawn as plain colour.
     void SetPictures(const std::map<std::string, std::string>& pictures)
     {

@@ -113,6 +113,9 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
                          const XMFLOAT3& eye, const scene::Scenery& scenery, int grade, const LayerTarget& target)
 {
     Picture picture = BeginPicture(view, projection, eye, scenery, grade);
+    D3D11_TEXTURE2D_DESC size{};
+    target.color->GetDesc(&size);
+    picture.height = static_cast<float>(size.Height);
     WriteLamps(context, picture);
     if (LightingOf(scenery).rain > 0.0f && !m_coverAsked)
     {
@@ -246,7 +249,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     std::memcpy(&frame.styleToon, style.toon, sizeof(style.toon));
     std::memcpy(&frame.styleArt, style.art, sizeof(style.art));
     // the contact shadow under the traveller's feet (6.7): its radius is 0 when no figure is drawn, so the shader skips it
-    frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f ? m_lighting.contactRadius : 0.0f);
+    frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f && !m_inPhoto ? m_lighting.contactRadius : 0.0f);
     std::memcpy(&frame.contactShape, style.contact, sizeof(style.contact));
     // the rain of the set (6.11): the stone is wet, the sky overcast and the fog thicker; a dry set and the plain view
     // are as they were
@@ -291,7 +294,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);
     // the grade of this picture in the last pass (its alpha: render/Grade.h); the wind in its plants (6.13)
-    frame.gradeMoment = XMFLOAT4(static_cast<float>(picture.grade), light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / static_cast<float>(m_pictureHeight), m_grassQuality);
+    frame.gradeMoment = XMFLOAT4(static_cast<float>(picture.grade), light.windStrength, 2.0f * std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / picture.height, m_grassQuality);
     return frame;
 }
 
@@ -369,7 +372,8 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     if (m_lighting.pointLights)
     {
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
-        SelectLamps(m_fixedLamps, m_movingLamps, picture.scenery.state, eyeAt, LightingOf(picture.scenery).lamps,
+        const std::vector<PointLight> none;
+        SelectLamps(m_fixedLamps, m_inPhoto ? none : m_movingLamps, picture.scenery.state, eyeAt, LightingOf(picture.scenery).lamps,
                     m_lighting.torch, m_time, lamps, LightsOutOf(picture.scenery));
     }
     LampConstants constants{};
@@ -447,7 +451,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 // CopyForReflection) and needs no depth test. Back faces only.
 void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
 {
-    ID3D11ShaderResourceView* depthRead = m_reflectDepthView.Get();
+    ID3D11ShaderResourceView* depthRead = m_reflect.depthView.Get();
     if (m_halos.empty() || depthRead == nullptr)
     {
         return; // (no copy: CopyForReflection has said why)

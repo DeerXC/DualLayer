@@ -34,6 +34,12 @@ struct Spot
     std::string back;
 };
 
+/// What the overlay calls the picture of photo `id` (render/OverlayBatch.h AddPicture): a texture of the game, no file.
+inline std::string PictureName(const std::string& id)
+{
+    return "photo:" + id;
+}
+
 class PhotoSpots
 {
   public:

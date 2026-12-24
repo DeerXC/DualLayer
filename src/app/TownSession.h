@@ -55,6 +55,7 @@
 #include "scene/MapMarkers.h"
 #include "scene/Menu.h"
 #include "scene/Moments.h"
+#include "scene/PhotoQueue.h"
 #include "scene/Player.h"
 #include "scene/Portraits.h"
 #include "scene/SceneData.h"
@@ -118,8 +119,8 @@ class TownSession
     /// --play over several sessions: this one goes on with the script at `frame`, the frames the one before ran.
     void SkipPlay(int frame);
     int PlayedFrames() const { return m_playFrame; }
-    /// --from-eye: the picture alone from her eye through the viewfinder's lens, no figure and no overlay: what the photos
-    /// are cut from (tools/photos.py).
+    /// --from-eye: the picture alone from her eye through the viewfinder's lens, no figure, no people and no overlay: a place
+    /// judged as a photo of it would show it.
     void SetFromEye() { m_fromEye = true; }
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
@@ -198,9 +199,9 @@ class TownSession
     void FollowStorm();
     /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it.
     void TieLines(Frame& frame);
-    /// The lines as they hang at noon and in the evening, the one in her hands from her hand (the
-    /// figure's while it is `shown`, else the place of Hand). The new count of `table`.
-    int AddLines(scene::SceneObject* table, int count, bool shown) const;
+    /// The lines as they hang at noon and in the evening, the
+    /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
+    int AddLines(scene::SceneObject* table, int count, const Vec3* hand) const;
     /// The people, what they say and where they stand, read anew (the start and F5). A fault goes to the log and what was read
     /// before stays.
     void LoadTalks();
@@ -212,6 +213,13 @@ class TownSession
     void StepAside(const Frame& frame);
     /// The people of the three moments, placeholders until the characters are made, their heads to her. The new count.
     int AddPeople(scene::SceneObject* table, int count) const;
+    /// Those of them who stand in `moment`, their heads to `seenFrom` (feet). The new count.
+    int AddStanding(day::Moment moment, const Vec3& seenFrom, scene::SceneObject* table, int count) const;
+    // ---- the photos drawn from the world (TownSessionPhotos.cpp)
+    void StartPhotos();     ///< every photo waits to be drawn, and the overlay knows their pictures
+    void DrawPhotos();      ///< the one whose turn it is, before the frame is drawn
+    void DrawPhoto(int index, const photo::Spot& spot);
+    int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
     /// The line said now, as a film's subtitle.
     void DrawTalk();
     void LearnClues(); ///< from what she has read, entered and stands close to
@@ -294,6 +302,9 @@ class TownSession
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
     town::MapMarkers m_markers;
+    photo::PhotoQueue m_photoQueue;
+    std::vector<std::uint64_t> m_photoKeys; ///< what each photo shows (Day::Seen), as of the last night
+    PhotoLookSettings m_photoLook;
     notepage::Book m_book; ///< Nagi's notebook: the list, the album, what she knows, the map (render/Book.h)
     std::vector<PointLight>
         m_townLamps; ///< the lamps of the town file (for the halos: the renderer keeps its own copy)

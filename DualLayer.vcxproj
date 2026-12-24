@@ -94,6 +94,7 @@
     <ClCompile Include="src\app\TownSessionMenu.cpp" />
     <ClCompile Include="src\app\TownSessionEnding.cpp" />
     <ClCompile Include="src\app\TownSessionOpening.cpp" />
+    <ClCompile Include="src\app\TownSessionPhotos.cpp" />
     <ClCompile Include="src\app\TownSessionScene.cpp" />
     <ClCompile Include="src\app\TownSessionBeats.cpp" />
     <ClCompile Include="src\app\TownSessionSound.cpp" />
@@ -112,6 +113,7 @@
     <ClCompile Include="src\render\Models.cpp" />
     <ClCompile Include="src\render\ModelsMeshes.cpp" />
     <ClCompile Include="src\render\ModelsRain.cpp" />
+    <ClCompile Include="src\render\ModelsPhoto.cpp" />
     <ClCompile Include="src\render\ModelsPost.cpp" />
     <ClCompile Include="src\render\ModelsRipple.cpp" />
     <ClCompile Include="src\render\ModelsScene.cpp" />

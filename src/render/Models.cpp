@@ -130,6 +130,9 @@ void Models::Shutdown()
     m_targetWidth = 0;
     m_targetHeight = 0;
     m_picture = LayerTarget{};
+    m_photoPicture = LayerTarget{};
+    m_photoSize = 0;
+    m_photoReflect = ReflectCopies{};
     m_pictureWidth = 0;
     m_pictureHeight = 0;
     m_gradeBuffer.Reset();
@@ -139,11 +142,7 @@ void Models::Shutdown()
     m_bloomUpShader.Reset();
     // The copies for the reflections are made again only when the picture changes size: kept over a recovery, the
     // water would copy the new device's picture into the old device's textures.
-    m_reflectColour.Reset();
-    m_reflectColourTarget.Reset();
-    m_reflectColourView.Reset();
-    m_reflectDepth.Reset();
-    m_reflectDepthView.Reset();
+    m_reflect = ReflectCopies{};
     m_reflectWarned = false; // a new device may fail the copies again: the log says so again
     m_waterBlend.Reset();
     m_waterDepth.Reset();
@@ -162,7 +161,6 @@ void Models::Shutdown()
     m_shadowRaster.Reset();
     m_additiveBlend.Reset();
     m_lampBuffer.Reset();
-    m_reflectDepthTarget.Reset();
     m_nearestDepthShader.Reset();
     m_wetGroundShader.Reset();
     m_resolveColourShader.Reset();
@@ -576,6 +574,7 @@ void Models::SetSamples(int requested)
     m_samples = samples;
     m_pictureWidth = 0; // the pictures are made again with the new count at the next frame
     m_targetWidth = 0;
+    m_photoSize = 0;
     DL_LOG_INFO("Models", "pictures: %u samples a pixel", m_samples);
 }
 

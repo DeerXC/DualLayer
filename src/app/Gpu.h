@@ -11,6 +11,7 @@
 #include "render/GpuTimer.h"
 #include "render/Models.h"
 #include "render/Overlay.h"
+#include "render/PhotoTargets.h"
 #include "render/Smaa.h"
 #include "render/ViewfinderPass.h"
 #include "render/ClipStates.h"
@@ -47,6 +48,7 @@ struct Gpu
     Overlay overlay;
     Smaa smaa;                  ///< SMAA 1x before the overlay ([render] smaa, read at start); not Ready when off
     ViewfinderPass finder;      ///< the camera at the eye, between the picture and the overlay; without it the game goes on
+    PhotoTargets photos;        ///< the photos as drawn last (app/TownSessionPhotos.cpp); not Ready: the photos are plain cards
     GpuTimer timer;             ///< how long the GPU takes for the parts of a frame (the title bar shows it)
     const town::TownData& town; // BORROWS: the town outlives the GPU objects
     bool materialTest = false;  ///< --material-test (main.cpp): Init places the test models of the materials

@@ -126,7 +126,12 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
-    drawn = AddLines(table, drawn, skinShown); // after the pose: a line in her hand ends at the hand of this frame
+    Vec3 hand = Hand();
+    if (skinShown)
+    {
+        m_gpu.PlayerHand(feet, m_avatarYaw, hand);
+    }
+    drawn = AddLines(table, drawn, &hand); // after the pose: a line in her hand ends at the hand of this frame
     drawn = AddPeople(table, drawn);
     drawn = AddOpening(table, drawn);
     drawn = AddEnding(table, drawn);
@@ -176,6 +181,7 @@ void TownSession::Render(const Frame& frame)
     m_gpu.timer.BeginFrame(context); // the GPU time of the parts of the frame, read some frames later (the title bar)
     {
         GpuEvent frameEvent(m_gpu.device->GetAnnotation(), L"Frame");
+        DrawPhotos();
         m_gpu.device->BeginFrame(clear);
         const float aspect = static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height());
         // with SMAA the grade goes into its picture, and its passes bring that onto the screen (render/Smaa.h)
@@ -295,7 +301,7 @@ void TownSession::Render(const Frame& frame)
             const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
             TakeLastPhoto();
             m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), m_lastFinder ? 1.0f : finder.Raised(),
-                              finder.Shown() != nullptr ? finder.Shown()->id : std::string(), finder.Opacity(), m_finderWarm,
+                              m_gpu.photos.Photo(ShownPhoto()), finder.Opacity(), m_finderWarm,
                               m_gpu.models.Time());
             m_gpu.overlay.Draw(m_gpu.device->GetContext(), *m_hud, m_gpu.device->Width(), m_gpu.device->Height());
         }

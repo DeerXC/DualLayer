@@ -13,7 +13,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `data/` | `town.dlt`, the island as data; `town_ao.png`, the art's occlusion map; `slice.csv`, the finds for `test_route` and `test_slice`; `town.source`, their hash (these four written by the map tool, not in git); `plants/leaves.png`, the leaf picture of the plants; `test/`, the skinned test figure and its materials |
 | `data/*.tsv` | the tables of text: `text_ja.tsv` the Japanese lines, `talk.tsv` and `people.tsv` the talks, `beats.tsv` the opening and the ending, `opening.tsv` and `ending.tsv` the places and shots of the opening and of the finale with the ending, `sounds.tsv` the sounds, `portraits.tsv` the faces of the portrait cards, `lost.tsv`, `facts.tsv` and `help.tsv` the notebook's lists and the help's clues |
 | `tests/` | the logic tests, one program per file |
-| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `photos.py` (the photos' pictures), `perf.ps1`, `walk.py` (every way in the game's picture), `test_textures.py` |
+| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `test_textures.py` |
 | `art/` | `AREA/` the scripts of the hand-made art; `AREA_baked/` their .glb and occlusion maps; `people/` a look test of the people as cards on one skeleton (`cards.py`) |
 | `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `smaa`, the reference SMAA shader and its two tables |
 
@@ -76,8 +76,8 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Clues.h` | what shows a clue that no one tells (`data/clues.tsv`): a thing read, a photo entered or a thing of the storm come close to becomes a known fact |
 | `sound/Sources.h` | which thing of the map each point sound comes from (`data/sources.tsv`), its reach, and the flag of the day that lets it be heard; `app/TownSessionSound.cpp` plays them, the ambience and the sounds of the frame |
 | `sound/Sound`, `Mix.h`, `SoundList.h`, `Wav.h` | the sound on XAudio2: three buses (ambience, music, effects), a voice for every sound of `data/sounds.tsv` with its WAV or a test tone, the moments' ambience crossfaded at equal power, a point source by distance, the volumes of `[sound]` (DESIGN 10.8); the sums are plain C++ and tested, `--sound-test` runs the voices silent |
-| `render/PhotoTargets`, `PhotoLook.h`; `scene/PhotoQueue.h` | the live photos (DESIGN 12.1): a shared float picture of 512 x 512 with its depth and its own copies for the water, a kept sRGB texture for each photo, the grade of `shaders/photo.hlsl` (the moment's grade, then the look of `[photo]`), and the queue that redraws one changed photo a frame; the scene is not drawn into it yet |
-| `render/ViewfinderPass` | the camera at the eye over the finished picture: the dark, the frame lines, the grain and the photo (`data/photos/ID.png`, drawn by `tools/photos.py` through the same lens), one triangle blended premultiplied between the picture and the overlay |
+| `render/ModelsPhoto.cpp`, `PhotoTargets`, `PhotoLook.h`; `scene/PhotoQueue.h`; `app/TownSessionPhotos.cpp` | the photos (DESIGN 12.1): the scene drawn from a photo's spot into a picture of 512 x 512 with its own copies for the water, a kept sRGB texture for each photo, the grade of `shaders/photo.hlsl` (the moment's grade, then the look of `[photo]`), and the queue that redraws one changed photo a frame |
+| `render/ViewfinderPass` | the camera at the eye over the finished picture: the dark, the frame lines, the grain and the photo (drawn through the same lens), one triangle blended premultiplied between the picture and the overlay |
 | `render/Subtitle.h`; `scene/Portraits.h` | a line of a talk as film subtitles (DESIGN 3.11): the layout from the window's size (the name above the line, the portrait card left of it) drawn into the overlay; the portraits each named person has (`data/portraits.tsv`, four faces each), a placeholder card until they are made |
 | `scene/Stands.h`, `TalkPlay.h` | where the people stand in each moment (`data/stands.tsv`, a flag choosing between two rows of one person) and how far a head turns to Nagi; a talk as it is played (DESIGN 3.11): whom E talks to, the line said now, the end noted on the `Day`, a talk walked away from noted nowhere; a photo shown is answered at once and what it cut short is taken up again |
 | `render/PhotoFan.h` | the photos in her hand during a talk (DESIGN 3.11): a fan of the ten cards, one lifted out and turned over, and its way to the middle of the screen and back |
@@ -248,7 +248,7 @@ The colour's resolve is a full-screen pass (`PSResolveColour`) that weights each
 MSAA shades a pixel once and only gives the edges of triangles more samples, so a cut inside a pixel shader (the toon steps of the sun, the cloud's silhouette, lit side and rim, the overcast's steps, the end of a foam line or of the rain's sheen) is drawn one pixel wide by `AAStep` (`shaders/lighting.hlsli`): a smoothstep over the change of its input over one pixel (`fwidth`), taken where the neighbouring pixels run the same code (after the cloud march, not inside it).
 Cut-out materials (`PSTextured`, alpha mode cutout) draw their edge by alpha-to-coverage (`Models::CoverageBlend`): the alpha, sharpened to one pixel round the cutoff (`CoverageOf`), is the share of the samples covered; the picture's alpha keeps the moment.
 A skinned MToon material still clips.
-The photos' pictures (`render/PhotoTargets`) have one sample.
+A photo's picture (`render/ModelsPhoto.cpp`) has the same samples as the frame's.
 
 ### Reflections
 
@@ -366,15 +366,15 @@ With `[render] smaa` (1; 0 off, read at start) the grade goes into a picture of 
 
 ### Pictures in the overlay
 
-`OverlayBatch::AddPicture`, `render/Overlay`, `shaders/overlay.hlsl`; the fixed photos, the portraits and the album (DESIGN 3.11, 3.13).
+`OverlayBatch::AddPicture`, `render/Overlay`, `shaders/overlay.hlsl`; the photos, the portraits and the album (DESIGN 3.11, 3.13).
 The calls a screen needs:
 
 ```cpp
-overlay.LoadPicture("data/photos/n1.png");        // optional: read now, so that the album does not wait for the disk as it opens
+overlay.LoadPicture("data/portraits/a.png");        // optional: read now, so that the talk does not wait for the disk as it begins
 overlay.SetPicture("photo:E1", photos.Photo(6));  // a texture of the game by a name; again after a lost device
 
 batch.AddRect(card.x, card.y, card.w, card.h, paper);                                // the border is a rectangle under it
-batch.AddPicture(photo.x, photo.y, photo.w, photo.h, "data/photos/n1.png");          // a file ...
+batch.AddPicture(photo.x, photo.y, photo.w, photo.h, "data/portraits/a.png");          // a file ...
 batch.AddPicture(photo.x, photo.y, photo.w, photo.h, "photo:E1", {1, 1, 1, alpha});  // ... or the name; the tint's alpha fades it
 batch.AddPicture(x, y, w, h, "photo:E1", {}, {0.0f, 0.1f, 1.0f, 0.9f});              // a part of it: left, top, right, bottom of 0 .. 1
 batch.AddText(...);                                                                  // over it, because it is added later

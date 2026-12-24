@@ -291,6 +291,23 @@ class Day
         return m_facts;
     }
 
+    /// What a picture of `moment` can show of this Day, as a text: the flags, and the moves of that moment and the earlier ones
+    /// (Where). Equal texts, equal pictures (scene/PhotoQueue.h StateKey).
+    std::string Seen(Moment moment) const
+    {
+        std::ostringstream out;
+        out << MomentWord(moment) << Joined(m_flags);
+        for (const auto& m : m_moved)
+        {
+            const Moment at = m.first.second;
+            if (at == moment || (at == Moment::Noon && moment == Moment::Evening) || moment == Moment::Night)
+            {
+                out << " " << m.first.first << ":" << MomentWord(at) << ":" << m.second;
+            }
+        }
+        return out.str();
+    }
+
     /// The text of a save of this Day.
     std::string Save() const
     {

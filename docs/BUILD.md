@@ -44,12 +44,12 @@ The options of the game, all optional:
 | `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`): each line names a scenery (noon, evening, night, clear, calm) with its own props and light, or `FROM>TO`, the ripple between two held part open (S is evening>night) |
 | `--perf LIST OUT` | measures the views of a list file in one run, without showing the window (`tools/perf.ps1`) |
 | `--play SCRIPT OUT` | plays the game hidden in fixed steps from a script of keys, resizes and reports (`src/app/Script.h`) and writes each report of the state to OUT: the game check of `tools/check.ps1` |
-| `--from-eye` | with `--shot` or `--shots`: from her eye through the viewfinder's lens, no figure and no overlay (`tools/photos.py`) |
+| `--from-eye` | with `--shot` or `--shots`: from her eye through the viewfinder's lens, no figure and no overlay |
 | `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin` |
 | `--skin-test` | stands the skinned test figure beside the start; `--skin-file FILE` stands a cooked character in its place |
 | `--skin-face NAME` | with `--skin-test`: the figure shows the expression NAME; the committed test figure has `surprised` and `nose`, a cooked character of `--skin-file` has VRoid's (`blink`, `happy` and the others) |
 | `--skin-prop JOINT` | with `--skin-test`: the figure holds a test box under the joint JOINT (a VRM humanoid name such as `rightHand`, which a cooked character of `--skin-file` has and the committed test figure has not) |
-| `--photo-test` | makes the live photos' targets on a device of its own, grades two plain pictures and reads them back; quits with 0 when they look as `shaders/photo.hlsli` says |
+| `--photo-test` | makes the photos' textures on a device of its own, grades two plain pictures and reads them back; quits with 0 when they look as `shaders/photo.hlsli` says |
 | `--overlay-test` | draws a page of the overlay with pictures (`data/test/`, one missing) on a device of its own and again on a second, reads it back and writes `logs/overlay_test.png`; quits with 0 when the colours, the order and the plain card are right |
 | `--sound-test` | runs every voice of `data/sounds.tsv` for 1.5 s (half a second a moment) with the master at 0 (silent) and quits with 0 when each played and the engine was not lost |
 | `--crash-test` | writes to address 0 at once: the report of a crash must follow, a stack in `logs/dual.log` and `logs/crash_PID.dmp` (the game check of `tools/check.ps1`) |
@@ -57,8 +57,6 @@ The options of the game, all optional:
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
 Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear" --out build/art/round` draws any number of views, `NAME LIGHTS [X Y Z YAW [PITCH]]` each, in one run of the Release game (`--shots`), or those of a file with `"@FILE"`; 12 pictures of 1920x1080 take about 24 s, where a run of `--shot` for each takes 35 s.
-
-Photos: `python tools/photos.py [N1 ...]` draws the photos that have a spot in `data/photos.tsv` into `data/photos/`; again after a change of the island or the light that is seen from a spot.
 
 Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at four fixed views in each of the four lightings and in the step into a photo (a switch held part open), or with `-Pairs` in the ripple from each state to each other one, and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
 Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.

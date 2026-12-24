@@ -95,6 +95,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "the notebook is empty: %s", error.c_str());
     }
+    StartPhotos();
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))
     {
@@ -440,6 +441,7 @@ bool TownSession::RecoverDevice(bool resetTest)
                     "DualLayer", MB_OK | MB_ICONERROR);
         return false;
     }
+    StartPhotos();
     DL_LOG_INFO("Main", "recovered (%d of at most %d)", m_recoveries, kMaxRecoveries);
     m_last = Counter();
     return true;
@@ -453,6 +455,7 @@ void TownSession::ReloadConfig()
     m_gpu.models.ReloadShaders(); // a shader that does not compile keeps the old ones (the log says why)
     m_gpu.overlay.ReloadShaders(m_gpu.device->GetDevice());
     m_gpu.finder.ReloadShaders(m_gpu.device->GetDevice());
+    StartPhotos(); // in the new light
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
     m_sightSettings = sight::ReadSightSettings(m_config);
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));

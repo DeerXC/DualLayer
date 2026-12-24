@@ -38,7 +38,6 @@ bool ViewfinderPass::Init(ID3D11Device* device)
     {
         return false;
     }
-    m_photos.Init(device);
 
     D3D11_BUFFER_DESC constants{};
     constants.ByteWidth = sizeof(ViewfinderConstants);
@@ -98,7 +97,6 @@ bool ViewfinderPass::Init(ID3D11Device* device)
 
 void ViewfinderPass::Shutdown()
 {
-    m_photos.Shutdown();
     m_noCull.Reset();
     m_depth.Reset();
     m_blend.Reset();
@@ -108,14 +106,13 @@ void ViewfinderPass::Shutdown()
     m_vertexShader.Reset();
 }
 
-void ViewfinderPass::Draw(ID3D11DeviceContext* context, int width, int height, float raised, const std::string& id,
+void ViewfinderPass::Draw(ID3D11DeviceContext* context, int width, int height, float raised, ID3D11ShaderResourceView* photo,
                           float opacity, float warm, float seconds)
 {
     if (context == nullptr || !m_noCull || raised <= 0.0f || width <= 0 || height <= 0)
     {
         return;
     }
-    ID3D11ShaderResourceView* photo = id.empty() ? nullptr : m_photos.Get("data/photos/" + id + ".png");
     const float w = static_cast<float>(width);
     const float h = static_cast<float>(height);
     // a slot with no texture reads as black, so a photo without a picture gets no opacity either

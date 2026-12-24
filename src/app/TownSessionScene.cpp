@@ -161,13 +161,8 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
-int TownSession::AddLines(scene::SceneObject* table, int count, bool shown) const
+int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand) const
 {
-    Vec3 hand = Hand();
-    if (shown)
-    {
-        m_gpu.PlayerHand(m_player.Feet(), m_avatarYaw, hand);
-    }
     const tie::Ties& ties = m_scene.Ties();
     for (const tie::Line& line : ties.All())
     {
@@ -176,9 +171,9 @@ int TownSession::AddLines(scene::SceneObject* table, int count, bool shown) cons
         {
             if (line.placed)
             {
-                const bool held = ties.Held() == &line && moment == m_scene.Moment();
+                const bool held = hand != nullptr && ties.Held() == &line && moment == m_scene.Moment();
                 const tie::Place& place = line.Tied(m_scene.Progress(), moment);
-                const Vec3 to = held ? hand : ties.KnotIn(place, m_scene.Progress(), moment);
+                const Vec3 to = held ? *hand : ties.KnotIn(place, m_scene.Progress(), moment);
                 const unsigned states = 1u << scene::SceneryOf(moment).state;
                 count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity);
                 if (!held)

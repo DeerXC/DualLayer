@@ -21,10 +21,8 @@
 #include <algorithm>
 #include <cmath>
 #include <deque>
-#include <filesystem>
 #include <map>
 #include <string>
-#include <system_error>
 #include <vector>
 
 namespace dl::notepage
@@ -38,7 +36,7 @@ class Book
 {
   public:
     /// The tables of the pages (data/lost.tsv, facts.tsv, help.tsv and the people a name is checked against), the backs of
-    /// `spots` and the fixed pictures that are there (data/photos). False with `error` on a fault: the book is then empty.
+    /// `spots` and the pictures of those that have a place (app/TownSessionPhotos.cpp). False with `error` on a fault: the book is then empty.
     bool Load(const photo::PhotoSpots& spots, std::string& error)
     {
         talk::Talks people;
@@ -49,13 +47,11 @@ class Book
         }
         m_pages.SetBacks(spots.Backs());
         std::map<std::string, std::string> pictures;
-        for (const std::string& id : day::Photos())
+        for (const photo::Spot& spot : spots.All())
         {
-            const std::string path = "data/photos/" + id + ".png";
-            std::error_code none;
-            if (std::filesystem::exists(path, none))
+            if (spot.placed)
             {
-                pictures[id] = path;
+                pictures[spot.id] = photo::PictureName(spot.id);
             }
         }
         m_pages.SetPictures(pictures);

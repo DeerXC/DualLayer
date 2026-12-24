@@ -37,9 +37,9 @@ def views_of(piece):
     raise SystemExit("shots: %s has no views in spec.ART or spec.STUDY_VIEWS (give --start)" % piece)
 
 
-def game_shots(jobs, listing, size=None, options=()):
+def game_shots(jobs, listing, size=None):
     """Draws [(out, moment, start)] in one run of the exe (--shots, the list written to `listing`); a moment is A, B, S, the name of a scenery or FROM>TO, a
-    start is the numbers of --start, empty for the town's own; `size` is "WxH", None for the size of the config, `options` more options of the exe. Returns the outs the exe did not
+    start is the numbers of --start, empty for the town's own; `size` is "WxH", None for the size of the config. Returns the outs the exe did not
     write (logs/dual.log says why)."""
     lines = []
     for out, moment, start in jobs:
@@ -49,7 +49,7 @@ def game_shots(jobs, listing, size=None, options=()):
     # WHY STARTF_FORCEOFFFEEDBACK: Windows shows the busy pointer while a started program has not yet shown a window, and this one shows none
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= 0x80  # STARTF_FORCEOFFFEEDBACK
-    command = [str(EXE), "--shots", str(listing)] + (["--size", size] if size else []) + list(options)
+    command = [str(EXE), "--shots", str(listing)] + (["--size", size] if size else [])
     subprocess.run(command, cwd=ROOT, timeout=60 + 30 * len(jobs), startupinfo=startup)
     return [out for out, _, _ in jobs if not out.is_file()]
 

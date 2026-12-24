@@ -219,6 +219,26 @@ void TownSession::ShowPhoto()
     }
 }
 
+int TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, scene::SceneObject* table, int count) const
+{
+    for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
+    {
+        const Vec3 body = stand::BodyOf(*s);
+        const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
+        float yaw = s->yaw;
+        if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
+        {
+            const float toHer = std::atan2(seenFrom.x - body.x, seenFrom.z - body.z);
+            yaw += m_between * std::remainder(toHer - yaw, 6.2831853f); // who stands turns to her while they talk
+        }
+        const float head = yaw + stand::HeadTurn(body, yaw, seenFrom);
+        const OverlayColor c = subtitle::PlaceholderColour(s->person, talk::Face::Neutral);
+        count = town::AddPerson(body, head, low ? 1.15f : 1.65f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(moment).state, table, count,
+                                kDrawCapacity);
+    }
+    return count;
+}
+
 int TownSession::AddPeople(scene::SceneObject* table, int count) const
 {
     if (!m_ending.empty() && m_endPeople != kCalmPeople)
@@ -227,7 +247,7 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
     }
     if (m_fromEye)
     {
-        return count; // the fixed pictures of the photos (tools/photos.py) show the place: a placeholder would stay in them
+        return count; // the picture shows the place
     }
     if (m_sora.There())
     {
@@ -238,21 +258,7 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
     // all three moments, each for its own states: during a ripple two of them are on the screen
     for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
     {
-        for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
-        {
-            const Vec3 body = stand::BodyOf(*s);
-            const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
-            float yaw = s->yaw;
-            if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
-            {
-                const float toHer = std::atan2(m_player.Feet().x - body.x, m_player.Feet().z - body.z);
-                yaw += m_between * std::remainder(toHer - yaw, 6.2831853f); // who stands turns to her while they talk
-            }
-            const float head = yaw + stand::HeadTurn(body, yaw, m_player.Feet());
-            const OverlayColor c = subtitle::PlaceholderColour(s->person, talk::Face::Neutral);
-            count = town::AddPerson(body, head, low ? 1.15f : 1.65f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(moment).state, table,
-                                    count, kDrawCapacity);
-        }
+        count = AddStanding(moment, m_player.Feet(), table, count);
     }
     return count;
 }

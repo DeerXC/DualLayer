@@ -37,7 +37,7 @@
 //          --story       past the title: the save goes on, or a new game starts at night on the lighthouse gallery ([story]
 //                        start); with --start it begins there instead
 //          --save FILE   the save of the story in place of %LOCALAPPDATA%\DualLayer\save.txt; a played run saves only with it
-//          --from-eye    with --shot or --shots: from her eye through the viewfinder's lens, no figure and no overlay (tools/photos.py)
+//          --from-eye    with --shot or --shots: from her eye through the viewfinder's lens, no figure and no overlay
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it)
 //          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
 //          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of

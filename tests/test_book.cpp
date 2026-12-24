@@ -112,7 +112,7 @@ void TestAlbum()
     {
         there += photo.picture.empty() ? 0u : 1u;
     }
-    CHECK(there >= 1 && pictures() == there); // N1 at least (tools/photos.py)
+    CHECK(there >= 1 && pictures() == there); // one for each photo that has a place
     CHECK(click(0) && pictures() == there - 1); // its back is paper
 }
 

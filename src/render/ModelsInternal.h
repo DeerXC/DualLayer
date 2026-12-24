@@ -210,6 +210,7 @@ struct Models::Picture
     bool wantShadow = false;     // the moment has a light above the horizon and the map exists
     ShadowFit fit;               // the shadow box (valid when wantShadow)
     bool shadowOn = false;       // the map of this moment is drawn: the model shader looks it up
+    float height = 1.0f;         // UNITS: pixels: how high it is (a blade of grass is at least a pixel wide)
     Frustum cameraFrustum;       // what the camera sees, for the squares of the batch
 };
 
