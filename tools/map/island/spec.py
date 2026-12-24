@@ -342,19 +342,14 @@ BERTHS = {7: (-16.4, 4.4, -20.0, -13.5), 0: (-10.0, 4.4, -13.5, -7.0), 1: (-3.4,
 # a mooring rope: its radius, its sag at the quay and at the pier, where the boats lie close (parts of its length), the radius and the heights (a stern's, a bow's) of its turns on a bollard, how
 # far over the coping it runs and how far from the edge its bend begins
 ROPE = dict(r=0.014, sag=0.055, slack=0.07, round=0.185, high=(0.34, 0.27), over=0.05, bend=0.3)
-# the wrecked boat of the night of a broken aerial (parts/wreck.py, DESIGN 8.8), on the beach west of the sea gate: `scale` times spec.BOAT, its waterline's middle `at`, the bow's
-# `heading`, the `heel` (its seaward side up) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, two to a face of the hull from the bilge up, with the teeth of their `splinter`, and the tops of its `ribs`;
-# the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, the columns `torn` open (column, from this row down);
-# the `planks` on the sand (x, y, z, length, angle, tilt); the `stones` of the ledge (x, y, radius, how flat, top), which stand in every prop state
-WRECK = dict(at=(-32.6, -27.8, 0.59), heading=150.0, heel=-26.0, trim=-4.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.80, 0.70, 0.56), inside=(0.74, 0.66, 0.54),
-             hole=((5, -1.0), (6, -1.0)), ends=((0.12, 0.28), (0.32, 0.14), (0.06, 0.22), (0.20, 0.08)), splinter=(0.02, 0.05, 0.0, 0.035, 0.01), ribs=(0.90, 0.72, 0.84),
-             mast=((1.18, 0.0, 3.6), (0.2, 0.32, 1.45)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
-             sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 1.2, 'fold': 0.14, 'sand': 0.09, 'cells': (14, 4), 'torn': ((4, 2), (5, 1), (9, 3), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
-             planks=((-31.0, -25.2, 0.09, 1.5, 25, 0), (-32.4, -24.6, 0.09, 0.9, -50, 0), (-36.0, -23.9, 0.09, 1.2, 80, 0), (-37.6, -24.1, 0.22, 1.1, 15, 14)),
-             stones=((-41.0, -26.2, 1.75, 0.8, 0.55), (-39.4, -27.0, 1.7, 0.7, 0.25), (-37.9, -27.9, 1.8, 0.85, 0.70), (-36.2, -29.1, 1.9, 0.88, 0.10), (-34.6, -29.9, 1.8, 1.0, 0.55),
-                     (-33.1, -28.1, 1.15, 0.95, 0.42), (-35.5, -27.9, 1.25, 0.85, 0.30),      # under the bow and the middle of the boat
-                     (-33.0, -29.3, 1.5, 0.8, 0.20), (-31.6, -29.5, 1.25, 1.0, 0.45), (-36.9, -30.2, 1.9, 1.1, 0.10), (-38.9, -25.4, 0.95, 0.75, 0.60), (-38.1, -24.6, 0.55, 0.8, 0.35), (-39.4, -24.4, 0.5, 0.8, 0.30)),
-             seed=71, rough=0.26, tone=(0.85, 1.02))
+# the wrecked boat of the night of a broken aerial (parts/wreck.py, DESIGN 8.8), sunk before the quay, the gunwale of the stern under the sea, which fills it: `scale` times spec.BOAT, its waterline's middle `at`, the bow's
+# `heading`, the `heel` (toward the quay) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, two to a face of the hull from the bilge up, with the teeth of their `splinter`, and the tops of its `ribs`;
+# the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, under the sea (-0.2), the columns `torn` open (column, from this row down)
+WRECK = dict(at=(-10.0, -32.6, -0.25), heading=200.0, heel=14.0, trim=15.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.80, 0.70, 0.56), inside=(0.74, 0.66, 0.54),
+             hole=((7, -1.0), (8, -1.0)), ends=((0.12, 0.28), (0.32, 0.14), (0.06, 0.22), (0.20, 0.08)), splinter=(0.02, 0.05, 0.0, 0.035, 0.01), ribs=(0.90, 0.72, 0.84),
+             mast=((1.18, 0.0, 3.6), (-0.04, -1.64, 2.43)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
+             sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 3.4, 'fold': 0.2, 'sand': -0.45, 'cells': (14, 4), 'torn': ((1, 3), (4, 2), (5, 1), (7, 3), (9, 2), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
+             seed=71)
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3
 CHURCH_Z = 24.6

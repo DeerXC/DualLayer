@@ -980,7 +980,7 @@ The teaching thread.
 
 | Part | Content |
 |---|---|
-| The night | the harbour is empty; a wrecked boat lies against a small reef on the beach west of the sea gate, in sight from the lighthouse gallery and from the end of the quay. Fishermen's names are on the list |
+| The night | the harbour is empty; a wrecked boat lies sunk by its stern before the quay, where the boats lie in the other night. Fishermen's names are on the list |
 | Clues | night: the log paper in the radio room holds only a run of noise (ザー). Night: the bent aerial pole on the quay, wound with torn bunting. N2: the bunting tied to the aerial pole. E2: the pole pulled askew by the wind. Kochi in the evening: 「最近ザーザーうるさくてな。天気のせいだろ」 |
 | The act | at noon, untie the bunting line from the aerial pole and tie it to the street lamp pole beside it |
 | First tries that fail | 1: telling people a storm comes tonight; the sky is clear, and no one believes it. 2: untying without tying it elsewhere; festival people find the bunting on the ground and tie it again to the nearest tall pole, which is the aerial. 3: untying in the evening; the aerial is already bent, and untying it brings no signal back |
@@ -992,8 +992,9 @@ In the evening the wind has bent it toward that ring. In the storm night a bent 
 In that night the twelve fishing boats lie in the harbour, four of them called back to the quay in a row, each on two ropes to the bollards (`spec.py` BERTHS); in the night of a bent pole the harbour is empty. Every other state is the same either way.
 The row lies 2.4 to 3 m off the stone: nearer, the edge of the quay hides the hulls from who stands on it. Rejected: the row in every moment, because N1 shows where the boats lay at noon.
 A return that finds the pole straight where it was bent before shows it for 4 s from along the quay, the boats behind it, while she stands, and hands the view back. Rejected: no such view, because the pole can be out of sight where she comes back, and nothing would tell that the act has worked.
-The wreck is one of those boats, heeled, with a hole in its planks and its mast snapped, the torn sail turned to the quay; the ledge it struck stands in every state (`island/parts/wreck.py`, `spec.py` WRECK).
-Rejected: a reef under the lighthouse, because no sea lies there; a new reef off the pier's end, because the boat is half as large there from the gallery.
+The wreck is one of those boats, heeled, with a hole in its planks and its mast snapped, the torn sail turned to the quay (`island/parts/wreck.py`, `spec.py` WRECK).
+It almost came home: it went down a few metres from the bollards.
+Rejected: the beach west of the sea gate, because she never looks that way on her first walk; a reef under the lighthouse, because no sea lies there.
 The notice hangs beside the ground floor's door, on the side from which the quay comes.
 
 ### 8.9 The sea watch

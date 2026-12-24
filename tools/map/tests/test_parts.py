@@ -197,20 +197,26 @@ class BerthTest(unittest.TestCase):
                     self.assertGreater(pz, spec.WATER_Z + boats.hull_section(max(-1.0, min(1.0, t)), b["beam"], b["depth"])[1])
 
 
+SEA = -0.2      # the sea of the game under the water of the harbour (town/__init__.py make_town)
+
+
 class WreckTest(unittest.TestCase):
-    def test_it_lies_in_the_sand_and_its_ledge_stands_on_the_bed(self):
-        """The keel is in the sand where the beach is and never under it by more than half a metre; every stone of the ledge reaches the bed."""
+    def test_it_lies_in_the_water_off_the_stone(self):
+        """The sea runs in over the gunwale of the stern and leaves that of the bow a metre and more over it; the hull is clear of the quay and the bed."""
         t, _ = world.build_world()
         m = Mesh()
         wreck.boat(m)
         V, _c, _e, _k, _s, _r, solid = m.arrays()
-        self.assertEqual(set(solid.tolist()), {0, COLLIDER})
         hull = V[solid == COLLIDER].reshape(-1, 3)
-        gap = np.array([z - terrain.height_at(t["Hc"], x, y) for x, y, z in hull])
-        self.assertLess(gap.min(), -0.1)
-        self.assertGreater(gap.min(), -0.5)
-        for x, y, r, flat, top in spec.WRECK["stones"]:
-            self.assertLess(top - 2 * r * flat, terrain.height_at(t["Hc"], x, y))
+        self.assertLess(hull[:, 2].min(), -0.8)
+        for s in (1, -1):
+            edge = [wreck.turned([wreck.side(wreck.station(i), 1.0, s)])[0][2] for i in range(boats.STATIONS + 1)]
+            self.assertLess(edge[0], SEA)
+            self.assertGreater(edge[-1], SEA + 1.0)
+        self.assertGreater(hull[:, 2].max(), 1.0)
+        for x, y, z in hull:
+            self.assertLess(y, terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3)
+            self.assertGreater(z, terrain.height_at(t["Hc"], x, y))
 
 
 class FerryTest(unittest.TestCase):

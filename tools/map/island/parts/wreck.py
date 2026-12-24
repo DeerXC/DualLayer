@@ -1,9 +1,9 @@
-"""The wrecked boat of the storm night (docs/DESIGN.md 8.8): a fishing boat thrown on the beach west of the sea gate, against the ledge of a small reef. It lies there
-in the night of a broken aerial only (town/__init__.py of_the_night); the ledge is the island's and stands in every prop state (`reef`).
+"""The wrecked boat of the storm night (docs/DESIGN.md 8.8): a fishing boat sunk by its stern before the quay, where the harbour's boats lie in the other night. It is
+there in the night of a broken aerial only (town/__init__.py of_the_night).
 
-It is one of the harbour's boats, lofted by the same rows (boats.py) and larger: heeled on its side, its planks broken in on the side that is up, the mast snapped and
-fallen over the low side with its sail. The hull is made level at the origin, u toward the bow, v to port, w up from the waterline, then turned and set down (`turned`);
-the sail and the loose planks lie on the sand and are made there. The numbers are spec.WRECK's.
+It is one of the harbour's boats, lofted by the same rows (boats.py) and larger: heeled toward the quay, its planks broken in on that side, the mast snapped and
+fallen over it with its sail. The hull is made level at the origin, u toward the bow, v to port, w up from the waterline, then turned and set down (`turned`);
+the sail hangs into the water and is made there. The numbers are spec.WRECK's.
 """
 import math
 
@@ -11,22 +11,13 @@ import numpy as np
 
 from .. import spec
 from ..mesh import P, Mesh
-from .boats import SECTION, STATIONS, hull_section, lofted_hull, raked
+from .boats import FLOOR, SECTION, STATIONS, hull_section, lofted_hull, raked
 from .blocks import tone
-from .boulders import stone
 
 W = spec.WRECK
 SCALE = {k: spec.BOAT[k] * W['scale'] for k in ('length', 'beam', 'depth')}
 PLANK = tone(P['wood'], 0.9)
 PLANK_THICK = 0.045
-
-
-def reef(mesh):
-    """The stones of the ledge, solid; each is named by its top, as what shows over the water is what matters, and reaches down into the bed."""
-    with mesh.part('rock', True):
-        for k, (x, y, r, flat, top) in enumerate(W['stones']):
-            rng = np.random.default_rng(W['seed'] + k)
-            stone(mesh, (x, y, top - r * flat), r, rng, W['rough'], flat, 0.5, tone(P['rock'], rng.uniform(*W['tone'])))
 
 
 def turned(points):
@@ -82,7 +73,7 @@ def hole(m):
             for tip, up in ((tips[0], ups[0]), (tips[-1], ups[-1])):    # the long edges
                 m.quad(side(edge, up, s), inner(edge, up, s), inner(tip, up, s), side(tip, up, s), tone(colour, 0.7))
     dark = tone(PLANK, 0.75)
-    keel = [(x, 0.0, w + 0.05) for x, _v, w in (side(u, 0.0, s) for u in (u0 - 0.1, u1 + 0.1))]
+    keel = [(x, 0.0, w + 0.05) for x, _v, w in (side(u, 0.0, s) for u in (u0 - 0.1, u1 - 0.06))]
     m.tube(*keel, 0.09, 0.09, dark, n=6)
     for u, top in zip(np.linspace(u0, u1, len(W['ribs']) + 2)[1:-1], W['ribs']):
         rib = [(x, v * 0.86, w + 0.09 * (1.0 - up)) for up in (0.0, 0.17, 0.34, 0.5, 0.67, top) for x, v, w in (side(u, up, s),)]
@@ -108,6 +99,7 @@ def broken_hull(m):
         x, v, w = side(u, 0.86, 1)
         m.box((x, 0.0, w), (0.28, 2 * v * 0.92, 0.07), 0.0, tone(PLANK, 1.1))
     foot, end = W['mast']
+    m.box((foot[0], 0.0, FLOOR * SCALE['depth'] + 0.07), (0.55, 0.36, 0.14), 0.0, tone(PLANK, 0.8))      # the step the mast stands in
     m.tube((foot[0], 0.0, -0.1), foot, 0.10, 0.08, tone(PLANK, 1.1))
     m.tube(foot, end, 0.08, 0.05, tone(PLANK, 1.1))
     for u, v, high in W['fibres']:                                      # the torn wood that stands at the break
@@ -119,7 +111,7 @@ def broken_hull(m):
 
 
 def sail(mesh):
-    """The sail under the fallen mast: it hangs from the wood, reaches the sand and lies there in folds that run down from the mast; its edge is ragged, and it is torn
+    """The sail under the fallen mast: it hangs from the wood into the water in folds that run down from the mast; its edge is ragged, and it is torn
     open from below (a cell of `torn` is column, first row that is gone)."""
     S = W['sail']
     a, b = turned(W['mast'])
@@ -134,7 +126,7 @@ def sail(mesh):
         for j in range(down + 1):
             t = j / down
             p = a + (b - a) * s + out * wide * t
-            hang = p[2] - S['fall'] * (1.0 - math.exp(-3.0 * t))          # steep at the mast, flat where it reaches the sand
+            hang = p[2] - S['fall'] * (1.0 - math.exp(-3.0 * t))          # steep at the mast, flat under the water
             points[i, j] = (p[0], p[1], max(hang, S['sand']) + S['fold'] * t * (i % 2))      # a fold is a column up and a column down
     with mesh.part('cloth', False):
         for i in range(along):
@@ -144,7 +136,7 @@ def sail(mesh):
 
 
 def boat(mesh):
-    """The wreck where it lies: the hull, the sail, and the planks thrown on the sand."""
+    """The wreck where it lies: the hull and the sail."""
     local = Mesh()
     with local.part('wood', False):
         broken_hull(local)
@@ -152,6 +144,3 @@ def boat(mesh):
     for column in ('C', 'E', 'K', 'S', 'R', 'X'):
         getattr(mesh, column).extend(getattr(local, column))
     sail(mesh)
-    with mesh.part('wood', False):
-        for x, y, z, long, angle, tilt in W['planks']:
-            mesh.box((x, y, z), (long, 0.17, PLANK_THICK), math.radians(angle), W['strake'] if tilt else PLANK, tilt=(math.radians(tilt), 0.0))

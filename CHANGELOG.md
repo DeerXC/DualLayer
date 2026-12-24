@@ -471,6 +471,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The fair's crates by the sheds and the slipway are stacks of slatted crates in place of blank boxes (2026-12-24, DESIGN 6.5, `parts/fair.py` `crate_stack`).
 - The shade of the clouds on the noon ground has no straight step: a corner of its noise is one number from every cell (2026-12-24, ARCHITECTURE, Style, `shaders/lighting.hlsli` `Hash21Exact`).
 - The open leaves of the church door stop the body and the camera: they are solids of the nave, drawn from the same numbers (2026-12-24, `solids/church.py` `door_leaves`, `spec.py` CHURCH_LEAF).
+- The wreck lies sunk by its stern before the quay, a boat that almost came home, in sight on the way from the church to the radio; the beach has neither boat nor ledge (2026-12-24; DESIGN 8.8, `spec.py` WRECK).
 
 ## m1-models (done, 2026-11-17)
 
