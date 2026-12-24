@@ -335,6 +335,10 @@ AERIAL = dict(foot=(1.6, -21.55), length=9.0, radius=0.10, split=2.4, knot=1.6, 
 # `front` m in front of the line of the face (the ground's cells reach no further than that), a solid coping `lip` m over the quay and `coping` m deep; the weed `weed` m over
 # the water; no stone across the pier and the slipway (`gaps`, x from .. to)
 QUAY_STONE = dict(block=1.3, course=0.55, foot=-0.65, front=0.8, lip=0.05, coping=1.0, weed=0.35, gaps=((8.0, 10.4), (39.6, 43.8)))
+# the lines of old storms' water (parts/sea_watch.py, DESIGN 8.9), on the west pier of the corner house's front: from x to x; the rays that find the wall start at y `from`; `face`: the y of the wall there, `stand` that of the
+# handle before it; `wall`: its colour, toward which old paint fades. Each line: metres over the quay, how far it has faded (0 .. 1), the strokes of its date (their heights)
+WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84, 0.70), **{'from': -22.0},
+                   lines=((0.81, 0.30, (0.05, 0.06, 0.02, 0.06, 0.04)), (1.08, 0.25, (0.06, 0.06, 0.03)), (1.42, 0.12, (0.03, 0.06, 0.05, 0.06, 0.02)), (1.93, 0.0, (0.06, 0.02, 0.06, 0.06))))
 BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
 # the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
 # the line of the face to the middle of the boat) and the bollards that hold its stern and its bow (x). The other boats keep their places (harbour.BOAT_SPOTS)

@@ -13,7 +13,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, edges, ferry, harbour, lighthouse, radio_room, scenes, wreck  # noqa: E402
+from island.parts import aerial, boats, church, edges, ferry, harbour, lighthouse, radio_room, scenes, sea_watch, wreck  # noqa: E402
 from island.solids import church as CH, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -217,6 +217,19 @@ class WreckTest(unittest.TestCase):
         for x, y, z in hull:
             self.assertLess(y, terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3)
             self.assertGreater(z, terrain.height_at(t["Hc"], x, y))
+
+
+class SeaWatchThingsTest(unittest.TestCase):
+    def test_the_highest_water_stood_over_a_head(self):
+        """The lines go up from a knee to over the head of a body (1.72 m), each clear of the next with its sign."""
+        levels = [line[0] for line in spec.WATER_LINES["lines"]]
+        self.assertGreater(levels[-1], 1.72)
+        self.assertTrue(all(b - a > 0.2 for a, b in zip(levels, levels[1:])))
+
+    def test_they_are_read_in_the_night_alone(self):
+        thing = sea_watch.lines_thing()
+        self.assertEqual(thing["verb"], "read")
+        self.assertEqual({moment for _state, moment, *_rest in thing["boxes"]}, {"B"})
 
 
 class FerryTest(unittest.TestCase):

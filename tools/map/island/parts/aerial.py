@@ -126,7 +126,7 @@ def rag(p, way, fall, long, wide, colour, wave=1.0, fork=False):
     return out
 
 
-ROPE_TURN = 14                           # the straight pieces of one turn of the rope
+ROPE_TURN = 13                           # the straight pieces of one turn of the rope
 TURNS = 4.43
 # the loose end's way from the foot (x, y) and over the quay: clear of the shoe, over the edge of the stone and along the quay
 LOOSE = ((-0.24, -0.30, 0.62), (-0.27, -0.42, 0.20), (-0.40, -0.53, 0.0), (-0.62, -0.50, 0.0), (-0.80, -0.37, 0.0), (-1.04, -0.36, 0.0))

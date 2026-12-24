@@ -71,7 +71,7 @@ void TestSay()
     CHECK(t.Say(nullptr) == nullptr);
 }
 
-/// The parts of a line of a thing: a give has two, `given|refused`.
+/// The parts of a line of a thing: a give has two, `given|refused`. A "?" is a gap whose words the author has not written: it is shown as it is.
 void EachPart(const std::string& text, const Table& t, int& missing)
 {
     std::size_t from = 0;
@@ -79,7 +79,7 @@ void EachPart(const std::string& text, const Table& t, int& missing)
     {
         const std::size_t bar = text.find('|', from);
         const std::string part = text.substr(from, bar == std::string::npos ? std::string::npos : bar - from);
-        if (!part.empty() && !t.Has(part))
+        if (!part.empty() && part != "?" && !t.Has(part))
         {
             std::printf("  no Japanese: %s\n", part.c_str());
             ++missing;
