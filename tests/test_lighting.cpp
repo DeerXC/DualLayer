@@ -849,6 +849,7 @@ void TestLightsGoOut()
         {
             ++glass;
             wrong += v.colorB[3] > 0.0f && !never ? 1 : 0;
+            wrong += never && !(v.position[0] < -34.0f) ? 1 : 0; // the church alone: no lantern of the office keeps its light
         }
         else if (v.params[0] == dl::scene::kMatGlass)
         {

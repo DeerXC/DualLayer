@@ -159,7 +159,7 @@ class Models
     {
         m_lightsOut = out > 0.0f ? (out < 1.0f ? out : 1.0f) : 0.0f; // (a NaN is 0)
     }
-    /// That number for a picture of `scenery`: kLightsOn in every other set of light.
+    /// That number for a picture of `scenery`: kLightsOn where neither the clear night nor the festival is.
     float LightsOutOf(const scene::Scenery& scenery) const;
 
     /// The lamps that stay where they are (the street lamps of the town: scene/Lamps.h), copied; survive a lost device.

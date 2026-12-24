@@ -1,7 +1,7 @@
 // IslandLights.h - the lights of the island going out (docs/DESIGN.md 5.1 beat 4, 6.11): one number says how far, and each
 // light has a moment on it.
 // The number: 0 every light of the clear night is on, 1 they are out; the caller moves it (Models::SetLightsOut), nothing here
-//             runs by itself. The other sets of light have kLightsOn.
+//             runs by itself. It counts for the props of the festival too in the light of the storm; elsewhere kLightsOn.
 // The moment: from the height of a light (OutMoment): the summit first, the quay last, so the dark runs down the island
 //             quarter by quarter; within a quarter each light has a draw of its own, so they leave one by one.
 // Who reads:  the lamps and their halos (render/Lights.h SelectLamps, scene/Lamps.h), and the shader for the glass of the

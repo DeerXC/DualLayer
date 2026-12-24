@@ -91,7 +91,8 @@ inline constexpr float kChurchReach = 16.0f; ///< UNITS: metres over the plan: f
 
 /// Writes into the baked town when each of its lights goes out (render/IslandLights.h), in the place of the shininess: the glass
 /// of a lamp (what shines and is no window) becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp
-/// is; a window has the moment of its height and its draw, but those of the church and of the radio room (they glow in the storm round a
+/// is (a light without a halo, the dial of the radio, has no glass: the lanterns on the wall outside are nearer to it than to
+/// a lamp of the street); a window has the moment of its height and its draw, but those of the church and of the radio room (they glow in the storm round a
 /// lamp that stays) are lit first (a draw of 0) and never go out.
 inline void TimeLights(BatchMesh& mesh, const std::vector<PointLight>& lamps)
 {
@@ -110,7 +111,7 @@ inline void TimeLights(BatchMesh& mesh, const std::vector<PointLight>& lamps)
             const float dy = window ? 0.0f : l.pos[1] - v.position[1];
             const float dz = l.pos[2] - v.position[2];
             const float d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 < best && (!window || l.out == kNeverOut))
+            if (d2 < best && (window ? l.out == kNeverOut : l.halo > 0.0f))
             {
                 best = d2;
                 nearest = &l;

@@ -78,7 +78,8 @@ const LightingSet& Models::LightingOf(const scene::Scenery& scenery) const
 
 float Models::LightsOutOf(const scene::Scenery& scenery) const
 {
-    return &LightingOf(scenery) == &m_sets[kLightClear] ? m_lightsOut : kLightsOn;
+    // the festival's lamps stay as they are when the storm's light comes over them (6.11); the night after has its own few lamps
+    return &LightingOf(scenery) == &m_sets[kLightClear] || scenery.state == scene::kStateFestival ? m_lightsOut : kLightsOn;
 }
 
 // The baked town straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are kept (the

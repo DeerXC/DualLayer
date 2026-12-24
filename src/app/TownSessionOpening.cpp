@@ -89,8 +89,8 @@ bool TownSession::DoOpening(const beats::Step& step)
     }
     if (thing == "light" && state == "night")
     {
-        m_lightsLeave = false; // the storm has a set of light of its own, whose lamps do not go out (render/IslandLights.h)
-        m_gpu.models.SetLightsOut(0.0f);
+        m_lightsLeave = true; // out for good since 20:00, however soon she left the house (docs/DESIGN.md 6.11: no lamp burns in the storm)
+        m_lightsOut = 1.0f;
         return m_gpu.models.GoTo({scene::kStateFestival, kLightNight}, 0.0f);
     }
     if (step.arg == "stair=collapsed")
