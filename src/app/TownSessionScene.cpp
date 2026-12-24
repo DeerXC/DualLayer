@@ -29,6 +29,10 @@ void TownSession::FollowStorm()
     {
         m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
     }
+    for (const tie::Kept& k : tie::kKept) // what a line of hers held, whole or not
+    {
+        m_things.Set(k.night, m_scene.Progress().Has(k.flag), m_moments);
+    }
     // the stair: the push itself is the act, and a save goes on with the block where she left it
     if (m_things.IsOpen(kStoneBlock))
     {
@@ -169,16 +173,17 @@ int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand
     const tie::Ties& ties = m_scene.Ties();
     for (const tie::Line& line : ties.All())
     {
-        // both moments, each for its own states: during a ripple both are on the screen. The night has only what is left of it.
-        for (const day::Moment moment : {day::Moment::Noon, day::Moment::Evening})
+        // each moment for its own states: during a ripple two are on the screen. Of the bunting the storm leaves nothing; a rope that held
+        // is there in the night as it was tied, so what she did is seen again
+        for (const day::Moment moment : {day::Moment::Noon, day::Moment::Evening, day::Moment::Night})
         {
-            if (line.placed)
+            if (line.placed && (moment != day::Moment::Night || line.Kept(m_scene.Progress())))
             {
                 const bool held = hand != nullptr && ties.Held() == &line && moment == m_scene.Moment();
                 const tie::Place& place = line.Tied(m_scene.Progress(), moment);
                 const Vec3 to = held ? *hand : ties.KnotIn(place, m_scene.Progress(), moment);
                 const unsigned states = 1u << scene::SceneryOf(moment).state;
-                count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity);
+                count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity, !line.Holds());
                 if (!held)
                 {
                     count = town::AddKnot(to, line.end, place.post, states, m_gpu.models.Time(), table, count, kDrawCapacity);

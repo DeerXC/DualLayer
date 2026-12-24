@@ -1036,12 +1036,11 @@ The core version takes about 75.5 days:
 - the rest: performance 0.25; art 12.25; sound 4.25 (without X3DAudio and footsteps); menu, saving, chapters 2; tests and polish 2.5.
 
 - Two things of the full version were built early: Kochi is a VRoid figure of his own, and the stair thread is played with Gou. So the finale needs all three threads (`scene/Sight.h` kFinaleThreads).
-- The core's one favour is tying the awning.
+- The core's one favour is tying the awning. It is built: a second line in `data/ties.tsv`, asked for by the same table of the storm as the aerial (`scene/Ties.h` kKept).
 
 Of the core these are missing (2026-12-25):
 
 - the sounds and Suzu's song: the system runs, and no row of `data/sounds.tsv` has a file yet;
-- tying the awning: the map has the iron ring and both nights of the awning, torn and tied (`parts/fish_shop.py`); nothing sets the flag `awning`;
 - depth of field in close views (6.7);
 - the lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) and say nothing yet;
 - the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's are not given, and the darkroom, the calm and the credits wait for their lines (5.4);

@@ -155,8 +155,9 @@ inline int AddKnot(const Vec3& at, const Vec3& from, float post, unsigned states
 
 /// A line of bunting from `from` to `to`: a rope that sags, with a flag every kFlagGap metres that turns a little in the wind at
 /// `seconds`; drawn in the prop states `states`. Built every frame from its two ends, as one of them can be in her hand.
-/// Returns the new count.
-inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity)
+/// `flags`: false: the bare rope. Returns the new count.
+inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity,
+                      bool flags = true)
 {
     constexpr float kFlagGap = 0.45f; // UNITS: metres
     constexpr float kSag = 0.07f;     // the dip in the middle, a part of the length
@@ -193,6 +194,10 @@ inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float s
         rope.colorSrgb[2] = 0.42f;
         rope.states = states;
         out[count++] = rope;
+        if (!flags)
+        {
+            continue;
+        }
 
         scene::SceneObject flag = rope;
         flag.position[1] -= 0.14f;

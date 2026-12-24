@@ -8,6 +8,11 @@
 #   facts   the place facts of tools/map/island/rules.py FACTS that hold for a line tied there, split by a comma
 #   post    the radius in metres of what the line goes round there, for the turns that are drawn; empty: none drawn
 # The two poles stand on the quay by the harbour office. Their numbers are those of the models (tools/map/island/).
+# The line awning_rope holds the fish shop's awning (8.6; src/scene/Ties.h kKept): a bare rope, without flags. Its first place is the wooden pole,
+# which holds nothing, so it has no fact.
 bunting_line	end	-6.0 6.8 -20.4		
 bunting_line	aerial	1.6 2.6 -21.55 / 1.302 2.569 -21.505	the aerial's line, tied down, open sky	0.10
 bunting_line	lamp_pole	4.0 2.6 -23.17	tied down, open sky	0.052
+awning_rope	end	-22.83 3.87 -25.0		
+awning_rope	pole	-22.83 2.3 -25.15		0.05
+awning_rope	ring	-24.43 2.22 -23.9	tied down	0.03

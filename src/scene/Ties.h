@@ -9,7 +9,9 @@
 // Aerial:   the wind rises between the moments, so what hangs on the aerial in one moment has bent it by the next: at noon
 //           it is straight, in the evening bent by noon's line, at night by noon's or the evening's. Untying it in the
 //           evening is therefore too late. A knot on it has a second place for the bent pole.
-// Rules:    Storm() reads the table of the day (scene/Ledger.h) for the aerial and gives the thread's flag. It is worked
+// Kept:     a thing that a line holds against the wind (Kept, the fish shop's awning, 8.6): the storm asks the table for it with the
+//           facts of the place its line is tied to by the night. Where no rule takes it, it stands, and its favour's flag is set.
+// Rules:    Storm() reads the table of the day (scene/Ledger.h) for the aerial and the things kept, and gives their flags. It is worked
 //           out anew on each return to the night, so tying the line back undoes the rescue, with no history.
 // Plain C++, no Windows: tested without a window (tests/test_ties.cpp). UNITS: metres.
 #pragma once
@@ -22,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -34,6 +37,16 @@ inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to whi
 inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
 
 inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
+
+/// A thing that one line holds.
+struct Kept
+{
+    const char* line;  ///< its name in data/ties.tsv
+    const char* thing; ///< tools/map/island/rules.py THINGS
+    const char* flag;  ///< of the Day (scene/Day.h): the storm has left it whole
+    const char* night; ///< the thing of the town file that shows the night's end of it: open when it is whole
+};
+inline constexpr Kept kKept[] = {{"awning_rope", "the awning", "awning", "awning night"}};
 
 struct Place
 {
@@ -55,6 +68,18 @@ struct Line
     bool placed = false; ///< every knot has its numbers: the line is in the game
     Vec3 end{};          ///< the fixed end
     std::vector<Place> places;
+
+    /// A plain rope that holds a thing; any other line is a bunting, with flags on it.
+    bool Holds() const
+    {
+        return std::any_of(std::begin(kKept), std::end(kKept), [this](const tie::Kept& k) { return name == k.line; });
+    }
+
+    /// The storm has left what it holds whole (Storm).
+    bool Kept(const day::Day& day) const
+    {
+        return std::any_of(std::begin(kKept), std::end(kKept), [&](const tie::Kept& k) { return name == k.line && day.Has(k.flag); });
+    }
 
     const Place* Find(const std::string& place) const
     {
@@ -334,9 +359,20 @@ inline bool AerialBent(const Ties& ties, const day::Day& day, day::Moment moment
     return false;
 }
 
+/// The facts of a place as the bits of the table; a fact the table does not name has none.
+inline ledger::Facts BitsOf(const Place& place, const ledger::Table& rules)
+{
+    unsigned bits = 0;
+    for (std::size_t i = 0; i < rules.facts.size() && i < ledger::kMaxFacts; ++i)
+    {
+        bits |= place.Has(rules.facts[i].c_str()) ? 1u << i : 0u;
+    }
+    return static_cast<ledger::Facts>(bits);
+}
+
 /// The night after the storm, worked out from the Day by the table of the day (DESIGN 3.14): the flag `aerial` of the thread
-/// is set when the radio is received and cleared when it is noise. False, with `error`, when the table does not name what
-/// is asked of it; the Day is then as it was.
+/// is set when the radio is received and cleared when it is noise; the flag of a thing kept is set when no rule takes it.
+/// False, with `error`, when the table does not name what is asked of it; the Day is then as it was.
 inline bool Storm(const Ties& ties, const ledger::Table& rules, day::Day& day, std::string& error)
 {
     const auto index = [&error](const std::vector<std::string>& names, const char* name)
@@ -355,6 +391,20 @@ inline bool Storm(const Ties& ties, const ledger::Table& rules, day::Day& day, s
     {
         return false;
     }
+    const Line* held[std::size(kKept)] = {}; // the line of each thing kept; nullptr: it is not in the game
+    std::size_t things[std::size(kKept)] = {};
+    for (std::size_t i = 0; i < std::size(kKept); ++i)
+    {
+        for (const Line& l : ties.All())
+        {
+            held[i] = l.placed && l.name == kKept[i].line ? &l : held[i];
+        }
+        things[i] = held[i] != nullptr ? index(rules.things, kKept[i].thing) : 0;
+        if (held[i] != nullptr && things[i] >= rules.things.size())
+        {
+            return false;
+        }
+    }
     const ledger::Facts facts =
         AerialBent(ties, day, day::Moment::Night) ? static_cast<ledger::Facts>(1u << line) : ledger::Facts{0};
     const auto result = ledger::Apply(rules, aerial, facts);
@@ -365,6 +415,17 @@ inline bool Storm(const Ties& ties, const ledger::Table& rules, day::Day& day, s
     else
     {
         day.Clear("aerial");
+    }
+    for (std::size_t i = 0; i < std::size(kKept); ++i)
+    {
+        if (held[i] != nullptr && !ledger::Apply(rules, things[i], BitsOf(held[i]->Tied(day, day::Moment::Night), rules)))
+        {
+            day.Set(kKept[i].flag);
+        }
+        else
+        {
+            day.Clear(kKept[i].flag);
+        }
     }
     return true;
 }

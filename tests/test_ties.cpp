@@ -9,7 +9,8 @@
 //      by leaving or by walking off, it is tied to the first place again
 //   3. the tries of docs/DESIGN.md 8.8: doing nothing, untying alone and untying in the evening leave noise; tied to the
 //      lamp's pole at noon the aerial stands and the flag is set; tied back, it is cleared
-//      a knot on the aerial moves with the pole as it bends
+//      a knot on the aerial moves with the pole as it bends; what a rope holds (the awning) is whole when the rope was on the
+//      ring by the night
 //   4. the same through a play: the flag comes with the return to the night and is in the save's Day
 // Returns 1 when a check fails.
 #include "check.h"
@@ -55,7 +56,8 @@ void TestTable()
     Ties t;
     std::string error;
     CHECK(t.Load("data/ties.tsv", error));
-    CHECK(t.All().size() == 1 && t.All()[0].Find("lamp_pole") != nullptr);
+    CHECK(t.All().size() == 2 && t.All()[0].Find("lamp_pole") != nullptr);
+    CHECK(!t.All()[0].Holds() && t.All()[1].Holds() && t.All()[1].Find("ring") != nullptr && t.All()[1].places.front().facts.empty());
     CHECK(t.All()[0].places.front().Has(tie::kAerialFact) && !t.All()[0].Find("lamp_pole")->Has(tie::kAerialFact));
 
     const char* wrong[] = {
@@ -158,6 +160,30 @@ void TestBentKnot()
     CHECK(t.KnotIn(aerial, day, Moment::Evening).x == 0.0f); // the line taken off at noon: the pole stands
 }
 
+/// The awning: whole in the night when its rope was on the ring by then, whatever hangs on the aerial.
+void TestKept()
+{
+    Ties t;
+    std::string error;
+    CHECK(t.Parse(std::string(kTable) + "awning_rope\tend\t20 3 0\t\t\nawning_rope\tpole\t20 1.8 0\t\t0.05\n"
+                                        "awning_rope\tring\t22 1.8 0\ttied down\t\n",
+                  error));
+    Day day;
+    CHECK(!tie::Storm(t, Rules(), day, error) && error.find("the awning") != std::string::npos); // a table without it is refused
+    ledger::Table rules = Rules();
+    rules.things.push_back("the awning");
+    rules.facts.push_back("tied down");
+    rules.results.push_back("smashes something");
+    rules.rules.push_back({1, 0, 4, 2});
+    CHECK(tie::Storm(t, rules, day, error) && !day.Has("awning") && !day.Has("aerial"));
+    CHECK(t.Use({20, 0, 0}, Moment::Noon, day) == Act::Untie && t.Use({22, 0, 0}, Moment::Noon, day) == Act::Tie);
+    CHECK(!t.All()[1].Kept(day));
+    CHECK(tie::Storm(t, rules, day, error) && day.Has("awning") && !day.Has("aerial"));
+    CHECK(t.All()[1].Kept(day) && !t.All()[0].Kept(day));
+    CHECK(t.Use({22, 0, 0}, Moment::Evening, day) == Act::Untie && t.Use({20, 0, 0}, Moment::Evening, day) == Act::Tie);
+    CHECK(tie::Storm(t, rules, day, error) && !day.Has("awning")); // taken off again in the evening
+}
+
 void TestPlay()
 {
     const ledger::Table rules = Rules();
@@ -227,6 +253,7 @@ int main()
     TestHands();
     TestStorm();
     TestBentKnot();
+    TestKept();
     TestPlay();
     TestLeave();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);
