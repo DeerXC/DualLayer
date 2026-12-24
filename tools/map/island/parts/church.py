@@ -1,18 +1,19 @@
 """The church square on the island (docs/DESIGN.md 7.2, 7.8): the porch before the door of the church, with a flat roof 3.6 m up, and the tower, its
-stair, its belfry and its bell (parts/tower.py); the notice board under the porch and, in the storm night, the lists of names on it (docs/DESIGN.md 10.6).
+stair, its belfry and its bell (parts/tower.py); what the nave has besides its art: its windows from inside and its candles; the notice board under the porch and, in the storm night, the lists of names on it (docs/DESIGN.md 10.6).
 """
 import math
 
 import numpy as np
 
 from .. import spec
-from ..mesh import P
+from ..mesh import Mesh, P
 from . import tower
 from ..solids import church as CH
 from .blocks import emit_block, tone
 from .looks import CUBE, CYLINDER, INK, PAPER
 
 STONE = tuple(np.array(P['stone']) * 0.92)
+IRON, OAK = (0.20, 0.21, 0.23), (0.46, 0.34, 0.23)
 
 
 def porch(mesh):
@@ -33,11 +34,142 @@ def church_static(mesh, t, blds):
     tower.belfry(mesh, b)
 
 
+# ---------------------------------------------------------------------------------------------------- the nave
+
+WAX, TIN = (0.84, 0.68, 0.42), (0.30, 0.23, 0.18)                                     # beeswax; the plates that stand behind the candles of the walls
+FLAME = ((1.0, 0.94, 0.86), (1.0, 0.823, 0.58), (1.0, 0.7, 0.3))                    # a flame from its heart to its tip, all of the hue of the one warm accent
+
+
+def side_windows():
+    """The middles in x of the lancets of a long wall, as houses.church_walls places them."""
+    side, long = spec.CHURCH_WINDOWS['side'], spec.CHURCH['w'] - 1.5
+    n = max(side['least'], int(long / side['every']))
+    return [CH.X0 + 0.75 + (k + 0.5) * long / n for k in range(n)]
+
+
+def nave_panes(mesh):
+    """The glass of the windows as the room sees it, behind the glass of the art (art/church/nave.py), which faces the outside. A pane of the plan is never lit (src/scene/TownBake.h):
+    it shows the sky of the moment, so in the storm the windows glow amber from the square and are dark and cold from the room. The front has one light: the other's
+    place is behind the tower."""
+    W = spec.CHURCH_WINDOWS
+    side, front, pad = W['side'], W['front'], spec.CHURCH_FLOOR
+    deep = 0.5 * CH.TH + 0.01
+
+    def pane(place, middle, outline):
+        """A fan round `middle` over `outline`, points (along, up) anticlockwise as the room sees them."""
+        for p, q in zip(outline, outline[1:] + outline[:1]):
+            mesh.tri(place(*middle), place(*p), place(*q), P['glass'], 0.0, 0.2)
+
+    def lancet(half, z0, z1):
+        head = [(half * math.cos(math.pi * k / 8), z1 - half + half * math.sin(math.pi * k / 8)) for k in range(9)]
+        return (0.0, 0.5 * (z0 + z1)), [(-half, z0), (half, z0)] + head
+    with mesh.part('glass', False):
+        for x in side_windows():
+            pane(lambda a, z: (x - a, CH.Y0 + deep, pad + z), *lancet(side['half'], *side['z']))
+            pane(lambda a, z: (x + a, CH.Y1 - deep, pad + z), *lancet(side['half'], *side['z']))
+        cy = spec.CHURCH['c'][1]
+        pane(lambda a, z: (CH.X1 - deep, cy - front['off'] - a, pad + z), *lancet(front['half'], *front['z']))
+        up, r, _n = W['rose']
+        ring = [(r * math.cos(2 * math.pi * k / 24), up + r * math.sin(2 * math.pi * k / 24)) for k in range(24)]
+        pane(lambda a, z: (CH.X1 - deep, cy - a, pad + z), (0.0, up), ring)
+
+
+def candle_places():
+    """(x, y, z of its foot, its height) of every candle of the nave (spec.CHURCH_CANDLES), no two neighbours as long; and of the brackets (x, y, z, the way to the wall in y)."""
+    C, floor = spec.CHURCH_CANDLES, spec.CHURCH_FLOOR
+    out = [(x, y, floor + up, 0.20 + 0.06 * (k % 3)) for k, (x, y, up) in enumerate(C['rows'] + C['stands'])]
+    brackets = [(x, wall - side * C['out'], floor + C['high'], side) for x in C['brackets'] for wall, side in ((CH.Y0 + CH.TH, -1), (CH.Y1 - CH.TH, 1))]
+    return out + [(x, y, z, 0.24) for x, y, z, _side in brackets], brackets
+
+
+def nave_candles(mesh):
+    """The candles, with their dishes and the iron brackets of the long walls, as they stand in every state."""
+    candles, brackets = candle_places()
+    with mesh.part('plaster', False):
+        for x, y, z, high in candles:
+            mesh.cyl((x, y), 0.032, 0.028, z, z + high, WAX, n=6)
+    with mesh.part('iron', False):
+        for x, y, z, _high in candles:
+            mesh.cyl((x, y), 0.05, 0.075, z - 0.01, z + 0.02, IRON, n=8)
+        for x, y, z, side in brackets:
+            out = spec.CHURCH_CANDLES['out']
+            mesh.box((x, y + side * 0.5 * out, z - 0.03), (0.03, out, 0.03), 0.0, IRON)
+            mesh.box((x, y + side * (out - 0.012), z + 0.17), (0.20, 0.024, 0.62), 0.0, TIN)          # the plate behind it: the flame is seen on its dark, not on the lit wall
+            mesh.cyl((x, y + side * (out - 0.012)), 0.10, 0.10, z + 0.47, z + 0.49, IRON, n=8)
+        for x, y, up in spec.CHURCH_CANDLES['stands']:
+            foot = spec.CHURCH_FLOOR + 0.03
+            mesh.cyl((x, y), 0.016, 0.016, foot, foot + up, IRON, n=6)
+            mesh.cyl((x, y), 0.15, 0.05, foot, foot + 0.06, IRON, n=8)
+
+
+def nave_flames(part):
+    """One part of every flame, from their hearts (0) to their tips (2), in the storm night alone (town/__init__.py of_the_night gives each its colour: FLAME)."""
+    tall = spec.CHURCH_CANDLES['flame']
+    rings = (((0.012, 0.0), (0.032, 0.28), (0.029, 0.42)), ((0.029, 0.42), (0.021, 0.60), (0.014, 0.74)), ((0.014, 0.74), (0.006, 0.89), (0.001, 1.0)))[part]
+    mesh = Mesh()
+    for x, y, z, high in candle_places()[0]:
+        foot = z + high + 0.01
+        for (r0, f0), (r1, f1) in zip(rings, rings[1:]):
+            mesh.cyl((x, y), r0, r1, foot + f0 * tall, foot + f1 * tall, FLAME[part], n=6, cap=False, e=1.0)
+    return mesh
+
+
+def nave_shelter(mesh):
+    """What the people of the shelter have brought (spec.SHELTER), in the storm night: a crate with three folded blankets, a tied bedroll, a blanket hung over the back of a pew."""
+    floor, red, blue, cream = spec.CHURCH_FLOOR + 0.03, (0.60, 0.26, 0.22), (0.30, 0.38, 0.52), (0.80, 0.72, 0.58)
+    x, y = spec.SHELTER['crate']
+    with mesh.collider():
+        mesh.box((x, y, floor + 0.3), (0.62, 0.48, 0.6), 0.0, OAK)
+    with mesh.part('wood', False):
+        mesh.box((x, y, floor + 0.2), (0.60, 0.44, 0.4), 0.0, tone(OAK, 0.7))
+        for k in range(3):                                       # its boards, a finger apart
+            mesh.box((x, y, floor + 0.07 + 0.135 * k), (0.63, 0.47, 0.115), 0.0, OAK)
+    with mesh.part('cloth', False):
+        for k, colour in enumerate((blue, cream, red)):
+            mesh.box((x + 0.01 * (k - 1), y, floor + 0.45 + 0.085 * k), (0.54 - 0.03 * k, 0.40 - 0.02 * k, 0.075), 0.05 * (k - 1), colour)
+        bx, by = spec.SHELTER['roll']
+        for half, r, colour in ((0.30, 0.135, (0.44, 0.45, 0.30)), (0.305, 0.07, (0.30, 0.31, 0.21))):      # the roll, and the turns of its cloth at the ends
+            mesh.tube((bx - half, by, floor + 0.135), (bx + half, by, floor + 0.135), r, r, colour, n=12)
+        for at in (-0.16, 0.16):                                 # its two straps
+            mesh.tube((bx + at - 0.018, by, floor + 0.135), (bx + at + 0.018, by, floor + 0.135), 0.142, 0.142, OAK, n=12)
+        mesh.box((bx, by - 0.06, floor + 0.006), (0.86, 0.50, 0.012), 0.0, tone(red, 0.8))           # the mat it lies on
+        px, py = spec.SHELTER['pew']
+        hung_blanket(mesh, px + 0.5 * spec.PEWS['deep'], py, spec.CHURCH_FLOOR + 0.02 + spec.PEWS['back'])
+
+
+BLANKET, BANDS = (0.66, 0.34, 0.24), (0.84, 0.70, 0.48)
+
+
+def hung_blanket(mesh, x, y, top, wide=0.74, cols=14):
+    """A blanket over the back of a pew whose top edge runs along y at `top`: a sheet down both sides, its folds deeper toward the hem, the hem a wave, with two bands near it."""
+    def at(u, down, side):
+        """The point `u` (-0.5 .. 0.5) along it and `down` (0 .. 1) from the top to the hem of a side."""
+        wave = math.sin(11.0 * u + 0.8 * side) + 0.5 * math.sin(23.0 * u + 1.7)
+        long = (0.62 if side > 0 else 0.40) + 0.022 * wave + 0.05 * u
+        return x + side * (0.052 + 0.016 * down * (1.2 + wave)), y + wide * u * (1.0 + 0.04 * down), top + 0.018 - long * down
+    rows = (0.0, 0.25, 0.5, 0.72, 0.78, 0.84, 0.90, 1.0)
+    for k in range(cols):
+        u0, u1 = k / cols - 0.5, (k + 1) / cols - 0.5
+        mesh.quad(at(u0, 0.0, -1), at(u0, 0.0, 1), at(u1, 0.0, 1), at(u1, 0.0, -1), BLANKET)
+        for side in (-1, 1):
+            for row, (d0, d1) in enumerate(zip(rows, rows[1:])):
+                colour = BANDS if row in (3, 5) else BLANKET
+                q = (at(u0, d1, side), at(u1, d1, side), at(u1, d0, side), at(u0, d0, side))
+                mesh.quad(*(q if side > 0 else q[::-1]), colour)
+
+
+def candle_lights():
+    """The lights of the candles as the town file has them: (x, y, z, range, intensity, flicker, the states it is dark in), in the storm night alone."""
+    C, floor = spec.CHURCH_CANDLES, spec.CHURCH_FLOOR
+    lights = [(x, y, floor + up, reach, strength) for x, y, up, reach, strength in C['lights']]
+    reach, strength, before = C['bracket_light']                             # `before` the flame, or the wall beside it would be the brightest thing of the room
+    lights += [(x, y - side * before, z + 0.4, reach, strength) for x, y, z, side in candle_places()[1]]
+    return [(*light, 0.10, ('noon', 'evening', 'festival')) for light in lights]
+
+
 # ---------------------------------------------------------------------------------------------------- the notice board
 
 BOARD = spec.CHURCH_BOARD
-OAK = (0.46, 0.34, 0.23)
-IRON = (0.20, 0.21, 0.23)
 LIT = (1.0, 0.78, 0.44)                                          # what shines: the warm accent of every light (town/materials.py "lamp")
 WARM = (1.0, 0.93, 0.81)                                         # the lantern's light on the paper
 SHEET_GLOW = (0.08, 0.30)                                        # the sheets' own light at the far end of the board and beside its lantern: no lamp of the town is spent on it

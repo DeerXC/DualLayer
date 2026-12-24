@@ -26,7 +26,9 @@ def cemetery(mesh, H, rng, t):
     """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; sixteen headstones; the piece at the turn of the path that holds the
     grave candles, its top over the path (the path's height at its nearest point), its foot under the lower of the path and the ground."""
     wall = tuple(np.array(P['stone']) * 0.95)
-    wz = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.9) for w in t['ways']])
+    c = spec.CHURCH                                                                   # the line of the east side runs through the church: no piece stands in the nave
+    nave = shapely.box(c['c'][0] - c['w'] / 2, c['c'][1] - c['d'] / 2, c['c'][0] + c['w'] / 2, c['c'][1] + c['d'] / 2)
+    wz = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.9) for w in t['ways']] + [nave.buffer(0.3)])
     shapely.prepare(wz)
 
     def on_land(x, y):

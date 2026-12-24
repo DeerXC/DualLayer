@@ -97,15 +97,19 @@ def noon_only(out, mats):
 
 
 def of_the_night(out, mats):
-    """What depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
+    """The flames of the church's candles and what the people of the shelter brought, in the storm night; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    for make, states in ((harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN)):
+    for make, states in ((church.nave_shelter, dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN)):
         m = M.Mesh()
         make(m)
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
         kinds = np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8)
         out.add_triangles(to_game(V[kept]), np.full(kept.sum(), states, np.uint8), kinds[kept], mats.many(role, C)[kept])
+    for part, colour in enumerate(church.FLAME):                           # a flame's own colours: in the one accent of what shines it was lost on a wall that a candle lights
+        V = to_game(church.nave_flames(part).arrays()[0])
+        flame = out.add_material("lit flame %d" % part, colour, colour, True, True)
+        out.add_triangles(V, np.full(len(V), dlt.STORM, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), flame, np.uint16))
 
 
 def make_town(record=None):
@@ -153,7 +157,7 @@ def make_town(record=None):
     out.add_triangles(V, np.full(len(V), dlt.ALL_STATES, np.uint8), kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
-    out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
+    out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + church.candle_lights()]   # every lamp the warm accent of A (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
@@ -170,8 +174,8 @@ def make_town(record=None):
 
 
 def lit_in(dark):
-    """The prop states a lamp burns in: all but the nights it is dark (spec.LAMP_NIGHTS)."""
-    return dlt.ALL_STATES & ~sum({"storm": dlt.STORM, "festival": dlt.FESTIVAL}[night] for night in dark)
+    """The prop states a lamp burns in: all but those it is dark in (spec.LAMP_NIGHTS)."""
+    return dlt.ALL_STATES & ~sum({"noon": dlt.NOON, "evening": dlt.EVENING, "festival": dlt.FESTIVAL, "storm": dlt.STORM}[state] for state in dark)
 
 
 def ground_of(t, kinds):

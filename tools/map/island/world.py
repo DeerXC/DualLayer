@@ -155,6 +155,8 @@ def objects(t, blds, sh, art=None):
     else:
         church.porch(m)
     church.board(m)
+    church.nave_panes(m)
+    church.nave_candles(m)
     if 'belfry' in art_replaces('pieces'):
         with m.collider():
             church.church_static(m, t, blds)

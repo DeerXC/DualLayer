@@ -439,6 +439,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Under a roof whose ridge runs along the front, the wall goes up to the slope: the sky was seen between them from the lane behind the quay (2026-12-24; `art/harbour/planhouse.py` gable_along).
 - Clean edges of shade on the walls: the grain of the baked occlusion is taken out when the maps are packed, and the cut between two tones is four times as wide (2026-12-24; `town/art.py` ungrain, ARCHITECTURE, Occlusion).
 - The storm's sky is huge rounded clouds, one behind the other down to the sea, and its open sea breaks in crests as far as the haze (2026-12-24, DESIGN 6.3, 6.6, ARCHITECTURE, Sky).
+- The church is lit by candles in the storm night, its windows stand in the depth of the wall, the niche behind the altar has stars, and the cemetery's wall no longer runs through the nave (2026-12-24, DESIGN 6.11, ARCHITECTURE, Lamps, `art/church/nave.py`).
 - The wet ground of the storm night mirrors the houses, the church's windows and the torch, and it is dry under the roofs and in the rooms (2026-12-24, DESIGN 6.2, 12.1, ARCHITECTURE, Wet ground).
 
 ## m1-models (done, 2026-11-17)

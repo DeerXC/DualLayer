@@ -13,8 +13,8 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, ferry, harbour, lighthouse, radio_room, scenes, wreck  # noqa: E402
-from island.solids import office, parts  # noqa: E402
+from island.parts import aerial, boats, church, edges, ferry, harbour, lighthouse, radio_room, scenes, wreck  # noqa: E402
+from island.solids import church as CH, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
 
@@ -237,6 +237,36 @@ class FerryTest(unittest.TestCase):
 
 
 class NightThingsTest(unittest.TestCase):
+    def test_the_candles_of_the_church(self):
+        """Every candle stands inside the walls of the nave and burns with its two parts, and each light is near a flame or over the pews; all in the storm alone."""
+        candles, brackets = church.candle_places()
+        self.assertEqual(len(brackets), 2 * len(spec.CHURCH_CANDLES['brackets']))
+        for x, y, _z, _high in candles:
+            self.assertTrue(CH.X0 < x < CH.X1 and CH.Y0 + CH.TH < y < CH.Y1 - CH.TH)
+        for part in range(len(church.FLAME)):
+            self.assertEqual(len(church.nave_flames(part).V), len(candles) * 24)
+        for x, y, z, _range, _strength, _flicker, dark in church.candle_lights():
+            self.assertLess(min(math.dist((x, y, z), c[:3]) for c in candles), 4.0)
+            self.assertNotIn('storm', dark)
+            self.assertEqual(len(dark), 3)
+
+    def test_the_panes_look_into_the_room(self):
+        """The panes of the windows as the room sees them: every triangle of them faces the middle of the nave."""
+        mesh = Mesh()
+        church.nave_panes(mesh)
+        middle = np.array([*spec.CHURCH['c'], spec.CHURCH_FLOOR + 4.0])
+        for a, b, c in np.array(mesh.V):
+            self.assertGreater(np.dot(np.cross(b - a, c - a), middle - a), 0.0)
+
+    def test_no_wall_of_the_cemetery_in_the_nave(self):
+        """The line of the cemetery's east wall runs through the church, and no piece of it stands there."""
+        t, _blds = world.build_world()
+        mesh = Mesh()
+        edges.cemetery(mesh, t['Hc'], np.random.default_rng(1), t)
+        at = np.array(mesh.V).reshape(-1, 3)
+        inside = (at[:, 0] > CH.X0) & (at[:, 0] < CH.X1) & (at[:, 1] > CH.Y0) & (at[:, 1] < CH.Y1)
+        self.assertFalse(inside.any())
+
     def test_the_church_board(self):
         """The board leaves the door's way free, its lists lie on the panel between the posts, and its face looks at the square."""
         B, (x, y) = spec.CHURCH_BOARD, spec.CHURCH_BOARD["c"]

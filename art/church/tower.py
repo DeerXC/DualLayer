@@ -17,6 +17,7 @@ from mathutils import Matrix
 import kit
 from island import spec
 from island.parts import tower as TP
+from island.solids import church as CH
 from island.solids import tower as TS
 
 T = spec.TOWER
@@ -53,18 +54,30 @@ def faces():
 
 
 def walls(b, Mm, moment):
-    """The walls on their solids, quoins, the string courses at the belfry's sill and head, the cornice."""
+    """The walls on their solids, quoins, the string courses at the belfry's sill and head, the cornice. The tower's south-west corner stands in the church's east wall: up
+    to the church's eave nothing of it goes past the half of that wall that is the church's (nave.py)."""
+    xc, yc, zc = CH.X1 - 0.5 * CH.TH + 0.01, CH.Y1, spec.CHURCH_FLOOR + spec.CHURCH_EAVE
     for bl in TS.tower_walls(FLOOR - 0.6, EAVE):
-        b.box(Mm["stone"], bl.x0, bl.x1, bl.y0, bl.y1, bl.z0, bl.z1)
+        if bl.x0 < xc and bl.y0 < yc:
+            split = min(bl.y1, yc)
+            b.box(Mm["stone"], xc, bl.x1, bl.y0, split, bl.z0, zc)
+            b.box(Mm["stone"], bl.x0, bl.x1, bl.y0, split, zc, bl.z1)
+            if split < bl.y1:
+                b.box(Mm["stone"], bl.x0, bl.x1, split, bl.y1, bl.z0, bl.z1)
+        else:
+            b.box(Mm["stone"], bl.x0, bl.x1, bl.y0, bl.y1, bl.z0, bl.z1)
     for x in (XA, XB):
         for y in (YA, YB):
             for k in range(int((EAVE - FLOOR) / 0.7)):
                 z = FLOOR + 0.1 + k * 0.7
+                if x == XA and y == YA and z < zc + 2.0:                       # in the church's wall and under its roof
+                    continue
                 lu, lv = (0.45, 0.25) if k % 2 == 0 else (0.25, 0.45)
                 sx, sy = (1 if x == XA else -1), (1 if y == YA else -1)
                 b.box(Mm["dressed"], min(x, x + sx * lu) - 0.02, max(x, x + sx * lu) + 0.02, min(y, y + sy * lv) - 0.02, max(y, y + sy * lv) + 0.02, z, z + 0.34)
     for z0, z1, out in ((TS.OPEN0 - 0.2, TS.OPEN0, 0.08), (TS.OPEN1 + 0.4, TS.OPEN1 + 0.55, 0.06), (EAVE - 0.1, EAVE + 0.3, 0.25), (FLOOR - 0.6, FLOOR + 0.3, 0.06)):
-        for (x0, x1, y0, y1) in ((XA - out, XB + out, YA - out, YA), (XA - out, XB + out, YB, YB + out), (XA - out, XA, YA, YB), (XB, XB + out, YA, YB)):
+        west, south = (CH.X1, yc) if z1 < zc else (XA - out, YA)               # the foot's course starts at the church's wall
+        for (x0, x1, y0, y1) in ((west, XB + out, YA - out, YA), (XA - out, XB + out, YB, YB + out), (XA - out, XA, south, YB), (XB, XB + out, YA, YB)):
             b.box(Mm["dressed"], x0, x1, y0, y1, z0, z1)
 
 

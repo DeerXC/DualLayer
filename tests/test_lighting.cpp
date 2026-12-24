@@ -800,10 +800,10 @@ void TestLightsGoOut()
     CHECK(dl::LightLeft(dl::kOutFirst, 0.0f) == 1.0f && dl::LightLeft(dl::kOutBefore, 0.0f) == 0.0f);
 
     // the lamps of the town: dark from the start are those the map leaves dark on the festival night; at 1 only those that burn
-    // through the storm are left: the two of the church and the radio's
+    // through the storm are left: the two of the church and the radio's; the church's candles burn in the storm alone
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
-    int dark = 0, stay = 0, storm = 0;
+    int dark = 0, stay = 0, storm = 0, candles = 0;
     bool right = true;
     for (const dl::PointLight& l : lamps)
     {
@@ -811,11 +811,13 @@ void TestLightsGoOut()
         dark += dl::LightLeft(l.out, 0.0f) == 0.0f ? 1 : 0;
         stay += dl::LightLeft(l.out, 1.0f) > 0.0f ? 1 : 0;
         storm += inStorm ? 1 : 0;
-        right = right && (dl::LightLeft(l.out, 0.0f) == 1.0f) == ((l.states & dl::scene::kFestival) != 0u);
+        const bool candle = l.states == dl::scene::kStorm;
+        candles += candle ? 1 : 0;
+        right = right && (candle || (dl::LightLeft(l.out, 0.0f) == 1.0f) == ((l.states & dl::scene::kFestival) != 0u));
         right = right && (l.out == dl::kNeverOut) == inStorm && (!inStorm || StaysLit(l.pos));
     }
-    std::printf("  lights out: %d lamps dark from the start, %d stay, %d burn in the storm\n", dark, stay, storm);
-    CHECK(right && dark <= 3 && stay == storm && storm == 3);
+    std::printf("  lights out: %d lamps dark from the start, %d stay, %d burn in the storm, %d of them in it alone\n", dark, stay, storm, candles);
+    CHECK(right && dark <= 3 && stay == storm && storm == 3 + candles && candles > 0);
     // the choice of a frame and the halos follow it
     const dl::PointLight& quay = lamps[1];
     const float eye[3] = {quay.pos[0], quay.pos[1], quay.pos[2]};

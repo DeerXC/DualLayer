@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
-from island.parts import edges, planting, tubs  # noqa: E402
+from island.parts import church, edges, planting, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -346,9 +346,11 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(summary["polygons"], 100000)
         self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them
         states = [lamp[-1] for lamp in made.lamps]          # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
-        self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]))
-        self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]))
-        self.assertTrue(all(s & dlt.EVENING for s in states))
+        candles = [s for s in states if s == dlt.STORM]      # the church's candles burn in the storm alone (spec.CHURCH_CANDLES)
+        self.assertEqual(len(candles), len(church.candle_lights()))
+        self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))
+        self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]) + len(candles))
+        self.assertTrue(all(s & dlt.EVENING for s in states if s != dlt.STORM))
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")

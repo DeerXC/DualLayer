@@ -60,9 +60,10 @@ CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: 
 # `aisle` its y from, to, `clear` from a pew's end to the wall, `deep` a seat front to back, `seat` and `back` their tops over the floor (a
 # nave of 14 m by 7 m with six short benches read as an empty hall)
 PEWS = dict(rows=(-50.1, -48.7, -47.3, -45.9, -44.5, -43.1), aisle=(3.2, 4.8), clear=0.25, deep=0.5, seat=0.45, back=1.1)
-# its windows (houses.church_walls), heights over its floor: the rose over the door (the height of its middle, its radius, its segments); two lights in the front
+# its windows (houses.church_walls; art/church/nave.py and parts/church.py nave_panes), heights over its floor: the rose over the door (the height of its middle, its radius, its segments); two lights in the front
 # `off` m to each side of the door, from `z` to `z`; on the sides lights every `every` m at the least (but no fewer than `least`), their glass from `z` to `z`
-CHURCH_WINDOWS = dict(rose=(6.2, 1.1, 12), front=dict(off=2.6, half=0.25, z=(2.2, 5.4)), side=dict(every=2.6, least=2, half=0.3, z=(2.3, 6.4)))
+CHURCH_WINDOWS = dict(rose=(6.2, 1.1, 12), front=dict(off=2.6, half=0.25, z=(2.2, 5.4)), side=dict(every=2.6, least=2, half=0.3, z=(2.3, 6.4)),
+                      deep=0.16)     # UNITS: metres: the glass stands this far into the wall from the outside, a second pane in the middle of the wall; on the room's side of it the opening is a step wider
 SPIRE = dict(r=0.78, foot=0.3, top=8.2)    # the stone spire of the bell tower (houses.tower): its radius as a share of the tower's side; its foot and its tip over the eave
 
 # --- the seed of the houses in the lots (lots.py)
@@ -216,6 +217,21 @@ DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0
 # ROOM_LAMPS): the church. On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
 # foot is seen beside darker stone; an empty tuple lights them all.
 LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 4.0, 26.0))
+# The candles of the church (parts/church.py; docs/DESIGN.md 6.11, 10.6): they stand there in every state and burn in the storm night alone, when people shelter there; the evening's
+# lamps are as many as the shader takes, and these are none of them. `rows`: (x, y, height over the floor) of each candle on a ledge: the altar's cloth, the sill of the
+# painted niche, the sill of the niche by the door, where the person of the shelter stands. `stands`: the candlesticks on the floor before the altar, the same way. `brackets`: the x of the candles on the long walls, between the
+# windows, `high` over the floor and `out` from the wall. `lights`: (x, y, height, range, intensity): one to a group of flames, among them, so that its glow is theirs (from an intensity of 5 up a
+# light has a glow: src/scene/Lamps.h kHaloStrength); one before the painted niche and one before the altar; and one at the lantern over the pews, the light the walls throw back from end to end of the nave
+CHURCH_CANDLES = dict(rows=((-52.35, 4.15, 1.06), (-52.2, 4.4, 1.06), (-52.2, 5.6, 1.06), (-52.35, 5.85, 1.06),
+                            (-53.65, 3.75, 1.2), (-53.65, 4.25, 1.2), (-53.65, 5.75, 1.2), (-53.65, 6.25, 1.2),
+                            (-39.4, 7.45, 2.2), (-39.4, 7.6, 2.2), (-39.4, 7.75, 2.2)),
+                      stands=((-51.2, 3.55, 1.25), (-51.2, 6.45, 1.25)),
+                      brackets=(-50.55, -47.85, -45.15, -42.45), high=2.5, out=0.16, flame=0.17,
+                      lights=((-52.25, 4.3, 1.42, 12.0, 6.0), (-52.25, 5.7, 1.42, 12.0, 6.0), (-53.0, 5.0, 2.4, 9.0, 4.5), (-39.42, 7.6, 2.55, 12.0, 5.0),
+                              (-50.5, 5.0, 1.3, 9.0, 4.8), (-46.5, 5.0, 3.4, 22.0, 4.2)), bracket_light=(9.0, 1.8, 0.45))
+# what the people who shelter in the church have brought (parts/church.py nave_shelter), in the storm night: a crate with blankets in the corner by the door, a bedroll beside it, and a
+# blanket over the back of the last pew: their middles (x, y)
+SHELTER = dict(crate=(-39.95, 8.02), roll=(-40.72, 8.16), pew=(-43.1, 5.6))
 BENCH = dict(back=(0.6, 1.0, 1.4, 1.8), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
@@ -291,7 +307,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 32 MB compressed to BC4, 43 MB with its
 # mips on the GPU; the next power of two, four times that, is refused: a coarser texel instead)
-ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192,
+ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.036, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192,
                grain=dict(reach=5, tone=30))   # `grain`: what the grain of the bake is taken out with when the maps are packed (town/art.py ungrain): the texels round one it looks at, and how far apart (of 255) two values are still one surface. `texel_of`: the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)
