@@ -1,0 +1,82 @@
+# Sora's motion as key poses (tools/skin/keyed.py tells the format, tools/skin/rig.py the controls). She stands and she walks: the
+# story asks no more of her (docs/DESIGN.md 3.15, 5.2, 5.4).
+# A girl of eight on her way to the next picture: short quick steps with a spring in them, the knees up, the arms long and loose,
+# the head up and looking about, where her sister is even and quiet. Metres are her own: her leg is 0.60 m from hip to ankle.
+# Phases are 0 .. 1 of a loop, 0 the left foot's strike.
+
+# ---- standing: near upright, the feet close, the weight hardly to one side
+
+[loop.idle_l]
+seconds = 3.6
+[loop.idle_l.keys]
+hip_x = [[0, -0.016], [0.5, -0.012]]
+hip_y = [[0.10, -0.003], [0.60, -0.006]]
+hip_yaw = [[0.0, 3.0]]
+hip_pitch = [[0.0, 2.0]]
+hip_roll = [[0, -3.2], [0.5, -2.6]]
+sp_yaw = [[0.2, -3.0], [0.7, -1.5]]
+sp_pitch = [[0.05, 1.0], [0.45, -3.0]]     # the breath
+sp_roll = [[0, 4.4], [0.5, 3.6]]
+hd_yaw = [[0.25, 7.0], [0.75, -3.0]]
+hd_pitch = [[0.1, -3.0], [0.6, -5.0]]      # she looks up at things
+hd_roll = [[0.1, -4.0], [0.6, -2.0]]
+l_x = [[0.0, -0.046]]
+l_z = [[0.0, 0.040]]
+l_yaw = [[0, -1.0]]
+r_x = [[0.0, 0.050]]
+r_z = [[0.0, 0.072]]
+r_yaw = [[0, 6.0]]
+r_knee = [[0.0, 1.0]]
+l_swing = [[0.1, 6.0], [0.6, 8.0]]
+r_swing = [[0.1, 1.0], [0.6, 3.0]]
+l_out = [[0.05, 19.0], [0.55, 20.0]]       # clear of the skirt, which stands further out than her sister's
+r_out = [[0.05, 18.0], [0.55, 19.0]]
+l_twist = [[0.0, 12.0]]
+r_twist = [[0.0, 8.0]]
+l_elbow = [[0.1, 16.0], [0.6, 18.0]]
+r_elbow = [[0.1, 20.0], [0.6, 18.0]]
+l_wr_in = [[0.0, 4.0]]
+r_wr_in = [[0.0, 6.0]]
+l_sh_up = [[0.10, 0.0], [0.52, 1.5]]
+r_sh_up = [[0.10, -0.5], [0.52, 1.0]]
+l_curl = [[0.0, 34.0]]
+r_curl = [[0.0, 38.0]]
+
+# ---- the walk: 170 steps a minute at 1.2 m/s, a little under the pace the game walks her at (src/scene/Walk.h)
+
+[gait.walk]
+seconds = 0.70
+speed = 1.20
+duty = 0.56
+contact = 0.235
+lift = 0.16
+land = -0.20
+swing = [[0.68, -0.150, 0.082], [0.79, 0.060, 0.062], [0.90, 0.232, 0.044]]
+[gait.walk.body]
+hip_x = [[0.28, -0.007], [0.78, 0.007]]
+hip_y = [[0.04, -0.050], [0.29, -0.010], [0.54, -0.050], [0.79, -0.010]]     # down on the landing, up over the leg: the spring
+hip_yaw = [[0.98, 6.5], [0.48, -6.5]]
+hip_pitch = [[0, 3.5]]
+hip_roll = [[0.16, -3.0], [0.66, 3.0]]
+sp_yaw = [[0.02, -11], [0.52, 11]]
+sp_pitch = [[0.12, 5.0], [0.37, 2.5], [0.62, 5.0], [0.87, 2.5]]
+sp_roll = [[0.13, 4.2], [0.63, -4.2]]
+hd_yaw = [[0.05, 4.5], [0.55, -4.5]]
+hd_pitch = [[0.18, -7], [0.43, -4.5], [0.68, -7], [0.93, -4.5]]
+hd_roll = [[0.13, -1.5], [0.63, 1.5]]
+[gait.walk.limb]
+x = [[0.30, 0.020], [0.75, 0.040]]
+yaw = [[0.20, 0.0], [0.70, -1.0]]
+knee = [[0.10, -1.0], [0.60, -3.0]]
+pitch = [[0, -15], [0.08, -2], [0.2, 0], [0.36, 4], [0.47, 26], [0.57, 52], [0.70, 36], [0.84, 2], [0.95, -15]]
+swing = [[0.03, -23], [0.53, 17]]
+out = [[0.04, 17.0], [0.54, 16.0]]
+twist = [[0.04, -2.0], [0.54, 5.0]]
+elbow = [[0.12, 12], [0.63, 26]]
+wr_in = [[0.22, -5.0], [0.72, 5.0]]
+wr_down = [[0.22, 9], [0.72, -7]]
+sh_fwd = [[0.02, -2.0], [0.52, 2.0]]
+curl = [[0.14, 34.0], [0.69, 26.0]]
+[gait.walk.right]                             # the right arm swings less: the sides are not mirror images
+swing = [[0.04, -21], [0.54, 16]]
+elbow = [[0.13, 14], [0.63, 24]]

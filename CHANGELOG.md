@@ -494,6 +494,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lamps that went out at 20:00 stay out in the storm, the two lanterns on the wall of the harbour office with them (2026-12-24, DESIGN 6.11).
 - The package takes the pictures that the cooked character names, and is not made when one is missing (2026-12-24, `tools/package.ps1`).
 - The walk, start, stop and turn back by measured 60 fps footage: a taller walk, a first step that pushes, no foot pulled over the ground at any phase of the stride (2026-12-24, DESIGN 3.7, 6.7, ARCHITECTURE Moves).
+- A person's skirt is cut by the measures of their own look, and from a dress as well; Sora's dress has a real skirt, a round collar, buttons and white socks (2026-12-25, DESIGN 6.7, `data/character/sora.toml`, `tools/skin/parting.py`, `collar.py`).
+- Sora's own motion: standing, and a child's walk of short quick steps (2026-12-25, DESIGN 6.7, `data/motion/sora.toml`).
 
 ## m1-models (done, 2026-11-17)
 
