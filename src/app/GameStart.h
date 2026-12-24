@@ -16,6 +16,7 @@ enum class GameStart
     Continue,    ///< the save goes on; without one as Gallery (--story)
     FirstThread, ///< a chapter: a save written by hand, read as a save is
     FreePart,
+    Finale,      ///< a chapter that begins on the west quay, where the photo of the studio's door was taken
 };
 
 /// The save a chapter goes on from; null for a start that is no chapter.
@@ -23,6 +24,7 @@ constexpr const char* ChapterFile(GameStart start)
 {
     return start == GameStart::FirstThread ? "data/chapters/first_thread.txt"
            : start == GameStart::FreePart  ? "data/chapters/free_part.txt"
+           : start == GameStart::Finale    ? "data/chapters/finale.txt"
                                            : nullptr;
 }
 

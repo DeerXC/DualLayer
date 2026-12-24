@@ -248,12 +248,12 @@ void TestFile()
 /// lesson, and is what the game would write.
 void TestChapters()
 {
-    for (const dl::GameStart start : {dl::GameStart::FirstThread, dl::GameStart::FreePart})
+    for (const dl::GameStart start : {dl::GameStart::FirstThread, dl::GameStart::FreePart, dl::GameStart::Finale})
     {
         Day day;
         std::string error;
         CHECK(day.LoadFile(dl::ChapterFile(start), error));
-        CHECK(day.Entered("N1") && day.Has("aerial") == (start == dl::GameStart::FreePart));
+        CHECK(day.Entered("N1") && day.Has("aerial") == (start != dl::GameStart::FirstThread));
         CHECK(day.Save() == TextOf(dl::ChapterFile(start)));
     }
     CHECK(dl::ChapterFile(dl::GameStart::Continue) == nullptr);

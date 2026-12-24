@@ -351,7 +351,7 @@ For the program it is a table: each name belongs to a flag.
 - When a line is added, a small notebook icon appears in a corner with the start of the line and the sound of a pencil, for about 3 s; the new line keeps a pencil dot until the player has seen it. Rejected: the whole line in the middle of the screen, because it interrupts the picture.
 - Saving: one slot, saved by itself on each return to the night, and as the game is closed in the night after the first return: the flags of the threads and favours, the known facts, whom she talked with in which moment. The moments stand still, so no time of day is saved. The format: 12.1.
 - The game left from the menu or by its window is saved too, from the first return on. Inside a photo the storm is worked out first, as a return does, because a save goes on in the night.
-- The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes. A chapter is a save written by hand (`data/chapters/`) and is played without saving, so a look at one leaves the player's own save alone; the finale's row is faint until it is made.
+- The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes. A chapter is a save written by hand (`data/chapters/`) and is played without saving, so a look at one leaves the player's own save alone. The finale's begins on the west quay where E4 was taken, with the words on its back and the two keys of the camera: from the lighthouse a visitor would first have to find the spot.
 - Esc opens the pause over the frozen game.
 
 ## 5. The opening and the ending
@@ -391,8 +391,8 @@ About 5 minutes, in 10 beats.
 | A boat strikes the reef | the far boat lights go out; sound only, and the boat is not animated |
 
 - The jumps in time also move her on the black: from the house to the market place over the quay (20:30), from the way out of the lower town to the road under the lighthouse (22:00), from its door to the gallery (23:30). The walk back down from the summit has nothing to show.
-- After the stair the view shows the house beside the lighthouse and Nagi says where she goes: a new player has no map yet. The notebook and the camera are shut until the tin box is open.
-- Until the stair falls the props are the festival night's, in the light of the storm from 20:30 on; the fall is the change to the storm's props, under a blink of 0.1 s.
+- After the stair the view shows the house beside the lighthouse and Nagi says where she goes: a new player has no map yet. The notebook and the camera are shut until the tin box is open. Where a goal is known only to Nagi she says it: with the box in her hands, after the stair, as the lighthouse goes dark (placeholders until the author's lines).
+- Until the stair falls the props are the festival night's, in the light of the storm from 20:30 on; the fall is the change to the storm's props, under a blink of 0.1 s. The view then shows the street that leads round, and she is turned to it under that shot.
 - The places and shots are `data/opening.tsv`. What stands in for a thing not made yet (the stage, the ferry at 19:30, the surge, the boat lights) is told by a warning in the log.
 
 ### 5.2 The finale
@@ -1100,7 +1100,7 @@ Rejected: an outline that glows on approach, because with so few things it is no
 
 ### 10.6 The first minute
 
-The key prompts are today's `Prompts`, at the bottom centre, shown only when the act is possible.
+The key prompts are today's `Prompts`, at the bottom centre, shown only when the act is possible: a tenth of the height above the edge, and in the margin under the subtitle while a line is shown.
 The right button, the left button, holding Tab and Q are each explained once, the first time they are needed; after that only the prompt for E remains, in context (「E ほどく」).
 Holding Tab shows a ring of progress.
 Beat 9 of the opening prompts the right button to raise the camera and the left to press the shutter.

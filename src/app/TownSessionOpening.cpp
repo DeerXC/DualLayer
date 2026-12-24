@@ -76,6 +76,17 @@ bool TownSession::DoOpening(const beats::Step& step)
     {
         return PutOn(state.c_str());
     }
+    if (thing == "nagi_to")
+    {
+        // on her feet, turned to a place: the shot over it hides the turn, and the view comes back the way she has to go
+        const beats::Standing* to = m_places.FindStand(state.c_str());
+        if (to != nullptr)
+        {
+            const Vec3 feet = m_player.Feet();
+            PutBody({feet, std::atan2(to->feet.x - feet.x, to->feet.z - feet.z), to->pitch});
+        }
+        return to != nullptr;
+    }
     if (thing == "light" && state == "night")
     {
         m_lightsLeave = false; // the storm has a set of light of its own, whose lamps do not go out (render/IslandLights.h)

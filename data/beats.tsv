@@ -31,8 +31,10 @@ opening	4	time:8	free
 opening	4	place:bed	prompt	use			TAKE
 opening	4		shot	box_close			
 opening	4	key:use	props	tin_box=carried			
+# placeholder until the author's: why she goes out again, unread box in hand (DESIGN 5.1: first find Sora, then look together)
+opening	4	time:0.6	line		nagi		ソラがいない……。探さなきゃ。箱は、見つけてから一緒に
 # 5: 20:30, high in the market: time card; the surge floods the quay; no control for a few seconds
-opening	5	time:1	lock				
+opening	5	time:4.5	lock				
 opening	5		fade_out	1			
 opening	5	time:1	card	20:30			
 opening	5		props	light=night			
@@ -55,6 +57,7 @@ opening	6	time:0.15	props	stair=collapsed
 opening	6		props	stair_crowd=gone			
 opening	6		fade_in	0.5			
 opening	6	time:2.2	shot	way_round			
+opening	6	time:1	props	nagi_to=way_west			
 opening	6		line		nagi		階段が……。遠回りするしかない
 opening	6	time:3	free				
 # 7: 22:00, the long way round: time card (walking stays on, DESIGN 3.7); the lighthouse goes dark; a horn, a crash. At its
@@ -66,11 +69,19 @@ opening	7	time:2	fade_in	1
 opening	7		shot	lighthouse_dark			
 opening	7	time:2	props	lighthouse=dark			
 opening	7		sound	lighthouse_out			
+# placeholder until the author's: where she runs to
+opening	7	time:1	line		nagi		灯台が、消えた……。行かなきゃ
 opening	7	time:2	sound	boat_horn			
 opening	7	time:2	sound	boat_crash			
 opening	7		props	boat_lights=off			
 opening	7	place:lighthouse_door	fade_out	1			
 opening	7	time:1	props	scene=gallery			
+
+# the chapter of the finale begins here (app/GameStart.h): the words on the back of E4, and the two keys that take her to its door
+chapter_finale	1	time:1	line		sora		ママのへや、ひみつ
+chapter_finale	1		prompt	aim			
+chapter_finale	1	key:aim	prompt	shutter			
+chapter_finale	1	key:shutter	free				
 
 # the finale (DESIGN 5.2), started by E at the studio's door in the evening once the three threads are done (3.15)
 # 1: she knocks

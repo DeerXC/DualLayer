@@ -42,6 +42,7 @@ place	stair_foot	25.5 8.3 -7	4.5
 place	stair_foot	3 8.3 -8	4	
 place	stair_foot	15 3.5 -17	4	
 shot	stair_fall	26 10.4 -8	28.3 11 -4	0.4 4 1
+stand	way_west	-12 7 -10.5	270 -4	
 shot	way_round	17 10.3 -7.7	4 8.8 -8.6	0.8 3 0.8
 
 # 7: the ways west and east out of the lower town; the road under the lighthouse
@@ -50,5 +51,5 @@ place	long_way	2 10.5 -3.5	3
 place	long_way	34.5 7.5 -8	4	
 place	long_way	15 3.5 -17	4	
 stand	lighthouse_road	-10 27.8 18.8	60 8	
-shot	lighthouse_dark	-28 41 14	-1 50 14	0 7 1.5
+shot	lighthouse_dark	-28 41 14	-1 50 14	0 7 0.1
 place	lighthouse_door	5 39 14	3.5	

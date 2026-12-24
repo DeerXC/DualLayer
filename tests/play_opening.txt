@@ -1,5 +1,5 @@
 # The game from its title, played by tools/check.ps1: a new game, the opening's beats 0 to 7 (docs/DESIGN.md 5.1) walked from the pier to
-# the lighthouse gallery at 23:30, the tin box; then the pause, the title again, and a chapter from its menu. The ways are printed
+# the lighthouse gallery at 23:30, the tin box; then the pause, the title again, and two chapters from its menu, the last one into the finale. The ways are printed
 # by test_route from the map as it is. A walk ends where the scene stops her: the waits after it are longer than the scene.
 60 report title
 120 tap E
@@ -14,25 +14,43 @@
 4460 put 4.7 34.8 7.9 4.4 -0.3
 4500 report bed
 4560 tap E
-4660 report carried
-5250 walk build/check/way_foot.txt
-6000 report fallen
-6010 walk build/check/way_long.txt
-7300 walk build/check/way_door.txt
-8800 report gallery
-8860 put -2.14 58.4 11.34 2.705 -0.689
-8900 tap E
-9150 report box
-9200 tap ESCAPE
-9230 report paused
-9240 tap S
-9260 tap S
-9280 tap E
-9330 report title again
+4910 report carried
+5500 walk build/check/way_foot.txt
+6250 report fallen
+6260 walk build/check/way_long.txt
+7550 walk build/check/way_door.txt
+9050 report gallery
+9110 put -2.14 58.4 11.34 2.705 -0.689
+9150 tap E
+9400 report box
+9450 tap ESCAPE
+9480 report paused
+9490 tap S
+9510 tap S
+9530 tap E
+9580 report title again
 # no save yet: the second row that can be chosen is the chapters, and their second one the first thread
-9340 tap S
-9360 tap E
-9380 tap S
-9400 tap E
-9500 report chapter
-9520 close
+9590 tap S
+9610 tap E
+9630 tap S
+9650 tap E
+9750 report chapter
+9760 tap ESCAPE
+9780 tap S
+9795 tap S
+9810 tap E
+# the last chapter: she stands where the photo of the studio's door was taken; through it, and E at the door
+9870 tap S
+9890 tap E
+9910 tap S
+9925 tap S
+9940 tap S
+9955 tap E
+10100 down MOUSERIGHT
+10180 tap MOUSELEFT
+10190 up MOUSERIGHT
+10330 report evening
+10370 put -18.5 1 -23.6 0.2 0
+10420 tap E
+10490 report finale
+10510 close

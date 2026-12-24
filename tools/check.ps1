@@ -562,7 +562,7 @@ else
     Add-Result "the finale and the ending, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $endingErrs, $proc.ExitCode)
 
     # The game from its title through the opening to the story (tests/play_opening.txt; docs/DESIGN.md 4, 5.1): a new game, the beats in
-    # their order, the hand-over to the gallery, the pause, the title again and a chapter.
+    # their order, the hand-over to the gallery, the pause, the title again and two chapters.
     $openingOut = Join-Path $playDir "play_opening_out.txt"
     $openingSave = Join-Path $playDir "opening_save.txt"
     $ways = @{ "way_pier.txt" = "evening 9 1.2 -32.5 7 1 -26.5"; "way_market.txt" = "evening 7 1.2 -26.5 13 8.4 -8.5"; "way_house.txt" = "evening 13 8.5 -8.5 5 34.8 8.5"
@@ -576,7 +576,7 @@ else
     $openingLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $wrong = @()
     foreach ($want in @("title", "\| title"), @("quay", "opening 1"), @("stage", "opening 2"), @("lintel", "opening 3"), @("house", "opening 4"), @("carried", "opening 5"), @("fallen", "opening 6"),
-        @("paused", "\| pause"), @("title again", "\| title"), @("chapter", "moment night"))
+        @("paused", "\| pause"), @("title again", "\| title"), @("chapter", "moment night"), @("evening", "moment evening"), @("finale", "finale 1"))
     {
         if ($openingSaid -notmatch "(?m)^\d+ $($want[0]) \|.*$($want[1])") { $wrong += $want[0] }
     }

@@ -35,7 +35,6 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     m_window.SetEscapeQuits(false);
     m_settingsFile = menu::SettingsPath(save);
     m_menu = menu::Menu(save, menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)), menu::ReadMenuSettings(m_config));
-    m_menu.SetChapters({menu::Chapter::Opening, menu::Chapter::FirstThread, menu::Chapter::FreePart}); // the finale is not made yet
     m_menu.SetViewDistance(menu::LoadViewDistance(m_settingsFile, m_viewDistance));
     m_viewDistance = m_menu.ViewDistance();
     m_viewEased = m_viewDistance;
@@ -82,6 +81,14 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
         if (saved)
         {
             GoOnFromSave();
+            if (const beats::Standing* at = start == GameStart::Finale ? m_endPlaces.FindStand("chapter") : nullptr; at != nullptr)
+            {
+                PutBody({at->feet, at->yaw, at->pitch}); // the camera raised here meets the photo: the door is two keys away
+                if (const beats::Sequence* keys = m_beats.Find("chapter_finale"); keys != nullptr)
+                {
+                    m_beat.Start(*keys);
+                }
+            }
         }
         else
         {
@@ -201,7 +208,8 @@ void TownSession::DoMenu(menu::Action action)
     case Action::Chapter:
         m_next = m_menu.ChosenChapter() == menu::Chapter::Opening       ? GameStart::Opening
                  : m_menu.ChosenChapter() == menu::Chapter::FirstThread ? GameStart::FirstThread
-                                                                        : GameStart::FreePart;
+                 : m_menu.ChosenChapter() == menu::Chapter::FreePart    ? GameStart::FreePart
+                                                                        : GameStart::Finale;
         break;
     case Action::Resume:
         HoldForMenu(false);
