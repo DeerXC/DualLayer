@@ -319,6 +319,7 @@ void TownSession::PlayInput()
             break;
         case script::Step::Kind::Eye:
             m_filmFrom = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
+            m_filmUnder = m_filmFor < 0.0f ? m_filmFrom : m_filmUnder; // the first one: until now the view was the game's own
             m_filmTo = LookAt({step.place[0], step.place[1], step.place[2]}, {step.place[3], step.place[4], step.place[5]});
             m_filmSeconds = step.place[6];
             m_filmFor = 0.0f;
