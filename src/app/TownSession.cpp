@@ -444,7 +444,7 @@ void TownSession::SetDone(const std::string& name)
         DL_LOG_WARN("Main", "--done: the town has no thing %s to do", name.c_str());
         return;
     }
-    DL_LOG_INFO("Main", "--done: %s is done in the past", name.c_str());
+    DL_LOG_INFO("Main", "--done: %s is done", name.c_str());
 }
 
 void TownSession::SetShot(const std::string& path, int frames)
@@ -745,7 +745,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     {
         m_words = m_things.Text();
         m_wordsLeft = WordsSeconds(m_words);
-        DL_LOG_INFO("Stage", "%s: done in the past", m_town.things[static_cast<std::size_t>(m_shove.Thing())].name.c_str());
+        DL_LOG_INFO("Stage", "%s: done", m_town.things[static_cast<std::size_t>(m_shove.Thing())].name.c_str());
         m_shove.Drop(); // it stands for good: her hands are free
         return true;
     }

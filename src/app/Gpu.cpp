@@ -151,7 +151,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     }
     playerGait.SetPaces(m.paces); // every frame: a pace changed in the config (F5) is followed at once
     playerGait.Advance(m.speed, m.moved, m.dt);
-    // the base layer: the state's pose, cross-faded from what was shown (DESIGN 6.7, Motion in layers)
+    // the base layer: the state's pose, cross-faded from what was shown (docs/ARCHITECTURE.md, Skinned characters)
     MotionInput in;
     in.grounded = m.grounded;
     in.landWeight = m.landWeight;
