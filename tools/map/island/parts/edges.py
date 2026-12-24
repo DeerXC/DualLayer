@@ -144,7 +144,6 @@ def plan_stairs_walls(t, blds):
                 s_ += 1.2; continue
             nrm = np.array([-tv[1], tv[0]]) / L
             zt = max(z[i], z[j]) + 0.85
-            zbot = min(z[i], z[j]) - 0.9
             for sg in (-1, 1):
                 reach = clip[i][0] if sg > 0 else clip[i][1]
                 q = m + nrm * sg * (min(reach, half) + 0.18)
@@ -154,6 +153,8 @@ def plan_stairs_walls(t, blds):
                 if any(ways[k] is not w and lane_boxes[k].contains(Point(*q)) for k in lane_tree.query(Point(*q))):
                     continue                                                       # nor across another way: a lane that crosses the head of a stair is walked through
                 if not foot.contains(Point(*q)):
+                    under = [float(T.height_at(t['Hc'], *(q + tv * f + nrm * o))) for f in (-0.5, 0.0, 0.5) for o in (-0.15, 0.15)]
+                    zbot = min(z[i] - 0.7, z[j] - 0.7, *under) - 0.2                    # its foot in the ground, where a bank falls away beside the flight too
                     cheeks[sg].append((i, j, nrm * sg, min(reach, half) + 0.18,
                                        ('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(s_ / 1.2) % 3),
                                         (z[i] + 0.85, z[j] + 0.85))))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built

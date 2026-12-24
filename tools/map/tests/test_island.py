@@ -262,6 +262,12 @@ class IslandTest(unittest.TestCase):
             return drawn[np.floor((p[:, 1] - terrain.Y0) / terrain.RES).astype(int) + 1, np.floor((p[:, 0] - terrain.X0) / terrain.RES).astype(int) + 1]
         self.assertEqual(int((drawn_at(mid + nrm) == drawn_at(mid - nrm)).sum()), 0)
 
+    def test_the_walls_beside_a_flight_stand_in_the_ground(self):
+        for item in edges.plan_stairs_walls(self.t, self.blds):
+            if item[0] == "cheek":
+                (x, y, z), (_long, _thick, high) = item[1], item[2]
+                self.assertLess(z - high / 2, terrain.height_at(self.t["Hc"], x, y), (round(x, 2), round(y, 2)))
+
     def test_a_lane_meets_the_flight_it_crosses(self):
         ways_ = {w["id"]: w for w in self.t["ways"]}
         for c in land.CROSSING:

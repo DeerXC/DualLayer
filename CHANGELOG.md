@@ -553,6 +553,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The hand-made plain houses stand on a plinth of dry stone up to their floor (2026-12-25, DESIGN 7.13, `island/parts/houses.py`).
 - The solids of the four fill houses stand as their walls are drawn, no longer turned by up to 13 degrees (2026-12-25, DESIGN 7.13, `lots.fill_house`).
 - The lane that crosses the sea stair falls to the treads beside the flight (2026-12-25, DESIGN 7.13, `land.CROSSING`).
+- The walls beside a flight reach the ground where a bank falls away (2026-12-25, DESIGN 7.13, `island/parts/edges.py`).
 - Two walls hold the mule road over the drop behind the west houses of the quay (2026-12-25, DESIGN 7.13, `land.HOLDING_WALLS`).
 - The barrels and the table of the lighthouse stand clear of its round wall, and no rock stands in its ground room (2026-12-25, `island/finds.py`, `parts/beds.py`).
 - Tiled roofs are slid off: a body on one goes down the fall line and over the eave, and stands on flat roofs and plaster as before (2026-12-25, DESIGN 7.4, `Player::SlideOnTiles`; closes KI-43)
