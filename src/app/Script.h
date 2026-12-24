@@ -20,6 +20,9 @@
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME trace FILE     from then on every frame writes her joints in the world to FILE (Gpu::TracePlayer): a motion as
 //                                 the game shows it, with every layer over the clips (tools/skin/review.py measures it)
+//            FRAME eye X Y Z X Y Z SECONDS   the view goes in SECONDS (0: a cut) from where it is to this eye, looking at the second
+//                                 point, and stays: the camera of a film of the game (tools/film.py)
+//            FRAME overlay N      0: from then on no words, prompts or menu over the picture; 1: they are back
 //            FRAME close          the window is closed as by its close button
 //          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, ESCAPE, LEFT, RIGHT, UP, DOWN, F1 to F12, or MOUSELEFT and
 //               MOUSERIGHT, the buttons of the mouse.
@@ -54,14 +57,16 @@ struct Step
         Report,
         Picture,
         Trace,
+        Eye,
+        Overlay,
         Close
     };
     int frame = 0;
     Kind kind = Kind::Down;
     int key = 0;       ///< Down, Up: the virtual-key code
-    int width = 0;     ///< Resize; Look: dx; Wheel: the notches; Click: x
+    int width = 0;     ///< Resize; Look: dx; Wheel: the notches; Click: x; Overlay: 0 or 1
     int height = 0;    ///< Resize; Look: dy; Click: y
-    float place[5] = {}; ///< Put: x, y, z, yaw, pitch
+    float place[7] = {}; ///< Put: x, y, z, yaw, pitch; Eye: the eye, the point looked at, the seconds
     std::string label; ///< Report: its label; Picture, Walk: its file
 };
 
@@ -105,6 +110,19 @@ inline int KeyCode(const std::string& name)
         }
     }
     return 0;
+}
+
+/// The next `count` numbers of `words` into `out`; false when there are fewer.
+inline bool Numbers(std::istringstream& words, float* out, int count)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        if (!(words >> out[i]))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// Reads the steps of `text` (the whole file), sorted by frame (steps of one frame keep their order). False, with the
@@ -184,13 +202,30 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
         else if (what == "put")
         {
             step.kind = Step::Kind::Put;
-            for (float& v : step.place)
+            if (!Numbers(words, step.place, 5))
             {
-                if (!(words >> v))
-                {
-                    error = "line " + std::to_string(number) + ": put X Y Z YAW PITCH";
-                    return false;
-                }
+                error = "line " + std::to_string(number) + ": put X Y Z YAW PITCH";
+                return false;
+            }
+            steps.push_back(step);
+        }
+        else if (what == "eye")
+        {
+            step.kind = Step::Kind::Eye;
+            if (!Numbers(words, step.place, 7) || step.place[6] < 0.0f)
+            {
+                error = "line " + std::to_string(number) + ": eye X Y Z X Y Z SECONDS";
+                return false;
+            }
+            steps.push_back(step);
+        }
+        else if (what == "overlay")
+        {
+            step.kind = Step::Kind::Overlay;
+            if (!(words >> step.width) || step.width < 0 || step.width > 1)
+            {
+                error = "line " + std::to_string(number) + ": overlay 0 or 1";
+                return false;
             }
             steps.push_back(step);
         }

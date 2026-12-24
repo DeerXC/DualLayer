@@ -239,6 +239,7 @@ class TownSession
     /// The scenes that play by themselves (TownSessionBeats.cpp): data/beats.tsv read, a frame of a scene, its picture.
     void LoadBeats();
     void ShowTitle();
+    void MoveFilmCamera(float dt); ///< the view of the step `eye` (app/Script.h), over the one of the game
     void GoOnFromSave(); ///< what the scenes of the start leave behind, for a game that has had them
     // the opening's beats 0 to 7 (TownSessionOpening.cpp)
     void StartOpening();
@@ -469,6 +470,11 @@ class TownSession
     int m_walkMoved = 0;              ///< the frame the last point was passed
     int m_playFrame = 0;              ///< --play: frames run so far
     std::FILE* m_playOut = nullptr;   ///< --play: the file of the reports (closed in the destructor)
+    CameraPose m_filmFrom{};          ///< --play, step `eye`: the view it began from
+    CameraPose m_filmTo{};            ///< ... and goes to
+    float m_filmSeconds = 0.0f;       ///< UNITS: seconds from one to the other
+    float m_filmFor = -1.0f;          ///< UNITS: seconds since then; negative: no such step yet
+    bool m_overlay = true;            ///< --play, step `overlay`: the words, the prompts and the menu are drawn
     std::FILE* m_traceOut = nullptr;  ///< --play: the file of the joints of every frame (step `trace`; closed in the destructor)
 
     // ---- the memory of the keys (a press is the edge of a key that is down)

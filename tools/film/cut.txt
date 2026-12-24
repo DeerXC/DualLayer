@@ -1,0 +1,83 @@
+# The film of the game, clip after clip (tools/film.py): what is played, from where it is seen and which frames are kept.
+#   clip NAME START FROM TO [FROM TO ...]   the frames of the run that are kept, 60 a second. START: title, new (a new game on the gallery, 23:30),
+#                                           or a save (data/chapters/...), from which the game goes on
+#   dip S                                   the clip before ends in black and this one comes out of it, S seconds each
+#   words S LINE                            LINE stands over the end of the clip for S seconds
+#   with FILE                               the steps of another played run come first
+#   FRAME WHAT ...                          a step of src/app/Script.h; `eye` is the camera of the film
+# A clip that names no eye is seen as the player sees it. Every clip runs without words, prompts and menu (overlay 0).
+
+clip harbour title 90 390
+dip 1.0
+60 eye 36 10 -63 -20 21 8 0
+61 eye 29 7 -52 -20 20 8 8
+
+clip arrival title 470 740
+with tests/play_opening.txt
+
+clip lights title 3710 4090
+with tests/play_opening.txt
+
+clip surge title 5250 5600
+with tests/play_opening.txt
+
+clip lighthouse title 6960 7110 7400 7740
+with tests/play_opening.txt
+
+clip photo new 480 800
+dip 0.6
+290 tap E
+500 down MOUSERIGHT
+640 tap MOUSELEFT
+650 up MOUSERIGHT
+
+clip run data/chapters/first_thread.txt 420 600 680 860
+60 put -2.5 1 -26.4 0.489 0.244
+120 down MOUSERIGHT
+170 tap MOUSELEFT
+180 up MOUSERIGHT
+360 put -16 1 -26 1.5708 0
+370 down SHIFT
+371 down W
+640 up W
+641 up SHIFT
+650 put -14 1 -26 1.5708 0
+652 eye 8 1.7 -27.2 -10 2.4 -25.6 0
+660 down SHIFT
+661 down W
+
+clip knot data/chapters/first_thread.txt 440 620
+60 put -2.5 1 -26.4 0.489 0.244
+120 down MOUSERIGHT
+170 tap MOUSELEFT
+180 up MOUSERIGHT
+340 put 1.0 1.0 -23.0 0.15 0.1
+460 tap E
+490 down D
+532 up D
+560 tap E
+
+clip saved data/chapters/first_thread.txt 860 1150
+60 put -2.5 1 -26.4 0.489 0.244
+120 down MOUSERIGHT
+170 tap MOUSELEFT
+180 up MOUSERIGHT
+340 put 1.0 1.0 -23.0 0.15 0.1
+460 tap E
+490 down D
+532 up D
+560 tap E
+600 down TAB
+670 up TAB
+
+clip calm data/chapters/finale.txt 5250 5500 5600 5900
+dip 0.8
+with tests/play_ending.txt
+5240 eye 36 10 -63 -20 21 8 0
+5241 eye 29 7 -52 -20 20 8 8
+5590 eye -26 27 -9 10 0 -70 0
+5591 eye -22 26.5 -12 14 0 -70 8
+
+clip last data/chapters/finale.txt 7250 7700
+with tests/play_ending.txt
+words 3 DualLayer

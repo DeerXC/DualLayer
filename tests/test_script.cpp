@@ -88,6 +88,11 @@ void TestParse()
     std::string none;
     CHECK(Parse("10 put -1.5 2 3 0.5 -0.25\n20 close\n", put, none) && put[0].kind == Step::Kind::Put && put[0].place[0] == -1.5f &&
           put[0].place[4] == -0.25f);
+    refused("10 eye 1 2 3 4 5 6\n20 close\n", "line 1: eye X Y Z X Y Z SECONDS");
+    refused("10 overlay 2\n20 close\n", "line 1: overlay 0 or 1");
+    std::vector<Step> film;
+    CHECK(Parse("5 overlay 0\n10 eye 1 2 3 4 5 6 2.5\n20 close\n", film, none) && film[0].kind == Step::Kind::Overlay && film[0].width == 0 &&
+          film[1].kind == Step::Kind::Eye && film[1].place[3] == 4.0f && film[1].place[6] == 2.5f);
     refused("10 jump\n20 close\n", "line 1: nothing called 'jump'");
     refused("10 tap W\n", "the last step must be a close");
     refused("10 close\n10 tap W\n", "the last step must be a close"); // the tap's up comes after the close

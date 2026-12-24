@@ -76,6 +76,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
 | `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a scripted play of the game in a hidden window (about 30 s; the computer stays free), the map checks with the Python tests of the map (90 s) and a repository check. `-Quick` runs only what a change can reach |
 | `python tools/playthrough.py` | the whole game in one run on a save of its own, from a new game to the title after the ending (2.5 minutes): the full check plays the same parts, each from a save, and cannot see that one part never opens the next. By hand before a milestone; `--pictures 180` lays sheets out in `build/check/playthrough` for a look with fresh eyes |
+| `python tools/film.py` | a film of the game made by the game: the clips of `tools/film/cut.txt` played without a window and written as `build/film/film.mp4` (Blender encodes it); names of clips after it play only those again, `--sheet` lays out a picture a second |
 | `.\tools\package.ps1` | the game as a folder that starts on another computer without the repository (`build/package/DualLayer`, about 80 MB), played once from another folder; `-Zip` for the archive, `-SkipBuild` for the Release exe as it is |
 
 `route` is the slowest test ([Architecture](ARCHITECTURE.md), Tests).

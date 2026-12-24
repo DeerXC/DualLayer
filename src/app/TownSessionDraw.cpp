@@ -228,7 +228,12 @@ void TownSession::Render(const Frame& frame)
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Smaa");
             m_gpu.smaa.End(context);
         }
-        if (InMenu())
+        if (!m_overlay)
+        {
+            m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Camera().Raised(), m_gpu.photos.Photo(ShownPhoto()),
+                              m_scene.Camera().Opacity(), m_finderWarm, m_gpu.models.Time());
+        }
+        else if (InMenu())
         {
             DrawMenu();
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");

@@ -532,6 +532,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The README says what is built: the game from the title to the ending, and what is still missing (2026-12-25, README).
 - The disasters of the opening are played: the surge over the quay and its people, the lighthouse that burns until 22:00, the four boats, the wreck only after the crash (2026-12-25, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
 - The first ten minutes seen as a stranger: a line stays as long as it takes to read, the notebook's note shows its whole line, the view goes to the box in the house and on the gallery (2026-12-25, DESIGN 4, `src/core/Text.h` ReadSeconds).
+- `tools/film.py` makes a film of the game from a table of clips; a played run can move a camera of its own and leave the words out (2026-12-25, BUILD, `tools/film/cut.txt`, `src/app/Script.h`).
 
 ## m1-models (done, 2026-11-17)
 

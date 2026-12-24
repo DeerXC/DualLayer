@@ -188,6 +188,7 @@ int TownSession::Run()
         if (m_book.IsOpen() || InMenu())
         {
             // the game stands still behind the paper and the pause; behind the title the sea moves
+            MoveFilmCamera(frame.dt);
             m_gpu.models.Update(m_menus && !m_story ? frame.dt : 0.0f);
             frame.solidState = m_gpu.models.Target().state;
         }
@@ -311,6 +312,15 @@ void TownSession::PlayInput()
             break;
         case script::Step::Kind::Walk:
             StartWalk(step.label);
+            break;
+        case script::Step::Kind::Eye:
+            m_filmFrom = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
+            m_filmTo = LookAt({step.place[0], step.place[1], step.place[2]}, {step.place[3], step.place[4], step.place[5]});
+            m_filmSeconds = step.place[6];
+            m_filmFor = 0.0f;
+            break;
+        case script::Step::Kind::Overlay:
+            m_overlay = step.width != 0;
             break;
         case script::Step::Kind::Trace:
             if (m_traceOut == nullptr && (fopen_s(&m_traceOut, step.label.c_str(), "wb") != 0 || m_traceOut == nullptr))
@@ -861,6 +871,7 @@ void TownSession::PlaceEye(const Frame& frame)
             m_camera.SetPose(view.eye, view.yaw, view.pitch);
         }
     }
+    MoveFilmCamera(frame.dt);
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
     {
         m_shot.Update(frame.dt);
@@ -872,6 +883,25 @@ void TownSession::PlaceEye(const Frame& frame)
     m_picture = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch(), m_fovDeg,
                  static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height())};
     m_things.SeenFrom(m_picture);
+}
+
+void TownSession::MoveFilmCamera(float dt)
+{
+    if (m_filmFor < 0.0f)
+    {
+        return;
+    }
+    m_filmFor += dt;
+    const float t = m_filmSeconds > 0.0f ? std::min(1.0f, m_filmFor / m_filmSeconds) : 1.0f;
+    const CameraPose view = Mix(m_filmFrom, m_filmTo, t * t * (3.0f - 2.0f * t));
+    if (InMenu())
+    {
+        m_camera.SetPose(view.eye, view.yaw, view.pitch);
+        return;
+    }
+    // as a framed shot that is whole from its first frame: the player's own view goes on under it, so she walks where she would without it
+    m_shot.Start(view, 0.0f, 1.0f, 0.0f);
+    m_shot.Update(0.02f);
 }
 
 void TownSession::PushFlyingCamera(const Frame& frame)
