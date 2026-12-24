@@ -30,7 +30,7 @@ void TownSession::LoadTalks()
 
 const stand::Stand* TownSession::PersonInReach(bool free) const
 {
-    if (!free || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
+    if (!free || m_opening || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
         m_scene.Camera().Reach() > 0.0f || m_gpu.models.Switching())
     {
         return nullptr;
@@ -156,7 +156,7 @@ void TownSession::PhotoKeys(Frame& frame, bool q, int step)
             m_fan.TurnOver();
         }
     }
-    m_window.SetEscapeQuits(!m_fan.Raised());
+    m_window.SetEscapeQuits(!m_menus && !m_fan.Raised());
     if (m_fan.Raised() || m_fan.Showing())
     {
         frame.keys.moveForward = 0.0f;
@@ -243,6 +243,10 @@ int TownSession::AddPeople(scene::SceneObject* table, int count) const
 
 void TownSession::LearnClues()
 {
+    if (m_opening)
+    {
+        return; // the clues are of the night after
+    }
     const Vec3 feet = m_player.Feet();
     const auto close = [&](const std::string& name)
     {

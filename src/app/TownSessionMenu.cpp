@@ -1,0 +1,250 @@
+// TownSessionMenu.cpp - TownSession (app/TownSession.h): the start of a game, and the title and the pause over it
+// (docs/DESIGN.md 4). What a key does is decided by scene/Menu.h and drawn by render/MenuScreen.h, which know no window;
+// here the keys and the pointer are read for them and their answers carried out.
+#include "app/TownSession.h"
+
+#include "app/Input.h"
+#include "core/Log.h"
+#include "render/MenuScreen.h"
+
+#include <cmath>
+
+namespace dl
+{
+
+namespace
+{
+
+/// The keys of a menu: the arrows, those of walking, and three to confirm. Esc comes through the window.
+constexpr struct
+{
+    int code;
+    menu::Key key;
+} kMenuKeys[] = {{VK_UP, menu::Key::Up},         {'W', menu::Key::Up},           {VK_DOWN, menu::Key::Down},
+                 {'S', menu::Key::Down},         {VK_LEFT, menu::Key::Left},     {'A', menu::Key::Left},
+                 {VK_RIGHT, menu::Key::Right},   {'D', menu::Key::Right},        {VK_RETURN, menu::Key::Confirm},
+                 {VK_SPACE, menu::Key::Confirm}, {'E', menu::Key::Confirm},      {VK_BACK, menu::Key::Back},
+                 {VK_TAB, menu::Key::Down}};
+
+} // namespace
+
+void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
+{
+    static_assert(std::size(kMenuKeys) == std::tuple_size_v<decltype(m_menuKeyDown)>);
+    m_menus = true;
+    m_window.SetEscapeQuits(false);
+    m_settingsFile = menu::SettingsPath(save);
+    m_menu = menu::Menu(save, menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)), menu::ReadMenuSettings(m_config));
+    m_menu.SetChapters({menu::Chapter::Opening, menu::Chapter::FirstThread, menu::Chapter::FreePart}); // the finale is not made yet
+    m_menu.SetViewDistance(menu::LoadViewDistance(m_settingsFile, m_viewDistance));
+    m_viewDistance = m_menu.ViewDistance();
+    m_viewEased = m_viewDistance;
+    SetSoundVolumes();
+    LoadBeats();
+    while (m_gpu.models.Switching())
+    {
+        m_gpu.models.Update(0.1f); // the session before was left in a ripple: it ends unseen
+    }
+    m_gpu.models.SetLightsOut(0.0f);
+    if (start == GameStart::Title)
+    {
+        ShowTitle();
+        return;
+    }
+
+    m_story = true;
+    std::string error;
+    if (const char* chapter = ChapterFile(start); chapter != nullptr)
+    {
+        if (!m_scene.OpenSave(chapter, error))
+        {
+            DL_LOG_ERROR("Main", "%s: %s", chapter, error.c_str());
+        }
+        m_scene.SaveTo({}); // a look at a chapter leaves the player's save alone
+    }
+    else if (start != GameStart::Continue)
+    {
+        m_scene.SaveTo(save);
+    }
+    else if (!m_scene.OpenSave(save, error))
+    {
+        DL_LOG_WARN("Main", "the save is not read, a new game starts and the old file is kept as .bad: %s", error.c_str());
+    }
+    m_book.Settle(m_scene.Progress()); // what the save holds is not new
+    const bool saved = m_scene.Returned();
+    if (start == GameStart::Opening)
+    {
+        StartOpening();
+    }
+    else
+    {
+        m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f); // a game goes on in the night
+        if (saved)
+        {
+            GoOnFromSave();
+        }
+        else
+        {
+            StartGallery();
+        }
+    }
+    if (m_play.empty() && GetForegroundWindow() == m_window.Handle())
+    {
+        HoldForMenu(false); // the click or the key that chose the game gives it the mouse too
+    }
+    DL_LOG_INFO("Main", "story: %s%s", saved ? "goes on from the save" : start == GameStart::Opening ? "a new game, from the opening" : "a new game",
+                save.empty() || ChapterFile(start) != nullptr ? ", nothing is saved" : "");
+}
+
+void TownSession::ShowTitle()
+{
+    m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
+    m_menu.OpenTitle();
+    if (!m_menu.Enabled(menu::Item::Continue))
+    {
+        DL_LOG_INFO("Main", "title: no save to go on from (%s)", m_menu.SaveError().c_str());
+    }
+    HoldForMenu(true);
+    if (const beats::Shot* view = m_places.FindShot("title"); view != nullptr)
+    {
+        const CameraPose pose = LookAt(view->eye, view->at);
+        m_camera.SetPose(pose.eye, pose.yaw, pose.pitch);
+    }
+}
+
+void TownSession::HoldForMenu(bool open)
+{
+    m_window.SetCaptureAllowed(!open);
+    m_window.SetMouseCaptured(!open);
+    m_window.ConsumeEscape();   // what was pressed before belongs to the one before
+    m_window.ConsumeMapClick();
+    m_menuKeyDown.fill(true);   // a key still held from the game, or from the menu before, must come up first
+    m_menuX = -1;
+}
+
+void TownSession::OpenPause()
+{
+    m_menu.SetViewDistance(m_viewDistance); // the wheel may have moved it
+    // seen before: a save is there, and only a return after the opening writes one
+    m_menu.OpenPause(m_opening && m_menu.HasSave());
+    HoldForMenu(true);
+    DL_LOG_INFO("Main", "pause");
+}
+
+void TownSession::MenuKeys(Frame& frame)
+{
+    if (!m_menus)
+    {
+        return;
+    }
+    if (!InMenu())
+    {
+        if (!m_book.IsOpen() && !m_fan.OnScreen() && m_window.ConsumeEscape()) // both close on Esc themselves
+        {
+            OpenPause();
+            frame = {.focused = frame.focused, .dt = frame.dt, .seconds = frame.seconds, .walking = frame.walking, .thirdPerson = frame.thirdPerson, .orbit = frame.orbit};
+        }
+        return;
+    }
+    menu::Action action = menu::Action::None;
+    for (std::size_t i = 0; i < std::size(kMenuKeys); ++i)
+    {
+        if (input::PressedOnce(kMenuKeys[i].code, m_menuKeyDown[i], frame.focused) && action == menu::Action::None)
+        {
+            action = m_menu.Press(kMenuKeys[i].key);
+        }
+    }
+    if (m_window.ConsumeEscape() && InMenu())
+    {
+        action = m_menu.Press(menu::Key::Back);
+    }
+    int x = 0;
+    int y = 0;
+    const bool click = m_window.ConsumeMapClick();
+    // a played run is not told where the pointer of the computer is: someone may be using it meanwhile
+    if (m_play.empty() && InMenu() && m_window.CursorClient(x, y))
+    {
+        const menuscreen::Layout layout =
+            menuscreen::Arrange(static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()), m_menu);
+        const int row = menuscreen::RowAt(layout, static_cast<float>(x), static_cast<float>(y));
+        if (click || x != m_menuX || y != m_menuY)
+        {
+            m_menu.Point(row);
+        }
+        m_menuX = x;
+        m_menuY = y;
+        if (click && row >= 0 && row == m_menu.Cursor()) // a faint row does not take the cursor, nor the click
+        {
+            const float part = menuscreen::BarAt(layout, row, static_cast<float>(x));
+            action = part >= 0.0f ? m_menu.SetBar(part) : m_menu.Press(menu::Key::Confirm);
+        }
+    }
+    frame.usePressed = false; // the menu's keys are no keys of the game
+    frame.jumpPressed = false;
+    frame.shutterPressed = false;
+    DoMenu(action);
+}
+
+void TownSession::DoMenu(menu::Action action)
+{
+    using menu::Action;
+    switch (action)
+    {
+    case Action::None:
+        break;
+    case Action::NewGame:
+        m_next = GameStart::Opening;
+        break;
+    case Action::Continue:
+        m_next = GameStart::Continue;
+        break;
+    case Action::Chapter:
+        m_next = m_menu.ChosenChapter() == menu::Chapter::Opening       ? GameStart::Opening
+                 : m_menu.ChosenChapter() == menu::Chapter::FirstThread ? GameStart::FirstThread
+                                                                        : GameStart::FreePart;
+        break;
+    case Action::Resume:
+        HoldForMenu(false);
+        break;
+    case Action::Skip:
+        m_next = GameStart::Gallery;
+        break;
+    case Action::ToTitle:
+        m_next = GameStart::Title; // the end of this session writes the save, before the title reads it
+        break;
+    case Action::ApplyVolumes:
+        SetSoundVolumes();
+        break;
+    case Action::ApplyView:
+        m_viewDistance = m_menu.ViewDistance();
+        break;
+    case Action::SaveSettings:
+        if (!m_settingsFile.empty())
+        {
+            std::error_code failed;
+            std::filesystem::create_directories(m_settingsFile.parent_path(), failed); // the save below says when it is not there
+            if (!menu::SaveSettingsFile(m_settingsFile, m_menu.Volumes(), m_menu.ViewDistance()))
+            {
+                DL_LOG_ERROR("Main", "the settings could not be written");
+            }
+        }
+        break;
+    case Action::Quit:
+        m_window.Close();
+        break;
+    }
+}
+
+void TownSession::DrawMenu()
+{
+    const float width = static_cast<float>(m_gpu.device->Width());
+    const float height = static_cast<float>(m_gpu.device->Height());
+    m_hud->Clear();
+    if (m_story)
+    {
+        DrawBeats(); // the black and the time card of a scene stay under the pause
+    }
+    menuscreen::Draw(*m_hud, menuscreen::Arrange(width, height, m_menu));
+}
+
+} // namespace dl

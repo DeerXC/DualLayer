@@ -1,0 +1,9 @@
+# DualLayer save (docs/DESIGN.md 4 and 12.1; scene/Day.h): the progress of one game
+[day]
+version = 1
+flags =
+facts =
+talked =
+photos = N1
+moved =
+end = 1

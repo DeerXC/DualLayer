@@ -31,21 +31,38 @@ constexpr Vec3 kPoleAt{3.0f, 1.5f, -6.0f};    // and what it looks at
 
 } // namespace
 
-void TownSession::StartBeats()
+void TownSession::LoadBeats()
 {
     std::string error;
     if (!m_beats.Load("data/beats.tsv", m_talks, error))
     {
         DL_LOG_ERROR("Main", "the beats are not read: %s", error.c_str());
     }
-    const beats::Sequence* gallery = m_beats.Find("gallery");
-    if (gallery != nullptr && !m_scene.Returned())
+    if (!m_places.Load("data/opening.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "the places of the opening are not read: %s", error.c_str());
+    }
+}
+
+void TownSession::StartGallery()
+{
+    if (const beats::Sequence* gallery = m_beats.Find("gallery"); gallery != nullptr)
     {
         m_boxShut = true;
         m_beat.Start(*gallery);
-        return;
+        std::vector<const beats::Step*> none; // its first steps stop her and make the picture black
+        m_beat.Update(0.0f, {}, {}, none);    // WHY now: after the opening's black the picture would show for one frame
     }
-    m_things.Set(kTinBox, true, m_moments); // a save goes on after the box
+}
+
+void TownSession::GoOnFromSave()
+{
+    m_things.Set(kTinBox, true, m_moments);
+    // the names on the church's board are what she does first: until they are copied, a game that goes on is shown the way again
+    if (const beats::Sequence* lead = m_beats.Find("first_return"); lead != nullptr && !m_scene.Progress().Has(pages::kCopied))
+    {
+        m_beat.Start(*lead);
+    }
 }
 
 bool TownSession::ThingAt(const char* name, Vec3& at) const
@@ -84,6 +101,10 @@ void TownSession::PlayBeats(Frame& frame)
     {
         places.push_back("tin_box");
     }
+    if (m_opening)
+    {
+        m_places.AddPlacesAt(feet, places);
+    }
     std::vector<std::string> keys;
     if (frame.usePressed)
     {
@@ -98,6 +119,10 @@ void TownSession::PlayBeats(Frame& frame)
     }
     for (const beats::Step* s : steps)
     {
+        if (m_opening && DoOpening(*s))
+        {
+            continue;
+        }
         if (s->act == beats::Act::Props && s->arg == "tin_box=open")
         {
             m_things.Set(kTinBox, true, m_moments);
@@ -136,6 +161,7 @@ void TownSession::PlayBeats(Frame& frame)
             DL_LOG_WARN("Stage", "a beat asks for %s, which the game does not do yet", s->arg.c_str());
         }
     }
+    UpdateOpening(frame.dt);
     if (m_beat.Locked())
     {
         frame.keys = CameraInput{};

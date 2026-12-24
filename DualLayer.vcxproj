@@ -91,6 +91,8 @@
     <ClCompile Include="src\app\TownSession.cpp" />
     <ClCompile Include="src\app\TownSessionDraw.cpp" />
     <ClCompile Include="src\app\TownSessionMap.cpp" />
+    <ClCompile Include="src\app\TownSessionMenu.cpp" />
+    <ClCompile Include="src\app\TownSessionOpening.cpp" />
     <ClCompile Include="src\app\TownSessionScene.cpp" />
     <ClCompile Include="src\app\TownSessionBeats.cpp" />
     <ClCompile Include="src\app\TownSessionSound.cpp" />
@@ -147,6 +149,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\app\AppConfig.h" />
+    <ClInclude Include="src\app\GameStart.h" />
     <ClInclude Include="src\app\Gpu.h" />
     <ClInclude Include="src\app\Input.h" />
     <ClInclude Include="src\app\Script.h" />
@@ -245,6 +248,7 @@
     <ClInclude Include="src\scene\Scenery.h" />
     <ClInclude Include="src\scene\Beats.h" />
     <ClInclude Include="src\scene\Clues.h" />
+    <ClInclude Include="src\scene\BeatPlaces.h" />
     <ClInclude Include="src\scene\BeatPlay.h" />
     <ClInclude Include="src\sound\Mix.h" />
     <ClInclude Include="src\sound\Sound.h" />

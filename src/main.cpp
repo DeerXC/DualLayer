@@ -32,9 +32,10 @@
 //                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB) and the
 //                        title bar, which holds the GPU time per pass, the draws and the triangles. The window is never
 //                        shown, as with --shots
-//          --story       a game of the story (docs/DESIGN.md 12.2): at night on the lighthouse gallery ([story] start), with
-//                        the lessons and the save. A run with no option that places the start is one; a played run is
-//                        one only with this option, and with --start it begins there instead
+//          --title       the game from its title (docs/DESIGN.md 4). A run with no option that places the start is one; a
+//                        played run is one only with this option or the next
+//          --story       past the title: the save goes on, or a new game starts at night on the lighthouse gallery ([story]
+//                        start); with --start it begins there instead
 //          --save FILE   the save of the story in place of %LOCALAPPDATA%\DualLayer\save.txt; a played run saves only with it
 //          --from-eye    with --shot or --shots: from her eye through the viewfinder's lens, no figure and no overlay (tools/photos.py)
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it)
@@ -399,26 +400,31 @@ bool HasArg(int argc, char** argv, const char* option)
     return false;
 }
 
-/// True for a game of the story: asked for by --story, or a run without an option that looks at something else.
+/// How the game begins: --title on the title, --story past it (the save goes on, else the gallery), a run without an option that
+/// looks at something else on the title; None for a developer view.
 /// WHY not in every run: the shots, the measures and the played check look at a place of the town in a moment they name.
-bool IsStory(int argc, char** argv, bool shots, bool played)
+dl::GameStart StartOf(int argc, char** argv, bool shots, bool played)
 {
     if (shots)
     {
-        return false;
+        return dl::GameStart::None;
+    }
+    if (HasArg(argc, argv, "--title"))
+    {
+        return dl::GameStart::Title;
     }
     if (HasArg(argc, argv, "--story"))
     {
-        return true;
+        return dl::GameStart::Continue;
     }
     for (const char* other : {"--start", "--layer", "--material-test", "--skin-test", "--skin-file"})
     {
         if (HasArg(argc, argv, other))
         {
-            return false;
+            return dl::GameStart::None;
         }
     }
-    return !played;
+    return played ? dl::GameStart::None : dl::GameStart::Title;
 }
 
 /// [story] start of the config over the town's own start. False, logged, when it is not five numbers.
@@ -519,16 +525,18 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         return 1;
     }
     int code = 0;
+    dl::GameStart start = StartOf(argc, argv, shot != nullptr, play != nullptr);
+    int frames = 0; // --play: the frames of the sessions before
+    do
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
         if (HasArg(argc, argv, "--from-eye"))
         {
             session->SetFromEye();
         }
-        if (IsStory(argc, argv, shot != nullptr, play != nullptr))
+        if (start != dl::GameStart::None)
         {
-            gpu.models.GoTo(dl::scene::SceneryOf(dl::day::Moment::Night), 0.0f); // a game goes on in the night
-            session->StartStory(SavePath(argc, argv, play != nullptr));
+            session->StartGame(start, SavePath(argc, argv, play != nullptr));
         }
         else if (shot != nullptr && !shot->moment.empty())
         {
@@ -568,20 +576,23 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
                 session->AllowResetKey();
             }
         }
-        if (play != nullptr && !session->SetPlay(*play, playOut, playAppend))
+        if (play != nullptr && !session->SetPlay(*play, playOut, playAppend || frames > 0))
         {
             DL_LOG_ERROR("Main", "--play: %s cannot be written", playOut);
             code = 1;
         }
         if (code == 0)
         {
+            session->SkipPlay(frames);
             code = session->Run();
+            frames = session->PlayedFrames();
         }
         if (code == 0 && shot != nullptr && shot->seconds > 0.0 && perfOut != nullptr)
         {
             WriteMeasure(perfOut, *shot, window); // before Shutdown: the view's GPU objects are still alive
         }
-    }
+        start = session->Next();
+    } while (code == 0 && start != dl::GameStart::None); // each choice of the menu is a session of its own (app/GameStart.h)
     gpu.Shutdown(); // models, overlay, then the device (which reports whatever is still alive as a leak)
     return code;
 }
@@ -663,7 +674,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
                 town.materials.size(), town.places.size(), town.things.size());
     const float defaultPitch = config.GetFloat("camera", "pitch", -0.15f);
-    if (IsStory(argc, argv, !shots.empty(), playOut != nullptr))
+    if (StartOf(argc, argv, !shots.empty(), playOut != nullptr) != dl::GameStart::None)
     {
         ApplyStoryStart(config, town);
     }

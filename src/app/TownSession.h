@@ -5,7 +5,7 @@
 // Owns:     the solid of the town (scene/TriMesh.h), the walking body, the things that change and their traces,
 //           the markers left on the map, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
-// Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
+// Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc opens the pause, in a developer view it gives the mouse back and a second Esc quits),
 //           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), E opens a thing of the past,
 //           L looks at the light in parts (everything, no shadows, no lamps, only the shadow
 //           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
@@ -22,6 +22,8 @@
 //           by the length of the fall ([camera] land_dip). The
 //           first frame looks where the town file says (spawn yaw and pitch): the quay, the sea gate and the dark
 //           lighthouse (tests/test_firstminute.cpp).
+// Menus:    Esc opens the pause over the frozen game, the title is a session of its own (scene/Menu.h, TownSessionMenu.cpp);
+//           what a menu chooses ends the session, and main.cpp makes the next one (app/GameStart.h).
 // Overlay:  drawn last (render/Hud.h, render/MapView.h): a dot, the one prompt of the key that does something now, a
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
 //           moment, the town and the camera stay as they were. After kMaxRecoveries tries the session says so and ends.
@@ -29,10 +31,11 @@
 //           its reports of the state go to a file (tools/check.ps1 step 4).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
 // Files:    TownSession.cpp (the start, the loop, the keys, the camera, the body), TownSessionMap.cpp
-//           (the map and the notebook), TownSessionScene.cpp (the camera, the photos and the moments), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
+//           (the map and the notebook), TownSessionMenu.cpp (the start of a game, the title and the pause), TownSessionScene.cpp (the camera, the photos and the moments), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
 //           rules of the town in app/TownRules.h.
 #pragma once
 
+#include "app/GameStart.h"
 #include "app/Gpu.h"
 #include "app/Script.h"
 #include "core/Config.h"
@@ -41,6 +44,7 @@
 #include "render/MapView.h"
 #include "render/OverlayBatch.h"
 #include "render/PhotoFan.h"
+#include "scene/BeatPlaces.h"
 #include "scene/BeatPlay.h"
 #include "sound/Sound.h"
 #include "sound/Sources.h"
@@ -49,6 +53,7 @@
 #include "scene/FramedShot.h"
 #include "scene/EyeFollow.h"
 #include "scene/MapMarkers.h"
+#include "scene/Menu.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Portraits.h"
@@ -105,9 +110,14 @@ class TownSession
     /// --perf and --shots, the moment FROM>TO (main.cpp): the ripple to `target` stands still part open for the whole run,
     /// both sceneries on the screen.
     void HoldSwitch(const scene::Scenery& target);
-    /// A game of the story (main.cpp): the lessons are given, and the progress is read from `save` and written there on
-    /// each return to the night (scene/ScenePlay.h OpenSave; an empty path: neither).
-    void StartStory(const std::filesystem::path& save);
+    /// The game (main.cpp): begins as `start` says, with the menus; the progress goes to `save` (scene/ScenePlay.h; an
+    /// empty path: nothing is read or written).
+    void StartGame(GameStart start, const std::filesystem::path& save);
+    /// What the menu chose, for the session after this one; None: the program ends.
+    GameStart Next() const { return m_next; }
+    /// --play over several sessions: this one goes on with the script at `frame`, the frames the one before ran.
+    void SkipPlay(int frame);
+    int PlayedFrames() const { return m_playFrame; }
     /// --from-eye: the picture alone from her eye through the viewfinder's lens, no figure and no overlay: what the photos
     /// are cut from (tools/photos.py).
     void SetFromEye() { m_fromEye = true; }
@@ -169,6 +179,15 @@ class TownSession
     void CopyNames();
     void CloseBook();
     void PlaceMarker(const Frame& frame);
+    // the title and the pause (TownSessionMenu.cpp)
+    /// The keys and the pointer of an open menu, and Esc, which opens the pause. An open menu has every key of the frame.
+    void MenuKeys(Frame& frame);
+    void OpenPause();
+    void DoMenu(menu::Action action);
+    /// The menu open or shut: the pointer is free while it is open.
+    void HoldForMenu(bool open);
+    void DrawMenu();
+    bool InMenu() const { return m_menu.Shown() != menu::Screen::None; }
     MapScene MakeMapScene(const Frame& frame) const;
     void UpdateCamera(const Frame& frame);
     /// The viewfinder, the shutter and the way back (scene/ScenePlay.h), and what they ask for: the moment on the screen
@@ -201,14 +220,25 @@ class TownSession
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
-    /// The scenes that play by themselves (TownSessionBeats.cpp): the start of the story, a frame of one, its picture.
-    void StartBeats();
+    /// The scenes that play by themselves (TownSessionBeats.cpp): data/beats.tsv read, a frame of a scene, its picture.
+    void LoadBeats();
+    void ShowTitle();
+    void GoOnFromSave(); ///< what the scenes of the start leave behind, for a game that has had them
+    // the opening's beats 0 to 7 (TownSessionOpening.cpp)
+    void StartOpening();
+    /// What a step of the opening asks of the things, the body and the view; false: the game does not do it yet.
+    bool DoOpening(const beats::Step& step);
+    void UpdateOpening(float dt);  ///< the island's lights on their way out
+    bool PutOn(const char* stand); ///< the body at a stand of data/opening.tsv
+    int AddOpening(scene::SceneObject* table, int count) const; ///< its placeholder figures and the tin box on the bed
+    void StartGallery(); ///< beat 8 of the opening: the lighthouse gallery at 23:30, the tin box shut
     void PlayBeats(Frame& frame);
     void DrawBeats();
     void LookAtSheet(const std::string& read); ///< a sheet that lies flat is shown from above as it is read
     /// The sound of the running game (TownSessionSound.cpp).
     void StartSound();
     void SetSoundVolumes();
+    day::Moment HeardMoment() const; ///< whose ambience plays: the festival night before the storm sounds as the evening
     void PlaySounds(float seconds);
     bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
     /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.
@@ -281,10 +311,17 @@ class TownSession
     float m_stopLeft = 0.0f;       ///< UNITS: seconds the line of the stop still stays
     float m_sightFade = 0.0f;      ///< 0 .. 1, eased: how far the photo has faded
     portraits::Portraits m_portraits;
+    beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it
     beats::BeatPlay m_beat;       ///< the scene that plays by itself, if any
     bool m_atSheet = false;       ///< the view is on a sheet she reads (LookAtSheet)
     Vec3 m_sheetFeet{};           ///< where she stood as it began
+    bool m_opening = false;       ///< beats 0 to 7 play: no moment of the Day is on the screen, no book, no camera
+    std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken
+    bool m_lightsLeave = false;   ///< the island puts its lights out
+    float m_lightsOut = 0.0f;     ///< 0 .. 1: how far (Models::SetLightsOut)
+    Vec3 m_freedAt{};             ///< where she was first free to walk
+    bool m_walkTold = false;      ///< she has walked from there: the prompt of the keys goes
     bool m_boxShut = false;       ///< the camera is still in the tin box: it cannot be raised
     sound::SoundList m_sounds;    ///< data/sounds.tsv
     sound::Sources m_sources;     ///< which thing each point sound comes from
@@ -303,6 +340,13 @@ class TownSession
     bool m_photoShown = false;   ///< one was shown once: its key is told no more
     bool m_escDown = false;
     bool m_story = false;      ///< a game of the story: the lessons are given
+    bool m_menus = false;      ///< the game, not a developer view: Esc opens the pause
+    menu::Menu m_menu{{}, {}, {}};
+    std::filesystem::path m_settingsFile; ///< the volumes and the camera's distance; empty: not kept
+    GameStart m_next = GameStart::None;
+    std::array<bool, 13> m_menuKeyDown{}; ///< the memory of the menu's keys (TownSessionMenu.cpp kMenuKeys)
+    int m_menuX = -1;          ///< UNITS: pixels: the pointer in the frame before; a still one leaves the cursor to the keys
+    int m_menuY = -1;
     bool m_fromEye = false;    ///< --from-eye
     float m_finderWarm = 0.0f; ///< 0 .. 1: at a match the finder's frame turns warm and the view settles onto the photo's, eased
     float m_eyeHeld = 0.0f;    ///< 0 .. 1: the view kept at her eye while the moment of a photo opens, then let go

@@ -33,7 +33,8 @@ The options of the game, all optional:
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
 | `--layer A\|B\|N` | the moment of a developer view: B, the night, ripples in from A at the start; N is noon (without it, A) |
-| `--story` | a game of the story: at night on the lighthouse gallery (`[story] start`), with the key lessons and the save. A shown run with no option that places the start is one without it; a played run (`--play`) is one only with it, and with `--start` it begins there |
+| `--title` | the game from its title. A shown run with no option that places the start is one without it; a played run (`--play`) is one only with this option or the next |
+| `--story` | past the title: the save goes on, or a new game starts at night on the lighthouse gallery (`[story] start`), with the key lessons and the save; with `--start` it begins there |
 | `--save FILE` | the story's save in place of `%LOCALAPPDATA%\DualLayer\save.txt`; a played run reads and writes one only with it |
 | `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot` too, and for the lines A, B and S of `--shots` and `--perf` |
 | `--lights-out N` | the clear night with the lights of the island N of the way out, 0 .. 1 (`src/render/IslandLights.h`); in the list of `--shots` and in `tools/views.py` the lighting `clear=0.5` |
@@ -94,7 +95,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over. In a talk: the photos in her hand; A and D or the wheel choose, Space turns one over, E shows it |
 | M | the notebook's map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | R | back to the last place the body stood still on |
-| Esc | free the mouse; a second Esc quits |
+| Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse). In a developer view (`--start`, `--layer`): free the mouse; a second Esc quits |
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug: wireframe / level of detail |

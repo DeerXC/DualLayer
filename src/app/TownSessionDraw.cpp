@@ -128,6 +128,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     drawn = AddLines(table, drawn, skinShown); // after the pose: a line in her hand ends at the hand of this frame
     drawn = AddPeople(table, drawn);
+    drawn = AddOpening(table, drawn);
     // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a
     // safe place is no stride)
     const float stride = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
@@ -184,15 +185,22 @@ void TownSession::Render(const Frame& frame)
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Smaa");
             m_gpu.smaa.End(context);
         }
-        if (!m_fromEye)
+        if (InMenu())
+        {
+            DrawMenu();
+            GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");
+            const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
+            m_gpu.overlay.Draw(context, *m_hud, m_gpu.device->Width(), m_gpu.device->Height());
+        }
+        else if (!m_fromEye)
         {
             char status[160];
             // the names of the map's data, for whoever builds it: the story shows none (the title of the window has it)
             std::snprintf(status, sizeof(status), "%s", m_story ? "" : m_town.NearestPlace(body.x, body.z));
             const photo::Viewfinder& finder = m_scene.Camera();
-            const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen();
+            const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen() && !m_beat.Locked();
             const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
-            const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
+            const bool offerMap = !m_opening && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
             if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
@@ -209,12 +217,16 @@ void TownSession::Render(const Frame& frame)
             }
             if (m_beat.Prompt() == "use" && free)
             {
-                prompt = {prompt::Kind::Open, 1.0f};
+                prompt = {prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open), 1.0f};
             }
             if (m_story && !m_boxShut && !m_shot.Active() && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
                 const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());
                 prompt = lesson != prompt::Kind::Count ? prompt::Shown{lesson, 1.0f} : prompt;
+            }
+            if (m_opening && !m_walkTold && active && !m_shot.Active() && prompt.kind == prompt::Kind::Count)
+            {
+                prompt = {prompt::Kind::Walk, 1.0f};
             }
             if (m_offerBook && active && !m_shot.Active() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
@@ -347,18 +359,23 @@ std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, co
     const Vec3 body = frame.walking ? m_player.Eye() : m_camera.Position();
     const wchar_t* mode = m_collide ? (m_walk ? L"collide | walk" : L"collide | fly") : L"noclip";
     const photo::Viewfinder& finder = m_scene.Camera();
+    char scene[32] = "";
+    if (m_opening)
+    {
+        std::snprintf(scene, sizeof(scene), " | opening %d", m_beat.Beat());
+    }
     wchar_t text[768];
     swprintf_s(text,
                L"%s | %d x %d | %s%s | body %.1f %.1f %.1f | %s | %s | town: %hs | "
-               L"holding %hs | knows %d | falls %d | light %hs%s%s%s | moment %hs%hs%hs%hs",
+               L"holding %hs | knows %d | falls %d | light %hs%s%s%s%s | moment %hs%hs%hs%hs%hs",
                m_gpu.device->AdapterName().c_str(), m_gpu.device->Width(), m_gpu.device->Height(), speed, gpuText,
                static_cast<double>(body.x), static_cast<double>(body.y), static_cast<double>(body.z),
                m_gpu.models.StatusLine().c_str(), mode, m_town.NearestPlace(body.x, body.z),
                m_things.Held().empty() ? "nothing" : m_things.Held().c_str(), static_cast<int>(m_scene.Progress().Facts().size()), m_falls,
                kLightViewNames[m_lightView], m_book.OnMap() ? L" | map" : L"", m_book.IsOpen() && !m_book.OnMap() ? L" | notebook" : L"",
-               m_window.MouseCaptured() ? L"" : (m_book.IsOpen() ? L"" : L" | click for mouse look"), day::MomentWord(m_scene.Moment()),
+               !InMenu() ? L"" : m_story ? L" | pause" : L" | title", m_window.MouseCaptured() ? L"" : (m_book.IsOpen() ? L"" : L" | click for mouse look"), day::MomentWord(m_scene.Moment()),
                finder.Raised() >= 1.0f ? " | camera raised " : "", finder.Shown() != nullptr ? finder.Shown()->id.c_str() : "",
-               finder.Matched() ? " matched" : "");
+               finder.Matched() ? " matched" : "", scene);
     return text;
 }
 

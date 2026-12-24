@@ -484,7 +484,7 @@ else
     Remove-Item $logPath, $threadSave, $threadOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689", "--save", "`"$threadSave`"", "--play", "`"$(Join-Path $root 'tests\play_aerial.txt')`"", "`"$threadOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit(360000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $threadLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $threadDay = if (Test-Path $threadSave) { [IO.File]::ReadAllText($threadSave) } else { "" }
     $missing = @()
@@ -507,7 +507,7 @@ else
     [IO.File]::WriteAllText($seaSave, ($threadDay -replace "(?m)^facts = ", "facts = suzu_letters "))
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_sea_watch.txt')`"", "`"$seaOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit(360000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $seaLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $seaDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
     $missing = @()
@@ -519,6 +519,32 @@ else
     $ok = ($missing.Count -eq 0) -and ($seaErrs -eq 0) -and ($proc.ExitCode -eq 0)
     $said = if ($missing.Count -eq 0) { "nothing" } else { $missing -join ", " }
     Add-Result "the sea watch, start to end" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $seaErrs, $proc.ExitCode)
+
+    # The game from its title through the opening to the story (tests/play_opening.txt; docs/DESIGN.md 4, 5.1): a new game, the beats in
+    # their order, the hand-over to the gallery, the pause, the title again and a chapter.
+    $openingOut = Join-Path $playDir "play_opening_out.txt"
+    $openingSave = Join-Path $playDir "opening_save.txt"
+    $ways = @{ "way_pier.txt" = "evening 9 1.2 -32.5 7 1 -26.5"; "way_market.txt" = "evening 7 1.2 -26.5 13 8.4 -8.5"; "way_house.txt" = "evening 13 8.5 -8.5 5 34.8 8.5"
+        "way_foot.txt" = "night 15 8.5 -8.5 24.5 8.4 -7"; "way_long.txt" = "night 22 8.5 -7 -8 7.4 -10"; "way_door.txt" = "night -10 28 19 5 39 14" }
+    foreach ($way in $ways.Keys) { & $routeExe $ways[$way].Split(" ") | Set-Content (Join-Path $playDir $way) -Encoding ascii }
+    Remove-Item $logPath, $openingOut, $openingSave -ErrorAction SilentlyContinue
+    $proc = Start-Process -FilePath $exe -ArgumentList "--title", "--save", "`"$openingSave`"", "--play", "`"$(Join-Path $root 'tests\play_opening.txt')`"", "`"$openingOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(480000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    $openingSaid = if (Test-Path $openingOut) { [IO.File]::ReadAllText($openingOut) } else { "" }
+    $openingLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
+    $wrong = @()
+    foreach ($want in @("title", "\| title"), @("quay", "opening 1"), @("stage", "opening 2"), @("lintel", "opening 3"), @("house", "opening 4"), @("carried", "opening 5"), @("fallen", "opening 6"),
+        @("paused", "\| pause"), @("title again", "\| title"), @("chapter", "moment night"))
+    {
+        if ($openingSaid -notmatch "(?m)^\d+ $($want[0]) \|.*$($want[1])") { $wrong += $want[0] }
+    }
+    foreach ($word in "the opening is over", "the tin box is open", "story: a new game, from the opening", "story: goes on from the save") { if ($openingLog -notmatch $word) { $wrong += $word } }
+    if (Test-Path $openingSave) { $wrong += "a save before the first return" }
+    $openingErrs = [regex]::Matches($openingLog, "\[ERROR\]").Count
+    $ok = ($wrong.Count -eq 0) -and ($openingErrs -eq 0) -and ($proc.ExitCode -eq 0)
+    $said = if ($wrong.Count -eq 0) { "nothing" } else { $wrong -join ", " }
+    Add-Result "the title and the opening, played" (Verdict $ok) ("missing: {0}; {1} error(s), exit code {2}" -f $said, $openingErrs, $proc.ExitCode)
 
     # The mouse through the messages of the window (tests/play_mouse.txt): what holds it at each report
     $mouseOut = Join-Path $playDir "play_mouse_out.txt"

@@ -1,0 +1,9 @@
+# DualLayer save (docs/DESIGN.md 4 and 12.1; scene/Day.h): the progress of one game
+[day]
+version = 1
+flags = aerial names_copied
+facts = aerial_askew aerial_bent bunting_tied kochi_noise radio_noise shelter_radio
+talked = kochi:evening shelter:night
+photos = E2 N1 N2
+moved = bunting_line:noon:lamp_pole
+end = 1

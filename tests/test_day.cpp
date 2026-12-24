@@ -18,6 +18,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "app/GameStart.h"
 #include "scene/Day.h"
 // WHY windows.h after Day.h: windows.h defines ReplaceFile as a macro (ReplaceFileW), so a function of that name in
 // Day.h could be called only where windows.h came first; its writer is named WriteWholeFile, and this order must build
@@ -243,6 +244,21 @@ void TestFile()
     std::filesystem::remove_all(kFolder);
 }
 
+/// The chapters of the title's menu are saves written by hand (src/app/GameStart.h): each is read as a save is, holds the photo of the
+/// lesson, and is what the game would write.
+void TestChapters()
+{
+    for (const dl::GameStart start : {dl::GameStart::FirstThread, dl::GameStart::FreePart})
+    {
+        Day day;
+        std::string error;
+        CHECK(day.LoadFile(dl::ChapterFile(start), error));
+        CHECK(day.Entered("N1") && day.Has("aerial") == (start == dl::GameStart::FreePart));
+        CHECK(day.Save() == TextOf(dl::ChapterFile(start)));
+    }
+    CHECK(dl::ChapterFile(dl::GameStart::Continue) == nullptr);
+}
+
 } // namespace
 
 int main()
@@ -251,6 +267,7 @@ int main()
     TestSave();
     TestRefused();
     TestFile();
+    TestChapters();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

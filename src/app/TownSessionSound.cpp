@@ -25,12 +25,18 @@ void TownSession::StartSound()
         return;
     }
     SetSoundVolumes();
-    m_sound.JumpToMoment(m_scene.Moment());
+    m_soundMoment = HeardMoment();
+    m_sound.JumpToMoment(m_soundMoment);
+}
+
+day::Moment TownSession::HeardMoment() const
+{
+    return m_gpu.models.Target() == scene::kFestivalNight ? day::Moment::Evening : m_scene.Moment();
 }
 
 void TownSession::SetSoundVolumes()
 {
-    sound::Volumes volumes = sound::ReadVolumes(m_config);
+    sound::Volumes volumes = m_menus ? m_menu.Volumes() : sound::ReadVolumes(m_config);
     if (!m_play.empty() || !m_shotPath.empty())
     {
         volumes.master = 0.0f;
@@ -56,11 +62,15 @@ void TownSession::PlaySounds(float seconds)
         m_sound.Play("viewfinder_match");
     }
     m_wasMatched = matched;
-    if (m_scene.Moment() != m_soundMoment)
+    if (HeardMoment() != m_soundMoment)
     {
-        m_soundMoment = m_scene.Moment();
+        m_soundMoment = HeardMoment();
         m_sound.ShowMoment(m_soundMoment);
-        if (m_soundMoment == day::Moment::Night)
+        if (m_opening || InMenu())
+        {
+            // the storm comes, or the title shows the festival: no photo is entered or left
+        }
+        else if (m_soundMoment == day::Moment::Night)
         {
             m_sound.Play("back_to_night");
         }
@@ -74,7 +84,7 @@ void TownSession::PlaySounds(float seconds)
     for (const sound::Source& s : m_sources.All())
     {
         Vec3 at;
-        const bool heard = s.Heard(m_scene.Progress()) && ThingAt(s.thing.c_str(), at);
+        const bool heard = !m_opening && !InMenu() && s.Heard(m_scene.Progress()) && ThingAt(s.thing.c_str(), at);
         const float distance = heard ? std::sqrt((ears.x - at.x) * (ears.x - at.x) + (ears.y - at.y) * (ears.y - at.y) +
                                                  (ears.z - at.z) * (ears.z - at.z))
                                      : s.outer;

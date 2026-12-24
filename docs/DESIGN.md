@@ -350,7 +350,9 @@ For the program it is a table: each name belongs to a flag.
 - Rejected: a map on a screen of its own, because one key and one book make one interface less. No score and no counter.
 - When a line is added, a small notebook icon appears in a corner with the start of the line and the sound of a pencil, for about 3 s; the new line keeps a pencil dot until the player has seen it. Rejected: the whole line in the middle of the screen, because it interrupts the picture.
 - Saving: one slot, saved by itself on each return to the night, and as the game is closed in the night after the first return: the flags of the threads and favours, the known facts, whom she talked with in which moment. The moments stand still, so no time of day is saved. The format: 12.1.
-- The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes.
+- The game left from the menu or by its window is saved too, from the first return on. Inside a photo the storm is worked out first, as a return does, because a save goes on in the night.
+- The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes. A chapter is a save written by hand (`data/chapters/`) and is played without saving, so a look at one leaves the player's own save alone; the finale's row is faint until it is made.
+- Esc opens the pause over the frozen game.
 
 ## 5. The opening and the ending
 
@@ -360,7 +362,7 @@ A jump in time is a fade to black, a time card and a fade in.
 A **time card** is a black screen with the time in one line of white (「21:00」) and the place in small type below, held about 2 s; it also shows the first time noon and evening are entered (「12:00　祭りの日」).
 No voices; the lines are talk cards.
 No physics simulation: each disaster is a swap of props with effects and sound.
-From the second time on, the opening can be skipped.
+From the second time on, the opening can be skipped: a row of the pause, offered while it plays and a save exists.
 Rejected: illustrated stills, because a live scene is the same picture as the game, and it is something to explain in an interview.
 
 ### 5.1 The opening
@@ -387,6 +389,11 @@ About 5 minutes, in 10 beats.
 | The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; people fade out into the dust |
 | The lighthouse goes dark | its light is turned off |
 | A boat strikes the reef | the far boat lights go out; sound only, and the boat is not animated |
+
+- The jumps in time also move her on the black: from the house to the market place over the quay (20:30), from the way out of the lower town to the road under the lighthouse (22:00), from its door to the gallery (23:30). The walk back down from the summit has nothing to show.
+- After the stair the view shows the house beside the lighthouse and Nagi says where she goes: a new player has no map yet. The notebook and the camera are shut until the tin box is open.
+- Until the stair falls the props are the festival night's, in the light of the storm from 20:30 on; the fall is the change to the storm's props, under a blink of 0.1 s.
+- The places and shots are `data/opening.tsv`. What stands in for a thing not made yet (the stage, the ferry at 19:30, the surge, the boat lights) is told by a warning in the log.
 
 ### 5.2 The finale
 

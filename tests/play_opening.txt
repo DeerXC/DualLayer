@@ -1,0 +1,38 @@
+# The game from its title, played by tools/check.ps1: a new game, the opening's beats 0 to 7 (docs/DESIGN.md 5.1) walked from the pier to
+# the lighthouse gallery at 23:30, the tin box; then the pause, the title again, and a chapter from its menu. The ways are printed
+# by test_route from the map as it is. A walk ends where the scene stops her: the waits after it are longer than the scene.
+60 report title
+120 tap E
+800 report quay
+900 walk build/check/way_pier.txt
+1200 report stage
+1210 walk build/check/way_market.txt
+1700 report lintel
+1970 walk build/check/way_house.txt
+3700 report house
+# the lights go out while she stands; then the box on the bed
+4460 put 4.7 34.8 7.9 4.4 -0.3
+4500 report bed
+4560 tap E
+4660 report carried
+5250 walk build/check/way_foot.txt
+6000 report fallen
+6010 walk build/check/way_long.txt
+7300 walk build/check/way_door.txt
+8800 report gallery
+8860 put -2.14 58.4 11.34 2.705 -0.689
+8900 tap E
+9150 report box
+9200 tap ESCAPE
+9230 report paused
+9240 tap S
+9260 tap S
+9280 tap E
+9330 report title again
+# no save yet: the second row that can be chosen is the chapters, and their second one the first thread
+9340 tap S
+9360 tap E
+9380 tap S
+9400 tap E
+9500 report chapter
+9520 close

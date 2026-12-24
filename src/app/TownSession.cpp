@@ -172,17 +172,22 @@ int TownSession::Run()
 
         // the wheel is read every frame, so notches turned behind the paper or away from the orbit are dropped
         const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
-        if (!m_book.IsOpen())
+        if (!m_book.IsOpen() && !InMenu())
         {
             LookWithMouse(m_fan.Raised() ? 0.0f : notches); // the wheel is the photos' while they are up
         }
         ReadKeys(frame);
         frame.notches = notches > 0.0f ? -1 : notches < 0.0f ? 1 : 0; // toward her: the next one
-        BookKeys(frame);
-        PlaySounds(frame.dt);
-        if (m_book.IsOpen())
+        MenuKeys(frame);
+        if (!InMenu())
         {
-            m_gpu.models.Update(0.0f); // the game stands still behind the paper
+            BookKeys(frame);
+        }
+        PlaySounds(frame.dt);
+        if (m_book.IsOpen() || InMenu())
+        {
+            // the game stands still behind the paper and the pause; behind the title the sea moves
+            m_gpu.models.Update(m_menus && !m_story ? frame.dt : 0.0f);
             frame.solidState = m_gpu.models.Target().state;
         }
         else
@@ -212,6 +217,10 @@ int TownSession::Run()
         {
             PlayReports(frame);
             ++m_playFrame;
+        }
+        if (m_next != GameStart::None)
+        {
+            return 0; // the menu chose: main.cpp makes the session of the choice
         }
         if (!m_shotPath.empty() && m_frameIndex > m_shotFrames)
         {
@@ -247,6 +256,20 @@ bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& ou
     m_play = std::move(steps);
     input::SetPlayed();
     return true;
+}
+
+void TownSession::SkipPlay(int frame)
+{
+    m_playFrame = frame;
+    const auto done = [this](std::size_t& next)
+    {
+        while (next < m_play.size() && m_play[next].frame < m_playFrame)
+        {
+            ++next;
+        }
+    };
+    done(m_playInput);
+    done(m_playReport);
 }
 
 void TownSession::PlayInput()
@@ -349,7 +372,9 @@ void TownSession::PlayWalk()
         return;
     }
     const Vec3& to = m_walkWay[m_walkAt];
-    m_camera.SetPose(m_camera.Position(), std::atan2(to.x - feet.x, to.z - feet.z), m_camera.Pitch());
+    const float yaw = std::atan2(to.x - feet.x, to.z - feet.z);
+    m_camera.SetPose(m_camera.Position(), yaw, m_camera.Pitch());
+    m_followPose.yaw = yaw; // under a framed shot the keys follow the view beneath it (LookWithMouse)
 }
 
 void TownSession::PlayReports(const Frame& frame)
@@ -432,6 +457,7 @@ void TownSession::ReloadConfig()
     m_sightSettings = sight::ReadSightSettings(m_config);
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     LoadTalks();
+    m_menu.SetVolumes(menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)));
     SetSoundVolumes();
     LogShaderCache();
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
@@ -476,6 +502,10 @@ void TownSession::LookWithMouse(float notches)
     if (mouseDx == 0 && mouseDy == 0)
     {
         return;
+    }
+    if (framed && m_beat.Locked())
+    {
+        return; // she cannot walk: the scene has the view too, and a hand resting on the mouse does not end it
     }
     if (framed)
     {

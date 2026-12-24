@@ -453,6 +453,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The ripples of the sea come in groups with short crests: no comb of straight lines on the noon sea (2026-12-24, ARCHITECTURE, Waves of the sea).
 - A lamp out of reach costs a pixel one comparison: the storm night is 0.6 to 1.1 ms cheaper (2026-12-24, ARCHITECTURE, Lamps).
 - No white patches flash up on the harbour by day: the crests near the coast foam in the storm alone (2026-12-24, DESIGN 6.6, ARCHITECTURE, Waves of the sea).
+- The game opens on its title: a new game, the save, the chapters, the settings and the pause by keys and mouse (2026-12-24, DESIGN 4, ARCHITECTURE).
+- The opening is played from the pier at 19:30 to the lighthouse gallery at 23:30, with stand-ins for what the world lacks (2026-12-24, DESIGN 5.1).
 
 ## m1-models (done, 2026-11-17)
 
