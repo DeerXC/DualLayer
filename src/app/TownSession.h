@@ -329,6 +329,7 @@ class TownSession
     sight::StopLine m_stopLine;
     bool m_heldBack = false;       ///< this frame's step toward Sora was taken back
     float m_stopLeft = 0.0f;       ///< UNITS: seconds the line of the stop still stays
+    float m_leadLeft = 0.0f;       ///< UNITS: seconds Nagi's word of where to go on still stays, after a save is opened (10.9)
     float m_sightFade = 0.0f;      ///< 0 .. 1, eased: how far the photo has faded
     portraits::Portraits m_portraits;
     beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens
@@ -409,6 +410,7 @@ class TownSession
     // ---- the words
     std::string m_words;      ///< the last line read or heard (a mark, a person, a thing taken or given)
     float m_wordsLeft = 0.0f; ///< UNITS: seconds the line still stays on the screen
+    int m_wordsState = 0;     ///< the prop state the line was read in: it goes with it
 
     // ---- the map page
     bool m_offerBook = false;         ///< the names were copied, and the player has not opened the notebook since (the prompt of Q)

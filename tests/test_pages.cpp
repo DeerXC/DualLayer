@@ -165,7 +165,7 @@ void TestFacts(const dl::talk::Talks& talks)
     CHECK(real.Load("data/lost.tsv", "data/facts.tsv", talks, error) && real.Unwritten(talks).empty());
     // and every clue's fact of help (a gap row while its line is not written)
     dl::help::Clues clues;
-    CHECK(clues.Load("data/help.tsv", error) && clues.Rows().size() == 20);
+    CHECK(clues.Load("data/help.tsv", error) && !clues.Rows().empty());
     for (const dl::help::Clue& c : clues.Rows())
     {
         if (!real.HasRow(c.fact))

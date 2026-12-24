@@ -480,6 +480,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The stage of the festival on the quay, its back to the houses: whole before the storm, broken in both storm nights (2026-12-24, DESIGN 8.9, `island/parts/stage.py`, `spec.py` STAGE).
 - Suzu stands on the stage in the evening and E1 looks up at her from the quay's edge; the played sea watch reads the letters in the hall (2026-12-24, DESIGN 8.9, `tests/play_sea_watch.txt`).
 - `tools/playthrough.py` plays the whole game in one run on a save of its own; the ways of the played runs are one table (2026-12-24, BUILD, `tests/ways.tsv`).
+- The notebook has a line for every clue and every step of help (placeholders), with their characters in the font; help and the talks ask only for what the game can show; a save goes on with the next lead said aloud (2026-12-24, DESIGN 10.9, `tests/test_clues.cpp`).
+- The line of a thing read stands over its name, in larger letters, and goes with its moment; a photo without a spot is left out of the album and the hand (2026-12-24, `src/render/Hud.h`).
 
 ## m1-models (done, 2026-11-17)
 

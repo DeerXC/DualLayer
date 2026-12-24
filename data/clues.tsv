@@ -13,7 +13,7 @@ aerial_bent	near:aerial night
 bunting_tied	photo:N2
 aerial_askew	photo:E2
 
-# the sea watch (8.9). The two things of the night are not on the map yet
+# the sea watch (8.9)
 storm_marks	read:storm marks
 suzu_letters	read:suzu bag
 suzu_practice	photo:N3
@@ -29,3 +29,4 @@ handcart_stone	near:lintel block
 # the family (8.11). The two things of the night at home are not on the map yet
 spare_key	read:key hook
 chalk_drawings	read:chalk drawings
+studio_door	photo:E4

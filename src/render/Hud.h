@@ -36,6 +36,7 @@ struct PromptRow
     float pad = 1.0f;  ///< round the words, inside the frame
     float top = 0.0f;  ///< of the frame
     float height = 0.0f;
+    float labelTop = 0.0f; ///< of the row over it, for the name of its thing
 };
 
 inline constexpr float kPromptBottom = 0.90f; ///< the row's bottom, of the window's height: under her feet, clear of the edge. TUNE
@@ -51,6 +52,7 @@ inline PromptRow PlacePrompt(int height, bool underLine)
     row.pad = underLine ? 2.0f * dot : 4.0f * dot;
     row.height = OverlayBatch::TextHeight(row.unit) + 2.0f * row.pad;
     row.top = std::round(underLine ? h * 0.965f - 0.5f * row.height : h * kPromptBottom - row.height);
+    row.labelTop = row.top - 2.0f * row.pad - row.height;
     return row;
 }
 
@@ -87,7 +89,7 @@ inline void AddPrompt(OverlayBatch& hud, int width, int height, const prompt::Sh
             // [E] PUSH; in Japanese the particle would change with the verb)
             const char* label = text::Say(shown.label);
             const float labelWidth = OverlayBatch::TextWidth(label, unit);
-            const float ly = y - 2.0f * pad - rowHeight;
+            const float ly = row.labelTop;
             const float lx = std::floor(0.5f * (w - labelWidth));
             hud.AddRect(lx - pad, ly, labelWidth + 2.0f * pad, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
             hud.AddText(lx, ly + pad, unit, label, {1.0f, 0.86f, 0.45f, a});
@@ -268,7 +270,7 @@ inline std::vector<std::string> WrapText(const std::string& text, std::size_t ce
 }
 
 // WHY not `small`: <windows.h> (rpcndr.h) defines `small` as `char`, so a variable of that name does not compile in the game (it did in the tests, which do not include it).
-/// What the hands hold (top right) and the last line read or heard (above the prompt): the words of the marks, the
+/// What the hands hold (top right) and the last line read or heard (above the prompt and the name of its thing): the words of the marks, the
 /// people and the things of the town (scene/Things.h). `held` "" : nothing. `line` "" : none; `lineAlpha` 0 .. 1 fades it.
 inline void AddWords(OverlayBatch& hud, int width, int height, const char* held, const char* line, float lineAlpha)
 {
@@ -286,20 +288,22 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
     }
     if (line != nullptr && line[0] != '\0' && lineAlpha > 0.0f)
     {
-        const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((w * 0.8f) / OverlayBatch::CellWidth(noteUnit))));
+        const PromptRow row = PlacePrompt(height, false);
+        const float words = row.unit; // as large as the prompt: a line of a log is a clue
+        const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((w * 0.8f) / OverlayBatch::CellWidth(words))));
         const std::vector<std::string> rows = WrapText(text::Say(line), chars);
-        const float rowH = OverlayBatch::TextHeight(noteUnit) + 2.0f * noteUnit;
+        const float rowH = OverlayBatch::TextHeight(words) + row.pad;
         float widest = 0.0f;
         for (const std::string& r : rows)
         {
-            widest = std::max(widest, OverlayBatch::TextWidth(r.c_str(), noteUnit));
+            widest = std::max(widest, OverlayBatch::TextWidth(r.c_str(), words));
         }
-        const float y0 = PlacePrompt(height, false).top - 6.0f * noteUnit - rowH * static_cast<float>(rows.size());
+        const float y0 = row.labelTop - 2.0f * row.pad - rowH * static_cast<float>(rows.size());
         const float x0 = std::floor(0.5f * (w - widest));
-        hud.AddRect(x0 - 2.0f * noteUnit, y0 - noteUnit, widest + 4.0f * noteUnit, rowH * static_cast<float>(rows.size()) + noteUnit, {0.0f, 0.0f, 0.0f, 0.5f * lineAlpha});
+        hud.AddRect(x0 - 2.0f * row.pad, y0 - row.pad, widest + 4.0f * row.pad, rowH * static_cast<float>(rows.size()) + row.pad, {0.0f, 0.0f, 0.0f, 0.5f * lineAlpha});
         for (std::size_t k = 0; k < rows.size(); ++k)
         {
-            hud.AddText(x0, y0 + rowH * static_cast<float>(k), noteUnit, rows[k].c_str(), {1.0f, 1.0f, 1.0f, lineAlpha});
+            hud.AddText(x0, y0 + rowH * static_cast<float>(k), words, rows[k].c_str(), {1.0f, 1.0f, 1.0f, lineAlpha});
         }
     }
 }

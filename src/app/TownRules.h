@@ -16,6 +16,7 @@
 namespace dl
 {
 
+constexpr float kLeadSeconds = 6.0f;  // UNITS: seconds she says where to go on, after a save is opened
 constexpr float kWordsSeconds = 7.0f; // UNITS: seconds a line read or heard stays on the screen (the last second fades)
 
 /// The follow camera's numbers from [camera] (docs/DESIGN.md 3.7), each kept in a range that still frames the figure.

@@ -1,6 +1,7 @@
 // TownSessionBeats.cpp - TownSession (app/TownSession.h), the scenes that play by themselves (docs/DESIGN.md 5, 10.6,
 // 12.2): the start of the slice on the lighthouse gallery and Nagi's line at the first return. The rows are in
 // data/beats.tsv, their state on the screen in scene/BeatPlay.h; here are the things, the shots and the drawing.
+#include "app/TownRules.h"
 #include "app/TownSession.h"
 
 #include "core/Log.h"
@@ -71,7 +72,9 @@ void TownSession::GoOnFromSave()
     if (const beats::Sequence* lead = m_beats.Find("first_return"); lead != nullptr && !m_scene.Progress().Has(pages::kCopied))
     {
         m_beat.Start(*lead);
+        return;
     }
+    m_leadLeft = m_book.Help().any ? kLeadSeconds : 0.0f; // whoever comes back has forgotten where the game stood
 }
 
 bool TownSession::ThingAt(const char* name, Vec3& at) const

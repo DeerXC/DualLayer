@@ -287,7 +287,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& w
     {
         const char* name = layout.nameText.c_str();
         batch.AddText(layout.name.x + nameShadow, layout.name.y + nameShadow, layout.nameScale, name, dark);
-        batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name, {0.82f, 0.82f, 0.82f, a});
+        batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name, {1.0f, 0.86f, 0.45f, a}); // the gold of the keys: a grey name was lost on her shirt
     }
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
     {

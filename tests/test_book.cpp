@@ -90,7 +90,6 @@ void TestAlbum()
     Day day;
     b.OpenAt(Page::Album, day);
     const dl::notepage::Layout l = b.Place();
-    CHECK(l.cards.size() == 10);
     const auto click = [&](std::size_t i) { return b.Click(l.cards[i].card.x + 5.0f, l.cards[i].card.y + 5.0f, day); };
     CHECK(click(0) && b.Turned() == 0 && click(3) && b.Turned() == 3 && click(3) && b.Turned() == -1);
     CHECK(click(0));
@@ -107,12 +106,8 @@ void TestAlbum()
         }
         return n;
     };
-    std::size_t there = 0;
-    for (const auto& photo : b.Pages().Current().album)
-    {
-        there += photo.picture.empty() ? 0u : 1u;
-    }
-    CHECK(there >= 1 && pictures() == there); // one for each photo that has a place
+    const std::size_t there = l.cards.size();
+    CHECK(there >= 4 && there <= 10 && pictures() == there); // the photos that have a place, each with its picture
     CHECK(click(0) && pictures() == there - 1); // its back is paper
 }
 

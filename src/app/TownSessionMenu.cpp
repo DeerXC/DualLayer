@@ -87,6 +87,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
                 if (const beats::Sequence* keys = m_beats.Find("chapter_finale"); keys != nullptr)
                 {
                     m_beat.Start(*keys);
+                    m_leadLeft = 0.0f; // the chapter has a line of its own
                 }
             }
         }

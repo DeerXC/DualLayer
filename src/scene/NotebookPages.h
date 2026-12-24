@@ -246,7 +246,8 @@ class Pages
         return out;
     }
 
-    /// The ten photos, entered or not, with their backs.
+    /// The ten photos, entered or not, with their backs. Once the pictures are given (SetPictures), those without one are left
+    /// out: their spot is not on the map yet, and a blank card is a riddle nobody can solve.
     std::vector<AlbumPhoto> Album(const day::Day& day) const
     {
         std::vector<AlbumPhoto> out;
@@ -254,6 +255,10 @@ class Pages
         {
             const auto back = m_backs.find(id);
             const auto picture = m_pictures.find(id);
+            if (!m_pictures.empty() && picture == m_pictures.end())
+            {
+                continue;
+            }
             out.push_back({id, day.Entered(id), back != m_backs.end() ? back->second : std::string(),
                            picture != m_pictures.end() ? picture->second : std::string()});
         }

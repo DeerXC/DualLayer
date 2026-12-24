@@ -5,25 +5,26 @@
 #   line  the line in Nagi's hand; empty while the author has not written it (a gap: the page then shows ?)
 # Every fact a talk teaches and every clue's fact has a row (tests/test_pages.cpp).
 
+# placeholders until the author's words come: every line below says only what docs/DESIGN.md 8.8 to 8.11 states
 # the clues of the four threads, in the order of data/help.tsv (DESIGN 8.8 to 8.11)
-shelter_radio	
-radio_noise	
-aerial_bent	
-bunting_tied	
-aerial_askew	
-kochi_noise	
-storm_marks	
-suzu_letters	
-suzu_practice	
-sea_from_square	
-stage_dress	
-broken_prop	
-stone_arch	
-lintel_crack	
-gou_timber	
-handcart_stone	
-spare_key	
-chalk_drawings	
-backs_of_mum	
-teru_studio	
-studio_door	
+shelter_radio	港の無線が、夕方からずっと雑音だったらしい
+radio_noise	無線室の記録用紙には、雑音しか残っていなかった
+aerial_bent	岸壁のアンテナが曲がって、旗の切れ端が巻きついていた
+bunting_tied	昼、旗の綱はアンテナに結んであった
+aerial_askew	夕方、アンテナが風で傾いていた
+kochi_noise	コチさんも、最近無線の雑音がひどいと言っていた
+storm_marks	岸壁の壁に、昔の高潮の跡がある
+suzu_letters	スズは、私への手紙を出せないまま持っていた
+suzu_practice	昼、スズは市場の広間で歌の練習をしていた
+sea_from_square	教会の前の広場からも、海が見える
+stage_dress	夕方、スズは手作りの衣装を着ていた
+broken_prop	階段を支えていた木の柱が、腐って折れていた
+stone_arch	市場のアーチは石の柱に載っていて、崩れなかった
+lintel_crack	昼、階段の上の石にはもうひびが入っていた
+gou_timber	ゴウさんは、祭りが終わるまで木の柱で支えておくつもりだ
+handcart_stone	階段の踊り場に、大きな石が置いてある
+spare_key	写真館の合い鍵が、ずっと見つからない
+chalk_drawings	ソラの部屋の壁に、母さんと写真館の絵がある
+backs_of_mum	ソラは写真の裏に、ママのことを書いている
+teru_studio	父さんは写真館も見た。鍵がかかっていた
+studio_door	ソラが撮った扉。「ママのへや、ひみつ」

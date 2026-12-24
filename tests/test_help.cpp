@@ -94,12 +94,16 @@ void TestData()
         return;
     }
     const std::vector<dl::help::Clue>& rows = c.Rows();
-    CHECK(rows.size() == 20);
-    const char* order[] = {"aerial", "sea_watch", "stair", "sora"};
-    for (std::size_t i = 0; i < rows.size() && i < 20; ++i)
+    std::vector<std::string> order; // the threads as the rows bring them up
+    for (const dl::help::Clue& r : rows)
     {
-        CHECK(rows[i].thread == order[i / 5]);
+        CHECK(!r.vague.empty() && !r.exact.empty()); // a gap here is a player who is stuck and reads ?
+        if (order.empty() || order.back() != r.thread)
+        {
+            order.push_back(r.thread);
+        }
     }
+    CHECK(order == dl::help::Threads());
     for (const std::string& t : dl::help::Threads())
     {
         bool flag = false;

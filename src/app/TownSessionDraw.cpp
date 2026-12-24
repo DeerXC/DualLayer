@@ -258,7 +258,7 @@ void TownSession::Render(const Frame& frame)
                                                               : prompt::Shown{prompt::Kind::Photos, 1.0f};
             }
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
-            const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_stopLeft > 0.0f;
+            const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_stopLeft > 0.0f || m_leadLeft > 0.0f;
             if (lineShown && !m_talk.Running() && m_beat.Prompt().empty())
             {
                 prompt = {}; // the words first: a thing's label would stand on the subtitle

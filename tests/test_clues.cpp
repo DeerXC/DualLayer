@@ -4,15 +4,18 @@
 // What is checked:
 //   1. the rows; each fault refused with its line, nothing changed
 //   2. a thing read, a photo entered and a thing come close to teach their fact once, and nothing else does
-//   3. the real table: every fact has its line in data/facts.tsv, and the clues of the aerial's thread (data/help.tsv) can
-//      all be learned, by this table or by a talk
+//   3. the real table: every fact has its line in data/facts.tsv, and every clue that help leads to or a talk asks for (data/help.tsv,
+//      data/talk.tsv) can be learned in the game as it is: from a thing of data/town.dlt, a photo with a place, or a talk
 // Returns 1 when a check fails.
 #include "check.h"
 #include "scene/Clues.h"
 #include "scene/Help.h"
 #include "scene/NotebookPages.h"
+#include "scene/PhotoSpots.h"
 #include "scene/Talk.h"
+#include "scene/Town.h"
 
+#include <algorithm>
 #include <cstdio>
 
 namespace
@@ -57,19 +60,25 @@ void TestReal()
     CHECK(help.Load("data/help.tsv", error));
     CHECK(talks.Load("data/people.tsv", "data/talk.tsv", error));
     CHECK(pages.Load("data/lost.tsv", "data/facts.tsv", talks, error));
+    // WHY the town and the photos: a table can name a thing that the map does not have. The game then asks for a clue that nobody
+    // can find, and cannot be finished (Suzu's letters, 2026-12-24); only what is there teaches.
+    dl::town::TownData town;
+    dl::photo::PhotoSpots spots;
+    CHECK(town.Load(dl::town::kPath, error) && spots.Load("data/photos.tsv", error));
     std::vector<std::string> taught;
     for (const dl::clue::Clue& r : c.All())
     {
         CHECK(pages.HasRow(r.fact));
-        taught.push_back(r.fact);
+        const bool there = r.by == dl::clue::By::Photo
+                               ? std::any_of(spots.All().begin(), spots.All().end(), [&r](const dl::photo::Spot& s) { return s.id == r.name && s.placed; })
+                               : std::any_of(town.things.begin(), town.things.end(), [&r](const auto& t) { return t.name == r.name; });
+        if (there)
+        {
+            taught.push_back(r.fact);
+        }
     }
     for (const dl::talk::Entry& e : talks.Entries())
     {
-        for (const dl::talk::Condition& k : e.when) // what a talk asks her to have found is shown by a clue
-        {
-            CHECK(k.kind != dl::talk::Condition::Kind::Found ||
-                  std::any_of(c.All().begin(), c.All().end(), [&k](const dl::clue::Clue& r) { return r.fact == k.name; }));
-        }
         for (const dl::talk::Effect& f : e.then)
         {
             if (f.kind == dl::talk::Effect::Kind::Learn)
@@ -78,9 +87,25 @@ void TestReal()
             }
         }
     }
+    const auto shown = [&taught](const std::string& fact, const char* asks)
+    {
+        const bool ok = std::find(taught.begin(), taught.end(), fact) != taught.end();
+        if (!ok)
+        {
+            std::printf("  %s asks for %s, and nothing in the game shows it\n", asks, fact.c_str());
+        }
+        return ok;
+    };
+    for (const dl::talk::Entry& e : talks.Entries())
+    {
+        for (const dl::talk::Condition& k : e.when)
+        {
+            CHECK(k.kind != dl::talk::Condition::Kind::Found || shown(k.name, "a talk"));
+        }
+    }
     for (const dl::help::Clue& r : help.Rows())
     {
-        CHECK((r.thread != "aerial" && r.thread != "sea_watch") || std::find(taught.begin(), taught.end(), r.fact) != taught.end());
+        CHECK(shown(r.fact, "help"));
     }
 }
 

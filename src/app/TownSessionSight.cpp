@@ -64,6 +64,7 @@ void TownSession::LookOfSora(float dt)
         }
     }
     m_stopLeft = std::max(0.0f, m_stopLeft - dt);
+    m_leadLeft = std::max(0.0f, m_leadLeft - dt);
     m_sightFade += (seen.fade - m_sightFade) * (1.0f - std::exp(-kFadeEase * dt));
 }
 
@@ -91,6 +92,10 @@ void TownSession::DrawSight()
                 DrawLine(line.speaker, line.face, line.text, std::min(1.0f, 4.0f * m_stopLeft));
             }
         }
+    }
+    else if (m_leadLeft > 0.0f && m_beat.Line() == nullptr)
+    {
+        DrawLine("nagi", talk::Face::Neutral, m_book.Help().line, std::min(1.0f, 4.0f * m_leadLeft));
     }
 }
 
