@@ -542,6 +542,9 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # the tiled hood over the upper door (x from, to; out from the wall; its top at the wall over the sill; degrees; thick): it reaches 0.6 m past the
               # landing, so a fall from the roof lands on it, never on the landing
               hood=dict(x=(3.6, 6.2), out=1.9, z=2.7, pitch=20.0, t=0.12),
+              # what tells the office from a house (only drawn): the lookout over the front eave with its signal lamp (x and depth of its middle; half its side; its floor, its
+              # eave and the point of its roof over the eave of the house): on the ridge it was hidden from the quay by the roof, and the round shield with the anchor on the front (x, its middle over the upper floor, radius)
+              lookout=dict(x=4.5, v=1.05, half=0.85, floor=1.7, eave=3.1, point=4.3), shield=dict(x=0.5, z=1.7, r=0.47),
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
               # the two rooms (DESIGN 8.8; solids/office.py rooms(), art/harbour/office.py): blocks that stop the body as (x from, to; depth from the front's
               # face y0, from, to; top over the room's floor), and the lamp of each as (x, depth, height over the floor; harbour.town_lamps). The ground

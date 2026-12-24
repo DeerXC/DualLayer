@@ -45,6 +45,7 @@ SPINES = ((0.52, 0.20, 0.16), (0.24, 0.36, 0.30), (0.26, 0.32, 0.46), (0.60, 0.4
 BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
 LIT = (0.98, 0.80, 0.50)
 RUG = ((0.46, 0.22, 0.18), (0.42, 0.35, 0.28), (0.20, 0.30, 0.36))    # the rugs of the upper room: field, border, the globe's sea
+NAVY = (0.16, 0.27, 0.46)        # the field of the shield and of the board over the door: a step the mint wall does not have
 BRASS = (0.72, 0.56, 0.24)
 RADIO, RADIO_PANEL = (0.40, 0.46, 0.42), (0.62, 0.64, 0.56)                # the radio's enamel, and its panel a step lighter
 
@@ -176,7 +177,7 @@ def materials(M, moment):
                 damp=kit.flat("base_office_damp", DAMP), paper=kit.flat("office_paper_" + s, PAPER[s]), lit=kit.flat("lamp_glass_office", LIT),
                 rug=kit.flat("office_rug_" + s, RUG[0] if s == "A" else kit.faded(RUG[0])),
                 rug_edge=kit.flat("office_rug_edge_" + s, RUG[1] if s == "A" else kit.faded(RUG[1])),
-                globe=kit.flat("office_globe", RUG[2]), brass=kit.flat("office_brass", BRASS),
+                navy=kit.flat("trim_office_navy_" + s, of(NAVY)), globe=kit.flat("office_globe", RUG[2]), brass=kit.flat("office_brass", BRASS),
                 spines=[kit.flat("office_spine_%d_%s" % (k, s), c if s == "A" else kit.faded(c)) for k, c in enumerate(SPINES)],
                 radio=kit.flat("office_radio_" + s, of(RADIO)), radio_panel=kit.flat("office_radio_panel_" + s, of(RADIO_PANEL)),
                 belt_red=kit.flat("office_belt_red_" + s, BELT[0] if s == "A" else kit.faded(BELT[0])),
@@ -199,6 +200,74 @@ def roof(b, Mm):
     ym = O["y0"] + O["depth"] / 2
     top = slopes[0][2][2] + t
     b.box(Mm["ridge"], x0 - ov - 0.05, x1 + ov + 0.05, ym - 0.12, ym + 0.12, top - 0.06, top + 0.08)
+
+
+def lookout(b, Mm, eave):
+    """The lookout over the front eave (spec.OFFICE lookout), in the front's frame: a boarded foot that comes out of the slope, four posts with a rail, open to all sides, and in it
+    the signal lamp of the harbour; a pointed roof of the house's tile, a vane in the shape of an arrow. Open and not glazed: the game's glass is a mirror, and the lamp in it
+    would not be seen from the quay."""
+    L = O["lookout"]
+    u, v, h = L["x"] - (O["x0"] + O["x1"]) / 2, L["v"], L["half"]
+    z0, zf, ze, zp = eave, eave + L["floor"], eave + L["eave"], eave + L["point"]
+    b.box(Mm["frame"], u - h, u + h, v - h, v + h, z0, zf)
+    for z in (zf - 0.09, ze - 0.12):
+        b.box(Mm["trim"], u - h - 0.05, u + h + 0.05, v - h - 0.05, v + h + 0.05, z, z + 0.1)
+    n = 7
+    for k in range(1, n):                                                       # the joints of the boards of its foot, toward the quay and the square
+        s = u - h + 2 * h * k / n
+        for face in (v - h, v + h):
+            b.box(Mm["tone"], s - 0.012, s + 0.012, face - 0.008, face + 0.008, z0, zf - 0.09)
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            b.box(Mm["frame"], u + su * h - 0.07, u + su * h + 0.07, v + sv * h - 0.07, v + sv * h + 0.07, zf, ze)
+    for s in (-1, 1):
+        for z in (zf + 0.42, zf + 0.22):
+            b.box(Mm["frame"], u - h, u + h, v + s * h - 0.03, v + s * h + 0.03, z, z + 0.05)
+            b.box(Mm["frame"], u + s * h - 0.03, u + s * h + 0.03, v - h, v + h, z, z + 0.05)
+    zl = zf + 0.5
+    b.tube(Mm["iron"], (u, v, zf), (u, v, zl), 0.12, n=8)                       # the signal lamp on its stand, between two iron plates
+    b.tube(Mm["lit"], (u, v, zl), (u, v, zl + 0.5), 0.26, n=12)
+    for z, r in ((zl - 0.03, 0.32), (zl + 0.5, 0.32)):
+        b.tube(Mm["iron"], (u, v, z), (u, v, z + 0.05), r, n=12)
+    e = h + 0.28
+    corners = [Vector((u + p * e, v + q * e, ze)) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    top = Vector((u, v, zp))
+    b.quad(Mm["roof_under"], corners[::-1])
+    for p, q in zip(corners, corners[1:] + corners[:1]):
+        up = Vector((0, 0, 0.1))
+        b.quad(Mm["roof"], [p, q, q + up, p + up])
+        b.quad(Mm["roof"], [p + up, q + up, top])
+    b.tube(Mm["iron"], top - Vector((0, 0, 0.1)), top + Vector((0, 0, 0.95)), 0.025, n=6)
+    b.tube(Mm["brass"], top + Vector((0, 0, 0.08)), top + Vector((0, 0, 0.26)), 0.09, n=10)
+    z = zp + 0.75
+    b.box(Mm["brass"], u - 0.45, u + 0.4, v - 0.012, v + 0.012, z - 0.02, z + 0.02)
+    b.box(Mm["brass"], u + 0.2, u + 0.45, v - 0.012, v + 0.012, z - 0.12, z + 0.12)
+    b.quad(Mm["brass"], [(u - 0.42, v - 0.014, z - 0.13), (u - 0.42, v - 0.014, z + 0.13), (u - 0.7, v - 0.014, z)])
+    b.quad(Mm["brass"], [(u - 0.42, v + 0.014, z + 0.13), (u - 0.42, v + 0.014, z - 0.13), (u - 0.7, v + 0.014, z)])
+
+
+def shield(b, Mm, sill):
+    """The sign of the harbour on the front (spec.OFFICE shield): a white ring round a field of the sea's blue with a brass anchor, read from the far side of the basin where the
+    board over the door is a line."""
+    S = O["shield"]
+    u, z, r = S["x"] - (O["x0"] + O["x1"]) / 2, sill + S["z"], S["r"]
+    for mat, rr, out in (("frame", r, 0.06), ("navy", 0.84 * r, 0.075)):
+        b.tube(Mm[mat], (u, 0.0, z), (u, -out, z), rr, n=28)
+    m, f = Mm["brass"], -0.10
+    b.box(m, u - 0.04, u + 0.04, f, -0.07, z - 0.36, z + 0.26)                  # the shank, the stock, the ring, the arms with their flukes
+    b.box(m, u - 0.2, u + 0.2, f, -0.07, z + 0.14, z + 0.2)
+
+    def arc(cx, cz, rr, a0, a1, n, half):
+        at = [a0 + (a1 - a0) * k / n for k in range(n + 1)]
+        for a, c in zip(at, at[1:]):
+            pts = [(cx + q * math.cos(t), f, cz + q * math.sin(t)) for q, t in ((rr - half, a), (rr + half, a), (rr + half, c), (rr - half, c))]
+            b.quad(m, pts)
+    arc(u, z + 0.33, 0.075, 0.0, 2 * math.pi, 12, 0.025)
+    arc(u, z - 0.06, 0.28, math.radians(195), math.radians(345), 10, 0.035)
+    for s in (-1, 1):
+        x, y = u + s * 0.27, z - 0.12
+        tri = [(x - 0.09, f, y - 0.03), (x + 0.09, f, y - 0.03), (x + s * 0.03, f, y + 0.12)]
+        b.quad(m, tri)
 
 
 # ---------------------------------------------------------------------------------------------------- the two rooms
@@ -609,6 +678,9 @@ def build(M, reveal, frame_w):
         roof(r, Mm)
         r.objects("office_roof_" + moment, moment=moment)
         r = kit.Builder(F["south"])
+        lookout(r, Mm, eave)
+        r.objects("office_lookout_" + moment, moment=moment)
+        r = kit.Builder(F["south"])
         for u in DORMERS:                                                                                # dormers on the slope over the quay (planhouse.dormer)
             planhouse.dormer(r, Mm, Slope(eave, d), u - xm)
         r.objects("office_dormers_" + moment, moment=moment)
@@ -621,14 +693,15 @@ def build(M, reveal, frame_w):
             for (u0, u1, zz0, zz1) in ((a - 0.16, a, z_, top), (c, c + 0.16, z_, top), (a - 0.16, c + 0.16, top, top + 0.16)):
                 b.box(Mm["tone"], u0, u1, -0.008, 0.0, zz0, zz1)
         landing(b, Mm, xm, sill)
+        shield(b, Mm, sill)
         stair(b, Mm, xm)
         g0, g1 = gd[0] - 0.25, gd[1] + 0.25                                                               # the sign over the door
         sign = Matrix.Translation(((g0 + g1) / 2, -0.04, door_top + 0.42))
         if moment == "B":
             sign = sign @ Matrix.Rotation(0.12, 4, "Y")                                                   # hanging on one nail
-        b.cube(Mm["trim"], sign, (g1 - g0, 0.04, 0.36))                                                  # the teal board, its lettered panel in the wall's tone
-        b.cube(Mm["tone"], sign @ Matrix.Translation((0.0, -0.022, 0.0)), (g1 - g0 - 0.16, 0.01, 0.2))
-        kit.wall_lamp(b, Mm, gd[0] - 0.3, PAD + 3.0)
+        b.cube(Mm["frame"], sign, (g1 - g0 + 0.1, 0.04, 0.5))                                            # the board: blue in a white rim, blank as the studio's until its words are written
+        b.cube(Mm["navy"], sign @ Matrix.Translation((0.0, -0.022, 0.0)), (g1 - g0 - 0.02, 0.02, 0.38))
+        kit.wall_lamp(b, Mm, gd[0] - 0.3, kit.LAMP_Z)
         if moment == "A":
             # the door open, its leaf swung in against the west jamb
             leaf = Matrix.Translation((gd[0] + 0.03, W + (gd[1] - gd[0]) / 2, PAD + O["door_h"] / 2 - 0.01))
