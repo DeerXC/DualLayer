@@ -9,8 +9,8 @@
 // polygon, way and box of a thing is in noon exactly when it is in the evening, but for the aerial's, bent in one and straight in the
 // other, and the day ferry's, which nobody reaches: NoonOutOfReach), so the evening's flood is noon's; the festival night is
 // not played. The night is one state: the solver walks the solid and not the ways (the stall stair's way is closed in the night, 7.3), so
-// the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
-// spots are not in the data yet, so the evening is flooded from the start on the quay and the night from the lighthouse gallery.
+// the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states (a photo
+// is entered only at its spot, 3.1): the evening is flooded from the start on the quay and the night from the lighthouse gallery.
 // Ways: test_route [every] x y z [names of the things done] prints the way found to (x, y, z) in the evening;
 // test_route night fx fy fz x y z prints the way of the night from (fx, fy, fz), cell by cell (`walk` of a
 // --play script takes it);
@@ -24,8 +24,6 @@
 //   2. the family thread (8.11): from the gallery to its clues of the night, with no act of another thread done
 //   3. the stair thread (8.10): from the gallery to its clues of the night; the stall stair is down under its portal; a crate of apples
 //      under the lintel changes nothing, the mason's block stands it up
-// A find that waits for an act is looked for once a stage has done that act. Listed as left: the photo spots (3.13) and the studio's door, the place
-// of the family's act; a find that waits for an act no stage does.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -73,7 +71,6 @@ const town::TownData& Town()
 }
 
 constexpr float kCell = 0.5f;
-bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
 // what the body walks up (Player::Settings::stepHeight). main() fails when the controller's is less than this.
 constexpr float kStep = 0.45f;
@@ -147,12 +144,6 @@ class Solver
         }
         RebuildPlates();
         m_fits.clear();
-        m_done.push_back(d.name);
-    }
-    /// True when the thing named `name` has been done (Do).
-    bool Done(const std::string& name) const
-    {
-        return std::find(m_done.begin(), m_done.end(), name) != m_done.end();
     }
     int Find(const char* name) const
     {
@@ -190,13 +181,8 @@ class Solver
                 const Node n = m_open[head];
                 m_current = n.parent;
                 Expand(n);
-                if (g_verbose && m_all.size() % 20000 == 0)
-                {
-                    std::printf("    ... %zu\n", m_all.size());
-                    std::fflush(stdout);
-                }
             }
-            if (m_edges.empty() && !Climb())
+            if (m_edges.empty() && !WalkStair())
             {
                 break;
             }
@@ -214,7 +200,7 @@ class Solver
     /// The stair of the harbour office (tools/map/island/spec.py OFFICE stair) rises 40 degrees, too steep for the lattice, whose body fits on 32: where the flood has
     /// come to one end of it, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does; false too
     /// when the body does not fit in the cell at the end, or Flood, which asks until nothing is new, would never end.
-    bool Climb()
+    bool WalkStair()
     {
         const Vec3 low{-1.5f, 1.0f, -20.0f}, high{4.5f, 5.0f, -20.0f};
         const bool up = Reached(low, 0.6f);
@@ -420,7 +406,6 @@ class Solver
     town::Moments m_moments;
     town::Things m_things;
     town::Traces m_traces;
-    std::vector<std::string> m_done; ///< the names of the things done, in order (Do)
     bool m_max = false;
     float m_radius = 0.35f;
     float m_x0 = 0.0f, m_z0 = 0.0f;
@@ -866,7 +851,6 @@ struct Find
     std::string id;
     unsigned states = 0; // its prop states (tools/map/town/slice_csv.py)
     Vec3 at{};
-    std::string after;  // the act it waits for ("" for none)
     std::string thread; // the thread of its question, a clue, person or prop of it (finds.THREAD: "stair", "family"; "" for none)
 };
 
@@ -896,43 +880,29 @@ std::vector<Find> ReadFinds()
         r.id = f[1];
         r.states = static_cast<unsigned>(std::atoi(f[3].c_str()));
         r.at = {static_cast<float>(std::atof(f[4].c_str())), static_cast<float>(std::atof(f[5].c_str())), static_cast<float>(std::atof(f[6].c_str()))};
-        r.after = f[7];
         r.thread = f.size() > 9 ? f[9] : "";
         out.push_back(r);
     }
     return out;
 }
 
-/// Every find of `thread` ("" the finds of no thread) that waits for no act or for one the solver has done, and is in the state of the last flood, is within
-/// 2.5 m of a cell that the flood reached; the ones that are not are listed. False too when there is no such find: a check of nothing. `known`: finds known not to be reached yet (CHANGELOG, Known issues), listed apart and not counted as a
-/// failure; when one of them is reached the line says that the issue can be closed.
-bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::string& thread, Tally& tally, const char* stage,
-                  const std::vector<std::string>& known = {})
+/// Every find of `thread` ("" the finds of no thread) that is in the state of the last flood, is within
+/// 2.5 m of a cell that the flood reached; the ones that are not are listed. False too when there is no such find: a check of nothing.
+bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::string& thread, Tally& tally, const char* stage)
 {
     std::string missed;
-    std::string stillSo;
-    std::string closed;
     int n = 0;
     int reached = 0;
     for (const Find& f : finds)
     {
-        if ((!f.after.empty() && !s.Done(f.after)) || f.thread != thread || !dl::scene::HasState(f.states, s.State()))
+        if (f.thread != thread || !dl::scene::HasState(f.states, s.State()))
         {
             continue;
         }
         ++n;
-        const bool isKnown = std::find(known.begin(), known.end(), f.id) != known.end();
         if (s.Returns(f.at, 2.5f))
         {
             ++reached;
-            if (isKnown)
-            {
-                closed += " " + f.id + ";";
-            }
-        }
-        else if (isKnown)
-        {
-            stillSo += " " + f.id + ";";
         }
         else
         {
@@ -940,30 +910,7 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::st
         }
     }
     tally.log += std::string("  finds reached, ") + stage + ": " + std::to_string(reached) + " of " + std::to_string(n) + (missed.empty() ? "" : "; not reached: " + missed) + "\n";
-    if (!stillSo.empty())
-    {
-        tally.log += "  known issue still so, not reached:" + stillSo + "\n";
-    }
-    if (!closed.empty())
-    {
-        tally.log += "  known issue NO MORE (close it), reached:" + closed + "\n";
-    }
     return n > 0 && missed.empty();
-}
-
-/// What the solver cannot walk yet, as one line: the photo spots (docs/DESIGN.md 3.13), the place of the family's act (8.11), and the finds that wait for an
-/// act that no stage of `s` has done.
-void Left(const Solver& s, const std::vector<Find>& finds, Tally& tally)
-{
-    std::string waiting;
-    for (const Find& f : finds)
-    {
-        if (!f.after.empty() && !s.Done(f.after))
-        {
-            waiting += "; " + f.id + " (after " + f.after + ")";
-        }
-    }
-    tally.log += "  left: the 10 photo spots and the studio's door are not in the data" + waiting + "\n";
 }
 
 /// The start of every thread (docs/DESIGN.md 7.10): the lighthouse gallery, where the find `gallery view` stands, into `at`. False when the table has none.
@@ -1151,8 +1098,6 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(gallery, kNight);
     Report(s, "the night, the lintel propped", tally);
     TALLY(s.Reached(inPortal, 0.4f)); // the block stands under the lintel: the stair is open in the night
-
-    Left(s, finds, tally);
 }
 
 } // namespace
