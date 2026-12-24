@@ -4,7 +4,7 @@
 // Moving:   TorchLamp every frame (Models::SetMovingLamps).
 // Halos:    AddHalos gives a soft glowing sphere (scene::kMatHalo) for every lamp near the camera, to be drawn over the
 //           picture: a lit lamp is a light in the air as well as on the walls (docs/DESIGN.md 6.3).
-// Lighthouse: AddLantern the light in its lens and the glow round it, drawn while the caller says it burns (docs/DESIGN.md 5.1 beat 7, 5.2).
+// Lighthouse: AddLantern the light in its lens and the glow round it, drawn while the caller says it burns (docs/DESIGN.md 5.1 beat 7, 5.4).
 // Boats:    AddBoatLights the lamps of the boats that come home over the storm's sea, until they strike the reef (5.1 beat 7).
 // Going out: OutMoment of render/IslandLights.h for each lamp (TownLamps), and in the vertices of the baked town for the
 //           glass of the lamps and the windows (TimeLights): the glass goes dark with its lamp.
@@ -38,7 +38,7 @@ inline constexpr int kMaxHalos = 36;       ///< lamps that get halos in a frame 
 inline constexpr float kLampHalo = 2.4f;
 inline constexpr float kHaloStrength = 5.0f; ///< a lamp weaker than this has no halo: the dial of a radio lights its room, not the air
 
-// The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in B only. It is a point light
+// The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in the storm state only. It is a point light
 // until the small beam is made (the renderer has point lights only).
 inline constexpr float kTorchRange = 17.0f;   ///< UNITS: metres the torch lights (its pool: [lighting] lamp_pool of it)
 inline constexpr float kTorchStrength = 6.0f; ///< its strength (a lamp at a door is 10: spec.py DOOR_LAMPS)
@@ -92,46 +92,67 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
 inline constexpr float kGlassReach = 8.0f;   ///< UNITS: metres: a shining glass belongs to the nearest lamp within this
 inline constexpr float kChurchReach = 16.0f; ///< UNITS: metres over the plan: from a lamp that stays to the windows of its house, the tower too
 
-/// Writes into the baked town when each of its lights goes out (render/IslandLights.h), in the place of the shininess: the glass
-/// of a lamp (what shines and is no window) becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp
-/// is (a light without a halo, the dial of the radio, has no glass: the lanterns on the wall outside are nearer to it than to
-/// a lamp of the street); a window has the moment of its height and its draw, but those of the church and of the radio room (they glow in the storm round a
-/// lamp that stays) are lit first (a draw of 0) and never go out.
+/// Glass that shines in some state and is no window: that of a lamp (scene/TownBake.h writes the glow before the storm into params[3] and
+/// that of the storm night into colorB[3]).
+inline bool IsLampGlass(const BatchVertex& v)
+{
+    return v.params[0] == 0.0f && (v.params[3] > 0.0f || v.colorB[3] > 0.0f);
+}
+
+/// The lamp a glass goes dark with, or null: for a lamp's glass the nearest lamp with a halo within kGlassReach (a light without one,
+/// the dial of the radio, has no glass: the lanterns on the wall outside are nearer to it than to a lamp of the street); for a
+/// `window` the nearest lamp that never goes out within kChurchReach over the plan.
+inline const PointLight* LampOf(const BatchVertex& v, bool window, const std::vector<PointLight>& lamps)
+{
+    const PointLight* nearest = nullptr;
+    float best = window ? kChurchReach * kChurchReach : kGlassReach * kGlassReach;
+    for (const PointLight& l : lamps)
+    {
+        const float dx = l.pos[0] - v.position[0];
+        const float dy = window ? 0.0f : l.pos[1] - v.position[1];
+        const float dz = l.pos[2] - v.position[2];
+        const float d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < best && (window ? l.out == kNeverOut : l.halo > 0.0f))
+        {
+            best = d2;
+            nearest = &l;
+        }
+    }
+    return nearest;
+}
+
+/// A window goes out at the moment of its height and its draw; but one that glows in the storm round a lamp that stays (the church, the
+/// radio room) is lit first (a draw of 0) and never goes out.
+inline void TimeWindow(BatchVertex& v, const PointLight* lamp)
+{
+    const bool church = lamp != nullptr && v.colorB[3] > 0.0f;
+    v.params[2] = church ? kNeverOut : OutMoment(v.position[1], v.params[1]);
+    v.params[1] = church ? 0.0f : v.params[1];
+}
+
+/// The glass of a lamp becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp is.
+inline void TimeLampGlass(BatchVertex& v, const PointLight* lamp)
+{
+    v.params[0] = scene::kMatLamp;
+    v.params[2] = lamp != nullptr ? lamp->out : OutMoment(v.position[1], 0.5f);
+    if (lamp == nullptr || (lamp->states & scene::kStorm) == 0u)
+    {
+        v.colorB[3] = 0.0f;
+    }
+}
+
+/// Writes into the baked town when each of its lights goes out (render/IslandLights.h), in the place of the shininess.
 inline void TimeLights(BatchMesh& mesh, const std::vector<PointLight>& lamps)
 {
     for (BatchVertex& v : mesh.vertices)
     {
-        const bool window = v.params[0] == scene::kMatGlass;
-        if (!window && !(v.params[0] == 0.0f && v.params[3] > 0.0f) && !(v.params[0] == 0.0f && v.colorB[3] > 0.0f))
+        if (v.params[0] == scene::kMatGlass)
         {
-            continue;
+            TimeWindow(v, LampOf(v, true, lamps));
         }
-        const PointLight* nearest = nullptr;
-        float best = window ? kChurchReach * kChurchReach : kGlassReach * kGlassReach;
-        for (const PointLight& l : lamps)
+        else if (IsLampGlass(v))
         {
-            const float dx = l.pos[0] - v.position[0];
-            const float dy = window ? 0.0f : l.pos[1] - v.position[1];
-            const float dz = l.pos[2] - v.position[2];
-            const float d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 < best && (window ? l.out == kNeverOut : l.halo > 0.0f))
-            {
-                best = d2;
-                nearest = &l;
-            }
-        }
-        if (window)
-        {
-            const bool church = nearest != nullptr && v.colorB[3] > 0.0f;
-            v.params[2] = church ? kNeverOut : OutMoment(v.position[1], v.params[1]);
-            v.params[1] = church ? 0.0f : v.params[1];
-            continue;
-        }
-        v.params[0] = scene::kMatLamp;
-        v.params[2] = nearest != nullptr ? nearest->out : OutMoment(v.position[1], 0.5f);
-        if (nearest == nullptr || (nearest->states & scene::kStorm) == 0u)
-        {
-            v.colorB[3] = 0.0f;
+            TimeLampGlass(v, LampOf(v, false, lamps));
         }
     }
 }
