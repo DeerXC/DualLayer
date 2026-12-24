@@ -1,16 +1,16 @@
 # The portraits of a talk (docs/DESIGN.md 3.11; scene/Portraits.h names the columns): name, face, file. The six
-# named people of DESIGN 1.3 have four each, taken in VRoid as half-length figures on instant-photo paper; the
-# crowd has names only. A file is a PNG under data/portraits/; while it is empty a placeholder card is drawn
-# (render/Subtitle.h).
+# named people of DESIGN 1.3 have four each, half-length figures for instant-photo paper, taken by the game itself
+# (tools/skin/portraits.py); the crowd has names only. A file is a PNG under data/portraits/; while it is empty a
+# placeholder card is drawn (render/Subtitle.h).
 
-nagi	neutral	
-nagi	smile	
-nagi	surprise	
-nagi	sorrow	
-sora	neutral	
-sora	smile	
-sora	surprise	
-sora	sorrow	
+nagi	neutral	nagi_neutral.png
+nagi	smile	nagi_smile.png
+nagi	surprise	nagi_surprise.png
+nagi	sorrow	nagi_sorrow.png
+sora	neutral	sora_neutral.png
+sora	smile	sora_smile.png
+sora	surprise	sora_surprise.png
+sora	sorrow	sora_sorrow.png
 teru	neutral	
 teru	smile	
 teru	surprise	

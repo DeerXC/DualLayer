@@ -1,0 +1,24 @@
+# How each person's four portraits are taken (tools/skin/portraits.py; docs/DESIGN.md 3.11).
+# start: feet x, height, island y, yaw, pitch, as --start. look: counts of the mouse the camera turns by, round to the face.
+# frame: at which the picture is taken. cut: left, top and side of the square, in pixels of a window of 1600.
+# The faces: shares of VRoid's expressions.
+
+[nagi]                              # she shows little: every share is small
+start = [13.5, 1.02, -23.0, 0.0, 0.17]
+look = [1300, 0]
+frame = 100
+cut = [430, 160, 760]
+neutral = {}
+smile = { relaxed = 0.70, aa = 0.15 }
+surprise = { surprised = 0.40, oh = 0.25 }
+sorrow = { sad = 0.80 }
+
+[sora]                              # and her sister everything
+start = [13.5, 1.02, -23.0, 5.498, 0.28]        # turned so that open sky is behind her, not the ships
+look = [1300, 0]
+frame = 100
+cut = [480, 610, 640]
+neutral = {}
+smile = { happy = 1.0 }
+surprise = { surprised = 0.80, oh = 0.40 }
+sorrow = { sad = 1.0, ih = 0.35 }

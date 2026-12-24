@@ -496,6 +496,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The walk, start, stop and turn back by measured 60 fps footage: a taller walk, a first step that pushes, no foot pulled over the ground at any phase of the stride (2026-12-24, DESIGN 3.7, 6.7, ARCHITECTURE Moves).
 - A person's skirt is cut by the measures of their own look, and from a dress as well; Sora's dress has a real skirt, a round collar, buttons and white socks (2026-12-25, DESIGN 6.7, `data/character/sora.toml`, `tools/skin/parting.py`, `collar.py`).
 - Sora's own motion: standing, and a child's walk of short quick steps (2026-12-25, DESIGN 6.7, `data/motion/sora.toml`).
+- The portraits of Nagi and Sora for the talk, taken by the game of its own figures (2026-12-25, DESIGN 3.11, `tools/skin/portraits.py`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -252,7 +252,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 - Text is a greyscale glyph atlas baked from an open-source font and replaces today's 12-dot bitmap font. Rejected: the bitmap font, because 260 lines are always in view and its dots clash with the portraits and the photos. Line breaking by the Japanese rules, and the test that every character is baked, stay.
 - A talk looks like film subtitles: a faint dark gradient along the bottom, no frame, the speaker's name small above the line. The camera stays the player's (walking away ends the talk). As a talk begins it turns by itself to stand beside the two, 40 degrees off their line and round the middle between them, at the nearest place from which nothing covers either head; the first turn of the mouse ends that. The other person turns to look at her, and one who stands turns the whole body. Rejected: the view left as it was, because she is walked up to a person and then hides them; a fixed two-shot for the whole talk, because the player would lose the view.
 - The portrait is a small instant photo: a half-length figure on white-bordered paper, left of the subtitle; a change of expression is a change of photo. Rejected: large portraits standing at both sides, because they cover half the picture.
-- The main characters have portraits, four each, taken in VRoid: neutral, smile, surprise, sorrow. The crowd has names only. No voices.
+- The main characters have portraits, four each: neutral, smile, surprise, sorrow. The game takes them itself of its own figures (`tools/skin/portraits.py`). Rejected: pictures taken in VRoid, because their light, hair and cloth are other than the game's. The crowd has names only. No voices.
 - The faces in the engine blink and change expression with the line (6.7). No gestures: a talking idle stands in. Three to four idle animations, keyed like the rest of the motion (6.7): standing and breathing, talking, sitting, crouching at work.
 - The amount of text: 6 main characters, 3 moments, about 3 groups of about 3 lines make about 160; the crowd about 60, the opening and the ending about 40; about 260 lines in all. The author edits the Japanese.
 - The talk system is new: today it exists only as design. The interface (`OverlayBatch`) draws colour blocks, bitmap text and pictures ([Architecture](ARCHITECTURE.md), Pictures in the overlay).
@@ -896,7 +896,7 @@ The cost, in days of one person, roughly:
 | The talk system | data and conditions 1.5, subtitles and instant-photo portraits 1, photos in the hand 1.5, the two-shot on showing 0.5, tests 0.5 (the lines apart) | 5 |
 | Textures and text of the interface | a texture path in `OverlayBatch` 0.5 (the portraits and the photos need it); an open-source font baked into a glyph atlas 1 | 1.5 |
 | Characters | 6 VRoid characters imported, idle animations, Sora's walk, the look at the player | 8 |
-| Portraits | expressions taken in VRoid | 0.5 |
+| Portraits | expressions taken in the game | 0.5 |
 | The crowd | 4 models with other colours and hair, fixed poses | 2 |
 | Character shading | VRoid's MToon read whole: shade colour and shade texture, the shading shift, matcap, rim light, normal maps and tangents, emission made a lit highlight, the outline width texture, sorting of transparent parts (6.7) | 3 |
 | Tights | skin by view, thinning by stretch, skin underneath, sheen, fibre; the mask read by `cook.py` (6.7) | 1.5 |
