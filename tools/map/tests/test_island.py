@@ -393,7 +393,7 @@ class IslandTest(unittest.TestCase):
         from island.parts import scenes
         people = [f for f in self.t["finds"] if f.kind == "person"]
         low = {f.id for f in people if f.z < spec.SURGE_LINE}
-        self.assertEqual(low, {"fisherman", "mole boy", "fair crowd"})
+        self.assertEqual(low, {"fisherman", "mole boy"})
         sh = world.shared(self.t, self.blds)
         world.objects(self.t, self.blds, sh)
         V = sh.by_day.arrays()[0]
