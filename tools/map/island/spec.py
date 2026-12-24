@@ -392,7 +392,7 @@ WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84
                    lines=((0.81, 0.30, (0.05, 0.06, 0.02, 0.06, 0.04)), (1.08, 0.25, (0.06, 0.06, 0.03)), (1.42, 0.12, (0.03, 0.06, 0.05, 0.06, 0.02)), (1.93, 0.0, (0.06, 0.02, 0.06, 0.06))))
 # Suzu's bag in the storm night (parts/sea_watch.py, DESIGN 8.9): the piece of the upper hall's furniture (HALL_UPPER) that it stands `on`, its middle this far from the `end` nearest the door; its `size` along the form,
 # across it and up, the colour of its `canvas`; the folded `clothes` this far along from it; it stands `back` from the form's middle line, and the `letter` that is read lies this far before that line
-SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.27), canvas=(0.62, 0.70, 0.66), clothes=0.62, back=0.06, letter=0.11)
+SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), canvas=(0.62, 0.70, 0.66), clothes=0.62, back=0.06, letter=0.11)
 # the stage of the festival (parts/stage.py, DESIGN 8.9), its back to the houses, open to the sea: the middle `c` of its deck (x, y), its `size` along the quay and across it, the height `deck` over the quay (too
 # high to walk up without its steps); the `planks` across it and their thickness `plank`; the posts: their side, how far they stand `inset` from the edge, `high` over the quay; the two steps at
 # the west end (a tread, how wide, where along v); the moon on the painted cloth (u, height, radius); the number of paper `lanterns`; the `microphone` (u, v); `mark`: where the singer's feet stand (u, v); the `light` of its lanterns (u, v, w, range, strength)
@@ -472,7 +472,7 @@ DAY_FERRY = dict(c=(18.0, -54.3), heading=9.5, length=22.0, beam=5.6, draught=1.
                            stern=((-10.6, 2.6, -0.24), (-13.0, 3.2, -0.28), (-16.0, 3.4, -0.36), (-19.5, 2.4, -0.5), (-23.0, 0.0, -0.8))))
 # the same ship at 19:30 (DESIGN 5.1): made fast at the outer side of the mole, her after deck behind the end of the pier; the `brow` over her rail to the mole, `u` its place along the ship, `run` how far it
 # reaches from the hull, the `lines` from her bitts (u, v) to the bollards on the mole (x, y), and the `gangway` from the pier's end to the mole. The parapet of the mole is open there (MOLE_WALL)
-LAST_FERRY = dict(c=(17.1, -49.95), heading=1.5, brow=dict(u=-7.9, run=1.35, width=1.0), lines=(((-9.7, 1.6), (6.7, -46.1)), ((8.2, 0.35), (30.0, -44.0))),
+LAST_FERRY = dict(c=(17.1, -49.95), heading=1.5, brow=dict(u=-7.9, run=1.35, width=1.0), lines=(((-9.7, 1.6), (6.7, -46.1)), ((8.2, 0.35), (31.3, -43.5))),
                   gangway=dict(a=(PIER_X, -38.4), b=(PIER_X, -43.5), width=1.4))
 
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
