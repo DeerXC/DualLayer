@@ -86,6 +86,26 @@ Affine PlacedAt(const float feet[3], float yaw)
 constexpr float kArmDownRadians = 70.0f * 3.14159265f / 180.0f;
 constexpr float kElbowBendRadians = 12.0f * 3.14159265f / 180.0f;
 
+constexpr float kGlanceMetres = 3.0f; // UNITS: metres: how far off the point of an idle glance aside lies
+constexpr float kGlanceHeight = 1.5f; // UNITS: metres over the feet: about her eyes
+constexpr int kSkirtLogFrames = 600;  // the log tells the skirt's cost once in so many frames
+
+constexpr float kRadiansPerDegree = 0.017453293f;
+// WHY a second one: these digits are another float in the last places, and the same bits keep the hair's motion as it was tuned
+constexpr float kHairRadiansPerDegree = 0.01745329f;
+
+/// A point of the world in the space of a model placed as PlacedAt does: the inverse of its turn and its move.
+void ToModel(const float world[3], const Vec3& feet, float yaw, float out[3])
+{
+    const float sy = std::sin(yaw);
+    const float cy = std::cos(yaw);
+    const float dx = world[0] - feet.x;
+    const float dz = world[2] - feet.z;
+    out[0] = cy * dx - sy * dz;
+    out[1] = world[1] - feet.y;
+    out[2] = sy * dx + cy * dz;
+}
+
 } // namespace
 
 void Gpu::AnimateSkinTest(float seconds, const Vec3* lookAt)
@@ -192,37 +212,10 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // the thing in reach, else toward a glance (the camera, or a point aside), and the eyes finish the look
     const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f;
     playerIdle.Update(still, m.dt);
-    const float sy = std::sin(m.yaw); // the figure's placing (PlacedAt), as the eyes see it
-    const float cy = std::cos(m.yaw);
     float lookWorld[3] = {0.0f, 0.0f, 0.0f};
-    bool looking = true;
-    if (m.lookSet)
-    {
-        lookWorld[0] = m.lookAt.x, lookWorld[1] = m.lookAt.y, lookWorld[2] = m.lookAt.z;
-    }
-    else if (playerIdle.GlanceNow() == IdleLife::Glance::Camera)
-    {
-        lookWorld[0] = m.camera.x, lookWorld[1] = m.camera.y, lookWorld[2] = m.camera.z;
-    }
-    else if (playerIdle.GlanceNow() == IdleLife::Glance::Aside)
-    {
-        // 3 m off at eye height, the glance's yaw round from ahead (model +Z, +X right; to the world as FootIk does)
-        const float px = 3.0f * std::sin(playerIdle.GlanceYaw());
-        const float pz = 3.0f * std::cos(playerIdle.GlanceYaw());
-        lookWorld[0] = m.feet.x + cy * px + sy * pz;
-        lookWorld[1] = m.feet.y + 1.5f;
-        lookWorld[2] = m.feet.z - sy * px + cy * pz;
-    }
-    else
-    {
-        looking = false;
-    }
-    float lookModel[3] = {0.0f, 0.0f, 0.0f}; // the world point in model space: the inverse of the placing turn
-    const float dx = lookWorld[0] - m.feet.x;
-    const float dz = lookWorld[2] - m.feet.z;
-    lookModel[0] = cy * dx - sy * dz;
-    lookModel[1] = lookWorld[1] - m.feet.y;
-    lookModel[2] = sy * dx + cy * dz;
+    const bool looking = LookPoint(m, lookWorld);
+    float lookModel[3] = {0.0f, 0.0f, 0.0f};
+    ToModel(lookWorld, m.feet, m.yaw, lookModel);
     playerLook.Update(looking ? lookModel : nullptr, pose.rise, m.dt);
     playerLook.Apply(playerSkin, pose);
     std::vector<Affine> turns = PoseTurns(playerSkin, pose, playerGait.Hips());
@@ -239,22 +232,55 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // and the skirt over the legs as posed (DESIGN 6.7)
     if (playerSkirtMesh.vertexCount > 0)
     {
-        const auto start = std::chrono::steady_clock::now();
-        playerSkirt.Update(playerSkirtMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), m.dt, models.SkirtLook());
-        if (playerHands.Apply(playerSkirtMesh, playerSkirt.Cage(), playerSkin, turns, m.dt)) // the skirt hangs by the legs alone
-        {
-            playerSkinPose = SkinMatrices(playerSkin, turns);
-        }
-        playerSkirtMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-        if (++playerSkirtFrames == 600)
-        {
-            DL_LOG_INFO("Gpu", "skirt: %.4f ms a frame on the CPU", playerSkirtMs / playerSkirtFrames);
-            playerSkirtMs = 0.0;
-            playerSkirtFrames = 0;
-        }
-        models.SetSkinnedCloth(playerSkinIndex, playerSkirtMesh.firstVertex, playerSkirtMesh.vertexCount,
-                               playerSkirt.Drawn());
+        SwingSkirt(m, turns);
     }
+}
+
+bool Gpu::LookPoint(const PlayerMotion& m, float out[3]) const
+{
+    if (m.lookSet)
+    {
+        out[0] = m.lookAt.x, out[1] = m.lookAt.y, out[2] = m.lookAt.z;
+        return true;
+    }
+    if (playerIdle.GlanceNow() == IdleLife::Glance::Camera)
+    {
+        out[0] = m.camera.x, out[1] = m.camera.y, out[2] = m.camera.z;
+        return true;
+    }
+    if (playerIdle.GlanceNow() == IdleLife::Glance::Aside)
+    {
+        // off at eye height, the glance's yaw round from ahead (model +Z, +X right; to the world as FootIk does)
+        const float sy = std::sin(m.yaw);
+        const float cy = std::cos(m.yaw);
+        const float px = kGlanceMetres * std::sin(playerIdle.GlanceYaw());
+        const float pz = kGlanceMetres * std::cos(playerIdle.GlanceYaw());
+        out[0] = m.feet.x + cy * px + sy * pz;
+        out[1] = m.feet.y + kGlanceHeight;
+        out[2] = m.feet.z - sy * px + cy * pz;
+        return true;
+    }
+    return false;
+}
+
+void Gpu::SwingSkirt(const PlayerMotion& m, std::vector<Affine>& turns)
+{
+    const auto start = std::chrono::steady_clock::now();
+    const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
+    playerSkirt.Update(playerSkirtMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), m.dt, models.SkirtLook());
+    if (playerHands.Apply(playerSkirtMesh, playerSkirt.Cage(), playerSkin, turns, m.dt)) // the skirt hangs by the legs alone
+    {
+        playerSkinPose = SkinMatrices(playerSkin, turns);
+    }
+    playerSkirtMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    if (++playerSkirtFrames == kSkirtLogFrames)
+    {
+        DL_LOG_INFO("Gpu", "skirt: %.4f ms a frame on the CPU", playerSkirtMs / playerSkirtFrames);
+        playerSkirtMs = 0.0;
+        playerSkirtFrames = 0;
+    }
+    models.SetSkinnedCloth(playerSkinIndex, playerSkirtMesh.firstVertex, playerSkirtMesh.vertexCount,
+                           playerSkirt.Drawn());
 }
 
 void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
@@ -349,6 +375,22 @@ bool Gpu::PlayerHand(const Vec3& feet, float yaw, Vec3& out) const
 
 bool Gpu::Init(const Window& window, const Config& config, int adapter)
 {
+    if (!InitDevice(window, config, adapter) || !BakeTown(config))
+    {
+        return false;
+    }
+    if (materialTest)
+    {
+        AddMaterialTest(models, town);
+    }
+    LoadTestFigure();
+    LoadTraveller(config);
+    LoadCast();
+    return true;
+}
+
+bool Gpu::InitDevice(const Window& window, const Config& config, int adapter)
+{
     if (!device->Init(window.Handle(), window.Width(), window.Height(), adapter,
                       config.GetBool("render", "vsync", true)) ||
         !models.Init(device->GetDevice(), config.GetInt("models", "segments", 32)) ||
@@ -370,6 +412,11 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     models.LoadRipple(config);   // the ripple between the moments: [ripple] in the config
     models.LoadLighting(config); // the shadows, the lamps, the exposure and the four sets of light of the config
     models.ForceLighting(light);
+    return true;
+}
+
+bool Gpu::BakeTown(const Config& config)
+{
     const std::vector<PointLight> lamps = town::TownLamps(town);
     models.SetStaticLamps(lamps); // the street lamps of the town: the renderer chooses the nearest ones every frame
     // a batch of the town with the moment each of its lights goes out in it (docs/DESIGN.md 5.1, beat 4)
@@ -420,57 +467,61 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     }
     models.SetGround(town.ground); // the colours of the ground (docs/DESIGN.md 7.13)
     models.SetShore(town.shore);   // the distance of the sea from the coast, for its glow (docs/DESIGN.md 6.6)
-    if (materialTest)
-    {
-        AddMaterialTest(models, town);
-    }
+    return true;
+}
+
+void Gpu::LoadTestFigure()
+{
     // --skin-test: the figure on the planks of the pier, 2.2 m ahead of the start and 1.1 m right, facing it, in every
     // prop state, so that its shadow falls on the deck (4 m ahead and 2.4 m left it stood in the water off the pier's end);
     // read again after a lost device, as the materials are
     skinFigureIndex = -1;
-    if (skinTest)
+    if (!skinTest)
     {
-        std::string skinError;
-        const std::string file = skinFile.empty() ? std::string(kSkinTestFile) : skinFile;
-        if (!ReadSkinModel(file, skinFigure, skinError))
+        return;
+    }
+    std::string skinError;
+    const std::string file = skinFile.empty() ? std::string(kSkinTestFile) : skinFile;
+    if (!ReadSkinModel(file, skinFigure, skinError))
+    {
+        DL_LOG_ERROR("Gpu", "%s; no skin test", skinError.c_str());
+        return;
+    }
+    if (!skinProp.empty())
+    {
+        // --skin-prop: a box 12 cm a side, of wood, hanging 10 cm under the joint as the figure stands at rest
+        const float size[3] = {0.12f, 0.12f, 0.12f};
+        const float wood[3] = {0.30f, 0.16f, 0.07f};
+        Affine under;
+        under.m[3][1] = -0.10f;
+        if (!AttachProp(skinFigure, skinProp.c_str(), PropBox(size, wood), under, skinError))
         {
-            DL_LOG_ERROR("Gpu", "%s; no skin test", skinError.c_str());
-        }
-        else
-        {
-            if (!skinProp.empty())
-            {
-                // --skin-prop: a box 12 cm a side, of wood, hanging 10 cm under the joint as the figure stands at rest
-                const float size[3] = {0.12f, 0.12f, 0.12f};
-                const float wood[3] = {0.30f, 0.16f, 0.07f};
-                Affine under;
-                under.m[3][1] = -0.10f;
-                if (!AttachProp(skinFigure, skinProp.c_str(), PropBox(size, wood), under, skinError))
-                {
-                    DL_LOG_WARN("Gpu", "--skin-prop: %s", skinError.c_str());
-                }
-            }
-            skinFigureIndex = models.AddSkinnedModel(skinFigure, "Models.Skinned.TestFigure");
-            const float forward[2] = {std::sin(town.spawnYaw), std::cos(town.spawnYaw)}; // x, z
-            const float right[2] = {forward[1], -forward[0]};
-            skinFigurePlace[0] = town.spawn.x + 2.2f * forward[0] + 1.1f * right[0];
-            skinFigurePlace[1] = town.spawn.y;
-            skinFigurePlace[2] = town.spawn.z + 2.2f * forward[1] + 1.1f * right[1];
-            skinFigurePlace[3] = town.spawnYaw + 3.14159265f; // the figure faces its +Z: turned round, it faces the start
-            // its face: a seed of its own, so it does not blink with the traveller; --skin-face shows one by name
-            skinFigureFace = CharacterFace(skinFigure, 2u);
-            if (!skinFace.empty() && !skinFigureFace.SetFace(skinFace))
-            {
-                DL_LOG_WARN("Gpu", "--skin-face %s: the figure has no expression of that name", skinFace.c_str());
-            }
-            skinFigureClock = 0.0f;
-            skinFigureSprings.Reset();
-            skinFigureGaze = CharacterGaze(skinFigure);
-            AnimateSkinTest(0.0f);
-            DL_LOG_INFO("Gpu", "skin test: %zu joints, %zu vertices at %.1f %.1f %.1f", skinFigure.joints.size(),
-                        skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);
+            DL_LOG_WARN("Gpu", "--skin-prop: %s", skinError.c_str());
         }
     }
+    skinFigureIndex = models.AddSkinnedModel(skinFigure, "Models.Skinned.TestFigure");
+    const float forward[2] = {std::sin(town.spawnYaw), std::cos(town.spawnYaw)}; // x, z
+    const float right[2] = {forward[1], -forward[0]};
+    skinFigurePlace[0] = town.spawn.x + 2.2f * forward[0] + 1.1f * right[0];
+    skinFigurePlace[1] = town.spawn.y;
+    skinFigurePlace[2] = town.spawn.z + 2.2f * forward[1] + 1.1f * right[1];
+    skinFigurePlace[3] = town.spawnYaw + 3.14159265f; // the figure faces its +Z: turned round, it faces the start
+    // its face: a seed of its own, so it does not blink with the traveller; --skin-face shows one by name
+    skinFigureFace = CharacterFace(skinFigure, 2u);
+    if (!skinFace.empty() && !skinFigureFace.SetFace(skinFace))
+    {
+        DL_LOG_WARN("Gpu", "--skin-face %s: the figure has no expression of that name", skinFace.c_str());
+    }
+    skinFigureClock = 0.0f;
+    skinFigureSprings.Reset();
+    skinFigureGaze = CharacterGaze(skinFigure);
+    AnimateSkinTest(0.0f);
+    DL_LOG_INFO("Gpu", "skin test: %zu joints, %zu vertices at %.1f %.1f %.1f", skinFigure.joints.size(),
+                skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);
+}
+
+void Gpu::LoadTraveller(const Config& config)
+{
     // the traveller: the cooked character of --player-skin, else [player] skin, in its base pose until its clips move
     // it; read again after a lost device. The model and its clips are never committed, so a fresh clone has
     // neither: then the committed test figure stands in, and the log says how to cook the real one
@@ -479,124 +530,127 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         !playerSkinFile.empty() ? playerSkinFile : config.GetString("player", "skin", kPlayerSkinFile);
     std::string skinError;
     std::string travellerFile = wanted;
-    bool skinRead = ReadSkinModel(travellerFile, playerSkin, skinError);
-    if (!skinRead)
+    if (!ReadSkinModel(travellerFile, playerSkin, skinError))
     {
         DL_LOG_WARN("Gpu", "%s; the test figure stands in. To cook the traveller: python tools/skin/cook.py "
                            "player_leg.vrm %s, with --tights build/skin/tights.png when the figure wears tights "
                            "(the mask made first by tools/skin/tights.py), then its clips (docs/BUILD.md)",
                     skinError.c_str(), wanted.c_str());
         travellerFile = kSkinTestFile;
-        skinRead = ReadSkinModel(travellerFile, playerSkin, skinError);
-        if (!skinRead)
+        if (!ReadSkinModel(travellerFile, playerSkin, skinError))
         {
             DL_LOG_ERROR("Gpu", "%s; no traveller is drawn", skinError.c_str());
+            return;
         }
     }
-    if (skinRead)
+    // the skirt over the legs in place of its springs, when the figure has VRoid's skirt springs and a cage
+    std::string skirtError;
+    playerSkirtMesh = SkirtMesh{};
+    playerSkirt.Reset();
+    if (BuildSkirt(playerSkin, "Skirt", playerSkirtMesh, skirtError))
     {
-        // the skirt over the legs in place of its springs, when the figure has VRoid's skirt springs and a cage
-        std::string skirtError;
-        playerSkirtMesh = SkirtMesh{};
-        playerSkirt.Reset();
-        if (BuildSkirt(playerSkin, "Skirt", playerSkirtMesh, skirtError))
+        RemoveSprings(playerSkin, "Skirt");
+        playerHands.Set(playerSkin);
+        DL_LOG_INFO("Gpu", "traveller's skirt: %u columns of %u links over %zu vertices of the body",
+                    playerSkirtMesh.columns, playerSkirtMesh.rows - 1 - playerSkirtMesh.band, playerSkirtMesh.body.size());
+    }
+    else
+    {
+        DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
+    }
+    playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
+    playerCameraPart = FindPart(playerSkin, FindJoint(playerSkin, "camera"));
+    models.SetSkinnedClothSpan(playerSkinIndex, playerSkirtMesh.rest);
+    playerFace = CharacterFace(playerSkin, 1u);
+    playerSprings.Reset();
+    const float swing = std::clamp(config.GetFloat("motion", "hair_swing", 22.0f), 1.0f, 180.0f) * kHairRadiansPerDegree;
+    for (SkinSpring& spring : playerSkin.springs)
+    {
+        for (SkinSpringJoint& joint : spring.joints)
         {
-            RemoveSprings(playerSkin, "Skirt");
-            playerHands.Set(playerSkin);
-            DL_LOG_INFO("Gpu", "traveller's skirt: %u columns of %u links over %zu vertices of the body",
-                        playerSkirtMesh.columns, playerSkirtMesh.rows - 1 - playerSkirtMesh.band, playerSkirtMesh.body.size());
+            joint.swingMost = spring.name == "Hair" ? swing : joint.swingMost;
         }
-        else
-        {
-            DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
-        }
-        playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
-        playerCameraPart = FindPart(playerSkin, FindJoint(playerSkin, "camera"));
-        models.SetSkinnedClothSpan(playerSkinIndex, playerSkirtMesh.rest);
-        playerFace = CharacterFace(playerSkin, 1u);
-        playerSprings.Reset();
-        const float swing = std::clamp(config.GetFloat("motion", "hair_swing", 22.0f), 1.0f, 180.0f) * 0.01745329f;
-        for (SkinSpring& spring : playerSkin.springs)
-        {
-            for (SkinSpringJoint& joint : spring.joints)
-            {
-                joint.swingMost = spring.name == "Hair" ? swing : joint.swingMost;
-            }
-        }
-        playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
-        DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices", travellerFile.c_str(), playerSkin.joints.size(),
-                    playerSkin.vertices.size());
-        // its clips: the file of the same name beside it with .dla (tools/skin/keyed.py); without them it stands
-        // in the base pose, and the log says why
-        const std::size_t dot = travellerFile.find_last_of('.');
-        const std::string clipFile = travellerFile.substr(0, dot) + ".dla";
-        std::vector<SkinClip> clips;
-        std::string clipError;
+    }
+    playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
+    DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices", travellerFile.c_str(), playerSkin.joints.size(),
+                playerSkin.vertices.size());
+    LoadTravellerMotion(config, travellerFile);
+}
+
+void Gpu::LoadTravellerMotion(const Config& config, const std::string& travellerFile)
+{
+    // its clips: the file of the same name beside it with .dla (tools/skin/keyed.py); without them it stands
+    // in the base pose, and the log says why
+    const std::size_t dot = travellerFile.find_last_of('.');
+    const std::string clipFile = travellerFile.substr(0, dot) + ".dla";
+    std::vector<SkinClip> clips;
+    std::string clipError;
+    playerGait = ClipGait{};
+    if (!ReadSkinClips(clipFile, playerSkin, clips, clipError) || !playerGait.Set(playerSkin, clips, clipError))
+    {
+        DL_LOG_INFO("Gpu", "traveller clips: %s; it stands in the base pose", clipError.c_str());
+        return;
+    }
+    const std::vector<float>& own = playerGait.GaitSpeeds();
+    DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s", clipFile.c_str(), own[0],
+                own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none");
+    // the graph of what is shown when, and the foot IK: [motion] in the config
+    MotionSettings motion;
+    motion.landingDip = config.GetFloat("motion", "landing_dip", motion.landingDip);
+    playerStates = ClipStates{};
+    playerStates.SetSettings(motion);
+    MotionGraph graph;
+    const std::string graphFile = config.GetString("motion", "graph", "data/motion/player.graph");
+    if (!graph.Read(graphFile, clipError) || !playerStates.Set(std::move(graph), playerGait, clipError))
+    {
+        DL_LOG_WARN("Gpu", "traveller: no motion graph (%s), base pose", clipError.c_str());
         playerGait = ClipGait{};
-        if (ReadSkinClips(clipFile, playerSkin, clips, clipError) && playerGait.Set(playerSkin, clips, clipError))
-        {
-            const std::vector<float>& own = playerGait.GaitSpeeds();
-            DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s", clipFile.c_str(), own[0],
-                        own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none");
-            // the graph of what is shown when, and the foot IK: [motion] in the config
-            MotionSettings motion;
-            motion.landingDip = config.GetFloat("motion", "landing_dip", motion.landingDip);
-            playerStates = ClipStates{};
-            playerStates.SetSettings(motion);
-            MotionGraph graph;
-            const std::string graphFile = config.GetString("motion", "graph", "data/motion/player.graph");
-            if (!graph.Read(graphFile, clipError) || !playerStates.Set(std::move(graph), playerGait, clipError))
-            {
-                DL_LOG_WARN("Gpu", "traveller: no motion graph (%s), base pose", clipError.c_str());
-                playerGait = ClipGait{};
-            }
-            FootIkSettings ik;
-            ik.reachUp = config.GetFloat("motion", "ik_reach_up", ik.reachUp);
-            ik.reachDown = config.GetFloat("motion", "ik_reach_down", ik.reachDown);
-            ik.hipsDropMax = config.GetFloat("motion", "ik_hips_drop_max", ik.hipsDropMax);
-            ik.swingSpeed = config.GetFloat("motion", "ik_swing_speed", ik.swingSpeed);
-            ik.lockRelease = config.GetFloat("motion", "ik_lock_release", ik.lockRelease);
-            ik.lockReturnSeconds = config.GetFloat("motion", "ik_lock_return_seconds", ik.lockReturnSeconds);
-            ik.lockSpeed = config.GetFloat("motion", "ik_lock_speed", ik.lockSpeed);
-            ik.stepSeconds = config.GetFloat("motion", "ik_step_seconds", ik.stepSeconds);
-            ik.stepTurn = config.GetFloat("motion", "ik_step_turn", 45.0f) * 0.017453293f;
-            if (!playerFeet.Set(playerSkin, ik))
-            {
-                DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
-            }
-            playerLook.Set(playerSkin, LookSettings{});
-            playerIdle.Set(IdleSettings{});
-            playerGaze = CharacterGaze(playerSkin);
-            playerArms.Set(playerSkin, {config.GetFloat("motion", "arm_late", 0.030f), config.GetFloat("motion", "hand_late", 0.050f)});
-            {
-                ArmSwaySettings sway;
-                sway.gain = config.GetFloat("motion", "arm_sway", sway.gain);
-                sway.swings = config.GetFloat("motion", "arm_swings", sway.swings);
-                playerSway.Set(playerSkin, sway);
-                playerSteps.Set(playerSkin);
-            }
-            if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
-            {
-                DL_LOG_INFO("Gpu", "traveller: no spine, no lean");
-            }
-            if (!playerReach.Set(playerSkin))
-            {
-                DL_LOG_INFO("Gpu", "traveller: carries no camera to take from her back");
-            }
-        }
-        else
-        {
-            DL_LOG_INFO("Gpu", "traveller clips: %s; it stands in the base pose", clipError.c_str());
-        }
     }
-    std::string rows;
-    std::vector<cast::Member> members;
-    if (!tsv::ReadFile("data/cast.tsv", rows, skinError) || !cast::Parse(rows, members, skinError))
+    FootIkSettings ik;
+    ik.reachUp = config.GetFloat("motion", "ik_reach_up", ik.reachUp);
+    ik.reachDown = config.GetFloat("motion", "ik_reach_down", ik.reachDown);
+    ik.hipsDropMax = config.GetFloat("motion", "ik_hips_drop_max", ik.hipsDropMax);
+    ik.swingSpeed = config.GetFloat("motion", "ik_swing_speed", ik.swingSpeed);
+    ik.lockRelease = config.GetFloat("motion", "ik_lock_release", ik.lockRelease);
+    ik.lockReturnSeconds = config.GetFloat("motion", "ik_lock_return_seconds", ik.lockReturnSeconds);
+    ik.lockSpeed = config.GetFloat("motion", "ik_lock_speed", ik.lockSpeed);
+    ik.stepSeconds = config.GetFloat("motion", "ik_step_seconds", ik.stepSeconds);
+    ik.stepTurn = config.GetFloat("motion", "ik_step_turn", 45.0f) * kRadiansPerDegree;
+    if (!playerFeet.Set(playerSkin, ik))
     {
-        DL_LOG_ERROR("Gpu", "data/cast.tsv: %s; the people are placeholders", skinError.c_str());
+        DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
+    }
+    playerLook.Set(playerSkin, LookSettings{});
+    playerIdle.Set(IdleSettings{});
+    playerGaze = CharacterGaze(playerSkin);
+    playerArms.Set(playerSkin, {config.GetFloat("motion", "arm_late", 0.030f), config.GetFloat("motion", "hand_late", 0.050f)});
+    {
+        ArmSwaySettings sway;
+        sway.gain = config.GetFloat("motion", "arm_sway", sway.gain);
+        sway.swings = config.GetFloat("motion", "arm_swings", sway.swings);
+        playerSway.Set(playerSkin, sway);
+    }
+    playerSteps.Set(playerSkin);
+    if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
+    {
+        DL_LOG_INFO("Gpu", "traveller: no spine, no lean");
+    }
+    if (!playerReach.Set(playerSkin))
+    {
+        DL_LOG_INFO("Gpu", "traveller: carries no camera to take from her back");
+    }
+}
+
+void Gpu::LoadCast()
+{
+    std::string rows;
+    std::string error;
+    std::vector<cast::Member> members;
+    if (!tsv::ReadFile("data/cast.tsv", rows, error) || !cast::Parse(rows, members, error))
+    {
+        DL_LOG_ERROR("Gpu", "data/cast.tsv: %s; the people are placeholders", error.c_str());
     }
     cast.Init(models, members);
-    return true;
 }
 
 void Gpu::Shutdown()

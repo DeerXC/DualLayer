@@ -129,6 +129,11 @@ struct Gpu
     /// cross-faded from the last (a start, stop or turn back by its move clip), leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.
     /// Call it before PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
+    /// The point of the world the head and the eyes turn to: the thing in reach, else an idle glance (the camera, or a point
+    /// aside); false, `out` unchanged, when there is none.
+    bool LookPoint(const PlayerMotion& motion, float out[3]) const;
+    /// The last layer: the skirt over the legs as posed, and the hands kept outside it (`turns` and the pose follow).
+    void SwingSkirt(const PlayerMotion& motion, std::vector<Affine>& turns);
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
     /// faces its +Z, as yaw 0 does), in every prop state; `shown` false hides it (first person). Nothing when no
     /// traveller was read.
@@ -142,7 +147,20 @@ struct Gpu
     /// unchanged, with no traveller or no such joint.
     bool PlayerHand(const Vec3& feet, float yaw, Vec3& out) const;
 
+    /// The steps below in turn; false when the device or the town could not be made.
     bool Init(const Window& window, const Config& config, int adapter);
+    /// The device, the renderer's parts and what they read of the config.
+    bool InitDevice(const Window& window, const Config& config, int adapter);
+    /// The town for the renderer: its lamps, its batches, the art's occlusion, the plants, the grass, the ground, the shore.
+    bool BakeTown(const Config& config);
+    /// --skin-test and --skin-file; nothing without them.
+    void LoadTestFigure();
+    /// The traveller's cooked character, or the test figure in its place; then its motion.
+    void LoadTraveller(const Config& config);
+    /// Its clips (`travellerFile` with .dla) and [motion]; without clips it stands in the base pose.
+    void LoadTravellerMotion(const Config& config, const std::string& travellerFile);
+    /// The other people: data/cast.tsv; placeholders without it.
+    void LoadCast();
     /// WHY this order: every object must be released before Device::Shutdown reports leaks.
     void Shutdown();
     /// A new device, made from nothing. What the models remember (scenery, ripple, wireframe) is kept; the level of
