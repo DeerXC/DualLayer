@@ -52,6 +52,7 @@ inline bool Player::FindLip(const Vec3& start, float ux, float uz, float along, 
         const float pz = start.z + uz * reach;
         float ahead = 0.0f;
         if (m_town->FloorAt(px, pz, start.y + m_s.stepHeight, start.y + kLipFlat, state, lip) &&
+            !m_town->OnTiles({px, lip + 0.01f, pz}, 0.05f, state, kGroundFacing) &&
             m_town->FloorAt(px + ux * kLipProbe, pz + uz * kLipProbe, lip + kLipLevel, lip - kLipLevel, state, ahead))
         {
             // (a floor that is not level over kLipProbe is a slope too steep to be a step: a roof, a bank)

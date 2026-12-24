@@ -215,7 +215,7 @@ Not made: free physics, throwing, an inventory, timers.
 - Movement has weight: a start answers the keys at once with about half the speed, and the first step pushes the rest. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. An edge is walked off: the body keeps its speed, falls and lands with bent knees.
 - There is no jump (author, 2026-12-24). A step of up to 0.45 m is walked and anything higher is a wall. A jump of 1.5 m was built and removed: with it turned off the solver of the ways still reached every find of every thread once a few stairs were set right, the walk to talks and photos asks nothing of it, and nine of the fourteen motions keyed by hand served it alone.
 - There is no climbing. Rejected (2026-12-23): pulling the body up onto ledges of up to 2 m and catching marked ones in a jump. The solver of the ways reached the same places with both turned off, and neither the hands nor the skirt looked right in it.
-- Flat roofs and planks are walked; tiled roofs are not.
+- Flat roofs and planks are walked; tiled roofs are not: a body that falls on one slides off (7.4).
 - Stairs are walked (steps up to 0.45 m), and the view eases over them.
 - No fall damage. Falling into the water, or pressing R, returns her to the last way she stood on. Every way leads back to the quay on foot; a garden under a terrace wall, into which she can fall, need not.
 - The follow camera starts 3 m behind at 55 degrees, a little above the head and looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone.
@@ -724,6 +724,10 @@ Rejected: the old way up, pushing the ballast crate under a 4 m platform to clim
 |---|---|---|
 | up to 0.45 m | a step | kerbs, stairs |
 | over 0.45 m | a wall: closed going up, a drop going down | garden walls, parapets, crates, house walls, terraces, cliffs |
+
+A pitched roof of tiles is no floor, whatever its pitch (over 14 degrees; about 40 as a rule, 6.12). A body on it slides down the fall line and over the eave; the keys push it across or down, never up, and the slide is no faster than a body in the air may be, so an eave is left no farther than any other edge. In a trough between a roof and a wall, where nothing leads down, the keys take it along the trough; held still there for a second, it goes back to the last way it stood on, as after a fall into the water. Plaster and paving of the same slope, and flat roofs, are walked.
+
+The kind comes from the material of the solid (`roof`) and is set once, when the town is loaded (`src/scene/TownBake.h` BuildMesh). Rejected: a lower slope limit for everything, since banks and ramps are as steep as the roofs; colliders with steeper roofs than the drawn ones, since the body would stand off the tiles and the camera would stop in the air.
 
 What closes a way is only what the island has on that one day (a shut gate, nets hung across a passage) and the stall stair, down in the night.
 
@@ -1357,7 +1361,6 @@ The map, the ground and the buildings:
 - The key buildings stand out by their door lanterns only (7.13); their trim and silhouette by hand are not done.
 - Lamps in the belfry and the bell cellar, and open windows on the cottage and the hall (their window holes must first be cut through), are not done.
 - A pure black slab in the nave, seen in passing, is not looked into.
-- Tiled roofs can still be stood on (KI-43).
 
 ## Appendix: retired numbers
 

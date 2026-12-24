@@ -9,9 +9,13 @@
 //   3. a body put on the spot of a photo (data/photos.tsv) stands there, in the photo's town and in the storm night: it is not in a wall and does not slide or fall.
 //   4. a body dropped along the lines where a slot between a bank and a wall, or between two houses, once held it comes to
 //      stand and leaves the place on its own (kSlots; found by thousands of random runs, which take minutes and stay out of the tests).
+//   5. a pitched roof of tiles is slid off (DESIGN 7.4): a body on it comes to the ground past the eave, also with the keys
+//      held up the slope; it stays on plaster of the same slope and on a flat roof. A body dropped on every pitched roof
+//      of the town ends on ground, in the water, or wedged, and the game returns it from the last two (TownSession::ReturnFromFall).
 // Prints what it found, so that a failure says where. Returns 1 when a check fails.
 
 #include "check.h"
+#include "reach.h"
 #include "core/Config.h"
 #include "scene/Moments.h"
 #include "scene/PhotoSpots.h"
@@ -23,6 +27,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <map>
 #include <sstream>
 #include <string>
@@ -316,6 +321,173 @@ void TestSlots(const World& w)
     }
 }
 
+/// A town of one floor at 0 and one sheet of `material` over it, 6 m wide, from its eave at z = 0, 3 m up, rising by
+/// `degrees` along +z for 4 m.
+town::TownData OneRoof(const char* material, float degrees)
+{
+    town::TownData t;
+    const auto add = [&](const char* name, std::initializer_list<Vec3> corners)
+    {
+        town::Polygon p;
+        p.states = dl::scene::kAllStates;
+        p.kind = town::Kind::Collider;
+        p.material = static_cast<std::uint16_t>(t.materials.size());
+        p.first = static_cast<std::uint32_t>(t.vertices.size());
+        p.count = static_cast<std::uint8_t>(corners.size());
+        town::Material m;
+        m.name = name;
+        t.materials.push_back(m);
+        t.vertices.insert(t.vertices.end(), corners);
+        t.polygons.push_back(p);
+    };
+    const float top = 3.0f + 4.0f * std::tan(degrees * 3.14159265f / 180.0f);
+    add("paving 1", {{-20.0f, 0.0f, -20.0f}, {-20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f}});
+    add(material, {{-3.0f, 3.0f, 0.0f}, {-3.0f, top, 4.0f}, {3.0f, top, 4.0f}, {3.0f, 3.0f, 0.0f}});
+    return t;
+}
+
+/// Puts a body on the middle of the sheet of OneRoof with `forward` held along +z (up the slope) for three seconds.
+/// `highest`: the highest feet after it came down on the sheet; `landed`: the z at which it first stood.
+Player OnRoof(const char* material, float degrees, float forward, float& highest, float& landed)
+{
+    const town::TownData t = OneRoof(material, degrees);
+    const town::TriMesh island = t.BuildMesh(town::TownData::kBase);
+    const town::Moments moments(&island);
+    Player body;
+    body.SetTown(&moments);
+    body.SetSpawn({0.0f, 3.1f + 2.0f * std::tan(degrees * 3.14159265f / 180.0f), 2.0f});
+    body.Respawn();
+    Player::Input in;
+    in.moveForward = forward;
+    highest = 0.0f;
+    bool stood = false;
+    for (int i = 0; i < 180; ++i)
+    {
+        body.Update(in, {0.0f, 0.0f, 1.0f}, 0, kDt);
+        highest = i > 10 ? std::fmax(highest, body.SolidFeet().y) : 0.0f;
+        landed = stood ? landed : body.SolidFeet().z;
+        stood = stood || body.Grounded();
+    }
+    body.SetTown(nullptr); // the mesh ends here
+    return body;
+}
+
+void TestOneRoof()
+{
+    for (const float degrees : {20.0f, 30.0f, 42.0f})
+    {
+        const float middle = 3.0f + 2.0f * std::tan(degrees * 3.14159265f / 180.0f);
+        for (const float forward : {0.0f, 1.0f, -1.0f})
+        {
+            float highest = 0.0f, landed = 0.0f;
+            const Player body = OnRoof("roof 1", degrees, forward, highest, landed);
+            std::printf("  tiles of %.0f degrees, keys %+.0f: ends at y %.2f, z %.2f, landed at z %.2f\n", static_cast<double>(degrees),
+                        static_cast<double>(forward), static_cast<double>(body.SolidFeet().y), static_cast<double>(body.SolidFeet().z), static_cast<double>(landed));
+            CHECK(body.Grounded() && std::fabs(body.SolidFeet().y) < 0.05f); // on the floor under the eave
+            CHECK(highest < middle + 0.1f);                                   // never up the slope
+            CHECK(-landed <= dl::reach::RunOffReach(body.GetSettings(), -3.0f)); // no farther from the eave than from any edge
+        }
+        float highest = 0.0f, landed = 0.0f;
+        const Player plaster = OnRoof("plaster 1", degrees, 0.0f, highest, landed);
+        CHECK(plaster.Grounded() && std::fabs(plaster.SolidFeet().z - 2.0f) < 0.1f);
+    }
+    float highest = 0.0f, landed = 0.0f;
+    const Player flat = OnRoof("roof 1", 0.0f, 0.0f, highest, landed);
+    CHECK(flat.Grounded() && std::fabs(flat.SolidFeet().y - 3.0f) < 0.05f && std::fabs(flat.SolidFeet().z - 2.0f) < 0.05f);
+}
+
+/// A wall over the whole eave: the body comes to lie in the trough between the tiles and the wall, does not stand there,
+/// and the keys along the trough take it out at its end.
+void TestTrough()
+{
+    const town::TownData t = OneRoof("roof 1", 40.0f);
+    town::TriMesh island = t.BuildMesh(town::TownData::kBase);
+    island.Add({-3.0f, 0.0f, 0.0f}, {-3.0f, 8.0f, 0.0f}, {3.0f, 8.0f, 0.0f});
+    island.Add({-3.0f, 0.0f, 0.0f}, {3.0f, 8.0f, 0.0f}, {3.0f, 0.0f, 0.0f});
+    island.Build();
+    const town::Moments moments(&island);
+    Player body;
+    body.SetTown(&moments);
+    body.SetSpawn({0.0f, 4.8f, 2.0f});
+    body.Respawn();
+    for (int i = 0; i < 180; ++i)
+    {
+        body.Update({}, {1.0f, 0.0f, 0.0f}, 0, kDt);
+    }
+    CHECK(!body.Grounded() && body.SolidFeet().y > 3.0f && std::fabs(body.SolidFeet().x) < 0.1f);
+    Run(body, {1.0f, 0.0f, 0.0f}, 3.0f, 0);
+    CHECK(body.Grounded() && body.SolidFeet().x > 3.0f && std::fabs(body.SolidFeet().y) < 0.05f);
+}
+
+/// Drops a body on the middle of every triangle of the pitched roofs of the town that lies open to the sky, with no key
+/// held and with the keys up the slope for two seconds, and gives it ten seconds to come to an end.
+void TestTownRoofs(const World& w, const town::TownData& t)
+{
+    int dropped = 0, ground = 0, water = 0, wedged = 0, lost = 0, climbed = 0;
+    for (const town::Polygon& p : t.polygons)
+    {
+        if (t.materials[p.material].name.rfind("roof", 0) != 0 || (p.kind != town::Kind::Solid && p.kind != town::Kind::Collider) ||
+            (p.states & dl::scene::kEvening) == 0u)
+        {
+            continue;
+        }
+        for (int k = 1; k + 1 < p.count; ++k)
+        {
+            const Vec3& a = t.vertices[p.first];
+            const Vec3& b = t.vertices[p.first + static_cast<std::uint32_t>(k)];
+            const Vec3& c = t.vertices[p.first + static_cast<std::uint32_t>(k + 1)];
+            const Vec3 n = dl::tri::Cross(dl::tri::Sub(b, a), dl::tri::Sub(c, a));
+            const float up = std::fabs(n.y) / std::sqrt(dl::tri::Dot(n, n));
+            const Vec3 at{(a.x + b.x + c.x) / 3.0f, (a.y + b.y + c.y) / 3.0f, (a.z + b.z + c.z) / 3.0f};
+            float top = 0.0f;
+            if (up > town::TownData::kFlatRoof || up < 0.1f || !w.moments.FloorAt(at.x, at.z, at.y + 20.0f, at.y - 0.1f, 0, top) || top > at.y + 0.05f)
+            {
+                continue;
+            }
+            const float rise = n.y > 0.0f ? -1.0f : 1.0f; // from the normal to the way up the slope
+            for (const float forward : {0.0f, 1.0f})
+            {
+                Player body;
+                body.SetTown(&w.moments);
+                body.SetSpawn({at.x, at.y + 0.5f, at.z});
+                body.Respawn();
+                float still = 0.0f; // as TownSession::ReturnFromFall counts it
+                float highest = -1.0e9f;
+                bool sank = false;
+                for (int i = 0; i < 600 && !body.Grounded() && !sank && still <= 1.0f; ++i)
+                {
+                    Player::Input in;
+                    in.moveForward = i < 120 ? forward : 0.0f;
+                    const Vec3 before = body.SolidFeet();
+                    body.Update(in, {rise * n.x, 0.0f, rise * n.z}, 0, kDt);
+                    const Vec3 now = body.SolidFeet();
+                    still = std::hypot(now.x - before.x, now.y - before.y, now.z - before.z) < 0.2f * kDt ? still + kDt : 0.0f;
+                    highest = i > 20 ? std::fmax(highest, now.y) : highest;
+                    sank = t.Submerged(now) || body.JustRespawned();
+                }
+                ++dropped;
+                climbed += highest > at.y + 0.3f ? 1 : 0;
+                const Vec3 end = body.SolidFeet();
+                Vec3 foot = body.Ball(0);
+                foot.y -= 0.03f;
+                const bool stands = body.Grounded() && !w.moments.OnTiles(foot, body.GetSettings().radius, 0, Player::kGroundFacing);
+                ground += stands ? 1 : 0;
+                water += sank ? 1 : 0;
+                wedged += still > 1.0f ? 1 : 0;
+                if (!stands && !sank)
+                {
+                    std::printf("     from %.1f %.1f %.1f, keys %.0f: %s at %.2f %.2f %.2f\n", static_cast<double>(at.x), static_cast<double>(at.y), static_cast<double>(at.z),
+                                static_cast<double>(forward), still > 1.0f ? "wedged" : "no end", static_cast<double>(end.x), static_cast<double>(end.y), static_cast<double>(end.z));
+                    lost += still > 1.0f ? 0 : 1;
+                }
+            }
+        }
+    }
+    std::printf("  dropped on tiled roofs: %d, on ground %d, in the water %d, wedged %d, no end %d, climbed %d\n", dropped, ground, water, wedged, lost, climbed);
+    CHECK(dropped > 100);
+    CHECK(lost == 0 && climbed == 0);
+}
+
 } // namespace
 
 int main()
@@ -331,6 +503,9 @@ int main()
     TestStairs(w, t);
     TestEdges(w, t);
     TestSlots(w);
+    TestOneRoof();
+    TestTrough();
+    TestTownRoofs(w, t);
     dl::photo::PhotoSpots spots;
     CHECK(spots.Load("data/photos.tsv", error));
     CHECK(MovedOffSpots(w, spots.All()) == 0);

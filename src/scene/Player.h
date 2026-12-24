@@ -29,6 +29,11 @@
 //            not ground (AddWallPush): a ramp keeps the walk, a wall takes the part into it, also when the floor pushes
 //            in the same step. Then a probe a few centimetres below the feet tells whether the body stands on
 //            something (the surface must face up: a slope limit of about 53 degrees).
+// Tiles:     a pitched tiled roof (TriMesh::Add `slides`) is a slope too steep to stand on, whatever its pitch: the body
+//            on it is in the air, gravity takes it down the fall line, and the keys push it across or down, never up. The
+//            slide and the walk together stay within airSpeedMax, so a body leaves the eave no faster than it runs off
+//            any other edge (tests/reach.h). In a trough between a roof and a wall it neither stands nor falls: the
+//            keys take it along the trough, or the game brings it back (app/TownSession.cpp ReturnFromFall).
 // Snap:      a body that stood in the last step is kept on the ground when the ground drops away by at
 //            most kSnapDown in one step (walking down a ramp or off a low step), so that it does not fly off in small
 //            hops: that was the shaking of the camera on the way down. The reach of the snap is the larger of
@@ -435,6 +440,7 @@ class Player
         m_landingSoon = 0.0f;
         m_airPeak = m_feet.y;
         m_lip = false;
+        m_onTiles = false;
         m_shown = 0.0f;
     }
     /// How near the ground is, while the body falls: the floor below the feet (the same solid that the body meets) and
@@ -522,7 +528,8 @@ class Player
                     const float py = r.position.y - centre.y;
                     const float pz = r.position.z - centre.z;
                     const float depth2 = px * px + py * py + pz * pz;
-                    if (upright && py > 0.0f && py * py > kGroundFacing * kGroundFacing * depth2)
+                    if (upright && py > 0.0f && py * py > kGroundFacing * kGroundFacing * depth2 &&
+                        !m_town->OnTiles(centre, m_s.radius, state, kGroundFacing))
                     {
                         m_feet.y += depth2 / py; // depth / n.y, with n.y = py / depth
                     }
@@ -542,7 +549,41 @@ class Player
         }
     }
 
-    /// True when something solid is just below the feet and faces up.
+    /// True when a tiled roof, and no ground beside it, is just below the feet.
+    bool OnTiles(int state) const
+    {
+        Vec3 lowered = m_feet;
+        lowered.y -= kProbe;
+        return m_town != nullptr && m_town->OnTiles(BallCentre(lowered, 0), m_s.radius, state, kGroundFacing);
+    }
+
+    /// Down a tiled roof: the slide and the walk together keep to airSpeedMax. Over the eave the slide becomes the speed
+    /// of the body itself, which the air then holds to the same limit (Steer).
+    void SlideOnTiles(int state)
+    {
+        const bool was = m_onTiles;
+        m_onTiles = !m_grounded && OnTiles(state);
+        if (m_onTiles)
+        {
+            const float speed = std::hypot(m_moveX + m_vx, m_moveZ + m_vz);
+            const float keep = speed > m_s.airSpeedMax ? m_s.airSpeedMax / speed : 1.0f;
+            m_moveX *= keep;
+            m_moveZ *= keep;
+            m_vx *= keep;
+            m_vy *= keep;
+            m_vz *= keep;
+            m_airPeak = m_feet.y; // the fall that a landing counts begins at the eave
+        }
+        else if (was && !m_grounded)
+        {
+            m_moveX += m_vx;
+            m_moveZ += m_vz;
+            m_vx = 0.0f;
+            m_vz = 0.0f;
+        }
+    }
+
+    /// True when something solid is just below the feet, faces up and is no tiled roof.
     bool StandsOnSomething(int state) const
     {
         Vec3 lowered = m_feet;
@@ -557,7 +598,7 @@ class Player
         const float dy = r.position.y - centre.y;
         const float dz = r.position.z - centre.z;
         const float length = std::sqrt(dx * dx + dy * dy + dz * dz);
-        return dy > 0.005f && dy > kGroundFacing * length;
+        return dy > 0.005f && dy > kGroundFacing * length && !OnTiles(state);
     }
 
     /// Keeps a body that stood in the last step on the ground when the ground dropped away by at most the reach of the
@@ -751,6 +792,7 @@ class Player
             m_shown -= m_feet.y - beforeStep; // shown where it was: the rise is eased in (Shown)
         }
         FindGround(stood, state);
+        SlideOnTiles(state);
         if (m_grounded)
         {
             m_vx = 0.0f; // standing: the friction of the ground stops a slide
@@ -894,6 +936,7 @@ class Player
     float m_recover = 0.0f;    // UNITS: seconds left of the recovery after a long fall
     float m_landWeight = 0.0f; // 0 .. 1, drawn only (LandWeight)
     bool m_grounded = false;
+    bool m_onTiles = false; // on a tiled roof after the last step (SlideOnTiles)
     bool m_lip = false;   // on the lip of a step that it went up (StepUp, HoldOnLip)
     float m_shown = 0.0f; // UNITS: metres the shown body is over the solid one (Shown): eased to 0
     float m_lipX = 0.0f;  // the direction it went up in, on the ground plane

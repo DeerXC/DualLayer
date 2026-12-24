@@ -555,6 +555,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lane that crosses the sea stair falls to the treads beside the flight (2026-12-25, DESIGN 7.13, `land.CROSSING`).
 - Two walls hold the mule road over the drop behind the west houses of the quay (2026-12-25, DESIGN 7.13, `land.HOLDING_WALLS`).
 - The barrels and the table of the lighthouse stand clear of its round wall, and no rock stands in its ground room (2026-12-25, `island/finds.py`, `parts/beds.py`).
+- Tiled roofs are slid off: a body on one goes down the fall line and over the eave, and stands on flat roofs and plaster as before (2026-12-25, DESIGN 7.4, `Player::SlideOnTiles`; closes KI-43)
 
 ## m1-models (done, 2026-11-17)
 
@@ -571,7 +572,6 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 | ID | Symptom | Plan |
 |---|---|---|
 | KI-29, KI-17 | The feel of the body and the figure, and the shadows, lamps, first frame and map, are tuned from the author's play only. | Tune `[player]` and `[lighting]` after an uncoached play (E-38, E-1, E-21, E-22 in [Build](docs/BUILD.md)). |
-| KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
 | KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |

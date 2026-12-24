@@ -34,14 +34,15 @@ class TriMesh
     static constexpr float kCell = 4.0f; ///< UNITS: metres: the side of a cell of the grid
 
     /// Adds one triangle (before Build). A triangle with no area is left out.
-    void Add(const Vec3& a, const Vec3& b, const Vec3& c)
+    /// `slides`: a tiled roof, on which no body stands (scene/TownBake.h BuildMesh).
+    void Add(const Vec3& a, const Vec3& b, const Vec3& c, bool slides = false)
     {
         const Vec3 n = tri::Cross(tri::Sub(b, a), tri::Sub(c, a));
         if (!(tri::Dot(n, n) > 1.0e-12f))
         {
             return;
         }
-        m_tris.push_back({a, b, c});
+        m_tris.push_back({a, b, c, slides});
     }
 
     /// Files every triangle in the grid. Call it once, after the last Add.
@@ -119,7 +120,7 @@ class TriMesh
         return static_cast<int>(m_tris.size());
     }
 
-    /// Calls f(a, b, c) once for every triangle that is filed in a cell within `r` of the ball centre `c` on the ground
+    /// Calls f(a, b, c, slides) once for every triangle that is filed in a cell within `r` of the ball centre `c` on the ground
     /// plane, except those that cannot touch the ball: a triangle whose box is farther from `c` than sqrt(limitD2) is
     /// left out. `limitD2` is read again for every triangle, so a caller that is looking for the closest point can pass
     /// the squared distance of the closest so far, and the search gets faster as it goes.
@@ -131,7 +132,7 @@ class TriMesh
                          if (BoxDistance2(e, c) <= limitD2 + kBallSlack)
                          {
                              const Tri& t = m_tris[e.tri];
-                             f(t.a, t.b, t.c);
+                             f(t.a, t.b, t.c, t.slides);
                          }
                      });
     }
@@ -151,7 +152,7 @@ class TriMesh
             float bestD2 = r * r;
             bool hit = false;
             ForEachNearBall(c, r, bestD2,
-                            [&](const Vec3& a, const Vec3& b, const Vec3& t)
+                            [&](const Vec3& a, const Vec3& b, const Vec3& t, bool)
                             {
                                 const Vec3 q = tri::ClosestOnTriangle(c, a, b, t);
                                 const Vec3 d = tri::Sub(c, q);
@@ -244,6 +245,7 @@ class TriMesh
     struct Tri
     {
         Vec3 a, b, c;
+        bool slides; ///< a body slides off it (Add)
     };
     struct Box
     {

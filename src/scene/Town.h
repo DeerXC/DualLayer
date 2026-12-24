@@ -193,8 +193,9 @@ class TownData
 
     /// The solid of the island: its solid, terrain and collider polygons, as triangles in a grid. `state` as Bake's:
     /// kBase the base, a state its solid props; scene::kNightMended or kNightBroken what is solid in that night only
-    /// (scene/Things.h adds it).
+    /// (scene/Things.h adds it). A pitched polygon of the material "roof ..." is one that a body slides off (TriMesh::Add).
     TriMesh BuildMesh(int state) const;
+    static constexpr float kFlatRoof = 0.97f; ///< a roof whose normal points up by more than this (within 14 degrees) is flat
     /// [state]: the solid props of each prop state (scene/Moments.h).
     std::array<TriMesh, scene::kStateCount> BuildProps() const;
 

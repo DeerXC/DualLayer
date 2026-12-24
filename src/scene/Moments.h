@@ -92,8 +92,8 @@ class Moments
 
     /// The part of the push on a ball that comes from contacts that are not ground: for every triangle of the state
     /// that the ball overlaps, whose push points up by less than `groundFacing` of its length (a wall, or a slope too
-    /// steep to stand on), the push of that contact on the ground plane is added to (wx, wz). Each contact is asked on
-    /// its own: the push of a floor that is touched in the same step must not be mixed in, or a wall that is pressed on
+    /// steep to stand on) or that is a tiled roof, the push of that contact on the ground plane is added to
+    /// (wx, wz). Each contact is asked on its own: the push of a floor that is touched in the same step must not be mixed in, or a wall that is pressed on
     /// while the body rests on a floor would be taken for ground (the sum of a push up and a push back points up when
     /// the floor is the deeper one).
     void WallPush(const Vec3& c, float r, int state, float groundFacing, float& wx, float& wz) const
@@ -110,7 +110,7 @@ class Moments
                 return;
             }
             mesh->ForEachNearBall(c, r, limit,
-                              [&](const Vec3& a, const Vec3& b, const Vec3& t)
+                              [&](const Vec3& a, const Vec3& b, const Vec3& t, bool slides)
                               {
                                   const Vec3 q = tri::ClosestOnTriangle(c, a, b, t);
                                   const Vec3 d = tri::Sub(c, q);
@@ -120,7 +120,7 @@ class Moments
                                       return;
                                   }
                                   const float dist = std::sqrt(d2);
-                                  if (d.y < groundFacing * dist)
+                                  if (slides || d.y < groundFacing * dist)
                                   {
                                       wx += d.x / dist * (r - dist);
                                       wz += d.z / dist * (r - dist);
@@ -132,6 +132,57 @@ class Moments
         {
             look(m);
         }
+    }
+
+    /// True when a tiled roof carries the ball: it touches one from above, and no ground (a contact that is no roof and
+    /// points up by at least `groundFacing`) holds it as well.
+    bool OnTiles(const Vec3& c, float r, int state, float groundFacing) const
+    {
+        if (!IsState(state))
+        {
+            return false;
+        }
+        bool tiles = false;
+        bool ground = false;
+        const float limit = r * r;
+        const auto look = [&](const TriMesh* mesh, bool forTiles)
+        {
+            if (mesh == nullptr)
+            {
+                return;
+            }
+            mesh->ForEachNearBall(c, r, limit,
+                              [&](const Vec3& a, const Vec3& b, const Vec3& t, bool slides)
+                              {
+                                  if (slides != forTiles)
+                                  {
+                                      return;
+                                  }
+                                  const Vec3 d = tri::Sub(c, tri::ClosestOnTriangle(c, a, b, t));
+                                  const float d2 = tri::Dot(d, d);
+                                  const float up = slides ? 0.0f : groundFacing;
+                                  if (d2 < limit && d.y > up * std::sqrt(d2))
+                                  {
+                                      (slides ? tiles : ground) = true;
+                                  }
+                              });
+        };
+        const std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(state)];
+        look(m_island, true);
+        for (const TriMesh* m : extra)
+        {
+            look(m, true);
+        }
+        if (!tiles)
+        {
+            return false; // WHY first: away from the roofs, nearly always, this costs the tests of a few boxes only
+        }
+        look(m_island, false);
+        for (const TriMesh* m : extra)
+        {
+            look(m, false);
+        }
+        return !ground;
     }
 
     /// True when a ball of radius `r` resting with its lowest point at `feet` has something under it that faces up (the

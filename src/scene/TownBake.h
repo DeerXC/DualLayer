@@ -28,6 +28,11 @@ inline std::array<TriMesh, scene::kStateCount> TownData::BuildProps() const
 inline TriMesh TownData::BuildMesh(int state) const
 {
     TriMesh mesh;
+    const auto slides = [&](const Polygon& p) // tiles that are pitched: a body slides off them (docs/DESIGN.md 7.4)
+    {
+        const Vec3 n = FanNormal(p);
+        return materials[p.material].name.rfind("roof", 0) == 0 && std::fabs(n.y) < kFlatRoof * std::sqrt(tri::Dot(n, n));
+    };
     for (const Polygon& p : polygons)
     {
         if ((p.kind != Kind::Solid && p.kind != Kind::Terrain && p.kind != Kind::Collider) || !InState(state, p.states))
@@ -35,10 +40,11 @@ inline TriMesh TownData::BuildMesh(int state) const
             continue;
         }
         const Vec3& a = vertices[p.first];
+        const bool tiles = slides(p);
         for (int k = 1; k + 1 < p.count; ++k)
         {
             mesh.Add(a, vertices[p.first + static_cast<std::uint32_t>(k)],
-                     vertices[p.first + static_cast<std::uint32_t>(k + 1)]);
+                     vertices[p.first + static_cast<std::uint32_t>(k + 1)], tiles);
         }
     }
     mesh.Build();
