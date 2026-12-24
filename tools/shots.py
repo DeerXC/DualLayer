@@ -1,5 +1,5 @@
 """shots.py - a piece of the hand-made art as the game shows it (DESIGN 6.9, docs/BUILD.md "Making a piece of the harbour"): the Release exe draws each
-view of the piece in both moments, and the pictures are laid out as one sheet, a row for each view, A on the left and B on the right.
+view of the piece in the evening (A) and in the storm night (B), and the pictures are laid out as one sheet, a row for each view, A on the left.
 
     python tools/shots.py hut                              # the views of spec.ART ... views["hut"]
     python tools/shots.py terrain                          # a study of the whole map (spec.STUDY_VIEWS)

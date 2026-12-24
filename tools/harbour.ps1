@@ -4,7 +4,7 @@ plan is newer than it, the piece in Blender, then the town file and the checks t
 
     .\tools\harbour.ps1 -Only office -Preview   # the blockout if stale, the piece without occlusion into build/art/preview (seconds: does the script run)
     .\tools\harbour.ps1 -Only office            # bake: the piece into art/harbour_baked, the town file, dlmap check and the harbour's tests
-    .\tools\harbour.ps1 -Only office -Shots     # the bake, then the piece as the game shows it in A and B (tools/shots.py: build/art/office/shots.jpg)
+    .\tools\harbour.ps1 -Only office -Shots     # the bake, then the piece as the game shows it in the evening and in the storm night (tools/shots.py: build/art/office/shots.jpg)
     .\tools\harbour.ps1 -Checks                 # no Blender: the town file, dlmap check and the harbour's tests (after a change of the plan)
     .\tools\harbour.ps1 -Area market -Only stall_w -Shots   # a piece of another area of spec.ART: art/AREA/look.py into art/AREA_baked
 
@@ -27,6 +27,9 @@ $watch = [Diagnostics.Stopwatch]::StartNew()
 function Step([string]$name, [scriptblock]$run)
 {
     $t = [Diagnostics.Stopwatch]::StartNew()
+    # WHY Continue here: under Stop, Windows PowerShell ends the script at the first line a program writes to a redirected stderr (a
+    # warning of Python); a step has failed when its exit code says so
+    $ErrorActionPreference = "Continue"
     & $run
     $code = $LASTEXITCODE
     if ($code -ne 0) {

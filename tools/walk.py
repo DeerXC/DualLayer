@@ -1,6 +1,6 @@
 """walk.py - a walk of every way of the island in the game's own picture, to judge what could not exist or be used (DESIGN 7.10).
 
-    python tools/walk.py before            # a shot every 15 m of every way, both moments, into build/art/refit/walk_before/
+    python tools/walk.py before            # a shot every 15 m of every way, evening (A) and storm night (B), into build/art/refit/walk_before/
     python tools/walk.py after --every 15
 
 A station is a place on the middle line of a way the island walks (not a closed one), shot in the light of each moment, the body turned along
@@ -24,7 +24,6 @@ import shots
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "map"))
 from island import world  # noqa: E402
-
 
 
 def camera_arm(ini):
