@@ -57,7 +57,7 @@ constexpr float kShadowAhead =
 
 constexpr std::size_t kContactOthers = 10; // KEEP IN SYNC: CONTACT_OTHERS in shaders/frame.hlsli
 
-// KEEP IN SYNC: cbuffer Frame and cbuffer Object in shaders/models.hlsl (field for field).
+// KEEP IN SYNC: cbuffer Frame in shaders/frame.hlsli and cbuffer Object in shaders/models.hlsl (field for field).
 struct Models::FrameConstants
 {
     DirectX::XMFLOAT4X4 viewProjection; // row-major, row vectors: v' = v * M
@@ -85,7 +85,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 grade2;    // x: the sun in bands, y: the rim, z: saturation, w: vignette (the style of the light)
     DirectX::XMFLOAT4 skyBand;   // x: the sine of the height at which the sky turns from its horizon to its zenith, y: the light on the clouds, z: the height the damp ends over, w: the metres before the fog begins
     DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: 1 when the map of the cover is there, z: the light shafts, w: their samples
-    DirectX::XMFLOAT4 styleFar;   // rgb: what the haze is multiplied by far away, a: how far
+    DirectX::XMFLOAT4 styleFar;   // rgb: the colour whose hue the sky leans to at the horizon, a: how far
     DirectX::XMFLOAT4 styleMisc;  // x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     DirectX::XMFLOAT4 styleMore;  // x: the most the fog takes, y: a bright light to grey, z: wet stone, w: overcast sky
     DirectX::XMFLOAT4 sea;        // x: the ripples of the sea (0 a mirror), y: the swell's height, z: its length (metres), w: its bearing (radians)
@@ -139,7 +139,7 @@ struct ObjectConstants
 struct MaterialConstants
 {
     DirectX::XMFLOAT4 baseColorFactor; // linear rgb and alpha, times the texture
-    DirectX::XMFLOAT4 alpha;           // x: the cutoff (0: opaque, nothing is cut); y: 1 = alpha-to-coverage; zw: unused
+    DirectX::XMFLOAT4 alpha;           // x: the cutoff (0: opaque, nothing is cut); y: 1 = alpha-to-coverage; z: 1 = blended; w: unused
     DirectX::XMFLOAT4 faceSphere;      // xyz: the centre of the face's sphere in the world; w: 1 = light with its normals
     DirectX::XMFLOAT4 faceAhead;       // xyz: the way the head looks, in the world; w: 1 = the face has its drawn shade (t14)
     DirectX::XMFLOAT4 faceSide;        // xyz: the head's +x, in the world
@@ -158,7 +158,7 @@ struct RippleConstants
     float pad1;
 };
 
-// KEEP IN SYNC: cbuffer Lamps in shaders/models.hlsl and kMaxLamps in render/Lights.h.
+// KEEP IN SYNC: cbuffer Lamps in shaders/frame.hlsli and kMaxLamps in render/Lights.h.
 struct LampConstants
 {
     float count[4];           // x: how many lamps are on, y: the part of its range a lamp's pool reaches, z: how far the lights are out (render/IslandLights.h), w: how many times brighter the torch lights the town than its hand (1: no torch)
@@ -173,7 +173,7 @@ static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of
 static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
 static_assert(sizeof(MaterialConstants) == 80, "cbuffer Material is 5 registers of 16 bytes");
 
-// ---- the ripple (M2). The built-in values; [ripple] in config/default.ini changes them.
+// ---- the ripple. The built-in values; [ripple] in config/default.ini changes them.
 constexpr float kDefaultRippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen
 constexpr float kDefaultRippleWidth = 0.07f;       // UNITS: screen heights
 constexpr float kDefaultRippleDistortion = 0.012f; // UNITS: uv (a part of the screen)

@@ -33,7 +33,7 @@ struct PlantVertex
     float picture[2];  ///< the place in the leaf picture, v down; -1 for the wood and the core
     float sky;         ///< 0 .. 1: how much of the sky it sees
     float leaf;        ///< 0: wood, from 1: the crown, which takes the green of the plant, from 2: petals, which take the colour of its flowers; on a card the
-                       ///< part after the point is a draw 0 .. 0.9: in the storm night the wind has torn off the cards of a low draw (shaders/plants.hlsli)
+                       ///< part after the point is a draw 0 .. 0.9: after the storm the wind has torn off the cards of a low draw (shaders/plants.hlsli)
 };
 static_assert(sizeof(PlantVertex) == 40, "the input layout of the plants (render/ModelsShaders.cpp) assumes 40 bytes per vertex");
 
@@ -42,9 +42,9 @@ struct PlantInstance
 {
     float place[4];   ///< xyz: its foot (metres, world space); w: its turn about Y (radians)
     float greenA[4];  ///< rgb: the linear colour of its leaves before the storm; w: its size
-    float greenB[4];  ///< rgb: in the storm night; w: the prop states it is in (a mask, scene/SceneData.h)
+    float greenB[4];  ///< rgb: after the storm; w: the prop states it is in (a mask, scene/SceneData.h)
     float petalA[3];  ///< the linear colour of its flowers before the storm
-    float petalB[3];  ///< in the storm night
+    float petalB[3];  ///< after the storm
 };
 static_assert(sizeof(PlantInstance) == 72, "the input layout of the plants assumes 72 bytes per instance");
 
@@ -52,7 +52,7 @@ static_assert(sizeof(PlantInstance) == 72, "the input layout of the plants assum
 struct PlantShape
 {
     float woodA[3] = {}; ///< the linear colour of the wood before the storm
-    float woodB[3] = {}; ///< in the storm night
+    float woodB[3] = {}; ///< after the storm
     bool tied = false; ///< a climber: a wall holds it, so it does not lean in the wind
     float pale = 0.0f; ///< how pale the undersides of its leaves are (0 .. 1): a gust of the storm turns them up
     std::vector<PlantVertex> vertices;

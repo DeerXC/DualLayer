@@ -4,7 +4,7 @@
 // Vertex:    the world position and the world normal (already transformed), the linear colour before the storm with the "city" flag
 //            in alpha, and the parameters of the model shader (checker, shine strength, shininess, glow before the storm): what the
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an
-//            object drawn alone. Then the colour and the glow of the storm night (the vertex shader takes them when it draws it), and
+//            object drawn alone. Then the colour and the glow after the storm (the vertex shader takes them in that state), and
 //            the place in the occlusion map of the hand-made town (scene/TownBake.h AddArt): -1 for everything else,
 //            which the shader reads as no occlusion.
 // Cells:     the triangles of a batch are sorted by the square of the ground their centre lies in (SortIntoCells), and
@@ -29,7 +29,7 @@ struct BatchVertex
     float normal[3];   ///< world space, unit length
     float color[4];  ///< linear rgb before the storm; a: 1 = part of the city (the tint and the weathering), 0 = its own colour
     float params[4]; ///< x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow before the storm
-    float colorB[4]; ///< linear rgb in the storm night; a: its glow
+    float colorB[4]; ///< linear rgb after the storm; a: the glow after it
     float uv[2] = {-1.0f, -1.0f}; ///< in the occlusion map (0 .. 1); -1: none of it
 };
 static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/ModelsShaders.cpp) assumes 80 bytes per vertex");
