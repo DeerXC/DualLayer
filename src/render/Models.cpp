@@ -728,7 +728,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     ID3D11RenderTargetView* pictureView = m_picture.renderView.Get();
     context->OMSetRenderTargets(1, &pictureView, m_picture.depthView.Get());
 
-    if (!(Switching() && DrawRipple(context, view, projection, eye, viewport)))
+    if (!(Switching() && DrawRipple(context, view, projection, eye, inner)))
     {
         // idle, where the target is the scenery on the screen (or the pictures of the ripple could not be made): one picture
         BindScenePipeline(context);
