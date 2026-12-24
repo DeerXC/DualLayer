@@ -62,7 +62,7 @@ def make(name, p):
     if p["channels"] == 1:
         x = synth.mono(x)
     x = synth.round_filter(x, 25.0, None)  # nothing below hearing: it would only take room from the rest
-    if not p["loop"] and "slot" not in p:  # the slots of footsteps keep their length
+    if not p["loop"] and "slot" not in p and "hit" not in p:  # footsteps keep their slots, the surge the time of its blow
         level = np.max(np.abs(np.atleast_2d(x)), axis=0)
         first = int(np.argmax(level > QUIET * level.max()))
         x = x[..., max(first - 48, 0):]    # a sound starts when it is played
