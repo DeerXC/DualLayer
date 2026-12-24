@@ -33,7 +33,7 @@ motion is made of keys and in-betweens. The kinds:
 
 `like = NAME` in a move takes over whatever it does not say itself (its keys control by control).
 
-The keys are the intention: what is cooked are the poses nearest to them that a body with weight can go through (dynamics.py).
+A loop and a gait are cooked as keyed; of a move are cooked the poses nearest its keys that a body with weight can go through (dynamics.py).
 
 A leg on the ground is solved from its foot. One in the air is not left to that alone: with the foot close under the hip a
 few centimetres of the foot's path are half a turn of the thigh, and the knee snaps. The turns of its joints are the
@@ -156,7 +156,6 @@ class Gait:
     def __init__(self, data):
         self.seconds, self.speed = round(float(data["seconds"]) * FPS) / FPS, float(data["speed"])   # whole frames
         self.metres = self.seconds * self.speed
-        self.gravity = float(data.get("gravity", dynamics.GRAVITY))
         self.duty, self.contact = float(data["duty"]), float(data["contact"])
         self.body = {k: closed_curve(v) for k, v in data["body"].items()}
         limb = data["limb"]
@@ -272,7 +271,7 @@ class Move:
         """Phases a second of an end: by its own time standing, by the metres the body moves in a gait; seconds in a move."""
         if isinstance(source, Move):
             return 1.0
-        return abs(self.path(t)[1]) / source.metres if isinstance(source, (Gait, Weighed)) else 1.0 / source.seconds
+        return abs(self.path(t)[1]) / source.metres if isinstance(source, Gait) else 1.0 / source.seconds
 
     def stands(self, t, foot):
         a, b = max(0.0, t - STEP), min(self.seconds, t + STEP)
@@ -315,26 +314,6 @@ class Move:
         return out
 
 
-class Weighed:
-    """A gait with its weight (dynamics.py): its controls are read from the solved frames."""
-
-    def __init__(self, gait, poses):
-        self.gait, self.seconds, self.speed, self.metres = gait, gait.seconds, gait.speed, gait.metres
-        self.curves = {k: closed_curve([[i / len(poses), c[k]] for i, c in enumerate(poses)]) for k in poses[0]}
-
-    def controls(self, phase):
-        return {k: float(c(phase)) for k, c in self.curves.items()}
-
-    def stands(self, phase, foot):
-        return self.gait.stands(phase, foot)
-
-
-def gait_frames(gait):
-    n = int(round(gait.seconds * FPS))
-    return dynamics.Frames([gait.controls(k / n) for k in range(n)], np.arange(n) * gait.speed / FPS, np.zeros(n), np.zeros(n),
-                           True, gait.gravity, gait.metres)
-
-
 def move_frames(move, times):
     """The frames of a move with HELD more of what it joins before and after, which are not to be moved."""
     poses, travel, heading = [], [], []
@@ -358,7 +337,7 @@ def move_frames(move, times):
     held = [k < HELD or k >= HELD + len(times) for k in range(len(poses))]
     held[HELD] = held[-HELD - 1] = True
     loose = range(HELD + int(round(move.air * FPS)))
-    return dynamics.Frames(poses, travel, heading, held, False, move.gravity, loose=loose if move.air else ())
+    return dynamics.Frames(poses, travel, heading, held, move.gravity, loose=loose if move.air else ())
 
 
 def settled(turns, hold, closed):
@@ -404,7 +383,7 @@ def ghosts(rig, end, cooked, frames, twin):
     out = []
     for k in frames:
         p = phase + rate * k / FPS
-        if isinstance(source, (Gait, Weighed)):
+        if isinstance(source, Gait):
             quats = cooked[name]["quats"]
             at = ((p + (0.5 if twin else 0.0)) % 1.0) * len(quats)
             a, b = np.array(quats[int(at) % len(quats)]), np.array(quats[(int(at) + 1) % len(quats)])
@@ -447,9 +426,8 @@ def cook_frames(rig, poses, extra):
     return clip, reach
 
 
-def read_motion(path, body=None):
-    """{name: Loop, Gait or Move} of a key file, in its order: loops, gaits, moves; with a `body` (dynamics.Body) the gaits
-    have their weight, and the moves join them as they are then."""
+def read_motion(path):
+    """{name: Loop, Gait or Move} of a key file, in its order: loops, gaits, moves."""
     data = tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     out = {}
     try:
@@ -457,9 +435,6 @@ def read_motion(path, body=None):
             out[name] = Loop(d)
         for name, d in data.get("gait", {}).items():
             out[name] = Gait(d)
-        gaits = {name: g for name, g in out.items() if body is not None and isinstance(g, Gait)}
-        solved = dynamics.solve_all(body, [gait_frames(g) for g in gaits.values()])
-        out.update({name: Weighed(g, poses) for (name, g), poses in zip(gaits.items(), solved)})
         sources = {**out, **{name: still_pose(d) for name, d in data.get("pose", {}).items()}}
         for name in [n for n in sources if n.endswith("_l")]:
             sources[name[:-1] + "r"] = Mirrored(sources[name])
@@ -517,7 +492,7 @@ def main():
     args = ap.parse_args()
     rig = rig_module.Rig(cook.read_dls(args.character)["joints"])
     body = dynamics.Body(rig)
-    cooked = cook_motion(rig, read_motion(args.keys, body), body)
+    cooked = cook_motion(rig, read_motion(args.keys), body)
     for name, c, reach in cooked:
         print("keyed: %-14s %3d frames, %.2f m, feet keyed at most %.3f of a leg away" % (
             name, c["frames"], max(c["loop"], c["travel"][-1]), reach))

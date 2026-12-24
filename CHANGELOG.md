@@ -409,6 +409,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Suzu's talk at noon and the five clues of the sea watch are in the data; her places and the two things of the night follow with the map (2026-12-24; DESIGN 8.9, `data/talk.tsv`, `data/clues.tsv`).
 - The sea watch played start to end by `tools/check.ps1` from the save of the aerial, with the photos N3, N6 and E1 placed (2026-12-24, `tests/play_sea_watch.txt`).
 - Sora's sight in the game: she walks away at noon along `data/sora.tsv`, the photo fades in her sight, Nagi stops by herself (2026-12-24, DESIGN 3.15).
+- Nagi moves small and quiet: run, sprint, walk, start, stop, turn and leap keyed anew, the head over the line of the feet, no sway (2026-12-24, DESIGN 6.7; ARCHITECTURE, Clips)
 - The harbour office's radio aerial on the quay, straight or bent by a condition of the day, wound with torn bunting at the storm night (2026-12-23; DESIGN 8.8, `island/parts/aerial.py`, `Things::Set`).
 - She takes the camera from her back: the right hand reaches for it and brings it round her side before the view goes to her eye, in 0.4 s, also in the walk (2026-12-23; DESIGN 3.7, ARCHITECTURE The camera on its strap, `render/CameraReach`).
 - A keyed landing at rest, a way down for each leap, the stop, the turn and both jumps keyed again (2026-12-23; DESIGN 6.7, ARCHITECTURE Skinned characters, `data/motion/player.toml`, `player.graph`).

@@ -1,8 +1,8 @@
 """dynamics.py - weight for the keyed motion: the poses nearest the keys that a body under gravity can go through.
 
 A key says how a pose looks. Between the keys nothing says how a body gets from one to the next, and curves drawn through
-them break Newton's laws at every step: a run whose pelvis was highest as the foot left the ground, and not in the middle of
-its flight, was carried by twice its weight with no foot on the ground, and pulled down by a foot that stood. That is
+them break Newton's laws at every step: a body is carried with no foot on the ground, or pulled down by a foot that stands.
+That is
 what looks light and stiff. So the keys are taken as the intention, and every control may leave its curve a little (GIVE)
 to make the sum below least (spacetime constraints: Witkin and Kass 1988; Liu and Popovic 2002):
 
@@ -14,6 +14,9 @@ to make the sum below least (spacetime constraints: Witkin and Kass 1988; Liu an
                         this the pelvis came down to where it could rise from, and the run sat
     the spin            the change of the angular momentum about the centre of mass is what the push makes about it from its
                         place under the feet: with no foot down it stays, so arms and back answer the legs
+
+Moves only (a start, a stop, a leap). A gait is style first and is cooked as it is keyed: solved, a run rose and fell twice
+as far and lost the pose it holds in the air.
 
 The feet that stand are not moved. The figure is 15 weights at the middles of its limbs (SEGMENTS). The sum is one of
 squares of what is nearly linear in the controls, so it is solved in a few rounds of linear systems (Gauss-Newton), the
@@ -128,8 +131,8 @@ def soles(controls):
 class Frames:
     """What a solve knows of each frame: its controls, where the game has the body, what bears it."""
 
-    def __init__(self, poses, travel, heading, held, closed, gravity, metres=0.0, loose=()):
-        self.poses, self.closed, self.gravity, self.metres = [dict(p) for p in poses], closed, gravity, metres
+    def __init__(self, poses, travel, heading, held, gravity, loose=()):
+        self.poses, self.gravity = [dict(p) for p in poses], gravity
         self.travel, self.heading = np.asarray(travel, np.float64), np.asarray(heading, np.float64)
         self.held = np.asarray(held, bool)      # not to be moved: the frames before and after a move
         c, s = np.cos(self.heading), np.sin(self.heading)
@@ -176,7 +179,7 @@ def solve(body, fr, rounds=ROUNDS, report=None):
     for j, (k, _) in enumerate(names):
         if k[2:] in GIVE_FOOT and k[:2] in ("l_", "r_"):
             for f in range(n):
-                near = min(fr.poses[(f + d) % n if fr.closed else min(max(f + d, 0), n - 1)][k[:2] + "y"] for d in (-1, 0, 1))
+                near = min(fr.poses[min(max(f + d, 0), n - 1)][k[:2] + "y"] for d in (-1, 0, 1))
                 free[f, j] = np.clip(near / 0.12, 0.0, 1.0)
         if k[2:] in GIVE_HEEL and k[:2] in ("l_", "r_"):
             for f in range(n):
@@ -201,10 +204,6 @@ def solve(body, fr, rounds=ROUNDS, report=None):
     def world(f, values):
         return body.weights(posed(f, values)) @ fr.turn[f].T + [0.0, 0.0, fr.travel[f]]
 
-    def index(k):
-        """The frame and the metres it is on for a frame past the ends of a loop."""
-        return (k % n, (k // n) * fr.metres) if fr.closed else (k, 0.0)
-
     def long_legs(x):
         """(n, 2, 3) from ankle to hip, (n, 2) their lengths."""
         way = x[:, -4::2] - x[:, -3::2]
@@ -213,7 +212,7 @@ def solve(body, fr, rounds=ROUNDS, report=None):
     lengths = long_legs(np.array([world(f, keyed[f]) for f in range(n)]))[1]
     pushes = np.array([[np.clip((q.get(p + "pitch", 0.0) - FLAT_UNDER) / 20.0, 0.0, 1.0) * (q[p + "y"] <= DOWN_UNDER)
                         for p in ("l_", "r_")] for q in fr.poses]) * (fr.gravity > 0.0)
-    span = [k for k in (range(n) if fr.closed else range(1, n - 1)) if k not in fr.loose]
+    span = [k for k in range(1, n - 1) if k not in fr.loose]
     for turn in range(rounds):
         now = keyed + u
         x = np.array([world(f, now[f]) for f in range(n)])
@@ -227,13 +226,9 @@ def solve(body, fr, rounds=ROUNDS, report=None):
         jc = np.einsum("b,fbij->fij", w, jac)
         com = np.einsum("b,fbi->fi", w, x)
 
-        def place(k):
-            f, on = index(k)
-            return f, x[f] + [0, 0, on], com[f] + [0, 0, on]
-
         def spin(k):
             """The angular momentum half way from frame k to the next, and its slopes by their controls."""
-            (fa, xa, ca), (fb, xb, cb) = place(k), place(k + 1)
+            fa, xa, ca, fb, xb, cb = k, x[k], com[k], k + 1, x[k + 1], com[k + 1]
             r, v = 0.5 * (xa + xb) - 0.5 * (ca + cb), ((xb - xa) - (cb - ca)) * FPS
             h = np.einsum("b,bi->i", w, np.cross(r, v))
             vx, rx = -cross_matrix(v), cross_matrix(r)
@@ -253,10 +248,9 @@ def solve(body, fr, rounds=ROUNDS, report=None):
 
         push, slopes = {}, {}
         for k in span:
-            (fa, _, a), (fb, _, b), (fc, _, c) = place(k - 1), place(k), place(k + 1)
-            push[k] = (a - 2 * b + c) * FPS ** 2 + g
-            slopes[k] = [(fa, jc[fa] * FPS ** 2), (fb, -2 * jc[fb] * FPS ** 2), (fc, jc[fc] * FPS ** 2)]
-        spins = {k: spin(k) for k in (range(-1, n) if fr.closed else range(0, n - 1))}
+            push[k] = (com[k - 1] - 2 * com[k] + com[k + 1]) * FPS ** 2 + g
+            slopes[k] = [(k - 1, jc[k - 1] * FPS ** 2), (k, -2 * jc[k] * FPS ** 2), (k + 1, jc[k + 1] * FPS ** 2)]
+        spins = {k: spin(k) for k in range(n - 1)}
         for k in span:
             f, line = push[k], slopes[k]
             part = lambda i: [(q, s[i]) for q, s in line]
@@ -271,7 +265,7 @@ def solve(body, fr, rounds=ROUNDS, report=None):
                     if over > 0.0:
                         add(part(i), np.sign(f[i]) * over, PULL)
             # no corner
-            a, c = (index(k - 1)[0], index(k + 1)[0])
+            a, c = k - 1, k + 1
             if a in push and c in push:
                 for i in range(3):
                     add([(q, s[i]) for q, s in slopes[a] + slopes[c]] + [(q, -2 * s[i]) for q, s in line],
@@ -283,13 +277,13 @@ def solve(body, fr, rounds=ROUNDS, report=None):
             weight = SPIN_AIR
             if fr.down[k]:
                 weight = SPIN
-                centre = com[index(k)[0]]
+                centre = com[k]
                 # where the push comes from the ground to pass the centre of mass, held to what stands there
                 along = f / max(f[1], 2.0)
                 at = under(fr.feet[k], centre - along * centre[1])
                 arm = at - centre
                 made = made - np.cross(arm, f)
-                parts += [(q, -cross_matrix(arm) @ s) for q, s in line] + [(index(k)[0], -cross_matrix(f) @ jc[index(k)[0]])]
+                parts += [(q, -cross_matrix(arm) @ s) for q, s in line] + [(k, -cross_matrix(f) @ jc[k])]
             for i in range(3):
                 add([(q, s[i]) for q, s in parts], made[i], weight * (0.3 if i == 1 and fr.down[k] else 1.0))
         way, length = long_legs(x)
@@ -303,10 +297,9 @@ def solve(body, fr, rounds=ROUNDS, report=None):
                     line = np.zeros(m)
                     line[j] = 1.0
                     add([(f, line)], u[f, j], NEAR / (give[j] * free[f, j]))
-                a, c = (f - 1, f + 1)
-                if not fr.closed and (a < 0 or c >= n):
+                a, c = f - 1, f + 1
+                if a < 0 or c >= n:
                     continue
-                a, c = a % n, c % n
                 if free[a, j] + free[f, j] + free[c, j] > 0.0:
                     line = np.zeros(m)
                     line[j] = 1.0
