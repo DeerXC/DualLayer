@@ -16,13 +16,18 @@ EYE_STAND = 1.65
 _scenes = {}
 
 
+def drawn_in(moments, moment):
+    """Whether a box of `moments` (town.MOMENT, joined by +) is in the preview's picture of `moment`: A the town as it stands, which noon, the evening and the festival are; B the storm."""
+    return any(moment in m if m in ('A', 'B', 'AB') else moment == 'A' for m in moments.split('+'))
+
+
 def thing_triangles(t, blds, moment, state):
     """The things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: as the game draws them, a box as its look (island/parts/looks.py)
     when it has one, else as a cube."""
     m = M.Mesh()
     for th in scenes.read_things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0]:
         for st, mm, mat, c, half, *rest in th['boxes']:
-            if st != state or moment not in mm:
+            if st != state or not drawn_in(mm, moment):
                 continue
             yaw = rest[:1]
             if len(rest) > 1 and rest[1]:
@@ -142,7 +147,7 @@ def look_at_thing(t, blds, spec_):
     walls = world.wall_faces(blds, world.shared(t, blds).plan)
     things = scenes.read_things(walls, t['finds']) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0]
     th = next(x for x in things if x['name'] == name)
-    c = next(b[3] for b in th['boxes'] if mo in b[1])
+    c = next(b[3] for b in th['boxes'] if drawn_in(b[1], mo))
     h = th['handle']
     d = np.array([h[0] - c[0], h[1] - c[1]])
     d = d / np.linalg.norm(d) if np.linalg.norm(d) > 0.2 else np.array([0.0, -1.0])

@@ -433,7 +433,7 @@ SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), canvas=(0.62, 0.7
 # high to walk up without its steps); the `planks` across it and their thickness `plank`; the posts: their side, how far they stand `inset` from the edge, `high` over the quay; the two steps at
 # the west end (a tread, how wide, where along v); the moon on the painted cloth (u, height, radius); the number of paper `lanterns`; the `microphone` (u, v); `mark`: where the singer's feet stand (u, v); the `light` of its lanterns (u, v, w, range, strength)
 STAGE = dict(c=(10.0, -22.6), size=(4.0, 2.8), deck=0.6, planks=13, plank=0.05, post=0.11, inset=0.12, high=3.35, steps=(0.32, 0.95, 0.75), moon=(0.85, 2.35, 0.34), lanterns=5,
-             microphone=(0.0, -1.0), mark=(0.0, -0.55), light=(0.0, -1.45, 2.3, 7.0, 15.0), seed=89,
+             microphone=(0.0, -1.0), mark=(0.0, -0.55), light=(0.0, -1.45, 2.3, 7.0, 15.0),
              # the storm night: the `posts` in the order of parts/stage.py post_places (metres that stand, lean in degrees, toward where: degrees from east); the piece of the `deck` that is left (u from, to, v from, to,
              # the height of its low and its high end) and its `planks`; the loose `boards` (u, v, long, turn, lift, slant); the fallen `beam` from end to end;
              # the striped cloth on the stones (u, v, turn), the fallen lanterns (u, v, turn, the share of their height they are pressed to) and the fallen horn (u, v, w)
