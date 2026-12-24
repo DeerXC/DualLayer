@@ -14,7 +14,8 @@
 //                      photo        a photo is shown, whichever; photo:N3 that one (DESIGN 3.13)
 //                      flag:NAME    a flag of the Day (word passed on, belief)
 //                      knows:NAME   a known fact, one that an entry of the file teaches (learn:NAME)
-//                    with ! before talked, flag or knows for "not"
+//                      found:NAME   a fact she found herself, a row of data/clues.tsv (tests/test_clues.cpp checks it)
+//                    with ! before talked, flag, knows or found for "not"
 //            then    what is done when it ends, split by spaces: set:NAME (a flag), learn:NAME (a known fact)
 //            speaker who says this line (a name of the people; nagi is the player); in an entry for every person, *
 //                    is the person the talk is with
@@ -54,7 +55,8 @@ struct Condition
         AnyPhoto, ///< a photo is shown, whichever
         Photo,    ///< this photo is shown
         Flag,     ///< this flag is set
-        Knows,    ///< this fact is known
+        Knows,    ///< this fact is known, one that a talk teaches
+        Found,    ///< this fact is known, one that a clue shows (scene/Clues.h)
     };
     Kind kind = Kind::First;
     bool negated = false;                   ///< "!": not talked, the flag not set, the fact not known
@@ -159,6 +161,7 @@ inline bool Holds(const Entry& entry, const day::Day& day, day::Moment moment, c
             yes = day.Has(c.name);
             break;
         case Condition::Kind::Knows:
+        case Condition::Kind::Found:
             yes = day.Knows(c.name);
             break;
         }
@@ -419,7 +422,7 @@ class Talks
         return false;
     }
 
-    /// Every fact a condition asks for (knows:NAME) is taught by an entry: the talks are the only teacher of facts, so
+    /// Every fact a condition asks for with knows:NAME is taught by an entry (one she finds herself is asked with found:), so
     /// a fact that none teaches is a misspelt name, and its talk would never be said (or, with !, always). False, with
     /// the line of the entry that asks, on the first that none teaches.
     static bool CheckKnows(const std::vector<Entry>& entries, std::string& error)
@@ -475,6 +478,10 @@ class Talks
             else if (kind == "knows" && day::IsName(c.name))
             {
                 c.kind = Condition::Kind::Knows;
+            }
+            else if (kind == "found" && day::IsName(c.name))
+            {
+                c.kind = Condition::Kind::Found;
             }
             else
             {
@@ -566,7 +573,7 @@ class Talks
             {
                 return tsv::Fail(error, number,
                             "a condition is first, talked:MOMENT, photo, photo:ID (DESIGN 3.13), flag:NAME or "
-                            "knows:NAME, with ! before talked, flag or knows");
+                            "knows:NAME or found:NAME, with ! before talked, flag, knows or found");
             }
             if (!ParseThen(cells[kThen], e.then))
             {

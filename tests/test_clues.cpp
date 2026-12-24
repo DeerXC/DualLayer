@@ -65,6 +65,11 @@ void TestReal()
     }
     for (const dl::talk::Entry& e : talks.Entries())
     {
+        for (const dl::talk::Condition& k : e.when) // what a talk asks her to have found is shown by a clue
+        {
+            CHECK(k.kind != dl::talk::Condition::Kind::Found ||
+                  std::any_of(c.All().begin(), c.All().end(), [&k](const dl::clue::Clue& r) { return r.fact == k.name; }));
+        }
         for (const dl::talk::Effect& f : e.then)
         {
             if (f.kind == dl::talk::Effect::Kind::Learn)
@@ -75,7 +80,7 @@ void TestReal()
     }
     for (const dl::help::Clue& r : help.Rows())
     {
-        CHECK(r.thread != "aerial" || std::find(taught.begin(), taught.end(), r.fact) != taught.end());
+        CHECK((r.thread != "aerial" && r.thread != "sea_watch") || std::find(taught.begin(), taught.end(), r.fact) != taught.end());
     }
 }
 

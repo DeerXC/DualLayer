@@ -12,3 +12,10 @@ radio_noise	read:log paper noise
 aerial_bent	near:aerial night
 bunting_tied	photo:N2
 aerial_askew	photo:E2
+
+# the sea watch (8.9). The two things of the night are not on the map yet
+storm_marks	read:storm marks
+suzu_letters	read:suzu bag
+suzu_practice	photo:N3
+sea_from_square	photo:N6
+stage_dress	photo:E1

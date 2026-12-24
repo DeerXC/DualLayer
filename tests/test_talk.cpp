@@ -127,6 +127,7 @@ void TestParse()
         Row("busy", "", "", "flag:aerial", "", "gou", "", "x"),            // the entry's column on a later row
         Row("", "gou", "noon", "", "", "gou", "", "x"),                    // no id
         Row("a", "gou", "noon", "knows:storm", "", "gou", "", "x"),        // a fact no entry teaches
+        Row("a", "gou", "noon", "found:", "", "gou", "", "x"),             // no name
     };
     for (const std::string& f : faults)
     {
@@ -301,6 +302,16 @@ void TestData()
     day.Talk("suzu", Moment::Noon);
     CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "N1")) == "photo.other");
     CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "")) == "remember.suzu");
+    // the sea watch (DESIGN 8.9): the dress alone gets the question, with the letters read it sets the flag
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Noon, "E1")) == "dress.shown" && IdOf(t.Pick("suzu", day, Moment::Noon, "N1")) == "photo.other");
+    CHECK(day.Learn("suzu_letters"));
+    const dl::talk::Entry* heart = t.Pick("suzu", day, Moment::Noon, "E1");
+    CHECK(IdOf(heart) == "dress.heart" && IdOf(t.Pick("suzu", day, Moment::Noon, "")) == "practice.suzu");
+    if (heart != nullptr)
+    {
+        dl::talk::Apply(*heart, day, Moment::Noon);
+    }
+    CHECK(day.Has("sea_watch") && IdOf(t.Pick("suzu", day, Moment::Noon, "")) == "church.suzu");
     int boxes = 0;
     const auto glyphs = [&boxes](const std::string& text)
     {
