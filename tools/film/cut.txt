@@ -23,11 +23,11 @@ with tests/play_opening.txt
 clip surge title 5250 5490
 with tests/play_opening.txt
 
-clip lighthouse title 6960 7070 7400 7740
+clip lighthouse title 6960 7070 7540 7740
 with tests/play_opening.txt
 
 # through a photo into its day: the harbour from the gallery, the same view in the storm and at noon
-clip photo new 510 830
+clip photo new 530 840
 dip 0.6
 30 put -2.14 58.4 11.34 2.705 -0.689
 290 tap E
@@ -35,6 +35,7 @@ dip 0.6
 520 down MOUSERIGHT
 640 tap MOUSELEFT
 650 up MOUSERIGHT
+715 eye -2.55 60.1 10.82 5.95 49 -7.3 1.5
 
 # along the quay, east of Sora: Nagi comes no nearer to her at noon (data/sora.tsv)
 clip run data/chapters/first_thread.txt 1050 1158
@@ -59,7 +60,8 @@ clip into data/chapters/first_thread.txt 745 1000
 850 tap MOUSELEFT
 860 up MOUSERIGHT
 
-clip knot data/chapters/first_thread.txt 1085 1265
+# she unties the line at the pole; then, nearer, she stands before the lamp and ties it there
+clip knot data/chapters/first_thread.txt 1085 1160 1186 1290
 700 put -2.5 1 -26.4 0.489 0.244
 760 down MOUSERIGHT
 850 tap MOUSELEFT
@@ -68,8 +70,10 @@ clip knot data/chapters/first_thread.txt 1085 1265
 1002 eye 4.5 1.8 -25.8 1.8 1.9 -22 0
 1100 tap E
 1130 down D
-1172 up D
-1200 tap E
+1165 up D
+1170 put 3.3 1.0 -23.35 1.32 0
+1172 eye 3.2 2.3 -26.0 3.7 2.2 -23.2 0
+1225 tap E
 
 clip saved data/chapters/first_thread.txt 1310 1660
 700 put -2.5 1 -26.4 0.489 0.244
