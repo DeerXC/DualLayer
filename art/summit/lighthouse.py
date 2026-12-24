@@ -618,7 +618,12 @@ def lamp_room(b, Mm, moment, rng):
         bm = b.bm(Mm["oak_dark"])
         bm.faces.new([bm.verts.new(q) for q in (polar(L["core"], a, TOP), polar(r_in, a, TOP), polar(r_in, a, TOP - 0.4), polar(L["core"], a, TOP - 0.4))])
     gr = L["gallery_r"]
-    ring_band(b, Mm["dressed"], r_in - 0.02, gr, TOP - 0.4, TOP, n=36)
+    # (it ends within the wall: from the wall's inner side its edge came through the lime as a broken line)
+    ring_band(b, Mm["dressed"], r_in + 0.25, gr, TOP - 0.4, TOP, n=36)
+    # the sill of the lantern, over the top of the wall: between the wall and the foot of the glass the sky showed from
+    # the stair, a thin slit all round
+    ring_band(b, Mm["dressed"], GLASS_R * math.cos(math.pi / 18) - 0.05, r_in + 0.3, TOP - 0.12, TOP + 0.006, n=36,
+              inner=True)
     posts = 24                                                                   # the rail: posts, a top rail and a middle one; B rust, one post bent, a length gone
     for k in range(posts):
         a = 2 * math.pi * k / posts

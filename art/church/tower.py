@@ -143,8 +143,7 @@ PATCHES = ((6, -0.95, 29.2, 1.7, 5), (0, -0.6, 34.6, 1.8, 4), (4, 0.7, 34.8, 1.8
 
 
 def weathered(b, Mm):
-    """A ragged patch of bare stones in the plain wall of each face, over the reach of a hand, where the child's chalk
-    mark is."""
+    """A ragged patch of bare stones in the plain wall of each face, over the reach of a hand."""
     F, rng, high = faces(), random.Random(23), 0.36
     for k, middle, foot, wide, rows in PATCHES:
         reach = [0.5 * wide * (0.55 + 0.45 * math.sin(math.pi * (row + 0.7) / (rows + 0.4)) * rng.uniform(0.8, 1.0))

@@ -205,6 +205,11 @@ class IslandTest(unittest.TestCase):
         self.assertTrue(len(pots) == 2 and all(p.intact and p.kind == "geranium" for p in pots))
         self.assertTrue(all(abs(p.x - spec.STAGE["c"][0]) < stage.HALF_U and abs(p.y - spec.STAGE["c"][1]) < stage.HALF_V for p in pots))
 
+    def test_no_boulder_stands_on_the_round_of_the_tower(self):
+        """DESIGN 7.13: a boulder stood on the first steps of the lighthouse's stair."""
+        for px, py, _z, r, _seed in self.t["boulders"]:
+            self.assertGreaterEqual(math.hypot(px - spec.LIGHTHOUSE[0], py - spec.LIGHTHOUSE[1]), spec.LIGHT["pad_r"] + r)
+
     def test_trees_and_stones_stand_on_the_ground_under_all_of_their_foot(self):
         """No plant, boulder or stone of a path hangs over its low side or stands on ground steeper than land.STEEP; every plant by hand found its place."""
         H = self.t["Hc"]

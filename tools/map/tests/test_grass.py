@@ -68,6 +68,8 @@ class GrassTest(unittest.TestCase):
         self.assertFalse(shapely.contains_xy(ways, p[off, 0], p[off, 1]).any())
         self.assertFalse(shapely.contains_xy(unary_union([b["poly"] for b in self.blds]), p[:, 0], p[:, 1]).any())
         self.assertFalse(shapely.contains_xy(unary_union([Point(*f.xy).buffer(g["find"] - 0.05) for f in self.t["finds"]]), p[:, 0], p[:, 1]).any())
+        # nor in the lighthouse, no house of the plan
+        self.assertGreater(float(np.hypot(*(p - spec.LIGHTHOUSE).T).min()), spec.LIGHT["r0"])
         x, y, _nx, _ny = DOOR
 
         def before(q):

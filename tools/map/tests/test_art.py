@@ -506,6 +506,17 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(self.inside(tris, np.array([cx + 3.6, cy - half, L["floor"] + 0.1]),
                                      np.array([cx + 5.0, cy + half, L["floor"] + 2.3])), 0)
 
+    def test_gallery_slab_ends_within_the_tower_wall(self):
+        """DESIGN 7.13: the slab of the gallery began on the inner side of the wall and showed through the lime over the
+        stair; no stone at its height comes within the wall."""
+        (cx, cy), L, high = spec.LIGHTHOUSE, spec.LIGHT, spec.LIGHT_TOP - spec.LIGHT["floor"]
+        inner = lighthouse.radius(high) - L["wall"]
+        (_name, meshes, _ao), = [p for p in art.baked(ROOT / spec.ART["summit"]["baked"]) if p[0] == "lighthouse"]
+        stone = np.concatenate([m.positions for m in meshes if m.role == M.ROLES.index("stone")])
+        at = stone[(stone[:, 2] > L["floor"] + high - 0.45) & (stone[:, 2] < L["floor"] + high - 0.2)]
+        self.assertGreater(len(at), 0)
+        self.assertGreater(float(np.hypot(at[:, 0] - cx, at[:, 1] - cy).min()), inner + 0.1)
+
     def test_porch_arches_leave_the_ways(self):
         """DESIGN 6.12: the arches between the porch's piers are drawn only, so they keep over a head: no art in the
         front and the side openings up to 2.2 m, nor in the door."""

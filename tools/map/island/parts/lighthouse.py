@@ -24,6 +24,16 @@ def radius(z):
     return float(np.interp(z, [-1.0, 3.0, 9.0, 11.0, spec.LIGHT_TOP - L['floor']], [L['r0'], 3.9, 3.4, 3.3, 3.0]))
 
 
+def on_round(p, r=0.0):
+    """Whether something of radius `r` at each of the points `p` (n, 3) stands on the tower's round, its terrace from
+    the axis to the coping, at the height of the floor or over it. The tower is no house of the plan, so what is
+    scattered on the ground (boulders, the rocks of the crag, grass) does not know it and grew through its floor and its wall."""
+    p = np.asarray(p, float).reshape(-1, 3)
+    x, y = spec.LIGHTHOUSE
+    L = spec.LIGHT
+    return (np.hypot(p[:, 0] - x, p[:, 1] - y) < L['pad_r'] + r) & (p[:, 2] + r > L['floor'] - 0.02)
+
+
 def levels():
     return [-1.0, 0.0, 2.4, 3.0, 9.0, 11.0, 13.0, 16.0, spec.LIGHT_TOP - spec.LIGHT['floor']]
 

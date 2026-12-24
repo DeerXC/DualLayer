@@ -75,7 +75,8 @@ def covered(t, things):
 
 
 def kept_clear(t, blds, doors):
-    """What no tuft stands in, as one prepared shape: the ways, the houses with their plinth, the ground before each door and the finds."""
+    """What no tuft stands in, as one prepared shape: the ways, the houses with their plinth, the lighthouse, the ground
+    before each door and the finds."""
     g = L.GRASS
     earth = [LineString(w['p']).buffer(w['w'] / 2 - g['into_earth']) for w in t['ways'] if w['id'] in L.GROUND['earth']]
     hard = [LineString(w['p']).buffer(w['w'] / 2 + L.GROUND['pave_wider']) for w in t['ways'] if w['id'] not in L.GROUND['earth']]
@@ -91,7 +92,8 @@ def kept_clear(t, blds, doors):
             n, a = np.array(b['front']), np.array(b['t']) * b['w'] / 2
             m = np.array(b['c']) + n * b['d'] / 2
             before.append(Polygon([m - a, m + a, m + a + n * g['front'], m - a + n * g['front']]))
-    shape = unary_union(earth + hard + houses + before + [Point(*f.xy).buffer(g['find']) for f in t['finds']])
+    tower = Point(*spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'] + g['house'])
+    shape = unary_union(earth + hard + houses + before + [tower] + [Point(*f.xy).buffer(g['find']) for f in t['finds']])
     shapely.prepare(shape)
     return shape
 
