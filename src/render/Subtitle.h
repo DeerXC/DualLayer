@@ -81,15 +81,7 @@ inline const char* FaceWord(talk::Face face)
                                           : "neutral";
 }
 
-/// The scale of OverlayBatch at which the face in use is as tall as the 12-dot face drawn `pixels` screen pixels a
-/// dot. The 12-dot face draws Pixel(scale) = round(scale * 7 / 12) pixels a dot, so 12 / 7 of `pixels` is exact. The
-/// 5 x 7 face draws `scale` pixels a dot and is 7 dots tall, so 12 / 7 of `pixels` makes it as tall, rounded to whole
-/// pixels a dot (within one dot of the height) so that every stroke is as wide as every other.
-inline float ScaleFor(float pixels)
-{
-    const float scale = pixels * 12.0f / 7.0f;
-    return OverlayBatch::FaceNow() == Face::Dot12 ? scale : std::max(1.0f, std::round(scale));
-}
+using dl::ScaleFor; // render/Hud.h: the prompt and the subtitle share it
 
 /// The screen pixels of one dot of the face in use at `scale`.
 inline float DotSize(float scale)

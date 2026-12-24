@@ -19,41 +19,77 @@
 namespace dl
 {
 
+/// The scale of OverlayBatch at which the face in use is as tall as the 12-dot face drawn `pixels` screen pixels a
+/// dot. The 12-dot face draws Pixel(scale) = round(scale * 7 / 12) pixels a dot, so 12 / 7 of `pixels` is exact. The
+/// 5 x 7 face draws `scale` pixels a dot and is 7 dots tall, so 12 / 7 of `pixels` makes it as tall, rounded to whole
+/// pixels a dot (within one dot of the height) so that every stroke is as wide as every other.
+inline float ScaleFor(float pixels)
+{
+    const float scale = pixels * 12.0f / 7.0f;
+    return OverlayBatch::FaceNow() == Face::Dot12 ? scale : std::max(1.0f, std::round(scale));
+}
+
+/// Where the row of the prompt stands and how big it is.
+struct PromptRow
+{
+    float unit = 1.0f; ///< the scale of its words
+    float pad = 1.0f;  ///< round the words, inside the frame
+    float top = 0.0f;  ///< of the frame
+    float height = 0.0f;
+};
+
+inline constexpr float kPromptBottom = 0.90f; ///< the row's bottom, of the window's height: under her feet, clear of the edge. TUNE
+
+/// The row in a window `height` pixels high. `underLine`: a subtitle is on the screen, whose words end 7 % over the bottom
+/// (render/Subtitle.h): the row goes into the margin below them. A dot of the letters is a whole number of pixels, 2 at 900 rows.
+inline PromptRow PlacePrompt(int height, bool underLine)
+{
+    const float h = static_cast<float>(height);
+    const float dot = std::max(1.0f, std::round(h / 450.0f));
+    PromptRow row;
+    row.unit = ScaleFor(dot);
+    row.pad = underLine ? 2.0f * dot : 4.0f * dot;
+    row.height = OverlayBatch::TextHeight(row.unit) + 2.0f * row.pad;
+    row.top = std::round(underLine ? h * 0.965f - 0.5f * row.height : h * kPromptBottom - row.height);
+    return row;
+}
+
 /// Adds the prompt `shown` (kind Count: none), with the label of its thing over it. BuildHud adds it under everything; over
 /// the photos of a hand, which rise from the same place, it is added after them.
-inline void AddPrompt(OverlayBatch& hud, int width, int height, const prompt::Shown& shown)
+inline void AddPrompt(OverlayBatch& hud, int width, int height, const prompt::Shown& shown, bool underLine)
 {
     namespace pr = prompt;
     const float w = static_cast<float>(width);
-    const float h = static_cast<float>(height);
-    const float unit = std::max(2.0f, std::floor(h / 320.0f)); // one font pixel, in screen pixels
     // the prompt, one row at the bottom: [KEY] VERB
     if (shown.kind != pr::Kind::Count)
     {
-        const float y = h - 6.0f * unit - OverlayBatch::TextHeight(unit);
+        const PromptRow row = PlacePrompt(height, underLine);
+        const float unit = row.unit;
+        const float pad = row.pad;
+        const float y = row.top + pad;
+        const float gap = std::round(2.0f * pad);
         const pr::Text text = pr::TextOf(shown.kind);
         const float a = shown.alpha;
-        const float pad = 2.0f * unit;
         const char* key = text::Say(text.key); // a letter has no row and stays as it is; a button of the mouse has a name
         const float keyWidth = OverlayBatch::TextWidth(key, unit) + 2.0f * pad;
         const char* verb = text::Say(text.verb);
         const float verbWidth = OverlayBatch::TextWidth(verb, unit);
-        const float rowHeight = OverlayBatch::TextHeight(unit) + 2.0f * pad;
-        const float total = keyWidth + 3.0f * unit + verbWidth;
+        const float rowHeight = row.height;
+        const float total = keyWidth + gap + verbWidth;
         const float x = std::floor(0.5f * (w - total));
-        hud.AddRect(x - 2.0f * unit, y - pad, total + 4.0f * unit, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
+        hud.AddRect(x - pad, y - pad, total + 3.0f * pad, rowHeight, {0.0f, 0.0f, 0.0f, 0.55f * a});
         hud.AddFrame(x, y - pad, keyWidth, rowHeight, std::max(1.0f, std::floor(unit * 0.5f)), {1.0f, 0.86f, 0.45f, a});
         hud.AddText(x + pad, y, unit, key, {1.0f, 0.86f, 0.45f, a});
-        hud.AddText(x + keyWidth + 3.0f * unit, y, unit, verb, {1.0f, 1.0f, 1.0f, a});
+        hud.AddText(x + keyWidth + gap, y, unit, verb, {1.0f, 1.0f, 1.0f, a});
         if (shown.label != nullptr && shown.label[0] != 0)
         {
             // what it is, on a row of its own over the key: a noun alone needs no grammar of the language ("crate" over
             // [E] PUSH; in Japanese the particle would change with the verb)
             const char* label = text::Say(shown.label);
             const float labelWidth = OverlayBatch::TextWidth(label, unit);
-            const float ly = y - pad - 2.0f * unit - rowHeight;
+            const float ly = y - 2.0f * pad - rowHeight;
             const float lx = std::floor(0.5f * (w - labelWidth));
-            hud.AddRect(lx - 2.0f * unit, ly, labelWidth + 4.0f * unit, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
+            hud.AddRect(lx - pad, ly, labelWidth + 2.0f * pad, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
             hud.AddText(lx, ly + pad, unit, label, {1.0f, 0.86f, 0.45f, a});
         }
     }
@@ -62,8 +98,9 @@ inline void AddPrompt(OverlayBatch& hud, int width, int height, const prompt::Sh
 /// Fills `hud` with the overlay of one frame. prompt: the row at the bottom ([KEY] VERB; kind Count: none), and the
 /// label of its thing on a row over it. status: the
 /// line at the top left (empty: none). underwater: 0 .. 1, how deep the tint is. reticle: the dot.
+/// underLine: a subtitle is on the screen (PlacePrompt).
 inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Shown& shown, const char* status,
-                     float underwater, bool reticle)
+                     float underwater, bool reticle, bool underLine)
 {
     hud.Clear();
     const float w = static_cast<float>(width);
@@ -88,7 +125,7 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
                     OverlayBatch::TextHeight(statusUnit) + 3.0f * statusUnit, {0.0f, 0.0f, 0.0f, 0.35f});
         hud.AddText(2.0f * statusUnit, 1.5f * statusUnit, statusUnit, status, {0.92f, 0.92f, 0.92f, 0.85f});
     }
-    AddPrompt(hud, width, height, shown);
+    AddPrompt(hud, width, height, shown, underLine);
 }
 
 /// The ring that fills while Tab is held (docs/DESIGN.md 10.6), over the row of the prompt: `part` 0 .. 1 of the way round,
@@ -104,10 +141,11 @@ inline void AddHoldRing(OverlayBatch& hud, int width, int height, float part)
     const float h = static_cast<float>(height);
     const float radius = 0.024f * h;
     const float thickness = std::max(2.0f, 0.006f * h);
+    const float middle = PlacePrompt(height, false).top - 2.0f * radius;
     const auto at = [&](int k)
     {
         const float turn = 6.2831853f * static_cast<float>(k) / static_cast<float>(kSides);
-        return std::pair<float, float>{0.5f * w + radius * std::sin(turn), 0.912f * h - radius * std::cos(turn)};
+        return std::pair<float, float>{0.5f * w + radius * std::sin(turn), middle - radius * std::cos(turn)};
     };
     for (int k = 0; k < kSides; ++k)
     {
@@ -256,7 +294,7 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
         {
             widest = std::max(widest, OverlayBatch::TextWidth(r.c_str(), noteUnit));
         }
-        const float y0 = h - 6.0f * unit - OverlayBatch::TextHeight(unit) - 6.0f * unit - rowH * static_cast<float>(rows.size());
+        const float y0 = PlacePrompt(height, false).top - 6.0f * noteUnit - rowH * static_cast<float>(rows.size());
         const float x0 = std::floor(0.5f * (w - widest));
         hud.AddRect(x0 - 2.0f * noteUnit, y0 - noteUnit, widest + 4.0f * noteUnit, rowH * static_cast<float>(rows.size()) + noteUnit, {0.0f, 0.0f, 0.0f, 0.5f * lineAlpha});
         for (std::size_t k = 0; k < rows.size(); ++k)

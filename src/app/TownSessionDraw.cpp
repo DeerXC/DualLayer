@@ -205,7 +205,7 @@ void TownSession::Render(const Frame& frame)
             const photo::Viewfinder& finder = m_scene.Camera();
             const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen() && !m_beat.Locked();
             const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
-            const bool offerMap = !m_opening && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
+            const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
             if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
@@ -252,8 +252,13 @@ void TownSession::Render(const Frame& frame)
                                                               : prompt::Shown{prompt::Kind::Photos, 1.0f};
             }
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
+            const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_stopLeft > 0.0f;
+            if (lineShown && !m_talk.Running() && m_beat.Prompt().empty())
+            {
+                prompt = {}; // the words first: a thing's label would stand on the subtitle
+            }
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
-                     !frame.orbit && !m_book.IsOpen());
+                     !frame.orbit && !m_book.IsOpen(), lineShown);
             AddHoldRing(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Returning());
             if (m_fan.OnScreen())
             {
@@ -262,7 +267,7 @@ void TownSession::Render(const Frame& frame)
                            static_cast<float>(m_gpu.device->Height()));
                 if (m_fan.Raised() && !m_photoShown)
                 {
-                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {prompt::Kind::ShowPhoto, 1.0f});
+                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {prompt::Kind::ShowPhoto, 1.0f}, true);
                 }
             }
             if (m_talk.Shown() == nullptr && !m_book.IsOpen())

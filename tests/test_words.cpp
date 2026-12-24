@@ -7,12 +7,15 @@
 //   2. Japanese wrapping (the 12-dot face): a line of kana is cut between any two characters to the cells of the
 //      width (a kana is two), a full stop never starts a line and an opening bracket never ends one, and nothing is
 //      lost; English in the same face still breaks at spaces
+//   3. the row of the key prompt: inside the window, above the bottom edge while no subtitle is shown and in the margin
+//      below the subtitle's last row while one is, in both faces
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "render/Font5x7.h"
 #include "render/Hud.h"
 #include "render/OverlayBatch.h"
+#include "render/Subtitle.h"
 
 #include <cstdio>
 #include <memory>
@@ -81,6 +84,22 @@ void TestWords()
     }
 }
 
+void TestPromptRow()
+{
+    for (const dl::Face face : {dl::Face::Small, dl::Face::Dot12})
+    {
+        OverlayBatch::SetFace(face);
+        for (const int height : {540, 600, 720, 900, 1080, 1440, 2160})
+        {
+            const float h = static_cast<float>(height);
+            const dl::PromptRow free = dl::PlacePrompt(height, false);
+            CHECK(free.top > 0.8f * h && free.top + free.height <= 0.91f * h);
+            const dl::PromptRow under = dl::PlacePrompt(height, true);
+            CHECK(under.top >= h * (1.0f - dl::subtitle::kMarginBelow) && under.top + under.height <= h);
+        }
+    }
+}
+
 } // namespace
 
 void TestJapaneseWrap()
@@ -115,6 +134,7 @@ int main()
 {
     TestWords();
     TestJapaneseWrap();
+    TestPromptRow();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
