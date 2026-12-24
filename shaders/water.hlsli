@@ -81,12 +81,12 @@ float4 MarchReflection(float3 p, float3 r)
     return hit.z > 0.0 ? float4(sceneColour.SampleLevel(sceneSampler, hit.xy, 0.0).rgb, hit.z) : float4(0.0, 0.0, 0.0, 0.0);
 }
 
-#define SEA_DAY_FOAM 0.6  // the foam of the crests by day: a pale part of white (the clear night has the glow instead)
-#define SEA_FOAM_NEAR 3.0 // UNITS: metres from the coast: the crests by day are foam up to here ...
-#define SEA_FOAM_FAR 8.0  // ... and none from here out: the open sea by day has no white crests (6.6)
+#define SEA_COAST_FOAM 0.6 // the foam of the storm's crests near the coast: a pale part of white (none by day, 6.6; the clear night has the glow)
+#define SEA_FOAM_NEAR 3.0 // UNITS: metres from the coast: those crests are foam up to here ...
+#define SEA_FOAM_FAR 8.0  // ... and none from here out, where SeaOpenCrests takes over
 #define SEA_OPEN_LEE 8.0  // UNITS: metres from the coast: the crests of the storm's open sea begin here ...
 #define SEA_OPEN_OUT 16.0 // ... and are whole from here
-#define SEA_FOAM_CUT 0.7  // the crests' foam by day is drawn where SeaCrests is over this
+#define SEA_FOAM_CUT 0.7  // the crests' foam near the coast is drawn where SeaCrests is over this
 #define SEA_TOWN_RIPPLES 0.3 // the part of the ripples' tilt the town's image in the sea takes (MarchReflection)
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and the lit lamps,
@@ -298,13 +298,17 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
     float shore = 0.0;
     if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) <= 0.0)
     {
-        // the foam of the shore (ShoreFoam); on a calm sea a thinner band. By day the crests foam only near the coast, pale, in one
-        // step (the glowing night has the glow instead)
+        // the foam of the shore (ShoreFoam); on a calm sea a thinner band
         const float wobble = CloudNoise(p.x * 1.3 + time * 0.15, p.z * 1.3);
         shore = ShoreFoam(depth, wobble, time, fwidth(depth)) * (0.4 + 0.6 * saturate(seaParams.x));
-        const float crest = SeaCrests(rest.x, rest.y, coast.w, time, seaParams.y, seaParams.z, seaParams.w, viewPixel * length(p - eye));
-        const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, coast.w));
-        shore = max(shore, SEA_DAY_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
+        // the crests near the coast foam where the set has broken water (sea_crests: the storm). WHY not by day: on the calm harbour the hard
+        // cut drew white patches that came and went within half a second, and the day's foam is the line of the shore alone (6.6)
+        if (seaDeep.w > 0.0)
+        {
+            const float crest = SeaCrests(rest.x, rest.y, coast.w, time, seaParams.y, seaParams.z, seaParams.w, viewPixel * length(p - eye));
+            const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, coast.w));
+            shore = max(shore, SEA_COAST_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
+        }
     }
     return float4(SeaShade(p, rest, v, l, viewPixel, pixel, coast, depth, sceneColour.Load(int3(pixel, 0)).rgb, shore, true), saturate(input.knobs.w));
 }

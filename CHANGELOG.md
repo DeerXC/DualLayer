@@ -446,6 +446,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A mint wall under a lamp stays mint: the light of a lamp is paler on a green surface (2026-12-24, ARCHITECTURE, Lamps).
 - The ripples of the sea come in groups with short crests: no comb of straight lines on the noon sea (2026-12-24, ARCHITECTURE, Waves of the sea).
 - A lamp out of reach costs a pixel one comparison: the storm night is 0.6 to 1.1 ms cheaper (2026-12-24, ARCHITECTURE, Lamps).
+- No white patches flash up on the harbour by day: the crests near the coast foam in the storm alone (2026-12-24, DESIGN 6.6, ARCHITECTURE, Waves of the sea).
 
 ## m1-models (done, 2026-11-17)
 
