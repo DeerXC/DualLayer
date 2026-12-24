@@ -3,10 +3,7 @@
 #include "scene/TownEffects.h" // kSeaHalf: the size of the sea's grid
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
-#include <cstdio>
-#include <cstring>
 #include <utility>
 #include <vector>
 
@@ -15,8 +12,6 @@ using namespace DirectX;
 
 namespace dl
 {
-
-using scene::SceneObject;
 
 bool Models::CreateMeshes(int segments)
 {

@@ -1,20 +1,10 @@
 // ModelsWater.cpp - what the water reflects (docs/DESIGN.md 6.6, shaders/reflect.hlsli).
 #include "render/ModelsInternal.h"
 
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <cstdio>
-#include <cstring>
-#include <utility>
-#include <vector>
-
 using namespace DirectX;
 
 namespace dl
 {
-
-using scene::SceneObject;
 
 // The reflections of the water (docs/DESIGN.md 6.6, shaders/reflect.hlsli). The water cannot read the picture it is
 // drawn into, nor the depth that tests it, so both are copied first. WHY copies and not a read-only depth view: the

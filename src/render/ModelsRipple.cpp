@@ -1,15 +1,10 @@
 // ModelsRipple.cpp - the switch: two off-screen pictures and the circle between them (render/LayerRipple.h).
 #include "render/ModelsInternal.h"
 
-#include "render/Projection.h"
-
-#include <algorithm>
-#include <cmath>
+#include <array>
 #include <cstddef>
-#include <cstdio>
 #include <cstring>
 #include <utility>
-#include <vector>
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -17,20 +12,14 @@ using namespace DirectX;
 namespace dl
 {
 
-using scene::SceneObject;
-
 bool Models::CreateRippleResources()
 {
-    HRESULT hr = S_OK; // (its shaders come from BuildShaders)
-    if (SUCCEEDED(hr))
-    {
-        D3D11_BUFFER_DESC cb{};
-        cb.Usage = D3D11_USAGE_DYNAMIC;
-        cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-        cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-        cb.ByteWidth = sizeof(RippleConstants);
-        hr = m_device->CreateBuffer(&cb, nullptr, &m_rippleBuffer);
-    }
+    D3D11_BUFFER_DESC cb{};
+    cb.Usage = D3D11_USAGE_DYNAMIC;
+    cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    cb.ByteWidth = sizeof(RippleConstants);
+    const HRESULT hr = m_device->CreateBuffer(&cb, nullptr, &m_rippleBuffer); // (its shaders come from BuildShaders)
     if (FAILED(hr))
     {
         DL_LOG_ERROR("Models", "creating the constant buffer of the ripple failed (0x%08X)", static_cast<unsigned>(hr));

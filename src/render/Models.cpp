@@ -737,7 +737,6 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     const StateGuard guard(context);
     const GpuScope sceneTime(m_timer, context, GpuTimer::kScene);
     m_drawCalls = 0;
-    m_shadowDraws = 0;
     m_batchTriangles = 0;
 
     // ---- the screen that Device bound: the scene goes into the float picture first, the grade brings it back

@@ -4,10 +4,9 @@
 //            OverlayBatch::kMaxVertices, the blend state (alpha), the rasterizer state (no culling), the depth state
 //            (no test, no write), the sampler, and the pictures read from files (render/TextureCache.h: sRGB, with mips).
 // Pictures:  the batch names them. A name given to SetPicture is a texture of the game (a live photo); every other name
-//            is a file, read at its first Draw or before it by LoadPicture. A file that cannot be read is a plain card,
-//            and the log says so once.
+//            is a file, read at its first Draw. A file that cannot be read is a plain card, and the log says so once.
 // Draws:     one call for each run of the batch (OverlayBatch::Runs), in order; shapes and text read a white texel.
-// Order:     drawn last in the frame, after the models (and the test triangle), into the bound back buffer.
+// Order:     drawn last in the frame, after the models and their passes, into the bound back buffer.
 // State:     Draw sets everything it needs and, at the end, puts back the default blend, depth and rasterizer states,
 //            so the next pass of the next frame starts from the defaults.
 // Colour:    the batch holds sRGB colours; they are converted to linear when they are copied (the back buffer view is
@@ -42,9 +41,6 @@ class Overlay
     /// The texture `view` (an sRGB view, better with mips) is drawn wherever a batch names `name`; a second call replaces
     /// it, nullptr takes it away. The overlay holds a reference, and the content may change from frame to frame.
     void SetPicture(const std::string& name, ID3D11ShaderResourceView* view);
-    /// Reads the file of a picture now, so that the first Draw with it does not wait for the disk (an album before it
-    /// opens). False when it cannot be read.
-    bool LoadPicture(const std::string& path);
 
     /// The file of a picture has been written anew: the next Draw with it reads it again.
     void ForgetPicture(const std::string& path)

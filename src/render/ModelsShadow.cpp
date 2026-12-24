@@ -3,13 +3,8 @@
 #include "render/Planes.h"
 #include "render/StateGuard.h"
 
-#include <algorithm>
-#include <cmath>
 #include <cstddef>
-#include <cstdio>
 #include <cstring>
-#include <utility>
-#include <vector>
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -186,23 +181,24 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
                 sizeof(picture.fit.viewProj)); // the same shaders, seen from the light
     if (WriteFrame(context, lightFrame))
     {
+        int draws = 0; // not of the picture: counted nowhere
         // the squares in the shadow box: its four sides only, as the shadow raster does not clip depth
         const Frustum shadowFrustum = FrustumOf(picture.fit.viewProj, true);
-        DrawBatch(context, picture, m_batch, m_shadowDraws, &shadowFrustum);
-        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], m_shadowDraws,
+        DrawBatch(context, picture, m_batch, draws, &shadowFrustum);
+        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws,
                   &shadowFrustum);
-        DrawPlants(context, picture, true, shadowFrustum, m_shadowDraws); // ModelsPlants.cpp
+        DrawPlants(context, picture, true, shadowFrustum, draws); // ModelsPlants.cpp
         for (const SceneObject& object : Objects())
         {
             // what casts: the objects of this moment that are solid things, not water, not glow, not a halo
             if ((object.states & picture.stateBit) != 0 && !scene::IsSea(object.checker) &&
                 !scene::IsHalo(object.checker) && object.glow <= 0.05f && !ObjectOutside(shadowFrustum, object))
             {
-                DrawObject(context, object, m_shadowDraws);
+                DrawObject(context, object, draws);
             }
         }
-        DrawMaterialModels(context, picture, true, m_shadowDraws); // ModelsMaterials.cpp
-        DrawSkinnedModels(context, picture, true, m_shadowDraws);  // ModelsSkinned.cpp
+        DrawMaterialModels(context, picture, true, draws); // ModelsMaterials.cpp
+        DrawSkinnedModels(context, picture, true, draws);  // ModelsSkinned.cpp
         picture.shadowOn = true;
     }
     ID3D11RenderTargetView* renderView = savedView.Get();

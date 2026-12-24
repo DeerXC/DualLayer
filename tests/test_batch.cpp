@@ -1,11 +1,10 @@
-// test_batch.cpp - tests of the vertex of the static batch and the joining of meshes (no window, no GPU):
-// src/render/StaticBatch.h, and of the squares of the batch and what a view sees of them: src/render/Culling.h. The
-// baking of the town itself is tested in tests/test_town.cpp.
+// test_batch.cpp - tests of the vertex of the static batch (no window, no GPU): src/render/StaticBatch.h, and of the
+// squares of the batch and what a view sees of them: src/render/Culling.h. The baking of the town itself is tested in
+// tests/test_town.cpp.
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_batch.cpp -o test_batch
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only batch
-// What is checked: the vertex is 64 bytes (what the input layout of the renderer assumes); sRGB to linear at the ends
-// and in the middle and on both sides of the knee of the curve; joining two meshes moves the indices of the second past
-// the vertices of the first and adds the counts; joining nothing changes nothing. Squares: every triangle is in exactly
+// What is checked: the vertex is 80 bytes (what the input layout of the renderer assumes); sRGB to linear at the ends
+// and in the middle and on both sides of the knee of the curve. Squares: every triangle is in exactly
 // one square, the squares follow each other in the index buffer, each box holds its triangles, a size of 0 gives one
 // square, the sort keeps the triangles of a square in order. The planes of a perspective and of an orthographic matrix
 // keep what is in front and drop what is behind, beyond the far plane or to a side; the shadow's four sides keep what
@@ -40,39 +39,6 @@ void TestSrgb()
     CHECK(SrgbToLinear(0.2f) < SrgbToLinear(0.3f));                                     // and it only grows
 }
 
-dl::BatchMesh Quad(float x)
-{
-    dl::BatchMesh m;
-    for (int i = 0; i < 4; ++i)
-    {
-        dl::BatchVertex v{};
-        v.position[0] = x + static_cast<float>(i);
-        m.vertices.push_back(v);
-    }
-    for (const std::uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u})
-    {
-        m.indices.push_back(i);
-    }
-    m.objects = 1;
-    return m;
-}
-
-void TestAppend()
-{
-    dl::BatchMesh joined = Quad(0.0f);
-    dl::AppendMesh(joined, Quad(10.0f));
-    CHECK(joined.vertices.size() == 8 && joined.indices.size() == 12 && joined.objects == 2);
-    CHECK(joined.indices[5] == 3 && joined.indices[6] == 4 &&
-          joined.indices[11] == 7); // the second one moved past the first
-    CHECK(joined.vertices[4].position[0] == 10.0f);
-    dl::AppendMesh(joined, dl::BatchMesh{});
-    CHECK(joined.vertices.size() == 8 && joined.indices.size() == 12 && joined.objects == 2);
-    dl::BatchMesh empty;
-    dl::AppendMesh(empty, Quad(0.0f)); // into nothing: a copy
-    CHECK(empty.vertices.size() == 4 && empty.indices[0] == 0 && empty.indices[5] == 3);
-    CHECK(sizeof(dl::BatchVertex) == 80);
-}
-
 // a triangle with its centre at (x, z), 1 m across, on the ground
 void AddTriangle(dl::BatchMesh& m, float x, float z)
 {
@@ -94,6 +60,7 @@ void AddTriangle(dl::BatchMesh& m, float x, float z)
 
 void TestCells()
 {
+    CHECK(sizeof(dl::BatchVertex) == 80);
     dl::BatchMesh m;
     AddTriangle(m, 20.0f, 3.0f);  // square (1, 0)
     AddTriangle(m, 3.0f, 3.0f);   // square (0, 0)
@@ -128,8 +95,6 @@ void TestCells()
     dl::SortIntoCells(one, 0.0f);
     CHECK(one.cells.size() == 1 && one.cells[0].indexCount == 12 && one.cells[0].lo[0] < -3.0f &&
           one.cells[0].hi[0] > 20.0f);
-    dl::AppendMesh(one, Quad(0.0f));
-    CHECK(one.cells.empty()); // joined: to be sorted again
 
     // what only some prop states draw: squares of its own after the others, with its mask, also where a square of the rest is
     dl::BatchMesh night;
@@ -277,7 +242,6 @@ void TestRuns()
 int main()
 {
     TestSrgb();
-    TestAppend();
     TestCells();
     TestFrustum();
     TestObjectOutside();

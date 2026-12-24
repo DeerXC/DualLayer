@@ -1,4 +1,4 @@
-// StaticBatch.h - the vertex of the static batch and the joining of meshes. The town (scene/Town.h) bakes every polygon
+// StaticBatch.h - the vertex of the static batch and the squares its triangles are sorted into. The town (scene/Town.h) bakes every polygon
 // into one list of vertices, so that the whole fixed town is drawn with one buffer for both moments instead of one
 // call per polygon (render/ModelsMeshes.cpp puts the list on the GPU).
 // Vertex:    the world position and the world normal (already transformed), the linear colour of A with the "city" flag
@@ -71,19 +71,6 @@ inline float SrgbToLinear(float c)
 }
 
 } // namespace batch_detail
-
-/// Adds `more` at the end of `into` (its indices moved past the vertices already there); neither has parts.
-inline void AppendMesh(BatchMesh& into, const BatchMesh& more)
-{
-    const std::uint32_t first = static_cast<std::uint32_t>(into.vertices.size());
-    into.vertices.insert(into.vertices.end(), more.vertices.begin(), more.vertices.end());
-    for (std::uint32_t i : more.indices)
-    {
-        into.indices.push_back(first + i);
-    }
-    into.objects += more.objects;
-    into.cells.clear(); // the squares no longer cover the indices: sort again
-}
 
 /// Sorts the triangles of `mesh` into squares of the ground (x, z) of `size` metres, row by row (z, then x), and fills
 /// `mesh.cells`. The vertices are not moved, only the order of the triangles; a stable sort keeps the order of the

@@ -6,9 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <cstdio>
 #include <cstring>
-#include <utility>
 #include <vector>
 
 using namespace DirectX;

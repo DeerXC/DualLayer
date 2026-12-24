@@ -115,9 +115,5 @@ struct MapCache
     MapCacheKey key;
     bool valid = false;
     int rebuilds = 0; ///< how many times the layer was made (for the tests)
-    void Invalidate()
-    {
-        valid = false;
-    }
 };
 } // namespace dl

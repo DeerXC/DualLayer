@@ -49,21 +49,6 @@ bool MakePixelShader(ID3D11Device* device, const char* path, const char* entry, 
     return true;
 }
 
-bool MakeComputeShader(ID3D11Device* device, const char* path, const char* entry, ComPtr<ID3D11ComputeShader>& out)
-{
-    ComPtr<ID3DBlob> blob;
-    if (!CompileShader(path, entry, "cs_5_0", blob, "Models"))
-    {
-        return false;
-    }
-    if (FAILED(device->CreateComputeShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &out)))
-    {
-        DL_LOG_ERROR("Models", "creating the compute shader %s of %s failed", entry, path);
-        return false;
-    }
-    return true;
-}
-
 } // namespace
 
 bool Models::BuildShaders(ShaderSet& out) const

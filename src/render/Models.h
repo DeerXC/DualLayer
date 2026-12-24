@@ -572,7 +572,6 @@ class Models
     std::vector<PointLight> m_fixedLamps;  // the lamps of the town
     std::vector<PointLight> m_movingLamps; // the torch (every frame)
     int m_debugView = 0;
-    int m_shadowDraws = 0;
     int m_shadowSize = 0;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_lampBuffer;
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_additiveBlend; ///< the bloom's levels, added

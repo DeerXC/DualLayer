@@ -20,8 +20,6 @@ namespace dl
 
 inline constexpr int kGroundKinds = 8;    ///< grass, rock, wall, sand, earth, paving, stair, quay (tools/map/island/land.py GROUND)
 inline constexpr int kGroundColours = 10; ///< the kinds, then the grass high on the island and the scrub
-inline constexpr int kGroundGrassHigh = 8;
-inline constexpr int kGroundScrub = 9;
 
 struct GroundMap
 {

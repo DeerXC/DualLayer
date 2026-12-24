@@ -40,12 +40,6 @@ class TextureCache
     /// branch. Made the first time it is asked for.
     ID3D11ShaderResourceView* White();
 
-    /// How many files were asked for (the ones that failed too).
-    int Count() const
-    {
-        return static_cast<int>(m_entries.size());
-    }
-
   private:
     struct Entry
     {

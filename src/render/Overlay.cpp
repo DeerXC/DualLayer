@@ -10,7 +10,6 @@
 
 #include <d3dcompiler.h>
 
-#include <cfloat>
 #include <cmath>
 #include <cstddef>
 
@@ -197,11 +196,6 @@ void Overlay::SetPicture(const std::string& name, ID3D11ShaderResourceView* view
     {
         m_pictures.push_back({name, view});
     }
-}
-
-bool Overlay::LoadPicture(const std::string& path)
-{
-    return m_files.Get(path) != nullptr;
 }
 
 ID3D11ShaderResourceView* Overlay::PictureOf(const std::string& name)

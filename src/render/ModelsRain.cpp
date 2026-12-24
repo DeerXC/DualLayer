@@ -1,23 +1,12 @@
 // ModelsRain.cpp - the rain of the storm night (docs/DESIGN.md 6.11).
 #include "render/ModelsInternal.h"
 
-#include "render/Projection.h"
-
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <cstdio>
 #include <cstring>
-#include <utility>
-#include <vector>
 
-using Microsoft::WRL::ComPtr;
 using namespace DirectX;
 
 namespace dl
 {
-
-using scene::SceneObject;
 
 // The rain of the storm night (6.11): the drops (a vertex and a pixel shader of shaders/rain_drops.hlsl, no vertex buffer: the quads
 // are made from SV_VertexID and SV_InstanceID), their constants and the blend that lays them over the picture: result =

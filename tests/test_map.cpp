@@ -721,10 +721,6 @@ void TestCache()
     cached.Clear();
     dl::BuildMap(cached, s, small, &cache);
     CHECK(cache.rebuilds == 3);
-    cache.Invalidate();
-    cached.Clear();
-    dl::BuildMap(cached, s, small, &cache);
-    CHECK(cache.rebuilds == 4);
 }
 
 /// Every place of data/help.tsv is a place of the town file by its name: the map finds the circle's place by it.
