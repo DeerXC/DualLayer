@@ -1,6 +1,6 @@
 # Architecture
 
-The code as built: one program that loads the island as data and walks a body through it in two moments.
+The code as built: one program that loads the island as data and walks a body through its moments.
 The design is in [Design](DESIGN.md); the rules of the code (units, coordinates, colour, depth) are in [Conventions](CONVENTIONS.md).
 
 ## Repository layout
@@ -136,7 +136,7 @@ The picture draws them nearest first, so the depth test skips most hidden pixels
 
 ### The switch
 
-The game opens in A and stays there; the switch runs only in the developer views of [Build](BUILD.md): `--layer B` (a ripple from the evening at the start), F8, and the ripple between any two sceneries held part open (`FROM>TO`) in `--shots` and `--perf`.
+In the game a photo entered and the return to the night go through the switch as a ripple; the title, the opening and the ending change by a cut. The developer views of [Build](BUILD.md) use it too: `--layer B` (a ripple from the evening at the start), F8, and the ripple between any two sceneries held part open (`FROM>TO`) in `--shots` and `--perf`.
 What a picture shows is a `Scenery` (`scene/Scenery.h`): a prop state and a set of light, two numbers because the props and the light change apart (the calm of the ending is the storm's props under the clear night).
 `Models::GoTo` goes from the scenery on the screen (`OnScreen`) to any other (`Target`), by a ripple or by a cut with 0 seconds; a second change is refused while a ripple runs (`LayerRipple` times it).
 The body meets the solids of the scenery it goes to (`Target().state`) from the first frame of the change; a place to return to is one where it stands in all four states.

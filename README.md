@@ -9,18 +9,20 @@ The night shows what went wrong; a photo leads back to the moment where one smal
 Every act can be done from the start; only knowing why is missing.
 It is written in C++20 and Direct3D 11 without a game engine.
 
-Status: the design was rebuilt on 2026-12-16 ([DESIGN](docs/DESIGN.md)).
-The engine, light, collision, the walking body, a skinned character, the map tool and the whole island are built and tested on the earlier design of two worlds, which is now being removed; the plan is in DESIGN 12, the open points in 14.
+Status: the game can be played from the title to the ending: the opening, the four threads, the finale, the ending and the walk in the calm after it ([DESIGN](docs/DESIGN.md) 5 and 8).
+Still missing: the sounds (the sound system runs, the recordings are not gathered yet), the other people (placeholder figures stand in for all but Nagi) and the final text of some lines.
+The plan is in DESIGN 12, the open points in 14.
 
 Demo video: not yet published.
 
 ## Highlights
 
-- Own engine code: rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath, with no game engine; the one third-party file is a bitmap font ([Architecture](docs/ARCHITECTURE.md)).
+- Own engine code: rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath, with no game engine; the third-party files are a bitmap font and the SMAA shader with its tables ([Architecture](docs/ARCHITECTURE.md)).
 - One picture in floats: the scene is kept in a 16-bit float picture and graded in one last pass, with bloom, lamp halos, glints and reflections on the water marched in screen space.
-- A switch between any two of the island's moments (noon, evening, the storm night, the clear night): a ripple composites two full renders, each with its own props and light; the game opens in A, and the switch runs in developer views; the photos of the new design enter their moments through it (DESIGN 3.1).
+- Photos as doors: raised at the spot where a photo was taken, the camera lays it over the view, and the shutter leads into its moment. A ripple composites two full renders, each with its own props and light (DESIGN 3.1).
+- One table of rules: what is changed at noon shows in the evening and in the night after it, worked out from the facts of one saved day (DESIGN 3.3, 3.14).
 - A map tool with one entry: `python tools/dlmap.py` holds the island as data (ground, ways, houses, finds), checks the plan (the net as a graph, grades, joins, sight lines, an audit of physical sense), writes the game's town file and starts the game on it. The file is read back by the same rules as the game's parser.
-- Tests without a GPU: 53 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked.
+- Tests without a GPU: 63 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked. The whole game is also played by scripts, from the title to the title again (`python tools/playthrough.py`).
 
 ## Build and run
 
@@ -41,7 +43,8 @@ Requirements, build steps, keys, configuration and tests are in [docs/BUILD.md](
 
 | Topic | Files |
 |---|---|
-| The causal rule | src/scene/Things.h |
+| The causal rule | src/scene/Day.h, src/scene/Ties.h, src/scene/Things.h |
+| Photos and the viewfinder | src/scene/PhotoSpots.h, src/scene/Viewfinder.h, src/render/ViewfinderPass.h |
 | Collision and the walking body | src/scene/TriMesh.h, src/scene/Moments.h, src/scene/Player.h, src/scene/PlayerLedges.h |
 | The skinned character | src/render/SkinModel.h, src/render/ClipStates.h, src/render/FootIk.h, tools/skin/cook.py |
 | Light and shadows | shaders/lighting.hlsli, shaders/scenelight.hlsli, src/render/ShadowMath.h, src/render/Lights.h |
