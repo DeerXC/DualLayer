@@ -534,6 +534,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The first ten minutes seen as a stranger: a line stays as long as it takes to read, the notebook's note shows its whole line, the view goes to the box in the house and on the gallery (2026-12-25, DESIGN 4, `src/core/Text.h` ReadSeconds).
 - `tools/film.py` makes a film of the game from a table of clips; a played run can move a camera of its own and leave the words out (2026-12-25, BUILD, `tools/film/cut.txt`, `src/app/Script.h`).
 - A package carries the model of every person that is cooked, with its pictures, and may have a folder of its own (2026-12-25, `tools/package.ps1`).
+- A review of the whole code mended faults in the reading of damaged files, the pushed things, the photo shown in a talk, the last photo, the cover from the rain, the grass and the sea, the sound without a device, and the checks (2026-12-25, `docs/ARCHITECTURE.md`, `git log --grep "^fix"`).
+- The remnants of the design of two worlds are out of the code and its words, and the long functions of the renderer, the shaders, the body, the town file and the tests of the picture are in named parts (2026-12-25, `docs/ARCHITECTURE.md` Modules, `git log --grep "^refactor"`).
 
 ## m1-models (done, 2026-11-17)
 
