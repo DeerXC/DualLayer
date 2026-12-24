@@ -1,0 +1,20 @@
+# Played by tools/package.ps1 in the packed game: the title, a new game up to the pier, the pause, the title, the finale's chapter
+# and the step through its photo.
+60 report title
+120 tap E
+800 report quay
+810 tap ESCAPE
+830 tap S
+845 tap S
+860 tap E
+920 tap S
+940 tap E
+960 tap S
+975 tap S
+990 tap S
+1005 tap E
+1150 down MOUSERIGHT
+1230 tap MOUSELEFT
+1240 up MOUSERIGHT
+1400 report evening
+1420 close

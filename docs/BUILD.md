@@ -76,6 +76,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool |
 | `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
 | `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a scripted play of the game in a hidden window (about 30 s; the computer stays free), the map checks with the Python tests of the map (90 s) and a repository check. `-Quick` runs only what a change can reach |
+| `.\tools\package.ps1` | the game as a folder that starts on another computer without the repository (`build/package/DualLayer`, about 80 MB), played once from another folder; `-Zip` for the archive, `-SkipBuild` for the Release exe as it is |
 
 `route` is the slowest test ([Architecture](ARCHITECTURE.md), Tests).
 

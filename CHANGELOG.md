@@ -462,6 +462,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The key prompts are twice as large and stand clear of the window's edge and of the subtitle (2026-12-24, DESIGN 10.6).
 - The opening tells its goals: a line with the box in hand and one as the lighthouse goes dark, and the view of the way round after the stair falls (2026-12-24, DESIGN 5.1).
 - The finale is a chapter of the title's menu (2026-12-24, DESIGN 4).
+- `tools/package.ps1` makes a folder that runs on another computer, with its shaders compiled (2026-12-24, BUILD).
 
 ## m1-models (done, 2026-11-17)
 

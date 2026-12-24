@@ -94,6 +94,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -709,9 +710,28 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     return code;
 }
 
+/// The game reads its files from the folder it is started in: the repository, or the folder of tools/package.ps1. Started from
+/// elsewhere (a shortcut, a command line), it goes to its own folder when the files are there.
+void FindFiles()
+{
+    std::error_code failed;
+    wchar_t exe[1024] = {}; // UNITS: characters; a longer path is cut, and then no file is found there
+    const DWORD length = GetModuleFileNameW(nullptr, exe, static_cast<DWORD>(std::size(exe)));
+    if (std::filesystem::exists(dl::kConfigPath, failed) || length == 0 || length >= std::size(exe))
+    {
+        return;
+    }
+    const std::filesystem::path folder = std::filesystem::path(exe).parent_path();
+    if (std::filesystem::exists(folder / dl::kConfigPath, failed))
+    {
+        std::filesystem::current_path(folder, failed);
+    }
+}
+
 } // namespace
 
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int)
 {
+    FindFiles();
     return RunApp(instance, __argc, __argv);
 }
