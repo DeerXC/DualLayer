@@ -537,6 +537,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The darkroom of the finale: a closed room behind the studio with the family's photo, trays, drying prints and one red lamp, for three fixed cameras; the lamp takes no place in the evening (2026-12-24, DESIGN 5.2, `spec.DARKROOM`, `art/harbour/studio.py`).
 - The photo studio: the cameras on Sora and on the family's photo stand closer, the photo has a pale frame, the casings lap into their holes and the mud of the storm has one broken edge (2026-12-25, DESIGN 5.2, `spec.DARKROOM`, `art/harbour/studio.py`, `island/parts/studio.py`)
 - The moments a foot comes down, read from the pose shown, for the footsteps to sound by (2026-12-25, ARCHITECTURE The motion graph, `src/render/Footfalls.h`).
+- In the embrace Sora's face stays in sight: she comes up on her toes, Nagi leans in and her near arm passes under the chin (2026-12-25, DESIGN 5.2, `data/motion/embrace_nagi.toml`, `embrace_sora.toml`).
 - The finale's embrace keyed for its two figures, not yet in the game (2026-12-25, DESIGN 5.2, `data/motion/embrace_nagi.toml`, `embrace_sora.toml`).
 - The townspeople's idles: Teru, Suzu, Kochi and Gou stand, sit and talk each by keys of their own; a hand can be keyed as a place (2026-12-25, DESIGN 3.11, `data/motion/<person>.toml`).
 - Slopes and stairs no longer stop the walk at a seam of the ground, and the way down a slope is even (2026-12-25, ARCHITECTURE Step up, `src/scene/Moments.h`).
