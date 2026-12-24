@@ -220,8 +220,9 @@ DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0
                   doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0)), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0))))
 # The lamps that do not burn on a night (DESIGN 6.11, 10.2; the prop states of the town file). In the storm none does but those of the rooms of `storm_lit` (names of
 # ROOM_LAMPS): the church. On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
-# foot is seen beside darker stone; an empty tuple lights them all.
-LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 4.0, 26.0))
+# foot is seen beside darker stone; an empty tuple lights them all. In the evening the string at the x of `strings_dark` gives no light of its own: a street
+# lamp stands 2.3 m from it, and the shader's 32nd place (src/render/Lights.h kMaxLamps) goes to the lanterns of the stage (parts/stage.py lights).
+LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 4.0, 26.0), strings_dark=(14.0,))
 # The candles of the church (parts/church.py; docs/DESIGN.md 6.11, 10.6): they stand there in every state and burn in the storm night alone, when people shelter there; the evening's
 # lamps are as many as the shader takes, and these are none of them. `rows`: (x, y, height over the floor) of each candle on a ledge: the altar's cloth, the sill of the
 # painted niche, the sill of the niche by the door, where the person of the shelter stands. `stands`: the candlesticks on the floor before the altar, the same way. `brackets`: the x of the candles on the long walls, between the
@@ -342,6 +343,18 @@ WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84
 # Suzu's bag in the storm night (parts/sea_watch.py, DESIGN 8.9): the piece of the upper hall's furniture (HALL_UPPER) that it stands `on`, its middle this far from the `end` nearest the door; its `size` along the form,
 # across it and up, the colour of its `canvas`; the folded `clothes` this far along from it
 SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.27), canvas=(0.62, 0.70, 0.66), clothes=0.62)
+# the stage of the festival (parts/stage.py, DESIGN 8.9), its back to the houses, open to the sea: the middle `c` of its deck (x, y), its `size` along the quay and across it, the height `deck` over the quay (low enough to
+# jump onto from the front, too high to walk up without its steps); the `planks` across it and their thickness `plank`; the posts: their side, how far they stand `inset` from the edge, `high` over the quay; the two steps at
+# the west end (a tread, how wide, where along v); the moon on the painted cloth (u, height, radius); the number of paper `lanterns`; the `microphone` (u, v); `mark`: where the singer's feet stand (u, v); the `light` of its lanterns (u, v, w, range, strength)
+STAGE = dict(c=(10.0, -22.6), size=(4.0, 2.8), deck=0.6, planks=13, plank=0.05, post=0.11, inset=0.12, high=3.35, steps=(0.32, 0.95, 0.75), moon=(0.85, 2.35, 0.34), lanterns=5,
+             microphone=(0.0, -1.0), mark=(0.0, -0.55), light=(0.0, -1.45, 2.3, 7.0, 15.0), seed=89,
+             # the storm night: the `posts` in the order of parts/stage.py post_places (metres that stand, lean in degrees, toward where: degrees from east); the piece of the `deck` that is left (u from, to, v from, to,
+             # the height of its low and its high end) and its `planks`; the loose `boards` (u, v, long, turn, lift, slant); the fallen `beam` from end to end;
+             # the striped cloth on the stones (u, v, turn), the fallen lanterns (u, v, turn, the share of their height they are pressed to) and the fallen horn (u, v, w)
+             broken=dict(posts=((0.80, 9.0, 80.0), (0.38, 4.0, 90.0), (2.45, 6.0, 65.0), (1.45, 8.0, 100.0)), deck=(-1.95, 0.40, 0.0, 1.35, 0.05, 0.5), planks=5,
+                         boards=((1.05, 1.05, 1.9, 12.0, 0.0, 0.0), (1.10, 1.62, 1.7, -8.0, 0.0, 0.0), (0.95, 1.36, 1.6, 3.0, 0.05, 0.0), (0.20, 1.90, 2.1, 6.0, 0.0, 0.0), (0.55, 1.78, 1.5, 34.0, 0.05, 0.0),
+                                 (-1.35, 1.85, 1.4, -14.0, 0.0, 0.0), (1.65, 0.45, 1.2, 74.0, 0.0, 0.0), (-0.55, -0.75, 1.5, 16.0, 0.0, 0.0)),
+                         beam=((-1.55, -0.26, 0.06), (0.65, -0.40, 0.06)), stripes=(0.85, 0.12, 14.0), lanterns=((1.62, -0.78, 35.0, 0.75), (-1.50, -0.95, -60.0, 0.3)), horn=(0.25, -0.98, 0.17)))
 BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
 # the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
 # the line of the face to the middle of the boat) and the bollards that hold its stern and its bow (x). The other boats keep their places (harbour.BOAT_SPOTS)

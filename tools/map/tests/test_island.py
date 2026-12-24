@@ -350,7 +350,7 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(len(candles), len(church.candle_lights()))
         self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))
         self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]) + len(candles))
-        self.assertTrue(all(s & dlt.EVENING for s in states if s != dlt.STORM))
+        self.assertEqual(sum(not s & dlt.EVENING for s in states), len(spec.LAMP_NIGHTS["strings_dark"]) + len(candles))
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")

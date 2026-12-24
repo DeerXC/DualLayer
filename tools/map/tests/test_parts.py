@@ -13,7 +13,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, edges, ferry, harbour, lighthouse, radio_room, scenes, sea_watch, wreck  # noqa: E402
+from island.parts import aerial, boats, church, edges, ferry, harbour, lighthouse, radio_room, scenes, sea_watch, stage, wreck  # noqa: E402
 from island.solids import church as CH, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -217,6 +217,43 @@ class WreckTest(unittest.TestCase):
         for x, y, z in hull:
             self.assertLess(y, terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3)
             self.assertGreater(z, terrain.height_at(t["Hc"], x, y))
+
+
+class StageTest(unittest.TestCase):
+    """The stage of the sea watch (parts/stage.py, spec.STAGE): what the body meets of it, in its two states."""
+
+    def solids(self, make):
+        m = Mesh()
+        make(m)
+        V, _c, _e, _k, _s, _r, solid = m.arrays()
+        self.assertEqual(set(solid.tolist()), {0, COLLIDER})
+        return V[solid == COLLIDER].reshape(-1, 3)
+
+    def test_the_ways_round_it_stay_free(self):
+        """In both states 1.8 m of the quay lie before it to the edge, and 1.6 m between it and the houses; it keeps clear of the sea stair's lane."""
+        for make in (stage.whole, stage.broken):
+            V = self.solids(make)
+            self.assertTrue(all(y > terrain.quay_face(x) + 1.8 for x, y, _z in V))
+            self.assertLess(V[:, 1].max(), -19.3 - 1.6)
+            self.assertLess(V[:, 0].max(), 12.4)
+
+    def test_it_is_walked_up_by_its_steps(self):
+        """The deck is no step but a ledge that a jump reaches (DESIGN 3.7); each of the steps is one that is walked."""
+        self.assertTrue(0.45 < spec.STAGE["deck"] <= 1.35)
+        self.assertLessEqual(spec.STAGE["deck"] / 3, 0.45)
+
+    def test_the_singer_stands_on_the_deck(self):
+        """Her mark is on the deck, clear of the microphone, the posts and the painted cloth."""
+        u, v = spec.STAGE["mark"]
+        self.assertTrue(abs(u) < stage.HALF_U - 0.5 and abs(v) < stage.HALF_V - 0.5)
+        self.assertGreater(math.dist((u, v), spec.STAGE["microphone"]), 0.35)
+
+    def test_a_few_posts_are_left(self):
+        """In the storm night nothing of it reaches the height it had, and the posts are of different heights."""
+        V = self.solids(stage.broken)
+        self.assertLess(V[:, 2].max(), spec.QUAY_Z + 0.9 * spec.STAGE["high"])
+        highs = [p[0] for p in spec.STAGE["broken"]["posts"]]
+        self.assertGreater(max(highs) - min(highs), 1.5)
 
 
 class SeaWatchThingsTest(unittest.TestCase):

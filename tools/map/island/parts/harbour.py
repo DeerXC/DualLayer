@@ -339,7 +339,7 @@ def town_lamps():
     for x, y in lamp_spots():                                         # the light in the lantern of each lamp of the quay
         out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05, ('storm', 'festival') if x in spec.LAMP_NIGHTS['festival_dark'] else ('storm',)))
     for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # the strings of fair lights over the quay
-        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08, ('storm',)))
+        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08, ('storm', 'evening') if x in spec.LAMP_NIGHTS['strings_dark'] else ('storm',)))
     out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05, ('storm',)))      # the lamp over the desk of the ground floor
     x, depth, up, reach, strength = O['radio']['light']
     out.append((x, O['y0'] + depth, OS.SILL_Z + up, reach, strength, 0.04, ()))   # the dial of the radio upstairs, in every state (spec.LAMP_NIGHTS storm_lit)

@@ -1012,6 +1012,9 @@ Suzu's thread.
 
 The marks of old water are on the corner house's pier beside the way along the quay (`island/parts/sea_watch.py`, `spec.py` WATER_LINES): four lines, the highest over a head, each with the sign of a water level and a date that no longer reads. They stand there in every state and are read in the storm night.
 The bag stands on a form of the hall, in sight from its door, her school clothes folded beside it (SUZU_BAG).
+The stage stands before the houses, 4 by 2.8 m, its back to them, open to the sea; about 2 m of the quay stay free before it and more than 1.6 m behind it (`island/parts/stage.py`, `spec.py` STAGE).
+It is whole in the three states before the storm and broken in both storm nights: two meshes with the masks of their states.
+Rejected: a stage that depends on the flag `sea_watch`, because the town file would need a third storm night, and the sea takes the stage whether anyone stood on it or not.
 
 ### 8.10 The stair
 

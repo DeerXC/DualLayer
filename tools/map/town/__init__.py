@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, church, ferry, grass, harbour, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, wreck
+from island.parts import aerial, beds, church, ferry, grass, harbour, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, stage, wreck
 
 from . import art, png
 from .tufts import grass_of
@@ -97,9 +97,9 @@ def noon_only(out, mats):
 
 
 def of_the_night(out, mats):
-    """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, in the storm night; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
+    """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, in the storm night, and the stage, whole before the storm and broken after it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN)):
+    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
         m = M.Mesh()
         make(m)
         V, C, _e, _k, _s, role, solid = m.arrays()
@@ -157,7 +157,7 @@ def make_town(record=None):
     out.add_triangles(V, np.full(len(V), dlt.ALL_STATES, np.uint8), kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
-    out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + church.candle_lights()]   # every lamp the warm accent of A (palette)
+    out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + church.candle_lights() + stage.lights()]   # every lamp the warm accent of A (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
