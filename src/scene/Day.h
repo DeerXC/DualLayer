@@ -1,8 +1,9 @@
 // Day.h - all the progress of a game in one place (docs/DESIGN.md 4 and 12.1): the flags of the threads and favours,
 // the known facts, whom Nagi talked with in which moment, the photos entered and where the things that move were
 // left. The props shown, the conditions of talk (scene/Talk.h), the list, help and the ending ask only a Day.
-// The moments stand still (3.12), so no time of day is kept: a Day is a set of facts that only grows, but for the flag of
-// a thread, which is a result: it is worked out again on each return to the night and may be cleared (scene/Ties.h). A move keeps the
+// The moments stand still (3.12), so no time of day is kept. What she knows, whom she talked with and the photos
+// entered only grow; the flag of a thread is a result, worked out again on each return to the night, and may be cleared
+// (scene/Ties.h), and a thing moved again stands in its new place. A move keeps the
 // moment it was made in, as a change carries forward only (3.3): a thing stands where its latest move of that moment
 // or an earlier one left it, in the order noon, evening, night.
 // Saving: one slot, written on each return to the night as text of key = value lines that a person can open and read,
@@ -246,8 +247,8 @@ class Day
         return m_entered.count(id) > 0;
     }
 
-    /// Leaves the thing `thing` at `place` in `moment` (the cart pushed onto the quay at noon, the bunting line tied to
-    /// the pole in the evening), in place of where it was left before in that moment. False for names that are not
+    /// Leaves the thing `thing` at `place` in `moment` (the bunting line tied to the lamp pole at noon, or to the aerial in
+    /// the evening: scene/Ties.h), in place of where it was left before in that moment. False for names that are not
     /// names.
     bool Move(const std::string& thing, Moment moment, const std::string& place)
     {
@@ -327,7 +328,7 @@ class Day
         out << "moved =";
         for (const auto& m : m_moved)
         {
-            out << " " << m.first.first << ":" << MomentWord(m.first.second) << ":" << m.second; // cart:noon:quay
+            out << " " << m.first.first << ":" << MomentWord(m.first.second) << ":" << m.second; // bunting_line:noon:lamp_pole
         }
         out << "\n";
         out << "end = 1\n"; // the last line: a save without it was cut short

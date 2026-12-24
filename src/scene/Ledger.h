@@ -6,9 +6,9 @@
 // Table:     the rules are data, and so are the names of the things, the facts and the results: a row refers to them by
 //            index. A new case may need a new row, never new code. Problems() reads a table back for rows that can
 //            never match and names the table does not have.
-// The table of the day is written from tools/map/island/rules.py into the town file (scene/Town.h `rules`). No code
-// of the game calls Apply yet; tests/test_ledger.cpp checks it on that table and on a small one of its own. Plain
-// data, no Windows, no Direct3D.
+// The table of the day is written from tools/map/island/rules.py into the town file (scene/Town.h `rules`). The
+// return to the night asks it for the aerial (scene/Ties.h Storm); tests/test_ledger.cpp checks it on that table and on a
+// small one of its own. Plain data, no Windows, no Direct3D.
 #pragma once
 
 #include <cstddef>
@@ -55,7 +55,7 @@ inline std::optional<std::size_t> Apply(const Table& t, std::size_t thing, Facts
     return std::nullopt;
 }
 
-/// Reads a table back. Every problem is a sentence; an empty list is a table that can be used. WHY: the table is data,
+/// Reads a table back. Every problem is a sentence; an empty list is a table that can be used (tests/test_ledger.cpp). WHY: the table is data,
 /// so a wrong row must be found by a test and by the tool that writes it, before a player meets a rule that never
 /// applies.
 inline std::vector<std::string> Problems(const Table& t)

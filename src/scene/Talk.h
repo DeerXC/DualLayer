@@ -340,7 +340,7 @@ class Talks
     }
 
     /// The flags the conditions read that no entry sets and that are not in `setElsewhere` (the threads' flags,
-    /// day::Threads): a talk that waits on one of them is never said.
+    /// day::Threads): a talk that waits on one of them is never said. For the test of the shipped data.
     std::vector<std::string> NeverSet(const std::vector<std::string>& setElsewhere) const
     {
         std::vector<std::string> out;

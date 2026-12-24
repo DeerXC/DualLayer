@@ -1,10 +1,10 @@
 // PhotoQueue.h - which live photo to draw again, one a frame (docs/DESIGN.md 12.1, 3.13).
-// Why:   a photo shows its moment with the props as they are now (the bunting retied, the cart moved), so a change of
-//        state can change what a photo shows. Drawing one photo costs about 3 ms; drawing all ten when the album opens
-//        would stall about 30 ms. So the photos whose state changed wait in a queue, and one is drawn each frame.
+// Why:   a photo shows its moment with the props as they are now (the bunting retied, the stair held up), so a change
+//        of state can change what a photo shows. Drawing one photo costs about 1 ms of the graphics card; drawing all ten
+//        when the album opens would drop a frame. So the photos whose state changed wait in a queue, and one is drawn each frame.
 // Rules: a photo waits while the state it shows (its key) differs from the state it was last drawn with, and every
 //        photo waits before its first drawing. They are drawn in the order they began to wait; a photo on the screen
-//        now (the one lifted in the hand, the viewfinder's) goes first when it waits. A key that comes back to the
+//        now (the viewfinder's) goes first when it waits. A key that comes back to the
 //        drawn one ends the wait, with nothing drawn.
 // Use:   each frame (or at least on the return to the night) Update with every photo's key; then draw Next() if it is
 //        not -1, and say Drawn of it with the key it was drawn with. A key that changed after it was taken leaves the

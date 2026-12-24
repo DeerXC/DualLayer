@@ -192,7 +192,7 @@ class Pages
         return Row(name) != nullptr;
     }
 
-    /// The facts that an entry of `talks` teaches (learn:NAME) and that have no row of their own.
+    /// The facts that an entry of `talks` teaches (learn:NAME) and that have no row of their own. For the test of the shipped data.
     std::vector<std::string> Unwritten(const talk::Talks& talks) const
     {
         std::vector<std::string> out;

@@ -111,7 +111,7 @@ class ScenePlay
     {
         return m_moment;
     }
-    /// The photo she is in; empty in the night, and in a moment she was put into without one.
+    /// The photo she entered last; empty after a return to the night, and in a moment she was put into from there without one.
     const std::string& Through() const
     {
         return m_through;

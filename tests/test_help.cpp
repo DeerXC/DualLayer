@@ -17,7 +17,7 @@
 //   6. every thread done, or every clue read: no hint
 //   7. [help]: read, held to its range, the default that of config/default.ini
 //   8. what teaches each clue's fact: a clue no talk teaches is listed (Untaught); the real data's such clues are
-//      printed as gaps, since the data does not record what a reading or a photo teaches
+//      printed: a thing or a photo teaches them (data/clues.tsv, tests/test_clues.cpp)
 //   9. players who dawdle: the threads in every order, after none, half or all of their clues, saved and loaded at every step: help
 //      points at a clue that can be had now, with words at both levels
 // Returns 1 when a check fails.
@@ -281,13 +281,13 @@ void TestTaught()
     CHECK(made.Parse("e1\tsuzu\tnoon\t\tlearn:a1 learn:s2\tsuzu\t\tline\n", error));
     const std::vector<std::string> untaught = Made().Untaught(made);
     CHECK(untaught.size() == 2 && untaught[0] == "a2" && untaught[1] == "s1");
-    // the real data: every clue no talk teaches is a gap of the data
+    // the real data: the clues that a thing or a photo has to teach
     Clues real;
     CHECK(real.Load("data/help.tsv", error));
-    const std::vector<std::string> gaps = real.Untaught(talks);
-    std::printf("  help: %zu of %zu clues' facts are taught by nothing the data records (gaps):", gaps.size(),
+    const std::vector<std::string> silent = real.Untaught(talks);
+    std::printf("  help: %zu of %zu clues' facts are taught by no talk:", silent.size(),
                 real.Rows().size());
-    for (const std::string& g : gaps)
+    for (const std::string& g : silent)
     {
         std::printf(" %s", g.c_str());
     }

@@ -6,7 +6,7 @@
 # Every fact a talk teaches and every clue's fact has a row (tests/test_pages.cpp).
 
 # placeholders until the author's words come: every line below says only what docs/DESIGN.md 8.8 to 8.11 states
-# the clues of the four threads, in the order of data/help.tsv (DESIGN 8.8 to 8.11)
+# the clues of the four threads, in the order of data/help.tsv (DESIGN 8.8 to 8.11). backs_of_mum waits: nothing teaches it yet
 shelter_radio	港の無線が、夕方からずっと雑音だったらしい
 radio_noise	無線室の記録用紙には、雑音しか残っていなかった
 aerial_bent	岸壁のアンテナが曲がって、旗の切れ端が巻きついていた

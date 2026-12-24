@@ -7,8 +7,8 @@
 //           first rows, the clues of a thread in the order of its rows.
 // Read:     a clue is read when the Day knows its fact (day::Day::Knows). Whatever shows the clue (the log paper, a
 //           photo entered, a talk with learn:NAME) teaches that fact, so help and the page of facts ask one record.
-//           Only the talks record in the data what they teach; Untaught lists the clues' facts nothing records, each
-//           a clue help would stay on for ever.
+//           The talks record what they teach in data/talk.tsv, the things and the photos in data/clues.tsv
+//           (scene/Clues.h). A clue that nothing teaches is one help would stay on for ever: tests/test_clues.cpp finds it.
 // Target:   the first clue, in the order of the rows, whose fact is not known and whose thread's flag is not set: the
 //           first unread clue of the earliest open thread, and of the next open one when every clue of that one is
 //           read. None when every thread is done or every clue of the open threads is read.
@@ -129,9 +129,8 @@ class Clues
         return m_clues;
     }
 
-    /// The facts of the clues that no entry of `talks` teaches (learn:NAME), in the order of the rows. The talks are
-    /// the only teacher the data records: a fact taught by the log paper, a mark or a photo is listed too, as a gap
-    /// until the data can say what a reading teaches.
+    /// The facts of the clues that no entry of `talks` teaches (learn:NAME), in the order of the rows: those that a
+    /// thing or a photo has to teach (data/clues.tsv). For the tests of the shipped data.
     std::vector<std::string> Untaught(const talk::Talks& talks) const
     {
         std::vector<std::string> out;

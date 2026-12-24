@@ -8,8 +8,7 @@
 //            stand   where she is put, on the black of a time card: x y z, yaw pitch, empty
 //            shot    a pose of the camera: the eye x y z, the point looked at x y z, seconds to it, on it and back
 //            figure  a person of the scene, a placeholder until the characters are made: x y z of the feet, the yaw, the props
-//                    whose change takes the person away (crowd), empty for one who stays until the storm
-//                    comes; in data/ending.tsv the group that people=GROUP brings on
+//                    whose change takes the person away (crowd); in data/ending.tsv the group that people=GROUP brings on
 //          A line that starts with # is a comment. A fault is refused with its line, and nothing is kept.
 // Plain C++, no Windows: tested without a window (tests/test_beatplaces.cpp).
 // UNITS: metres, seconds; degrees in the file (yaw 0 north, 90 east), radians here.
