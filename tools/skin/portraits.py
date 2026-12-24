@@ -10,7 +10,6 @@ game's light, hair and cloth, and is taken again by one command when any of them
 """
 import argparse
 import pathlib
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -18,6 +17,7 @@ import tomllib
 import numpy as np
 from PIL import Image
 
+import clips
 import cook
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -43,7 +43,9 @@ def with_face(source, shares, out):
     cook.rest_face(cooked, shares)
     vertices["p"] = cooked["positions"]
     out.write_bytes(data)
-    shutil.copyfile(source.with_suffix(".dla"), out.with_suffix(".dla"))
+    motion = clips.read_dla(source.with_suffix(".dla"))
+    stand = dict(motion).get("stand")                               # who stands in the traveller's place stands as themselves
+    clips.write_dla([(name, stand if stand and name == "idle_l" else c) for name, c in motion], out.with_suffix(".dla"))
 
 
 def shoot(skin, person, picture):
