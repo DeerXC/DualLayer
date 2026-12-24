@@ -147,8 +147,8 @@ def lathe(bm, rings, outward, skip=lambda i, k: False):
             bm.faces.new(f if outward else f[::-1])
 
 
-def ring_band(b, mat, r0, r1, z0, z1, n=N, gap=None):
-    """A course round the tower: a ring from r0 out to r1, between z0 and z1 (its top, bottom and outer face), open on the side `gap`."""
+def ring_band(b, mat, r0, r1, z0, z1, n=N, gap=None, inner=False):
+    """A course round the tower: a ring from r0 out to r1, between z0 and z1 (its top, bottom and outer face, the inner one too where a room sees it), open on the side `gap`."""
     bm = b.bm(mat)
     for i in range(n):
         if i == gap:
@@ -158,6 +158,8 @@ def ring_band(b, mat, r0, r1, z0, z1, n=N, gap=None):
         bm.faces.new([bm.verts.new(q) for q in p])
         bm.faces.new([bm.verts.new(q) for q in (polar(r0, a0, z1), polar(r1, a0, z1), polar(r1, a1, z1), polar(r0, a1, z1))])
         bm.faces.new([bm.verts.new(q) for q in (polar(r0, a1, z0), polar(r1, a1, z0), polar(r1, a0, z0), polar(r0, a0, z0))])
+        if inner:
+            bm.faces.new([bm.verts.new(q) for q in (polar(r0, a1, z0), polar(r0, a0, z0), polar(r0, a0, z1), polar(r0, a1, z1))])
 
 
 def turned(b, mat, a, c, r, n=12):
@@ -315,7 +317,7 @@ def lamp_room(b, Mm, moment, rng):
             bm.faces.new([bm.verts.new(v) for v in t])
             bm.faces.new([bm.verts.new(v) for v in t[::-1]])
         b.tube(Mm["iron"], polar(GLASS_R, a0, TOP + 1.6), polar(GLASS_R, a1, TOP + 1.6), 0.03, n=4)
-    ring_band(b, Mm["iron"], GLASS_R - 0.06, GLASS_R + 0.07, TOP + 2.28, TOP + 2.41, n=18)      # the ring beam on the heads of the posts, over the doors too
+    ring_band(b, Mm["iron"], GLASS_R - 0.06, GLASS_R + 0.07, TOP + 2.28, TOP + 2.41, n=18, inner=True)      # the ring beam on the heads of the posts, over the doors too
     ring_band(b, Mm["copper"], 0.0, 2.65, TOP + 2.4, TOP + 2.6, n=24)            # the cornice and the copper roof, its ball and its rod
     b.tube(Mm["copper"], (CX, CY, TOP + 2.6), (CX, CY, TOP + 4.5), 2.65, n=24, r2=0.25)
     b.sphere(Mm["copper"], (CX, CY, TOP + 4.75), 0.32, subdiv=2)
