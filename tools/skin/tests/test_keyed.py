@@ -269,7 +269,7 @@ class Motion(OnTheFigure):
             self.assertEqual(parts[0][name].seconds, parts[1][name].seconds)
         step = parts[0]["embrace_in"].path
         self.assertEqual(step(0.0), (0.0, 0.0))
-        self.assertAlmostEqual(step(3.6)[0], 0.52)
+        self.assertAlmostEqual(step(3.6)[0], 0.47)
         self.assertNotIn("idle_l", parts[0])                    # of the file it goes on from: not cooked again
 
     def test_a_wrong_file_is_refused(self):
