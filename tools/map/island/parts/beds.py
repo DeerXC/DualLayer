@@ -119,7 +119,7 @@ def kit():
 def rocks(plan, H, room, b=L.ROCKS, facing=None):
     """The rocks on the triangles `plan` (n, 3, 3) of the steep rock: a dict of arrays, one row a rock: `at` its middle, `t`, `u`, `n` its frame (along the
     face, up it, out of it), `size` its length, height and depth along them, `shape` its shape of the kit, `var` its share of chance. `room`: for points, the
-    metres to the nearest way, house or cellar in plan. `b`: the numbers, land.ROCKS or those of a kind of rock that differs from it.
+    metres to the nearest way, house or cellar. `b`: the numbers, land.ROCKS or those of a kind of rock that differs from it.
     `facing` (n, 3): the normals of the triangles where they are not the ground's (the feet of the houses), all steep.
 
     Points are drawn by chance on the rock; a point takes a rock as long as chance gives (ROCKS sizes), but no longer than the room there allows (`room`
@@ -281,19 +281,39 @@ def island_rock(t, gv, kinds, art, feet):
     """The island's rocks (as `rocks` gives them). They stand on the steep rock: the ground's triangles `gv` that the map of the kinds `kinds`
     draws as rock (ground.drawn_as_rock) and the faces of the cliffs; on the feet of the houses, `feet` (triangles, parts/houses.py rock_feet); and as boulders on the
     grass. `art`: for points (n, 2 or 3), whether an area of art draws its own rock there (world.in_art_ground): left out."""
-    from scipy.ndimage import distance_transform_edt
+    from scipy.ndimage import distance_transform_edt, minimum_filter
     from . import boulders
     gv = np.asarray(gv, np.float64)
     faces = np.asarray(t['cliffs']['tris'], np.float64)
     plan = np.concatenate([gv[G.drawn_as_rock(kinds, gv) & ~art(gv.mean(axis=1))], faces[~art(faces.mean(axis=1))]])
     x0, x1, y0, y1 = spec.BELLSTAIR['room']                                   # the cellar under its mound: a rock on the mound came through its roof; and the tower's round room
-    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']] + [box(x0, y0, x1, y1), Point(spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'])])
-    trodden = t['lane'] | t['quay'] | contains_xy(ways, T.GX, T.GY)
-    off = distance_transform_edt(~(trodden | t['footprint'])) * T.RES
-    off_ways = distance_transform_edt(~trodden) * T.RES                         # a rock of a house's foot keeps off the ways, and stands on the house
-    groups = [rocks(plan, t['Hc'], lambda q: at_grid(off, q[:, 0], q[:, 1])), boulders.as_rocks(t['boulders'])]
+    kept = unary_union([box(x0, y0, x1, y1), Point(spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'])])
+    ways = t['lane'] | t['quay'] | contains_xy(unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']]), T.GX, T.GY)
+    kept = contains_xy(kept, T.GX, T.GY)
+    built = distance_transform_edt(~(t['footprint'] | kept)) * T.RES
+    house, rooms = distance_transform_edt(~t['footprint']) * T.RES, distance_transform_edt(~kept) * T.RES
+    off_ways = distance_transform_edt(~ways) * T.RES
+    low = minimum_filter(np.where(ways, t['Hc'], np.inf), 7)                    # the height of the lowest way within 1.5 m of each point
+
+    def beside(q):
+        """The metres in plan from points q to the nearest way."""
+        return at_grid(off_ways, q[:, 0], q[:, 1])
+
+    def built_or_way(q):
+        """The metres in plan from points q to what is built, or to the nearest way."""
+        return np.minimum(at_grid(built, q[:, 0], q[:, 1]), beside(q))
+
+    def over_the_way(q):
+        """The metres from points q to what is built, and to the nearest way: over the heads of those who walk it in space, not in plan. WHY: a cliff that stands
+        at the edge of a road is no distance from it in plan at any height, and stayed a bare sheet from its foot to its top."""
+        over = np.maximum(q[:, 2] - low[np.rint((q[:, 1] - T.Y0) / T.RES).astype(int), np.rint((q[:, 0] - T.X0) / T.RES).astype(int)] - L.ROAD_ROCKS['head'], 0.0)
+        return np.minimum.reduce([at_grid(house, q[:, 0], q[:, 1]) - L.ROAD_ROCKS['house'], at_grid(rooms, q[:, 0], q[:, 1]), np.hypot(beside(q), over)])
+
+    trodden = distance_transform_edt(~(ways | kept)) * T.RES   # a rock of a house's foot keeps off the ways, and stands on the house
+    near = beside(plan.mean(axis=1)) < L.ROAD_ROCKS['reach']
+    groups = [rocks(plan[~near], t['Hc'], built_or_way), rocks(plan[near], t['Hc'], over_the_way, dict(L.ROCKS, **L.ROAD_ROCKS)), boulders.as_rocks(t['boulders'])]
     if len(feet):
         out = np.cross(feet[:, 1] - feet[:, 0], feet[:, 2] - feet[:, 0])
-        groups.append(rocks(feet, t['Hc'], lambda q: at_grid(off_ways, q[:, 0], q[:, 1]), dict(L.ROCKS, **L.FOOT_ROCKS),
+        groups.append(rocks(feet, t['Hc'], lambda q: at_grid(trodden, q[:, 0], q[:, 1]), dict(L.ROCKS, **L.FOOT_ROCKS),
                             out / np.linalg.norm(out, axis=1, keepdims=True)))
     return joined(*groups)

@@ -125,6 +125,9 @@ ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.14, 3.2, 5.0), (0.42, 1.5,
 # the rocks on the feet of rock under the houses (parts/houses.py rock_feet): what differs from ROCKS. The large ones are smaller, since a foot is as wide as its
 # house; none is a pillar, which would hang on the wall; and more of them is in the face and they stand closer, so the foot reads as one outcrop and not as a wall with stones on it
 FOOT_ROCKS = dict(seed=43, per=0.9, sizes=((0.3, 1.6, 2.6), (0.45, 0.8, 1.5), (0.25, 0.4, 0.7)), room=(0.6, 1.2), pillars=(0.0, 1.3, 1.9), sunk=0.66, apart=0.24)
+# the rocks on the rock within `reach` m of a way in plan: what differs from ROCKS. A cliff that stands at the edge of a road is no distance from it in plan, so there the height over the way
+# counts too, less `head` m: the lower part of the wall stays plain, and small stones begin over it; from a house they keep `house` m more than from a way. They are small and close, since a large one was a blank slab again
+ROAD_ROCKS = dict(seed=48, reach=4.0, head=1.2, per=0.3, sizes=((0.35, 1.1, 1.8), (0.45, 0.7, 1.1), (0.2, 0.4, 0.7)), room=(0.3, 1.4), house=0.7, pillars=(0.1, 1.3, 1.6), sunk=0.6, apart=0.26)
 # --- the shade where rocks meet (parts/beds.py occlusion): the distances out from a face that are asked, in metres, and what each weighs; `least`: the shade where nothing
 # of the sky is left, so that only a gap between rocks takes the deep tone and a face that merely looks down keeps its facets; a point more than
 # `buried` m inside a neighbour is not drawn; the drawn rocks are cut into triangles of at most `side` m where the shade changes by more
