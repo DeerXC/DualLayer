@@ -556,6 +556,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Two walls hold the mule road over the drop behind the west houses of the quay (2026-12-25, DESIGN 7.13, `land.HOLDING_WALLS`).
 - The barrels and the table of the lighthouse stand clear of its round wall, and no rock stands in its ground room (2026-12-25, `island/finds.py`, `parts/beds.py`).
 - Tiled roofs are slid off: a body on one goes down the fall line and over the eave, and stands on flat roofs and plaster as before (2026-12-25, DESIGN 7.4, `Player::SlideOnTiles`; closes KI-43)
+- The leaves of the church door are a lighter green than the doors of the town: open in the room, where no sun comes, they read as black slabs (2026-12-25, `art/church/nave.py` LEAF).
 
 ## m1-models (done, 2026-11-17)
 

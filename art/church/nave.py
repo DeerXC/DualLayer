@@ -41,6 +41,7 @@ OAK = {"A": (0.42, 0.31, 0.22), "B": (0.36, 0.31, 0.26)}
 FLAGS = ((0.64, 0.61, 0.56), (0.55, 0.52, 0.48))
 NICHE, STAR = (0.30, 0.42, 0.66), (0.94, 0.78, 0.38)
 LEAD = (0.24, 0.24, 0.27)
+LEAF = (0.36, 0.45, 0.37)                                          # the leaves of the door: the green of kit.DOOR two steps lighter, since they stand open in the room, where no sun comes
 GARLAND, BLOOM = (0.30, 0.46, 0.24), ((0.90, 0.30, 0.30), (0.96, 0.84, 0.40), (0.92, 0.92, 0.88))
 
 
@@ -50,7 +51,7 @@ def materials(moment):
                 dressed=kit.flat("stone_church_" + s, DRESSED[s]), roof=kit.flat("tile_church_" + s, ROOF[s]),
                 roof_under=kit.flat("roof_church_under", (0.50, 0.38, 0.30), both=True), oak=kit.flat("timber_church_" + s, OAK[s]),
                 flag0=kit.flat("stone_church_flag0", FLAGS[0]), flag1=kit.flat("stone_church_flag1", FLAGS[1]),
-                glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_church", kit.DOOR),
+                glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_church", LEAF),
                 lead=kit.flat("iron_church_lead", LEAD), niche=kit.flat("paint_church_niche", NICHE), star=kit.flat("paint_church_star", STAR),
                 garland=kit.flat("leaf_church_garland", GARLAND), bloom=[kit.flat("geranium_church_%d" % k, c) for k, c in enumerate(BLOOM)])
 

@@ -1360,7 +1360,6 @@ The map, the ground and the buildings:
 - The plain houses in the narrow lanes (fill3, the hall lane's, muleroad2, northlow5) have no view from a way that frames them whole, and their roofs are judged from above on the north lanes. From the street their pitched roofs shrink to an eave line; a deeper eave would be the art's answer, a lower house the plan's.
 - The key buildings stand out by their door lanterns only (7.13); their trim and silhouette by hand are not done.
 - Lamps in the belfry and the bell cellar, and open windows on the cottage and the hall (their window holes must first be cut through), are not done.
-- A pure black slab in the nave, seen in passing, is not looked into.
 
 ## Appendix: retired numbers
 
