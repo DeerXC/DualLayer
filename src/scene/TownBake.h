@@ -293,6 +293,10 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
     return m_smooth;
 }
 
+inline constexpr float kRoomWindowLow = 0.6f;  ///< metres: the glass of a room's window is taller than this ...
+inline constexpr float kRoomWindowHigh = 1.7f; ///< ... and lower than this ...
+inline constexpr float kRoomWindowWide = 0.55f; ///< ... and wider than this
+
 inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) const
 {
     const Material& mat = materials[m.material];
@@ -302,6 +306,22 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
         params[0] = scene::kMatGlass;
         params[1] = scene::WindowDraw(window);
     }
+    // the window of a room has a curtain: its glass knows how high in the window it lies. A shop's glass, a door's or the church's is taller, a pane
+    // over a door lower, a slit of a tower narrower; they have none, nor has the glass that glows of its own in the storm night
+    float sill = 0.0f, head = 0.0f, wide = 0.0f;
+    if (IsGlass(mat) && !mat.shinesB && !m.vertices.empty())
+    {
+        Vec3 lo = m.vertices.front().position, hi = lo;
+        for (const ArtVertex& a : m.vertices)
+        {
+            lo = {std::min(lo.x, a.position.x), std::min(lo.y, a.position.y), std::min(lo.z, a.position.z)};
+            hi = {std::max(hi.x, a.position.x), std::max(hi.y, a.position.y), std::max(hi.z, a.position.z)};
+        }
+        sill = lo.y;
+        head = hi.y;
+        wide = std::max(hi.x - lo.x, hi.z - lo.z);
+    }
+    const bool room = head - sill > kRoomWindowLow && head - sill < kRoomWindowHigh && wide > kRoomWindowWide;
     const BatchVertex look = LookOf(mat, Painted(mat.name), params);
     const bool mapped = (m.flags & ArtMesh::kMapped) != 0;
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
@@ -315,6 +335,10 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
             v.position[0] = a.position.x;
             v.position[1] = a.position.y;
             v.position[2] = a.position.z;
+            if (room)
+            {
+                v.params[0] = scene::GlassCode((a.position.y - sill) / (head - sill));
+            }
             v.normal[0] = a.normal.x * turn;
             v.normal[1] = a.normal.y * turn;
             v.normal[2] = a.normal.z * turn;

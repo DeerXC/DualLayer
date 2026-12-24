@@ -98,6 +98,18 @@ inline constexpr float kMatHalo =
     7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.3)
 inline constexpr float kMatHaloOver = 8.0f; ///< a halo that also covers what is behind it: the lighthouse, whose glow stands on the sky
 
+/// The code of a point of a window's glass at the height `rise` in its window (0 the sill, 1 the head): it lies in 0.6 .. 1.4 round
+/// kMatGlass, so the vertex needs no field more. The curtain is drawn by it (shaders/lighting.hlsli GlassCurtain). KEEP IN SYNC: GLASS_RISE.
+inline constexpr float kGlassRise = 0.8f;
+constexpr float GlassCode(float rise)
+{
+    return kMatGlass + kGlassRise * (rise - 0.5f);
+}
+constexpr bool IsGlassCode(float code)
+{
+    return code > kMatGlass - 0.5f && code < kMatGlass + 0.5f;
+}
+
 constexpr bool IsSea(float checker)
 {
     return checker > kMatSea - 0.5f && checker < kMatSea + 0.5f;

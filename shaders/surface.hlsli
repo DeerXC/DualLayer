@@ -24,6 +24,7 @@ struct Surface
     float open;      // how much of the rain reaches it: 1 under the sky, 0 under a roof (RainOpen)
     float joint;     // the share of it in a joint of the quay's paving, where more of the rain stands (ground.hlsli GroundAlbedo)
     bool glass;      // a window's pane, which mirrors the sky where it is not lit
+    float band;      // 0 .. 1: on a pane, the slanted shine (GlassBand)
 };
 
 // The stone of the city: blocks of about 0.7 m that are a little uneven, with moss on what looks up, then painted by hand and damp near the water.
@@ -93,6 +94,7 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     s.open = 1.0;
     s.joint = 0.0;
     s.glass = false;
+    s.band = 0.0;
     return s;
 }
 
@@ -148,7 +150,10 @@ float SunLeft(Surface s, float3 l, float diffuse, float cloud, int view, float l
     return sun;
 }
 
-// A glass that is not lit mirrors the sky of the moment (6.12) over its own light `shaded`: the sky on the mirrored ray, held a little over the horizon
+// How much of its colour the sky loses in a pane (0 .. 1): with all of it a noon's window was a blue sheet
+#define GLASS_GREY 0.35
+
+// A glass that is not lit mirrors a part of the sky of the moment (6.12) over the light `shaded` of the room or the curtain behind it: the sky on the mirrored ray, held a little over the horizon
 // (the street it would mirror below is about as dark as the room behind), in the shade of what overhangs it. On the clear night it is held as high as the
 // fog reads the sky (fog_sky): the band over the horizon is brighter than the walls, and a dark window in it would look lit; and a part of its
 // colour is lost to the eye, as a stone's is (NightBlue).
@@ -157,7 +162,7 @@ float3 GlassShade(Surface s, float3 v, float3 shaded)
     const float3 mirrored = reflect(-v, s.normal);
     const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15 + cloudRim.w), mirrored.z)), 1.0) * s.occlusion;
     const float dim = dot(sky, float3(0.2126, 0.7152, 0.0722));
-    return lerp(GlassMirror(shaded, lerp(sky, dim, nightBlue.w), saturate(dot(s.normal, v))), shaded, saturate(s.glow));
+    return lerp(GlassMirror(shaded, lerp(sky, dim, max(nightBlue.w, GLASS_GREY)), saturate(dot(s.normal, v)), s.band), shaded, saturate(s.glow));
 }
 
 // The film of water `film` (0 .. 1) on level stone, over its light `shaded`: the stone darker, over it the sky in the way the eye meets it there (the map

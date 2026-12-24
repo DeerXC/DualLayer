@@ -881,7 +881,7 @@ void TestLightsGoOut()
             wrong += v.colorB[3] > 0.0f && !never ? 1 : 0;
             wrong += never && !(v.position[0] < -34.0f || InDarkroom(v.position)) ? 1 : 0; // the church and the red lamp: no lantern of the office keeps its light
         }
-        else if (v.params[0] == dl::scene::kMatGlass)
+        else if (dl::scene::IsGlassCode(v.params[0]))
         {
             ++windows;
             church += never ? 1 : 0;

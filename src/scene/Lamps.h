@@ -146,7 +146,7 @@ inline void TimeLights(BatchMesh& mesh, const std::vector<PointLight>& lamps)
 {
     for (BatchVertex& v : mesh.vertices)
     {
-        if (v.params[0] == scene::kMatGlass)
+        if (scene::IsGlassCode(v.params[0]))
         {
             TimeWindow(v, LampOf(v, true, lamps));
         }

@@ -585,20 +585,36 @@ void TestLightingSets()
     const float3 amber(clear.windowColour[0], clear.windowColour[1], clear.windowColour[2]);
     std::printf("  a lit window: OKLab L %.3f C %.3f h %.0f\n", Show(OkLab(amber).x), Show(OkChroma(amber)), Show(OkHue(amber)));
     CHECK(OkHue(amber) > 50.0f && OkHue(amber) < 80.0f && OkChroma(amber) > 0.10f && clear.windowGlow > 0.5f);
-    // by day the glass mirrors the sky in the moment's colour (6.12): a dark glass seen straight on takes the hue of the sky a
-    // little over the horizon, and most of its lightness
+    // by day the glass mirrors a part of the sky (6.12): seen straight on it has the sky's hue and stays well darker than the sky, a dark room; in
+    // the band of the shine it is lighter
     for (const int day : {dl::kLightNoon, dl::kLightEvening})
     {
         const dl::LightingSet set = ShippedSet(day);
         const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
         const float3 horizon(set.horizon[0], set.horizon[1], set.horizon[2]);
         const float3 sky = lerp(horizon, top, smoothstep(0.0f, set.skyBand, 0.15f));
-        const float3 glass = GlassMirror(float3(0.010f, 0.013f, 0.019f), sky, 1.0f);
+        const float3 glass = GlassMirror(float3(0.010f, 0.013f, 0.019f), sky, 1.0f, 0.0f);
+        const float shine = OkLab(GlassMirror(float3(0.010f, 0.013f, 0.019f), sky, 1.0f, 1.0f)).x;
         const float apart = std::fabs(OkHue(glass) - OkHue(sky));
         std::printf("  %s: the glass h %.0f L %.3f, the sky h %.0f L %.3f\n", dl::kLightingNames[day], Show(OkHue(glass)),
                     Show(OkLab(glass).x), Show(OkHue(sky)), Show(OkLab(sky).x));
-        CHECK(std::min(apart, 360.0f - apart) < 12.0f && OkLab(glass).x > 0.75f * OkLab(sky).x);
+        CHECK(std::min(apart, 360.0f - apart) < 12.0f && OkLab(glass).x < 0.72f * OkLab(sky).x && shine > OkLab(glass).x + 0.10f);
     }
+    // the band and the curtain: parts of the pane, not all of it; far away the band is its mean; a glass without a height in its window has no curtain
+    float share = 0.0f;
+    int curtains = 0;
+    for (int i = 0; i < 1000; ++i)
+    {
+        share += GlassBand(0.0024f * static_cast<float>(i), 0.3f, 0.0f) / 1000.0f;
+        const float draw = dl::scene::WindowDraw(i);
+        curtains += GlassCurtain(1.0f, draw, 0.001f) > 0.5f ? 1 : 0;
+        CHECK(GlassCurtain(0.4f, draw, 0.001f) == 0.0f && GlassCurtain(0.5f, draw, 0.001f) == 0.0f);
+    }
+    std::printf("  the glass: %.2f of it in the band, %d of 1000 windows with a curtain\n", Show(share), curtains);
+    CHECK(Near(share, GLASS_BAND_SHARE, 0.02f) && Near(GlassBand(0.7f, 0.3f, 3.0f), GLASS_BAND_SHARE, 1.0e-4f));
+    CHECK(curtains > 550 && curtains < 650);
+    CHECK(dl::scene::IsGlassCode(dl::scene::GlassCode(0.0f)) && dl::scene::IsGlassCode(dl::scene::GlassCode(1.0f)) &&
+          dl::scene::GlassCode(0.5f) == dl::scene::kMatGlass);
 
     // a colour as "#RRGGBB" or as three numbers (sRGB, made linear); a direction as three numbers; nonsense pulled in
     dl::Config t;

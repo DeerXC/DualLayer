@@ -518,17 +518,53 @@ float3 LampGlass(float3 warm, float left)
     return lerp(float3(0.035f, 0.040f, 0.048f), warm, saturate(left));
 }
 
-// UNITS: 0 .. 1: how much of the sky a glass mirrors when seen straight on (the room behind it is dark, so the sky is most of
-// what the eye gets); toward a grazing view it mirrors all of it (Schlick's curve, (1 - cos)^5)
-#define GLASS_MIRROR 0.7f
+// UNITS: 0 .. 1: how much of the sky a glass mirrors when seen straight on, and in the band of its shine: the rest of what the eye gets is the dark
+// room behind it. Toward a grazing view it mirrors all of it (Schlick's curve, (1 - cos)^5)
+#define GLASS_MIRROR 0.18f
+#define GLASS_MIRROR_BAND 0.60f
 
-// The glass of a window that is not lit: `shaded` the glass lit as any surface, `sky` the sky on the ray it mirrors (linear),
-// `facing` the cosine between the ray of sight and the glass's normal. By day it reads as the moment's sky; at night as the
-// night sky, dark.
-float3 GlassMirror(float3 shaded, float3 sky, float facing)
+// The glass of a window that is not lit: `shaded` the room or the curtain behind it, lit as any surface, `sky` the sky on the ray it mirrors (linear),
+// `facing` the cosine between the ray of sight and the glass's normal, `band` (0 .. 1) GlassBand there. The sky alone, flat over every pane, read by
+// day as a hole through the house.
+float3 GlassMirror(float3 shaded, float3 sky, float facing, float band)
 {
+    const float straight = GLASS_MIRROR + (GLASS_MIRROR_BAND - GLASS_MIRROR) * band;
     const float grazing = pow(1.0f - saturate(facing), 5.0f);
-    return lerp(shaded, sky, GLASS_MIRROR + (1.0f - GLASS_MIRROR) * grazing);
+    return lerp(shaded, sky, straight + (1.0f - straight) * grazing);
+}
+
+// UNITS: metres: from one band of shine to the next, measured upright; GLASS_BAND_WIDE and _THIN are parts of it
+#define GLASS_BAND_EVERY 2.4f
+#define GLASS_BAND_WIDE 0.24f
+#define GLASS_BAND_THIN 0.06f
+#define GLASS_BAND_SHARE (GLASS_BAND_WIDE + GLASS_BAND_THIN)
+
+// The slanted shine on a pane, a broad stripe and a thin one beside it: 1 in it, 0 outside. `slant` the place on the pane in metres (up plus a part of
+// along), `draw` the window's own number, so that no two in a row have it at one place, `pixel` the size of a pixel there in metres: the stripes'
+// edges are one pixel wide, and far away, where a pane is some pixels wide and they would be white flecks, first the thin one and then the broad
+// one goes over into its mean.
+float GlassBand(float slant, float draw, float pixel)
+{
+    const float at = slant / GLASS_BAND_EVERY + draw * 5.0f;
+    const float wide = 2.0f * pixel / GLASS_BAND_EVERY;
+    const float broad = 1.0f - AAStep(GLASS_BAND_WIDE, abs(frac(at) - 0.5f) * 2.0f, wide);
+    const float thin = 1.0f - AAStep(GLASS_BAND_THIN, abs(frac(at + 0.22f) - 0.5f) * 2.0f, wide);
+    return saturate(lerp(broad, GLASS_BAND_WIDE, saturate((pixel - 0.015f) / 0.025f)) + lerp(thin, GLASS_BAND_THIN, saturate((pixel - 0.008f) / 0.012f)));
+}
+
+// UNITS: 0 .. 1: the share of the windows with a curtain, and how far down the window it comes at the least and at the most (0 the sill, 1 the head)
+#define GLASS_CURTAINS 0.6f
+#define GLASS_CURTAIN_LOW 0.55f
+#define GLASS_CURTAIN_HIGH 0.85f
+
+// The curtain in the upper part of a window: 1 where it hangs behind the glass, 0 below it or in a window without one. `rise` the height in the window
+// (scene/SceneData.h GlassCode; 0.5 all over a glass that has none, a shop's or a door's), `draw` the window's own number, `soft` the size of a pixel
+// in the units of `rise`.
+float GlassCurtain(float rise, float draw, float soft)
+{
+    const float has = frac(draw * 13.0f) < GLASS_CURTAINS ? 1.0f : 0.0f;
+    const float edge = GLASS_CURTAIN_LOW + (GLASS_CURTAIN_HIGH - GLASS_CURTAIN_LOW) * frac(draw * 7.0f);
+    return has * AAStep(edge, rise, soft);
 }
 
 #endif
