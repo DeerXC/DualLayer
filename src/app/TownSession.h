@@ -447,6 +447,7 @@ class TownSession
     int m_walkMoved = 0;              ///< the frame the last point was passed
     int m_playFrame = 0;              ///< --play: frames run so far
     std::FILE* m_playOut = nullptr;   ///< --play: the file of the reports (closed in the destructor)
+    std::FILE* m_traceOut = nullptr;  ///< --play: the file of the joints of every frame (step `trace`; closed in the destructor)
 
     // ---- the memory of the keys (a press is the edge of a key that is down)
     bool m_wireDown = false;

@@ -124,6 +124,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     m_gpu.WearCamera(!m_boxShut || !m_ending.empty()); // the ending shuts the box as well, and she keeps the camera
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
+    if (m_traceOut != nullptr && skinShown)
+    {
+        m_gpu.TracePlayer(m_traceOut, m_playFrame, feet, m_avatarYaw, m_player.WalkSpeedNow());
+    }
     Vec3 hand = Hand();
     if (skinShown)
     {

@@ -274,6 +274,51 @@ void Gpu::WearCamera(bool worn)
     models.HideSkinnedPart(playerSkinIndex, worn ? -1 : playerCameraPart);
 }
 
+void Gpu::TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, float speed) const
+{
+    static constexpr const char* kTraced[] = {
+        "hips",         "spine",         "chest",         "upperChest",    "neck",          "head",          "leftShoulder",
+        "leftUpperArm", "leftLowerArm",  "leftHand",      "leftMiddleProximal", "leftUpperLeg",  "leftLowerLeg",  "leftFoot",
+        "leftToes",     "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",     "rightMiddleProximal", "rightUpperLeg",
+        "rightLowerLeg", "rightFoot",    "rightToes",     "camera"};
+    if (playerSkinIndex < 0 || !playerGait.Ready())
+    {
+        return;
+    }
+    if (std::ftell(out) == 0)
+    {
+        std::fputs("frame\tfeet.x\tfeet.y\tfeet.z\tyaw\tspeed\tnode\tcycle", out);
+        for (const char* name : kTraced)
+        {
+            std::fprintf(out, "\t%s.x\t%s.y\t%s.z", name, name, name);
+        }
+        std::fputs("\tgaze.x\tgaze.y\tgaze.z\n", out);
+    }
+    const float at[3] = {feet.x, feet.y, feet.z};
+    const Affine placed = PlacedAt(at, yaw);
+    std::fprintf(out, "%d\t%.5f\t%.5f\t%.5f\t%.5f\t%.4f\t%s\t%.5f", frame, feet.x, feet.y, feet.z, yaw, speed,
+                 playerStates.Node().name.c_str(), playerGait.Cycle());
+    const auto write = [out](const float p[3]) { std::fprintf(out, "\t%.5f\t%.5f\t%.5f", p[0], p[1], p[2]); };
+    for (const char* name : kTraced)
+    {
+        float inModel[3] = {};
+        float inWorld[3] = {};
+        JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, name), inModel);
+        TransformPoint(placed, inModel, inWorld);
+        write(inWorld);
+    }
+    // where the head faces: a direction, not a place (the model faces +z at rest)
+    const int head = FindJoint(playerSkin, "head");
+    const Affine& h = playerSkinPose[static_cast<std::size_t>(std::max(head, 0))];
+    float ahead[3] = {};
+    for (int k = 0; k < 3; ++k)
+    {
+        ahead[k] = h.m[2][0] * placed.m[0][k] + h.m[2][1] * placed.m[1][k] + h.m[2][2] * placed.m[2][k];
+    }
+    write(ahead);
+    std::fputc('\n', out);
+}
+
 bool Gpu::PlayerHand(const Vec3& feet, float yaw, Vec3& out) const
 {
     float inModel[3] = {};

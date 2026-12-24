@@ -247,6 +247,10 @@ TownSession::~TownSession()
     {
         std::fclose(m_playOut);
     }
+    if (m_traceOut != nullptr)
+    {
+        std::fclose(m_traceOut);
+    }
 }
 
 bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& outPath, bool append)
@@ -307,6 +311,13 @@ void TownSession::PlayInput()
             break;
         case script::Step::Kind::Walk:
             StartWalk(step.label);
+            break;
+        case script::Step::Kind::Trace:
+            if (m_traceOut == nullptr && (fopen_s(&m_traceOut, step.label.c_str(), "wb") != 0 || m_traceOut == nullptr))
+            {
+                m_traceOut = nullptr;
+                DL_LOG_ERROR("Main", "--play: %s could not be written", step.label.c_str());
+            }
             break;
         case script::Step::Kind::Close:
             // WHY not under a shot or a measure: the window is shared by every shot of --shots, and a closed one ends

@@ -18,6 +18,8 @@
 //                                 the log says when she is there, or where she stands still
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
+//            FRAME trace FILE     from then on every frame writes her joints in the world to FILE (Gpu::TracePlayer): a motion as
+//                                 the game shows it, with every layer over the clips (tools/skin/review.py measures it)
 //            FRAME close          the window is closed as by its close button
 //          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, ESCAPE, LEFT, RIGHT, UP, DOWN, F1 to F12, or MOUSELEFT and
 //               MOUSERIGHT, the buttons of the mouse.
@@ -51,6 +53,7 @@ struct Step
         Walk,
         Report,
         Picture,
+        Trace,
         Close
     };
     int frame = 0;
@@ -191,9 +194,12 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             steps.push_back(step);
         }
-        else if (what == "report" || what == "picture" || what == "walk")
+        else if (what == "report" || what == "picture" || what == "walk" || what == "trace")
         {
-            step.kind = what == "report" ? Step::Kind::Report : what == "walk" ? Step::Kind::Walk : Step::Kind::Picture;
+            step.kind = what == "report" ? Step::Kind::Report
+                        : what == "walk" ? Step::Kind::Walk
+                        : what == "trace" ? Step::Kind::Trace
+                                          : Step::Kind::Picture;
             std::getline(words >> std::ws, step.label);
             while (!step.label.empty() && (step.label.back() == '\r' || step.label.back() == ' '))
             {

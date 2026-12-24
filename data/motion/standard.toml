@@ -1,0 +1,147 @@
+# The standard of the traveller's motion (docs/DESIGN.md 6.7 has it in words, with the reasons). tools/skin/review.py
+# plays every scene in the game and measures it: low .. high is what a change may not leave. The numbers come from
+# measured footage of stylised girls of her kind and from what the author accepted in play; a limit is moved only with
+# the author's word, never to let a change through.
+#
+# Units: % of the height for places, degrees for turns, frames of 1/60 s for delays, cm per frame per frame for *_sharp
+# (how suddenly a joint changes its speed, seen from the hips: a snap).
+
+start = "13.5 1.02 -23 1.5708"          # x y z of her feet on the open quay, and the camera's heading
+height = 1.668
+
+# ---- a steady gait: alive in the trunk, quiet in the head, neat in the feet
+
+[gait]
+head_sway = [0.0, 1.6]                  # a head that wanders from side to side reads as a waddle ...
+hips_sway = [0.4, 2.0]                  # ... and hips on a rail as a doll
+head_sharp = [0.0, 0.3]
+left_foot_across = [0.0, 3.5]           # both feet near one line
+right_foot_across = [0.0, 3.5]
+left_toes_out = [-4.0, 5.0]
+right_toes_out = [-4.0, 5.0]
+left_foot_slides = [0.0, 0.4]           # cm a frame
+right_foot_slides = [0.0, 0.4]
+arms_differ = [1.0, 9.0]                # the sides are not mirror images
+left_forearm_after_arm = [1.0, 9.0]     # the parts one after the other, never all at one moment
+right_forearm_after_arm = [1.0, 9.0]
+
+# ---- the scenes: the keys of a played run (src/app/Script.h) and the frames that are measured
+
+[scene.stand]
+kind = "stand"
+frames = [60, 700]
+keys = []
+[scene.stand.limits]
+head_drifts = [1.0, 5.0]                # she breathes and changes legs once
+chest_breathes = [0.4, 1.6]             # cm
+head_speed = [0.0, 0.25]                # cm a frame
+feet_sharp = [0.0, 1.5]
+
+[scene.walk]
+kind = "gait"
+frames = [150, 300]
+keys = ["10 tap CONTROL", "20 down W"]
+[scene.walk.limits]
+cycle_seconds = [1.05, 1.3]             # a calm girl's tempo
+head_bounce = [1.4, 2.6]
+shoulders_turn = [13.0, 22.0]
+hips_turn = [10.0, 17.0]
+lean = [-1.0, 4.0]
+trunk_gives = [0.8, 3.0]
+left_arm_swing = [25.0, 42.0]
+right_arm_swing = [20.0, 38.0]
+hands_sharp = [0.0, 0.8]
+feet_sharp = [0.0, 1.6]
+
+[scene.run]
+kind = "gait"
+frames = [150, 235]
+keys = ["60 down W"]
+[scene.run.limits]
+cycle_seconds = [0.6, 0.7]
+head_bounce = [3.6, 5.0]
+shoulders_turn = [26.0, 42.0]
+hips_turn = [11.0, 19.0]
+lean = [12.0, 19.0]
+trunk_gives = [0.8, 3.0]
+shoulders_after_hips = [1.0, 5.0]
+left_arm_swing = [34.0, 52.0]
+right_arm_swing = [34.0, 52.0]
+left_elbow = [80.0, 100.0]
+right_elbow = [80.0, 100.0]
+hands_sharp = [0.0, 1.2]
+feet_sharp = [0.0, 3.6]
+
+[scene.sprint]
+kind = "gait"
+frames = [150, 230]
+keys = ["60 down SHIFT", "60 down W"]
+[scene.sprint.limits]
+cycle_seconds = [0.53, 0.6]
+head_bounce = [3.6, 6.0]
+shoulders_turn = [26.0, 42.0]
+lean = [18.0, 26.0]
+trunk_gives = [0.8, 3.0]
+shoulders_after_hips = [1.0, 5.0]
+left_arm_swing = [45.0, 68.0]
+right_arm_swing = [45.0, 68.0]
+hands_sharp = [0.0, 1.8]
+feet_sharp = [0.0, 4.8]
+
+# the changes: no snap where one motion gives way to the next, and soon at rest
+[scene.start]
+kind = "change"
+frames = [55, 110]
+keys = ["60 down W"]
+[scene.start.limits]
+head_sharp = [0.0, 1.8]
+hands_sharp = [0.0, 2.2]
+feet_sharp = [0.0, 7.5]
+hips_dip = [2.0, 6.0]
+
+[scene.stop]
+kind = "change"
+frames = [140, 260]
+keys = ["60 down W", "150 up W"]
+[scene.stop.limits]
+head_sharp = [0.0, 1.8]
+hands_sharp = [0.0, 3.0]
+feet_sharp = [0.0, 9.5]
+hips_dip = [0.0, 4.0]
+
+[scene.stop_pass]
+kind = "change"
+frames = [148, 260]
+keys = ["60 down W", "158 up W"]
+[scene.stop_pass.limits]
+head_sharp = [0.0, 1.8]
+hands_sharp = [0.0, 3.0]
+feet_sharp = [0.0, 9.5]
+hips_dip = [0.0, 4.0]
+
+[scene.stop_walk]
+kind = "change"
+frames = [190, 300]
+keys = ["10 tap CONTROL", "60 down W", "200 up W"]
+[scene.stop_walk.limits]
+head_sharp = [0.0, 0.4]
+hands_sharp = [0.0, 0.8]
+feet_sharp = [0.0, 1.6]
+
+[scene.back_early]
+kind = "change"
+frames = [131, 220]
+keys = ["60 down W", "141 up W", "141 down S"]
+[scene.back_early.limits]
+head_sharp = [0.0, 4.0]                 # the whole figure turns round in a quarter of a second
+hands_sharp = [0.0, 4.0]
+feet_sharp = [0.0, 8.0]
+
+[scene.back]
+kind = "change"
+frames = [140, 230]
+keys = ["60 down W", "150 up W", "150 down S"]
+[scene.back.limits]
+head_sharp = [0.0, 4.0]
+hands_sharp = [0.0, 4.0]
+feet_sharp = [0.0, 8.0]

@@ -42,10 +42,11 @@ void TestParse()
                              "100 down W   # with D: along the pier\n"
                              "150 resize 1000 700\r\n"
                              "180 picture build/a b.png\n"
+                             "181 trace build/t.tsv\n"
                              "200 close\n";
     CHECK(dl::script::Parse(text, steps, error));
-    CHECK(steps.size() == 7);
-    if (steps.size() == 7)
+    CHECK(steps.size() == 8);
+    if (steps.size() == 8)
     {
         CHECK(steps[0].frame == 100 && steps[0].kind == Step::Kind::Down && steps[0].key == 'F'); // the tap's down ...
         CHECK(steps[1].frame == 100 && steps[1].kind == Step::Kind::Down && steps[1].key == 'W'); // ... before the W of the same frame
@@ -53,7 +54,8 @@ void TestParse()
         CHECK(steps[3].frame == 120 && steps[3].kind == Step::Kind::Report && steps[3].label == "start of the walk");
         CHECK(steps[4].kind == Step::Kind::Resize && steps[4].width == 1000 && steps[4].height == 700);
         CHECK(steps[5].frame == 180 && steps[5].kind == Step::Kind::Picture && steps[5].label == "build/a b.png");
-        CHECK(steps[6].frame == 200 && steps[6].kind == Step::Kind::Close);
+        CHECK(steps[6].frame == 181 && steps[6].kind == Step::Kind::Trace && steps[6].label == "build/t.tsv");
+        CHECK(steps[7].frame == 200 && steps[7].kind == Step::Kind::Close);
     }
 
     const auto refused = [&](const std::string& bad, const char* says)
