@@ -25,8 +25,8 @@ constexpr float kSheetLeave = 0.15f;  // UNITS: metres she walks before the view
 constexpr float kChurchOut = 8.0f;    // UNITS: metres: the eye of the view of the church stands off the box, toward the church. TUNE
 constexpr float kChurchUp = 1.5f;     // above the box
 constexpr float kChurchAt = 4.5f;     // it looks at the front this far above the board at the door
-constexpr Vec3 kPoleEye{-14.5f, 3.8f, -1.2f}; // UNITS: metres from the hand of the aerial's pole: the eye that shows it mended. TUNE
-constexpr Vec3 kPoleAt{3.0f, 1.5f, -6.0f};    // and what it looks at
+constexpr Vec3 kPoleEye{-12.0f, 3.0f, -1.5f}; // UNITS: metres from the hand of the aerial's pole: the eye that shows it mended. TUNE
+constexpr Vec3 kPoleAt{3.0f, 3.2f, -3.5f};    // and what it looks at
 
 } // namespace
 
