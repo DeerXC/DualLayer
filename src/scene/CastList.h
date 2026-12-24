@@ -60,6 +60,7 @@ struct Placed
     bool looks = false;    ///< at Nagi's eyes, as far as the head turns to her
     unsigned states = 0;   ///< the prop states they are there in
     stand::Idle idle = stand::Idle::Stand;
+    bool reads = false; ///< looks down at the photo that Nagi holds out, in place of her eyes
 };
 
 /// UNITS: metres: how tall the placeholder of a person is: a child, someone low, anyone else.

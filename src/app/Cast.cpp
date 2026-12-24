@@ -17,6 +17,7 @@ constexpr float kMixSeconds = 0.30f; // UNITS: seconds from one clip to the next
 constexpr float kJump = 0.6f;        // UNITS: metres in one frame: another place, not a step
 constexpr float kWalks = 0.25f;      // UNITS: m/s: from here on the figure walks
 constexpr float kLives = 25.0f;       // UNITS: metres from the eyes: farther off a figure is under 60 pixels tall and keeps its pose. WHY: a skirt costs the CPU 0.5 to 1 ms
+constexpr float kPhotoHigh = 1.05f; // UNITS: metres over the feet: the hand that holds a photo out
 constexpr float kArmDown = 1.2217f;  // UNITS: radians: a model without clips stands with its arms down
 constexpr float kElbowBend = 0.2094f;
 
@@ -237,7 +238,9 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     }
     const float way = p.yaw + p.headTurn;
     const float away = std::hypot(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
-    const Vec3 seen{p.feet.x + away * std::sin(way), seenFrom.y, p.feet.z + away * std::cos(way)};
+    const float reach = p.reads ? 0.5f * away : away; // the photo is held out half way between the two
+    const float high = p.reads ? p.feet.y + kPhotoHigh : seenFrom.y;
+    const Vec3 seen{p.feet.x + reach * std::sin(way), high, p.feet.z + reach * std::cos(way)};
     std::vector<Affine> turns;
     if (seat.clip != nullptr)
     {
@@ -251,7 +254,7 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
             seat.cycleBefore = MovedOn(*seat.before, seat.cycleBefore, metres, dt);
             pose = BlendPoses(SampleClip(*seat.before, seat.cycleBefore, joints), pose, seat.mixed * seat.mixed * (3.0f - 2.0f * seat.mixed));
         }
-        const float target[3] = {away * std::sin(p.headTurn), seenFrom.y - p.feet.y, away * std::cos(p.headTurn)}; // model space
+        const float target[3] = {reach * std::sin(p.headTurn), high - p.feet.y, reach * std::cos(p.headTurn)}; // model space
         seat.look.Update(p.looks ? target : nullptr, pose.rise, fresh ? 10.0f : dt);
         seat.look.Apply(actor.model, pose);
         turns = PoseTurns(actor.model, pose, actor.hips);
