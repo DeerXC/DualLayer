@@ -130,6 +130,8 @@ def draw_houses(m, t, blds):
         if b.get('tag') in art_houses:                                         # drawn by its art: only its solid is kept, as the collider
             with m.collider():
                 houses.house(m, b, t, rng)
+            if b['plinth']:                                                     # its walls go down to the lowest ground as bare plaster: up to its floor they stand behind a plinth
+                houses.plinth(m, t['Hc'], b, houses.wall_foot(t['Hc'], b, t.get('hole')), level=True)
         else:
             houses.house(m, b, t, rng)
 

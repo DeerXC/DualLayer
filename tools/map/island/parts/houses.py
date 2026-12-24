@@ -158,13 +158,13 @@ def church_shell(mesh, b, zbot, eave, col):
         emit_block(mesh, CH.nave_floor(b['pad']), (0.70, 0.64, 0.56))
 
 
-def plinth_line(H, b, zbot, door=None):
+def plinth_line(H, b, zbot, door=None, level=False):
     """The stone plinth round a house of the plan (DESIGN 7.13; the numbers in land.PLINTH), as segments of `step` m along each wall:
     (wall0, face0, wall1, face1, ground0, ground1, top0, top1, door). The face stands `out` m outside the wall, from the foot of the walls (under the lowest ground
     near the house, so it always goes into the ground: no gap) up to `height` m over the floor or over the ground in front of it, whichever is higher; the house
     no longer cuts the ground round it (world.on_plinth), so the plinth is what meets the ground, at whatever height the ground lies. Each wall's face is longer
     than the wall by `out` at both ends, so the faces of two walls meet at the corner. `door` (the middle of the door, xy): the segments within `door` m of it stop
-    at the floor, a step in front of the door."""
+    at the floor, a step in front of the door. `level`: the top lies at the floor all round (a house drawn by its art, whose doors the plan does not know)."""
     p = land.PLINTH
     pad, out, h = b['pad'], p['out'], p['height']
     segs = []
@@ -178,7 +178,7 @@ def plinth_line(H, b, zbot, door=None):
             wall, face = a + (bb - a) * f, fa + (fb - fa) * f
             g = float(T.height_at(H, face[0], face[1]))
             hi = max(float(T.height_at(H, *(fa + (fb - fa) * min(1.0, max(0.0, f + e / n_))))) for e in np.linspace(-1.0, 1.0, 9))
-            top = max(pad, hi) + h                                          # over the highest ground of the segments to each side: between two points the ground may
+            top = pad if level else max(pad, hi) + h                                          # over the highest ground of the segments to each side: between two points the ground may
                                                                             # rise over a straight top (the slope of a way's cut beside a house)
             pts.append((wall, face, g, top))
         for k in range(n_):
@@ -190,16 +190,15 @@ def plinth_line(H, b, zbot, door=None):
     return segs
 
 
-def plinth(mesh, H, b, zbot, door=None):
-    """Draws the plinth of plinth_line: a face, the ledge from its top back to the wall and a cheek where the top steps (at the door); and where the ground lies
-    more than `deep` under the floor, a foot of rock in front of it, from the foot of the walls up to `deep` under the floor, `rock_out` m out at its top and
-    leaning out `rock_batter` m for a metre down, in the beds of the cliffs (land.CLIFF): the house stands on an outcrop, not on a stone wall of 10 to 19 m.
-    Drawn things (not stood on): the wall behind them is solid already."""
+def plinth(mesh, H, b, zbot, door=None, level=False):
+    """Draws the plinth of plinth_line in dry stone: a face, the ledge from its top back to the wall and a cheek where the top steps (at the door); and where the
+    ground lies more than `deep` under the floor, the foot of rock in front of it (`foot`), so that the house stands on an outcrop, not on a stone wall of
+    10 to 19 m; the rocks on it are parts/beds.py's. Drawn things (not stood on): the wall behind them is solid already."""
     p = land.PLINTH
     stone = spec.PLAIN['base']['colour']
     ledge = tone(stone, p['ledge'])
-    segs = plinth_line(H, b, zbot, door)
-    with mesh.part('stone', False):
+    segs = plinth_line(H, b, zbot, door, level)
+    with mesh.part('masonry', False):
         for k, (w0, f0, w1, f1, g0, g1, t0, t1, _d) in enumerate(segs):
             mesh.quad((*f0, zbot), (*f1, zbot), (*f1, t1), (*f0, t0), stone, 0, 0.7)
             mesh.quad((*f0, t0), (*f1, t1), (*w1, t1), (*w0, t0), ledge, 0, 0.7)
