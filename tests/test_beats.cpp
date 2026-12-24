@@ -9,8 +9,7 @@
 //      the columns an act does not take, a speaker who is no one, a face, a key, a key waited for with no prompt
 //      before it) refused with its line, nothing kept
 //   2. the run: steps that wait for nothing follow in the same frame; waits for time add up to their sum over frames;
-//      a place or a key only while given; nothing before a start or after the end; a skip keeps what stays and the
-//      last fade (a skip on black ends shown); a fade's seconds apart from the wait before it; a key press answers
+//      a place or a key only while given; nothing before a start or after the end; a fade's seconds apart from the wait before it; a key press answers
 //      one wait, and never a wait that began in the press's own frame; the run plays until the frame after its last
 //      step
 //   3. the real file: the opening and the ending, their beats in the order of DESIGN 5.1 and 5.4; played through, every
@@ -198,38 +197,6 @@ void TestRun()
     // frame ends it, with nothing more
     CHECK(run.Playing());
     CHECK(Frame(run, 1.0f, {"stage"}, {"use"}).empty() && !run.Playing());
-    // a skip: only what stays (props, lock, free), in order
-    run.Start(*b.Find("s"));
-    Frame(run, 0.25f); // the lock and the first sound
-    got.clear();
-    run.Skip(got);
-    CHECK(got.size() == 2 && got[0]->act == Act::Props && got[1]->act == Act::Free && run.Playing());
-    CHECK(Frame(run, 0.25f).empty() && !run.Playing());
-    // a skip on black: the last fade left comes with what stays, so the picture is shown again; the fades and the
-    // card before it are left out
-    Beats black;
-    CHECK(black.Parse(Row("k", "0", "", "fade_out", "1") + Row("k", "1", "time:2", "card", "20:30") +
-                          Row("k", "1", "time:2", "fade_in", "1") + Row("k", "2", "", "fade_out", "1") +
-                          Row("k", "2", "", "props", "x=y") + Row("k", "2", "time:1", "fade_in", "2") +
-                          Row("k", "3", "", "free"),
-                      people, error));
-    run.Start(*black.Find("k"));
-    CHECK(Frame(run, 0.25f).size() == 1); // the first fade_out
-    got.clear();
-    run.Skip(got);
-    CHECK(got.size() == 3 && got[0]->act == Act::Props && got[1]->act == Act::FadeIn && got[1]->fade == 2.0f &&
-          got[2]->act == Act::Free);
-    // a skip that leaves black: the last fade left is a fade_out, and it comes, so the picture ends black as the
-    // sequence leaves it
-    Beats dark;
-    CHECK(dark.Parse(Row("d", "0", "", "fade_out", "1") + Row("d", "0", "time:1", "fade_in", "1") +
-                         Row("d", "1", "time:2", "props", "x=y") + Row("d", "1", "", "fade_out", "2"),
-                     people, error));
-    run.Start(*dark.Find("d"));
-    CHECK(Frame(run, 0.25f).size() == 1); // the first fade_out
-    got.clear();
-    run.Skip(got);
-    CHECK(got.size() == 2 && got[0]->act == Act::Props && got[1]->act == Act::FadeOut && got[1]->fade == 2.0f);
     // two waits for one key, E held in every frame: the first frame only shows the prompt, and each press after it
     // answers one wait
     Beats twice;

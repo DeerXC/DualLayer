@@ -1,4 +1,4 @@
-// BeatPlay.h - a sequence of beats as the picture shows it (docs/DESIGN.md 5, 12.2): the steps that scene/Beats.h gives
+// BeatPlay.h - a sequence of beats as the picture shows it (docs/DESIGN.md 5, 12.1): the steps that scene/Beats.h gives
 // back are done here as far as they are a state of the screen (black, the card, the line, the prompt, the player
 // stopped); the things and the shots are given to the game, which has them (app/TownSessionBeats.cpp).
 // Black:  0 the picture, 1 black. A fade runs from where the black stands to its end in its own seconds; a card stays

@@ -5,7 +5,7 @@
 // shot, a sound, ...) is the game's part.
 // Steps:   a row is one step, eight columns split by tabs:
 //            sequence  its name (opening, ending); the rows of a sequence stand together, in the order played
-//            beat      the number of the design's beat it belongs to (DESIGN 5.1, 5.4), for the reader
+//            beat      the number of the design's beat it belongs to (DESIGN 5.1, 5.4), or one of its own for a scene that has none
 //            wait      what it waits for once the step before it is done:
 //                        (empty)      nothing: done in the same frame as the step before
 //                        time:S       S seconds
@@ -26,10 +26,6 @@
 //                        lock       the player stops; free: the player walks again
 //            arg, who, face, line  as `do` asks; a column it does not ask for stays empty
 //          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
-// Skip:    a sequence seen before can be skipped (DESIGN 5); what it leaves behind (the things, the player stopped or
-//          free) is still done, and so is the last fade left, at once, so the picture ends black or shown as the
-//          sequence leaves it (a fade_in also ends a card). What only shows on its way (the other fades, cards, shots,
-//          sounds, lines, prompts) is left out.
 // Plain C++, no Windows: tested without a window (tests/test_beats.cpp).
 #pragma once
 
@@ -425,7 +421,7 @@ class Beats
         Step step;
         step.row = number;
         const std::string& beat = cells[kBeat];
-        bool digits = !beat.empty() && beat.size() <= 4; // four digits at most: the design has beats 0 to 10
+        bool digits = !beat.empty() && beat.size() <= 4; // four digits at most, so that it fits an int
         for (char c : beat)
         {
             digits = digits && c >= '0' && c <= '9';
@@ -475,8 +471,8 @@ class BeatRun
         m_clock = 0.0f;
     }
 
-    /// Whether a sequence is started and not over. It is over at the first Advance after its last step was given (or
-    /// after a skip): the frame that gives the last step (the ending's monologue) still plays the sequence.
+    /// Whether a sequence is started and not over. It is over at the first Advance after its last step was given:
+    /// the frame that gives the last step (the ending's monologue) still plays the sequence.
     bool Playing() const
     {
         return m_sequence != nullptr;
@@ -530,34 +526,6 @@ class BeatRun
             }
             out.push_back(&step);
             ++m_next;
-        }
-    }
-
-    /// The sequence skipped: the steps left that leave something behind (props, lock, free) and the last fade left
-    /// are added to `out` in order, the others are left out, and the run ends at the next Advance. The game does the
-    /// fade at once.
-    void Skip(std::vector<const Step*>& out)
-    {
-        if (!Playing())
-        {
-            return;
-        }
-        const std::vector<Step>& steps = m_sequence->steps;
-        std::size_t lastFade = steps.size(); // none
-        for (std::size_t i = m_next; i < steps.size(); ++i)
-        {
-            if (steps[i].act == Act::FadeOut || steps[i].act == Act::FadeIn)
-            {
-                lastFade = i;
-            }
-        }
-        for (; m_next < steps.size(); ++m_next)
-        {
-            const Step& step = steps[m_next];
-            if (step.act == Act::Props || step.act == Act::Lock || step.act == Act::Free || m_next == lastFade)
-            {
-                out.push_back(&step);
-            }
         }
     }
 
