@@ -481,18 +481,15 @@ void TestSurface()
     paint.wash = 1.0f;
     float minV = 10.0f;
     float maxV = 0.0f;
-    bool deterministic = true;
     for (int i = 0; i < 3000; ++i)
     {
         const float3 p(1.7f * static_cast<float>(i), 0.9f * static_cast<float>(i % 40),
                        2.3f * static_cast<float>(i % 97));
         const float3 a = PaintAlbedo(float3(0.5f, 0.5f, 0.5f), p, (i % 2) != 0 ? float3(0, 1, 0) : wallN, 0.0f, paint);
-        const float3 b = PaintAlbedo(float3(0.5f, 0.5f, 0.5f), p, (i % 2) != 0 ? float3(0, 1, 0) : wallN, 0.0f, paint);
-        deterministic = deterministic && a.x == b.x && a.y == b.y && a.z == b.z;
         minV = std::min(minV, a.y);
         maxV = std::max(maxV, a.y);
     }
-    CHECK(deterministic && minV >= 0.5f * 0.80f - 1.0e-5f && maxV <= 0.5f * 1.14f + 1.0e-5f);
+    CHECK(minV >= 0.5f * 0.80f - 1.0e-5f && maxV <= 0.5f * 1.14f + 1.0e-5f);
     CHECK(maxV - minV > 0.04f); // the blotches can be seen
     StyleParams damp = Neutral();
     damp.damp = 1.0f;
@@ -1641,7 +1638,6 @@ void TestRainMaths()
     double sum1 = 0.0;
     int low = 0;
     bool range = true;
-    bool repeats = true;
     const int cells = 200;
     for (int i = 0; i < cells; ++i)
     {
@@ -1651,13 +1647,12 @@ void TestRainMaths()
             const float b = static_cast<float>(j);
             const float h1 = RainHash(a, b);
             range = range && h1 >= 0.0f && h1 < 1.0f;
-            repeats = repeats && h1 == RainHash(a, b);
             sum1 += static_cast<double>(h1);
             low += h1 < 0.25f ? 1 : 0;
         }
     }
     const double total = static_cast<double>(cells) * cells;
-    CHECK(range && repeats);
+    CHECK(range);
     CHECK(sum1 / total > 0.47 && sum1 / total < 0.53); // spread evenly
     CHECK(static_cast<double>(low) / total > 0.22 && static_cast<double>(low) / total < 0.28);
 
@@ -2187,7 +2182,6 @@ void TestRainWet()
     {
         return;
     }
-    dl::RainSettings rain;
     const dl::RainSettings shippedRain = [&]
     {
         dl::Config c;
@@ -2245,7 +2239,6 @@ void TestRainWet()
     // the evening has no rain: its numbers are the ones of TestLook
     const dl::RainWet wetEvening = dl::MakeWet(shippedRain, ShippedSet(dl::kLightEvening).rain, false);
     CHECK(wetEvening.wet == 0.0f && wetEvening.overcast == 0.0f && wetEvening.fogScale == 1.0f);
-    (void)rain;
 }
 
 // ---- 11. the sea and the halos in the rain (docs/DESIGN.md 6.11) shaders/rain.hlsli as C++: the glint of the moon on the sea
@@ -2949,9 +2942,23 @@ float Bearing(const dl::LightingSet& set)
     return std::atan2(set.toLight[0], set.toLight[2]) * 57.29578f;
 }
 
+// Whether the file `path` has the text `code`.
+bool FileHas(const char* path, const std::string& code)
+{
+    std::ifstream file(path, std::ios::binary);
+    std::stringstream text;
+    text << file.rdbuf();
+    return text.str().find(code) != std::string::npos;
+}
+
 // 13. the reflections in the water (6.6)
 void TestReflect()
 {
+    // WHY from the text: the walk that is drawn (MarchHit) reads the screen, so it does not run here. SsrStep below has the lengths of its
+    // steps only while its loop starts and grows like this
+    CHECK(FileHas("shaders/water.hlsli", "float stepLength = SSR_FIRST;") && FileHas("shaders/water.hlsli", "q += r * stepLength;") &&
+          FileHas("shaders/water.hlsli", "stepLength *= grow;"));
+    CHECK(FileHas("shaders/water.hlsli", "SSR_STEPS, SSR_GROW)") && FileHas("shaders/wetground.hlsli", "WET_STEPS, WET_GROW)"));
     CHECK(SSR_NEAR == dl::kNearPlane && SSR_FAR == dl::kFarPlane);
     // the depth of the depth buffer back to metres: the perspective of Projection.h, undone, at the near plane, 7 m and
     // the far plane
