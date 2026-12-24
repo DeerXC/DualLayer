@@ -37,7 +37,7 @@ dip 0.6
 650 up MOUSERIGHT
 
 # along the quay, east of Sora: Nagi comes no nearer to her at noon (data/sora.tsv)
-clip run data/chapters/first_thread.txt 1030 1168
+clip run data/chapters/first_thread.txt 1050 1158
 700 put -2.5 1 -26.4 0.489 0.244
 760 down MOUSERIGHT
 850 tap MOUSELEFT
@@ -50,8 +50,8 @@ clip run data/chapters/first_thread.txt 1030 1168
 # one thing changed at noon, and what it does to the night: the pole of the aerial from one place, before and after
 clip bent data/chapters/first_thread.txt 370 540
 290 put -2.5 1 -26.4 0.489 0.244
-300 eye 6.5 2.0 -28.5 -0.3 4.7 -21.8 0
-301 eye 5.6 2.0 -27.6 -0.3 4.7 -21.8 5
+300 eye 8.5 2.0 -30.5 -0.3 4.7 -21.8 0
+301 eye 7.5 2.0 -29.5 -0.3 4.7 -21.8 5
 
 clip into data/chapters/first_thread.txt 745 1000
 700 put -2.5 1 -26.4 0.489 0.244
@@ -83,10 +83,10 @@ clip saved data/chapters/first_thread.txt 1310 1660
 1172 up D
 1200 tap E
 1280 put -2.5 1 -26.4 0.75 0.1
-1290 eye 6.5 2.0 -28.5 -0.3 4.7 -21.8 0
+1290 eye 8.5 2.0 -30.5 -0.3 4.7 -21.8 0
 1300 down TAB
 1370 up TAB
-1371 eye 5.6 2.0 -27.6 -0.3 4.7 -21.8 6
+1371 eye 7.5 2.0 -29.5 -0.3 4.7 -21.8 6
 
 # the sea after the storm
 clip calm data/chapters/finale.txt 5250 5500 5600 5960
