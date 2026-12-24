@@ -3,7 +3,7 @@
 // Material.h - how a surface drawn with a texture looks: its base colour (a texture times a factor), whether it is cut
 //              out where the texture is clear, and whether both of its sides are drawn. The fields follow the material
 //              of glTF (baseColorTexture, baseColorFactor, alphaMode MASK, alphaCutoff, doubleSided), so the cooker of
-//              the characters (engine step 3) can copy them across. Plain data: no Direct3D; render/Models draws it.
+//              the characters (tools/skin/cook.py) can copy them across. Plain data: no Direct3D; render/Models draws it.
 // File:    a material is a [section] of an ini file read by core/Config (data/test/materials.ini):
 //            base_color        = data/test/checker.png   the texture (sRGB); none: white
 //            base_color_factor = 1 1 1 1                 multiplies the texture: linear rgb and alpha

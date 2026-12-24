@@ -52,7 +52,7 @@ bool Models::Init(ID3D11Device* device, int segments)
         return false;
     }
     UseShaders(shaders);
-    // the two constant buffers are written every frame (DYNAMIC + WRITE_DISCARD)
+    // the three constant buffers are written every frame (DYNAMIC + WRITE_DISCARD)
     D3D11_BUFFER_DESC cb{};
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
@@ -86,7 +86,7 @@ bool Models::Init(ID3D11Device* device, int segments)
         Shutdown();
         return false;
     }
-    // the rain of B: a pass that cannot be made is not an error either: the log says so and the picture has no rain
+    // the rain of the storm night: a pass that cannot be made is not an error either: the log says so and the picture has no rain
     CreateRainResources();
     // the shadow map: a map that cannot be made is not an error, the shadows are off and the log says so
     if (m_lighting.shadows && !CreateShadowMap(m_lighting.shadowSize))
@@ -535,11 +535,12 @@ void Models::SetSamples(int requested)
                (SUCCEEDED(m_device->CheckMultisampleQualityLevels(kPictureFormat, count, &colour)) && colour > 0 &&
                 SUCCEEDED(m_device->CheckMultisampleQualityLevels(DXGI_FORMAT_D32_FLOAT, count, &depth)) && depth > 0);
     };
+    const UINT wished = samples;
     while (!possible(samples))
     {
         samples /= 2;
     }
-    if (static_cast<int>(samples) < requested)
+    if (samples < wished)
     {
         DL_LOG_WARN("Models", "msaa %d: the device can do %u samples, used instead", requested, samples);
     }
@@ -550,7 +551,7 @@ void Models::SetSamples(int requested)
     DL_LOG_INFO("Models", "pictures: %u samples a pixel", m_samples);
 }
 
-// Why one function: five passes draw one triangle over the target with the same state (no depth, no culling, no vertex
+// Why one function: many passes draw one triangle over the target with the same state (no depth, no culling, no vertex
 // buffer, ripple.hlsl VSMain); only the pixel shader and what it reads differ. Nothing is saved or put back: the
 // StateGuard of Draw restores the state of the caller, and the passes after a full-screen one bind their own.
 void Models::DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader,

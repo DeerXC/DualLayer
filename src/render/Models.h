@@ -4,11 +4,11 @@
 // Owns:      the shaders, the input layouts, the constant buffers, the render states, the GPU meshes and textures,
 //            the four sets of light, and the ripple that goes from one scenery to another. Meshes are made on the CPU
 //            (MeshData, the town file; tested without a window); this class only puts them on the GPU.
-// Shader:    compiled at run time from shaders/models.hlsl and shaders/ripple.hlsl (working directory = the project
-//            folder).
+// Shader:    compiled at run time from shaders/models.hlsl, ripple.hlsl, post.hlsl, rain_drops.hlsl and seaenergy.hlsl
+//            (working directory = the project folder).
 // Depth:     each picture has its own depth, multisampled like its colour (SetSamples), cleared by Draw. State: Draw
 //            puts back every state it changes (render targets, viewport, rasterizer, depth, blend, input assembler,
-//            shaders, and every slot the passes use: b0-b6, t0-t7, s0-s3; render/StateGuard.h), so the code that
+//            shaders, and the slots b0-b6, t0-t7, s0-s3; render/StateGuard.h says which are left), so the code that
 //            draws before or after it does not notice that it ran.
 // Scenery:   every object carries a mask of the prop states it is in (scene/SceneData.h). While one scenery is on the
 //            screen, only the objects of its state are drawn, into the float picture that the last pass grades onto the
@@ -102,7 +102,8 @@ class Models
     using Shape = scene::ShapeKind;
 
     /// segments: how round the sphere, the cylinder and the torus are (clamped to 6 .. 128). Returns false (and logs
-    /// why) if a shader does not compile or a resource cannot be created; nothing is left half-made.
+    /// why) if a shader that the scene, the sky, the ripple or the grade needs does not compile, or a resource cannot be
+    /// created; nothing is left half-made. Another shader that fails leaves its own pass out.
     /// The scenery that is shown and a running ripple are NOT reset: after a lost device the scene comes back as it was.
     bool Init(ID3D11Device* device, int segments);
     void Shutdown();
@@ -121,7 +122,8 @@ class Models
 
     /// How much of the grass is drawn, 0 .. 1 (render/Grass.h): for a slow GPU. The trees and the flowers do not change: they hold the picture together.
     void SetGrassQuality(float quality) { m_grassQuality = std::clamp(quality, 0.0f, 1.0f); }
-    /// F5: compiles every shader of shaders/ again and uses the new ones. All or nothing: when one does not compile,
+    /// F5: compiles every shader of Models again and uses the new ones (SMAA, the photo print, the finder and the overlay
+    /// keep theirs). All or nothing: when one does not compile,
     /// the log has the compiler's message, every old shader stays and the result is false.
     bool ReloadShaders();
     void SetLighting(const LightingSettings& settings);
@@ -244,9 +246,8 @@ class Models
     void Draw(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
               const DirectX::XMFLOAT3& eye);
 
-    /// The objects that are drawn (BORROWS: the table must stay alive until the next call). The default is the scene
-    /// table of the program; a null table or a count of 0 goes back to it. The stage gives a new table every frame (its
-    /// block moves, its door opens and closes, a blocker flashes).
+    /// The objects that are drawn (BORROWS: the table must stay alive until the next call). The default is none;
+    /// a null table or a count of 0 draws none. A new table comes every frame.
     void SetObjects(const scene::SceneObject* objects, int count)
     {
         if (objects != nullptr && count >= 0)
@@ -286,7 +287,7 @@ class Models
     }
 
     /// The occlusion map of the hand-made town (scene/Town.h kArtMap): its red channel, kept as a one-channel texture
-    /// and read as a value (linear, not sRGB), with mipmaps made on the GPU. An empty image (none, or it could not be
+    /// and read as a value (linear, not sRGB), packed as BC4 with mipmaps made on the CPU. An empty image (none, or it could not be
     /// read) leaves a white map: no occlusion. Call it after Init, again after a lost device.
     void SetArtMap(const Image& image);
 
@@ -296,7 +297,7 @@ class Models
     /// lost device.
     void SetGround(const GroundMap& ground);
 
-    /// The distance of the sea from the coast (render/ShoreMap.h, docs/DESIGN.md 6.6) as a texture of one byte a texel read
+    /// The distance of the sea from the coast (render/ShoreMap.h, docs/DESIGN.md 6.6) as a texture of two bytes a texel read
     /// filtered (t18), for the glow of the shore (shaders/seaglow.hlsli). A town without one leaves none, and the sea's shore
     /// does not glow. Call it after Init, again after a lost device.
     void SetShore(const ShoreMap& shore);
@@ -392,14 +393,14 @@ class Models
         m_ripple.Hold(target, progress);
     }
 
-    /// For the title bar: "2 models | 32 segments | 1,234 triangles | solid | layer A", B after the storm and A in every state
+    /// For the title bar: "2 models | 41 draws | 32 segments | 1,234 triangles | solid | layer A", B after the storm and A in every state
     /// before it, of the scenery the screen is going to show.
     std::wstring StatusLine() const;
 
   private:
     static constexpr int kShapeCount = static_cast<int>(Shape::Count);
 
-    struct FrameConstants; ///< cbuffer Frame of shaders/models.hlsl (render/ModelsInternal.h)
+    struct FrameConstants; ///< cbuffer Frame of shaders/frame.hlsli (render/ModelsInternal.h)
     struct Picture;        ///< what the passes of one picture share (render/ModelsInternal.h)
 
     /// Every shader object and input layout of Models: made together by BuildShaders, put in place by UseShaders.
@@ -516,7 +517,7 @@ class Models
     /// The bloom of the picture of the frame into the levels (shaders/post.hlsl): what glows at half size, down the
     /// chain and back up. False (no bloom this frame) when it is off, in the plain view or cannot be made.
     bool DrawBloom(ID3D11DeviceContext* context);
-    /// The picture of the frame graded onto `screen` (shaders/post.hlsl): the grade of A or B by its alpha, with the
+    /// The picture of the frame graded onto `screen` (shaders/post.hlsl): the grade of one of the two pictures of a switch by its alpha, with the
     /// bloom of DrawBloom when `bloom`.
     void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport,
                    bool bloom);

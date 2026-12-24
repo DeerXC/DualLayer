@@ -1,5 +1,5 @@
 // GpuDebug.h - names for GPU objects and RAII event markers, so RenderDoc / PIX / VS Graphics Debugger show readable
-// captures. Naming rule: "<System>.<Resource>", e.g. "Frame.BackBufferRTV", "TestTriangle.VertexBuffer". Event rule:
+// captures. Naming rule: "<System>.<Resource>", e.g. "Frame.BackBufferRTV", "Models.FrameCB". Event rule:
 // one GpuEvent per render pass; named "<Group>.<Pass>" (Frame > Opaque.Models > ...).
 #pragma once
 

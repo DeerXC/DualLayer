@@ -38,7 +38,7 @@ static_assert(sizeof(GrassTuft) == 28, "the input layout of the grass (render/Mo
 constexpr float kGrassRadius = 0.25f;           ///< UNITS: metres
 constexpr std::uint32_t kGrassEars = 1u << 24;  ///< the tuft has ears of seed over its blades
 constexpr std::uint32_t kGrassBed = 1u << 25;   ///< it stands on the top of a thing: the map of the kinds of ground is not asked there
-constexpr std::uint32_t kGrassWild = 1u << 26;  ///< it stands in B only, where no one keeps the place
+constexpr std::uint32_t kGrassWild = 1u << 26;  ///< it stands in the storm night only, where no one keeps the place
 
 /// The grass of a town: the tufts square by square, and how many each square has.
 struct GrassField

@@ -4,7 +4,7 @@
 //            shape (the grid is averaged over 2 x 2 cells and cut along the half level, so a staircase of cells
 //            becomes a straight edge and a corner is cut).
 // Ink:       the whole island is inked from the first frame: Nagi grew up there and knows all of it. No ring and no
-//            mark of a place to go to (the design's rings for the places that a clue speaks of are not built).
+//            mark of a place to go to.
 // Holds:     the spots of the photos she has entered and, when help names a place, a circle there (docs/DESIGN.md 10.9),
 //            both in pencil; the player (an arrow that points the way the camera looks), the things that change in the
 //            state they are in (not the papers and the marks: they are what the player has to find), the markers the

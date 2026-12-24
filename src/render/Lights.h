@@ -24,7 +24,7 @@ namespace dl
 {
 
 inline constexpr int kMaxLamps =
-    32; ///< KEEP IN SYNC: MAX_LAMPS in shaders/models.hlsl and LampConstants in render/ModelsInternal.h
+    32; ///< KEEP IN SYNC: MAX_LAMPS in shaders/frame.hlsli and LampConstants in render/ModelsInternal.h
 
 /// One point light. `states`: the prop states it shines in (scene/SceneData.h).
 struct PointLight

@@ -194,7 +194,7 @@ std::vector<std::uint8_t> EncodeBc4(const std::vector<std::uint8_t>& grey, UINT 
     return out;
 }
 
-// The next level of the mip chain: each texel the mean of the 2 x 2 under it (an edge of odd length repeats its last).
+// The next level of the mip chain: each texel the mean of the 2 x 2 under it (of an odd length the last row or column is left out; a length of 1 is read twice).
 std::vector<std::uint8_t> HalveGrey(const std::vector<std::uint8_t>& grey, UINT width, UINT height, UINT nw, UINT nh)
 {
     std::vector<std::uint8_t> out(static_cast<std::size_t>(nw) * nh);

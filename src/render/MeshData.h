@@ -25,7 +25,7 @@ struct MeshVertex
 };
 
 static_assert(sizeof(MeshVertex) == 24,
-              "the input layout of the models (render/Models.cpp) assumes 24 bytes per vertex");
+              "the input layout of the models (render/ModelsShaders.cpp) assumes 24 bytes per vertex");
 
 struct MeshData
 {

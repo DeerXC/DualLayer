@@ -1,10 +1,10 @@
 // StaticBatch.h - the vertex of the static batch and the squares its triangles are sorted into. The town (scene/Town.h) bakes every polygon
-// into one list of vertices, so that the whole fixed town is drawn with one buffer for both moments instead of one
+// into one list of vertices, so that the whole fixed town is drawn with one buffer for every prop state instead of one
 // call per polygon (render/ModelsMeshes.cpp puts the list on the GPU).
-// Vertex:    the world position and the world normal (already transformed), the linear colour of A with the "city" flag
-//            in alpha, and the parameters of the model shader (checker, shine strength, shininess, glow in A): what the
+// Vertex:    the world position and the world normal (already transformed), the linear colour before the storm with the "city" flag
+//            in alpha, and the parameters of the model shader (checker, shine strength, shininess, glow before the storm): what the
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an
-//            object drawn alone. Then the colour and the glow of B (the vertex shader takes them when it draws B), and
+//            object drawn alone. Then the colour and the glow of the storm night (the vertex shader takes them when it draws it), and
 //            the place in the occlusion map of the hand-made town (scene/TownBake.h AddArt): -1 for everything else,
 //            which the shader reads as no occlusion.
 // Cells:     the triangles of a batch are sorted by the square of the ground their centre lies in (SortIntoCells), and
@@ -27,9 +27,9 @@ struct BatchVertex
 {
     float position[3]; ///< UNITS: metres, world space
     float normal[3];   ///< world space, unit length
-    float color[4];  ///< linear rgb in A; a: 1 = part of the city (the tint and weathering of the layer), 0 = its own colour
-    float params[4]; ///< x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow in A
-    float colorB[4]; ///< linear rgb in B; a: glow in B
+    float color[4];  ///< linear rgb before the storm; a: 1 = part of the city (the tint and the weathering), 0 = its own colour
+    float params[4]; ///< x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow before the storm
+    float colorB[4]; ///< linear rgb in the storm night; a: its glow
     float uv[2] = {-1.0f, -1.0f}; ///< in the occlusion map (0 .. 1); -1: none of it
 };
 static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/ModelsShaders.cpp) assumes 80 bytes per vertex");

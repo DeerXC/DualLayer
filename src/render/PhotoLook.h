@@ -64,7 +64,7 @@ inline PhotoConstants PhotoConstantsOf(const GradeConstants& grade, const PhotoL
 
 /// The registers of a photo of the moment whose light is `moment` (the set of noon or of the evening, as the photo was
 /// taken: DESIGN 3.13), graded as the screen grades that moment. The photo's own moment is given: the screen's two
-/// pictures may show other moments (the night in B) while the photo is drawn.
+/// pictures may show other moments (the storm night) while the photo is drawn.
 inline PhotoConstants MakePhotoConstants(const LightingSettings& lighting, const LightingSet& moment,
                                          const PhotoLookSettings& look)
 {

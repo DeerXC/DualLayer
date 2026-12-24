@@ -103,7 +103,7 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(MeshVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
     // a baked vertex is BatchVertex: position (12 bytes), normal (12), colour (16), parameters (16), the colour and glow
-    // of B (16), the place in the occlusion map (8)
+    // of the storm night (16), the place in the occlusion map (8)
     const D3D11_INPUT_ELEMENT_DESC batchLayout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(BatchVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
          0},

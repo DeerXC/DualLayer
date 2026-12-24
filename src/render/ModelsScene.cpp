@@ -420,7 +420,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
-    // the pool of a lamp reaches a part of its range (6.10 step 4); the plain view (key L) keeps the whole range
+    // the pool of a lamp reaches a part of its range (6.10); the plain view (key L) keeps the whole range
     constants.count[1] = (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
     constants.count[2] = LightsOutOf(picture.scenery);
     constants.count[3] = lamps.moving > 0 ? m_lighting.torchPool : 1.0f;

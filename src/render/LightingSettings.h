@@ -80,7 +80,7 @@ struct LightingSettings
     float contactFade = 0.6f;      ///< UNITS: metres: the height above or below the feet over which it fades (a fall, a step)
 };
 
-/// What the model shader reads for the style (cbuffer Frame, from gradeParams2 on: shaders/models.hlsl). Four floats
+/// What the model shader reads for the style (cbuffer Frame, from gradeParams2 on: shaders/frame.hlsli). Four floats
 /// each.
 struct StyleConstants
 {

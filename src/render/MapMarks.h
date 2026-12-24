@@ -110,7 +110,7 @@ inline void DrawPencilRing(OverlayBatch& b, float x, float y, float r, float wid
 }
 
 /// The things that change, in the state they are in now: the footprint of every box of that state that stands in the
-/// island of A. A thing in its second state has a pale outline. A thing that is not there yet, a paper to take and a
+/// island of the evening. A thing in its second state has a pale outline. A thing that is not there yet, a paper to take and a
 /// mark to read are not drawn: the map shows the town, not what there is to find in it.
 inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
 {

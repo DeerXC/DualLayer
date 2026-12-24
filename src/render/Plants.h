@@ -1,5 +1,5 @@
 // Plants.h - the plants of the island as instances (docs/DESIGN.md 6.13): a few prototypes, each one mesh on the GPU, and for every plant one short row that says where
-// a copy of a prototype stands, how it is turned and sized and which green it has. The vertex shader (shaders/plants.hlsli PlantPlace) moves the copy.
+// a copy of a prototype stands, how it is turned and sized and which green it has. The vertex shader (shaders/plants.hlsli VSPlant) moves the copy.
 // Memory:    a plant costs 72 bytes in place of the 40 KB of its own triangles in the static batch, and the CPU sends one draw for each run of plants.
 // Cells:     the plants of a prototype are sorted by the square of the ground they stand on, as the triangles of the batch are, so a square is a range of instances and
 //            the tests of render/Culling.h serve both: here firstIndex and indexCount of a BatchCell count plants.
@@ -33,7 +33,7 @@ struct PlantVertex
     float picture[2];  ///< the place in the leaf picture, v down; -1 for the wood and the core
     float sky;         ///< 0 .. 1: how much of the sky it sees
     float leaf;        ///< 0: wood, from 1: the crown, which takes the green of the plant, from 2: petals, which take the colour of its flowers; on a card the
-                       ///< part after the point is a draw 0 .. 0.9: in B the storm has torn off the cards of a low draw (shaders/plants.hlsli)
+                       ///< part after the point is a draw 0 .. 0.9: in the storm night the wind has torn off the cards of a low draw (shaders/plants.hlsli)
 };
 static_assert(sizeof(PlantVertex) == 40, "the input layout of the plants (render/ModelsShaders.cpp) assumes 40 bytes per vertex");
 
@@ -41,18 +41,18 @@ static_assert(sizeof(PlantVertex) == 40, "the input layout of the plants (render
 struct PlantInstance
 {
     float place[4];   ///< xyz: its foot (metres, world space); w: its turn about Y (radians)
-    float greenA[4];  ///< rgb: the linear colour of its leaves in A; w: its size
-    float greenB[4];  ///< rgb: in B; w: the prop states it is in (a mask, scene/SceneData.h)
-    float petalA[3];  ///< the linear colour of its flowers in A
-    float petalB[3];  ///< in B
+    float greenA[4];  ///< rgb: the linear colour of its leaves before the storm; w: its size
+    float greenB[4];  ///< rgb: in the storm night; w: the prop states it is in (a mask, scene/SceneData.h)
+    float petalA[3];  ///< the linear colour of its flowers before the storm
+    float petalB[3];  ///< in the storm night
 };
 static_assert(sizeof(PlantInstance) == 72, "the input layout of the plants assumes 72 bytes per instance");
 
 /// A prototype and every plant that is a copy of it.
 struct PlantShape
 {
-    float woodA[3] = {}; ///< the linear colour of the wood in A
-    float woodB[3] = {};
+    float woodA[3] = {}; ///< the linear colour of the wood before the storm
+    float woodB[3] = {}; ///< in the storm night
     bool tied = false; ///< a climber: a wall holds it, so it does not lean in the wind
     float pale = 0.0f; ///< how pale the undersides of its leaves are (0 .. 1): a gust of the storm turns them up
     std::vector<PlantVertex> vertices;

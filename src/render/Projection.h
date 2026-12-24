@@ -5,7 +5,7 @@
 //          through a tube.
 // UNITS:   degrees in the config and at the call, radians inside; metres. The near plane must stay well above 0: depth
 //          precision is spent mostly close to it.
-// Depth:   0 = the near plane, 1 = the far plane (the default Direct3D range); Device::BeginFrame clears to 1. The far
+// Depth:   0 = the near plane, 1 = the far plane (the default Direct3D range); Models clears its depth to 1. The far
 //          plane holds the whole map and the beacon from any place in it.
 #pragma once
 

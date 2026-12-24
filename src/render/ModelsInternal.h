@@ -2,7 +2,7 @@
 
 // ModelsInternal.h - what the files of Models share and nothing outside them may use: the paths of the shaders, the
 //                    constant buffers as C++ structs (each mirrors a cbuffer of a shader field for field), the built-in
-//                    values and the look of the layers. Included only by render/Models*.cpp.
+//                    values and the look of the ripple. Included only by render/Models*.cpp.
 // Files:   Models.cpp         Init, Shutdown, the states, the pictures and their samples, the settings, the keys and Draw
 //          ModelsShaders.cpp  every shader: made at Init and again by F5
 //          ModelsMeshes.cpp   the shapes, the figure, the baked town and its occlusion map on the GPU
@@ -10,13 +10,16 @@
 //                             and the halos, in the order of DrawObjects
 //          ModelsShadow.cpp   the shadow map and the pass that draws into it
 //          ModelsWater.cpp    the copies of the picture at one sample (the water, the halos, the rain) and the water pass
-//          ModelsRain.cpp     the rain of B
+//          ModelsRain.cpp     the rain of the storm night
 //          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
 //          ModelsMaterials.cpp the models drawn with a material: textured shapes, base colour, cutout, two sides
 //          ModelsPlants.cpp   the plants: prototypes, instances, the leaf picture and the pass that draws them
 //          ModelsGrass.cpp    the grass: its tufts on the GPU and the pass that draws them
 //          ModelsSeaGlow.cpp  the energy of the glowing sea: its two textures and the step of a frame
 //          ModelsSkyMap.cpp   the map of the sky that the sea mirrors: its texture and the pass that draws it
+//          ModelsSkinned.cpp  the skinned models: their buffers, the joint palette, the outline
+//          ModelsPost.cpp     the bloom and the grade of the picture onto the screen
+//          ModelsPhoto.cpp    the pictures of the photos
 #include "render/Models.h"
 
 #include "core/Assert.h"
@@ -65,12 +68,12 @@ struct Models::FrameConstants
     DirectX::XMFLOAT3 lightColor; // linear
     float skyCover;               // 0 .. 1: how many of the heaps of cloud stand in the sky (sky_cloud_cover)
     DirectX::XMFLOAT3 skyUp;    // linear: the sky light on a surface that looks up
-    float stars;       // 0 .. 2: the stars of the sky (shaders/sky.hlsli): 0 in A
+    float stars;       // 0 .. 2: the stars of the sky (shaders/sky.hlsli)
     DirectX::XMFLOAT3 skyDown; // linear: the ground light on a surface that looks down
     float skyClouds;  // 0 .. 1: the clouds and the banks of the sky, how strong
     DirectX::XMFLOAT3 fogColor;        // linear: the sky at the horizon
     float fogDensity;         // UNITS: 1 / metres, at the sea
-    DirectX::XMFLOAT3 tint;            // the stone of the city in this layer (multiplies the albedo of the city)
+    DirectX::XMFLOAT3 tint;            // the stone of the city (multiplies the albedo of the city)
     float weathering;         // 0 .. 1
     DirectX::XMFLOAT4 skyRight;        // xyz: camera right / projection x scale; w: the metres over which the fog thins by e
     DirectX::XMFLOAT4 skyUpRay;        // xyz: camera up / projection y scale; w: the height up to which the stone is damp
@@ -128,7 +131,7 @@ struct ObjectConstants
 {
     DirectX::XMFLOAT4X4 world;
     DirectX::XMFLOAT4X4 normalMatrix; // inverse transpose of the 3x3 of `world`
-    DirectX::XMFLOAT4 color;  // rgb: linear albedo; a: 1 = part of the city (takes the tint and the weathering of the layer)
+    DirectX::XMFLOAT4 color;  // rgb: linear albedo; a: 1 = part of the city (takes the tint and the weathering)
     DirectX::XMFLOAT4 params; // x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow (its own light)
 };
 
@@ -174,7 +177,7 @@ static_assert(sizeof(MaterialConstants) == 80, "cbuffer Material is 5 registers 
 constexpr float kDefaultRippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen
 constexpr float kDefaultRippleWidth = 0.07f;       // UNITS: screen heights
 constexpr float kDefaultRippleDistortion = 0.012f; // UNITS: uv (a part of the screen)
-constexpr float kRippleGlow = 0.5f;                // the ring adds this much of the light colour of the layer it opens
+constexpr float kRippleGlow = 0.5f;                // the ring adds this much of the light colour of the scenery it opens
 constexpr float kRippleOvershoot =
     1.5f; // the circle grows this many ring widths past the corner, so the ring leaves the screen
 
