@@ -67,4 +67,24 @@ float QuayJoints(float along, float across, float alongPixel, float acrossPixel)
     return courses + ends - courses * ends;
 }
 
+#define QUAY_TONES 0.13f      // the lightest and the darkest of the three tones of the slabs, so far from 1 (in linear light, of which the eye sees about
+                              // half; 0.055 was not seen at all)
+#define QUAY_EDGE_TONE 1.15f  // the course at the water's edge, washed and walked pale
+#define QUAY_FOOT_TONE 0.78f  // the course at the feet of the houses (the sixth)
+#define QUAY_MENDED 0.20f     // the share of the blocks of 3 x 2 slabs that were laid again in a darker stone ...
+#define QUAY_MENDED_TONE 0.70f // ... and its tone
+
+// The tone of the slab at a place of the paving, a part of the quay's colour: each slab one flat tone of three, and over them larger shapes, a pale
+// course at the edge, a darker one at the houses and here and there a mended patch. One tone all over left the lower third of a picture of the quay
+// empty. A slab changes under the middle of its joint. Where a pixel comes near the size of a slab all of them go to their mean, about 1.
+float QuayTone(float along, float across, float pixel)
+{
+    const float course = floor((across - 0.5f * QUAY_JOINT) / QUAY_SLAB_DEEP);
+    const float slab = floor((along + course * QUAY_SLAB_STEP * QUAY_SLAB_LONG - 0.5f * QUAY_JOINT) / QUAY_SLAB_LONG);
+    const float own = 1.0f + QUAY_TONES * (floor(3.0f * Hash21(slab + 0.5f, course + 0.5f)) - 1.0f);
+    const float mended = Hash21(floor(slab / 3.0f) + 40.5f, floor(course / 2.0f) + 7.5f) < QUAY_MENDED ? QUAY_MENDED_TONE : 1.0f;
+    const float band = course < 0.5f ? QUAY_EDGE_TONE : (course > 4.5f ? QUAY_FOOT_TONE : 1.0f);
+    return lerp(own * mended * band, 1.0f, smoothstep(0.2f, 0.8f, pixel / QUAY_SLAB_DEEP));
+}
+
 #endif

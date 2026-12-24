@@ -136,6 +136,11 @@ float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out flo
     const float2 place = QuayPlace(position);
     joint = quay * QuayLevel(position.y) * QuayJoints(place.x, place.y, quayPixel.x, quayPixel.y);
     float tone = lerp(1.0, QUAY_JOINT_TONE, joint);
+    const float slabs = quay * QuayLevel(position.y);
+    [branch] if (slabs > 0.0)
+    {
+        tone *= lerp(1.0, QuayTone(place.x, place.y, max(quayPixel.x, quayPixel.y)), slabs);
+    }
     const float2 square = abs(position.xz - float2(SQUARE_X, SQUARE_Z));
     [branch] if (max(square.x, square.y) < SQUARE_REACH)
     {

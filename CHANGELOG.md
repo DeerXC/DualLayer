@@ -601,6 +601,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The shadows of what is near have clean edges: a second, denser shadow map 20 m round the camera (2026-12-25, DESIGN 6.3, `render/ShadowMath.h`).
 - The first climb without spikes and teeth of rock at the path's edge, and the ground before the door of the lock keeper's hut level (2026-12-25, DESIGN 7.13, `land.py` TERRACE_CUT, GROUND verge, LEVEL hut_front)
 - The lamp in the middle of the opening's first picture burns on the clear night, another is out for it (2026-12-25, `spec.LAMP_NIGHTS`).
+- The slabs of the quay have tones, with a pale course at the water and a dark one at the houses (2026-12-25, DESIGN 7.13, `shaders/quayjoints.hlsli` QuayTone).
 
 ## m1-models (done, 2026-11-17)
 

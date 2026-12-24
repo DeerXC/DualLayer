@@ -1153,6 +1153,23 @@ void TestQuayJoints()
         CHECK(least >= 0.0f && most <= 1.0f);
         CHECK(pixel < 3.0f || most - least < 0.03f);
     }
+    // the tones of the slabs: one flat tone over a slab, a few of them over the field, their mean near 1, and nothing of them left where a pixel is as
+    // wide as a slab
+    double mean = 0.0;
+    int patched = 0;
+    for (int i = 0; i < 6 * 200; ++i)
+    {
+        const float course = static_cast<float>(i % 6);
+        const float across = (course + 0.5f) * QUAY_SLAB_DEEP;
+        const float along = (static_cast<float>(i / 6) + 0.5f - course * QUAY_SLAB_STEP) * QUAY_SLAB_LONG;
+        const float tone = QuayTone(along, across, fine);
+        CHECK(tone == QuayTone(along + 0.4f * QUAY_SLAB_LONG, across + 0.4f * QUAY_SLAB_DEEP, fine) && tone > 0.45f && tone < 1.35f);
+        CHECK(QuayTone(along, across, QUAY_SLAB_DEEP) == 1.0f);
+        mean += tone / (6 * 200);
+        patched += tone < 0.65f ? 1 : 0;
+    }
+    std::printf("  the quay's slabs: mean tone %.3f, %d of 1200 dark\n", mean, patched);
+    CHECK(mean > 0.90 && mean < 1.02);
 }
 
 void TestSquarePaving()
