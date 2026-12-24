@@ -14,7 +14,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
-from island import land, terrain, world  # noqa: E402
+from island import land, spec, terrain, world  # noqa: E402
 from island.parts import grass  # noqa: E402
 from town import tufts as rows  # noqa: E402
 
@@ -74,6 +74,16 @@ class GrassTest(unittest.TestCase):
             return int(((np.abs(q[:, 0] - x) < g["door"]["wide"] / 2 - 0.01) & (q[:, 1] > y) & (q[:, 1] < y + g["door"]["deep"] - 0.01)).sum())
         self.assertGreater(before(p), 0)
         self.assertEqual(before(self.grown(self.t, (DOOR,)).foot[:, :2]), 0)
+
+    def test_the_rim_of_the_church_square_has_tufts(self):
+        """Tufts stand along the edge of the church square's paving (land.GRASS rim_of), level with it and never out on it, with gaps between their clumps."""
+        (cx, cy), r = land.PAVED["church"]
+        away = np.hypot(self.g.foot[:, 0] - cx, self.g.foot[:, 1] - cy)
+        rim = self.g.bed & (np.abs(self.g.foot[:, 2] - spec.CHURCH_Z) < 0.001) & (away < r + 0.5)
+        self.assertGreater(int(rim.sum()), 60)
+        self.assertGreater(away[rim].min(), r - 0.5)
+        turn = np.sort(np.arctan2(self.g.foot[rim, 1] - cy, self.g.foot[rim, 0] - cx))
+        self.assertGreater(np.diff(turn).max() * r, 1.0)
 
     def test_a_thing_on_the_ground_keeps_the_grass_off(self):
         x, y = DOOR[:2]

@@ -197,8 +197,42 @@ def tufts(t, blds, floor, things, doors=()):
     p = p[cKDTree(np.c_[x[p], y[p]]).query_ball_point(np.c_[x[p], y[p]], reach, return_length=True) > least]     # (each counts itself)
     grown = Tufts(np.stack([x, y, z - g['sink']], axis=1)[p], normal[p], np.clip(height, *h['limits'])[p], radius[p], np.arctan2(dy, dx)[p], np.hypot(dx, dy)[p], order[p],
                   tone[p], ears[p], on_bed[p], np.zeros(len(p), bool), (r[p, 3] * (1 << 24)).astype(np.uint32), cells[p])
-    every = Tufts(*(np.concatenate(both) for both in zip(grown, joints(things))))
+    every = Tufts(*(np.concatenate(both) for both in zip(grown, joints(things), rim_of(t, blds, things, list(doors) + list(g['doors'])))))
     return Tufts(*(a[np.lexsort((every.order, every.square[:, 1], every.square[:, 0]))] for a in every))
+
+
+def on_paving(p, z, rng, things, g, wild):
+    """Tufts by hand on level paving at the places `p` (n, 2), clear of what is drawn on it: `g` their radius and heights (land.GRASS joints, rim_of)."""
+    tri = np.asarray(things, float)
+    lo, hi = p.min(axis=0) - 1.0, p.max(axis=0) + 1.0
+    low = tri[(tri[..., 2].max(axis=1) > z + 0.08) & (tri[..., 2].min(axis=1) < z + 1.0)][..., :2]
+    low = low[((low.max(axis=1) > lo) & (low.min(axis=1) < hi)).all(axis=1)]
+    lines = shapely.union_all(shapely.linestrings(np.concatenate([low, low[:, :1]], axis=1)))
+    p = p[shapely.distance(shapely.points(p), lines) > g['radius'] + 0.05] if len(low) else p
+    n = len(p)
+    size = L.GRASS['square']
+    return Tufts(np.c_[p, np.full(n, z + g.get('up', 0.0))], np.tile((0.0, 0.0, 1.0), (n, 1)), rng.uniform(*g['height'], n), np.full(n, g['radius']), rng.uniform(0, 2 * math.pi, n),
+                 rng.uniform(0.0, 0.3, n), rng.random(n), rng.uniform(-1, 1, n), np.zeros(n, bool), np.ones(n, bool), np.full(n, wild), rng.integers(1 << 24, size=n).astype(np.uint32),
+                 np.stack([(p[:, 1] - T.Y0) // size, (p[:, 0] - T.X0) // size], axis=1).astype(int))
+
+
+def rim_of(t, blds, things, doors):
+    """The tufts at the rim of the church square (land.GRASS rim_of): in clumps along the edge of its paving, none in a way, before a door, in a house or at a find, and only where the
+    ground is still level with the square."""
+    g, rng = L.GRASS['rim_of'], seeded(L.GRASS['seed'], 'rim')
+    (cx, cy), r = L.PAVED['church']
+    places = []
+    for k in range(int(2 * math.pi * r / g['every'])):
+        middle, some, off = k * g['every'] / r, int(rng.integers(*g['tufts'])), rng.normal(0.0, 1.0, (g['tufts'][1], 2))
+        if rng.random() < g['gap']:
+            continue
+        for along, across in off[:some]:
+            a, out = middle + g['spread'] * along / r, r - g['at'] + g['wander'] * np.clip(across, -1.0, 1.0)
+            places.append((cx + out * math.cos(a), cy + out * math.sin(a)))
+    p = np.array(places)
+    level = np.abs(T.surface(t['Hc'], p[:, 0], p[:, 1]) - spec.CHURCH_Z) < g['level']
+    p = p[level & ~shapely.contains_xy(kept_clear(t, blds, doors), p[:, 0], p[:, 1])]
+    return on_paving(p, spec.CHURCH_Z, rng, things, g, False)
 
 
 def on_floor(floor, x, y, z):
@@ -238,15 +272,5 @@ def joints(things):
             row = round((py + rng.normal(0.0, g['spread'][1]) - y0) / g['course'])
             places.append((px + rng.normal(0.0, g['spread'][0]), y0 + row * g['course']))
     p = np.array(places)
-    tri = np.asarray(things, float)
-    low = tri[(tri[..., 2].max(axis=1) > z + 0.08) & (tri[..., 2].min(axis=1) < z + 1.0)][..., :2]
-    low = low[(low[..., 0].max(axis=1) > x0) & (low[..., 0].min(axis=1) < x1) & (low[..., 1].max(axis=1) > y0) & (low[..., 1].min(axis=1) < y1)]
-    lines = shapely.union_all(shapely.linestrings(np.concatenate([low, low[:, :1]], axis=1)))
     ok = (p > (x0 + g['radius'], y0 + g['radius'])).all(axis=1) & (p < (x1 - g['radius'], y1 - g['radius'])).all(axis=1) & (np.abs(p[:, 0] - spec.HALL['c'][0]) > g['axis'])
-    ok &= shapely.distance(shapely.points(p), lines) > g['radius'] + 0.05
-    p = p[ok]
-    n = len(p)
-    size = L.GRASS['square']
-    return Tufts(np.c_[p, np.full(n, z + g['up'])], np.tile((0.0, 0.0, 1.0), (n, 1)), rng.uniform(*g['height'], n), np.full(n, g['radius']), rng.uniform(0, 2 * math.pi, n),
-                 rng.uniform(0.0, 0.3, n), rng.random(n), rng.uniform(-1, 1, n), np.zeros(n, bool), np.ones(n, bool), np.ones(n, bool), rng.integers(1 << 24, size=n).astype(np.uint32),
-                 np.stack([(p[:, 1] - T.Y0) // size, (p[:, 0] - T.X0) // size], axis=1).astype(int))
+    return on_paving(p[ok], z, rng, things, g, True)

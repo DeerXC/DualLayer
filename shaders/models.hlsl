@@ -288,10 +288,10 @@ float4 PSMain(VSOut input) : SV_Target
     const float ndlWidth = fwidth(saturate(dot(normalize(input.worldNormal), normalize(toLight))));
     // ... and the size of a pixel on the sphere of rays of the view
     const float viewPixel = length(fwidth(normalize(input.worldPosition - eye)));
-    // ... and the size of a pixel on the ground, in metres (the least width of an edge between kinds of ground)
-    const float groundPixel = length(fwidth(input.worldPosition.xz));
     // ... and on a wall, in metres
     const float wallPixel = max(length(ddx(input.worldPosition)), length(ddy(input.worldPosition)));
+    // ... and how much of the ground a pixel takes, in metres (the least width of an edge between kinds of ground)
+    const float2 groundPixel = fwidth(input.worldPosition.xz);
     // ... and along and across the paving of the quay
     const float2 quayPixel = fwidth(QuayPlace(input.worldPosition));
     const float3 n = normalize(input.worldNormal);

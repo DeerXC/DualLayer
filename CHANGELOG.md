@@ -570,6 +570,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The boats of the harbour ride the surge, each lifted and leaned as one body in the vertex shader; the town file names them (2026-12-25, ARCHITECTURE "The surge", `shaders/surge.hlsli` SurgeRide, town file 32).
 - The surge is murky: the pale coping of the quay no longer shows under it as a hard band (2026-12-25, ARCHITECTURE "The surge", `shaders/surge.hlsli` SurgeMurk).
 - The blank end of the cafe over the sea stair is a front: string courses, a window, a blind arch and one calm stain on the palest wall; the sea stair's house and the passage from the quay are pale blue-grey (2026-12-25, DESIGN 6.12, `spec.py` PLAIN free_ends, QUAY_LOOK, `art/harbour/kit.py` free_end)
+- The church square is paved: rings of slabs round a wind rose, a dark band of small stones, a path worn lighter to the door, tufts along the rim (2026-12-25, DESIGN 7.13, `shaders/squarepaving.hlsli`, `land.py` GRASS rim_of)
 
 ## m1-models (done, 2026-11-17)
 

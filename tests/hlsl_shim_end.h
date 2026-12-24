@@ -12,6 +12,7 @@
 #undef cos
 #undef sqrt
 #undef atan
+#undef atan2
 #undef acos
 #undef exp
 #undef exp2

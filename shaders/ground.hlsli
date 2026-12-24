@@ -7,7 +7,8 @@
 #ifndef DL_GROUND_HLSLI
 #define DL_GROUND_HLSLI
 
-#include "quayjoints.hlsli" // the joints between the slabs of the quay (QuayJoints)
+#include "quayjoints.hlsli"   // the joints between the slabs of the quay (QuayJoints)
+#include "squarepaving.hlsli" // the rings of slabs of the church square (SquarePaving)
 
 cbuffer Ground : register(b6)
 {
@@ -22,6 +23,7 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 #define GROUND_GRASS 0
 #define GROUND_SAND 3
 #define GROUND_EARTH 4
+#define GROUND_PAVING 5
 #define GROUND_QUAY 7
 #define GROUND_GRASS_HIGH 8
 #define GROUND_SCRUB 9
@@ -121,18 +123,28 @@ float2 QuayPlace(float3 position)
     return float2(QuayAlong(position.x, across), across);
 }
 
-// The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, `pixel` metres, when that is wider: no stair-step of pixels).
-// On the quay the joints between its slabs are drawn, `quayPixel` the change of QuayPlace over a pixel; joint: the share of the pixel in them.
-float3 GroundAlbedo(float3 position, float pixel, float2 quayPixel, out float joint)
+// The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, when that is wider: no stair-step of pixels).
+// `footprint`: the change of the place (x, z) over a pixel. On the quay the joints between its slabs are drawn, `quayPixel` the change of QuayPlace over a
+// pixel, and on the church square its rings of slabs; joint: the share of the pixel in them.
+float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out float joint)
 {
     const uint moment = StormLook() ? 1 : 0;
     uint first, second;
-    const float t = saturate(0.5 + GroundKinds(position, first, second) / max(groundSize.z, pixel));
+    const float t = saturate(0.5 + GroundKinds(position, first, second) / max(groundSize.z, length(footprint)));
     const float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
     const float quay = first == GROUND_QUAY ? t : (second == GROUND_QUAY ? 1.0 - t : 0.0);
     const float2 place = QuayPlace(position);
     joint = quay * QuayLevel(position.y) * QuayJoints(place.x, place.y, quayPixel.x, quayPixel.y);
-    return colour * lerp(1.0, QUAY_JOINT_TONE, joint);
+    float tone = lerp(1.0, QUAY_JOINT_TONE, joint);
+    const float2 square = abs(position.xz - float2(SQUARE_X, SQUARE_Z));
+    [branch] if (max(square.x, square.y) < SQUARE_REACH)
+    {
+        const float paving = first == GROUND_PAVING ? t : (second == GROUND_PAVING ? 1.0 - t : 0.0);
+        const float2 rings = SquarePaving(position.x, position.y, position.z, footprint.x, footprint.y);
+        tone = lerp(1.0, rings.x, paving);
+        joint = paving * rings.y;
+    }
+    return colour * tone;
 }
 
 #endif

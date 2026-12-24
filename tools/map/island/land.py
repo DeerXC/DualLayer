@@ -269,6 +269,9 @@ GRASS = dict(
     sink=0.02,                 # the foot lies this far in the ground
     # the market square in B, when no one sweeps it: patches of tufts on the joints between the courses of its slabs (every `course` m), none within `axis` m of the hall's middle,
     # where the steps of the few still go
+    # the rim of the church square, in every state: clumps of tufts where the paving ends (`centre` and `radius` of PAVED church, `at` m inside it, moved up to `wander`), a clump every
+    # `every` m of the rim, one in `gap` left out, on ground within `level` m of the square
+    rim_of=dict(at=0.18, wander=0.24, every=0.75, gap=0.25, tufts=(4, 9), spread=0.22, height=(0.15, 0.36), radius=0.12, level=0.03),
     joints=dict(patches=22, tufts=(4, 10), spread=(0.55, 0.45), course=0.6, axis=1.2, inset=0.5, up=0.015, height=(0.14, 0.30), radius=0.10),
 )
 
