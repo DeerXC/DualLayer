@@ -511,6 +511,10 @@ bool TownSession::Orbiting() const
 
 void TownSession::LookWithMouse(float notches)
 {
+    if (m_filmFor >= 0.0f) // the player's own view goes on under the film's, so she walks and raises the camera as she would without it
+    {
+        m_camera.SetPose(m_filmUnder.eye, m_filmUnder.yaw, m_filmUnder.pitch);
+    }
     if (m_finderWarm > 0.0f) // the player turns the own aim, not the settled view: turning away leaves the match
     {
         m_camera.SetPose(m_aimPose.eye, m_aimPose.yaw, m_aimPose.pitch);
@@ -875,7 +879,6 @@ void TownSession::PlaceEye(const Frame& frame)
             m_camera.SetPose(view.eye, view.yaw, view.pitch);
         }
     }
-    MoveFilmCamera(frame.dt);
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
     {
         m_shot.Update(frame.dt);
@@ -883,6 +886,7 @@ void TownSession::PlaceEye(const Frame& frame)
         const CameraPose view = m_shot.View(m_followPose);
         m_camera.SetPose(view.eye, view.yaw, view.pitch);
     }
+    MoveFilmCamera(frame.dt);
     // what E may be offered: only what this picture shows (scene/Picture.h)
     m_picture = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch(), m_fovDeg,
                  static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height())};
@@ -898,14 +902,8 @@ void TownSession::MoveFilmCamera(float dt)
     m_filmFor += dt;
     const float t = m_filmSeconds > 0.0f ? std::min(1.0f, m_filmFor / m_filmSeconds) : 1.0f;
     const CameraPose view = Mix(m_filmFrom, m_filmTo, t * t * (3.0f - 2.0f * t));
-    if (InMenu())
-    {
-        m_camera.SetPose(view.eye, view.yaw, view.pitch);
-        return;
-    }
-    // as a framed shot that is whole from its first frame: the player's own view goes on under it, so she walks where she would without it
-    m_shot.Start(view, 0.0f, 1.0f, 0.0f);
-    m_shot.Update(0.02f);
+    m_filmUnder = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
+    m_camera.SetPose(view.eye, view.yaw, view.pitch);
 }
 
 void TownSession::PushFlyingCamera(const Frame& frame)

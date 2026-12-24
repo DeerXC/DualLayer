@@ -472,6 +472,7 @@ class TownSession
     std::FILE* m_playOut = nullptr;   ///< --play: the file of the reports (closed in the destructor)
     CameraPose m_filmFrom{};          ///< --play, step `eye`: the view it began from
     CameraPose m_filmTo{};            ///< ... and goes to
+    CameraPose m_filmUnder{};         ///< ... and the view of the game it stands in for
     float m_filmSeconds = 0.0f;       ///< UNITS: seconds from one to the other
     float m_filmFor = -1.0f;          ///< UNITS: seconds since then; negative: no such step yet
     bool m_overlay = true;            ///< --play, step `overlay`: the words, the prompts and the menu are drawn

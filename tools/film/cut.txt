@@ -5,7 +5,7 @@
 #   words S LINE                            LINE stands over the end of the clip for S seconds
 #   with FILE                               the steps of another played run come first
 #   FRAME WHAT ...                          a step of src/app/Script.h; `eye` is the camera of the film
-# A save stands ready for keys from frame 290 on.
+# A save opens with a scene of its own: the camera goes up from about frame 700 on (scene/ScenePlay.h: not under a framed shot).
 # A clip that names no eye is seen as the player sees it. Every clip runs without words, prompts and menu (overlay 0).
 
 # the night of the storm
@@ -14,74 +14,79 @@ dip 1.0
 60 eye 36 10 -63 -20 21 8 0
 61 eye 29 7 -52 -20 20 8 8
 
-clip arrival title 470 720
+clip arrival title 470 650
 with tests/play_opening.txt
 
-clip lights title 3600 3870
+clip lights title 3600 3780
 with tests/play_opening.txt
 
-clip surge title 5250 5520
+clip surge title 5250 5490
 with tests/play_opening.txt
 
-clip lighthouse title 6960 7070 7400 7560
+clip lighthouse title 6960 7070 7400 7740
 with tests/play_opening.txt
 
 # through a photo into its day: the harbour from the gallery, the same view in the storm and at noon
-clip photo new 340 640
+clip photo new 510 830
 dip 0.6
 30 put -2.14 58.4 11.34 2.705 -0.689
 290 tap E
-350 down MOUSERIGHT
-480 tap MOUSELEFT
-490 up MOUSERIGHT
+490 put -2.14 58.4 11.34 2.705 -0.689
+520 down MOUSERIGHT
+640 tap MOUSELEFT
+650 up MOUSERIGHT
 
-clip run data/chapters/first_thread.txt 1000 1130
-290 put -2.5 1 -26.4 0.489 0.244
-350 down MOUSERIGHT
-440 tap MOUSELEFT
-450 up MOUSERIGHT
-880 put -14 1 -26 1.5708 0
-882 eye 8 1.7 -27.2 -10 2.4 -25.6 0
-890 down SHIFT
-891 down W
+# along the quay, east of Sora: Nagi comes no nearer to her at noon (data/sora.tsv)
+clip run data/chapters/first_thread.txt 1060 1222
+700 put -2.5 1 -26.4 0.489 0.244
+760 down MOUSERIGHT
+850 tap MOUSELEFT
+860 up MOUSERIGHT
+1000 put -8 1 -26.5 1.5708 0
+1002 eye 13 1.7 -27.3 -6 2.3 -26 0
+1010 down SHIFT
+1011 down W
 
 # one thing changed at noon, and what it does to the night: the pole of the aerial from one place, before and after
-clip bent data/chapters/first_thread.txt 360 540
+clip bent data/chapters/first_thread.txt 370 540
 290 put -2.5 1 -26.4 0.489 0.244
 300 eye 6.5 2.0 -28.5 -0.3 3.8 -21.8 0
 301 eye 5.6 2.0 -27.6 -0.3 3.8 -21.8 5
 
-clip into data/chapters/first_thread.txt 350 600
-290 put -2.5 1 -26.4 0.489 0.244
-350 down MOUSERIGHT
-440 tap MOUSELEFT
-450 up MOUSERIGHT
+clip into data/chapters/first_thread.txt 745 1000
+700 put -2.5 1 -26.4 0.489 0.244
+760 down MOUSERIGHT
+850 tap MOUSELEFT
+860 up MOUSERIGHT
 
-clip knot data/chapters/first_thread.txt 660 850
-290 put -2.5 1 -26.4 0.489 0.244
-350 down MOUSERIGHT
-440 tap MOUSELEFT
-450 up MOUSERIGHT
-570 put 1.0 1.0 -23.0 0.15 0.1
-690 tap E
-720 down D
-762 up D
-790 tap E
+clip knot data/chapters/first_thread.txt 1085 1265
+700 put -2.5 1 -26.4 0.489 0.244
+760 down MOUSERIGHT
+850 tap MOUSELEFT
+860 up MOUSERIGHT
+1000 put 1.0 1.0 -23.0 0.15 0.1
+1002 eye 6 1.9 -27 2.2 2.0 -22 0
+1100 tap E
+1130 down D
+1172 up D
+1200 tap E
 
-clip saved data/chapters/first_thread.txt 870 1170
-290 put -2.5 1 -26.4 0.489 0.244
-350 down MOUSERIGHT
-440 tap MOUSELEFT
-450 up MOUSERIGHT
-570 put 1.0 1.0 -23.0 0.15 0.1
-690 tap E
-720 down D
-762 up D
-790 tap E
-820 eye 6.5 2.0 -28.5 -0.3 3.8 -21.8 0
-830 down TAB
-900 up TAB
-901 eye 5.6 2.0 -27.6 -0.3 3.8 -21.8 6
+clip saved data/chapters/first_thread.txt 1310 1660
+700 put -2.5 1 -26.4 0.489 0.244
+760 down MOUSERIGHT
+850 tap MOUSELEFT
+860 up MOUSERIGHT
+1000 put 1.0 1.0 -23.0 0.15 0.1
+1002 eye 6 1.9 -27 2.2 2.0 -22 0
+1100 tap E
+1130 down D
+1172 up D
+1200 tap E
+1280 put -2.5 1 -26.4 0.75 0.1
+1290 eye 6.5 2.0 -28.5 -0.3 3.8 -21.8 0
+1300 down TAB
+1370 up TAB
+1371 eye 5.6 2.0 -27.6 -0.3 3.8 -21.8 6
 
 # the sea after the storm
 clip calm data/chapters/finale.txt 5250 5500 5600 5960
