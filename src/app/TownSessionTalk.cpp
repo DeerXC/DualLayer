@@ -301,6 +301,7 @@ void TownSession::DrawTalk()
 
 void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha)
 {
+    m_herFace = who == "nagi" ? face : m_herFace;
     const talk::Person* speaker = m_talks.FindPerson(who);
     const subtitle::Layout layout = subtitle::Arrange(
         static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()),

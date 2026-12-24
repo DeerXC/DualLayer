@@ -10,11 +10,12 @@ stand	chapter	-21.6 1 -26.6	39 2
 shot	studio_door	-20.8 2.3 -25.4	-18.3 2 -22.6	0 60 0
 figure	sora	-18.1 1 -22.1	197	door
 
-# the darkroom in the back of the same house (tools/map/island/spec.py DARKROOM): a closed room, seen by these three shots only
+# the darkroom in the back of the same house (tools/map/island/spec.py DARKROOM): a closed room, seen by these four shots only
 stand	darkroom	-18.561 1.05 -16.644	304 0	
 figure	sora	-19.267 1.05 -16.174	124	darkroom
 shot	dark_both	-19.991 2.55 -17.646	-18.855 2.15 -16.193	0 60 0
 shot	dark_sora	-18.464 2.25 -15.859	-19.279 2.1 -16.115	0 60 0
+shot	dark_nagi	-19.31 2.35 -16.65	-18.6 2.47 -16.63	0 60 0
 shot	dark_photo	-19.06 2.55 -15.683	-19.171 2.55 -15.134	0 60 0
 
 # 1: evening to 20:30, no control: the boats, the way to the church, Suzu trying her voice

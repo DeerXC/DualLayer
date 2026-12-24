@@ -133,6 +133,30 @@ inline bool ParseFace(const std::string& text, Face& out)
     return false;
 }
 
+/// The expression of the model that shows a face, by its name in VRM 1.0, and how much of it.
+struct Expression
+{
+    const char* name;
+    float weight;
+};
+
+/// WHY "relaxed" for a smile: "happy" half shuts the eyes at half its weight and shuts them at the whole of it, and the lines are quiet.
+/// TUNE: 0.4 .. 1
+inline Expression ExpressionOf(Face face)
+{
+    switch (face)
+    {
+    case Face::Smile:
+        return {"relaxed", 1.0f};
+    case Face::Surprise:
+        return {"surprised", 0.6f};
+    case Face::Sorrow:
+        return {"sad", 0.8f};
+    default:
+        return {"", 0.0f};
+    }
+}
+
 /// Whether every condition of `entry` holds for a talk in `moment` with `photo` shown ("" for none) as `day` stands.
 inline bool Holds(const Entry& entry, const day::Day& day, day::Moment moment, const std::string& photo)
 {

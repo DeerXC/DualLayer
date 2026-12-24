@@ -111,7 +111,8 @@ finale	3	time:0.5	line				夕凪の空を照らす
 # 4: what is in her heart
 finale	4	time:3	shot	dark_both			
 finale	4	time:0.5	line		nagi	sorrow	ひとりにして、ごめん。
-finale	4	time:4	line		nagi	smile	……今夜は一緒に、灯台で見よう
+finale	4	time:3.5	shot	dark_nagi			
+finale	4	time:0.5	line		nagi	smile	……今夜は一緒に、灯台で見よう
 finale	4	time:4	fade_out	1			
 finale	4	time:1.2	props	scene=ending			
 

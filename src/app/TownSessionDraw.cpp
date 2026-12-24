@@ -109,6 +109,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
                 motion.lookSet = true;
                 motion.lookAt = facing;
             }
+            const talk::Expression expression = talk::ExpressionOf(m_herFace);
+            m_herFace = talk::Face::Neutral; // until a line of hers is drawn again
+            motion.face = expression.name;
+            motion.faceWeight = expression.weight;
             motion.camera = m_camera.Position();
             motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
                 return m_moments.FloorAt(x, z, yTop, yBottom, state, y);

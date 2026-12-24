@@ -81,7 +81,7 @@ struct Gpu
     HeadLook playerLook;       ///< the head turned toward what is in reach or a glance (render/Attention.h)
     IdleLife playerIdle;       ///< the breath, the weight from foot to foot and the glances of a still body
     CharacterGaze playerGaze;  ///< the eyes finish the head's look
-    CharacterFace playerFace;  ///< the traveller's expressions and blink (SetFace by a line's face, later)
+    CharacterFace playerFace;  ///< the traveller's expressions and blink
     SpringBones playerSprings; ///< the traveller's hair and tie, swinging after the clips (with clips)
     SkirtMesh playerSkirtMesh; ///< its skirt as built from the model (render/Skirt.h); no vertices: the springs swing it
     Skirt playerSkirt;         ///< that skirt's shape and swing, after the springs (with clips)
@@ -104,6 +104,8 @@ struct Gpu
         float speed = 0.0f;         ///< UNITS: m/s on the ground (held in the air)
         float moved = 0.0f;         ///< UNITS: metres moved on the ground this frame (0 in the air)
         float dt = 0.0f;            ///< UNITS: seconds
+        const char* face = "";      ///< the expression of the line she says (scene/Talk.h ExpressionOf); empty: none
+        float faceWeight = 0.0f;    ///< 0 .. 1
         std::vector<float> paces;   ///< the body's walk, jog and sprint (m/s), each shown as its own clip
         bool grounded = true;
         float landWeight = 0.0f;    ///< 0 .. 1

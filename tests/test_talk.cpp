@@ -138,6 +138,18 @@ void TestParse()
     CHECK(!t.Parse(good + Row("x", "gou", "noon", "", "", "gou", "", "y") + good, error) && error.find("line 3:") == 0);
 }
 
+/// Every face of a line has an expression of the model but the neutral one.
+void TestExpressions()
+{
+    using dl::talk::Face;
+    CHECK(dl::talk::ExpressionOf(Face::Neutral).name[0] == '\0');
+    for (const Face face : {Face::Smile, Face::Surprise, Face::Sorrow})
+    {
+        const dl::talk::Expression e = dl::talk::ExpressionOf(face);
+        CHECK(e.name[0] != '\0' && e.weight > 0.0f && e.weight <= 1.0f);
+    }
+}
+
 void TestPick()
 {
     Talks t;
@@ -345,6 +357,7 @@ int main()
 {
     TestPeople();
     TestParse();
+    TestExpressions();
     TestPick();
     TestNeverSet();
     TestEveryone();

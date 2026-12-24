@@ -123,6 +123,7 @@ void Gpu::ShowFace(int index, const SkinModel& model, CharacterFace& face, float
 
 void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
 {
+    playerFace.SetFace(m.face, m.faceWeight);
     ShowFace(playerSkinIndex, playerSkin, playerFace, m.dt); // the face blinks with clips and without
     if (playerSkinIndex < 0 || !playerGait.Ready())
     {

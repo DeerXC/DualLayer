@@ -228,6 +228,7 @@ class TownSession
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
+    talk::Face m_herFace = talk::Face::Neutral; ///< of the line she said in the last frame drawn: her body shows it in the next
     /// The scenes that play by themselves (TownSessionBeats.cpp): data/beats.tsv read, a frame of a scene, its picture.
     void LoadBeats();
     void ShowTitle();
