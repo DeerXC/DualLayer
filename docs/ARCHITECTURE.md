@@ -277,6 +277,15 @@ On the open sea of a set with `sea_crests` (the storm night) the broken water is
 A crest is at least three pixels high on the screen: farther off the noise is taken twice as large, and so on, the two nearest sizes mixed, as the strokes of a light are; its cut rises and falls once in 14 s, at a phase of its own place, so that a crest grows and dies; so they are drawn to the haze (700 m), and the sea seen from the lighthouse has a scale.
 The body of the sea (`SeaUp` in `shaders/reflect.hlsli`) is the set's `sea_shallow` seen steeply and `sea_deep` toward the horizon (`SeaBody`), with the bed of the copy of the picture showing through shallow water, absorbed per channel along the way down and back up (`SeaThrough`, Beer-Lambert); the sea is drawn whole, so over the ground, the bed and nothing past it it is one colour, and far away it is `sea_deep` alone, for a hard horizon (The fog, above).
 
+### The surge
+
+`shaders/surge.hlsli`, `Models::SetSurge`; DESIGN 5.1, beat 5.
+A bank of water runs over the quay: the height at a place is a smoothstep of how far the place lies behind a front that moves toward the houses at 9.5 m/s, with three crests 15 m apart on its flat top.
+The caller says one number each frame, the seconds since it began (0: none), which reaches the shaders in `seaEnergy.z`. `VSMain` lifts the sea's grid by `SurgeHeight`, the pixel tilts its normal by `SurgeSlope` (differences of the same function) and lays `SurgeFoam` on the lip of each crest.
+The bank ends before the terrace, at both sides and out to sea, so the far sea, drawn on the plane of the sea's level, shows no edge. The line of foam of the old coast is taken away where the water stands over it.
+What stands on the quay or floats before it does not move with the water: the props are baked. Its foam hides their going under.
+Rejected: the sea's level raised as a whole, which from above is a flat plate coming out of the ground.
+
 ### Light on the water
 
 `WaterLights` in `shaders/water.hlsli`; `WaterSpecular`, `WaterLobe`, `GlintSteps`, `GlintSoft`, `WaterFresnelRough` in `shaders/reflect.hlsli`; `SeaFootprint`, `SeaShown`, `SeaSlopeVariance`, `SeaMirrorLift`, `SeaMirrorSpread` in `shaders/seawaves.hlsli`; the set's `glint`, `water_lamps`; DESIGN 6.6.

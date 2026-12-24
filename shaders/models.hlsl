@@ -154,6 +154,7 @@ struct VSOut
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
+#include "surge.hlsli"      // the bank of water that runs over the quay in the opening (SurgeHeight, SurgeFoam)
 #include "seaglow.hlsli"    // the glowing sea of the clear night: the stamps of its energy and the light of it (SeaGlowLight)
 #include "water.hlsli"      // the waves, the reflections, the lights in it (WaterPS)
 #include "surface.hlsli"    // the light of a point of the town or the ground (SurfaceShade)
@@ -173,6 +174,7 @@ VSOut VSMain(VSIn input)
         const float2 rest = worldPosition.xz;
         const float cell = SeaGridCell(length(rest - world[3].xz));
         worldPosition.xyz += SeaMove(rest.x, rest.y, time, seaParams.y, seaParams.z, seaParams.w, cell);
+        worldPosition.y += SurgeHeight(rest.x, rest.y, seaEnergy.z);
         output.colourUv = rest;
     }
     output.position = mul(worldPosition, viewProjection);

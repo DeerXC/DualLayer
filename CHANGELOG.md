@@ -506,6 +506,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Small faults of the market: the tablet of the hall's arch is on the wall beside it, no fair pole stands before the sea stair, the fair poles and the pier of a shrine are solid whole, Suzu's bag stands behind its letter, the keeper is off the evening square (2026-12-24, DESIGN 8.9, `island/finds.py`, `spec.py` FAIR_LINES, SUZU_BAG).
 - The glass in the head of the hall's arch faces the square and the bench by the sea stair is free of the bank (2026-12-24, `art/market/hall.py`, `art/harbour/look.py`).
 - The glow of the lighthouse's lamp dims the sky behind it, so it is warmer on the blue of a clear night (2026-12-24, `docs/ARCHITECTURE.md` Halos).
+- A storm surge can run over the quay: a bank of water with foam on its crests, moved by the seconds since it began (2026-12-24, `shaders/surge.hlsli`, DESIGN 5.1).
 
 ## m1-models (done, 2026-11-17)
 

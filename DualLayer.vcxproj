@@ -299,6 +299,7 @@
     <None Include="shaders\water.hlsli" />
     <None Include="shaders\wetground.hlsli" />
     <None Include="shaders\seawaves.hlsli" />
+    <None Include="shaders\surge.hlsli" />
     <None Include="shaders\seaglow.hlsli" />
     <None Include="shaders\seaenergy.hlsl" />
     <None Include="shaders\overlay.hlsl" />

@@ -261,7 +261,9 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     const float3 swell = SeaSwellNormal(rest.x, rest.y, time, seaParams.y, seaParams.z, seaParams.w, foot);
     const float strength = seaParams.x * SeaShelter(metres); // the ripples, calmer in the lee of the coast
     const float2 ripples = SeaRipples(p.x, p.z, time, strength, waterGlow.z, foot);
-    const float2 waves = -swell.xz / swell.y + coast.yz * SeaCoastSlope(metres, time, seaParams.y);
+    const float2 surge = SurgeSlope(rest.x, rest.y, seaEnergy.z);
+    const float broken = 1.0 - 0.7 * saturate(2.0 * length(surge)); // the face of the surge is broken water: lights stood in it as hard shards
+    const float2 waves = -swell.xz / swell.y + coast.yz * SeaCoastSlope(metres, time, seaParams.y) + surge;
     const float2 slope = waves + ripples;
     const float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
     const float2 variance = SeaSlopeVariance(strength, waterGlow.z, seaParams.y, seaParams.z, seaParams.w, foot);
@@ -293,13 +295,14 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
         // is mirrored as one unbroken stripe. A part of their tilt breaks the stripe and keeps the bars whole
         const float2 tilt = waves + SEA_TOWN_RIPPLES * SeaRipples(p.x, p.z, time, strength, waterGlow.z, float4(foot.xy, foot.zw * SEA_TOWN_FOOT));
         image = MarchReflection(p, reflect(-v, normalize(float3(-tilt.x, 1.0, -tilt.y))));
+        image *= broken;
         skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the deep of the far sea)
     }
     // far out the sea is one flat deep colour to a hard horizon (6.6): sea_deep is its colour on the screen with the air before it, so
     // the fog of the land is not laid over it. The foam and the glow lie on the water and fade by rules of their own
     const float far = SeaFar(away);
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), bed, depth, v.y), skyColour, fresnel) +
-                    WaterLights(p, n, v, l, variance, footprint, rest, foot);
+                    broken * WaterLights(p, n, v, l, variance, footprint, rest, foot);
     colour = lerp(colour, seaDeep.rgb, far);
     const float3 white = (skyUp * ambient + lightColor * 0.8) * (0.95 * seaShallow.w); // a lying face's sky light
     const float foam = saturate(shore);
@@ -334,9 +337,11 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
         {
             const float crest = SeaCrests(rest.x, rest.y, coast.w, time, seaParams.y, seaParams.z, seaParams.w, viewPixel * length(p - eye));
             const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, coast.w));
-            shore = max(shore, SEA_COAST_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
+            const float dry = 1.0 - saturate(SurgeHeight(rest.x, rest.y, seaEnergy.z)); // the line of the old coast lies under the surge
+            shore = max(shore, dry * SEA_COAST_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
         }
     }
+    shore = max(shore, SurgeFoam(rest.x, rest.y, seaEnergy.z));
     return float4(SeaShade(p, rest, v, l, viewPixel, pixel, coast, depth, sceneColour.Load(int3(pixel, 0)).rgb, shore, true), saturate(input.knobs.w));
 }
 

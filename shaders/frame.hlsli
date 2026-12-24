@@ -67,7 +67,7 @@ cbuffer Frame : register(b0)
                             // sea_crests; seawaves.hlsli SeaOpenCrests)
     float4 seaEnergy;       // the energy of the glowing sea (render/SeaEnergy.h, t19, over the map of the shore: read through shoreMap): x the
                             // seconds over which it falls by e (the set's sea_glow_fade), y what it counts for
-                            // (1; the set's sea_glow_dark once the island's lights are out), zw unused
+                            // (1; the set's sea_glow_dark once the island's lights are out), z the seconds since the surge began (surge.hlsli; 0: none), w unused
     float4 skyFlat;         // rgb: the sky light on a surface that looks straight up (render/LightingSettings.h SkyLightOf: it keeps more of the
                             // zenith's hue than skyUp, the set's sky_light_hue_flat), w: the brightness at
                             // which half of a grey turns to nightBlue ([lighting] night_dim)

@@ -385,7 +385,7 @@ About 5 minutes, in 10 beats.
 
 | Disaster | How |
 |---|---|
-| The surge floods the quay | a water level parameter rises, with waves and foam; the stage swaps to a broken one; the crowd fades out |
+| The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s); the stage swaps to a broken one; the crowd fades out |
 | The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; people fade out into the dust |
 | The lighthouse goes dark | its light is turned off |
 | A boat strikes the reef | the far boat lights go out; sound only, and the boat is not animated |

@@ -162,6 +162,13 @@ class Models
     /// That number for a picture of `scenery`: kLightsOn where neither the clear night nor the festival is.
     float LightsOutOf(const scene::Scenery& scenery) const;
 
+    /// The storm surge over the quay (docs/DESIGN.md 5.1, beat 5; shaders/surge.hlsli): the seconds since it began, 0 for none. The caller
+    /// moves it; no clock runs here.
+    void SetSurge(float seconds)
+    {
+        m_surge = seconds > 0.0f ? seconds : 0.0f; // (a NaN is 0)
+    }
+
     /// The lamps that stay where they are (the street lamps of the town: scene/Lamps.h), copied; survive a lost device.
     void SetStaticLamps(const std::vector<PointLight>& lamps)
     {
@@ -532,6 +539,7 @@ class Models
     // ---- light
     LightingSettings m_lighting;
     std::array<LightingSet, kLightingCount> m_sets{}; // the four sets of light, by kLightNoon .. kLightClear
+    float m_surge = 0.0f;                             // UNITS: seconds: SetSurge
     float m_lightsOut = 0.0f;                         // SetLightsOut
     int m_forcedLighting = -1;                        // --light: the set of every picture; -1: the scenery's own
     RainSettings m_rain;

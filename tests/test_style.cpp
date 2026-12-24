@@ -95,6 +95,7 @@
 #include "../shaders/sky.hlsli"
 #include "../shaders/reflect.hlsli"
 #include "../shaders/seawaves.hlsli"
+#include "../shaders/surge.hlsli"
 #include "../shaders/seaglow.hlsli"
 
 #include "hlsl_shim_end.h"
@@ -3424,6 +3425,38 @@ void TestSeaGlow()
     CHECK(SeaSpill(1.0f, 0.0f, 0.0f) >= 1.0f && SeaSpill(1.0f, 0.5f, 0.0f) < 0.1f * SeaSpill(1.0f, 0.0f, 0.0f));
 }
 
+// the storm surge of the opening (docs/DESIGN.md 5.1 beat 5, shaders/surge.hlsli)
+void TestSurge()
+{
+    // none before it began; the open sea, the far sides and the market's terrace never rise
+    CHECK(SurgeHeight(6.0f, -40.0f, 0.0f) == 0.0f && SurgeFoam(6.0f, -40.0f, 0.0f) == 0.0f);
+    bool bounded = true;
+    float highest = 0.0f;
+    float steepest = 0.0f;
+    for (int k = 0; k <= 60; ++k)
+    {
+        const float t = 0.25f * static_cast<float>(k);
+        for (int i = -30; i <= 30; ++i)
+        {
+            const float at = 4.0f * static_cast<float>(i);
+            bounded = bounded && SurgeHeight(at, -101.0f, t) == 0.0f && SurgeHeight(at, -7.9f, t) == 0.0f && SurgeHeight(87.0f, at, t) == 0.0f &&
+                      SurgeHeight(-75.0f, at, t) == 0.0f;
+            highest = std::max(highest, SurgeHeight(6.0f, at, t));
+            const float foam = SurgeFoam(6.0f, at, t);
+            bounded = bounded && foam >= 0.0f && foam < 0.8f; // the wave is seen through its foam
+            steepest = std::max(steepest, std::fabs(SurgeSlope(6.0f, at, t).y));
+        }
+    }
+    CHECK(bounded);
+    CHECK(highest > SURGE_RISE && highest < SURGE_RISE + SURGE_CREST + 0.3f); // under the market's floor by far
+    CHECK(steepest < 3.0f);
+    // it travels: the mole is under water before the quay's edge, and that before the houses; then it stays, lower
+    CHECK(SurgeHeight(6.0f, -47.0f, 2.2f) > 1.2f && SurgeHeight(6.0f, -26.0f, 2.2f) == 0.0f);
+    CHECK(SurgeHeight(6.0f, -26.0f, 4.6f) > 1.2f && SurgeHeight(6.0f, -20.0f, 2.8f) == 0.0f);
+    const float left = SurgeHeight(6.0f, -30.0f, 30.0f);
+    CHECK(left > 1.2f && left < SURGE_RISE); // the sea lies 1.2 m under the quay's floor
+}
+
 // 15. the waves of the sea (docs/DESIGN.md 6.6, shaders/seawaves.hlsli)
 void TestSeaWaves()
 {
@@ -4190,6 +4223,7 @@ int main()
     TestSeaGlow();
     TestSeaWaves();
     TestSeaFar();
+    TestSurge();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

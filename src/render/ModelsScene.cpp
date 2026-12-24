@@ -289,7 +289,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // as the lights of the island go out (5.1 beat 4) the same energy counts for more: the glow grows wider and fainter crests show, and
     // its brightest keeps the colour of the set
     const float dark = std::max(LightsOutOf(picture.scenery), 0.0f);
-    frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, 0.0f, 0.0f);
+    frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, m_surge, 0.0f);
     // the windows of the moment (6.11): the share lit and their light
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);
