@@ -39,6 +39,13 @@ struct Picture
         const float half = ahead * std::tan(0.5f * fovDeg * 0.017453292f) * aspect;
         return ahead > 0.0f && std::fabs(side) <= half + kHalfWidth;
     }
+
+    /// UNITS: radians: how far a point lies to the left or the right of the middle of the picture. Of two things in reach, the
+    /// one she looks at has the smaller one.
+    float OffMiddle(const Vec3& at) const
+    {
+        return std::fabs(std::remainder(std::atan2(at.x - eye.x, at.z - eye.z) - yaw, 6.2831853f));
+    }
 };
 
 } // namespace dl::scene

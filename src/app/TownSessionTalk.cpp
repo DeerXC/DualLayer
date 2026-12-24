@@ -42,12 +42,12 @@ const stand::Stand* TownSession::PersonInReach(bool free) const
     std::vector<const stand::Stand*> there = m_stands.There(m_scene.Moment(), day);
     std::erase_if(there, [this](const stand::Stand* s) { return !m_picture.Holds({s->feet.x, s->feet.y + 1.2f, s->feet.z}); });
     const stand::Stand* person = talk::TalkPlay::Offer(m_talks, there, feet, day, m_scene.Moment());
-    // E is one key: a thing to push that is nearer than the person has it (Gou stands beside the block she pushes)
+    // E is one key: of a person and a thing to push, both in reach, the one nearer to the middle of the picture has it (Gou
+    // stands beside the block she pushes). WHY not the nearer one: a crate at her side took the key while she faced him
     const int thing = person != nullptr ? m_things.Reachable(feet, m_gpu.models.Target().state) : -1;
     if (thing >= 0 && m_things.IsPush(static_cast<std::size_t>(thing)))
     {
-        const Vec3 at = m_things.HandleOf(static_cast<std::size_t>(thing));
-        if (std::hypot(at.x - feet.x, at.z - feet.z) < std::hypot(person->feet.x - feet.x, person->feet.z - feet.z))
+        if (m_picture.OffMiddle(m_things.HandleOf(static_cast<std::size_t>(thing))) < m_picture.OffMiddle(person->feet))
         {
             return nullptr;
         }
@@ -104,6 +104,7 @@ void TownSession::TalkToPeople(Frame& frame)
 void TownSession::StepAside(const Frame& frame)
 {
     constexpr float kBeside = 0.70f;    // UNITS: radians (40 degrees) off the line between the two. TUNE: under 0.45 she hides the other
+    constexpr float kProfile = 1.20f;   // UNITS: radians (70 degrees): the two from the side, where a wall leaves no room for kBeside
     constexpr float kHeadHigh = 1.4f;   // UNITS: metres over the feet: what must be seen of each, sitting or standing
     constexpr float kLeastRoom = 2.0f;  // UNITS: metres the camera needs behind the middle of the two
     const Vec3 her = m_player.Feet();
@@ -128,12 +129,12 @@ void TownSession::StepAside(const Frame& frame)
         }
         return open;
     };
-    // from the least turn to the greatest: beside them on this side, on the other one, then the two behind the other's back
+    // beside them on this side, on the other one, then from the side; behind the other's back, who then speaks unseen, comes last
     const float here = follow::BesideYaw(m_camera.Yaw(), line, kBeside);
     const int side = std::remainder(here - line, 6.2831853f) < 0.0f ? -1 : 1;
     const float behind = line + 3.1415927f;
     m_asideYaw = here;
-    for (const float yaw : {here, line + side * kBeside, line - side * kBeside, behind - side * kBeside, behind + side * kBeside})
+    for (const float yaw : {here, line + side * kBeside, line - side * kBeside, line + side * kProfile, line - side * kProfile, behind - side * kBeside, behind + side * kBeside})
     {
         if (sees(yaw))
         {

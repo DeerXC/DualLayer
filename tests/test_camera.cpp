@@ -459,6 +459,12 @@ void TestPicture()
     CHECK(p.Holds({3.0f, 0.0f, 0.0f}) && !p.Holds({0.0f, 0.0f, 3.0f}));
     p.pitch = -0.9f; // from above, a thing under the camera and a little behind it is ahead of the picture's plane
     CHECK(p.Holds({-0.5f, -3.0f, 0.0f}));
+    // whom E goes to: she looks at one two metres off, with a crate at her side that is nearer to her
+    p = {{0.0f, 0.0f, -3.0f}, 3.1f, 0.0f, 60.0f, 1.6f};
+    CHECK(p.OffMiddle({0.0f, 0.0f, -5.0f}) < p.OffMiddle({0.8f, 0.0f, -4.0f}));
+    CHECK(std::fabs(p.OffMiddle({0.1f, 0.0f, -4.0f}) - p.OffMiddle({0.1f, 7.0f, -4.0f})) < 0.0001f); // the height does not count
+    p.yaw = -3.1f; // the same view past the seam of the angle
+    CHECK(p.OffMiddle({0.0f, 0.0f, -5.0f}) < 0.05f);
 }
 
 int main()
