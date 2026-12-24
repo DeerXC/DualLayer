@@ -47,7 +47,6 @@ CARDS = dict(pine=dict(card=0.90, cover=3.4, tilt=(15, 50), up=False),
              geranium=dict(card=0.24, cover=2.8, tilt=(12, 50), up=False, leaves="geranium", petals="umbels"),
              ivy=dict(card=0.27, cover=2.8, tilt=(8, 32), up=False, leaves="ivy"),
              ivyfall=dict(card=0.22, cover=3.0, tilt=(8, 32), up=False, leaves="ivy"),
-             creeper=dict(card=0.30, cover=2.6, tilt=(6, 26), up=False, leaves="ivy"),
              curtain=dict(card=0.24, head=0.14, cover=3.0, tilt=(8, 36), up=False, leaves="shrub", petals="umbels"),
              spires=dict(card=0.24, head=0.11, cover=3.2, tilt=(8, 30), up=True, leaves="cypress", petals="umbels"),
              carpet=dict(card=0.22, head=0.13, cover=2.8, tilt=(12, 50), up=False, leaves="shrub", petals="umbels"))
@@ -354,33 +353,6 @@ def ivyfall(wood, rng):
     return against(masses, out=0.45)
 
 
-def creeper(wood, rng):
-    """A tall climber on a blank wall: from a broad foot six fingers of leaves fan out flat over it, each on its own stem and of its own height, with the wall between them. The stems go on under the foot, since the
-    ground at a wall falls beside a stair. Rejected: a few
-    round masses on two stems, and one closed sheet; both read as a small tree before the wall."""
-    s, turn = rng.choice((-1.0, 1.0)), rng.uniform(0.0, 6.0)
-    masses = [(s * x, -0.09, z, 0.24, 0.10, r) for x, z, r in ((-0.85, 0.16, 0.18), (-0.52, 0.26, 0.26), (-0.18, 0.32, 0.30), (0.18, 0.30, 0.28), (0.54, 0.24, 0.24), (0.88, 0.14, 0.17))]
-    #         where a finger leaves the foot, how far out it goes, its height, half its width
-    for k, (x, away, top, wide) in enumerate(((-0.60, -1.10, 2.15, 0.23), (-0.36, -0.66, 3.55, 0.27), (-0.10, -0.12, 2.75, 0.22), (0.14, 0.34, 4.20, 0.29), (0.38, 0.86, 3.25, 0.25), (0.62, 1.02, 1.80, 0.21))):
-        top *= rng.uniform(0.93, 1.03)
-
-        def on(f):
-            """The place at the part f of the finger: it goes out faster near its tip, in a slow bend."""
-            return s * (x + away * f ** 1.5 + 0.09 * math.sin(5.0 * f + turn + 2.0 * k)), 0.3 + (top - 0.3) * f
-
-        n = int(round(top / 0.24))
-        for j in range(n):
-            f = (j + 0.5) / n
-            r = wide * (0.62 + 0.55 * math.sin(math.pi * min(1.25 * f, 1.0)) - 0.42 * f ** 2) * rng.uniform(0.82, 1.12)
-            px, pz = on(f)
-            masses.append((px + rng.uniform(-0.04, 0.04), -0.05 - 0.10 * r, pz, r, 0.07, 0.19 if r > 0.13 else 0.16))
-            if j % 3 == k % 3 and 0.3 < f < 0.9:                                  # a side shoot, so no finger has an even edge
-                way = rng.choice((-1.0, 1.0))
-                masses.append((px + way * (r + 0.09), -0.05, pz + 0.10, 0.12, 0.055, 0.10))
-        limb(wood, [(*on(f)[:1], -0.045, on(f)[1] - (1.7 if f == 0.0 else 0.0)) for f in (0.0, 0.25, 0.5, 0.75, 0.95)], [0.042, 0.034, 0.028, 0.022, 0.012], sides=5)
-    return against(masses, out=0.72)
-
-
 def florets(masses, on, count, size, rng, out=(0.0, -0.75, 0.55)):
     """Small heads of flowers over the masses `on`: `count` on each, spread over the side that looks `out`, with leaves between them."""
     way, more = np.array(out) / np.linalg.norm(out), []
@@ -435,7 +407,7 @@ def carpet(wood, rng):
     return against(masses, wall=False, airy=florets(masses, (0, 0, 2, 5, 6), 4, 0.05, rng, out=(0.0, -0.2, 1.0)))
 
 
-CLIMBERS = dict(bougainvillea=bougainvillea, crest=crest, geraniums=geraniums, geranium=geranium, ivy=ivy, ivyfall=ivyfall, creeper=creeper, curtain=curtain, spires=spires, carpet=carpet)
+CLIMBERS = dict(bougainvillea=bougainvillea, crest=crest, geraniums=geraniums, geranium=geranium, ivy=ivy, ivyfall=ivyfall, curtain=curtain, spires=spires, carpet=carpet)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- into Blender, and out

@@ -164,7 +164,7 @@ PLANTS = dict(
         pine=dict(shapes=3, crown=dict(r=2.0, base=3.0, top=5.6), size=(0.85, 1.25), trunk=dict(r=0.17, fork=2.9, bend=0.35, limbs=True, colour=(0.36, 0.26, 0.20)),
                   tints=((0.31, 0.45, 0.25), (0.36, 0.49, 0.27)), slope=34.0, house=1.7, way=0.6),
         olive=dict(shapes=3, crown=dict(r=1.5, base=1.15, top=3.3), size=(0.85, 1.15), trunk=dict(r=0.15, fork=1.1, bend=0.25, limbs=True, colour=(0.42, 0.36, 0.29)),
-                   tints=((0.50, 0.57, 0.42), (0.45, 0.53, 0.38)), pale=1.0, slope=20.0, house=1.5, way=1.2),
+                   tints=((0.50, 0.55, 0.44), (0.45, 0.51, 0.40)), pale=1.0, slope=20.0, house=1.5, way=1.2),
         cypress=dict(shapes=2, crown=dict(r=0.8, base=0.35, top=7.2), size=(0.8, 1.2), trunk=dict(r=0.14, fork=1.0, bend=0.0, limbs=False, colour=(0.36, 0.28, 0.22)),
                      tints=((0.26, 0.39, 0.24), (0.29, 0.42, 0.25)), slope=48.0, house=1.6, way=0.8),
         shrub=dict(shapes=3, crown=dict(r=0.85, base=-0.12, top=0.95), size=(0.7, 1.35), trunk=None,
@@ -229,8 +229,6 @@ FLOWERS = dict(
                       petals=((0.85, 0.50, 0.60), (0.80, 0.38, 0.47), (0.84, 0.46, 0.41))),        # a pot with a rim of 0.2 m
         ivy=dict(shapes=2, wide=2.1, base=0.0, top=2.7, deep=0.34, tied=True, trunk=(0.38, 0.31, 0.24), tints=((0.25, 0.39, 0.24), (0.28, 0.42, 0.25)), petals=()),
         ivyfall=dict(shapes=2, wide=0.8, base=-0.95, top=0.25, deep=0.42, tied=True, trunk=None, tints=((0.28, 0.42, 0.25), (0.32, 0.46, 0.28)), petals=()),      # from a pot, over its rim
-        creeper=dict(shapes=3, wide=3.8, base=0.0, top=4.6, deep=0.44, tied=True, trunk=(0.38, 0.31, 0.24), tints=((0.38, 0.50, 0.26), (0.42, 0.52, 0.29)), petals=()),   # a tall
-        # climber that spreads like a fan over a blank wall: fingers of leaves with the wall between them
         curtain=dict(shapes=3, wide=2.3, base=-1.35, top=0.30, deep=0.55, tied=True, trunk=None, tints=((0.35, 0.45, 0.23), (0.40, 0.48, 0.27)),
                      petals=((0.80, 0.50, 0.58), (0.62, 0.50, 0.70))),    # what falls over the top of a terrace wall, its strands of unequal length; its foot is on the edge
         spires=dict(shapes=3, wide=0.95, base=-0.04, top=0.95, deep=0.42, tied=False, trunk=None, tints=((0.38, 0.45, 0.28), (0.34, 0.42, 0.24)),
@@ -240,11 +238,7 @@ FLOWERS = dict(
     # by hand, on bare walls: (kind, x, y, z of the foot, the way the wall faces in degrees from x, size, the colour of the flowers)
     placed=(('ivy', 1.42, -3.9, 10.2, -4.9, 0.8, 0),        # the gable at the west end of the market square, over the steps
             ('ivy', 18.02, -19.0, 2.0, 178.3, 0.75, 0),       # the wall beside the quay's stair
-            ('ivy', -34.45, 11.15, 24.4, 0.0, 0.65, 0),      # the east wall of the bell tower
-            ('ivy', -40.9, 9.08, 24.3, 90.0, 1.0, 0),        # the foot of the church's north wall
-            ('creeper', 12.12, -12.9, 6.9, -0.7, 1.2, 0),    # the blank end of the cafe over the sea stair, which the market square looks at
-            ('creeper', 22.0, -1.25, 9.3, 0.0, 0.95, 0),     # the east end of the market hall beside the stall stair
-            ('creeper', -6.7, -19.55, 1.45, 187.5, 0.36, 0)),      # the wall of the passage from the quay
+            ('ivy', -40.9, 9.08, 24.3, 90.0, 1.0, 0)),       # the foot of the church's north wall
     # borders of low plants along the foot of a rock or a wall: `line` where it runs, `kinds` drawn from in turn with their colour of flowers; one plant in
     # each `every` m, moved up to `wander` m, one in `gap` left out, so the row is no hedge. None stands in a way (its stem `way` m from the edge), within `find` m of a find, in a
     # house, or on ground steeper than `steep` degrees. `size` of a line in place of the common one: the foot of the lighthouse is seen from the road under it, the bank from the market
