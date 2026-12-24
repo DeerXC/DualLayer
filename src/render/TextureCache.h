@@ -1,6 +1,6 @@
 #pragma once
 
-// TextureCache.h - colour textures read from files, each file once: the base colour of a material
+// TextureCache.h - colour textures read from files, each picture once: the base colour of a material
 //                  (render/Material.h).
 // Reading: render/Image.h (WIC) gives 8-bit RGBA; the bytes are colours as painted, so the texture is
 //          R8G8B8A8_UNORM_SRGB: the sampler turns them to linear light before filtering, as the shader works in linear.
@@ -9,6 +9,8 @@
 //          in linear light and writes sRGB again, so a small level keeps the brightness of the big one.
 // Lost device: the cache belongs to Models and dies with the device; the new Models reads the files again (they are
 //          on disk), so no picture is kept on the CPU.
+// Shared:  files of the same bytes share one texture (TextureKey.h ContentMark). WHY: the people come from one program and
+//          repeat its eyes, teeth and bodies: 77 pictures in the 199 files of eight people.
 // Owns:    the views of the textures (and through them the textures).
 // Threading: main thread only (it uploads through the immediate context).
 #include <d3d11.h>
@@ -44,6 +46,7 @@ class TextureCache
     struct Entry
     {
         std::string key;                                       // TextureKey of the path (render/TextureKey.h)
+        std::string mark;                                      // ContentMark of its bytes
         bool linear = false;                                   // UNORM, not UNORM_SRGB
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view; // null: the file could not be made into a texture
     };

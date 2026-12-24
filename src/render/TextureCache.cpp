@@ -1,10 +1,14 @@
-// TextureCache.cpp - colour textures read from files, each file once (render/TextureCache.h).
+// TextureCache.cpp - colour textures read from files, each picture once (render/TextureCache.h).
 #include "render/TextureCache.h"
 
 #include "core/Log.h"
 #include "render/GpuDebug.h"
 #include "render/Image.h"
 #include "render/TextureKey.h"
+
+#include <algorithm>
+#include <fstream>
+#include <iterator>
 
 using Microsoft::WRL::ComPtr;
 
@@ -37,7 +41,11 @@ ID3D11ShaderResourceView* TextureCache::Get(const std::string& path, bool linear
     Entry entry;
     entry.key = key;
     entry.linear = linear;
-    entry.view = Load(path, linear);
+    std::ifstream file(path, std::ios::binary);
+    entry.mark = ContentMark(std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()));
+    const auto same = std::find_if(m_entries.begin(), m_entries.end(),
+                                   [&](const Entry& e) { return e.view && !e.mark.empty() && e.mark == entry.mark && e.linear == linear; });
+    entry.view = same != m_entries.end() ? same->view : Load(path, linear);
     m_entries.push_back(entry);
     return m_entries.back().view.Get();
 }

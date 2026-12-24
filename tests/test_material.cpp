@@ -5,7 +5,7 @@
 //       -o test_material
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only material
 // What is checked: one file written in two ways (case, slashes, a leading "./") has one key, and two files have two;
-// a full chain of mipmaps goes down to 1 x 1 on the long side, for squares, for long pictures and for sides that are
+// two files of the same bytes have one mark; a full chain of mipmaps goes down to 1 x 1 on the long side, for squares, for long pictures and for sides that are
 // not powers of two. A material: every key read; missing keys keep the defaults (white, opaque, 0.5, one side); a
 // section with none of the keys, a factor of three or five numbers, an unknown alpha mode and a cutoff outside 0 .. 1
 // are refused and leave the material as it was; the file of the test asset reads.
@@ -20,6 +20,15 @@
 
 namespace
 {
+
+void TestContentMark()
+{
+    using dl::ContentMark;
+    CHECK(ContentMark("abc") == ContentMark("abc") && !ContentMark("abc").empty());
+    CHECK(ContentMark("abc") != ContentMark("abd") && ContentMark("abc") != ContentMark("acb") && ContentMark("abc") != ContentMark("abcc"));
+    CHECK(ContentMark("").empty()); // a file that is not there shares nothing
+    CHECK(ContentMark("a") == "1:12638187200555641996"); // the FNV-1a sum of "a" as its authors give it
+}
 
 void TestTextureKey()
 {
@@ -136,6 +145,7 @@ void TestReadMaterial()
 int main()
 {
     TestTextureKey();
+    TestContentMark();
     TestMipCount();
     TestReadMaterial();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
