@@ -180,7 +180,9 @@ def plan_stairs_walls(t, blds):
             continue
         hill = w['id'] in land.PATH_EDGE['ways']
         if hill:
-            out += path_edges(t, w, foot, ways, lane_boxes, lane_tree)
+            low = road_walls(t, w, foot, ways, lane_boxes, lane_tree) if w['id'] in land.ROAD_WALL['ways'] else []
+            held = MultiPoint([item[1][:2] for item in low]).buffer(1.2)
+            out += low + (road_flags(t, w) if low else []) + [item for item in path_edges(t, w, foot, ways, lane_boxes, lane_tree) if not held.contains(Point(*item[1][:2]))]   # no kerb at the foot of a wall
         p, z = w['p'], w['z']
         step = 3
         along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
@@ -263,6 +265,107 @@ def aprons(mesh, t, blds):
                 for e, other in ((k, k - 1), (k + 1, k + 2)):                              # an end of the strip
                     if not (0 <= other <= n and filled[other]):
                         mesh.quad(at(e, -0.1, top[e]), at(e, B['wide'], top[e]), at(e, B['wide'], top[e] - B['edge']), at(e, -0.1, top[e] - B['edge']), stone)
+
+
+def road_walls(t, w, foot, ways, lane_boxes, lane_tree):
+    """The low walls of a road that leads somewhere (land.ROAD_WALL), so that its line is seen from below and from its own bends: on each side where the ground falls away,
+    pieces that slope with the road and meet in one plane (mitred), as the cheeks of a flight. Off the houses, the other ways and the road's own other legs. Walls of level boxes
+    stood there before as slabs (path_edges); a kerb of stones alone does not show where the road goes. A list of cheeks."""
+    e = land.ROAD_WALL
+    H = t['Hc']
+    p, z = w['p'], w['z']
+    along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    off = w['w'] / 2 + e['off'] + e['thick'] / 2
+    out = []
+    ends = list(range(0, len(p) - e['step'], e['step']))
+    for sg in (-1, 1):
+        row = []
+        for i in ends:
+            j = i + e['step']
+            tv = p[j] - p[i]
+            L = float(np.hypot(*tv))
+            n = np.array([-tv[1], tv[0]]) / max(L, 1e-9) * sg
+            m = (p[i] + p[j]) / 2
+            q = m + n * off
+            body = LineString([p[i] + n * off, p[j] + n * off]).buffer(e['thick'] / 2 + 0.1)
+            far = np.abs(along - (along[i] + along[j]) / 2) > 4.0
+            iy_, ix_ = T.cell(q[0], q[1])
+            free = L > 0.3 and not foot.intersects(body) and not any(ways[k] is not w and lane_boxes[k].intersects(body) for k in lane_tree.query(body)) \
+                and not (far.any() and (np.hypot(*(p[far] - q).T) < w['w'] / 2 + 0.6).any()) \
+                and 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and bool(t['land'][iy_, ix_])
+            falls = float(z[i] + z[j]) / 2 - float(T.height_at(H, *(m + n * (w['w'] / 2 + e['reach'])))) >= e['fall']
+            row.append((free, falls, i, j, n, L, q))
+        wall = [r[0] and r[1] for r in row]
+        for k in range(len(row)):                                                      # short gaps closed where nothing stands
+            if not wall[k] and row[k][0] and any(wall[max(k - e['bridge'], 0):k]) and any(wall[k + 1:k + 1 + e['bridge']]):
+                wall[k] = True
+        k = 0
+        while k < len(row):
+            end = k
+            while end < len(row) and wall[end]:
+                end += 1
+            if end - k >= e['least']:
+                run = []
+                for free, falls, i, j, n, L, q in row[k:end]:
+                    top = (float(z[i]) + e['high'], float(z[j]) + e['high'])
+                    ground = min(float(T.height_at(H, *(p[i] + (p[j] - p[i]) * f + n * (off + s * e['thick'] / 2)))) for f in (0.0, 0.5, 1.0) for s in (-1, 0, 1))
+                    base = max(ground - e['under'], min(top) - e['high'] - e['deep'])
+                    run.append((i, j, n, off, ('cheek', (q[0], q[1], (max(top) + base) / 2), (L, e['thick'], max(top) - base), math.atan2(*(p[j] - p[i])[::-1]),
+                                               1.0, top)))
+                out += mitred(p, run)
+                for x, n in ((run[0][0], run[0][2]), (run[-1][1], run[-1][2])):                       # a pier in the open
+                    c = p[x] + n * off
+                    room = Point(*c).buffer(e['pier'] / 2 + e['lip'])
+                    if foot.intersects(room) or any(ways[o] is not w and lane_boxes[o].intersects(room) for o in lane_tree.query(room)) or float(T.height_at(H, *c)) > z[x] + 0.1:
+                        continue
+                    high = float(z[x]) + e['high'] + e['rise']
+                    ground = min(float(T.surface(H, c[0] + a * e['pier'] / 2, c[1] + b * e['pier'] / 2)) for a in (-1, 1) for b in (-1, 1))
+                    low, turn = max(ground - e['under'], float(z[x]) - e['deep']), math.atan2(n[1], n[0])
+                    out.append(('wall', (c[0], c[1], (low + high) / 2), (e['pier'], e['pier'], high - low), turn, 1.0))
+                    out.append(('wall', (c[0], c[1], high + e['cap'] / 2), (e['pier'] + 2 * e['lip'], e['pier'] + 2 * e['lip'], e['cap']), turn, 1.12))
+            k = max(end, k + 1)
+    return out
+
+
+def road_flags(t, w):
+    """The worn flags down the middle of a road (land.ROAD_FLAGS), drawn only: stones and not a colour of the ground, which read as a brush stroke. A list of ('flag', its
+    corners on the ground against the clock, its tone)."""
+    e = land.ROAD_FLAGS
+    H = t['Hc']
+    p = w['p']
+    along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    rng = seeded('road flags', w['id'])
+
+    def at(s, v):
+        """The point `s` m along the road and `v` m to its left."""
+        q = np.array([np.interp(s, along, p[:, 0]), np.interp(s, along, p[:, 1])])
+        r = np.array([np.interp(s + 0.4, along, p[:, 0]), np.interp(s + 0.4, along, p[:, 1])]) - np.array([np.interp(s - 0.4, along, p[:, 0]), np.interp(s - 0.4, along, p[:, 1])])
+        return q + np.array([-r[1], r[0]]) / max(np.hypot(*r), 1e-9) * v
+
+    out = []
+    for side in (-1, 1):
+        s = rng.uniform(0.0, e['long'][0])
+        while s < along[-1]:
+            long, wide, turn = rng.uniform(*e['long']), rng.uniform(*e['wide']), rng.uniform(-1, 1) * e['turn']
+            v, over, shade, gone = side * (e['joint'] + e['wide'][1]) / 2 + rng.uniform(-1, 1) * e['off'], rng.uniform(*e['over']), rng.uniform(*e['tone']), rng.random() < e['miss']
+            worn = rng.uniform(*e['worn'], (4, 2))
+            pts = []
+            for (a, b), (ca, cb) in zip(((-1, -1), (1, -1), (1, 1), (-1, 1)), worn):             # each corner cut by two points, counted against the clock
+                two = [(a * (1 - ca), b), (a, b * (1 - cb))]
+                for x, y in (two if a * b < 0 else two[::-1]):
+                    x, y = x * long / 2, y * wide / 2
+                    q = at(s + long / 2 + x * math.cos(turn) - y * math.sin(turn), v + x * math.sin(turn) + y * math.cos(turn))
+                    pts.append(q)
+            pts = np.array(pts)
+            under = np.vstack([pts, pts * 0.5 + pts.mean(axis=0) * 0.5, pts.mean(axis=0)])        # a flat stone, seated on the highest earth under it: laid point by point
+            ground = T.surface(H, under[:, 0], under[:, 1])                                       # on the ground, the earth came through its middle and left a ring
+            fit = np.linalg.lstsq(np.c_[under, np.ones(len(under))], ground, rcond=None)[0]
+            top = np.c_[pts, np.ones(len(pts))] @ fit + (ground - np.c_[under, np.ones(len(under))] @ fit).max() + over
+            level = float(np.interp(s + long / 2, along, w['z']))
+            if not gone and np.abs(top - level).max() < e['level']:
+                out.append(('flag', [(*q, float(h)) for q, h in zip(pts, top)], shade))
+            s += long + e['joint']
+    return out
 
 
 def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
@@ -350,6 +453,15 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
             with mesh.part('stone', solid):
                 broken_stone(mesh, at, r, rng, e['rough'], e['flat'], e['sink'], tuple(np.array(P['rock']) * rng.uniform(*e['tone'])))
             continue
+        if item[0] == 'flag':
+            _, pts, shade = item
+            col = tuple(np.array(P['stone']) * shade)
+            with mesh.part('stone', False):
+                for q, r in zip(pts[1:], pts[2:]):
+                    mesh.tri(pts[0], q, r, col)
+                for q, r in zip(pts, pts[1:] + pts[:1]):                          # its sides, down into the earth
+                    mesh.quad((q[0], q[1], q[2] - 0.08), (r[0], r[1], r[2] - 0.08), r, q, col)
+            continue
         kind, c, size, ang, tone = item[:5]
         if kind == 'cheek':
             cheek(mesh, c[2] - size[2] / 2, size[1], item[6], item[5], tuple(np.array(stone) * tone), tread)
@@ -369,13 +481,19 @@ def cheek(mesh, base, thick, ends, tops, col, capcol):
         mesh.ramp((a - na * w, a + na * w), (b - nb * w, b + nb * w), tops[0], tops[1], base, col, col)
     w = thick / 2 + 0.04
     za, zb, t = tops[0] + 0.08, tops[1] + 0.08, 0.1
-    a0, a1, b0, b1 = a - na * w, a + na * w, b - nb * w, b + nb * w
-    with mesh.part('stone', False):
-        mesh.quad((*a0, za), (*a1, za), (*b1, zb), (*b0, zb), capcol)                          # the top of the coping
-        mesh.quad((*a0, za - t), (*b0, zb - t), (*b0, zb), (*a0, za), capcol)                  # its two sides
-        mesh.quad((*b1, zb - t), (*a1, za - t), (*a1, za), (*b1, zb), capcol)
-        mesh.quad((*a1, za - t), (*a0, za - t), (*a0, za), (*a1, za), capcol)                  # and its two ends
-        mesh.quad((*b0, zb - t), (*b1, zb - t), (*b1, zb), (*b0, zb), capcol)
+    length = float(np.hypot(*(b - a)))
+    slabs = max(1, round(length / 0.65))                                                      # cut in slabs with an open joint, of two or three tones
+    for k in range(slabs):
+        lo, hi = (k / slabs + 0.006 / length, (k + 1) / slabs - 0.006 / length)
+        (p0, n0, z0), (p1, n1, z1) = [(a + (b - a) * f, na + (nb - na) * f, za + (zb - za) * f) for f in (lo, hi)]
+        a0, a1, b0, b1 = p0 - n0 * w, p0 + n0 * w, p1 - n1 * w, p1 + n1 * w
+        col_ = tuple(np.array(capcol) * (0.94, 1.0, 1.05)[int(abs(p0[0] * 7.3 + p0[1] * 3.1)) % 3])
+        with mesh.part('stone', False):
+            mesh.quad((*a0, z0), (*a1, z0), (*b1, z1), (*b0, z1), col_)                       # the top of the slab
+            mesh.quad((*a0, z0 - t), (*b0, z1 - t), (*b0, z1), (*a0, z0), col_)               # its two sides
+            mesh.quad((*b1, z1 - t), (*a1, z0 - t), (*a1, z0), (*b1, z1), col_)
+            mesh.quad((*a1, z0 - t), (*a0, z0 - t), (*a0, z0), (*a1, z0), col_)               # and its two ends
+            mesh.quad((*b0, z1 - t), (*b1, z1 - t), (*b1, z1), (*b0, z1), col_)
 
 
 BLOCK = {'upperarch_s': 'net', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across

@@ -148,6 +148,17 @@ PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'ke
                  gap=(0.3, 1.2), miss=0.45, kerb=(0.08, 0.26), out=0.0, step=1.5, loose=(0.5, (0.06, 0.12)), off=(0.25, 0.8), rough=0.25, flat=0.5,
                  sink=0.35, tone=(0.95, 1.15), shrine=2.5, drop=0.2)
 
+# --- the roads that lead somewhere (DESIGN 7.13, parts/edges.py road_walls): on the side where the ground falls `fall` m or more within `reach` m of the edge, a low
+# wall `high` m over the road and `thick` m, `off` m past the edge, under a pale coping that slopes with the road; a piece from each `step`-th point of the way's line to
+# the next. A gap of up to `bridge` pieces is closed, a run of fewer than `least` is left to the kerb. It goes `under` m into the lowest ground under it, at most `deep` m
+# under the road. A run that ends in the open ends in a pier `pier` m square, `rise` m over the wall,
+# under a cap `cap` m thick that stands `lip` m out; at a house, another way or a bank as high as the road it has none.
+ROAD_WALL = dict(ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=0.5, thick=0.34, off=0.04, step=3, bridge=4, least=2, under=0.25, deep=5.0, pier=0.46, rise=0.14, cap=0.07, lip=0.04)
+# ... and down the middle of these roads two rows of worn flags in the earth (edges.road_flags): a flag `wide` m and `long` m (from, to), `joint` m from the next, turned by up to
+# `turn` rad and moved by up to `off` m across; its corners worn off by `worn` of its half sizes (from, to); its top `over` m over the highest earth under it (from, to; the
+# drawn ground lies up to 2 cm off the plan's: MESH), in a tone of the stone's colour in `tone`; by chance `miss` none, nor where the ground is over `level` m off the road's height
+ROAD_FLAGS = dict(wide=(0.36, 0.58), long=(0.4, 0.8), joint=0.05, turn=0.12, off=0.05, worn=(0.25, 0.6), over=(0.02, 0.032), tone=(0.9, 1.02), miss=0.12, level=0.15)
+
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
 # `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off a way's cells and `house` m off a house; a radius of `size` m (half at
 # `reach`), `wide` and `flat` (from, to) of its length across and high, tipped by up to `tip` degrees, `sink` of its height under the ground

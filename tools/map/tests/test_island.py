@@ -305,6 +305,16 @@ class IslandTest(unittest.TestCase):
                 (x, y, z), (_long, _thick, high) = item[1], item[2]
                 self.assertLess(z - high / 2, terrain.height_at(self.t["Hc"], x, y), (round(x, 2), round(y, 2)))
 
+    def test_no_earth_comes_through_the_flags_of_a_road(self):
+        flags = [np.array(item[1]) for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "flag"]
+        self.assertGreater(len(flags), 100)
+        for pts in flags:
+            for share in (1.0, 0.5, 0.0):
+                x, y, z = (pts * share + pts.mean(axis=0) * (1.0 - share)).T
+                over = z - terrain.surface(self.t["Hc"], x, y)
+                self.assertGreater(over.min(), land.ROAD_FLAGS["over"][0] - 0.001, pts[0])
+                self.assertLess(over.max(), 0.15, pts[0])
+
     def test_a_lane_meets_the_flight_it_crosses(self):
         ways_ = {w["id"]: w for w in self.t["ways"]}
         for c in land.CROSSING:
