@@ -19,14 +19,14 @@ CUT, LIP = (0.16, 0.19, 0.24), (0.95, 0.93, 0.86)      # a stroke of the chisel,
 
 
 def water_lines(mesh, faces):
-    """The lines on the wall that is drawn (drawn.Faces): for each the level, a small triangle standing on its point over it, and the strokes of a date that no longer reads."""
+    """The lines on the wall that is drawn (drawn.Faces): for each the level, a small triangle standing on its point over it, and the strokes of a date that no longer reads.
+    Returns what found no wall, as the other hung things do (world.objects `homeless`): the pier is of the house's own mesh, so without the art there is none."""
     x0, x1 = W["x"]
+    bare = []
 
     def depth(x, z):
         t = faces.first((x, W["from"], z), (0.0, 1.0, 0.0), 3.0)
-        if t is None:
-            raise SystemExit("a line of old water has no wall at x %.2f, %.2f m over the quay (spec.WATER_LINES)" % (x, z - spec.QUAY_Z))
-        return W["from"] + t - 0.008
+        return None if t is None else W["from"] + t - 0.008
 
     def stroke(a, b, wide, colour):
         """A straight stroke `wide` thick from a to b (x, z), in pieces that each lie on their own part of the wall: its corner strip, its plaster and the stones of the arch stand at different depths."""
@@ -37,6 +37,9 @@ def water_lines(mesh, faces):
         for k in range(n):
             p, q = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
             y = depth(*(0.5 * (p + q)))
+            if y is None:
+                bare.append("storm marks")
+                continue
             mesh.quad(*[(x, y, z) for x, z in (p - off, q - off, q + off, p + off)], colour)
     with mesh.part("trim", False):
         for k, (level, fade, strokes) in enumerate(W["lines"]):
@@ -53,6 +56,7 @@ def water_lines(mesh, faces):
             for j, high in enumerate(strokes):
                 x = m + 0.12 + 0.052 * j
                 stroke((x, z + 0.028), (x + 0.012 * ((j + k) % 3 - 1), z + 0.028 + high), 0.013, dark)
+    return bare[:1]
 
 
 def form():

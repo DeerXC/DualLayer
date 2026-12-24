@@ -245,12 +245,12 @@ def objects(t, blds, sh, art=None):
     walls = wall_faces(blds, sh.plan)                                           # the faces that a prop may hang on or span between: the buildings, the walls that hold the roads and the cheeks of the stairs
     seen = np.asarray(m.V, float).reshape(-1, 3, 3)[np.asarray(m.X) != M.COLLIDER]      # what is drawn so far: a collider is no wall to hang on
     faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
-    sea_watch.water_lines(m, faces)
+    bare = sea_watch.water_lines(m, faces)
     sh.herbs = []
     sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)))
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
-    sh.homeless += none
+    sh.homeless += none + bare
     sh.doors = m.doors
     sh.marks = m.marks + [(p.kind, p.key, p.x, p.y, p.z) for p in t['plants']]
     return m.arrays()
