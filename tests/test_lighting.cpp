@@ -834,6 +834,12 @@ void TestLightsGoOut()
         {
             ++red;
             CHECK(l.states == dl::scene::kStorm && dl::LightLeft(l.out, 1.0f) == 1.0f);
+            // the two who stand in the room (data/ending.tsv) are wholly in its light, and who stands on the quay before the studio is not at all
+            const auto in = [&l](float x, float y, float z) {
+                return InRedRoom(std::hypot(x - l.pos[0], y - l.pos[1], z - l.pos[2]), l.range);
+            };
+            CHECK(in(-18.561f, 1.05f, -16.644f) == 1.0f && in(-18.561f, 2.6f, -16.644f) == 1.0f && in(-19.267f, 1.05f, -16.174f) == 1.0f);
+            CHECK(in(-18.5f, 1.0f, -23.2f) == 0.0f && in(-18.5f, 2.5f, -23.2f) == 0.0f);
         }
     }
     CHECK(red == 1);

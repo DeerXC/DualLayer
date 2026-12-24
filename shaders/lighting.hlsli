@@ -368,6 +368,13 @@ bool LampIsRed(float3 tint)
     return tint.y < LAMP_RED * tint.x;
 }
 
+// How far a figure `dist` metres from a red lamp of the range `range` stands in its closed room, 0 .. 1: 1 to the far corner of the room, none
+// from 0.6 of the range on. There the sky reaches nobody, and the light on a figure keeps its whole red (character_pass.hlsli).
+float InRedRoom(float dist, float range)
+{
+    return 1.0f - smoothstep(0.45f, 0.60f, dist / max(range, 0.001f));
+}
+
 // How much of the lean of the far distance the sky has at `altitude` (the y of the ray of sight, -1 .. 1): all of it at the horizon and below it, where
 // the far land melts into the sky, falling to none from 0.55 up (about 33 degrees), so that the sky overhead keeps its own colour.
 float SkyHorizonWeight(float altitude)

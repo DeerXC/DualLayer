@@ -224,9 +224,13 @@ float NeckAt(float2 uv)
 // (LampBackFade); each as far-reaching as the town's lamp (LampAttenuation), without the painted rings and the warmth
 // of a pool, which would lay hard bands across the clothes. MToon also halves an added light; that is left out, as the
 // lamps' strength is set for the town and a figure under one should be as bright as the ground beside it.
+static const float RED_KEPT = 0.80;     // TUNE: 0.7 .. 1: of the red lamp's hue; all of it laid one flat red over the face
+static const float RED_STRENGTH = 0.72; // TUNE: 0.6 .. 1: of its light, which is set for the dark paints of the room
 static const float LAMPS_LEAST = 0.378; // of 180 degrees: a lamp ahead is drawn as if it stood this far round (FACE_LEAST)
-void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3 lit, out float3 onShade)
+// `red`: how far the figure stands in the room of a red lamp (lighting.hlsli InRedRoom); 0 everywhere else.
+void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3 lit, out float3 onShade, out float red)
 {
+    red = 0.0;
     lit = float3(0.0, 0.0, 0.0);
     onShade = float3(0.0, 0.0, 0.0);
     float3 together = float3(0.0, 0.0, 0.0);  // on a face: all that is received ..
@@ -241,6 +245,10 @@ void CharacterLampsAt(float3 p, float3 n, float asFace, float2 falls, out float3
         if (dist >= range)
         {
             continue;
+        }
+        if (LampIsRed(lampTint[i].xyz))
+        {
+            red = max(red, InRedRoom(dist, lampPos[i].w));
         }
         const float ndl = dot(n, d / max(dist, 1.0e-4));
         // a face, and the neck with it (`asFace`), keeps half of a lamp behind it: warm at its edges alone, its middle was grey among warm arms
@@ -325,9 +333,13 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFac
     }
     float3 lampsLit;
     float3 lampsOnShade;
-    CharacterLampsAt(p, n, asFace, falls, lampsLit, lampsOnShade);
-    light.lamps = LightHue(lampsLit, toonStep.w);
-    light.lampsOnShade = LightHue(lampsOnShade, toonStep.w);
+    float red;
+    CharacterLampsAt(p, n, asFace, falls, lampsLit, lampsOnShade, red);
+    const float hueKept = lerp(toonStep.w, RED_KEPT, red); // under a red lamp a skin that keeps its own colour looks lit from elsewhere
+    lampsLit *= lerp(1.0, RED_STRENGTH, red);
+    lampsOnShade *= lerp(1.0, RED_STRENGTH, red);
+    light.lamps = LightHue(lampsLit, hueKept);
+    light.lampsOnShade = LightHue(lampsOnShade, hueKept);
     // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
     light.shading = MToonShading(ndl, toonShade.w, toony) * light.sun;
     light.light = LightHue(lightColor, toonStep.w);
@@ -336,8 +348,8 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFac
     light.sky = LightHue(lerp(facing, even, toonStep.y) * ambient, toonStep.w);
     const float3 luma = float3(0.2126, 0.7152, 0.0722);
     const float kept = FigureExposure(dot(lightColor + even * ambient, luma), toonOutline.w);
-    light.light *= kept;
-    light.sky *= kept;
+    light.light *= kept * (1.0 - red); // a closed room: neither the moon nor the sky is in it
+    light.sky *= kept * (1.0 - red);
     return light;
 }
 

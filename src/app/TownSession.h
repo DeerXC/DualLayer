@@ -245,6 +245,7 @@ class TownSession
     bool DoEnding(const beats::Step& step); ///< as DoOpening, for the rows `finale` and `ending`
     void UpdateEnding(float dt);
     void TakeLastPhoto(); ///< the picture on the screen kept as a file, before the overlay is drawn over it
+    bool EndingFacing(Vec3& at) const; ///< the eyes of the one who stands before her in the finale or the ending
     int AddEnding(scene::SceneObject* table, int count) const;
     PointLight LighthouseLamp() const;
     void DrawEnding(); ///< the photos that turn white, and the last one that comes up

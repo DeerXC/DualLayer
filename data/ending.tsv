@@ -3,12 +3,19 @@
 # belongs to: the figures of a group are seen from `people=GROUP` on, until the next group.
 # x y z in metres, the game's axes (y up); yaw 0 north, 90 east. The seconds and the framings are first guesses (TUNE).
 
-# the finale: the studio's door, the arch of the house quay_west on the west quay. PROVISIONAL until the studio is built on it
+# the finale: the studio's door, in the house quay_west on the west quay
 place	studio_door	-18.4 1 -23	1.6	
 stand	studio_door	-18.5 1 -23.2	17 0	
 stand	chapter	-21.6 1 -26.6	39 2	
 shot	studio_door	-20.8 2.3 -25.4	-18.3 2 -22.6	0 60 0
 figure	sora	-18.1 1 -22.1	197	door
+
+# the darkroom in the back of the same house (tools/map/island/spec.py DARKROOM): a closed room, seen by these three shots only
+stand	darkroom	-18.561 1.05 -16.644	304 0	
+figure	sora	-19.267 1.05 -16.174	124	darkroom
+shot	dark_both	-19.991 2.55 -17.646	-18.855 2.15 -16.193	0 60 0
+shot	dark_sora	-18.464 2.25 -15.859	-19.279 2.1 -16.115	0 60 0
+shot	dark_photo	-19.06 2.55 -15.683	-19.171 2.55 -15.134	0 60 0
 
 # 1: evening to 20:30, no control: the boats, the way to the church, Suzu trying her voice
 shot	harbour_boats	-26 4.5 -34	-16.1 3.46 -33	0 14 0

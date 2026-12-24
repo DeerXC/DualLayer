@@ -90,24 +90,37 @@ finale	1		props	nagi=studio_door
 finale	1		shot	studio_door			
 finale	1	time:1.2	line		nagi	sorrow	ソラ
 # 2: the door opens; the photos of the tin box fade to white one by one
-finale	2	time:4	props	people=door			
+finale	2	time:4	props	studio=open			
+finale	2		props	people=door			
 finale	2	time:1	line		sora	surprise	……おねえちゃん？
 finale	2	time:4	props	photos=white			
-# 3: under the red light of the darkroom. What Sora says is the author's to write (she wanted to photograph the festival for her
-# sister and to see their mother's photos); the darkroom is not on the map yet, so the picture stays black under the words
+# 3: under the red light of the darkroom; its lamp burns in the scenery of the calm alone (DESIGN 5.2). What Sora says is the author's
+# to write: she wanted to photograph the festival for her sister and to see their mother's photos. The words on the back of the
+# family's photo are a line, as the back is not made
 finale	3	time:6	fade_out	1			
-finale	3	time:1.5	line		sora	sorrow	？
-finale	3	time:4	line				夕凪の空を照らす
+finale	3	time:1.2	props	photos=gone			
+finale	3		props	scenery=calm			
+finale	3		props	people=darkroom			
+finale	3		props	nagi=darkroom			
+finale	3		shot	dark_both			
+finale	3	time:0.5	fade_in	1			
+finale	3	time:2	shot	dark_sora			
+finale	3	time:0.5	line		sora	sorrow	？
+finale	3	time:4	shot	dark_photo			
+finale	3	time:0.5	line				夕凪の空を照らす
 # 4: what is in her heart
-finale	4	time:4	line		nagi	sorrow	ひとりにして、ごめん。
+finale	4	time:3	shot	dark_both			
+finale	4	time:0.5	line		nagi	sorrow	ひとりにして、ごめん。
 finale	4	time:4	line		nagi	smile	……今夜は一緒に、灯台で見よう
-finale	4	time:4.5	props	scene=ending			
+finale	4	time:4	fade_out	1			
+finale	4	time:1.2	props	scene=ending			
 
 # the ending (DESIGN 5.4); its places are in data/ending.tsv
 # 1: evening to 20:30, no control: the boats, the way to the church, Suzu trying her voice
 ending	1		lock				
 ending	1		fade_out	0			
 ending	1		props	people=stair			
+ending	1		props	studio=open			
 ending	1		props	nagi=lighthouse_door			
 ending	1		props	scenery=evening			
 ending	1	time:0.6	shot	harbour_boats			

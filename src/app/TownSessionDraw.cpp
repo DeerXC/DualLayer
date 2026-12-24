@@ -104,6 +104,11 @@ void TownSession::BuildDrawTable(const Frame& frame)
                 motion.lookSet = true;
                 motion.lookAt = {m_talk.At().x, m_talk.At().y + 1.5f, m_talk.At().z};
             }
+            else if (Vec3 facing; EndingFacing(facing)) // or at the one before her in the finale
+            {
+                motion.lookSet = true;
+                motion.lookAt = facing;
+            }
             motion.camera = m_camera.Position();
             motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
                 return m_moments.FloorAt(x, z, yTop, yBottom, state, y);
