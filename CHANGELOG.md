@@ -552,6 +552,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Rocks shade each other where they meet and are drawn from their outer side only; the boulders and the feet of the houses are rocks of the same kit (2026-12-25, DESIGN 7.13, `island/parts/beds.py`).
 - The hand-made plain houses stand on a plinth of dry stone up to their floor (2026-12-25, DESIGN 7.13, `island/parts/houses.py`).
 - The solids of the four fill houses stand as their walls are drawn, no longer turned by up to 13 degrees (2026-12-25, DESIGN 7.13, `lots.fill_house`).
+- The lane that crosses the sea stair falls to the treads beside the flight (2026-12-25, DESIGN 7.13, `land.CROSSING`).
 
 ## m1-models (done, 2026-11-17)
 

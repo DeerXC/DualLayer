@@ -309,6 +309,8 @@ HOUSE_CUT = dict(margin=1.4, reach=2.5)
 # under the ground) (houses.plinth). Its colour is the base course's (spec.PLAIN base), its ledge `ledge` times as bright.
 PLINTH = dict(height=0.6, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
               ledge=1.12)
+# where a lane crosses a flight that climbs on through it: beside the flight the lane falls to the treads over `ease` m (carve.ease_crossings)
+CROSSING = [dict(flight='seastair', lane='lowlane', ease=1.5)]
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge
 # of a way and within the margin of a house is filled back up to `under` m under the way's height, and never higher than `eave` m under the eave of that house: a way
 # that looks down on a roof keeps a drop to it; a drop deeper than `deep` m is kept too (carve.fill_beside)

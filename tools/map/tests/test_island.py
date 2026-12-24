@@ -262,6 +262,19 @@ class IslandTest(unittest.TestCase):
             return drawn[np.floor((p[:, 1] - terrain.Y0) / terrain.RES).astype(int) + 1, np.floor((p[:, 0] - terrain.X0) / terrain.RES).astype(int) + 1]
         self.assertEqual(int((drawn_at(mid + nrm) == drawn_at(mid - nrm)).sum()), 0)
 
+    def test_a_lane_meets_the_flight_it_crosses(self):
+        ways_ = {w["id"]: w for w in self.t["ways"]}
+        for c in land.CROSSING:
+            flight, lane = ways_[c["flight"]], ways_[c["lane"]]
+            inner = [k for k in range(2, len(flight["p"]) - 2) if np.min(np.linalg.norm(lane["p"] - flight["p"][k], axis=1)) < lane["w"] / 2]
+            self.assertTrue(inner)
+            for k in inner:                                                  # 0.2 m past the flight's edge on both sides: no step over the treads
+                d = flight["p"][k + 1] - flight["p"][k - 1]
+                across = np.array([-d[1], d[0]]) / np.linalg.norm(d) * (flight["w"] / 2 + 0.2)
+                for side in (-1, 1):
+                    x, y = flight["p"][k] + side * across
+                    self.assertLess(terrain.height_at(self.t["Hc"], x, y) - flight["z"][k], 0.2, (c["flight"], round(float(x), 2), round(float(y), 2)))
+
     def test_rocks_that_meet_shade_each_other(self):
         """One rock alone in the air sees the whole sky with every corner; a second one half a metre beside it takes some from both, and never more than land.CONTACT leaves."""
         def rocks(*places):

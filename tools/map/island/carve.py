@@ -161,7 +161,27 @@ def run():
         carved[d['id']] = w
     t['ways'] = list(carved.values())
     t['protect'] = protect
+    ease_crossings(t)
     return t
+
+
+def ease_crossings(t):
+    """Where a lane crosses a flight that still climbs (land.CROSSING: the flight, the lane), the lower half of the lane stood over the treads beside it, a bare
+    step along the flight's edge. There the lane falls to the flight: over `ease` m beside the flight its ground goes from the height of the treads to
+    the lane's own, only where the lane is the higher one. Rejected: a landing as deep as the lane, because the flight has no room for it: what is
+    left of its climb would be steeper than a stair may be (spec.GRADE_DEG)."""
+    H = t['Hc']
+    ways = {w['id']: w for w in t['ways']}
+    for c in L.CROSSING:
+        flight, lane = ways[c['flight']], ways[c['lane']]
+        q = np.c_[T.GX.ravel(), T.GY.ravel()]
+        off, near = cKDTree(flight['p']).query(q)
+        on_lane = cKDTree(lane['p']).query(q)[0] <= lane['w'] / 2 + L.WAY_CUT['corridor']
+        beside = off - flight['w'] / 2                                            # metres from the flight's edge; under 0 on it
+        sel = on_lane & (beside > 0) & (beside < c['ease']) & (near > 0) & (near < len(flight['p']) - 1)      # (its two ends are the quay's and the square's)
+        tread = interpolated_height(flight['p'], flight['z'], q[sel], near[sel])
+        ground = H.ravel()[sel]
+        H.ravel()[sel] = np.where(ground > tread, tread + (ground - tread) * T.smooth(0.0, c['ease'], beside[sel]), ground)
 
 
 def fill_beside(t, blds):
