@@ -227,7 +227,7 @@ void Models::SetSkyFields(FrameConstants& frame, const Picture& picture, const L
     // the horizon of the sky's gradient
     frame.fogColor = XMFLOAT3(light.horizon[0], light.horizon[1], light.horizon[2]);
     frame.fogDensity = light.fog;
-    // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
+    // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.2, 6.3)
     const SkyLightColours sky =
         SkyLightOf(light.skyTop, light.bounce, light.skyLight, light.skyLightHue, light.skyLightHueFlat);
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
@@ -420,7 +420,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
-    // the pool of a lamp reaches a part of its range (6.10); the plain view (key L) keeps the whole range
+    // the pool of a lamp reaches a part of its range (6.11); the plain view (key L) keeps the whole range
     constants.count[1] = (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
     constants.count[2] = LightsOutOf(picture.scenery);
     constants.count[3] = lamps.moving > 0 ? m_lighting.torchPool : 1.0f;

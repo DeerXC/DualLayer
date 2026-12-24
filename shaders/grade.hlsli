@@ -1,6 +1,6 @@
 // grade.hlsli - the grade of a moment, shared by the screen (post.hlsl PSGrade) and the live photos (photo.hlsl), so a
 //             photo of the evening is graded exactly as the evening on the screen, and a change of the curve reaches
-//             both (docs/DESIGN.md 6.10, 12.1).
+//             both (docs/DESIGN.md 6.2, 12.1).
 // Steps:    the exposure, the style's contrast, saturation, vignette and black level and the grey of a light over the knee
 //           (lighting.hlsli StyleGrade), then the soft shoulder (SoftShoulder); last, before the eight-bit target, a
 //           small ordered dither in linear light, so slow gradients show no bands.

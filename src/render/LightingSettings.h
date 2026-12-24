@@ -7,7 +7,7 @@
 // Style:     since 2026-11-26 the light is stylised (shaders/lighting.hlsli, "the style of the light"): the numbers of
 //            it are below, `style` is their master and 0 gives the plain light that was before. MakeStyle turns them,
 //            with the look of the set drawn, into the registers that the model shader reads.
-//            Since 2026-11-28 (docs/DESIGN.md 6.10) the sun falls on a face in hard steps: `toon` is 1 and `toon_edge`
+//            Since 2026-11-28 (docs/DESIGN.md 6.3) the sun falls on a face in hard steps: `toon` is 1 and `toon_edge`
 //            is the soft edge of a step in pixels.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_lighting.cpp).
 // UNITS:     metres; texels for the shadow map; the other numbers are factors (1 = as the model says).
@@ -217,7 +217,7 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     return Sanitize(s);
 }
 
-/// The light of the sky on a surface in shade (docs/DESIGN.md 6.3, 6.10), three colours in linear light that the shader
+/// The light of the sky on a surface in shade (docs/DESIGN.md 6.2, 6.3), three colours in linear light that the shader
 /// blends by the height of the normal (shaders/models.hlsl): `down` on a face that looks down, `up` on an upright one's
 /// upper half, `flat` on a face that looks straight up. Above, the zenith of the sky as the sky shader draws it, times
 /// `strength`, so the shade has the sky's hue and brightness; below, the light the ground throws back (`bounce` of the

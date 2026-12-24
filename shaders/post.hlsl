@@ -1,4 +1,4 @@
-// post.hlsl - the last passes of the picture (docs/DESIGN.md 6.10): the bloom found in the float picture before the grade,
+// post.hlsl - the last passes of the picture (docs/DESIGN.md 6.2): the bloom found in the float picture before the grade,
 //            then the grade onto the screen; and the colour and the depth of a multisampled picture brought to one sample.
 // Why:     every shader of the scene writes its light as it is (linear, a lamp may be several times 1) into a float
 //          picture, and the grade (the exposure, the style's contrast, saturation and vignette, then the

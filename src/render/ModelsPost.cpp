@@ -1,4 +1,4 @@
-// ModelsPost.cpp - the last passes of the picture (docs/DESIGN.md 6.10, shaders/post.hlsl): the scene is drawn into a
+// ModelsPost.cpp - the last passes of the picture (docs/DESIGN.md 6.2, shaders/post.hlsl): the scene is drawn into a
 // float picture before the grade; the bloom is found in it, and the grade puts both on the screen.
 // Why:     a lamp or the low sun is several times brighter than a pale wall, but once graded into eight bits
 //          both are near 1. Kept in a float picture until the end, what glows can be told from what is only pale (the

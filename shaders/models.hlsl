@@ -34,7 +34,7 @@
 //          Lamps: up to MAX_LAMPS point lights chosen by render/Lights.h), and the sky and the glow of the surface are added; the
 //          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. What is far
 //          goes toward the sky at the horizon behind it (atmosphere.hlsli ThroughAir). The glow of each lit lamp in the air (kMatHalo) is added, as far as the first surface.
-// Style:   the light is not photographic (lighting.hlsli, "the style of the light"; docs/DESIGN.md 6.3 and 6.10): the sun falls in hard steps, the
+// Style:   the light is not photographic (lighting.hlsli, "the style of the light"; docs/DESIGN.md 6.2 and 6.3): the sun falls in hard steps, the
 //          sun-less side is lit by the zenith of the sky as it is drawn (SkyLightOf), clouds drift their shadows over the town, an edge has a rim,
 //          rays of light stand in the air (LightShafts: a march along the ray of sight through the shadow map), and the picture is
 //          graded (contrast, colour, a soft dark corner); the stone is painted with soft blotches and is damp near the water; the sky
@@ -158,7 +158,7 @@ struct VSOut
 #include "surface.hlsli"    // the light of a point of the town or the ground (SurfaceShade)
 
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
-// grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.10).
+// grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.2).
 
 VSOut VSMain(VSIn input)
 {
@@ -263,7 +263,7 @@ float4 PSSkyMap(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Targe
 
 float4 PSMain(VSOut input) : SV_Target
 {
-    // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.10)
+    // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.3)
     const float ndlWidth = fwidth(saturate(dot(normalize(input.worldNormal), normalize(toLight))));
     // ... and the size of a pixel on the sphere of rays of the view
     const float viewPixel = length(fwidth(normalize(input.worldPosition - eye)));

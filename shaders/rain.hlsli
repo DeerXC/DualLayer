@@ -284,7 +284,7 @@ float3 RainDarken(float3 albedo, float wetness)
 
 // A wet face mirrors the sky above it (`sky`: its zenith as it is drawn): a part of it is added, whatever the colour of the face, so that a
 // shadow is not lost in the rain. The sky as drawn and not the sky light: the shade of the storm night is lit far above its dark sky (6.3), and a mirror
-// of that lifted light made a wet stone lighter than a dry one (more than this part lifts its deepest dark out of the numbers of 6.10).
+// of that lifted light made a wet stone lighter than a dry one (more than this part lifts its deepest dark out of the numbers of 6.11).
 float3 RainReflect(float3 sky, float wetness)
 {
     return sky * (0.3f * saturate(wetness));

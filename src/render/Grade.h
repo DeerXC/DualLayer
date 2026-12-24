@@ -1,4 +1,4 @@
-// Grade.h - the registers of the last pass of the picture (shaders/post.hlsl, docs/DESIGN.md 6.10): the grades of the
+// Grade.h - the registers of the last pass of the picture (shaders/post.hlsl, docs/DESIGN.md 6.2): the grades of the
 // two pictures a switch shows, made from [lighting] and the set of light of each (render/LightingSet.h).
 // Why:       the scene is drawn into a float picture before the grade, and one pass grades it onto the screen. Which
 //            grade a pixel takes is written in its alpha (the ripple shows both sceneries at once), so the pass

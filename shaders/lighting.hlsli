@@ -1,6 +1,6 @@
 // lighting.hlsli - the maths of the light that needs no texture and no constant buffer: the fall-off of a lamp, the shading of one
 //                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow of a
-//                  lamp in the air and the fog of the distance; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
+//                  lamp in the air and the fog of the distance; and, since the style of the light (docs/DESIGN.md 6.2 and 6.3), the hard steps
 //                  of the sun, the shadows of the clouds, the rim of an edge, the grade of the picture (contrast, saturation, vignette)
 //                  and the phase of the light shafts; the cut of a threshold one pixel wide (AAStep) and the weight of a sample in a
 //                  mean of light (KarisWeight).
@@ -155,7 +155,7 @@ float FogUnderSky(float slope)
 
 // ---- the style of the light --------------------------------------------------------------------------------------------------
 // The light of the town is not photographic. The sun falls on a face in hard steps (the faces of a low-poly town read as separate
-// planes, and a flat fill in three tones is the look of docs/DESIGN.md 6.10), the sun-less side of everything is lit by the sky
+// planes, and a flat fill in three tones is the look of docs/DESIGN.md 6.2), the sun-less side of everything is lit by the sky
 // (render/LightingSettings.h SkyLightOf), clouds drift their shadows over the stone, an edge
 // that faces the light has a rim, rays of light stand in the air, and the picture is graded (the
 // contrast, a little more colour, a soft dark corner; no hue is moved: that is the palette's). Every amount below is 0 .. 1 and 0 is the
@@ -205,7 +205,7 @@ float OcclusionSteps(float occlusion, float mid, float deep, float edge)
     return deep + (mid - deep) * AAStep(0.5f * (mid + deep), occlusion, edge) + (1.0f - mid) * AAStep(0.5f * (1.0f + mid), occlusion, edge);
 }
 
-// How much of a surface's cosine to the sun remains after the hard steps of the sun (docs/DESIGN.md 6.10): three tones. None of the sun below a
+// How much of a surface's cosine to the sun remains after the hard steps of the sun (docs/DESIGN.md 6.3): three tones. None of the sun below a
 // cosine of steps.x (0.14: the face is turned from it and has only the sky), steps.z of it from steps.x (0.46: a roof or the ground under a low
 // sun), all of it from steps.y (0.52: a wall that faces the sun); the numbers are [lighting] toon_low, toon_middle and toon_high. Each edge is `edge` wide, in cosine units: the pixel shader passes the change of the cosine over one or two
 // pixels, so that the edge of a step on a round thing is as soft as the edge of a drawn line and a flat face (which has no change) is flat.
@@ -455,7 +455,7 @@ float3 StyleGrade(float3 c0, StyleParams s, float ndcX, float ndcY)
     g = float3(max(g.x, 0.0f), max(g.y, 0.0f), max(g.z, 0.0f));
     // A light that is far over the knee (a lamp on a pale ground, the sun on a lit wall) goes toward the grey of its own
     // brightness, as a bright light does on film: the soft shoulder that follows keeps the hue and so turned every such light into one flat
-    // orange, with no grade left in it (6.10). From 0.9 to 2.4 of the brightest channel; with a highlight of 0 (the plain view) nothing.
+    // orange, with no grade left in it (6.3). From 0.9 to 2.4 of the brightest channel; with a highlight of 0 (the plain view) nothing.
     const float peak = max(g.x, max(g.y, g.z));
     const float toGrey = smoothstep(0.9f, 2.4f, peak) * s.highlight;
     const float own = dot(g, grey);
