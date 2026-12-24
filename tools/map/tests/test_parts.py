@@ -226,10 +226,20 @@ class SeaWatchThingsTest(unittest.TestCase):
         self.assertGreater(levels[-1], 1.72)
         self.assertTrue(all(b - a > 0.2 for a, b in zip(levels, levels[1:])))
 
-    def test_they_are_read_in_the_night_alone(self):
-        thing = sea_watch.lines_thing()
-        self.assertEqual(thing["verb"], "read")
-        self.assertEqual({moment for _state, moment, *_rest in thing["boxes"]}, {"B"})
+    def test_both_are_read_in_the_night_alone(self):
+        for thing in (sea_watch.lines_thing(), sea_watch.bag_thing()):
+            self.assertEqual(thing["verb"], "read")
+            self.assertEqual({moment for _state, moment, *_rest in thing["boxes"]}, {"B"})
+
+    def test_the_bag_stands_on_the_form(self):
+        """The form's top is under the whole bag and what lies beside it."""
+        u0, u1, v0, v1, top = spec.HALL_UPPER["furniture"][spec.SUZU_BAG["on"]]
+        m = Mesh()
+        sea_watch.bag(m)
+        x, y, z = sea_watch.form()
+        self.assertAlmostEqual(z, spec.HALL_UPPER["floor"] + top)
+        self.assertGreaterEqual(y - spec.SUZU_BAG["clothes"] - 0.2, -3.4 + v0)
+        self.assertLessEqual(y + 0.5 * spec.SUZU_BAG["size"][0], -3.4 + v1)
 
 
 class FerryTest(unittest.TestCase):

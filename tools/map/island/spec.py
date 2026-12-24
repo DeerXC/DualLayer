@@ -339,6 +339,9 @@ QUAY_STONE = dict(block=1.3, course=0.55, foot=-0.65, front=0.8, lip=0.05, copin
 # handle before it; `wall`: its colour, toward which old paint fades. Each line: metres over the quay, how far it has faded (0 .. 1), the strokes of its date (their heights)
 WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84, 0.70), **{'from': -22.0},
                    lines=((0.81, 0.30, (0.05, 0.06, 0.02, 0.06, 0.04)), (1.08, 0.25, (0.06, 0.06, 0.03)), (1.42, 0.12, (0.03, 0.06, 0.05, 0.06, 0.02)), (1.93, 0.0, (0.06, 0.02, 0.06, 0.06))))
+# Suzu's bag in the storm night (parts/sea_watch.py, DESIGN 8.9): the piece of the upper hall's furniture (HALL_UPPER) that it stands `on`, its middle this far from the `end` nearest the door; its `size` along the form,
+# across it and up, the colour of its `canvas`; the folded `clothes` this far along from it
+SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.27), canvas=(0.62, 0.70, 0.66), clothes=0.62)
 BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
 # the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
 # the line of the face to the middle of the boat) and the bollards that hold its stern and its bow (x). The other boats keep their places (harbour.BOAT_SPOTS)

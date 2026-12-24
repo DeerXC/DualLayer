@@ -475,6 +475,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The house without windows across the north path is gone with its closed way: the slope below the upper north lane is whole down to the cliff (2026-12-24, DESIGN 7.3, `ways.py`).
 - The rays of the wet ground take 36 steps in place of 56: 0.2 to 0.3 ms less in the storm night (2026-12-24, ARCHITECTURE, Wet ground).
 - The marks of old water on the corner house's pier by the quay: four lines, the highest over a head, read in the storm night; one turn of the aerial's rope is drawn in 13 pieces in place of 14, so the looks near an eye keep to 512 (2026-12-24, DESIGN 8.9, `island/parts/sea_watch.py`, `spec.py` WATER_LINES).
+- Suzu's bag on a form of the market hall in the storm night, with the letters, her school clothes and her shoes (2026-12-24, DESIGN 8.9, `spec.py` SUZU_BAG).
 
 ## m1-models (done, 2026-11-17)
 

@@ -1011,6 +1011,7 @@ Suzu's thread.
 | Nagi's growth | for the first time in the game Nagi says what is in her heart. There are no choices, and the line appears only once she knows |
 
 The marks of old water are on the corner house's pier beside the way along the quay (`island/parts/sea_watch.py`, `spec.py` WATER_LINES): four lines, the highest over a head, each with the sign of a water level and a date that no longer reads. They stand there in every state and are read in the storm night.
+The bag stands on a form of the hall, in sight from its door, her school clothes folded beside it (SUZU_BAG).
 
 ### 8.10 The stair
 
