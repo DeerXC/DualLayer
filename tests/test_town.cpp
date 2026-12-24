@@ -38,7 +38,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -95,6 +97,13 @@ void TestFile()
     CHECK(d.Parse(bytes.data(), bytes.size(), error));
     CHECK(!d.Parse(bytes.data(), bytes.size() - 7, error) &&
           d.polygons.empty()); // cut short: nothing half-read is kept
+    const std::vector<unsigned char> sea(bytes.begin() + 12, bytes.begin() + 16); // the first float of the file
+    for (const std::uint32_t bits : {0x7FC00000u, 0x7F800000u, 0x7149F2CAu})      // not a number, infinity, 10^30
+    {
+        std::memcpy(bytes.data() + 12, &bits, 4);
+        CHECK(!d.Parse(bytes.data(), bytes.size(), error));
+    }
+    std::copy(sea.begin(), sea.end(), bytes.begin() + 12);
     bytes.push_back(0);
     CHECK(!d.Parse(bytes.data(), bytes.size(), error));
 }

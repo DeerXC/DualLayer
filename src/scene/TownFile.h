@@ -56,6 +56,10 @@ struct TownData::Reader
             (static_cast<std::uint32_t>(b[2]) << 16) | (static_cast<std::uint32_t>(b[3]) << 24);
         return true;
     }
+    /// UNITS: metres for a place. WHY a limit: one flipped bit makes a corner lie 10^30 m away, and the grid of the solids over it asks for more memory than there is.
+    static constexpr float kLargest = 10000.0f;
+
+    /// False as well for a number that is not one, or that no town has.
     bool F32(float& v)
     {
         std::uint32_t u = 0;
@@ -64,7 +68,7 @@ struct TownData::Reader
             return false;
         }
         std::memcpy(&v, &u, 4); // WHY memcpy: the bits of a little-endian float32, without breaking aliasing
-        return true;
+        return std::isfinite(v) && std::fabs(v) <= kLargest;
     }
     bool Floats(float* v, int n)
     {
@@ -187,8 +191,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         for (int k = 0; ok && k < p.count; ++k)
         {
             Vec3 v{};
-            ok = r.F32(v.x) && r.F32(v.y) && r.F32(v.z) && std::isfinite(v.x) && std::isfinite(v.y) &&
-                 std::isfinite(v.z);
+            ok = r.F32(v.x) && r.F32(v.y) && r.F32(v.z);
             vertices.push_back(v);
         }
         if (ok && p.kind == Kind::Water)
@@ -225,8 +228,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         Lamp lamp;
         ok = r.F32(lamp.at.x) && r.F32(lamp.at.y) && r.F32(lamp.at.z) && r.F32(lamp.range) &&
              r.Floats(lamp.color, 3) && r.F32(lamp.intensity) && r.F32(lamp.flicker) && r.U8(lamp.states) &&
-             lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.states >= 1 && lamp.states <= scene::kAllStates &&
-             std::isfinite(lamp.at.x) && std::isfinite(lamp.at.y) && std::isfinite(lamp.at.z);
+             lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.states >= 1 && lamp.states <= scene::kAllStates;
         lamps.push_back(lamp);
     }
     std::uint16_t pnx = 0;
@@ -282,8 +284,7 @@ bool TownData::ReadParts(R& r, std::vector<ThingPart>& parts)
         ThingPart p;
         ok = r.U8(p.shape) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z) && r.F32(p.size.x) && r.F32(p.size.y) &&
              r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) && r.F32(p.glow) && p.shape <= 2 &&
-             p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f && std::isfinite(p.at.x) && std::isfinite(p.at.y) &&
-             std::isfinite(p.at.z) && std::isfinite(p.yaw) && std::isfinite(p.tilt) && std::isfinite(p.glow);
+             p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f;
         parts.push_back(p);
     }
     return ok;
@@ -308,9 +309,7 @@ bool TownData::ParseArt(R& r)
         for (ArtVertex& v : m.vertices)
         {
             ok = ok && r.F32(v.position.x) && r.F32(v.position.y) && r.F32(v.position.z) && r.F32(v.normal.x) &&
-                 r.F32(v.normal.y) && r.F32(v.normal.z) && r.Floats(v.uv, 2) && std::isfinite(v.position.x) &&
-                 std::isfinite(v.position.y) && std::isfinite(v.position.z) && std::isfinite(v.normal.x) &&
-                 std::isfinite(v.normal.y) && std::isfinite(v.normal.z) && v.uv[0] >= 0.0f && v.uv[0] <= 1.0f &&
+                 r.F32(v.normal.y) && r.F32(v.normal.z) && r.Floats(v.uv, 2) && v.uv[0] >= 0.0f && v.uv[0] <= 1.0f &&
                  v.uv[1] >= 0.0f && v.uv[1] <= 1.0f;
         }
         std::uint32_t ni = 0;
@@ -336,8 +335,7 @@ bool TownData::ParseShots(R& r)
     {
         Shot s;
         ok = r.Name(s.name) && r.F32(s.eye.x) && r.F32(s.eye.y) && r.F32(s.eye.z) && r.F32(s.at.x) && r.F32(s.at.y) &&
-             r.F32(s.at.z) && std::isfinite(s.eye.x) && std::isfinite(s.eye.y) && std::isfinite(s.eye.z) &&
-             std::isfinite(s.at.x) && std::isfinite(s.at.y) && std::isfinite(s.at.z);
+             r.F32(s.at.z);
         const float dx = s.at.x - s.eye.x;
         const float dy = s.at.y - s.eye.y;
         const float dz = s.at.z - s.eye.z;
@@ -360,10 +358,6 @@ bool TownData::ParseGround(R& r)
     // numbers of the slow variation and of the brush
     float numbers[6 * kGroundColours + 6] = {};
     ok = ok && r.Floats(numbers, none ? 18 : 6 * kGroundColours + 6);
-    for (float v : numbers)
-    {
-        ok = ok && std::isfinite(v);
-    }
     if (!ok || none)
     {
         ground = GroundMap{};
@@ -403,9 +397,7 @@ bool TownData::ParseShore(R& r)
         shore = ShoreMap{};
         return true;
     }
-    ok = ok && std::isfinite(shore.texel) && std::isfinite(shore.x0) && std::isfinite(shore.z0) &&
-         std::isfinite(shore.step) && shore.texel > 0.0f && shore.step > 0.0f && nx > 0 && nz > 0 && nx <= 2048 &&
-         nz <= 2048;
+    ok = ok && shore.texel > 0.0f && shore.step > 0.0f && nx > 0 && nz > 0 && nx <= 2048 && nz <= 2048;
     if (!ok)
     {
         return false;
@@ -420,17 +412,6 @@ template <class R>
 bool TownData::ParsePlants(R& r)
 {
     constexpr std::uint32_t kMaxVertices = 1u << 20;
-    const auto finite = [](const float* v, int n)
-    {
-        for (int i = 0; i < n; ++i)
-        {
-            if (!std::isfinite(v[i]))
-            {
-                return false;
-            }
-        }
-        return true;
-    };
     std::uint8_t models = 0;
     bool ok = r.U8(models) && models < 64;
     for (int i = 0; ok && i < models; ++i)
@@ -447,7 +428,7 @@ bool TownData::ParsePlants(R& r)
         for (PlantVertex& v : m.vertices)
         {
             float row[10] = {}; // the ten numbers of a PlantVertex, in its order
-            ok = ok && r.Floats(row, 10) && finite(row, 10);
+            ok = ok && r.Floats(row, 10);
             std::memcpy(&v, row, sizeof(v));
         }
         std::uint32_t solid = 0;
@@ -469,7 +450,7 @@ bool TownData::ParsePlants(R& r)
     {
         Plant p;
         float at[5] = {}; // the foot, the turn, the size
-        ok = r.U8(p.model) && r.U8(p.states) && r.U16(p.material) && r.U16(p.petals) && r.Floats(at, 5) && finite(at, 5) && p.model < plantModels.size() &&
+        ok = r.U8(p.model) && r.U8(p.states) && r.U16(p.material) && r.U16(p.petals) && r.Floats(at, 5) && p.model < plantModels.size() &&
              p.states >= 1 && p.states <= scene::kAllStates && p.material < materials.size() && p.petals < materials.size() && at[4] > 0.0f && at[4] < 100.0f;
         p.foot = {at[0], at[1], at[2]};
         p.yaw = at[3];
