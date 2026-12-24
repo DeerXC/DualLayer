@@ -13,6 +13,7 @@ namespace
 constexpr float kSearchStep = 0.01f; // UNITS: metres between two places looked at
 constexpr float kLook = 0.6f;        // UNITS: metres over and under the body a floor is looked for
 
+constexpr float kShorter = 0.05f;    // UNITS: metres a landing too high is tried nearer by
 constexpr float kUpDown = 0.8f;     // 0 .. 1: the share of a swing in which the foot goes to its new height
 
 float Smootherstep(float x)
@@ -106,6 +107,7 @@ void StepPlan::Update(const StepPlanInput& in, const FloorProbe& floor, const Fl
             if (swing.stands || !foot.planned) // it leaves the ground
             {
                 swing.stands = false;
+                swing.met = false;
                 swing.left = p;
                 swing.from[0] = foot.x;
                 swing.from[1] = foot.z;
@@ -130,10 +132,18 @@ void StepPlan::Update(const StepPlanInput& in, const FloorProbe& floor, const Fl
             const float bottom = in.feet[1] - reach;
             const bool known = ramp(in.feet[0], in.feet[2], in.feet[1] + kLook, in.feet[1] - kLook, now) && ramp(bx, bz, top, bottom, then);
             const float body = in.feet[1] + (known ? then - now : 0.0f);
-            if (u < m_s.fixedFrom || !foot.planned)
+            const Swing& other = m_swing[1 - k];
+            swing.met = swing.met || other.stands;
+            if ((u < m_s.fixedFrom && (other.stands || !swing.met)) || !foot.planned)
             {
                 float y = body;
-                const float along = Support(floor, lx, lz, dx, dz, body + kLook, body - kLook, m_s, y);
+                float along = Support(floor, lx, lz, dx, dz, body + kLook, body - kLook, m_s, y);
+                // at most two treads from the foot that stands: a sprint that met the flight late in its stride went for the
+                // third, with the thigh over level and the hips pulled down
+                for (float back = kShorter; other.stands && std::fabs(y - other.ground[1]) > m_s.climb && back < reach; back += kShorter)
+                {
+                    along = Support(floor, lx - dx * back, lz - dz * back, dx, dz, body + kLook, body - kLook, m_s, y) - back;
+                }
                 swing.ground[0] = lx + dx * along;
                 swing.ground[1] = y;
                 swing.ground[2] = lz + dz * along;

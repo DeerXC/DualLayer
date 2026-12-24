@@ -156,11 +156,51 @@ void TestSlowing(float way, float shift)
     }
 }
 
+/// A stride too long for the flight: no foot goes for a third tread over the one that stands.
+void TestClimb()
+{
+    for (int i = 0; i < 20; ++i)
+    {
+        dl::StepPlan plan;
+        dl::StepPlanInput in;
+        in.stair = true;
+        in.stride.contact = 0.3f;
+        in.stride.loop = in.stride.keyed = 5.6f * kGoing;
+        in.stride.duty = 0.4f;
+        in.stride.grade = kGrade;
+        const float z0 = 3.0f + 0.05f * static_cast<float>(i);
+        float ground[2] = {};
+        for (int f = 0; f < 90; ++f)
+        {
+            const float z = z0 + 0.06f * static_cast<float>(f);
+            in.cycle = 0.06f * static_cast<float>(f) / in.stride.loop;
+            in.cycle -= std::floor(in.cycle);
+            in.feet[2] = z;
+            Ramp(0.0f, z, 99.0f, -99.0f, in.feet[1]);
+            plan.Update(in, Tread, Ramp);
+            for (int k = 0; k < 2; ++k)
+            {
+                const float p = in.cycle + (k == 0 ? 0.0f : 0.5f) - (in.cycle >= 0.5f && k == 1 ? 1.0f : 0.0f);
+                if (p < in.stride.duty)
+                {
+                    const float under = in.stride.contact - p * in.stride.keyed;
+                    ground[k] = in.feet[1] + in.stride.grade * under + plan.Of(k).lift;
+                }
+            }
+            if (f > 50)
+            {
+                CHECK(std::fabs(ground[0] - ground[1]) < 2.5f * kRiser);
+            }
+        }
+    }
+}
+
 } // namespace
 
 int main()
 {
     TestSupport();
+    TestClimb();
     for (int i = 0; i < 40; ++i)
     {
         TestSlowing(1.0f, 0.033f * static_cast<float>(i));
@@ -168,7 +208,7 @@ int main()
     }
     for (const float way : {1.0f, -1.0f})
     {
-        for (const float steps : {1.0f, 2.0f, 2.3f, 3.0f})
+        for (const float steps : {1.0f, 1.7f, 2.0f})
         {
             for (const float shift : {0.0f, 0.11f, 0.23f})
             {

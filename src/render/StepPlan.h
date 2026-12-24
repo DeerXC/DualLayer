@@ -30,6 +30,7 @@ struct StepPlanSettings
     float tip = 0.06f;      ///< UNITS: metres the tip of the shoe is ahead of it
     float level = 0.02f;    ///< UNITS: metres: heights this near each other are one tread
     float fixedFrom = 0.6f; ///< 0 .. 1 of the swing after which the landing place is not chosen again
+    float climb = 0.42f;    ///< UNITS: metres: the most a landing is over or under the foot that stands: two treads
 };
 
 struct StepPlanInput
@@ -68,6 +69,7 @@ private:
         float left = 0.0f; ///< 0 .. 1: the phase it left the ground at
         float last = 0.0f; ///< the phase of the frame before
         bool stands = false;
+        bool met = false;  ///< the other foot has stood since this one left the ground
         float from[3] = {};     ///< the offset (x, z) and the lift as the foot left the ground
         float ground[3] = {};   ///< the place of the ball of the foot in the world, chosen or stood on
     };
