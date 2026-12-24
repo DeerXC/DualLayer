@@ -245,6 +245,8 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> wetGroundPS;      // models.hlsl PSWetGround: the town mirrored in the wet ground
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> splashVS;     // rain_drops.hlsl VSSplash
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> splashPS;      // rain_drops.hlsl PSSplash
     Microsoft::WRL::ComPtr<ID3D11VertexShader> texturedVS;   // models.hlsl VSTextured: the models drawn with a material
     Microsoft::WRL::ComPtr<ID3D11InputLayout> texturedLayout; // TexturedVertex
     Microsoft::WRL::ComPtr<ID3D11PixelShader> texturedPS;    // models.hlsl PSTextured

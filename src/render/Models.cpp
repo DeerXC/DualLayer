@@ -179,6 +179,8 @@ void Models::Shutdown()
     m_rainDropBuffer.Reset();
     m_rainDropPixelShader.Reset();
     m_rainDropVertexShader.Reset();
+    m_splashPixelShader.Reset();
+    m_splashVertexShader.Reset();
     m_noDepthState.Reset();
     m_noCullState.Reset();
     m_backFaceState.Reset();

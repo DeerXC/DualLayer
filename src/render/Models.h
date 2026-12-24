@@ -731,6 +731,8 @@ class Models
     // ---- the rain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rainDropVertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainDropPixelShader;
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_splashVertexShader; // the splashes on the ground
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_splashPixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainDropBuffer;
     float m_seaLevel = -1.0e6f;                           // UNITS: metres (y): far below everything until SetSeaLevel
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_rainBlend; // result = source.rgb + picture * (1 - source.a)

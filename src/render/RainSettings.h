@@ -30,6 +30,7 @@ struct RainSettings
     float length = 1.0f;     ///< 0.3 .. 1.8: how long a streak is
     float width = 1.0f;      ///< 0.5 .. 3: how thick a drop is
     float alpha = 1.0f;      ///< 0 .. 1: how visible the drops are
+    float splash = 1.0f;     ///< 0 .. 1: how visible the splashes on the ground are (0: none)
     float slant = 0.5f;      ///< 0 .. 1: 0 falls straight down, 1 falls the way the
                              ///< moonlight travels (a driving rain)
     float shelter = 1.0f;    ///< 0 .. 1: how much the shadow of the moon (a roof, an
@@ -57,6 +58,8 @@ constexpr float kRainMiddle = 3500.0f;
 constexpr float kRainFar = 4500.0f;
 constexpr float kRainNumbers = 4096.0f;
 constexpr float kRainDensest = 1.15f;
+/// The cells of the splashes on a side of their square before the camera (SPLASH_CELL in shaders/rain.hlsli: 16.2 m).
+constexpr float kSplashSide = 36.0f;
 static_assert(kRainNear * kRainDensest <= kRainNumbers && kRainMiddle * kRainDensest <= kRainNumbers,
               "the boxes of the rain share no number");
 
@@ -75,6 +78,7 @@ inline RainSettings Sanitize(const RainSettings& in)
     s.length = RainClamp(in.length, 0.3f, 1.8f, d.length);
     s.width = RainClamp(in.width, 0.5f, 3.0f, d.width);
     s.alpha = RainClamp(in.alpha, 0.0f, 1.0f, d.alpha);
+    s.splash = RainClamp(in.splash, 0.0f, 1.0f, d.splash);
     s.slant = RainClamp(in.slant, 0.0f, 1.0f, d.slant);
     s.shelter = RainClamp(in.shelter, 0.0f, 1.0f, d.shelter);
     s.glow = RainClamp(in.glow, 0.0f, 2.0f, d.glow);
@@ -99,6 +103,7 @@ inline RainSettings ReadRainSettings(const Config& c)
     s.length = c.GetFloat("rain", "length", d.length);
     s.width = c.GetFloat("rain", "width", d.width);
     s.alpha = c.GetFloat("rain", "alpha", d.alpha);
+    s.splash = c.GetFloat("rain", "splash", d.splash);
     s.slant = c.GetFloat("rain", "slant", d.slant);
     s.shelter = c.GetFloat("rain", "shelter", d.shelter);
     s.glow = c.GetFloat("rain", "glow", d.glow);
@@ -248,6 +253,7 @@ inline RainDropConstants MakeRainDrops(const RainSettings& in, float rain, bool 
     c.counts[0] = on ? std::floor(kRainNear * s.density) : 0.0f;
     c.counts[1] = on ? std::floor(kRainMiddle * s.density) : 0.0f;
     c.counts[2] = on ? std::floor(kRainFar * s.density) : 0.0f;
+    c.counts[3] = on ? kSplashSide : 0.0f;
     // the boxes: half the width (m), half the height, the length of a streak (m),
     // the thickness of a drop (m)
     c.boxA[0] = 5.0f;
@@ -268,6 +274,7 @@ inline RainDropConstants MakeRainDrops(const RainSettings& in, float rain, bool 
     c.look[0] = 0.45f * s.alpha * amount;
     c.look[1] = 0.32f * s.alpha * amount;
     c.look[2] = 0.18f * s.alpha * amount;
+    c.look[3] = 0.45f * s.splash * amount;
     c.tint[0] = RainLinear(0.78f); // a pale grey-blue
     c.tint[1] = RainLinear(0.84f);
     c.tint[2] = RainLinear(0.94f);

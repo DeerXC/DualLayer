@@ -2272,6 +2272,50 @@ void TestRainWater()
     CHECK(RainHaloBoost(0.5f) > 1.0f && RainHaloBoost(0.5f) < RainHaloBoost(1.0f));
 }
 
+// ---- the splashes on the ground (6.11)
+void TestSplashes()
+{
+    // the clock of the rain comes back to 0 on a whole number of falls: no splash is cut off there
+    CHECK(Near(300.0f / SPLASH_EVERY, std::round(300.0f / SPLASH_EVERY), 1.0e-3f) && SPLASH_LIFE < SPLASH_EVERY);
+    // whole as the drop falls, gone at the end of its life, never stronger with age; the tick leaves the ground and its tail never passes its head
+    CHECK(SplashAge(0.0f, 0.0f) == 0.0f && Near(SplashAge(SPLASH_LIFE, 0.0f), 1.0f, 1.0e-5f) && SplashLeft(0.0f) == 1.0f && SplashLeft(1.0f) == 0.0f &&
+          SplashLeft(3.0f) == 0.0f);
+    CHECK(SplashHead(0.0f) == 0.0f && SplashTail(0.0f) == 0.0f && Near(SplashHead(1.0f), 1.0f, 1.0e-6f) && SplashTail(1.0f) > 0.5f);
+    bool ordered = true;
+    for (float age = 0.0f; age < 1.0f; age += 0.02f)
+    {
+        ordered = ordered && SplashTail(age) <= SplashHead(age) && SplashLeft(age + 0.02f) <= SplashLeft(age);
+    }
+    CHECK(ordered);
+    // the number of the fall changes only between two splashes, so none jumps while it is seen
+    bool steady = true;
+    for (int i = 0; i < 3000; ++i)
+    {
+        const float t = 0.01f * static_cast<float>(i);
+        const bool seen = SplashAge(t, 0.37f) < 1.0f && SplashAge(t + 0.01f, 0.37f) < 1.0f;
+        const bool older = SplashAge(t + 0.01f, 0.37f) > SplashAge(t, 0.37f);
+        steady = steady && (!seen || !older || SplashRound(t, 0.37f) == SplashRound(t + 0.01f, 0.37f));
+    }
+    CHECK(steady);
+    // on the line of a tick the distance is 0, beside it as far as the step beside it
+    CHECK(Near(SplashTickDistance(0.0f, 0.4f * SPLASH_TALL, 0.0f, SPLASH_TALL, 0.4f), 0.0f, 1.0e-6f) &&
+          Near(SplashTickDistance(0.01f, 0.4f * SPLASH_TALL, 0.0f, SPLASH_TALL, 0.4f), 0.01f, 1.0e-6f));
+    // an old tick has sunk: the height its head had half way through its life is empty at the end
+    CHECK(SplashTickDistance(0.0f, 0.55f * SPLASH_TALL, 0.0f, SPLASH_TALL, 0.5f) < 1.0e-6f && SplashTickDistance(0.0f, 0.55f * SPLASH_TALL, 0.0f, SPLASH_TALL, 1.0f) > 0.1f * SPLASH_TALL);
+    // on level things over the sea only; the map of the cover gives the height of the roof over a room, never that of the floor under it
+    CHECK(SplashLands(1.0f, 1.0f, 0.0f) && !SplashLands(1.0f, 1.0f + SPLASH_LEVEL, 0.0f) && !SplashLands(0.1f, 0.1f, 0.0f));
+    CHECK(Near(CoverHeight(CoverDepth(24.6f)), 24.6f, 1.0e-4f));
+    // none far away and none where the crown is a dot
+    CHECK(SplashFade(4.0f, 270.0f) == 1.0f && SplashFade(SPLASH_FAR, 270.0f) == 0.0f && SplashFade(4.0f, 8.0f / SPLASH_TALL) == 0.0f);
+    // the registers: a strength in the storm, none in a dry set, in the plain view and with the key at 0
+    dl::RainSettings s;
+    const dl::RainView v;
+    CHECK(dl::MakeRainDrops(s, 1.0f, false, v).look[3] > 0.0f && dl::MakeRainDrops(s, 0.0f, false, v).look[3] == 0.0f &&
+          dl::MakeRainDrops(s, 1.0f, true, v).look[3] == 0.0f);
+    s.splash = 0.0f;
+    CHECK(dl::MakeRainDrops(s, 1.0f, false, v).look[3] == 0.0f);
+}
+
 void TestRainSettings()
 {
     const dl::RainSettings d;
@@ -2436,7 +2480,7 @@ void TestRainSettings()
     CHECK(Near(cd.fall[0] * cd.fall[0] + cd.fall[1] * cd.fall[1] + cd.fall[2] * cd.fall[2], 1.0f, 1.0e-5f) &&
           cd.fall[1] < -0.8f && cd.fall[1] > -1.0f);
     CHECK(cd.counts[0] == dl::kRainNear && cd.counts[1] == dl::kRainMiddle && cd.counts[2] == dl::kRainFar &&
-          cd.counts[3] == 0.0f);
+          cd.counts[3] == dl::kSplashSide);
     CHECK(dl::RainDropInstances(cd) == static_cast<int>(dl::kRainNear + dl::kRainMiddle + dl::kRainFar));
     CHECK(cd.counts[0] < cd.counts[1] && cd.counts[1] < cd.counts[2]); // few near, more and more farther
     CHECK(cd.boxA[0] < cd.boxB[0] && cd.boxB[0] < cd.boxC[0] && cd.boxA[1] < cd.boxB[1] &&
@@ -4275,6 +4319,7 @@ int main()
     TestNightBlue();
     TestLampOnWall();
     TestRainWater();
+    TestSplashes();
     TestRainSettings();
     TestSky();
     TestSkyMap();

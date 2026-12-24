@@ -98,6 +98,8 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSResolveColour", out.resolveColourPS);
     ok &= MakeVertexShader(m_device.Get(), kRainDropsShaderPath, "VSMain", out.dropsVS);
     ok &= MakePixelShader(m_device.Get(), kRainDropsShaderPath, "PSMain", out.dropsPS);
+    ok &= MakeVertexShader(m_device.Get(), kRainDropsShaderPath, "VSSplash", out.splashVS);
+    ok &= MakePixelShader(m_device.Get(), kRainDropsShaderPath, "PSSplash", out.splashPS);
     ComPtr<ID3DBlob> texturedBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSTextured", out.texturedVS, &texturedBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSTextured", out.texturedPS);
@@ -241,6 +243,8 @@ void Models::UseShaders(ShaderSet& set)
     m_resolveColourShader = std::move(set.resolveColourPS);
     m_rainDropVertexShader = std::move(set.dropsVS);
     m_rainDropPixelShader = std::move(set.dropsPS);
+    m_splashVertexShader = std::move(set.splashVS);
+    m_splashPixelShader = std::move(set.splashPS);
     m_texturedVertexShader = std::move(set.texturedVS);
     m_texturedLayout = std::move(set.texturedLayout);
     m_texturedPixelShader = std::move(set.texturedPS);
@@ -280,6 +284,8 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_resolveColourShader.Get(), "Models.ResolveColour.PS");
     SetDebugName(m_rainDropVertexShader.Get(), "Models.Rain.Drops.VS");
     SetDebugName(m_rainDropPixelShader.Get(), "Models.Rain.Drops.PS");
+    SetDebugName(m_splashVertexShader.Get(), "Models.Rain.Splash.VS");
+    SetDebugName(m_splashPixelShader.Get(), "Models.Rain.Splash.PS");
     SetDebugName(m_texturedVertexShader.Get(), "Models.Textured.VS");
     SetDebugName(m_texturedLayout.Get(), "Models.Textured.InputLayout");
     SetDebugName(m_texturedPixelShader.Get(), "Models.Textured.PS");

@@ -193,6 +193,82 @@ float CoverDepth(float y)
     return (COVER_TOP - y) / COVER_DEEP;
 }
 
+// ---- the splashes on the ground (shaders/rain_drops.hlsl VSSplash) ----------------------------------------------------------------------
+// A splash is a function of its place and of the time, nothing is kept from frame to frame: the ground is cut into cells, in each cell one drop
+// falls every SPLASH_EVERY seconds, each cell at a moment of its own, and the number of the fall gives the splash another place in its cell.
+#define SPLASH_CELL 0.45f   // UNITS: metres: the side of a cell
+#define SPLASH_EVERY 0.75f  // UNITS: seconds: from one splash of a cell to its next; the clock of the rain (300 s) holds a whole number of them
+#define SPLASH_LIFE 0.2f    // UNITS: seconds: how long a splash is seen
+#define SPLASH_HALF 0.05f   // UNITS: metres: half the width of a crown ...
+#define SPLASH_TALL 0.07f   // UNITS: metres: ... and its height
+#define SPLASH_LEAST 0.8f   // the size of the smallest splash, a part of those two numbers ...
+#define SPLASH_MOST 1.4f    // ... and of the largest
+#define SPLASH_TICK 0.008f  // UNITS: metres: the thickness of its ticks
+#define SPLASH_AHEAD 4.0f   // UNITS: metres: the square of cells round the camera lies this far before it
+#define SPLASH_FAR 10.0f    // UNITS: metres: no splash is drawn from here on
+#define SPLASH_LEVEL 0.10f  // UNITS: metres: a place whose surroundings differ more in height is an edge, a cord or a pitched roof: no splash
+
+// The number of the fall that a cell is in at `seconds`, `phase` (0 .. 1) the moment of the cell.
+float SplashRound(float seconds, float phase)
+{
+    return floor(seconds / SPLASH_EVERY + phase);
+}
+
+// The age of the splash of a cell in parts of its life: 0 as the drop falls, 1 and more when nothing is left of it.
+float SplashAge(float seconds, float phase)
+{
+    return frac(seconds / SPLASH_EVERY + phase) * (SPLASH_EVERY / SPLASH_LIFE);
+}
+
+// How much of a splash is left at `age`: whole at first, gone at the end of its life.
+float SplashLeft(float age)
+{
+    return 1.0f - smoothstep(0.5f, 1.0f, age);
+}
+
+// The part of its way, 0 (the ground) .. 1, that the head of a tick has gone at `age`, fast at first; its tail follows later, so the tick leaves the ground.
+float SplashHead(float age)
+{
+    return 1.0f - (1.0f - age) * (1.0f - age);
+}
+
+float SplashTail(float age)
+{
+    return 0.85f * age * age;
+}
+
+// How far (x, y) lies from the tick that flies from the foot of the splash toward (tipX, tipY), all in metres. The tip sinks with the age, so the
+// tick rises, opens to the side and falls.
+float SplashTickDistance(float x, float y, float tipX, float tipY, float age)
+{
+    const float sunk = tipY * (1.0f - 0.85f * age * age);
+    const float along = saturate((x * tipX + y * sunk) / (tipX * tipX + sunk * sunk));
+    const float at = clamp(along, SplashTail(age), SplashHead(age));
+    const float dx = x - at * tipX;
+    const float dy = y - at * sunk;
+    return sqrt(dx * dx + dy * dy);
+}
+
+// What the picture shows of a splash `metres` away where a metre is `ppm` pixels: none at SPLASH_FAR, and none where the crown is so few pixels high
+// that it would be a dot that blinks.
+float SplashFade(float metres, float ppm)
+{
+    return (1.0f - smoothstep(0.6f * SPLASH_FAR, SPLASH_FAR, metres)) * smoothstep(8.0f, 14.0f, SPLASH_TALL * ppm);
+}
+
+// Whether rain that falls on a place makes a splash there, from the lowest and the highest of the heights round it in the map of the cover: on level
+// things over the sea only. The map holds the highest thing over each place, so what lies under a roof or an arch is never asked.
+bool SplashLands(float lowest, float highest, float seaY)
+{
+    return highest - lowest < SPLASH_LEVEL && lowest > seaY + 0.2f;
+}
+
+// The height that the depth `depth` of the map of the cover stands for: the inverse of CoverDepth.
+float CoverHeight(float depth)
+{
+    return COVER_TOP - depth * COVER_DEEP;
+}
+
 // ---- the wet look ----------------------------------------------------------------------------------------------------------------------
 // How wet a face is: `wet` (0 .. 1) on a face that looks up, 0.35 of it on a wall. (`ny`: the y of its normal.)
 float RainWetness(float ny, float wet)

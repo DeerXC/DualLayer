@@ -349,6 +349,10 @@ On level stone in the rain stands a film of water (`RainFilm`, `RainFilmMirror` 
 The moon behind the cloud leaves no bright spot either: the peak of the sheen is bent (`RainSheenLimit`), so a bend of a path that leans toward it is no patch of chalk.
 What of the town stands behind it is laid over it by a pass of its own (Wet ground).
 `shaders/rain_drops.hlsl` draws the rain of B: instanced quads made from vertex ids, fixed in the world, kept off by the shelter read from the moon's shadow map.
+A second draw of the same file (`VSSplash`, `PSSplash`; `Splash...` in `shaders/rain.hlsli`) sets the splashes on the ground: one upright quad for each cell of 0.45 m in a square of 36 by 36 cells before the camera.
+Nothing is kept from frame to frame: the hash of the cell and the clock give the moment, the place and the shape of its splash, and a cell between two drops gives no quad.
+The vertex shader reads the height of the place in the map of the cover, which holds the highest thing over it, so a splash lies where the rain meets the town and never under a roof; where four heights round the place differ by 0.1 m (an edge, a cord, a pitched roof) there is none.
+Rejected: a pass over the screen that finds the ground in the depth, which pays for every pixel; particles on the CPU, a state to keep for what place and time give.
 
 ### Wet ground
 

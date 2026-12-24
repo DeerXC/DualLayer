@@ -116,10 +116,24 @@ void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, co
         context->VSSetConstantBuffers(3, 1, &dropConstants); // b0 to b2 stay as the scene left them
         context->PSSetConstantBuffers(3, 1, &dropConstants);
         context->DrawInstanced(6, static_cast<UINT>(instances), 0, 0);
+        ++m_drawCalls;
+        // the splashes: a quad for each cell of the ground before the camera, its height read from the map of the cover by the
+        // vertex shader; without that map nothing says where the ground lies, and there are none
+        const UINT splashes = static_cast<UINT>(constants.counts[3] * constants.counts[3]);
+        if (m_splashVertexShader && m_splashPixelShader && m_coverMap && constants.look[3] > 0.0f)
+        {
+            ID3D11ShaderResourceView* cover = m_coverMap.Get();
+            context->VSSetShaderResources(22, 1, &cover);
+            context->VSSetShader(m_splashVertexShader.Get(), nullptr, 0);
+            context->PSSetShader(m_splashPixelShader.Get(), nullptr, 0);
+            context->DrawInstanced(6, splashes, 0, 0);
+            ID3D11ShaderResourceView* none = nullptr; // another town draws into the map again: it must not stay bound
+            context->VSSetShaderResources(22, 1, &none);
+            ++m_drawCalls;
+        }
         ID3D11Buffer* noBuffer[1] = {};
         context->VSSetConstantBuffers(3, 1, noBuffer);
         context->PSSetConstantBuffers(3, 1, noBuffer);
-        ++m_drawCalls;
     }
     BindScenePipeline(context); // the shaders, the states and the buffers of the scene again
 }

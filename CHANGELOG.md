@@ -509,6 +509,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A storm surge can run over the quay: a bank of water with foam on its crests, moved by the seconds since it began (2026-12-24, `shaders/surge.hlsli`, DESIGN 5.1).
 - Lights of boats far out on the storm's sea that go out one after the other (2026-12-24, `src/scene/Lamps.h` AddBoatLights, DESIGN 5.1).
 - The quay's paving shows its joints: large slabs in staggered courses along the face, their lines fading with the size of a pixel (2026-12-24, DESIGN 7.13, `shaders/quayjoints.hlsli`).
+- The storm's rain splashes on the ground near the walker: small crowns of flat ticks on open level ground, dry under every roof (2026-12-24, DESIGN 6.11, `shaders/rain_drops.hlsl` VSSplash; closes KI-23).
 
 ## m1-models (done, 2026-11-17)
 
@@ -525,7 +526,6 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 | ID | Symptom | Plan |
 |---|---|---|
 | KI-29, KI-17 | The feel of the body and the figure, and the shadows, lamps, first frame and map, are tuned from the author's play only. | Tune `[player]` and `[lighting]` after an uncoached play (E-38, E-1, E-21, E-22 in [Build](docs/BUILD.md)). |
-| KI-23 | The storm's rain is drops in the air only since 2494ef0 removed its rings, rills and lamp images; DESIGN 6.11 wants it mostly on the ground: the town's reflections are there, the splashes are not. | The author chooses in Part C: a new ground rain, or a new rule in 6.11. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
