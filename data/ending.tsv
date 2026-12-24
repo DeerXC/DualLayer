@@ -7,7 +7,7 @@
 place	studio_door	-18.4 1 -23	1.6	
 stand	studio_door	-18.5 1 -23.2	17 0	
 stand	chapter	-21.6 1 -26.6	39 2	
-shot	studio_door	-20.8 2.3 -25.4	-18.3 2 -22.6	0 60 0
+shot	studio_door	-17 2.2 -25.2	-18.4 1.75 -22.85	0 60 0
 figure	sora	-18.1 1 -22.1	197	door
 # she holds her: 0.75 m from hips to hips, face to face, as data/motion/embrace_*.toml is keyed; seen from the side
 figure	nagi	-18.5 1 -23.2	17	embrace
