@@ -223,50 +223,6 @@ void TownSession::ShowPhoto()
     }
 }
 
-int TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, scene::SceneObject* table, int count) const
-{
-    for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
-    {
-        const Vec3 body = stand::BodyOf(*s);
-        const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
-        float yaw = s->yaw;
-        if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
-        {
-            const float toHer = std::atan2(seenFrom.x - body.x, seenFrom.z - body.z);
-            yaw += m_between * std::remainder(toHer - yaw, 6.2831853f); // who stands turns to her while they talk
-        }
-        const float head = yaw + stand::HeadTurn(body, yaw, seenFrom);
-        const OverlayColor c = subtitle::PlaceholderColour(s->person, talk::Face::Neutral);
-        count = town::AddPerson(body, head, low ? 1.15f : 1.65f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(moment).state, table, count,
-                                kDrawCapacity);
-    }
-    return count;
-}
-
-int TownSession::AddPeople(scene::SceneObject* table, int count) const
-{
-    if (!m_ending.empty() && m_endPeople != kCalmPeople)
-    {
-        return count; // the scene has people of its own (AddEnding)
-    }
-    if (m_fromEye)
-    {
-        return count; // the picture shows the place
-    }
-    if (m_sora.There())
-    {
-        const OverlayColor c = subtitle::PlaceholderColour("sora", talk::Face::Neutral);
-        count = town::AddPerson(m_sora.Feet(), m_sora.Yaw(), 1.25f, {c.r, c.g, c.b}, 1u << scene::SceneryOf(day::Moment::Noon).state,
-                                table, count, kDrawCapacity);
-    }
-    // all three moments, each for its own states: during a ripple two of them are on the screen
-    for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
-    {
-        count = AddStanding(moment, m_player.Feet(), table, count);
-    }
-    return count;
-}
-
 void TownSession::LearnClues()
 {
     if (m_opening || !m_ending.empty())
@@ -301,7 +257,11 @@ void TownSession::DrawTalk()
 
 void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha)
 {
-    m_herFace = who == "nagi" ? face : m_herFace;
+    if (who == "nagi")
+    {
+        m_herFace = face;
+    }
+    m_gpu.cast.Say(who, face);
     const talk::Person* speaker = m_talks.FindPerson(who);
     const subtitle::Layout layout = subtitle::Arrange(
         static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()),

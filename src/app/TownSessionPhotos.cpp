@@ -94,7 +94,10 @@ void TownSession::DrawPhoto(int index, const photo::Spot& spot)
     int count = town::AddSea(eye, table.data(), 0, kDrawCapacity, m_town.sea);
     count = m_things.AddDraw(table.data(), count, kDrawCapacity, m_traces, &eye);
     count = AddLines(table.data(), count, nullptr);
-    count = AddStanding(spot.moment, spot.stand, table.data(), count);
+    std::vector<cast::Placed> people;
+    AddStanding(spot.moment, spot.stand, people);
+    m_gpu.cast.PlaceInPhoto(m_gpu.models, people, eye);
+    count = AddPlaceholders(people, table.data(), count);
     if (const LightingSettings& light = m_gpu.models.Lighting(); light.halos)
     {
         const float from[3] = {eye.x, eye.y, eye.z};

@@ -59,6 +59,69 @@ bool Models::CreateSkinResources()
     return true;
 }
 
+// The face's moves: a float4 a vertex, all 0 (no expression) until SetSkinnedMoves; dynamic, as it is written whenever the face
+// changes (a blink, a new face). Every model has one, so t13 is never read unbound.
+bool Models::MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name)
+{
+    const std::vector<float> still(vertices * 4, 0.0f);
+    D3D11_BUFFER_DESC desc{};
+    desc.Usage = D3D11_USAGE_DYNAMIC;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    desc.ByteWidth = static_cast<UINT>(still.size() * sizeof(float));
+    D3D11_SUBRESOURCE_DATA initial{};
+    initial.pSysMem = still.data();
+    HRESULT hr = m_device->CreateBuffer(&desc, &initial, model.moves.ReleaseAndGetAddressOf());
+    if (SUCCEEDED(hr))
+    {
+        D3D11_SHADER_RESOURCE_VIEW_DESC view{};
+        view.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+        view.Buffer.FirstElement = 0;
+        view.Buffer.NumElements = static_cast<UINT>(vertices);
+        hr = m_device->CreateShaderResourceView(model.moves.Get(), &view, model.movesView.ReleaseAndGetAddressOf());
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Models", "the face buffer of the skinned model %s failed (0x%08X)", name, static_cast<unsigned>(hr));
+        return false;
+    }
+    SetDebugName(model.moves.Get(), name);
+    return true;
+}
+
+int Models::CopySkinnedModel(int index)
+{
+    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()))
+    {
+        return -1;
+    }
+    GpuSkinned copy = m_skinnedModels[static_cast<std::size_t>(index)];
+    D3D11_BUFFER_DESC desc{};
+    copy.moves->GetDesc(&desc);
+    copy.pendingMoves.clear();
+    copy.movesChanged = false;
+    copy.cloth.Reset();
+    copy.clothView.Reset();
+    copy.clothCount = 0;
+    copy.pendingCloth.clear();
+    copy.clothChanged = false;
+    if (!MakeMoves(copy, desc.ByteWidth / (4 * sizeof(float)), "Models.Skinned.Copy"))
+    {
+        return -1;
+    }
+    m_skinnedModels.push_back(std::move(copy));
+    return static_cast<int>(m_skinnedModels.size()) - 1;
+}
+
+void Models::SetSkinnedShown(int index, Shown shown)
+{
+    if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
+    {
+        m_skinnedModels[static_cast<std::size_t>(index)].shown = shown;
+    }
+}
+
 int Models::AddSkinnedModel(const SkinModel& model, const char* name)
 {
     if (!m_device || model.vertices.empty() || model.indices.empty() ||
@@ -89,32 +152,10 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     }
     SetDebugName(added.vertexBuffer.Get(), name);
     SetDebugName(added.indexBuffer.Get(), name);
-    // the face's moves: a float4 a vertex, all 0 (no expression) until SetSkinnedMoves; dynamic, as it is written
-    // whenever the face changes (a blink, a new face). Every model has one, so t13 is never read unbound
-    const std::vector<float> still(model.vertices.size() * 4, 0.0f);
-    D3D11_BUFFER_DESC movesDesc{};
-    movesDesc.Usage = D3D11_USAGE_DYNAMIC;
-    movesDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-    movesDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    movesDesc.ByteWidth = static_cast<UINT>(still.size() * sizeof(float));
-    initial.pSysMem = still.data();
-    hr = m_device->CreateBuffer(&movesDesc, &initial, &added.moves);
-    if (SUCCEEDED(hr))
+    if (!MakeMoves(added, model.vertices.size(), name))
     {
-        D3D11_SHADER_RESOURCE_VIEW_DESC view{};
-        view.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
-        view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
-        view.Buffer.FirstElement = 0;
-        view.Buffer.NumElements = static_cast<UINT>(model.vertices.size());
-        hr = m_device->CreateShaderResourceView(added.moves.Get(), &view, &added.movesView);
-    }
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Models", "the face buffer of the skinned model %s failed (0x%08X)", name,
-                     static_cast<unsigned>(hr));
         return -1;
     }
-    SetDebugName(added.moves.Get(), name);
     // its materials join the list of all materials; its parts keep their number there. An MToon material also reads
     // its toon textures (the normal map, the outline's width mask and the tights' mask as numbers, the others as
     // colours); one that is missing or fails is a white texel, and its path is dropped so that the constants say
@@ -325,7 +366,7 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
 // faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
 void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter)
 {
-    if (m_skinnedModels.empty() || !m_skinnedVertexShader || !m_skinnedLayout || m_inPhoto)
+    if (m_skinnedModels.empty() || !m_skinnedVertexShader || !m_skinnedLayout)
     {
         return;
     }
@@ -352,7 +393,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     }
     for (GpuSkinned& model : m_skinnedModels)
     {
-        if ((model.states & picture.stateBit) == 0)
+        if ((model.states & picture.stateBit) == 0 || (model.shown == Shown::InPhotos) != m_inPhoto)
         {
             continue;
         }

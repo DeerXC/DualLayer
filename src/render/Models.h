@@ -325,6 +325,18 @@ class Models
     /// number, -1 when its buffers could not be made (logged). Call it after Init, again after a lost device.
     int AddSkinnedModel(const SkinModel& model, const char* name);
 
+    /// The same figure once more, to stand at another place in another pose: it shares the vertices and materials of skinned model
+    /// `index` and has a face, a cloth and a pose of its own. Returns its number, -1 when its buffer could not be made (logged).
+    int CopySkinnedModel(int index);
+
+    /// Which pictures skinned model `index` is in. WHY the default leaves it out of the photos: Nagi is in none of them.
+    enum class Shown
+    {
+        InTheWorld,
+        InPhotos,
+    };
+    void SetSkinnedShown(int index, Shown shown);
+
     /// Where skinned model `index` stands (its root at `position`, turned by `yaw` round Y), the prop states it is in, and
     /// its pose: the skinning matrix of every joint (SkinMatrices; COPIED). A list of another length than the model's
     /// joints is ignored.
@@ -671,7 +683,10 @@ class Models
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned states = scene::kAllStates;
+        Shown shown = Shown::InTheWorld;
     };
+    /// A face buffer of `vertices` moves, all 0, for `model`; false when it could not be made (logged).
+    bool MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name);
     /// The eyes and the brows of a figure, after its opaque parts (ModelsSkinned.cpp).
     void DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face,
                           float outlinePerMetre, int& counter);

@@ -87,7 +87,9 @@
     <ClCompile Include="src\app\AppConfig.cpp" />
     <ClCompile Include="src\sound\Sound.cpp" />
     <ClCompile Include="src\render\PhotoTargets.cpp" />
+    <ClCompile Include="src\app\Cast.cpp" />
     <ClCompile Include="src\app\Gpu.cpp" />
+    <ClCompile Include="src\app\TownSessionPeople.cpp" />
     <ClCompile Include="src\app\TownSession.cpp" />
     <ClCompile Include="src\app\TownSessionDraw.cpp" />
     <ClCompile Include="src\app\TownSessionMap.cpp" />
@@ -280,6 +282,8 @@
     <ClInclude Include="src\scene\Sight.h" />
     <ClInclude Include="src\scene\Walk.h" />
     <ClInclude Include="src\scene\Day.h" />
+    <ClInclude Include="src\app\Cast.h" />
+    <ClInclude Include="src\scene\CastList.h" />
     <ClInclude Include="src\scene\Talk.h" />
     <ClInclude Include="src\scene\Tsv.h" />
     <ClInclude Include="src\scene\Words.h" />

@@ -1,0 +1,93 @@
+// Cast.h - the people drawn as models (docs/DESIGN.md 6.7, 12.2): which there are is data/cast.tsv, where they stand comes each frame.
+// Seats: a person stands in up to three moments at once, each in its own prop state, as during a switch two moments are on the
+//        screen. So a model has three seats in the world and one for the photos (Models::Shown). The seats share the model and its
+//        buffers on the GPU; each has a pose, springs, a skirt and a face of its own.
+// Order: the clip, the head toward Nagi, the eyes, the springs, the skirt over the legs: as the traveller's (app/Gpu.cpp), without
+//        what only a body that is steered needs.
+#pragma once
+
+#include "render/Attention.h"
+#include "render/CharacterFace.h"
+#include "render/CharacterGaze.h"
+#include "render/Models.h"
+#include "render/SkinClip.h"
+#include "render/SkinModel.h"
+#include "render/Skirt.h"
+#include "render/SpringBones.h"
+#include "scene/CastList.h"
+#include "scene/Talk.h"
+
+#include <array>
+#include <deque>
+#include <string>
+#include <vector>
+
+namespace dl
+{
+
+class Cast
+{
+  public:
+    /// Reads the models of `members` and gives them to the GPU; those whose file is not there are left out, and the log names them.
+    /// The seats before it are forgotten (a new device).
+    void Init(Models& models, const std::vector<cast::Member>& members);
+
+    /// Whether `name` is drawn as a model.
+    bool Has(const std::string& name) const;
+
+    /// The people of this frame that have a model take their seats, and the seats nobody took are empty. `seenFrom`: the eyes
+    /// that a turned head looks at. `now`: the prop states on the screen; a seat of another moment keeps its pose.
+    void Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, unsigned now, float dt);
+
+    /// The same for the picture of a photo, on the seat of the photos.
+    void PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom);
+
+    /// The face of the line `name` says in this frame; it falls back to none when Place has shown it.
+    void Say(const std::string& name, talk::Face face);
+
+  private:
+    static constexpr std::size_t kWorldSeats = 3;
+    static constexpr std::size_t kPhotoSeat = kWorldSeats;
+
+    struct Seat
+    {
+        int index = -1; ///< its number in Models
+        bool taken = false;
+        bool posed = false;
+        Vec3 feet{};
+        float yaw = 0.0f;
+        const SkinClip* clip = nullptr;
+        const SkinClip* before = nullptr; ///< the clip that `clip` came in place of
+        float mixed = 1.0f;               ///< 0 .. 1: how far it has
+        float cycle = 0.0f;               ///< of `clip`
+        float cycleBefore = 0.0f;
+        float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
+        std::vector<Affine> skin;
+        SpringBones springs;
+        Skirt skirt;
+        HeadLook look;
+        CharacterGaze gaze;
+        CharacterFace face;
+    };
+    struct Actor
+    {
+        std::string name;
+        SkinModel model;
+        SkirtMesh skirt; ///< no vertices: the springs swing it
+        std::vector<SkinClip> clips;
+        int hips = -1;
+        talk::Face said = talk::Face::Neutral;
+        std::array<Seat, kWorldSeats + 1> seats;
+    };
+
+    Actor* Find(const std::string& name);
+    static const SkinClip* ClipFor(const Actor& actor, const char* name);
+    void Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt);
+
+    std::deque<Actor> m_actors; ///< WHY a deque: a face and a gaze borrow from the model beside them, which must not move
+    double m_ms = 0.0; ///< UNITS: milliseconds of the CPU since the last line of the log, for m_posed figures
+    int m_posed = 0;
+    std::vector<float> m_moves; ///< the sum of a face's moves, kept so that a frame allocates nothing
+};
+
+} // namespace dl

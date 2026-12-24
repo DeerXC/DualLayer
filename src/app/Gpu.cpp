@@ -587,6 +587,13 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             DL_LOG_INFO("Gpu", "traveller clips: %s; it stands in the base pose", clipError.c_str());
         }
     }
+    std::string rows;
+    std::vector<cast::Member> members;
+    if (!tsv::ReadFile("data/cast.tsv", rows, skinError) || !cast::Parse(rows, members, skinError))
+    {
+        DL_LOG_ERROR("Gpu", "data/cast.tsv: %s; the people are placeholders", skinError.c_str());
+    }
+    cast.Init(models, members);
     return true;
 }
 

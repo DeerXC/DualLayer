@@ -151,17 +151,8 @@ int TownSession::AddOpening(scene::SceneObject* table, int count) const
     {
         return count;
     }
-    const auto gone = [this](const std::string& what) { return std::find(m_gone.begin(), m_gone.end(), what) != m_gone.end(); };
-    for (const beats::Figure& f : m_places.Figures())
-    {
-        if (!gone(f.with))
-        {
-            const float head = f.yaw + stand::HeadTurn(f.feet, f.yaw, m_player.Feet());
-            const OverlayColor c = subtitle::PlaceholderColour(f.name, talk::Face::Neutral);
-            count = town::AddPerson(f.feet, head, 1.65f, {c.r, c.g, c.b}, scene::kFestival, table, count, kDrawCapacity);
-        }
-    }
-    if (const beats::Standing* bed = m_places.FindStand("tin_box"); bed != nullptr && !gone("tin_box") && count < kDrawCapacity)
+    const bool gone = std::find(m_gone.begin(), m_gone.end(), "tin_box") != m_gone.end();
+    if (const beats::Standing* bed = m_places.FindStand("tin_box"); bed != nullptr && !gone && count < kDrawCapacity)
     {
         scene::SceneObject box{};
         box.shape = scene::ShapeKind::Cube;

@@ -143,7 +143,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.PlayerHand(feet, m_avatarYaw, hand);
     }
     drawn = AddLines(table, drawn, &hand); // after the pose: a line in her hand ends at the hand of this frame
-    drawn = AddPeople(table, drawn);
+    const std::vector<cast::Placed> people = PeopleNow();
+    const Vec3 herEyes{m_player.Feet().x, m_player.Feet().y + 1.5f, m_player.Feet().z};
+    m_gpu.cast.Place(m_gpu.models, people, herEyes, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
+    drawn = AddPlaceholders(people, table, drawn);
     drawn = AddOpening(table, drawn);
     drawn = AddEnding(table, drawn);
     // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a

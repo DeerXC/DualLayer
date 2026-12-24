@@ -1,0 +1,78 @@
+// TownSessionPeople.cpp - TownSession (app/TownSession.h): everybody but Nagi, as they stand in a frame. Where they stand is data
+// (scene/Stands.h, the figures of scene/BeatPlaces.h) and what has happened; here it becomes one list, which the models (app/Cast.h)
+// and the placeholders are drawn from.
+#include "app/TownSession.h"
+
+#include "render/Subtitle.h"
+#include "scene/TownEffects.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace dl
+{
+
+void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const
+{
+    for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
+    {
+        cast::Placed p{s->person, stand::BodyOf(*s), s->yaw, 0.0f, 1u << scene::SceneryOf(moment).state, s->idle};
+        const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
+        if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
+        {
+            const float toHer = std::atan2(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
+            p.yaw += m_between * std::remainder(toHer - p.yaw, 6.2831853f); // who stands turns to her while they talk
+        }
+        p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
+        people.push_back(p);
+    }
+}
+
+std::vector<cast::Placed> TownSession::PeopleNow() const
+{
+    std::vector<cast::Placed> people;
+    // a scene of the ending has people of its own, and in the picture from her eye there is nobody: it shows the place
+    if ((m_ending.empty() || m_endPeople == kCalmPeople) && !m_fromEye)
+    {
+        if (m_sora.There())
+        {
+            people.push_back({"sora", m_sora.Feet(), m_sora.Yaw(), 0.0f, 1u << scene::SceneryOf(day::Moment::Noon).state, stand::Idle::Stand});
+        }
+        // all three moments, each for its own states: during a ripple two of them are on the screen
+        for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
+        {
+            AddStanding(moment, m_player.Feet(), people);
+        }
+    }
+    for (const beats::Figure& f : m_places.Figures())
+    {
+        if (m_opening && std::find(m_gone.begin(), m_gone.end(), f.with) == m_gone.end())
+        {
+            people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), scene::kFestival, stand::Idle::Stand});
+        }
+    }
+    for (const beats::Figure& f : m_endPlaces.Figures())
+    {
+        if (!m_ending.empty() && f.with == m_endPeople)
+        {
+            people.push_back({f.name, f.feet, f.yaw, 0.0f, ~0u, stand::Idle::Stand});
+        }
+    }
+    return people;
+}
+
+int TownSession::AddPlaceholders(const std::vector<cast::Placed>& people, scene::SceneObject* table, int count) const
+{
+    for (const cast::Placed& p : people)
+    {
+        if (!m_gpu.cast.Has(p.name))
+        {
+            const OverlayColor c = subtitle::PlaceholderColour(p.name, talk::Face::Neutral);
+            count = town::AddPerson(p.feet, p.yaw + p.headTurn, cast::PlaceholderHeight(p), {c.r, c.g, c.b}, p.states, table, count,
+                                    kDrawCapacity);
+        }
+    }
+    return count;
+}
+
+} // namespace dl

@@ -1,0 +1,85 @@
+// CastList.h - who of the people has a model (docs/DESIGN.md 9, 12.2), from data/cast.tsv, and one person as placed in a frame.
+// Rows:    two columns split by a tab: the name of a figure as the talks, the stands and the scenes use it (suzu, crowd_a), and its
+//          cooked model (.dls; its clips are the .dla beside it). A line that starts with # is a comment.
+// Without: a person with no row, or whose file is not there, is drawn as the coloured placeholder, so the models can come one by
+//          one and a fresh clone runs without any.
+// Plain C++, no Windows: tested without a window (tests/test_cast.cpp).
+#pragma once
+
+#include "scene/Stands.h"
+#include "scene/Tsv.h"
+
+#include <string>
+#include <vector>
+
+namespace dl::cast
+{
+
+struct Member
+{
+    std::string name;
+    std::string file;
+};
+
+/// The rows of data/cast.tsv. On a fault: false, `error` names the line, and `out` is empty.
+inline bool Parse(const std::string& table, std::vector<Member>& out, std::string& error)
+{
+    out.clear();
+    const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+    {
+        if (cells.size() != 2 || cells[0].empty() || cells[1].size() < 5 || cells[1].substr(cells[1].size() - 4) != ".dls")
+        {
+            return tsv::Fail(error, number, "a row is a name and a .dls file");
+        }
+        for (const Member& m : out)
+        {
+            if (m.name == cells[0])
+            {
+                return tsv::Fail(error, number, cells[0] + " has a row already");
+            }
+        }
+        out.push_back({cells[0], cells[1]});
+        return true;
+    });
+    if (!ok)
+    {
+        out.clear();
+    }
+    return ok;
+}
+
+/// A person in this frame.
+struct Placed
+{
+    std::string name;
+    Vec3 feet{};
+    float yaw = 0.0f;      ///< UNITS: radians: the body
+    float headTurn = 0.0f; ///< UNITS: radians: the head over it, positive to the right
+    unsigned states = 0;   ///< the prop states they are there in
+    stand::Idle idle = stand::Idle::Stand;
+};
+
+/// UNITS: metres: how tall the placeholder of a person is: a child, someone low, anyone else.
+inline float PlaceholderHeight(const Placed& p)
+{
+    const bool low = p.idle == stand::Idle::Sit || p.idle == stand::Idle::Crouch;
+    return p.name == "sora" ? 1.25f : low ? 1.15f : 1.65f;
+}
+
+/// The clip that shows an idle. A model without that clip shows its first one that is called idle.. (render: app/Cast.cpp).
+inline const char* ClipOf(stand::Idle idle)
+{
+    switch (idle)
+    {
+    case stand::Idle::Talk:
+        return "talk";
+    case stand::Idle::Sit:
+        return "sit";
+    case stand::Idle::Crouch:
+        return "crouch";
+    default:
+        return "idle";
+    }
+}
+
+} // namespace dl::cast

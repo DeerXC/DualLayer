@@ -233,14 +233,6 @@ bool TownSession::EndingFacing(Vec3& at) const
 
 int TownSession::AddEnding(scene::SceneObject* table, int count) const
 {
-    for (const beats::Figure& f : m_endPlaces.Figures())
-    {
-        if (!m_ending.empty() && f.with == m_endPeople)
-        {
-            const OverlayColor c = subtitle::PlaceholderColour(f.name, talk::Face::Neutral);
-            count = town::AddPerson(f.feet, f.yaw, f.name == "sora" ? 1.25f : 1.65f, {c.r, c.g, c.b}, ~0u, table, count, kDrawCapacity);
-        }
-    }
     for (const Band& band : kLensBands)
     {
         if (!m_lampLit || count >= kDrawCapacity)

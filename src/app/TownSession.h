@@ -212,9 +212,12 @@ class TownSession
     /// As a talk begins: the yaw that shows both, the nearest from which nothing stands before their heads.
     void StepAside(const Frame& frame);
     /// The people of the three moments, placeholders until the characters are made, their heads to her. The new count.
-    int AddPeople(scene::SceneObject* table, int count) const;
+    /// Everybody but Nagi as they stand in this frame, in every moment: the people of the stands and Sora at noon, those of the opening, those of the ending.
+    std::vector<cast::Placed> PeopleNow() const;
+    /// The placeholders of those of `people` who have no model (app/Cast.h).
+    int AddPlaceholders(const std::vector<cast::Placed>& people, scene::SceneObject* table, int count) const;
     /// Those of them who stand in `moment`, their heads to `seenFrom` (feet). The new count.
-    int AddStanding(day::Moment moment, const Vec3& seenFrom, scene::SceneObject* table, int count) const;
+    void AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const;
     // ---- the photos drawn from the world (TownSessionPhotos.cpp)
     void StartPhotos();     ///< every photo waits to be drawn, and the overlay knows their pictures
     void DrawPhotos();      ///< the one whose turn it is, before the frame is drawn
@@ -228,7 +231,7 @@ class TownSession
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
-    talk::Face m_herFace = talk::Face::Neutral; ///< of the line she said in the last frame drawn: her body shows it in the next
+    talk::Face m_herFace = talk::Face::Neutral; ///< of the line Nagi said in the last frame drawn: her body shows it in the next
     /// The scenes that play by themselves (TownSessionBeats.cpp): data/beats.tsv read, a frame of a scene, its picture.
     void LoadBeats();
     void ShowTitle();
@@ -239,7 +242,7 @@ class TownSession
     bool DoOpening(const beats::Step& step);
     void UpdateOpening(float dt);  ///< the island's lights on their way out
     bool PutOn(const char* stand); ///< the body at a stand of data/opening.tsv
-    int AddOpening(scene::SceneObject* table, int count) const; ///< its placeholder figures and the tin box on the bed
+    int AddOpening(scene::SceneObject* table, int count) const; ///< the tin box on the bed
     // the finale at the studio's door and the ending (TownSessionEnding.cpp)
     bool AtStudio() const; ///< E there begins the finale: the evening, the three threads done
     void StartEnding(const char* sequence);
@@ -247,7 +250,7 @@ class TownSession
     void UpdateEnding(float dt);
     void TakeLastPhoto(); ///< the picture on the screen kept as a file, before the overlay is drawn over it
     bool EndingFacing(Vec3& at) const; ///< the eyes of the one who stands before her in the finale or the ending
-    int AddEnding(scene::SceneObject* table, int count) const;
+    int AddEnding(scene::SceneObject* table, int count) const; ///< the light of the lens
     PointLight LighthouseLamp() const;
     void DrawEnding(); ///< the photos that turn white, and the last one that comes up
     void StartGallery(); ///< beat 8 of the opening: the lighthouse gallery at 23:30, the tin box shut

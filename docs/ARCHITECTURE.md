@@ -54,7 +54,8 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 
 | Module | Job |
 |---|---|
-| `app/TownSession` | the frame loop, in named steps; `TownSessionMap.cpp` the map and the notebook, `TownSessionScene.cpp` the step into a photo and back as `ScenePlay` decides it, `TownSessionTalk.cpp` the people and their talks, `TownSessionSight.cpp` Sora's sight, `TownSessionDraw.cpp` the draw table, the render and the title bar, `TownSessionMenu.cpp` the start of a game, the title and the pause, `TownSessionBeats.cpp`, `TownSessionOpening.cpp` and `TownSessionEnding.cpp` the scenes that play by themselves |
+| `app/TownSession` | the frame loop, in named steps; `TownSessionMap.cpp` the map and the notebook, `TownSessionScene.cpp` the step into a photo and back as `ScenePlay` decides it, `TownSessionPeople.cpp` everybody but Nagi as one list a frame, `TownSessionTalk.cpp` their talks, `TownSessionSight.cpp` Sora's sight, `TownSessionDraw.cpp` the draw table, the render and the title bar, `TownSessionMenu.cpp` the start of a game, the title and the pause, `TownSessionBeats.cpp`, `TownSessionOpening.cpp` and `TownSessionEnding.cpp` the scenes that play by themselves |
+| `app/Cast`, `scene/CastList.h` | the people drawn as models, by the rows of `data/cast.tsv` (The people below) |
 | `app/GameStart.h` | the ways a session begins (title, opening, gallery, the save, a chapter). A choice of the menu ends the session, whose end writes the save, and `main.cpp` makes a new one on the same GPU objects; rejected: a reset of the running session, about 80 members, where one forgotten shows only in the second game |
 | `app/Script.h`, `Input.h` | the keyboard as the game reads it; the script of a played run (`--play`), whose keys take its place |
 | `app/TownRules` | the rules the session calls: what E does, the one key prompt, whether the body fits in a moment, the follow camera's numbers |
@@ -501,6 +502,15 @@ Then each part is drawn with its material through the same `BindMaterial` as the
 The palette is a constant buffer: 12 KB fit easily in 64 KB, it needs no view and is written like every other cbuffer.
 A structured buffer pays only past about 1300 joints or for many characters in one instanced draw.
 
+### The people
+
+Who has a model is a row of `data/cast.tsv`: a name and a cooked file, its clips the .dla beside it. A person whose file is not there is the coloured placeholder, so the models come one by one and need no code.
+Where everybody stands in a frame is one list (`TownSession::PeopleNow`); `app/Cast` draws those who have a model and `AddPlaceholders` the rest.
+A person stands in the three moments at once, each in its own prop state, and a photo may show a fourth pose. So a model has three seats in the world and one for the photos: they share vertices, indices and materials (`Models::CopySkinnedModel`), and each has its own pose, springs, skirt and face. A seat is found again by the nearest place, and a jump of more than 0.6 m starts its springs anew.
+The skirt is made from the model's own joints and cage as Nagi's is, one object a seat: nothing of it is written for one person.
+A figure in motion costs the CPU 0.6 ms with a skirt of 16 pleats and 1.2 ms with one of 24 (Release, laptop), so a figure farther than 25 m from Nagi, or of a moment that is not on the screen, keeps its pose.
+Rejected: one seat that moves to where the picture is, because a switch shows two moments in one frame; a tint for each crowd figure in the shader, because the cook writes another colour as another file.
+
 ### The face
 
 `render/CharacterFace.h` keeps the weight of each expression of a character: the face set by name (`SetFace`, fading in as the one before fades out), and the blink.
@@ -642,7 +652,7 @@ Under them the sun's ramp is softer (`TightsToony`): the skin's toony 0.9, a ram
 The lamps' ramps and the outline keep the material's toony, and the value rides in `toonEmissive.a`, a spare component of cbuffer Toon.
 The outline over them is the skin seen through them at that `edge`; the values are in `[tights]` and come back on F5 with `[character]`.
 
-The contact shadow (`ContactShade` in `PSMain`, `character_contact_*`, the feet sent as `contact` of cbuffer Frame) darkens the ground round the feet by one amount, as the occlusion map does, so what is left is the sky's colour.
+The contact shadow (`ContactShade` in `PSMain`, `character_contact_*`, Nagi's feet sent as `contact` of cbuffer Frame, those of the ten other people nearest to the eye as `contactOthers`) darkens the ground round the feet by one amount, as the occlusion map does, so what is left is the sky's colour.
 The shadow map is too coarse to show where a shoe meets the ground.
 In first person no figure is drawn and the radius is 0.
 
