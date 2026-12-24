@@ -3,10 +3,21 @@
 #   file  its model as cooked by tools/skin/cook.py; its clips are the .dla beside it: idle, and talk, sit, crouch, walk where it has them
 #   face  how much a line shows on it: quiet or open (src/scene/Talk.h ExpressionOf)
 # nagi is the figure of her in the scenes of the ending where she is not steered; the traveller herself is [player] skin.
+# Figures with the same file share one model, three of them at a time.
 # A person with no row, or whose file is not there, is the coloured placeholder. The files are not committed.
 nagi	build/skin/player.dls	quiet
 sora	build/skin/sora.dls	open
-teru	build/skin/teru.dls	quiet
-suzu	build/skin/suzu.dls	quiet
-kochi	build/skin/kochi.dls	quiet
-gou	build/skin/gou.dls	quiet
+teru	build/cast/teru.dls	quiet
+suzu	build/cast/suzu.dls	quiet
+kochi	build/cast/kochi.dls	quiet
+gou	build/cast/gou.dls	quiet
+# the four people of the shelter; the same four flee up the stair and stand in its stead where only one is seen
+crowd_a	build/cast/crowd_a.dls	quiet
+crowd_b	build/cast/crowd_b.dls	quiet
+crowd_c	build/cast/crowd_c.dls	quiet
+crowd_d	build/cast/crowd_d.dls	quiet
+walker_a	build/cast/crowd_a.dls	quiet
+walker_b	build/cast/crowd_b.dls	quiet
+walker_c	build/cast/crowd_c.dls	quiet
+walker_d	build/cast/crowd_d.dls	quiet
+shelter	build/cast/crowd_d.dls	quiet

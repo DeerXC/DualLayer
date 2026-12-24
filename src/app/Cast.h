@@ -72,7 +72,8 @@ class Cast
     };
     struct Actor
     {
-        std::string name;
+        std::vector<std::string> names; ///< of the figures that share the file: one model on the GPU, up to kWorldSeats of them at a time
+        std::string file;
         bool open = false; ///< cast::Member::open
         SkinModel model;
         SkirtMesh skirt; ///< no vertices: the springs swing it

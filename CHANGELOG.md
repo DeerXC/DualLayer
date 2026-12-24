@@ -515,6 +515,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The photo studio has a door of its own that is shut, forced by the storm or opened by one call, with a dark hall behind it; the stall beside it stands 2.7 m further east (2026-12-24, DESIGN 5.2, `art/harbour/studio.py`, `island/parts/studio.py`, `spec.py` STUDIO).
 - The people are drawn as models by the rows of `data/cast.tsv`, each with clips, springs, a moving skirt, a gaze and a face, in the photos too; who has no file stays a placeholder (2026-12-25, ARCHITECTURE The people, `src/app/Cast`).
 - The return to the night shows Suzu in the church once she is saved, and the calm of the ending begins with the square (2026-12-25, DESIGN 8.9, `data/beats.tsv`).
+- Teru, Suzu, Kochi, Gou and the four people of the shelter are models (2026-12-25, `data/cast.tsv`, DESIGN 12.2).
 - A low-quality switch: `[render] quality = low` (2026-12-25, DESIGN 11, `src/render/QualitySettings.h`).
 - Who is shown a photo looks down at it before the answer (2026-12-25, DESIGN 3.11, `src/app/Cast.cpp`).
 - A talk shows the portraits, and a person moves by the loop of a talk while their line is said, each from a phase of their own (2026-12-25, DESIGN 3.11, `src/scene/CastList.h`).

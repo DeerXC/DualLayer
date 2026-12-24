@@ -53,6 +53,12 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
     unsigned seed = 11; // the figures do not blink together
     for (const cast::Member& member : members)
     {
+        const auto loaded = std::find_if(m_actors.begin(), m_actors.end(), [&](const Actor& a) { return a.file == member.file; });
+        if (loaded != m_actors.end())
+        {
+            loaded->names.push_back(member.name);
+            continue;
+        }
         SkinModel model;
         std::string error;
         if (!ReadSkinModel(member.file, model, error))
@@ -62,7 +68,8 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         }
         m_actors.emplace_back();
         Actor& actor = m_actors.back();
-        actor.name = member.name;
+        actor.names = {member.name};
+        actor.file = member.file;
         actor.open = member.open;
         actor.model = std::move(model);
         actor.hips = FindJoint(actor.model, "hips");
@@ -98,13 +105,13 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
 
 Cast::Actor* Cast::Find(const std::string& name)
 {
-    const auto at = std::find_if(m_actors.begin(), m_actors.end(), [&](const Actor& a) { return a.name == name; });
+    const auto at = std::find_if(m_actors.begin(), m_actors.end(), [&](const Actor& a) { return std::find(a.names.begin(), a.names.end(), name) != a.names.end(); });
     return at != m_actors.end() ? &*at : nullptr;
 }
 
 bool Cast::Has(const std::string& name) const
 {
-    return std::any_of(m_actors.begin(), m_actors.end(), [&](const Actor& a) { return a.name == name; });
+    return std::any_of(m_actors.begin(), m_actors.end(), [&](const Actor& a) { return std::find(a.names.begin(), a.names.end(), name) != a.names.end(); });
 }
 
 void Cast::Say(const std::string& name, talk::Face face)
@@ -198,7 +205,7 @@ void Cast::PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people,
     for (Actor& actor : m_actors)
     {
         Seat& seat = actor.seats[kPhotoSeat];
-        const auto p = std::find_if(people.begin(), people.end(), [&](const cast::Placed& one) { return one.name == actor.name; });
+        const auto p = std::find_if(people.begin(), people.end(), [&](const cast::Placed& one) { return Find(one.name) == &actor; });
         if (p != people.end())
         {
             seat.posed = false; // still, as a photo is: nothing swings on from the photo before
@@ -242,7 +249,7 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
         seat.cycleBefore = seat.cycle;
         seat.mixed = seat.before == nullptr ? 1.0f : 0.0f;
         seat.clip = wanted;
-        seat.cycle = wanted != nullptr && wanted->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(actor.name);
+        seat.cycle = wanted != nullptr && wanted->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(p.name);
     }
     const float way = p.yaw + p.headTurn;
     const float away = std::hypot(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
