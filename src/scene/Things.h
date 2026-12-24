@@ -248,9 +248,9 @@ class Things
         const ThingDef& t = m_town->things[i];
         return t.verb == Verb::Read && !t.boxes.empty() ? t.boxes.front().centre : HandleOf(i);
     }
-    /// Whether the thing can stand `by` (x and z) from where it stands: the floor of each state of A is under every corner of each mover of A within
-    /// kPushSill of its bottom (level ground: no tread up, no edge down), the ground of B under each mover of B within kPushRuin, and
-    /// nothing of A stands in a mover of A there. On true, `to` is the offset it would have (its height as the floor there takes it).
+    /// Whether the thing can stand `by` (x and z) from where it stands: its movers have their floor there (FloorOfMovers), and nothing
+    /// that stood before the storm is in their way (MoversFree). On true, `to` is the offset it would have (its height as the
+    /// floor there takes it).
     bool Slide(std::size_t i, const Vec3& by, Moments& moments, Vec3& to)
     {
         if (!IsPush(i))
@@ -259,45 +259,11 @@ class Things
         }
         const Vec3& o = m_offset[i];
         to = {o.x + by.x, o.y, o.z + by.z};
-        ApplyTo(moments, static_cast<int>(i)); // the world without this thing: what it stands on and runs into
-        bool ok = true;
+        ApplyTo(moments, static_cast<int>(i)); // the town without this thing: what it stands on and runs into
         float rise = 0.0f;
-        bool firstMover = true;
-        const std::vector<ThingBox>& boxes = m_town->things[i].boxes;
-        for (std::size_t k = 0; k < boxes.size() && ok; ++k)
-        {
-            if (!m_mover[i][k])
-            {
-                continue;
-            }
-            for (int state = 0; state < scene::kStateCount && ok; ++state)
-            {
-                if (!scene::HasState(boxes[k].states, state))
-                {
-                    continue;
-                }
-                float r = 0.0f;
-                const bool intact = scene::IsIntact(state);
-                ok = intact ? Rests(Moved(boxes[k], to), moments, state, kPushSill, kPushSill, true, r) // level ground in A
-                            : Rests(Moved(boxes[k], to), moments, state, kPushRuin, 2.0f * boxes[k].half.y, false, r); // in B ground under it, or rubble round it
-                if (ok && intact && firstMover)
-                {
-                    rise = r; // the floor of A carries the thing; B's only has to be there
-                    firstMover = false;
-                }
-            }
-        }
+        bool ok = FloorOfMovers(i, to, moments, rise);
         to.y += rise;
-        for (std::size_t k = 0; k < boxes.size() && ok; ++k)
-        {
-            for (int state = 0; state < scene::kStateCount && ok; ++state)
-            {
-                if (m_mover[i][k] && scene::IsIntact(state) && scene::HasState(boxes[k].states, state))
-                {
-                    ok = Free(Moved(boxes[k], to), moments, state);
-                }
-            }
-        }
+        ok = ok && MoversFree(i, to, moments);
         ApplyTo(moments);
         return ok;
     }
@@ -808,30 +774,88 @@ class Things
         return std::fabs(to.x - g.x) < 0.01f && std::fabs(to.z - g.z) < 0.01f;
     }
 
-    /// Box `b` has the floor of the prop state `state` under its middle, its four corners and the middles of its sides (85 % of the way out), each from `below`
-    /// under its bottom to `over` over it; with `level`, nothing else stands under its top there (97 % out: a tread or a kerb it would run into,
-    /// which the round balls of Free miss at the corners). `rise`: how far the highest floor is over its bottom (it stands on that one).
-    static bool Rests(const ThingBox& b, const Moments& moments, int state, float below, float over, bool level, float& rise)
+    /// Each mover of thing `i`, moved to the offset `to`, has a floor in each state it is in: before the storm level ground within
+    /// kPushSill of its bottom (no tread up, no edge down) with nothing in its way; in the storm night ground within kPushRuin
+    /// under it, or rubble round it. `rise`: how far the floor lifts the thing.
+    bool FloorOfMovers(std::size_t i, const Vec3& to, const Moments& moments, float& rise) const
+    {
+        const std::vector<ThingBox>& boxes = m_town->things[i].boxes;
+        bool carried = false; // `rise` is known
+        for (std::size_t k = 0; k < boxes.size(); ++k)
+        {
+            if (!m_mover[i][k])
+            {
+                continue;
+            }
+            const ThingBox box = Moved(boxes[k], to);
+            for (int state = 0; state < scene::kStateCount; ++state)
+            {
+                if (!scene::HasState(box.states, state))
+                {
+                    continue;
+                }
+                const bool intact = scene::IsIntact(state);
+                const float below = intact ? kPushSill : kPushRuin;
+                const float over = intact ? kPushSill : 2.0f * box.half.y;
+                float r = 0.0f;
+                if ((intact && !NothingInTheWay(box, moments, state, over)) || !FloorUnderBox(box, moments, state, below, over, r))
+                {
+                    return false;
+                }
+                if (intact && !carried)
+                {
+                    rise = r; // the floor before the storm carries the thing; that of the night only has to be there
+                    carried = true;
+                }
+            }
+        }
+        return true;
+    }
+
+    /// Nothing solid before the storm stands in a mover of thing `i` moved to the offset `to`.
+    bool MoversFree(std::size_t i, const Vec3& to, const Moments& moments) const
+    {
+        const std::vector<ThingBox>& boxes = m_town->things[i].boxes;
+        for (std::size_t k = 0; k < boxes.size(); ++k)
+        {
+            for (int state = 0; state < scene::kStateCount; ++state)
+            {
+                if (m_mover[i][k] && scene::IsIntact(state) && scene::HasState(boxes[k].states, state) &&
+                    !Free(Moved(boxes[k], to), moments, state))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    // The nine places a box is asked about the floor at, by (ku, kv) from -1 to 1: its middle, its corners and the middles of its sides,
+    // as a part of the way out.
+    static constexpr float kFloorPart = 0.85f; ///< for the floor: a little further in, as the ground's grid rounds the edge of a way
+    static constexpr float kSidePart = 0.97f;  ///< for what it would run into
+    static Vec3 PlaceUnder(const ThingBox& b, int ku, int kv, float part)
     {
         const float c = std::cos(b.yaw);
         const float s = std::sin(b.yaw);
+        const float u = b.half.x * static_cast<float>(ku);
+        const float v = b.half.z * static_cast<float>(kv);
+        return {b.centre.x + part * (u * c - v * s), b.centre.y - b.half.y, b.centre.z + part * (u * s + v * c)};
+    }
+
+    /// Box `b` has the floor of `state` under each of its nine places, from `below` under its bottom to `over` over it.
+    /// `rise`: how far the highest of them is over its bottom (it stands on that one).
+    static bool FloorUnderBox(const ThingBox& b, const Moments& moments, int state, float below, float over, float& rise)
+    {
         const float bottom = b.centre.y - b.half.y;
-        const float top = b.centre.y + b.half.y;
         float hi = -1.0e9f;
         for (int ku = -1; ku <= 1; ++ku)
         {
             for (int kv = -1; kv <= 1; ++kv)
             {
-                const float u = b.half.x * static_cast<float>(ku);
-                const float v = b.half.z * static_cast<float>(kv);
+                const Vec3 at = PlaceUnder(b, ku, kv, kFloorPart);
                 float y = 0.0f;
-                if (level && moments.FloorAt(b.centre.x + 0.97f * (u * c - v * s), b.centre.z + 0.97f * (u * s + v * c), top, bottom + over, state, y))
-                {
-                    return false;
-                }
-                const float x = b.centre.x + 0.85f * (u * c - v * s); // the floor a little further in: the ground's grid rounds the edge of a way
-                const float z = b.centre.z + 0.85f * (u * s + v * c);
-                if (!moments.FloorAt(x, z, bottom + over, bottom - below, state, y))
+                if (!moments.FloorAt(at.x, at.z, bottom + over, bottom - below, state, y))
                 {
                     return false;
                 }
@@ -842,30 +866,42 @@ class Things
         return true;
     }
 
-    /// Nothing solid of the prop state `state` stands in box `b`: balls that fill it (to 1 cm of its sides and 3 cm of its top; its bottom 8 cm left out, which
-    /// is on the floor) touch nothing.
+    /// No floor of `state` lies inside box `b` more than `over` over its bottom: a tread or a kerb it would run into, which the
+    /// round balls of Free miss at the corners.
+    static bool NothingInTheWay(const ThingBox& b, const Moments& moments, int state, float over)
+    {
+        const float bottom = b.centre.y - b.half.y;
+        const float top = b.centre.y + b.half.y;
+        for (int ku = -1; ku <= 1; ++ku)
+        {
+            for (int kv = -1; kv <= 1; ++kv)
+            {
+                const Vec3 at = PlaceUnder(b, ku, kv, kSidePart);
+                float y = 0.0f;
+                if (moments.FloorAt(at.x, at.z, top, bottom + over, state, y))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    static constexpr float kFreeSide = 0.01f;   ///< UNITS: metres: the balls of Free stop this short of the sides of the box,
+    static constexpr float kFreeTop = 0.03f;    ///< UNITS: metres: of its top
+    static constexpr float kFreeBottom = 0.08f; ///< UNITS: metres: and of its bottom, which is on the floor
+
+    /// Nothing solid of `state` stands in box `b`: balls that fill it touch nothing.
     static bool Free(const ThingBox& b, const Moments& moments, int state)
     {
         const float r = std::fmax(0.08f, std::fmin(0.2f, std::fmin(std::fmin(b.half.x, b.half.z), b.half.y) - 0.04f));
         const float c = std::cos(b.yaw);
         const float s = std::sin(b.yaw);
-        const auto steps = [r](float half, float lowCut, float highCut)
+        for (float u : BallRow(b.half.x, r, kFreeSide, kFreeSide))
         {
-            std::vector<float> out;
-            const float a = -half + lowCut + r;
-            const float z = half - highCut - r;
-            const int n = z > a ? static_cast<int>(std::ceil((z - a) / r)) : 0;
-            for (int k = 0; k <= n; ++k)
+            for (float v : BallRow(b.half.z, r, kFreeSide, kFreeSide))
             {
-                out.push_back(n == 0 ? 0.5f * (a + z) : a + (z - a) * static_cast<float>(k) / static_cast<float>(n));
-            }
-            return out;
-        };
-        for (float u : steps(b.half.x, 0.01f, 0.01f))
-        {
-            for (float v : steps(b.half.z, 0.01f, 0.01f))
-            {
-                for (float w : steps(b.half.y, 0.08f, 0.03f))
+                for (float w : BallRow(b.half.y, r, kFreeBottom, kFreeTop))
                 {
                     Vec3 ball{b.centre.x + u * c - v * s, b.centre.y + w, b.centre.z + u * s + v * c};
                     if (moments.PushOut(ball, r, state) > 0.01f)
@@ -876,6 +912,21 @@ class Things
             }
         }
         return true;
+    }
+
+    /// The centres of the balls of radius `r` along one axis of a box, no more than `r` apart, from its middle: the first and the last end
+    /// `lowCut` and `highCut` inside its ends at -`half` and `half`. One in the middle when there is no room for two.
+    static std::vector<float> BallRow(float half, float r, float lowCut, float highCut)
+    {
+        std::vector<float> out;
+        const float a = -half + lowCut + r;
+        const float z = half - highCut - r;
+        const int n = z > a ? static_cast<int>(std::ceil((z - a) / r)) : 0;
+        for (int k = 0; k <= n; ++k)
+        {
+            out.push_back(n == 0 ? 0.5f * (a + z) : a + (z - a) * static_cast<float>(k) / static_cast<float>(n));
+        }
+        return out;
     }
 
     /// The thing whose handle is nearest to the feet and in reach; in a prop state only a thing that is used or read in it
