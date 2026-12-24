@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, church, ferry, grass, harbour, home, houses, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beds, church, edges, ferry, grass, harbour, home, houses, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, png
 from .tufts import grass_of
@@ -126,7 +126,11 @@ def make_town(record=None):
     rock_v, _of = beds.rock_mesh(rock)                                  # as solids; what is drawn of them is rock_art
     in_art = world.in_art_ground(gv.mean(axis=1))                      # the art's ground: colliders, its rock of a material of its own (town/area.py)
     art_rock = in_art & G.drawn_as_rock(kinds, gv)
-    soup.add(gv[~art_rock], ground, np.where(in_art[~art_rock], dlt.COLLIDER, dlt.TERRAIN))
+    flights = edges.flight_covers(sh.plan, t['Hc'], world.art_replaces('flights'))        # under the treads the ramp is a collider, and what is drawn lies lower
+    cut, drawn, walls = G.under_flights(gv[~in_art], flights, L.STAIR['under'])
+    hidden = in_art.copy()
+    hidden[~in_art] = cut
+    soup.add(gv[~art_rock], ground, np.where(hidden[~art_rock], dlt.COLLIDER, dlt.TERRAIN))
     soup.add(gv[art_rock], mats.plain("ground rock", hex_colour(P.GROUND["rock"])), dlt.COLLIDER)
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
     faces = faces[~world.in_art_ground(faces.mean(axis=1))]            # (their colliders are world.objects'; an area of art draws its own rock)
@@ -141,7 +145,8 @@ def make_town(record=None):
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
     soup.add(rock_v, mats.many([M.ROLE_ID["rock"]], [M.P["rock"]])[0], dlt.COLLIDER)     # the rocks: they stop the body and the camera
     sea(mats, soup)
-    art_ground(soup, ground)                                           # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
+    soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
+    art_ground(soup, ground, flights)                                  # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
     stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles()])     # what is drawn beside the ground, which grass keeps clear of
     out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
@@ -203,15 +208,17 @@ def shore_of(t):
     return (T.RES, T.X0 - 0.5 * T.RES, T.Y0 - 0.5 * T.RES, step, distances)
 
 
-def art_ground(soup, ground):
+def art_ground(soup, ground, flights):
     """The ground of the areas whose ground the art draws (spec.ART ground): the meshes of role grass of their pieces, added as terrain of the material
-    `ground`, so the terrain's shader draws them with the map of the kinds as it draws the generator's ground (DESIGN 7.13); art_of leaves them out."""
+    `ground`, so the terrain's shader draws them with the map of the kinds as it draws the generator's ground (DESIGN 7.13),
+    cut out from under the treads of the `flights` as that is; art_of leaves them out."""
     for area in spec.ART.values():
         for _name, meshes, _ao in art.baked(ROOT / area["baked"]):
             for m in meshes:
                 if m.role == M.ROLE_ID["grass"]:
                     tris = m.positions[m.indices]
-                    soup.add(tris, np.full(len(tris), ground, np.uint16), dlt.TERRAIN)
+                    cut, drawn, walls = G.under_flights(tris, flights, L.STAIR['under'])
+                    soup.add(np.concatenate([tris[~cut], drawn, walls]), ground, dlt.TERRAIN)
 
 
 @functools.lru_cache(maxsize=1)

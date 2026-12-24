@@ -152,7 +152,7 @@ def objects(t, blds, sh, art=None):
         else:
             procida.lane_arch(m, a)
     q2.jambs(m, t)
-    q2.stair_sides(m, t, sh.plan)
+    q2.stair_edges(m, t, sh.plan)
     if 'porch' in art_replaces('pieces'):
         with m.collider():
             church.porch(m)

@@ -10,14 +10,18 @@ beside one less than half its size (a restricted quadtree), and a square beside 
 centre, so every edge is shared by exactly two triangles: no crack, and no vertex in the middle of another triangle's edge (a T-junction).
 """
 import numpy as np
+import shapely
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, map_coordinates
 from shapely import contains_xy
-from shapely.geometry import LineString, Point, box
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
 
 from . import carve, land as L, terrain as T
 
 SQUARE_PAVED = box(*L.PAVED['square'])                     # the market square, paved
 CHURCH_PAVED = L.PAVED['church']                           # the church square, paved: centre, radius
+WALL_LEAN = 0.01                                           # metres: the lean of the walls of a cut under a flight (under_flights)
 RING = L.SEA_RING                                          # the ground is drawn this far out from the coast
 KIND = {k: i for i, k in enumerate(L.GROUND['kinds'])}    # the number of each kind in the map
 
@@ -295,6 +299,50 @@ def triangles(t):
     if 'cliffs' in t and t['cliffs']['cuts']:
         V, cell = split(V, cell, P[..., 0] * T.NX + P[..., 1], t['cliffs']['cuts'])
     return V.astype(np.float32), cell
+
+
+def under_flights(V, treads, deep):
+    """The drawn ground cut out from under the flights of stairs (`treads`: the outline, the sides and the height of each, edges.flight_covers): (which triangles of V they cross, the
+    triangles drawn in their place, the walls of the cut;
+    those at the ends of a flight stand behind its risers and show only where a bank is higher). A tread is level with the ramp that the body walks at its middle only, so the ramp came through the back half
+    of every tread. The part of a triangle under a tread lies `deep` under the ramp and under the tread, the rest stays on the triangle's plane. Two neighbours are cut
+    at the same points of their common edge: no crack."""
+    covers, sides, tops = zip(*treads)
+    outline, tree = unary_union(covers), STRtree(covers)
+    beside = unary_union(sides).intersection(outline.boundary.buffer(1e-6))
+    shapely.prepare(outline)
+    hit = shapely.area(shapely.intersection(shapely.polygons(V[..., :2].astype(np.float64)), outline)) > 1e-6
+    if not hit.any():
+        return hit, np.zeros((0, 3, 3)), np.zeros((0, 3, 3))
+    out, edges = [], []
+    for tri in V[hit].astype(np.float64):
+        flat = Polygon(tri[:, :2])
+        plane = np.linalg.solve(np.column_stack([tri[:, :2], np.ones(3)]), tri[:, 2])       # z = plane . (x, y, 1)
+        lift = lambda xy: np.column_stack([xy, np.column_stack([xy, np.ones(len(xy))]) @ plane])
+        faces = lambda part: [lift(np.asarray(f.exterior.coords)[:3]) for f in shapely.get_parts(shapely.constrained_delaunay_triangles(part))]
+        out += faces(flat.difference(outline))
+        for k in tree.query(flat):
+            under = flat.intersection(covers[k])
+            for low in faces(under):
+                low[:, 2] = np.minimum(low[:, 2], tops[k]) - deep
+                out.append(low)
+            for piece in shapely.get_parts(under):
+                if piece.geom_type == 'Polygon':
+                    ring = lift(np.asarray(shapely.geometry.polygon.orient(piece).exterior.coords))    # anticlockwise: the cut lies left of each edge
+                    edges += [(p, q, min(p[2], q[2], tops[k]) - deep) for p, q in zip(ring[:-1], ring[1:]) if np.hypot(*(q - p)[:2]) > 1e-6]
+    a, b = np.array([p for p, _q, _foot in edges]), np.array([q for _p, q, _foot in edges])
+    foot = np.array([f for _p, _q, f in edges])
+    middle = shapely.points((a + b)[:, :2] / 2)
+    rim = shapely.distance(outline.boundary, middle) < 1e-6
+    at_end = shapely.distance(beside, middle)[rim] > 1e-6
+    a, b, foot = a[rim], b[rim], foot[rim]
+    along = (b - a)[:, :2] / np.linalg.norm((b - a)[:, :2], axis=1)[:, None]
+    into = WALL_LEAN * np.stack([-along[:, 1], along[:, 0]], 1)                             # the foot leans into the cut: the ground is drawn from above
+    behind = np.column_stack([-2.0 * into * at_end[:, None], np.zeros(len(a))])
+    a, b = a + behind, b + behind
+    a0, b0 = np.column_stack([a[:, :2] + into, foot]), np.column_stack([b[:, :2] + into, foot])
+    walls = np.concatenate([np.stack([b0, a0, a], 1), np.stack([b0, a, b], 1)])             # seen from inside the cut
+    return hit, np.array(out).reshape(-1, 3, 3), walls
 
 
 def split(V, cell, ids, cuts):

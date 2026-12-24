@@ -4,8 +4,6 @@ colliders, so what the body walks on and is stopped by stays the plan's, and the
 The ground: the generator's gentle triangles of the area, taken from the blockout as they are, of material `ground_` (role grass): the town adds them as
 terrain (town art_ground), so the terrain's shader draws them with the map of the kinds, the paths and the brush edges, as everywhere else; a vertex on the
 area's edge is the same number as its neighbour's outside, so the smooth normals and the colours run on across it. They are the base the art changes.
-Under the treads of the stall stair the drawn ground is cut along their outline and lies land.STAIR art_under lower: a tread is level with the ramp of the ground at its
-middle, so the ramp came up to 7 cm through the back of every tread. The collider keeps the ramp.
 
 The rock: the rock faces of the area and the ground it draws as rock (island/ground.py drawn_as_rock: where the map of the kinds draws rock, or grass steeper
 than a cliff's edge), cut on even beds of land.CLIFF bed, dip and seam (the island outside sets rocks of a kit into its rock, island/parts/beds.py). Each bed stands out along its face's normal (on a cliff level, a lit ledge on top; on a slope of 30 degrees mostly up, a step) and the seam at its
@@ -27,7 +25,7 @@ from mathutils import Vector
 
 import kit
 import plan
-from island import land, spec
+from island import land
 from island.solids import cottage as COTTAGE, hall as HALL
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +38,6 @@ FLAT = math.radians(4.0)           # faces of one band whose planes differ by le
 ROCK = ((0.86, 0.80, 0.68), (0.54, 0.49, 0.42), (0.74, 0.67, 0.55))      # the beds: pale limestone, a dark bed, a warm middle one
 UNDER_FLOOR = 0.1                  # m under the cottage's floor up to which the rock below it is drawn
 BESIDE = 0.5                       # m from the wall of a house of the stall stair over which the beds come out to their full reach: none stands across its plinth
-LEAN_IN = 0.005                    # the cut under the stall stair narrows toward its floor by this share: the terrain is drawn from above, and an upright side has no upper face
 LEDGE = (0.42, 0.38, 0.33)         # the seams and the faces between two beds (the ledges' fronts and undersides)
 
 
@@ -93,26 +90,10 @@ def from_tris(tris):
 
 
 def ground():
-    """The gentle ground of the area, as the generator made it, but cut out from under the treads of the stall stair: one mesh in both moments, drawn as terrain; the
-    rest is the rock's."""
+    """The gentle ground of the area, as the generator made it: one mesh in both moments, drawn as terrain; the rest is the rock's."""
     tris = blockout_tris("ground_AB")
-    bm = from_tris(tris)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)                       # its triangles share their edges, so a cut leaves no crack
-    foot, head = (Vector(p) for p in spec.STALLSTAIR)
-    up = (head - foot).normalized()
-    left = Vector((-up.y, up.x))
-    rows = [(foot + up * s + left * half, foot + up * s - left * half) for s, half in plan.STALL_FLIGHT]
-    parts = [(r0, r1, l1, l0) for (l0, r0), (l1, r1) in zip(rows, rows[1:])]
-    for part in parts:
-        cut(bm, part)
-    under = list({f for part in parts for f in inside(bm, part)})
-    sides = bmesh.ops.extrude_face_region(bm, geom=under)       # the ground's edge along the treads goes straight down
-    for v in sides["geom"]:
-        if isinstance(v, bmesh.types.BMVert):
-            v.co -= Vector((*(left * (LEAN_IN * (v.co.xy - foot).dot(left))), land.STAIR["art_under"]))
-    bmesh.ops.delete(bm, geom=[f for f in under if f.is_valid], context="FACES")          # (the extrusion of an open sheet keeps the faces it copied)
-    objects("ground", bm, [kit.flat("ground_market", (0.5, 0.5, 0.4))], "AB")
-    print("terrain: ground %d triangles, %d faces under the stall stair" % (len(tris), len(under)))
+    objects("ground", from_tris(tris), [kit.flat("ground_market", (0.5, 0.5, 0.4))], "AB")
+    print("terrain: ground %d triangles" % len(tris))
 
 
 def near(bm, corners):

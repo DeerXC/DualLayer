@@ -19,7 +19,7 @@ import numpy as np
 from .. import spec, terrain as T
 from ..mesh import P
 from . import looks
-from .blocks import flight_noses, flight_sides, flight_treads, tone
+from .blocks import flight_noses, flight_treads, tone
 from .looks import CUBE, CYLINDER, SPHERE
 
 STONE = tuple(np.array(P['stone']) * 0.88)
@@ -57,17 +57,11 @@ def jambs(mesh, t):
             mesh.box(c, (S['depth'], S['jamb'], S['lintel_bottom'] + S['foot']), math.atan2(u[1], u[0]), STONE, tone(P['stone'], 1.05))
 
 
-def stair_sides(mesh, t, plan):
-    """The sides of the flight, stone down into the bank: the art lays the ground under its treads lower (art/market/terrain.py), and from the square one looks under them. And the edges of its treads, which stand out over the risers.
-    `plan`: the stairs and walls (edges.plan_stairs_walls)."""
+def stair_edges(mesh, t, plan):
+    """The edges of the treads of the flight, which stand out over the risers (blocks.flight_noses). `plan`: the stairs and walls (edges.plan_stairs_walls)."""
     p, z, width, clip = next(item[2:] for item in plan if item[0] == 'flight' and item[1] == 'stallstair')
-
-    def ground(x, y):
-        return T.surface(t['Hc'], x, y)
     with mesh.part('stone', False):
-        treads = flight_treads(p, z, width, ground, clip)
-        flight_sides(mesh, treads, ground, tuple(np.array(P['stone']) * 0.95))
-        flight_noses(mesh, treads, tuple(np.array(P['stone']) * 1.12))
+        flight_noses(mesh, flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip), tuple(np.array(P['stone']) * 1.12))
 
 
 def lintel_box(f):

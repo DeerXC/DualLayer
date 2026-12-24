@@ -14,9 +14,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from island import lots, mesh as M, spec, world            # noqa: E402
+from island import lots, mesh as M, spec, terrain, world            # noqa: E402
 from island.geo import place, seeded         # noqa: E402
-from island.parts import harbour, houses         # noqa: E402
+from island.parts import edges, harbour, houses         # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
 
 
@@ -42,8 +42,7 @@ def in_house(h, points):
 
 def stall_flight(t, blds):
     """The treads of the stall stair as drawn (parts/edges.py): (left and right of the lower edge, left and right of the upper edge, the height of the top) of each."""
-    from island import terrain
-    from island.parts import blocks, edges
+    from island.parts import blocks
     plan = edges.plan_stairs_walls(t, blds)
     _kind, _id, p, z, width, clip = next(item for item in plan if item[0] == "flight" and item[1] == "stallstair")
     return [tread[:5] for tread in blocks.flight_treads(p, z, width, lambda x, y: terrain.surface(t["Hc"], x, y), clip)]
@@ -497,30 +496,19 @@ class ArtTest(unittest.TestCase):
 
     def test_art_ground_is_the_plans(self):
         """The ground the art draws lies on the ground the body walks on (spec.ART ground, DESIGN 7.13): the art's triangles are the plan's drawn ground in the area
-        (not the rock, which the art draws as beds), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it. Not
-        round the stall stair, where the art cuts it out from under the treads (test_stall_stair_is_clear)."""
+        (not the rock, which the art draws as beds), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
         from island import ground as G
-        t, blds = world.build_world()
+        t, _blds = world.build_world()
         gv, _cell = G.triangles(t)
         under = gv[world.in_art_ground(gv.mean(axis=1)) & ~G.drawn_as_rock(G.kinds(t), gv)]
         drawn = [m for area in spec.ART.values() if area["ground"] for _n, meshes, _ao in art.baked(ROOT / area["baked"]) for m in meshes
                  if m.role == M.ROLE_ID["grass"]]
         tris = np.concatenate([m.positions[m.indices] for m in drawn])
+        self.assertEqual(len(tris), len(under))
         from scipy.spatial import cKDTree
-        from shapely import points
-        from shapely.geometry import MultiPoint, box
-        flight = stall_flight(t, blds)
-        stair = MultiPoint([c for tread in flight for c in tread[:4]]).convex_hull.buffer(0.01)
         art_p, plan_p = np.asarray(tris, np.float64).reshape(-1, 3), np.asarray(under, np.float64).reshape(-1, 3)
-        beside = lambda p: p[~stair.contains(points(p[:, :2]))]
-        self.assertLess(cKDTree(art_p).query(beside(plan_p))[0].max(), 1e-3)          # every corner of the plan's within a millimetre of one of the art's
-        far = beside(art_p)                                                           # (rounded to the millimetre, 32 and 64 bits fell either side of a half)
-        far = np.unique(far[cKDTree(plan_p).query(far)[0] > 1e-3], axis=0)            # and back: the art's others are the corners of its cut, on the plan's faces
-        near = box(*stair.bounds).buffer(16.0)                                        # (the cut runs through whole triangles, 16 m at the most)
-        for x, y, z in far:
-            self.assertTrue(near.contains(points(x, y)), (x, y, z))
-            d = 1e-3
-            self.assertAlmostEqual(highest(under, [(x - d, y - d), (x + d, y - d), (x + d, y + d), (x - d, y + d)]), z, delta=0.01)
+        self.assertLess(cKDTree(art_p).query(plan_p)[0].max(), 1e-3)                  # every corner of each within a millimetre of one of the other's
+        self.assertLess(cKDTree(plan_p).query(art_p)[0].max(), 1e-3)                  # (rounded to the millimetre, 32 and 64 bits fell either side of a half)
 
     def test_art_rock_meets_the_ground(self):
         """The rock the art draws reaches the ground the art draws (DESIGN 7.13): the plan's two kinds of ground share a line of corners, and each of them lies on an
@@ -570,24 +558,34 @@ class ArtTest(unittest.TestCase):
         self.assertGreater(len(steep), 100)
         self.assertEqual(holes, [])
 
-    def test_stall_stair_is_clear(self):
-        """No triangle of the market's drawn ground or rock lies over a tread of the stall stair (DESIGN 7.13): the ramp of the ground, which the treads cross at their
-        middles, came through the back of each. But the last tread, which lies in the hall lane, whose paving runs over it. The copy of the flight's
-        outline that the art cuts along (plan.STALL_FLIGHT) is the plan's."""
+    def test_no_ground_lies_on_a_flight(self):
+        """No drawn ground lies over a tread of any flight, but the last tread of each, which lies in the way it reaches (DESIGN 7.13): the ramp of the ground, which the
+        treads cross at their middles, came through the back of each. What is cut covers the plan as before: no gap beside the treads."""
+        from island import ground as G, land
+        from island.parts import blocks
+        import shapely
+        from shapely.geometry import Polygon
+        from shapely.ops import unary_union
         t, blds = world.build_world()
-        flight = stall_flight(t, blds)
-        foot, head = (np.array(p) for p in spec.STALLSTAIR)
-        up = (head - foot) / np.linalg.norm(head - foot)
-        copy = np.array(art_plan("market").STALL_FLIGHT)
-        self.assertAlmostEqual(copy[-1, 0], float((flight[-1][0] - foot) @ up), delta=0.01)                 # to the foot of the last tread
-        for a0, b0, _a1, _b1, _top in flight:
-            s = float((a0 - foot) @ up)
-            for p in (a0, b0):
-                self.assertAlmostEqual(np.interp(s, copy[:, 0], copy[:, 1]), abs(float((p - foot) @ (-up[1], up[0]))), delta=0.01)
-        for name in ("ground", "rock"):
-            tris = market_piece(name)
-            for a0, b0, a1, b1, top in flight[:-1]:
-                self.assertLess(highest(tris, (b0, b1, a1, a0), inset=0.01), top - 0.02, (name, top))
+        plan, skip = world.shared(t, blds).plan, world.art_replaces("flights")
+        treads = edges.flight_covers(plan, t["Hc"], skip)
+        outline = unary_union([cover for cover, _sides, _top in treads])
+        gv, _cell = G.triangles(t)
+        sheets = (gv[~world.in_art_ground(gv.mean(axis=1))], market_piece("ground"))
+        shown = []
+        for tris in sheets:
+            cut, drawn, walls = G.under_flights(tris, treads, land.STAIR["under"])
+            self.assertTrue(cut.any())
+            area = lambda v: shapely.area(shapely.polygons(v[..., :2])).sum()
+            self.assertGreater(area(drawn), area(np.asarray(tris[cut], np.float64)) - 1e-3)
+            shown.append(drawn)
+            rim = outline.boundary.intersection(unary_union([Polygon(tri[:, :2]) for tri in np.asarray(tris[cut], np.float64)])).length
+            self.assertGreater(np.linalg.norm((walls[:, 1] - walls[:, 0])[:len(walls) // 2, :2], axis=1).sum(), 0.95 * rim)       # a wall all along the cut
+        shown = np.concatenate(shown)
+        for _kind, wid, p, z, width, clip in (item for item in plan if item[0] == "flight" and item[1] not in skip):
+            for a0, b0, a1, b1, top, _below in blocks.flight_treads(p, z, width, lambda x, y: terrain.surface(t["Hc"], x, y), clip)[:-1]:
+                near = shown[(np.abs(shown[..., :2] - (a0 + b1) / 2).max(axis=2) < 3.0).any(axis=1)]
+                self.assertLess(highest(near, (b0, b1, a1, a0), inset=0.01), top - 0.02, (wid, round(top, 2)))
 
     def test_stall_stair_has_edges(self):
         """The edge of every tread of the stall stair stands out over its riser, level with the tread (land.STAIR nose, DESIGN 7.13): seen from the square the upper flight

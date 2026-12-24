@@ -3,14 +3,14 @@
 import math
 import numpy as np
 import shapely
-from shapely.geometry import LineString, Point, Polygon, box as sbox
+from shapely.geometry import LineString, MultiLineString, MultiPoint, Point, Polygon, box as sbox
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 from .. import land, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
-from .blocks import stair_dressing
+from .blocks import flight_treads, stair_dressing
 from .boulders import stone as broken_stone
 
 def grave_wall_plan():
@@ -313,6 +313,12 @@ def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
                     lay(q, r, math.inf, False)
         s += rng.uniform(*e['gap']) if kerb else e['step']
     return out
+
+
+def flight_covers(plan, H, skip=()):
+    """[(outline, its two sides, height)] of the treads of the flights, but the last of each, which lies in the ground of the way it reaches (`skip` as emit_stairs_walls)."""
+    return [(MultiPoint([a0, b0, a1, b1]).convex_hull, MultiLineString([(a0, a1), (b0, b1)]), float(top)) for item in plan if item[0] == 'flight' and item[1] not in skip
+            for a0, b0, a1, b1, top, _below in flight_treads(*item[2:5], lambda x, y: T.surface(H, x, y), item[5])[:-1]]
 
 
 def emit_stairs_walls(mesh, plan, H, skip=()):
