@@ -497,6 +497,35 @@ void TestLegs()
 
 } // namespace
 
+// A push-off: the heel rises over the ball of the foot while the body drifts from the clip at 0.18 m/s. The ball stays
+// where it was put down, though the ankle moves and is soon higher than a standing one.
+void TestBallHeld()
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    constexpr int kLeftToes = 4;
+    float ballAt = 0.0f;
+    float ankleUp = 0.0f;
+    for (int f = 0; f <= 20; ++f)
+    {
+        std::vector<Affine> turns(model.joints.size());
+        const float half = 0.5f * 0.03f * static_cast<float>(f); // to 34 degrees
+        turns[kLeftFoot] = dl::QuatToAffine(dl::Quat{std::sin(half), 0.0f, 0.0f, std::cos(half)});
+        const std::vector<Affine> clip = dl::PoseGlobals(model, turns);
+        const float rise = 0.05f - Place(clip, kLeftToes)[1]; // the ball at its height at rest
+        turns[kHips].m[3][1] = rise;
+        const float feet[3] = {0.0f, 0.0f, 0.12f + 0.003f * static_cast<float>(f) - Place(clip, kLeftToes)[2]};
+        ik.Apply(model, turns, rise, 0.0f, 1.0f, 1.0f, feet, 0.0f, ProbeOf(Floor{}), 1.0f / 60.0f);
+        const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+        ballAt = feet[2] + Place(g, kLeftToes)[2];
+        ankleUp = Place(g, kLeftFoot)[1] - 0.1f;
+        CHECK(ik.Locked(0));
+        CHECK(Near(ballAt, 0.12f, 2.0e-3f));
+    }
+    CHECK(ankleUp > 0.05f);
+}
+
 int main()
 {
     TestMatrices();
@@ -508,6 +537,7 @@ int main()
     TestLockStretch(1.0f);
     TestLockStretch(0.3f);
     TestTurnSteps();
+    TestBallHeld();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

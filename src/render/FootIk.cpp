@@ -331,23 +331,25 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
         const float over = clipAnkle[k][1] - leg.restAnkle;
         const float planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
         w[k] = weight * (1.0f - swing + swing * planted);
-        // the lock: the clip's ankle in the world (x, z), against the place the foot was put down
-        const float wx = feet[0] + c * clipAnkle[k][0] + s * clipAnkle[k][2];
-        const float wz = feet[2] - s * clipAnkle[k][0] + c * clipAnkle[k][2];
+        // the lock: the clip's ball of the foot in the world (x, z), against the place it was put down
+        const float* ball = g[static_cast<std::size_t>(leg.toes >= 0 ? leg.toes : leg.foot)].m[3];
+        const float wx = feet[0] + c * ball[0] + s * ball[2];
+        const float wz = feet[2] - s * ball[0] + c * ball[2];
         // its speed in the world: where it was a frame ago, put in the world at the present heading
         bool still = true;
         if (m_clipBefore && dt > 0.0f)
         {
-            const float* b = m_clipAnkleBefore[k];
+            const float* b = m_clipBallBefore[k];
             const float bx = m_feetBefore[0] + c * b[0] + s * b[2];
             const float bz = m_feetBefore[2] - s * b[0] + c * b[2];
             still = (wx - bx) * (wx - bx) + (wz - bz) * (wz - bz) < m_s.lockSpeed * m_s.lockSpeed * dt * dt;
         }
         for (int i = 0; i < 3; ++i)
         {
-            m_clipAnkleBefore[k][i] = clipAnkle[k][i];
+            m_clipBallBefore[k][i] = ball[i];
         }
-        const bool down = planted >= 1.0f && still && weight >= 0.5f;
+        const bool low = leg.toes >= 0 ? toes - leg.restToes < m_s.ballUnder : planted >= 1.0f;
+        const bool down = low && still && weight >= 0.5f;
         if (m_locked[k])
         {
             const float dx = m_lockAt[k][0] - wx;

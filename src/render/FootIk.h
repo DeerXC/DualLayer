@@ -22,9 +22,10 @@
 //          The weight (ClipStates::IkWeight) fades all of it out in the air. Over `swingSpeed`, only
 //          the planted foot is moved, the swinging one is the clip's (the author's choice, 2026-12-10): a fast stride's
 //          swing must not be pulled about by the steps it passes over.
-// Lock:    a foot that is fully planted in the clip is held where it was put down in the world, so it never slides
-//          when the clip's stride and the body's speed or turn differ. Planted is low (under plantedUnder over its
-//          height at rest) and still: the clip's ankle moves under `lockSpeed` in the world, its place a frame ago
+// Lock:    a foot that stands in the clip is held by its ball (the toe joint) where it was put down in the world, so it
+//          never slides when the clip's stride and the body's speed or turn differ. WHY the ball: a pushing foot
+//          stands on it while its heel rises, so its ankle must move; held by the ankle, the toe slid. It stands when it
+//          is low (under ballUnder over its height at rest) and still: it moves under `lockSpeed` in the world, its place a frame ago
 //          and now both put in the world at the present heading, so the figure's own turn is no motion of the foot.
 //          WHY the speed: the catwalk walk swings its foot under 5 cm high at 1.3 to 3.5 m/s, and a heel still runs
 //          forward as it strikes; held by height alone, such a foot was pinned while the clip carried it on, and the
@@ -84,6 +85,7 @@ struct FootIkSettings
     float hipsSeconds = 0.08f;  ///< UNITS: seconds: the same for the hips
     float swingSpeed = 3.0f;    ///< UNITS: m/s: over this only the planted foot is moved (over 0.5 m/s more, fully)
     float plantedUnder = 0.05f; ///< UNITS: metres: an ankle this little over its height at rest is planted
+    float ballUnder = 0.025f;   ///< UNITS: metres: a ball of the foot (toe joint) this little over its height at rest stands
     float swingOver = 0.15f;    ///< UNITS: metres: an ankle this much over it swings
     float lockRelease = 0.10f;  ///< UNITS: metres: a held foot lets go this far from the clip's ankle (across)
     float lockReturnSeconds = 0.10f; ///< UNITS: seconds a foot that let go takes back to the clip's ankle
@@ -153,7 +155,7 @@ private:
     float m_back[2][2] = {};      ///< UNITS: metres: across the model, the held place less the clip's ankle at the release
     float m_backSeconds[2] = {1.0e3f, 1.0e3f}; ///< since the release
     bool m_clipBefore = false;    ///< the clip's ankles of the frame before are known
-    float m_clipAnkleBefore[2][3] = {}; ///< UNITS: metres: the clip's ankles a frame ago (model)
+    float m_clipBallBefore[2][3] = {}; ///< UNITS: metres: the clip's balls of the feet a frame ago (model)
     float m_feetBefore[3] = {};   ///< UNITS: metres: the body's feet a frame ago (world)
 };
 
