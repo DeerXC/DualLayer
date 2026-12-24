@@ -1,6 +1,8 @@
-"""The bell tower (DESIGN 7.6, 7.8; island/solids/tower.py, island/parts/tower.py): a campanile of warm dressed stone beside the lime church,
-the stone being what sets it apart; quoins and string courses a step lighter, slit windows up its stair, a belfry with two round-headed openings
-on each face, a cornice and a pyramid of terracotta with an iron cross.
+"""The bell tower (DESIGN 7.6, 7.8; island/solids/tower.py, island/parts/tower.py): a campanile of warm dressed stone
+beside the lime church, the stone being what sets it apart; quoins and string courses a step lighter, a row of small
+arches under each course, slit windows up its stair, a few stones that stand out of the wall and patches where the face
+is off; a belfry with two round-headed openings on each face, a cornice on blocks with a pinnacle on each corner, and a
+pyramid of terracotta that flares at its foot, a dormer on each side, an iron cross on its tip.
 
 Inside, picture-book as the hut's: a floor of flags (the tally is a prop of the finds), oak landings in
 the corners and flights of steps along the walls round the open well, an iron rail on its open side, up to the belfry's floor and its bell, bronze
@@ -12,7 +14,7 @@ bell gone green; the door stands ajar.
 import math
 import random
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import kit
 from island import spec
@@ -27,6 +29,13 @@ EAVE = spec.CHURCH_FLOOR + T["top"]
 FLOOR = spec.CHURCH_Z
 B = dict(c=spec.BELL_TOWER, w=W)                                   # the plan's building, as parts/tower.py takes it
 SP = spec.SPIRE
+# the foot of the middle string course, between two slits of the stair
+MIDDLE = 32.0
+# the small arches under a course: from one to the next, the panel's height, how far out, a foot's width
+ARCHES = dict(wide=0.47, high=0.40, out=0.07, foot=0.10)
+CORNER = (0.62, 0.42)                                              # the quoins: a long side and a short one, in turn
+# where the flare of the roof ends: over its foot, and what is left there of its half width
+SPIRE_BREAK = (0.72, 0.80)
 
 STONE = {"A": (0.76, 0.64, 0.50), "B": (0.64, 0.58, 0.52)}        # warm dressed stone; B greyed
 DRESSED = {"A": (0.86, 0.78, 0.66), "B": (0.72, 0.68, 0.63)}
@@ -42,6 +51,11 @@ def materials(moment):
                 roof=kit.flat("tile_tower_" + s, ROOF[s]), oak=kit.flat("timber_tower_" + s, OAK[s]),
                 oak_top=kit.flat("boards_tower_" + s, kit.lighter(OAK[s], 0.12)), bell=kit.flat("iron_tower_bell_" + s, BELL[s]),
                 iron=kit.flat("iron", kit.IRON), glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_tower", kit.DOOR),
+                stones=[kit.flat("stone_tower_block%d_%s" % (k, s), c, both=True) for k,
+                        c in enumerate((tuple(0.92 * c for c in STONE[s]), kit.lighter(STONE[s], 0.12),
+                                        kit.lighter(STONE[s], 0.24)))],
+                shutter=kit.flat("timber_tower_dark_" + s, tuple(0.6 * c for c in OAK[s])),
+                joint=kit.flat("stone_tower_joint_" + s, tuple(0.92 * c for c in STONE[s]), both=True),
                 flag0=kit.flat("stone_tower_flag0", FLAGS[0]), flag1=kit.flat("stone_tower_flag1", FLAGS[1]))
 
 
@@ -68,17 +82,92 @@ def walls(b, Mm, moment):
             b.box(Mm["stone"], bl.x0, bl.x1, bl.y0, bl.y1, bl.z0, bl.z1)
     for x in (XA, XB):
         for y in (YA, YB):
-            for k in range(int((EAVE - FLOOR) / 0.7)):
-                z = FLOOR + 0.1 + k * 0.7
+            for k in range(int((EAVE - 0.1 - FLOOR - 0.3) / 0.44)):
+                z = FLOOR + 0.3 + k * 0.44
                 if x == XA and y == YA and z < zc + 2.0:                       # in the church's wall and under its roof
                     continue
-                lu, lv = (0.45, 0.25) if k % 2 == 0 else (0.25, 0.45)
+                lu, lv = CORNER if k % 2 == 0 else CORNER[::-1]
                 sx, sy = (1 if x == XA else -1), (1 if y == YA else -1)
-                b.box(Mm["dressed"], min(x, x + sx * lu) - 0.02, max(x, x + sx * lu) + 0.02, min(y, y + sy * lv) - 0.02, max(y, y + sy * lv) + 0.02, z, z + 0.34)
-    for z0, z1, out in ((TS.OPEN0 - 0.2, TS.OPEN0, 0.08), (TS.OPEN1 + 0.4, TS.OPEN1 + 0.55, 0.06), (EAVE - 0.1, EAVE + 0.3, 0.25), (FLOOR - 0.6, FLOOR + 0.3, 0.06)):
-        west, south = (CH.X1, yc) if z1 < zc else (XA - out, YA)               # the foot's course starts at the church's wall
+                b.box(Mm["dressed"], min(x, x + sx * lu) - 0.04 * (sx > 0), max(x, x + sx * lu) + 0.04 * (sx < 0),
+                      min(y, y + sy * lv) - 0.04 * (sy > 0), max(y, y + sy * lv) + 0.04 * (sy < 0), z, z + 0.42)
+    for z0, z1, out in ((TS.OPEN0 - 0.2, TS.OPEN0, 0.08), (TS.OPEN1 + 0.4, TS.OPEN1 + 0.55, 0.08),
+                        (EAVE - 0.1, EAVE + 0.08, 0.14), (EAVE + 0.08, EAVE + 0.3, 0.30),
+                        (FLOOR - 0.6, FLOOR + 0.16, 0.14), (FLOOR + 0.16, FLOOR + 0.3, 0.07), (MIDDLE, MIDDLE + 0.1,
+                                0.07), (MIDDLE + 0.1, MIDDLE + 0.22, 0.12)):
+        # a course under the church's eave starts at its wall
+        west, south = (CH.X1, yc) if z1 < zc else (XA - out, YA)
         for (x0, x1, y0, y1) in ((west, XB + out, YA - out, YA), (XA - out, XB + out, YB, YB + out), (XA - out, XA, south, YB), (XB, XB + out, YA, YB)):
             b.box(Mm["dressed"], x0, x1, y0, y1, z0, z1)
+
+
+def bar(b, mat, f, a0, a1, z0, z1, out, back=0.0):
+    """A stone on a face of the tower (its materials draw both sides: no winding to keep)."""
+    front = [(a0, z0), (a1, z0), (a1, z1), (a0, z1)]
+    b.quad(mat, [f(a, z, out) for a, z in front])
+    for (a, z), (c, y) in zip(front, front[1:] + front[:1]):
+        b.quad(mat, [f(a, z, back), f(c, y, back), f(c, y, out), f(a, z, out)])
+
+
+def free(k, z):
+    """From where to where along the outer face k (faces()) the tower stands free of the church at the height z:
+    between the quoins, and on the south and the west face clear of the nave's roof."""
+    lo, hi = -W / 2 + CORNER[0], W / 2 - CORNER[0]
+    if z < spec.CHURCH_FLOOR + spec.CHURCH_EAVE + 2.6:
+        lo = {0: CH.X1 + 0.55 - CX, 4: CH.Y1 + 0.75 - CY}.get(k, lo)
+    return lo, hi
+
+
+def arch_rows(b, Mm):
+    """A row of small arches under the middle course and under the belfry's sill: a thin wall on the tower's face with
+    round holes, so each course has a deep shadow."""
+    A, F = ARCHES, faces()
+    for top in (MIDDLE, TS.OPEN0 - 0.2):
+        for k in (0, 2, 4, 6):
+            lo, hi = free(k, top)
+            n = int(round((hi - lo) / A["wide"]))
+            step = (hi - lo) / n
+            for i in range(n):
+                c, r = lo + (i + 0.5) * step, 0.5 * step - 0.5 * A["foot"]
+                spring = top - 0.08 - r
+                for a in (c - r - 0.5 * A["foot"], c + r):
+                    bar(b, Mm["dressed"], F[k], a, a + 0.5 * A["foot"], top - A["high"], top, A["out"])
+                arc = [(c - r * math.cos(math.pi * j / 6), spring + r * math.sin(math.pi * j / 6)) for j in range(7)]
+                for p, q in zip(arc, arc[1:]):
+                    b.quad(Mm["dressed"], [F[k](*p, A["out"]), F[k](*q, A["out"]), F[k](q[0], top, A["out"]),
+                                           F[k](p[0], top, A["out"])])
+                    b.quad(Mm["dressed"], [F[k](*p, 0.0), F[k](*q, 0.0), F[k](*q, A["out"]), F[k](*p, A["out"])])
+
+
+# the patches of bare stone: (the face of faces(), the middle along it, the foot, how wide, the courses)
+PATCHES = ((6, -0.95, 29.2, 1.7, 5), (0, -0.6, 34.6, 1.8, 4), (4, 0.7, 34.8, 1.8, 4), (2, 0.6, 33.4, 1.9, 5))
+
+
+def weathered(b, Mm):
+    """A ragged patch of bare stones in the plain wall of each face, over the reach of a hand, where the child's chalk
+    mark is."""
+    F, rng, high = faces(), random.Random(23), 0.36
+    for k, middle, foot, wide, rows in PATCHES:
+        reach = [0.5 * wide * (0.55 + 0.45 * math.sin(math.pi * (row + 0.7) / (rows + 0.4)) * rng.uniform(0.8, 1.0))
+                 for row in range(rows)]
+        for row, half in enumerate(reach):
+            z, ends = foot + row * high, [-half]
+            while half - ends[-1] > 0.85:
+                ends.append(ends[-1] + rng.uniform(0.42, 0.78))
+            ends.append(half)
+            for a0, a1 in zip(ends, ends[1:]):
+                if a1 - a0 > 0.16:
+                    bar(b, rng.choice(Mm["stones"]), F[k], middle + a0 + 0.012, middle + a1 - 0.012,
+                        z + 0.012, z + high - 0.012, 0.035)
+        n, most = int(wide / 0.1), max(reach) + 0.07
+        along = [most * (2 * i / n - 1) for i in range(n + 1)]
+        low, top = [], []
+        for a in along:                                                        # the ragged edge of the face round them
+            on = [row for row, half in enumerate(reach) if half + 0.08 > abs(a)]
+            low.append(foot + min(on) * high - rng.uniform(0.02, 0.09))
+            top.append(foot + (max(on) + 1) * high + rng.uniform(0.02, 0.09))
+        for a, c, l0, l1, t0, t1 in zip(along, along[1:], low, low[1:], top, top[1:]):
+            q = ((middle + a, l0), (middle + c, l1), (middle + c, t1), (middle + a, t0))
+            b.quad(Mm["joint"], [F[k](u, z, 0.012) for u, z in q])
 
 
 def belfry_arches(b, Mm):
@@ -96,14 +185,28 @@ def belfry_arches(b, Mm):
                 for p, q in zip(part, part[1:]):
                     bm.faces.new([bm.verts.new(f(*corner, 0.005)), bm.verts.new(f(*p, 0.005)), bm.verts.new(f(*q, 0.005))])
             if outside:
-                for p, q in zip(arc, arc[1:]):
-                    b.tube(Mm["dressed"], f(p[0], p[1], 0.03), f(q[0], q[1], 0.03), 0.07, n=4)
+                wide = [(c + (r + 0.24) * math.cos(math.pi * i / 8),
+                         spring + (r + 0.24) * math.sin(math.pi * i / 8)) for i in range(9)]
+                # the ring, a hand proud, its inner and its outer edge
+                for p, q, y, x in zip(arc, arc[1:], wide[1:], wide):
+                    b.quad(Mm["dressed"], [f(*w, 0.07) for w in (p, x, y, q)])
+                    b.quad(Mm["dressed"], [f(*p, 0.0), f(*q, 0.0), f(*q, 0.07), f(*p, 0.07)])
+                    b.quad(Mm["dressed"], [f(*x, 0.0), f(*y, 0.0), f(*y, 0.07), f(*x, 0.07)])
+                bar(b, Mm["dressed"], f, c - 0.09, c + 0.09, TS.OPEN1 - 0.04, TS.OPEN1 + 0.3, 0.13)
+        if outside:
+            for a0, a1 in TS.PIERS:                                           # the course the arches stand on
+                bar(b, Mm["dressed"], f, a0 - (0.06 if a0 > -W / 2 else 0.0), a1 + (0.06 if a1 < W / 2 else 0.0),
+                    spring - 0.16, spring, 0.09)
+
+
+# the slit windows up the stair: the face (faces()), the height of their middle
+SLITS = ((6, 28.4), (2, 31.0), (4, 33.6), (0, 30.2), (6, 35.8))
 
 
 def slits(b, Mm):
     """Slit windows up the stair: dark glass in a dressed frame, outside and in."""
     F = faces()
-    for k, z in ((6, 28.4), (2, 31.0), (4, 33.6), (0, 30.2), (6, 35.8)):
+    for k, z in SLITS:
         for f in (F[k], F[k + 1]):
             bm = b.bm(Mm["dressed"])
             bm.faces.new([bm.verts.new(f(*p, 0.01)) for p in ((-0.22, z - 0.65), (0.22, z - 0.65), (0.22, z + 0.65), (-0.22, z + 0.65))])
@@ -129,15 +232,48 @@ def door(b, Mm, moment):
 
 
 def spire(b, Mm):
-    """The pyramid of tiles over the cornice, a ball and an iron cross on its tip."""
-    h = W / 2 + 0.3
-    z0, z1 = EAVE + SP["foot"], EAVE + SP["top"]
-    corners = [(CX - h, CY - h), (CX + h, CY - h), (CX + h, CY + h), (CX - h, CY + h)]
-    for (xa, ya), (xb, yb) in zip(corners, corners[1:] + corners[:1]):
-        bm = b.bm(Mm["roof"])                                                 # each side a triangle, wound outward (corners anticlockwise)
-        bm.faces.new([bm.verts.new(v) for v in ((xa, ya, z0), (xb, yb, z0), (CX, CY, z1))])
-        b.tube(Mm["roof"], (xa, ya, z0), (CX, CY, z1), 0.07, n=4)
+    """What stands on the cornice's blocks: a pinnacle on each corner, the pyramid of tiles with a flare at its foot and
+    a small dormer on each side, a ball and an iron cross on its tip."""
+    h, z0, z1 = W / 2 + 0.34, EAVE + SP["foot"], EAVE + SP["top"]
+    F = faces()
+    for k in (0, 2, 4, 6):                                                     # the blocks under the cornice
+        for i in range(9):
+            a = -W / 2 + 0.2 + (W - 0.4) * i / 8
+            bar(b, Mm["dressed"], F[k], a - 0.09, a + 0.09, EAVE - 0.14, EAVE + 0.08, 0.26)
+    up, left = SPIRE_BREAK
+    rows = [(h, z0), (h * left, z0 + up), (0.0, z1)]
+    ring = lambda r, z: [(CX - r, CY - r, z), (CX + r, CY - r, z), (CX + r, CY + r, z), (CX - r, CY + r, z)]
+    for (r0, y0), (r1, y1) in zip(rows, rows[1:]):
+        lo, hi = ring(r0, y0), ring(r1, y1)
+        # each side wound outward (corners anticlockwise)
+        for k in range(4):
+            n = (k + 1) % 4
+            b.quad(Mm["roof"], [lo[k], lo[n], hi[n], hi[k]] if r1 else [lo[k], lo[n], hi[k]])
+            b.tube(Mm["roof"], lo[k], hi[k], 0.08, n=4)
     b.box(Mm["roof"], CX - h, CX + h, CY - h, CY + h, z0 - 0.05, z0)
+    # the dormers: a dark opening in a stone front under a gable of its own
+    for k in range(4):
+        t = Matrix.Translation((CX, CY, z0)) @ Matrix.Rotation(0.5 * math.pi * k, 4, "Z")
+        at = lambda x, y, z: tuple(t @ Vector((x, y, z)))
+        out, half, foot, top = 2.30, 0.40, 1.0, 1.85
+        b.cube(Mm["stone"], t @ Matrix.Translation((out - 0.6, 0.0, 0.5 * (foot + top))), (1.2, 2 * half, top - foot))
+        b.quad(Mm["stone"], [at(out, -half, top), at(out, half, top), at(out, 0.0, top + 0.42)])
+        b.cube(Mm["shutter"], t @ Matrix.Translation((out + 0.005, 0.0, foot + 0.48)), (0.03, 0.42, 0.62))
+        b.cube(Mm["dressed"], t @ Matrix.Translation((out + 0.04, 0.0, foot + 0.12)), (0.16, 0.66, 0.1))
+        for s in (-1, 1):
+            q = [at(out + 0.14, s * (half + 0.14), top - 0.12), at(out + 0.14, 0.0, top + 0.5),
+                 at(0.6, 0.0, top + 0.5), at(0.6, s * (half + 0.14), top - 0.12)]
+            b.quad(Mm["roof"], q if s < 0 else q[::-1])
+            b.tube(Mm["roof"], q[0], q[1], 0.05, n=4)
+    for sx in (-1, 1):                                                         # the pinnacles
+        for sy in (-1, 1):
+            x, y = CX + sx * (W / 2 + 0.02), CY + sy * (W / 2 + 0.02)
+            b.box(Mm["dressed"], x - 0.27, x + 0.27, y - 0.27, y + 0.27, z0 - 0.02, z0 + 0.75)
+            b.box(Mm["dressed"], x - 0.34, x + 0.34, y - 0.34, y + 0.34, z0 + 0.75, z0 + 0.88)
+            foot = [(x + u * 0.27, y + v * 0.27, z0 + 0.88) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            for k in range(4):
+                b.quad(Mm["dressed"], [foot[k], foot[(k + 1) % 4], (x, y, z0 + 1.85)])
+            b.sphere(Mm["dressed"], (x, y, z0 + 1.88), 0.1)
     b.sphere(Mm["bell"], (CX, CY, z1 + 0.15), 0.18, subdiv=2)
     b.tube(Mm["iron"], (CX, CY, z1 + 0.3), (CX, CY, z1 + 1.9), 0.05, n=6)
     b.tube(Mm["iron"], (CX - 0.45, CY, z1 + 1.45), (CX + 0.45, CY, z1 + 1.45), 0.05, n=6)
@@ -215,6 +351,8 @@ def build_tower():
         Mm = materials(moment)
         b = kit.Builder(Matrix.Identity(4))
         walls(b, Mm, moment)
+        arch_rows(b, Mm)
+        weathered(b, Mm)
         belfry_arches(b, Mm)
         slits(b, Mm)
         door(b, Mm, moment)

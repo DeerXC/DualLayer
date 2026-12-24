@@ -506,6 +506,20 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(self.inside(tris, np.array([cx + 3.6, cy - half, L["floor"] + 0.1]),
                                      np.array([cx + 5.0, cy + half, L["floor"] + 2.3])), 0)
 
+    def test_porch_arches_leave_the_ways(self):
+        """DESIGN 6.12: the arches between the porch's piers are drawn only, so they keep over a head: no art in the
+        front and the side openings up to 2.2 m, nor in the door."""
+        P, foot = spec.PORCH, spec.CHURCH_Z + 0.4
+        tris = np.concatenate([self.corners("church", piece)[0] for piece in ("porch", "church")])
+        y0, y1, x0, x1 = P["y0"] + 0.9, P["y1"] - 0.9, P["x0"] + 0.9, P["x1"] - 0.9
+        for lo, hi in (((x1, y0, foot), (P["x1"] + 0.3, y1, foot + 1.8)),
+                       ((x0, P["y0"] - 0.3, foot), (x1, y0, foot + 1.8)),
+                       ((x0, y1, foot), (x1, P["y1"] + 0.3, foot + 1.8))):
+            self.assertEqual(self.inside(tris, np.array(lo), np.array(hi)), 0, (lo, hi))
+        x = spec.CHURCH["c"][0] + 0.5 * spec.CHURCH["w"]
+        self.assertEqual(self.inside(tris, np.array([x, spec.CHURCH_DOOR[0] + 0.02, foot]),
+                                     np.array([x + 0.4, y1, foot + 2.2])), 0)
+
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney
         the generator draws for them (their collider): a ridge or a chimney of the art off the collider's would show the body standing in the air. The

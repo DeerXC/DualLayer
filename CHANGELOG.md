@@ -573,6 +573,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The church square is paved: rings of slabs round a wind rose, a dark band of small stones, a path worn lighter to the door, tufts along the rim (2026-12-25, DESIGN 7.13, `shaders/squarepaving.hlsli`, `land.py` GRASS rim_of)
 - Plants that join the houses and the rocks to the ground: a creeper on blank walls, curtains over the terrace walls, borders of spires and carpets, geraniums in the stage's pots; the lower mass of a crown is darker and warmer (2026-12-25, DESIGN 6.13, `land.py` FLOWERS, `parts/planting.py`, `art/plants/look.py`)
 - The lighthouse drawn round, with a moulded base, coursed stone, a portal, brackets under the gallery and a copper dome (2026-12-25, DESIGN 6.12, `art/summit/lighthouse.py`)
+- The church's front: a porch with arches and a gable of stars, buttresses, a raking cornice; the bell tower's arched courses, pinnacles and flared roof (2026-12-25, DESIGN 6.12, `art/church/nave.py`, `art/church/tower.py`)
 
 ## m1-models (done, 2026-11-17)
 

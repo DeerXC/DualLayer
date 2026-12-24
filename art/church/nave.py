@@ -1,6 +1,9 @@
-"""The church and its porch (DESIGN 7.2; island/solids/church.py): a plain nave of warm lime on the church square, a terracotta gable along
-it, a rose window and two lancets over the porch on its east front, five round-headed lancets down each side; the porch before the door, four
-piers of dressed stone under a flat roof.
+"""The church and its porch (DESIGN 6.12, 7.2; island/solids/church.py): a nave of warm lime on the church square, a
+terracotta gable along it, five round-headed lancets down each side with buttresses between them. Its east front has a
+rose window, a string course at the eave, three blind arches in the gable under a raking cornice with blocks, and a
+stone cross. The porch before the door: four piers with an arch from one to the next, and on their flat roof (the
+collider's) a gable of tiles over a field painted the blue of the niche inside, with gold stars: the mark of the door
+from far.
 
 Inside, the nave is one room, picture-book as the hut's: lime walls over an ochre dado, a floor of flags in two greys, oak trusses under the
 roof, and behind the altar (a prop of the finds, as the pews are) a niche in the wall, painted blue with gold stars. The windows stand in the depth of
@@ -31,6 +34,17 @@ DEEP, HALF = WIN["deep"], 0.5 * TH                                 # from the ou
 STEP = 0.12                                                        # how much wider the opening is on the room's side of the glass
 APSE = dict(half=1.6, foot=1.2, spring=4.0, deep=0.3)              # the niche behind the altar: half its width, its sill and the spring of its arch over the floor
 JAMB = 0.2                                                         # the width of the door's jambs
+# the sill of the front's south light outside, over the floor: over the porch's roof, which cut the light in two (inside
+# it is whole)
+SOUTH_LIGHT = 4.72
+# UNITS: metres: half its width, how far out, the height of its front and of the slope over it
+BUTTRESS = dict(half=0.26, out=0.26, top=5.3, cap=0.6)
+# the cornice up the gable: its depth, how far out, from one block under it to the next
+RAKE = dict(deep=0.34, out=0.13, step=0.46)
+# the arches between the piers: over the paving, their rise; the wall over them, the width of their ring
+PORCH_ARCH = dict(spring=2.25, rise=0.6, thick=0.4, ring=0.2)
+# the gable on the porch: how far it reaches past the roof, its rise, the tiles, the cornice under them
+PORCH_GABLE = dict(side=0.22, front=0.18, rise=0.98, tiles=0.12, band=0.18)
 
 LIME = {"A": (0.88, 0.80, 0.66), "B": (0.72, 0.70, 0.65)}
 INNER = {"A": (0.92, 0.88, 0.80), "B": (0.74, 0.73, 0.70)}
@@ -52,7 +66,9 @@ def materials(moment):
                 roof_under=kit.flat("roof_church_under", (0.50, 0.38, 0.30), both=True), oak=kit.flat("timber_church_" + s, OAK[s]),
                 flag0=kit.flat("stone_church_flag0", FLAGS[0]), flag1=kit.flat("stone_church_flag1", FLAGS[1]),
                 glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_church", LEAF),
-                lead=kit.flat("iron_church_lead", LEAD), niche=kit.flat("paint_church_niche", NICHE), star=kit.flat("paint_church_star", STAR),
+                lead=kit.flat("iron_church_lead", LEAD), blind=kit.flat("stone_church_blind_" + s,
+                        tuple(0.74 * c for c in LIME[s])), niche=kit.flat("paint_church_niche", NICHE),
+                star=kit.flat("paint_church_star", STAR),
                 garland=kit.flat("leaf_church_garland", GARLAND), bloom=[kit.flat("geranium_church_%d" % k, c) for k, c in enumerate(BLOOM)])
 
 
@@ -134,7 +150,8 @@ def walls(b, Mm, moment):
     east = Matrix(((0, -1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))    # along y, out of the wall -x: a wall that runs north
     v0, vm, v1 = -X1, -X1 + HALF, -X1 + TH
     south_light, north_niche = CY - front["off"], CY + front["off"]            # the light north of the door would look into the tower: a niche for candles in its place
-    leaf("east", "lime", east, Y0 + HALF, Y1 - HALF, v0, vm, foot, door_cut(v0, vm) + light(south_light, front["half"], *front["z"], v0, vm) + rose(rr, v0, vm))
+    leaf("east", "lime", east, Y0 + HALF, Y1 - HALF, v0, vm, foot, door_cut(v0, vm) + light(south_light, front["half"],
+            SOUTH_LIGHT, front["z"][1], v0, vm) + rose(rr, v0, vm))
     leaf("east_in", "inner", east, Y0 + TH, Y1 - TH, vm, v1, PAD - 0.1,
          door_cut(vm, v1) + rose(rr + STEP, vm, v1) + [c for y in (south_light, north_niche) for c in light(y, front["half"], *front["z"], vm, v1, STEP)])
     a = APSE
@@ -149,11 +166,12 @@ def walls(b, Mm, moment):
               y0 - bar * (y1 == Y1 - TH and y0 > Y0 + TH + 1), y1 + bar * (y0 == Y0 + TH and y1 < Y0 + TH + 1), top - 0.05, top + 0.03)
     for x in (X0, X1):                                                         # the quoins, long and short in turn
         for y in (Y0, Y1):
-            for k in range(11):
-                z = PAD + 0.2 + k * 0.72
-                lu, lv = (0.5, 0.28) if k % 2 == 0 else (0.28, 0.5)
+            for k in range(21):
+                z = PAD + 0.31 + k * 0.36
+                lu, lv = (0.5, 0.32) if k % 2 == 0 else (0.32, 0.5)
                 sx, sy = (1 if x == X0 else -1), (1 if y == Y0 else -1)
-                b.box(Mm["dressed"], min(x, x + sx * lu) - 0.02, max(x, x + sx * lu) + 0.02, min(y, y + sy * lv) - 0.02, max(y, y + sy * lv) + 0.02, z, z + 0.36)
+                b.box(Mm["dressed"], min(x, x + sx * lu) - 0.02, max(x, x + sx * lu) + 0.02,
+                      min(y, y + sy * lv) - 0.02, max(y, y + sy * lv) + 0.02, z, z + 0.345)
     course(b, Mm["dressed"])
     for x, s in ((X0, 1), (X1, -1)):                                           # the gables: outside and in
         for xx, wind in ((x, s < 0), (x + s * TH, s > 0)):
@@ -161,6 +179,70 @@ def walls(b, Mm, moment):
             bm = b.bm(m)
             pts = [(xx, Y0, EAVE), (xx, Y1, EAVE), (xx, CY, EAVE + RISE - OVER * math.tan(PITCH))]
             bm.faces.new([bm.verts.new(p) for p in (pts if wind else pts[::-1])])
+
+
+def plate(b, mat, face, pts, out, back=0.0):
+    """A flat stone on a face: its outline [(along, up)], anticlockwise as seen, its front `out` proud, its edges back
+    to `back`."""
+    b.quad(mat, [face(u, z, out) for u, z in pts])
+    for (ua, za), (ub, zb) in zip(pts, pts[1:] + pts[:1]):
+        b.quad(mat, [face(ua, za, back), face(ub, zb, back), face(ub, zb, out), face(ua, za, out)])
+
+
+def bar(b, mat, face, u0, u1, z0, z1, out, back=0.0):
+    plate(b, mat, face, [(u0, z0), (u1, z0), (u1, z1), (u0, z1)], out, back)
+
+
+def buttresses(b, Mm):
+    """A buttress at every second gap between the lancets and at the front's free corner: a stepped foot, a plain front
+    and a slope of stone on it."""
+    B, F, xs = BUTTRESS, faces(), side_windows()
+    mids = [0.5 * (p + q) for p, q in zip(xs, xs[1:])][::2]
+    wide = 2 * B["half"]
+    at = [(F["s_out"], x - B["half"], x + B["half"]) for x in mids]
+    at += [(F["n_out"], 2 * CX - x - B["half"], 2 * CX - x + B["half"]) for x in mids]
+    # the two at the corner meet round it
+    at += [(F["s_out"], X1 - wide, X1), (F["e_out"], Y0 - B["out"], Y0 + wide)]
+    for f, u0, u1 in at:
+        z1, z2, d = PAD + B["top"], PAD + B["top"] + B["cap"], B["out"]
+        bar(b, Mm["lime"], f, u0, u1, PAD - 0.6, z1, d)
+        bar(b, Mm["dressed"], f, u0 - 0.06, u1 + 0.06, PAD - 0.6, PAD + 0.55, d + 0.07)
+        bar(b, Mm["dressed"], f, u0 - 0.05, u1 + 0.05, z1 - 0.14, z1, d + 0.06)
+        b.quad(Mm["dressed"], [f(u0 - 0.05, z1, d + 0.06), f(u1 + 0.05, z1, d + 0.06), f(u1 + 0.05, z2, 0.0),
+                               f(u0 - 0.05, z2, 0.0)])
+        b.quad(Mm["dressed"], [f(u0 - 0.05, z1, 0.0), f(u0 - 0.05, z1, d + 0.06), f(u0 - 0.05, z2, 0.0)])
+        b.quad(Mm["dressed"], [f(u1 + 0.05, z1, d + 0.06), f(u1 + 0.05, z1, 0.0), f(u1 + 0.05, z2, 0.0)])
+
+
+def gable(b, Mm):
+    """The gable of the front: a string course at the eave, the cornice up both slopes under the tiles with a block at
+    each step, three blind arches between, and a cross on the ridge. It ends at the tower's south face."""
+    f, t, R = faces()["e_out"], math.tan(PITCH), RAKE
+    end = spec.BELL_TOWER[1] - 0.5 * spec.TOWER["w"]
+    bar(b, Mm["dressed"], f, Y0 - 0.02, end, EAVE - 0.30, EAVE - 0.16, 0.07)
+    bar(b, Mm["dressed"], f, Y0 - 0.02, end, EAVE - 0.16, EAVE + 0.02, 0.15)
+    # the underside of the tiles over the wall
+    line = lambda y: EAVE + (min(y, 2 * CY - y) - Y0) * t
+    for deep, out in ((R["deep"], R["out"]), (0.14, R["out"] + 0.09)):
+        plate(b, Mm["dressed"], f, [(Y0, EAVE), (Y0 + deep / t, EAVE), (CY, line(CY) - deep), (CY, line(CY))], out)
+        plate(b, Mm["dressed"], f, [(CY, line(CY) - deep), (end, line(end) - deep), (end, line(end)), (CY, line(CY))],
+              out)
+    n = int((CY - Y0 - 1.0) / R["step"])
+    for k in range(n + 1):
+        for y in (CY - 0.3 - k * R["step"], CY + 0.3 + k * R["step"]):
+            if y + 0.1 < end:
+                low = min(line(y - 0.09), line(y + 0.09)) - R["deep"]
+                bar(b, Mm["dressed"], f, y - 0.09, y + 0.09, low - 0.17, low + 0.1, R["out"] - 0.03)
+    for c, high in ((CY - 0.62, 1.25), (CY, 1.55), (CY + 0.62, 1.25)):
+        half, foot = 0.2, EAVE + 0.42
+        spring = EAVE + high - half
+        arch = [(c + half * math.cos(math.pi * k / 8), spring + half * math.sin(math.pi * k / 8)) for k in range(9)]
+        b.quad(Mm["blind"], [f(u, z, 0.008) for u, z in [(c - half, foot), (c + half, foot)] + arch])
+        ring(b, Mm["dressed"], f, c, foot, spring, half, half + 0.1, 0.06)
+    top, x = line(CY) + 0.26, X1 + 0.2                                         # the cross on the ridge's end
+    b.box(Mm["dressed"], x - 0.16, x + 0.16, CY - 0.2, CY + 0.2, top - 0.12, top + 0.16)
+    b.box(Mm["dressed"], x - 0.06, x + 0.06, CY - 0.075, CY + 0.075, top + 0.16, top + 1.2)
+    b.box(Mm["dressed"], x - 0.06, x + 0.06, CY - 0.34, CY + 0.34, top + 0.72, top + 0.87)
 
 
 def course(b, mat):
@@ -178,7 +260,8 @@ def windows(b, Mm):
     for x in side_windows():
         for out, inside, at, back in (("s_out", "s_in", x, 2 * CX - x), ("n_out", "n_in", 2 * CX - x, x)):
             one_light(b, Mm, F[out], F[inside], at, back, s)
-    one_light(b, Mm, F["e_out"], F["e_in"], CY - fr["off"], CY + fr["off"], fr)
+    south = dict(fr, z=(SOUTH_LIGHT, fr["z"][1]))
+    one_light(b, Mm, F["e_out"], F["e_in"], CY - fr["off"], CY + fr["off"], south, inner=fr["z"][0])
     ring(b, Mm["dressed"], lambda a, z, o: (X1 - TH - o, 2 * CY - a, z), CY - fr["off"], PAD + fr["z"][0] - STEP, PAD + fr["z"][1] - fr["half"],
          fr["half"] + STEP, fr["half"] + STEP + 0.08, 0.02)                    # the niche north of the door, framed on the wall
     zr, rr, nr = WIN["rose"]                                                   # the rose: a wheel of glass in a dressed ring, with spokes
@@ -200,32 +283,32 @@ def windows(b, Mm):
     ring(b, Mm["dressed"], F["e_in"], CY, None, PAD + zr, rr - 0.02, rr + STEP, 0.02)
 
 
-def one_light(b, Mm, out, inside, at, back, size):
-    """One arched light: its glass and leads, the frame on the outside of the wall and the one on the step inside. `at`, `back`: its middle along the face as each side counts it."""
+def one_light(b, Mm, out, inside, at, back, size, inner=None):
+    """One arched light: its glass and leads, the frame on the outside of the wall and the one on the step inside.
+    `at`, `back`: its middle along the face as each side counts it; `inner`: its sill in the room where that is lower
+    than outside."""
     half, (z0, z1) = size["half"], size["z"]
     glazing(b, Mm, lambda a, z, o: out(a, z, o - DEEP), at, half, PAD + z0, PAD + z1)
     ring(b, Mm["dressed"], out, at, PAD + z0, PAD + z1 - half, half, half + 0.12, 0.03)
-    ring(b, Mm["dressed"], inside, back, PAD + z0, PAD + z1 - half, half - 0.01, half + 0.07, 0.03)
+    ring(b, Mm["dressed"], inside, back, PAD + (z0 if inner is None else inner), PAD + z1 - half, half - 0.01,
+         half + 0.07, 0.03)
 
 
 def door(b, Mm, moment):
-    """The door: jambs and a lintel of dressed stone, a half-round tympanum over the lintel in a ring of voussoirs; two leaves open inward."""
+    """The door: jambs and a lintel of dressed stone between two shafts; two leaves open inward."""
     da, db, dh = CH.DA, CH.DB, CH.DH
-    cy, r = 0.5 * (da + db), 0.5 * (db - da)
     for y0, y1 in ((da - JAMB, da), (db, db + JAMB)):
         b.box(Mm["dressed"], X1 - 0.02, X1 + 0.06, y0, y1, PAD, PAD + dh)
     b.box(Mm["dressed"], X1 - 0.02, X1 + 0.08, da - 0.25, db + 0.25, PAD + dh, PAD + dh + 0.22)
-    z = PAD + dh + 0.22
-    bm = b.bm(Mm["niche"])                                                     # the tympanum, painted the niche's blue
-    pts = [(X1 + 0.03, cy + r * math.cos(math.pi * k / 10), z + r * math.sin(math.pi * k / 10)) for k in range(11)]
-    cv = bm.verts.new((X1 + 0.03, cy, z))
-    for p, q in zip(pts, pts[1:]):
-        bm.faces.new([cv, bm.verts.new(p), bm.verts.new(q)])
-    for k in range(9):                                                         # its ring of voussoirs
-        a0, a1 = math.pi * k / 9, math.pi * (k + 1) / 9
-        p = [(cy + rr * math.cos(a), z + rr * math.sin(a)) for rr, a in ((r, a0), (r + 0.25, a0), (r + 0.25, a1), (r, a1))]
-        bm = b.bm(Mm["dressed"])
-        bm.faces.new([bm.verts.new((X1 + 0.06, y, zz)) for y, zz in p])
+    # a shaft before each jamb, on a base and under a capital, up to the porch's ceiling
+    foot = CH.PORCH_FOOT
+    top = CH.porch_roof().z0
+    for y in (da - JAMB - 0.13, db + JAMB + 0.13):
+        b.box(Mm["dressed"], X1 - 0.02, X1 + 0.28, y - 0.14, y + 0.14, foot - 0.2, foot + 0.24)
+        b.tube(Mm["dressed"], (X1 + 0.13, y, foot + 0.24), (X1 + 0.13, y, foot + 0.32), 0.13, n=12)
+        b.tube(Mm["dressed"], (X1 + 0.13, y, foot + 0.32), (X1 + 0.13, y, top - 0.34), 0.085, n=12)
+        b.tube(Mm["dressed"], (X1 + 0.13, y, top - 0.34), (X1 + 0.13, y, top - 0.14), 0.09, n=12, r2=0.15)
+        b.box(Mm["dressed"], X1 - 0.02, X1 + 0.29, y - 0.16, y + 0.16, top - 0.14, top)
     for leaf in CH.door_leaves(PAD):                                           # the leaves, open into the nave against the reveal
         b.box(Mm["door"], *leaf[2:])
 
@@ -244,8 +327,10 @@ def roof(b, Mm, moment):
         b.quad(Mm["roof_under"], [(p[0], p[1], p[2] - 0.12) for p in q[::-1]])
         b.quad(Mm["roof"], [(x0, y, ze - 0.12), (x1, y, ze - 0.12), (x1, y, ze), (x0, y, ze)] if y == yl else [(x1, y, ze - 0.12), (x0, y, ze - 0.12), (x0, y, ze), (x1, y, ze)])
     b.box(Mm["roof"], x0 - 0.05, x1 + 0.05, CY - 0.16, CY + 0.16, zr - 0.05, zr + 0.14)
-    for x in (x0, x1):                                                         # the verges: the slopes' ends
+    for x in (x0, x1):                                                         # the verges: the slopes' ends, closed
         for y in (yl, yr):
+            end = [(x, y, ze - 0.12), (x, CY, zr - 0.12), (x, CY, zr), (x, y, ze)]
+            b.quad(Mm["roof"], end if (x == x1) == (y == yl) else end[::-1])
             b.tube(Mm["roof"], (x, y, ze), (x, CY, zr), 0.08, n=4)
     for k in range(6):                                                         # the trusses: a tie beam, a king post and two rafters
         x = X0 + TH + 1.2 + k * (C["w"] - 2 * TH - 2.4) / 5
@@ -318,15 +403,85 @@ def swag(b, Mm, a, c, sag, rng, n=8):
         b.sphere(Mm["bloom"][rng.randrange(3)], (p[0], p[1], p[2] - 0.04), 0.06)
 
 
+def porch_arch(b, Mm, f, u0, u1, thick):
+    """An arch between two piers, from u0 to u1 along the face `f`: the wall over it, both its sides and the underside,
+    and a ring of stones on the outside."""
+    A = PORCH_ARCH
+    spring, top = CH.PORCH_FOOT + A["spring"], CH.porch_roof().z0
+    c, half, n = 0.5 * (u0 + u1), 0.5 * (u1 - u0), 12
+    on = lambda more, k, m=n: (c - (half + more) * math.cos(math.pi * k / m),
+                               spring + (A["rise"] + more) * math.sin(math.pi * k / m))
+    for k in range(n):
+        p, q = on(0.0, k), on(0.0, k + 1)
+        wall = [p, q, (q[0], top), (p[0], top)]
+        b.quad(Mm["dressed"], [f(u, z, 0.0) for u, z in wall])
+        b.quad(Mm["dressed"], [f(u, z, -thick) for u, z in wall[::-1]])
+        b.quad(Mm["dressed"], [f(*p, -thick), f(*q, -thick), f(*q, 0.0), f(*p, 0.0)])
+    stones = 11
+    for k in range(stones):
+        key = k == stones // 2
+        a0, a1 = k + (0.03 if not key else -0.05), k + 1 - (0.03 if not key else -0.05)
+        w = A["ring"]
+        plate(b, Mm["dressed"], f, [on(w, a0, stones), on(0.0, a0, stones), on(0.0, 0.5 * (a0 + a1), stones),
+                                    on(0.0, a1, stones), on(w, a1, stones), on(w, 0.5 * (a0 + a1), stones)],
+              0.14 if key else 0.08)
+
+
 def porch(b, Mm):
-    """The porch on its solids: piers with a base and a capital, the flat roof with a cornice."""
-    for bl in CH.porch_piers():
+    """The porch on its solids: piers with a base and a capital, an arch over each open side, the flat roof with a
+    cornice on blocks, and on it the gable."""
+    piers = CH.porch_piers()
+    for bl in piers:
         b.box(Mm["dressed"], bl.x0, bl.x1, bl.y0, bl.y1, bl.z0, bl.z1)
-        b.box(Mm["dressed"], bl.x0 - 0.08, bl.x1 + 0.08, bl.y0 - 0.08, bl.y1 + 0.08, CH.PORCH_FOOT, CH.PORCH_FOOT + 0.3)
-        b.box(Mm["dressed"], bl.x0 - 0.1, bl.x1 + 0.1, bl.y0 - 0.1, bl.y1 + 0.1, bl.z1 - 0.25, bl.z1)
+        for out, z0, z1 in ((0.10, 0.0, 0.22), (0.05, 0.22, 0.36),
+                            (0.05, PORCH_ARCH["spring"] - 0.24, PORCH_ARCH["spring"] - 0.12),
+        (0.10, PORCH_ARCH["spring"] - 0.12, PORCH_ARCH["spring"])):
+            b.box(Mm["dressed"], bl.x0 - out, bl.x1 + out, bl.y0 - out, bl.y1 + out, CH.PORCH_FOOT + z0,
+                  CH.PORCH_FOOT + z1)
+    west, east = piers[0], piers[1]
+    south, north = piers[0], piers[2]
+    front, thick = 0.5 * (east.x0 + east.x1) + 0.5 * PORCH_ARCH["thick"], PORCH_ARCH["thick"]
+    porch_arch(b, Mm, lambda a, z, o: (front + o, a, z), south.y1, north.y0, thick)
+    side = 0.5 * (south.y0 + south.y1) - 0.5 * thick
+    porch_arch(b, Mm, lambda a, z, o: (a, side - o, z), west.x1, east.x0, thick)
+    side_n = 0.5 * (north.y0 + north.y1) + 0.5 * thick
+    porch_arch(b, Mm, lambda a, z, o: (-a, side_n + o, z), -east.x0, -west.x1, thick)
     r = CH.porch_roof()
     b.box(Mm["dressed"], r.x0, r.x1, r.y0, r.y1, r.z0, r.z1)
-    b.box(Mm["dressed"], r.x0, r.x1 + 0.12, r.y0 - 0.12, r.y1 + 0.12, r.z1 - 0.12, r.z1)       # the cornice's lip
+    b.box(Mm["dressed"], r.x0, r.x1 + 0.05, r.y0 - 0.05, r.y1 + 0.05, r.z0 + 0.12, r.z1 - 0.12)
+    # the cornice's lip, and the blocks that carry it
+    b.box(Mm["dressed"], r.x0, r.x1 + 0.14, r.y0 - 0.14, r.y1 + 0.14, r.z1 - 0.12, r.z1)
+    n = 13
+    for k in range(n):
+        y = r.y0 + 0.08 + (r.y1 - r.y0 - 0.16) * k / (n - 1)
+        b.box(Mm["dressed"], r.x1, r.x1 + 0.11, y - 0.07, y + 0.07, r.z1 - 0.25, r.z1 - 0.12)
+    n = 9
+    for k in range(n):
+        x = X1 + 0.2 + (r.x1 - X1 - 0.28) * k / (n - 1)
+        for y0, y1 in ((r.y0 - 0.11, r.y0), (r.y1, r.y1 + 0.11)):
+            b.box(Mm["dressed"], x - 0.07, x + 0.07, y0, y1, r.z1 - 0.25, r.z1 - 0.12)
+    # the gable, its ridge out from the church's wall
+    G = PORCH_GABLE
+    y0, y1, ym, foot = r.y0 - G["side"], r.y1 + G["side"], 0.5 * (r.y0 + r.y1), r.z1 - 0.03
+    t = G["rise"] / (ym - y0)
+    face = lambda a, z, o: (X1 + o, a, z)
+    reach = r.x1 + G["front"] - X1
+    tiles = lambda y: foot + (min(y, 2 * ym - y) - y0) * t
+    for a, c in ((y0, ym), (ym, y1)):
+        plate(b, Mm["roof"], face, [(a, tiles(a)), (c, tiles(c)), (c, tiles(c) + G["tiles"]),
+                                    (a, tiles(a) + G["tiles"])], reach)
+    b.box(Mm["roof"], X1, X1 + reach + 0.03, ym - 0.09, ym + 0.09, tiles(ym) + 0.06, tiles(ym) + G["tiles"] + 0.05)
+    flat = r.z1
+    # where the line `deep` under the tiles meets the flat roof
+    cut = lambda deep: y0 + (flat - foot + deep) / t
+    left = [(cut(0.0), flat), (cut(G["band"]), flat), (ym, tiles(ym) - G["band"]), (ym, tiles(ym))]
+    for band in (left, [(2 * ym - y, z) for y, z in left][::-1]):
+        plate(b, Mm["dressed"], face, band, r.x1 + 0.08 - X1, back=r.x1 - 0.3 - X1)
+    x = r.x1 - 0.05
+    b.quad(Mm["niche"], [(x, cut(0.05), flat), (x, 2 * ym - cut(0.05), flat), (x, ym, tiles(ym) - 0.05)])
+    for y, up, size in ((ym, 0.33, 0.23), (ym - 0.62, 0.2, 0.11), (ym + 0.62, 0.2, 0.11), (ym - 1.05, 0.12, 0.07),
+                        (ym + 1.05, 0.12, 0.07)):
+        star(b, Mm["star"], x + 0.012, y, flat + up, size, 0.0)
 
 
 def build_church():
@@ -336,6 +491,8 @@ def build_church():
         Mm = materials(moment)
         b = kit.Builder(Matrix.Identity(4))
         walls(b, Mm, moment)
+        buttresses(b, Mm)
+        gable(b, Mm)
         windows(b, Mm)
         door(b, Mm, moment)
         roof(b, Mm, moment)
