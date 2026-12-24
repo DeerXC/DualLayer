@@ -457,7 +457,7 @@ void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
         return; // (no copy: CopyForReflection has said why)
     }
     context->PSSetShaderResources(4, 1, &depthRead); // t4: where the water read it too
-    context->OMSetBlendState(m_additiveBlend.Get(), nullptr, 0xffffffff);
+    context->OMSetBlendState(m_haloBlend.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
     context->RSSetState(m_backFaceState.Get());
     const float strength = LightingOf(picture.scenery).halo;

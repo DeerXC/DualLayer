@@ -190,7 +190,8 @@ float3 FogColour(float3 worldPos)
 // outside or inside it), with the depth of the picture bound at t4 instead of as the depth buffer (render/ModelsScene.cpp DrawHalos).
 // HaloScatter sums the light the air scatters along the ray up to the first surface, so a post, a wall or the traveller in front of
 // the lamp is never covered; `core` (knobs.y) metres more let the lamp's own glass and frame not hide its heart. It fades to 0 at the
-// sphere's rim, is added to the picture (the blend state adds) and lost in the fog like everything far away. knobs.w is its strength.
+// sphere's rim, is added to the picture (that of the lighthouse also covers it, by its alpha), and lost in the fog like everything far away. knobs.w is its strength.
+#define HALO_COVER 3.0 // how fast a covering glow hides what is behind it: at a third of full strength it is all hidden. TUNE: at 6 a brown ring stands on the clear sky
 float4 HaloPS(VSOut input)
 {
     const float3 centre = world[3].xyz;                // row vectors: the last row of the world matrix is the place
@@ -206,7 +207,11 @@ float4 HaloPS(VSOut input)
     const float fog = SceneFog(centre);
     // wet air holds light: the glow is stronger in the rain (styleMore.z is the wet look of B, 0 in A and in the plain view)
     const float strength = input.knobs.w * RainHaloBoost(styleMore.z) * (1.0 - fog);
-    return float4(input.tone.rgb * (strength * HaloScatter(along, across2, end, input.knobs.y) * edge * edge), 1.0);
+    const float glow = strength * HaloScatter(along, across2, end, input.knobs.y) * edge * edge;
+    // 8 (scene/SceneData.h kMatHaloOver): it covers what stands behind the lamp, the sky, and not the lamp's own glass or a thing before it
+    const float behind = smoothstep(0.0, radius, end - along);
+    const float cover = input.knobs.x > 7.5 ? saturate(glow * HALO_COVER) * behind : 0.0;
+    return float4(input.tone.rgb * glow, cover);
 }
 
 // The air between the eye and a lit point, then the grade: fog (what is far melts into the background; a thing that

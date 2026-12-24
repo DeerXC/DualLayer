@@ -878,7 +878,7 @@ void TestLantern()
     CHECK(tn::AddLantern(false, quay, table, 3, 32) == 3);
     CHECK(tn::AddLantern(true, gallery, table, 3, 32) == 3 + tn::kLanternBands);
     CHECK(tn::AddLantern(true, quay, table, 3, 32) == 5 + tn::kLanternBands);
-    CHECK(table[3 + tn::kLanternBands + 1].checker == dl::scene::kMatHalo);
+    CHECK(table[3 + tn::kLanternBands + 1].checker == dl::scene::kMatHaloOver);
     CHECK(tn::AddLantern(true, quay, table, 3, 4 + tn::kLanternBands) == 3);
 
     // the drawn lens: the glass of the art round the axis of the tower at the height of each band, inside the light and close under it

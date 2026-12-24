@@ -417,6 +417,8 @@ For the ray of a pixel it sums the light the air scatters from the lamp, 1 / (co
 The sum has a closed form (an arctangent), scaled so a ray straight through the lamp with nothing behind it gives 1; the core is added to the distance so the lamp's own glass does not hide its heart.
 A post or a body in front of a lamp ends the sum before it reaches the lamp, so the glow is never drawn over it; the glow fades to 0 at the sphere's rim.
 A lamp that flickers moves its light and its halo together (`LampFlicker`).
+The glow of a street lamp is only added to the picture. The lighthouse's (`kMatHaloOver`) also dims the sky behind the lamp by its alpha (blend state ONE, INV_SRC_ALPHA), because its orange added to the deep blue of the clear night is violet; what stands before the lamp, its own panes among them, is not dimmed.
+Covering the ground behind street lamps too was tried and rejected: dirty yellow discs with dark rings.
 
 ### GPU time
 

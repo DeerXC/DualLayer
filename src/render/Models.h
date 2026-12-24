@@ -542,7 +542,8 @@ class Models
     int m_shadowDraws = 0;
     int m_shadowSize = 0;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_lampBuffer;
-    Microsoft::WRL::ComPtr<ID3D11BlendState> m_additiveBlend;
+    Microsoft::WRL::ComPtr<ID3D11BlendState> m_additiveBlend; ///< the bloom's levels, added
+    Microsoft::WRL::ComPtr<ID3D11BlendState> m_haloBlend;     ///< the halos: added; a covering one (kMatHaloOver) dims what is behind it
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_shadowTexture;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_shadowDsv;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_shadowSrv;

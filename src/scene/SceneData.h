@@ -85,7 +85,7 @@ inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of 
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
 // Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
-// surface, 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 4 the sea, 7 a halo. KEEP IN SYNC: the shader compares with these numbers.
+// surface, 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 4 the sea, 7 a halo, 8 one that covers. KEEP IN SYNC: the shader compares with these numbers.
 inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
 inline constexpr float kMatGlass =
     1.0f; ///< a window's glass (DESIGN 6.11, 6.12): lit warm or mirroring the sky; its shine strength holds its draw (WindowDraw)
@@ -95,6 +95,7 @@ inline constexpr float kMatSea =
     4.0f; ///< the sea (docs/DESIGN.md 6.6): drawn after everything solid, over a copy of the picture; its `glow` is how opaque it is
 inline constexpr float kMatHalo =
     7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.10)
+inline constexpr float kMatHaloOver = 8.0f; ///< a halo that also covers what is behind it: the lighthouse, whose glow stands on the sky
 
 constexpr bool IsSea(float checker)
 {
@@ -114,7 +115,7 @@ inline float WindowDraw(int window)
     return static_cast<float>(x - std::floor(x));
 }
 
-/// A halo is drawn after the water, added to what is behind it (no blending by alpha), not lit, and casts no shadow.
+/// A halo is drawn after the water, added to what is behind it (kMatHaloOver also covers it), not lit, and casts no shadow.
 constexpr bool IsHalo(float checker)
 {
     return checker > 6.5f;
@@ -127,7 +128,7 @@ struct SceneObject
     float scale[3];    // UNITS: metres: a shape is 1 metre big (a sphere: across), this stretches it
     float tilt;        // radians, round X, before the turn
     float colorSrgb[3];
-    float checker; // the material code: -1 the ground, 0 plain, 1 glass, 4 the sea, 7 a halo
+    float checker; // the material code: -1 the ground, 0 plain, 1 glass, 4 the sea, 7 a halo, 8 one that covers
     float shineStrength;
     float shininess;
     unsigned states = kAllStates; // the prop states that have this object (not written = all four)

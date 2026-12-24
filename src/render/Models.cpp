@@ -160,6 +160,7 @@ void Models::Shutdown()
     m_shadowSampler.Reset();
     m_shadowRaster.Reset();
     m_additiveBlend.Reset();
+    m_haloBlend.Reset();
     m_lampBuffer.Reset();
     m_nearestDepthShader.Reset();
     m_wetGroundShader.Reset();
@@ -384,7 +385,7 @@ bool Models::CreateStates()
     {
         hr = m_device->CreateRasterizerState(&shadowRaster, &m_shadowRaster);
     }
-    // halos: added to what is behind them
+    // the levels of the bloom: added
     D3D11_BLEND_DESC additive{};
     additive.RenderTarget[0].BlendEnable = TRUE;
     additive.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
@@ -398,6 +399,13 @@ bool Models::CreateStates()
     {
         hr = m_device->CreateBlendState(&additive, &m_additiveBlend);
     }
+    // halos: their light is added, and what is behind them is dimmed by their alpha: 0 for a street lamp, more for the lighthouse
+    // (HaloPS). WHY: its orange glow stands on the deep blue sky, and orange added to blue is violet
+    additive.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateBlendState(&additive, &m_haloBlend);
+    }
     if (FAILED(hr))
     {
         DL_LOG_ERROR("Models", "creating the render states failed (0x%08X)", static_cast<unsigned>(hr));
@@ -405,7 +413,8 @@ bool Models::CreateStates()
     }
     SetDebugName(m_shadowSampler.Get(), "Models.Shadow.Sampler");
     SetDebugName(m_shadowRaster.Get(), "Models.Shadow.Rasterizer");
-    SetDebugName(m_additiveBlend.Get(), "Models.Halo.BlendState");
+    SetDebugName(m_additiveBlend.Get(), "Models.Bloom.BlendState");
+    SetDebugName(m_haloBlend.Get(), "Models.Halo.BlendState");
     SetDebugName(m_solidState.Get(), "Models.Rasterizer.Solid");
     SetDebugName(m_wireState.Get(), "Models.Rasterizer.Wire");
     SetDebugName(m_noCullState.Get(), "Models.Ripple.Rasterizer");

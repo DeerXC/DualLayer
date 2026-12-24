@@ -220,7 +220,7 @@ inline constexpr float kLanternPane[2] = {4.6f, 1.5f}; ///< UNITS: metres: the r
 inline constexpr float kLanternPaneAt = 59.98f;        ///< UNITS: metres: the middle of its height
 inline constexpr float kLanternHalo = 14.0f;           ///< UNITS: metres across: seen from the quay, 75 m away. TUNE: at 20 the clear night's blue turned lilac round it
 inline constexpr float kLanternCore = 0.6f;            ///< UNITS: metres: its bright heart, so large that the bars of the lamp room do not cut it. TUNE
-inline constexpr float kLanternGlow = 1.4f;            ///< TUNE
+inline constexpr float kLanternGlow = 2.8f;            ///< TUNE
 
 /// How wide band `band` (0 the lowest) of the light is: the barrel of the drawn lens, UNITS: metres.
 inline float LanternAcross(int band)
@@ -271,7 +271,7 @@ inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int
     o.scale[0] = o.scale[1] = o.scale[2] = kLanternHalo;
     o.colorSrgb[1] = 0.70f; // deeper than the glass: a paler glow added to the clear night's blue turned lilac
     o.colorSrgb[2] = 0.10f;
-    o.checker = scene::kMatHalo;
+    o.checker = scene::kMatHaloOver; // on the blue of the sky
     o.glow = kLanternGlow;
     o.shineStrength = kLanternCore;
     o.shininess = kNeverOut; // no light of the island that leaves with the others at 20:00
