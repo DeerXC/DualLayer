@@ -28,10 +28,12 @@
 #include "render/ShadowMath.h"
 #include "scene/Lamps.h"
 #include "scene/Town.h"
+#include "scene/TownEffects.h" // kViewDistance
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -867,6 +869,35 @@ void TestLightsGoOut()
     CHECK(wrong == 0 && glass > 100 && church > 100 && windows > 4 * church);
 }
 
+/// The lights of the boats at sea (AddBoatLights): all burn at 0 and none at 1, they only ever go out, and each lies over the sea, before the
+/// harbour's mole and inside the far plane from the heights of the town.
+void TestBoatLights()
+{
+    namespace tn = dl::town;
+    static dl::scene::SceneObject table[64];
+    const float eye[3] = {-22.0f, 34.0f, -26.0f};
+    const int each = 2 + tn::kBoatGleams;
+    const int all = static_cast<int>(std::size(tn::kBoatLights)) * each;
+    CHECK(tn::AddBoatLights(0.0f, 1.0f, eye, table, 2, 64) == 2 + all);
+    CHECK(tn::AddBoatLights(1.0f, 1.0f, eye, table, 2, 64) == 2);
+    CHECK(tn::AddBoatLights(0.0f, 1.0f, eye, table, 2, 2 + all - 1) == 2 + all - each); // a full table: the last boat is left out whole
+    int before = all;
+    bool falling = true;
+    for (int k = 0; k <= 50; ++k)
+    {
+        const int now = tn::AddBoatLights(0.02f * static_cast<float>(k), 1.0f, eye, table, 0, 64);
+        falling = falling && now <= before && before - now <= each; // one after the other
+        before = now;
+    }
+    CHECK(falling);
+    bool placed = true;
+    for (const tn::BoatLight& boat : tn::kBoatLights)
+    {
+        placed = placed && boat.at.y > 2.0f && boat.at.z < -120.0f && std::hypot(boat.at.x - eye[0], boat.at.z - eye[2]) < tn::kViewDistance - 20.0f;
+    }
+    CHECK(placed);
+}
+
 /// The lantern of the lighthouse (AddLantern): dark adds nothing; lit, its bands lie on the glass the town draws there and hide none of
 /// the rings; the panes and the halo are for an eye outside; a full table is left as it is.
 void TestLantern()
@@ -1010,6 +1041,7 @@ int main()
     TestLightsGoOut();
     TestHalos();
     TestLantern();
+    TestBoatLights();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

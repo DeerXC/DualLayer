@@ -5,6 +5,7 @@
 // Halos:    AddHalos gives a soft glowing sphere (scene::kMatHalo) for every lamp near the camera, to be drawn over the
 //           picture: a lit lamp is a light in the air as well as on the walls (docs/DESIGN.md 6.3).
 // Lighthouse: AddLantern the light in its lens and the glow round it, drawn while the caller says it burns (docs/DESIGN.md 5.1 beat 7, 5.2).
+// Boats:    AddBoatLights the lamps of the boats that come home over the storm's sea, until they strike the reef (5.1 beat 7).
 // Going out: OutMoment of render/IslandLights.h for each lamp (TownLamps), and in the vertices of the baked town for the
 //           glass of the lamps and the windows (TimeLights): the glass goes dark with its lamp.
 // Colour:   the model gives sRGB, the renderer works in linear light: a lamp's colour is converted here and multiplied
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 namespace dl::town
@@ -276,6 +278,78 @@ inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int
     o.shineStrength = kLanternCore;
     o.shininess = kNeverOut; // no light of the island that leaves with the others at 20:00
     out[count++] = o;
+    return count;
+}
+
+/// The lamp at the mast of a boat that comes home over the storm's sea.
+struct BoatLight
+{
+    Vec3 at;    // UNITS: metres: before the harbour, far out and nearer than the far plane
+    float ball; // UNITS: metres across: the bright glass, some pixels from the town
+    float halo; // UNITS: metres across: its glow in the wet air
+    float gone; // at what `out` (0 .. 1) it is dark
+};
+
+// The boats of docs/DESIGN.md 5.1 beat 7, in no row and with no order from side to side. Nothing of a hull is drawn: at that distance and in
+// that rain there is only the light. TUNE
+inline constexpr BoatLight kBoatLights[] = {{{-58.0f, 3.4f, -190.0f}, 0.9f, 10.0f, 0.5f},
+                                            {{-8.0f, 3.0f, -245.0f}, 0.8f, 7.0f, 1.0f},
+                                            {{22.0f, 3.7f, -205.0f}, 0.9f, 12.0f, 0.2f},
+                                            {{41.0f, 3.1f, -262.0f}, 0.8f, 8.0f, 0.65f}};
+inline constexpr float kBoatFade = 0.05f; ///< the part of `out` over which a light goes dark
+inline constexpr float kBoatGleam[] = {3.0f, 6.0f, 11.0f, 17.0f}; ///< UNITS: metres from the boat toward the eye: the pieces of its image on the water
+inline constexpr int kBoatGleams = static_cast<int>(std::size(kBoatGleam));
+inline constexpr float kBoatSea = 0.1f;   ///< UNITS: metres (y): on the backs of the swell; the crests cut the pieces
+
+/// The lights of the boats on the sea, rocking with the time `seconds`: for each that still burns at `out` (0 all .. 1 none) a bright ball, the
+/// glow round it and its broken image on the water toward `eye`. The caller says it every frame and moves `out` as the boats strike the
+/// reef. Returns the new count.
+/// WHY objects and no lamps of the shader: as for AddLantern, and the light of a boat falls on nothing else that is drawn.
+inline int AddBoatLights(float out, float seconds, const float eye[3], scene::SceneObject* table, int count, int capacity)
+{
+    float phase = 0.9f * seconds;
+    for (const BoatLight& boat : kBoatLights)
+    {
+        phase += 1.7f; // each rocks by itself
+        const float left = std::clamp((boat.gone - out) / kBoatFade, 0.0f, 1.0f);
+        if (left <= 0.0f || table == nullptr || count < 0 || count + 2 + kBoatGleams > capacity)
+        {
+            continue;
+        }
+        scene::SceneObject o{};
+        o.shape = scene::ShapeKind::Sphere;
+        o.colorSrgb[0] = 1.0f;
+        o.colorSrgb[1] = 0.84f;
+        o.colorSrgb[2] = 0.56f;
+        const float x = boat.at.x + 1.1f * std::sin(0.7f * phase); // the mast sways, the hull lifts
+        const float dx = eye[0] - x;
+        const float dz = eye[2] - boat.at.z;
+        const float away = std::max(std::hypot(dx, dz), 1.0f);
+        for (int k = 0; k < kBoatGleams; ++k)
+        {
+            const float toward = kBoatGleam[k];
+            const float aside = 0.5f * std::sin(2.1f * phase + 2.4f * static_cast<float>(k));
+            o.position[0] = x + dx / away * toward + aside;
+            o.position[1] = kBoatSea;
+            o.position[2] = boat.at.z + dz / away * toward;
+            o.scale[0] = 1.9f - 0.3f * static_cast<float>(k);
+            o.scale[1] = 0.1f;
+            o.scale[2] = 2.4f;
+            o.glow = left * (0.3f - 0.06f * static_cast<float>(k));
+            table[count++] = o;
+        }
+        o.position[0] = x;
+        o.position[1] = boat.at.y + 0.8f * std::sin(phase);
+        o.position[2] = boat.at.z;
+        o.scale[0] = o.scale[1] = o.scale[2] = boat.ball;
+        o.glow = left;
+        table[count++] = o;
+        o.scale[0] = o.scale[1] = o.scale[2] = boat.halo;
+        o.checker = scene::kMatHalo;
+        o.shineStrength = 0.5f; // the heart of the glow, metres (HaloPS)
+        o.shininess = kNeverOut;
+        table[count++] = o;
+    }
     return count;
 }
 } // namespace dl::town

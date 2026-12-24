@@ -388,7 +388,7 @@ About 5 minutes, in 10 beats.
 | The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s); the stage swaps to a broken one; the crowd fades out |
 | The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; people fade out into the dust |
 | The lighthouse goes dark | its light is turned off |
-| A boat strikes the reef | the far boat lights go out; sound only, and the boat is not animated |
+| A boat strikes the reef | four far boat lights go out one after the other (`town::AddBoatLights(out, ...)` in `scene/Lamps.h`, moved from 0 to 1); sound only, and the boat is not animated |
 
 - She has no camera before the tin box: the camera and its strap are one part of her model, left undrawn until the box is open. Rejected: a second model without it, two files to keep alike.
 - The jumps in time also move her on the black: from the house to the market place over the quay (20:30), from the way out of the lower town to the road under the lighthouse (22:00), from its door to the gallery (23:30). The walk back down from the summit has nothing to show.
@@ -396,7 +396,7 @@ About 5 minutes, in 10 beats.
 - Until the stair falls the props are the festival night's, in the light of the storm from 20:30 on; the fall is the change to the storm's props, under a blink of 0.1 s. The view then shows the street that leads round, and she is turned to it under that shot.
 - The ferry of 19:30 lies outside the mole, behind the end of the pier, for as long as the festival night's props stand: her windows lit, two lines on bollards, a brow to the mole and a gangway from there to the pier (`spec.LAST_FERRY`). The sea gate is shut, and the basin is 14 m deep where the ship is 22 m long. Both ends of the gangway are roped off, so the way leads along the pier. Her windows are glowing glass and no lamps, since the shader's places are taken. Rejected: the ship beside the pier in the basin, because she would hide the boats and the quay in the framing camera's picture and would have come through a shut gate.
 - The lantern of the lighthouse burns or is dark by one call, `town::AddLantern(lit, ...)` (`scene/Lamps.h`), said every frame by the beat that shows it: light on the seven bands of the lens, and for an eye outside the lit panes and a glow in the air. It is no lamp of the shader, whose places are taken, and no prop state, since it goes out at 22:00 in the middle of the storm night's.
-- The places and shots are `data/opening.tsv`. What stands in for a thing not made yet (the surge, the boat lights) is told by a warning in the log.
+- The places and shots are `data/opening.tsv`. What stands in for a thing not made yet is told by a warning in the log.
 
 ### 5.2 The finale
 
