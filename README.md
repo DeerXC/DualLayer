@@ -10,8 +10,8 @@ Every act can be done from the start; only knowing why is missing.
 It is written in C++20 and Direct3D 11 without a game engine.
 
 Status: the game can be played from the title to the ending: the opening, the four threads, the finale, the ending and the walk in the calm after it ([DESIGN](docs/DESIGN.md) 5 and 8).
-Still missing: the sounds (the sound system runs, the recordings are not gathered yet), the other people (placeholder figures stand in for all but Nagi) and the final text of some lines.
-The plan is in DESIGN 12, the open points in 14.
+Still missing: the sounds (the sound system runs, the recordings are not gathered yet), the crowd at noon and in the evening, and the final text of many lines.
+What the core version lacks is listed in DESIGN 8.7, the open points in 14.
 
 Demo video: not yet published.
 
@@ -22,7 +22,7 @@ Demo video: not yet published.
 - Photos as doors: raised at the spot where a photo was taken, the camera lays it over the view, and the shutter leads into its moment. A ripple composites two full renders, each with its own props and light (DESIGN 3.1).
 - One table of rules: what is changed at noon shows in the evening and in the night after it, worked out from the facts of one saved day (DESIGN 3.3, 3.14).
 - A map tool with one entry: `python tools/dlmap.py` holds the island as data (ground, ways, houses, finds), checks the plan (the net as a graph, grades, joins, sight lines, an audit of physical sense), writes the game's town file and starts the game on it. The file is read back by the same rules as the game's parser.
-- Tests without a GPU: 70 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked. The whole game is also played by scripts, from the title to the title again (`python tools/playthrough.py`).
+- Tests without a GPU: 73 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked. The whole game is also played by scripts, from the title to the title again (`python tools/playthrough.py`).
 
 ## Build and run
 
