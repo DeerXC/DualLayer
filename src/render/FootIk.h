@@ -91,7 +91,7 @@ struct FootIkSettings
     float lockStretch = 0.005f; ///< UNITS: metres a held foot may lengthen the leg past the clip's hip-to-ankle
     float lockKneeMin = 0.1745f; ///< UNITS: radians of knee bend a held foot leaves at least (10 degrees)
     float stepTurn = 0.785f;    ///< UNITS: radians the figure turns over a held foot before it steps (45 degrees)
-    float stepHeight = 0.05f;   ///< UNITS: metres a step on the spot lifts the foot at its middle
+    float stepHeight = 0.05f;   ///< UNITS: metres a step on the spot lifts the foot at its middle, less for one shorter than lockRelease
     float stepSeconds = 0.3f;   ///< UNITS: seconds a step on the spot takes (a way back along the ground takes
                                 ///< lockReturnSeconds)
     float stepSpeed = 0.5f;     ///< UNITS: m/s: a turn makes steps only under this (the clips step when moving)

@@ -152,14 +152,14 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
         {
             playerGait.SetCycle(phase, metres, m.speed);
         }
-        if (playerStates.Node().stance >= 0)
-        {
-            playerGait.SetStance(playerStates.Node().stance);
-        }
         if (playerStates.Node().clock == MotionClock::Gait)
         {
             playerGait.RestartIdle();
         }
+    }
+    if (playerStates.Node().stance >= 0) // every frame: the gait goes on under a stop and takes the leg of its own phase
+    {
+        playerGait.SetStance(playerStates.Node().stance);
     }
     const std::size_t joints = playerSkin.joints.size();
     ClipPose target;
@@ -181,7 +181,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     ClipPose pose = playerStates.Blend(target);
     // over it: the back leans into a turn and with a change of speed and folds over a landing, on the ground only (the IK's weight)
     // (by the heading shown: in a turn the clip's, not the drawn one that turns at once toward the keys)
-    playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.IkWeight(),
+    playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.Node().lean ? playerStates.IkWeight() : 0.0f,
                       playerStates.Dip(m.landWeight));
     playerLean.Apply(playerSkin, pose);
     playerArms.Apply(playerSkin, pose, m.dt);
@@ -228,7 +228,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // the first layer over it: the feet on the floor under them
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
-                     feet, m.yaw, m.floor, m.dt);
+                     feet, m.yaw, m.grounded ? m.floor : FloorProbe{}, m.dt); // off an edge the ground below pulled the hips down
     playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);

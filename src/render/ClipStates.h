@@ -88,13 +88,12 @@ public:
     float Dip(float landWeight) const;
 
 private:
-    /// One offset of the last change: a turn of `x0` radians about `axis` (or metres, for the rise and the side),
-    /// changing at `v0` per second.
+    /// One offset of the last change: a turn as a vector (its axis, as long as its angle in radians), or metres in
+    /// the first number for the rise and the side; x0 at the change, changing at v0 a second.
     struct Offset
     {
-        float axis[3] = {1.0f, 0.0f, 0.0f};
-        float x0 = 0.0f;
-        float v0 = 0.0f;
+        float x0[3] = {};
+        float v0[3] = {};
     };
     void Enter(const MotionEdge& edge, const MotionInput& in);
     /// True when the present clip is over: shown to its last frame; by the metres, when this frame's go past its end.
@@ -118,6 +117,7 @@ private:
     bool m_shownSet = false;
     bool m_offsetsDue = false;    ///< a change happened: the next Blend measures the offsets
     float m_lastDt = 0.0f;
+    float m_shownDt = 0.0f; ///< UNITS: seconds from m_shownBefore to m_shown: the speed at a change is over these
     float m_firstDt = 0.0f; ///< UNITS: seconds of the frame of the change: the offsets are one frame on from the start
     std::vector<Offset> m_offsets; ///< one a joint
     Offset m_riseOffset;
@@ -139,14 +139,17 @@ void TurnFigure(const SkinModel& model, ClipPose& pose, int hips, float yaw);
 
 /// UNITS: radians: the drawn heading `yaw` turned toward `target` over `dt` seconds: the error closes as
 /// 1 - exp(-rate dt) (quick and soft at its end), but never faster than `maxRate` radians a second, so a key pressed
-/// at a right angle or behind turns the figure over a few frames instead of in one. The shorter way round.
-float TurnHeading(float yaw, float target, float dt, float rate, float maxRate);
+/// at a right angle or behind turns the figure over a few frames instead of in one. The shorter way round. `speed`
+/// (radians a second, signed; 0 at rest) is kept by the caller: it grows from 0 to maxRate over `rise` seconds, since
+/// a figure that turned at the full rate in its first frame swung a foot half a metre behind it 10 cm aside at once.
+float TurnHeading(float yaw, float target, float dt, float rate, float maxRate, float rise, float& speed);
 
-/// The inertialization curve (D. Bollo, 2018): the offset, `t` seconds after a change, of one that was `x0` and changing
-/// at `v0` a second, gone in `t1` seconds. A polynomial of the fifth degree x(t) = A t^5 + B t^4 + C t^3 + a0 t^2 / 2 +
-/// v0 t + x0, with its value, speed and acceleration 0 at t1 (three conditions for A, B, C). A speed away from 0 is
-/// taken as none (the offset never grows), a fast one toward 0 ends it sooner (t1 <= -5 x0 / v0, so it does not
-/// overshoot), and a0 = (-8 v0 t1 - 20 x0) / t1^2, at least 0, starts it with no jerk. Any sign of x0.
+/// The inertialization curve (after D. Bollo, 2018): the offset, `t` seconds after a change, of one that was `x0` and
+/// changing at `v0` a second, gone in `t1` seconds: the polynomial of the fifth degree with that value and speed and no
+/// acceleration at 0, and value, speed and acceleration 0 at t1. With u = t / t1:
+///   x0 (1 - 10 u^3 + 15 u^4 - 6 u^5) + v0 t1 u (1 - u)^3 (1 + 3 u)
+/// Rejected: Bollo's own, which takes a speed away from 0 as none, so the offset never grows: a leg that swung ahead
+/// when the keys were let go stopped within one frame. Here it swings on, by v0 t1 / 5 at the most.
 float InertialOffset(float x0, float v0, float t1, float t);
 
 } // namespace dl

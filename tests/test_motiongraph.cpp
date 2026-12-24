@@ -18,7 +18,7 @@ namespace
 
 constexpr char kSmall[] = "# a comment\n"
                           "node stand clip=- clock=gait\n"
-                          "node hop clip=hop_l clock=time ik=0 stance=r phase=0.5  # and another\n"
+                          "node hop clip=hop_l clock=time ik=0 lean=0 stance=r phase=0.5  # and another\n"
                           "node land clip=- clock=gait dip=1\n"
                           "\n"
                           "group down stand,land\n"
@@ -44,8 +44,8 @@ void TestRead()
     CHECK(g.Parse(kSmall, error));
     CHECK(g.Nodes().size() == 3 && g.Edges().size() == 3 && g.Find("hop") == 1 && g.Find("down") == -1);
     const dl::MotionNode& hop = g.Nodes()[1];
-    CHECK(hop.clip == "hop_l" && hop.clock == dl::MotionClock::Time && !hop.ik && hop.stance == 1 && hop.phase == 0.5f);
-    CHECK(g.Nodes()[0].clip.empty() && g.Nodes()[0].ik && g.Nodes()[0].stance == -1 && g.Nodes()[2].dip);
+    CHECK(hop.clip == "hop_l" && hop.clock == dl::MotionClock::Time && !hop.ik && !hop.lean && hop.stance == 1 && hop.phase == 0.5f);
+    CHECK(g.Nodes()[0].clip.empty() && g.Nodes()[0].ik && g.Nodes()[0].lean && g.Nodes()[0].stance == -1 && g.Nodes()[2].dip);
     CHECK(g.Edges()[0].from.size() == 2 && g.Edges()[0].fade == 0.1f && g.Edges()[0].conditions.size() == 2);
 }
 

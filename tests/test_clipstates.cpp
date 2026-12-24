@@ -110,6 +110,7 @@ struct Figure
             clips.push_back(Move("stop" + side, 11, 0.1f, 0.8f, 0.0f));
             clips.push_back(Move("stop_pass" + side, 11, 0.1f, 0.8f, 0.0f));
             clips.push_back(Move("turn" + side, 11, 0.0f, 0.0f, sign * 0.314159265f));
+            clips.push_back(Move("turn_pass" + side, 11, 0.0f, 0.0f, sign * 0.314159265f));
             clips.push_back(Move("shift" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("fall" + side, 9, 0.0f, 0.0f, 0.0f));
         }
@@ -231,10 +232,11 @@ void TestFades()
     CHECK(Near(half.rise, 0.5f, 1.0e-3f) && Near(half.side, -0.5f, 1.0e-3f));
     const float ik = states.IkWeight();
     CHECK(ik > 0.5f && ik < 0.75f); // the weight's own fade is one frame behind
-    // a landing in the middle: it starts from what was shown, the pose (one frame on) and the IK's weight
+    // a landing in the middle: it starts from what was shown, the pose (one frame on) with its speed, and the IK's weight
+    const float speed = (AngleOf(half) - first) / (fade * 0.5f - dt);
     states.Update(Running(dt));
     CHECK(f.Shows("landing"));
-    CHECK(Near(AngleOf(states.Blend(c)), -1.0f + dl::InertialOffset(1.5f, 0.0f, landFade, dt), 1.0e-3f));
+    CHECK(Near(AngleOf(states.Blend(c)), -1.0f + dl::InertialOffset(1.5f, speed, landFade, dt), 1.0e-3f));
     CHECK(Near(states.IkWeight(), ik, 1.0e-3f));
     // and ends on the landing's pose with the IK on
     MotionInput landing = Running(landFade);
@@ -338,8 +340,8 @@ void TestStop()
     states.Update(in);
     in.wishSpeed = 4.4f;
     CHECK(!states.Update(in) && f.Shows("ground")); // running on
-    in = Braking(4.4f, 0.6f, 0.95f);                 // the left foot about to land
-    CHECK(states.Update(in) && f.Shows("stop_l") && states.Node().stance == 0);
+    in = Braking(4.4f, 0.6f, 0.95f);                 // the left foot about to land: the right brakes and is stood on
+    CHECK(states.Update(in) && f.Shows("stop_l") && states.Node().stance == 1);
     CHECK(Near(states.MoveFrame(), 2.0f, 1e-3f)); // 0.2 m of the clip's 0.8 gone: 0.6 to go, as the body
     CHECK(Near(states.IkWeight(), 1.0f));
     in.brakeLeft = 0.3f;
@@ -471,6 +473,12 @@ void TestTurn()
     in.wishSpeed = 0.0f;
     in.turningBack = false;
     CHECK(cancel.states.Update(in) && cancel.Shows("ground"));
+    Figure early; // the right foot passing: the turn keyed from there
+    in = Moving(4.4f, 0.016f);
+    in.wishSpeed = 4.4f;
+    in.turningBack = true;
+    in.cycle = 0.25f;
+    CHECK(early.states.Update(in) && early.Shows("turn_pass_l"));
     Figure slow; // a turn back at a walk: the gaits
     in = Moving(2.0f, 0.016f);
     slow.states.Update(in);
@@ -522,20 +530,25 @@ void TestHeading()
 {
     const float rate = 22.0f;
     const float most = 12.566f; // 720 degrees a second
+    float speed = 0.0f;
     // a small error closes as the exponential (no cap)
-    CHECK(Near(dl::TurnHeading(0.0f, 0.1f, 0.016f, rate, most), 0.1f * (1.0f - std::exp(-rate * 0.016f))));
+    CHECK(Near(dl::TurnHeading(0.0f, 0.1f, 0.016f, rate, most, 0.0f, speed), 0.1f * (1.0f - std::exp(-rate * 0.016f))));
     // a right angle: at most 720 degrees a second, so 0.2 rad in a frame, and within 0.1 rad of it in about 0.15 s
-    CHECK(Near(dl::TurnHeading(0.0f, 1.5708f, 0.016f, rate, most), most * 0.016f));
+    CHECK(Near(dl::TurnHeading(0.0f, 1.5708f, 0.016f, rate, most, 0.0f, speed), most * 0.016f));
+    // the full rate is reached over 0.05 s: a third of it in the first frame at 60 a second
+    speed = 0.0f;
+    CHECK(Near(dl::TurnHeading(0.0f, 1.5708f, 1.0f / 60.0f, rate, most, 0.05f, speed), most / 180.0f));
     float yaw = 0.0f;
+    speed = 0.0f;
     int frames = 0;
     while (std::fabs(yaw - 1.5708f) > 0.1f && frames < 100)
     {
-        yaw = dl::TurnHeading(yaw, 1.5708f, 1.0f / 60.0f, rate, most);
+        yaw = dl::TurnHeading(yaw, 1.5708f, 1.0f / 60.0f, rate, most, 0.05f, speed);
         ++frames;
     }
-    CHECK(frames >= 8 && frames <= 11);
+    CHECK(frames >= 8 && frames <= 12);
     // the shorter way round, across half a circle
-    CHECK(dl::TurnHeading(3.0f, -3.0f, 0.016f, rate, most) > 3.0f);
+    CHECK(dl::TurnHeading(3.0f, -3.0f, 0.016f, rate, most, 0.0f, speed) > 3.0f);
 }
 
 void TestInertial()
@@ -546,21 +559,20 @@ void TestInertial()
     CHECK(Near(dl::InertialOffset(0.8f, 0.0f, t1, 0.5f * t1), 0.4f));
     CHECK(Near(dl::InertialOffset(0.8f, 0.0f, t1, t1), 0.0f));
     CHECK(Near(dl::InertialOffset(-0.8f, 0.0f, t1, 0.5f * t1), -0.4f)); // either sign
-    float last = 0.8f;
-    bool down = true;
-    for (int k = 1; k <= 30; ++k)
-    {
-        const float x = dl::InertialOffset(0.8f, -2.0f, t1, t1 * static_cast<float>(k) / 30.0f);
-        down = down && x <= last + 1.0e-6f && x >= -1.0e-6f;
-        last = x;
-    }
-    CHECK(down); // moving toward 0 already: down all the way, no overshoot
-    // it starts at the speed the offset had
+    // it starts at the speed the offset had, toward 0 or away from it, and is at rest at the end
     const float h = 1.0e-3f;
-    CHECK(Near((dl::InertialOffset(0.8f, -2.0f, t1, h) - 0.8f) / h, -2.0f, 0.05f));
-    // a speed away from 0 is taken as none; a fast one toward 0 ends it sooner (by -5 x0 / v0)
-    CHECK(Near(dl::InertialOffset(0.8f, 3.0f, t1, 0.5f * t1), 0.4f));
-    CHECK(Near(dl::InertialOffset(0.1f, -10.0f, t1, 0.05f), 0.0f));
+    for (float v0 : {-2.0f, 3.0f})
+    {
+        CHECK(Near((dl::InertialOffset(0.8f, v0, t1, h) - 0.8f) / h, v0, 0.05f));
+        CHECK(Near(dl::InertialOffset(0.8f, v0, t1, t1 - h) / h, 0.0f, 0.01f));
+    }
+    // with no offset the speed alone dies out, never further than v0 t1 / 5
+    float most = 0.0f;
+    for (int k = 0; k <= 30; ++k)
+    {
+        most = std::max(most, dl::InertialOffset(0.0f, 6.0f, t1, t1 * static_cast<float>(k) / 30.0f));
+    }
+    CHECK(most > 0.1f * 6.0f * t1 && most < 6.0f * t1 / 5.0f);
     // the pose: the new state is shown at once with the offset; the joint is where it was, then on the new pose
     Figure f;
     f.states.Blend(OneTurn(0.0f));

@@ -640,18 +640,22 @@ void TownSession::WalkAndUse(const Frame& frame)
     move.stroll = m_stroll || aiming;
     m_player.Update(move, m_camera.Forward(), frame.solidState, frame.dt);
     const Vec3 wish = m_player.WishDirection();
+    const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
+    const float rise = m_config.GetFloat("motion", "turn_rise_seconds", 0.05f);
     if (wish.x * wish.x + wish.z * wish.z > 0.5f)
     {
         const float targetYaw = std::atan2(wish.x, wish.z);
-        const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
-        m_avatarYaw = TurnHeading(m_avatarYaw, targetYaw, frame.dt, 22.0f, most);
+        m_avatarYaw = TurnHeading(m_avatarYaw, targetYaw, frame.dt, 22.0f, most, rise, m_avatarTurn);
     }
     else if (m_talk.Running())
     {
         // she stands and talks: to the other one, whichever way she came from
         const Vec3 feet = m_player.Feet();
-        const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f;
-        m_avatarYaw = TurnHeading(m_avatarYaw, std::atan2(m_talk.At().x - feet.x, m_talk.At().z - feet.z), frame.dt, 6.0f, most);
+        m_avatarYaw = TurnHeading(m_avatarYaw, std::atan2(m_talk.At().x - feet.x, m_talk.At().z - feet.z), frame.dt, 6.0f, most, rise, m_avatarTurn);
+    }
+    else
+    {
+        m_avatarTurn = 0.0f;
     }
     if (frame.usePressed && !sinking && !aiming)
     {

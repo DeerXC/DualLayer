@@ -200,81 +200,77 @@ Quat OffsetOf(const Quat& from, const Quat& to)
     return q;
 }
 
+/// A turn (w >= 0) as one vector: along its axis, as long as its angle in radians.
+void TurnVector(const Quat& q, float out[3])
+{
+    const float half = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
+    const float longer = half > 1.0e-6f ? 2.0f * std::atan2(half, q.w) / half : 2.0f;
+    out[0] = q.x * longer;
+    out[1] = q.y * longer;
+    out[2] = q.z * longer;
+}
+
 } // namespace
 
-float TurnHeading(float yaw, float target, float dt, float rate, float maxRate)
+float TurnHeading(float yaw, float target, float dt, float rate, float maxRate, float rise, float& speed)
 {
+    if (!(dt > 0.0f))
+    {
+        return yaw;
+    }
     const float error = std::remainder(target - yaw, 6.2831853f);
     float turn = error * (1.0f - std::exp(-rate * dt));
-    const float most = maxRate * dt;
+    const float grown = rise > 0.0f ? speed * (turn < 0.0f ? -1.0f : 1.0f) + maxRate * dt / rise : maxRate;
+    const float most = std::clamp(grown, 0.0f, maxRate) * dt;
     turn = std::clamp(turn, -most, most);
+    speed = turn / dt;
     return yaw + turn;
 }
 
 float InertialOffset(float x0, float v0, float t1, float t)
 {
-    if (x0 < 0.0f)
-    {
-        return -InertialOffset(-x0, -v0, t1, t);
-    }
-    if (x0 <= 0.0f || t1 <= 0.0f)
+    if (t1 <= 0.0f || t >= t1)
     {
         return 0.0f;
     }
-    v0 = std::min(v0, 0.0f); // moving away from 0: taken as still
-    if (v0 < 0.0f)
-    {
-        t1 = std::min(t1, -5.0f * x0 / v0);
-    }
-    if (t >= t1)
-    {
-        return 0.0f;
-    }
-    const float t2 = t1 * t1;
-    const float a0 = std::max(0.0f, (-8.0f * v0 * t1 - 20.0f * x0) / t2);
-    const float A = -(a0 * t2 + 6.0f * v0 * t1 + 12.0f * x0) / (2.0f * t2 * t2 * t1);
-    const float B = (3.0f * a0 * t2 + 16.0f * v0 * t1 + 30.0f * x0) / (2.0f * t2 * t2);
-    const float C = -(3.0f * a0 * t2 + 12.0f * v0 * t1 + 20.0f * x0) / (2.0f * t2 * t1);
-    return (((((A * t + B) * t + C) * t + 0.5f * a0) * t + v0) * t) + x0;
+    const float u = t / t1;
+    const float left = 1.0f - u;
+    const float place = 1.0f - u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
+    const float speed = u * left * left * left * (1.0f + 3.0f * u);
+    return x0 * place + v0 * t1 * speed;
 }
 
 void ClipStates::MeasureOffsets(const ClipPose& target)
 {
     const std::size_t n = target.turns.size();
-    const bool before = m_shownBefore.turns.size() == n && m_lastDt > 0.0f;
+    const bool before = m_shownBefore.turns.size() == n && m_shownDt > 0.0f;
     m_offsets.assign(n, Offset{});
     for (std::size_t j = 0; j < n && j < m_shown.turns.size(); ++j)
     {
         Offset& o = m_offsets[j];
-        const Quat q = OffsetOf(m_shown.turns[j], target.turns[j]);
-        const float half = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
-        if (half < 1.0e-6f)
-        {
-            continue; // no offset: o stays 0
-        }
-        o.axis[0] = q.x / half;
-        o.axis[1] = q.y / half;
-        o.axis[2] = q.z / half;
-        o.x0 = 2.0f * std::atan2(half, q.w);
+        TurnVector(OffsetOf(m_shown.turns[j], target.turns[j]), o.x0);
         if (before)
         {
-            // the offset a frame before against the same target, about the same axis: its change is the speed
-            const Quat p = OffsetOf(m_shownBefore.turns[j], target.turns[j]);
-            const float along = p.x * o.axis[0] + p.y * o.axis[1] + p.z * o.axis[2];
-            o.v0 = (o.x0 - 2.0f * std::atan2(along, p.w)) / m_lastDt;
+            // the offset a frame before against the same target: its change is the speed
+            float last[3];
+            TurnVector(OffsetOf(m_shownBefore.turns[j], target.turns[j]), last);
+            for (int i = 0; i < 3; ++i)
+            {
+                o.v0[i] = (o.x0[i] - last[i]) / m_shownDt;
+            }
         }
     }
     m_riseOffset = Offset{};
-    m_riseOffset.x0 = m_shown.rise - target.rise;
+    m_riseOffset.x0[0] = m_shown.rise - target.rise;
     if (before)
     {
-        m_riseOffset.v0 = (m_shown.rise - m_shownBefore.rise) / m_lastDt;
+        m_riseOffset.v0[0] = (m_shown.rise - m_shownBefore.rise) / m_shownDt;
     }
     m_sideOffset = Offset{};
-    m_sideOffset.x0 = m_shown.side - target.side;
+    m_sideOffset.x0[0] = m_shown.side - target.side;
     if (before)
     {
-        m_sideOffset.v0 = (m_shown.side - m_shownBefore.side) / m_lastDt;
+        m_sideOffset.v0[0] = (m_shown.side - m_shownBefore.side) / m_shownDt;
     }
     m_firstDt = m_lastDt;
 }
@@ -295,20 +291,26 @@ ClipPose ClipStates::Blend(const ClipPose& target)
         for (std::size_t j = 0; j < out.turns.size(); ++j)
         {
             const Offset& o = m_offsets[j];
-            const float angle = InertialOffset(o.x0, o.v0, m_fadeSeconds, t);
-            if (angle == 0.0f)
+            float v[3];
+            for (int i = 0; i < 3; ++i)
+            {
+                v[i] = InertialOffset(o.x0[i], o.v0[i], m_fadeSeconds, t);
+            }
+            const float angle = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            if (angle < 1.0e-6f)
             {
                 continue;
             }
-            const float s = std::sin(0.5f * angle);
-            const Quat turn{o.axis[0] * s, o.axis[1] * s, o.axis[2] * s, std::cos(0.5f * angle)};
+            const float s = std::sin(0.5f * angle) / angle;
+            const Quat turn{v[0] * s, v[1] * s, v[2] * s, std::cos(0.5f * angle)};
             out.turns[j] = Multiply(turn, target.turns[j]);
         }
-        out.rise += InertialOffset(m_riseOffset.x0, m_riseOffset.v0, m_fadeSeconds, t);
-        out.side += InertialOffset(m_sideOffset.x0, m_sideOffset.v0, m_fadeSeconds, t);
+        out.rise += InertialOffset(m_riseOffset.x0[0], m_riseOffset.v0[0], m_fadeSeconds, t);
+        out.side += InertialOffset(m_sideOffset.x0[0], m_sideOffset.v0[0], m_fadeSeconds, t);
     }
     m_shownBefore = m_shown;
     m_shown = out;
+    m_shownDt = m_lastDt;
     m_shownSet = true;
     return out;
 }
