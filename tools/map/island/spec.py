@@ -56,6 +56,7 @@ FALLEN_HOUSE = dict(over=0.4, eave=4.5, rise=1.6, eave_over=0.3, stump=0.45, stu
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's)
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0, wall=0.5)     # UNITS: metres; `wall`: the thickness of its walls (houses.church_shell)
 CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: from y to y, its height
+CHURCH_LEAF = dict(thick=0.06, off=0.02, low=0.02, short=0.05)      # its two leaves, open into the nave: how thick, how far inside the reveal, over the floor and under the lintel
 # The pews (parts/scenes.py pews): rows across the nave that face the altar, on both sides of an aisle on the door's line; `rows` the x of each row,
 # `aisle` its y from, to, `clear` from a pew's end to the wall, `deep` a seat front to back, `seat` and `back` their tops over the floor (a
 # nave of 14 m by 7 m with six short benches read as an empty hall)

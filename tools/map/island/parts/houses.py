@@ -147,10 +147,13 @@ def church_walls(mesh, faces, pad):
 
 
 def church_shell(mesh, b, zbot, eave, col):
-    """The walls of the church with the door in the wall that faces the square, and a floor: the nave is a room (the way `church_in`); its solids are
+    """The walls of the church with the door in the wall that faces the square, its open leaves, and a floor: the nave is a room (the way `church_in`); its solids are
     island/solids/church.py's."""
     for bl in CH.nave_walls(zbot, b['pad'], eave):
         emit_block(mesh, bl, col)
+    with mesh.part('wood'):
+        for bl in CH.door_leaves(b['pad']):
+            emit_block(mesh, bl, P['wood'])
     with mesh.part('paving'):
         emit_block(mesh, CH.nave_floor(b['pad']), (0.70, 0.64, 0.56))
 

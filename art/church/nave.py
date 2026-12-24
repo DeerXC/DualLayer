@@ -225,9 +225,8 @@ def door(b, Mm, moment):
         p = [(cy + rr * math.cos(a), z + rr * math.sin(a)) for rr, a in ((r, a0), (r + 0.25, a0), (r + 0.25, a1), (r, a1))]
         bm = b.bm(Mm["dressed"])
         bm.faces.new([bm.verts.new((X1 + 0.06, y, zz)) for y, zz in p])
-    w = 0.5 * (db - da)
-    for y, s in ((da, 1), (db, -1)):                                           # the leaves, open into the nave against the reveal
-        b.box(Mm["door"], X1 - TH - w, X1 - TH, y + s * 0.02 - (0.06 if s < 0 else 0.0), y + s * 0.02 + (0.06 if s > 0 else 0.0), PAD + 0.02, PAD + dh - 0.05)
+    for leaf in CH.door_leaves(PAD):                                           # the leaves, open into the nave against the reveal
+        b.box(Mm["door"], *leaf[2:])
 
 
 def roof(b, Mm, moment):

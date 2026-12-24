@@ -1,7 +1,7 @@
 """The church's solids (DESIGN 7.2; spec.CHURCH, spec.CHURCH_DOOR, spec.PORCH): the nave's four walls with the door in the east wall that faces the
-square, the paving of its floor, and the porch before the door (four piers and a flat roof).
+square, the leaves of that door, the paving of its floor, and the porch before the door (four piers and a flat roof).
 
-parts/houses.py church_shell emits the walls and the floor as the nave's collider (its roof is the house's gable, which is not a box), parts/church.py
+parts/houses.py church_shell emits the walls, the leaves and the floor as the nave's collider (its roof is the house's gable, which is not a box), parts/church.py
 the porch; art/church/ draws on them. The church is square to the island's axes: x along the nave (the altar west, the door east), y across it.
 """
 from .. import spec
@@ -25,6 +25,13 @@ def nave_walls(zbot, pad, eave):
             Block("plaster", "east_s", X1 - TH, X1, Y0, DA, zbot, eave),
             Block("plaster", "east_n", X1 - TH, X1, DB, Y1, zbot, eave),
             Block("plaster", "over_door", X1 - TH, X1, DA, DB, pad + DH, eave)]
+
+
+def door_leaves(pad):
+    """The two leaves of the door, open into the nave: thin boards square to the wall, each as wide as half the opening, just inside its reveal."""
+    leaf, wide = spec.CHURCH_LEAF, 0.5 * (DB - DA)
+    near, far = leaf["off"], leaf["off"] + leaf["thick"]
+    return [Block("wood", "leaf", X1 - TH - wide, X1 - TH, y0, y1, pad + leaf["low"], pad + DH - leaf["short"]) for y0, y1 in ((DA + near, DA + far), (DB - far, DB - near))]
 
 
 def nave_floor(pad):

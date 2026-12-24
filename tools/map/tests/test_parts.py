@@ -267,6 +267,13 @@ class NightThingsTest(unittest.TestCase):
         inside = (at[:, 0] > CH.X0) & (at[:, 0] < CH.X1) & (at[:, 1] > CH.Y0) & (at[:, 1] < CH.Y1)
         self.assertFalse(inside.any())
 
+    def test_the_leaves_of_the_church_door(self):
+        """Each open leaf stands inside the opening, clear of its reveal, and the way between the two is wide enough for the body (balls of 0.35 m, src/scene/Player.h) with room to spare."""
+        south, north = CH.door_leaves(spec.CHURCH_FLOOR)
+        self.assertTrue(CH.DA < south.y0 < south.y1 < north.y0 < north.y1 < CH.DB)
+        self.assertGreater(north.y0 - south.y1, 2 * 0.35 + 1.0)
+        self.assertLess(north.x1, CH.X1 - CH.TH + 1e-9)
+
     def test_the_church_board(self):
         """The board leaves the door's way free, its lists lie on the panel between the posts, and its face looks at the square."""
         B, (x, y) = spec.CHURCH_BOARD, spec.CHURCH_BOARD["c"]
