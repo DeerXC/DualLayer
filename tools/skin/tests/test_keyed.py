@@ -100,6 +100,26 @@ class Rig(OnTheFigure):
         self.assertLess(self.place(g, "leftHand")[1], 0.85)
         self.assertGreater(self.place(g, "rightHand")[2], 0.2)
 
+    def test_a_hand_is_where_it_is_put(self):
+        """The wrist from the hips or the chest, on both sides, however the body is turned; the roll of the palm moves nothing."""
+        body = {"hip_yaw": 20.0, "hip_y": -0.03, "sp_pitch": 25.0, "sp_yaw": -30.0, "sp_roll": 8.0}
+        for side, p, sign in rig.SIDES:
+            for name, anchor, place in (("on_", "hips", (0.12 * sign, 0.1, 0.12)), ("at_", "upperChest", (0.06 * sign, -0.12, 0.2))):
+                put = {p + name + axis: v for axis, v in zip("xyz", place)}
+                for roll in (0.0, 80.0):
+                    g = self.globals_of({**body, **put, p + "lift": 30.0, p + "back": 10.0, p + "roll": roll})
+                    at = self.rig.index[anchor]
+                    frame = self.rig.rest[at].T @ g[at][:3, :3]
+                    np.testing.assert_allclose(g[self.rig.index[side + "Hand"]][3], g[at][3] + np.array(place) @ frame, atol=1e-6)
+
+    def test_a_put_hand_has_a_twin(self):
+        pose = {"r_on_x": 0.2, "r_on_y": 0.08, "r_on_z": 0.03, "r_lift": 60.0, "r_back": 25.0, "r_roll": -50.0, "r_wr_in": 20.0,
+                "r_wr_down": 10.0}
+        g, m = self.globals_of(pose), self.globals_of(rig.mirrored(pose))
+        for joint in ("LowerArm", "Hand"):
+            np.testing.assert_allclose(m[self.rig.index["left" + joint]][3],
+                                       g[self.rig.index["right" + joint]][3] * [-1, 1, 1], atol=1e-6)
+
     def test_a_lean_goes_ahead_whatever_the_twist(self):
         for yaw in (-30.0, 0.0, 30.0):
             head = self.place(self.globals_of({"hip_yaw": yaw, "hip_pitch": 20}), "head")
@@ -188,6 +208,29 @@ class Motion(OnTheFigure):
                 front = np.array([0, 0, 1.0]) @ self.rig.rest[thigh].T @ g[thigh][:3, :3]
                 self.assertLess((ankle - knee) @ front, 0.02, name)      # the shin folds behind the thigh
 
+    def test_the_keys_of_the_people(self):
+        """Whoever stands in data/stands.tsv and has keys: a loop of the name of every idle there and one to talk in, the feet still
+        and no sole under the floor."""
+        rows = [line.split("\t") for line in (ROOT / "data/stands.tsv").read_text(encoding="utf-8").splitlines()
+                if line and not line.startswith("#")]
+        idles = {}
+        for row in rows:
+            idles.setdefault(row[0], set()).add(row[4].strip())
+        for person in ("teru", "suzu", "kochi", "gou"):
+            motion = keyed.read_motion(ROOT / "data/motion" / (person + ".toml"))
+            wanted = {n for idle in idles[person] for n in (idle, {"stand": "talk", "sit": "sit_talk"}[idle])}
+            self.assertEqual(set(motion), wanted, person)
+            for name, clip, _ in keyed.cook_motion(self.rig, motion):
+                feet = []
+                for f in range(0, clip["frames"], 20):
+                    turns = [np.eye(3)] * len(self.joints)
+                    for track, quat in zip(clip["tracks"], clip["quats"][f]):
+                        turns[self.rig.index[track]] = clips.rows_of(quat)
+                    g = clips.model_globals(self.joints, turns, clip["rise"][f])
+                    self.assertGreater(min(p[1] for s in ("left", "right") for p in self.sole(g, s)), -0.005, name)
+                    feet.append([self.place(g, s + "Toes") + [clip["side"][f], 0, 0] for s in ("left", "right")])
+                self.assertLess(np.ptp(feet, axis=0).max(), 0.002, person + " " + name)
+
     def test_a_leg_in_the_air_is_settled(self):
         t = np.linspace(0.0, 1.0, 40)
         snap = np.radians(np.where(t < 0.5, 0.0, 80.0))              # a thigh that is up within one frame
@@ -208,6 +251,16 @@ class Motion(OnTheFigure):
                 q = quats[:, c["tracks"].index(side + "UpperLeg")]
                 turn = 2.0 * np.degrees(np.arccos(np.clip(np.abs((q[1:] * q[:-1]).sum(1)), 0.0, 1.0)))
                 self.assertLess(turn.max() * keyed.FPS, 1100.0, name)
+
+    def test_a_hand_goes_to_its_place(self):
+        """From an arm that hangs to a hand put somewhere: the ends are those poses, and the wrist goes there without a jump."""
+        loops = {"free": keyed.still_pose({"l_swing": 10.0, "l_elbow": 25.0}),
+                 "held": keyed.still_pose({"l_at_x": 0.0, "l_at_y": -0.1, "l_at_z": 0.28, "l_lift": 40.0})}
+        move = keyed.Move({"enter": ["free", 0.0], "leave": ["held", 0.0], "seconds": 1.0}, loops)
+        hand = [self.place(self.globals_of(move.controls(t)), "leftHand") for t in np.arange(0.0, 1.001, 1.0 / 60.0)]
+        for at, name in ((0, "free"), (-1, "held")):
+            np.testing.assert_allclose(hand[at], self.place(self.globals_of(loops[name].controls(0.0)), "leftHand"), atol=1e-6)
+        self.assertLess(np.linalg.norm(np.diff(hand, axis=0), axis=1).max(), 0.03)
 
     def test_a_wrong_file_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:

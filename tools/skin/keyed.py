@@ -24,7 +24,7 @@ motion is made of keys and in-betweens. The kinds:
         need keys of their own (seconds, value).
         body     how the game moves the body meanwhile (`path`): "brake" from `speed` to 0 in `brake` seconds,
                  "launch" to `share` of `speed` at `accel` and on to it at `drive` (Player::Steer), "back" the two in turn with
-                 `hold` seconds between them, "still". Cooked as the clip's travel, by which the game finds the frame.
+                 `hold` seconds between them, "step" over `metres` between the two seconds of `over`, "still". Cooked as the clip's travel, by which the game finds the frame.
         drop     m/s the body still comes down with at the start of a landing, as much of its fall as the knees are to take
         feet     keys in the WORLD of the move's start (seconds, across, ahead, up, pitch, yaw): two keys at one place
                  are a foot that stands there, however the body moves and turns over it (`turn`: keys of its heading).
@@ -36,6 +36,9 @@ A loop and a gait are cooked as keyed; of a move are cooked the poses nearest it
 A leg on the ground is solved from its foot. One in the air is not left to that alone: with the foot close under the hip a
 few centimetres of the foot's path are half a turn of the thigh, and the knee snaps. The turns of its joints are the
 smoothest that stay near the solved ones (settled), and exactly those while the foot stands.
+
+`from = FILE` at the top: moves may also enter from and leave to the loops of that file beside this one, which are not
+cooked again.
 
 A name ending in _l has a twin _r made by mirroring the poses (rig.mirrored): one stop is keyed, both feet have one."""
 import argparse
@@ -217,6 +220,13 @@ def body_path(move):
         return braking
     if kind == "launch":
         return launching
+    if kind == "step":
+        (start, end), metres = move["over"], float(move["metres"])
+
+        def step(t):
+            u = min(max((t - start) / (end - start), 0.0), 1.0)
+            return metres * smooth(u), metres * 6.0 * u * (1.0 - u) / (end - start)
+        return step
     if kind == "back":
         def back(t):
             if t <= brake:
@@ -257,6 +267,12 @@ class Move:
         (a, da), (b, db) = ends
         keys = data.get("keys", {})
         feet = {p + f for p in ("l_", "r_") for f in FOOT}
+        for p in ("l_", "r_"):                      # a hand put somewhere at one end only: gone there by its share `put`
+            places = [{k for k in pose if k[:5] in (p + "at_", p + "on_")} for pose in (a, b)]
+            if any(places):
+                for pose, own, other, there in ((a, places[0], b, places[1]), (b, places[1], a, places[0])):
+                    pose.setdefault(p + "put", 1.0 if own else 0.0)
+                    pose.update({k: other[k] for k in there - own})
         for k in set(a) | set(b) | set(keys) | feet:     # a control an end does not have rests at its default there
             for pose, slope in ends:
                 pose.setdefault(k, rig_module.DEFAULTS.get(k, 0.0))
@@ -442,12 +458,13 @@ def read_motion(path):
     """{name: Loop, Gait or Move} of a key file, in its order: loops, gaits, moves."""
     data = tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     out = {}
+    others = read_motion(pathlib.Path(path).parent / data["from"]) if "from" in data else {}
     try:
         for name, d in data.get("loop", {}).items():
             out[name] = Loop(d)
         for name, d in data.get("gait", {}).items():
             out[name] = Gait(d)
-        sources = {**out, **{name: still_pose(d) for name, d in data.get("pose", {}).items()}}
+        sources = {**{k: m for k, m in others.items() if isinstance(m, Loop)}, **out, **{name: still_pose(d) for name, d in data.get("pose", {}).items()}}
         for name in [n for n in sources if n.endswith("_l")]:
             sources[name[:-1] + "r"] = Mirrored(sources[name])
         for name, d in data.get("move", {}).items():

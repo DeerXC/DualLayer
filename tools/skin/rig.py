@@ -9,11 +9,17 @@ below), so a pose names only what it is about.
     sp_yaw sp_pitch sp_roll        the back over the pelvis, shared by spine, chest and upper chest (SPINE)
     hd_yaw hd_pitch hd_roll        the neck and head over the chest (HEAD)
     per arm, l_ or r_:     swing (the upper arm ahead), out (away from the body), twist (the forearm turned in),
-                           elbow (its bend), wr_in, wr_down (the hand), sh_up, sh_fwd (the shoulder), curl (fingers)
+                           elbow (its bend), roll (the palm turned down, minus: up; half of it in the
+                           forearm), wr_in, wr_down (the hand), sh_up, sh_fwd (the shoulder), curl (fingers)
+    a hand put somewhere:  at_x at_y at_z (metres: the wrist from the upper chest) or on_x on_y on_z (from the hips), with
+                           lift, back (degrees: the elbow out from hanging down, and behind) in place of swing, out,
+                           twist and elbow; put (its share, 1 when left out) takes the arm there from where those have it
     per foot, l_ or r_:    x z (metres: the ball of the foot, across and ahead), y (the sole over the ground),
                            pitch (toes down), yaw (toes to the figure's right), knee (the knee out from the foot's way)
 
-Arms are turned joint by joint (FK): they swing free, and an arc is what a turn draws. Legs are placed by the foot and
+Arms are turned joint by joint (FK): they swing free, and an arc is what a turn draws. An arm whose hand rests on
+something (a hip, the other arm, another person) is solved from the wrist's place instead: a place stays right on a
+figure of other proportions, a turn of the shoulder does not. Legs are placed by the foot and
 solved (IK: clips.set_legs, the law of cosines): a foot has to stay on the ground, which is a place. The foot is a
 "reverse foot": pitch down rolls it over the ball, pitch up over the heel, with the lowest of the two and the toes kept
 at `y`; so one number gives the heel strike, the flat foot and the push-off. The toes stay flat while the ball is near the ground.
@@ -44,7 +50,7 @@ TOE_LENGTH = 0.075          # metres: the sole ahead of the ball
 REACH_MOST = 0.998          # share of the straight leg a foot may be from its hip: past it the pelvis comes down
 REACH_SOFT = 0.012          # metres over which it begins to, so the way down has no corner
 DEFAULTS = {"l_x": -0.06, "r_x": 0.06, "l_curl": 30.0, "r_curl": 30.0, "l_knee": 2.0, "r_knee": 2.0,
-            "l_out": 10.0, "r_out": 10.0}
+            "l_out": 10.0, "r_out": 10.0, "l_put": 1.0, "r_put": 1.0}
 
 
 def turned(*steps):
@@ -61,7 +67,7 @@ def mirrored(controls):
     for name, value in controls.items():
         side, rest = (name[:2], name[2:]) if name[:2] in ("l_", "r_") else ("", name)
         other = {"l_": "r_", "r_": "l_", "": ""}[side]
-        across = rest in ("x", "yaw") if side else rest.endswith(("_x", "_yaw", "_roll"))
+        across = rest in ("x", "yaw", "at_x", "on_x") if side else rest.endswith(("_x", "_yaw", "_roll"))
         out[other + rest] = -value if across else value
     return out
 
@@ -121,7 +127,42 @@ class Rig:
         for side, p, _ in SIDES:
             i = self.index[side + "Toes"]
             turns[i] = self.rest[i] @ turned((ACROSS, -self.toes(p, value))) @ self.rest[i].T
+        for side, p, sign in SIDES:
+            for controls_of, anchor in (("at_", "upperChest"), ("on_", "hips")):
+                if any(p + controls_of + axis in controls for axis in "xyz"):
+                    place = np.array([value(p + controls_of + axis) for axis in "xyz"])
+                    self.put_hand(turns, rise, side, p, sign, anchor, place, value)
         return turns, rise, across, reach
+
+    def put_hand(self, turns, rise, side, p, sign, anchor, place, value):
+        """Turns the arm so that the wrist is at `place` from the joint `anchor`, in the figure's axes as that joint turns
+        them; a wrist out of reach points there."""
+        g = clips.model_globals(self.joints, turns, rise)
+        at = self.index[anchor]
+        frame = self.rest[at].T @ g[at][:3, :3]
+        upper, lower, hand = (self.index[side + name] for name in ("UpperArm", "LowerArm", "Hand"))
+        share = value(p + "put")
+        shoulder, free = g[upper][3], g[hand][3]
+        target = free + share * (g[at][3] + place @ frame - free)
+        lift, back = np.radians(value(p + "lift")), np.radians(value(p + "back"))
+        bend = np.array([sign * np.sin(lift), -np.cos(lift), 0.0]) * np.cos(back) + np.array([0.0, 0.0, -np.sin(back)])
+        line = free - shoulder
+        swung = g[lower][3] - shoulder - np.dot(g[lower][3] - shoulder, line) / np.dot(line, line) * line   # the way the elbow is out
+        bend = share * bend @ frame + (1.0 - share) * swung / max(np.linalg.norm(swung), 1e-9)
+        elbow = clips.two_bone_knee(shoulder, g[lower][3], g[hand][3], target, bend)
+        fore = target - elbow
+        hinge = np.cross(elbow - shoulder, fore)                    # the elbow's axis: up at rest on the left, down on the right
+        level = np.array([0.0, -sign, 0.0])
+        new = {upper: self.rest[upper] @ clips.turn_of_frames(self.places[lower] - self.places[upper], level,
+                                                              elbow - shoulder, hinge),
+               lower: self.rest[lower] @ turned((ACROSS, 0.5 * value(p + "roll"))) @
+                      clips.turn_of_frames(self.places[hand] - self.places[lower], level, fore, hinge)}
+        own = turned((ACROSS, 0.5 * value(p + "roll")), (AHEAD, -sign * value(p + "wr_down")), (UP, -sign * value(p + "wr_in")))
+        new[hand] = self.rest[hand] @ own @ self.rest[lower].T @ new[lower]
+        above = g[self.joints[upper]["parent"]][:3, :3]
+        for i in (upper, lower, hand):
+            turns[i] = new[i] @ above.T @ self.joints[i]["local"][:3, :3].T
+            above = new[i]
 
     @staticmethod
     def toes(p, value):
@@ -148,8 +189,8 @@ class Rig:
             side + "Shoulder": turned((AHEAD, -inward * value(p + "sh_up")), (UP, inward * value(p + "sh_fwd"))),
             side + "UpperArm": turned((ACROSS, value(p + "twist")), (AHEAD, inward * (90.0 - value(p + "out"))),
                                       (ACROSS, -value(p + "swing"))),
-            side + "LowerArm": turned((UP, inward * value(p + "elbow"))),
-            side + "Hand": turned((AHEAD, inward * value(p + "wr_down")), (UP, inward * value(p + "wr_in")))}
+            side + "LowerArm": turned((ACROSS, 0.5 * value(p + "roll")), (UP, inward * value(p + "elbow"))),
+            side + "Hand": turned((ACROSS, 0.5 * value(p + "roll")), (AHEAD, inward * value(p + "wr_down")), (UP, inward * value(p + "wr_in")))}
         curl = value(p + "curl")
         for finger, share in FINGERS:
             for bone, w in FINGER_BONES:
