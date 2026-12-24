@@ -89,6 +89,14 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float3 albedo, float shine, float 
     [loop]
     for (int i = 0; i < count; ++i)
     {
+        // a lamp out of reach adds nothing, and most lamps are out of reach of most pixels: they are left on the square of the distance alone,
+        // before the roots, the falloff and the highlight are worked out (the church's candles cost 0.6 to 1 ms a picture without it)
+        const float3 off = lampPos[i].xyz - p;
+        const float reach = lampPos[i].w + TORCH_LIFT;
+        if (dot(off, off) >= reach * reach)
+        {
+            continue;
+        }
         const bool torch = i == 0 && lampCount.w > 1.0;
         const LampLight one = LampShade(p, n, v, lampPos[i].xyz + float3(0.0, torch ? TORCH_LIFT : 0.0, 0.0), lampPos[i].w * lampCount.y,
                                         lampTint[i].xyz * (torch ? lampCount.w : 1.0), shine, power);

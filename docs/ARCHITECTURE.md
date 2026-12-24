@@ -203,6 +203,8 @@ One light has no flame: under the lantern over the pews, it is what the lime wal
 The windows have two panes: the outer glows amber in the storm, the inner, a pane of the plan, is never lit and mirrors the sky, so from the room the night is outside.
 Rejected: a wider range for the two lanterns, because a lamp has one range for every state and the evening's church would change; amber panes on both sides, because from inside they were the brightest thing in the room.
 Rejected: a list of lamps changed at run time, because the glass and the windows are baked and would need the town uploaded again.
+A pixel leaves a lamp out of its reach on the square of the distance alone, before any root or falloff (`LampsAt`): the thirteen lights of the church cost 0.6 ms at its door and 1.1 ms from the lighthouse without it, for nothing in the picture.
+Rejected: the church's lights left out of the sea's loop by a mark in the town file, because it saves 0.06 ms.
 On a surface the light falls with the square of the distance, softened by 6 m^2 (`LampAttenuation`, `LAMP_SOFT`), as from a lantern and no point: a wall a metre from a lamp has 2.5 times the light of the ground 3.4 m under it. It has the hue of `[lighting] lamp_light`, a peach, paler on a surface that is more green than red (`LampOnSurface`: the whole peach turned a mint wall lemon); the glass, the glow in the air and the image on the water keep the amber of the palette. An amber with hardly any blue, multiplied channel by channel with a mint wall, makes it lemon.
 
 ### Style
