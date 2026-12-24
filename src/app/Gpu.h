@@ -68,6 +68,7 @@ struct Gpu
     SkinModel playerSkin;       ///< that character as read
     int playerSkinIndex = -1;   ///< its number in Models;
                                 ///< -1: neither it nor the test figure could be read (no traveller)
+    int playerCameraPart = -1;  ///< the part of playerSkin that is the camera with its strap; -1: the model has none
     std::vector<Affine> playerSkinPose; ///< its skinning matrices:
                                         ///< the base pose (RelaxedPose) from Init, the clips' each frame
     ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/keyed.py); not Ready: the base pose
@@ -125,6 +126,8 @@ struct Gpu
     /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing when no
     /// traveller was read.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);
+    /// Whether she wears her mother's camera and its strap: not before the tin box is open (docs/DESIGN.md 5.1).
+    void WearCamera(bool worn);
     /// UNITS: metres, world: the traveller's right fist as posed now, standing at `feet` and facing `yaw`. False, `out`
     /// unchanged, with no traveller or no such joint.
     bool PlayerHand(const Vec3& feet, float yaw, Vec3& out) const;

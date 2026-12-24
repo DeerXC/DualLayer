@@ -254,6 +254,10 @@ std::vector<Affine> SwayPose(const SkinModel& model, float seconds, float amplit
 /// The joint called `name` (a VRM humanoid name such as "leftUpperArm"); -1 when the model has none.
 int FindJoint(const SkinModel& model, const char* name);
 
+/// The first of the model's parts with a vertex that `joint` moves; -1 when it moves none. The file keeps no names of its
+/// materials, so a thing that is worn is told from the body by the joint it hangs on.
+int FindPart(const SkinModel& model, int joint);
+
 /// Every joint at rest in model space: global(j) with no turns (the inverse of its inverseBind).
 std::vector<Affine> RestGlobals(const SkinModel& model);
 

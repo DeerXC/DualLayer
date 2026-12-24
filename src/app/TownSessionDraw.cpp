@@ -122,6 +122,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
+    m_gpu.WearCamera(!m_boxShut || !m_ending.empty()); // the ending shuts the box as well, and she keeps the camera
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     Vec3 hand = Hand();
     if (skinShown)

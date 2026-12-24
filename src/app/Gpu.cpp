@@ -269,6 +269,11 @@ void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
                           shown ? scene::kAllStates : 0u, playerSkinPose);
 }
 
+void Gpu::WearCamera(bool worn)
+{
+    models.HideSkinnedPart(playerSkinIndex, worn ? -1 : playerCameraPart);
+}
+
 bool Gpu::PlayerHand(const Vec3& feet, float yaw, Vec3& out) const
 {
     float inModel[3] = {};
@@ -459,6 +464,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
         }
         playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
+        playerCameraPart = FindPart(playerSkin, FindJoint(playerSkin, "camera"));
         models.SetSkinnedClothSpan(playerSkinIndex, playerSkirtMesh.rest);
         playerFace = CharacterFace(playerSkin, 1u);
         playerSprings.Reset();

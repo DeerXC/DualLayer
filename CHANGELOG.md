@@ -484,6 +484,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The notebook has a line for every clue and every step of help (placeholders), with their characters in the font; help and the talks ask only for what the game can show; a save goes on with the next lead said aloud (2026-12-24, DESIGN 10.9, `tests/test_clues.cpp`).
 - The line of a thing read stands over its name, in larger letters, and goes with its moment; a photo without a spot is left out of the album and the hand (2026-12-24, `src/render/Hud.h`).
 - The jump is gone: the town is walked, stepped and fallen off, each street there and back with no hop, and R gives her back to the last way she stood on (2026-12-24, DESIGN 3.7, 7.4; closes KI-30, KI-10).
+- Nagi wears the camera only once the tin box is open (2026-12-24, DESIGN 5.1).
 
 ## m1-models (done, 2026-11-17)
 

@@ -350,6 +350,19 @@ void TestRelaxedPose()
         model.joints.push_back(joint);
     }
     CHECK(dl::FindJoint(model, "leftLowerArm") == 2 && dl::FindJoint(model, "tail") == -1);
+    // a part is found by a joint that moves one of its vertices, a weight of 0 moves nothing
+    dl::SkinModel worn;
+    worn.vertices.resize(6);
+    for (std::size_t i = 0; i < 6; ++i)
+    {
+        worn.vertices[i] = {};
+        worn.vertices[i].weights[0] = 255;
+        worn.vertices[i].joints[1] = 9;
+        worn.indices.push_back(static_cast<std::uint32_t>(i));
+    }
+    worn.vertices[4].joints[0] = 3;
+    worn.parts = {{0, 0, 3}, {1, 3, 3}};
+    CHECK(dl::FindPart(worn, 0) == 0 && dl::FindPart(worn, 3) == 1 && dl::FindPart(worn, 9) == -1 && dl::FindPart(worn, -1) == -1);
     const float down = 70.0f * 3.14159265f / 180.0f;
     const float bend = 0.3f;
     const std::vector<Affine> skin = dl::SkinMatrices(model, dl::RelaxedPose(model, down, bend));

@@ -323,6 +323,9 @@ class Models
     /// joints is ignored.
     void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned states,
                         const std::vector<Affine>& skin);
+    /// Leaves part `part` (SkinModel::parts) of skinned model `index` out of the picture, its outline and its shadow; -1: every
+    /// part is drawn.
+    void HideSkinnedPart(int index, int part);
     /// The face of skinned model `index` (render/CharacterFace.h SumMoves: four floats a vertex; COPIED), drawn from
     /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
     /// the weights changed: each call uploads the whole list.
@@ -638,6 +641,11 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         std::vector<SkinPart> parts;
+        int hiddenPart = -1; ///< a part that is not drawn (HideSkinnedPart), -1: none
+        bool Hides(const SkinPart& part) const
+        {
+            return &part - parts.data() == hiddenPart;
+        }
         std::vector<Affine> skin;                   ///< one skinning matrix a joint; identity at rest
         SkinFace face;                              ///< the sphere of the face (SkinModel::face)
         Microsoft::WRL::ComPtr<ID3D11Buffer> moves; ///< t13: the face's moves, a float4 a vertex

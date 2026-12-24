@@ -169,6 +169,14 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     return static_cast<int>(m_skinnedModels.size()) - 1;
 }
 
+void Models::HideSkinnedPart(int index, int part)
+{
+    if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
+    {
+        m_skinnedModels[static_cast<std::size_t>(index)].hiddenPart = part;
+    }
+}
+
 void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsigned states,
                             const std::vector<Affine>& skin)
 {
@@ -294,7 +302,7 @@ void Models::DrawBlendedParts(ID3D11DeviceContext* context, const GpuSkinned& mo
         {
             const std::size_t index = static_cast<std::size_t>(part.material);
             const GpuMaterial& gpu = m_materials[index];
-            if (gpu.material.alphaMode != AlphaMode::Blend || (throughHair && !gpu.material.throughHair))
+            if (model.Hides(part) || gpu.material.alphaMode != AlphaMode::Blend || (throughHair && !gpu.material.throughHair))
             {
                 continue;
             }
@@ -432,7 +440,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         for (const SkinPart& part : model.parts)
         {
             const std::size_t material = static_cast<std::size_t>(part.material);
-            if (m_materials[material].material.alphaMode == AlphaMode::Blend)
+            if (model.Hides(part) || m_materials[material].material.alphaMode == AlphaMode::Blend)
             {
                 continue; // after the opaque parts (DrawBlendedParts); the eyes and the brows cast no shadow of their own
             }
@@ -457,7 +465,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             const std::size_t material = static_cast<std::size_t>(part.material);
             const GpuMaterial& gpu = m_materials[material];
-            if (!gpu.toon || !DrawsOutline(gpu.toonValues, gpu.material.shading))
+            if (model.Hides(part) || !gpu.toon || !DrawsOutline(gpu.toonValues, gpu.material.shading))
             {
                 continue;
             }

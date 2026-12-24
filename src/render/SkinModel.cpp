@@ -551,6 +551,26 @@ int FindJoint(const SkinModel& model, const char* name)
     return -1;
 }
 
+int FindPart(const SkinModel& model, int joint)
+{
+    for (std::size_t p = 0; p < model.parts.size(); ++p)
+    {
+        const SkinPart& part = model.parts[p];
+        for (std::uint32_t i = 0; i < part.indexCount; ++i)
+        {
+            const SkinnedVertex& v = model.vertices[model.indices[part.firstIndex + i]];
+            for (int k = 0; k < 4; ++k)
+            {
+                if (v.weights[k] > 0 && v.joints[k] == joint)
+                {
+                    return static_cast<int>(p);
+                }
+            }
+        }
+    }
+    return -1;
+}
+
 std::vector<Affine> RestGlobals(const SkinModel& model)
 {
     std::vector<Affine> global(model.joints.size());
