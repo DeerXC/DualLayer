@@ -691,7 +691,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     move.stroll = m_stroll || aiming;
     move.heading = m_avatarYaw;
     LookForStair(frame);
-    m_player.SetPace(StairShare(move.stroll ? 0 : move.sprint ? 2 : 1));
+    m_player.SetPace(StairShare(move.sprint ? 2 : move.stroll ? 0 : 1));
     m_player.Update(move, m_camera.Forward(), frame.solidState, frame.dt);
     const Vec3 wish = m_player.WishDirection();
     // from a stand she turns quickly; moving, her heading and her way (Player::Settings::turnRate) bend together
