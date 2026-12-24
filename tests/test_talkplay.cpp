@@ -14,6 +14,7 @@
 //   5. a body can stand at each placed row and beside it in the town of its moment
 // Returns 1 when a check fails.
 #include "check.h"
+#include "scene/BeatPlaces.h"
 #include "scene/Moments.h"
 #include "scene/Scenery.h"
 #include "scene/Stands.h"
@@ -230,6 +231,21 @@ void TestTheGame()
                                              row.feet.y - 0.5f, state, f));
         }
         CHECK(beside);
+    }
+    // the people of the finale and the ending stand on a floor too, none of them on a pew
+    beats::BeatPlaces ending;
+    std::string fault;
+    CHECK(ending.Load("data/ending.tsv", fault));
+    for (const beats::Figure& f : ending.Figures())
+    {
+        float y = 0.0f;
+        const bool on = solids.FloorAt(f.feet.x, f.feet.z, f.feet.y + 0.5f, f.feet.y - 0.5f, scene::SceneryOf(day::Moment::Night).state, y) &&
+                        std::fabs(y - f.feet.y) < 0.1f;
+        if (!on)
+        {
+            std::printf("  %s of %s: feet %.2f, floor %.2f\n", f.name.c_str(), f.with.c_str(), f.feet.y, y);
+        }
+        CHECK(on);
     }
     std::printf("  stands: %d of %zu rows have no place yet\n", open, s.All().size());
 }

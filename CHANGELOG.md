@@ -513,6 +513,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The photo studio has a door of its own that is shut, forced by the storm or opened by one call, with a dark hall behind it; the stall beside it stands 2.7 m further east (2026-12-24, DESIGN 5.2, `art/harbour/studio.py`, `island/parts/studio.py`, `spec.py` STUDIO).
 - The people are drawn as models by the rows of `data/cast.tsv`, each with clips, springs, a moving skirt, a gaze and a face, in the photos too; who has no file stays a placeholder (2026-12-25, ARCHITECTURE The people, `src/app/Cast`).
 - The return to the night shows Suzu in the church once she is saved, and the calm of the ending begins with the square (2026-12-25, DESIGN 8.9, `data/beats.tsv`).
+- The people who come to the church with Suzu are rows of `data/stands.tsv`, and nobody of the ending stands on a pew (2026-12-25, DESIGN 8.9, `tests/test_talkplay.cpp`).
 - Fixed: the photo shown in a talk is the one on the raised card; a photo without a picture had moved the rest by one (2026-12-25, `src/app/TownSessionTalk.cpp`).
 - Help counts from the names in the notebook, the offers of Q and M go after a while, a read line goes as the camera is raised, and the dress is learned only while Suzu wears it on the stage (2026-12-25, DESIGN 10.9, `data/clues.tsv`).
 - The secret kept from Sora is said in full once in a game, then in one line (2026-12-25, DESIGN 3.11, `data/talk.tsv`).

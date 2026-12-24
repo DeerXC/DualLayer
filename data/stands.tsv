@@ -12,6 +12,10 @@ suzu	night	-36.6 24.6 -0.4	185	stand	sora
 teru	night	-34.6 24.6 -0.6	190	stand	sora
 kochi	night	-33.2 24.6 -0.9	185	stand	sora
 gou	night	-38.6 24.6 0	185	stand	sora
+crowd_a	night	-31.4 24.6 -1	200	stand	sora
+crowd_b	night	-30.8 24.6 -0.5	210	stand	sora
+crowd_c	night	-39.8 24.6 -0.4	170	stand	sora
+crowd_d	night	-29.9 24.6 -0.9	205	stand	sora
 kochi	noon	0.6 1.02 -16.85	180	sit	
 kochi	evening	-0.4 1.0 -22.0	200	stand	
 kochi	night	2.85 5.0 -17.04	0	sit	aerial
@@ -24,6 +28,11 @@ suzu	noon	15.0 16.0 -0.6	180	stand
 suzu	evening	-35.0 24.6 1.0	180	stand	sea_watch
 suzu	evening	10.0 1.6 -23.15	150	stand	
 suzu	night	-51.1 24.42 4.4	90	stand	sea_watch
+# where Suzu sings, the people go (8.9): the places of the finale's song (data/ending.tsv), between the pews
+crowd_a	night	-48 24.42 6.6	270	stand	sea_watch
+crowd_b	night	-46.6 24.42 2.8	270	stand	sea_watch
+crowd_c	night	-45.2 24.42 2.9	270	stand	sea_watch
+crowd_d	night	-48 24.42 2.7	270	stand	sea_watch
 gou	noon	28.55 10.2 -3.7	270	stand	
 gou	evening	28.55 10.2 -3.7	200	stand	
 gou	night	-43.2 24.42 3.4	270	stand	stair

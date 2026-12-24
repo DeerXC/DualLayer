@@ -40,20 +40,17 @@ shot	church_night	-43.2 26.3 4.3	-51 25.3 4.5	0 4 0
 # 3: the church by candlelight: Suzu sings, everyone listens
 shot	church_song	-43.2 26.3 4.3	-51 25.3 4.5	0 14 0
 figure	suzu	-51.1 24.42 4.4	90	song
-figure	gou	-47.45 24.42 5.6	270	song
-figure	kochi	-46 24.42 6.2	270	song
-figure	crowd_a	-48.4 24.42 5.9	270	song
-figure	crowd_b	-47.45 24.42 2.8	270	song
-figure	crowd_c	-45.6 24.42 2.9	270	song
-figure	crowd_d	-44.4 24.42 6	270	song
+figure	gou	-46.6 24.42 5.5	270	song
+figure	kochi	-45.2 24.42 6.2	270	song
+figure	crowd_a	-48 24.42 6.6	270	song
+figure	crowd_b	-46.6 24.42 2.8	270	song
+figure	crowd_c	-45.2 24.42 2.9	270	song
+figure	crowd_d	-48 24.42 2.7	270	song
 
 # 4: the calm: she walks from the foot of the lighthouse; the people stand on the square and look at the sea.
-# Who has a line there is a row of data/stands.tsv with the flag sora, and talks as in the rest of the game (data/talk.tsv)
+# They are rows of data/stands.tsv with the flag sora; who has a line talks as in the rest of the game (data/talk.tsv)
 stand	lighthouse_door	5 39 14	240 0	
 figure	sora	-1.2 58.4 12.2	120	calm
-figure	crowd_a	-31.4 24.6 -1	200	calm
-figure	crowd_b	-30.8 24.6 -0.5	210	calm
-figure	crowd_c	-40.2 24.6 -0.4	170	calm
 # first the square and who stands there: from the door the lighthouse itself hides them, and she might walk past
 shot	square_calm	-28 28.2 -8	-36 26 1	0 5 0
 
