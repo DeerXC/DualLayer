@@ -152,6 +152,14 @@ function Build-One($entry, [string]$exe)
     return $code
 }
 
+# WHY every name: `-Only route,typo` ran route alone and said that all had passed
+$unknown = @($Only | Where-Object { $tests.Name -notcontains $_ })
+if ($unknown.Count -gt 0)
+{
+    Write-Host ("no test is called '{0}' (known: {1})" -f ($unknown -join ","), ($tests.Name -join ", ")) -ForegroundColor Red
+    exit 2
+}
+
 # ---- the tests, built and run side by side
 # WHY in parallel: one after the other the 33 tests took about 290 s, nearly all of it the compiler on one core. Each test is
 # its own program that reads files (data/town.dlt, the shaders) and writes at most into a folder of its own, so they cannot disturb each other; each is
@@ -299,15 +307,10 @@ if ($Only.Count -eq 0 -and $null -eq $selected)
         if ($code -ne 0) { Write-Host ("tool " + $t.Name + ": the build failed") -ForegroundColor Red; exit $code }
     }
 }
-if ($ran -eq 0)
+if ($ran -eq 0) # only with -Changed: a name of -Only that is no test ended the script above
 {
-    if ($null -ne $selected)
-    {
-        Write-Host "all 0 test(s) passed (the changes reach none of them)" -ForegroundColor Green
-        exit 0
-    }
-    Write-Host ("no test is called '{0}'" -f ($Only -join ",")) -ForegroundColor Red
-    exit 2
+    Write-Host "all 0 test(s) passed (the changes reach none of them)" -ForegroundColor Green
+    exit 0
 }
 if ($failed.Count -gt 0)
 {
