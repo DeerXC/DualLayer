@@ -421,7 +421,8 @@ class TownSession
     int m_wordsState = 0;     ///< the prop state the line was read in: it goes with it
 
     // ---- the map page
-    bool m_offerBook = false;         ///< the names were copied, and the player has not opened the notebook since (the prompt of Q)
+    static constexpr float kBookOfferSeconds = 20.0f; ///< TUNE: 10 .. 40: a prompt that never goes is not read any more
+    float m_offerBookLeft = 0.0f;     ///< UNITS: seconds the prompt of Q still stays after the names were copied; 0 once the notebook was opened
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
     bool m_wasCaptured = false;       ///< the mouse was captured when the notebook opened: it is again when it closes
     int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMarkers::kMarkerTypes - 1)

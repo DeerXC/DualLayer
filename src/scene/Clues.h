@@ -27,6 +27,7 @@ struct Clue
     std::string fact;
     By by = By::Read;
     std::string name; ///< of the thing or the photo
+    std::string until; ///< a flag from which it is no longer there to be seen; empty: always
 };
 
 class Clues
@@ -64,7 +65,7 @@ class Clues
         std::vector<std::string> out;
         for (const Clue& c : m_rows)
         {
-            if (day.Knows(c.fact))
+            if (day.Knows(c.fact) || (!c.until.empty() && day.Has(c.until)))
             {
                 continue;
             }
@@ -80,9 +81,9 @@ class Clues
   private:
     static bool Add(std::vector<Clue>& rows, const std::vector<std::string>& cells, int number, std::string& error)
     {
-        if (cells.size() != 2)
+        if (cells.size() != 2 && cells.size() != 3)
         {
-            return tsv::Fail(error, number, "a row has two columns: fact, shown");
+            return tsv::Fail(error, number, "a row has two or three columns: fact, shown, until");
         }
         if (!day::IsName(cells[0]))
         {
@@ -101,6 +102,14 @@ class Clues
         if (c.by == By::Photo && std::find(day::Photos().begin(), day::Photos().end(), c.name) == day::Photos().end())
         {
             return tsv::Fail(error, number, "no photo " + c.name);
+        }
+        if (cells.size() == 3)
+        {
+            c.until = cells[2];
+            if (!day::IsName(c.until))
+            {
+                return tsv::Fail(error, number, "until is not a flag: " + c.until);
+            }
         }
         rows.push_back(c);
         return true;

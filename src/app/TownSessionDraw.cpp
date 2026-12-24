@@ -30,6 +30,7 @@ namespace
 
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
+constexpr float kMapOfferStays = 30.0f; // UNITS: seconds of walking it stays. TUNE: 15 .. 60: a prompt that never goes is not read any more
 
 prompt::Kind LessonPrompt(ScenePlay::Lesson lesson)
 {
@@ -238,7 +239,7 @@ void TownSession::Render(const Frame& frame)
             const photo::Viewfinder& finder = m_scene.Camera();
             const bool free = frame.walking && m_sinking < 0.0f && !m_book.IsOpen() && !m_beat.Locked();
             const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
-            const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
+            const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds && m_walkSeconds < kMapOfferSeconds + kMapOfferStays;
             prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
                                                       offerMap, m_shove.Holding());
             if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
@@ -274,7 +275,7 @@ void TownSession::Render(const Frame& frame)
             {
                 prompt = {prompt::Kind::Walk, 1.0f};
             }
-            if (m_offerBook && active && !m_shot.Active() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
+            if (m_offerBookLeft > 0.0f && active && !m_shot.Active() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
             {
                 prompt = {prompt::Kind::Notebook, 1.0f};
             }

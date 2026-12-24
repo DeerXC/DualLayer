@@ -1199,7 +1199,7 @@ The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudi
 Help points only to something to read; it never names an act.
 
 - At the top of the notebook's page of known facts there is always one line that Nagi cannot let go of. It points to the next place to read: the first unread clue of the earliest open thread.
-- It has two levels. At first it is vague (「港のほうで、何か聞こえた気がする」); after about 3 minutes without progress it names the exact place (「港務所の二階、無線室をまだ見ていない」), a pencil circle marks the place on the map, and the notebook icon shows once in the corner. Progress returns it to the first level.
+- It has two levels. At first it is vague (「港のほうで、何か聞こえた気がする」); after about 3 minutes without progress it names the exact place (「港務所の二階、無線室をまだ見ていない」), a pencil circle marks the place on the map, and the notebook icon shows once in the corner. Progress returns it to the first level. The minutes count from the moment the names are in the notebook: before it the player is on the way to the church, and the exact line led away from it.
 - A game that goes on from a save has Nagi say the line once, since whoever comes back has forgotten where the game stood.
 - The data: one place and two lines for each clue, about 20 places and 40 lines, edited by the author.
 - The code: `scene/Help.h` chooses the clue from the `Day` alone and keeps its own timer of no progress, so it can be tested without a town.

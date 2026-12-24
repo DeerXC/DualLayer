@@ -206,8 +206,8 @@ int TownSession::Run()
             {
                 PushFlyingCamera(frame);
             }
-            // a line read goes with the moment it was read in
-            m_wordsLeft = frame.solidState == m_wordsState ? std::max(0.0f, m_wordsLeft - frame.dt) : 0.0f;
+            // a line read goes with the moment it was read in, and as the camera comes to the eye
+            m_wordsLeft = frame.solidState == m_wordsState && AtEye() < 0.5f ? std::max(0.0f, m_wordsLeft - frame.dt) : 0.0f;
             m_wordsState = frame.solidState;
             LookOfSora(frame.dt);
             m_traces.Update(frame.dt);

@@ -149,14 +149,15 @@ class Book
     }
 
     /// Once a frame. `dt`: the seconds of the frame, also while the book is open (a saved name fades then).
-    void Update(float dt, const day::Day& day)
+    /// `searching`: she looks for the clues by now, so time without one counts toward help (10.9); before, there is nothing to be stuck at.
+    void Update(float dt, const day::Day& day, bool searching = true)
     {
         if (m_open)
         {
             m_shownFor += dt;
             return;
         }
-        m_stuck.Update(dt, day);
+        m_stuck.Update(searching ? dt : 0.0f, day);
         const help::Hint now = m_clues.For(day, m_stuck.Seconds(), m_help);
         for (const pages::FactLine& f : m_pages.Added(day))
         {

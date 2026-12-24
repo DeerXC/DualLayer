@@ -29,7 +29,7 @@ void TownSession::BookKeys(Frame& frame)
     const float height = static_cast<float>(m_gpu.device->Height());
     const day::Day& day = m_scene.Progress();
     m_book.SetWindow(width, height);
-    m_book.Update(frame.dt, day);
+    m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied));
     if (m_talk.Running() || m_fan.OnScreen())
     {
         PhotoKeys(frame, q && m_ending.empty(), (on ? 1 : 0) - (back ? 1 : 0));
@@ -37,10 +37,11 @@ void TownSession::BookKeys(Frame& frame)
     }
     if (!m_book.IsOpen())
     {
+        m_offerBookLeft = std::max(0.0f, m_offerBookLeft - frame.dt);
         // not under the raised camera and not in the ripple: both belong to the moment on the screen
         if ((q || m) && !m_beat.Locked() && !m_opening && m_ending.empty() && frame.walking && m_sinking < 0.0f && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching())
         {
-            m_offerBook = m_offerBook && !q;
+            m_offerBookLeft = q ? 0.0f : m_offerBookLeft;
             OpenBook(m);
         }
         return;
@@ -191,7 +192,7 @@ void TownSession::CopyNames()
     m_wordsLeft = 0.0f; // the list says it, in place of the board's own line
     OpenBook(false);
     m_book.OpenAt(pages::Page::List, m_scene.Progress());
-    m_offerBook = true;
+    m_offerBookLeft = kBookOfferSeconds;
 }
 
 void TownSession::CloseBook()

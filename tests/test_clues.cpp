@@ -29,7 +29,7 @@ void TestRows()
     std::string error;
     CHECK(c.Parse("# a note\n\na\tread:the paper\nb\tphoto:N2\nb\tnear:the pole\n", error) && c.All().size() == 3);
     CHECK(c.All()[0].name == "the paper" && c.All()[2].by == dl::clue::By::Near);
-    for (const char* bad : {"a\n", "a b\tread:x\n", "a\tread:\n", "a\tread\n", "a\tsmell:x\n", "a\tphoto:X9\n"})
+    for (const char* bad : {"a\n", "a b\tread:x\n", "a\tread:\n", "a\tread\n", "a\tsmell:x\n", "a\tphoto:X9\n", "a\tread:x\tb c\n", "a\tread:x\tb\tc\n"})
     {
         CHECK(!c.Parse(bad, error) && error.find("line 1:") == 0 && c.All().size() == 3);
     }
@@ -47,6 +47,12 @@ void TestLearn()
     CHECK(c.Learn(day, "paper", nowhere).empty()); // once
     day.Enter("N2");
     CHECK(c.Learn(day, "", [](const std::string& name) { return name == "pole"; }) == (std::vector<std::string>{"b", "c"}));
+    // until: the stage is empty once the flag is set
+    CHECK(c.Parse("dress\tphoto:N2\tsung\n", error));
+    dl::day::Day after;
+    after.Enter("N2");
+    after.Set("sung");
+    CHECK(c.Learn(after, "", nowhere).empty() && c.Learn(day, "", nowhere).size() == 1);
 }
 
 void TestReal()

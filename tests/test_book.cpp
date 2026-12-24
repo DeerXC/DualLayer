@@ -146,6 +146,11 @@ void TestHelp()
     b.SetSettings({}, soon);
     Day day;
     b.Settle(day);
+    for (int i = 0; i < 60; ++i)
+    {
+        b.Update(0.5f, day, false); // the opening: not stuck, nothing is asked of the player yet
+    }
+    CHECK(b.News().empty());
     b.Open(day);
     for (int i = 0; i < 30; ++i)
     {

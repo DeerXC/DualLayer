@@ -1,10 +1,11 @@
 # What shows Nagi a clue that no one tells her (docs/DESIGN.md 4, 8.8 to 8.11; scene/Clues.h checks the rows). A row is
-# two columns split by tabs:
+# two or three columns split by tabs:
 #   fact   the known fact it becomes (a row of data/facts.tsv)
 #   shown  read:THING    the thing of the map is read (E)
 #          photo:ID      the photo is entered (a row of data/photos.tsv)
 #          near:THING    she comes close to the thing while it is as the storm left it (shut: Things::Set opens it when
 #                        the past was mended)
+#   until  the flag from which it is no longer there to be seen (Suzu has left the stage of the quay); none: always
 # A fact with several rows is known by any of them. What a talk teaches is in data/talk.tsv (learn:NAME).
 
 # the aerial (8.8)
@@ -18,7 +19,7 @@ storm_marks	read:storm marks
 suzu_letters	read:suzu bag
 suzu_practice	photo:N3
 sea_from_square	photo:N6
-stage_dress	photo:E1
+stage_dress	photo:E1	sea_watch
 
 # the stair (8.10)
 broken_prop	read:prop stub
