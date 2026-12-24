@@ -10,6 +10,8 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+from island import spec          # (every look.py puts tools/map on the path before it imports the kit)
+
 
 # ---------------------------------------------------------------------------------------------------- materials
 # the materials whose faces take the occlusion map (tools/art/export.py): the large faces, where a darker foot, reveal or eave shows: walls, the undersides
@@ -200,6 +202,37 @@ def arch_ring(b, M, cu, w, spring, rng, keystone=True, foot=0.9):
         b.box(M["paint"], cu + min(s * r, s * (r + 0.22)), cu + max(s * r, s * (r + 0.22)), -0.006, 0.0, foot, spring)
     if keystone:
         b.box(M["paint"], cu - 0.16, cu + 0.16, -0.06, 0.0, spring + r - 0.05, spring + r + 0.3)
+
+
+def free_end(b, M, u0, u1, end, rng):
+    """What an end of a building that stands free over a lower neighbour shows (DESIGN 6.12, a row of spec.PLAIN["free_ends"]): its string courses round from the front, blind arches (a niche of the
+    wall's shade in a ring of its tone, on a stone sill) and one large calm stain. `M`: wash_course ("course"), "shade" and "stain" of the wall, "tone", "sill". Its windows are cut by the caller."""
+    C = spec.PLAIN["course"]
+    u, top, half, down = end["stain"]
+    n = 14                                                                   # a tongue from the course down, its sides uneven, its lower end round
+    left, right = [], []
+    for k in range(n + 1):
+        f = k / n
+        wide = half * math.sqrt(max(0.0, 1.0 - f ** 3)) * (0.9 + 0.1 * math.cos(5.0 * f))
+        lean = 0.18 * half * math.sin(3.0 * f)
+        left.append((u - wide + lean, -0.003, top - f * down))
+        right.append((u + 0.9 * wide + lean, -0.003, top - f * down))
+    for a, c, d, e in zip(left, right, right[1:], left[1:]):
+        b.quad(M["stain"], [e, d, c, a] if d != e else [d, c, a])
+    for z in end["course"]:
+        b.box(M["course"], u0, u1, -C["out"], 0.0, z - C["h"] / 2, z + C["h"] / 2)
+    for cu, foot, spring, w in end["arches"]:
+        r = w / 2
+        pts = [(cu + r, -0.005, foot)] + [(x, -0.005, z) for x, z in arch_points(cu, spring, r)] + [(cu - r, -0.005, foot)]
+        b.quad(M["shade"], pts)
+        arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng, keystone=False, foot=foot)
+        S = spec.PLAIN["sill"]
+        b.box(M["sill"], cu - r - 0.32, cu + r + 0.32, -S["out"], 0.0, foot - S["h"], foot)
+
+
+def end_materials(key, wash):
+    """The two flat tones of a free end on a wall of `wash`: the shade in a blind arch and the stain, a step under the wall."""
+    return dict(shade=flat("wash_shade_" + key, tuple(c * 0.80 for c in wash)), stain=flat("wash_stain_" + key, tuple(c * s for c, s in zip(wash, (0.93, 0.92, 0.88)))))
 
 
 def base_course(b, mat, u0, u1, out, foot, top, gaps=()):

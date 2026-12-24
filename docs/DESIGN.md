@@ -637,6 +637,9 @@ Rule 1.
 | Windows | white frames of many panes. By day the glass mirrors the sky in the moment's sky colour; at night some glow warm yellow. Shutters on some buildings only, in clear colours |
 | Shading | 2 to 3 steps on each face, a soft shadow under the eaves, no outline |
 
+A blank end that stands free over a lower neighbour is a front too when a square or a stair looks at it: the cafe's end over the sea stair (`spec.PLAIN["free_ends"]`, `kit.free_end`). It has the string courses of its front, one true window or blind arches in the shade of its own wall, one large calm stain. The colours of the quay's houses are data (`spec.QUAY_LOOK`): the largest blank end takes the palest wall.
+Rejected: rows of windows on these ends, because the neighbours' roofs stand against them; many small cracks and stains, which read as noise at the game's size.
+
 Rejected: a dark stone base course (a share of 0.4 of the stone's colour), because at night it was a black stripe under every house, and the target picture stands its houses on pale stone.
 Pitch and colours are data; mansards and dormers need a change of the generator.
 

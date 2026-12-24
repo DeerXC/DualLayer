@@ -128,13 +128,17 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
              quoin=dict(long=0.45, short=0.3, h=0.3, gap=0.04, out=0.012),
              sill=dict(out=0.10, h=0.08, past=0.10),
              base=dict(h=0.7, out=0.02, colour=(0.72, 0.64, 0.56)),      # the base course over the pad and its colour, a light warm stone (6.12); the plinths share it (land.PLINTH)
-             eave=dict(h=0.6, value=0.78))                   # the soft shadow under an eave, painted: a band of the wash this much darker under the cornice
+             eave=dict(h=0.6, value=0.78),                   # the soft shadow under an eave, painted: a band of the wash this much darker under the cornice
+             # the blank ends of the buildings that stand free over a lower neighbour (kit.free_end), seen from a square or a stair. u along the end from its middle, as seen from
+             # outside; heights over the building's foot (the quay, the square). `course`: string courses, `window`: (u, the upper floor) of a true window with the shutters of the
+             # front, `arches`: blind round arches (u, sill, springing, width), `stain`: (u, top, half its width, how far down) of the one large calm stain under the eave
+             free_ends=dict(quay_pier=dict(course=(3.7, 6.85, 10.05), window=((-1.35, 1),), arches=((0.0, 10.55, 11.35, 0.95),), stain=(-3.0, 10.0, 1.15, 2.6))))
 # The hand-made buildings of the quay (art/harbour, DESIGN 6.12) in the plain houses' colours, west to east along the quay, so that neighbours differ by
 # hue or value (6.2) and the quay's values spread: (wall, roof, trim) as indices into PLAIN walls, roofs and trims, and whether its windows have shutters
 # (6.12: on some buildings only). Roof None: a roof that is walked (lots.QUAY_ROW walk, the sheds), which stays flat. Every other roof is pitched at
 # PLAIN roof pitch: the row's gables along the front (houses.roof_numbers), the houses on the arches (procida.lane_arch), the office and the hut.
-QUAY_LOOK = dict(hut=(0, 1, 1, True), quay_west=(4, 0, 0, True), quay_store=(1, 2, 3, False), passage_w=(2, 1, 0, False), corner=(3, None, 1, False),
-                 office=(1, 0, 2, True), quay_pier=(4, 2, 4, True), seastair=(0, 1, 0, False), sea_roof=(1, None, 3, False), shed1=(2, None, 1, False),
+QUAY_LOOK = dict(hut=(0, 1, 1, True), quay_west=(4, 0, 0, True), quay_store=(1, 2, 3, False), passage_w=(4, 1, 0, False), corner=(3, None, 1, False),
+                 office=(1, 0, 2, True), quay_pier=(0, 2, 0, True), seastair=(4, 1, 0, False), sea_roof=(1, None, 3, False), shed1=(2, None, 1, False),
                  shed2=(3, None, 0, False), shed3=(4, None, 3, False), eaststair=(2, 0, 2, False), quay_east=(0, 2, 1, True))
 
 # --- the photo studio, the ground floor of quay_west (DESIGN 5.2, 7.14, 8.11; art/harbour/studio.py, parts/studio.py). u along the front from its middle (east +), v into the house

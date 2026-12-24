@@ -399,6 +399,20 @@ class ArtTest(unittest.TestCase):
             (La, _Ca, ha), (Lb, _Cb, hb) = (mats.to_lch(P["walls"][spec.QUAY_LOOK[t][0]]) for t in (a, b))
             self.assertTrue(abs((ha - hb + 180.0) % 360.0 - 180.0) >= 45.0 or abs(La - Lb) >= 0.12, (a, b, La, Lb, ha, hb))
 
+    def test_the_free_ends_are_no_blank_walls(self):
+        """The ends that stand free over a lower neighbour (spec.PLAIN["free_ends"], DESIGN 6.12) have what makes a front in the baked art: string courses, blind arches in a shade of their own
+        wall, a stain a step under it; no arch crosses a course."""
+        for tag, piece in dict(quay_pier=("harbour", "row")).items():
+            end = spec.PLAIN["free_ends"][tag]
+            js, _binary = art.read_glb(ROOT / spec.ART[piece[0]]["baked"] / ("%s.glb" % piece[1]))
+            colour = {m["name"]: m.get("extras", {}).get("albedo") for m in js["materials"]}
+            wall = colour["wash_%s_A" % tag]
+            shade, stain = colour["wash_shade_%s_A" % tag], colour["wash_stain_%s_A" % tag]
+            self.assertTrue(all(a < b for a, b in zip(shade, stain)), tag)
+            self.assertTrue(all(0.85 * w < s < w for s, w in zip(stain, wall)), tag)
+            for u, foot, spring, wide in end["arches"]:
+                self.assertFalse(any(foot - 0.2 < z < spring + wide / 2 + 0.2 for z in end["course"]), (tag, u))
+
     def test_plain_house_looks(self):
         """The baked plain houses (art/houses_baked) as DESIGN 6.12 draws them: each roof one of the three colours of spec.PLAIN, all three used and
         neighbours in a row apart; each wall one of the six pale colours; every house has a string course, a cornice, quoins and a light stone base course (OKLab

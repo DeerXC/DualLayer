@@ -164,6 +164,27 @@ def openings(house, rng):
     return windows, [(-house.w / 2 + 1.75, 3.0, 2.15)], [(house.w / 2 - 0.85, 0.9, 2.3)]
 
 
+def end_frame(house):
+    """The frame of a house's east end in the house's own: u along it seen from outside, v into the house."""
+    return Matrix.Translation((house.u1, D / 2, 0.0)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
+
+
+def end_windows(house):
+    """(u, z) of each window in the free east end of a house (spec.PLAIN["free_ends"])."""
+    return [(u, house.ground_h + f * house.storey + house.sill) for u, f in spec.PLAIN["free_ends"].get(house.tag, dict(window=()))["window"]]
+
+
+def free_end(Mm, house, moment, rng):
+    """The free east end of a house (spec.PLAIN["free_ends"], kit.free_end) with its windows."""
+    end = spec.PLAIN["free_ends"][house.tag]
+    key = "%s_%s" % (house.tag, moment)
+    b = kit.Builder(house.frame @ end_frame(house))
+    kit.free_end(b, dict(Mm, **kit.end_materials(key, house.wash if moment == "A" else faded(house.wash))), -D / 2, D / 2, end, rng)
+    for u, z in end_windows(house):
+        planhouse.window(b, Mm, u, z, WIN_W, house.win_h, ("open" if moment == "A" else "shut") if house.shutters else None, rng, box=moment == "A")
+    b.objects("%s_end_%s" % (house.name, moment), moment=moment)
+
+
 def body(M, house, windows, arches, doors, moment):
     """The walls of a house as one block with its windows, arches and doors cut."""
     cuts = [(Matrix.Translation((x, (REVEAL - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((w, REVEAL + 0.5, h, 1)), 0.0) for (x, z, w, h, _f) in windows]
@@ -173,6 +194,9 @@ def body(M, house, windows, arches, doors, moment):
         cuts += studio.cuts()
     else:
         cuts += [(Matrix.Translation((cu, 0.1, (h - 0.5) / 2)) @ Matrix.Diagonal((w, 0.6, h + 0.5, 1)), 0.0) for (cu, w, h) in doors]
+    fm = end_frame(house)
+    for u, z in end_windows(house):
+        cuts.append((fm @ Matrix.Translation((u, (REVEAL - 0.5) / 2, z + house.win_h / 2)) @ Matrix.Diagonal((WIN_W, REVEAL + 0.5, house.win_h, 1)), 0.0))
     kit.cut_block("%s_body_%s" % (house.name, moment), M["wash"], house.frame, house.u0, house.u1, 0.0, D, -0.6, house.h, cuts, moment=moment)
 
 
@@ -283,6 +307,8 @@ def build_house(M, house):
         else:
             store_front(b, Mm, house, arches, doors, rng, moment)
         bands(b, Mm, house, [(u - w / 2, u + w / 2, 0.0, top) for u, w, top in arches + doors])
+        if house.tag in spec.PLAIN["free_ends"]:
+            free_end(Mm, house, moment, random.Random(house.seed + 13))
         if moment == "B":
             b.box(Mm["base_tide"], house.u0, house.u1, -0.034, -0.03, 0.9, STORM)                            # the storm's line, darker under it
         h = house.h
