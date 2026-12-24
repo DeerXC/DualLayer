@@ -1,4 +1,4 @@
-"""Tests of the stalls of the fair (docs/DESIGN.md 6.5; parts/stalls.py), from the project root:
+"""Tests of the stalls of the fair and of the fish shop (docs/DESIGN.md 6.5; parts/stalls.py, parts/fish_shop.py), from the project root:
 python -m unittest discover -s tools/map/tests"""
 import os
 import sys
@@ -10,10 +10,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from island import spec                                     # noqa: E402
 from island.mesh import COLLIDER, Mesh, ROLES               # noqa: E402
-from island.parts import stalls                             # noqa: E402
+from island.parts import fish_shop, stalls                  # noqa: E402
+from island.solids import hut                               # noqa: E402
 
 HEAD = 1.9              # metres over the floor: what hangs over a place where a body walks stays over this
 EDGE = 2.6              # metres over the floor: the lowest edge of an awning before which a body walks
+STEP = 0.45             # what is higher stops a body (3.7)
 
 
 def split(mesh):
@@ -28,6 +30,8 @@ class StallTest(unittest.TestCase):
         """The front edge of every awning, its scallops with it, stays over the camera that follows a body along the counter."""
         s = spec.FAIR_STALL
         self.assertGreater(s['front'][1] - s['scallop'], EDGE)
+        shop = spec.HUT['shop']
+        self.assertGreater(shop['awning'][3] - shop['scallop'], EDGE)
 
     def stall(self, what, size=spec.QUAY_COUNTER, awning='red'):
         m = Mesh()
@@ -66,6 +70,23 @@ class StallTest(unittest.TestCase):
             self.assertIn(what, stalls.GOODS)
             self.assertIn(awning, stalls.COLOURS)
         self.assertEqual(len({row[2] for row in spec.SQUARE_STALLS}), len(spec.SQUARE_STALLS))
+
+
+class FishShopTest(unittest.TestCase):
+    def test_a_body_walks_under_the_awning_to_the_door(self):
+        """The bench stops a body and leaves the steps of the door free; the cloth hangs over a head that stands on the step, and the wooden fish over one on the quay."""
+        m = Mesh()
+        fish_shop.fish_shop(m, np.random.default_rng(1))
+        solid, drawn, _roles = split(m)
+        p = solid.reshape(-1, 3)
+        self.assertGreater(p[:, 2].max() - spec.QUAY_Z, STEP)
+        step = hut.steps()[0]
+        self.assertGreater(step.y0 - p[:, 1].max(), 0.5)
+        d = drawn.reshape(-1, 3)
+        over_step = d[(d[:, 0] > step.x0 + 0.1) & (d[:, 1] > step.y0 + 0.1) & (d[:, 1] < step.y1 - 0.1)]
+        self.assertGreater(over_step[:, 2].min() - step.z1, HEAD)
+        over_quay = d[d[:, 1] < hut.y(0.0) - 0.25]
+        self.assertGreater(over_quay[:, 2].min() - spec.QUAY_Z, HEAD)
 
 
 if __name__ == "__main__":
