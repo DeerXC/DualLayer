@@ -539,6 +539,11 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The moments a foot comes down, read from the pose shown, for the footsteps to sound by (2026-12-25, ARCHITECTURE The motion graph, `src/render/Footfalls.h`).
 - The finale's embrace keyed for its two figures, not yet in the game (2026-12-25, DESIGN 5.2, `data/motion/embrace_nagi.toml`, `embrace_sora.toml`).
 - The townspeople's idles: Teru, Suzu, Kochi and Gou stand, sit and talk each by keys of their own; a hand can be keyed as a place (2026-12-25, DESIGN 3.11, `data/motion/<person>.toml`).
+- Slopes and stairs no longer stop the walk at a seam of the ground, and the way down a slope is even (2026-12-25, ARCHITECTURE Step up, `src/scene/Moments.h`).
+- The paving of the market square stops at the first tread of the sea stair: a shoe on it is seen whole (2026-12-25, `art/market/plan.py` PAVED_CUT).
+- Stairs walked tread by tread: gaits up and down, landings planned on the treads, the stride of a run fitted before the first one (2026-12-25, DESIGN 6.7, ARCHITECTURE Stairs, `src/render/StepPlan.h`).
+- Starts to the side and back with a turn of their own, and a moving body that bends its way (2026-12-25, DESIGN 6.7, ARCHITECTURE Moves).
+- An idle with uneven breath and small acts: a look aside, a hand to the strap or to the camera (2026-12-25, DESIGN 6.7, ARCHITECTURE Look and idle).
 - The README says what is built: the game from the title to the ending, and what is still missing (2026-12-25, README).
 - The disasters of the opening are played: the surge over the quay and its people, the lighthouse that burns until 22:00, the four boats, the wreck only after the crash (2026-12-25, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
 - The first ten minutes seen as a stranger: a line stays as long as it takes to read, the notebook's note shows its whole line, the view goes to the box in the house and on the gallery (2026-12-25, DESIGN 4, `src/core/Text.h` ReadSeconds).

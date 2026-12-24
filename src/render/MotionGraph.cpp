@@ -15,7 +15,7 @@ namespace
 {
 
 constexpr std::array<const char*, static_cast<std::size_t>(GraphValue::Count)> kGraphValueNames = {
-    "grounded", "back", "shift", "done", "fits", "air", "land", "speed", "last", "wish", "stance", "foot", "cycle"};
+    "grounded", "back", "shift", "done", "fits", "air", "land", "speed", "last", "wish", "stance", "foot", "cycle", "act", "turn", "stair"};
 constexpr std::array<const char*, 5> kClockNames = {"gait", "travel", "brake", "time", "loop"}; // MotionClock
 
 template <std::size_t N>

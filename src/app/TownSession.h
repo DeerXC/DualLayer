@@ -281,6 +281,10 @@ class TownSession
     float AtEye() const;
     void MoveBody(const Frame& frame);
     void WalkAndUse(const Frame& frame);
+    /// Moves m_stair on: a stair under her or a step ahead, and which way it goes along her heading.
+    void LookForStair(const Frame& frame);
+    /// The share of pace `gait` (0 walk, 1 jog, 2 sprint) that the stair under her leaves: the pace of its gait there.
+    float StairShare(int gait) const;
     bool Shoving(const Frame& frame, bool sinking);
     void ReturnFromFall(const Frame& frame);
     void PlaceEye(const Frame& frame);
@@ -312,6 +316,7 @@ class TownSession
     // ---- the world
     town::TriMesh m_island;  ///< the solid of the town, the same in all prop states (their base)
     std::array<town::TriMesh, scene::kStateCount> m_props; ///< [state]: its solid props (docs/DESIGN.md 12.1)
+    town::TriMesh m_footing; ///< the treads of the stairs, for the feet of the figure alone (Moments::FootFloorAt)
     town::Moments m_moments; ///< the four states: the island and the props, with the things as they are now
     Player m_player;
     town::Things m_things;   ///< the things that change: opened before the storm, their traces shown after it (scene/Things.h)
@@ -418,7 +423,11 @@ class TownSession
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
     town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a fall (scene/EyeFollow.h)
     float m_avatarYaw = 0.0f; ///< the heading the traveller is drawn at (it turns towards the body's)
+    float m_avatarLeft = 0.0f;  ///< UNITS: radians it still has to turn to the way of the keys
+    bool m_turnsFromStand = false; ///< that turn began standing
     float m_avatarTurn = 0.0f;  ///< UNITS: radians a second: how fast it turns now (TurnHeading)
+    float m_stair = 0.0f;     ///< -1 .. 1: how much of a stair is under her, going down below 0 (LookForStair)
+    float m_going = 0.32f;    ///< UNITS: metres from tread to tread of that stair
     float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the traveller runs at (smoothed)
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
     float m_viewDistance = 3.0f; ///< UNITS: metres, the follow camera's distance the wheel has set ([camera] view_distance)

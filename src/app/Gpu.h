@@ -20,6 +20,7 @@
 #include "render/FootIk.h"
 #include "scene/Player.h"
 #include "render/Attention.h"
+#include "render/StepPlan.h"
 #include "render/ArmFollow.h"
 #include "render/ArmSway.h"
 #include "render/Lean.h"
@@ -77,6 +78,7 @@ struct Gpu
     ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/keyed.py); not Ready: the base pose
     ClipStates playerStates;   ///< what is shown now by the motion graph, and the changes ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
+    StepPlan playerPlan;       ///< where the feet come down on a stair (render/StepPlan.h)
     ArmFollow playerArms;      ///< the arms a little behind the pose ([motion] arm_late, hand_late)
     Footfalls playerSteps;    ///< the feet that came down in this frame (what a footstep sounds by)
     ArmSway playerSway;        ///< and their weight: what the body is thrown into swings them ([motion] arm_sway)
@@ -120,7 +122,11 @@ struct Gpu
         float reach = 0.0f;         ///< 0 .. 1: how far the camera is from her back to her eye (photo::Viewfinder::Reach)
         Vec3 feet{};                ///< where the model stands (the shown feet)
         float yaw = 0.0f;           ///< its heading (as PlacePlayerSkin)
-        FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
+        float turn = 0.0f;          ///< UNITS: radians from it to the way the keys point, to the right above 0 (0: no key)
+        FloorProbe floor;           ///< what a foot stands on under a point: the floor of the town, on a stair its treads (the foot IK)
+        FloorProbe ramp;            ///< what the body walks there: on a stair the ramp under the treads
+        float stair = 0.0f;         ///< -1 .. 1: how much of a stair is under her, going down below 0
+        float going = 0.32f;        ///< UNITS: metres from tread to tread of it
         bool lookSet = false;       ///< something to look at: the thing in reach (E would use it)
         Vec3 lookAt{};              ///< UNITS: metres, world: its handle
         Vec3 camera{};              ///< UNITS: metres, world: the camera (an idle glance goes to it)
@@ -129,11 +135,13 @@ struct Gpu
     /// cross-faded from the last (a start, stop or turn back by its move clip), leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.
     /// Call it before PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
-    /// The point of the world the head and the eyes turn to: the thing in reach, else an idle glance (the camera, or a point
-    /// aside); false, `out` unchanged, when there is none.
+    /// The point of the world the head and the eyes turn to: the thing in reach, else the camera in an idle
+    /// glance; false, `out` unchanged, when there is none.
     bool LookPoint(const PlayerMotion& motion, float out[3]) const;
     /// The last layer: the skirt over the legs as posed, and the hands kept outside it (`turns` and the pose follow).
     void SwingSkirt(const PlayerMotion& motion, std::vector<Affine>& turns);
+    /// UNITS: m/s: the pace of gait `i` on a stair (ClipGait::StairSpeed); 0: no traveller, or no such gait.
+    float PlayerStairSpeed(int i, float stair, float going) const { return playerGait.StairSpeed(static_cast<std::size_t>(i), stair, going); }
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
     /// faces its +Z, as yaw 0 does), in every prop state; `shown` false hides it (first person). Nothing when no
     /// traveller was read.

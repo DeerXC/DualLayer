@@ -169,52 +169,65 @@ void TestIdle()
     dl::IdleLife idle;
     idle.Set(s);
     const float dt = 1.0f / 60.0f;
-    idle.Update(true, s.stillAfter * 0.9f);
+    idle.Update(true, false, s.stillAfter * 0.9f);
     CHECK(Near(idle.Weight(), 0.0f)); // not yet
     for (int k = 0; k < 60; ++k)
     {
-        idle.Update(true, dt);
+        idle.Update(true, false, dt);
     }
     CHECK(Near(idle.Weight(), 1.0f));
-    int shifts = 0;
-    int glances = 0;
-    int cameras = 0;
-    dl::IdleLife::Glance last = dl::IdleLife::Glance::None;
-    float sinceEvent = 0.0f;
-    float longestGap = 0.0f;
-    for (int k = 0; k < 60 * 120; ++k) // two minutes
+    using Act = dl::IdleLife::Act;
+    int counts[6] = {};
+    Act last = Act::None;
+    bool glanced = false;
+    bool twice = false;
+    float since = s.actSeconds;
+    float shortest = 1000.0f;
+    float longest = 0.0f;
+    for (int k = 0; k < 60 * 600; ++k) // ten minutes
     {
-        idle.Update(true, dt);
-        sinceEvent += dt;
-        const dl::IdleLife::Glance now = idle.GlanceNow();
-        const bool glanced = now != dl::IdleLife::Glance::None && last == dl::IdleLife::Glance::None;
-        if (idle.Shifts() || glanced)
+        idle.Update(true, false, dt);
+        since += dt;
+        const bool glances = idle.Glances() && !glanced;
+        glanced = idle.Glances();
+        const Act now = idle.Shifts() ? Act::Shift : glances ? Act::Glance : idle.ActNow();
+        if (now != Act::None)
         {
-            longestGap = std::max(longestGap, sinceEvent);
-            sinceEvent = 0.0f;
+            const float gap = since - (last == Act::Glance ? s.glanceSeconds : s.actSeconds);
+            shortest = std::min(shortest, last == Act::None ? shortest : gap);
+            longest = std::max(longest, gap);
+            twice = twice || now == last;
+            since = 0.0f;
+            ++counts[static_cast<int>(now)];
+            last = now;
         }
-        shifts += idle.Shifts() ? 1 : 0;
-        glances += glanced ? 1 : 0;
-        cameras += glanced && now == dl::IdleLife::Glance::Camera ? 1 : 0;
-        last = now;
     }
-    CHECK(shifts >= 4 && glances >= 4 && cameras >= 1 && cameras < glances);
-    CHECK(longestGap < 2.0f * s.gapMax + 1.0f);
-    std::printf("  idle for 2 minutes: %d shifts, %d glances (%d at the camera)\n", shifts, glances, cameras);
-    // moving: no glance, no shift, and it fades out
-    idle.Update(false, 0.25f);
-    CHECK(!idle.Shifts() && idle.GlanceNow() == dl::IdleLife::Glance::None && Near(idle.Weight(), 0.0f));
+    CHECK(shortest > s.gapMin - 0.1f && longest < s.gapMax + 0.1f);
+    CHECK(!twice);
+    CHECK(counts[1] >= 5 && counts[2] >= 2 && counts[3] >= 2 && counts[4] >= 5 && counts[5] >= 2);
+    std::printf("  idle for 10 minutes: %d looks, %d strap, %d camera, %d shifts, %d glances, %.1f to %.1f s apart\n", counts[1],
+                counts[2], counts[3], counts[4], counts[5], shortest, longest);
+    bool only = true; // something to attend to: the weight alone changes
+    for (int k = 0; k < 60 * 60; ++k)
+    {
+        idle.Update(true, true, dt);
+        only = only && idle.ActNow() == Act::None && !idle.Glances();
+    }
+    CHECK(only);
+    // moving: nothing, and it fades out
+    idle.Update(false, false, 0.25f);
+    CHECK(!idle.Shifts() && idle.ActNow() == Act::None && !idle.Glances() && Near(idle.Weight(), 0.0f));
     // the same steps give the same draws
     dl::IdleLife a;
     dl::IdleLife b;
     a.Set(s);
     b.Set(s);
     bool same = true;
-    for (int k = 0; k < 60 * 30; ++k)
+    for (int k = 0; k < 60 * 60; ++k)
     {
-        a.Update(true, dt);
-        b.Update(true, dt);
-        same = same && a.Shifts() == b.Shifts() && a.GlanceNow() == b.GlanceNow();
+        a.Update(true, false, dt);
+        b.Update(true, false, dt);
+        same = same && a.Shifts() == b.Shifts() && a.ActNow() == b.ActNow() && a.Glances() == b.Glances();
     }
     CHECK(same);
 }

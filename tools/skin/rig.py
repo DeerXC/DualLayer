@@ -15,6 +15,7 @@ below), so a pose names only what it is about.
                            lift, back (degrees: the elbow out from hanging down, and behind) in place of swing, out,
                            twist and elbow; put (its share, 1 when left out) takes the arm there from where those have it
     per foot, l_ or r_:    x z (metres: the ball of the foot, across and ahead), y (the sole over the ground),
+                           over (y less the height of a slope there, where it stands on one),
                            pitch (toes down), yaw (toes to the figure's right), knee (the knee out from the foot's way)
 
 Arms are turned joint by joint (FK): they swing free, and an arc is what a turn draws. An arm whose hand rests on
@@ -93,6 +94,8 @@ class Rig:
         """(turns, rise, side, reach): every joint's turn, the hips' metres up and across, and the longer leg's
         hip-to-ankle as a share of the straight leg (over 1: the foot is out of reach and the leg falls short)."""
         def value(name):
+            if name.endswith("_over") and name not in controls:     # level ground: the sole's height is over it
+                name = name[:2] + "y"
             return float(controls.get(name, DEFAULTS.get(name, 0.0)))
 
         own = {"hips": turned((UP, value("hip_yaw")), (ACROSS, value("hip_pitch")), (AHEAD, value("hip_roll")))}
@@ -167,7 +170,7 @@ class Rig:
     @staticmethod
     def toes(p, value):
         """Degrees the toes are bent up from the sole: as far as the foot is pitched, near the ground."""
-        near = np.clip(1.0 - value(p + "y") / TOES_FLAT_UNDER, 0.0, 1.0)
+        near = np.clip(1.0 - value(p + "over") / TOES_FLAT_UNDER, 0.0, 1.0)
         return near * np.clip(value(p + "pitch"), 0.0, TOES_BEND_MOST) + value(p + "toes")
 
     def lowered(self, hips, ankles):

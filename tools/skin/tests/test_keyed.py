@@ -159,6 +159,34 @@ class Motion(OnTheFigure):
         self.assertAlmostEqual(g.controls(0.7)["r_z"], a["l_z"])     # the right side half a loop later
         self.assertAlmostEqual(g.controls(0.7)["r_x"], -a["l_x"])
 
+    def test_a_gait_on_a_ramp(self):
+        level, ramp = keyed.Gait(WALK), keyed.Gait(dict(WALK, grade=0.5))
+        for p in np.linspace(0.0, 0.95, 20):
+            a, b = level.controls(p), ramp.controls(p)
+            for foot in ("l_", "r_"):
+                self.assertAlmostEqual(b[foot + "y"], a[foot + "y"] + 0.5 * a[foot + "z"])    # over the body's feet
+                self.assertAlmostEqual(b[foot + "over"], a[foot + "y"])                       # over the ramp there
+
+    def test_the_way_of_a_move(self):
+        stand = {"stand": keyed.still_pose({"hip_y": -0.01})}
+        data = {"enter": ["stand", 0.0], "leave": ["stand", 0.0], "seconds": 0.6, "path": "brake", "speed": 1.2, "brake": 0.3,
+                "way": 90.0, "keys": {}, "feet": {"r": [[0.2, 0.3, 0.1, 0.0, 0.0, 0.0], [0.4, 0.3, 0.1, 0.0, 0.0, 0.0]]}}
+        m = keyed.Move(data, stand)
+        for t in (0.2, 0.3, 0.4):                                    # the body goes to its right, the foot stays
+            c = m.controls(t)
+            self.assertAlmostEqual(c["r_x"] + m.path(t)[0], 0.3)
+            self.assertAlmostEqual(c["r_z"], 0.1)
+        self.assertTrue(m.twin)
+        self.assertFalse(keyed.Move(dict(data, twin=False), stand).twin)
+
+    def test_a_hand_put_within_a_move_is_free_at_its_ends(self):
+        stand = {"stand": keyed.still_pose({"hip_y": -0.01})}
+        m = keyed.Move({"enter": ["stand", 0.0], "leave": ["stand", 0.0], "seconds": 1.0, "keys": {
+            "l_put": [[0.3, 1.0], [0.6, 1.0]], "l_at_x": [[0.3, -0.1]], "l_at_y": [[0.3, 0.0]], "l_at_z": [[0.3, 0.15]]}}, stand)
+        for t in (0.0, 1.0):
+            self.assertAlmostEqual(m.controls(t)["l_put"], 0.0)
+        self.assertAlmostEqual(m.controls(0.3)["l_put"], 1.0)
+
     def test_a_move_joins_its_ends(self):
         sources = {"walk": keyed.Gait(WALK), "stand": keyed.still_pose({"hip_y": -0.01, "l_z": 0.1, "r_z": 0.12})}
         m = keyed.Move({"enter": ["walk", 0.0], "leave": ["stand", 0.0], "seconds": 0.6, "path": "brake", "speed": 1.2,
@@ -190,7 +218,8 @@ class Motion(OnTheFigure):
             keyed.body_path({"path": "sideways"})
 
     def test_the_shipped_keys(self):
-        cooked = {name: c for name, c, _ in keyed.cook_motion(self.rig, keyed.read_motion(ROOT / "data/motion/player.toml"))}
+        motion = keyed.read_motion(ROOT / "data/motion/player.toml")
+        cooked = {name: c for name, c, _ in keyed.cook_motion(self.rig, motion)}
         graph = (ROOT / "data/motion/player.graph").read_text(encoding="utf-8")
         named = set(re.findall(r"^node .*clip=(\w+)", graph, re.M)) | {"idle_l", "idle_r", "walk", "run", "sprint"}
         self.assertEqual(named - set(cooked), set())
@@ -203,7 +232,12 @@ class Motion(OnTheFigure):
                     turns[self.rig.index[track]] = clips.rows_of(quat)
                 g = clips.model_globals(self.joints, turns, rise)
                 if not name.startswith("fall"):
-                    self.assertGreater(min(p[1] for s in ("left", "right") for p in self.sole(g, s)), -0.005, name)
+                    # over the ground; on a stair over its ramp under the ball of the foot (the sole is level there, and the
+                    # game puts it on the tread)
+                    grade = getattr(motion.get(name), "grade", 0.0)
+                    for s in ("left", "right"):
+                        sole = self.sole(g, s)
+                        self.assertGreater(min(p[1] for p in sole), grade * sole[1][2] - (0.012 if grade else 0.005), name)
                 knee, ankle = (g[i][3] for i in (shin, self.rig.index["leftFoot"]))
                 front = np.array([0, 0, 1.0]) @ self.rig.rest[thigh].T @ g[thigh][:3, :3]
                 self.assertLess((ankle - knee) @ front, 0.02, name)      # the shin folds behind the thigh

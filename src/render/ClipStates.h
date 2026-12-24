@@ -37,8 +37,11 @@ struct MotionInput
     float brakeLeft = 0.0f;   ///< UNITS: metres the brake still takes the body (Player::BrakeLeft; 0: no brake)
     bool turningBack = false; ///< the brake is the keys pointing back (Player::TurningBack)
     float yaw = 0.0f;         ///< UNITS: radians: the heading the figure is drawn at
+    float turn = 0.0f;        ///< UNITS: radians from that heading to the way the keys point, to the right above 0 (0: no key)
+    float stair = 0.0f;       ///< -1 .. 1: how much of a stair is under the body (ClipGait::SetStair)
     float cycle = 0.0f;       ///< 0 .. 1: the gait's phase (ClipGait::Cycle)
     bool shift = false;       ///< a still body changes the leg it stands on (IdleLife::Shifts)
+    int act = 0;              ///< a small thing a still body does this frame (IdleLife::ActNow; 0: none)
     int stance = 0;           ///< the leg stood on (ClipGait::Stance)
 };
 
@@ -134,6 +137,7 @@ private:
     float m_moveFrame = 0.0f;     ///< the frame of the present move
     float m_moveTravel = 0.0f;    ///< UNITS: metres moved since the start began
     float m_turnYaw = 0.0f;       ///< UNITS: radians: the drawn heading when the present node began
+    float m_turnWhole = 0.0f;     ///< UNITS: radians: the whole turn of a start: its clip's is scaled to it
     float m_extraYaw = 0.0f;
     float m_phase = -1.0f;        ///< TakePhase's phase, below 0: none due
     float m_phaseMetres = 0.0f;

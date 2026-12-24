@@ -4,7 +4,9 @@
 #include "render/Lean.h" // TurnJointInModel
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <utility>
 
 namespace dl
 {
@@ -109,36 +111,45 @@ float IdleLife::Draw()
     return static_cast<float>((m_seed >> 8) & 0xFFFFu) / 65535.0f;
 }
 
-void IdleLife::Update(bool still, float dt)
+void IdleLife::Update(bool still, bool busy, float dt)
 {
-    m_shifts = false;
+    m_now = Act::None;
     m_stillSeconds = still ? m_stillSeconds + dt : 0.0f;
     // in once it has stood a moment, over as long again; out at once when it moves (over 0.2 s)
     m_weight = still ? std::max(m_weight, Smoothstep((m_stillSeconds - m_s.stillAfter) / m_s.stillAfter))
                      : std::max(0.0f, m_weight - dt / 0.2f);
-    if (m_weight > 0.5f)
+    m_glanceLeft = still && !busy ? m_glanceLeft - dt : 0.0f;
+    if (!still)
     {
-        m_next -= dt;
-        if (m_next <= 0.0f)
-        {
-            if (Draw() < 0.5f)
-            {
-                m_shifts = true;
-            }
-            else
-            {
-                m_glance = Draw() < m_s.cameraShare ? Glance::Camera : Glance::Aside;
-                m_glanceYaw = (Draw() < 0.5f ? -1.0f : 1.0f) * m_s.glanceYaw;
-                m_glanceLeft = m_s.glanceSeconds;
-            }
-            m_next = m_s.gapMin + (m_s.gapMax - m_s.gapMin) * Draw();
-        }
+        m_next = std::max(m_next, m_s.gapMin); // it stands a while first, wherever it was in the waiting
     }
-    m_glanceLeft -= dt;
-    if (m_glanceLeft <= 0.0f || !still)
+    if (m_weight <= 0.5f)
     {
-        m_glance = Glance::None;
+        return;
     }
+    m_next -= dt;
+    if (m_next > 0.0f)
+    {
+        return;
+    }
+    // each thing by its share; the same as last time gives way to the next in the list
+    constexpr std::array<std::pair<Act, float>, 5> kShares = {
+        {{Act::Shift, 0.30f}, {Act::Look, 0.30f}, {Act::Strap, 0.16f}, {Act::Camera, 0.12f}, {Act::Glance, 0.12f}}};
+    float drawn = Draw();
+    std::size_t i = 0;
+    while (i + 1 < kShares.size() && drawn >= kShares[i].second)
+    {
+        drawn -= kShares[i].second;
+        ++i;
+    }
+    if (kShares[i].first == m_last)
+    {
+        i = (i + 1) % kShares.size();
+    }
+    m_now = busy ? Act::Shift : kShares[i].first;
+    m_last = m_now;
+    m_next = m_s.gapMin + (m_s.gapMax - m_s.gapMin) * Draw() + (m_now == Act::Glance ? m_s.glanceSeconds : m_s.actSeconds);
+    m_glanceLeft = m_now == Act::Glance ? m_s.glanceSeconds : 0.0f;
 }
 
 } // namespace dl

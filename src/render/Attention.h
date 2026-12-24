@@ -7,11 +7,14 @@
 //           the head's reach, eased with a time constant so the head arrives softly; the eyes then finish the look
 //           (render/CharacterGaze.h). A point further round than `field` is not looked at: the head comes back ahead.
 // IdleLife: what a body standing still does besides its idle clip, once it has stood still a moment: it changes the leg
-//           it stands on (Shifts: the motion graph plays the clip, data/motion/player.graph) and glances aside or at
-//           the camera. One or the other comes every 4 to 8 s, at a time drawn at random (the author's choice,
-//           2026-12-22); the draws are a fixed sequence, so a test repeats. The breath is in the idle's own keys.
+//           it stands on (Shifts), has a small act of its own (ActNow) or glances at the camera. The motion graph plays
+//           the clips of the first two (data/motion/player.graph). One comes 4 to 8 s after the last is over, at a time
+//           drawn at random (the author's choice, 2026-12-22), never the same twice running; the draws are a fixed
+//           sequence, so a test repeats. The breath is in the idle's own keys.
+//           WHY keyed acts: a look aside used to be the head turned alone by a time constant, and read as a machine's; in a
+//           clip the chest and the weight go with it.
 // Targets:  the game gives the thing in reach (what E would use: a mark, a thing, a person to talk to); with none, an
-//           idle glance gives the camera or a point 3 m aside at eye height (app/Gpu.cpp AnimatePlayerSkin).
+//           idle glance gives the camera (app/Gpu.cpp AnimatePlayerSkin).
 #include "render/SkinClip.h"
 #include "render/SkinModel.h"
 
@@ -60,30 +63,35 @@ class HeadLook
 struct IdleSettings
 {
     float stillAfter = 0.5f;     ///< UNITS: seconds standing still before the idle life begins (faded in over as long again)
-    float gapMin = 4.0f;         ///< UNITS: seconds between two shifts or glances, at least
+    float gapMin = 4.0f;         ///< UNITS: seconds of the idle alone between two things, at least
     float gapMax = 8.0f;         ///< UNITS: seconds, at most
-    float glanceSeconds = 1.4f;  ///< UNITS: seconds a glance holds
-    float glanceYaw = 0.8f;      ///< UNITS: radians a glance aside turns (46 degrees)
-    float cameraShare = 0.34f;   ///< the share of glances that go to the camera
+    float actSeconds = 4.2f;     ///< UNITS: seconds a shift or an act takes, at most (the clips of data/motion/player.toml)
+    float glanceSeconds = 1.6f;  ///< UNITS: seconds a glance holds
 };
 
 class IdleLife
 {
   public:
-    enum class Glance
+    /// The things a still body does; the numbers of the first ones are the graph's `act`.
+    enum class Act
     {
         None,
-        Aside,
-        Camera,
+        Look,   ///< a look aside
+        Strap,  ///< a hand to the strap
+        Camera, ///< a hand to the camera at her back
+        Shift,  ///< the weight to the other leg
+        Glance, ///< a glance at the camera of the game
     };
     void Set(const IdleSettings& settings);
-    /// Moves the idle on by `dt`; `still`: the body stands on the ground and no key is held.
-    void Update(bool still, float dt);
+    /// Moves the idle on by `dt`; `still`: the body stands on the ground and no key is held; `busy`: it attends to
+    /// something, so only the weight changes.
+    void Update(bool still, bool busy, float dt);
     /// True in the one frame in which the body should change the leg it stands on.
-    bool Shifts() const { return m_shifts; }
-    /// The glance now (None while moving), and for Aside its yaw (radians, > 0 to the right).
-    Glance GlanceNow() const { return m_weight > 0.5f ? m_glance : Glance::None; }
-    float GlanceYaw() const { return m_glanceYaw; }
+    bool Shifts() const { return m_now == Act::Shift; }
+    /// Look, Strap or Camera in the one frame in which it begins, else None.
+    Act ActNow() const { return m_now < Act::Shift ? m_now : Act::None; }
+    /// True while it glances at the camera of the game.
+    bool Glances() const { return m_glanceLeft > 0.0f && m_weight > 0.5f; }
     float Weight() const { return m_weight; }
 
   private:
@@ -92,11 +100,10 @@ class IdleLife
     unsigned m_seed = 2026u;
     float m_stillSeconds = 0.0f;
     float m_weight = 0.0f;
-    bool m_shifts = false;
-    float m_next = 4.0f;        ///< UNITS: seconds to the next shift or glance
-    Glance m_glance = Glance::None;
+    float m_next = 4.0f; ///< UNITS: seconds to the next thing
+    Act m_now = Act::None;
+    Act m_last = Act::None;
     float m_glanceLeft = 0.0f;
-    float m_glanceYaw = 0.0f;
 };
 
 } // namespace dl

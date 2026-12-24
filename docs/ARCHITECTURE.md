@@ -112,7 +112,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
-| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `ArmFollow`, `ArmSway`, `Attention`, `Footfalls`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the look of the head and what a still body does, the moment a foot comes down, the feet set on the ground |
+| `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `ArmFollow`, `ArmSway`, `Attention`, `Footfalls`, `FootIk`, `StepPlan` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the look of the head and what a still body does, the moment a foot comes down, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Skirt`, `HandRoom`, `CameraReach`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt and the hands kept off it, and their drawing (Skinned characters below) |
 | `render/Overlay`, `OverlayTest.cpp`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: shapes, text and pictures (Pictures in the overlay below), its test `--overlay-test`; prompt, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -777,6 +777,9 @@ Only the foot that lands next can be put where a clip wants it. Rejected: a seco
 The turn plays by time when the keys point back above 3 m/s, and the body stands for `turn_hold_seconds` (0.04 s) between its brake and its way back, over both feet.
 A body that sets off has `start_share` (0.55) of its speed at `ground_accel` and the rest at `drive_accel` (`Player::Drive`), so that the first step has something to push.
 The figure is drawn at the heading it had at the start plus the clip's turn of half a circle: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
+A start to the side or back from a stand has clips of its own (`start_out`, `start_in` for a quarter turn toward the free or the standing leg, `start_back_out`, `start_back_in` for half a circle, each with its mirror). The graph picks one by `turn`, the degrees left to the heading the keys ask for, and `ClipStates` scales the clip's turn to that angle, so 70 and 110 degrees use one clip and end where they should.
+Behind her she sets off slower (`[player] back_share`), so the turn is seen before the way: at the full share she slid backwards while she turned.
+Moving, the way of the body and the heading bend together at `turn_rate` (480 degrees a second); a way that changed at once under a heading that followed drew the legs across it.
 Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual inertialization.
 Motion matching (a search of a large database of motion each frame) was rejected: it needs hours of captured motion, and keyed moves chosen by the foot and shown by distance and time keep each rule one line.
 
@@ -784,8 +787,9 @@ Motion matching (a search of a large database of motion each frame) was rejected
 
 `render/Attention.h` comes after the lean and before the foot IK.
 `HeadLook` turns the neck (40 %) and the head toward a point: the yaw and pitch that see it from the eyes (`LookAngles`), held to 60 and 23 degrees, eased with a time constant of 0.2 s, and nothing for a point more than 100 degrees round (the head comes back ahead); the eyes then finish the look (`CharacterGaze`, the VRM look-at ranges).
-The point is the person she talks with, else the thing in reach, what E would use (`Things::Reachable`); with none, an idle glance.
-`IdleLife` begins after 0.5 s standing still with no key: every 4 to 8 s (the author's choice) the weight goes over to the other leg (`shift_l`, `shift_r` of the graph, each foot taking its new place in a small slide) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
+The point is the person she talks with, else the thing in reach, what E would use (`Things::Reachable`); with none, the camera of the view in an idle glance.
+`IdleLife` begins after 0.5 s standing still with no key: after every 4 to 8 s of plain idle comes one act, never the same twice in a row. The weight goes over to the other leg (`shift_l`, `shift_r`), she looks aside (`look_l`, `look_r`), the hand goes to the strap (`strap_on_l`, `strap_on_r`) or steadies the camera at her back (`camera_on_l`, `camera_on_r`), all keyed moves of the graph chosen by the value `act`; or a 1.4 s glance goes to the camera of the view. A key ends each of them at once.
+The strap and the camera lie on one side of her, so those two moves are no mirror of each other (`twin = false` in the key file): each standing leg has its own, with the same hand.
 The draws come from a fixed linear congruential sequence, so a test and a recorded play repeat.
 
 ### Foot IK
@@ -807,6 +811,22 @@ The hips go down further where a leg would still be straighter than that to reac
 A turn on the spot (under 0.5 m/s) makes the steps: a held foot also lets go once the figure has turned `ik_step_turn` (45 degrees) over it, and while the clip still plants it its way back is a step of `ik_step_seconds` (0.3 s) lifted 5 cm at its middle (`sin^2` of the time, at rest at both ends; less for a way under `ik_lock_release`, or a foot 2 cm off its place stamped); a foot lets go by distance or turn only while the other is held, so the steps take turns and both feet are never up; under 45 degrees the feet stay and the body turns over them.
 Checked in a played run (a jog, a stop, a walk, the knee of the clip and of the IK logged a frame at a time): the frames with a knee pulled under 4 degrees where the clip bends it over 10 went from 12 in the jog and 7 in the walk to none, and the IK's own kink in the knee's curve over the clip's (its second difference) from 25 and 23 degrees to 8 and 5.
 The drawn heading turns toward the keys as `1 - exp(-22 dt)` of the error, capped at `[motion] turn_rate_max` (720 degrees a second, `TurnHeading`), so a key at a right angle or behind turns the figure over about 0.15 s instead of in two frames. That rate is reached over `turn_rise_seconds` (0.05 s): at once, it swung a foot trailing half a metre behind 10 cm aside in one frame.
+
+### Stairs
+
+The body walks the ramp under a flight and the feet stand on its treads, which are triangles of their own in the town file (kind `footing`, neither drawn nor solid; `Moments::TreadAt`).
+Set on the ramp, a foot hung over the front of each tread and sank into its back by up to half a riser.
+Four gaits are keyed on a ramp of 0.53 metres a metre (`walk_up`, `walk_down`, `run_up`, `run_down`; `grade` in the key file): the feet's heights are keyed over that ramp and the game adds what each tread differs from it. A walk takes one tread a step, a run two; a sprint uses the run's steps up to 1.2 times quicker, because three treads a step threw the knee to the chest.
+The step is as long as whole treads (`StairStretch`, from the going of the flight), and the pace on a stair is what that step gives (`ClipGait::StairSpeed`), so the cadence stays the clip's.
+`TownSession::LookForStair` finds the nearest tread ahead, 0.35 m and 0.2 s of the speed away, and blends stride and pace to the stair's before it is reached. Found at the first tread only, the last long stride of the run landed two treads up with the thigh above level, and going down the hips fell to 0.44 m to reach it.
+`render/StepPlan.h` chooses where each foot lands as it leaves the ground: the place the stride would take it to, moved along to the nearest one that carries the whole foot (`Support`: heel, ball and tip on one height). In the air the foot goes over from its last offset to the next along 1 - smootherstep; on the ground it stands still in the world.
+How far the landings lie ahead of the stride is given back to the gait (`HoldBack`), so after a few steps the rhythm fits the treads and the plan has little to add; at most half the way of a frame, for the cycle must not run backwards.
+A landing is at most two treads from the foot that stands (`StepPlanSettings::climb`): a sprint that met the flight late in its stride went for the third, with the thigh over level and the hips 13 cm down.
+A foot in the air lands as its cycle comes round and no sooner. In a stop the run gives way to the walk, whose foot stands for longer, and by the phase alone a foot just lifted stood again, on its next tread, in one frame.
+The body's lowest point hangs over the ramp (a round foot touches a slope beside it), so heights ahead are taken as the ramp's rise from here added to the body's own height.
+The hips go by the mean of what the two feet differ from the ramp; standing with both feet higher than the body they rise (at most 10 cm), or the knees stayed bent.
+Starts, stops and turns keyed on level ground are not used on a stair (`stair` in the graph); the gait is faded in and out there.
+Rejected: gaits keyed foot by foot for one stair, since the flights of the town have goings from 0.27 to 0.59 m; and the foot IK alone, which finds a floor for a foot but does not move a landing off the edge of a tread.
 
 ### The test figure
 

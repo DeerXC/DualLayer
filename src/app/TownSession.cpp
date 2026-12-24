@@ -62,12 +62,13 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
                          const town::TownData& town)
     : m_window(window), m_gpu(gpu), m_config(config), m_camera(camera), m_adapter(adapter), m_town(town),
       m_island(town.BuildMesh(town::TownData::kBase)),
-      m_props(town.BuildProps()), m_moments(&m_island, m_props),
+      m_props(town.BuildProps()), m_footing(town.BuildFooting()), m_moments(&m_island, m_props),
       m_hud(std::make_unique<OverlayBatch>())
 {
     DL_LOG_INFO("Main", "town solid: %d triangles; props %d in the evening, %d after the storm, %d at noon, %d in the festival night",
                 m_island.TriangleCount(), m_props[scene::kStateEvening].TriangleCount(), m_props[scene::kStateStorm].TriangleCount(),
                 m_props[scene::kStateNoon].TriangleCount(), m_props[scene::kStateFestival].TriangleCount());
+    m_moments.SetFooting(&m_footing);
     ApplyPlayerConfig(m_config, m_player);
     m_viewDistance = FollowSettingsFrom(m_config).distance; // the wheel's distance starts at [camera] view_distance
     m_viewEased = m_viewDistance;
@@ -659,6 +660,60 @@ void TownSession::MoveBody(const Frame& frame)
     PlaceEye(frame);
 }
 
+void TownSession::LookForStair(const Frame& frame)
+{
+    constexpr float kAhead = 0.35f;    // UNITS: metres: a tread and a half: the grade of a stair is taken over it
+    // and further by the speed, UNITS: seconds: the stride and the pace are the stair's as the first tread is met. Found only
+    // there, the last long stride of a run landed two treads up with the knee at the chest, and down its hips fell to 0.44 m
+    constexpr float kSooner = 0.2f;
+    constexpr float kLook = 0.6f;      // UNITS: metres over and under her feet
+    constexpr float kWhole = 0.40f;    // the grade from which the gait of a stair is shown whole (the town's: 0.45 to 0.60)
+    constexpr float kRiser = 0.17f;    // UNITS: metres: every stair of the town (tools/map/land.py STAIR)
+    constexpr float kSeconds = 0.10f;  // the time constant it comes and goes with
+    const Vec3 feet = m_player.Feet();
+    const float dx = std::sin(m_avatarYaw);
+    const float dz = std::cos(m_avatarYaw);
+    const auto tread = [&](float along)
+    {
+        float y = 0.0f;
+        return m_moments.TreadAt(feet.x + dx * along, feet.z + dz * along, feet.y + kLook, feet.y - kLook, y);
+    };
+    const auto ramp = [&](float along, float& y)
+    {
+        return m_moments.FloorAt(feet.x + dx * along, feet.z + dz * along, feet.y + kLook + kAhead, feet.y - kLook - kAhead,
+                                 frame.solidState, y);
+    };
+    const float reach = kAhead + kSooner * m_gaitSpeed;
+    float first = 0.0f; // the nearest tread ahead
+    while (first <= reach && !tread(first))
+    {
+        first += 0.1f;
+    }
+    float up = 0.0f;
+    float down = 0.0f;
+    float want = 0.0f;
+    if (m_player.Grounded() && first <= reach && ramp(first + kAhead, up) && ramp(first, down))
+    {
+        const float grade = (up - down) / kAhead;
+        want = std::clamp(grade / kWhole, -1.0f, 1.0f);
+        if (std::fabs(grade) > 0.2f) // the going of its treads, eased: a stair that winds changes it from tread to tread
+        {
+            const float going = std::clamp(kRiser / std::fabs(grade), 0.2f, 0.7f);
+            m_going += (going - m_going) * (m_stair == 0.0f ? 1.0f : 1.0f - std::exp(-frame.dt / kSeconds));
+        }
+    }
+    m_stair += (want - m_stair) * (1.0f - std::exp(-frame.dt / kSeconds));
+    m_stair = std::fabs(m_stair) < 0.01f ? 0.0f : m_stair;
+}
+
+float TownSession::StairShare(int gait) const
+{
+    const Player::Settings& pace = m_player.GetSettings();
+    const float level = gait == 0 ? pace.strollSpeed : pace.walkSpeed * (gait == 2 ? pace.sprintMultiplier : 1.0f);
+    const float there = m_gpu.PlayerStairSpeed(gait, m_stair, m_going);
+    return there > 0.0f && level > there ? 1.0f + (there / level - 1.0f) * std::fabs(m_stair) : 1.0f;
+}
+
 void TownSession::WalkAndUse(const Frame& frame)
 {
     const bool sinking = m_sinking >= 0.0f;
@@ -672,14 +727,22 @@ void TownSession::WalkAndUse(const Frame& frame)
     const bool aiming = m_scene.Camera().Reach() > 0.0f; // the camera in her hands: small steps, nothing opened
     move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && m_config.GetBool("player", "sprint", true);
     move.stroll = m_stroll || aiming;
+    move.heading = m_avatarYaw;
+    LookForStair(frame);
+    m_player.SetPace(StairShare(move.stroll ? 0 : move.sprint ? 2 : 1));
     m_player.Update(move, m_camera.Forward(), frame.solidState, frame.dt);
     const Vec3 wish = m_player.WishDirection();
-    const float most = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
+    // from a stand she turns quickly; moving, her heading and her way (Player::Settings::turnRate) bend together
+    m_turnsFromStand = m_turnsFromStand || m_player.WalkSpeedNow() < 0.5f;
+    const float quick = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
+    const float most = m_turnsFromStand ? quick : std::min(quick, m_player.GetSettings().turnRate);
     const float rise = m_config.GetFloat("motion", "turn_rise_seconds", 0.05f);
     if (wish.x * wish.x + wish.z * wish.z > 0.5f)
     {
         const float targetYaw = std::atan2(wish.x, wish.z);
         m_avatarYaw = TurnHeading(m_avatarYaw, targetYaw, frame.dt, 22.0f, most, rise, m_avatarTurn);
+        m_avatarLeft = std::remainder(targetYaw - m_avatarYaw, 6.2831853f);
+        m_turnsFromStand = m_turnsFromStand && std::fabs(m_avatarLeft) > 0.15f;
     }
     else if (m_talk.Running())
     {
@@ -690,6 +753,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     else
     {
         m_avatarTurn = 0.0f;
+        m_avatarLeft = 0.0f;
     }
     if (frame.usePressed && !sinking && !aiming)
     {

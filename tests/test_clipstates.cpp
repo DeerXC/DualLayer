@@ -111,6 +111,15 @@ struct Figure
             clips.push_back(Move("stop" + side, 11, 0.1f, 0.8f, 0.0f));
             clips.push_back(Move("turn" + side, 11, 0.0f, 0.0f, sign * 0.314159265f));
             clips.push_back(Move("shift" + side, 11, 0.0f, 0.0f, 0.0f));
+            for (const std::string way : {"start_out", "start_in", "start_back_out", "start_back_in"})
+            {
+                // out: to the right standing on the left leg, a quarter or a half turn in 10 frames
+                const float turn = (way.find("back") != std::string::npos ? 0.314159265f : 0.157079633f);
+                clips.push_back(Move(way + side, 11, 0.1f, 1.0f, (way.find("out") != std::string::npos ? -sign : sign) * turn));
+            }
+            clips.push_back(Move("look" + side, 11, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("strap_on" + side, 11, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("camera_on" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("fall" + side, 9, 0.0f, 0.0f, 0.0f));
         }
         clips.push_back(Move("land", 7, 0.0f, 0.0f, 0.0f));
@@ -393,7 +402,7 @@ void TestStop()
     };
     CHECK(shown(Braking(4.4f, 0.6f, 0.07f)) == "stop_l" && shown(Braking(4.4f, 0.6f, 0.45f)) == "stop_l");
     CHECK(shown(Braking(4.4f, 0.6f, 0.57f)) == "stop_r" && shown(Braking(4.4f, 0.6f, 0.95f)) == "stop_r");
-    CHECK(shown(Braking(2.0f, 0.3f, 0.0f)) == "ground");  // a slow brake: the gaits slow down
+    CHECK(shown(Braking(1.5f, 0.3f, 0.0f)) == "ground");  // a slow brake: the gaits slow down
     CHECK(shown(Braking(6.0f, 0.96f, 0.0f)) == "ground"); // a sprint: more to go than the clip has, not yet
     CHECK(shown(Braking(5.0f, 0.79f, 0.1f)) == "stop_l"); // .. until the brake is within it
 
@@ -448,6 +457,47 @@ void TestStart()
     moving.states.Update(in);
     in.wishSpeed = 4.4f;
     CHECK(!moving.states.Update(in) && moving.Shows("ground"));
+}
+
+/// A start to the side or back takes the clip of that way and turns by the angle asked for, not the clip's own.
+void TestStartTurned()
+{
+    struct Way { float degrees; int stance; const char* node; };
+    for (const Way& way : {Way{70.0f, 0, "start_out_l"}, Way{-100.0f, 0, "start_in_l"}, Way{160.0f, 0, "start_back_out_l"},
+                           Way{-160.0f, 0, "start_back_in_l"}, Way{70.0f, 1, "start_in_r"}, Way{-160.0f, 1, "start_back_out_r"},
+                           Way{20.0f, 1, "start_r"}})
+    {
+        Figure f;
+        MotionInput in = Moving(0.0f, 0.016f);
+        in.stance = way.stance;
+        f.states.Update(in);
+        in.wishSpeed = 4.4f;
+        in.yaw = 0.3f;
+        in.turn = way.degrees * 0.017453293f;
+        CHECK(f.states.Update(in) && f.Shows(way.node));
+        if (std::fabs(way.degrees) < 40.0f)
+        {
+            continue;
+        }
+        CHECK(Near(f.states.ExtraYaw(), 0.0f, 1e-3f)); // it begins where she stood
+        in.speed = 3.0f;
+        in.moved = 0.5f; // half the clip, half the turn, however far the drawn heading is already
+        in.yaw = 0.3f + 0.7f * in.turn;
+        in.turn *= 0.3f;
+        f.states.Update(in);
+        CHECK(Near(in.yaw + f.states.ExtraYaw(), 0.3f + 0.5f * way.degrees * 0.017453293f, 1e-3f));
+    }
+}
+
+/// Her small acts begin on the leg she stands on.
+void TestAct()
+{
+    Figure f;
+    MotionInput in = Moving(0.0f, 0.1f);
+    in.stance = 1;
+    f.states.Update(in);
+    in.act = 2;
+    CHECK(f.states.Update(in) && f.Shows("strap_on_r") && f.states.Node().stance == 1);
 }
 
 void TestShift()
@@ -505,7 +555,7 @@ void TestTurn()
     in.cycle = 0.25f;
     CHECK(early.states.Update(in) && early.Shows("turn_l"));
     Figure slow; // a turn back at a walk: the gaits
-    in = Moving(2.0f, 0.016f);
+    in = Moving(1.5f, 0.016f);
     slow.states.Update(in);
     in.wishSpeed = 4.4f;
     in.turningBack = true;
@@ -640,6 +690,8 @@ int main()
     TestOnce();
     TestSet();
     TestShift();
+    TestAct();
+    TestStartTurned();
     TestStop();
     TestStart();
     TestTurn();

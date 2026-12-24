@@ -81,6 +81,8 @@ class Player
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
         float startShare = 0.55f;      ///< 0 .. 1: of the wished speed, that comes at groundAccel
         float driveAccel = 10.0f;      ///< UNITS: m/s^2 the speed grows by over that share (the push of the first step)
+        float backShare = 0.36f;       ///< of startShare, for a body that sets off with its back to the way (it turns first)
+        float turnRate = 8.4f;         ///< UNITS: radians a second the way of a moving body turns toward the keys (480 degrees)
         float turnHoldSeconds = 0.04f; ///< UNITS: seconds a body turned back out of a run stands before it goes back
         float stopSeconds = 0.24f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.53 m)
         // UNITS: m/s^2 of steering in the air (a fall is committed: a third of the ground)
@@ -91,11 +93,13 @@ class Player
         float stepHeight = 0.45f; ///< UNITS: metres the body walks up (0 .. 0.6; 0: no step)
     };
 
+    static constexpr float kNoHeading = 1.0e9f; ///< Input::heading: none, every start is straight ahead
     struct Input
     {
         float moveForward = 0.0f; ///< -1 .. +1
         float moveRight = 0.0f;   ///< -1 .. +1
         bool sprint = false;      ///< optional, enabled by the town runtime only
+        float heading = kNoHeading; ///< UNITS: radians: where the figure faces (atan2(x, z)): a start behind it begins slower
         bool stroll = false;      ///< walk at strollSpeed, not jog (the town runtime turns it on and off); sprint wins
     };
 
@@ -126,6 +130,8 @@ class Player
         m_s.groundAccel = Clamp(Finite(settings.groundAccel, defaults.groundAccel), 1.0f, 1000.0f);
         m_s.startShare = Clamp(Finite(settings.startShare, defaults.startShare), 0.0f, 1.0f);
         m_s.driveAccel = Clamp(Finite(settings.driveAccel, defaults.driveAccel), 1.0f, 1000.0f);
+        m_s.backShare = Clamp(Finite(settings.backShare, defaults.backShare), 0.05f, 1.0f);
+        m_s.turnRate = Clamp(Finite(settings.turnRate, defaults.turnRate), 1.0f, 100.0f);
         m_s.turnHoldSeconds = Clamp(Finite(settings.turnHoldSeconds, defaults.turnHoldSeconds), 0.0f, 0.5f);
         m_s.stopSeconds = Clamp(Finite(settings.stopSeconds, defaults.stopSeconds), 0.02f, 2.0f);
         m_s.airAccel = Clamp(Finite(settings.airAccel, defaults.airAccel), 0.0f, 1000.0f);
@@ -232,6 +238,12 @@ class Player
     Vec3 WishDirection() const
     {
         return m_wish;
+    }
+
+    /// The share of every pace that the ground allows (a stair, whose treads set the length of a step); 1 on level ground.
+    void SetPace(float share)
+    {
+        m_pace = Clamp(Finite(share, 1.0f), 0.2f, 1.5f);
     }
 
     /// UNITS: m/s: the pace the keys asked for in the last Update (the stroll, the jog or the sprint); 0 without a key.
@@ -347,10 +359,13 @@ class Player
             // three paces: the walk (stroll), the jog (walkSpeed) and the sprint, which wins over the walk
             const float pace = sprints ? m_s.walkSpeed * m_s.sprintMultiplier
                                        : (input.stroll ? m_s.strollSpeed : m_s.walkSpeed);
-            const float speed = pace * (m_recover > 0.0f ? kRecoverSpeed : 1.0f);
+            const float speed = pace * m_pace * (m_recover > 0.0f ? kRecoverSpeed : 1.0f);
             wishX = dirX * speed;
             wishZ = dirZ * speed;
             m_wishSpeed = dirLength > 1.0e-4f ? speed : 0.0f;
+            // up to 30 degrees aside is ahead; from there to a half turn it falls to 0
+            const float aside = std::fabs(std::remainder(std::atan2(m_wish.x, m_wish.z) - input.heading, 6.2831853f));
+            m_facing = input.heading == kNoHeading ? 1.0f : 1.0f - Clamp((aside - 0.52f) / 2.62f, 0.0f, 1.0f);
         }
 
         // ---- cut the frame into steps that move the body by less than a part of the radius
@@ -379,6 +394,7 @@ class Player
     static constexpr float kMaxFrameSeconds = 0.1f;
     static constexpr float kMaxFallSpeed = 40.0f; // UNITS: metres per second
     static constexpr float kTurnHoldFrom = 3.0f; // UNITS: m/s: turned back from less, the body goes back at once
+    static constexpr float kArcFrom = 0.8f; // UNITS: m/s: slower, the way turns to the keys at once
     static constexpr float kMinBrake = 1.0f; // UNITS: m/s^2: a brake from almost no speed still ends
     static constexpr float kLandWeightSeconds = 0.42f; // UNITS: seconds for LandWeight to fall from 1 to 0
     static constexpr float kAirDrag = 1.5f;            // UNITS: m/s^2 that the air takes from keys that are let go
@@ -744,6 +760,18 @@ class Player
     {
         const float before = WalkSpeedNow();
         const float wish = std::sqrt(targetX * targetX + targetZ * targetZ);
+        if (m_grounded && before > kArcFrom && wish > kArcFrom && targetX * m_moveX + targetZ * m_moveZ >= 0.0f) // at speed the way bends to the keys and keeps its pace
+        {
+            const float off = std::atan2(m_moveZ * targetX - m_moveX * targetZ, m_moveX * targetX + m_moveZ * targetZ);
+            const float turn = Clamp(off, -m_s.turnRate * h, m_s.turnRate * h);
+            const float c = std::cos(turn);
+            const float s = std::sin(turn);
+            const float x = m_moveX;
+            m_moveX = c * x + s * m_moveZ;
+            m_moveZ = c * m_moveZ - s * x;
+            targetX = m_moveX / before * wish;
+            targetZ = m_moveZ / before * wish;
+        }
         const float dx = targetX - m_moveX;
         const float dz = targetZ - m_moveZ;
         const float gap = std::sqrt(dx * dx + dz * dz);
@@ -765,7 +793,7 @@ class Player
     void Drive(float before, float wish, float h)
     {
         const float now = WalkSpeedNow();
-        const float most = (std::max)(before, m_s.startShare * wish) + m_s.driveAccel * h;
+        const float most = (std::max)(before, m_startShare * wish) + m_s.driveAccel * h;
         if (m_grounded && now > most)
         {
             m_moveX *= most / now;
@@ -777,6 +805,12 @@ class Player
     void Step(float h, float wishX, float wishZ, int state)
     {
         const bool stood = m_grounded;
+        if (WalkSpeedNow() < 0.5f) // a start: the more the figure has to turn, the slower its first moment
+        {
+            m_startShare = m_s.startShare * (m_s.backShare + (1.0f - m_s.backShare) * m_facing);
+            // on a stair (SetPace) the push is weaker by its pace: at the whole of it the first foot was a tread up in two frames
+            m_startShare *= m_pace < 1.0f ? m_pace : 1.0f;
+        }
         Steer(wishX, wishZ, h);
         const Vec3 start = m_feet; // the step up tries this step's move again from here (StepUp)
         const float moveDx = (m_moveX + m_vx) * h;
@@ -931,9 +965,12 @@ class Player
     Vec3 m_spawn{0.0f, 0.0f, 0.0f};
     Vec3 m_wish{};
     float m_wishSpeed = 0.0f; // UNITS: m/s (WishSpeed)
+    float m_pace = 1.0f;      // SetPace
     Settings m_s;
     float m_moveX = 0.0f; // UNITS: metres per second, the speed on the ground that comes from the keys
     float m_moveZ = 0.0f;
+    float m_facing = 1.0f;       // 0 .. 1: how far the figure faces the way of the keys (Input::heading)
+    float m_startShare = 0.55f;  // Settings::startShare for the start under way
     float m_brake = 0.0f; // UNITS: m/s^2 of the brake under way (0: none), set when it began (Steer)
     float m_hold = 0.0f;  // UNITS: seconds the body still stands before it goes back (turnHoldSeconds)
     float m_wallX = 0.0f; // UNITS: metres, the push of this step from solids that are not ground (AddWallPush)

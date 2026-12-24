@@ -15,6 +15,10 @@
 #   grounded, back (keys against the motion), shift (a still body's turn to change legs), done (the
 #   clip has ended), fits (the brake is no longer than the clip): 0 or 1; air: seconds off the ground; land: the
 #   landing's weight; speed, last (the speed the frame before), wish (what the keys ask for): m/s
+#   turn: degrees from the drawn heading to the way the keys point, to the right above 0
+#   stair: 0 .. 1, how much of a stair is under the body: the starts, stops and turns are keyed on level ground, and on a
+#   stair the gaits themselves begin and end
+#   act: the small thing a still body begins this frame (0: none)
 #   stance (the leg stood on), foot (the foot landing nearest in the gait): 0 left, 1 right; cycle: where the gait
 #   is, 0 .. 1, the left foot touching down at 0, the right at 0.5
 # The twins _l and _r are named for a leg: the one that pushes in a start, that is down as a stop or a turn begins,
@@ -23,26 +27,41 @@
 node ground      clip=-           clock=gait
 node start_l     clip=start_l     clock=travel phase=0.0
 node start_r     clip=start_r     clock=travel phase=0.5
+node start_out_l      clip=start_out_l      clock=travel lean=0 phase=0.0
+node start_out_r      clip=start_out_r      clock=travel lean=0 phase=0.5
+node start_in_l       clip=start_in_l       clock=travel lean=0 phase=0.0
+node start_in_r       clip=start_in_r       clock=travel lean=0 phase=0.5
+node start_back_out_l clip=start_back_out_l clock=travel lean=0 phase=0.0
+node start_back_out_r clip=start_back_out_r clock=travel lean=0 phase=0.5
+node start_back_in_l  clip=start_back_in_l  clock=travel lean=0 phase=0.0
+node start_back_in_r  clip=start_back_in_r  clock=travel lean=0 phase=0.5
 node stop_l      clip=stop_l      clock=brake  lean=0 stance=r
 node stop_r      clip=stop_r      clock=brake  lean=0 stance=l
 node turn_l      clip=turn_l      clock=time   lean=0 phase=0.0
 node turn_r      clip=turn_r      clock=time   lean=0 phase=0.5
 node shift_l     clip=shift_l     clock=time   stance=r
 node shift_r     clip=shift_r     clock=time   stance=l
+node look_l      clip=look_l      clock=time   stance=l
+node look_r      clip=look_r      clock=time   stance=r
+node strap_on_l  clip=strap_on_l  clock=time   stance=l
+node strap_on_r  clip=strap_on_r  clock=time   stance=r
+node camera_on_l clip=camera_on_l clock=time   stance=l
+node camera_on_r clip=camera_on_r clock=time   stance=r
 node fall_l      clip=fall_l      clock=loop   ik=0 phase=0.5
 node fall_r      clip=fall_r      clock=loop   ik=0 phase=0.0
 node landing     clip=-           clock=gait   dip=1
 node land        clip=land        clock=time   stance=l
 node land_deep   clip=land_deep   clock=time   stance=l
 
-group start  start_l,start_r
+group start  start_l,start_r,start_out_l,start_out_r,start_in_l,start_in_r,start_back_out_l,start_back_out_r,start_back_in_l,start_back_in_r
 group stop   stop_l,stop_r
 group turn   turn_l,turn_r
 group shift  shift_l,shift_r
+group act    look_l,look_r,strap_on_l,strap_on_r,camera_on_l,camera_on_r
 group at_rest land,land_deep
 group fall   fall_l,fall_r
 group moving ground,start
-group feet   ground,landing,at_rest,start,stop,turn,shift
+group feet   ground,landing,at_rest,start,stop,turn,shift,act
 
 # off the ground (the body is set down on a step at once, so any time in the air is a drop), with the
 # foot ahead that was coming down next, and back on that foot: at rest the landing has a clip, a deeper one from 2.5 m and more;
@@ -55,18 +74,35 @@ edge fall        landing fade=0.10 grounded=1
 edge landing     ground  fade=0.15 land<0.05
 # running: back the other way, or to a stop, on the foot that lands next: _l the right
 # one, the left being down. A foot is down from its touch in a turn, and in a stop once the body is over it (0.06 on)
-edge moving      turn_l      fade=0.20 grounded=1 back=1 speed>=3.0 cycle<0.5
-edge moving      turn_r      fade=0.20 grounded=1 back=1 speed>=3.0
+edge moving      turn_l      fade=0.20 grounded=1 back=1 speed>=2.0 cycle<0.5 stair<0.3
+edge moving      turn_r      fade=0.20 grounded=1 back=1 speed>=2.0 stair<0.3
 edge turn        ground  fade=0.12 done=1
 edge turn        ground  fade=0.15 wish<0.1
-edge moving      stop_l      fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1 cycle>=0.06 cycle<0.56
-edge moving      stop_r      fade=0.18 grounded=1 wish<0.1 speed>=2.5 fits=1
+edge moving      stop_l      fade=0.18 grounded=1 wish<0.1 speed>=1.8 fits=1 cycle>=0.06 cycle<0.56 stair<0.3
+edge moving      stop_r      fade=0.18 grounded=1 wish<0.1 speed>=1.8 fits=1 stair<0.3
 # standing: setting off with the leg that bears no weight, or changing legs after a while
-edge ground,stop,shift,at_rest start_l fade=0.15 grounded=1 wish>=2.5 last<0.8 stance=0
-edge ground,stop,shift,at_rest start_r fade=0.15 grounded=1 wish>=2.5 last<0.8 stance=1
-edge stop,shift,at_rest ground fade=0.15 wish>=0.1
-edge stop,shift,at_rest ground fade=0.20 done=1
+# (to the side or back: _out toward the free leg, _in across the other)
+edge ground,stop,shift,act,at_rest start_back_out_l fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=0 turn>=135 stair<0.3
+edge ground,stop,shift,act,at_rest start_back_out_r fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=1 turn<-135 stair<0.3
+edge ground,stop,shift,act,at_rest start_back_in_l fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=0 turn<-135 stair<0.3
+edge ground,stop,shift,act,at_rest start_back_in_r fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=1 turn>=135 stair<0.3
+edge ground,stop,shift,act,at_rest start_out_l fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=0 turn>=40 stair<0.3
+edge ground,stop,shift,act,at_rest start_out_r fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=1 turn<-40 stair<0.3
+edge ground,stop,shift,act,at_rest start_in_l fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=0 turn<-40 stair<0.3
+edge ground,stop,shift,act,at_rest start_in_r fade=0.12 grounded=1 wish>=1.8 last<0.8 stance=1 turn>=40 stair<0.3
+edge ground,stop,shift,act,at_rest start_l fade=0.15 grounded=1 wish>=1.8 last<0.8 stance=0 stair<0.3
+edge ground,stop,shift,act,at_rest start_r fade=0.15 grounded=1 wish>=1.8 last<0.8 stance=1 stair<0.3
+edge start       ground      fade=0.20 stair>=0.3
+edge stop,shift,act,at_rest ground fade=0.15 wish>=0.1
+edge stop,shift,act,at_rest ground fade=0.20 done=1
 edge ground      shift_l fade=0.30 shift=1 stance=0
 edge ground      shift_r fade=0.30 shift=1 stance=1
+# her small acts (IdleLife): 1 a look aside, 2 a hand to the strap, 3 a hand to the camera at her back
+edge ground      look_l  fade=0.30 act=1 stance=0
+edge ground      look_r  fade=0.30 act=1 stance=1
+edge ground      strap_on_l  fade=0.30 act=2 stance=0
+edge ground      strap_on_r  fade=0.30 act=2 stance=1
+edge ground      camera_on_l fade=0.30 act=3 stance=0
+edge ground      camera_on_r fade=0.30 act=3 stance=1
 edge start       ground fade=0.10 done=1
 edge start       ground fade=0.15 wish<0.1

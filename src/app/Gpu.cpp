@@ -84,11 +84,10 @@ Affine PlacedAt(const float feet[3], float yaw)
 }
 // the traveller's base pose (without clips): the upper arms 70 degrees down from the T-pose, so the
 // hands hang beside the thighs clear of the clothes, and the elbows a little bent, as a body at ease holds them
+constexpr float kRhythmRate = 2.0f;    // 1 / seconds: how fast the gait finds the rhythm of the treads (render/StepPlan.h Early)
 constexpr float kArmDownRadians = 70.0f * 3.14159265f / 180.0f;
 constexpr float kElbowBendRadians = 12.0f * 3.14159265f / 180.0f;
 
-constexpr float kGlanceMetres = 3.0f; // UNITS: metres: how far off the point of an idle glance aside lies
-constexpr float kGlanceHeight = 1.5f; // UNITS: metres over the feet: about her eyes
 constexpr int kSkirtLogFrames = 600;  // the log tells the skirt's cost once in so many frames
 
 constexpr float kRadiansPerDegree = 0.017453293f;
@@ -151,6 +150,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
         return;
     }
     playerGait.SetPaces(m.paces); // every frame: a pace changed in the config (F5) is followed at once
+    playerGait.SetStair(m.stair, m.going);
     playerGait.Advance(m.speed, m.moved, m.dt);
     // the base layer: the state's pose, cross-faded from what was shown (docs/ARCHITECTURE.md, Skinned characters)
     MotionInput in;
@@ -164,7 +164,10 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     in.turningBack = m.turningBack;
     in.yaw = m.yaw;
     in.cycle = playerGait.Cycle();
+    in.turn = m.turn;
+    in.stair = m.stair;
     in.shift = playerIdle.Shifts();
+    in.act = static_cast<int>(playerIdle.ActNow());
     in.stance = playerGait.Stance();
     if (playerStates.Update(in))
     {
@@ -209,10 +212,10 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerArms.Apply(playerSkin, pose, m.dt);
     const float standing[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerSway.Apply(playerSkin, pose, playerGait.Hips(), PlacedAt(standing, m.yaw), m.dt);
-    // then what the figure attends to: a still body changes legs and glances; the head turns toward
-    // the thing in reach, else toward a glance (the camera, or a point aside), and the eyes finish the look
+    // then what the figure attends to: a still body changes legs, has its small acts and glances at the camera; the head
+    // turns toward the thing in reach, else toward the glance, and the eyes finish the look
     const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f;
-    playerIdle.Update(still, m.dt);
+    playerIdle.Update(still, m.lookSet, m.dt);
     float lookWorld[3] = {0.0f, 0.0f, 0.0f};
     const bool looking = LookPoint(m, lookWorld);
     float lookModel[3] = {0.0f, 0.0f, 0.0f};
@@ -223,8 +226,19 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerSteps.Update(playerSkin, turns, m.grounded, m.dt);
     // the first layer over it: the feet on the floor under them
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
+    StepPlanInput plan;
+    std::copy(feet, feet + 3, plan.feet);
+    plan.yaw = m.yaw;
+    plan.cycle = playerGait.Cycle();
+    plan.stride = playerGait.StrideNow(m.speed);
+    const bool walks = playerStates.Node().clock == MotionClock::Gait && !still && m.grounded;
+    plan.stair = walks && std::fabs(m.stair) > 0.0f && m.speed > 0.3f;
+    playerPlan.Update(plan, m.floor, m.ramp);
+    // the rhythm finds the treads: the cycle is held back while the landings lie ahead of the stride, hurried while behind
+    playerGait.HoldBack(playerPlan.Early() * (1.0f - std::exp(-kRhythmRate * m.dt)) * std::fabs(m.stair), m.moved, m.speed);
     playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
-                     feet, m.yaw, m.grounded ? m.floor : FloorProbe{}, m.dt); // off an edge the ground below pulled the hips down
+                     feet, m.yaw, m.grounded ? m.floor : FloorProbe{}, m.dt,
+                     walks ? plan.stride.grade : 0.0f, &playerPlan); // off an edge the ground below pulled the hips down
     playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
@@ -244,21 +258,9 @@ bool Gpu::LookPoint(const PlayerMotion& m, float out[3]) const
         out[0] = m.lookAt.x, out[1] = m.lookAt.y, out[2] = m.lookAt.z;
         return true;
     }
-    if (playerIdle.GlanceNow() == IdleLife::Glance::Camera)
+    if (playerIdle.Glances())
     {
         out[0] = m.camera.x, out[1] = m.camera.y, out[2] = m.camera.z;
-        return true;
-    }
-    if (playerIdle.GlanceNow() == IdleLife::Glance::Aside)
-    {
-        // off at eye height, the glance's yaw round from ahead (model +Z, +X right; to the world as FootIk does)
-        const float sy = std::sin(m.yaw);
-        const float cy = std::cos(m.yaw);
-        const float px = kGlanceMetres * std::sin(playerIdle.GlanceYaw());
-        const float pz = kGlanceMetres * std::cos(playerIdle.GlanceYaw());
-        out[0] = m.feet.x + cy * px + sy * pz;
-        out[1] = m.feet.y + kGlanceHeight;
-        out[2] = m.feet.z - sy * px + cy * pz;
         return true;
     }
     return false;

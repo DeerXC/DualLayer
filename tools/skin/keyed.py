@@ -17,6 +17,8 @@ motion is made of keys and in-betweens. The kinds:
         the foot stands for the share `duty`: from `contact` metres ahead it goes back under the body at exactly
                  `speed`, so it is still on the ground by construction; then `swing` keys (phase, ahead, up) carry it
                  round, leaving and landing with the ground's speed.
+        On a stair the gait is keyed on the ramp under the noses: `grade` metres up a metre ahead (below 0 going down). The
+        feet's heights and hip_y are then over that ramp, and the game moves each foot by what its tread differs from it.
 
 [move.NAME]  a change between two of them: a start, a stop, a turn, a landing. `enter` and `leave` name a loop or a gait
         and its phase: the pose AND its speed there are the first and last key of every control, so a move joins what
@@ -159,6 +161,7 @@ class Gait:
         self.seconds, self.speed = round(float(data["seconds"]) * FPS) / FPS, float(data["speed"])   # whole frames
         self.metres = self.seconds * self.speed
         self.duty, self.contact = float(data["duty"]), float(data["contact"])
+        self.grade = float(data.get("grade", 0.0))
         self.body = {k: closed_curve(v) for k, v in data["body"].items()}
         limb = data["limb"]
         self.limbs = {"l_": {k: closed_curve(v) for k, v in limb.items()},
@@ -180,6 +183,9 @@ class Gait:
             stands = p <= self.duty
             out[prefix + "z"] = self.contact - self.metres * p if stands else float(self.ahead(p))
             out[prefix + "y"] = 0.0 if stands else max(0.0, float(self.up(p)))
+            if self.grade:                          # so far over the ramp; y is over the body's feet
+                out[prefix + "over"] = out[prefix + "y"]
+                out[prefix + "y"] += self.grade * out[prefix + "z"]
         return out
 
     def stands(self, phase, foot):
@@ -250,8 +256,11 @@ class Move:
 
     def __init__(self, data, sources):
         self.seconds = float(data["seconds"])
+        self.twin = bool(data.get("twin", True))   # false: no mirrored twin (a hand to what is on one side of her)
         self.path = body_path(data)
         self.drop = float(data.get("drop", 0.0))
+        way = np.radians(float(data.get("way", 0.0)))       # the way the body goes, to the figure's right of ahead
+        self.way = np.array([np.sin(way), np.cos(way)])
         self.turn = open_curve(*zip(*data["turn"]), 0.0, 0.0) if "turn" in data else (lambda t: 0.0)
         ends = []
         for key, t in (("enter", 0.0), ("leave", self.seconds)):
@@ -273,6 +282,9 @@ class Move:
                 for pose, own, other, there in ((a, places[0], b, places[1]), (b, places[1], a, places[0])):
                     pose.setdefault(p + "put", 1.0 if own else 0.0)
                     pose.update({k: other[k] for k in there - own})
+            elif any(k[:5] in (p + "at_", p + "on_") for k in keys):     # .. or within the move only: free at both ends
+                for pose in (a, b):
+                    pose[p + "put"] = 0.0
         for k in set(a) | set(b) | set(keys) | feet:     # a control an end does not have rests at its default there
             for pose, slope in ends:
                 pose.setdefault(k, rig_module.DEFAULTS.get(k, 0.0))
@@ -296,7 +308,8 @@ class Move:
     def to_world(self, x, z, t):
         """A place in the figure's space at t, in the world of the move's start."""
         yaw = np.radians(self.turn(t))
-        return x * np.cos(yaw) + z * np.sin(yaw), self.path(t)[0] - x * np.sin(yaw) + z * np.cos(yaw)
+        at = self.path(t)[0] * self.way
+        return at[0] + x * np.cos(yaw) + z * np.sin(yaw), at[1] - x * np.sin(yaw) + z * np.cos(yaw)
 
     def foot(self, p, keys, a, da, b, db):
         """The foot's five curves in the world of the move's start."""
@@ -310,7 +323,7 @@ class Move:
             x, z = self.to_world(pose[p + "x"], pose[p + "z"], t)
             table.append([t, x, z, pose[p + "y"], pose[p + "pitch"], pose[p + "yaw"] + self.turn(t)])
             x1, z1 = self.to_world(pose[p + "x"] + slope[p + "x"] * STEP, pose[p + "z"] + slope[p + "z"] * STEP, t)
-            sx, sz = (x1 - x) / STEP, (z1 - z) / STEP + self.path(t)[1]
+            sx, sz = (x1 - x) / STEP + self.path(t)[1] * self.way[0], (z1 - z) / STEP + self.path(t)[1] * self.way[1]
             slopes.append([sx, sz] + [slope[p + f] for f in FOOT[2:]])
         table = np.array(table)
         still = [i for i in range(len(table)) for j in (i - 1, i + 1)
@@ -320,10 +333,10 @@ class Move:
 
     def controls(self, t):
         out = {k: float(c(t)) for k, c in self.curves.items()}
-        yaw, (ahead, _) = np.radians(self.turn(t)), self.path(t)
+        yaw, at = np.radians(self.turn(t)), self.path(t)[0] * self.way
         for p, curves in self.feet.items():
             x, z, y, pitch, turn = (float(c(t)) for c in curves)
-            z -= ahead
+            x, z = x - at[0], z - at[1]
             out[p + "x"] = x * np.cos(yaw) - z * np.sin(yaw)
             out[p + "z"] = x * np.sin(yaw) + z * np.cos(yaw)
             out[p + "y"], out[p + "pitch"], out[p + "yaw"] = max(0.0, y), pitch, turn - np.degrees(yaw)
@@ -377,7 +390,7 @@ def settle_legs(clip, motion, times, poses, before=None, after=None):
         return
     quats = np.array(clip["quats"], np.float64)
     for side, foot, _ in rig_module.SIDES:
-        low = np.array([1.0 - smooth(c[foot + "y"] / SETTLE_LOW) for c in poses])
+        low = np.array([1.0 - smooth(c.get(foot + "over", c[foot + "y"]) / SETTLE_LOW) for c in poses])
         hold = 1.0 + SETTLE_LOW_HOLD * low ** 2
         hold[[motion.stands(t, foot) for t in times]] = STANDS_HOLD
         for bone in LEG:
@@ -501,7 +514,7 @@ def cook_motion(rig, motion, body=None):
         poses = weighed[name] if name in weighed else [m.controls(t) for t in times]
         if isinstance(m, Gait):
             poses = steady_hips(rig, poses)
-        for twin in (False, True) if name.endswith("_l") else (False,):
+        for twin in (False, True) if name.endswith("_l") and getattr(m, "twin", True) else (False,):
             if twin:
                 poses = [rig_module.mirrored(c) for c in poses]
                 extra = {k: [-h for h in v] if k == "heading" else v for k, v in extra.items()}

@@ -77,6 +77,9 @@ GraphValues ClipStates::Values(const MotionInput& in, const MotionEdge& edge) co
     set(GraphValue::Stance, static_cast<float>(in.stance));
     flag(GraphValue::Foot, in.cycle >= 0.25f && in.cycle < 0.75f); // the right foot lands at 1/2
     set(GraphValue::Cycle, in.cycle);
+    set(GraphValue::Turn, in.turn * 57.29578f);
+    set(GraphValue::Stair, std::fabs(in.stair));
+    set(GraphValue::Act, static_cast<float>(in.act));
     return v;
 }
 
@@ -145,6 +148,7 @@ void ClipStates::MoveOn(const MotionInput& in, bool entered)
         m_moveFrame = 0.0f;
         m_moveTravel = 0.0f;
         m_turnYaw = in.yaw;
+        m_turnWhole = in.turn;
     }
     m_extraYaw = 0.0f;
     const SkinClip* clip = Clip();
@@ -175,7 +179,16 @@ void ClipStates::MoveOn(const MotionInput& in, bool entered)
     }
     if (clip->heading.back() != 0.0f)
     {
-        m_extraYaw = std::remainder(m_turnYaw + ValueAt(clip->heading, m_moveFrame) - in.yaw, 6.2831853f);
+        float turned = ValueAt(clip->heading, m_moveFrame);
+        if (Node().clock == MotionClock::Travel) // a start: the keys may point anywhere near the clip's way, and move on
+        {
+            if (in.wishSpeed > 0.0f)
+            {
+                m_turnWhole += std::remainder(in.yaw + in.turn - m_turnYaw - m_turnWhole, 6.2831853f);
+            }
+            turned *= m_turnWhole / clip->heading.back();
+        }
+        m_extraYaw = std::remainder(m_turnYaw + turned - in.yaw, 6.2831853f);
     }
 }
 

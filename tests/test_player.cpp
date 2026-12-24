@@ -521,6 +521,41 @@ void TestFeel()
 }
 
 /// Momentum: what the body keeps in the air and at a landing, and what it tells the figure (LandingSoon).
+/// A turn on the run bends the way at turnRate and keeps the pace; a start behind the figure begins slower.
+void TestTurnedWays()
+{
+    const Player::Settings s{};
+    {
+        World w;
+        w.Run(0.6f, Keys(1.0f));
+        const float right = 1.57079633f;
+        w.Run(0.5f * right / s.turnRate, Keys(0.0f, 1.0f));
+        const Vec3 at = w.player.Feet();
+        CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 0.01f)); // no cut corner
+        w.Run(kDt, Keys(0.0f, 1.0f));
+        const float way = std::atan2(w.player.Feet().x - at.x, w.player.Feet().z - at.z);
+        CHECK(way > 0.35f * right && way < 0.75f * right);
+        w.Run(0.6f * right / s.turnRate, Keys(0.0f, 1.0f));
+        const Vec3 then = w.player.Feet();
+        w.Run(kDt, Keys(0.0f, 1.0f));
+        CHECK(Near(std::atan2(w.player.Feet().x - then.x, w.player.Feet().z - then.z), right, 0.02f));
+    }
+    {
+        World ahead;
+        World behind;
+        Player::Input keys = Keys(1.0f);
+        ahead.Run(0.3f);
+        behind.Run(0.3f);
+        keys.heading = 0.0f;
+        ahead.Run(0.1f, keys);
+        keys.heading = 3.14159265f;
+        behind.Run(0.1f, keys);
+        CHECK(ahead.player.WalkSpeedNow() > 0.55f * s.walkSpeed && behind.player.WalkSpeedNow() < 0.45f * s.walkSpeed);
+        behind.Run(0.35f, keys);
+        CHECK(Near(behind.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
+    }
+}
+
 void TestMomentum()
 {
     const Player::Settings s{};
@@ -961,6 +996,7 @@ int main()
     TestFeel();
     TestRampsAndSteps();
     TestRunOffReach();
+    TestTurnedWays();
     TestMomentum();
     TestLanding();
     TestRandomRun();

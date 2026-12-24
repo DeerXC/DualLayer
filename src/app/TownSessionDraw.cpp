@@ -70,7 +70,11 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.speed = m_skinSpeed;
         motion.moved = m_player.Grounded() ? moved : 0.0f;
         motion.dt = frame.dt;
-        motion.paces = {pace.strollSpeed, pace.walkSpeed, pace.walkSpeed * pace.sprintMultiplier};
+        motion.turn = m_avatarLeft;
+        motion.stair = m_stair;
+        motion.going = m_going;
+        motion.paces = {pace.strollSpeed * StairShare(0), pace.walkSpeed * StairShare(1), // each shows its own gait there too
+                        pace.walkSpeed * pace.sprintMultiplier * StairShare(2)};
         motion.grounded = m_player.Grounded();
         motion.landWeight = m_player.LandWeight();
         motion.bodySpeed = m_player.Grounded() ? m_player.WalkSpeedNow() : 0.0f;
@@ -100,6 +104,9 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.faceWeight = expression.weight;
         motion.camera = m_camera.Position();
         motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
+            return m_moments.FootFloorAt(x, z, yTop, yBottom, state, y);
+        };
+        motion.ramp = [this, state](float x, float z, float yTop, float yBottom, float& y) {
             return m_moments.FloorAt(x, z, yTop, yBottom, state, y);
         };
         m_gpu.AnimatePlayerSkin(motion);
