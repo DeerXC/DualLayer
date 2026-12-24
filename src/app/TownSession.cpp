@@ -868,6 +868,10 @@ void TownSession::PlaceEye(const Frame& frame)
         const CameraPose view = m_shot.View(m_followPose);
         m_camera.SetPose(view.eye, view.yaw, view.pitch);
     }
+    // what E may be offered: only what this picture shows (scene/Picture.h)
+    m_picture = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch(), m_fovDeg,
+                 static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height())};
+    m_things.SeenFrom(m_picture);
 }
 
 void TownSession::PushFlyingCamera(const Frame& frame)

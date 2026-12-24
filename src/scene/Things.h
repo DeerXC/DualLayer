@@ -36,6 +36,7 @@
 #pragma once
 
 #include "scene/Moments.h"
+#include "scene/Picture.h"
 #include "scene/SceneData.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
@@ -238,6 +239,13 @@ class Things
         const Vec3& h = m_town->things[i].handle;
         const Vec3& d = m_offset[i];
         return {h.x + d.x, h.y + d.y, h.z + d.z};
+    }
+    /// Where a player looks for the thing: what is read is a sheet or a mark, often on a wall a metre behind the handle, which stands in the
+    /// room so that nobody reads it through the wall; everything else is at its handle.
+    Vec3 SeenAt(std::size_t i) const
+    {
+        const ThingDef& t = m_town->things[i];
+        return t.verb == Verb::Read && !t.boxes.empty() ? t.boxes.front().centre : HandleOf(i);
     }
     /// Whether the thing can stand `by` (x and z) from where it stands: the floor of each state of A is under every corner of each mover of A within
     /// kPushSill of its bottom (level ground: no tread up, no edge down), the ground of B under each mover of B within kPushRuin, and
@@ -460,6 +468,12 @@ class Things
     int Reachable(const Vec3& feet, int state) const
     {
         return Nearest(feet, state);
+    }
+
+    /// What the camera shows: a thing outside it is not in reach, for the prompt, for E and for her eyes alike.
+    void SeenFrom(const scene::Picture& picture)
+    {
+        m_picture = picture;
     }
 
     /// E: uses the thing in reach: in A it opens (a take or a give as its verb says), in B only a mark is read.
@@ -709,6 +723,7 @@ class Things
     std::string m_held;
     std::string m_text;
     std::string m_lastRead;
+    scene::Picture m_picture; ///< what the camera shows; without a camera (the tests) everything is seen
     std::vector<bool> m_open;
     std::vector<bool> m_read;
     std::vector<int> m_after; ///< the index of the thing that this one comes after, or -1
@@ -868,6 +883,10 @@ class Things
             if (d2 > bestD2 || std::fabs(feet.y + 1.0f - h.y) > 1.5f || !Exists(i) || (t.verb == Verb::Read && m_read[i]))
             {
                 continue; // (a mark that has been read is in the notebook: E is free again)
+            }
+            if (!m_picture.Holds(SeenAt(i)))
+            {
+                continue; // out of the picture
             }
             if (t.text.empty())
             {

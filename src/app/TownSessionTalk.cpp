@@ -37,7 +37,11 @@ const stand::Stand* TownSession::PersonInReach(bool free) const
     }
     const day::Day& day = m_scene.Progress();
     const Vec3 feet = m_player.Feet();
-    const stand::Stand* person = talk::TalkPlay::Offer(m_talks, m_stands.There(m_scene.Moment(), day), feet, day, m_scene.Moment());
+    // who is out of the picture is not offered. One who stands behind her in it is: walked up to straight, everyone does,
+    // and the view steps aside as the talk begins (StepAside)
+    std::vector<const stand::Stand*> there = m_stands.There(m_scene.Moment(), day);
+    std::erase_if(there, [this](const stand::Stand* s) { return !m_picture.Holds({s->feet.x, s->feet.y + 1.2f, s->feet.z}); });
+    const stand::Stand* person = talk::TalkPlay::Offer(m_talks, there, feet, day, m_scene.Moment());
     // E is one key: a thing to push that is nearer than the person has it (Gou stands beside the block she pushes)
     const int thing = person != nullptr ? m_things.Reachable(feet, m_gpu.models.Target().state) : -1;
     if (thing >= 0 && m_things.IsPush(static_cast<std::size_t>(thing)))

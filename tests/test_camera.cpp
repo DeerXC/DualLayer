@@ -12,6 +12,7 @@
 #include "scene/EyeFollow.h"
 #include "scene/FollowCamera.h"
 #include "scene/FramedShot.h"
+#include "scene/Picture.h"
 
 #include <cmath>
 #include <cstdio>
@@ -445,6 +446,21 @@ void TestBeside()
     CHECK(Near(std::remainder(BesideYaw(-3.1f, 3.1f, 0.7f) - 3.8f, 6.2831853f), 0.0f)); // across the seam of the circle
 }
 
+// E is offered only what the picture shows: half a person past its edge still counts, what is behind the camera never.
+void TestPicture()
+{
+    dl::scene::Picture p;
+    CHECK(p.Holds({0.0f, 0.0f, -9.0f})); // no camera known yet: everything is seen
+    p.fovDeg = 90.0f;                    // as wide as it is deep on each side
+    CHECK(p.Holds({0.0f, 0.0f, 3.0f}) && p.Holds({2.9f, 0.0f, 3.0f}) && p.Holds({-3.2f, 0.0f, 3.0f}));
+    CHECK(!p.Holds({3.4f, 0.0f, 3.0f}) && !p.Holds({0.0f, 0.0f, -0.1f}));
+    CHECK(p.Holds({0.0f, -9.0f, 3.0f})); // under the frame: not asked
+    p.yaw = 1.5707963f;                  // looks along +X now
+    CHECK(p.Holds({3.0f, 0.0f, 0.0f}) && !p.Holds({0.0f, 0.0f, 3.0f}));
+    p.pitch = -0.9f; // from above, a thing under the camera and a little behind it is ahead of the picture's plane
+    CHECK(p.Holds({-0.5f, -3.0f, 0.0f}));
+}
+
 int main()
 {
     TestStart();
@@ -456,6 +472,7 @@ int main()
     TestFollow();
     TestZoom();
     TestBeside();
+    TestPicture();
     TestFramedShot();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

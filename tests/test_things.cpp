@@ -18,6 +18,7 @@
 //   4. the things to push of the town (the mason's block, the crate of apples) reach their goals by hand
 //   5. the looks (tools/map/island/parts/looks.py): a part turns with its box; the marks are drawn as their parts, and
 //      the look of the crate of apples, which is solid, lies inside its box
+//   6. what the picture does not show is not in reach: every thing to read is offered when its sheet is looked at, and not with the back to it
 //   6. the two nights: the night's pole says which of them it is, and what is solid in one of them only
 //   7. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
 //      undo
@@ -986,6 +987,51 @@ void TestLooks()
     }
 }
 
+// What the picture does not show is not in reach. Each thing to read of the town, from the place of its handle: looked at where its sheet or
+// mark is, it is offered; with the back to it, never.
+void TestSeen()
+{
+    const town::TownData& data = Town();
+    town::Things things;
+    things.Init(data);
+    int marks = 0;
+    int wrong = 0;
+    for (std::size_t i = 0; i < data.things.size(); ++i)
+    {
+        const town::ThingDef& t = data.things[i];
+        if (t.verb != town::Verb::Read || t.boxes.empty() || t.text.empty() || !things.Exists(i))
+        {
+            continue;
+        }
+        const Vec3 feet{t.handle.x, t.handle.y - 1.0f, t.handle.z};
+        int state = 0;
+        while (state < 4 && !things.HasBoxIn(i, state))
+        {
+            ++state;
+        }
+        const Vec3 at = things.SeenAt(i);
+        const float yaw = std::atan2(at.x - feet.x, at.z - feet.z);
+        ++marks;
+        for (const bool toIt : {true, false})
+        {
+            dl::scene::Picture picture;
+            picture.yaw = yaw;
+            picture.fovDeg = 55.0f;
+            picture.aspect = 16.0f / 9.0f;
+            const float back = toIt ? -1.0f : 1.5f; // a metre behind her, or past the sheet
+            picture.eye = {at.x + back * std::sin(yaw), at.y, at.z + back * std::cos(yaw)};
+            things.SeenFrom(picture);
+            const bool offered = things.Reachable(feet, state) == static_cast<int>(i);
+            if (offered != toIt)
+            {
+                std::printf("  %s: %s\n", t.name.c_str(), toIt ? "looked at and not offered" : "offered with the back to it");
+                ++wrong;
+            }
+        }
+    }
+    CHECK(marks > 0 && wrong == 0);
+}
+
 int main(int argc, char** argv)
 {
     g_showWay = argc > 1 && std::string(argv[1]) == "way"; // test_things way: print the way found to a place that the test says is closed
@@ -997,6 +1043,7 @@ int main(int argc, char** argv)
     TestPushedHome();
     TestLooks();
     TestTraces();
+    TestSeen();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
