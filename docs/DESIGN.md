@@ -526,6 +526,7 @@ Rule 6, the scenes.
 - Japanese signs (the fish shop, the studio, the harbour office) on European buildings make the invented Japanese-speaking island read at a glance, at the cost of a few textures.
 - New kinds of props (benches, fountains, stalls and the like) are estimated when the list of props is made.
 - A stall sells one thing, told in a second by one full heap under one awning (`parts/stalls.py`, `spec.FAIR_STALL`): fish on ice, nets and glass floats, fried fish, fruit, bread, vegetables with flowers, cloth. The goods lean toward the buyer in trays, in the clear colours the caps leave to flowers and trim (6.2); boards, cloth and rope are drawn piece by piece (`parts/goods.py`). What stops a body stays two plain boxes. Rejected: many boxes of goods in the greys of wood and stone, because near the eye they are primitives; stalls baked by hand, because a second scheme stood beside the generator's on the quay; a row of paper lanterns along each awning, because seven stalls then sold lanterns.
+- The inside of a place that is entered has a floor of boards, a painted dado, the goods of its use and one small light: in the upper hall the fair's lanterns hang from the beams and only those over the committee's table burn. The table's own lamp is too weak for a halo (`src/scene/Lamps.h`), which hid the table in its glow. Rejected: patches of evening sun on the floor, because the tall house to the west stands before the low sun and no ray reaches a window.
 
 ### 6.6 Water
 

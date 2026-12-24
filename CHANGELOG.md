@@ -577,6 +577,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - No boulder, rock or grass inside the lighthouse, and its gallery and the sky no longer show through the wall of the stair (2026-12-25, DESIGN 7.13, `island/parts/lighthouse.py`)
 - The clear night at the quay nearer its target picture: a thin broken line of light at the foot of the coast, the glow in patches of water that stand as short level dashes at every bearing, denser blue air, a paler horizon, lifted darks and wider lamp pools (2026-12-25; DESIGN 6.3 and 6.6, `shaders/seaglow.hlsli` `SeaLap`, `SeaDashes`, `config/default.ini` [light.clear]).
 - The stalls of the fair on the quay and the market square, the benches and the apple crates: planks, striped cloth, fish on ice, fruit, bread, nets, one full heap a stall, drawn by one library of goods; the market's baked stalls go (2026-12-25, DESIGN 6.5, `island/parts/stalls.py`, `island/parts/goods.py`)
+- The upper hall of the market: a floor of boards, a painted dado, the fair's lanterns and stores, the painted night on its end wall, a table laid by a small light (2026-12-25, DESIGN 6.5, `art/market/hall.py`)
 
 ## m1-models (done, 2026-11-17)
 

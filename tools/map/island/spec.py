@@ -208,7 +208,7 @@ HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2
                                  # a hall of 13 m is furnished as a meeting room: a tall press on the west end wall behind the committee's
                                  # table, two forms in rows before it, the spare forms stacked on the east end wall, the crates of its lanterns under the parapet; the way from the door to the
                                  # loggia (u within 1.2 of 0) stays free
-                                 press=(-6.6, -6.05, 1.8, 3.4, 2.3), form1=(-3.3, -2.9, 1.4, 3.6, 0.45), form2=(-2.2, -1.8, 1.4, 3.6, 0.45),
+                                 press=(-6.6, -6.05, 1.8, 3.4, 2.3), crates=(3.6, 5.2, 0.52, 1.02, 0.62), form1=(-3.3, -2.9, 1.4, 3.6, 0.45), form2=(-2.2, -1.8, 1.4, 3.6, 0.45),
                                  stack=(6.0, 6.6, 1.4, 3.6, 1.1)))
 
 # --- the stall stair and its portal (Q2, docs/DESIGN.md 8.10): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
