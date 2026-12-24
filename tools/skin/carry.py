@@ -542,8 +542,9 @@ def add(cooked, images):
             "mask_image": -1, "outline_width": 0.5 * cooked["materials"][-1]["toon"]["outline_width"]}    # its parts are small
     cooked["materials"].append({"name": "Camera", "image": len(images) - 3, "factor": [1.0, 1.0, 1.0, 1.0], "alpha": cook.OPAQUE,
                                 "cutoff": 0.5, "double": False, "shading": cook.CHARACTER, "toon": toon, "body": False})
-    # the thighs hold it out of the legs; the spring is firm: the strap holds it, and it swings a little late
+    # the thighs hold it out of the legs; the spring is firm: the strap holds it, and it swings a little late. Its centre is the
+    # figure's root: seen from the back that bears it, the rise and fall of a run is no motion, and it was stuck to her
     thighs = [k for k, c in enumerate(cooked["colliders"]) if cooked["joints"][c["joint"]]["name"] == "rightUpperLeg"]
-    cooked["springs"].append({"name": "Camera", "centre": bearer, "colliders": thighs, "joints": [
-        {"joint": joint, "tail": [0.0, -float(SIZE[1]), 0.0], "hit_radius": 0.03, "stiffness": 3.0,
-         "gravity_power": 0.15, "gravity_dir": [0.0, -1.0, 0.0], "drag": 0.5}]})
+    cooked["springs"].append({"name": "Camera", "centre": 0, "colliders": thighs, "joints": [
+        {"joint": joint, "tail": [0.0, -float(SIZE[1]), 0.0], "hit_radius": 0.03, "stiffness": 1.6,
+         "gravity_power": 0.15, "gravity_dir": [0.0, -1.0, 0.0], "drag": 0.3}]})

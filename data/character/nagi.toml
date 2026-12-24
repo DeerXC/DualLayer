@@ -21,8 +21,8 @@ behind = 0.0
 keep = 0.3
 
 [springs.Hair]                      # the locks come to rest sooner: after a landing they flew over the mouth and apart in lumps
-drag = 0.55
-stiffness = 1.0
+drag = 0.50
+stiffness = 0.70
 
 [Tops]                              # warm off-white: VRoid's shade is a blue that turned the blouse lavender
 shade = [0.60, 0.56, 0.68]
