@@ -799,6 +799,26 @@ void TestNights()
     CHECK(t.BuildMesh(scene::kNightMended).TriangleCount() == 2 && t.BuildMesh(scene::kNightBroken).TriangleCount() == 2);
 }
 
+/// True when the front of every triangle of the baked mesh faces the way of its normals: (b - a) x (c - a) along them (the clockwise front of
+/// the game, as every polygon).
+bool FrontsFaceTheNormals(const dl::BatchMesh& mesh)
+{
+    for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
+    {
+        const dl::BatchVertex& a = mesh.vertices[mesh.indices[i]];
+        const dl::BatchVertex& b = mesh.vertices[mesh.indices[i + 1]];
+        const dl::BatchVertex& c = mesh.vertices[mesh.indices[i + 2]];
+        const Vec3 e1{b.position[0] - a.position[0], b.position[1] - a.position[1], b.position[2] - a.position[2]};
+        const Vec3 e2{c.position[0] - a.position[0], c.position[1] - a.position[1], c.position[2] - a.position[2]};
+        const Vec3 n = dl::tri::Cross(e1, e2);
+        if (!(dl::tri::Dot(n, {a.normal[0], a.normal[1], a.normal[2]}) > 0.0f))
+        {
+            return false;
+        }
+    }
+    return !mesh.indices.empty();
+}
+
 void TestArt()
 {
     // version 13: an art mesh is drawn (with its own normals and its place in the occlusion map), never solid; a sheet is
@@ -824,22 +844,14 @@ void TestArt()
     CHECK(a.vertices[0].color[0] == 1.0f && a.vertices[0].color[2] == 0.0f && a.vertices[0].params[3] == 0.0f);
     CHECK(a.vertices[0].colorB[0] == 0.0f && a.vertices[0].colorB[2] == 1.0f && a.vertices[0].colorB[3] > 0.5f);
     CHECK(Near(a.vertices[2].uv[0], 1.0f, 1e-6f) && Near(a.vertices[2].normal[2], -1.0f, 1e-6f));
-    // the front faces the normal: (b - a) x (c - a) along it (the clockwise front of the game, as every polygon)
-    {
-        const Vec3 p0 = quad[0].position;
-        const Vec3 p1 = quad[1].position;
-        const Vec3 p2 = quad[2].position;
-        const Vec3 e1{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
-        const Vec3 e2{p2.x - p0.x, p2.y - p0.y, p2.z - p0.z};
-        const Vec3 n{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x};
-        CHECK(n.z < 0.0f); // the quad faces -z, as its normals
-    }
+    CHECK(FrontsFaceTheNormals(a));
     CHECK(t.BuildMesh(town::TownData::kBase).TriangleCount() == 0);                                  // never solid
     CHECK(t.NeedsArtMap());
     t.art[0].flags = town::ArtMesh::kBothSides;                                  // a sheet without the map
     const dl::BatchMesh both = t.Bake(town::TownData::kBase);
     CHECK(both.vertices.size() == 8 && both.indices.size() == 12 && !t.NeedsArtMap());
     CHECK(Near(both.vertices[4].normal[2], 1.0f, 1e-6f) && both.vertices[0].uv[0] < 0.0f);
+    CHECK(FrontsFaceTheNormals(both));
     CHECK(both.indices[7] == 4u + 2u && both.indices[8] == 4u + 1u);            // the back side wound the other way
     // the real town: every art mesh in range (Parse checked it), and some of it takes the map
     const town::TownData& real = Town();
