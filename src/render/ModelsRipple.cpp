@@ -6,7 +6,6 @@
 #include <cstring>
 #include <utility>
 
-using Microsoft::WRL::ComPtr;
 using namespace DirectX;
 
 namespace dl
@@ -72,35 +71,9 @@ bool Models::EnsureLayerTargets(UINT width, UINT height)
     return true;
 }
 
-bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection,
-                        const XMFLOAT3& eye)
+// The circle of this frame, for the masks of the two pictures and for the composite; its `mask[0]` is WriteRipple's.
+RippleConstants Models::RippleOfFrame(const D3D11_VIEWPORT& viewport) const
 {
-    // ---- what is on the screen now: the ripple draws somewhere else first and must come back to it
-    ComPtr<ID3D11RenderTargetView> screenView;
-    ComPtr<ID3D11DepthStencilView> screenDepth;
-    context->OMGetRenderTargets(1, screenView.GetAddressOf(), screenDepth.GetAddressOf());
-    if (!screenView)
-    {
-        return false;
-    }
-    ComPtr<ID3D11Resource> screenResource;
-    screenView->GetResource(&screenResource);
-    ComPtr<ID3D11Texture2D> screenTexture;
-    if (FAILED(screenResource.As(&screenTexture)))
-    {
-        return false;
-    }
-    D3D11_TEXTURE2D_DESC screenDesc{};
-    screenTexture->GetDesc(&screenDesc);
-    D3D11_VIEWPORT viewport{};
-    UINT viewportCount = 1;
-    context->RSGetViewports(&viewportCount, &viewport);
-    if (viewportCount == 0 || !(viewport.Height > 0.0f) || !EnsureLayerTargets(screenDesc.Width, screenDesc.Height))
-    {
-        return false; // nothing has been changed yet
-    }
-
-    // ---- the circle of this frame, for the masks of pass 1 and 2 and for pass 3
     const float aspect = viewport.Width / viewport.Height;
     RippleConstants ripple{};
     ripple.center = m_rippleCenter;
@@ -111,61 +84,64 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     ripple.distortion = m_rippleDistortion;
     const float* glow = LightingOf(Target()).sunColour;
     ripple.glowColor = XMFLOAT3(glow[0] * kRippleGlow, glow[1] * kRippleGlow, glow[2] * kRippleGlow);
-    // what pass 3 reads of a picture past the circle's edge: its soft edge (ripple.hlsl, a fifth of the ring), the bend
-    // at the ring (at most `distortion`, in screen heights) and two texels of the linear sampler
+    // what the composite reads of a picture past the circle's edge: its soft edge (ripple.hlsl, a fifth of the ring), the
+    // bend at the ring (at most `distortion`, in screen heights) and two texels of the linear sampler
     ripple.mask[1] = m_rippleWidth * 0.2f + m_rippleDistortion + 2.0f / viewport.Height;
-    const auto writeRipple = [&](float keep) {
-        ripple.mask[0] = keep;
-        D3D11_MAPPED_SUBRESOURCE mapped{};
-        if (FAILED(context->Map(m_rippleBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
-        {
-            return false;
-        }
-        std::memcpy(mapped.pData, &ripple, sizeof(ripple));
-        context->Unmap(m_rippleBuffer.Get(), 0);
-        return true;
-    };
+    return ripple;
+}
 
-    // ---- pass 1 and 2: each scenery into its own picture ([0] the one on the screen, outside the circle, [1] the one
-    // behind the ripple, inside it). WHY the mask: a
-    // switch drew the whole town twice, every pixel of the screen in both moments, and the frames of the second it
-    // lasts cost twice the GPU time of the others (the drop that was seen). The mask puts the near plane in the depth
-    // where a picture is not seen, so the depth test turns those pixels away before they are shaded: the pixels of a
-    // switch cost about one picture again. The shadow maps and the vertices are still drawn for both moments.
-    const scene::Scenery sceneries[2] = {OnScreen(), Target()};
-    for (int i = 0; i < 2; ++i)
+bool Models::WriteRipple(ID3D11DeviceContext* context, RippleConstants ripple, float keep)
+{
+    ripple.mask[0] = keep;
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (FAILED(context->Map(m_rippleBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {
-        const LayerTarget& target = m_targets[static_cast<std::size_t>(i)];
-        const float* horizon = LightingOf(sceneries[i]).horizon;
-        // linear, before the grade; alpha the grade it takes (post.hlsl)
-        const float clear[4] = {horizon[0], horizon[1], horizon[2], static_cast<float>(i)};
-        context->ClearRenderTargetView(target.renderView.Get(), clear);
-        context->ClearDepthStencilView(target.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
-        context->RSSetViewports(1, &viewport);
-        if (m_rippleMaskShader && writeRipple(i == 0 ? 1.0f : -1.0f))
-        {
-            context->OMSetRenderTargets(0, nullptr, target.depthView.Get()); // depth only: the mask has no colour
-            ID3D11Buffer* maskConstants[1] = {m_rippleBuffer.Get()};
-            context->PSSetConstantBuffers(0, 1, maskConstants);
-            DrawFullScreen(context, m_rippleMaskShader.Get(), m_depthState.Get()); // LESS, written: 0 over the cleared 1
-        }
-        ID3D11RenderTargetView* renderView = target.renderView.Get();
-        context->OMSetRenderTargets(1, &renderView, target.depthView.Get());
-        BindScenePipeline(context);
-        DrawObjects(context, view, projection, eye, sceneries[i], i, target);
-        ResolveColour(context, target, target.resolvedView.Get()); // pass 3 reads it at one sample
+        return false;
     }
+    std::memcpy(mapped.pData, &ripple, sizeof(ripple));
+    context->Unmap(m_rippleBuffer.Get(), 0);
+    return true;
+}
 
-    // ---- pass 3: back to the picture of the frame (Draw grades it), one triangle that covers it, the circle decides
-    // which picture each pixel takes
-    ID3D11RenderTargetView* screen = screenView.Get();
-    context->OMSetRenderTargets(1, &screen, screenDepth.Get());
+// WHY the mask: without it a switch draws the whole town twice, every pixel of the screen in both sceneries, and the frames
+// of the second it lasts cost twice the GPU time of the others. The mask puts the near plane in the depth where a picture is
+// not seen, so the depth test turns those pixels away before they are shaded: the pixels of a switch cost about one picture
+// again. The shadow maps and the vertices are still drawn for both.
+void Models::DrawMaskedPicture(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye,
+                               int side, const D3D11_VIEWPORT& viewport, const RippleConstants& ripple)
+{
+    const scene::Scenery scenery = side == 0 ? OnScreen() : Target();
+    const LayerTarget& target = m_targets[static_cast<std::size_t>(side)];
+    const float* horizon = LightingOf(scenery).horizon;
+    // linear, before the grade; alpha the grade it takes (post.hlsl)
+    const float clear[4] = {horizon[0], horizon[1], horizon[2], static_cast<float>(side)};
+    context->ClearRenderTargetView(target.renderView.Get(), clear);
+    context->ClearDepthStencilView(target.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
     context->RSSetViewports(1, &viewport);
-    if (!writeRipple(0.0f))
+    if (m_rippleMaskShader && WriteRipple(context, ripple, side == 0 ? 1.0f : -1.0f))
+    {
+        context->OMSetRenderTargets(0, nullptr, target.depthView.Get()); // depth only: the mask has no colour
+        ID3D11Buffer* maskConstants[1] = {m_rippleBuffer.Get()};
+        context->PSSetConstantBuffers(0, 1, maskConstants);
+        DrawFullScreen(context, m_rippleMaskShader.Get(), m_depthState.Get()); // LESS, written: 0 over the cleared 1
+    }
+    ID3D11RenderTargetView* renderView = target.renderView.Get();
+    context->OMSetRenderTargets(1, &renderView, target.depthView.Get());
+    BindScenePipeline(context);
+    DrawObjects(context, view, projection, eye, scenery, side, target);
+    ResolveColour(context, target, target.resolvedView.Get()); // the composite reads it at one sample
+}
+
+// One triangle over the picture of the frame (Draw grades it): the circle decides which of the two pictures each pixel takes.
+bool Models::CompositeRipple(ID3D11DeviceContext* context, const D3D11_VIEWPORT& viewport, const RippleConstants& ripple)
+{
+    ID3D11RenderTargetView* frame = m_picture.renderView.Get();
+    context->OMSetRenderTargets(1, &frame, m_picture.depthView.Get());
+    context->RSSetViewports(1, &viewport);
+    if (!WriteRipple(context, ripple, 0.0f))
     {
         return false; // the frame's picture is bound again and still only cleared: Draw shows the target instead
     }
-
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
     ID3D11Buffer* constants[1] = {m_rippleBuffer.Get()};
     context->PSSetConstantBuffers(0, 1, constants);
@@ -178,11 +154,29 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     // the pictures must not stay bound: next frame they are drawn into again
     ID3D11ShaderResourceView* none[2] = {};
     context->PSSetShaderResources(0, 2, none);
+    return true;
+}
+
+bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye,
+                        const D3D11_VIEWPORT& viewport)
+{
+    if (!EnsureLayerTargets(m_pictureWidth, m_pictureHeight))
+    {
+        return false; // nothing has been changed yet
+    }
+    const RippleConstants ripple = RippleOfFrame(viewport);
+    for (int side = 0; side < 2; ++side)
+    {
+        DrawMaskedPicture(context, view, projection, eye, side, viewport, ripple);
+    }
+    if (!CompositeRipple(context, viewport, ripple))
+    {
+        return false;
+    }
     if (!m_rippleDrawn) // once a run: tools/check.ps1 reads it as the proof that a composite reached the screen
     {
         m_rippleDrawn = true;
-        DL_LOG_INFO("Models", "ripple drawn: the first composite of the run (%u x %u)", screenDesc.Width,
-                    screenDesc.Height);
+        DL_LOG_INFO("Models", "ripple drawn: the first composite of the run (%u x %u)", m_pictureWidth, m_pictureHeight);
     }
     return true;
 }

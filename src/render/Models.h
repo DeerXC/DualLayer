@@ -84,7 +84,8 @@
 
 namespace dl
 {
-struct Frustum; // render/Culling.h
+struct Frustum;         // render/Culling.h
+struct RippleConstants; // render/ModelsInternal.h
 
 /// Where a figure's head is in the world, for the light of its face (docs/DESIGN.md 6.7).
 struct FaceFrame
@@ -540,10 +541,20 @@ class Models
     /// MakeToonConstants); `outlinePerMetre` is the outline's width in this picture (OutlinePerMetre). False if the
     /// cbuffer could not be written.
     bool BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre);
-    /// Both sceneries into the two off-screen pictures, then the circle onto the back buffer. False if the pictures cannot
-    /// be made or the circle's constants cannot be written: Draw then shows the target without a ripple.
+    /// Both sceneries into the two off-screen pictures, then the circle onto the picture of the frame, whose viewport is
+    /// `viewport`. False if the pictures cannot be made or the circle's constants cannot be written: Draw then shows the
+    /// target without a ripple.
     bool DrawRipple(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
-                    const DirectX::XMFLOAT3& eye);
+                    const DirectX::XMFLOAT3& eye, const D3D11_VIEWPORT& viewport);
+    // ---- its parts (render/ModelsRipple.cpp)
+    RippleConstants RippleOfFrame(const D3D11_VIEWPORT& viewport) const;
+    /// `ripple` into cbuffer Ripple. `keep`: the side the mask keeps, +1 outside the circle, -1 inside; the composite: 0.
+    bool WriteRipple(ID3D11DeviceContext* context, RippleConstants ripple, float keep);
+    /// One scenery into its picture, only where it is seen. `side`: 0 the one on the screen, outside the circle, 1 the one
+    /// behind the ripple, inside it.
+    void DrawMaskedPicture(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
+                           const DirectX::XMFLOAT3& eye, int side, const D3D11_VIEWPORT& viewport, const RippleConstants& ripple);
+    bool CompositeRipple(ID3D11DeviceContext* context, const D3D11_VIEWPORT& viewport, const RippleConstants& ripple);
 
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_vertexShader;
