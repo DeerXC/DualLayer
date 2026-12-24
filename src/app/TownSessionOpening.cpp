@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace dl
 {
@@ -23,9 +24,24 @@ namespace
 constexpr float kLightsSeconds = 7.0f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
 constexpr float kBoatsSeconds = 4.5f;  // UNITS: seconds from the crash until the last boat's light is gone. TUNE: 4 .. 5
 constexpr float kWalkTold = 4.0f;      // UNITS: metres walked after which the keys are told no more
-constexpr float kBoxLong = 0.34f;      // UNITS: metres: the tin box, as long, deep and high as tools/map/island/spec.py TIN_BOX
-constexpr float kBoxDeep = 0.25f;
-constexpr float kBoxHigh = 0.12f;
+
+/// One layer of the shut tin on the bed, all round its middle.
+struct TinPart
+{
+    float middle;    // UNITS: metres over the bed
+    float size[3];   // UNITS: metres: long, high, deep
+    float colour[3]; // sRGB
+};
+// as the shut tin of the gallery (tools/map/island/parts/lighthouse.py tin_looks, lid; its size: spec.py TIN_BOX), from the bed up
+constexpr TinPart kTin[] = {
+    {0.0500f, {0.340f, 0.100f, 0.250f}, {0.62f, 0.25f, 0.21f}}, // the tin
+    {0.0480f, {0.344f, 0.030f, 0.254f}, {0.88f, 0.82f, 0.68f}}, // its cream band
+    {0.0940f, {0.358f, 0.008f, 0.268f}, {0.78f, 0.62f, 0.34f}}, // the brass rim under the lid
+    {0.1060f, {0.352f, 0.028f, 0.262f}, {0.62f, 0.25f, 0.21f}}, // the lid
+    {0.1210f, {0.290f, 0.004f, 0.200f}, {0.88f, 0.82f, 0.68f}}, // a cream line on it: this, and the red field on this
+    {0.1225f, {0.274f, 0.004f, 0.184f}, {0.68f, 0.28f, 0.23f}},
+    {0.1250f, {0.170f, 0.003f, 0.070f}, {0.90f, 0.88f, 0.80f}}, // the paper slip
+};
 
 } // namespace
 
@@ -188,22 +204,23 @@ int TownSession::AddOpening(scene::SceneObject* table, int count) const
         return count;
     }
     const bool gone = std::find(m_gone.begin(), m_gone.end(), "tin_box") != m_gone.end();
-    if (const beats::Standing* bed = m_places.FindStand("tin_box"); bed != nullptr && !gone && count < kDrawCapacity)
+    if (const beats::Standing* bed = m_places.FindStand("tin_box"); bed != nullptr && !gone && count + static_cast<int>(std::size(kTin)) <= kDrawCapacity)
     {
-        scene::SceneObject box{};
-        box.shape = scene::ShapeKind::Cube;
-        box.position[0] = bed->feet.x;
-        box.position[1] = bed->feet.y + 0.5f * kBoxHigh;
-        box.position[2] = bed->feet.z;
-        box.scale[0] = kBoxLong;
-        box.scale[1] = kBoxHigh;
-        box.scale[2] = kBoxDeep;
-        box.yaw = bed->yaw;
-        box.colorSrgb[0] = 0.72f;
-        box.colorSrgb[1] = 0.30f;
-        box.colorSrgb[2] = 0.24f;
-        box.states = scene::kFestival;
-        table[count++] = box;
+        for (const TinPart& part : kTin)
+        {
+            scene::SceneObject box{};
+            box.shape = scene::ShapeKind::Cube;
+            box.position[0] = bed->feet.x;
+            box.position[1] = bed->feet.y + part.middle;
+            box.position[2] = bed->feet.z;
+            box.scale[0] = part.size[0];
+            box.scale[1] = part.size[1];
+            box.scale[2] = part.size[2];
+            box.yaw = bed->yaw;
+            std::copy(std::begin(part.colour), std::end(part.colour), box.colorSrgb);
+            box.states = scene::kFestival;
+            table[count++] = box;
+        }
     }
     return count;
 }
