@@ -515,6 +515,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The photo studio has a door of its own that is shut, forced by the storm or opened by one call, with a dark hall behind it; the stall beside it stands 2.7 m further east (2026-12-24, DESIGN 5.2, `art/harbour/studio.py`, `island/parts/studio.py`, `spec.py` STUDIO).
 - The people are drawn as models by the rows of `data/cast.tsv`, each with clips, springs, a moving skirt, a gaze and a face, in the photos too; who has no file stays a placeholder (2026-12-25, ARCHITECTURE The people, `src/app/Cast`).
 - The return to the night shows Suzu in the church once she is saved, and the calm of the ending begins with the square (2026-12-25, DESIGN 8.9, `data/beats.tsv`).
+- A head turns to Nagi by 45 degrees at most, 60 looked wrung (2026-12-25, DESIGN 3.11, `src/scene/Stands.h`).
 - The shot of the studio door shows all of Sora as she opens it (2026-12-25, `data/ending.tsv` studio_door).
 - Two changes made before one return to the night each show their scene (2026-12-25, `src/scene/BeatPlay.h` NextSaved).
 - Who stands between the camera and Nagi is drawn in part (2026-12-25, DESIGN 3.7, `src/scene/CastList.h` SeenShare).

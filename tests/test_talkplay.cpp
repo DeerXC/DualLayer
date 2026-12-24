@@ -5,7 +5,7 @@
 // What is checked:
 //   1. the table: data/stands.tsv reads; each kind of wrong row is refused and the rows of before are kept; the first row
 //      whose flag holds is used, and a row without a place puts nobody there
-//      the head turns to Nagi, at most 60 degrees, with no jump behind the back
+//      the head turns to Nagi, at most 45 degrees, with no jump behind the back
 //   2. whom E talks to: the nearest in reach on the same floor who has something to say
 //   3. a talk: E goes line by line, the end is noted on the Day with its effects, a first meeting goes on by itself into
 //      the next entry
@@ -108,7 +108,7 @@ void TestHead()
         return stand::HeadTurn(feet, 0.0f, {feet.x + metres * std::sin(a), 0.0f, feet.z + metres * std::cos(a)}) * 57.29578f;
     };
     CHECK(std::fabs(turn(30.0f, 1.5f) - 30.0f) < 0.1f && std::fabs(turn(-30.0f, 1.5f) + 30.0f) < 0.1f);
-    CHECK(std::fabs(turn(100.0f, 1.5f) - 60.0f) < 0.1f && turn(30.0f, 5.0f) == 0.0f);
+    CHECK(std::fabs(turn(80.0f, 1.5f) - 45.0f) < 0.1f && turn(30.0f, 5.0f) == 0.0f);
     CHECK(std::fabs(turn(179.0f, 1.5f) - turn(-179.0f, 1.5f)) < 3.0f); // no jump as she passes behind
 }
 

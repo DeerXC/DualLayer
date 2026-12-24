@@ -240,7 +240,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 
 | Ability | What the player sees | How |
 |---|---|---|
-| Looks at the player | turns the head toward her as she comes near and keeps looking while they talk; when she leaves, turns slowly back (Suzu to the sea, Gou to the lintel) | the head and eye bones turn to the target, at most 60 degrees to the side and 30 up or down, smoothly (`SkinModel` `TurnInModelSpace`). The body does not turn: turning on the spot slides the feet |
+| Looks at the player | turns the head toward her as she comes near and keeps looking while they talk; when she leaves, turns slowly back (Suzu to the sea, Gou to the lintel) | the head and eye bones turn to the target, at most 45 degrees to the side and 30 up or down, smoothly (`SkinModel` `TurnInModelSpace`); 60 looked wrung on the slim necks. The body turns only in a talk, and only of who stands: turning on the spot slides the feet |
 | Knows the time | at noon happy and busy; in the evening speaks of the wind; at night speaks of the lost | the moment as a condition of a line |
 | Knows what she showed and did | speaks to the photo; mentions what she did; remembers in the evening what was said at noon (「昼間の話、ずっと考えてた」) | conditions: the photo shown, flags, known facts, whom she talked with in which moment |
 | Doubts and can be persuaded | told of a storm tonight, each disbelieves in their own way; shown something checkable, they doubt, believe and act | belief |
