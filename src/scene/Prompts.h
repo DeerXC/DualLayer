@@ -11,6 +11,8 @@
 
 #include "scene/SceneData.h"
 
+#include <string>
+
 namespace dl::prompt
 {
 
@@ -32,6 +34,7 @@ enum class Kind
     Photos,  ///< the photos in her hand, to show one in a talk (render/PhotoFan.h)
     Notebook, ///< the notebook, told once after the names were copied (DESIGN 10.6)
     Talk,    ///< a person who has something to say (scene/TalkPlay.h)
+    Walk,    ///< the keys that move her, told once as the opening frees her (DESIGN 5.1)
     Count
 };
 
@@ -82,10 +85,25 @@ constexpr Text TextOf(Kind k)
         return {"Q", "NOTEBOOK"};
     case Kind::Talk:
         return {"E", "TALK"};
+    case Kind::Walk:
+        return {"W A S D", "WALK"};
     case Kind::Count:
         break;
     }
     return {"", ""};
+}
+
+/// The prompt of E whose verb is `verb`; `other` for no such verb.
+inline Kind KindOf(const std::string& verb, Kind other)
+{
+    for (int k = 0; k < kKindCount; ++k)
+    {
+        if (verb == TextOf(static_cast<Kind>(k)).verb)
+        {
+            return static_cast<Kind>(k);
+        }
+    }
+    return other;
 }
 
 /// What the game knows this frame.

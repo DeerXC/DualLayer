@@ -1208,15 +1208,15 @@ int main(int argc, char** argv)
         s.Probe(static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3])), static_cast<float>(std::atof(argv[4])));
         return 0;
     }
-    if (argc >= 8 && std::string(argv[1]) == "night")
+    if (argc >= 8 && (std::string(argv[1]) == "night" || std::string(argv[1]) == "evening"))
     {
-        // test_route night FX FY FZ x y z [thing ...]: the way of the night from one place to another, cell by cell
+        // test_route night|evening FX FY FZ x y z [thing ...]: the way of that state from one place to another, cell by cell
         Solver s(Town(), body);
         apply(s, 8, argv);
         const auto place = [&](int k)
         { return Vec3{static_cast<float>(std::atof(argv[k])), static_cast<float>(std::atof(argv[k + 1])), static_cast<float>(std::atof(argv[k + 2]))}; };
         s.OnFoot();
-        s.Flood(place(2), kNight);
+        s.Flood(place(2), std::string(argv[1]) == "night" ? kNight : kEvening);
         if (!s.Reached(place(5), 0.8f))
         {
             std::printf("not reached on foot\n");

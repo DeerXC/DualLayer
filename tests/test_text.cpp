@@ -16,6 +16,7 @@
 #include "check.h"
 #include "core/Text.h"
 #include "render/Font12.h"
+#include "scene/Menu.h"
 #include "scene/NotebookPages.h"
 #include "scene/Prompts.h"
 #include "scene/Town.h"
@@ -126,6 +127,13 @@ void TestEveryLine()
         if (std::string(text.key).size() > 1) // a letter stays a letter
         {
             EachPart(text.key, t, missing);
+        }
+    }
+    for (const dl::menu::Screen screen : {dl::menu::Screen::Title, dl::menu::Screen::Chapters, dl::menu::Screen::Pause, dl::menu::Screen::Settings})
+    {
+        for (const dl::menu::Item item : dl::menu::ItemsOf(screen, true))
+        {
+            EachPart(dl::menu::ItemWord(item), t, missing);
         }
     }
     for (const char* w : dl::words::kAll)

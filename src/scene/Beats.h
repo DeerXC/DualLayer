@@ -21,7 +21,8 @@
 //                        props      one thing as `arg` says, THING=STATE ("state=festival_night", "stage=broken")
 //                        sound      the sound `arg`, once
 //                        line       `line`, said by `who` (a name of data/people.tsv; empty for a caption) with `face`
-//                        prompt     the key prompt of the key `arg` (its words are the game's prompts, scene/Prompts.h)
+//                        prompt     the key prompt of the key `arg`; `line`: the English verb of the prompt (scene/Prompts.h),
+//                                   empty for the key's first one (use: OPEN)
 //                        lock       the player stops; free: the player walks again
 //            arg, who, face, line  as `do` asks; a column it does not ask for stays empty
 //          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
@@ -81,7 +82,7 @@ struct Step
     std::string arg;          ///< the card's time, the shot, THING=STATE, the sound (as written)
     std::string who;          ///< Act::Line: the speaker, empty for a caption
     talk::Face face = talk::Face::Neutral;
-    std::string line;         ///< Act::Line: the text; Act::Card: the line under the time
+    std::string line;         ///< Act::Line: the text; Act::Card: the line under the time; Act::Prompt: its verb
     int row = 0;              ///< its line in the file
 };
 
@@ -367,8 +368,8 @@ class Beats
             why = "a face is neutral, smile, surprise or sorrow";
             return talk::ParseFace(cells[kFace], step.face);
         case Act::Prompt:
-            why = "a prompt is a key in arg (use, aim or shutter), and nothing else";
-            return IsKey(step.arg) && noSpeaker && noLine;
+            why = "a prompt is a key in arg (use, aim or shutter), with no speaker";
+            return IsKey(step.arg) && noSpeaker;
         case Act::Lock:
         case Act::Free:
             why = "lock and free take no columns after do";

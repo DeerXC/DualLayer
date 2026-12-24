@@ -265,7 +265,7 @@ void TestData()
     {
         return;
     }
-    // the beats of DESIGN 5.1 (0 to 10) and 5.4 (1 to 6), each there, in order
+    // the beats of DESIGN 5.1 (0 to 7; 8 is `gallery`, 9 and 10 the lessons of the camera) and 5.4 (1 to 6), each there, in order
     const auto beatsInOrder = [](const dl::beats::Sequence& s, int first, int last)
     {
         int at = first;
@@ -277,7 +277,7 @@ void TestData()
         }
         return ok && at == last;
     };
-    CHECK(beatsInOrder(*opening, 0, 10));
+    CHECK(beatsInOrder(*opening, 0, 7));
     CHECK(beatsInOrder(*ending, 1, 6));
     for (const dl::beats::Sequence* s : {opening, ending})
     {
@@ -324,7 +324,7 @@ void TestData()
             }
             locked = step.act == Act::Lock ? true : step.act == Act::Free ? false : locked;
         }
-        // the opening ends with the teaching, the player walking; the ending with the photo, the player still
+        // the opening hands over to `gallery`, the player walking; the ending with the photo, the player still
         CHECK(locked == (s == ending));
     }
     int boxes = 0;

@@ -86,6 +86,18 @@ class BeatPlay
         return m_here ? m_prompt : std::string();
     }
 
+    /// The verb of that prompt as the table has it, empty for the key's first one.
+    const std::string& PromptVerb() const
+    {
+        return m_verb;
+    }
+
+    /// The number of the beat (DESIGN 5.1) whose step was done last.
+    int Beat() const
+    {
+        return m_beat;
+    }
+
     /// Whether the player is stopped.
     bool Locked() const
     {
@@ -117,6 +129,7 @@ class BeatPlay
 
     void Do(const Step& s, std::vector<const Step*>& out)
     {
+        m_beat = s.beat;
         switch (s.act)
         {
         case Act::Card:
@@ -136,6 +149,7 @@ class BeatPlay
             break;
         case Act::Prompt:
             m_prompt = s.arg;
+            m_verb = s.line;
             m_place = s.wait == Wait::Place ? s.waitName : std::string();
             break;
         case Act::Lock:
@@ -158,6 +172,8 @@ class BeatPlay
     const Step* m_line = nullptr;
     float m_lineLeft = 0.0f;
     std::string m_prompt;
+    std::string m_verb;
+    int m_beat = 0;
     std::string m_place; ///< of the prompt; empty: anywhere
     bool m_here = true;
     bool m_locked = false;

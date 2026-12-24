@@ -10,29 +10,33 @@ opening	0		fade_out	0
 opening	0		sound	waves			
 opening	0	time:1	line				あの夜、島の灯りがひとつずつ消えた
 # 1: 19:30, the quay: off the ferry, the captain, the glowing sea framed
-opening	1	time:4	props	state=festival_night			
-opening	1		props	light=clear			
-opening	1		fade_in	2			
+opening	1	time:4	fade_in	2			
 opening	1		shot	quay_glow			
-opening	1	time:2	free				
+opening	1	time:5	free				
 opening	1		line		captain		ちょっと揺れたな。祭り、楽しんでこいよ
 # 2: 19:40, Suzu on the stage, set off by coming near
 opening	2	place:stage	line		suzu		ナギ！？帰ってたの？……あとで聴きに来てよね
-opening	2		prompt	use			
-opening	2	key:use	line		nagi		……うん
-# 3: 19:50, the stair: Gou's prop under the lintel, the camera lingers in passing
+opening	2		shot	suzu_calls			
+opening	2	time:4	line		nagi		……うん
+# 3: 19:50, the stair: Gou's prop under the lintel, the camera lingers in passing; then the house, for whoever is new here
+# (the line is a placeholder until the author's)
 opening	3	place:stair_lintel	shot	stair_lintel			
+opening	3	time:3.5	shot	home_above			
+opening	3		line		nagi		まず、家に帰ろう。灯台のとなり
 # 4: 20:00, the house: the island's lights go out, the sea's glow rises; the tin box picked up unopened
-opening	4	place:house	props	island_lights=off			
+opening	4	place:house	lock				
 opening	4		shot	house_window			
-opening	4		prompt	use			
+opening	4	time:1	props	island_lights=off			
+opening	4	time:8	free				
+opening	4	place:bed	prompt	use			TAKE
+opening	4		shot	box_close			
 opening	4	key:use	props	tin_box=carried			
 # 5: 20:30, high in the market: time card; the surge floods the quay; no control for a few seconds
-opening	5	place:market_high	lock				
+opening	5	time:1	lock				
 opening	5		fade_out	1			
 opening	5	time:1	card	20:30			
-opening	5		props	state=night			
 opening	5		props	light=night			
+opening	5		props	nagi=market_high			
 opening	5	time:2	fade_in	1			
 opening	5		shot	quay_from_market			
 opening	5	time:1	sound	surge			
@@ -40,42 +44,33 @@ opening	5		props	water=surge
 opening	5		props	sea_glow=white			
 opening	5	time:2	props	stage=broken			
 opening	5		props	crowd=gone			
-opening	5	time:3	free				
-# 6: 20:45, the foot of the stair: the prop breaks and the stair falls, set off there
-opening	6	place:stair_foot	shot	stair_fall			
-opening	6		sound	stair_collapse			
-opening	6		props	stair=collapsed			
+opening	5	time:5	free				
+# 6: 20:45, the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the
+# standing stair and the fallen one change place in one frame. The line is a placeholder until the author's
+opening	6	place:stair_foot	lock				
+opening	6		shot	stair_fall			
+opening	6	time:1.4	sound	stair_collapse			
+opening	6		fade_out	0.1			
+opening	6	time:0.15	props	stair=collapsed			
 opening	6		props	stair_crowd=gone			
-# 7: 22:00, the long way round: time card (walking stays on, DESIGN 3.7); the lighthouse goes dark; a horn, a crash
+opening	6		fade_in	0.5			
+opening	6	time:2.2	shot	way_round			
+opening	6		line		nagi		階段が……。遠回りするしかない
+opening	6	time:3	free				
+# 7: 22:00, the long way round: time card (walking stays on, DESIGN 3.7); the lighthouse goes dark; a horn, a crash. At its
+# door the story takes over (`gallery`, beat 8)
 opening	7	place:long_way	fade_out	1			
 opening	7	time:1	card	22:00			
-opening	7		props	lighthouse=dark			
-opening	7		sound	lighthouse_out			
+opening	7		props	nagi=lighthouse_road			
 opening	7	time:2	fade_in	1			
 opening	7		shot	lighthouse_dark			
+opening	7	time:2	props	lighthouse=dark			
+opening	7		sound	lighthouse_out			
 opening	7	time:2	sound	boat_horn			
 opening	7	time:2	sound	boat_crash			
 opening	7		props	boat_lights=off			
-# 8: 23:30, the lighthouse gallery: time card; the tin box opened, the first photo glows
-opening	8	place:lighthouse_gallery	fade_out	1			
-opening	8	time:1	card	23:30			
-opening	8	time:2	fade_in	1			
-opening	8		prompt	use			
-opening	8	key:use	props	tin_box=open			
-opening	8		shot	tin_close			
-opening	8		props	photo_n1=glowing			
-# 9: the camera raised and the shutter pressed
-opening	9		prompt	aim			
-opening	9	key:aim	prompt	shutter			
-# 10: noon on the gallery: white light, the first card of noon, the bell; Sora on the path below
-opening	10	key:shutter	sound	enter_photo			
-opening	10		props	state=noon			
-opening	10		props	light=noon			
-opening	10		props	sora=path_below			
-opening	10	time:1	card	12:00			祭りの日
-opening	10	time:2	fade_in	1			
-opening	10		sound	bell			
-opening	10		shot	sora_on_path			
+opening	7	place:lighthouse_door	fade_out	1			
+opening	7	time:1	props	scene=gallery			
 
 # the ending (DESIGN 5.4)
 # 1: evening to 20:30, no control: the boats, the stair to the church, Suzu trying her voice
@@ -117,8 +112,8 @@ ending	6	key:shutter	lock
 ending	6		props	last_photo=developing			
 ending	6	time:3	line		nagi		あの夜を覚えているのは、私だけ
 
-# The slice (DESIGN 12.2) starts at beat 8 of the opening, on the gallery; the lessons of the camera follow the box
-# (scene/ScenePlay.h). To be taken out when the opening is played from its first beat.
+# Beat 8 of the opening, 23:30 on the lighthouse gallery: a sequence of its own, as a game that skips the opening starts with
+# it. Beats 9 and 10 are the lessons of the camera (scene/ScenePlay.h), which follow the box.
 gallery	8		lock				
 gallery	8		fade_out	0			
 gallery	8	time:1	card	23:30			

@@ -23,6 +23,28 @@ TALK	話す
 SHOW A PHOTO	写真を見せる
 NOTEBOOK	ノート
 
+# placeholders until the author's words come: the title, the pause, the chapters and the settings (scene/Menu.h)
+W A S D	W A S D
+WALK	歩く
+new game	はじめから
+continue	つづきから
+chapters	チャプター
+settings	設定
+quit	ゲームを終わる
+the opening	祭りの夜
+the first thread	最初の写真のあと
+the free part	アンテナのあと
+the finale	終章
+resume	ゲームに戻る
+skip the opening	祭りの夜をとばす
+back to the title	タイトルに戻る
+master	全体の音量
+ambience	環境音
+music	音楽
+effects	効果音
+camera distance	カメラの距離
+back	戻る
+
 # placeholders until the author's words come: the pages of the notebook and the headings of the list (scene/NotebookPages.h,
 # data/lost.tsv)
 lost that night	あの夜の行方不明者
