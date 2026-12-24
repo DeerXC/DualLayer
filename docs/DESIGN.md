@@ -1040,6 +1040,12 @@ The finale.
 | Result in the night | there is no night: the miracle ends, and the ending follows |
 | Restraint | the studio in the night: the door forced open by the sea, mud and water inside, a small shoe outside the door. Nothing more is shown |
 
+The two clues at home are in the cottage on the summit (`island/parts/home.py`, `spec.py` HOME).
+The hooks are on a board beside the door: the hook of the largest bunch, the studio's, is empty in every state, as the key went missing long ago, and the pale shape of the bunch is left on the board. It is read in the storm night.
+The drawing is on the wall over the bed, in coloured chalk, without writing: Mum with her camera, a small one at her hand, the studio with a sign in the shape of a camera. It is there in every state, as a wall does not change with the story, and is read in the storm night alone.
+Teru's note to Sora (5.1, beat 4) lies on the table from the festival night on.
+Rejected: a bare hook with no trace, because one empty hook of five reads as a spare one; the drawing on the slate, because the map of the hideout is there.
+
 ## 9. Environmental storytelling
 
 Three layers of time: noon (the festival at its busiest, happiness that does not know), evening (the wind rising, people getting ready to watch the sea, unease) and night (what the storm left).

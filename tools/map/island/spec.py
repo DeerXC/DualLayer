@@ -27,6 +27,13 @@ COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2),   # the ke
                wardrobe=(2.05, 2.6, 2.6, 3.8, 2.0), shelf=(-2.6, -2.2, 2.5, 3.8, 1.5),   # A: a wardrobe as tall as the door, a shelf of books and toys (raw wood: gone in B)
                over=0.4, rise=1.5, fallen=0.6,          # the roof: its overhang, the ridge's rise over the eave; in B the north slope's foot on the wall, over the eave
                windows=(-1.5, 1.5), win_w=0.8, sill=1.0, win_top=2.1, slate=(-0.8, 0.8, 1.0, 2.0))   # the south windows; the chalk map's slate between them
+# What tells of the family in that room (parts/home.py, DESIGN 8.11). `hooks`: the board of key hooks on the north wall beside the door: the first hook this far east of the door's middle, the `step` from hook to hook, their
+# `count`, how `high` over the floor; the top of the board `over` them, the height of the `board` and what it stands out past the end hooks (`margin`); the hook that is `empty` in every state (from 0; its bunch is only a trace, without a tag); the `bunches` (keys, the colour of the tag, size) and
+# how far before the wall the reader stands. `drawing`: Sora's over the bed: its lower left corner on the west wall (from the south wall, over the floor), the length of the `piece`s a line is drawn in, a factor on the lines'
+# `thick`ness, the place of the handle (off the wall, from the south wall). `note`: Teru's, on the table of the finds ('cottage table'): the place, the height of the table's cloth, its size, its turn (degrees), its lines' lengths
+HOME = dict(hooks=dict(step=0.17, count=5, high=1.55, over=0.06, board=0.30, margin=0.10, empty=2, bunches=((2, 'green', 1.0), (1, '', 1.05), (3, '', 1.35), (2, 'ochre', 1.0), (1, '', 0.9)), stand=1.05, **{'from': 0.98}),
+            drawing=dict(at=(0.36, 0.86), piece=0.045, thick=1.15, reader=(1.75, 1.0), seed=11),
+            note=dict(at=(5.74, 8.70), high=0.772, size=(0.15, 0.21), turn=-14.0, lines=(0.45, 1.0, 0.95, 0.7, 0.0, 0.5)))
 # The grammar of the prototype (DESIGN 6.9, 6.12; parts/procida.py). The houses of the quay row follow it as the style frame, before every house does. UNITS: metres.
 PROCIDA = dict(kinds=('house', 'warehouse'),
                reach=4.0,                    # a terrace is lots.clear_roofs' margin over the walkable ground within this: what a body that runs off an edge crosses, and a little

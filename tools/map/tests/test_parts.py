@@ -13,8 +13,8 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, edges, ferry, harbour, lighthouse, radio_room, scenes, sea_watch, stage, wreck  # noqa: E402
-from island.solids import church as CH, office, parts  # noqa: E402
+from island.parts import aerial, boats, church, edges, ferry, harbour, home, lighthouse, radio_room, scenes, sea_watch, stage, wreck  # noqa: E402
+from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
 
@@ -277,6 +277,33 @@ class SeaWatchThingsTest(unittest.TestCase):
         self.assertAlmostEqual(z, spec.HALL_UPPER["floor"] + top)
         self.assertGreaterEqual(y - spec.SUZU_BAG["clothes"] - 0.2, -3.4 + v0)
         self.assertLessEqual(y + 0.5 * spec.SUZU_BAG["size"][0], -3.4 + v1)
+
+
+class HomeTest(unittest.TestCase):
+    def test_both_are_read_in_the_night_alone_inside_the_room(self):
+        """The names are those of data/clues.tsv; each is read from the floor of the room, in reach (1.6 m) of what is seen, and not from the path before the door."""
+        self.assertEqual([thing["name"] for thing in home.things()], ["key hook", "chalk drawings"])
+        x0, x1, y0, y1 = cottage.cottage_x(-cottage.HALF), cottage.cottage_x(cottage.HALF), cottage.cottage_y(0.0), cottage.cottage_y(cottage.D)
+        for thing in home.things():
+            self.assertEqual(thing["verb"], "read")
+            self.assertEqual({moment for _state, moment, *_rest in thing["boxes"]}, {"B"})
+            x, y, _z = thing["handle"]
+            self.assertTrue(x0 < x < x1 and y0 < y < y1)
+            self.assertLess(math.dist((x, y), thing["boxes"][0][3][:2]), 1.8)
+        x, y, _z = home.things()[0]["handle"]
+        self.assertGreater(math.dist((x, y), (cottage.cottage_x(0.0), y1 + 0.2)), 1.6)
+
+    def test_the_trace_of_the_missing_keys_fills_the_empty_place(self):
+        """It lies under its own hook, on the board, clear of its neighbours', and the mark of the night has the same pieces."""
+        k = spec.HOME["hooks"]
+        m = Mesh()
+        home.pale_trace(m)
+        V = np.array(m.V).reshape(-1, 3) - home.door_wall().at(0.0, 0.0)
+        a, w = home.hook_places()[k["empty"]]
+        self.assertTrue(a - k["step"] < V[:, 0].min() and V[:, 0].max() < a + k["step"])
+        self.assertTrue(w + k["over"] - k["board"] < V[:, 2].min() and V[:, 2].max() < w + 0.01)
+        self.assertLess(V[:, 1].max(), 0.0)                       # off the wall, toward the room
+        self.assertEqual(sum(map(len, home.trace())), len(home.hook_thing()["boxes"][0][-1]))
 
 
 class FerryTest(unittest.TestCase):

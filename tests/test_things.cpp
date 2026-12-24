@@ -484,9 +484,9 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 32); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
+    CHECK(t.things.size() == 34); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth, the aerial's two,
                                   // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box
-                                  // and the sea watch's two (tools/map/island/parts/sea_watch.py)
+                                  // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py)
     struct Want
     {
         const char* name;
@@ -509,6 +509,8 @@ void TestData()
                          {"log paper clear", town::Verb::Read, "", "aerial night"},
                          {"harbour notice", town::Verb::Read, "", "aerial night"},
                          {"church board", town::Verb::Read, "", ""},
+                         {"key hook", town::Verb::Read, "", ""},
+                         {"chalk drawings", town::Verb::Read, "", ""},
                          {"chalk 3", town::Verb::Read, "Q4", ""},
                          {"chalk 4", town::Verb::Read, "Q4", ""},
                          {"chalk 5", town::Verb::Read, "Q4", ""}};

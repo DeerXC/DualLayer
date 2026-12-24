@@ -705,6 +705,17 @@ def scene_lamps(finds, marks):
     return out
 
 
+def chalk_marks(mesh, walls, finds_):
+    """The drawings in chalk that stand on a wall in every state, into the static mesh: a look near an eye takes a place for each of its parts in the table of what is drawn one by one
+    (tests/test_things.cpp holds them to 512), and these had 90 of them. The thing that is read keeps one stroke (looks.one_stroke)."""
+    drawn = {f.id: f.args['look'] for f in finds_ if f.read and f.moments == 'AB' and f.args.get('look') in looks.DRAWINGS}
+    with mesh.part('trim', False):
+        for th in read_things(walls, finds_):
+            if th['name'] in drawn:
+                _state, _moment, _mat, c, half, yaw, _look = th['boxes'][0]
+                looks.to_mesh(mesh, c, half, yaw, drawn[th['name']])
+
+
 def read_things(walls, finds_):
     """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark of the child with a line of its own, as things of the town file.
 
@@ -735,7 +746,8 @@ def read_things(walls, finds_):
                 yaw = math.atan2(-nx, ny)                           # its +v, the face of the drawing, toward the reader
             else:
                 at, yaw = (x, y, z + half[2]), f.args.get('look_yaw', 0.0)
-            boxes = [(0, m, 'mark', at, half, yaw, look) for m in ('A', 'B') if m in f.moments]
+            shown = looks.one_stroke(look, half) if f.moments == 'AB' and look in looks.DRAWINGS else look      # the rest of it is on the wall in every state (chalk_marks)
+            boxes = [(0, m, 'mark', at, half, yaw, shown) for m in ('A', 'B') if m in f.moments]
         else:
             boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
         out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after='', text=f.read))

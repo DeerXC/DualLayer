@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, church, ferry, grass, harbour, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, stage, wreck
+from island.parts import aerial, beds, church, ferry, grass, harbour, home, lighthouse, looks, planting, q2, q4, radio_room, scenes, sea_watch, stage, wreck
 
 from . import art, png
 from .tufts import grass_of
@@ -75,7 +75,7 @@ def things_of(t, blds, mats):
     """The things of the town in the game's coordinates: the marks of the table of finds and the things of the questions."""
     out = []
     walls = world.wall_faces(blds, world.shared(t, blds).plan)          # the faces a drawn mark is put on
-    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + radio_room.room_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()]:
+    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + radio_room.room_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
         boxes = [(state, states_of(moment), mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the look: its name (island/parts/looks.py) or its parts
         h = th["handle"]
@@ -99,7 +99,7 @@ def noon_only(out, mats):
 def of_the_night(out, mats):
     """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, in the storm night, and the stage, whole before the storm and broken after it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
+    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM), (harbour.boats, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.by_day, dlt.INTACT), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
         m = M.Mesh()
         make(m)
         V, C, _e, _k, _s, role, solid = m.arrays()

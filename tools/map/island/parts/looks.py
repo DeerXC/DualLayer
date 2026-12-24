@@ -147,6 +147,13 @@ def drawing(name):
     return lambda h: cells(DRAWINGS[name], 0.05, CHALK, CHALK_GLOW, 'wall', 0.006, 0.004)
 
 
+def one_stroke(name, half):
+    """The longest stroke of a drawing, as the look of the thing that is read when the wall itself carries the drawing (scenes.chalk_marks): it lies just behind the wall's own stroke, unseen,
+    as the light of its own would set it off from the rest."""
+    shape, (u, v, w), (su, sv, sw), *rest = max(LOOKS[name](half), key=lambda part: part[2][0] + part[2][2])
+    return [(shape, (u, v - 0.002, w), (su - 0.01, sv, sw - 0.01), *rest)]
+
+
 def cap_stone(h):
     """The cap stone of the mason's wall, his mark cut in its top: a square with a cross."""
     base = -h[2]
@@ -278,7 +285,7 @@ LABELS = {
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
     'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'office gate': 'gate', 'office door': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
-    'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': '?', 'tin box': 'tin box', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
+    'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': '?', 'key hook': '?', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
     **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
 }
 
@@ -302,9 +309,9 @@ def in_game(name, half):
 
 
 def to_mesh(m, c, half, yaw, name):
-    """The parts of the look `name` of a box at c (plan axes) turned by yaw, into the mesh m (the same placing as src/scene/Things.h Part)."""
+    """The parts of the look `name` (or the parts themselves) of a box at c (plan axes) turned by yaw, into the mesh m (the same placing as src/scene/Things.h Part)."""
     ca, sa = math.cos(yaw), math.sin(yaw)
-    for shape, (u, v, w), (su, sv, sw), pyaw, tilt, col, _glow in LOOKS[name](half):
+    for shape, (u, v, w), (su, sv, sw), pyaw, tilt, col, _glow in (LOOKS[name](half) if isinstance(name, str) else name):
         at = (c[0] + u * ca - v * sa, c[1] + u * sa + v * ca, c[2] + w)
         if shape == CYLINDER and not tilt:
             m.cyl(at[:2], su / 2, su / 2, at[2] - sw / 2, at[2] + sw / 2, col, n=12)

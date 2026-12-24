@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, sea_watch, terraces, tubs
+from .parts import aerial, boulders, church, cliffs, edges, fair, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, sea_watch, terraces, tubs
 
 
 def build_world():
@@ -201,6 +201,7 @@ def objects(t, blds, sh, art=None):
             q4.cottage(m)
     else:
         q4.cottage(m)
+    home.standing(m)
     if 'cellar' in art_replaces('pieces'):
         with m.collider():
             q4.cellar(m)
@@ -246,6 +247,7 @@ def objects(t, blds, sh, art=None):
     seen = np.asarray(m.V, float).reshape(-1, 3, 3)[np.asarray(m.X) != M.COLLIDER]      # what is drawn so far: a collider is no wall to hang on
     faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
     bare = sea_watch.water_lines(m, faces)
+    scenes.chalk_marks(m, walls, t['finds'])
     sh.herbs = []
     sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)))
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn

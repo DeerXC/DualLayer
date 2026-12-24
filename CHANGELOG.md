@@ -485,6 +485,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The line of a thing read stands over its name, in larger letters, and goes with its moment; a photo without a spot is left out of the album and the hand (2026-12-24, `src/render/Hud.h`).
 - The jump is gone: the town is walked, stepped and fallen off, each street there and back with no hop, and R gives her back to the last way she stood on (2026-12-24, DESIGN 3.7, 7.4; closes KI-30, KI-10).
 - Nagi wears the camera only once the tin box is open (2026-12-24, DESIGN 5.1).
+- Nagi's home tells of the family: the key hooks with one place long empty, Sora's chalk drawing of Mum and the studio, Teru's note on the table; the chalk marks of the lanes are part of the static mesh (2026-12-24, DESIGN 8.11, `island/parts/home.py`, `spec.py` HOME).
 
 ## m1-models (done, 2026-11-17)
 
