@@ -38,7 +38,7 @@
 
 #include "app/GameStart.h"
 #include "app/Gpu.h"
-#include "app/Script.h"
+#include "app/PlayedRun.h"
 #include "core/Config.h"
 #include "core/Window.h"
 #include "render/Book.h"
@@ -122,7 +122,7 @@ class TownSession
     GameStart Next() const { return m_next; }
     /// --play over several sessions: this one goes on with the script at `frame`, the frames the one before ran.
     void SkipPlay(int frame);
-    int PlayedFrames() const { return m_playFrame; }
+    int PlayedFrames() const { return m_run.Frame(); }
     /// --from-eye: the picture alone from her eye through the viewfinder's lens, no figure, no people and no overlay: a place
     /// judged as a photo of it would show it.
     void SetFromEye() { m_fromEye = true; }
@@ -296,11 +296,11 @@ class TownSession
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the
     /// layer (A: the props before the storm, B: those of the storm), the mode, the place, what is held, the notebook, the falls, the light. tools/check.ps1 reads it.
     std::wstring StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const;
-    /// --play: the steps of the frame `m_playFrame` that come before the keys are read (keys, resize, close).
+    /// --play: the steps of the frame that come before the keys are read (keys, resize, close).
     void PlayInput();
     void StartWalk(const std::string& file); ///< --play: she walks along the points of `file` from this frame on
     void PlayWalk();                         ///< --play: turns her to the next point of the walk, ends it
-    /// --play: the reports of the frame `m_playFrame`, after it is drawn.
+    /// --play: the reports of the frame, after it is drawn.
     void PlayReports(const Frame& frame);
     /// The picture just drawn, read back before it is presented (a flip-model swap chain does not keep it after),
     /// into `path` (PNG); what went wrong goes to the log.
@@ -475,21 +475,10 @@ class TownSession
     int m_fpsFrames = 0;
     double m_measureSeconds = 0.0; ///< --perf: the session ends after this much time; 0 in a normal run
     double m_measured = 0.0;       ///< UNITS: seconds run so far (only --perf counts them)
-    std::vector<script::Step> m_play; ///< --play: the steps of the script, by frame; empty in a normal run
-    std::size_t m_playInput = 0;      ///< --play: the next step of PlayInput
-    std::size_t m_playReport = 0;     ///< --play: the next step of PlayReports
-    std::vector<Vec3> m_walkWay;      ///< --play: the points she is walked along (empty: she is not)
-    std::size_t m_walkAt = 0;         ///< the next of them
-    int m_walkFrom = 0;               ///< the frame the walk began
-    int m_walkMoved = 0;              ///< the frame the last point was passed
-    int m_playFrame = 0;              ///< --play: frames run so far
+    script::PlayedRun m_run;          ///< --play: the steps of the script and the frame it is at; not active in a normal run
+    script::GuidedWalk m_guided;      ///< --play, step `walk`
+    script::FilmEye m_film;           ///< --play, step `eye`
     std::FILE* m_playOut = nullptr;   ///< --play: the file of the reports (closed in the destructor)
-    CameraPose m_filmFrom{};          ///< --play, step `eye`: the view it began from
-    CameraPose m_filmTo{};            ///< ... and goes to
-    CameraPose m_filmUnder{};         ///< ... and the view of the game it stands in for
-    float m_filmSeconds = 0.0f;       ///< UNITS: seconds from one to the other
-    float m_filmFor = -1.0f;          ///< UNITS: seconds since then; negative: no such step yet
-    bool m_overlay = true;            ///< --play, step `overlay`: the words, the prompts and the menu are drawn
     std::FILE* m_traceOut = nullptr;  ///< --play: the file of the joints of every frame (step `trace`; closed in the destructor)
 
     // ---- the memory of the keys (a press is the edge of a key that is down)

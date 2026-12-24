@@ -41,7 +41,7 @@ day::Moment TownSession::HeardMoment() const
 void TownSession::SetSoundVolumes()
 {
     sound::Volumes volumes = m_menus ? m_menu.Volumes() : sound::ReadVolumes(m_config);
-    if (!m_play.empty() || !m_shotPath.empty())
+    if (m_run.Active() || !m_shotPath.empty())
     {
         volumes.master = 0.0f;
     }

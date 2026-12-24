@@ -133,6 +133,7 @@ $tests = @(
     @{ Name = "menu";      Sources = @("tests\test_menu.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "shadercache"; Sources = @("tests\test_shadercache.cpp", "src\render\ShaderCache.cpp");                     Flags = @("/WX") },
     @{ Name = "sight";     Sources = @("tests\test_sight.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
+    @{ Name = "playedrun"; Sources = @("tests\test_playedrun.cpp");                                                          Flags = @("/WX") }
     @{ Name = "script";    Sources = @("tests\test_script.cpp");                                                             Flags = @("/WX") }
 )
 

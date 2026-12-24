@@ -157,7 +157,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     if (m_traceOut != nullptr && skinShown)
     {
-        m_gpu.TracePlayer(m_traceOut, m_playFrame, feet, m_avatarYaw, m_player.WalkSpeedNow());
+        m_gpu.TracePlayer(m_traceOut, m_run.Frame(), feet, m_avatarYaw, m_player.WalkSpeedNow());
     }
     Vec3 hand = Hand();
     if (skinShown)
@@ -250,7 +250,7 @@ void TownSession::Render(const Frame& frame)
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Smaa");
             m_gpu.smaa.End(context);
         }
-        if (!m_overlay)
+        if (!m_run.Overlay())
         {
             m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Camera().Raised(), m_gpu.photos.Photo(ShownPhoto()),
                               m_scene.Camera().Opacity(), m_finderWarm, m_gpu.models.Time());
@@ -371,12 +371,9 @@ void TownSession::Render(const Frame& frame)
         WritePicture(m_shotPath, "--shot", m_frameIndex);
         ++m_frameIndex; // past the count: Run ends the session after this frame
     }
-    for (const script::Step& step : m_play)
+    for (const script::Step* step : m_run.Pictures())
     {
-        if (step.kind == script::Step::Kind::Picture && step.frame == m_playFrame)
-        {
-            WritePicture(step.label, "--play", m_playFrame);
-        }
+        WritePicture(step->label, "--play", m_run.Frame());
     }
     m_gpu.device->EndFrame();
     if (m_measureSeconds > 0.0)

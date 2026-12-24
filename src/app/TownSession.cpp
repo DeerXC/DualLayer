@@ -128,12 +128,12 @@ int TownSession::Run()
     while (m_window.PumpMessages())
     {
         Frame frame;
-        if (!m_play.empty())
+        if (m_run.Active())
         {
             PlayInput(); // before any key is read: the script's keys of this frame
         }
         // a played run has no focus to ask for (its window is hidden): its keys are the script's alone
-        frame.focused = !m_play.empty() || GetForegroundWindow() == m_window.Handle();
+        frame.focused = m_run.Active() || GetForegroundWindow() == m_window.Handle();
         const bool resetTest = (m_resetKeyAllowed || m_config.GetBool("debug", "device_reset_key", false)) &&
                                input::PressedOnce(VK_F9, m_deviceResetDown, frame.focused);
         if (m_gpu.device->Lost() || resetTest)
@@ -166,7 +166,7 @@ int TownSession::Run()
             continue;
         }
         frame.seconds = NextFrameSeconds();
-        if (!m_shotPath.empty() || !m_play.empty())
+        if (!m_shotPath.empty() || m_run.Active())
         {
             frame.seconds = kShotStepSeconds; // the same time in every run (SetShot, SetPlay)
         }
@@ -218,10 +218,10 @@ int TownSession::Run()
         BuildDrawTable(frame);
         Render(frame);
         UpdateTitle(frame);
-        if (!m_play.empty())
+        if (m_run.Active())
         {
             PlayReports(frame);
-            ++m_playFrame;
+            m_run.NextFrame();
         }
         if (m_next != GameStart::None)
         {
@@ -262,7 +262,7 @@ bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& ou
         m_playOut = nullptr;
         return false;
     }
-    m_play = std::move(steps);
+    m_run.Set(std::move(steps));
     input::SetPlayed();
     SetSoundVolumes(); // silent from here on
     return true;
@@ -270,27 +270,14 @@ bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& ou
 
 void TownSession::SkipPlay(int frame)
 {
-    m_playFrame = frame;
-    const auto done = [this](std::size_t& next)
-    {
-        while (next < m_play.size() && m_play[next].frame < m_playFrame)
-        {
-            ++next;
-        }
-    };
-    done(m_playInput);
-    done(m_playReport);
-    for (std::size_t i = 0; i < m_playInput; ++i) // a new game from the title is a new session: the film stays without words in it
-    {
-        m_overlay = m_play[i].kind == script::Step::Kind::Overlay ? m_play[i].width != 0 : m_overlay;
-    }
+    m_run.SkipTo(frame);
 }
 
 void TownSession::PlayInput()
 {
-    for (; m_playInput < m_play.size() && m_play[m_playInput].frame <= m_playFrame; ++m_playInput)
+    while (const script::Step* due = m_run.NextInput())
     {
-        const script::Step& step = m_play[m_playInput];
+        const script::Step& step = *due;
         switch (step.kind)
         {
         case script::Step::Kind::Down:
@@ -320,14 +307,8 @@ void TownSession::PlayInput()
             StartWalk(step.label);
             break;
         case script::Step::Kind::Eye:
-            m_filmFrom = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
-            m_filmUnder = m_filmFor < 0.0f ? m_filmFrom : m_filmUnder; // the first one: until now the view was the game's own
-            m_filmTo = LookAt({step.place[0], step.place[1], step.place[2]}, {step.place[3], step.place[4], step.place[5]});
-            m_filmSeconds = step.place[6];
-            m_filmFor = 0.0f;
-            break;
-        case script::Step::Kind::Overlay:
-            m_overlay = step.width != 0;
+            m_film.Start({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()},
+                         LookAt({step.place[0], step.place[1], step.place[2]}, {step.place[3], step.place[4], step.place[5]}), step.place[6]);
             break;
         case script::Step::Kind::Trace:
             if (m_traceOut == nullptr && (fopen_s(&m_traceOut, step.label.c_str(), "wb") != 0 || m_traceOut == nullptr))
@@ -344,6 +325,7 @@ void TownSession::PlayInput()
                 m_window.Close(); // the next PumpMessages ends the loop, as the close button does
             }
             break;
+        case script::Step::Kind::Overlay: // a state of the run (PlayedRun::Overlay)
         case script::Step::Kind::Report:
         case script::Step::Kind::Picture: // both once the frame is drawn (PlayReports, Render)
             break;
@@ -354,18 +336,15 @@ void TownSession::PlayInput()
 
 void TownSession::StartWalk(const std::string& file)
 {
-    m_walkWay.clear();
-    m_walkAt = 0;
-    m_walkFrom = m_playFrame;
-    m_walkMoved = m_playFrame;
+    std::vector<Vec3> way;
     std::ifstream in(file);
     Vec3 p{};
     std::string how; // each line as `test_route night` prints it: how the cell was reached, then where it is
     while (in >> how >> p.x >> p.y >> p.z)
     {
-        m_walkWay.push_back(p);
+        way.push_back(p);
     }
-    if (m_walkWay.empty())
+    if (!m_guided.Start(std::move(way), m_run.Frame()))
     {
         DL_LOG_ERROR("Main", "--play: no points to walk in %s", file.c_str());
         return;
@@ -375,69 +354,36 @@ void TownSession::StartWalk(const std::string& file)
 
 void TownSession::PlayWalk()
 {
-    constexpr float kThere = 0.25f;   // UNITS: metres: a point is passed this near (the points are cells of 0.5 m)
-    constexpr int kStillFrames = 180; // 3 s without a point passed: she is held up
-    if (m_walkWay.empty())
-    {
-        return;
-    }
+    using State = script::GuidedWalk::State;
     const Vec3 feet = m_player.Feet();
-    while (m_walkAt < m_walkWay.size() && std::hypot(m_walkWay[m_walkAt].x - feet.x, m_walkWay[m_walkAt].z - feet.z) < kThere)
+    const std::size_t points = m_guided.Points();
+    const script::GuidedWalk::Step step = m_guided.Update(feet, m_run.Frame());
+    switch (step.state)
     {
-        ++m_walkAt;
-        m_walkMoved = m_playFrame;
-    }
-    const bool there = m_walkAt == m_walkWay.size();
-    if (there || m_playFrame - m_walkMoved > kStillFrames)
-    {
-        if (there)
-        {
-            DL_LOG_INFO("Main", "--play: walked there in %d frames", m_playFrame - m_walkFrom);
-        }
-        else
-        {
-            DL_LOG_WARN("Main", "--play: she stands still at %.2f %.2f %.2f, before point %zu of %zu", feet.x, feet.y, feet.z, m_walkAt + 1, m_walkWay.size());
-        }
-        input::SetPlayedKey('W', false);
-        m_walkWay.clear();
+    case State::None:
         return;
+    case State::On:
+        m_camera.SetPose(m_camera.Position(), step.yaw, m_camera.Pitch());
+        m_followPose.yaw = step.yaw; // under a framed shot the keys follow the view beneath it (LookWithMouse)
+        return;
+    case State::There:
+        DL_LOG_INFO("Main", "--play: walked there in %d frames", step.frames);
+        break;
+    case State::Held:
+        DL_LOG_WARN("Main", "--play: she stands still at %.2f %.2f %.2f, before point %zu of %zu", feet.x, feet.y, feet.z, step.point, points);
+        break;
     }
-    // She steers for a place a little ahead on the way itself. Steered for the next point, which may be the far end of a
-    // stair, a body that takes a corner in an arc stays beside the way and passes the foot of the stair.
-    constexpr float kAhead = 1.0f; // UNITS: metres
-    Vec3 to = m_walkWay[m_walkAt];
-    if (m_walkAt > 0)
-    {
-        const Vec3& from = m_walkWay[m_walkAt - 1];
-        const float x = to.x - from.x;
-        const float z = to.z - from.z;
-        const float length = std::hypot(x, z);
-        if (length > kAhead)
-        {
-            const float along = ((feet.x - from.x) * x + (feet.z - from.z) * z) / length;
-            const float share = std::clamp((along + kAhead) / length, 0.0f, 1.0f);
-            to.x = from.x + x * share;
-            to.z = from.z + z * share;
-        }
-    }
-    const float yaw = std::atan2(to.x - feet.x, to.z - feet.z);
-    m_camera.SetPose(m_camera.Position(), yaw, m_camera.Pitch());
-    m_followPose.yaw = yaw; // under a framed shot the keys follow the view beneath it (LookWithMouse)
+    input::SetPlayedKey('W', false);
 }
 
 void TownSession::PlayReports(const Frame& frame)
 {
-    for (; m_playReport < m_play.size() && m_play[m_playReport].frame <= m_playFrame; ++m_playReport)
+    while (const script::Step* step = m_run.NextReport())
     {
-        const script::Step& step = m_play[m_playReport];
-        if (step.kind != script::Step::Kind::Report)
-        {
-            continue;
-        }
         const std::wstring state = StateText(frame, L"fixed step", L"");
         std::string utf8(static_cast<std::size_t>(WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, nullptr, 0, nullptr, nullptr)), '\0');
         WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, utf8.data(), static_cast<int>(utf8.size()), nullptr, nullptr);
-        std::fprintf(m_playOut, "%d %s | %s\n", m_playFrame, step.label.c_str(), utf8.c_str());
+        std::fprintf(m_playOut, "%d %s | %s\n", m_run.Frame(), step->label.c_str(), utf8.c_str());
         std::fflush(m_playOut); // a run that crashes later still leaves what it saw
     }
 }
@@ -537,9 +483,10 @@ bool TownSession::Orbiting() const
 
 void TownSession::LookWithMouse(float notches)
 {
-    if (m_filmFor >= 0.0f) // the player's own view goes on under the film's, so she walks and raises the camera as she would without it
+    if (m_film.Active()) // the player's own view goes on under the film's, so she walks and raises the camera as she would without it
     {
-        m_camera.SetPose(m_filmUnder.eye, m_filmUnder.yaw, m_filmUnder.pitch);
+        const CameraPose& own = m_film.Under();
+        m_camera.SetPose(own.eye, own.yaw, own.pitch);
     }
     if (m_finderWarm > 0.0f) // the player turns the own aim, not the settled view: turning away leaves the match
     {
@@ -621,7 +568,7 @@ void TownSession::ReadKeys(Frame& frame)
         DL_LOG_INFO("Main", "light: %s", kLightViewNames[m_lightView]);
     }
     // the buttons of the mouse count while the game has the mouse; the click that hands it over is not a shutter
-    const bool mouse = !m_play.empty() || m_mouseReady;
+    const bool mouse = m_run.Active() || m_mouseReady;
     const bool shutter = input::PressedOnce(VK_LBUTTON, m_shutterDown, focused); // read always: it remembers the button
     frame.raiseHeld = focused && mouse && input::IsDown(VK_RBUTTON);
     frame.shutterPressed = shutter && mouse;
@@ -994,14 +941,11 @@ void TownSession::PlaceEye(const Frame& frame)
 
 void TownSession::MoveFilmCamera(float dt)
 {
-    if (m_filmFor < 0.0f)
+    if (!m_film.Active())
     {
         return;
     }
-    m_filmFor += dt;
-    const float t = m_filmSeconds > 0.0f ? std::min(1.0f, m_filmFor / m_filmSeconds) : 1.0f;
-    const CameraPose view = Mix(m_filmFrom, m_filmTo, t * t * (3.0f - 2.0f * t));
-    m_filmUnder = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
+    const CameraPose view = m_film.View({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()}, dt);
     m_camera.SetPose(view.eye, view.yaw, view.pitch);
 }
 

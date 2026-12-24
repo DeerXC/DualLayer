@@ -103,7 +103,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
         m_soundMoment = HeardMoment(); // the title showed the festival: its end is no return from a photo
         m_sound.JumpToMoment(m_soundMoment);
     }
-    if (m_play.empty() && GetForegroundWindow() == m_window.Handle())
+    if (!m_run.Active() && GetForegroundWindow() == m_window.Handle())
     {
         HoldForMenu(false); // the click or the key that chose the game gives it the mouse too
     }
@@ -178,7 +178,7 @@ void TownSession::MenuKeys(Frame& frame)
     int y = 0;
     const bool click = m_window.ConsumeMapClick();
     // a played run is not told where the pointer of the computer is: someone may be using it meanwhile
-    if (m_play.empty() && InMenu() && m_window.CursorClient(x, y))
+    if (!m_run.Active() && InMenu() && m_window.CursorClient(x, y))
     {
         const menuscreen::Layout layout =
             menuscreen::Arrange(static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()), m_menu);
