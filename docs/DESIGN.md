@@ -1250,17 +1250,20 @@ Uncoached play stays the test: whether a new player finds the way alone.
 
 ### 10.8 Sound
 
-The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, and it runs in the game; a sound with no WAV yet is silent there, or a test tone with `[sound] test_tones`. The sounds themselves are still to be gathered.
+The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, and it runs in the game; a sound with no WAV yet is silent there, or a test tone with `[sound] test_tones`. All but the voices and the cart have their WAV.
 
 | Kind | Content |
 |---|---|
 | Ambience (one loop for each moment, cross-faded on a change of moment) | noon: voices, gulls, swell; evening: wind, rattling bunting, swell, voices on the quay; night: rain on stone and wood, wind, far thunder, breaking waves |
 | Point sources (3D) | the radio in the harbour office (in the evening the repeated warning and noise; at night noise or the clear warning, by the aerial's flag, 10.6), festival music from the square's loudspeaker (noon), Suzu's song, voices in the church at night, the sea at the quay, the opening bell (rung once at noon, heard over the island) |
 | One-shots | the shutter, stepping into a photo, holding Tab back to the night, the moment leaking in when the viewfinder lines up (3.1), the notebook's pages and pencil (4), the photos in the hand and showing one (3.11), untying and tying, the cart, the four disasters (the surge, the stair's fall, the lighthouse going dark, the boat's horn and crash), thunder |
-| Footsteps | stone, wood, wet (night) |
+| Footsteps | stone, wood, soft ground (grass, sand, earth), wet stone in the rain |
 
 - The system: XAudio2, WAV loading, one-shots and loops, three submixes (ambience, effects, voices and music); X3DAudio gives point sources their direction, falloff and Doppler. The sources are map data (position, radius, moment, flag condition), kept out of the code.
-- The sounds: about 35, from free sound libraries whose terms allow their use in a game; those that ask for credit go into the credits. No sound effects made by generative models.
+- The sounds: 35 are computed by the project's own code (`tools/sound`): noise with a drawn spectrum, struck bodies, many small grains and the echo of a place, with every number in `sounds.toml`. A loop is made of parts that repeat by themselves, so it has no seam. `make.py --check` measures the loudness, the peaks, the spectrum and the seam. Rejected: libraries for all of them, because their loudness, length and place differ from file to file and each has terms of its own. No sound effects made by generative models.
+- Voices cannot be computed well: the crowd of noon and evening, the spoken warning on the radio and the church at night wait for recordings, from free libraries whose terms allow their use in a game or by the author's own; those that ask for credit go into the credits.
+- The sea at the shore is heard from the nearest quay wall and the nearest rock, because a coast is a line and a point with a radius would be silent a few steps along it. Under a roof the ambience is 6 dB lower and loses its highs.
+- A footstep sounds when a foot comes down in the pose shown (`render/Footfalls.h`), on what the town file has under her. The bell, the gulls, the ferry's horn and the thunder play by themselves, by the seconds in `data/sounds.tsv`.
 - The music is only music inside the picture: the festival music from the square's loudspeaker at noon, and Suzu's song; the ending is Suzu's song and the sea. No score plays behind the game; the quiet of the night is the mood itself. Rejected: free background music, because it sounds like stock music.
 - Suzu's song: the melody is an old seaside song of the Taishō era whose copyright has expired, so nothing is composed, and an island of 1980 would sing it.
 - The song is sung, for now, by singing synthesis with a neural voice bank: melody and words are first written as a score (MusicXML), imported into the synthesiser, then pitch and vibrato are tuned. The credits may name the synthesiser and the voice bank.

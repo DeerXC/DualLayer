@@ -635,6 +635,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The made buildings have one state, and the occlusion map is 8192 x 4096, half the memory (2026-12-25, ARCHITECTURE "Occlusion", `tools/map/town/art.py` pack).
 - The stair in the lighthouse has a rail on its open side: a string, iron bars and an oak hand rail (2026-12-25, `art/summit/lighthouse.py` stair).
 - No rock comes up through the head of the market hall's back stair (2026-12-25, `art/market/terrain.py` build_rock, `hall.py` stair).
+- 35 sounds computed by the project's own code, footsteps by the ground, the sea by the coast, the ambience under a roof; voices are still to be recorded (2026-12-25, DESIGN 10.8, `tools/sound`).
 
 ## m1-models (done, 2026-11-17)
 
