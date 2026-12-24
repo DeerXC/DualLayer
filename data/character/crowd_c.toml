@@ -1,0 +1,49 @@
+# A woman of the town, about thirty five: a dark bob, a cream shirt, a long tweed skirt, over the VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is
+# said in nagi.toml.
+
+[_Hair_00_HAIR]
+emissive = [0.18, 0.14, 0.14]
+shade = [0.52, 0.47, 0.54]
+shift = -0.05
+toony = 0.90
+
+[HairBack]                          # the cap, as dark as the locks
+factor = [0.80, 0.80, 0.82, 1.0]
+emissive = [0.0, 0.0, 0.0]
+shade = [0.52, 0.47, 0.54]
+shift = -0.05
+
+[rest]
+relaxed = 0.15
+
+[_SKIN]
+factor = [0.89, 0.84, 0.82, 1.0]
+shade = [0.82, 0.64, 0.65]
+
+[Tops]                            # cream: VRoid's is a pale blue
+factor = [1.62, 1.08, 0.80, 1.0]
+shade = [1.02, 0.68, 0.60]
+
+[Bottoms]
+shade = [0.60, 0.55, 0.64]
+
+[EyeIris]                         # dark brown
+ramp = [[0.40, 0.34, 0.32], [0.95, 0.78, 0.70]]
+
+[FaceBrow]
+factor = [0.40, 0.38, 0.42, 1.0]
+shade = [0.32, 0.30, 0.36]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[[cast]]                            # age, drawn on the smooth face: under the eyes; each line runs out to a point at both ends
+on = "Face_00_SKIN"
+side = "front"
+colour = [0.76, 0.59, 0.57]
+folds = [
+    [0.0014, 0.036, 1.428, 0.0332, 1.4282, 0.0304, 1.4289, 0.0277, 1.43, 0.025, 1.4315],
+    [0.0014, 0.036, 1.428, 0.0389, 1.4282, 0.0419, 1.4289, 0.0449, 1.43, 0.048, 1.4315],
+    [0.0014, -0.036, 1.428, -0.0332, 1.4282, -0.0304, 1.4289, -0.0277, 1.43, -0.025, 1.4315],
+    [0.0014, -0.036, 1.428, -0.0389, 1.4282, -0.0419, 1.4289, -0.0449, 1.43, -0.048, 1.4315],
+]

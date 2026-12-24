@@ -1,0 +1,32 @@
+# A student of the town: loose brown hair, a blue knit vest over a shirt, over the VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is
+# said in nagi.toml.
+
+[_Hair_00_HAIR]
+emissive = [0.18, 0.15, 0.13]
+shade = [0.52, 0.48, 0.54]
+shift = -0.05
+toony = 0.90
+
+[HairBack]                          # the cap, as dark as the locks
+factor = [0.80, 0.80, 0.82, 1.0]
+emissive = [0.0, 0.0, 0.0]
+shade = [0.52, 0.48, 0.54]
+shift = -0.05
+
+[_SKIN]
+factor = [0.90, 0.85, 0.83, 1.0]
+shade = [0.80, 0.61, 0.61]
+
+[Tops]
+factor = [0.86, 0.86, 0.90, 1.0]
+shade = [0.56, 0.55, 0.68]
+
+[Bottoms]                         # worn jeans
+factor = [0.85, 0.95, 1.25, 1.0]
+shade = [0.48, 0.54, 0.82]
+
+[EyeIris]                         # hazel
+ramp = [[0.60, 0.62, 0.45], [1.45, 1.55, 0.95]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]

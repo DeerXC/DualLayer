@@ -1,0 +1,51 @@
+# Suzu's colours over her VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is said in
+# nagi.toml. The singer: chestnut hair, a white blouse tied over a coral dress, the one warm red among the people.
+
+[_Hair_00_HAIR]
+emissive = [0.40, 0.27, 0.17]
+shade = [0.54, 0.46, 0.52]
+shift = -0.05
+toony = 0.90
+
+[springs.Hair]
+drag = 0.50
+stiffness = 0.70
+
+[rest]                              # a face about to smile
+relaxed = 0.30
+
+[_SKIN]
+factor = [0.90, 0.86, 0.85, 1.0]
+shade = [0.86, 0.68, 0.70]
+
+[Face_00_SKIN]
+shade = [0.86, 0.68, 0.69]
+
+[N00_002_03_Tops]                   # the bodice: VRoid's is a dark blue
+ramp = [[21.0, 5.0, 2.2], [21.0, 5.0, 2.2]]
+shade = [0.60, 0.50, 0.62]
+
+[N00_007_01_Tops]                   # the blouse
+shade = [0.62, 0.60, 0.70]
+
+[EyeIris]                           # amber
+ramp = [[0.95, 0.75, 0.50], [2.60, 2.10, 1.30]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[EyeHighlight]
+factor = [1.05, 1.0, 0.92, 1.0]
+
+[FaceBrow]
+factor = [0.80, 0.55, 0.45, 1.0]
+shade = [0.66, 0.44, 0.36]
+
+[[cast]]
+on = "Face_00_SKIN"
+by = "_Hair_00_HAIR"
+ways = [[0.05, 0.66, 0.75]]
+far = 0.040
+soft = 0.0010
+above = 1.478
+colour = [0.74, 0.54, 0.56]
