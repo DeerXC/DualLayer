@@ -12,6 +12,7 @@ tools/map/dlt.py) with the plan of the island, and holds every drawn piece to fi
     floors   the floor of a room lies open: nothing of the building or of the ground is drawn over it, higher than a flag and lower than a step.
 `python tools/dlmap.py sense` prints the findings by rule; `python tools/dlmap.py check` fails on a finding of a rule of GATE.
 """
+import hashlib
 import math
 
 import numpy as np
@@ -129,12 +130,28 @@ def pieces_of(tri, kind):
     return label
 
 
-def touching(pts, piece, rules):
-    """The pairs of pieces that touch: {(a, b): the point of a where b is nearest}, a < b, of the points of `samples`. Pieces that share a cell of the grid, in one
-    of four grids a quarter of a cell apart (two points within a quarter of a cell share a cell in one of them), are measured point to point."""
-    cell, step = rules['cell'], rules['sample']
+def points_of(tri, piece, step, known):
+    """The points of all pieces (`samples`), piece after piece: (points (m, 3), the piece of each, the name of each piece from piece 1). The name is a hash of the
+    piece's triangles. `known` keeps the points by that name: most pieces are the same in every moment, and only a new one is sampled."""
     order = np.argsort(piece, kind='stable')
-    pts, piece = pts[order], piece[order]
+    first = np.searchsorted(piece[order], np.arange(1, piece.max() + 2))
+    shape = tri[order]
+    names = [hashlib.blake2b(shape[i:j].tobytes(), digest_size=16).digest() for i, j in zip(first[:-1], first[1:])]
+    new = np.array([name not in known for name in names])
+    if new.any():
+        pts, own = samples(tri[new[piece - 1]], piece[new[piece - 1]], step)
+        pts = pts[np.argsort(own, kind='stable')]                       # in a piece they stay in the order of their cells
+        end = np.cumsum(np.bincount(own, minlength=len(names) + 1))
+        known.update((names[k - 1], pts[end[k - 1]:end[k]]) for k in np.flatnonzero(new) + 1)
+    each = [known[name] for name in names]
+    return np.concatenate(each), np.repeat(np.arange(1, len(each) + 1), [len(p) for p in each]), names
+
+
+def touching(pts, piece, names, rules, known):
+    """The pairs of pieces that touch: {(a, b): the point of a where b is nearest}, a < b, of what `points_of` gives. Pieces that share a cell of the grid, in one
+    of four grids a quarter of a cell apart (two points within a quarter of a cell share a cell in one of them), are measured point to point.
+    `known` keeps that point, or None, by the names of the two pieces: a pair is measured in the first moment that has it."""
+    cell, step = rules['cell'], rules['sample']
     first = np.searchsorted(piece, np.arange(piece.max() + 2))
     codes = []
     for g in range(4):
@@ -163,17 +180,23 @@ def touching(pts, piece, rules):
         p = pts[start:end]
         return p[((p >= low[i]) & (p <= high[i])).all(1)]
 
-    out = {}
-    for i, (a, b) in enumerate(zip(a.tolist(), b.tolist())):
+    def nearest(a, b, i):
         pa, pb = between(a, i), between(b, i)
         if not len(pa) or not len(pb):
-            continue
+            return None
         if len(pa) * len(pb) <= 4096:
             d = np.linalg.norm(pa[:, None] - pb[None], axis=2).min(1)
         else:
             d, _ = cKDTree(pb).query(pa, k=1, distance_upper_bound=reach)
-        if d.min() <= reach:
-            out[(a, b)] = pa[int(d.argmin())].astype(float)
+        return pa[int(d.argmin())].astype(float) if d.min() <= reach else None
+
+    out = {}
+    for i, (a, b) in enumerate(zip(a.tolist(), b.tolist())):
+        pair = names[a - 1], names[b - 1]
+        if pair not in known:
+            known[pair] = nearest(a, b, i)
+        if known[pair] is not None:
+            out[(a, b)] = known[pair]
     return out
 
 
@@ -188,18 +211,18 @@ def held(n, touch, roots):
 
 
 class Town:
-    """The town in one prop state as the audit sees it: the triangles, their pieces, what touches what and what is carried."""
+    """The town in one prop state as the audit sees it: the triangles, their pieces, what touches what and what is carried.
+    `known`: the points of the pieces and the pairs measured for another moment of the same town, to be used again (points_of, touching)."""
 
-    def __init__(self, town, sea, H, state, rules=RULES):
+    def __init__(self, town, sea, H, state, rules=RULES, known=None):
+        known = known or dict(points={}, pairs={})
         self.rules = rules
         self.tri, self.role, self.kind = town_triangles(town, state)
         self.piece = pieces_of(self.tri, self.kind)
         seen = self.piece > 0
-        self.pts, self.pt_piece = samples(self.tri[seen], self.piece[seen], rules['sample'])
+        self.pts, self.pt_piece, names = points_of(self.tri[seen], self.piece[seen], rules['sample'], known['points'])
         self.n = int(self.piece.max()) + 1
-        self.touch = touching(self.pts, self.pt_piece, rules)
-        order = np.argsort(self.pt_piece, kind='stable')
-        self.pts, self.pt_piece = self.pts[order], self.pt_piece[order]
+        self.touch = touching(self.pts, self.pt_piece, names, rules, known['pairs'])
         self.first = np.searchsorted(self.pt_piece, np.arange(self.n + 1))
         self.low = np.full(self.n, np.inf); np.minimum.at(self.low, self.pt_piece, self.pts[:, 2])
         self.wet = self.low < sea + 0.05                                 # in the water: a boat, a pile
@@ -437,8 +460,9 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
     moments is told once, with the moments it is found in."""
     out, count = [], dict(air=0, roof=0, wall=0, line=0, steps=0, floor=0, view=0)
     found = {}                                                             # (kind, line) -> the moments it is found in
+    known = dict(points={}, pairs={})                                      # what the moments have in common is sampled and measured once
     for moment, state in MOMENTS:
-        tw = Town(town, sea, t['Hc'], state)
+        tw = Town(town, sea, t['Hc'], state, known=known)
         ls = hung_lines(tw, t["ways"])
         out.append('the town %s: %d pieces, %d pairs that touch, %d lines' % (moment, tw.n, len(tw.touch), len(ls)))
         for x, y, z, size, roles, tris in sorted(in_the_air(tw), key=lambda g: -g[3]):

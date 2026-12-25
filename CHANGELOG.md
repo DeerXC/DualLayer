@@ -690,6 +690,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The title, the pause and the notebook have an arrival, sounds and shadows; the chosen row is warm, and a choice goes through black (2026-12-25, DESIGN 4, `render/MenuScreen.h`, `render/Book.h`).
 - The mason's cart nobody pushed lies thrown over before the fallen stair in the storm night (2026-12-25, DESIGN 8.10, `parts/q2.py`).
 - No lamp in a room has an image on the water: the radio's stayed orange there after the island's lights were out (2026-12-25, DESIGN 6.6, `src/scene/Lamps.h`).
+- The audit of sense takes a quarter of the time with the same findings: what noon, evening and night share is measured once (2026-12-26, `tools/map/island/sense.py`).
 - The letters are smooth at every size: Zen Maru Gothic, baked as a distance field in place of the 12 dots (2026-12-25, DESIGN 3.11, `tools/font/atlas.py`).
 - The map marks the lamps that hang in a room, town file version 34 (2026-12-25, DESIGN 6.6, `tools/map/island/world.py` in_a_room).
 - The loose stone and wheel of the thrown cart lie on the tread under them (2026-12-25, DESIGN 8.10, `parts/q2.py` tread_top).
