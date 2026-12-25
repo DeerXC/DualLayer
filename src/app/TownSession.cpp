@@ -616,6 +616,7 @@ void TownSession::MoveBody(const Frame& frame)
 {
     const Vec3 before = m_player.SolidFeet();
     WalkAndUse(frame);
+    StepRoundPeople(before, frame);
     KeepFromSora(before);
     ReturnFromFall(frame);
     PlaceEye(frame);

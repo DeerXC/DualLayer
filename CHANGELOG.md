@@ -523,6 +523,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The camera turns to a target and back in play, and shows what is hidden between two short blacks (2026-12-25, DESIGN 3.7, `src/scene/FramedShot.h`).
 - What Sora's sight keeps from frame to frame stands in a class with a test, out of `TownSession` (2026-12-25, DESIGN 12.1, `Watch` in `src/scene/Sight.h`).
 - The keg is put down from close by too: walked straight up to its place on the roof, E did nothing (2026-12-25, `kAside` in `src/scene/Ties.h`).
+- The people are bodies she slides past, and nobody shuts her in (2026-12-25, DESIGN 3.11, `src/scene/Crowd.h`).
 - The stair ahead of her feet stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/scene/StairAhead.h`).
 - Which key prompt the screen shows is one function with one order, out of `TownSession` (2026-12-25, DESIGN 10.6, 12.1, `src/scene/Prompts.h` OnScreen).
 - The view of a talk stands alone, out of `TownSession` (2026-12-25, DESIGN 3.11, 12.1, `src/scene/TalkView.h`).

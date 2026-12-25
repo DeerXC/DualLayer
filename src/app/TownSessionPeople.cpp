@@ -70,6 +70,37 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
     return people;
 }
 
+void TownSession::StepRoundPeople(const Vec3& before, const Frame& frame)
+{
+    if (m_shove.Holding() || m_knotWork.Busy() || m_wayBack.Sinking() || m_gpu.models.Switching())
+    {
+        return; // her feet are not the player's
+    }
+    std::vector<Vec3> feet;
+    for (const cast::Placed& p : PeopleNow())
+    {
+        if (p.name != "nagi" && (p.states & (1u << frame.solidState)) != 0)
+        {
+            feet.push_back(p.feet);
+        }
+    }
+    const auto stands = [&](const Vec3& at)
+    {
+        constexpr float kBall = 0.3f; // UNITS: metres: a little less than her body, as she stands touching a wall
+        float floor = 0.0f;
+        bool open = m_moments.FloorAt(at.x, at.z, at.y + 0.5f, at.y - 0.5f, frame.solidState, floor);
+        for (const float high : {0.8f, 1.4f}) // over what she steps up
+        {
+            Vec3 ball{at.x, at.y + high, at.z};
+            open = open && m_moments.PushOut(ball, kBall, frame.solidState) <= 0.01f;
+        }
+        return open;
+    };
+    const Vec3 now = m_player.SolidFeet();
+    const Vec3 at = m_bodies.Step(feet, before, now, frame.dt, stands);
+    m_player.PushAside(at.x - now.x, at.z - now.z);
+}
+
 bool TownSession::FaceToFace(const beats::Figure& f) const
 {
     const float x = f.feet.x - m_player.Feet().x;

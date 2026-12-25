@@ -187,6 +187,21 @@ class Player
         }
     }
 
+    /// Someone stood in the way of the last step: it ends `x`, `z` off where it did, and the walk keeps only what goes along the edge.
+    void PushAside(float x, float z)
+    {
+        const float length = std::sqrt(x * x + z * z);
+        if (!(length > 0.0f) || !std::isfinite(length))
+        {
+            return;
+        }
+        m_feet.x += x;
+        m_feet.z += z;
+        const float into = std::min(0.0f, (m_moveX * x + m_moveZ * z) / length);
+        m_moveX -= into * x / length;
+        m_moveZ -= into * z / length;
+    }
+
     /// Where the feet are shown (the figure, the camera): the solid feet, eased over a step (Shown in the header).
     Vec3 Feet() const
     {

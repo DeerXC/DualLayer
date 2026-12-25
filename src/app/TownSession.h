@@ -73,6 +73,7 @@
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 #include "scene/Walk.h"
+#include "scene/Crowd.h"
 #include "scene/StairAhead.h"
 #include "scene/WayBack.h"
 
@@ -224,6 +225,7 @@ class TownSession
     void LoadTalks();
     /// The person E would talk to, nullptr: none, or her hands are not free (`free`: she walks and no book is open).
     const stand::Stand* PersonInReach(bool free) const;
+    void StepRoundPeople(const Vec3& before, const Frame& frame); ///< her step from `before` ends beside whoever stands in its way (scene/Crowd.h)
     /// E beside a person, or the next line of a talk: the press is spent on it. Walking off ends the talk.
     void TalkToPeople(Frame& frame);
     /// As a talk begins: the yaw that shows both, the nearest from which nothing stands before their heads.
@@ -411,6 +413,7 @@ class TownSession
     talk::TalkView m_talkView;     ///< the view beside the two who talk (scene/TalkView.h)
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
+    crowd::Bodies m_bodies;        ///< the people she does not walk through (scene/Crowd.h)
     std::string m_carried;         ///< the line (scene/Ties.h) of the thing in her arms, or on its way there or from there; empty: none
     float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms, below 0 while they reach for it
     float m_lineRight = 1.0f;      ///< 0 .. 1: the line she carries is in her right hand, 0 in the left
