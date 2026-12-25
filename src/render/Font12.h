@@ -7,8 +7,8 @@
 //            drawn as a box, so a missing glyph is seen at once (as in render/Font5x7.h).
 // UTF-8:     the text of the game is UTF-8 (data/text_ja.tsv); Next reads one code point and moves past it. A byte that
 //            does not start a valid sequence is read as one U+FFFD, so a broken line still advances.
-// Smooth:    where data/font.png is there (tools/font/atlas.py), the letters are drawn from it and only the advance is taken from here,
-//            so the layout is the same with and without it. Its cells follow the order of the table: AtlasCell.
+// Smooth:    where data/font.png is there (tools/font/atlas.py), the letters are drawn from it. Its cells follow the order of the table
+//            (AtlasCell); data/font.tsv lists them with the advances of the letters, and ReadAdvances refuses the list of another table.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_overlay.cpp).
 #pragma once
 
@@ -16,7 +16,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <istream>
 #include <iterator>
+#include <string>
+#include <vector>
 
 namespace dl::font12
 {
@@ -31,6 +34,27 @@ inline constexpr int kAtlasColumns = 32;
 inline constexpr int kAtlasRows = static_cast<int>(std::size(kGlyphs)) / kAtlasColumns + 1; ///< cell 0 is a full one, for the shapes
 inline constexpr int kAtlasMargin = 2; ///< round the glyph in its cell, in font pixels (12 are the 48 texels of the em)
 inline constexpr int kAtlasCell = kHeight + 2 * kAtlasMargin;
+
+inline constexpr char kAdvancesPath[] = "data/font.tsv";
+
+/// The advances of the smooth glyphs in font pixels, in the order of kGlyphs, from the list the bake writes beside the atlas. Empty when the
+/// list is not of exactly these glyphs: the texts were baked again without the atlas, and its cells would show wrong letters.
+inline std::vector<float> ReadAdvances(std::istream& in)
+{
+    std::vector<float> advances;
+    std::uint32_t code = 0;
+    float advance = 0.0f;
+    for (const Glyph& g : kGlyphs)
+    {
+        if (!(in >> std::hex >> code >> std::dec >> advance) || code != g.code)
+        {
+            return {};
+        }
+        advances.push_back(advance);
+    }
+    std::string more;
+    return in >> more ? std::vector<float>{} : advances;
+}
 
 /// What a character that is not in the table is drawn as: a frame of 10 x 10.
 inline constexpr Glyph kBox = {kNone, 12, {0x000, 0xFFC, 0x804, 0x804, 0x804, 0x804, 0x804, 0x804, 0x804, 0x804, 0xFFC, 0x000}};

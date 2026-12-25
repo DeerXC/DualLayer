@@ -8,13 +8,13 @@ Why:    the letters are drawn from 12 to 216 pixels high, and a picture of plain
 Size:   an em of 48 texels, because 24 and 12 pixels are then exactly its second and third mip level.
 Place:  cells of 64 x 64, 32 in a row: an em of 48 and MARGIN round it. Cell 0 is all inside: what a shape without a picture reads.
         Then the glyphs in the order of the table. KEEP IN SYNC: kAtlas* in src/render/Font12.h.
-Latin:  a letter has half an em, as in the 12-dot face, so the layout stays: it stands in the middle of it, and one that is wider is
-        pressed together to fit, its upright strokes kept as thick as they were (without that M and W were paler than their neighbours).
+Latin:  a letter has the advance the font gives it: in half an em each, as the dots stand, a narrow l is adrift and a wide M is squeezed.
+        Kana, kanji and the signs of their width keep the whole em, so the grid of the Japanese stays.
 Needs Pillow, numpy and scipy (tools/map/requirements.txt).
 """
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
-from scipy.ndimage import distance_transform_edt, maximum_filter1d
+from scipy.ndimage import distance_transform_edt
 
 EM = 48
 MARGIN = 8
@@ -24,21 +24,10 @@ BASELINE = 0.88      # from the top of the em, as Japanese fonts place it
 FINE = 8             # the outline is drawn so many times larger before the distances are measured
 
 
-def drawn(font, ch, advance):
+def drawn(font, ch):
     """The cell of `ch` as a black and white picture, FINE times larger."""
     cell = Image.new("L", (CELL * FINE, CELL * FINE))
     ImageDraw.Draw(cell).text((MARGIN * FINE, (MARGIN + BASELINE * EM) * FINE), ch, font=font, fill=255, anchor="ls")
-    if advance == 6:
-        half = EM * FINE // 2
-        wide = max(1, round(font.getlength(ch)))
-        letter = cell.crop((MARGIN * FINE, 0, MARGIN * FINE + wide, cell.height))
-        if wide > half:
-            letter = letter.resize((half, cell.height))
-            left, _, right, _ = font.getmask("I").getbbox()                          # one upright stroke: how thick the font's are
-            lost = round((right - left) * (1 - half / wide))
-            letter = Image.fromarray(maximum_filter1d(np.asarray(letter), lost + 1, axis=1))
-        cell.paste(0, (0, 0, cell.width, cell.height))
-        cell.paste(letter, (MARGIN * FINE + (half - letter.width) // 2, 0))
     return np.asarray(cell) > 127
 
 
@@ -53,25 +42,33 @@ def field(inside):
 
 def bake(font_path, glyphs, out, marks):
     """Writes the atlas of `glyphs` ({char: (advance, rows)}) from the font file into `out`, with `marks` ({name: text}) in the file.
+    Beside it, with the ending .tsv, goes the list of its cells: the code point and the advance of each glyph, an em being 12. The game
+    draws the atlas only when that list names the glyphs of its own table (ReadAdvances in src/render/Font12.h).
     Returns the characters the font does not have: their cells hold a box."""
     font = ImageFont.truetype(str(font_path), EM * FINE)
     none = bytes(font.getmask("\U0010FFFD"))          # what the font draws for a character it does not have
     box = np.zeros((CELL * FINE, CELL * FINE), bool)
-    box[(MARGIN + 4) * FINE:(MARGIN + 44) * FINE, (MARGIN + 4) * FINE:(MARGIN + 44) * FINE] = True
-    box[(MARGIN + 8) * FINE:(MARGIN + 40) * FINE, (MARGIN + 8) * FINE:(MARGIN + 40) * FINE] = False
+    box[(MARGIN + 4) * FINE:(MARGIN + 44) * FINE, (MARGIN + 4) * FINE:(MARGIN + 20) * FINE] = True     # half an em wide: a sign of any
+    box[(MARGIN + 7) * FINE:(MARGIN + 41) * FINE, (MARGIN + 7) * FINE:(MARGIN + 17) * FINE] = False    # width has room for it
     rows = len(glyphs) // COLUMNS + 1                 # one cell more than glyphs, rounded up
     atlas = np.zeros((rows * CELL, COLUMNS * CELL), np.uint8)
     atlas[:CELL, :CELL] = 255
     missing = []
+    cells = []
     for k, ch in enumerate(sorted(glyphs, key=ord), 1):
         if bytes(font.getmask(ch)) == none:
             missing.append(ch)
-        inside = box if ch in missing else drawn(font, ch, glyphs[ch][0])
+        inside = box if ch in missing else drawn(font, ch)
         y, x = k // COLUMNS * CELL, k % COLUMNS * CELL
         atlas[y:y + CELL, x:x + CELL] = field(inside)
+        wide = glyphs[ch][0]
+        if wide == 6 and ch not in missing:
+            wide = font.getlength(ch) / (EM * FINE) * 12
+        cells.append("%04X\t%.2f\n" % (ord(ch), wide))
     info = PngImagePlugin.PngInfo()
     for name, text in marks.items():
         info.add_text(name, text)
     out.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(atlas).save(out, optimize=True, pnginfo=info)
+    out.with_suffix(".tsv").write_text("".join(cells), encoding="ascii", newline="\n")
     return missing

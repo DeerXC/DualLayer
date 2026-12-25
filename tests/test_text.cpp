@@ -11,6 +11,7 @@
 //   3. the real table loads, and has a row for every line of the town file (both lines of a give) and every label, every item a take
 //      puts in the hands, every page of the notebook, every prompt and every word of scene/Words.h
 //   4. every character of the Japanese has a glyph of the 12-dot face (render/Glyphs12.h: tools/font/bake.py)
+//   5. the atlas of the smooth letters, once it is baked, is of the glyphs of the table (data/font.tsv)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -24,6 +25,7 @@
 #include "scene/Words.h"
 
 #include <cstdio>
+#include <fstream>
 #include <string>
 
 namespace
@@ -171,6 +173,10 @@ void TestGlyphs()
         }
     }
     CHECK(boxes == 0); // python tools/font/bake.py
+    if (std::ifstream list(dl::font12::kAdvancesPath); list)
+    {
+        CHECK(!dl::font12::ReadAdvances(list).empty()); // an atlas of other glyphs shows wrong letters: python tools/font/bake.py
+    }
 }
 
 } // namespace

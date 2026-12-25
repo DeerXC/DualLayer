@@ -5,8 +5,8 @@
 //            (no test, no write), the sampler, and the pictures read from files (render/TextureCache.h: sRGB, with mips).
 // Pictures:  the batch names them. A name given to SetPicture is a texture of the game (a live photo); every other name
 //            is a file, read at its first Draw. A file that cannot be read is a plain card, and the log says so once.
-// Letters:   data/font.png (tools/font/atlas.py), a distance field read by Init, which then turns OverlayBatch::SetSmooth on. Without the
-//            file the letters are dots, and shapes and text read a white texel.
+// Letters:   data/font.png (tools/font/atlas.py), a distance field read by Init, which then gives OverlayBatch::SetSmooth its advances. Without the
+//            file, or when its list is of other glyphs than the program (a warning), the letters are dots, and shapes and text read a white texel.
 // Draws:     one call for each run of the batch (OverlayBatch::Runs), in order; shapes and text have a pixel shader of their own (PSText).
 // Order:     drawn last in the frame, after the models and their passes, into the bound back buffer.
 // State:     Draw sets everything it needs and, at the end, puts back the default blend, depth and rasterizer states,

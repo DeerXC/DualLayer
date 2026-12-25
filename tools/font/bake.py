@@ -14,12 +14,13 @@ What:   every glyph of
         A character of the table that neither font has stops the bake with its line number (a missing glyph is never shipped).
 Format: a glyph is its code point, its advance (6 or 12 pixels: the gap to the next is inside the bitmap) and 12 rows of 12 bits, top row
         first, bit 11 the leftmost pixel. The table is sorted by code point (render/Font12.h finds a glyph by a binary search).
-Smooth: the letters the game draws are those of data/font.png (atlas.py), one cell a glyph in the order of the table. While FONT is not
+Smooth: the letters the game draws are those of data/font.png (atlas.py), one cell a glyph in the order of the table, and data/font.tsv
+        lists the cells. While FONT is not
         there no atlas is made, and without an atlas the game draws the dots. A character of the texts that FONT does not have stops the
         bake; a sign of the JIS rows that no text uses is listed and drawn as a box.
-Use:    python tools/font/bake.py               write src/render/Glyphs12.h, and data/font.png when FONT is there
+Use:    python tools/font/bake.py               write src/render/Glyphs12.h, and data/font.png and .tsv when FONT is there
         python tools/font/bake.py --check       exit 1 when the header or the atlas is not that of the table and the fonts
-        python tools/font/bake.py --font FILE   a trial of another font: only build/font/trial.png is written, which git ignores (a font
+        python tools/font/bake.py --font FILE   a trial of another font: only build/font/trial.png and .tsv are written, which git ignores (a font
                                                 of Windows may not be passed on, nor a picture of its letters)
 Plain Python 3, standard library only; the atlas alone needs the packages atlas.py names.
 """

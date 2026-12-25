@@ -13,7 +13,7 @@
 //      broken sequence is one U+FFFD that still moves on; the table is sorted, a kana is 12 pixels wide and a Latin letter
 //      6, a character that is not baked is the box; with the face chosen, the height, the widths and the cells follow
 //      it, and text covers exactly the lit pixels at whole screen pixels per font pixel; smooth, a glyph
-//      is one rectangle with its cell of the atlas, the widths stay, and every shape reads the full cell
+//      is one rectangle with its cell of the atlas and its own advance, the list of another table is refused, and every shape reads the full cell
 //   5. the pictures: the runs of one picture in the order they were added, neighbours merged, shapes and text a run of
 //      their own; the corners of the picture and of a part of it; a kept layer brings its pictures; a full batch drops a
 //      picture whole and starts no run for it
@@ -29,6 +29,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <sstream>
+#include <string>
+#include <vector>
 #include <cstring>
 #include <iterator>
 #include <string>
@@ -446,18 +449,49 @@ void TestFace12()
     }
     CHECK(std::fabs(area - static_cast<float>(lit) * 4.0f) < 0.01f); // two screen pixels a side for each font pixel
 
-    // smooth letters: one rectangle a glyph, its em where the dots are, with its own cell of the atlas; the width stays
-    OverlayBatch::SetSmooth(true);
+    // the list of the atlas: of the glyphs of the table it gives their advances; one glyph other, short or too many, nothing
+    std::vector<std::string> lines;
+    for (const f12::Glyph& g : f12::kGlyphs)
+    {
+        char line[32];
+        std::snprintf(line, sizeof(line), "%04X\t%.2f\n", static_cast<unsigned>(g.code), g.code == U'A' ? 7.5 : static_cast<double>(g.advance));
+        lines.push_back(line);
+    }
+    const auto read = [](const std::vector<std::string>& all)
+    {
+        std::string text;
+        for (const std::string& line : all)
+        {
+            text += line;
+        }
+        std::istringstream in(text);
+        return f12::ReadAdvances(in);
+    };
+    const std::vector<float> advances = read(lines);
+    CHECK(advances.size() == std::size(f12::kGlyphs));
+    std::vector<std::string> other = lines;
+    other[100] = "9F98\t12.00\n";
+    CHECK(read(other).empty());
+    other = lines;
+    other.pop_back();
+    CHECK(read(other).empty());
+    other = lines;
+    other.push_back("FFFF\t12.00\n");
+    CHECK(read(other).empty());
+
+    // smooth letters: one rectangle a glyph with its own cell of the atlas, the next one after its own advance (A is 7.5 here)
+    OverlayBatch::SetSmooth(advances);
     batch.Clear();
-    CHECK(batch.AddText(10.0f, 20.0f, 3.0f, mixed, {}) == 36.0f && batch.Count() == 12 && batch.Runs().size() == 1);
+    CHECK(batch.AddText(10.0f, 20.0f, 3.0f, mixed, {}) == 39.0f && batch.Count() == 12 && batch.Runs().size() == 1);
+    CHECK(OverlayBatch::TextWidth(mixed, 3.0f) == 39.0f && OverlayBatch::Cells(mixed) == 4); // cells: room enough, never less
     for (int glyph = 0; glyph < 2; ++glyph)
     {
         const f12::Glyph& g = f12::Find(glyph == 0 ? U'A' : char32_t{0x3042});
         const int cell = f12::AtlasCell(g);
         const dl::OverlayVertex& first = batch.Data()[6 * glyph];    // its top left corner
         const dl::OverlayVertex& last = batch.Data()[6 * glyph + 2]; // its bottom right one
-        CHECK(first.x == 10.0f + 12.0f * static_cast<float>(glyph) - 4.0f && first.y == 20.0f - 4.0f);
-        CHECK(last.x - first.x == 2.0f * static_cast<float>(g.advance + 4) && last.y - first.y == 32.0f);
+        CHECK(first.x == 10.0f + 15.0f * static_cast<float>(glyph) - 4.0f && first.y == 20.0f - 4.0f);
+        CHECK(last.x - first.x == 2.0f * (OverlayBatch::Advance(g) + 4.0f) && last.y - first.y == 32.0f);
         CHECK(std::fabs(first.u * 32.0f - static_cast<float>(cell % 32)) < 1e-4f);
         CHECK(std::fabs(first.v * static_cast<float>(f12::kAtlasRows) - static_cast<float>(cell / 32)) < 1e-4f);
         CHECK(first.halo == 0.0f);
@@ -473,7 +507,7 @@ void TestFace12()
     batch.Clear();
     batch.AddTilted(50.0f, 50.0f, 20.0f, 10.0f, 0.3f, "");
     CHECK(batch.Data()[2].u == 0.0f && batch.Data()[2].v == 0.0f); // a turned shape reads the full cell too
-    OverlayBatch::SetSmooth(false);
+    OverlayBatch::SetSmooth({});
     batch.Clear();
     batch.AddTextShadow(10.0f, 20.0f, 3.0f, "-", {}); // the dots have their shadow a dot (2 pixels) down and right
     const float shadowX = batch.Data()[0].x;

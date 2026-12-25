@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <fstream>
 
 using Microsoft::WRL::ComPtr;
 
@@ -179,7 +180,17 @@ bool Overlay::Init(ID3D11Device* device)
         return false;
     }
     // no atlas is no error: the letters are drawn in their dots
-    OverlayBatch::SetSmooth(std::filesystem::exists(font12::kAtlasPath) && m_files.Get(font12::kAtlasPath, true) != nullptr);
+    std::vector<float> advances;
+    if (std::filesystem::exists(font12::kAtlasPath) && m_files.Get(font12::kAtlasPath, true) != nullptr)
+    {
+        std::ifstream list(font12::kAdvancesPath);
+        advances = font12::ReadAdvances(list);
+        if (advances.empty())
+        {
+            DL_LOG_WARN("Overlay", "%s is not of the glyphs of this program: the letters are dots (python tools/font/bake.py)", font12::kAdvancesPath);
+        }
+    }
+    OverlayBatch::SetSmooth(advances);
     SetDebugName(m_vertexBuffer.Get(), "Overlay.VB");
     SetDebugName(m_blendState.Get(), "Overlay.Blend");
     SetDebugName(m_rasterizerState.Get(), "Overlay.Rasterizer");

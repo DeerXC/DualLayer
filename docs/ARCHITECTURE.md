@@ -438,8 +438,9 @@ With `[render] smaa` (1; 0 off, read at start) the grade goes into a picture of 
 `data/font.png` is one grey picture of 32 cells in a row, 64 x 64 texels each, in the order of `Glyphs12.h`: a distance field, 0.5 on the outline of the letter, with 8 texels round an em of 48 (`tools/font/atlas.py` says why a field and why 48).
 A glyph is one rectangle with its cell; `PSText` of `shaders/overlay.hlsl` makes the distance into an edge one screen pixel wide, or into the soft dark round a subtitle (`OverlayBatch::AddTextShadow`).
 Cell 0 is full and is what every shape reads, so shapes and text stay one draw call.
-The advances are those of the dots (12 and 6 of 12), so layout, line breaking and their tests know nothing of the atlas; a Latin letter wider than half an em is pressed together.
-Without the file the letters are dots. `tools/font/bake.py --check` fails when the atlas is of other texts or another font than the one named there.
+Kana and kanji keep the whole em of the dots; a Latin letter has the advance of its font, because in half an em each a narrow l stands adrift. `OverlayBatch::Advance` is the one source of it for what is measured and what is drawn, and the cells that lines are broken by are rounded up.
+`data/font.tsv`, written with the atlas, lists its glyphs and advances. The program compares the list with `Glyphs12.h` as it starts: a text baked again without the atlas gives the dots and a warning, never wrong letters, and fails `test_text`.
+Without the files the letters are dots. `tools/font/bake.py --check` fails when the atlas is of other texts or another font than the one named there.
 
 ### Pictures in the overlay
 

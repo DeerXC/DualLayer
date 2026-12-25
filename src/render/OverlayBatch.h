@@ -12,7 +12,8 @@
 //            (Pixel), so the layout of the screens fits both. Widths are counted in cells (CellWidth): one letter of the
 //            5 x 7 face, half a kanji.
 // Smooth:    with the atlas of the letters on the GPU (SetSmooth, by render/Overlay.cpp) a glyph of the 12-dot face is one rectangle
-//            with its cell of the atlas; places and widths stay. Shapes have u = v = 0, the atlas's full cell, so shapes and text
+//            with its cell of the atlas, and a Latin letter has the font's own advance. Every width is a sum of Advance, so what is
+//            measured is what is drawn; CellsOf rounds up to whole cells, so a wrapped row is never wider than its cells. Shapes have u = v = 0, the atlas's full cell, so shapes and text
 //            are still one run and one draw call.
 // Pictures:  a rectangle with a picture (AddPicture), named by its file or by a name the game gave to a texture of its own
 //            (render/Overlay.h SetPicture). The batch keeps names, so it needs no Direct3D and a batch kept over a lost
@@ -102,14 +103,20 @@ class OverlayBatch
         FaceNow() = face;
     }
     /// Whether the 12-dot face is drawn smooth, from the atlas (font12::kAtlasPath), or in its dots.
-    static bool& Smooth()
+    static bool Smooth()
     {
-        static bool smooth = false;
-        return smooth;
+        return !Advances().empty();
     }
-    static void SetSmooth(bool smooth)
+    /// The advances of the atlas's glyphs (font12::ReadAdvances); none: the dots.
+    static void SetSmooth(std::vector<float> advances)
     {
-        Smooth() = smooth;
+        Advances() = std::move(advances);
+    }
+    /// From a glyph of the 12-dot face to the next, in font pixels.
+    static float Advance(const font12::Glyph& g)
+    {
+        const bool atlas = Smooth() && &g != &font12::kBox;
+        return atlas ? Advances()[static_cast<std::size_t>(&g - font12::kGlyphs)] : static_cast<float>(g.advance);
     }
     static constexpr char kNotAscii = 1; ///< what the 5 x 7 face is asked for a character that is not ASCII (it has no glyph: the box)
     /// The 12-dot face: screen pixels per font pixel for a 5 x 7 pixel of `scale` (12 rows about as high as 7, at least 1).
@@ -266,12 +273,12 @@ class OverlayBatch
         }
         if (FaceNow() == Face::Dot12)
         {
-            int pixels = 0;
+            float pixels = 0.0f;
             for (const char* p = text; *p != 0;)
             {
-                pixels += font12::Find(font12::Next(p)).advance;
+                pixels += Advance(font12::Find(font12::Next(p)));
             }
-            return static_cast<float>(pixels) * Pixel(scale);
+            return pixels * Pixel(scale);
         }
         const int n = Cells(text);
         return n == 0 ? 0.0f : static_cast<float>(n * font::kAdvance - (font::kAdvance - font::kGlyphWidth)) * scale;
@@ -290,10 +297,10 @@ class OverlayBatch
                                         : static_cast<float>(font::kAdvance) * scale;
     }
 
-    /// The cells of one code point: 1, or 2 for a kanji, a kana or a full-width sign of the 12-dot face.
+    /// The cells of one code point: 1, or 2 for a kanji, a kana, a full-width sign or a smooth letter wider than one, in the 12-dot face.
     static int CellsOf(char32_t code)
     {
-        return FaceNow() == Face::Dot12 ? font12::Find(code).advance / font12::kHalf : 1;
+        return FaceNow() == Face::Dot12 && Advance(font12::Find(code)) > static_cast<float>(font12::kHalf) ? 2 : 1;
     }
 
     /// The cells of `text` (what a line of so many cells holds: render/Hud.h WrapText).
@@ -329,6 +336,12 @@ class OverlayBatch
     }
 
   private:
+    static std::vector<float>& Advances()
+    {
+        static std::vector<float> advances;
+        return advances;
+    }
+
     /// Two triangles with a picture ("": none). Nothing for a width or height that is not above 0.
     void AddQuad(const std::string& picture, float x, float y, float w, float h, const OverlayColor& c, const PictureCrop& crop,
                  float halo = 0.0f)
@@ -354,7 +367,7 @@ class OverlayBatch
         Put(x, y1, c, crop.left, crop.bottom, halo);
     }
 
-    /// The cell of `g` with its margin, each font pixel `px` screen pixels; a Latin letter without the empty half of its cell.
+    /// The cell of `g` with its margin, each font pixel `px` screen pixels; as wide as its advance.
     void AddSmooth(float x, float y, float px, const font12::Glyph& g, const OverlayColor& c, float halo)
     {
         const int cell = font12::AtlasCell(g);
@@ -363,7 +376,7 @@ class OverlayBatch
         const float left = static_cast<float>(cell % font12::kAtlasColumns);
         const float top = static_cast<float>(cell / font12::kAtlasColumns);
         const float margin = static_cast<float>(font12::kAtlasMargin);
-        const float wide = static_cast<float>(g.advance) + 2.0f * margin;
+        const float wide = Advance(g) + 2.0f * margin;
         const float high = static_cast<float>(font12::kAtlasCell);
         AddQuad("", x - margin * px, y - margin * px, wide * px, high * px, c,
                 {left / columns, top / rows, (left + wide / high) / columns, (top + 1.0f) / rows}, halo);
@@ -401,7 +414,7 @@ class OverlayBatch
                 {
                     AddRuns(pen, y, px, 12, font12::kHeight, [&](int col, int row) { return font12::Lit(g, col, row); }, c);
                 }
-                pen += static_cast<float>(g.advance) * px;
+                pen += Advance(g) * px;
             }
             else
             {
