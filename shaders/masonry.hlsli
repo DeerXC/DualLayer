@@ -64,7 +64,7 @@ float2 MasonryStone(float x, float y, float z, float nx, float ny, float nz)
     float nextU = 0.0f;
     float nextW = 0.0f;
     float tone = 0.0f;
-    for (int k = 0; k < 9; ++k)
+    for (uint k = 0; k < 9; ++k)
     {
         const float cu = iu + (float)(k % 3) - 1.0f;
         const float cw = iw + (float)(k / 3) - 1.0f;
