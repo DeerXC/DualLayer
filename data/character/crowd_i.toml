@@ -1,5 +1,5 @@
 # A man of about forty with glasses: black hair, a wine red knit, a navy tie, grey trousers (tools/skin/cook.py --scale 1.06 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file kochi_v3.vrm. What the values mean is said in nagi.toml.
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_i.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["crowd_b_v3.vrm", 1.00], ["gou_v3.vrm", -0.60]]

@@ -1,5 +1,5 @@
 # A boy of seventeen: black hair, a sage vest, charcoal trousers (tools/skin/cook.py --scale 0.94 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_b_v3.vrm. What the values mean is said in nagi.toml.
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_f.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["gou_v3.vrm", 0.70], ["teru_v2.vrm", -0.30]]

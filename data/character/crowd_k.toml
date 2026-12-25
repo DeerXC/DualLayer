@@ -1,5 +1,5 @@
 # A girl of eighteen: long black hair, a grey violet blouse over a dull teal dress (tools/skin/cook.py --scale 0.97 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file suzu_v2.vrm. What the values mean is said in nagi.toml.
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_k.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["crowd_c_v3.vrm", 1.00], ["teru_v2.vrm", -0.60]]

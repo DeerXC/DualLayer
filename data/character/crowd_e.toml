@@ -1,5 +1,5 @@
 # A woman of about forty five in a kimono the colour of old wine, a sand sash, dark hair put up (tools/skin/cook.py --scale 1.07 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_a_v3.vrm. What the values mean is said in nagi.toml.
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_e.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["suzu_v2.vrm", 0.90], ["teru_v2.vrm", -0.40]]

@@ -1,6 +1,12 @@
 # A man of the town, about fifty: greying hair, a sand jacket over a knit and tie, over the VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is
 # said in nagi.toml.
 
+[[part]]                            # the knit hung out under the jacket
+on = "Tops_01_CLOTH_03"
+under = 0.785
+name = "Hem"
+drop = true
+
 [_Hair_00_HAIR]                   # greying
 factor = [1.45, 1.55, 1.75, 1.0]
 emissive = [0.16, 0.16, 0.16]

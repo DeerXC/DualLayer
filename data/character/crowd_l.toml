@@ -1,8 +1,14 @@
 # A man of about fifty: dark brown hair, a dark brown jacket over a grey knit (tools/skin/cook.py --scale 1.03 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_d_v3.vrm. What the values mean is said in nagi.toml.
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_l.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["kochi_v3.vrm", 1.00], ["crowd_b_v3.vrm", -0.60]]
+
+[[part]]                            # the knit hung out under the jacket
+on = "Tops_01_CLOTH_03"
+under = 0.809
+name = "Hem"
+drop = true
 
 [_Hair_00_HAIR]
 factor = [0.55, 0.366, 0.288, 1.0]
