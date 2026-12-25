@@ -11,6 +11,7 @@ teru	build/cast/teru.dls	quiet
 suzu	build/cast/suzu.dls	quiet
 kochi	build/cast/kochi.dls	quiet
 gou	build/cast/gou.dls	quiet
+captain	build/cast/captain.dls	quiet
 # the four people of the shelter; the same four flee up the stair and stand in its stead where only one is seen
 crowd_a	build/cast/crowd_a.dls	quiet
 crowd_b	build/cast/crowd_b.dls	quiet

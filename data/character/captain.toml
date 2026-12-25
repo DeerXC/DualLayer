@@ -1,0 +1,103 @@
+# Katsu, the ferry's captain, about fifty-five (tools/skin/cook.py --scale 1.08 --look; docs/DESIGN.md 6.7). What the values mean is
+# said in nagi.toml. The VRoid file is that of the man in the jacket; the face, the moustache, the cap and the colours are his own.
+
+[kin]                               # his face: toward Gou's broad one, away from Kochi's (tools/skin/kin.py)
+faces = [["gou_v3.vrm", 1.00], ["kochi_v3.vrm", -0.60]]
+
+[cap]                               # white over a navy band (tools/skin/cap.py)
+height = 1.618
+middle = -0.031
+half = [0.108, 0.116]
+tilt = 8.0
+band = [30, 36, 58]
+crown = [226, 224, 216]
+peak = [40, 43, 56]
+badge = [206, 166, 84]
+locks = [0.50, 0.92]
+
+[[part]]                            # black socks, where the trousers end
+on = "Body_00_SKIN"
+under = 0.200
+name = "Socks"
+swell = 0.002
+
+[[part]]                            # the lining hung out under the jacket
+on = "Tops_01_CLOTH_03"
+under = 0.875
+name = "Hem"
+drop = true
+
+[_Hair_00_HAIR]                     # silver, lighter than the other man's
+factor = [2.60, 2.75, 3.10, 1.0]
+emissive = [0.10, 0.10, 0.11]
+shade = [0.70, 0.74, 0.95]
+shift = -0.05
+toony = 0.90
+
+[HairBack]
+factor = [2.10, 2.25, 2.55, 1.0]
+emissive = [0.0, 0.0, 0.0]
+shade = [0.70, 0.74, 0.95]
+shift = -0.05
+
+[_SKIN]                             # browned by the weather
+factor = [0.80, 0.66, 0.57, 1.0]
+shade = [0.72, 0.52, 0.50]
+
+[N00_007_01_Tops]                   # the jacket: navy
+factor = [0.085, 0.115, 0.24, 1.0]
+shade = [0.045, 0.055, 0.14]
+
+[Tops_01_CLOTH_03]                  # its lining and the knit's edge: VRoid's is lighter
+factor = [0.055, 0.075, 0.15, 1.0]
+shade = [0.030, 0.038, 0.09]
+
+[N00_007_02_Tops]                   # the knit: white
+factor = [0.95, 0.93, 0.88, 1.0]
+shade = [0.60, 0.58, 0.68]
+
+[Tie]
+factor = [0.05, 0.06, 0.10, 1.0]
+shade = [0.03, 0.035, 0.07]
+
+[Bottoms]                           # navy, a little lighter than the jacket
+factor = [1.30, 1.60, 2.70, 1.0]    # over a near black picture
+shade = [0.70, 0.80, 1.70]
+
+[Socks]
+factor = [0.03, 0.03, 0.05, 1.0]
+shade = [0.02, 0.02, 0.035]
+
+[FaceBrow]                          # grey as the hair
+factor = [0.80, 2.15, 5.90, 1.0]    # over VRoid's brown
+shade = [0.50, 1.35, 3.90]
+
+[Shoes]
+factor = [0.10, 0.10, 0.13, 1.0]
+shade = [0.05, 0.05, 0.08]
+
+[EyeIris]                           # dark brown
+ramp = [[0.42, 0.34, 0.28], [1.00, 0.86, 0.70]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[[cast]]                            # the moustache, two strokes from under the nose
+on = "Face_00_SKIN"
+side = "front"
+colour = [0.30, 0.34, 0.40]
+folds = [
+    [0.0135, 0.0, 1.4990, 0.008, 1.4992, 0.016, 1.4980, 0.023, 1.4958, 0.029, 1.4945],
+    [0.0135, 0.0, 1.4990, -0.008, 1.4992, -0.016, 1.4980, -0.023, 1.4958, -0.029, 1.4945],
+]
+
+[[cast]]                            # age: the cheeks, and under the eyes
+on = "Face_00_SKIN"
+side = "front"
+colour = [0.74, 0.57, 0.53]
+folds = [
+    [0.0016, 0.026, 1.529, 0.031, 1.5268, 0.037, 1.5262, 0.045, 1.5270, 0.052, 1.5292],
+    [0.0028, 0.0285, 1.5085, 0.0315, 1.5040, 0.0335, 1.4990, 0.0345, 1.4935, 0.0350, 1.4880],
+    [0.0028, -0.0285, 1.5085, -0.0315, 1.5040, -0.0335, 1.4990, -0.0345, 1.4935, -0.0350, 1.4880],
+    [0.0016, -0.026, 1.529, -0.031, 1.5268, -0.037, 1.5262, -0.045, 1.5270, -0.052, 1.5292],
+]

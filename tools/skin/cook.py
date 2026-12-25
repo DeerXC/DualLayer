@@ -118,11 +118,13 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import cap  # noqa: E402
 import carry  # noqa: E402
 import cast  # noqa: E402
 import faceshade  # noqa: E402
 import glb  # noqa: E402
 import collar  # noqa: E402
+import kin  # noqa: E402
 import parting  # noqa: E402
 import skirt  # noqa: E402
 
@@ -1016,7 +1018,7 @@ def apply_look(materials, path):
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
     tables = look_tables(path)
-    for key in ("skirt", "part", "collar"):                                  # cook_file has cut the cloth by these already
+    for key in ("skirt", "part", "collar", "kin", "cap"):                    # cook_file's own
         tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
@@ -1288,6 +1290,8 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
     try:
         for p in tables.get("part", []):                              # before the skirt: its cage is known by a vertex's number
             parting.sew(cooked, **p)
+        if "kin" in tables:                                           # the other faces lie beside the source
+            kin.mix(cooked, [(cook(pathlib.Path(source).with_name(name), scale)[0], share) for name, share in tables["kin"]["faces"]])
         if "collar" in tables:
             collar.add(cooked, images, collar.Collar(**tables["collar"]))
         if pleats:
@@ -1308,6 +1312,8 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
                 paint_hair(cooked, images, k, m["toon"]["hair"])
             if "ramp" in m["toon"]:
                 paint_ramp(images, m["image"], m["toon"]["ramp"])
+        if "cap" in tables:
+            cap.add(cooked, images, cap.Cap(**tables["cap"]))
     if tights is not None:
         try:
             data = pathlib.Path(tights).read_bytes()

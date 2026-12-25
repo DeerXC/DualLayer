@@ -120,10 +120,14 @@ def leave_out(cooked, part):
 CUFF = 0.045                        # metres down from the edge over which `swell` runs out: the foot has to stay in its shoe
 
 
-def sew(cooked, on, under, name, swell=0.0):
+def sew(cooked, on, under, name, swell=0.0, drop=False):
     """A [[part]] of the look: what of the material `on` lies under the height `under` gets a material called `name`, for a table of
-    its own; `swell`: how far its edge stands off, metres, so painted cloth has a thickness."""
+    its own; `swell`: how far its edge stands off, metres, so painted cloth has a thickness; `drop`: it is
+    taken away, a lining that hangs out under its coat."""
     part = part_at(cooked, part_of(cooked, on), under, name)
+    if drop:
+        leave_out(cooked, part)
+        return
     v = np.unique(cooked["indices"][part["first"]:part["first"] + part["count"]])
     off = swell * np.clip(1 - (under - cooked["positions"][v, 1]) / CUFF, 0, 1)
     cooked["positions"][v] += off[:, None] * cooked["normals"][v] * (1, 0, 1)
