@@ -73,6 +73,7 @@
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 #include "scene/Walk.h"
+#include "scene/StairAhead.h"
 #include "scene/WayBack.h"
 
 #include <array>
@@ -294,7 +295,7 @@ class TownSession
     Focus FocusNow(const std::vector<cast::Placed>& people) const;
     void MoveBody(const Frame& frame);
     void WalkAndUse(const Frame& frame);
-    /// Moves m_stair on: a stair under her or a step ahead, and which way it goes along her heading.
+    /// Moves m_stair on, with the treads and the floor of the town along her heading.
     void LookForStair(const Frame& frame);
     /// The share of pace `gait` (0 walk, 1 jog, 2 sprint) that the stair under her leaves: the pace of its gait there.
     float StairShare(int gait) const;
@@ -441,8 +442,7 @@ class TownSession
     float m_avatarLeft = 0.0f;  ///< UNITS: radians it still has to turn to the way of the keys
     bool m_turnsFromStand = false; ///< that turn began standing
     float m_avatarTurn = 0.0f;  ///< UNITS: radians a second: how fast it turns now (TurnHeading)
-    float m_stair = 0.0f;     ///< -1 .. 1: how much of a stair is under her, going down below 0 (LookForStair)
-    float m_going = 0.32f;    ///< UNITS: metres from tread to tread of that stair
+    town::StairAhead m_stair; ///< the stair under her or a step ahead (scene/StairAhead.h)
     float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the traveller runs at (smoothed)
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
     float m_viewDistance = 3.0f; ///< UNITS: metres, the follow camera's distance the wheel has set ([camera] view_distance)

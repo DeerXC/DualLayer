@@ -73,8 +73,8 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.moved = m_player.Grounded() ? moved : 0.0f;
         motion.dt = frame.dt;
         motion.turn = m_avatarLeft;
-        motion.stair = m_stair;
-        motion.going = m_going;
+        motion.stair = m_stair.Share();
+        motion.going = m_stair.Going();
         motion.paces = {pace.strollSpeed * StairShare(0), pace.walkSpeed * StairShare(1), // each shows its own gait there too
                         pace.walkSpeed * pace.sprintMultiplier * StairShare(2)};
         motion.grounded = m_player.Grounded();

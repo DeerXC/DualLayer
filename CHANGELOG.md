@@ -520,6 +520,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - E beside a thing to push goes to whom she looks at, and a talk between walls is seen from the side (2026-12-25, DESIGN 3.11).
 - The four people of the crowd stand on the market square and the quay at noon and by the sea in the evening, before the church once Suzu sings there (2026-12-25, DESIGN 8.7, 9, `data/stands.tsv`).
 - Both sisters' faces are sorrowful in the embrace (2026-12-25, DESIGN 5.2, `data/beats.tsv` finale).
+- The stair ahead of her feet stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/scene/StairAhead.h`).
 - Which key prompt the screen shows is one function with one order, out of `TownSession` (2026-12-25, DESIGN 10.6, 12.1, `src/scene/Prompts.h` OnScreen).
 - The view of a talk stands alone, out of `TownSession` (2026-12-25, DESIGN 3.11, 12.1, `src/scene/TalkView.h`).
 - The fish shop's awning can be tied to the ring on the wall; left on its pole, the storm smashes the window with it (2026-12-25, DESIGN 8.6, `data/ties.tsv`, `src/scene/Ties.h` kKept).

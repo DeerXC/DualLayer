@@ -623,14 +623,7 @@ void TownSession::MoveBody(const Frame& frame)
 
 void TownSession::LookForStair(const Frame& frame)
 {
-    constexpr float kAhead = 0.35f;    // UNITS: metres: a tread and a half: the grade of a stair is taken over it
-    // and further by the speed, UNITS: seconds: the stride and the pace are the stair's as the first tread is met. Found only
-    // there, the last long stride of a run landed two treads up with the knee at the chest, and down its hips fell to 0.44 m
-    constexpr float kSooner = 0.2f;
-    constexpr float kLook = 0.6f;      // UNITS: metres over and under her feet
-    constexpr float kWhole = 0.40f;    // the grade from which the gait of a stair is shown whole (the town's: 0.45 to 0.60)
-    constexpr float kRiser = 0.17f;    // UNITS: metres: every stair of the town (tools/map/land.py STAIR)
-    constexpr float kSeconds = 0.10f;  // the time constant it comes and goes with
+    constexpr float kLook = 0.6f; // UNITS: metres over and under her feet
     const Vec3 feet = m_player.Feet();
     const float dx = std::sin(m_avatarYaw);
     const float dz = std::cos(m_avatarYaw);
@@ -641,38 +634,17 @@ void TownSession::LookForStair(const Frame& frame)
     };
     const auto ramp = [&](float along, float& y)
     {
-        return m_moments.FloorAt(feet.x + dx * along, feet.z + dz * along, feet.y + kLook + kAhead, feet.y - kLook - kAhead,
-                                 frame.solidState, y);
+        constexpr float kRamp = kLook + town::StairAhead::kAhead;
+        return m_moments.FloorAt(feet.x + dx * along, feet.z + dz * along, feet.y + kRamp, feet.y - kRamp, frame.solidState, y);
     };
-    const float reach = kAhead + kSooner * m_gaitSpeed;
-    float first = 0.0f; // the nearest tread ahead
-    while (first <= reach && !tread(first))
-    {
-        first += 0.1f;
-    }
-    float up = 0.0f;
-    float down = 0.0f;
-    float want = 0.0f;
-    if (m_player.Grounded() && first <= reach && ramp(first + kAhead, up) && ramp(first, down))
-    {
-        const float grade = (up - down) / kAhead;
-        want = std::clamp(grade / kWhole, -1.0f, 1.0f);
-        if (std::fabs(grade) > 0.2f) // the going of its treads, eased: a stair that winds changes it from tread to tread
-        {
-            const float going = std::clamp(kRiser / std::fabs(grade), 0.2f, 0.7f);
-            m_going += (going - m_going) * (m_stair == 0.0f ? 1.0f : 1.0f - std::exp(-frame.dt / kSeconds));
-        }
-    }
-    m_stair += (want - m_stair) * (1.0f - std::exp(-frame.dt / kSeconds));
-    m_stair = std::fabs(m_stair) < 0.01f ? 0.0f : m_stair;
+    m_stair.Update(m_player.Grounded(), m_gaitSpeed, frame.dt, tread, ramp);
 }
 
 float TownSession::StairShare(int gait) const
 {
     const Player::Settings& pace = m_player.GetSettings();
     const float level = gait == 0 ? pace.strollSpeed : pace.walkSpeed * (gait == 2 ? pace.sprintMultiplier : 1.0f);
-    const float there = m_gpu.PlayerStairSpeed(gait, m_stair, m_going);
-    return there > 0.0f && level > there ? 1.0f + (there / level - 1.0f) * std::fabs(m_stair) : 1.0f;
+    return m_stair.Pace(level, m_gpu.PlayerStairSpeed(gait, m_stair.Share(), m_stair.Going()));
 }
 
 void TownSession::WalkAndUse(const Frame& frame)
