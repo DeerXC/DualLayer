@@ -44,19 +44,19 @@ void TestParse()
 
 void TestStage()
 {
-    // before the stage and facing it: glad, the eyes on the singer; Nagi beside them has their eyes; the stair and a turned back
+    // before the stage and facing it: glad, the eyes on the singer; Nagi beside them has their eyes; who only stands is not glad; a turned back
     const dl::Vec3 singer{10.0f, 1.6f, -23.0f};
     const dl::Vec3 far{0.0f, 1.0f, -60.0f};
-    dl::cast::Placed p{"crowd_a", {11.0f, 1.0f, -26.0f}, 0.0f, 0.0f, true, 1u};
+    dl::cast::Placed p{"crowd_a", {11.0f, 1.0f, -26.0f}, 0.0f, 0.0f, true, 1u, dl::stand::Idle::Watch};
     dl::cast::WatchStage(p, singer, far, 2.4f);
     CHECK(p.glad && p.watches && p.watched.z == singer.z && p.headTurn < -0.1f && p.headTurn > -0.7854f);
-    dl::cast::Placed met{"crowd_a", {11.0f, 1.0f, -26.0f}, 0.0f, 0.3f, true, 1u};
+    dl::cast::Placed met{"crowd_a", {11.0f, 1.0f, -26.0f}, 0.0f, 0.3f, true, 1u, dl::stand::Idle::Watch};
     dl::cast::WatchStage(met, singer, {12.0f, 1.0f, -26.0f}, 2.4f);
     CHECK(met.glad && met.headTurn == 0.3f && met.watched.x == 12.0f && met.watched.y == 2.4f);
     dl::cast::Placed stair{"crowd_h", {28.5f, 10.7f, -1.6f}, 0.0f, 0.0f, true, 1u};
     dl::cast::WatchStage(stair, singer, far, 2.4f);
     CHECK(!stair.glad && !stair.watches);
-    dl::cast::Placed away{"crowd_b", {11.0f, 1.0f, -26.0f}, 3.14f, 0.0f, true, 1u};
+    dl::cast::Placed away{"crowd_b", {11.0f, 1.0f, -26.0f}, 3.14f, 0.0f, true, 1u, dl::stand::Idle::Watch};
     dl::cast::WatchStage(away, singer, far, 2.4f);
     CHECK(away.glad && !away.watches);
 }

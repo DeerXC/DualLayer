@@ -17,20 +17,23 @@ namespace
 constexpr float kHerEyes = 1.45f; // UNITS: metres over her feet
 }
 
-void TownSession::BeforeStage(cast::Placed& p) const
+void TownSession::Watching(std::vector<cast::Placed>& people, std::size_t from) const
 {
-    // the stage of the evening stands where that of the opening does, and Suzu on it (data/opening.tsv, data/stands.tsv)
-    for (const beats::Figure& f : m_places.Figures())
+    const auto singer = std::find_if(people.begin() + static_cast<std::ptrdiff_t>(from), people.end(), [](const cast::Placed& p) { return p.name == "suzu"; });
+    if (singer == people.end())
     {
-        if (f.name == "suzu" && f.with == "stage" && p.name != "suzu")
-        {
-            cast::WatchStage(p, f.feet, m_player.Feet(), m_player.Feet().y + kHerEyes);
-        }
+        return;
+    }
+    const Vec3 at = singer->feet;
+    for (std::size_t i = from; i < people.size(); ++i)
+    {
+        cast::WatchStage(people[i], at, m_player.Feet(), m_player.Feet().y + kHerEyes);
     }
 }
 
 void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const
 {
+    const std::size_t from = people.size();
     for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
     {
         cast::Placed p{s->person, stand::BodyOf(*s), s->yaw, 0.0f, true, 1u << scene::SceneryOf(moment).state, s->idle};
@@ -42,12 +45,9 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         }
         p.reads = m_fan.Showing() && s->person == m_talk.With() && moment == m_scene.Moment();
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
-        if (moment == day::Moment::Evening && s->person != m_talk.With())
-        {
-            BeforeStage(p);
-        }
         people.push_back(p);
     }
+    Watching(people, from);
 }
 
 std::vector<cast::Placed> TownSession::PeopleNow() const
@@ -71,14 +71,16 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
             }
         }
     }
+    const std::size_t opening = people.size(); // the figures of its group `audience` watch
     for (const beats::Figure& f : m_places.Figures())
     {
         if (m_opening && std::find(m_gone.begin(), m_gone.end(), f.with) == m_gone.end())
         {
-            people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival, stand::Idle::Stand});
-            BeforeStage(people.back());
+            people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival,
+                              f.with == "audience" ? stand::Idle::Watch : stand::Idle::Stand});
         }
     }
+    Watching(people, opening);
     for (const beats::Figure& f : m_endPlaces.Figures())
     {
         if (!m_ending.empty() && f.with == m_endPeople)

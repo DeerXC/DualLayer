@@ -2,7 +2,7 @@
 #   name  a figure's name as data/people.tsv, data/stands.tsv, data/opening.tsv and data/ending.tsv have it
 #   file  its model as cooked by tools/skin/cook.py; its clips are the .dla beside it: idle, and talk, sit, crouch, walk where it has them
 #   face  how much a line shows on it: quiet or open (src/scene/Talk.h ExpressionOf)
-#   glad  may be left out: the expression of the model they wear before Suzu's stage, opening and evening (WatchStage), and
+#   glad  may be left out: the expression of the model they wear while they watch Suzu sing (WatchStage), and
 #   much  how much of it, 0 to 1; a smile each, none like the next
 # nagi is the figure of her in the scenes of the ending where she is not steered; the traveller herself is [player] skin.
 # Figures with the same file share one model, three of them at a time.

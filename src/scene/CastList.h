@@ -72,18 +72,17 @@ struct Placed
     stand::Idle idle = stand::Idle::Stand;
     bool reads = false; ///< looks down at the photo that Nagi holds out, in place of her eyes
     std::string scene = {}; ///< a scene keyed for its figures (embrace): <scene>_in once, then <scene> round and round; none of them: the idle
-    bool glad = false;      ///< one of those before the stage (WatchStage): Member::glad on the face, unless a line of theirs is said
+    bool glad = false;      ///< one of those who watch her sing (WatchStage): Member::glad on the face, unless a line of theirs is said
     bool watches = false;   ///< looks at `watched` in place of Nagi's eyes
     Vec3 watched{};
 };
 
-/// The people before Suzu's stage are glad, and look at her; whom Nagi comes close to turns to Nagi, by the same distances as
-/// everywhere (stand::HeadTurn). `singer`: the feet of Suzu on the stage, `her`: Nagi's.
-inline constexpr float kStageReach = 25.0f; ///< UNITS: metres: the quay round the stage; the stair and the church are farther
+/// Those the data have watching (stand::Idle::Watch) are glad, and look at Suzu as she sings; whom Nagi comes close to turns to
+/// Nagi, by the same distances as everywhere (stand::HeadTurn). `singer`: the feet of Suzu on the stage, `her`: Nagi's.
 inline void WatchStage(Placed& p, const Vec3& singer, const Vec3& her, float herEyes)
 {
     const float metres = std::hypot(singer.x - p.feet.x, singer.z - p.feet.z);
-    if (metres > kStageReach || metres < 0.5f || std::fabs(singer.y - p.feet.y) > 3.0f || p.idle != stand::Idle::Stand)
+    if (p.idle != stand::Idle::Watch || metres < 0.5f)
     {
         return;
     }
@@ -121,6 +120,8 @@ inline const char* ClipOf(stand::Idle idle, bool talks)
         return talks ? "sit_talk" : "sit";
     case stand::Idle::Crouch:
         return "crouch";
+    case stand::Idle::Watch:
+        return talks ? "talk" : "watch";
     default:
         return talks ? "talk" : "stand";
     }

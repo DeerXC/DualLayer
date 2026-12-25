@@ -116,7 +116,7 @@ bool TownSession::DoOpening(const beats::Step& step)
     if (step.arg == "light=storm_ahead")
     {
         m_stormNear = kStormAhead;
-        m_gone.assign({"captain", "crowd", "stage", "stair_crowd"}); // nobody is out in it
+        m_gone.assign({"audience", "captain", "crowd", "stage", "stair_crowd"}); // nobody is out in it
         return true;
     }
     if (step.arg == "light=festival")
