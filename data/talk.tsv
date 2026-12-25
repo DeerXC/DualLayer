@@ -96,8 +96,8 @@ buns.crowd_b	crowd_b	noon			crowd_b	smile	じゃあ、パン三つ食べたの�
 day.crowd_c	crowd_c	noon			crowd_c	smile	今年も、広間に人がいっぱいだよ
 day.crowd_d	crowd_d	noon			crowd_d		海が、やけに静かだなあ
 dusk.crowd_a	crowd_a	evening			crowd_a	smile	スズちゃんの歌、毎年これが楽しみでね
-dusk.crowd_b	crowd_b	evening			crowd_b		風が出てきたな。……上着を持ってくればよかった
-dusk.crowd_c	crowd_c	evening			crowd_c	smile	いい席、取っておいたよ
+dusk.crowd_b	crowd_b	evening			crowd_b	smile	いい席、取っておいたよ
+dusk.crowd_c	crowd_c	evening			crowd_c		風が出てきたな。……上着を持ってくればよかった
 dusk.crowd_d	crowd_d	evening			crowd_d		雲が、低いなあ
 dusk.crowd_e	crowd_e	evening			crowd_e	smile	一番前で聴くんだ。子どものころから、ずっとそう
 dusk.crowd_f	crowd_f	evening			crowd_f		灯台の灯が入ったな。……いい夜になりそうだ
