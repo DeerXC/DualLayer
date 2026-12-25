@@ -12,6 +12,9 @@ namespace
 
 constexpr float kSearchStep = 0.01f; // UNITS: metres between two places looked at
 constexpr float kLook = 0.6f;        // UNITS: metres over and under the body a floor is looked for
+constexpr float kTurned = 0.05f;     // UNITS: radians she turns before a foot in the air is sent elsewhere
+constexpr float kLate = 0.93f;       // 0 .. 1 of the cycle: too near its landing for that
+constexpr float kSlope = 0.1f;       // UNITS: metres between the heights that say which way a tread runs
 
 constexpr float kShorter = 0.05f;    // UNITS: metres a landing too high is tried nearer by
 constexpr float kUpDown = 0.8f;     // 0 .. 1: the share of a swing in which the foot goes to its new height
@@ -20,6 +23,31 @@ float Smootherstep(float x)
 {
     x = std::clamp(x, 0.0f, 1.0f);
     return x * x * x * (x * (x * 6.0f - 15.0f) + 10.0f);
+}
+
+/// The way the treads under `feet` run, (tx, tz), as long as it takes to go one metre to the right of the heading (dx, dz). False where
+/// they run along the heading: no way along them leads to its side.
+bool AlongTread(const FloorProbe& ramp, const float feet[3], float dx, float dz, float& tx, float& tz)
+{
+    const auto rise = [&](float x, float z)
+    {
+        float a = 0.0f;
+        float b = 0.0f;
+        const float top = feet[1] + kLook;
+        const float bottom = feet[1] - kLook;
+        return ramp(feet[0] + x, feet[2] + z, top, bottom, a) && ramp(feet[0] - x, feet[2] - z, top, bottom, b) ? a - b : 0.0f;
+    };
+    const float gx = rise(kSlope, 0.0f);
+    const float gz = rise(0.0f, kSlope);
+    const float length = std::hypot(gx, gz);
+    const float side = length > 1.0e-4f ? (gz * dz + gx * dx) / length : 0.0f; // the cosine between the heading and the way up
+    if (std::fabs(side) < 0.4f)
+    {
+        return false;
+    }
+    tx = gz / length / side;
+    tz = -gx / length / side;
+    return true;
 }
 
 } // namespace
@@ -67,6 +95,9 @@ void StepPlan::Update(const StepPlanInput& in, const FloorProbe& floor, const Fl
     }
     const float dx = std::sin(in.yaw);
     const float dz = std::cos(in.yaw);
+    const float moved = std::hypot(in.way[0], in.way[1]);
+    const float wx = moved > 1.0e-4f ? in.way[0] / moved : dx; // the way the body goes
+    const float wz = moved > 1.0e-4f ? in.way[1] / moved : dz;
     const Stride& st = in.stride;
     for (int k = 0; k < 2; ++k)
     {
@@ -98,16 +129,31 @@ void StepPlan::Update(const StepPlanInput& in, const FloorProbe& floor, const Fl
                 }
                 swing.stands = true;
             }
+            const float off = (swing.ground[0] - cx) * dz - (swing.ground[2] - cz) * dx; // to her right
+            const float over = off - std::clamp(off, -m_s.aside, m_s.aside);
+            float tx = 0.0f;
+            float tz = 0.0f;
+            if (over != 0.0f && AlongTread(ramp, in.feet, dx, dz, tx, tz))
+            {
+                swing.ground[0] -= tx * over;
+                swing.ground[2] -= tz * over;
+            }
             foot.x = swing.ground[0] - cx;
             foot.z = swing.ground[2] - cz;
             foot.lift = swing.ground[1] - (in.feet[1] + st.grade * under);
         }
         else
         {
-            if (swing.stands || !foot.planned) // it leaves the ground
+            const bool leaves = swing.stands || !foot.planned;
+            if (leaves)
             {
                 swing.stands = false;
                 swing.met = false;
+            }
+            const bool turned = std::fabs(std::remainder(in.yaw - swing.yaw, 6.2831853f)) > kTurned && p < kLate;
+            if (leaves || turned)
+            {
+                swing.yaw = in.yaw;
                 swing.left = p;
                 swing.from[0] = foot.x;
                 swing.from[1] = foot.z;
@@ -115,8 +161,8 @@ void StepPlan::Update(const StepPlanInput& in, const FloorProbe& floor, const Fl
             }
             const float u = (p - swing.left) / std::max(1.0f - swing.left, 1.0e-3f);
             const float left = (1.0f - p) * st.loop;
-            const float bx = in.feet[0] + dx * left; // the body as the foot lands
-            const float bz = in.feet[2] + dz * left;
+            const float bx = in.feet[0] + wx * left; // the body as the foot lands
+            const float bz = in.feet[2] + wz * left;
             const float ahead = st.contact * st.loop / st.keyed; // a longer stride lands further ahead
             const float kx = bx + dx * st.contact + dz * side;   // where the clip's foot is then
             const float kz = bz + dz * st.contact - dx * side;

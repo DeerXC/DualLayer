@@ -11,6 +11,11 @@
 //          heel, the ball and the tip of the shoe stand on one tread (Support). The foot's offset from the clip runs
 //          from what it had as it left the ground to what the landing needs along smootherstep of the swing, and is
 //          fixed in the world for the last part of it and while the foot stands.
+// Turned:  a body that turns on the stair, or slides along a wall that it faces, does not go the way it faces: the
+//          landing is looked for from where it will be. A foot in the air as she turns begins its swing anew from where
+//          it is, for the landing chosen before lies on the old way. A foot that stands is left behind to the side by a turn; held
+//          to the end of its stance it pulled the leg across the other. Over `aside` it slides after her, along its own
+//          tread, so that it goes through no edge.
 // Height:  the body goes up the ramp under the noses and the stair clips are keyed on that ramp (`grade` metres up a
 //          metre ahead), so a foot's lift is only what the tread's height differs from the ramp: half a riser at the
 //          most.
@@ -30,6 +35,7 @@ struct StepPlanSettings
     float tip = 0.06f;      ///< UNITS: metres the tip of the shoe is ahead of it
     float level = 0.02f;    ///< UNITS: metres: heights this near each other are one tread
     float fixedFrom = 0.6f; ///< 0 .. 1 of the swing after which the landing place is not chosen again
+    float aside = 0.12f;    ///< UNITS: metres a foot that stands is off the clip's to its side at most: over it, it slides
     float climb = 0.42f;    ///< UNITS: metres: the most a landing is over or under the foot that stands: two treads
 };
 
@@ -37,6 +43,7 @@ struct StepPlanInput
 {
     float feet[3] = {};       ///< the body's feet, on the ramp
     float yaw = 0.0f;         ///< UNITS: radians
+    float way[2] = {};        ///< UNITS: metres (x, z) the body moved in this frame; (0, 0): the way it faces
     float cycle = 0.0f;       ///< 0 .. 1, the left foot landing at 0
     Stride stride;
     bool stair = false;       ///< the gait is shown and a stair is under it or ahead
@@ -69,6 +76,7 @@ private:
         float left = 0.0f; ///< 0 .. 1: the phase it left the ground at
         float last = 0.0f; ///< the phase of the frame before
         bool stands = false;
+        float yaw = 0.0f;  ///< UNITS: radians: her heading as the swing began or was begun anew
         bool met = false;  ///< the other foot has stood since this one left the ground
         float from[3] = {};     ///< the offset (x, z) and the lift as the foot left the ground
         float ground[3] = {};   ///< the place of the ball of the foot in the world, chosen or stood on

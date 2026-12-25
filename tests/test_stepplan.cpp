@@ -158,6 +158,51 @@ void TestSlowing(float way, float shift)
 }
 
 /// A stride too long for the flight: no foot goes for a third tread over the one that stands.
+/// She climbs along a wall that she faces at 45 degrees, or bends her way by as much in 0.1 s: the leg is never pulled far to the side,
+/// a foot that stands stays on the height of a tread, and nothing jumps.
+void TestAside(bool wall, float side, float shift)
+{
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.stride.loop = in.stride.keyed = 4.0f * kGoing;
+    in.stride.contact = 0.2f;
+    in.stride.duty = 0.5f;
+    const float turned = side * 0.785398f;
+    float phase = shift;
+    in.feet[2] = 3.0f;
+    float last[2][2] = {};
+    const float dt = 1.0f / 60.0f;
+    for (int f = 0; f < 200; ++f)
+    {
+        in.yaw = wall ? turned : turned * std::clamp((static_cast<float>(f) - 90.0f) / 6.0f, 0.0f, 1.0f);
+        in.way[0] = wall ? 0.0f : 2.0f * dt * std::sin(in.yaw);
+        in.way[1] = 2.0f * dt * (wall ? 1.0f : std::cos(in.yaw));
+        in.stride.grade = kGrade * std::cos(in.yaw);
+        in.feet[0] += in.way[0];
+        in.feet[2] += in.way[1];
+        Ramp(0.0f, in.feet[2], 99.0f, -99.0f, in.feet[1]);
+        phase += 2.0f * dt / in.stride.loop;
+        in.cycle = phase - std::floor(phase);
+        plan.Update(in, Tread, Ramp);
+        for (int k = 0; k < 2 && f > 60; ++k)
+        {
+            const dl::StepPlan::Foot& foot = plan.Of(k);
+            const float p = in.cycle + 0.5f * static_cast<float>(k) - std::floor(in.cycle + 0.5f * static_cast<float>(k));
+            const float across = foot.x * std::cos(in.yaw) - foot.z * std::sin(in.yaw);
+            CHECK(std::fabs(across) < 0.2f);
+            if (p < in.stride.duty)
+            {
+                const float y = in.feet[1] + in.stride.grade * (in.stride.contact - p * in.stride.keyed) + foot.lift;
+                CHECK(std::fabs(y / kRiser - 0.5f - std::round(y / kRiser - 0.5f)) < 0.02f);
+            }
+            CHECK(f == 61 || std::hypot(foot.x - last[k][0], foot.z - last[k][1]) < 0.12f);
+            last[k][0] = foot.x;
+            last[k][1] = foot.z;
+        }
+    }
+}
+
 void TestClimb()
 {
     for (int i = 0; i < 20; ++i)
@@ -206,6 +251,14 @@ int main()
     {
         TestSlowing(1.0f, 0.033f * static_cast<float>(i));
         TestSlowing(-1.0f, 0.033f * static_cast<float>(i));
+    }
+    for (int i = 0; i < 20; ++i)
+    {
+        for (const float side : {1.0f, -1.0f})
+        {
+            TestAside(true, side, 0.05f * static_cast<float>(i));
+            TestAside(false, side, 0.05f * static_cast<float>(i));
+        }
     }
     for (const float way : {1.0f, -1.0f})
     {

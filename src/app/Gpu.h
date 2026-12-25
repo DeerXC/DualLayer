@@ -112,6 +112,7 @@ struct Gpu
     {
         float speed = 0.0f;         ///< UNITS: m/s on the ground (held in the air)
         float moved = 0.0f;         ///< UNITS: metres moved on the ground this frame (0 in the air)
+        float way[2] = {};          ///< UNITS: metres (x, z) it moved in this frame, by which `moved` is measured
         float dt = 0.0f;            ///< UNITS: seconds
         const char* face = "";      ///< the expression of the line she says (scene/Talk.h ExpressionOf); empty: none
         float faceWeight = 0.0f;    ///< 0 .. 1

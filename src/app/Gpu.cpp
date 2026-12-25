@@ -231,6 +231,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     StepPlanInput plan;
     std::copy(feet, feet + 3, plan.feet);
     plan.yaw = m.yaw;
+    std::copy(m.way, m.way + 2, plan.way);
     plan.cycle = playerGait.Cycle();
     plan.stride = playerGait.StrideNow(m.speed);
     const bool walks = playerStates.Node().clock == MotionClock::Gait && !still && m.grounded;

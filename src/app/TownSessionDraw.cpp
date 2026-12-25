@@ -72,6 +72,8 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         Gpu::PlayerMotion motion;
         motion.speed = m_skinSpeed;
         motion.moved = m_player.Grounded() ? moved : 0.0f;
+        motion.way[0] = motion.moved > 0.0f ? feet.x - frame.feetBeforeMove.x : 0.0f;
+        motion.way[1] = motion.moved > 0.0f ? feet.z - frame.feetBeforeMove.z : 0.0f;
         motion.dt = frame.dt;
         motion.turn = m_avatarLeft;
         motion.stair = m_stair.Share();
