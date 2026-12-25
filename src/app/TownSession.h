@@ -215,7 +215,7 @@ class TownSession
     /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it. She steps up to the knot first,
     /// and the line changes as her hands are at it (scene/KnotWork.h).
     void TieLines(Frame& frame);
-    void SayLineLeft(); ///< a line went out of her hands without a knot of hers: where it is now
+    void SayOfLine(const char* what); ///< a thought of hers about the line or the thing in her hands, a key of data/text_ja.tsv
     /// Where the line she carries ends: in the hand on the side it comes from, so that it does not cross her; from the first turn of
     /// a knot on at its post.
     Vec3 LineHand(const Vec3& feet, float dt);
@@ -393,7 +393,7 @@ class TownSession
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
-    bool m_studioTold = false;     ///< she has said at the studio, in this evening, that it is not yet time
+    std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time
     float m_leadLeft = 0.0f;       ///< UNITS: and the seconds it still stays
     portraits::Portraits m_portraits;
     beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens

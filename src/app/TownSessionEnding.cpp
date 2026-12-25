@@ -63,19 +63,24 @@ bool TownSession::AtStudio() const
 
 void TownSession::SayNotYet()
 {
-    const bool evening = m_story && !m_opening && m_ending.empty() && m_scene.Moment() == day::Moment::Evening;
-    m_studioTold = m_studioTold && evening;
-    if (!evening || m_studioTold || m_beat.Playing() || m_talk.Running() || m_shot.Active() || m_gpu.models.Switching() || AtStudio())
+    const day::Moment moment = m_scene.Moment();
+    if (!m_story || m_opening || !m_ending.empty() || moment == day::Moment::Night)
+    {
+        m_studioTold.clear();
+        return;
+    }
+    if ( m_beat.Playing() || m_talk.Running() || m_shot.Active() || m_gpu.models.Switching() || AtStudio())
     {
         return;
     }
     std::vector<std::string> places;
     m_endPlaces.AddPlacesAt(m_player.Feet(), places);
-    const char* why = ShutBy();
-    const beats::Sequence* line = why != nullptr ? m_beats.Find(why) : nullptr;
+    // at noon only once it is time: before, the door is one of many
+    const char* why = moment == day::Moment::Evening ? ShutBy() : sight::FinaleOpen(m_scene.Progress()) ? "studio_noon" : nullptr;
+    const beats::Sequence* line = why != nullptr && m_studioTold != why ? m_beats.Find(why) : nullptr;
     if (line != nullptr && std::find(places.begin(), places.end(), "studio_door") != places.end())
     {
-        m_studioTold = true;
+        m_studioTold = why;
         m_beat.Start(*line);
     }
 }

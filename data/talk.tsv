@@ -27,10 +27,10 @@ secret.evening	*	evening	first	set:secret_told	nagi		私が帰ったこと、ソ
 secret.evening					*	smile	……わかった。ソラには言わないよ
 # the sea watch (8.9), at noon: Suzu is shown the dress that no one has seen. What Nagi says from the heart needs the
 # letters; without them the talk stops at the question (her uneasy answer is not written yet)
-dress.heart	suzu	noon	photo:E1 found:suzu_letters	set:sea_watch	suzu	surprise	……なんで知ってるの？
+dress.heart	suzu	noon	photo:E1 found:suzu_letters !flag:sea_watch	set:sea_watch	suzu	surprise	……なんで知ってるの？
 dress.heart					nagi	sorrow	スズがいなくなるのは、もう嫌だ
 dress.heart					suzu	smile	……今年は、教会の前で歌う
-dress.shown	suzu	noon	photo:E1		suzu	surprise	……なんで知ってるの？
+dress.shown	suzu	noon	photo:E1 !flag:sea_watch		suzu	surprise	……なんで知ってるの？
 dress.shown					nagi	sorrow	……うまく、言えない
 # a photo that means nothing to the one it is shown to: no failure, no dead end; it stands before
 # the entries that ask for no photo, so a photo shown is answered first
