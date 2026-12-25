@@ -153,7 +153,8 @@ bool TownSession::DoOpening(const beats::Step& step)
     if (thing == "sail") // the stage of the quay (docs/DESIGN.md 8.9)
     {
         m_sail = state == "up" ? scene::Sail::Up : state == "down" ? scene::Sail::Down : scene::Sail::Half;
-        m_gpu.models.SetSailLight(m_sail == scene::Sail::Up ? 1.0f : 0.0f); // lit as it goes up, dark as the wave takes it
+        constexpr float kSailShare = 0.6f; // TUNE: 0.4 .. 1: warm and low, so the glowing sea stays the brightest once the island is dark; at 1 the singer bleaches before the cloth
+        m_gpu.models.SetSailLight(m_sail == scene::Sail::Up ? kSailShare : 0.0f); // lit as it goes up, dark as the wave takes it
         return state == "up" || state == "half" || state == "down";
     }
     if (step.arg == "water=surge")
