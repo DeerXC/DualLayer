@@ -30,6 +30,7 @@ struct LookSettings
     float field = 1.75f;     ///< UNITS: radians: a point further round than this (100 degrees) is not looked at
     float seconds = 0.20f;   ///< UNITS: seconds: the time constant the head follows its look with
     float neckShare = 0.4f;  ///< the part of the turn the neck takes; the head takes the rest
+    float chestShare = 0.0f; ///< the part of the turn to a side the chest takes before them, the arms with it
 };
 
 /// The yaw and pitch (radians) that turn a head at `eye` to see `target`, both in model space (+Z ahead, +X right,
@@ -53,6 +54,7 @@ class HeadLook
 
   private:
     LookSettings m_s;
+    int m_chest = -1;
     int m_neck = -1;
     int m_head = -1;
     float m_eye[3] = {0.0f, 0.0f, 0.0f}; ///< UNITS: metres: between the eyes at rest (model space)

@@ -2,7 +2,8 @@
 // Checks:
 //   1. a row is a name, a .dls file, and quiet or open; a fault names its line and leaves the list empty
 //   2. the clip of each idle, and how tall a placeholder is
-//   3. the small acts: after one round of the loop or two, never one twice running, the same in every run, and no two people alike
+//   3. the small acts: when and which, never one twice running, the same in every run, and no two people alike
+//      data/company.tsv: who stands with whom, and who has Nagi so near that they are hers
 //   4. who listens: before Suzu, near, in the same moment
 //   5. from one clip to the next (src/app/ClipChange.h), back again, and set down somewhere else within a change
 //   6. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
@@ -15,7 +16,10 @@
 #include <cstdio>
 #include <iterator>
 #include <set>
+#include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -49,25 +53,20 @@ void TestParse()
 
 void TestStage()
 {
-    // before the stage and facing it: glad, the eyes on the singer; Nagi beside them has their eyes; who only stands is not glad; a turned back
+    // who watches is glad and who listens is calm; who only stands is neither, nor is Suzu herself
     const dl::Vec3 singer{10.0f, 1.6f, -23.0f};
-    const dl::Vec3 far{0.0f, 1.0f, -60.0f};
     dl::cast::Placed p{"crowd_a", {11.0f, 1.0f, -26.0f}, 0.0f, 0.0f, true, 1u, dl::stand::Idle::Watch};
-    dl::cast::WatchStage(p, singer, far, 2.4f);
-    CHECK(p.glad && p.watches && p.watched.z == singer.z && p.headTurn < -0.1f && p.headTurn > -0.7854f);
-    dl::cast::Placed met{"crowd_a", {11.0f, 1.0f, -26.0f}, 0.0f, 0.3f, true, 1u, dl::stand::Idle::Watch};
-    dl::cast::WatchStage(met, singer, {12.0f, 1.0f, -26.0f}, 2.4f);
-    CHECK(met.glad && met.headTurn == 0.3f && met.watched.x == 12.0f && met.watched.y == 2.4f);
-    dl::cast::Placed stair{"crowd_h", {28.5f, 10.7f, -1.6f}, 0.0f, 0.0f, true, 1u};
-    dl::cast::WatchStage(stair, singer, far, 2.4f);
-    CHECK(!stair.glad && !stair.watches);
-    dl::cast::Placed away{"crowd_b", {11.0f, 1.0f, -26.0f}, 3.14f, 0.0f, true, 1u, dl::stand::Idle::Watch};
-    dl::cast::WatchStage(away, singer, far, 2.4f);
-    CHECK(away.glad && !away.watches);
-    // who listens is calm and keeps the eyes on the singer, also with Nagi beside them
-    dl::cast::Placed calm{"gou", {11.0f, 1.0f, -26.0f}, 0.0f, 0.0f, true, 1u, dl::stand::Idle::Listen};
-    dl::cast::WatchStage(calm, singer, {12.0f, 1.0f, -26.0f}, 2.4f);
-    CHECK(calm.calm && !calm.glad && calm.watches && calm.watched.x == singer.x);
+    dl::cast::WatchStage(p, singer);
+    CHECK(p.glad && !p.calm);
+    p.idle = dl::stand::Idle::Listen;
+    dl::cast::WatchStage(p, singer);
+    CHECK(p.calm && !p.glad);
+    p.idle = dl::stand::Idle::Stand;
+    dl::cast::WatchStage(p, singer);
+    CHECK(!p.glad && !p.calm);
+    dl::cast::Placed suzu{"suzu", singer, 0.0f, 0.0f, true, 1u, dl::stand::Idle::Watch};
+    dl::cast::WatchStage(suzu, singer);
+    CHECK(!suzu.glad);
     CHECK(dl::cast::CalmOf("gou") >= 0.25f && dl::cast::CalmOf("gou") <= 0.5f);
 }
 
@@ -86,38 +85,99 @@ void TestShown()
     CHECK(dl::cast::PlaceholderHeight(sora) < dl::cast::PlaceholderHeight(suzu));
 }
 
-std::string ActsOf(const std::string& name, int acts, int rounds)
-{
-    dl::cast::ActClock clock(name);
-    std::string out;
-    for (int i = 0; i < rounds; ++i)
-    {
-        out += static_cast<char>('0' + clock.Next(acts));
-    }
-    return out;
-}
-
 void TestActs()
 {
-    std::set<std::string> kinds;
-    const char* const people[] = {"suzu", "teru", "kochi", "gou", "captain", "shelter", "crowd_a", "crowd_b", "crowd_c", "crowd_d", "crowd_e", "crowd_f", "crowd_g"};
+    const dl::cast::Rest rest{2.0f, 4.0f};
+    std::set<int> firsts;
+    const char* const people[] = {"suzu", "teru", "kochi", "gou", "captain", "shelter", "crowd_a", "crowd_b", "crowd_c", "crowd_d"};
     for (const char* name : people)
     {
-        const std::string row = ActsOf(name, 2, 60);
-        kinds.insert(row.substr(0, 12));
-        CHECK(row == ActsOf(name, 2, 60));
-        CHECK(row.find("00") == std::string::npos && row.find("0") != std::string::npos); // two rounds without an act at most, and not one at every round
-        CHECK(row.find("1") != std::string::npos && row.find("2") != std::string::npos);
-        char last = '0';
-        for (const char c : row)
+        dl::cast::ActClock clock(name);
+        dl::cast::ActClock again(name);
+        int waited = 0;
+        int last = 0;
+        for (int act = 0; act < 40; ++act)
         {
-            CHECK(c == '0' || c != last);
-            last = c == '0' ? last : c;
+            int frames = 1;
+            while (!clock.Due(0.01f, rest))
+            {
+                CHECK(!again.Due(0.01f, rest));
+                ++frames;
+            }
+            CHECK(again.Due(0.01f, rest)); // a played run repeats
+            CHECK(frames <= 402 && (act == 0 || frames >= 199)); // the first comes sooner
+            const int next = clock.Next(3);
+            CHECK(next == again.Next(3) && next >= 1 && next <= 3 && next != last);
+            last = next;
+            waited = act == 0 ? frames : waited;
         }
-        CHECK(ActsOf(name, 0, 20) == std::string(20, '0')); // nobody has to have acts
-        CHECK(ActsOf(name, 1, 20).find("2") == std::string::npos);
+        firsts.insert(waited);
+        CHECK(clock.Next(1) == 1 && clock.Next(1) == 1);
     }
-    CHECK(kinds.size() == std::size(people));
+    CHECK(firsts.size() > std::size(people) - 2); // hardly two begin together
+}
+
+/// data/company.tsv: a wrong row is refused, a person has one row in a moment, and the two of a row do stand together.
+void TestCompany()
+{
+    std::vector<dl::cast::Company> rows;
+    std::string error;
+    CHECK(dl::cast::ParseCompany("noon\tcrowd_c\tcrowd_a\t1.5 3\nopening\tcrowd_a\t\t4 7\n", rows, error) && rows.size() == 2);
+    for (const char* wrong : {"dawn\ta\tb\t1 2\n", "noon\ta\ta\t1 2\n", "noon\ta\tb\t2 1\n", "noon\ta\tb\t1\n", "noon\ta\tb\n", "noon\ta\tb\t1 2\nnoon\tb\t\t1 2\n"})
+    {
+        CHECK(!dl::cast::ParseCompany(wrong, rows, error) && rows.empty() && !error.empty());
+    }
+    std::string company;
+    CHECK(dl::tsv::ReadFile("data/company.tsv", company, error) && dl::cast::ParseCompany(company, rows, error));
+    std::string stands;
+    std::string opening;
+    CHECK(dl::tsv::ReadFile("data/stands.tsv", stands, error) && dl::tsv::ReadFile("data/opening.tsv", opening, error));
+    const auto places = [&](const std::string& moment, const std::string& name)
+    {
+        std::vector<std::pair<std::string, dl::Vec3>> out; // the flag of the row, which two who stand together share, and the place
+        dl::tsv::EachRow(moment == "opening" ? opening : stands, [&](const std::vector<std::string>& cells, int)
+        {
+            const bool figure = moment == "opening" && cells[0] == "figure" && cells[1] == name;
+            if (figure || (moment != "opening" && cells[0] == name && cells[1] == moment))
+            {
+                dl::Vec3 at{};
+                std::istringstream(cells[2]) >> at.x >> at.y >> at.z;
+                out.push_back({figure ? "" : cells[5], at});
+            }
+            return true;
+        });
+        return out;
+    };
+    dl::tsv::EachRow(company, [&](const std::vector<std::string>& cells, int)
+    {
+        const auto one = places(cells[0], cells[1]);
+        CHECK(!one.empty());
+        int together = cells[2].empty() ? 1 : 0;
+        for (const auto& a : one)
+        {
+            for (const auto& b : places(cells[0], cells[2]))
+            {
+                together += a.first == b.first && std::hypot(a.second.x - b.second.x, a.second.z - b.second.z) < 3.0f ? 1 : 0;
+            }
+        }
+        CHECK(together > 0);
+        return true;
+    });
+    const dl::cast::Placed seller{"crowd_c", {}, 0.0f, 0.0f, true, 1u << dl::scene::SceneryOf(dl::day::Moment::Noon).state};
+    const dl::cast::Placed later{"crowd_c", {}, 0.0f, 0.0f, true, 1u << dl::scene::SceneryOf(dl::day::Moment::Night).state};
+    CHECK(dl::cast::CompanyOf(rows, seller) != nullptr && dl::cast::CompanyOf(rows, seller)->other == "crowd_a");
+    CHECK(dl::cast::CompanyOf(rows, later) == nullptr);
+}
+
+/// Who has Nagi near is hers, by the way over the ground, from where the head is half turned to her on.
+void TestAttends()
+{
+    const dl::cast::Placed p{"teru", {1.0f, 8.3f, 2.0f}};
+    CHECK(dl::cast::Attends(p, {1.0f, 9.8f, 5.4f}) && !dl::cast::Attends(p, {1.0f, 9.8f, 5.6f}));
+    CHECK(!dl::cast::Attends(p, {1.0f, 15.0f, 2.0f})); // on the floor above
+    const float half = dl::stand::HeadTurn(p.feet, 0.0f, {4.5f, 8.3f, 2.0f});
+    const float whole = dl::stand::HeadTurn(p.feet, 0.0f, {2.0f, 8.3f, 2.0f});
+    CHECK(std::fabs(half - 0.5f * whole) < 1.0e-3f);
 }
 
 void TestListeners()
@@ -206,6 +266,8 @@ int main()
     TestShown();
     TestStage();
     TestActs();
+    TestCompany();
+    TestAttends();
     TestListeners();
     TestChanges();
     TestData();

@@ -1,0 +1,87 @@
+// CastPlay.h - what a person plays (app/Cast.h): the loop of their idle, and now and then a small act over it.
+// Acts:    <loop>_1, <loop>_2 .. are a person's own; <loop>_ask and <loop>_answer are for two who stand together (data/company.tsv):
+//          one asks, the other answers a second later; listen_1 .. are for those who hear Suzu, and one who begins it draws the
+//          others after them. A person without a clip of the name goes without the act.
+// Blended: an act is keyed from the first pose of its loop and back to it (tools/skin/keyed.py). It may begin anywhere in the
+//          loop, so the start is blended; the end is not, the loop goes on from its first pose.
+// Nagi:    who attends to her or talks begins nothing, and what they were about is let go.
+// Plain C++, no Windows: tested without a window (tests/test_castplay.cpp).
+#pragma once
+
+#include "app/ClipChange.h"
+#include "render/SkinClip.h"
+#include "scene/CastList.h"
+
+#include <string>
+#include <vector>
+
+namespace dl
+{
+
+class CastPlay
+{
+  public:
+    /// The loop a figure is in, and the small act played over it.
+    struct Playing
+    {
+        const SkinClip* loop = nullptr;
+        float cycle = 0.0f;            ///< 0 .. 1 of the loop
+        const SkinClip* act = nullptr; ///< it starts and ends in the pose of the loop at 0
+        float actSeconds = 0.0f;       ///< UNITS: seconds since the act began
+
+        /// By the metres walked and the time; an act that is over gives way to the loop.
+        void MoveOn(float metres, float dt);
+        ClipPose Pose(std::size_t joints) const;
+    };
+
+    /// What goes on round a person in this frame.
+    struct Around
+    {
+        bool busy = false;    ///< Nagi is near, or a line of theirs is said
+        bool listens = false; ///< to the singer
+        bool company = false; ///< the other one of the two is there and free
+        cast::Rest rest;      ///< between two acts
+    };
+
+    /// An act begun in this frame that concerns others.
+    enum class Begun
+    {
+        Nothing, ///< none, or one of their own
+        Ask,     ///< the other one is to answer
+        Listen,  ///< the others who listen join in
+    };
+
+    /// A person called `name` stands somewhere: nothing is played yet.
+    void Start(const std::string& name);
+    /// Plays `loop` from here on (nullptr: the figure has none).
+    void Loop(const SkinClip* loop);
+    /// Moves on by a frame and begins an act of `clips` when it is time for one.
+    Begun MoveOn(const std::vector<SkinClip>& clips, const Around& around, float metres, float dt);
+    /// Begins the act that ends in `act` (_answer, or listen_1 as a whole) in `seconds`, if nothing comes between.
+    void Owe(const std::string& act, float seconds);
+    /// The pose of this frame.
+    ClipPose Pose(std::size_t joints) const;
+
+    const SkinClip* Now() const { return m_plays.now.loop; }
+    bool Acts() const { return m_plays.now.act != nullptr; }
+    /// Free to be asked: no act, no change, nothing owed.
+    bool Free() const { return Now() != nullptr && !Acts() && !m_plays.Mixes() && m_owed.empty(); }
+    /// Turned to the other one of the two: asking, being asked or answering.
+    bool WithCompany() const { return m_withCompany; }
+
+  private:
+    void Begin(const SkinClip& act);
+    /// One of `<of>_1`, `<of>_2` .., the clock says which; nullptr: there are none.
+    const SkinClip* OwnAct(const std::vector<SkinClip>& clips, const std::string& of);
+
+    std::string m_name;
+    ClipChange<Playing> m_plays;
+    float m_seconds = 0.3f; ///< UNITS: seconds of the change that is on
+    cast::ActClock m_clock;
+    std::string m_owed;     ///< the act that is to come
+    float m_owedIn = 0.0f;  ///< UNITS: seconds until it does
+    bool m_askNext = false; ///< every second act is one for two
+    bool m_withCompany = false;
+};
+
+} // namespace dl

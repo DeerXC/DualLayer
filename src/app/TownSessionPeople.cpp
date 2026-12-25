@@ -12,11 +12,6 @@
 namespace dl
 {
 
-namespace
-{
-constexpr float kHerEyes = 1.45f; // UNITS: metres over her feet
-}
-
 void TownSession::Watching(std::vector<cast::Placed>& people, std::size_t from) const
 {
     const auto singer = std::find_if(people.begin() + static_cast<std::ptrdiff_t>(from), people.end(), [](const cast::Placed& p) { return p.name == "suzu"; });
@@ -27,7 +22,7 @@ void TownSession::Watching(std::vector<cast::Placed>& people, std::size_t from) 
     const Vec3 at = singer->feet;
     for (std::size_t i = from; i < people.size(); ++i)
     {
-        cast::WatchStage(people[i], at, m_player.Feet(), m_player.Feet().y + kHerEyes);
+        cast::WatchStage(people[i], at);
     }
 }
 

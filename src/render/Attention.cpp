@@ -58,6 +58,7 @@ bool LookAngles(const float eye[3], const float target[3], const LookSettings& s
 bool HeadLook::Set(const SkinModel& model, const LookSettings& settings)
 {
     m_s = settings;
+    m_chest = FindJoint(model, "chest");
     m_neck = FindJoint(model, "neck");
     m_head = FindJoint(model, "head");
     m_yaw = m_pitch = 0.0f;
@@ -95,8 +96,14 @@ void HeadLook::Apply(const SkinModel& model, ClipPose& pose) const
     }
     const std::vector<Affine> rest = RestGlobals(model);
     const float neck = m_neck >= 0 ? m_s.neckShare : 0.0f;
-    TurnJointInModel(rest, pose, m_neck, LookTurn(neck * m_yaw, neck * m_pitch));
-    TurnJointInModel(rest, pose, m_head, LookTurn((1.0f - neck) * m_yaw, (1.0f - neck) * m_pitch));
+    const float chest = m_chest >= 0 ? m_s.chestShare : 0.0f;
+    const float yaw = (1.0f - chest) * m_yaw; // what is left for the neck and the head
+    if (chest > 0.0f)
+    {
+        TurnJointInModel(rest, pose, m_chest, LookTurn(chest * m_yaw, 0.0f));
+    }
+    TurnJointInModel(rest, pose, m_neck, LookTurn(neck * yaw, neck * m_pitch));
+    TurnJointInModel(rest, pose, m_head, LookTurn((1.0f - neck) * yaw, (1.0f - neck) * m_pitch));
 }
 
 void IdleLife::Set(const IdleSettings& settings)

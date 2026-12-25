@@ -4,16 +4,15 @@
 //        buffers on the GPU; each has a pose, springs, a skirt and a face of its own.
 // Order: the clip, the head toward Nagi, the eyes, the springs, the skirt over the legs: as the traveller's (app/Gpu.cpp), without
 //        what only a body that is steered needs.
-// Acts:  a loop is a few seconds of standing; now and then a round of it gives way to a small act keyed to leave it and come back
-//        (data/motion/<person>.toml, [move.stand_1]), when cast::ActClock says so.
+// Acts:  over the loop of their idle people do small things, alone or in twos (app/CastPlay.h). Who begins something that concerns
+//        others is found here, where all of them are known, and theirs is owed to them.
 #pragma once
 
-#include "app/ClipChange.h"
+#include "app/CastPlay.h"
 #include "render/Attention.h"
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
 #include "render/Models.h"
-#include "render/SkinClip.h"
 #include "render/SkinModel.h"
 #include "render/Skirt.h"
 #include "render/SpringBones.h"
@@ -65,19 +64,6 @@ class Cast
     static constexpr std::size_t kWorldSeats = 3;
     static constexpr std::size_t kPhotoSeat = kWorldSeats;
 
-    /// The loop a figure is in, or the small act played once in place of a round of it.
-    struct Playing
-    {
-        const SkinClip* loop = nullptr;
-        float cycle = 0.0f;            ///< 0 .. 1 of the loop
-        const SkinClip* act = nullptr; ///< it starts and ends in the pose of the loop at 0
-        float actSeconds = 0.0f;       ///< UNITS: seconds since the act began
-
-        /// By the metres walked and the time; true when a round of a loop that goes nowhere is over.
-        bool MoveOn(float metres, float dt);
-        ClipPose Pose(std::size_t joints) const;
-    };
-
     struct Seat
     {
         int index = -1; ///< its number in Models
@@ -85,8 +71,7 @@ class Cast
         bool posed = false;
         Vec3 feet{};
         float yaw = 0.0f;
-        ClipChange<Playing> plays;
-        cast::ActClock acts;
+        CastPlay play;
         float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
         std::string scene;         ///< cast::Placed::scene of the last pose
         float sceneSeconds = 0.0f; ///< UNITS: seconds since it began
@@ -119,15 +104,46 @@ class Cast
 
     Actor* Find(const std::string& name);
     static const SkinClip* ClipFor(const Actor& actor, std::initializer_list<const char*> names);
-    /// Begins one of the acts of the loop (stand_1, stand_2 ..; for who listens listen_1 .., where they have any), when it is time for one.
-    static void MaybeAct(const Actor& actor, Seat& seat, bool listens);
+    /// One of the people of a frame, on their seat.
+    struct Here
+    {
+        Actor* actor = nullptr;
+        Seat* seat = nullptr;
+        cast::Placed p;
+        Vec3 nagi{};                    ///< her eyes
+        const Vec3* singer = nullptr;   ///< whom they listen to (cast::HeardBy)
+        const Here* other = nullptr;    ///< who stands with them (data/company.tsv)
+        cast::Rest rest;
+    };
+    /// What a head turns to: the point, how far round from the body, and whether it looks at all.
+    struct Look
+    {
+        Vec3 at{};
+        float turn = 0.0f; ///< UNITS: radians, positive to the right
+        bool on = false;
+    };
+
+    /// The free seat of `actor` nearest to `feet`, the one of the last frame for who was there then; nullptr: all are taken.
+    static Seat* SeatFor(Actor& actor, const Vec3& feet);
+    /// Fills m_here from `people`: their seats, whom they hear and who stands with them.
+    void SeatAll(const std::vector<cast::Placed>& people, const Vec3& seenFrom);
+    /// What `h` has begun is told to those it concerns.
+    void Tell(const Here& h, CastPlay::Begun begun);
+    static Look LookOf(const Here& h);
     /// The pose of `p.scene`, and seat.root moved by its steps; false when the figure has no such clip.
     static bool PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, ClipPose& pose);
-    void Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt);
+    /// The pose of this frame, on the GPU; what they began in it.
+    CastPlay::Begun Pose(Models& models, const Here& h, float dt);
+    /// Where the seat is and what it plays, up to this frame; the metres they moved.
+    static float Arrive(const Here& h, float dt);
+    /// The skirt and the face over the pose.
+    void Dress(Models& models, const Here& h, const Affine& placed, float dt);
 
     std::deque<Actor> m_actors; ///< WHY a deque: a face and a gaze borrow from the model beside them, which must not move
     double m_ms = 0.0; ///< UNITS: milliseconds of the CPU since the last line of the log, for m_posed figures
     int m_posed = 0;
+    std::vector<cast::Company> m_company;
+    std::vector<Here> m_here;   ///< of this frame, kept so that a frame allocates nothing
     std::vector<float> m_moves; ///< the sum of a face's moves, kept so that a frame allocates nothing
 };
 

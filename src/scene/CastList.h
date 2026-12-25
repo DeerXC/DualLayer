@@ -1,4 +1,5 @@
-// CastList.h - who of the people has a model (docs/DESIGN.md 9, 12.2), from data/cast.tsv, and one person as placed in a frame.
+// CastList.h - who of the people has a model (docs/DESIGN.md 9, 12.2), from data/cast.tsv, one person as placed in a frame,
+//              and who keeps whom company, from data/company.tsv.
 // Rows:    three columns split by tabs: the name of a figure as the talks, the stands and the scenes use it (suzu, crowd_a), its
 //          cooked model (.dls; its clips are the .dla beside it), and how much the face shows (quiet, open). A line that starts with # is a comment.
 // Without: a person with no row, or whose file is not there, is drawn as the coloured placeholder, so the models can come one by
@@ -6,12 +7,15 @@
 // Plain C++, no Windows: tested without a window (tests/test_cast.cpp).
 #pragma once
 
+#include "scene/SceneData.h"
+#include "scene/Scenery.h"
 #include "scene/Stands.h"
 #include "scene/Tsv.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -72,39 +76,20 @@ struct Placed
     stand::Idle idle = stand::Idle::Stand;
     bool reads = false; ///< looks down at the photo that Nagi holds out, in place of her eyes
     std::string scene = {}; ///< a scene keyed for its figures (embrace): <scene>_in once, then <scene> round and round; none of them: the idle
-    bool glad = false;      ///< one of those who watch her sing (WatchStage): Member::glad on the face, unless a line of theirs is said
-    bool calm = false;      ///< one of those who listen: a little of `relaxed` (CalmOf), unless `glad` is set too
-    bool watches = false;   ///< looks at `watched` in place of Nagi's eyes
-    Vec3 watched{};
-    // app/Cast.cpp sets these two from where the others stand:
-    bool listens = false; ///< to the singer (HeardBy)
-    bool attends = false; ///< to Nagi, who stands before them: no small act begins
+    bool glad = false; ///< one of those who watch her sing (WatchStage): Member::glad on the face, unless a line of theirs is said
+    bool calm = false; ///< one of those who listen: a little of `relaxed` (CalmOf), unless `glad` is set too
 };
 
-/// Those the data have watching (stand::Idle::Watch) are glad, and look at Suzu as she sings; whom Nagi comes close to turns to
-/// Nagi, by the same distances as everywhere (stand::HeadTurn). `singer`: the feet of Suzu on the stage, `her`: Nagi's.
-inline void WatchStage(Placed& p, const Vec3& singer, const Vec3& her, float herEyes)
+/// Those the data have watching (stand::Idle::Watch) are glad, those who listen are calm.
+/// `singer`: the feet of Suzu on the stage. Where they look is Cast's (HeardBy).
+inline void WatchStage(Placed& p, const Vec3& singer)
 {
-    const float metres = std::hypot(singer.x - p.feet.x, singer.z - p.feet.z);
-    const bool listens = p.idle == stand::Idle::Listen;
-    if ((p.idle != stand::Idle::Watch && !listens) || metres < 0.5f)
+    if (std::hypot(singer.x - p.feet.x, singer.z - p.feet.z) < 0.5f)
     {
-        return;
+        return; // Suzu herself
     }
-    p.glad = !listens;
-    p.calm = listens;
-    constexpr float kMost = 0.7854f;
-    const float close = std::clamp((4.5f - std::hypot(her.x - p.feet.x, her.z - p.feet.z)) / 2.0f, 0.0f, 1.0f);
-    const float turned = listens ? 0.0f : close * close * (3.0f - 2.0f * close);
-    const float way = std::remainder(std::atan2(singer.x - p.feet.x, singer.z - p.feet.z) - p.yaw, 6.2831853f);
-    if (std::fabs(way) > 1.75f)
-    {
-        return; // the back to the stage: they look where they look
-    }
-    p.watches = true;
-    p.headTurn += (1.0f - turned) * std::clamp(way, -kMost, kMost);
-    const float eyes = singer.y + 1.45f;
-    p.watched = {singer.x + turned * (her.x - singer.x), eyes + turned * (herEyes - eyes), singer.z + turned * (her.z - singer.z)};
+    p.glad = p.idle == stand::Idle::Watch;
+    p.calm = p.idle == stand::Idle::Listen;
 }
 
 /// UNITS: metres: how tall the placeholder of a person is: a child, someone low, anyone else.
@@ -150,9 +135,14 @@ inline float PhaseOf(const std::string& name)
     return static_cast<float>(HashOf(name) % 997u) / 997.0f;
 }
 
-/// When a person does one of their small acts (a look aside, a hand to the sleeve) in place of the loop, and which: asked at the end
-/// of every round of the loop. An act comes after one round, now and then after two, never the same one twice running.
-/// WHY rounds and no seconds: an act leaves the loop at its first pose and comes back to it there, so nothing has to be blended.
+/// UNITS: seconds from the end of one small act to the next, at least and at most.
+struct Rest
+{
+    float least = 5.0f;
+    float most = 9.0f;
+};
+
+/// When a person does one of their small acts (a look aside, a hand to the sleeve), and which: never the same one twice running.
 /// WHY seeded by the name: two people never keep the same time, and a played run (app/Script.h) shows the same acts again.
 class ActClock
 {
@@ -160,25 +150,25 @@ class ActClock
     ActClock() = default;
     explicit ActClock(const std::string& name) : m_state(HashOf(name)) {}
 
-    /// 0: the loop again; 1 .. `acts`: that act now.
+    /// Moves on by `dt` in which nothing is done; true when it is time for an act. The first comes sooner, somewhere within `rest.most`.
+    bool Due(float dt, const Rest& rest)
+    {
+        if (m_left < 0.0f)
+        {
+            const float least = m_begun ? rest.least : 0.0f;
+            m_left = least + (rest.most - least) * static_cast<float>(Draw() % 1000u) / 1000.0f;
+            m_begun = true;
+        }
+        m_left -= dt;
+        return m_left < 0.0f;
+    }
+
+    /// Which of `acts` acts: 1 .. `acts`.
     int Next(int acts)
     {
-        const std::uint32_t drawn = Draw();
-        if (acts <= 0 || (!m_waited && drawn % 4u == 0u))
-        {
-            m_waited = true;
-            return 0;
-        }
-        m_waited = false;
-        if (acts == 1 || m_last == 0)
-        {
-            m_last = 1 + static_cast<int>(Draw() % static_cast<std::uint32_t>(acts));
-        }
-        else // one of the others: those from the last one on are counted one lower
-        {
-            const int other = 1 + static_cast<int>(Draw() % static_cast<std::uint32_t>(acts - 1));
-            m_last = other < m_last ? other : other + 1;
-        }
+        const bool other = m_last > 0 && m_last <= acts && acts > 1;
+        const int drawn = 1 + static_cast<int>(Draw() % static_cast<std::uint32_t>(other ? acts - 1 : acts));
+        m_last = other && drawn >= m_last ? drawn + 1 : drawn; // one of the others: from the last one on they are counted one lower
         return m_last;
     }
 
@@ -189,15 +179,78 @@ class ActClock
         return m_state >> 16;
     }
     std::uint32_t m_state = 1u;
+    float m_left = -1.0f; ///< UNITS: seconds to the next act; below 0: not drawn yet
+    bool m_begun = false;
     int m_last = 0;
-    bool m_waited = false; ///< a round has passed since the last act
 };
+
+/// A row of data/company.tsv: two who stand together, or one alone with a pace of their own.
+struct Company
+{
+    unsigned states = 0; ///< the prop states of the moment
+    std::string one;
+    std::string other; ///< "": nobody
+    Rest rest;
+};
+
+/// The rows of data/company.tsv. On a fault: false, `error` names the line, and `out` is empty.
+inline bool ParseCompany(const std::string& table, std::vector<Company>& out, std::string& error)
+{
+    out.clear();
+    const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+    {
+        Company row;
+        day::Moment moment = day::Moment::Noon;
+        std::istringstream rest(cells.size() == 4 ? cells[3] : "");
+        const bool opening = cells[0] == "opening";
+        if (cells.size() != 4 || cells[1].empty() || cells[1] == cells[2] || (!opening && !day::MomentOf(cells[0], moment)) ||
+            !(rest >> row.rest.least >> row.rest.most) || row.rest.least < 0.0f || row.rest.most <= row.rest.least)
+        {
+            return tsv::Fail(error, number, "a row is opening, night, noon or evening, a person, the one with them or nothing, and two seconds, the lesser first");
+        }
+        row.states = opening ? scene::kFestival : 1u << scene::SceneryOf(moment).state;
+        row.one = cells[1];
+        row.other = cells[2];
+        for (const Company& r : out)
+        {
+            for (const std::string& name : {row.one, row.other})
+            {
+                if (r.states == row.states && !name.empty() && (name == r.one || name == r.other))
+                {
+                    return tsv::Fail(error, number, name + " has a row of that moment already");
+                }
+            }
+        }
+        out.push_back(row);
+        return true;
+    });
+    if (!ok)
+    {
+        out.clear();
+    }
+    return ok;
+}
+
+/// The row of `p`, nullptr: they have none.
+inline const Company* CompanyOf(const std::vector<Company>& rows, const Placed& p)
+{
+    const auto at = std::find_if(rows.begin(), rows.end(), [&](const Company& r) { return (r.states & p.states) != 0 && (r.one == p.name || r.other == p.name); });
+    return at != rows.end() ? &*at : nullptr;
+}
+
+/// Whether Nagi at `her` is so near that `p` is hers: the head is half turned to her or more (stand::HeadTurn), and a talk may begin.
+/// WHY over the ground: her eyes are 1.5 m above the feet of the other.
+inline bool Attends(const Placed& p, const Vec3& her)
+{
+    return std::hypot(her.x - p.feet.x, her.z - p.feet.z) < 0.5f * (stand::kTurnsAll + stand::kTurnsNone) && std::fabs(her.y - p.feet.y) < stand::kTurnsNone;
+}
 
 /// Who `p` listens to among `people`, nullptr: nobody. It is Suzu, in the same moment, up to 8 m away and before them.
 inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
 {
     constexpr float kHeard = 8.0f; // UNITS: metres
     constexpr float kBefore = 0.5f; // the cosine of 60 degrees to either side
+    constexpr float kLevel = 2.0f;  // UNITS: metres up or down: the stage is a step high, a floor is more
     if (p.idle != stand::Idle::Stand)
     {
         return nullptr;
@@ -207,7 +260,7 @@ inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
         const float x = singer.feet.x - p.feet.x;
         const float z = singer.feet.z - p.feet.z;
         const float away = std::hypot(x, z);
-        if (singer.name == "suzu" && p.name != "suzu" && (singer.states & p.states) != 0 && away < kHeard && std::fabs(singer.feet.y - p.feet.y) < 2.0f &&
+        if (singer.name == "suzu" && p.name != "suzu" && (singer.states & p.states) != 0 && away < kHeard && std::fabs(singer.feet.y - p.feet.y) < kLevel &&
             x * std::sin(p.yaw) + z * std::cos(p.yaw) > kBefore * away)
         {
             return &singer;

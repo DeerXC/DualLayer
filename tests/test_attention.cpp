@@ -69,6 +69,7 @@ dl::SkinModel Body()
 }
 
 constexpr int kHips = 0;
+constexpr int kChest = 2;
 constexpr int kNeck = 4;
 constexpr int kHead = 5;
 constexpr int kNose = 6;
@@ -139,6 +140,18 @@ void TestHead()
     neckOnly.turns[kNeck] = pose.turns[kNeck];
     Pointing(Globals(model, neckOnly), kHead, kNose, yaw, pitch);
     CHECK(Near(yaw, 0.4f * 0.7854f, 0.01f));
+    // the chest has a share too, before them: the nose points where it did
+    dl::HeadLook whole;
+    whole.Set(model, dl::LookSettings{.seconds = 0.0f, .chestShare = 0.2f});
+    whole.Update(target, 0.0f, 1.0f / 60.0f);
+    dl::ClipPose turned = Rest(model);
+    whole.Apply(model, turned);
+    Pointing(Globals(model, turned), kHead, kNose, yaw, pitch);
+    CHECK(Near(yaw, 0.7854f, 0.01f));
+    dl::ClipPose chestOnly = Rest(model);
+    chestOnly.turns[kChest] = turned.turns[kChest];
+    Pointing(Globals(model, chestOnly), kHead, kNose, yaw, pitch);
+    CHECK(Near(yaw, 0.2f * 0.7854f, 0.01f));
     // looking up turns the nose up
     dl::HeadLook up;
     up.Set(model, dl::LookSettings{});

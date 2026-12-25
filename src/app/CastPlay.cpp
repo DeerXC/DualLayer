@@ -1,0 +1,172 @@
+// CastPlay.cpp - what a person plays (app/CastPlay.h).
+#include "app/CastPlay.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace dl
+{
+
+namespace
+{
+
+constexpr float kLoopSeconds = 0.30f; // UNITS: seconds from one loop to the next. TUNE: 0.2 .. 0.5
+constexpr float kLetGo = 0.50f;       // UNITS: seconds from an act back to the loop when Nagi comes. TUNE: 0.3 .. 0.7
+constexpr float kIntoAct = 0.80f;     // UNITS: seconds from the loop into an act: the weight may be on the other leg. TUNE: 0.5 .. 1
+
+/// UNITS: seconds of one round of a loop, whose last frame runs on into its first.
+float LoopSeconds(const SkinClip& loop)
+{
+    return static_cast<float>(std::max(loop.frames, 1)) / loop.fps;
+}
+
+const SkinClip* Named(const std::vector<SkinClip>& clips, const std::string& name)
+{
+    const auto at = std::find_if(clips.begin(), clips.end(), [&](const SkinClip& c) { return c.name == name; });
+    return at != clips.end() ? &*at : nullptr;
+}
+
+} // namespace
+
+void CastPlay::Playing::MoveOn(float metres, float dt)
+{
+    if (loop == nullptr)
+    {
+        return;
+    }
+    if (act != nullptr)
+    {
+        actSeconds += dt;
+        const float over = actSeconds - static_cast<float>(act->frames - 1) / act->fps;
+        if (over >= 0.0f)
+        {
+            act = nullptr;
+            cycle = over / LoopSeconds(*loop); // back in the loop at its start
+        }
+        return;
+    }
+    cycle += loop->loopMetres > 0.0f ? metres / loop->loopMetres : dt / LoopSeconds(*loop);
+    cycle -= std::floor(cycle);
+}
+
+ClipPose CastPlay::Playing::Pose(std::size_t joints) const
+{
+    return act != nullptr ? SampleClipAt(*act, actSeconds * act->fps, joints) : SampleClip(*loop, cycle, joints);
+}
+
+void CastPlay::Start(const std::string& name)
+{
+    *this = CastPlay{};
+    m_name = name;
+    m_clock = cast::ActClock(name);
+}
+
+void CastPlay::Loop(const SkinClip* loop)
+{
+    if (loop == m_plays.now.loop)
+    {
+        return;
+    }
+    m_plays.To({loop, loop != nullptr && loop->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(m_name)});
+    m_seconds = kLoopSeconds;
+    m_owed.clear();
+    m_withCompany = false;
+}
+
+void CastPlay::Owe(const std::string& act, float seconds)
+{
+    m_owed = act;
+    m_owedIn = seconds;
+    m_withCompany = act[0] == '_';
+}
+
+void CastPlay::Begin(const SkinClip& act)
+{
+    m_plays.Start({m_plays.now.loop, 0.0f, &act, 0.0f});
+    m_seconds = kIntoAct;
+}
+
+const SkinClip* CastPlay::OwnAct(const std::vector<SkinClip>& clips, const std::string& of)
+{
+    int acts = 0;
+    while (Named(clips, of + "_" + std::to_string(acts + 1)) != nullptr)
+    {
+        ++acts;
+    }
+    return acts > 0 ? Named(clips, of + "_" + std::to_string(m_clock.Next(acts))) : nullptr;
+}
+
+CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Around& around, float metres, float dt)
+{
+    if (Now() == nullptr)
+    {
+        return Begun::Nothing;
+    }
+    m_plays.now.MoveOn(metres, dt);
+    if (m_plays.Mixes())
+    {
+        m_plays.before.MoveOn(metres, dt);
+        m_plays.MoveOn(dt, m_seconds);
+    }
+    if (around.busy)
+    {
+        m_owed.clear();
+        m_withCompany = false;
+        if (Acts() && m_plays.Mixes())
+        {
+            m_plays.Back(); // it had only begun
+        }
+        else if (Acts())
+        {
+            m_plays.Start({Now(), 0.0f});
+            m_seconds = kLetGo;
+        }
+        return Begun::Nothing;
+    }
+    if (!m_owed.empty())
+    {
+        m_owedIn -= dt;
+        if (m_owedIn > 0.0f || Acts() || m_plays.Mixes())
+        {
+            return Begun::Nothing;
+        }
+        const SkinClip* act = Named(clips, m_owed[0] == '_' ? Now()->name + m_owed : m_owed);
+        m_owed.clear();
+        if (act != nullptr)
+        {
+            Begin(*act);
+        }
+        return Begun::Nothing;
+    }
+    if (Acts() || m_plays.Mixes())
+    {
+        return Begun::Nothing;
+    }
+    m_withCompany = false;
+    if (Now()->loopMetres > 0.0f || !m_clock.Due(dt, around.rest))
+    {
+        return Begun::Nothing;
+    }
+    m_askNext = !m_askNext;
+    const SkinClip* const ask = around.company ? Named(clips, Now()->name + "_ask") : nullptr;
+    if (m_askNext && ask != nullptr)
+    {
+        Begin(*ask);
+        m_withCompany = true;
+        return Begun::Ask;
+    }
+    const SkinClip* const heard = around.listens ? OwnAct(clips, "listen") : nullptr;
+    if (const SkinClip* const act = heard != nullptr ? heard : OwnAct(clips, Now()->name); act != nullptr)
+    {
+        Begin(*act);
+    }
+    return heard != nullptr ? Begun::Listen : Begun::Nothing;
+}
+
+ClipPose CastPlay::Pose(std::size_t joints) const
+{
+    const ClipPose pose = m_plays.now.Pose(joints);
+    return m_plays.Mixes() ? BlendPoses(m_plays.before.Pose(joints), pose, m_plays.Share()) : pose;
+}
+
+} // namespace dl

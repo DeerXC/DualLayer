@@ -51,6 +51,10 @@ inline Vec3 BodyOf(const Stand& s)
     return {s.feet.x - back * std::sin(s.yaw), s.feet.y, s.feet.z - back * std::cos(s.yaw)};
 }
 
+/// UNITS: metres over the ground: a head turns to Nagi from kTurnsNone on, and all the way from kTurnsAll.
+inline constexpr float kTurnsAll = 2.5f;
+inline constexpr float kTurnsNone = 4.5f;
+
 /// How far the head of someone at `feet`, whose body faces `yaw`, turns toward Nagi at `her` (DESIGN 3.11): at most 45 degrees to
 /// a side, all of it within 2.5 m and none beyond 4.5 m. Let go again when she is behind, where the nearer side changes from
 /// one to the other. No memory: it moves smoothly because she does. UNITS: radians, positive to the right.
@@ -61,7 +65,7 @@ inline float HeadTurn(const Vec3& feet, float yaw, const Vec3& her)
     const float dx = her.x - feet.x;
     const float dz = her.z - feet.z;
     const float turn = std::remainder(std::atan2(dx, dz) - yaw, 2.0f * kPi);
-    const float close = std::clamp((4.5f - std::hypot(dx, dz)) / 2.0f, 0.0f, 1.0f);
+    const float close = std::clamp((kTurnsNone - std::hypot(dx, dz)) / (kTurnsNone - kTurnsAll), 0.0f, 1.0f);
     const float ahead = std::clamp((kPi - std::fabs(turn)) / (kPi - 2.0f * kMost), 0.0f, 1.0f); // 1 up to 90 degrees
     return std::clamp(turn, -kMost, kMost) * close * close * (3.0f - 2.0f * close) * ahead;
 }

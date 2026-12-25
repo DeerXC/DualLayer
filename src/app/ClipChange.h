@@ -39,19 +39,36 @@ struct ClipChange
         }
         if (Mixes() && next.loop == before.loop)
         {
-            std::swap(now, before);
-            mixed = 1.0f - mixed; // the smoothstep of 1 - x is 1 minus that of x
+            Back();
             return;
         }
+        Start(next);
+    }
+
+    /// Plays `next` from here on, of the same clip or another.
+    void Start(const Playing& next)
+    {
         before = now;
         now = next;
         mixed = before.loop == nullptr ? 1.0f : 0.0f;
+    }
+
+    /// Within a change: the other way, from where it is.
+    void Back()
+    {
+        std::swap(now, before);
+        mixed = 1.0f - mixed; // the smoothstep of 1 - x is 1 minus that of x
     }
 
     /// Moves the change on by `dt` of its `seconds`; how much of the pose is that of `now`.
     float MoveOn(float dt, float seconds)
     {
         mixed = std::min(1.0f, mixed + dt / seconds);
+        return Share();
+    }
+
+    float Share() const
+    {
         return mixed * mixed * (3.0f - 2.0f * mixed);
     }
 };

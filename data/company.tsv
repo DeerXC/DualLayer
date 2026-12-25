@@ -1,0 +1,22 @@
+# company.tsv - who keeps whom company, and how lively a place is (docs/DESIGN.md 3.11); read by src/scene/CastList.h.
+# Columns, split by one tab:
+#   moment  opening (the festival night), night, noon or evening
+#   person  a name of data/stands.tsv, or of a figure of data/opening.tsv
+#   with    the one beside them: the two turn to each other, one asks and the other answers (app/CastPlay.h); empty: they are alone
+#   rest    seconds from one small act to the next, at least and at most
+# Whoever has no row here is alone and rests as long as cast::Rest says.
+# before the stage: the old woman stands a step behind the other's shoulder, so she keeps to the singer
+opening	crowd_b	crowd_c	3 6
+opening	crowd_a		4 7
+opening	suzu		4 8
+opening	captain		4 8
+opening	crowd_d	crowd_e	3 6
+opening	crowd_f	crowd_g	3 6
+# the market: the fruit is sold and bought, and nobody stands long
+noon	crowd_c	crowd_a	1.5 3
+noon	crowd_b		2 4
+noon	teru		2 5
+noon	gou		3 6
+# by the sea and before the harbour, in twos
+evening	crowd_a	crowd_c	3 6
+evening	crowd_b	crowd_d	3 6
