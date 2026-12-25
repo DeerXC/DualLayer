@@ -45,7 +45,7 @@ void TownSession::StartSound()
 /// By the light and not by the props: the storm of the opening comes over the festival's props, before the stair falls.
 bool TownSession::StormHeard() const
 {
-    return m_gpu.models.Target().light == kLightNight;
+    return m_gpu.models.Target().light == kLightNight || m_stormNear > 0.5f; // or the opening's, which comes up over the festival's light
 }
 
 /// The festival night and the calm of the ending are no moments of the day: both sound as the evening, whose sea,

@@ -227,7 +227,7 @@ void TownSession::ChangeLine()
                           : act == tie::Act::Tie    ? Done{"tie", "a line tied"}
                           : act == tie::Act::TakeUp ? Done{"take_up", "a thing taken up"}
                           : act == tie::Act::Change ? Done{"put_down", "a thing changed for another"}
-                          : act == tie::Act::Hang ? Done{"put_down", "the lantern hung under the eaves"}
+                          : act == tie::Act::Hang ? Done{"lamp_hung", "the lantern hung under the eaves"}
                                                     : Done{"put_down", "a thing put down"};
         m_sound.Play(done.sound);
         m_justTied = act != tie::Act::Untie && act != tie::Act::TakeUp;

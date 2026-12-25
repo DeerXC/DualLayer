@@ -44,6 +44,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
         m_gpu.models.Update(0.1f); // the session before was left in a ripple: it ends unseen
     }
     m_gpu.models.SetLightsOut(0.0f);
+    m_gpu.models.SetStormNear(0.0f); // the opening left in its storm
     if (start == GameStart::Title)
     {
         ShowTitle();
