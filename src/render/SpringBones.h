@@ -39,7 +39,10 @@ class SpringBones
     /// The first call, a model of another size, a jump of more than teleportMetres or a frame whose pose was not a
     /// number sets the tails at rest. The chains are swung parents first, each reading the pose as the chains before
     /// it left it.
-    void Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt);
+    /// `heading`: UNITS: radians: how far the figure is seen turned from `world` round its up (ClipStates ExtraYaw). In a turn back
+    /// `world` spins toward the keys at once and the clip holds the body back against it; the centres turn by the sum, as she is
+    /// seen to, or the spin of a frame nobody sees would throw every chain.
+    void Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt, float heading = 0.0f);
 
     /// Forget the tails: the next Update sets them at rest (a new place, a cut in a scene).
     void Reset()
@@ -60,6 +63,7 @@ class SpringBones
     float m_leftover = 0.0f; ///< UNITS: seconds of the frames so far that made no step yet
     std::vector<Affine> m_lastTurns; ///< the joints' turns as the last frame drew them (springs swung)
     Affine m_lastWorld;              ///< the model's place in the world the last frame
+    Affine m_lastShown;              ///< the turn by `heading` the last frame
 };
 
 } // namespace dl

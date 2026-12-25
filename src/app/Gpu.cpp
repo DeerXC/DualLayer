@@ -248,7 +248,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
                      walks ? plan.stride.grade : 0.0f, &playerPlan); // off an edge the ground below pulled the hips down
     playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
-    playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
+    playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt, playerStates.ExtraYaw());
     playerReach.Apply(playerSkin, turns, m.reach); // from where the springs have the camera
     playerSkinPose = SkinMatrices(playerSkin, turns);
     // and the skirt over the legs as posed (DESIGN 6.7)

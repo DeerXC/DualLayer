@@ -180,7 +180,7 @@ V3 InCone(const V3& v, const V3& axis, float most)
     return axis * (length * std::cos(held)) + aside * (length * std::sin(held) / off);
 }
 
-void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt)
+void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt, float heading)
 {
     if (model.springs.empty())
     {
@@ -196,6 +196,9 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     std::vector<Affine> global;
     std::vector<Affine> pose(turns.size());
     Affine body = world; // the model's place at that time
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    const Affine shown = RotationAxis(up, heading);
+    Affine seen; // the turn by `heading` at that time, round the feet, in the world
     const auto inWorld = [&](float along)
     {
         for (std::size_t j = 0; j < turns.size(); ++j)
@@ -203,6 +206,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
             pose[j] = Blend(m_lastTurns[j], turns[j], along);
         }
         body = Blend(m_lastWorld, world, along);
+        seen = Compose(Inverse(body), Compose(Blend(m_lastShown, shown, along), body));
         global = PoseGlobals(model, pose);
         for (Affine& g : global)
         {
@@ -232,6 +236,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
         m_tails.assign(count, Tail{});
         m_lastTurns = turns; // no last frame to blend from: every step reads the body as it is now
         m_lastWorld = world;
+        m_lastShown = shown;
     }
     m_lastPlace[0] = place.x;
     m_lastPlace[1] = place.y;
@@ -266,7 +271,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
             const float share = drawing ? m_leftover / kStepSeconds : 1.0f;
             // the space the chain keeps its tails in (VRM's `center`): its centre joint at this step, so the motion of
             // that joint (VRoid's chains name the figure's root: walking, turning) gives no inertia; or the world
-            const Affine toWorld = spring.centre >= 0 ? global[static_cast<std::size_t>(spring.centre)] : Affine{};
+            const Affine toWorld = spring.centre >= 0 ? Compose(global[static_cast<std::size_t>(spring.centre)], seen) : Affine{};
             const Affine fromWorld = Inverse(toWorld);
             std::size_t at = first[order[n]];
             for (const SkinSpringJoint& sj : spring.joints)
@@ -363,6 +368,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     }
     m_lastTurns = turns;
     m_lastWorld = world;
+    m_lastShown = shown;
 }
 
 } // namespace dl
