@@ -84,3 +84,5 @@ shot	way_round	-1 11.5 -11	-6.5 9 -6	0.8 3 0.8
 shot	lighthouse_dark	-28 41 14	-1 52 14	1.2 7.6 0.1
 shot	boats_at_sea	0 9 -120	-22 -2 -225	0 7.6 0.1
 place	lighthouse_door	5 39 14	3.5	
+# and inside it, for whoever ran on while the boats were seen
+place	lighthouse_door	-1.9 40 14	3.4	

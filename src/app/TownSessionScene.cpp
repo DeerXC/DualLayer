@@ -166,7 +166,8 @@ void TownSession::PlayScene(Frame& frame)
 
 const link::Way* TownSession::WayHere(const Frame& frame) const
 {
-    const bool free = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked() &&
+    // the opening's own steps bring her up: E at the door before would take her past the tin box
+    const bool free = !m_opening && frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked() &&
                       !m_talk.Running() && !m_shot.Active() && !m_shove.Holding() && !m_knotWork.Busy() && !m_passage.Busy() &&
                       m_scene.Ties().Held() == nullptr && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching();
     return free ? m_links.Offer(m_player.Feet(), m_camera.Yaw()) : nullptr;
