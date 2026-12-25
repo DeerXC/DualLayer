@@ -17,7 +17,7 @@ Demo video: not yet published.
 
 ## Highlights
 
-- Own engine code: rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath, with no game engine; the third-party files are a bitmap font and the SMAA shader with its tables ([Architecture](docs/ARCHITECTURE.md)).
+- Own engine code: rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath, with no game engine; the third-party files are the fonts and the SMAA shader with its tables ([Architecture](docs/ARCHITECTURE.md)).
 - One picture in floats: the scene is kept in a 16-bit float picture and graded in one last pass, with bloom, lamp halos, glints and reflections on the water marched in screen space.
 - Photos as doors: raised at the spot where a photo was taken, the camera lays it over the view, and the shutter leads into its moment. A ripple composites two full renders, each with its own props and light (DESIGN 3.1).
 - One table of rules: what is changed at noon shows in the evening and in the night after it, worked out from the facts of one saved day (DESIGN 3.3, 3.14).

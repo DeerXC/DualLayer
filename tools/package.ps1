@@ -71,6 +71,11 @@ Copy-Item (Join-Path $root "data") $out -Recurse
 [void](New-Item -ItemType Directory -Path (Join-Path $out "config"), (Join-Path $out "third_party\smaa"), (Join-Path $out "third_party\shinonome") -Force)
 Copy-Item (Join-Path $root "third_party\smaa\SMAA.hlsl"), (Join-Path $root "third_party\smaa\LICENSE.txt") (Join-Path $out "third_party\smaa")
 Copy-Item (Join-Path $root "third_party\shinonome\LICENSE.txt") (Join-Path $out "third_party\shinonome") # the letters are inside the exe
+if (Test-Path (Join-Path $root "data\font.png")) # the smooth letters are of another font, whose licence asks to go with them
+{
+    [void](New-Item -ItemType Directory -Path (Join-Path $out "third_party\zenmarugothic") -Force)
+    Copy-Item (Join-Path $root "third_party\zenmarugothic\OFL.txt") (Join-Path $out "third_party\zenmarugothic") -ErrorAction Stop
+}
 $compiler = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\Redist\D3D\x64\d3dcompiler_47.dll"
 if (Test-Path $compiler) { Copy-Item $compiler $out }
 else { Write-Host "[WARN] $compiler is not there: the first start on another computer compiles the shaders again" }

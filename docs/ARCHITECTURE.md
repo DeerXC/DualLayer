@@ -16,7 +16,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `tests/` | the logic tests, one program for each `test_*.cpp`, and the scripts of the played runs (Tests below) |
 | `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1` with `check.py`, `steps.py` and `running.py` (the full check: its list of steps, their runner, one watched program), `quiet.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `package.ps1` (the game as a folder for another computer), `playthrough.py` (the whole game played once), `test_textures.py`, `tests/` |
 | `art/` | `AREA/` the scripts of the hand-made art; `AREA_baked/` their .glb and occlusion maps |
-| `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `smaa`, the reference SMAA shader and its two tables |
+| `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `zenmarugothic`, the font of the smooth letters (its `SOURCE.txt` says whether the file is there yet); `smaa`, the reference SMAA shader and its two tables |
 
 ## One frame
 
@@ -122,7 +122,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `HoldPose`, `ArmFollow`, `ArmSway`, `Attention`, `Footfalls`, `FootIk`, `StepPlan` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the arms round what she carries, the look of the head and what a still body does, the moment a foot comes down, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Skirt`, `HandRoom`, `CameraReach`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt and the hands kept off it, and their drawing (Skinned characters below) |
 | `render/Overlay`, `OverlayTest.cpp`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: shapes, text and pictures (Pictures in the overlay below), its test `--overlay-test`; prompt, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
-| `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
+| `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome`. With `data/font.png` (`tools/font/atlas.py`) its letters are drawn smooth in the same cells (Letters in the overlay below) |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
 | `render/Device`, `ShaderCompiler`, `ShaderCache`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time, the results kept on disk; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
@@ -433,6 +433,14 @@ Why: in eight bits a lamp and a sunlit wall are both near 1, so a bloom could no
 One pass, timed as `post`.
 With `[render] smaa` (1; 0 off, read at start) the grade goes into a picture of eight bits instead of the screen, and `render/Smaa.cpp` draws SMAA 1x (`shaders/smaa.hlsl` over `third_party/smaa`) from it onto the screen before the overlay: luma edges of the gamma bytes (R8G8), blend weights by the search and area tables (RGBA8), then each pixel mixed with its neighbours in linear light; timed as `smaa`. It catches the stairs of cuts whose input jumps between pixels (a cloud's rim against its body), which `AAStep` cannot widen; `--shot` reads the back buffer after it and after the overlay.
 
+### Letters in the overlay
+
+`data/font.png` is one grey picture of 32 cells in a row, 64 x 64 texels each, in the order of `Glyphs12.h`: a distance field, 0.5 on the outline of the letter, with 8 texels round an em of 48 (`tools/font/atlas.py` says why a field and why 48).
+A glyph is one rectangle with its cell; `PSText` of `shaders/overlay.hlsl` makes the distance into an edge one screen pixel wide, or into the soft dark round a subtitle (`OverlayBatch::AddTextShadow`).
+Cell 0 is full and is what every shape reads, so shapes and text stay one draw call.
+The advances are those of the dots (12 and 6 of 12), so layout, line breaking and their tests know nothing of the atlas; a Latin letter wider than half an em is pressed together.
+Without the file the letters are dots. `tools/font/bake.py --check` fails when the atlas is of other texts or another font than the one named there.
+
 ### Pictures in the overlay
 
 `OverlayBatch::AddPicture`, `render/Overlay`, `shaders/overlay.hlsl`; the photos, the portraits and the album (DESIGN 3.11, 3.13).
@@ -451,7 +459,7 @@ batch.AddText(...);                                                             
 The batch keeps the name of a picture and no texture, so it stays free of Direct3D, is tested without a window, and a layer kept over a lost device names nothing that is gone.
 Rejected: a pointer to the texture in the batch, which a lost device would leave pointing at a dead object.
 The list is cut into runs of one picture (`Runs`) and each run is one draw call in the order of the list, since a later thing covers an earlier one; sorting by picture would save calls and break that order.
-Shapes and text read a white texel, so one shader draws everything.
+Shapes and text have a pixel shader of their own (above); a run chooses the shader with its texture.
 A picture's view and the back buffer's are both sRGB: the shader works in linear light and a picture with a white tint keeps the bytes of its file.
 A photo of 512 pixels shown at 80 is read from its mips, between two levels (trilinear).
 A picture that is partly clear needs its clear pixels in the colour of its edge, because the filter mixes colour and alpha apart; photos and portraits are opaque.
