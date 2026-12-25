@@ -11,7 +11,7 @@ enum class Deed
     Tie = 4,      ///< both hands to a knot; asked for in one frame, as are the next three
     Knock = 5,    ///< at a closed door
     Hang = 6,     ///< the lamp in her right hand onto a hook
-    TakeLamp = 7, ///< the lamp up from the ground
+    TakeLamp = 7, ///< the lamp up from a stone 0.45 m high
     Wind = 8,     ///< at a crank, as long as it is asked for: `drive` is the crank's turn
     Climb = 9,    ///< on a ladder, as long as it is asked for: `drive` is her height over its foot by two rungs
 };
