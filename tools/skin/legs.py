@@ -9,13 +9,15 @@ Each pair is a place along the leg (0 the ankle's joint, 1 the knee's, 2 the hip
 VRoid made. Between two places the share goes over softly (a smoothstep, flat at each), below the first and above the last it stays.
 `thin`: a place, then how far the tights are stretched there (0 .. 1, the mask's G, tights.py), ahead and behind.
 WHY here and not with VRoid's sliders: they move a leg as a whole, and a new export would change the model the clips, the skirt and the
-strap were fitted to. Only the body's skin moves, sideways from the line of the bones: the joints, the height, the feet and the texture stay.
+strap were fitted to. Only the body's skin moves, sideways from the line of the bones (a thigh never
+inward): the joints, the height, the feet and the texture stay.
 """
 import numpy as np
 
 import cast
 
 SIDES = ("left", "right")
+OUTWARD = 1.6  # times: what a thicker thigh gains on its outer side for what it leaves on the inner one
 
 
 def joint_places(cooked):
@@ -95,10 +97,14 @@ def shape(cooked, girth):
         thick, slope = 1 + (thick - 1) * held, slope * held / rise
         out = p - axis
         out[:, 1] = 0
-        new = p.copy()
-        new[:, [0, 2]] += (out * (thick[:, None] - 1))[:, [0, 2]]
-        turned = n / thick[:, None]                                 # the normal of a surface stretched sideways, by more or less with the height
-        turned[:, 1] = n[:, 1] - slope * (out * n).sum(1) / thick
+        # a thigh grows ahead, behind and outward, never toward the other one: in a step they pass with 2 mm between them
+        aside = out[:, 0] * np.sign(hip[0])
+        share = np.where(~low & (thick > 1), np.where(aside < 0, 0, OUTWARD), 1)
+        wide = np.column_stack((1 + (thick - 1) * share, np.ones(len(v)), thick))        # the stretch along x, y and z ..
+        rises = np.column_stack((slope * share, np.zeros(len(v)), slope))                # .. and how it changes with the height
+        new = p + out * (wide - 1)
+        turned = n / wide                                           # the normal of a surface stretched sideways, by more or less with the height
+        turned[:, 1] -= (rises * out * turned).sum(1)
         for k, vertex in enumerate(v):
             cooked["positions"][vertex] = new[k]
             cooked["normals"][vertex] = turned[k] / np.linalg.norm(turned[k])

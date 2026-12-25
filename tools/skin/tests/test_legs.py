@@ -51,7 +51,16 @@ class LegsTest(unittest.TestCase):
         p, n = cooked["positions"][:33 * 12].reshape(33, 12, 3), cooked["normals"][:33 * 12].reshape(33, 12, 3)
         np.testing.assert_allclose(np.linalg.norm(n, axis=2), 1)
         up = p[2:] - p[:-2]                                                            # along the leg, by the ring over and under
-        self.assertLess(np.abs((up / np.linalg.norm(up, axis=2, keepdims=True) * n[1:-1]).sum(2)).max(), 0.01)
+        self.assertLess(np.abs((up / np.linalg.norm(up, axis=2, keepdims=True) * n[1:-1]).sum(2)).max(), 0.015)  # 0.012 where the thigh's inner side stops at its own width
+
+    def test_a_thigh_never_grows_toward_the_other(self):
+        cooked = tube()
+        before = cooked["positions"].copy()
+        legs.shape(cooked, [[1.0, 1.0], [1.4, 1.25], [1.9, 1.0]])
+        inner = np.abs(before[:, 0]) < 0.1 - 1e-6
+        np.testing.assert_allclose(cooked["positions"][inner, 0], before[inner, 0])
+        ring = np.isclose(before[:, 1], 0.65, atol=0.007) & ~inner                     # and the other half of it does
+        self.assertGreater(np.abs(cooked["positions"][ring, 0]).max(), 0.16)
 
     def test_a_table_that_makes_no_sense(self):
         for bad in ([[0, 1]], [[1, 1], [0, 1]], [[0, 0.2], [1, 1]]):
