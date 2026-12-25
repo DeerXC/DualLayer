@@ -93,6 +93,8 @@ class Cast
         std::vector<std::string> names; ///< of the figures that share the file: one model on the GPU, up to kWorldSeats of them at a time
         std::string file;
         bool open = false; ///< cast::Member::open
+        std::string glad;  ///< cast::Member::glad
+        float gladness = 0.0f;
         SkinModel model;
         SkirtMesh skirt; ///< no vertices: the springs swing it
         std::vector<SkinClip> clips;

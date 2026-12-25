@@ -12,6 +12,23 @@
 namespace dl
 {
 
+namespace
+{
+constexpr float kHerEyes = 1.45f; // UNITS: metres over her feet
+}
+
+void TownSession::BeforeStage(cast::Placed& p) const
+{
+    // the stage of the evening stands where that of the opening does, and Suzu on it (data/opening.tsv, data/stands.tsv)
+    for (const beats::Figure& f : m_places.Figures())
+    {
+        if (f.name == "suzu" && f.with == "stage" && p.name != "suzu")
+        {
+            cast::WatchStage(p, f.feet, m_player.Feet(), m_player.Feet().y + kHerEyes);
+        }
+    }
+}
+
 void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const
 {
     for (const stand::Stand* s : m_stands.There(moment, m_scene.Progress()))
@@ -25,6 +42,10 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         }
         p.reads = m_fan.Showing() && s->person == m_talk.With() && moment == m_scene.Moment();
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
+        if (moment == day::Moment::Evening && s->person != m_talk.With())
+        {
+            BeforeStage(p);
+        }
         people.push_back(p);
     }
 }
@@ -55,6 +76,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
         if (m_opening && std::find(m_gone.begin(), m_gone.end(), f.with) == m_gone.end())
         {
             people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival, stand::Idle::Stand});
+            BeforeStage(people.back());
         }
     }
     for (const beats::Figure& f : m_endPlaces.Figures())

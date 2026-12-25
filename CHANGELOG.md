@@ -691,6 +691,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Nagi's hair passes its rest once and settles, and slows toward the edge of its cone where it stopped dead; the camera stays under 15 degrees on its strap (2026-12-25, `render/SpringBones.cpp` InCone, `data/character/nagi.toml`).
 - A turn back no longer throws hair and strap: the springs turn with the heading that is seen (2026-12-26, `render/SpringBones.h` heading).
 - The crowd told apart: hair, clothes and faces of eleven, and two of them change places (2026-12-26, `data/character/crowd_*.toml`, `data/stands.tsv`).
+- The people before Suzu's stage smile, each in their own strength, and look at her (2026-12-26, `scene/CastList.h` WatchStage, `data/cast.tsv`).
 - No figure has springs in the chest (2026-12-25, `app/Gpu.cpp`, `app/Cast.cpp`).
 
 ## m1-models (done, 2026-11-17)

@@ -255,6 +255,7 @@ class TownSession
     int AddPlaceholders(const std::vector<cast::Placed>& people, scene::SceneObject* table, int count) const;
     /// Those of them who stand in `moment`, their heads to `seenFrom` (feet). The new count.
     void AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const;
+    void BeforeStage(cast::Placed& p) const; ///< glad and looking at Suzu, for who stands before her stage (cast::WatchStage)
     // ---- the photos drawn from the world (TownSessionPhotos.cpp)
     void StartPhotos();     ///< every photo waits to be drawn, and the overlay knows their pictures
     void DrawPhotos();      ///< the one whose turn it is, before the frame is drawn

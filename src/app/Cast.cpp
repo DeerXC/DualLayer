@@ -75,6 +75,8 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         actor.names = {member.name};
         actor.file = member.file;
         actor.open = member.open;
+        actor.glad = member.glad;
+        actor.gladness = member.gladness;
         actor.model = std::move(model);
         actor.hips = FindJoint(actor.model, "hips");
         if (BuildSkirt(actor.model, "Skirt", actor.skirt, error))
@@ -311,8 +313,9 @@ bool Cast::PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, Clip
     return true;
 }
 
-void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt)
+void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& herEyes, float dt)
 {
+    const Vec3 seenFrom = p.watches ? p.watched : herEyes;
     const float moved = std::hypot(p.feet.x - seat.feet.x, p.feet.z - seat.feet.z);
     const bool fresh = !seat.posed || Apart(seat.feet, p.feet) > kJump || seat.scene != p.scene;
     if (fresh)
@@ -394,7 +397,8 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
         models.SetSkinnedCloth(seat.index, actor.skirt.firstVertex, actor.skirt.vertexCount, seat.skirt.Drawn());
     }
     const talk::Expression said = talk::ExpressionOf(actor.said, actor.open);
-    seat.face.SetFace(said.name, said.weight);
+    const bool glad = p.glad && actor.said == talk::Face::Neutral && !actor.glad.empty();
+    seat.face.SetFace(glad ? actor.glad : std::string(said.name), glad ? actor.gladness : said.weight);
     if (seat.face.Advance(dt))
     {
         SumMoves(actor.model, seat.face.Weights(), m_moves);

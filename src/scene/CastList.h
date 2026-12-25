@@ -23,6 +23,8 @@ struct Member
     std::string name;
     std::string file;
     bool open = false; ///< their face shows everything (scene/Talk.h ExpressionOf)
+    std::string glad = {};  ///< the expression of the model they wear before the stage, empty: none; and how much of it
+    float gladness = 0.0f; ///< 0 .. 1
 };
 
 /// The rows of data/cast.tsv. On a fault: false, `error` names the line, and `out` is empty.
@@ -31,9 +33,15 @@ inline bool Parse(const std::string& table, std::vector<Member>& out, std::strin
     out.clear();
     const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
     {
-        if (cells.size() != 3 || (cells[2] != "quiet" && cells[2] != "open") || cells[0].empty() || cells[1].size() < 5 || cells[1].substr(cells[1].size() - 4) != ".dls")
+        const bool glad = cells.size() == 5;
+        if ((cells.size() != 3 && !glad) || (cells[2] != "quiet" && cells[2] != "open") || cells[0].empty() || cells[1].size() < 5 || cells[1].substr(cells[1].size() - 4) != ".dls")
         {
             return tsv::Fail(error, number, "a row is a name, a .dls file, and quiet or open");
+        }
+        float gladness = 0.0f;
+        if (glad && (cells[3].empty() || !tsv::Numbers(cells[4], 1, &gladness) || !(gladness > 0.0f) || gladness > 1.0f))
+        {
+            return tsv::Fail(error, number, "before the stage: an expression of the model and how much of it, over 0 to 1");
         }
         for (const Member& m : out)
         {
@@ -42,7 +50,7 @@ inline bool Parse(const std::string& table, std::vector<Member>& out, std::strin
                 return tsv::Fail(error, number, cells[0] + " has a row already");
             }
         }
-        out.push_back({cells[0], cells[1], cells[2] == "open"});
+        out.push_back({cells[0], cells[1], cells[2] == "open", glad ? cells[3] : std::string{}, gladness});
         return true;
     });
     if (!ok)
@@ -64,7 +72,35 @@ struct Placed
     stand::Idle idle = stand::Idle::Stand;
     bool reads = false; ///< looks down at the photo that Nagi holds out, in place of her eyes
     std::string scene = {}; ///< a scene keyed for its figures (embrace): <scene>_in once, then <scene> round and round; none of them: the idle
+    bool glad = false;      ///< one of those before the stage (WatchStage): Member::glad on the face, unless a line of theirs is said
+    bool watches = false;   ///< looks at `watched` in place of Nagi's eyes
+    Vec3 watched{};
 };
+
+/// The people before Suzu's stage are glad, and look at her; whom Nagi comes close to turns to Nagi, by the same distances as
+/// everywhere (stand::HeadTurn). `singer`: the feet of Suzu on the stage, `her`: Nagi's.
+inline constexpr float kStageReach = 25.0f; ///< UNITS: metres: the quay round the stage; the stair and the church are farther
+inline void WatchStage(Placed& p, const Vec3& singer, const Vec3& her, float herEyes)
+{
+    const float metres = std::hypot(singer.x - p.feet.x, singer.z - p.feet.z);
+    if (metres > kStageReach || metres < 0.5f || std::fabs(singer.y - p.feet.y) > 3.0f || p.idle != stand::Idle::Stand)
+    {
+        return;
+    }
+    p.glad = true;
+    constexpr float kMost = 0.7854f;
+    const float close = std::clamp((4.5f - std::hypot(her.x - p.feet.x, her.z - p.feet.z)) / 2.0f, 0.0f, 1.0f);
+    const float turned = close * close * (3.0f - 2.0f * close);
+    const float way = std::remainder(std::atan2(singer.x - p.feet.x, singer.z - p.feet.z) - p.yaw, 6.2831853f);
+    if (std::fabs(way) > 1.75f)
+    {
+        return; // the back to the stage: they look where they look
+    }
+    p.watches = true;
+    p.headTurn += (1.0f - turned) * std::clamp(way, -kMost, kMost);
+    const float eyes = singer.y + 1.45f;
+    p.watched = {singer.x + turned * (her.x - singer.x), eyes + turned * (herEyes - eyes), singer.z + turned * (her.z - singer.z)};
+}
 
 /// UNITS: metres: how tall the placeholder of a person is: a child, someone low, anyone else.
 inline float PlaceholderHeight(const Placed& p)

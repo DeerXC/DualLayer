@@ -2,6 +2,8 @@
 #   name  a figure's name as data/people.tsv, data/stands.tsv, data/opening.tsv and data/ending.tsv have it
 #   file  its model as cooked by tools/skin/cook.py; its clips are the .dla beside it: idle, and talk, sit, crouch, walk where it has them
 #   face  how much a line shows on it: quiet or open (src/scene/Talk.h ExpressionOf)
+#   glad  may be left out: the expression of the model they wear before Suzu's stage, opening and evening (WatchStage), and
+#   much  how much of it, 0 to 1; a smile each, none like the next
 # nagi is the figure of her in the scenes of the ending where she is not steered; the traveller herself is [player] skin.
 # Figures with the same file share one model, three of them at a time.
 # A person with no row, or whose file is not there, is the coloured placeholder. The files are not committed.
@@ -13,14 +15,14 @@ kochi	build/cast/kochi.dls	quiet
 gou	build/cast/gou.dls	quiet
 captain	build/cast/captain.dls	quiet
 # the four people of the shelter; the same four flee up the stair and stand in its stead where only one is seen
-crowd_a	build/cast/crowd_a.dls	quiet
-crowd_b	build/cast/crowd_b.dls	quiet
-crowd_c	build/cast/crowd_c.dls	quiet
-crowd_d	build/cast/crowd_d.dls	quiet
+crowd_a	build/cast/crowd_a.dls	quiet	relaxed	0.85
+crowd_b	build/cast/crowd_b.dls	quiet	happy	0.55
+crowd_c	build/cast/crowd_c.dls	quiet	relaxed	1
+crowd_d	build/cast/crowd_d.dls	quiet	relaxed	0.6
 # eight more in the opening, on the quay and on the upper flight; the last on the flight is the first of the quay, never in one view with it
-crowd_e	build/cast/crowd_e.dls	quiet
-crowd_f	build/cast/crowd_f.dls	quiet
-crowd_g	build/cast/crowd_g.dls	quiet
+crowd_e	build/cast/crowd_e.dls	quiet	relaxed	0.95
+crowd_f	build/cast/crowd_f.dls	quiet	happy	0.8
+crowd_g	build/cast/crowd_g.dls	quiet	happy	0.45
 crowd_h	build/cast/crowd_h.dls	quiet
 crowd_i	build/cast/crowd_i.dls	quiet
 crowd_j	build/cast/crowd_j.dls	quiet
