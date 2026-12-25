@@ -398,7 +398,7 @@ void TownSession::ShowSaved()
     {
         m_nightFlags = now;
     }
-    if (m_beat.Playing())
+    if (m_beat.Playing() || m_shot.Active())
     {
         return; // one scene after the other
     }

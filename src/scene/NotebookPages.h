@@ -68,6 +68,9 @@ inline const char* TabWord(Page page)
 /// The mark of a placeholder: a cell of data/lost.tsv the author has not written yet, and a fact with no line.
 inline constexpr char kPlaceholder = '?';
 
+/// Before the name of a question among the facts: no fact begins so.
+inline const std::string kAsks = "?";
+
 /// One person of data/lost.tsv.
 struct Lost
 {
@@ -93,6 +96,15 @@ struct ListLine
     Ink ink = Ink::Lost; ///< of a name
 };
 
+/// One row of data/questions.tsv: what Nagi asks herself, from what opens it until what answers it, each a known fact or a flag.
+struct Question
+{
+    std::string name;
+    std::string opens;
+    std::string answers;
+    std::string line;
+};
+
 struct AlbumPhoto
 {
     std::string id; ///< "N1" .. "E4"
@@ -106,6 +118,7 @@ struct FactLine
     std::string fact; ///< the name
     std::string text; ///< as written
     bool dot = false; ///< not yet shown on the page: a pencil dot
+    bool struck = false; ///< a question that is answered: struck through
 };
 
 /// A page as Show worked it out: only the part of its page is filled.
@@ -156,6 +169,48 @@ class Pages
                                      });
         m_facts = ok ? facts : std::vector<std::pair<std::string, std::string>>();
         return ok;
+    }
+
+    /// The questions from the text of data/questions.tsv. On a fault: false, `error` names the line, and none are kept.
+    bool ParseQuestions(const std::string& table, std::string& error)
+    {
+        m_questions.clear();
+        std::vector<Question> questions;
+        const bool ok = tsv::EachRow(table,
+                                     [&](const std::vector<std::string>& cells, int number)
+                                     {
+                                         if (cells.size() != 4 || !day::IsName(cells[0]) || !day::IsName(cells[1]) || !day::IsName(cells[2]) || cells[3].empty())
+                                         {
+                                             return tsv::Fail(error, number, "a question is four columns split by tabs: name, opens, answers, line");
+                                         }
+                                         questions.push_back({cells[0], cells[1], cells[2], cells[3]});
+                                         return true;
+                                     });
+        if (ok)
+        {
+            m_questions = std::move(questions);
+        }
+        return ok;
+    }
+
+    const std::vector<Question>& Questions() const
+    {
+        return m_questions;
+    }
+
+    /// The names saved by the flags of `day` that this did not give before, each once: they fade in the corner as she comes back.
+    std::vector<std::string> SavedNow(const day::Day& day)
+    {
+        std::vector<std::string> out;
+        for (const Lost& l : m_lost)
+        {
+            if (day.Has(l.flag) && m_savedTold.count(l.flag) == 0)
+            {
+                out.push_back(l.shown);
+            }
+        }
+        TellSaved(day);
+        return out;
     }
 
     /// Both files. On a fault the tables before stay as they were.
@@ -265,10 +320,19 @@ class Pages
         return out;
     }
 
-    /// The known facts of `day`: those with a row in the order of the rows, then the rest by name.
+    /// The questions `day` has opened, then its known facts: those with a row in the order of the rows, then the rest by name.
     std::vector<FactLine> Knows(const day::Day& day) const
     {
         std::vector<FactLine> out;
+        const auto holds = [&day](const std::string& name) { return day.Has(name) || day.Knows(name); };
+        for (const Question& q : m_questions)
+        {
+            if (holds(q.opens))
+            {
+                const std::string key = kAsks + q.name;
+                out.push_back({key, q.line, m_factsSeen.count(key) == 0, holds(q.answers)});
+            }
+        }
         for (const auto& row : m_facts)
         {
             if (day.Knows(row.first))
@@ -323,8 +387,13 @@ class Pages
     void Settle(const day::Day& day)
     {
         SettleList(day);
+        TellSaved(day);
         m_factsSeen = day.Facts();
-        m_added = day.Facts();
+        for (const FactLine& f : Knows(day)) // the questions too
+        {
+            m_factsSeen.insert(f.fact);
+        }
+        m_added = m_factsSeen;
     }
 
     /// The lines of the facts `day` knows that were not given by Added before, in the order of the page, as written;
@@ -398,6 +467,18 @@ class Pages
         return nullptr;
     }
 
+    void TellSaved(const day::Day& day)
+    {
+        m_savedTold.clear();
+        for (const Lost& l : m_lost)
+        {
+            if (day.Has(l.flag))
+            {
+                m_savedTold.insert(l.flag);
+            }
+        }
+    }
+
     FactLine Line(const std::string& fact) const
     {
         const std::string* written = Row(fact);
@@ -446,6 +527,8 @@ class Pages
     std::vector<std::pair<std::string, std::string>> m_facts; ///< (name, line) in the order of the page
     std::map<std::string, std::string> m_backs;               ///< photo id to the text of its back
     std::map<std::string, std::string> m_pictures; ///< by the photo's id
+    std::vector<Question> m_questions;
+    std::set<std::string> m_savedTold; ///< the list's flags SavedNow has given
     std::set<std::string> m_savedSeen; ///< the list's flags set when the list was last shown
     std::set<std::string> m_factsSeen; ///< the facts on a sheet of the page of facts shown, or settled
     std::set<std::string> m_added;     ///< the facts Added has given, or settled

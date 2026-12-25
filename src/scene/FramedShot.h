@@ -169,6 +169,20 @@ class FramedShot
         return m_pose.reach;
     }
 
+    /// Whether the eye is still the one that follows her, only turned: who stands close before it then hides the picture as in play.
+    bool Turns() const
+    {
+        return m_active && m_way == Way::Turn;
+    }
+
+    /// The point the shot looks at.
+    Vec3 At() const
+    {
+        const float level = std::cos(m_pose.pitch) * m_pose.reach;
+        return {m_pose.eye.x + std::sin(m_pose.yaw) * level, m_pose.eye.y + std::sin(m_pose.pitch) * m_pose.reach,
+                m_pose.eye.z + std::cos(m_pose.yaw) * level};
+    }
+
     /// The view given last.
     const CameraPose& Last() const
     {
@@ -185,11 +199,7 @@ class FramedShot
             if (m_way == Way::Turn)
             {
                 // from the place of now: her steps meanwhile do not carry the eye along, or the shot would swing with her heading
-                const float reach = std::max(m_pose.reach, 0.01f);
-                const float level = std::cos(m_pose.pitch) * reach;
-                const Vec3 at{m_pose.eye.x + std::sin(m_pose.yaw) * level, m_pose.eye.y + std::sin(m_pose.pitch) * reach,
-                              m_pose.eye.z + std::cos(m_pose.yaw) * level};
-                m_pose = LookAt(m_from.eye, at);
+                m_pose = LookAt(m_from.eye, At());
             }
         }
         const bool coming = m_chained && m_time < m_in; // from one shot to the next, the view of her does not come between

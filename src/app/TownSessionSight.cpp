@@ -67,9 +67,9 @@ void TownSession::DrawSight()
             }
         }
     }
-    else if (m_leadLeft > 0.0f && m_beat.Line() == nullptr)
+    else if (m_leadLeft > 0.0f && m_beat.Line() == nullptr && !m_talk.Running() && !m_book.IsOpen())
     {
-        DrawLine("nagi", talk::Face::Neutral, m_book.Help().line, std::min(1.0f, 4.0f * m_leadLeft));
+        DrawLine("nagi", talk::Face::Neutral, m_leadLine, std::min(1.0f, 4.0f * m_leadLeft));
     }
 }
 

@@ -16,6 +16,7 @@
 #include "render/Book.h"
 #include "render/MapView.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -140,9 +141,15 @@ void TestIcon()
     CHECK(shown > 2.0f * kIconSeconds - 0.35f && shown < reading + 0.35f); // one after the other, each as long as it takes to read
 
     b.OpenAt(Page::Knows, day);
-    CHECK(b.Pages().Current().facts.size() == 3 && b.Pages().Current().facts[1].dot);
+    // the two facts and the question that the first opened and the second answered (data/questions.tsv)
+    const auto dots = [&b]
+    {
+        const auto& facts = b.Pages().Current().facts;
+        return std::count_if(facts.begin(), facts.end(), [](const auto& f) { return f.dot; });
+    };
+    CHECK(dots() == 3 && b.Pages().Current().facts.front().struck);
     b.OpenAt(Page::Knows, day);
-    CHECK(!b.Pages().Current().facts[1].dot);
+    CHECK(dots() == 0);
 }
 
 void TestHelp()

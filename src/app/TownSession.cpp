@@ -93,6 +93,10 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "the notebook is empty: %s", error.c_str());
     }
+    if (std::string error; !m_aims.Load("data/aims.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "Nagi has no word of where she goes: %s", error.c_str());
+    }
     StartPhotos();
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))

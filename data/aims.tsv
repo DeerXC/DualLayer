@@ -1,0 +1,15 @@
+# What Nagi is about, in her own words (docs/DESIGN.md 10.1; scene/Aims.h checks the rows). Four columns split by tabs:
+#   name, when, the line, the line said once after 90 s with the same aim (may be empty)
+#   when: step (a step props aim=NAME of the opening names it), or conditions that all hold: noon, evening, night, a flag, a known fact,
+#   each with ! for not. The first row that holds is the aim.
+# Every line is a draft (2026-12-25), for the author to correct.
+home	step	家へ帰ろう。ソラが待ってる	灯台のとなりが、うち。坂の上だ
+sora	step	ソラがいない。……探さなくちゃ	お祭りの灯りを、見に行ったのかもしれない
+lighthouse	step	灯台へ。父さんなら、きっと	灯りが消えていても、灯台は見える。島のいちばん上だ
+noon_first	!names_copied !night	ここは、まだ昼だ。……まだ、何も起きていない	灯台のまわりを、よく見てみよう
+church	!names_copied	みんな、無事でいて。……教会まで、下りてみよう	教会の扉に、何か貼ってあるみたいだ
+boats	!aerial	船は、どうして戻れなかったんだろう。……帰してあげたい	
+both	!sea_watch !stair	昼が変われば、夜も変わる。……まず、みんなを。それから、ソラを	
+quay	!sea_watch	岸壁で海を見ていた人たちが、まだ戻らない	
+stair	!stair	階段で消えた三人を、あきらめたくない	
+last	!sora	みんな、帰ってきた。……あとは、ソラだけ	

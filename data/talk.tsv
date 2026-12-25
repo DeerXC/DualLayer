@@ -11,6 +11,11 @@ calm.teru	teru	night	flag:sora		teru	smile	灯は、朝まで消さないよ。�
 calm.kochi	kochi	night	flag:sora		kochi	smile	こちらコチ。……全員、無事だ
 calm.gou	gou	night	flag:sora		gou	smile	よくもってくれたよ、あの石は
 
+# the saved, in the night after (DESIGN 10.1): one line of what it meant to them. Drafts (2026-12-25), for the author to correct
+saved.kochi	kochi	night	flag:aerial		kochi	smile	「全船、港へ」。……あの一言が、ちゃんと届いたんだ
+saved.suzu	suzu	night	flag:sea_watch		suzu	smile	岸壁にいた子たちも、ここで聴いてたの。……ここで歌って、よかった
+saved.gou	gou	night	flag:stair		gou	smile	上がってくる足音が、ずっと聞こえてた。……数えてたんだ、俺は
+
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
 # the first person of the game; to the others Nagi's line alone, and their own talk goes on at once

@@ -221,11 +221,12 @@ first_return	11	time:2	shot	church_light
 first_return	11	time:0.5	line		nagi		教会に、灯りが……
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
-aerial_saved	12	time:2	lock				
-aerial_saved	12		shot	aerial_night			
-aerial_saved	12	time:4	free				
+aerial_saved	12	time:2	shot	aerial_night			
 
 # The return after Suzu changed her mind (DESIGN 8.9): she stands in the church
-sea_watch_saved	12	time:2	lock				
-sea_watch_saved	12		shot	church_night			
-sea_watch_saved	12	time:4	free				
+sea_watch_saved	12	time:2	shot	church_night			
+
+# The other three of the list, the same way (docs/DESIGN.md 10.1): what stands or burns now, and the names go from the corner's list
+stair_saved	12	time:2	shot	stair_night			
+awning_saved	12	time:2	shot	awning_night			
+candles_saved	12	time:2	shot	candles_night			

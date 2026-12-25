@@ -204,8 +204,8 @@ inline std::size_t CellsIn(float width, float scale)
 
 } // namespace detail
 
-/// The boxes of `shown` in a window of `width` x `height`; `help` the line of help when stuck (scene/Help.h), set on
-/// the page of what she knows (empty: none).
+/// The boxes of `shown` in a window of `width` x `height`; `help` the line over the page (empty: none): on the list what she is
+/// about (scene/Aims.h), on the page of what she knows the help when stuck (scene/Help.h).
 inline Layout Arrange(float width, float height, const NotebookSettings& settings, const pages::Shown& shown,
                       const std::string& help = std::string())
 {
@@ -248,7 +248,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     l.title = {l.page.x + margin, l.page.y + margin, OverlayBatch::TextWidth(title, l.lineScale), lineHeight};
     l.content.x = l.page.x + margin;
     l.content.y = l.title.Bottom() + std::round(l.rowHeight * 0.8f);
-    if (shown.page == pages::Page::Knows) // the help line's rows, as far below the title as the facts below them
+    if (shown.page == pages::Page::Knows || (shown.page == pages::Page::List && !help.empty())) // the line's rows, as far below the title as the page below them
     {
         const float helpW = l.page.w - 2.0f * margin;
         l.helpRows = help.empty() ? std::vector<std::string>() : WrapText(help, detail::CellsIn(helpW, l.lineScale));
@@ -462,6 +462,12 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
         batch.AddText(layout.title.x, layout.title.y, layout.lineScale, text::Say(pages::Title(shown.page)), Pencil(1.0f));
     }
 
+    for (std::size_t r = 0; r < layout.helpRows.size(); ++r)
+    {
+        batch.AddText(layout.help.x, layout.help.y + static_cast<float>(r) * layout.rowHeight, layout.lineScale, layout.helpRows[r].c_str(),
+                      Pencil(1.0f));
+    }
+
     if (shown.page == pages::Page::List)
     {
         const float faded = std::clamp(seconds / s.fadeSeconds, 0.0f, 1.0f);
@@ -484,11 +490,6 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
     }
     else if (shown.page == pages::Page::Knows)
     {
-        for (std::size_t r = 0; r < layout.helpRows.size(); ++r)
-        {
-            batch.AddText(layout.help.x, layout.help.y + static_cast<float>(r) * layout.rowHeight, layout.lineScale,
-                          layout.helpRows[r].c_str(), Pencil(1.0f));
-        }
         const float dot = 2.0f * subtitle::DotSize(layout.lineScale);
         const float cell = OverlayBatch::CellWidth(layout.lineScale);
         for (const Placed& p : layout.rows)
@@ -502,7 +503,14 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
                 batch.AddRect(std::round(p.box.x - 1.5f * cell), std::round(p.box.y + (p.box.h - dot) * 0.5f), dot,
                               dot, Pencil(1.0f));
             }
-            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(0.9f));
+            const bool struck = shown.facts[p.line].struck;
+            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(struck ? 0.5f : 0.9f));
+            if (struck)
+            {
+                const float stroke = std::max(1.0f, subtitle::DotSize(layout.lineScale));
+                batch.AddRect(p.box.x, std::round(p.box.y + 0.5f * (OverlayBatch::TextHeight(layout.lineScale) - stroke)),
+                              OverlayBatch::TextWidth(p.text.c_str(), layout.lineScale), stroke, Pencil(0.8f));
+            }
         }
     }
     else if (shown.page == pages::Page::Album)

@@ -1197,9 +1197,15 @@ The player always knows what the game asks and where to look; the island leads f
 |---|---|
 | Where does this end? | the list, with Sora on its last line; the dark lighthouse in the night, seen from everywhere |
 | What happened here? | a result in the night with no cause in sight |
-| Where next? | the photos and their backs; the known facts |
+| What am I doing? | one line in Nagi's voice (`data/aims.tsv`) |
+| Where next? | the photos and their backs; the known facts; the open questions |
 | Where can I go? | light (10.2) |
 | Stuck | what Nagi cannot let go of, in the notebook (10.9) |
+
+- The aim: one line in Nagi's voice says what she is about and why, never what to do. She says it once as it changes, and it is then the first line of the notebook. In the opening a step names it; from the first photo on it follows from the day (`scene/Aims.h`). In the opening and the first photo, which have no other help, a second line follows once after 90 s.
+- The questions: Nagi keeps what is still open among the known facts, and strikes a question through as it is answered (`data/questions.tsv`).
+- The result: on the return after a thread or a favour the view turns to what changed, and the names it saved are read in the corner once more and fade (`data/beats.tsv` `*_saved`).
+- Rejected: a mark in the world or at the screen's edge, because the player then follows the mark and no longer looks at the town. Rejected: a counter of the saved, because names weigh more than a number.
 
 ### 10.2 Light leads
 
@@ -1291,7 +1297,7 @@ Help points only to something to read; it never names an act.
 
 - At the top of the notebook's page of known facts there is always one line that Nagi cannot let go of. It points to the next place to read: the first unread clue of the earliest open thread.
 - It has two levels. At first it is vague (「港のほうで、何か聞こえた気がする」); after about 3 minutes without progress it names the exact place (「港務所の二階、無線室をまだ見ていない」), a pencil circle marks the place on the map, and the notebook icon shows once in the corner. Progress returns it to the first level. The minutes count from the moment the names are in the notebook: before it the player is on the way to the church, and the exact line led away from it.
-- A game that goes on from a save has Nagi say the line once, since whoever comes back has forgotten where the game stood.
+- A game that goes on from a save has Nagi say her aim (10.1) once, since whoever comes back has forgotten where the game stood.
 - The data: one place and two lines for each clue, about 20 places and 40 lines, edited by the author.
 - The code: `scene/Help.h` chooses the clue from the `Day` alone and keeps its own timer of no progress, so it can be tested without a town.
 - Rejected: reusing the target and the timer of `Guidance`, which were tied to the town file and to where the body stands; and a key H that makes Nagi say it, because help belongs in the notebook, read only when wanted.

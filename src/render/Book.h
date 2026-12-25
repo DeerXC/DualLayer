@@ -51,6 +51,11 @@ class Book
         {
             return false;
         }
+        std::string questions;
+        if (!tsv::ReadFile("data/questions.tsv", questions, error) || !m_pages.ParseQuestions(questions, error))
+        {
+            return false;
+        }
         m_pages.SetBacks(spots.Backs());
         std::map<std::string, std::string> pictures;
         for (const photo::Spot& spot : spots.All())
@@ -165,19 +170,28 @@ class Book
         }
         m_stuck.Update(searching ? dt : 0.0f, day);
         const help::Hint now = m_clues.For(day, m_stuck.Seconds(), m_help);
+        std::string saved;
+        for (const std::string& name : m_pages.SavedNow(day))
+        {
+            saved += (saved.empty() ? "" : "　") + name;
+        }
+        if (!saved.empty())
+        {
+            m_news.push_back({saved, true});
+        }
         for (const pages::FactLine& f : m_pages.Added(day))
         {
-            m_news.push_back(f.text);
+            m_news.push_back({f.text});
         }
         if (help::IconNow(m_hint, now))
         {
-            m_news.push_back(now.line);
+            m_news.push_back({now.line});
         }
         m_hint = now;
         if (!m_news.empty())
         {
             m_newsFor += dt;
-            if (m_newsFor >= IconSeconds(m_news.front()))
+            if (m_newsFor >= SlipSeconds())
             {
                 m_news.pop_front();
                 m_newsFor = 0.0f;
@@ -204,12 +218,18 @@ class Book
     /// The line beside the icon; "" while there is none.
     std::string News() const
     {
-        return m_news.empty() ? std::string() : m_news.front();
+        return m_news.empty() ? std::string() : m_news.front().line;
     }
 
     Layout Place() const
     {
-        return Arrange(m_width, m_height, m_settings, m_pages.Current(), m_hint.any ? m_hint.line : std::string());
+        return Arrange(m_width, m_height, m_settings, m_pages.Current(), LineOver());
+    }
+
+    /// What she is about (scene/Aims.h): the first line of the list.
+    void SetAim(const std::string& line)
+    {
+        m_aim = line;
     }
 
     /// The page of the list as a picture, for the last photo to lie on (DESIGN 5.4): the book stays shut, so the game goes on and no key turns it.
@@ -245,9 +265,9 @@ class Book
             return;
         }
         const float alpha =
-            std::clamp(std::min(m_newsFor, IconSeconds(m_news.front()) - m_newsFor) / kIconFade, 0.0f, 1.0f);
+            std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f);
         const float scale = subtitle::ScaleFor(std::max(1.0f, std::floor(m_height / 440.0f)));
-        const std::vector<std::string> rows = WrapText(m_news.front(), kIconCells);
+        const std::vector<std::string> rows = WrapText(m_news.front().line, kIconCells);
         const float text = OverlayBatch::TextHeight(scale);
         const float row = std::round(1.3f * text);
         float wide = 0.0f;
@@ -272,14 +292,37 @@ class Book
             batch.AddRect(x + pad + icon * 0.26f, y + pad + icon * 0.24f * static_cast<float>(k), icon * 0.44f,
                           std::max(1.0f, icon * 0.05f), Pencil(0.8f * alpha));
         }
+        // the names of the saved are read first, then go from the list before her eyes, the empty line stays a moment
+        const float part = m_newsFor / SlipSeconds();
+        const float written = m_news.front().fades ? 1.0f - std::clamp((part - 0.4f) / 0.35f, 0.0f, 1.0f) : 1.0f;
         for (std::size_t i = 0; i < rows.size(); ++i)
         {
             const float at = y + std::round((h - tall) * 0.5f) + row * static_cast<float>(i);
-            batch.AddText(x + icon + 2.0f * pad, at, scale, rows[i].c_str(), {1.0f, 0.97f, 0.90f, alpha});
+            batch.AddText(x + icon + 2.0f * pad, at, scale, rows[i].c_str(), {1.0f, 0.97f, 0.90f, alpha * written});
         }
     }
 
   private:
+    struct Slip ///< what the corner says
+    {
+        std::string line;
+        bool fades = false; ///< names of the list that are saved
+    };
+
+    /// The names of the saved stay until the view of what changed is held (data/beats.tsv *_saved): she reads them, then they go.
+    float SlipSeconds() const
+    {
+        constexpr float kNames = 9.0f; // TUNE: 7 .. 12
+        return m_news.front().fades ? std::max(kNames, IconSeconds(m_news.front().line)) : IconSeconds(m_news.front().line);
+    }
+
+    std::string LineOver() const
+    {
+        const pages::Page page = m_pages.Current().page;
+        return page == pages::Page::List ? m_aim : page == pages::Page::Knows && m_hint.any ? m_hint.line : std::string();
+    }
+
+    std::string m_aim;
     pages::Pages m_pages;
     help::Clues m_clues;
     help::Stuck m_stuck;
@@ -291,7 +334,7 @@ class Book
     bool m_open = false;
     int m_turned = -1;
     float m_shownFor = 0.0f; ///< UNITS: seconds since the page was shown
-    std::deque<std::string> m_news;
+    std::deque<Slip> m_news;
     float m_newsFor = 0.0f; ///< UNITS: seconds the first of m_news has shown
 
     static bool Inside(const Box& b, float x, float y)

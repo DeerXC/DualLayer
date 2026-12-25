@@ -37,6 +37,7 @@
 #include "check.h"
 #include "core/Config.h"
 #include "render/NotebookPage.h"
+#include "scene/Aims.h"
 #include "scene/Help.h"
 #include "scene/NotebookPages.h"
 #include "scene/Talk.h"
@@ -604,6 +605,20 @@ void TestListFits(const Pages& loaded)
     CHECK(fits);
     CHECK(whole);
     CHECK(pixel);
+    // and with what she is about over it, in the shipped settings
+    dl::aim::Aims aims;
+    std::string error;
+    CHECK(aims.Load("data/aims.tsv", error));
+    for (const dl::aim::Aim& aim : aims.Rows())
+    {
+        for (const float h : {540.0f, 720.0f, 900.0f, 1080.0f, 1440.0f})
+        {
+            Pages p = loaded;
+            p.Show(Page::List, Copied());
+            const Layout l = Arrange(h * 16.0f / 9.0f, h, NotebookSettings{}, p.Current(), aim.line);
+            CHECK(l.hidden == 0 && l.helpRows.size() == 1);
+        }
+    }
 }
 
 std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float seconds, int turned)
@@ -751,8 +766,8 @@ void TestDraw(const Pages& loaded)
             inPaper = inPaper && longHelp[i].x <= k.page.Right() - 0.5f * (k.page.Right() - k.content.Right());
         }
         CHECK(inPaper);
-        CHECK(Drawn(Arrange(w, h, settings, lost, "radio_noise"), lost, 0.0f, -1).size() ==
-              Drawn(l, lost, 0.0f, -1).size());
+        // what she is about stands over the list
+        CHECK(Drawn(Arrange(w, h, settings, lost, "radio_noise"), lost, 0.0f, -1).size() > Drawn(l, lost, 0.0f, -1).size());
         // a stale layout: arranged before the page lost lines, it draws only the lines still there
         Shown shorter = lost;
         shorter.list.resize(2); // the boats and their first name
@@ -804,6 +819,60 @@ void TestSettings()
     }
 }
 
+// The questions stand over the facts and are struck through as they are answered; the names a flag saves are given once.
+void TestQuestions(const dl::talk::Talks& talks)
+{
+    Pages p;
+    std::string error;
+    CHECK(p.Load("data/lost.tsv", "data/facts.tsv", talks, error));
+    for (const char* bad : {"a\tb\tc\n", "a\tb\t\tline\n", "a\tb\tc\t\n"})
+    {
+        CHECK(!p.ParseQuestions(bad, error) && p.Questions().empty());
+    }
+    std::string text;
+    CHECK(dl::tsv::ReadFile("data/questions.tsv", text, error) && p.ParseQuestions(text, error) && !p.Questions().empty());
+    for (const dl::pages::Question& q : p.Questions())
+    {
+        dl::day::Day day;
+        CHECK(p.Knows(day).empty());
+        const auto give = [&day](const std::string& name)
+        {
+            if (name == "names_copied" || name == "sora")
+            {
+                day.Set(name);
+            }
+            else
+            {
+                day.Learn(name);
+            }
+        };
+        const auto find = [&]
+        {
+            const std::vector<dl::pages::FactLine> lines = p.Knows(day);
+            for (const dl::pages::FactLine& f : lines)
+            {
+                if (f.fact == dl::pages::kAsks + q.name)
+                {
+                    return f.struck ? 2 : 1;
+                }
+            }
+            return 0;
+        };
+        give(q.opens);
+        CHECK(find() == 1);
+        give(q.answers);
+        CHECK(find() == 2);
+    }
+    dl::day::Day day;
+    CHECK(p.SavedNow(day).empty());
+    day.Set("aerial");
+    CHECK(p.SavedNow(day).size() == 4 && p.SavedNow(day).empty());
+    p.Settle(dl::day::Day{});
+    CHECK(p.SavedNow(day).size() == 4);
+    p.Settle(day);
+    CHECK(p.SavedNow(day).empty() && p.Added(day).empty());
+}
+
 } // namespace
 
 int main()
@@ -825,6 +894,7 @@ int main()
     TestFacts(talks);
     TestList(pages);
     TestKnows();
+    TestQuestions(talks);
     TestAlbum();
     TestLayout(pages);
     TestListFits(pages);

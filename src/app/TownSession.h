@@ -73,6 +73,7 @@
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 #include "scene/Walk.h"
+#include "scene/Aims.h"
 #include "scene/Crowd.h"
 #include "scene/StairAhead.h"
 #include "scene/WayBack.h"
@@ -283,6 +284,8 @@ class TownSession
     void StartGallery(); ///< beat 8 of the opening: the lighthouse gallery at 23:30, the tin box shut
     void PlayBeats(Frame& frame);
     void DrawBeats();
+    /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
+    void KeepAim(const Frame& frame);
     /// A shot in play: turned to when it is seen from here, else shown between two short blacks (scene/FramedShot.h).
     void LookTo(const CameraPose& pose, float in, float hold, float out);
     void LookAtSheet(const std::string& read); ///< a sheet or a mark is shown from close as it is read (scene/SheetView.h)
@@ -375,7 +378,9 @@ class TownSession
     std::string m_soraIn;          ///< the photo m_sora was started for
     sight::SightSettings m_sightSettings;
     sight::Watch m_watch;          ///< the step taken back, the photo's fade and the line of the stop (scene/Sight.h)
-    float m_leadLeft = 0.0f;       ///< UNITS: seconds Nagi's word of where to go on still stays, after a save is opened (10.9)
+    aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
+    std::string m_leadLine;        ///< her word of it as it changes,
+    float m_leadLeft = 0.0f;       ///< UNITS: and the seconds it still stays
     portraits::Portraits m_portraits;
     beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it

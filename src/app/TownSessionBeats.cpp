@@ -72,7 +72,6 @@ void TownSession::GoOnFromSave()
         m_beat.Start(*lead);
         return;
     }
-    m_leadLeft = m_book.Help().any ? kLeadSeconds : 0.0f; // whoever comes back has forgotten where the game stood
 }
 
 bool TownSession::ThingAt(const char* name, Vec3& at) const
@@ -104,6 +103,7 @@ void TownSession::PlayBeats(Frame& frame)
         frame.usePressed = false;
         StartEnding("finale");
     }
+    KeepAim(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
         return;
@@ -146,6 +146,14 @@ void TownSession::PlayBeats(Frame& frame)
     }
     for (const beats::Step* s : steps)
     {
+        if (s->act == beats::Act::Props && s->arg.rfind("aim=", 0) == 0)
+        {
+            if (!m_aims.Name(s->arg.substr(4)))
+            {
+                DL_LOG_ERROR("Stage", "data/aims.tsv has no aim %s", s->arg.c_str() + 4);
+            }
+            continue;
+        }
         if ((m_opening && DoOpening(*s)) || (!m_ending.empty() && DoEnding(*s)))
         {
             continue;
@@ -201,6 +209,27 @@ void TownSession::PlayBeats(Frame& frame)
         frame.raiseHeld = false;
         frame.shutterPressed = false;
         frame.returnHeld = false;
+    }
+}
+
+void TownSession::KeepAim(const Frame& frame)
+{
+    const day::Day& day = m_scene.Progress();
+    const day::Moment moment = m_scene.Moment();
+    const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(day, moment, m_opening) : nullptr;
+    m_book.SetAim(now != nullptr ? now->line : std::string());
+    // it waits until nothing else is said or shown: a new aim comes with a return, a scene or a talk
+    const bool quiet = frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && !m_boxShut &&
+                       !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f &&
+                       m_scene.Camera().Reach() <= 0.0f;
+    if (now == nullptr || !quiet)
+    {
+        return;
+    }
+    if (std::string line = m_aims.Update(frame.dt, day, moment, m_opening); !line.empty())
+    {
+        m_leadLine = std::move(line);
+        m_leadLeft = std::max(kLeadSeconds, text::ReadSeconds(m_leadLine));
     }
 }
 
