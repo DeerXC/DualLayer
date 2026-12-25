@@ -284,11 +284,6 @@ def ledges(t):
     return out
 
 
-def stage_pots(places):
-    """The geraniums on the front corners of the stage (stage.flower_places), (x, y, z) each: they go with the stage in the storm."""
-    return [grown('geranium', 'stage %d' % k, *at, 2.0 * k, 0.8, 2 * k, seeded(L.FLOWERS['seed'], 'stage', k))._replace(intact=True) for k, at in enumerate(places)]
-
-
 def herbs(H, pots):
     """The plants of the scenes' pots (scenes.planters), (x, y, z, size) each, as shrubs."""
     return [make(H, 'shrub', 'herb %d' % k, x, y, seeded(L.PLANTS['seed'], 'herb', k), size)._replace(z=float(z)) for k, (x, y, z, size) in enumerate(pots)]

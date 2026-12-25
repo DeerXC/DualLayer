@@ -22,11 +22,11 @@ FLOOR = 0.13                       # the floor over the waterline, a part of the
 SECTION = [(1.0, 1.0), (0.96, 0.35), (0.6, -0.75), (0.0, -1.0)]       # (part of the half-beam, part of the height: 1 the gunwale, -1 the keel) from the gunwale down
 
 
-def hull_section(t, beam, depth):
+def hull_section(t, beam, depth, bow=0.0):
     """The section of a hull at `t` (-1 the stern, 1 the bow): (the half-beam at the gunwale, the gunwale over the waterline, the keel under it). The keel rises
-    little toward the ends: at 0.35 m under the harbour's level it was 0.15 m under the game's sea, and a wave showed its straight edge."""
+    little toward the ends (`bow`: how much higher the gunwale of a larger boat rises there, metres): at 0.35 m under the harbour's level it was 0.15 m under the game's sea, and a wave showed its straight edge."""
     half = beam / 2 * (1 - max(t, 0.0) ** 2) * (1 - 0.3 * max(-t, 0.0) ** 2)
-    return half, depth * (0.4 + 0.12 * t * t + 0.06 * max(t, 0.0)), depth * (0.6 - 0.04 * t * t)
+    return half, depth * (0.4 + 0.12 * t * t + 0.06 * max(t, 0.0)) + bow * max(t, 0.0) ** 2, depth * (0.6 - 0.04 * t * t)
 
 
 def raked(t, b):
@@ -35,10 +35,10 @@ def raked(t, b):
     return t * (1.0 - 0.06 * (1.0 - b)) if t > 0 else t
 
 
-def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=()):
+def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=(), bow=0.0):
     """A hull whose waterline is centred at c (x, y, z), `length` along the direction `ang`, `beam` across, `depth` from the keel to the gunwale amidships, the bow toward
     +ang; `col` the upper strake, `bottom` the hull under it, `inside` its floor and inner sides; `gone` the panels that are
-    missing, each (station from the stern, side: 1 port, -1 starboard)."""
+    missing, each (station from the stern, side: 1 port, -1 starboard); `bow` as hull_section has it."""
     ca, sa = math.cos(ang), math.sin(ang)
 
     def place(u, v, w):
@@ -47,7 +47,7 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, gone=())
     rows = []                                                          # rows[i][j]: (u, half-beam, w) of point j of station i, from the stern
     for i in range(STATIONS + 1):
         t = -1.0 + 2.0 * i / STATIONS
-        half, gunwale, keel = hull_section(t, beam, depth)
+        half, gunwale, keel = hull_section(t, beam, depth, bow)
         rows.append([(raked(t, b) * length / 2, half * a, b * gunwale if b > 0 else b * keel) for a, b in SECTION])
     # the outside: the strake (the first band) in the boat's colour, the bottom darker
     for i in range(STATIONS):

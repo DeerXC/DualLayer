@@ -102,7 +102,7 @@ class TestTownFile(unittest.TestCase):
         for name, both in self.materials():
             for w, (c, shines) in both.items():
                 if shines:
-                    self.assertLess(hue_gap(mats.to_lch(c)[2], mats.to_lch(mats.accent(w))[2]), 12.0, (name, w, c))   # a pale glass is clipped into the screen's colours
+                    self.assertLess(hue_gap(mats.to_lch(c)[2], mats.to_lch(mats.accent(w))[2]), 24.0 if name.startswith("lit sail") else 12.0, (name, w, c))   # a pale glass is clipped into the screen's colours; the cloth of the sail reddens where less light comes through
 
 
 if __name__ == "__main__":

@@ -404,40 +404,105 @@ class NightBenchTest(unittest.TestCase):
 
 
 class StageTest(unittest.TestCase):
-    """The stage of the sea watch (parts/stage.py, spec.STAGE): what the body meets of it, in its two states."""
+    """The stage of the sea watch (parts/stage.py, spec.STAGE), its public's boats, and what the storm night has left of them."""
 
     def solids(self, make):
         m = Mesh()
         make(m)
         V, _c, _e, _k, _s, _r, solid = m.arrays()
-        self.assertEqual(set(solid.tolist()), {0, COLLIDER})
+        self.assertLessEqual(set(solid.tolist()), {0, COLLIDER})
         return V[solid == COLLIDER].reshape(-1, 3)
 
-    def test_the_ways_round_it_stay_free(self):
-        """In both states 1.8 m of the quay lie before it to the edge, and 1.6 m between it and the houses; it keeps clear of the sea stair's lane."""
-        for make in (stage.whole, stage.broken):
-            V = self.solids(make)
-            self.assertTrue(all(y > terrain.quay_face(x) + 1.8 for x, y, _z in V))
-            self.assertLess(V[:, 1].max(), -19.3 - 1.6)
-            self.assertLess(V[:, 0].max(), 12.4)
+    @staticmethod
+    def plans():
+        """The hulls of the two workboats and of the public's boats in plan."""
+        out = [((*stage.at(s, n, 0)[:2],), stage.ALONG + math.pi, size) for s, n, *size in (b[:6] for b in spec.STAGE["boats"])]
+        out += [stage.public_place(k) for k in range(len(spec.STAGE_PUBLIC["boats"]))]
+        polygons = []
+        for (x, y), way, (long, beam, depth, bow) in out:
+            t = np.linspace(-1.0, 1.0, 11)
+            half = np.array([boats.hull_section(q, beam, depth, bow)[0] for q in t])
+            u, v = np.concatenate([t, t[::-1]]) * long / 2, np.concatenate([half, -half[::-1]])
+            polygons.append(Polygon(np.stack([x + u * math.cos(way) - v * math.sin(way), y + u * math.sin(way) + v * math.cos(way)], axis=1)))
+        return polygons
 
-    def test_it_is_walked_up_by_its_steps(self):
-        """The deck is no step (DESIGN 3.7); each of the steps is one that is walked."""
-        self.assertGreater(spec.STAGE["deck"], 0.45)
-        self.assertLessEqual(spec.STAGE["deck"] / 3, 0.45)
+    def test_the_boats_float_free(self):
+        """No boat of the stage touches another, one of the basin, the pier or the quay; none lies where the last ferry lands her people (x 6 .. 12, y -34 .. -29)."""
+        hulls = self.plans()
+        others = [BerthTest.plan(x, y, a) for _k, x, y, a in harbour.day_spots(range(len(harbour.BOAT_SPOTS) + len(spec.FAIR_BOATS)))]
+        pier = Polygon([(spec.PIER_X - 1.2, -26), (spec.PIER_X + 1.2, -26), (spec.PIER_X + 1.2, -38.8), (spec.PIER_X - 1.2, -38.8)])
+        for i, hull in enumerate(hulls):
+            with self.subTest(boat=i):
+                self.assertTrue(all(hull.distance(h) > 0.1 for h in hulls[:i] + others))
+                self.assertGreater(hull.distance(pier), 0.5)
+                self.assertFalse(hull.intersects(Polygon([(6, -34), (12, -34), (12, -29), (6, -29)])))
+                self.assertTrue(all(y < terrain.quay_face(x) - harbour.coping_front() - 0.1 for x, y in hull.exterior.coords))
 
-    def test_the_singer_stands_on_the_deck(self):
-        """Her mark is on the deck, clear of the microphone, the posts and the painted cloth."""
-        u, v = spec.STAGE["mark"]
-        self.assertTrue(abs(u) < stage.HALF_U - 0.5 and abs(v) < stage.HALF_V - 0.5)
-        self.assertGreater(math.dist((u, v), spec.STAGE["microphone"]), 0.35)
+    def test_the_public_sits_and_looks_at_the_singer(self):
+        """Two on a thwart, 0.55 m of width each and 0.6 m free before their thwart; each bow points to the singer within 25 degrees and no two alike; the feet are inside the hull."""
+        p, singer = spec.STAGE_PUBLIC, stage.at(*spec.STAGE["singer"], spec.STAGE["deck"])
+        self.assertGreaterEqual(p["apart"], 0.55)
+        self.assertGreaterEqual(min(b - a for a, b in zip(p["thwarts"], p["thwarts"][1:])) - p["wide"], 0.6)
+        hulls, turns = self.plans()[2:], []
+        for k, boat in enumerate(p["boats"]):
+            off = math.degrees(math.atan2(singer[1] - boat[0][1], singer[0] - boat[0][0])) - boat[1] - 180.0
+            turns.append((off + 180.0) % 360.0 - 180.0)
+            self.assertLessEqual(abs(turns[-1]), 25.0)
+            self.assertGreaterEqual(0.33 * boat[2] - 0.31 - p["thwarts"][-1] - 0.5 * p["wide"], 0.6)
+        self.assertEqual(len({round(t) for t in turns}), len(turns))
+        self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in stage.seats()))
 
-    def test_a_few_posts_are_left(self):
-        """In the storm night nothing of it reaches the height it had, and the posts are of different heights."""
+    def test_it_is_walked_up_by_its_gangway(self):
+        """From the coping onto the floor on a slope that is walked, clear of the bollards."""
+        a, b, wide = stage.gangway()
+        self.assertLess((b[2] - a[2]) / np.hypot(*(b - a)[:2]), 0.25)
+        self.assertTrue(-harbour.coping_front() < a[1] - terrain.quay_face(a[0]) < 0.0)
+        self.assertTrue(all(abs(a[0] - x) > 0.5 * wide + 0.6 for x in (-7.0, -0.5)))
+
+    def test_the_singer_stands_before_the_bright_place(self):
+        """She and who listens stand on the floor, clear of the players; from the pier's head and from the quay's edge the bright place of the sail is behind her, the mast's shadow is not."""
+        s0, s1, n0, n1, _count = spec.STAGE["floor"]
+        for s, n in (spec.STAGE["singer"], spec.STAGE["listener"]):
+            self.assertTrue(s0 + 0.5 < s < s1 - 0.5 and n0 + 0.5 < n < n1 - 0.5)
+            self.assertTrue(all(math.dist((s, n), p[:2]) > 0.9 for p in spec.STAGE["players"]))
+        s, n = spec.STAGE["singer"]
+        for eye in ((9.0, -35.5), (0.6, -27.1)):
+            rel = np.subtract(eye, spec.STAGE["c"])
+            es, en = rel @ stage.D, rel @ stage.N
+            behind = s + (s - es) * (n + 1.55) / (en - n)
+            u = (behind + 3.6) / 7.3
+            with self.subTest(eye=eye):
+                self.assertGreater(stage.shine(u, spec.STAGE["pool"][1]), 0.7)
+
+    def test_the_quay_keeps_its_ways_and_its_photos(self):
+        """The benches and the board stand clear of the gangway, of each other, and of the places and the lines of the photos of the quay (data/photos.tsv E1, E2)."""
+        long, deep = spec.STAGE["bench"][:2]
+        plans = []
+        for x, y, way in spec.STAGE["benches"]:
+            a = math.radians(way) + math.pi / 2
+            along, across = np.array([math.cos(a), math.sin(a)]) * long / 2, np.array([-math.sin(a), math.cos(a)]) * deep / 2
+            plans.append(Polygon([np.array([x, y]) + i * along + j * across for i, j in ((1, 1), (1, -1), (-1, -1), (-1, 1))]))
+        plans.append(Point(spec.STAGE["board"][:2]).buffer(0.4))
+        for i, plan in enumerate(plans):
+            with self.subTest(thing=i):
+                self.assertTrue(all(plan.distance(p) > 0.8 for p in plans[:i]))
+                self.assertGreater(plan.distance(Point(*stage.gangway()[0][:2])), 1.1)
+        singer = stage.at(*spec.STAGE["singer"], 0)[:2]
+        for line in (LineString([(0.6, -27.1), singer]).buffer(0.4), LineString([(5.2, -26.9), (1.6, -21.55)]).buffer(0.3)):
+            self.assertFalse(any(line.intersects(plan) for plan in plans))
+
+    def test_the_storm_leaves_the_ways_free(self):
+        """The one boat on the quay leaves 2.5 m to the houses; nothing stands in the view of the ending over the boats that came home (data/ending.tsv harbour_boats) or in their berths."""
         V = self.solids(stage.broken)
-        self.assertLess(V[:, 2].max(), spec.QUAY_Z + 0.9 * spec.STAGE["high"])
-        highs = [p[0] for p in spec.STAGE["broken"]["posts"]]
-        self.assertGreater(max(highs) - min(highs), 1.5)
+        self.assertTrue(all(y < terrain.quay_face(x) + land.QUAY_DEPTH - 2.5 for x, y, _z in V))
+        m = Mesh()
+        stage.broken(m)
+        V = m.arrays()[0].reshape(-1, 3)
+        plan = [Point(*p[:2]) for p in V[V[:, 2] > 0.3]]
+        view = LineString([(4.0, -28.3), (-9.0, -33.5)]).buffer(1.2)
+        self.assertFalse(any(view.contains(p) for p in plan))
+        for _k, x, y, a in harbour.berths():
+            self.assertTrue(all(BerthTest.plan(x, y, a).distance(p) > 0.2 for p in plan))
 
 
 class SeaWatchThingsTest(unittest.TestCase):

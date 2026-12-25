@@ -20,7 +20,7 @@ import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beds, church, edges, houses, lighthouse, planting, rockskin, scenes, stage, terraces, tubs  # noqa: E402
+from island.parts import beds, church, edges, houses, lighthouse, planting, rockskin, scenes, terraces, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -200,12 +200,6 @@ class IslandTest(unittest.TestCase):
             lower = terrain.surface(self.t["Hc"], p.x + 0.45 * out[0], p.y + 0.45 * out[1])
             self.assertGreater(p.z + land.FLOWERS["kinds"][p.kind]["base"] * p.size, lower - 0.1, p)
             self.assertTrue(f["clear"] < ways.distance(Point(p.x + 0.3 * out[0], p.y + 0.3 * out[1])) < f["way"], p)
-
-    def test_the_stage_takes_its_flowers_with_it(self):
-        """The geraniums of the stage stand on the earth of its tubs and are gone in the storm night, which broke it."""
-        pots = planting.stage_pots(stage.flower_places())
-        self.assertTrue(len(pots) == 2 and all(p.intact and p.kind == "geranium" for p in pots))
-        self.assertTrue(all(abs(p.x - spec.STAGE["c"][0]) < stage.HALF_U and abs(p.y - spec.STAGE["c"][1]) < stage.HALF_V for p in pots))
 
     def test_no_boulder_stands_on_the_round_of_the_tower(self):
         """DESIGN 7.13: a boulder stood on the first steps of the lighthouse's stair."""
@@ -516,7 +510,7 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(len(candles), len(church.candle_lights()) + 1)
         self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))
         self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]) + len(candles))
-        self.assertEqual(sum(not s & dlt.EVENING for s in states), len(spec.LAMP_NIGHTS["strings_dark"]) + len(candles))
+        self.assertEqual(sum(not s & dlt.EVENING for s in states), len(spec.LAMP_NIGHTS["strings_dark"]) + len(candles) + len(spec.STAGE["lamps"]))
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")

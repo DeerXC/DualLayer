@@ -112,6 +112,12 @@ class Materials:
         name starts with "glass", so the game draws it as a window (Town.h)."""
         return self.out.add_material("glass night", fit(a, "A", role="glass"), lit_colour(THING_COLOURS["lamp"][0], "B"), False, True)
 
+    def sail_light(self, colour, own):
+        """What shines on the festival's stage with the lamps behind its sail, whatever the lights of the island do. `own`: the colour as it is (the sail), else in the one warm accent. The
+        name says it to the game. KEEP IN SYNC: IsSailLight in src/scene/TownBake.h."""
+        a, b = (colour, colour) if own else (lit_colour(colour, "A"), lit_colour(colour, "B"))
+        return self.out.add_material("lit sail %02x%02x%02x" % tuple(round(255 * c) for c in colour), a, b, True, True)
+
     def plain(self, name, a, b=None):
         return self.out.add_material(name, *self.pair(a, b))
 

@@ -435,7 +435,6 @@ About 4 minutes to the gallery; the beats are numbered 0 to 10. From 19:30 to th
 - The lantern of the lighthouse burns or is dark by one call, `town::AddLantern(lit, ...)` (`scene/Lamps.h`), said every frame by the beat that shows it: light on the seven bands of the lens, and for an eye outside the lit panes and a glow in the air. It is no lamp of the shader, whose places are taken, and no prop state, since it goes out in the middle of the storm night's.
 - The shutter pressed beside a photo's view gives a line (`missed` in `data/beats.tsv`); until the first return to the night any press that misses does, so that a new player's press never does nothing.
 - The way back to the night is taught after 25 s in the first photo (`ScenePlay::kLookAround`). Rejected: at once, because the only key on the screen then says go back, and she has seen nothing.
-- Kept free: six seconds of the lights going out in beat 5, for lights that go out one by one towards the sea from the stage, if the stage is made of boats.
 - A shot whose target is in sight is only turned to (3.7). The propped stair, its fall and the boats need the eye in its own place, so their rows open under a short black.
 - The places and shots are `data/opening.tsv`. What stands in for a thing not made yet is told by a warning in the log.
 
@@ -1271,9 +1270,13 @@ Suzu's thread.
 Rejected: Suzu telling in the evening that she has something to give Nagi, because the letters are then announced and no longer found.
 The marks of old water are on the corner house's pier beside the way along the quay (`island/parts/sea_watch.py`, `spec.py` WATER_LINES): four lines, the highest over a head, each with the sign of a water level and a date that no longer reads. They stand there in every state and are read in the storm night.
 The bag stands on a form of the hall, in sight from its door, her school clothes folded beside it (SUZU_BAG).
-The stage stands before the houses, 4 by 2.8 m, its back to them, open to the sea; about 2 m of the quay stay free before it and more than 1.6 m behind it (`island/parts/stage.py`, `spec.py` STAGE).
-It is whole in the three states before the storm and broken in both storm nights: two meshes with the masks of their states.
-Rejected: a stage that depends on the flag `sea_watch`, because the town file would need a third storm night, and the sea takes the stage whether anyone stood on it or not.
+The stage floats before the quay, west of the pier: two workboats side by side, a floor of planks 1.42 m over the water on the inner one, and behind it the old lug sail of the outer one, which the lamps behind it make the one large light of the harbour (`island/parts/stage.py`, `spec.py` STAGE). A gangway leads onto it, so the place before the singer is reached on foot; the public has the quay, and four small boats that nobody needs to reach.
+
+- The sail has three looks (`scene/SceneData.h` Sail): half hoisted and unlit while the stage is made ready (18:00, and 19:40 in the opening), up and lit with the public before it (20:30), lowered on its yard at noon and on the evening on which Suzu sings at the church.
+- Its light is none of the island's: `Models::SetSailLight`, a share of its own beside `SetLightsOut`. As the island goes dark the sail burns on, low and warm, so that the glowing sea stays the brightest thing; the surge puts it out. The brightest place of the cloth lies behind the singer for who comes from the pier.
+- The storm night has what is left of it, whatever was changed: the outer boat against the mole with the torn sail hanging from its mast, the inner one sunk by the stern, one of the public's boats thrown on the quay (`spec.py` STAGE_STORM). The view over the boats that came home stays free of it.
+- The looks are two bits in the mask of a polygon, read as those of the two nights are (8.8), and the squares of the town follow them. Rejected: a prop state for each look, since a state is a whole island with its solids, and only the cloth and the public change.
+- Rejected: a stage that depends on the flag `sea_watch`, because the town file would need a third storm night, and the sea takes the stage whether anyone stood on it or not.
 
 ### 8.10 The stair
 

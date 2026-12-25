@@ -20,13 +20,13 @@ PLANK = tone(P['wood'], 0.9)
 PLANK_THICK = 0.045
 
 
-def turned(points):
-    """Points (..., 3) of the boat's own frame where it lies: the heel about its length, then the trim, then the heading."""
-    heel, trim, head = (math.radians(W[k]) for k in ('heel', 'trim', 'heading'))
+def turned(points, w=W):
+    """Points (..., 3) of the own frame of the boat `w` (a dict as spec.WRECK) where it lies: the heel about its length, then the trim, then the heading."""
+    heel, trim, head = (math.radians(w[k]) for k in ('heel', 'trim', 'heading'))
     about_u = np.array([[1, 0, 0], [0, math.cos(heel), -math.sin(heel)], [0, math.sin(heel), math.cos(heel)]])
     about_v = np.array([[math.cos(trim), 0, -math.sin(trim)], [0, 1, 0], [math.sin(trim), 0, math.cos(trim)]])
     about_w = np.array([[math.cos(head), -math.sin(head), 0], [math.sin(head), math.cos(head), 0], [0, 0, 1]])
-    return np.asarray(points, float) @ (about_w @ about_v @ about_u).T + W['at']
+    return np.asarray(points, float) @ (about_w @ about_v @ about_u).T + w['at']
 
 
 def side(u, up, s):
@@ -135,12 +135,17 @@ def sail(mesh):
                     mesh.quad(points[i, j], points[i + 1, j], points[i + 1, j + 1], points[i, j + 1], S['colour'])
 
 
+def set_down(mesh, local, w=W):
+    """Adds `local`, made in the own frame of the boat `w`, where it lies."""
+    mesh.V += list(turned(local.V, w))
+    for column in ('C', 'E', 'K', 'S', 'R', 'X'):
+        getattr(mesh, column).extend(getattr(local, column))
+
+
 def boat(mesh):
     """The wreck where it lies: the hull and the sail."""
     local = Mesh()
     with local.part('wood', False):
         broken_hull(local)
-    mesh.V += list(turned(local.V))
-    for column in ('C', 'E', 'K', 'S', 'R', 'X'):
-        getattr(mesh, column).extend(getattr(local, column))
+    set_down(mesh, local)
     sail(mesh)

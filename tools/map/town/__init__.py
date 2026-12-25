@@ -97,6 +97,60 @@ def ferries(out, mats):
         out.add_triangles(to_game(V), np.full(len(V), state, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
 
 
+HALF, UP, DOWN = dlt.EVENING | dlt.FESTIVAL | dlt.SAIL_HALF, dlt.FESTIVAL | dlt.SAIL_UP, dlt.INTACT | dlt.SAIL_DOWN      # the looks of the sail, each in the states that show it (src/scene/SceneData.h SailIn)
+
+
+def of_the_stage(out, mats, put):
+    """The stage of the festival (parts/stage.py) before the storm: its boats and the public's, each a run of polygons that rides the surge as one body, and the lanterns. `put`: of_the_night."""
+    def shining(lights, states):
+        for colour, own, m in lights:
+            V = to_game(m.arrays()[0])
+            out.add_triangles(V, np.full(len(V), states, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), mats.sail_light(colour, own), np.uint16))
+
+    def lanterns(tops):
+        lit, plain = M.Mesh(), M.Mesh()
+        for top in tops:
+            stage.paper(lit, top, 0.16)
+            stage.paper(plain, top, 0.16, lit=False)
+        put(plain, HALF)
+        shining([(stage.LANTERN, False, lit)], UP)
+    m = M.Mesh()
+    tops = stage.between(m)
+    put(m, HALF)
+    put(m, UP)
+    lanterns(tops)
+    m = M.Mesh()
+    tops = stage.to_the_peak(m)
+    put(m, UP)
+    lit = M.Mesh()
+    for top in tops:
+        stage.paper(lit, top, 0.16)
+    shining([(stage.LANTERN, False, lit)], UP)
+
+    first = out.triangle_count()
+    m = M.Mesh()
+    stage.workboats(m)
+    put(m, dlt.INTACT)
+    m = M.Mesh()
+    for top in stage.rail():
+        stage.caps(m, top, 0.16)
+    put(m, HALF)
+    put(m, UP)
+    lanterns(stage.rail())
+    for look, states in (("half", HALF), ("up", UP), ("down", DOWN)):
+        m = M.Mesh()
+        stage.rigging(m, look)
+        put(m, states)
+    shining(stage.lit_sail(), UP)
+    out.afloat.append((*stage.middle(), first, out.triangle_count() - first))
+    for k in range(len(spec.STAGE_PUBLIC["boats"])):
+        first = out.triangle_count()
+        m = M.Mesh()
+        stage.public_boat(m, k)
+        put(m, UP)
+        out.afloat.append((*stage.public_place(k)[0], first, out.triangle_count() - first))
+
+
 def of_the_night(out, mats, t, by_moment):
     """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
@@ -109,7 +163,7 @@ def of_the_night(out, mats, t, by_moment):
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM),
                          (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
-                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
+                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.benches, dlt.EVENING | dlt.FESTIVAL), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)
@@ -125,6 +179,7 @@ def of_the_night(out, mats, t, by_moment):
     ends = np.cumsum(kept)[np.cumsum([n for _boat, _states, n in runs]) - 1]
     for (boat, _states, _n), a, b in zip(runs, [0, *ends[:-1]], ends):
         out.afloat.append((boat[1], boat[2], first + int(a), int(b - a)))
+    of_the_stage(out, mats, put)
     for part, colour in enumerate(church.FLAME):                           # a flame's own colours: in the one accent of what shines it was lost on a wall that a candle lights
         V = to_game(church.nave_flames(part).arrays()[0])
         flame = out.add_material("lit flame %d" % part, colour, colour, True, True)
@@ -210,8 +265,7 @@ def make_town(record=None):
     art_of(out, mats, rock_art(rock, skin, t["Hc"]))
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
-    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t)
-              + planting.stage_pots(stage.flower_places()))
+    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
     return out
 
 
