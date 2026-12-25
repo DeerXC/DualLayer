@@ -218,6 +218,7 @@ void TestBare()
     CHECK(!t.Update({90, 0, 90}, Moment::Evening, day) && t.Held() == &keg); // nothing holds it back
     CHECK(t.Offer({30, 1, 0}, Moment::Evening, day) == Act::None);          // her hands are full
     CHECK(t.Offer({8.8f, 5.3f, 0}, Moment::Evening, day) == Act::None);     // she stands where it would be
+    CHECK(t.Offer({8.6f, 5.3f, 0}, Moment::Evening, day) == Act::PutDown);  // walked up to it, a hand's breadth is enough
     CHECK(t.Offer({8, 1, 0}, Moment::Evening, day) == Act::None);           // below the roof
     CHECK(t.Use(roof, Moment::Evening, day) == Act::PutDown && t.Held() == nullptr);
     CHECK(keg.Tied(day, Moment::Noon).name == "quay" && keg.Tied(day, Moment::Night).name == "roof");

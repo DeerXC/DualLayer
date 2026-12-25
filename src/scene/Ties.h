@@ -37,7 +37,9 @@ namespace dl::tie
 
 inline constexpr float kReach = 1.6f; ///< UNITS: metres on the ground from the feet to a knot, as for a handle (Things.h)
 inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to which a knot is reached with the arms up
-inline constexpr float kBody = 0.35f; ///< UNITS: metres: the radius of the body (Player.h), which a thing is not put down in
+/// UNITS: metres from the side of a thing within which it is not put down. Farther off the solid of it moves the body aside, as a wall does.
+/// WHY not the whole radius of the body (0.35): walked up to straight, the place was too near just as she stood at it, and E did nothing.
+inline constexpr float kAside = 0.10f;
 inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
 
 inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
@@ -342,7 +344,7 @@ class Ties
                 const float up = knot.y - feet.y;
                 const float middle = Ground(knot, feet);
                 const float off = l.bare ? std::max(0.0f, middle - p.post) : middle; // a thing is reached from its side
-                if (inHand && l.bare && middle < p.post + kBody)
+                if (inHand && l.bare && middle < p.post + kAside)
                 {
                     continue; // she stands where it would be
                 }
