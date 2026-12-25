@@ -513,7 +513,7 @@ void TownSession::LookWithMouse(float notches)
     }
     if (framed)
     {
-        m_shot.HandBack();
+        m_shot.Release();
     }
     m_talkView.HandBack(); // the view is the player's from the first turn on
     const float sensitivity =

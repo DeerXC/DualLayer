@@ -92,7 +92,7 @@ bool TownSession::DoOpening(const beats::Step& step)
         const beats::Shot* shot = m_places.FindShot(step.arg);
         if (shot != nullptr)
         {
-            m_shot.Start(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
+            LookTo(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
         }
         return shot != nullptr;
     }

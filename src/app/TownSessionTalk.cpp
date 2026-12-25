@@ -186,7 +186,7 @@ void TownSession::ShowPhoto()
     {
         return;
     }
-    m_avatarYaw = std::atan2(dx, dz); // she faces the other one; the cut hides the turn on the spot
+    m_avatarYaw = std::atan2(dx, dz); // she faces the other one, as she has since the talk began
     // the two from beside them: the side of the view of now first, then the other, the first that sees both past the walls
     constexpr float kAway = 2.3f; // UNITS: metres
     const Vec3 middle{0.5f * (her.x + at.x), 0.5f * (her.y + at.y) + 1.25f, 0.5f * (her.z + at.z)};
@@ -205,7 +205,7 @@ void TownSession::ShowPhoto()
         if (open)
         {
             const Vec3 from{middle.x + side * nx * kAway, middle.y + 0.1f * kAway, middle.z + side * nz * kAway};
-            m_shot.Start(LookAt(from, middle), 0.01f, photofan::kFlight + photofan::kHold + 1.8f, 0.5f);
+            m_shot.Start(LookAt(from, middle), 0.45f, photofan::kFlight + photofan::kHold + 1.8f, 0.5f);
             return;
         }
     }

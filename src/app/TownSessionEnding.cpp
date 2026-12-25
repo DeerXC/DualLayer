@@ -67,7 +67,16 @@ bool TownSession::DoEnding(const beats::Step& step)
         const beats::Shot* shot = m_endPlaces.FindShot(step.arg);
         if (shot != nullptr)
         {
-            m_shot.Start(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
+            // the scenes cut from picture to picture; the one after which she walks gives the view back as in play
+            const CameraPose pose = LookAt(shot->eye, shot->at);
+            if (step.arg == "square_calm")
+            {
+                LookTo(pose, shot->in, shot->hold, shot->out);
+            }
+            else
+            {
+                m_shot.Start(pose, shot->in, shot->hold, shot->out);
+            }
         }
         return shot != nullptr;
     }

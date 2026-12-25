@@ -429,11 +429,91 @@ void TestFramedShot()
     CHECK(shot.Active() && shot.Weight() < 1.0f);
     shot.Update(1.0f);
     CHECK(!shot.Active() && Near(shot.View(a).eye.x, 0.0f));
-    // a turn of the mouse hands it back at once, held or not
+    // a scene that puts her elsewhere hands it back at once, held or not
     shot.Start(b, 1.0f, 5.0f, 1.0f);
     shot.Update(2.0f);
     shot.HandBack();
     CHECK(!shot.Active() && Near(shot.View(a).yaw, 3.0f));
+}
+
+/// The largest step of the eye and of the yaw between two pictures, 60 a second, until the shot is over; under black a jump is not seen.
+void Jumps(dl::FramedShot& shot, const dl::CameraPose& follow, float& eye, float& yaw)
+{
+    dl::CameraPose last = shot.View(follow);
+    float black = shot.Black();
+    eye = yaw = 0.0f;
+    for (int i = 0; i < 1200 && shot.Active(); ++i)
+    {
+        shot.Update(1.0f / 60.0f);
+        const dl::CameraPose now = shot.View(follow);
+        if (std::fmax(black, shot.Black()) < 0.9f)
+        {
+            eye = std::fmax(eye, std::hypot(now.eye.x - last.eye.x, now.eye.y - last.eye.y, now.eye.z - last.eye.z));
+            yaw = std::fmax(yaw, std::fabs(std::remainder(now.yaw - last.yaw, 6.2831853f)));
+        }
+        last = now;
+        black = shot.Black();
+    }
+}
+
+void TestShotWays()
+{
+    using Way = dl::FramedShot::Way;
+    const dl::CameraPose follow{{0.0f, 2.0f, 0.0f}, 0.0f, 0.0f};
+    const dl::CameraPose away = dl::LookAt({40.0f, 20.0f, 10.0f}, {30.0f, 2.0f, 0.0f}); // looks at a point 30 m to her right
+    float eye = 0.0f;
+    float yaw = 0.0f;
+    dl::FramedShot shot;
+    // turned to: the eye stays, the view ends on the point
+    shot.Start(away, 1.0f, 2.0f, 1.0f, Way::Turn);
+    (void)shot.View(follow);
+    shot.Update(1.5f);
+    const dl::CameraPose there = shot.View(follow);
+    CHECK(Near(there.eye.x, 0.0f) && Near(there.yaw, 1.5708f) && Near(there.pitch, 0.0f) && shot.Black() == 0.0f);
+    shot.Start(away, 1.0f, 2.0f, 1.0f, Way::Turn);
+    Jumps(shot, follow, eye, yaw);
+    CHECK(eye < 0.001f && yaw < 0.06f);
+    // broken off on the way there and while held: it goes back from where it stands, once
+    for (const float at : {0.4f, 1.8f})
+    {
+        shot.HandBack();
+        shot.Start(away, 1.0f, 2.0f, 1.0f, Way::Turn);
+        (void)shot.View(follow);
+        shot.Update(at);
+        const float before = shot.View(follow).yaw;
+        shot.Release();
+        CHECK(Near(shot.View(follow).yaw, before, 0.001f));
+        shot.Update(0.2f);
+        shot.Release(); // the hand still moves the mouse: it does not start over
+        CHECK(shot.Active() && shot.Weight() < 0.6f);
+        shot.Update(0.21f);
+        CHECK(!shot.Active());
+    }
+    // the blink: the pose is on the screen only behind the black, there and back, also broken off at any time
+    for (const float at : {-1.0f, 0.1f, 0.35f, 1.0f, 2.2f})
+    {
+        shot.HandBack();
+        shot.Start(away, 0.3f, 2.0f, 0.3f, Way::Blink);
+        if (at > 0.0f)
+        {
+            (void)shot.View(follow);
+            shot.Update(at);
+            const float black = shot.Black();
+            shot.Release();
+            CHECK(Near(shot.Black(), black, 0.02f));
+        }
+        Jumps(shot, follow, eye, yaw);
+        CHECK(eye < 0.001f && yaw < 0.001f && !shot.Active());
+    }
+    // one after the other: from the first shot's view, not by way of hers
+    shot.Start(away, 0.01f, 2.0f, 1.0f);
+    (void)shot.View(follow);
+    shot.Update(1.0f);
+    const dl::CameraPose first = shot.View(follow);
+    shot.Start(dl::LookAt(first.eye, {30.0f, 2.0f, 4.0f}), 1.0f, 1.0f, 1.0f, Way::Turn);
+    CHECK(Near(shot.View(follow).eye.x, first.eye.x));
+    shot.Update(0.1f);
+    CHECK(Near(shot.View(follow).eye.x, first.eye.x));
 }
 
 // In a talk the view stands beside the line of the two: far enough off it from either end, on the side it was on.
@@ -480,6 +560,7 @@ int main()
     TestBeside();
     TestPicture();
     TestFramedShot();
+    TestShotWays();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

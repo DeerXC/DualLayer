@@ -95,7 +95,7 @@ void TownSession::PlayBeats(Frame& frame)
         const Vec3 now = m_player.Feet();
         if (m_shot.Active() && std::hypot(now.x - m_sheetFeet.x, now.z - m_sheetFeet.z) > kSheetLeave)
         {
-            m_shot.HandBack(); // she walks on: the view goes with her
+            m_shot.Release(); // she walks on: the view goes with her
         }
         m_atSheet = m_shot.Active();
     }
@@ -165,23 +165,22 @@ void TownSession::PlayBeats(Frame& frame)
         }
         else if (Vec3 church; s->act == beats::Act::Shot && s->arg == "church_light" && hasBox && ThingAt("church board", church))
         {
-            // from the air before the gallery: its floor and its railing hide the lit window from where she stands. A cut
-            // there and back, as the straight way to it leads through the tower.
+            // from the air before the gallery: its floor and its railing hide the lit window from where she stands
             const float away = std::max(0.01f, std::hypot(church.x - box.x, church.z - box.z));
             const Vec3 eye{box.x + kChurchOut * (church.x - box.x) / away, box.y + kChurchUp, box.z + kChurchOut * (church.z - box.z) / away};
-            m_shot.Start(LookAt(eye, {church.x, church.y + kChurchAt, church.z}), 0.01f, beats::BeatPlay::kLineSeconds, 0.01f);
+            LookTo(LookAt(eye, {church.x, church.y + kChurchAt, church.z}), 1.0f, beats::BeatPlay::kLineSeconds, 1.0f);
         }
         else if (Vec3 pole; s->act == beats::Act::Shot && s->arg == "aerial_night" && ThingAt("aerial night", pole))
         {
-            // along the quay from the west: the whole pole, and the boats behind it. Cuts, as she may stand anywhere
+            // along the quay from the west: the whole pole, and the boats behind it
             const Vec3 eye{pole.x + kPoleEye.x, pole.y + kPoleEye.y, pole.z + kPoleEye.z};
             const Vec3 at{pole.x + kPoleAt.x, pole.y + kPoleAt.y, pole.z + kPoleAt.z};
-            m_shot.Start(LookAt(eye, at), 0.01f, beats::BeatPlay::kLineSeconds, 0.01f);
+            LookTo(LookAt(eye, at), 1.0f, beats::BeatPlay::kLineSeconds, 1.0f);
             DL_LOG_INFO("Stage", "the aerial stands: the night is shown");
         }
         else if (const beats::Shot* shot = s->act == beats::Act::Shot ? m_endPlaces.FindShot(s->arg) : nullptr; shot != nullptr)
         {
-            m_shot.Start(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
+            LookTo(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
         }
         else if (s->act == beats::Act::Sound)
         {
@@ -203,6 +202,40 @@ void TownSession::PlayBeats(Frame& frame)
         frame.shutterPressed = false;
         frame.returnHeld = false;
     }
+}
+
+void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out)
+{
+    constexpr float kClose = 3.0f;  // UNITS: metres: looked at from nearer than this the eye moves there, a step or two from her
+    constexpr float kEase = 1.0f;   // UNITS: seconds, at least, of a turn there and of one back. TUNE: 0.7 .. 1.5
+    constexpr float kSpares = 2.5f; // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
+    using Way = FramedShot::Way;
+    if (pose.reach < kClose)
+    {
+        m_shot.Start(pose, std::max(in, 0.5f), hold, std::max(out, 0.5f));
+        return;
+    }
+    if (m_beat.Black() > 0.99f) // it is there as the picture comes
+    {
+        m_shot.Start(pose, 0.01f, hold, FramedShot::kBlink, Way::Blink);
+        return;
+    }
+    const Vec3 eye = m_shot.Weight() > 0.0f ? m_shot.Last().eye : m_camera.Position();
+    const Vec3 forward{std::sin(pose.yaw) * std::cos(pose.pitch), std::sin(pose.pitch), std::cos(pose.yaw) * std::cos(pose.pitch)};
+    const Vec3 way{pose.eye.x + forward.x * pose.reach - eye.x, pose.eye.y + forward.y * pose.reach - eye.y, pose.eye.z + forward.z * pose.reach - eye.z};
+    const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
+    bool seen = true;
+    for (float d = 0.3f; d < length - kSpares && seen; d += 0.2f)
+    {
+        Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};
+        seen = m_moments.PushOut(ball, 0.12f, m_gpu.models.Target().state) <= 0.0f;
+    }
+    if (seen)
+    {
+        m_shot.Start(pose, std::max(in, kEase), hold, std::max(out, kEase), Way::Turn);
+        return;
+    }
+    m_shot.Start(pose, FramedShot::kBlink, hold, FramedShot::kBlink, Way::Blink);
 }
 
 void TownSession::LookAtSheet(const std::string& read)
@@ -227,9 +260,9 @@ void TownSession::DrawBeats()
 {
     const float width = static_cast<float>(m_gpu.device->Width());
     const float height = static_cast<float>(m_gpu.device->Height());
-    if (m_beat.Black() > 0.0f)
+    if (const float black = std::max(m_beat.Black(), m_shot.Black()); black > 0.0f)
     {
-        m_hud->AddRect(0.0f, 0.0f, width, height, {0.0f, 0.0f, 0.0f, m_beat.Black()});
+        m_hud->AddRect(0.0f, 0.0f, width, height, {0.0f, 0.0f, 0.0f, black});
     }
     if (const beats::Step* card = m_beat.Card(); card != nullptr)
     {
