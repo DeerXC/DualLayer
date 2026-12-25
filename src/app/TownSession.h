@@ -219,6 +219,7 @@ class TownSession
     const link::Way* WayHere(const Frame& frame) const; ///< the link that E takes now; nullptr for none
     /// E at the end of a link (scene/Links.h): the fade, and she is put at the other end; no input meanwhile. A ladder has no motion yet.
     void TakeLink(Frame& frame);
+    void ClimbOn(bool up);
     void KeepWords(const Frame& frame);
     /// What the lines did to the poles, and which of the two nights that makes it (scene/Things.h Mended): the solid of the night
     /// and the renderer's boats and wreck. Before the place of a return is tested, and once a frame.
@@ -470,6 +471,7 @@ class TownSession
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     link::Links m_links;           ///< data/links.tsv
     link::Passage m_passage;       ///< the link being taken
+    const link::View* m_climbView = nullptr; ///< the one of m_links that shows her on a ladder
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)
     Swing m_lanternSwing;

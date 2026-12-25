@@ -549,7 +549,7 @@ void TownSession::LookWithMouse(float notches, float dt)
         m_mouseStill += dt;
         return;
     }
-    if (framed && m_beat.Locked())
+    if (framed && (m_beat.Locked() || m_passage.Climbs()))
     {
         return; // she cannot walk: the scene has the view too, and a hand resting on the mouse does not end it
     }
@@ -700,6 +700,12 @@ float TownSession::StairShare(int gait) const
 
 void TownSession::WalkAndUse(const Frame& frame)
 {
+    if (m_passage.Carries())
+    {
+        m_player.Carry(m_passage.Feet()); // on a ladder
+        m_avatarYaw = m_passage.Taken().from.yaw;
+        return;
+    }
     const bool sinking = m_wayBack.Sinking();
     if (Shoving(frame, sinking))
     {

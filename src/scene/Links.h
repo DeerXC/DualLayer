@@ -7,8 +7,10 @@
 //           Restart forgets it: in a game that is loaded the first way goes by the room again, which does no harm.
 // Passage:  one link being taken; the game gives her no input while it is Busy.
 //             fade    black comes (kOut), she is moved while nothing is seen (kDark), the picture comes back (kIn)
-//             ladder  nothing goes black: Progress runs from 0 to 1 at kClimb, and she is at the other end when it is 1. Height is
-//                     how far she is over its foot, for the motion of the climb: it falls on the way down, so that plays backwards
+//             ladder  she is seen: under the short black of the first view she is put at its foot (kStand), her hands take it (kGrip), she
+//                     goes up at kClimb, eased at both ends (Height), and steps off onto the upper floor (kOff). Feet is where she is.
+//                     The way back down a ladder is a fade. WHY: no motion turns her round at the edge and lowers her onto the rungs
+// View:     how a ladder is seen: rows `view` of the table, each from its height on.
 // Plain C++, no Windows: tested without a window (tests/test_links.cpp); the solver of the ways walks the same table (tests/test_route.cpp).
 // UNITS: metres, seconds; degrees in the file (yaw 0 north, 90 east), radians here.
 #pragma once
@@ -32,7 +34,12 @@ inline constexpr float kFacing = 1.0f; ///< UNITS: radians to each side of the w
 inline constexpr float kOut = 0.35f;   ///< UNITS: seconds to black. TUNE: 0.25 .. 0.5
 inline constexpr float kDark = 0.25f;  ///< UNITS: seconds of black: the camera finds its place behind her
 inline constexpr float kIn = 0.45f;    ///< UNITS: seconds back from black. TUNE: 0.3 .. 0.6
-inline constexpr float kClimb = 0.22f; ///< UNITS: m/s on a ladder, up and down. TUNE: with its motion (its cycle: data/clockwork.tsv `climb`)
+inline constexpr float kClimb = 0.22f; ///< UNITS: m/s up a ladder. TUNE: with its motion (its cycle: data/clockwork.tsv `climb`)
+inline constexpr float kEase = 0.25f;  ///< UNITS: seconds from a stand to kClimb, and from it to a stand
+inline constexpr float kStand = 0.3f;  ///< UNITS: seconds before she stands at the foot: the picture is black by then (FramedShot::kBlink)
+inline constexpr float kGrip = 0.8f;   ///< UNITS: seconds in which hands and feet take the ladder (data/motion/player.toml, move.climb_in)
+inline constexpr float kOff = 0.9f;    ///< UNITS: seconds of the step from the rungs onto the floor. TUNE: 0.7 .. 1.2
+inline constexpr float kCycle = 0.48f; ///< UNITS: metres of a ladder in one loop of the climb's motion (data/clockwork.tsv `climb`)
 
 enum class Kind
 {
@@ -59,6 +66,15 @@ struct Way
     bool back = false;   ///< the way back of its row
 };
 
+/// A view of her on a ladder.
+struct View
+{
+    std::string link;
+    Vec3 eye{};
+    Vec3 at{};
+    float height = 0.0f; ///< UNITS: metres over the foot of the ladder: it is shown from there on
+};
+
 class Links
 {
   public:
@@ -68,6 +84,14 @@ class Links
         Links read;
         bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
                                { return read.Add(cells, number, error); });
+        for (const View& view : read.m_views)
+        {
+            if (ok && !Holds(read.m_names, view.link))
+            {
+                error = "a view: no link is named " + view.link;
+                ok = false;
+            }
+        }
         for (const Way& way : read.m_ways)
         {
             if (ok && !way.after.empty() && !Holds(read.m_names, way.after))
@@ -129,6 +153,17 @@ class Links
         return way.after.empty() || Holds(m_taken, way.after) != way.until;
     }
 
+    /// The view of the ladder `link` with her at `height`: the last one that begins at or under it; nullptr for none.
+    const View* ViewAt(const std::string& link, float height) const
+    {
+        const View* seen = nullptr;
+        for (const View& view : m_views)
+        {
+            seen = view.link == link && view.height <= height ? &view : seen;
+        }
+        return seen;
+    }
+
     /// Every way of the links that have their places, a link that goes both ways twice.
     const std::vector<Way>& Ways() const
     {
@@ -139,6 +174,7 @@ class Links
     static constexpr float kPi = 3.14159265f;
     std::vector<std::string> m_names; ///< of every row, those without a place too
     std::vector<Way> m_ways;
+    std::vector<View> m_views; ///< of one link in the order of their heights
     std::vector<std::string> m_taken; ///< Take
 
     static bool Holds(const std::vector<std::string>& names, const std::string& name)
@@ -160,6 +196,18 @@ class Links
 
     bool Add(const std::vector<std::string>& cells, int number, std::string& error)
     {
+        if (cells.size() == 5 && cells[1] == "view")
+        {
+            float eye[3]{};
+            float at[3]{};
+            float height = 0.0f;
+            if (!tsv::Numbers(cells[2], 3, eye) || !tsv::Numbers(cells[3], 3, at) || !tsv::Numbers(cells[4], 1, &height))
+            {
+                return tsv::Fail(error, number, "a view is link, view, x y z of the eye, x y z it looks at, and the height it begins at");
+            }
+            m_views.push_back({cells[0], {eye[0], eye[1], eye[2]}, {at[0], at[1], at[2]}, height});
+            return true;
+        }
         if (cells.size() != 7 || !day::IsName(cells[0]) || Holds(m_names, cells[0]))
         {
             return tsv::Fail(error, number, "a link has seven columns, and its name once");
@@ -189,7 +237,7 @@ class Links
         if (cells[5] != "-")
         {
             const auto turned = [](const End& end) { return End{end.feet, end.yaw + kPi}; };
-            m_ways.push_back({there.name, there.kind, turned(there.to), turned(there.from), cells[5], there.after, there.until, true});
+            m_ways.push_back({there.name, Kind::Fade, turned(there.to), turned(there.from), cells[5], there.after, there.until, true});
         }
         return true;
     }
@@ -206,14 +254,11 @@ class Passage
         {
             return;
         }
-        const Vec3& a = way.from.feet;
-        const Vec3& b = way.to.feet;
-        const float length = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z));
         m_way = way;
         m_busy = true;
         m_moved = false;
         m_time = 0.0f;
-        m_moveAt = way.kind == Kind::Fade ? kOut : length / kClimb;
+        m_moveAt = way.kind == Kind::Fade ? kOut : kStand + kGrip + ClimbSeconds() + kOff;
         m_end = way.kind == Kind::Fade ? kOut + kDark + kIn : m_moveAt;
     }
 
@@ -253,16 +298,45 @@ class Passage
         }
         return std::clamp(std::min(m_time / kOut, (m_end - m_time) / kIn), 0.0f, 1.0f);
     }
-    /// How far she is along the link, 0 to 1; on a fade it is the time.
-    float Progress() const
+
+    /// On a ladder, from the press of E until she stands on the floor over it.
+    bool Climbs() const
     {
-        return m_busy ? std::clamp(m_time / m_end, 0.0f, 1.0f) : m_moved ? 1.0f : 0.0f;
+        return m_busy && m_way.kind == Kind::Ladder;
     }
-    /// UNITS: metres over the lower end of the link: on a ladder, how high she is on it. Up it runs from 0 to the whole height, down back to 0.
+    /// The passage has her body: she is at Feet, turned to the ladder.
+    bool Carries() const
+    {
+        return Climbs() && m_time >= kStand;
+    }
+    /// Her hands and feet are on the ladder: the motion of the climb, by Height.
+    bool Holds() const
+    {
+        return Carries() && m_time < m_moveAt - kOff;
+    }
+
+    /// UNITS: metres over the foot of the ladder. It alone moves her and her motion, so a hand never slides on its rung.
     float Height() const
     {
-        const float rise = m_way.to.feet.y - m_way.from.feet.y;
-        return rise >= 0.0f ? rise * Progress() : -rise * (1.0f - Progress());
+        const float rise = Rise();
+        const float whole = ClimbSeconds();
+        const float t = std::clamp(m_time - kStand - kGrip, 0.0f, whole);
+        if (t < kEase)
+        {
+            return 0.5f * kClimb * t * t / kEase;
+        }
+        const float left = whole - t;
+        return left < kEase ? rise - 0.5f * kClimb * left * left / kEase : kClimb * (t - 0.5f * kEase);
+    }
+
+    /// Her feet on a ladder: up over its foot, then along to the end of the link.
+    Vec3 Feet() const
+    {
+        const float t = std::clamp((m_time - (m_moveAt - kOff)) / kOff, 0.0f, 1.0f);
+        const float off = t * t * (3.0f - 2.0f * t);
+        const Vec3& a = m_way.from.feet;
+        const Vec3& b = m_way.to.feet;
+        return {a.x + (b.x - a.x) * off, a.y + Height(), a.z + (b.z - a.z) * off};
     }
 
   private:
@@ -272,6 +346,16 @@ class Passage
     float m_time = 0.0f;
     float m_moveAt = 0.0f;
     float m_end = 0.0f;
+
+    float Rise() const
+    {
+        return m_way.to.feet.y - m_way.from.feet.y;
+    }
+    /// WHY one kEase more than at an even speed: the two eased ends go half as far in their time.
+    float ClimbSeconds() const
+    {
+        return std::max(Rise() / kClimb + kEase, 2.0f * kEase);
+    }
 };
 
 } // namespace dl::link

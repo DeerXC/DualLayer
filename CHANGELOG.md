@@ -714,6 +714,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The twelve houses of the names have a voice each, noon and night of one person (2026-12-25, DESIGN 3.11, `data/homes.tsv`).
 - The photo of the fish shop has its place, and it and the photo of the church square lead to the awning and the candles beside them (2026-12-25, DESIGN 3.13, `data/clues.tsv`).
 - What is said or heard as Nagi comes past a place, different before and after a rescue (2026-12-25, DESIGN 10.1, `data/passing.tsv`).
+- The ladder of the lighthouse is climbed in sight, body and motion by one height, in two views; down it goes the fade (2026-12-25, DESIGN 3.7, `scene/Links.h`, `data/links.tsv`).
 - Ten people wait before Suzu's stage in the evening, a line each, and eight are at the church when she sings there (2026-12-25, DESIGN 9, `data/stands.tsv`).
 - Nagi's hands are on the crank as she winds the clockwork, and it goes in the times of her clips (2026-12-25, DESIGN 5.4, `scene/Clockwork.h`).
 - A line that a shown photo cut short goes on only while its conditions still hold (2026-12-25, DESIGN 3.11, `src/scene/TalkPlay.h`).

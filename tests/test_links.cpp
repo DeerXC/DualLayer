@@ -128,7 +128,7 @@ void TestFade()
         before = passage.Black();
         ++frames;
     }
-    CHECK(moves == 1 && passage.Taken().verb == "GO UP" && passage.Black() == 0.0f && passage.Progress() == 1.0f);
+    CHECK(moves == 1 && passage.Taken().verb == "GO UP" && passage.Black() == 0.0f && !passage.Busy());
     CHECK(frames > 55 && frames < 72 && most < 0.1f); // 1.05 s
 
     passage.Begin(links.Ways()[0]);
@@ -139,32 +139,42 @@ void TestLadder()
 {
     Links links;
     std::string error;
-    CHECK(links.Parse(kLadder, error));
+    CHECK(links.Parse(std::string(kLadder) + "rungs\tview\t1 2 0\t0 1 0\t0\nrungs\tview\t1 6 0\t0 5 0\t2\n", error));
+    CHECK(links.ViewAt("rungs", 1.9f)->eye.y == 2.0f && links.ViewAt("rungs", 2.0f)->eye.y == 6.0f && links.ViewAt("door", 1.0f) == nullptr);
+    CHECK(!links.Parse(std::string(kLadder) + "stair\tview\t1 2 0\t0 1 0\t0\n", error) && !links.Parse(std::string(kLadder) + "rungs\tview\t1 2\t0 1 0\t0\n", error));
+    Way up = links.Ways()[0];
+    up.to.feet.x = 0.85f; // she steps off beside the rungs
     Passage passage;
-    passage.Begin(links.Ways()[0]);
-    float progress = 0.0f;
+    CHECK(!passage.Climbs());
+    passage.Begin(up);
+    float height = 0.0f;
+    float speed = 0.0f;
+    float along = 0.0f;
+    float gripped = 0.0f;
     int frames = 0;
     bool moved = false;
     while (!moved && frames < 6000)
     {
+        CHECK(passage.Climbs() && passage.Black() == 0.0f);
         moved = passage.Update(kStep);
-        CHECK(passage.Progress() >= progress && passage.Black() == 0.0f);
-        progress = passage.Progress();
+        const float now = (passage.Height() - height) / kStep;
+        CHECK(now > -1.0e-3f && now < dl::link::kClimb * 1.01f && std::fabs(now - speed) < 1.2f * dl::link::kClimb / dl::link::kEase * kStep + 1.0e-3f);
+        height = passage.Height();
+        speed = now;
+        const dl::Vec3 feet = passage.Feet();
+        CHECK(std::fabs(feet.y - 1.0f - height) < 1.0e-5f && feet.x >= along);
+        CHECK(feet.x == 0.0f || height > 3.6f - 1.0e-4f); // along only once she is up
+        along = feet.x;
+        gripped += passage.Holds() && height == 0.0f ? kStep : 0.0f;
         ++frames;
     }
-    CHECK(moved && !passage.Busy() && progress == 1.0f && std::abs(frames - static_cast<int>(3.6f / dl::link::kClimb / kStep)) < 5); // 3.6 m
-    CHECK(std::fabs(passage.Height() - 3.6f) < 1.0e-4f);
+    CHECK(moved && !passage.Busy() && !passage.Holds() && std::fabs(height - 3.6f) < 1.0e-4f && std::fabs(along - 0.85f) < 1.0e-4f);
+    CHECK(std::fabs(gripped - dl::link::kGrip) < 0.05f);
+    const float seconds = dl::link::kStand + dl::link::kGrip + 3.6f / dl::link::kClimb + dl::link::kEase + dl::link::kOff;
+    CHECK(std::fabs(static_cast<float>(frames) * kStep - seconds) < 0.05f);
 
-    passage.Begin(links.Ways()[1]); // down again: the height falls evenly from the top to the foot
-    CHECK(std::fabs(passage.Height() - 3.6f) < 1.0e-4f);
-    float height = passage.Height();
-    while (passage.Busy())
-    {
-        passage.Update(kStep);
-        CHECK(passage.Height() <= height && std::fabs(passage.Height() - 3.6f * (1.0f - passage.Progress())) < 1.0e-4f);
-        height = passage.Height();
-    }
-    CHECK(std::fabs(height) < 1.0e-4f);
+    passage.Begin(links.Ways()[1]); // down again: a fade
+    CHECK(!passage.Climbs() && links.Ways()[1].kind == Kind::Fade && passage.Update(5.0f) && passage.Black() == 1.0f);
 }
 
 void TestData()
@@ -210,6 +220,12 @@ void TestData()
         down = down || (way.name == "tower_down" && way.verb == "GO DOWN" && way.to.feet.y < way.from.feet.y);
     }
     CHECK(up && down);
+    CHECK(links.ViewAt("lamp_ladder", 0.0f) != nullptr && links.ViewAt("lamp_ladder", 0.0f) != links.ViewAt("lamp_ladder", 3.6f));
+    std::string parts; // the motion goes by the same metres that the table of the lighthouse names
+    float cycle = 0.0f;
+    CHECK(dl::tsv::ReadFile("data/clockwork.tsv", parts, error));
+    CHECK(dl::tsv::EachRow(parts, [&](const std::vector<std::string>& c, int) { return c[0] != "climb" || dl::tsv::Numbers(c[2], 1, &cycle); }));
+    CHECK(cycle == dl::link::kCycle);
 }
 
 } // namespace

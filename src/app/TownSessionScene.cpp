@@ -202,9 +202,13 @@ void TownSession::TakeLink(Frame& frame)
     {
         return;
     }
-    if (m_passage.Update(frame.dt))
+    const link::End& to = m_passage.Taken().to;
+    if (m_passage.Climbs())
     {
-        const link::End& to = m_passage.Taken().to;
+        ClimbOn(m_passage.Update(frame.dt));
+    }
+    else if (m_passage.Update(frame.dt))
+    {
         PutBody({to.feet, to.yaw, 0.0f});
     }
     frame.keys = CameraInput{};
@@ -213,6 +217,27 @@ void TownSession::TakeLink(Frame& frame)
     frame.shutterPressed = false;
     frame.returnHeld = false;
     frame.resetPressed = false;
+}
+
+/// The views of a ladder (data/links.tsv), and its end; her body goes with it in WalkAndUse, so that the step off has its stride.
+void TownSession::ClimbOn(bool up)
+{
+    const link::Way& way = m_passage.Taken();
+    if (up)
+    {
+        m_player.Carry(way.to.feet);
+        m_climbView = nullptr;
+        m_camera.SetPose(m_player.Eye(), way.to.yaw, 0.0f);
+        m_shot.Release(); // under a short black to the view behind her
+        return;
+    }
+    const link::View* view = m_links.ViewAt(way.name, m_passage.Height());
+    if (view != nullptr && view != m_climbView)
+    {
+        constexpr float kLong = 60.0f; // UNITS: seconds: until the next view, or until she is up
+        m_climbView = view;
+        m_shot.Start(LookAt(view->eye, view->at), FramedShot::kBlink, kLong, FramedShot::kBlink, FramedShot::Way::Blink);
+    }
 }
 
 void TownSession::SayOfLine(const char* what)
