@@ -485,6 +485,7 @@ About 5 minutes.
 
 From the lighthouse to the square before the church, with everyone saved there.
 Each main character says one line (Suzu: 「聴いてくれた？」); the others are there and silent.
+Rejected: one of the crowd met on the way, on the bench that the storm has carried off, because everyone saved stands together here.
 Rejected: one line for everyone, because 20 names already weigh enough through the board and the notebook, and it saves about 2 days.
 Back on the gallery she takes the last photo (5.4, beat 5).
 
@@ -1228,6 +1229,7 @@ Suzu's thread.
 | Result in the night | no one on the quay; everyone in the church. The first return shows it for four seconds, as it does the aerial (8.8) |
 | Nagi's growth | for the first time in the game Nagi says what is in her heart. There are no choices, and the line appears only once she knows |
 
+Rejected: Suzu telling in the evening that she has something to give Nagi, because the letters are then announced and no longer found.
 The marks of old water are on the corner house's pier beside the way along the quay (`island/parts/sea_watch.py`, `spec.py` WATER_LINES): four lines, the highest over a head, each with the sign of a water level and a date that no longer reads. They stand there in every state and are read in the storm night.
 The bag stands on a form of the hall, in sight from its door, her school clothes folded beside it (SUZU_BAG).
 The stage stands before the houses, 4 by 2.8 m, its back to them, open to the sea; about 2 m of the quay stay free before it and more than 1.6 m behind it (`island/parts/stage.py`, `spec.py` STAGE).
