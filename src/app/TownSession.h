@@ -332,7 +332,8 @@ class TownSession
     void SoakFigures(const Vec3& feet, float dt);
     bool StormHeard() const;         ///< it rains: the night's ambience, wet steps, the festival silent
     void PlaySounds(float seconds);
-    bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
+    bool ThingAt(const char* name, Vec3& at) const;
+    bool FathersLamp(Vec3& foot) const; ///< where it stands beside him in the night, once he was asked to take it (teru_light) ///< where the thing of the map stands; false when the town has none
     /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.
     Vec3 Hand() const;
     /// The body put at `at` in one frame, looking along it: what remembers the frames before starts again.

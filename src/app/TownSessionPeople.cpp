@@ -31,6 +31,28 @@ void TownSession::Watching(std::vector<cast::Placed>& people, std::size_t from) 
     }
 }
 
+bool TownSession::FathersLamp(Vec3& foot) const
+{
+    const day::Day& day = m_scene.Progress();
+    if (!m_story || m_opening || m_scene.Moment() != day::Moment::Night || !day.Has("teru_light") || day.Has("sora"))
+    {
+        return false;
+    }
+    for (const stand::Stand* s : m_stands.There(day::Moment::Night, day))
+    {
+        if (s->person == "teru")
+        {
+            constexpr float kAhead = 0.35f; // UNITS: metres, before his feet and to his right
+            constexpr float kAside = 0.45f;
+            const float sine = std::sin(s->yaw);
+            const float cosine = std::cos(s->yaw);
+            foot = {s->feet.x + kAhead * sine + kAside * cosine, s->feet.y, s->feet.z + kAhead * cosine - kAside * sine};
+            return true;
+        }
+    }
+    return false;
+}
+
 void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const
 {
     const std::size_t from = people.size();

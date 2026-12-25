@@ -1275,6 +1275,7 @@ The hooks are on a board beside the door: the hook of the largest bunch, the stu
 The drawing is on the wall over the bed, in coloured chalk, without writing: Mum with her camera, a small one at her hand, the studio with a sign in the shape of a camera. It is there in every state, as a wall does not change with the story, and is read in the storm night alone.
 Teru's note to Sora (5.1, beat 4) lies on the table from the festival night on.
 Rejected: a bare hook with no trace, because one empty hook of five reads as a spare one.
+In the evening E3, shown to Teru, has him take a lamp along when he goes to look for Sora. In the night it stands beside him on the market square, the one warm light of the lower town (`town::AddGroundLamp`). Why: every photo that is entered should change something that can be seen, and E3 alone changed nothing; it also leads to the one who knows that the studio is locked. He is asked for the sake of the dark and nothing is said of a storm. Rejected: the lighthouse wound in the evening so that it burns through the night, because that is the last act of the ending (5.4).
 Teru's log is the words of the table and nothing after them: what became of Sora is left unsaid (9).
 Rejected: a trail of chalk marks through the lanes to the cellar of the bell stair, with a map of a hideout and a child's lantern: it tells of a child found there, and Sora is in the studio.
 
@@ -1331,7 +1332,7 @@ The player always knows what the game asks and where to look; the island leads f
 The eye goes first to the brightest, warmest thing.
 At noon, bunting hangs along the way to somewhere.
 In the evening, lanterns line the way to the stage on the quay; once Suzu sings at the church instead, they lead to the church square (7.14).
-At night there are no street lamps; the only lights are the church's windows, the glow of the radio dial in the upper window of the harbour office (10.6), what the torch lights, and lightning.
+At night there are no street lamps; the only lights are the church's windows, the glow of the radio dial in the upper window of the harbour office (10.6), what the torch lights, and lightning. What Nagi has done may add one of its own: the lantern under the eaves, the father's lamp (8.11).
 A lit window means that something was saved (10.7).
 
 ### 10.4 The map and the notebook

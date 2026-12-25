@@ -204,6 +204,37 @@ inline void DoorLantern(const Vec3& flame, unsigned states, std::vector<PointLig
     out.push_back(l);
 }
 
+/// The lamp the father has taken along into the night (DESIGN 8.11), on the ground at `foot`: base, glass and lid into the draw table;
+/// its light is a DoorLantern over it. Returns the new count; without room for all three nothing is added.
+inline int AddGroundLamp(const Vec3& foot, scene::SceneObject* out, int count, int capacity)
+{
+    struct Part
+    {
+        float across, high, up; // UNITS: metres; up to the middle of the part
+        float color[3];
+        float glow;
+    };
+    constexpr Part kParts[] = {{0.20f, 0.06f, 0.03f, {0.16f, 0.17f, 0.20f}, 0.0f}, {0.13f, 0.20f, 0.16f, {1.0f, 0.80f, 0.46f}, 1.0f}, {0.17f, 0.05f, 0.285f, {0.16f, 0.17f, 0.20f}, 0.0f}};
+    if (out == nullptr || count < 0 || count + static_cast<int>(std::size(kParts)) > capacity)
+    {
+        return count;
+    }
+    for (const Part& p : kParts)
+    {
+        scene::SceneObject o{};
+        o.shape = scene::ShapeKind::Cylinder;
+        o.position[0] = foot.x;
+        o.position[1] = foot.y + p.up;
+        o.position[2] = foot.z;
+        o.scale[0] = o.scale[2] = p.across;
+        o.scale[1] = p.high;
+        std::copy(std::begin(p.color), std::end(p.color), o.colorSrgb);
+        o.glow = p.glow;
+        out[count++] = o;
+    }
+    return count;
+}
+
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
 /// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, in the prop states the lamp shines in. Returns the new
 /// count. The strength of the picture's set of light and the lights of the island going out come in when it is drawn

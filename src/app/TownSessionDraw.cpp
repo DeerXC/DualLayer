@@ -236,11 +236,21 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_movingLamps.push_back(LighthouseLamp());
     }
     LightDoorLantern();
+    Vec3 fathersLamp;
+    const bool fathers = FathersLamp(fathersLamp);
+    if (fathers)
+    {
+        town::DoorLantern({fathersLamp.x, fathersLamp.y + 0.7f, fathersLamp.z}, m_movingLamps); // over its glass: from there the square is lit, and not only the stone beside it
+    }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     const Vec3 lookedFrom = m_camera.Position();
     const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
     drawn = town::AddLantern(m_lampLit, eyeAt, table, drawn, kDrawCapacity);
+    if (fathers)
+    {
+        drawn = town::AddGroundLamp(fathersLamp, table, drawn, kDrawCapacity);
+    }
     drawn = m_doors.AddLit(m_homes, m_scene.Moment(), m_scene.Progress(), lookedFrom, table, drawn, kDrawCapacity);
     drawn = m_clockParts.AddDraw(m_clock.Crank(), m_clock.Share(), lookedFrom, table, drawn, kDrawCapacity);
     if (m_endPeople == "lamp" && m_clock.Wound()) // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
