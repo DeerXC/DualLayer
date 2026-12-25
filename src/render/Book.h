@@ -4,6 +4,8 @@
 // Pointer: a tab turns to its page, a photo of the album turns over to its back and again to its picture.
 // Turning: a step goes through the sheets of a page and on to the next page (notepage::Turn). The layout is worked out
 //          at each call for the window of now (SetWindow, once a frame): it may change while the book is open.
+// Opening: the dark comes and the page rises the last bit to its place in kOpenSeconds; only as the book opens, a turned page is
+//          there at once. The map only gets the dark: its ink is the caller's and would stay behind.
 // Seen:    the facts of the open sheet lose their pencil dot the next time the page is shown.
 // Icon:    a line added to the page of facts, or help grown exact (10.9), shows in the corner with the line, for as long as
 //          it takes to read (IconSeconds). Lines that come together are shown one after the other. It waits while the book is open:
@@ -12,6 +14,7 @@
 #pragma once
 
 #include "render/NotebookPage.h"
+#include "render/PhotoFan.h"
 #include "scene/Day.h"
 #include "scene/Help.h"
 #include "scene/NotebookPages.h"
@@ -31,6 +34,10 @@ namespace dl::notepage
 inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the icon of a new line stays at least (DESIGN 4)
 inline constexpr float kIconFade = 0.4f;    ///< UNITS: seconds it takes to come and to go, inside kIconSeconds
 inline constexpr std::size_t kIconCells = 24; ///< the width of the line beside it; a longer one goes on in the next row
+
+inline constexpr float kOpenSeconds = 0.2f; ///< UNITS: seconds the book takes to open. TUNE: 0.15 .. 0.35
+inline constexpr float kOpenRise = 0.04f;   ///< how far below its place it begins, of the window's height. TUNE
+inline constexpr float kBookDim = 0.55f;    ///< the alpha of the dark over the view behind the book. TUNE
 
 /// How long the icon stays with `line`, UNITS: seconds.
 inline float IconSeconds(const std::string& line)
@@ -173,6 +180,7 @@ class Book
         if (m_open)
         {
             m_shownFor += dt;
+            m_openFor += dt;
             return;
         }
         m_stuck.Update(searching ? dt : 0.0f, day);
@@ -252,9 +260,15 @@ class Book
         {
             tab.y = 2.0f * m_height; // out of the picture: nothing is turned to here
         }
-        batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, 0.55f * up});
+        batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, kBookDim * up});
         notepage::Draw(batch, page, m_pages.Current(), seconds, m_settings, -1);
         return page.content;
+    }
+
+    /// UNITS: pixels, whole: how far below its place the page is drawn while the book opens; 0 from kOpenSeconds on, and on the map.
+    float Rise() const
+    {
+        return OnMap() ? 0.0f : std::round((1.0f - photofan::Ease(m_openFor / kOpenSeconds)) * kOpenRise * m_height);
     }
 
     /// The open book over a dimmed view, or the icon of a new line. The map's ink is the caller's (render/MapView.h), on
@@ -263,15 +277,16 @@ class Book
     {
         if (m_open)
         {
-            batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, 0.55f});
+            batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, kBookDim * photofan::Ease(m_openFor / kOpenSeconds)});
             const notepage::Layout layout = Place();
-            notepage::Draw(batch, layout, m_pages.Current(), m_shownFor, m_settings, m_turned);
+            const float rise = Rise();
+            notepage::Draw(batch, Lowered(layout, rise), m_pages.Current(), m_shownFor, m_settings, m_turned);
             // the keys, under the paper: at the church's board the notebook opens by itself, before any key of it was told
             const char* keys = text::Say("A D PAGE   Q CLOSE");
             const float below = m_height - layout.page.Bottom();
             const float x = std::round(layout.page.x + 0.5f * (layout.page.w - OverlayBatch::TextWidth(keys, layout.smallScale)));
             const float y = std::round(layout.page.Bottom() + std::max(0.0f, 0.5f * (below - OverlayBatch::TextHeight(layout.smallScale))));
-            batch.AddText(x, y, layout.smallScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
+            batch.AddText(x, y + rise, layout.smallScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
             return;
         }
         if (m_news.empty())
@@ -348,6 +363,7 @@ class Book
     bool m_open = false;
     int m_turned = -1;
     float m_shownFor = 0.0f; ///< UNITS: seconds since the page was shown
+    float m_openFor = 0.0f;  ///< UNITS: seconds since the book was opened
     std::deque<Slip> m_news;
     float m_newsFor = 0.0f; ///< UNITS: seconds the first of m_news has shown
 
@@ -359,6 +375,7 @@ class Book
     void Show(pages::Page page, int sheet, const day::Day& day)
     {
         m_pages.Show(page, day, sheet);
+        m_openFor = m_open ? m_openFor : 0.0f; // a turned page does not rise again
         m_open = true;
         m_turned = -1;
         m_shownFor = 0.0f;

@@ -434,7 +434,7 @@ inline void DrawShadow(OverlayBatch& batch, const Box& paper, float by, float al
     batch.AddRect(paper.x + by, paper.y + by, paper.w, paper.h, {0.0f, 0.0f, 0.0f, alpha});
 }
 
-/// `layout` moved down by `by` pixels: what the page of the list has (tabs, title, rows), for a page on its way into the picture.
+/// `layout` moved down by `by` pixels, everything on it: a page on its way into the picture.
 inline Layout Lowered(Layout layout, float by)
 {
     layout.page.y += by;
@@ -448,6 +448,13 @@ inline Layout Lowered(Layout layout, float by)
     for (Placed& row : layout.rows)
     {
         row.box.y += by;
+    }
+    for (Card& card : layout.cards)
+    {
+        card.card.y += by;
+        card.photo.y += by;
+        card.label.y += by;
+        card.backTop += by;
     }
     return layout;
 }

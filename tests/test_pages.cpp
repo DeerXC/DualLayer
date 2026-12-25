@@ -694,13 +694,22 @@ void TestDraw(const Pages& loaded)
         day.Learn("radio");
         day.Enter("N1");
         bool whole = true;
+        bool lowered = true;
         for (Page page : {Page::List, Page::Album, Page::Knows, Page::Map})
         {
             p.Show(page, day);
             const Layout l = Arrange(w, h, settings, p.Current());
             whole = whole && OnPixels(Drawn(l, p.Current(), 0.0f, -1)) && OnPixels(Drawn(l, p.Current(), 0.0f, 0));
+            // lowered, all of the page goes down together: the rows, the photos, the turned one's back
+            std::vector<dl::OverlayVertex> down = Drawn(l, p.Current(), 0.0f, 0);
+            for (dl::OverlayVertex& v : down)
+            {
+                v.y += 20.0f;
+            }
+            lowered = lowered && Same(Drawn(dl::notepage::Lowered(l, 20.0f), p.Current(), 0.0f, 0), down);
         }
         CHECK(whole);
+        CHECK(lowered);
         // the rule under the title: over the first line below it, on every page but the map's
         p.Show(Page::Knows, day);
         const Layout ruled = Arrange(w, h, settings, p.Current(), "radio_noise");

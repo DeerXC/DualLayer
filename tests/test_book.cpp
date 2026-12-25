@@ -11,6 +11,7 @@
 //      the page with it was seen
 //   5. help grows exact after its seconds and shows the icon once; the seconds stand still while the book is open
 //   6. the plan, its buttons and the page, a photo's spot and the circle of help drawn on it: the map lies inside the paper on three windows, open or zoomed
+//   7. the book rises to its place as it opens, by whole pixels, and is there at the end; no turn of a page and no map rises
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/Book.h"
@@ -228,6 +229,26 @@ void TestMapPage()
     }
 }
 
+void TestRise()
+{
+    Book b = Loaded();
+    Day day;
+    b.Open(day);
+    CHECK(b.Rise() == 36.0f); // 4 % of 900
+    b.Update(0.5f * dl::notepage::kOpenSeconds, day);
+    CHECK(b.Rise() == 18.0f);
+    b.OpenAt(Page::Album, day);
+    CHECK(b.Rise() == 18.0f); // turned while it opens: it goes on
+    b.OpenAt(Page::Map, day);
+    CHECK(b.Rise() == 0.0f);
+    b.Update(dl::notepage::kOpenSeconds, day);
+    b.OpenAt(Page::List, day);
+    CHECK(b.Rise() == 0.0f);
+    b.Close();
+    b.Open(day);
+    CHECK(b.Rise() == 36.0f);
+}
+
 } // namespace
 
 int main()
@@ -237,6 +258,7 @@ int main()
     TestIcon();
     TestHelp();
     TestMapPage();
+    TestRise();
     std::printf("book: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
