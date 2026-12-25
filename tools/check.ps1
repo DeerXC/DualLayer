@@ -29,7 +29,7 @@ param(
     [switch]$Fast,
     [switch]$SkipBuild,
     [switch]$SkipSmoke,
-    [string]$Only = "",
+    [string[]]$Only = @(),        # WHY a list: PowerShell makes one of -Only a,b
     [string]$Since = "",
     [string]$Commit = "",
     [switch]$Push
@@ -41,7 +41,7 @@ Set-Location $root
 $results = New-Object System.Collections.ArrayList
 $exe = Join-Path $root "build\x64\Debug\DualLayer.exe"
 $releaseExe = Join-Path $root "build\x64\Release\DualLayer.exe"
-if ($Only) { & python tools/playthrough.py --only $Only; exit $LASTEXITCODE } # one part of the story with the exe that is there
+if ($Only) { & python tools/playthrough.py --only ($Only -join ","); exit $LASTEXITCODE } # one part of the story with the exe that is there
 # -Quick: the files that differ from the last commit (staged, unstaged, new and not ignored). When git cannot say, everything counts as
 # changed: a doubt never skips a step.
 $changedKnown = $false
