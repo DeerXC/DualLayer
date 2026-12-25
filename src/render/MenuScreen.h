@@ -10,6 +10,9 @@
 // Behind:  the title over a view of the island (app/TownSessionMenu.cpp), dark at the left edge by [menu] title_dim and clear from
 //          kFadeEnd on, so the words are read and the view is not dimmed; the pause menu,
 //          and the settings opened from it, over the game dimmed by [menu] pause_dim.
+// Keys:    beside the rows of the pause stand the keys of the game (kKeys): each is taught once as it is first needed, and a player who
+//          comes back days later finds them where the game is held. Rejected: a screen of its own behind one more row, because a
+//          player who has forgotten the keys would have to look for it.
 // Pointer: RowAt says which row a point of the window is on (the whole width of the column, no gap between two rows, so
 //          the cursor never flickers), BarAt how much of a bar a click asks for.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
@@ -24,6 +27,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <vector>
 
 namespace dl::menuscreen
@@ -66,6 +70,83 @@ inline constexpr char kGameName[] = "DualLayer";
 inline constexpr float kSideLeft = 0.09f; ///< the title's rows start here, of the window's width. TUNE
 inline constexpr float kFadeEnd = 0.62f;  ///< the dark behind them ends here. TUNE
 inline constexpr int kFadeStrips = 40;    ///< in so many strips: a step of the alpha is under 1/50, no edge is seen
+
+/// A key of the game and what it does: rows of data/text_ja.tsv.
+struct KeyLine
+{
+    const char* key;
+    const char* does;
+};
+
+inline constexpr KeyLine kKeys[] = {
+    {"W A S D", "WALK"},
+    {"Shift", "RUN"},
+    {"Ctrl", "SLOW OR QUICK STEPS"},
+    {"E", "TALK, TAKE, TIE"},
+    {"Q", "NOTEBOOK"},
+    {"M", "MAP"},
+    {"WHEEL", "CAMERA DISTANCE"},
+    {"R", "BACK TO THE WAY"},
+    {"HOLD RIGHT BUTTON", "CAMERA"},
+    {"LEFT BUTTON", "SHUTTER"},
+    {"HOLD TAB", "BACK TO THE NIGHT"},
+};
+inline constexpr std::size_t kKeysOfCamera = 3; ///< the last of them: told once she has the camera
+
+/// The list of the keys beside the rows of `l`, `count` lines of kKeys from the top.
+struct KeyList
+{
+    float keys = 0.0f; ///< the left edge of the keys
+    float does = 0.0f; ///< and of what they do
+    float top = 0.0f;
+    float rowHeight = 0.0f;
+    std::size_t count = 0; ///< 0: nothing is drawn
+    Box all;
+};
+
+inline KeyList ArrangeKeys(const Layout& l, const menu::Menu& m, bool camera)
+{
+    KeyList k;
+    if (m.Shown() != menu::Screen::Pause)
+    {
+        return k;
+    }
+    const std::size_t count = std::size(kKeys) - (camera ? 0 : kKeysOfCamera);
+    float keysWidth = 0.0f;
+    float doesWidth = 0.0f;
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        keysWidth = std::max(keysWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].key), l.scale));
+        doesWidth = std::max(doesWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].does), l.scale));
+    }
+    const float cell = OverlayBatch::CellWidth(l.scale);
+    const float width = keysWidth + 2.0f * cell + doesWidth;
+    const float line = OverlayBatch::TextHeight(l.scale);
+    k.rowHeight = std::round(line * 1.5f);
+    const float height = k.rowHeight * static_cast<float>(count - 1) + line;
+    k.keys = std::round(l.width - width - 4.0f * cell);
+    k.does = std::round(k.keys + keysWidth + 2.0f * cell);
+    k.top = std::round((l.height - height) * 0.5f);
+    if (k.keys < l.column.Right() + 2.0f * cell || k.top < 0.0f)
+    {
+        return {}; // no room beside the rows: a narrow window
+    }
+    k.count = count;
+    k.all = {k.keys, k.top, width, height};
+    return k;
+}
+
+inline void DrawKeys(OverlayBatch& batch, const Layout& l, const KeyList& k)
+{
+    const OverlayColor key{0.92f, 0.92f, 0.90f, 1.0f};
+    const OverlayColor does{0.66f, 0.66f, 0.66f, 1.0f};
+    for (std::size_t i = 0; i < k.count; ++i)
+    {
+        const float y = k.top + k.rowHeight * static_cast<float>(i);
+        batch.AddText(k.keys, y, l.scale, text::Say(kKeys[i].key), key);
+        batch.AddText(k.does, y, l.scale, text::Say(kKeys[i].does), does);
+    }
+}
 
 /// The boxes of `m` in a window of `width` x `height` (no rows when no menu is shown).
 inline Layout Arrange(float width, float height, const menu::Menu& m)

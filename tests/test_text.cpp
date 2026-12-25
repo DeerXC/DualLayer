@@ -16,6 +16,7 @@
 #include "check.h"
 #include "core/Text.h"
 #include "render/Font12.h"
+#include "render/MenuScreen.h"
 #include "scene/Menu.h"
 #include "scene/NotebookPages.h"
 #include "scene/Prompts.h"
@@ -135,6 +136,14 @@ void TestEveryLine()
         {
             EachPart(dl::menu::ItemWord(item), t, missing);
         }
+    }
+    for (const dl::menuscreen::KeyLine& line : dl::menuscreen::kKeys)
+    {
+        if (std::string(line.key).size() > 1)
+        {
+            EachPart(line.key, t, missing);
+        }
+        EachPart(line.does, t, missing);
     }
     for (const char* w : dl::words::kAll)
     {

@@ -34,6 +34,15 @@ NOTEBOOK	ノート
 # placeholders until the author's words come: the title, the pause, the chapters and the settings (scene/Menu.h)
 W A S D	W A S D
 WALK	歩く
+# the list of the keys beside the pause (render/MenuScreen.h)
+Shift	Shift
+RUN	走る
+Ctrl	Ctrl
+SLOW OR QUICK STEPS	ゆっくり歩く
+TALK, TAKE, TIE	話す・取る・結ぶ
+WHEEL	ホイール
+CAMERA DISTANCE	カメラの距離
+BACK TO THE WAY	道に戻る
 new game	はじめから
 continue	つづきから
 chapters	チャプター

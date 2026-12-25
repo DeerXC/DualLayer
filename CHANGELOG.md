@@ -523,7 +523,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Nagi says what she is about, keeps her open questions, and sees what a return has changed, the saved names fading in the corner (2026-12-25, DESIGN 10.1, `data/aims.tsv`, `data/questions.tsv`, `src/scene/Aims.h`).
 - The player winds the lighthouse's clockwork in the ending, and the beam goes round over the sea (2026-12-25, DESIGN 5.4, `src/scene/Clockwork.h`)
 - The people of the list have houses to knock at, silent in the night until they are saved; the doors wait for their places (2026-12-25, DESIGN 3.11, `data/homes.tsv`)
-- Places where a player could be stuck: the keys of the workshop in the story, the studio's door before its time, the view of a saved keg, hints for the boats and the last chapter, a line that goes back, the keys of a gripped cart and of the open notebook (2026-12-25, DESIGN 10.1)
+- Places where a player could be stuck: the keys of the workshop in the story, the studio's door before its time, the view of a saved keg, the keys beside the pause, hints for the boats and the last chapter, a line that goes back, the keys of a gripped cart and of the open notebook (2026-12-25, DESIGN 10.1)
 - The unwritten lines have a draft: the calm, the darkroom, the names of the list, the last words; the captain's figure stands on the pier (2026-12-25, DESIGN 5.4, 5.5, `data/talk.tsv`, `data/beats.tsv`, `data/people.tsv`).
 - In the opening a person calls out and talks with E, and the portrait comes in softly (2026-12-25, DESIGN 3.11, `data/talk.tsv` opening.*).
 - The camera turns to a target and back in play, and shows what is hidden between two short blacks (2026-12-25, DESIGN 3.7, `src/scene/FramedShot.h`).

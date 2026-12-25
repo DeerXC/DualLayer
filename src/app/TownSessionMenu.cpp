@@ -263,7 +263,9 @@ void TownSession::DrawMenu()
     {
         DrawBeats(); // the black and the time card of a scene stay under the pause
     }
-    menuscreen::Draw(*m_hud, menuscreen::Arrange(width, height, m_menu));
+    const menuscreen::Layout layout = menuscreen::Arrange(width, height, m_menu);
+    menuscreen::Draw(*m_hud, layout);
+    menuscreen::DrawKeys(*m_hud, layout, menuscreen::ArrangeKeys(layout, m_menu, !m_opening && !m_boxShut));
 }
 
 } // namespace dl

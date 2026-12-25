@@ -362,7 +362,7 @@ For the program it is a table: each name belongs to a flag.
 - Saving: one slot, saved by itself on each return to the night, and as the game is closed in the night after the first return: the flags of the threads and favours, the known facts, whom she talked with in which moment. The moments stand still, so no time of day is saved. The format: 12.1.
 - The game left from the menu or by its window is saved too, from the first return on. Inside a photo the storm is worked out first, as a return does, because a save goes on in the night.
 - The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes. A chapter is a save written by hand (`data/chapters/`) and is played without saving, so a look at one leaves the player's own save alone. The finale's begins on the west quay where E4 was taken, with the words on its back and the two keys of the camera: from the lighthouse a visitor would first have to find the spot.
-- Esc opens the pause over the frozen game.
+- Esc opens the pause over the frozen game. The keys of the game stand beside its rows; those of the camera once she has it.
 
 ## 5. The opening and the ending
 

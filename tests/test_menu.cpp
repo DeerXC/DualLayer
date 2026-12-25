@@ -469,6 +469,18 @@ void TestLayout()
             right = std::max(right, r.text.Right());
         }
         CHECK(!pause.side && std::fabs(pause.rows[0].text.x - (w - right)) <= 1.0f);
+        // the keys beside it, clear of the rows and inside the window; those of the camera only once she has it
+        const dl::menuscreen::KeyList keys = dl::menuscreen::ArrangeKeys(pause, p, true);
+        if (w < 1000.0f)
+        {
+            CHECK(keys.count == 0); // no room beside the rows
+        }
+        else
+        {
+            CHECK(keys.count == std::size(dl::menuscreen::kKeys) && Inside(keys.all, w, h) && keys.all.x > pause.column.Right());
+            CHECK(dl::menuscreen::ArrangeKeys(pause, p, false).count == keys.count - dl::menuscreen::kKeysOfCamera);
+        }
+        CHECK(dl::menuscreen::ArrangeKeys(title, m, true).count == 0);
         CursorTo(p, Item::Settings);
         p.Press(Key::Confirm);
         CHECK(Arrange(w, h, p).behind == MenuSettings{}.pauseDim);
