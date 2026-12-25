@@ -566,7 +566,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The caption of a thing read goes as she walks on, and the tin box on the bed has its lid, band and rim (2026-12-25, `src/app/TownRules.h` WalkedOff, `src/app/TownSessionOpening.cpp`).
 - The speaker's name has a dark ground, the notes are larger in a window of 900 rows, the map is offered for 15 s, and the mended aerial is shown from nearer (2026-12-25, `src/render/Subtitle.h`, `src/render/Book.h`, `src/app/TownSessionBeats.cpp`).
 - She comes into the picture in a fifth of a second as the camera leaves her eye (2026-12-25, `src/app/TownSessionDraw.cpp` kBodyCome).
-- She steps up to a knot and turns to it before the line changes (2026-12-25, `src/scene/KnotWork.h`, DESIGN 3.6).
+- She steps up to a knot, turns to it and works on it with both hands, and the turns come and go with them (2026-12-25, `src/scene/KnotWork.h`, DESIGN 3.6).
 - Close views have a depth of field (2026-12-25, `src/render/DepthOfField.h`, DESIGN 6.7).
 - The dry walls show their stones: terrace walls, the walls of lanes and stairs, plinths (2026-12-25, DESIGN 7.13, `shaders/masonry.hlsli`).
 - Rocks shade each other where they meet and are drawn from their outer side only; the boulders and the feet of the houses are rocks of the same kit (2026-12-25, DESIGN 7.13, `island/parts/beds.py`).

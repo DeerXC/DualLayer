@@ -351,16 +351,16 @@ void Gpu::TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, fl
     std::fprintf(out, "\t%d\n", (playerSteps.Fell(0) ? 1 : 0) + (playerSteps.Fell(1) ? 2 : 0)); // 1 the left foot came down, 2 the right
 }
 
-bool Gpu::PlayerHand(const Vec3& feet, float yaw, bool left, Vec3& out) const
+bool Gpu::PlayerHand(const Vec3& feet, float yaw, bool right, Vec3& out) const
 {
     float inModel[3] = {};
-    if (playerSkinIndex < 0 || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, left ? "leftHand" : "rightHand"), inModel))
+    if (playerSkinIndex < 0 || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, right ? "rightHand" : "leftHand"), inModel))
     {
         return false;
     }
     // the joint is the wrist: the fist closes farther on, along the forearm
     float elbow[3] = {};
-    if (JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, left ? "leftLowerArm" : "rightLowerArm"), elbow))
+    if (JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, right ? "rightLowerArm" : "leftLowerArm"), elbow))
     {
         constexpr float kToFist = 0.07f; // UNITS: metres
         const float along[3] = {inModel[0] - elbow[0], inModel[1] - elbow[1], inModel[2] - elbow[2]};

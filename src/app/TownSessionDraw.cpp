@@ -86,7 +86,6 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.reach = m_scene.Camera().Reach();
         motion.feet = feet;
         motion.yaw = m_avatarYaw;
-        motion.ties = m_handsStart;
         const int state = m_gpu.models.Target().state;
         const int seen = m_things.Reachable(m_player.Feet(), state); // the thing E would use: she looks at it
         motion.lookSet = seen >= 0;
@@ -106,6 +105,7 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.face = expression.name;
         motion.faceWeight = expression.weight;
         motion.camera = m_camera.Position();
+        motion.ties = m_handsToKnot;
         motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
             return m_moments.FootFloorAt(x, z, yTop, yBottom, state, y);
         };
@@ -170,11 +170,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         m_gpu.TracePlayer(m_traceOut, m_run.Frame(), feet, m_avatarYaw, m_player.WalkSpeedNow());
     }
-    Vec3 hand = Hand();
-    if (skinShown)
-    {
-        LineHand(frame, hand);
-    }
+    const Vec3 hand = skinShown ? LineHand(feet, frame.dt) : Hand();
     drawn = AddLines(table, drawn, &hand); // after the pose: a line in her hand ends at the hand of this frame
     const Vec3 herEyes{m_player.Feet().x, m_player.Feet().y + 1.5f, m_player.Feet().z};
     for (const cast::Placed& p : people)

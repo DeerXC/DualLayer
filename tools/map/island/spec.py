@@ -420,7 +420,7 @@ QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9)  # the la
 # foot; `split`: the length a body meets, a box of its own; `knot`: how far up the mast the bunting line is tied; `hook`: the line's other end on the corner house (x, y, z);
 # bent toward it: `root` degrees at the foot, `lean` from 1 m up to `stiff` m, where the iron topmast begins, rising to `tip` at the head; the yards (m along the mast, half as long); `lead`: where its wire
 # meets the office's wall (x, y, z); `fill`: the share of the way it leans over that its upright box takes
-AERIAL = dict(foot=(1.6, -21.55), length=9.0, radius=0.10, split=2.4, knot=1.6, hook=(-6.0, -20.4, 6.8), root=4.0, lean=14.0, stiff=4.6, tip=52.0, yards=((5.4, 1.15), (8.2, 0.85)),
+AERIAL = dict(foot=(1.6, -21.55), length=9.0, radius=0.10, split=2.4, knot=1.4, hook=(-6.0, -20.4, 6.8), root=4.0, lean=14.0, stiff=4.6, tip=52.0, yards=((5.4, 1.15), (8.2, 0.85)),
               lead=(3.7, -19.75, 7.9), fill=0.35)
 # the dressed stone of the quay's face (island/parts/harbour.py quay_stone): blocks `block` m long in courses of `course` m, from `foot` under the water to the quay, set
 # `front` m in front of the line of the face (the ground's cells reach no further than that), a solid coping `lip` m over the quay and `coping` m deep; the weed `weed` m over

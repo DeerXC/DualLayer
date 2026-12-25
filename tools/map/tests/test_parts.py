@@ -50,7 +50,7 @@ class AerialTest(unittest.TestCase):
         """The knot at a hand's height in both shapes; 0.8 m free (bent, 0.7) between the mast and the rail of the office's stair, as high as two bodies (4 m)."""
         rail = spec.OFFICE["y0"] - spec.OFFICE["stair"]["out"]
         for bent in (False, True):
-            self.assertAlmostEqual(aerial.point(spec.AERIAL["knot"], bent)[2] - spec.QUAY_Z, 1.6, delta=0.05)
+            self.assertAlmostEqual(aerial.point(spec.AERIAL["knot"], bent)[2] - spec.QUAY_Z, 1.4, delta=0.05)
             for k in range(41):
                 self.assertGreaterEqual(rail - aerial.point(0.1 * k, bent)[1] - spec.AERIAL["radius"], 0.7 if bent else 0.8)
 

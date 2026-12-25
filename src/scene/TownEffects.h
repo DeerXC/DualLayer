@@ -97,11 +97,13 @@ inline int AddPerson(const Vec3& feet, float headYaw, float height, const float 
 
 /// The tied end of a line that comes from `from`: three turns of the rope round a post of radius `post` at `at`, a knot on the side
 /// the line comes from and a loose tail that stirs a little at `seconds`. The clue of the aerial is where a line is tied, so
-/// it has to be seen (docs/DESIGN.md 8.8). Returns the new count.
+/// it has to be seen (docs/DESIGN.md 8.8). `made` below 1: half way, the turns come one by one out of
+/// the post, the knot and its tail last. Returns the new count.
 inline int AddKnot(const Vec3& at, const Vec3& from, float post, unsigned states, float seconds, scene::SceneObject* out, int count,
-                   int capacity)
+                   int capacity, float made = 1.0f)
 {
     constexpr int kTurns = 3;
+    constexpr float kTurnsMade = 0.8f; // the part of `made` in which the turns come
     constexpr float kRope = 0.03f; // UNITS: metres: thicker than the line, as the turns are seen from the quay
     if (count + kTurns + 3 > capacity || !(post > 0.0f))
     {
@@ -123,8 +125,19 @@ inline int AddKnot(const Vec3& at, const Vec3& from, float post, unsigned states
     rope.tilt = 0.17f;
     for (int k = 0; k < kTurns; ++k)
     {
+        const float round = std::clamp(made / kTurnsMade * static_cast<float>(kTurns) - static_cast<float>(k), 0.0f, 1.0f);
+        if (round <= 0.0f)
+        {
+            break;
+        }
+        rope.scale[0] = rope.scale[2] = 2.0f * (post + kRope * round);
         rope.position[1] = at.y + 1.15f * kRope * static_cast<float>(k - 1); // a line of shade between two turns
         out[count++] = rope;
+    }
+    const float grown = std::clamp((made - kTurnsMade) / (1.0f - kTurnsMade), 0.0f, 1.0f);
+    if (grown <= 0.0f)
+    {
+        return count;
     }
     const float off = post + 1.2f * kRope;
     scene::SceneObject knot = rope;
@@ -132,49 +145,51 @@ inline int AddKnot(const Vec3& at, const Vec3& from, float post, unsigned states
     knot.position[0] = at.x + off * std::sin(side);
     knot.position[1] = at.y;
     knot.position[2] = at.z + off * std::cos(side);
-    knot.scale[0] = knot.scale[1] = knot.scale[2] = 2.6f * kRope;
+    knot.scale[0] = knot.scale[1] = knot.scale[2] = 2.6f * kRope * grown;
     out[count++] = knot;
     for (const float lean : {0.25f, -0.35f}) // the tail: two ends that hang apart
     {
-        constexpr float kLong = 0.24f; // UNITS: metres
+        const float hangs = 0.24f * grown; // UNITS: metres
         const float tilt = lean + 0.08f * std::sin(2.1f * seconds + 5.0f * lean);
         scene::SceneObject tail = knot;
         tail.shape = scene::ShapeKind::Cube;
         tail.scale[0] = tail.scale[2] = 0.6f * kRope;
-        tail.scale[1] = kLong;
+        tail.scale[1] = hangs;
         tail.yaw = side + 1.5707963f; // they part across the line, where they are seen from beside it
         tail.tilt = tilt;
         // the upper end stays in the knot: a tilt about its own x moves it along the turned z
-        tail.position[0] = knot.position[0] - 0.5f * kLong * std::sin(tilt) * std::sin(tail.yaw);
-        tail.position[1] = at.y - 0.5f * kLong * std::cos(tilt);
-        tail.position[2] = knot.position[2] - 0.5f * kLong * std::sin(tilt) * std::cos(tail.yaw);
+        tail.position[0] = knot.position[0] - 0.5f * hangs * std::sin(tilt) * std::sin(tail.yaw);
+        tail.position[1] = at.y - 0.5f * hangs * std::cos(tilt);
+        tail.position[2] = knot.position[2] - 0.5f * hangs * std::sin(tilt) * std::cos(tail.yaw);
         out[count++] = tail;
     }
     return count;
 }
 
 /// A line of bunting from `from` to `to`: a rope that sags, with a flag every kFlagGap metres that turns a little in the wind at
-/// `seconds`; drawn in the prop states `states`. Built every frame from its two ends, as one of them can be in her hand.
+/// `seconds`; drawn in the prop states `states`. Built every frame from its two ends, as `to` can be in her hand. The flags keep
+/// their places from `from` on, so none changes its colour as the line grows; the last kBare metres are cord alone, to tie with.
 /// `flags`: false: the bare rope. Returns the new count.
 inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity,
                       bool flags = true)
 {
     constexpr float kFlagGap = 0.45f; // UNITS: metres
+    constexpr float kBare = 0.9f;     // UNITS: metres
     constexpr float kSag = 0.07f;     // the dip in the middle, a part of the length
     constexpr float kFlags[3][3] = {{0.78f, 0.22f, 0.20f}, {0.86f, 0.66f, 0.24f}, {0.30f, 0.46f, 0.68f}}; // art/market/hall.py FLAGS
     const float dx = to.x - from.x;
     const float dy = to.y - from.y;
     const float dz = to.z - from.z;
     const float length = std::sqrt(dx * dx + dy * dy + dz * dz);
-    const int pieces = std::clamp(static_cast<int>(length / kFlagGap), 1, 60);
+    const int pieces = std::clamp(static_cast<int>(std::ceil(length / kFlagGap)), 1, 60);
     const auto at = [&](int k) // a parabola: for a small sag the same curve as a hanging rope
     {
-        const float t = static_cast<float>(k) / static_cast<float>(pieces);
+        const float t = k == pieces ? 1.0f : kFlagGap * static_cast<float>(k) / length;
         return Vec3{from.x + dx * t, from.y + dy * t - 4.0f * kSag * length * t * (1.0f - t), from.z + dz * t};
     };
     for (int k = 0; k < pieces && count + 2 <= capacity; ++k)
     {
-        const Vec3 a = at(k);
+        const Vec3 a = k == 0 ? from : at(k);
         const Vec3 b = at(k + 1);
         const float x = b.x - a.x;
         const float y = b.y - a.y;
@@ -194,16 +209,18 @@ inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float s
         rope.colorSrgb[2] = 0.42f;
         rope.states = states;
         out[count++] = rope;
-        if (!flags)
+        // a flag that comes into the bare part grows small on the way
+        const float whole = std::clamp((length - kFlagGap * (static_cast<float>(k) + 0.5f) - kBare) / 0.2f, 0.0f, 1.0f);
+        if (!flags || whole <= 0.0f)
         {
             continue;
         }
 
         scene::SceneObject flag = rope;
-        flag.position[1] -= 0.14f;
+        flag.position[1] -= 0.01f + 0.13f * whole;
         flag.scale[0] = 0.012f;
-        flag.scale[1] = 0.26f;
-        flag.scale[2] = 0.22f;
+        flag.scale[1] = 0.26f * whole;
+        flag.scale[2] = 0.22f * whole;
         flag.tilt = 0.0f;
         flag.yaw += 0.35f * std::sin(2.6f * seconds + 1.7f * static_cast<float>(k));
         for (int c = 0; c < 3; ++c)

@@ -154,7 +154,7 @@ struct Gpu
     void TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, float speed) const;
     /// UNITS: metres, world: the traveller's right (or `left`) fist as posed now, standing at `feet` and facing `yaw`. False, `out`
     /// unchanged, with no traveller or no such joint.
-    bool PlayerHand(const Vec3& feet, float yaw, bool left, Vec3& out) const;
+    bool PlayerHand(const Vec3& feet, float yaw, bool right, Vec3& out) const;
 
     /// The steps below in turn; false when the device or the town could not be made.
     bool Init(const Window& window, const Config& config, int adapter);

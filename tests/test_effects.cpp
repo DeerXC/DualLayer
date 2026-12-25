@@ -92,6 +92,8 @@ void TestKnot()
         CHECK(std::fabs(y - at.y) < 1e-4f && std::fabs(out[k].position[0] + across * std::sin(out[k].yaw) - out[3].position[0]) < 1e-4f);
     }
     CHECK(tn::AddKnot(at, at, 0.1f, dl::scene::kNoon, 0.0f, out, 3, 8) == 3 && tn::AddKnot(at, at, 0.0f, dl::scene::kNoon, 0.0f, out, 0, 8) == 0);
+    CHECK(tn::AddKnot(at, at, 0.1f, dl::scene::kNoon, 0.0f, out, 0, 8, 0.5f) == 2 && out[1].scale[0] < out[0].scale[0]); // half made: one turn, and one that comes
+    CHECK(tn::AddKnot(at, at, 0.1f, dl::scene::kNoon, 0.0f, out, 0, 8, 0.0f) == 0);
 }
 
 void TestBunting()
@@ -100,18 +102,34 @@ void TestBunting()
     const Vec3 from{-1.0f, 4.0f, 2.0f};
     const Vec3 to{5.0f, 2.0f, -3.0f};
     const int n = tn::AddBunting(from, to, dl::scene::kNoon, 0.7f, out, 0, 128);
-    CHECK(n > 10 && n % 2 == 0);
-    CHECK(Same(EndOf(out[0], -1.0f), from) && Same(EndOf(out[n - 2], 1.0f), to));
+    CHECK(n > 10);
     float lowest = 1e9f;
-    for (int k = 0; k < n; k += 2) // rope, flag, rope, flag ..
+    Vec3 end = from;
+    int flags = 0;
+    for (int k = 0; k < n; ++k)
     {
-        CHECK(k == 0 || Same(EndOf(out[k - 2], 1.0f), EndOf(out[k], -1.0f))); // no gap in the rope
-        CHECK(out[k].states == dl::scene::kNoon && out[k + 1].states == dl::scene::kNoon);
+        CHECK(out[k].states == dl::scene::kNoon);
+        if (out[k].scale[0] < 0.015f)
+        {
+            ++flags;
+            CHECK(std::hypot(out[k].position[0] - to.x, out[k].position[2] - to.z) > 0.3f); // the end to tie with is bare
+            continue;
+        }
+        CHECK(Same(EndOf(out[k], -1.0f), end)); // no gap in the rope
+        end = EndOf(out[k], 1.0f);
         lowest = std::fmin(lowest, out[k].position[1]);
+    }
+    CHECK(Same(end, to) && flags > 9);
+    static SceneObject longer[128] = {};
+    const Vec3 on{to.x + 0.1f * (to.x - from.x), to.y + 0.1f * (to.y - from.y), to.z + 0.1f * (to.z - from.z)};
+    CHECK(tn::AddBunting(from, on, dl::scene::kNoon, 0.7f, longer, 0, 128) > n);
+    for (int k = 0; k < 2 * flags - 2; ++k) // carried on, the flags stay where they are on the line, each in its colour
+    {
+        CHECK(longer[k].colorSrgb[0] == out[k].colorSrgb[0] && std::fabs(longer[k].position[0] - out[k].position[0]) < 0.05f);
     }
     CHECK(lowest < 2.6f && lowest > 1.8f); // it hangs
     CHECK(tn::AddBunting(from, to, dl::scene::kNoon, 0.0f, out, 0, 7) == 6); // no room: whole pairs only
-    CHECK(tn::AddBunting(from, from, dl::scene::kNoon, 0.0f, out, 0, 128) == 2 && std::isfinite(out[0].yaw + out[0].tilt));
+    CHECK(tn::AddBunting(from, from, dl::scene::kNoon, 0.0f, out, 0, 128) == 1 && std::isfinite(out[0].yaw + out[0].tilt));
 }
 
 int main()

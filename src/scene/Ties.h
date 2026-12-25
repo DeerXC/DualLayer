@@ -236,8 +236,8 @@ class Ties
         return m_held < 0 ? nullptr : &m_lines[static_cast<std::size_t>(m_held)];
     }
 
-    /// The knot that E would work on; false when it would do nothing.
-    bool KnotAt(const Vec3& feet, day::Moment moment, const day::Day& day, Vec3& knot) const
+    /// The knot that E would work on and the radius of its post; false when it would do nothing.
+    bool KnotAt(const Vec3& feet, day::Moment moment, const day::Day& day, Vec3& knot, float& post) const
     {
         int line = -1;
         const Place* place = nullptr;
@@ -246,6 +246,7 @@ class Ties
             return false;
         }
         knot = KnotIn(*place, day, moment);
+        post = place->post;
         return true;
     }
 

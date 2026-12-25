@@ -149,6 +149,7 @@ void TownSession::TieLines(Frame& frame)
 {
     tie::Ties& ties = m_scene.Ties();
     const Vec3 feet = m_player.Feet();
+    m_handsToKnot = false;
     if (ties.Update(feet, m_scene.Moment(), m_scene.Progress()))
     {
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
@@ -158,11 +159,10 @@ void TownSession::TieLines(Frame& frame)
     {
         m_knotWork.Stop(); // fallen, or gone from the moment: the line stays as it is
     }
-    m_handsStart = false;
     if (m_knotWork.Busy())
     {
         const tie::KnotWork::Now now = frame.walking ? m_knotWork.Update(frame.dt, feet, m_avatarYaw) : tie::KnotWork::Now{};
-        m_handsStart = now.starts;
+        m_handsToKnot = now.starts;
         if (now.changes)
         {
             ChangeLine();
@@ -175,7 +175,8 @@ void TownSession::TieLines(Frame& frame)
         return;
     }
     Vec3 knot{};
-    const bool begins = ties.KnotAt(feet, m_scene.Moment(), m_scene.Progress(), knot);
+    float post = 0.0f;
+    const bool begins = ties.KnotAt(feet, m_scene.Moment(), m_scene.Progress(), knot, post);
     const tie::Act act = ties.Offer(feet, m_scene.Moment(), m_scene.Progress());
     if (begins && act != tie::Act::Untie && act != tie::Act::Tie)
     {
@@ -183,7 +184,7 @@ void TownSession::TieLines(Frame& frame)
     }
     else if (begins)
     {
-        m_knotWork.Begin(knot, feet, m_player.GetSettings().strollSpeed);
+        m_knotWork.Begin(knot, post, feet, m_player.GetSettings().strollSpeed);
     }
     if (begins || ties.Held() != nullptr)
     {
@@ -209,26 +210,7 @@ void TownSession::ChangeLine()
         m_sound.Play(done.sound);
         m_justTied = act != tie::Act::Untie && act != tie::Act::TakeUp;
         DL_LOG_INFO("Stage", "%s in the %s", done.word, day::MomentWord(m_scene.Moment()));
-        m_lineHand = 1.0f; // the left hand holds as the right one works (the clips tie_l and tie_r)
     }
-}
-
-void TownSession::LineHand(const Frame& frame, Vec3& hand)
-{
-    const tie::Line* line = m_scene.Ties().Held();
-    Vec3 right{};
-    Vec3 left{};
-    if (line == nullptr || !m_gpu.PlayerHand(m_player.Feet(), m_avatarYaw, false, right) || !m_gpu.PlayerHand(m_player.Feet(), m_avatarYaw, true, left))
-    {
-        return;
-    }
-    // WHY the hand on that side: from the other one the line went through her neck and her face
-    constexpr float kSwap = 0.5f; // UNITS: metres to a side before the line changes hands: it does not go to and fro as she turns
-    const Vec3 feet = m_player.Feet();
-    const float side = (line->end.x - feet.x) * std::cos(m_avatarYaw) - (line->end.z - feet.z) * std::sin(m_avatarYaw);
-    m_lineLeft = side < -kSwap || (m_lineLeft && side < kSwap);
-    m_lineHand += ((m_lineLeft ? 1.0f : 0.0f) - m_lineHand) * (1.0f - std::exp(-12.0f * frame.dt));
-    hand = {right.x + (left.x - right.x) * m_lineHand, right.y + (left.y - right.y) * m_lineHand, right.z + (left.z - right.z) * m_lineHand};
 }
 
 Vec3 TownSession::Hand() const
@@ -247,6 +229,34 @@ void TownSession::CarryInArms(bool seen)
     m_things.Carry(held != nullptr && held->bare ? held->Saves()->shown : "", seen ? &arms : nullptr, m_moments);
 }
 
+Vec3 TownSession::LineHand(const Vec3& feet, float dt)
+{
+    constexpr float kChangeSeconds = 0.25f; // UNITS: seconds from hand to hand. TUNE: 0.15 .. 0.4
+    const tie::Line* line = m_scene.Ties().Held();
+    float to = m_lineRight < 0.5f ? 0.0f : 1.0f;
+    const bool onPost = line == nullptr || (m_knotWork.WorksOn(m_knotWork.Knot()) && m_knotWork.Wound() > 0.0f);
+    if (onPost)
+    {
+        to = 1.0f; // the right one has gone round the post
+    }
+    else
+    {
+        const float dx = line->end.x - feet.x;
+        const float dz = line->end.z - feet.z;
+        const float side = (dx * std::cos(m_avatarYaw) - dz * std::sin(m_avatarYaw)) / std::max(std::hypot(dx, dz), 0.01f);
+        to = side > 0.3f ? 1.0f : side < -0.3f ? 0.0f : to; // straight ahead or behind it stays where it is
+    }
+    m_lineRight += std::clamp(to - m_lineRight, -dt / kChangeSeconds, dt / kChangeSeconds);
+    Vec3 left = Hand();
+    Vec3 right = left;
+    m_gpu.PlayerHand(feet, m_avatarYaw, false, left);
+    m_gpu.PlayerHand(feet, m_avatarYaw, true, right);
+    constexpr float kLeaveSeconds = 0.15f; // UNITS: seconds from the post to the hand and back. TUNE: 0.1 .. 0.3
+    m_lineAtPost += std::clamp((onPost ? 1.0f : 0.0f) - m_lineAtPost, -dt / kLeaveSeconds, dt / kLeaveSeconds);
+    const auto between = [](const Vec3& a, const Vec3& b, float t) { return Vec3{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t}; };
+    return between(between(left, right, m_lineRight), m_knotWork.Knot(), m_lineAtPost);
+}
+
 int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand) const
 {
     const tie::Ties& ties = m_scene.Ties();
@@ -263,9 +273,16 @@ int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand
                 const Vec3 to = held ? *hand : ties.KnotIn(place, m_scene.Progress(), moment);
                 const unsigned states = 1u << scene::SceneryOf(moment).state;
                 count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity, line.Saves() == nullptr);
+                // the turns come and go with her hand as it goes round the post
+                const bool here = moment == m_scene.Moment();
                 if (!held)
                 {
-                    count = town::AddKnot(to, line.end, place.post, states, m_gpu.models.Time(), table, count, kDrawCapacity);
+                    const float made = here && m_knotWork.WorksOn(to) ? 1.0f - m_knotWork.Wound() : 1.0f;
+                    count = town::AddKnot(to, line.end, place.post, states, m_gpu.models.Time(), table, count, kDrawCapacity, made);
+                }
+                else if (m_knotWork.WorksOn(m_knotWork.Knot()))
+                {
+                    count = town::AddKnot(m_knotWork.Knot(), line.end, m_knotWork.Post(), states, m_gpu.models.Time(), table, count, kDrawCapacity, m_knotWork.Wound());
                 }
             }
         }

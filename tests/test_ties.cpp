@@ -240,6 +240,7 @@ void TestKnotWork()
 {
     constexpr float kDt = 1.0f / 60.0f;
     constexpr float kPace = 1.0f;
+    constexpr float kPost = 0.1f;
     const dl::Vec3 knot{0.0f, 1.6f, 1.5f};
     for (const float wall : {0.0f, 0.8f}) // nothing in the way, and a post that stops her 0.8 m before the knot
     {
@@ -249,7 +250,7 @@ void TestKnotWork()
         int starts = 0;
         int changes = 0;
         float sinceStart = 0.0f;
-        work.Begin(knot, feet, kPace);
+        work.Begin(knot, kPost, feet, kPace);
         CHECK(work.Busy() && work.WalksUp());
         int frames = 0;
         for (; work.Busy() && frames < 600; ++frames)
@@ -264,10 +265,10 @@ void TestKnotWork()
             heading += (work.Heading(feet) - heading) * 0.2f;
         }
         CHECK(starts == 1 && changes == 1 && frames < (wall > 0.0f ? 165 : 180));
-        CHECK(std::fabs(knot.z - feet.z - std::fmax(wall, tie::KnotWork::kStand)) < 0.03f);
+        CHECK(std::fabs(knot.z - feet.z - std::fmax(wall, tie::KnotWork::kArm + kPost)) < 0.03f);
     }
     tie::KnotWork stopped;
-    stopped.Begin(knot, {}, kPace);
+    stopped.Begin(knot, kPost, {}, kPace);
     stopped.Stop();
     CHECK(!stopped.Busy() && !stopped.Update(kDt, {}, 0.0f).changes);
 }
