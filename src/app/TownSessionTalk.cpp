@@ -268,7 +268,7 @@ void TownSession::LearnClues()
         }
         return false;
     };
-    for (const std::string& fact : m_clues.Learn(m_scene.Progress(), m_readNow, close))
+    for (const std::string& fact : m_clues.Learn(m_scene.Progress(), m_scene.Moment(), m_readNow, close))
     {
         DL_LOG_INFO("Stage", "a clue: %s", fact.c_str());
     }

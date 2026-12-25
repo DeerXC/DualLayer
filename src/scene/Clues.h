@@ -7,6 +7,7 @@
 #include "scene/Tsv.h"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,7 @@ struct Clue
     By by = By::Read;
     std::string name; ///< of the thing or the photo
     std::string until; ///< a flag from which it is no longer there to be seen; empty: always
+    std::optional<day::Moment> moment; ///< the only moment that shows it; none: any
 };
 
 class Clues
@@ -57,15 +59,15 @@ class Clues
         return m_rows;
     }
 
-    /// What `day` learns by now, as it is written into it: from the thing `read` in this frame (empty: none), from the
+    /// What `day` learns by now, in the moment `now`, as it is written into it: from the thing `read` in this frame (empty: none), from the
     /// photos entered, and from the things that `isNear` (a name to a bool) says she is close to. Gives back the new facts.
     template <typename NearFn>
-    std::vector<std::string> Learn(day::Day& day, const std::string& read, NearFn isNear) const
+    std::vector<std::string> Learn(day::Day& day, day::Moment now, const std::string& read, NearFn isNear) const
     {
         std::vector<std::string> out;
         for (const Clue& c : m_rows)
         {
-            if (day.Knows(c.fact) || (!c.until.empty() && day.Has(c.until)))
+            if (day.Knows(c.fact) || (!c.until.empty() && day.Has(c.until)) || (c.moment && *c.moment != now))
             {
                 continue;
             }
@@ -81,9 +83,9 @@ class Clues
   private:
     static bool Add(std::vector<Clue>& rows, const std::vector<std::string>& cells, int number, std::string& error)
     {
-        if (cells.size() != 2 && cells.size() != 3)
+        if (cells.size() < 2 || cells.size() > 4)
         {
-            return tsv::Fail(error, number, "a row has two or three columns: fact, shown, until");
+            return tsv::Fail(error, number, "a row has two to four columns: fact, shown, until, moment");
         }
         if (!day::IsName(cells[0]))
         {
@@ -103,13 +105,22 @@ class Clues
         {
             return tsv::Fail(error, number, "no photo " + c.name);
         }
-        if (cells.size() == 3)
+        if (cells.size() >= 3)
         {
             c.until = cells[2];
             if (!day::IsName(c.until))
             {
                 return tsv::Fail(error, number, "until is not a flag: " + c.until);
             }
+        }
+        if (cells.size() == 4)
+        {
+            day::Moment moment{};
+            if (!day::MomentOf(cells[3], moment))
+            {
+                return tsv::Fail(error, number, "moment is night, noon or evening: " + cells[3]);
+            }
+            c.moment = moment;
         }
         rows.push_back(c);
         return true;

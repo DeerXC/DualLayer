@@ -29,7 +29,7 @@ void TestRows()
     std::string error;
     CHECK(c.Parse("# a note\n\na\tread:the paper\nb\tphoto:N2\nb\tnear:the pole\n", error) && c.All().size() == 3);
     CHECK(c.All()[0].name == "the paper" && c.All()[2].by == dl::clue::By::Near);
-    for (const char* bad : {"a\n", "a b\tread:x\n", "a\tread:\n", "a\tread\n", "a\tsmell:x\n", "a\tphoto:X9\n", "a\tread:x\tb c\n", "a\tread:x\tb\tc\n"})
+    for (const char* bad : {"a\n", "a b\tread:x\n", "a\tread:\n", "a\tread\n", "a\tsmell:x\n", "a\tphoto:X9\n", "a\tread:x\tb c\n", "a\tread:x\tb\tc\n", "a\tread:x\tb\tnoon\td\n"})
     {
         CHECK(!c.Parse(bad, error) && error.find("line 1:") == 0 && c.All().size() == 3);
     }
@@ -42,17 +42,23 @@ void TestLearn()
     CHECK(c.Parse("a\tread:paper\nb\tphoto:N2\nc\tnear:pole\n", error));
     dl::day::Day day;
     const auto nowhere = [](const std::string&) { return false; };
-    CHECK(c.Learn(day, "", nowhere).empty() && c.Learn(day, "board", nowhere).empty());
-    CHECK(c.Learn(day, "paper", nowhere) == std::vector<std::string>{"a"} && day.Knows("a"));
-    CHECK(c.Learn(day, "paper", nowhere).empty()); // once
+    CHECK(c.Learn(day, dl::day::Moment::Noon, "", nowhere).empty() && c.Learn(day, dl::day::Moment::Noon, "board", nowhere).empty());
+    CHECK(c.Learn(day, dl::day::Moment::Noon, "paper", nowhere) == std::vector<std::string>{"a"} && day.Knows("a"));
+    CHECK(c.Learn(day, dl::day::Moment::Noon, "paper", nowhere).empty()); // once
     day.Enter("N2");
-    CHECK(c.Learn(day, "", [](const std::string& name) { return name == "pole"; }) == (std::vector<std::string>{"b", "c"}));
+    CHECK(c.Learn(day, dl::day::Moment::Noon, "", [](const std::string& name) { return name == "pole"; }) == (std::vector<std::string>{"b", "c"}));
     // until: the stage is empty once the flag is set
     CHECK(c.Parse("dress\tphoto:N2\tsung\n", error));
     dl::day::Day after;
     after.Enter("N2");
     after.Set("sung");
-    CHECK(c.Learn(after, "", nowhere).empty() && c.Learn(day, "", nowhere).size() == 1);
+    CHECK(c.Learn(after, dl::day::Moment::Noon, "", nowhere).empty() && c.Learn(day, dl::day::Moment::Noon, "", nowhere).size() == 1);
+    // moment: the pole is the same thing in the evening, and tells it at noon alone
+    CHECK(c.Parse("tied\tnear:pole\tmended\tnoon\n", error));
+    dl::day::Day walked;
+    const auto here = [](const std::string&) { return true; };
+    CHECK(c.Learn(walked, dl::day::Moment::Evening, "", here).empty() && !walked.Knows("tied"));
+    CHECK(c.Learn(walked, dl::day::Moment::Noon, "", here) == std::vector<std::string>{"tied"});
 }
 
 void TestReal()
