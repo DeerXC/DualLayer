@@ -81,9 +81,9 @@ void TestParts()
 
 void TestBeam()
 {
-    scene::SceneObject glows[32];
-    CHECK(town::AddBeam(0.0f, glows, 0, 32) == town::kBeamGlows);
-    CHECK(town::AddBeam(0.0f, glows, 30, 32) == 30);
+    scene::SceneObject glows[40];
+    CHECK(town::AddBeam(0.0f, glows, 0, 40) == town::kBeamGlows);
+    CHECK(town::AddBeam(0.0f, glows, 20, 40) == 20);
     for (int i = 1; i < town::kBeamGlows; ++i)
     {
         const float apart = std::fabs(glows[i].position[2] - glows[i - 1].position[2]);

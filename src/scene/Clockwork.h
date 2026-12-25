@@ -106,6 +106,7 @@ inline int AddClockwork(const Clockwork& clock, scene::SceneObject* out, int cou
     constexpr float kIron[3] = {0.20f, 0.23f, 0.25f};
     constexpr float kBrass[3] = {0.72f, 0.55f, 0.28f};
     constexpr float kWood[3] = {0.45f, 0.29f, 0.18f};
+    constexpr float kPainted[3] = {0.62f, 0.14f, 0.10f}; // the arm: brass was lost before the brown chair behind it
     constexpr float kRope[3] = {0.62f, 0.54f, 0.40f};
     const float turn = clock.Crank() + 3.14159265f; // from the lowest place
     const float y = kCrankAt + kCrankArm * std::cos(turn);
@@ -114,20 +115,20 @@ inline int AddClockwork(const Clockwork& clock, scene::SceneObject* out, int cou
     constexpr float kBeside = 0.32f; // the weight hangs beside the post, clear of the crank, on the side of the camera (data/ending.tsv, shot lamp_room)
     part(scene::ShapeKind::Cube, {0.0f, 0.5f * kPostHigh, 0.0f}, {0.2f, kPostHigh, 0.26f}, kIron, 0.0f);
     part(scene::ShapeKind::Cube, {-0.14f, kCrankAt, 0.0f}, {0.1f, 0.06f, 0.06f}, kBrass, turn);
-    part(scene::ShapeKind::Cube, {-0.18f, 0.5f * (kCrankAt + y), 0.5f * z}, {0.03f, kCrankArm + 0.05f, 0.05f}, kBrass, turn);
+    part(scene::ShapeKind::Cube, {-0.18f, 0.5f * (kCrankAt + y), 0.5f * z}, {0.03f, kCrankArm + 0.05f, 0.05f}, kPainted, turn);
     part(scene::ShapeKind::Cube, {-0.25f, y, z}, {0.13f, 0.04f, 0.04f}, kWood, turn);
     part(scene::ShapeKind::Cylinder, {0.0f, weight, kBeside}, {0.17f, 0.3f, 0.17f}, kBrass, 0.0f);
     part(scene::ShapeKind::Cube, {0.0f, 0.5f * (weight + kRopeTop), kBeside}, {0.02f, kRopeTop - weight, 0.02f}, kRope, 0.0f);
     return count;
 }
 
-inline constexpr int kBeamGlows = 26;
-inline constexpr float kBeamFirst = 5.0f;   ///< UNITS: metres from the lens to the first glow
+inline constexpr int kBeamGlows = 34; ///< the last one 105 m out
+inline constexpr float kBeamFirst = 2.5f;   ///< UNITS: metres from the lens to the first glow
 inline constexpr float kBeamGrows = 1.12f;  ///< each glow stands this much farther out than the one before
 inline constexpr float kBeamDown = 0.10f;   ///< radians under the horizon. TUNE
-inline constexpr float kBeamWide = 0.55f;   ///< a glow is this much of its distance across: TUNE
+inline constexpr float kBeamWide = 0.42f;   ///< a glow is this much of its distance across: TUNE
 inline constexpr float kBeamCore = 0.12f;   ///< and its heart this much: as wide as the step to the next one, or the hearts are seen as a row of beads
-inline constexpr float kBeamGlow = 0.8f;    ///< TUNE
+inline constexpr float kBeamGlow = 0.42f;   ///< at the lens: the sea is seen through it. It falls with the square of the way left. TUNE
 
 /// The beam of the lit lens toward `yaw`, as seen from outside. Returns the new count.
 inline int AddBeam(float yaw, scene::SceneObject* out, int count, int capacity)
@@ -151,7 +152,8 @@ inline int AddBeam(float yaw, scene::SceneObject* out, int count, int capacity)
         o.checker = scene::kMatHalo;
         o.shineStrength = kBeamCore * away;
         o.shininess = kNeverOut;
-        o.glow = kBeamGlow * (1.0f - static_cast<float>(i) / static_cast<float>(kBeamGlows));
+        const float left = 1.0f - static_cast<float>(i) / static_cast<float>(kBeamGlows);
+        o.glow = kBeamGlow * left * left;
         out[count++] = o;
         away *= kBeamGrows;
     }
