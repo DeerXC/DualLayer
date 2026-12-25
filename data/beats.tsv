@@ -57,6 +57,8 @@ opening	4	time:3.2	shot	note_close
 opening	4	time:0.6	line				「ソラへ　うちにいなさい。父」
 opening	4	time:3.6	free				
 opening	4	place:bed	shot	box_close			
+# while she is in the house the sail goes up and the quay fills
+opening	4		props	sail=up			
 opening	4	time:0.4	line		nagi		『おねえちゃんへ』……ソラの字だ
 opening	4	time:1.1	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
@@ -82,6 +84,7 @@ opening	5		props	water=surge
 opening	5	time:2.3	props	captain=gone			
 opening	5	time:1.5	props	stage=broken			
 opening	5		props	crowd=gone			
+opening	5		props	sail=down			
 opening	5	time:3	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
