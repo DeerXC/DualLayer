@@ -243,8 +243,12 @@ inline int AddGroundLamp(const Vec3& foot, scene::SceneObject* out, int count, i
 /// Its light, added to `out`: a pool of about 4 m round it. Lower and shorter than the lantern at the door, so the steps under the square stay dark.
 inline void GroundLampLight(const Vec3& foot, std::vector<PointLight>& out)
 {
-    DoorLantern({foot.x, foot.y + 0.45f, foot.z}, out);
-    out.back().range = 6.5f; // TUNE: 5 .. 9
+    DoorLantern({foot.x, foot.y + 0.45f, foot.z}, scene::kStorm, out);
+    out.pop_back(); // its glow is drawn by AddGroundLamp
+    PointLight& l = out.back();
+    l.pos[0] = foot.x; // no wall stands behind it
+    l.pos[1] = foot.y + 0.45f;
+    l.range = 6.5f; // TUNE: 5 .. 9
 }
 
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
