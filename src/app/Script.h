@@ -25,7 +25,7 @@
 //                                 point, and stays: the camera of a film of the game (tools/film.py)
 //            FRAME overlay N      0: from then on no words, prompts or menu over the picture; 1: they are back
 //            FRAME close          the window is closed as by its close button
-//          The log says `--play: frame N` every 300 frames: a run that says nothing more stands still (tools/running.py).
+//          The log says `--play: frame N` every 60 frames: a run that says nothing more stands still (tools/running.py).
 //          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, ESCAPE, LEFT, RIGHT, UP, DOWN, F1 to F12, or MOUSELEFT and
 //               MOUSERIGHT, the buttons of the mouse.
 // Pure:    no Windows call; the key names become the virtual-key codes of winuser.h (tests/test_script.cpp).

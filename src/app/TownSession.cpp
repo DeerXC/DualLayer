@@ -228,7 +228,7 @@ int TownSession::Run()
         {
             PlayReports(frame);
             m_run.NextFrame();
-            if (m_run.Frame() % 300 == 0) // UNITS: frames, 5 s of the game: the sign of life that tools/running.py waits for
+            if (m_run.Frame() % 60 == 0) // UNITS: frames, the sign of life that tools/running.py waits for: 30 s apart on a computer that draws two a second
             {
                 DL_LOG_INFO("Main", "--play: frame %d", m_run.Frame());
             }
