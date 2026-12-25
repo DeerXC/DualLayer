@@ -9,7 +9,7 @@ from ..geo import spline
 from ..mesh import COLOUR_STEP, P, plaster
 from ..solids import gate, hut as HS, office as OS
 from . import looks
-from .blocks import bollard, centre_half, emit_block, street_lamp, timber_pile, tone
+from .blocks import bollard, centre_half, emit_block, emit_furniture, street_lamp, timber_pile, tone
 from .boats import POST, cleats, moored, rope, tangent, turns
 from .houses import KIND_PLASTER, drawn, windows
 
@@ -378,7 +378,7 @@ def office(mesh, rng):
             emit_block(mesh, b, tuple(np.array(P['wood']) * shade.get(b.what, 1.0)))
     for b in OS.rooms():                                                     # the stove, the shelf, the table, the press, the chests
         with mesh.part(b.role):
-            emit_block(mesh, b, IRON if b.role == 'iron' else tuple(np.array(P['wood']) * 0.7))
+            emit_furniture(mesh, b, IRON if b.role == 'iron' else tuple(np.array(P['wood']) * 0.7))
     slopes, gables = OS.roof()
     rcol = P['roof'][1]
     with mesh.part('roof'):
@@ -414,7 +414,7 @@ def hut(mesh, rng):
         mesh.wedge((HS.x(HS.HALF + step['ramp']), middle), (HS.x(HS.HALF), middle), spec.HUT['door'][1] - spec.HUT['door'][0], low, HS.FLOOR, low, col)
     with mesh.part('wood'):
         for b in HS.furniture():
-            emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7) if b.what == 'bed' else IRON)
+            emit_furniture(mesh, b, tuple(np.array(P['wood']) * 0.7) if b.what == 'bed' else IRON)
     rc = P['roof'][3]
     slopes, ends = HS.hut_roof()
     with mesh.part('roof'):

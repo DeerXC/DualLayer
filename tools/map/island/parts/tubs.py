@@ -3,9 +3,9 @@ body goes round them; the plants in them are rows of parts/planting.py.
 """
 import math
 
-from .. import land as L, terrain as T
+from .. import land as L, spec, terrain as T
 from ..mesh import P
-from .blocks import tone
+from .blocks import stop, tone
 
 CLAY = (0.72, 0.42, 0.28)
 EARTH = (0.33, 0.27, 0.21)
@@ -47,12 +47,15 @@ def draw_tubs(mesh, t):
         else:
             long, wide, board, role, col = h['side'], h['side'], h['kerb'], 'stone', tone(P['stone'], 1.05)
         c, s = math.cos(turn), math.sin(turn)
-        with mesh.part(role, True):
+        blocks = h['h'] > spec.STEP / 2                                     # a planter stops the body; the kerb of a pit is walked over
+        if blocks:
+            stop(mesh, x, y, z, long, wide, turn)
+        with mesh.part(role, not blocks):
             for side in (-1, 1):                                            # the two long boards, then the two ends between them
                 off = side * 0.5 * (wide - board)
                 mesh.box((x - s * off, y + c * off, mid), (long, board, tall), turn, col)
                 off = side * 0.5 * (long - board)
                 mesh.box((x + c * off, y + s * off, mid), (board, wide - 2 * board, tall), turn, col)
         soil = h['h'] - L.PLANTS['holders']['soil']
-        with mesh.part('stone', True):
+        with mesh.part('stone', not blocks):
             mesh.box((x, y, z + 0.5 * (soil - SINK)), (long - 2 * board, wide - 2 * board, soil + SINK), turn, EARTH)

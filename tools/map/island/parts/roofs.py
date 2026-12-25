@@ -65,7 +65,7 @@ def loft(mesh, shed):
             mesh.tri(at(u, l['v0'], z1), at(u, l['v1'], z1), at(u, vm, z1 + (vm - l['v0']) * slope), wall, 0, 0.8)
         for what in ('bench', 'basket'):                                                   # what stands inside and stops the body
             u0_, u1_, v0_, v1_, top = l[what]
-            f.box(mesh, u0_, u1_, v0_, v1_, z0, z0 + top, wall)
+            f.box(mesh, u0_, u1_, v0_, v1_, z0, z0 + (top if top > spec.STEP else spec.BLOCK), wall)
 
 
 def loft_life(mesh, shed, rng):

@@ -113,18 +113,26 @@ def _lamp(floor, lit):
     return parts
 
 
+def _stopping(floor, high, side, parts):
+    """The middle height, the half extents and the look of a block `high` on `floor` that stops a body as furniture does (spec.BLOCK): the box is what is solid, so it
+    is taller than the block, and the parts, given from the middle of the block, go down in it."""
+    down = 0.5 * (spec.BLOCK - high)
+    return floor + 0.5 * spec.BLOCK, (side, side, 0.5 * spec.BLOCK), [(shape, (u, v, w - down), *rest) for shape, (u, v, w), *rest in parts]
+
+
 def candles_thing():
     """The candles at both sides of the way into the porch, under the open sky, and the lamps under glass that wait beside the door: open, a lamp stands in the place of each dish."""
     D, h = spec.DOOR_CANDLES, spec.DOOR_CANDLES["high"]
-    half, boxes = (D["half"], D["half"], 0.5 * h), []
+    boxes = []
     for x, y in D["at"]:
-        c = (x, y, spec.CHURCH_Z + 0.5 * h)
         block = _candles(False)[:1]
         for state, moment, parts in ((0, "noon", _candles(False)), (0, "evening+festival", _candles(True)), (0, "B", _darker(_candles(False))),
                                      (1, "noon", block + _lamp(0.5 * h, False)), (1, "evening+festival", block + _lamp(0.5 * h, True)), (1, "B", _darker(block) + _lamp(0.5 * h, True))):
-            boxes.append((state, moment, "candles", c, half, 0.0, parts))
+            z, half, look = _stopping(spec.CHURCH_Z, h, D["half"], parts)
+            boxes.append((state, moment, "candles", (x, y, z), half, 0.0, look))
     for x, y in D["lamps"]:
-        boxes += [(0, moment, "candles", (x, y, spec.CHURCH_Z + 0.2), (0.1, 0.1, 0.2), 0.0, _lamp(-0.2, False)) for moment in ("A", "B")]
+        z, half, look = _stopping(spec.CHURCH_Z, 0.4, 0.1, _lamp(-0.2, False))
+        boxes += [(0, moment, "candles", (x, y, z), half, 0.0, look) for moment in ("A", "B")]
     x, y = D["at"][0]
     return dict(name="door candles", verb="open", handle=(x, y, spec.CHURCH_Z + 1.0), item="", after="", text="", boxes=boxes)
 

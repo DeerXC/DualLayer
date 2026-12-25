@@ -1,14 +1,14 @@
 """The stalls of the fair (docs/DESIGN.md 6.5): three on the quay (finds, scenes.stall) and four on the market square (spec.SQUARE_STALLS), each known from afar
 by the two colours of its awning and near by what it sells.
 
-What stops the body is one box, the counter, and one low box at its end, the stock: both are kept as colliders and drawn as boards, trays and goods. Every
+What stops the body is one box, the counter, and one at its end over the low stock, which is no step: both are kept as colliders and drawn as boards, trays and goods. Every
 measure is spec.FAIR_STALL's.
 """
 import math
 
 from .. import spec
 from . import goods as G
-from .blocks import tone
+from .blocks import stop, tone
 
 S = spec.FAIR_STALL
 FISH, NETS, FRIED, FRUIT, BREAD, GREENS, CLOTH = 'fish', 'nets', 'fried', 'fruit', 'bread', 'greens', 'cloth'
@@ -22,8 +22,8 @@ def fair_stall(mesh, x, y, z, what, awning, rng, deep, high, lamp=False, foot=1)
     wide = S['wide']
     with mesh.part('wood'), mesh.collider():
         mesh.box((x, y, z + 0.5 * high), (wide, deep, high), 0.0, G.PLANK)
-        u, v, su, sv, h = S['stock']
-        mesh.box((x + foot * u, y + v, z + 0.5 * h), (su, sv, h), 0.0, G.PLANK)
+    u, v, su, sv, _h = S['stock']
+    stop(mesh, x + foot * u, y + v, z, su, sv)
     counter(at, wide, deep, high, COLOURS[awning], rng)
     awning_roof(at, wide, COLOURS[awning], lamp)
     GOODS[what](at, wide, deep, high, rng)
@@ -214,7 +214,7 @@ GOODS = {FISH: fish_stall, NETS: net_stall, FRIED: fried_stall, FRUIT: fruit_sta
 
 
 def stock(at, what, rng):
-    """What waits at the stall's end, inside the low box that a step goes over: a crate and a sack or a basket, of the goods of the stall."""
+    """What waits at the stall's end, inside the foot of the box that stops a body there: a crate and a sack or a basket, of the goods of the stall."""
     _u, _v, su, sv, h = S['stock']
     wood = G.CRATE_BLUE if what in (FISH, NETS, FRIED) else G.CRATE
     c = at.sub(0.0, 0.5 * sv - 0.24, 0.0, 0.05)

@@ -5,16 +5,18 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import numpy as np  # noqa: E402
 from shapely.geometry import LineString, MultiPoint, Point, Polygon  # noqa: E402
+from shapely.ops import unary_union  # noqa: E402
 
 from island import lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, edges, favours, ferry, harbour, home, lighthouse, looks, q2, radio_room, scenes, sea_watch, stage, studio, wreck  # noqa: E402
+from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, looks, q2, radio_room, scenes, sea_watch, stage, stalls, studio, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -774,6 +776,137 @@ class ThrownCartTest(unittest.TestCase):
             u, v = 0.5 * a * long, 0.5 * b * broad
             corner = q2.tread_top(treads, x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn))
             self.assertLess(corner, foot + 0.01)
+
+
+class Recorded(Mesh):
+    """A mesh that notes, for every solid piece, its triangles and who made it: the names of the functions of parts/ on the way to it and the name of the block of
+    solids/ or the holder of a plant (`pieces`: (first, end, names))."""
+
+    def __init__(self):
+        super().__init__()
+        self.pieces, self.inside = [], False
+
+
+def recorded(name):
+    make = getattr(Mesh, name)
+
+    def made(self, *args, **kwargs):
+        if self.inside:
+            return make(self, *args, **kwargs)
+        self.inside, first = True, len(self.V)
+        try:
+            return make(self, *args, **kwargs)
+        finally:
+            self.inside = False
+            if self.solid and len(self.V) > first:
+                names, frame = set(), sys._getframe(1)
+                while frame:
+                    if ".parts." in frame.f_globals.get("__name__", ""):
+                        names |= {frame.f_code.co_name, getattr(frame.f_locals.get("b"), "what", None), frame.f_locals.get("holder")}
+                    frame = frame.f_back
+                self.pieces.append((first, len(self.V), names))
+    return made
+
+
+for _name in ("box", "wedge", "ramp", "prism", "tube", "cyl", "cone", "blob"):
+    setattr(Recorded, _name, recorded(_name))
+
+
+class StopTest(unittest.TestCase):
+    """Goods and furniture stop a body (docs/DESIGN.md 7.4)."""
+    # what may be walked on though it is no higher than a step: the makers (of parts/, the block of solids/, or the holder of a plant)
+    WALKED = {"tread", "stair", "step", "hall_stair", "emit_stairs_walls", "pit",                                # treads, the cheeks of stairs, low walls, kerbs
+              "floor", "under door", "orchard", "shell", "quay_stone", "pier_and_harbour", "north_landing", "batter", "stone_pile",     # floors, copings, a heap of stones
+              "house", "cemetery", "lintel", "east pier",                                      # walls: their foot goes into rising ground
+              "cellar", "cupboard"}                                                            # what stands in a room under or beside higher ground outside
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t, cls.blds = world.build_world()
+        sh = world.shared(cls.t, cls.blds)
+        made = []
+
+        def new():
+            made.append(Recorded())
+            return made[-1]
+        with mock.patch.object(world.M, "Mesh", side_effect=new) as fake:
+            fake.floor_under = Mesh.floor_under
+            world.objects(cls.t, cls.blds, sh)
+        cls.mesh = max(made, key=lambda m: len(m.V))
+        cls.plan = sh.plan
+        V = np.asarray(cls.mesh.V, float)
+        cls.tops = V[:, :, 2].max(axis=1)
+        cls.owner = np.full(len(V), -1)
+        cls.walked = np.ones(len(V), bool)                                     # the floors: the walls' and the walked pieces' tops, and no goods or furniture
+        for k, (first, end, names) in enumerate(cls.mesh.pieces):
+            cls.owner[first:end] = k
+            cls.walked[first:end] = bool(names & cls.WALKED)
+        cls.floors = cls.mesh.floor_index()
+
+    def floor(self, x, y, top, piece=-1):
+        """The highest floor under `top` at (x, y), the drawn ground or a piece that is walked, and none of `piece`; and whether something lies over `top` there."""
+        cell = self.floors["cell"]
+        ks = [k for k in self.floors["grid"].get((int(np.floor(x / cell)), int(np.floor(y / cell))), ()) if self.owner[k] != piece or piece < 0]
+        only = lambda keep: dict(self.floors, grid={(int(np.floor(x / cell)), int(np.floor(y / cell))): keep})
+        ground = float(terrain.surface(self.t["Hc"], x, y))
+        fall = math.hypot(*(float(terrain.surface(self.t["Hc"], x + u, y + v)) - ground for u, v in ((0.1, 0.0), (0.0, 0.1)))) / 0.1
+        under = [ground] if ground < top - 0.02 and fall < math.tan(math.radians(53.0)) else []      # what is steeper holds no body (src/scene/Player.h)
+        for k in ks:
+            if self.walked[k]:
+                h = Mesh.floor_under(only([k]), x, y, top - 0.02, below=2.0, above=0.0)
+                under += [] if h is None else [h]
+        over = Mesh.floor_under(only(ks), x, y, top + 0.02, below=0.0, above=0.6) is not None or ground > top + 0.02
+        return max(under, default=None), over
+
+    def rise(self, points, top, piece=-1):
+        """The least height of `top` over a floor a hand outside the outline of the points; None where no body can stand on it."""
+        shape = MultiPoint(points).convex_hull
+        if shape.geom_type != "Polygon" or self.floor(shape.centroid.x, shape.centroid.y, top, piece)[1]:
+            return None
+        ring = shape.buffer(0.15).exterior
+        around = [self.floor(*ring.interpolate(s, normalized=True).coords[0], top, piece)[0] for s in np.linspace(0.0, 1.0, 16, endpoint=False)]
+        return min((top - z for z in around if z is not None), default=None)
+
+    def test_no_goods_and_no_furniture_is_a_step(self):
+        """Every solid of the island whose top a body could step on is of a kind that is meant to be walked."""
+        steps = []
+        for k, (first, end, names) in enumerate(self.mesh.pieces):
+            if names & self.WALKED:
+                continue
+            p = np.asarray(self.mesh.V[first:end], float).reshape(-1, 3)
+            rise = self.rise(p[:, :2], p[:, 2].max(), k)
+            if rise is not None and rise <= spec.STEP + 0.02:
+                steps.append((sorted(filter(None, names)), p.mean(axis=0).round(1).tolist(), round(rise, 2)))
+        self.assertEqual(steps, [])
+
+    def test_no_thing_that_is_opened_or_pushed_is_a_step(self):
+        """The same of the boxes of the things that are solid (src/scene/Things.h IsSolid): but what is left of the lintel, a crate and a keg after the storm is walked over."""
+        town_things = [favours.candles_thing(), favours.lantern_thing(), favours.keg_thing(next(b for b in self.blds if b.get("tag") == "shed1"))] + q2.stall_things(self.t, self.plan)
+        for thing in town_things:
+            for _state, moment, kind, (x, y, z), (hx, hy, hz), *rest in thing["boxes"]:
+                if hz <= 0.08 or (thing["name"] == "lintel block" and moment == "B"):
+                    continue
+                c, s = math.cos(rest[0]), math.sin(rest[0])
+                corners = [(x + u * hx * c - v * hy * s, y + u * hx * s + v * hy * c) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                rise = self.rise(corners, z + hz)
+                self.assertTrue(rise is None or rise > spec.STEP + 0.02, (thing["name"], kind, (x, y, z), rise))
+
+    def test_what_is_drawn_of_the_goods_lies_in_their_body(self):
+        """No crate, sack, seat or pot stands out of the body that stops her by more than a finger: no shoe stands in what is drawn."""
+        soil = lambda x, y: 0.0
+        makers = [("stock " + what, lambda m, what=what: (blocks.stop(m, 0.0, 0.0, 0.0, *spec.FAIR_STALL["stock"][2:4]), stalls.stock(goods.At(m, (0.0, 0.0, 0.0)), what, np.random.default_rng(1)))) for what in stalls.GOODS]
+        makers += [(name, lambda m, make=make: make(m, 0.0, 0.0, 0.0, np.random.default_rng(1), soil=soil)) for name, make in (("bench", scenes.bench), ("trough", scenes.trough), ("pews", scenes.pews))]
+        for name, make in makers:
+            m = Mesh()
+            make(m)
+            tri, body = np.asarray(m.V, float), np.asarray(m.X) == COLLIDER
+            low = tri[~body].reshape(-1, 3)
+            low = low[low[:, 2] < spec.STEP]
+            if name == "trough":
+                low = low[low[:, 0] < 0.95]                                    # the post of the pump beside it
+            reach = unary_union([MultiPoint(t[:, :2]).convex_hull for t in tri[body]]).buffer(0.02)
+            self.assertTrue(all(reach.covers(Point(p)) for p in low[:, :2]), name)
+            self.assertGreaterEqual(tri[body][:, :, 2].max(), spec.BLOCK, name)
 
 
 class RoomTest(unittest.TestCase):

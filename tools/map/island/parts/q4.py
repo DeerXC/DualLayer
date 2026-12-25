@@ -10,7 +10,7 @@ from shapely.geometry import box as sbox
 from .. import spec, terrain as T
 from ..mesh import P
 from ..solids import cottage as CS
-from .blocks import emit_block, tone
+from .blocks import emit_block, emit_furniture, tone
 
 STONE = tuple(np.array(P['stone']) * 0.86)
 PLASTER = (0.90, 0.82, 0.66)
@@ -80,7 +80,7 @@ def cottage(mesh):
             emit_block(mesh, b, col)
     with mesh.part('wood'):
         for b in CS.child_furniture('A'):
-            emit_block(mesh, b, tone(P['wood'], 0.8))
+            emit_furniture(mesh, b, tone(P['wood'], 0.8))
     rc = P['roof'][1]
     with mesh.part('roof'):
         for q in CS.cottage_roof('A'):

@@ -6,7 +6,7 @@ import numpy as np
 from .. import spec
 from ..mesh import P, plaster
 from ..solids import hall as HS
-from .blocks import emit_block
+from .blocks import emit_block, emit_furniture
 
 def market_hall(mesh, rng, t):
     """The market hall (docs/DESIGN.md 7.5, 7.12): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on
@@ -35,7 +35,7 @@ def market_hall(mesh, rng, t):
     with mesh.part('wood'):
         emit_block(mesh, HS.passage_door(), P['dark'])                                                                             # the door at the back of the passage, shut
         for b in HS.committee_furniture('A'):                                                                                       # the committee's cupboard, trestle, bench
-            emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7))
+            emit_furniture(mesh, b, tuple(np.array(P['wood']) * 0.7))
     with mesh.part('iron', False):
         for k in range(10):                                                                                                         # the arch: a half disc above the opening
             a0 = math.pi * k / 10; a1 = math.pi * (k + 1) / 10

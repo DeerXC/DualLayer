@@ -203,6 +203,28 @@ def emit_block(mesh, b, col):
     mesh.box((0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), 0.0, col)
 
 
+def stop_top(z, places, soil=None):
+    """How high the body of goods or furniture on the floor z goes (DESIGN 7.4): spec.BLOCK over the floor, or over the highest ground `soil(x, y)` at the `places` round
+    it, so that nobody steps on it from the upper side of a slope. Ground higher than one and a half of it over z is a bank behind it and is left out."""
+    near = [h for h in (soil(*p) for p in places) if h < z + 1.5 * spec.BLOCK] if soil else []
+    return max([z, *near]) + spec.BLOCK
+
+
+def stop(mesh, x, y, z, long, deep, ang=0.0, soil=None):
+    """The body of goods or furniture that is drawn no higher than a step: a collider from the floor z to stop_top. What is drawn inside it is made with no
+    solid of its own."""
+    c, s = math.cos(ang), math.sin(ang)
+    round_it = [(x + u * c - v * s, y + u * s + v * c) for u in np.linspace(-0.5 * long - 0.2, 0.5 * long + 0.2, 9) for v in np.linspace(-0.5 * deep - 0.2, 0.5 * deep + 0.2, 5)]
+    top = stop_top(z, round_it, soil)
+    with mesh.part('wood'), mesh.collider():
+        mesh.box((x, y, 0.5 * (z + top)), (long, deep, top - z), ang, P['wood'])
+
+
+def emit_furniture(mesh, b, col):
+    """A block of furniture of island/solids as a collider: one that a body could step on is raised to spec.BLOCK."""
+    emit_block(mesh, b if b.z1 - b.z0 > spec.STEP + 0.01 else b._replace(z1=b.z0 + spec.BLOCK), col)
+
+
 def centre_half(b):
     """The centre and the half extents of a block of island/solids, as the boxes of a thing are given."""
     return (0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (0.5 * (b.x1 - b.x0), 0.5 * (b.y1 - b.y0), 0.5 * (b.z1 - b.z0))

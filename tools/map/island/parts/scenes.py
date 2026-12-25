@@ -11,7 +11,7 @@ import numpy as np
 from .. import land as L, spec
 from ..geo import spline
 from ..mesh import P
-from .blocks import street_lamp, tone
+from .blocks import stop, stop_top, street_lamp, tone
 from . import fair, goods as G, harbour, looks, stalls, tubs
 
 NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
@@ -296,16 +296,18 @@ def cat_saucer(mesh, x, y, z, rng, **_):
         mesh.blob(np.array([x, y, z + 0.18]), 0.2, 0.7, (0.3, 0.28, 0.28), rng, colvar=0.04)
 
 
-def bench(mesh, x, y, z, rng, **_):
-    box(mesh, 'wood', x, y, z + 0.42, 1.8, 0.45, 0.08, tone(P['wood'], 1.0))
+def bench(mesh, x, y, z, rng, soil=None, **_):
+    stop(mesh, x, y, z, 1.8, 0.5, soil=soil)
+    box(mesh, 'wood', x, y, z + 0.42, 1.8, 0.45, 0.08, tone(P['wood'], 1.0), solid=False)
     box(mesh, 'wood', x, y + 0.2, z + 0.5, 1.8, 0.06, 0.42, tone(P['wood'], 1.0), solid=False)       # the back, standing on the seat's back edge
     for sx in (-0.7, 0.7):
         box(mesh, 'wood', x + sx, y, z, 0.1, 0.4, 0.42, tone(P['wood'], 0.7), solid=False)
 
 
-def trough(mesh, x, y, z, rng, **_):
+def trough(mesh, x, y, z, rng, soil=None, **_):
     """A stone trough and the iron pump at its end: a post on the ground, a spout over the water."""
-    box(mesh, 'stone', x, y, z, 1.8, 0.6, 0.5, tone(P['stone'], 0.85))
+    stop(mesh, x, y, z, 1.8, 0.6, soil=soil)
+    box(mesh, 'stone', x, y, z, 1.8, 0.6, 0.5, tone(P['stone'], 0.85), solid=False)
     post(mesh, 'iron', x + 1.05, y, z, 0.95, 0.06, P['dark'])
     box(mesh, 'iron', x + 0.9, y, z + 0.72, 0.3, 0.05, 0.05, P['dark'], solid=False)
 
@@ -425,9 +427,12 @@ def ladders_baskets(mesh, x, y, z, rng, **_):
         post(mesh, 'wood', x + 0.5 * k, y + 0.6, z, 0.4, 0.22, (0.66, 0.54, 0.34), solid=False)
 
 
-def well(mesh, x, y, z, rng, **_):
+def well(mesh, x, y, z, rng, soil=None, **_):
     """A well in a court: a stone ring, a post and a beam, a bucket on its rope (the rope is a line)."""
-    with mesh.part('stone', True):
+    round_it = [(x + r * math.cos(a), y + r * math.sin(a)) for r in (0.8, 1.0) for a in np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)]
+    with mesh.part('stone'), mesh.collider():
+        mesh.cyl((x, y), 0.8, 0.8, z, stop_top(z, round_it, soil), P['stone'], n=12)
+    with mesh.part('stone', False):
         mesh.cyl((x, y), 0.8, 0.8, z, z + 0.85, tone(P['stone'], 0.9), n=12, capcol=tone(P['stone'], 0.6))
     for sx in (-0.7, 0.7):
         post(mesh, 'wood', x + sx, y, z + 0.8, 1.7, 0.06, tone(P['wood'], 0.75))
@@ -461,7 +466,8 @@ def pews(mesh, x, y, z, rng, **_):
     for cx in w['rows']:
         for a0, a1 in ((y_s, w['aisle'][0]), (w['aisle'][1], y_n)):
             cy, long = (a0 + a1) / 2, a1 - a0
-            box(mesh, 'wood', cx, cy, z + w['seat'] - 0.3, w['deep'], long, 0.3, tone(P['wood'], 0.9))
+            stop(mesh, cx + 0.02, cy, z, w['deep'] + 0.12, long)
+            box(mesh, 'wood', cx, cy, z + w['seat'] - 0.3, w['deep'], long, 0.3, tone(P['wood'], 0.9), solid=False)
             box(mesh, 'wood', cx + w['deep'] / 2, cy, z, 0.08, long, w['back'], tone(P['wood'], 0.82), solid=False)
             for end in (-1, 1):
                 box(mesh, 'wood', cx + 0.02, cy + end * (long / 2 - 0.04), z, w['deep'] + 0.12, 0.08, w['back'] - 0.2, tone(P['wood'], 0.75), solid=False)

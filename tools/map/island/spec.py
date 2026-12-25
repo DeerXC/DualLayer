@@ -355,7 +355,8 @@ SHELTER = dict(crate=(-39.95, 8.02), roll=(-40.72, 8.16), pew=(-43.1, 5.6))
 # what stands before the houses of the quay row and stops a body: (kind, the house, the middle along its front from the front's middle, metres out of the front, how long). The art draws them
 # (art/harbour/look.py quay_props), the generator makes their bodies (parts/harbour.py quay_bodies), QUAY_BODY deep and high; a heap of net is walked over
 QUAY_THINGS = (('bench', 'quay_west', 1.17, 0.35, 1.1), ('crates', 'quay_store', -1.63, 0.55, 1.82), ('bench', 'quay_pier', 1.72, 0.35, 1.05), ('crates', 'quay_east', 2.92, 0.55, 1.82))
-QUAY_BODY = dict(bench=(0.5, 0.96), crates=(0.4, 0.5))   # UNITS: metres
+QUAY_BODY = dict(bench=(0.5, 0.96), crates=(0.4, 0.96))   # UNITS: metres: the crates are drawn 0.5 m high, and the ground rises to 0.45 m round those of the quay's east end
+STEP, BLOCK = 0.45, 1.0      # UNITS: metres: a body walks up STEP (src/scene/Player.h stepHeight); goods and furniture that are drawn no higher than that stop it with a body BLOCK high (blocks.stop)
 BENCH = dict(body=(1.8, 0.5, 0.96), back=(0.7, 1.1, 1.5, 1.9), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: what of it stops a body (long, deep, high), the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
