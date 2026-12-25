@@ -128,6 +128,10 @@ class Models
 
     /// How much of the grass is drawn, 0 .. 1 (render/Grass.h): for a slow GPU. The trees and the flowers do not change: they hold the picture together.
     void SetGrassQuality(float quality) { m_grassQuality = std::clamp(quality, 0.0f, 1.0f); }
+
+    /// Whether the town is mirrored in the wet ground (DrawWetGround): off for a slow GPU. The film of water and the sky in it stay.
+    void SetWetMirror(bool on) { m_wetMirror = on; }
+
     /// F5: compiles every shader of Models again and uses the new ones (SMAA, the photo print, the finder and the overlay
     /// keep theirs). All or nothing: when one does not compile,
     /// the log has the compiler's message, every old shader stays and the result is false.
@@ -823,6 +827,7 @@ class Models
     float m_time = 0.0f; // seconds since the start (always runs): the waves of the water
 
     float m_grassQuality = 1.0f; ///< SetGrassQuality
+    bool m_wetMirror = true;     ///< SetWetMirror
 
     // ---- the samples of a pixel (SetSamples)
     UINT m_samples = 1;

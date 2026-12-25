@@ -402,7 +402,7 @@ Rejected: a pass over the screen that finds the ground in the depth, which pays 
 
 `PSWetGround` in `shaders/wetground.hlsli`, `Wet...` in `shaders/rain.hlsli`, `Models::DrawWetGround`; `RainOpen` in `shaders/surface.hlsli`, `Models::DrawCoverMap`; DESIGN 6.2, 12.1.
 In the storm night the houses, the church's lit windows and the torch lie on the wet ground.
-The pass is one triangle over the picture after everything opaque, reading the copies made for the water; it runs only in a set with rain and is timed as `water`.
+The pass is one triangle over the picture after everything opaque, reading the copies made for the water; it runs only in a set with rain and is timed as `water`; at low quality it is left out (DESIGN 11).
 For each pixel the place comes back from the depth, and the normal from the places of the pixels beside it.
 Level ground sends three rays through the copy, by the walk of the water (`MarchHit`) in 36 steps in place of its 56 (`WET_STEPS`: 0.2 to 0.3 ms less; the image is drawn out, so the coarser steps do not show; with 28, small pale holes did), tilted a little apart, and mixes what they meet by the film's own mirror (`RainFilmMirror`); a miss keeps the sky that the film shows.
 Around each hit the picture is averaged up and down over the lobe of the wet grain (`WetSpread`): nothing at the foot of a wall, long for what stands far behind the ground.

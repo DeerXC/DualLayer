@@ -603,6 +603,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lamp in the middle of the opening's first picture burns on the clear night, another is out for it (2026-12-25, `spec.LAMP_NIGHTS`).
 - The slabs of the quay have tones, with a pale course at the water and a dark one at the houses (2026-12-25, DESIGN 7.13, `shaders/quayjoints.hlsli` QuayTone).
 - The market square has a border of dark slabs with a gutter, and a pale band from the stair to the hall (2026-12-25, DESIGN 7.13, `art/market/ground.py`).
+- The low quality leaves out the town mirrored in the wet ground (2026-12-25, DESIGN 11, `render/QualitySettings.h`).
 
 ## m1-models (done, 2026-11-17)
 

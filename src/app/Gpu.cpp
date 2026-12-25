@@ -407,6 +407,7 @@ bool Gpu::InitDevice(const Window& window, const Config& config, int adapter)
     models.SetPictureScale(quality.scale);
     models.SetSamples(quality.samples); // the pictures' samples a pixel (DESIGN 12.1)
     models.SetGrassQuality(quality.grass);
+    models.SetWetMirror(quality.wetMirror);
     if (ReadSmaaOn(config))
     {
         smaa.Init(device->GetDevice(), &timer); // a failure is logged: the picture is drawn without it

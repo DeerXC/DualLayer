@@ -127,7 +127,7 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
 // test: the shader reads the depth itself and leaves out every pixel that is no level ground.
 void Models::DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& scenery)
 {
-    if (!(LightingOf(scenery).rain > 0.0f) || !(m_rain.wet > 0.0f) || !m_reflect.colourView)
+    if (!m_wetMirror || !(LightingOf(scenery).rain > 0.0f) || !(m_rain.wet > 0.0f) || !m_reflect.colourView)
     {
         return;
     }
