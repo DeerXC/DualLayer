@@ -924,7 +924,7 @@ void TestLightsGoOut()
     CHECK(wrong == 0 && glass > 100 && church > 100 && windows > 4 * church);
 }
 
-/// The lights of the boats at sea (AddBoatLights): all burn at 0 and none at 1, they only ever go out, and each lies over the sea, before the
+/// The lights of the boats at sea (AddBoatLights): all burn at 0 and none at 1, where the dark hulls are left; they only ever go out, and each lies over the sea, before the
 /// harbour's mole and inside the far plane from the heights of the town.
 void TestBoatLights()
 {
@@ -934,14 +934,15 @@ void TestBoatLights()
     const int each = tn::kBoatParts;
     const int all = static_cast<int>(std::size(tn::kBoatLights)) * each;
     CHECK(tn::AddBoatLights(0.0f, 1.0f, eye, table, 2, 64) == 2 + all);
-    CHECK(tn::AddBoatLights(1.0f, 1.0f, eye, table, 2, 64) == 2);
+    const int dark = static_cast<int>(std::size(tn::kBoatLights)) * tn::kBoatWood;
+    CHECK(tn::AddBoatLights(1.0f, 1.0f, eye, table, 2, 64) == 2 + dark);
     CHECK(tn::AddBoatLights(0.0f, 1.0f, eye, table, 2, 2 + all - 1) == 2 + all - each); // a full table: the last boat is left out whole
     int before = all;
     bool falling = true;
     for (int k = 0; k <= 50; ++k)
     {
         const int now = tn::AddBoatLights(0.02f * static_cast<float>(k), 1.0f, eye, table, 0, 64);
-        falling = falling && now <= before && before - now <= each; // one after the other
+        falling = falling && now <= before && before - now <= each - tn::kBoatWood; // one after the other
         before = now;
     }
     CHECK(falling);

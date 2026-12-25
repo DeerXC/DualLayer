@@ -338,12 +338,23 @@ inline constexpr BoatLight kBoatLights[] = {{{-66.0f, 3.4f, -190.0f}, 0.9f, 10.0
 inline constexpr float kBoatFade = 0.05f; ///< the part of `out` over which a light goes dark
 inline constexpr float kBoatGleam[] = {3.0f, 6.0f, 11.0f, 17.0f}; ///< UNITS: metres from the boat toward the eye: the pieces of its image on the water
 inline constexpr int kBoatGleams = static_cast<int>(std::size(kBoatGleam));
-inline constexpr int kBoatParts = 5 + kBoatGleams; ///< of one boat: hull, cabin, mast, light, halo and the pieces on the water
-inline constexpr float kBoatHull[] = {2.4f, 2.4f, 7.6f}; ///< UNITS: metres: beam, height, length of the ball that is the hull: half under the sea, so it is pointed at both ends
+/// A piece of a hull, half under the sea: the body with a straight deck, and a block turned by 45 degrees at its end, whose corner is the
+/// stem. It is as wide from corner to corner as the body (1.56 * sqrt(2) = 2.2), so the sides run on into the bow, and its deck is higher.
+struct BoatPiece
+{
+    float ahead; ///< UNITS: metres from the mast to its middle, toward the bow
+    float up;    ///< UNITS: metres over the sea, of its middle
+    float turn;  ///< radians round Y
+    float size[3];
+};
+inline constexpr BoatPiece kBoatHull[] = {{-0.6f, 0.0f, 0.0f, {2.2f, 2.2f, 5.8f}}, {2.3f, 0.2f, 0.7854f, {1.56f, 2.6f, 1.56f}}};
+inline constexpr float kBoatCabin = 1.6f; ///< UNITS: metres: so far behind the mast
+inline constexpr int kBoatWood = 2 + static_cast<int>(std::size(kBoatHull)); ///< of one boat: hull, cabin and mast
+inline constexpr int kBoatParts = kBoatWood + 2 + kBoatGleams;               ///< and with its light: the light, its halo and the pieces on the water
 inline constexpr float kBoatSea = 0.1f;   ///< UNITS: metres (y): on the backs of the swell; the crests cut the pieces
 
-/// The lights of the boats on the sea, rocking with the time `seconds`: for each that still burns at `out` (0 all .. 1 none) a bright ball, the
-/// glow round it and its broken image on the water toward `eye`. The caller says it every frame and moves `out` as the boats strike the
+/// The lights of the boats on the sea, rocking with the time `seconds`: the hulls, and for each that still burns at `out` (0 all .. 1 none) a bright
+/// ball, the glow round it and its broken image on the water toward `eye`. A dark boat stays: solid wood gone from one picture to the next is seen. The caller says it every frame and moves `out` as the boats strike the
 /// reef. Returns the new count.
 /// WHY objects and no lamps of the shader: as for AddLantern, and the light of a boat falls on nothing else that is drawn.
 inline int AddBoatLights(float out, float seconds, const float eye[3], scene::SceneObject* table, int count, int capacity)
@@ -353,33 +364,44 @@ inline int AddBoatLights(float out, float seconds, const float eye[3], scene::Sc
     {
         phase += 1.7f; // each rocks by itself
         const float left = std::clamp((boat.gone - out) / kBoatFade, 0.0f, 1.0f);
-        if (left <= 0.0f || table == nullptr || count < 0 || count + kBoatParts > capacity)
+        if (table == nullptr || count < 0 || count + (left > 0.0f ? kBoatParts : kBoatWood) > capacity)
         {
             continue;
         }
         const float x = boat.at.x + 1.1f * std::sin(0.7f * phase); // the mast sways, the hull lifts
         const float lift = 0.5f * std::sin(phase);
         scene::SceneObject wood{};
-        wood.shape = scene::ShapeKind::Sphere;
-        wood.colorSrgb[0] = 0.10f; // little darker than the sea of the night
-        wood.colorSrgb[1] = 0.12f;
-        wood.colorSrgb[2] = 0.15f;
-        wood.tilt = 0.08f * std::sin(phase + 0.8f); // over the swell, bow up and down
-        wood.yaw = 0.5f + 0.4f * std::sin(boat.at.x); // homeward, none like the next
-        wood.position[0] = x;
-        wood.position[1] = lift;
-        wood.position[2] = boat.at.z;
-        std::copy(std::begin(kBoatHull), std::end(kBoatHull), wood.scale);
-        table[count++] = wood;
         wood.shape = scene::ShapeKind::Cube;
-        wood.position[1] = 0.5f * kBoatHull[1] + 0.4f + lift;
-        wood.scale[0] = wood.scale[1] = 1.2f; // the cabin
-        wood.scale[2] = 1.8f;
-        table[count++] = wood;
-        wood.position[1] = 0.5f * boat.at.y + lift;
+        wood.colorSrgb[0] = 0.085f; // little darker than the sea of the night
+        wood.colorSrgb[1] = 0.10f;
+        wood.colorSrgb[2] = 0.13f;
+        const float rock = 0.04f * std::sin(phase + 0.8f); // over the swell, bow up and down
+        const float heading = 1.0f + 0.25f * std::sin(boat.at.x); // across the picture on the way home: end-on a hull is a spot
+        wood.tilt = rock;
+        const auto put = [&](float ahead, float up) {
+            wood.position[0] = x + ahead * std::sin(heading);
+            wood.position[1] = up + lift - ahead * std::sin(rock);
+            wood.position[2] = boat.at.z + ahead * std::cos(heading);
+            table[count++] = wood;
+        };
+        for (const BoatPiece& piece : kBoatHull)
+        {
+            wood.yaw = heading + piece.turn;
+            std::copy(std::begin(piece.size), std::end(piece.size), wood.scale);
+            put(piece.ahead, piece.up);
+        }
+        wood.yaw = heading;
+        wood.scale[0] = 0.9f; // the cabin
+        wood.scale[1] = 1.3f;
+        wood.scale[2] = 1.4f;
+        put(-kBoatCabin, 1.6f);
         wood.scale[0] = wood.scale[2] = 0.18f; // the mast
         wood.scale[1] = boat.at.y;
-        table[count++] = wood;
+        put(0.0f, 0.5f * boat.at.y);
+        if (left <= 0.0f)
+        {
+            continue;
+        }
         scene::SceneObject o{};
         o.shape = scene::ShapeKind::Sphere;
         o.colorSrgb[0] = 1.0f;
