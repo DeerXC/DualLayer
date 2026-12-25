@@ -676,6 +676,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The full check is a list of steps with their marks: side by side, skipped while nothing they read has changed, a hang told by standing still, and faults made on purpose as its tests (2026-12-25, [Architecture](docs/ARCHITECTURE.md), The full check, `tools/check.py`).
 - The benches of the overlooks and the benches and crates of the quay stop a body; they were only drawn (2026-12-25, DESIGN 7.13, `spec.BENCH`, `spec.QUAY_THINGS`).
 - Plaster, stone, wood, tile, enamel and iron are painted by the shader, the grain along each board (2026-12-25, DESIGN 6.2, `shaders/paintwork.hlsli`).
+- The opening's shots show what is spoken of: Gou and the prop, the fall, the stage in the surge, the boats, the note; the first return shows the lantern, then the church (2026-12-25, DESIGN 5.1, 10.6, `data/opening.tsv`).
 
 ## m1-models (done, 2026-11-17)
 
