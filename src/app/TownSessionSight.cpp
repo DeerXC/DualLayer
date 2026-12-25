@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 
 namespace dl
 {
@@ -17,7 +18,7 @@ bool TownSession::SoraNear() const
 
 void TownSession::KeepFromSora(const Vec3& before)
 {
-    if (m_watch.HoldsBack(SoraNear(), m_sora.Feet(), before, m_player.SolidFeet(), m_scene.Progress(), m_sightSettings))
+    if (m_watch.HoldsBack(SoraNear(), m_sora.Feet(), before, m_player.SolidFeet(), m_sightSettings))
     {
         // no step nearer. Back to where the frame began, which was free: a point pushed out to the circle may be inside a wall
         if (m_player.Grounded())
@@ -41,7 +42,7 @@ void TownSession::LookOfSora(float dt)
     }
     m_sora.Update(dt, m_player.Feet());
     const Vec3 facing{std::sin(m_sora.Yaw()), 0.0f, std::cos(m_sora.Yaw())};
-    const sight::Seen seen = sight::Look(m_sora.Feet(), facing, m_player.Feet(), m_scene.Progress(), m_sightSettings);
+    const sight::Seen seen = sight::Look(m_sora.Feet(), facing, m_player.Feet(), m_sightSettings);
     if (m_watch.Update(SoraNear(), seen, m_sightSettings, dt))
     {
         DL_LOG_INFO("Stage", "Nagi stops before Sora, %.1f m from her", static_cast<double>(seen.distance));
@@ -65,9 +66,10 @@ void TownSession::DrawSight()
     }
     if (m_watch.LineLeft() > 0.0f)
     {
+        const std::string_view said = sight::FinaleOpen(m_scene.Progress()) ? sight::kDoorEntry : sight::kStopEntry;
         for (const talk::Entry& entry : m_talks.Entries())
         {
-            if (entry.id == sight::kStopEntry && !entry.lines.empty())
+            if (entry.id == said && !entry.lines.empty())
             {
                 const talk::Line& line = entry.lines.front();
                 DrawLine(line.speaker, line.face, line.text, std::min(1.0f, 4.0f * m_watch.LineLeft()));

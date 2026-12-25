@@ -323,7 +323,7 @@ Rejected: the changes of twelve years (growth, rot, rust), because twelve years 
 - Sora appears at noon only, near the photo Nagi entered by: she has just pressed the shutter and walks away to her next place, her back to Nagi. In the evening she is already locked in the studio and is not seen.
 - Her sight is a cone ahead of her, of a set angle and distance. As soon as Nagi steps into it the photos start to fade; stepping back restores them; coming closer, Nagi stops by herself (「今はまだ……」). The photo she is in rises at the lower right and its picture goes down to the bare paper, so the danger is read from the picture alone.
 - She walks along the points of `data/sora.tsv`, one way for each noon photo; she sets off when Nagi is near and stays at the end of it, beside the ways Nagi needs. Rejected: a Sora who stands still (4 m round her close a hill street of 4 m), and one who vanishes at the end (Nagi may be 4 m behind her).
-- Once the three threads (aerial, sea watch, stair) are done, Nagi no longer stops: the finale (5.2).
+- At noon she stops for good: a meeting there would end the miracle with nothing after it. Once the three threads (aerial, sea watch, stair) are done she says where they will meet instead: the studio's door in the evening (5.2), which opens then.
 - The reason: once Sora knows her sister is back the miracle ends and no one else can be saved, so Nagi saves the others first and meets her sister last.
 
 ## 4. Progress and the notebook
@@ -1152,7 +1152,7 @@ The finale.
 | The night | the lighthouse is dark. Teru's log in the lamp room: 「ソラを探しに降りた」. Sora is the last line of the list |
 | Clues | night: an empty place on the hook of keys at home; the studio's spare key went missing long ago (Sora took it and kept it). Night: chalk drawings on the wall of Sora's room, of Mum and of the studio. Several photo backs speak of Mum. Teru, searching the lower town at night: 「写真館も見た。鍵がかかってた」. E4: the studio's door, ママのへや、ひみつ |
 | The act | in the evening, walk to the studio's door, knock, and call her sister's name (5.2) |
-| When it can be done | while the other three threads are open, Nagi stops whenever she comes near Sora (3.15); once all three are done she no longer stops |
+| When it can be done | at noon Nagi stops whenever she comes near Sora (3.15); once the other three threads are done, the studio's door in the evening |
 | Result in the night | there is no night: the miracle ends, and the ending follows |
 | Restraint | the studio in the night: the door forced open by the sea, mud and water inside, a small shoe outside the door. Nothing more is shown |
 

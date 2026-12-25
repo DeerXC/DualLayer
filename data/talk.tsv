@@ -60,6 +60,8 @@ crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。
 sora.teru	teru	noon			teru		帰ってたのか。ソラには会ったか？
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		今はまだ……
+# draft (2026-12-25), for the author to correct: the same stop once the three threads are done
+sight.door	sora	*			nagi		……ここじゃない。夕方の、あの扉で
 
 # the opening's people (DESIGN 5.1), by name: E beside them on the festival night (scene/TalkPlay.h kOpening). What they call out as she
 # comes is in data/beats.tsv and holds nothing that is not said here again

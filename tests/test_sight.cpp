@@ -51,33 +51,33 @@ void TestCone()
     const SightSettings s{}; // 90 degrees, 12 m, stop 4 m
     const Day day;
     // the sides: half of 90 each way
-    CHECK(Look(kSora, kAhead, At(8.0f, 44.0f), day, s).inCone);
-    CHECK(!Look(kSora, kAhead, At(8.0f, 46.0f), day, s).inCone);
-    CHECK(Look(kSora, kAhead, At(8.0f, -44.0f), day, s).inCone);
-    CHECK(!Look(kSora, kAhead, At(8.0f, -46.0f), day, s).inCone);
+    CHECK(Look(kSora, kAhead, At(8.0f, 44.0f), s).inCone);
+    CHECK(!Look(kSora, kAhead, At(8.0f, 46.0f), s).inCone);
+    CHECK(Look(kSora, kAhead, At(8.0f, -44.0f), s).inCone);
+    CHECK(!Look(kSora, kAhead, At(8.0f, -46.0f), s).inCone);
     // the far edge, itself inside
-    CHECK(Look(kSora, kAhead, At(11.99f, 0.0f), day, s).inCone);
-    CHECK(Look(kSora, kAhead, At(12.0f, 0.0f), day, s).inCone);
-    CHECK(!Look(kSora, kAhead, At(12.01f, 0.0f), day, s).inCone);
+    CHECK(Look(kSora, kAhead, At(11.99f, 0.0f), s).inCone);
+    CHECK(Look(kSora, kAhead, At(12.0f, 0.0f), s).inCone);
+    CHECK(!Look(kSora, kAhead, At(12.01f, 0.0f), s).inCone);
     // a facing of any length, the heights left out: 6 m up and 11 m ahead is 11 m on the ground, inside 12, where
     // measured through the air (12.5 m) it would be outside
-    CHECK(Look(kSora, {0.0f, 3.0f, 5.0f}, At(8.0f, 44.0f), day, s).inCone);
-    CHECK(Look(kSora, kAhead, {0.0f, 6.0f, 11.0f}, day, s).inCone);
+    CHECK(Look(kSora, {0.0f, 3.0f, 5.0f}, At(8.0f, 44.0f), s).inCone);
+    CHECK(Look(kSora, kAhead, {0.0f, 6.0f, 11.0f}, s).inCone);
     // Sora elsewhere, facing +X: ahead of her along +X in, along +Z out
     const Vec3 sora{10.0f, 2.0f, -5.0f};
     const Vec3 east{1.0f, 0.0f, 0.0f};
-    CHECK(Look(sora, east, {16.0f, 0.0f, -5.0f}, day, s).inCone);
-    CHECK(!Look(sora, east, {10.0f, 0.0f, 1.0f}, day, s).inCone);
+    CHECK(Look(sora, east, {16.0f, 0.0f, -5.0f}, s).inCone);
+    CHECK(!Look(sora, east, {10.0f, 0.0f, 1.0f}, s).inCone);
     // a narrower cone of 30 degrees: 14 off the facing in, 16 out
     SightSettings narrow;
     narrow.angle = 30.0f;
-    CHECK(Look(kSora, kAhead, At(8.0f, 14.0f), day, narrow).inCone);
-    CHECK(!Look(kSora, kAhead, At(8.0f, 16.0f), day, narrow).inCone);
+    CHECK(Look(kSora, kAhead, At(8.0f, 14.0f), narrow).inCone);
+    CHECK(!Look(kSora, kAhead, At(8.0f, 16.0f), narrow).inCone);
     // a facing of no length on the ground sees nothing
-    const Seen none = Look(kSora, {0.0f, 1.0f, 0.0f}, At(8.0f, 0.0f), day, s);
+    const Seen none = Look(kSora, {0.0f, 1.0f, 0.0f}, At(8.0f, 0.0f), s);
     CHECK(!none.inCone && none.fade == 0.0f);
     // the distance is measured on the ground
-    CHECK(std::fabs(Look(kSora, kAhead, {3.0f, 9.0f, 4.0f}, day, s).distance - 5.0f) < 1.0e-5f);
+    CHECK(std::fabs(Look(kSora, kAhead, {3.0f, 9.0f, 4.0f}, s).distance - 5.0f) < 1.0e-5f);
 }
 
 void TestBehind()
@@ -86,20 +86,20 @@ void TestBehind()
     const Day day;
     for (float d : {1.0f, 3.0f, 6.0f, 11.0f})
     {
-        const Seen seen = Look(kSora, kAhead, At(d, 180.0f), day, s);
+        const Seen seen = Look(kSora, kAhead, At(d, 180.0f), s);
         CHECK(!seen.inCone && seen.fade == 0.0f);
     }
     // the side, square to her facing: outside a cone of 90
-    CHECK(!Look(kSora, kAhead, At(6.0f, 90.0f), day, s).inCone);
+    CHECK(!Look(kSora, kAhead, At(6.0f, 90.0f), s).inCone);
     // near her back the stop holds all the same (DESIGN 8.11: whenever she comes near)
-    CHECK(Look(kSora, kAhead, At(3.0f, 180.0f), day, s).stopped);
+    CHECK(Look(kSora, kAhead, At(3.0f, 180.0f), s).stopped);
 }
 
 void TestFade()
 {
     const SightSettings s{};
     const Day day;
-    const auto fade = [&](float d) { return Look(kSora, kAhead, At(d, 0.0f), day, s).fade; };
+    const auto fade = [&](float d) { return Look(kSora, kAhead, At(d, 0.0f), s).fade; };
     CHECK(fade(12.0f) == 0.0f);
     CHECK(std::fabs(fade(10.0f) - 0.25f) < 1.0e-5f);
     CHECK(std::fabs(fade(8.0f) - 0.5f) < 1.0e-5f);
@@ -116,9 +116,9 @@ void TestFade()
     }
     CHECK(rising);
     // the same distance at the side of the cone fades as much as on its middle line
-    CHECK(std::fabs(Look(kSora, kAhead, At(8.0f, 40.0f), day, s).fade - 0.5f) < 1.0e-5f);
+    CHECK(std::fabs(Look(kSora, kAhead, At(8.0f, 40.0f), s).fade - 0.5f) < 1.0e-5f);
     // outside: nothing
-    CHECK(Look(kSora, kAhead, At(8.0f, 60.0f), day, s).fade == 0.0f);
+    CHECK(Look(kSora, kAhead, At(8.0f, 60.0f), s).fade == 0.0f);
     CHECK(fade(12.5f) == 0.0f);
 }
 
@@ -126,8 +126,8 @@ void TestStop()
 {
     const SightSettings s{};
     const Day day;
-    CHECK(Look(kSora, kAhead, At(3.9f, 0.0f), day, s).stopped);
-    CHECK(!Look(kSora, kAhead, At(4.1f, 0.0f), day, s).stopped);
+    CHECK(Look(kSora, kAhead, At(3.9f, 0.0f), s).stopped);
+    CHECK(!Look(kSora, kAhead, At(4.1f, 0.0f), s).stopped);
 }
 
 void TestFinale()
@@ -144,12 +144,11 @@ void TestFinale()
     day.Set("sea_watch");
     day.Set("awning");
     day.Set("candles");
-    CHECK(!dl::sight::FinaleOpen(day) && Look(kSora, kAhead, At(2.0f, 0.0f), day, s).stopped);
+    CHECK(!dl::sight::FinaleOpen(day) && Look(kSora, kAhead, At(2.0f, 0.0f), s).stopped);
     day.Set("stair");
     CHECK(dl::sight::FinaleOpen(day));
-    const Seen seen = Look(kSora, kAhead, At(2.0f, 0.0f), day, s);
-    CHECK(!seen.stopped && seen.inCone && seen.fade == 1.0f);
-    CHECK(!Look(kSora, kAhead, At(1.0f, 180.0f), day, s).stopped);
+    const Seen seen = Look(kSora, kAhead, At(2.0f, 0.0f), s);
+    CHECK(seen.stopped && seen.inCone && seen.fade == 1.0f); // at noon she stops all the same
     // the stair alone does not open it
     Day stairOnly;
     stairOnly.Set("stair");
@@ -161,7 +160,7 @@ void TestLine()
     const SightSettings s{}; // stop 4 m, rearm 1 m
     const Day day;
     dl::sight::StopLine line;
-    const auto said = [&](float d) { return line.Update(Look(kSora, kAhead, At(d, 180.0f), day, s), s); };
+    const auto said = [&](float d) { return line.Update(Look(kSora, kAhead, At(d, 180.0f), s), s); };
     CHECK(!said(8.0f));
     CHECK(said(3.9f));   // comes up to the stop
     CHECK(!said(4.0f));  // held on the circle
@@ -173,13 +172,6 @@ void TestLine()
     CHECK(!said(4.0f));
     line.Reset();
     CHECK(said(4.0f));
-    // the finale: never said
-    Day done;
-    done.Set("aerial");
-    done.Set("sea_watch");
-    done.Set("stair");
-    dl::sight::StopLine open;
-    CHECK(!open.Update(Look(kSora, kAhead, At(2.0f, 0.0f), done, s), s));
     CHECK(std::string(dl::sight::kStopEntry) == "sight.stop");
 }
 
@@ -235,35 +227,29 @@ void TestWatch()
     const Vec3 facing{0, 0, 1};
     Day day;
     dl::sight::Watch w;
-    CHECK(!w.HoldsBack(true, sora, {0, 0, 4.2f}, {0, 0, 4.1f}, day, s)); // still outside
-    CHECK(!w.HoldsBack(true, sora, {0, 0, 3.0f}, {0, 0, 3.1f}, day, s)); // inside, on her way out
-    CHECK(!w.HoldsBack(false, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, day, s));
-    CHECK(!w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, 0.0f));
-    CHECK(w.HoldsBack(true, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, day, s));
+    CHECK(!w.HoldsBack(true, sora, {0, 0, 4.2f}, {0, 0, 4.1f}, s)); // still outside
+    CHECK(!w.HoldsBack(true, sora, {0, 0, 3.0f}, {0, 0, 3.1f}, s)); // inside, on her way out
+    CHECK(!w.HoldsBack(false, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, s));
+    CHECK(!w.Update(true, Look(sora, facing, {0, 0, 4.1f}, s), s, 0.0f));
+    CHECK(w.HoldsBack(true, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, s));
     // held at 4.1 m, outside the circle: the line begins all the same, once, and stays 3 s
     constexpr float kDt = 0.125f;
-    CHECK(w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt));
-    CHECK(!w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt));
+    CHECK(w.Update(true, Look(sora, facing, {0, 0, 4.1f}, s), s, kDt));
+    CHECK(!w.Update(true, Look(sora, facing, {0, 0, 4.1f}, s), s, kDt));
     for (int i = 0; i < 21; ++i)
     {
-        w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt);
+        w.Update(true, Look(sora, facing, {0, 0, 4.1f}, s), s, kDt);
     }
     CHECK(w.LineLeft() > 0.0f && w.Fade() > 0.95f && w.Fade() < 1.0f);
-    w.Update(false, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt);
+    w.Update(false, Look(sora, facing, {0, 0, 4.1f}, s), s, kDt);
     CHECK(w.LineLeft() == 0.0f);
     for (int i = 0; i < 24; ++i)
     {
-        w.Update(false, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt);
+        w.Update(false, Look(sora, facing, {0, 0, 4.1f}, s), s, kDt);
     }
     CHECK(w.Fade() < 0.01f);
     w.NewVisit();
-    CHECK(w.Update(true, Look(sora, facing, {0, 0, 4.0f}, day, s), s, kDt)); // said again in another photo
-
-    for (const char* flag : dl::sight::kFinaleThreads)
-    {
-        day.Set(flag);
-    }
-    CHECK(!w.HoldsBack(true, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, day, s));
+    CHECK(w.Update(true, Look(sora, facing, {0, 0, 4.0f}, s), s, kDt)); // said again in another photo
 }
 
 void TestSettings()
@@ -278,10 +264,10 @@ void TestSettings()
     CHECK(t.angle == 60.0f && t.distance == 20.0f && t.stopDistance == 6.0f && t.rearm == 2.0f);
     // the numbers read are the ones used: 60 degrees, so 31 off the facing is outside, 29 inside; 20 m of reach
     const Day day;
-    CHECK(Look(kSora, kAhead, At(10.0f, 29.0f), day, t).inCone);
-    CHECK(!Look(kSora, kAhead, At(10.0f, 31.0f), day, t).inCone);
-    CHECK(std::fabs(Look(kSora, kAhead, At(13.0f, 0.0f), day, t).fade - 0.5f) < 1.0e-5f);
-    CHECK(Look(kSora, kAhead, At(5.9f, 180.0f), day, t).stopped);
+    CHECK(Look(kSora, kAhead, At(10.0f, 29.0f), t).inCone);
+    CHECK(!Look(kSora, kAhead, At(10.0f, 31.0f), t).inCone);
+    CHECK(std::fabs(Look(kSora, kAhead, At(13.0f, 0.0f), t).fade - 0.5f) < 1.0e-5f);
+    CHECK(Look(kSora, kAhead, At(5.9f, 180.0f), t).stopped);
     // a stop distance not finite in a short cone stays inside it
     c.ParseString("[sight]\ndistance = 3\nstop_distance = inf\n");
     CHECK(ReadSightSettings(c).stopDistance == 2.5f);

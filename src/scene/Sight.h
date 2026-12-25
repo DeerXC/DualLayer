@@ -1,7 +1,7 @@
 // Sight.h - Sora's sight (docs/DESIGN.md 3.15): a cone ahead of her, of a set angle and distance. While Nagi is in it
 // the photos fade, the more the nearer she comes; stepping back restores them. Closer than the stop distance Nagi
-// stops by herself and says the line of the talk entry kStopEntry, until the three threads (aerial, sea watch, stair)
-// are done: then she no longer stops, and the finale is open (5.2, 8.11).
+// stops by herself and says the line of the talk entry kStopEntry; once the three threads (aerial, sea watch, stair)
+// are done, the finale is open (5.2, 8.11) and the line is kDoorEntry, which says where the two are to meet.
 // Cone:    on the ground, in x and z: the heights of Sora and Nagi are left out, so a step or a stair between them
 //          changes nothing. Nagi is in it when she is no farther than [sight] distance and the angle between Sora's
 //          facing and the way to Nagi is no more than half of [sight] angle. The far edge counts as inside; on a
@@ -36,6 +36,7 @@ namespace dl::sight
 /// The talk entry (data/talk.tsv) whose line Nagi says at the stop, the one DESIGN 3.15 quotes; test_talk checks the
 /// font has its glyphs.
 inline constexpr char kStopEntry[] = "sight.stop";
+inline constexpr char kDoorEntry[] = "sight.door"; ///< the same once the finale is open: where she is to be met
 
 /// The three threads whose flags (scene/Day.h Threads) lift the stop: the finale (DESIGN 3.15, 8.11).
 inline constexpr const char* kFinaleThreads[] = {"aerial", "sea_watch", "stair"};
@@ -97,13 +98,13 @@ struct Seen
     float distance = 0.0f; ///< from Sora to Nagi on the ground
     bool inCone = false;   ///< Nagi in the cone
     float fade = 0.0f;     ///< 0 .. 1: how far the photos fade (0 outside the cone)
-    bool stopped = false;  ///< at or inside the stop distance, the finale not yet open
+    bool stopped = false;  ///< at or inside the stop distance
 };
 
-/// Sora's sight of Nagi: Sora at `sora` facing `facing` (any length; only x and z count), Nagi at `nagi`, the progress
-/// in `day`, the numbers `s` as Sanitize gives them. A facing of no length on the ground sees nothing; the stop still
+/// Sora's sight of Nagi: Sora at `sora` facing `facing` (any length; only x and z count), Nagi at `nagi`, the
+/// numbers `s` as Sanitize gives them. A facing of no length on the ground sees nothing; the stop still
 /// holds.
-inline Seen Look(const Vec3& sora, const Vec3& facing, const Vec3& nagi, const day::Day& day, const SightSettings& s)
+inline Seen Look(const Vec3& sora, const Vec3& facing, const Vec3& nagi, const SightSettings& s)
 {
     Seen seen;
     const float dx = nagi.x - sora.x;
@@ -122,7 +123,7 @@ inline Seen Look(const Vec3& sora, const Vec3& facing, const Vec3& nagi, const d
     {
         seen.fade = std::clamp((s.distance - seen.distance) / (s.distance - s.stopDistance), 0.0f, 1.0f);
     }
-    seen.stopped = seen.distance <= s.stopDistance && !FinaleOpen(day);
+    seen.stopped = seen.distance <= s.stopDistance;
     return seen;
 }
 
@@ -171,10 +172,10 @@ class Watch
   public:
     /// True when the step from `before` to `feet` comes nearer to Sora inside the stop's circle: the caller takes it back.
     /// A step away, or along the circle, is free. `meets`: Meets of this frame.
-    bool HoldsBack(bool meets, const Vec3& sora, const Vec3& before, const Vec3& feet, const day::Day& day, const SightSettings& s)
+    bool HoldsBack(bool meets, const Vec3& sora, const Vec3& before, const Vec3& feet, const SightSettings& s)
     {
         const float now = std::hypot(feet.x - sora.x, feet.z - sora.z);
-        m_heldBack = meets && !FinaleOpen(day) && now < s.stopDistance && now < std::hypot(before.x - sora.x, before.z - sora.z);
+        m_heldBack = meets && now < s.stopDistance && now < std::hypot(before.x - sora.x, before.z - sora.z);
         return m_heldBack;
     }
 
