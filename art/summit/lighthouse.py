@@ -79,6 +79,8 @@ BRASS = (0.78, 0.60, 0.30)
 LENS = (0.80, 0.92, 0.90)
 FLAG = ((0.56, 0.54, 0.50), (0.50, 0.48, 0.45))
 ROPE = kit.ROPE
+# the pawl of the crank's ratchet wheel (data/clockwork.tsv): the wheel's x, its pin on the housing and its tip in the teeth (north, over the floor); metres from the axis
+PAWL = dict(x=-0.92, foot=(0.36, 0.96), tip=(0.295, 1.085))
 LINEN, BLANKET = (0.88, 0.84, 0.75), (0.30, 0.42, 0.52)
 
 
@@ -707,7 +709,7 @@ def hole_rail(b, Mm, hole, end, z):
 
 
 def great_lamp(b, Mm):
-    """The lens on its open stand over the hole that the weight goes down through, and the pulley of the weight's rope."""
+    """The lens on its open stand over the hole that the weight goes down through."""
     z = lambda h: TOP + h
     s, r, high = G["hole"], G["r"], G["high"]
     well(b, Mm["iron"], -s, s, -s, s, LOW + 0.5, L["top"])
@@ -731,12 +733,11 @@ def great_lamp(b, Mm):
         b.tube(Mm["brass"], (CX, CY, h1 - 0.012), (CX, CY, h1 + 0.012), wide + 0.02, n=16)
     turned(b, Mm["brass"], z(head + 0.012), z(head + 0.05), 0.30, n=16)
     turned(b, Mm["brass"], z(head + 0.05), z(2.41), 0.09, n=12)                  # the pipe of the lamp's smoke, to the vent of the dome
-    b.tube(Mm["brass"], (CX - 0.03, CY, z(high - 0.10)), (CX + 0.03, CY, z(high - 0.10)), 0.05, n=12)
 
 
 def clockwork(b, Mm):
-    """What holds the parts that move (data/clockwork.tsv): the housing of the clockwork on its foot, the plate on it where the winder's left hand lies, the axle of the crank in its bearing, and
-    the gear under the plate of the lens."""
+    """What holds the parts that move (data/clockwork.tsv): the housing of the clockwork on its foot, the plate on it where the winder's left hand lies, the axle of the crank in its bearing
+    with the pawl of its ratchet wheel, the gear under the plate of the lens, and the shaft from there to the drum of the rope."""
     cx, cy, cz = G["crank"]["at"]
     x0, x1, y0, y1, foot, head = G["case"]
     top = L["top"]
@@ -761,8 +762,14 @@ def clockwork(b, Mm):
     b.tube(Mm["brass"], (CX + bearing - 0.03, CY + cy, TOP + cz), (CX + bearing + 0.03, CY + cy, TOP + cz), 0.042, n=10)
     gear = -G["r"] + 0.13
     b.tube(Mm["iron"], (CX + gear, CY + cy, TOP + cz), (CX + cx + 0.03, CY + cy, TOP + cz), 0.02, n=8)
-    at_axis(b, Mm["iron"], gear - 0.07, gear + 0.07, cy - 0.08, cy + 0.08, top + cz - 0.10, top + G["high"] - 0.04)
-    b.tube(Mm["iron"], (CX + gear, CY + cy, TOP + G["high"] - 0.10), (CX, CY, TOP + G["high"] - 0.10), 0.012, n=6)
+    drum = G["drum"]
+    at_axis(b, Mm["iron"], gear - 0.07, gear + 0.07, drum["y"] - 0.05, cy + 0.08, top + drum["high"] - 0.05, top + G["high"] - 0.04)
+    end = drum["half"] + 0.05                                                    # the far end of the drum's shaft, in a hanger from the plate
+    b.tube(Mm["iron"], (CX + gear, CY + drum["y"], TOP + drum["high"]), (CX + end, CY + drum["y"], TOP + drum["high"]), 0.014, n=8)
+    at_axis(b, Mm["iron"], end - 0.02, end, drum["y"] - 0.03, drum["y"] + 0.03, top + drum["high"] - 0.03, top + G["high"] - 0.04)
+    wheel = CX + PAWL["x"]                                                       # the pawl: a bar from its pin on the housing up into the teeth
+    b.tube(Mm["iron"], (wheel, CY + PAWL["foot"][0], TOP + PAWL["foot"][1]), (wheel, CY + PAWL["tip"][0], TOP + PAWL["tip"][1]), 0.011, n=6)
+    b.tube(Mm["brass"], (wheel - 0.03, CY + PAWL["foot"][0], TOP + PAWL["foot"][1]), (wheel + 0.03, CY + PAWL["foot"][0], TOP + PAWL["foot"][1]), 0.02, n=8)
 
 
 def leaf(b, Mm, hinge, end):
