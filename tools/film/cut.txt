@@ -61,18 +61,18 @@ clip into data/chapters/first_thread.txt 745 1000
 860 up MOUSERIGHT
 
 # she unties the line at the pole; then, nearer, she stands before the lamp and ties it there
-clip knot data/chapters/first_thread.txt 1150 1270 1455 1560
+clip knot data/chapters/first_thread.txt 1150 1270 1430 1560
 700 put -2.5 1 -26.4 0.489 0.244
 760 down MOUSERIGHT
 850 tap MOUSELEFT
 860 up MOUSERIGHT
 1000 put 1.0 1.0 -23.0 0.15 0.1
-1002 eye 4.5 1.8 -25.8 1.8 1.9 -22 0
+1002 eye 3.9 2.0 -21.5 1.6 1.95 -21.8 0
 1100 tap E
 1320 down D
 1355 up D
 1360 put 3.3 1.0 -23.35 1.32 0
-1362 eye 3.2 2.3 -26.0 3.7 2.2 -23.2 0
+1362 eye 5.4 2.2 -24.75 3.7 2.0 -23.1 0
 1415 tap E
 
 clip saved data/chapters/first_thread.txt 1630 1980
@@ -81,7 +81,7 @@ clip saved data/chapters/first_thread.txt 1630 1980
 850 tap MOUSELEFT
 860 up MOUSERIGHT
 1000 put 1.0 1.0 -23.0 0.15 0.1
-1002 eye 4.5 1.8 -25.8 1.8 1.9 -22 0
+1002 eye 4.5 1.8 -25.8 1.8 1.75 -22 0
 1100 tap E
 1310 down D
 1352 up D
