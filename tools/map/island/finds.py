@@ -129,7 +129,7 @@ def market():
     a(F('mason wall', 'reward', 40.0, -2.4, 'B', "the mason's stone garden wall, standing, his mark cut in its cap", 'Q2', on='orchard2', look='cap stone', read="THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.", district=d))
     a(F('orchard view', 'view', 40.0, 0.8, 'AB', 'the top of the orchard: the east cove and the sea', on='orchard3', district=d))
     a(F('niche', 'story', -6.4, -6.6, 'AB', 'a niche with a candle half way up the west steps', prop='shrine', district=d))
-    a(F('orchard gate', 'story', 35.9, -2.4, 'AB', 'a gate into the orchard: open (A), off its hinges (B)', prop='gate', district=d))
+    a(F('orchard gate', 'story', 35.9, -2.4, 'AB', 'a gate into the orchard: open (A), off its hinges (B)', prop='gate', aside=1.6, district=d))
     return f
 
 

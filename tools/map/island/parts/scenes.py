@@ -451,9 +451,11 @@ def sign(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):
     on_wall(mesh, 'wood', x + facing[0] * 0.8, y + facing[1] * 0.8, z + 1.6, facing, 0.9, 0.05, 0.55, tone(P['wood'], 0.7))
 
 
-def gate(mesh, x, y, z, rng, floor_at=None, **_):
-    """A gate of two posts, open. Each post stands on the floor under itself: the orchard gate stands at a terrace's edge, its posts 0.66 m apart in height
+def gate(mesh, x, y, z, rng, floor_at=None, aside=0.0, **_):
+    """A gate of two posts, open, `aside` m east of the floor its find is on (the orchard's is found from the steps of the sheds, and a
+    post of it stood on their treads). Each post stands on the floor under itself: the orchard gate stands at a terrace's edge, its posts 0.66 m apart in height
     (from one floor for both, one post hung in the air, held only by an olive that happened to touch it)."""
+    x += aside
     for sx in (-0.7, 0.7):
         post(mesh, 'wood', x + sx, y, floor_at(x + sx, y) if floor_at else z, 1.4, 0.07, tone(P['wood'], 0.8))
     box(mesh, 'wood', x - 0.7, y - 0.4, z + 0.3, 0.06, 0.8, 0.9, tone(P['wood'], 0.9), solid=False)
