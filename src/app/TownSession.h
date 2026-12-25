@@ -44,6 +44,7 @@
 #include "render/Book.h"
 #include "render/MapView.h"
 #include "render/OverlayBatch.h"
+#include "render/MenuScreen.h"
 #include "render/PhotoFan.h"
 #include "scene/BeatPlaces.h"
 #include "scene/BeatPlay.h"
@@ -201,6 +202,8 @@ class TownSession
     void MenuKeys(Frame& frame);
     void OpenPause();
     void DoMenu(menu::Action action);
+    /// The session ends for `next` once the picture is black; in a played run at once, because its scripts count the frames.
+    void LeaveTo(GameStart next);
     /// The menu open or shut: the pointer is free while it is open.
     void HoldForMenu(bool open);
     void DrawMenu();
@@ -470,6 +473,9 @@ class TownSession
     menu::Menu m_menu{{}, {}, {}};
     std::filesystem::path m_settingsFile; ///< the volumes and the camera's distance; empty: not kept
     GameStart m_next = GameStart::None;
+    GameStart m_leaving = GameStart::None; ///< chosen, while the picture goes to black: then it is m_next
+    float m_leaveSeconds = 0.0f;           ///< UNITS: seconds since the choice
+    float m_enterSeconds = menuscreen::kEnterSeconds; ///< UNITS: seconds since the game began out of black; at kEnterSeconds it is clear
     std::array<bool, 13> m_menuKeyDown{}; ///< the memory of the menu's keys (TownSessionMenu.cpp kMenuKeys)
     float m_menuSeconds = 0.0f; ///< UNITS: seconds since the title or the pause was opened: what of it is there (render/MenuScreen.h)
     int m_menuX = -1;          ///< UNITS: pixels: the pointer in the frame before; a still one leaves the cursor to the keys

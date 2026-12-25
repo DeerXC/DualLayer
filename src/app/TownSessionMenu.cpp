@@ -52,6 +52,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     }
 
     m_story = true;
+    m_enterSeconds = 0.0f;
     std::string error;
     if (const char* chapter = ChapterFile(start); chapter != nullptr)
     {
@@ -176,7 +177,13 @@ void TownSession::MenuKeys(Frame& frame)
         return;
     }
     m_menuSeconds += frame.dt;
-    const menu::Screen before = m_menu.Shown();
+    if (m_leaving != GameStart::None)
+    {
+        m_leaveSeconds += frame.dt;
+        m_next = m_leaveSeconds >= menuscreen::kLeaveSeconds ? m_leaving : GameStart::None;
+        return; // the choice is made: no key is asked any more
+    }
+    const menu::Menu before = m_menu;
     menu::Action action = menu::Action::None;
     for (std::size_t i = 0; i < std::size(kMenuKeys); ++i)
     {
@@ -213,11 +220,26 @@ void TownSession::MenuKeys(Frame& frame)
     frame.usePressed = false; // the menu's keys are no keys of the game
     frame.turnOverPressed = false;
     frame.shutterPressed = false;
-    if (const char* sound = menu::SoundOf(before, m_menu.Shown(), action); sound[0] != '\0')
+    if (const char* sound = menu::SoundOf(before.Shown(), m_menu.Shown(), action); sound[0] != '\0')
     {
         m_sound.Play(sound);
     }
     DoMenu(action);
+    if (m_leaving != GameStart::None)
+    {
+        m_menu = before; // a choice closes the menu: it stays on the screen, and holds the game, until the picture is black
+    }
+}
+
+void TownSession::LeaveTo(GameStart next)
+{
+    if (m_run.Active())
+    {
+        m_next = next;
+        return;
+    }
+    m_leaving = next;
+    m_leaveSeconds = 0.0f;
 }
 
 void TownSession::DoMenu(menu::Action action)
@@ -228,25 +250,25 @@ void TownSession::DoMenu(menu::Action action)
     case Action::None:
         break;
     case Action::NewGame:
-        m_next = GameStart::Opening;
+        LeaveTo(GameStart::Opening);
         break;
     case Action::Continue:
-        m_next = GameStart::Continue;
+        LeaveTo(GameStart::Continue);
         break;
     case Action::Chapter:
-        m_next = m_menu.ChosenChapter() == menu::Chapter::Opening       ? GameStart::Opening
-                 : m_menu.ChosenChapter() == menu::Chapter::FirstThread ? GameStart::FirstThread
-                 : m_menu.ChosenChapter() == menu::Chapter::FreePart    ? GameStart::FreePart
-                                                                        : GameStart::Finale;
+        LeaveTo(m_menu.ChosenChapter() == menu::Chapter::Opening       ? GameStart::Opening
+                : m_menu.ChosenChapter() == menu::Chapter::FirstThread ? GameStart::FirstThread
+                : m_menu.ChosenChapter() == menu::Chapter::FreePart    ? GameStart::FreePart
+                                                                       : GameStart::Finale);
         break;
     case Action::Resume:
         HoldForMenu(false);
         break;
     case Action::Skip:
-        m_next = GameStart::Gallery;
+        LeaveTo(GameStart::Gallery);
         break;
     case Action::ToTitle:
-        m_next = GameStart::Title; // the end of this session writes the save, before the title reads it
+        LeaveTo(GameStart::Title); // the end of this session writes the save, before the title reads it
         break;
     case Action::ApplyVolumes:
         SetSoundVolumes();
@@ -283,6 +305,10 @@ void TownSession::DrawMenu()
     const menuscreen::Layout layout = menuscreen::Arrange(width, height, m_menu);
     menuscreen::Draw(*m_hud, layout, m_menuSeconds);
     menuscreen::DrawKeys(*m_hud, menuscreen::ArrangeKeys(layout, m_menu, !m_opening && !m_boxShut), m_menuSeconds);
+    if (m_leaving != GameStart::None)
+    {
+        m_hud->AddRect(0.0f, 0.0f, width, height, {0.0f, 0.0f, 0.0f, photofan::Ease(m_leaveSeconds / menuscreen::kLeaveSeconds)});
+    }
 }
 
 } // namespace dl

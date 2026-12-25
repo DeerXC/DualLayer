@@ -354,7 +354,7 @@ For the program it is a table: each name belongs to a flag.
 | Favours | 2 | the awning, the candles |
 | Sora | 1 | the finale |
 
-- The notebook (Q) is a book with paper tabs on its edge and four pages: the list, the album, what she knows, the map. Q opens it at the page last read; M turns straight to the map.
+- The notebook (Q) is a book with paper tabs on its edge and four pages: the list, the album, what she knows, the map. Q opens it at the page last read; M turns straight to the map. The paper casts a shadow and rises the last bit to its place as the book opens; opening, closing and turning are heard as a page, a photo turned over as a photo shown.
 - The list is grouped by where each person was last seen (the boats, the quay, the stair, ...), in Nagi's hand as she copied it. A saved name fades before the player's eyes the next time the notebook opens.
 - The album holds 5 by 2 instant photos, drawn the same way as the photos shown in the hand; a click turns one over to its back.
 - What she knows: one **known fact** per line, recorded by itself and read as a condition of talk, in Nagi's handwriting (a second open-source font, baked with the glyph atlas of 3.11).
@@ -364,6 +364,7 @@ For the program it is a table: each name belongs to a flag.
 - The game left from the menu or by its window is saved too, from the first photo entered on. Inside a photo the storm is worked out first, as a return does, because a save goes on in the night; the results that the night has not shown yet are kept in it and shown as the game goes on.
 - The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes. A chapter is a save written by hand (`data/chapters/`) and is played without saving, so a look at one leaves the player's own save alone. The finale's begins on the west quay where E4 was taken, with the words on its back and the two keys of the camera: from the lighthouse a visitor would first have to find the spot.
 - Esc opens the pause over the frozen game. The keys of the game stand beside its rows; those of the camera once she has it.
+- The title comes out of black, its name and its rows after it; a choice that begins or leaves a game goes through black, 0.5 s there and 0.6 s back. The chosen row is warm; a choice sounds as a photo shown, a way back as a page turned.
 
 ## 5. The opening and the ending
 

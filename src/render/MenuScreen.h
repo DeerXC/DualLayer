@@ -13,7 +13,8 @@
 //          comes back days later finds them where the game is held. Rejected: a screen of its own behind one more row, because a
 //          player who has forgotten the keys would have to look for it.
 // Arrival: the title comes out of black, then its name, then its rows one after the other; the pause fades in at once. The functions
-//          below give each part's share by the seconds since the menu was opened, and Draw is given those seconds.
+//          below give each part's share by the seconds since the menu was opened, and Draw is given those seconds. A choice and the
+//          game after it go through black as well (kLeaveSeconds, kEnterSeconds: app/TownSessionMenu.cpp).
 // Pointer: RowAt says which row a point of the window is on (the whole width of the column, no gap between two rows, so
 //          the cursor never flickers), BarAt how much of a bar a click asks for.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
@@ -83,6 +84,8 @@ inline constexpr float kRowSeconds = 0.35f;     ///< each row takes so long
 inline constexpr float kRowAfterRow = 0.07f;    ///< and begins so long after the one above it
 inline constexpr float kPauseSeconds = 0.15f;   ///< the pause, its dark and its words together
 inline constexpr float kArrived = 60.0f;        ///< long after all of it: the menu as it stays
+inline constexpr float kLeaveSeconds = 0.5f;    ///< to black after a choice that ends the session
+inline constexpr float kEnterSeconds = 0.6f;    ///< out of black as the game after it begins
 
 /// How much of something is there `seconds` after the menu was opened that begins at `from` and takes `length`: 0 .. 1, smooth.
 inline float Come(float seconds, float from, float length)

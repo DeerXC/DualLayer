@@ -200,6 +200,7 @@ int TownSession::Run()
             BookKeys(frame);
         }
         PlaySounds(frame.dt);
+        m_enterSeconds += InMenu() ? 0.0f : frame.dt;
         if (m_book.IsOpen() || InMenu())
         {
             // the game stands still behind the paper and the pause; behind the title the sea moves
@@ -281,6 +282,7 @@ bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& ou
         return false;
     }
     m_run.Set(std::move(steps));
+    m_enterSeconds = menuscreen::kEnterSeconds; // its pictures are of the game from the first frame
     input::SetPlayed();
     SetSoundVolumes(); // silent from here on
     return true;
