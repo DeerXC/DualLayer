@@ -15,11 +15,11 @@ float2 ScreenOf(float4 clip)
     return clip.xy / clip.w * float2(0.5, -0.5) + float2(0.5, 0.5);
 }
 
-// How far (metres, along the view) the point `clip` of clip space lies behind what the picture of `size` pixels shows at its place. saturate keeps
-// the read on the screen: a point found between two steps may lie a little off it.
+// How far (metres, along the view) the point `clip` of clip space lies behind what the picture of `size` pixels shows at its place. saturate and min
+// keep the read on the screen: a point found between two steps may lie a little off it, and a Load past the edge gives 0.
 float BehindPicture(float4 clip, float2 size)
 {
-    return clip.w - SceneDepthAt(saturate(ScreenOf(clip)) * (size - 1.0));
+    return clip.w - SceneDepthAt(min(saturate(ScreenOf(clip)) * size, size - 1.0));
 }
 
 // Where a step of the walk, `stepLength` metres long, went into the picture: halved between `front`, the last point before the picture, and `end`,
@@ -77,7 +77,6 @@ float4 MarchHit(float3 p, float3 r, int steps, float grow)
         {
             break; // off the screen or past the far plane: what it meets is not in the picture
         }
-        // (the whole size here and one less in BehindPicture: a place falls on a pixel a little differently, and making them one would move the picture)
         const float front = SceneDepthAt(uv * size);
         const float behind = clip.w - front;
         // where the picture holds nothing (its depth the far plane) no ray meets a thing: read back, that depth comes out a hair under
