@@ -6,12 +6,13 @@
 #                                                       changed since then can reach it (documents, tests, tools, the shown words)
 #   .\tools\check.ps1 -Only aerial                      one part of the story alone, with the exe that is there (tools/playthrough.py names them)
 #   .\tools\check.ps1 -Only "map,glyphs"                the steps whose names begin so, whatever else they need
-#   .\tools\check.ps1 -Again                            skip nothing: a step whose files have not changed since it passed is skipped otherwise
+#   .\tools\check.ps1 -Again                            skip nothing: a step whose files have not changed since it passed is skipped otherwise.
+#                                                       Needed after an update of Visual Studio or of the graphics driver
 #   .\tools\check.ps1 -Fast                             build incrementally instead of a full rebuild
 #   .\tools\check.ps1 -SkipBuild, -SkipSmoke            no build; no run of the game
 #   .\tools\check.ps1 -Commit "feat(stage): ..."        ... and, only if everything passed: git add, git audit, git commit
 #   .\tools\check.ps1 -Commit "feat(stage): ..." -Push  ... and git push
-# -Quick and -Commit go together. The whole check (no -Quick) comes before a milestone tag and after a change of src/scene; the hosted runner
+# -Quick and -Commit go together, -Only and -Commit do not. The whole check (no -Quick) comes before a milestone tag and after a change of src/scene; the hosted runner
 # runs every logic test at each push. No window comes up: the computer can be used meanwhile.
 # The steps are the list in tools/check.py, which says why it is Python; this file only hands the options over. Run it from any PowerShell in any folder.
 # Output:  a line as each step ends, then a table with the seconds of each and their sum; the exit code is 0 only when nothing failed.

@@ -33,7 +33,7 @@ def main():
         for frame in range(int(steps[-1][0]) + 1):
             if frame == hang:
                 time.sleep(60)
-            if frame and frame % 300 == 0:
+            if frame and frame % 60 == 0:
                 log.write("[   1.000] [INFO ] [Main] --play: frame %d\n" % frame)
             for _, what, *rest in [s for s in steps if int(s[0]) == frame]:
                 word = rest[0] if rest else ""

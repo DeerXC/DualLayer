@@ -9,6 +9,8 @@ The game is played hidden (--play, src/app/Script.h): no window comes up and no 
 counts only while the window is in front (GetForegroundWindow, read in TownSession::Run).
 WHY two builds: the Debug one holds the debug layer and the asserts, and takes three times as long. It loads the town, the people and a photo, and makes every
 GPU object twice; the story is walked by the Release one, once.
+Skipped steps count at a milestone too: the same contents give the same answer. What no file of the repository shows, a new compiler or graphics driver, needs
+-Again, which skips nothing.
 """
 import argparse
 import glob
@@ -19,7 +21,6 @@ import subprocess
 import sys
 import time
 
-import affected_tests
 import playthrough
 import running
 import steps
@@ -74,12 +75,6 @@ def find_tool(pattern):
         found = subprocess.run([vswhere, "-latest", "-prerelease", "-products", "*", "-find", pattern], capture_output=True, text=True, timeout=60, **QUIET).stdout.splitlines()
     found = found or glob.glob(os.path.join(r"C:\Program Files\Microsoft Visual Studio\18\Community", pattern), recursive=True)
     return max(found) if found else ""
-
-
-def machine(cl):
-    """What decides an answer beside the files of the repository, for the hash of a step: the compiler (its path has its version), Direct3D and the driver."""
-    system = os.path.join(os.environ.get("SystemRoot", ""), "System32")
-    return " ".join([cl] + ["%s %d" % (name, os.path.getmtime(os.path.join(system, name))) for name in ("d3d11.dll", "nvapi64.dll") if os.path.isfile(os.path.join(system, name))])
 
 
 def exe_of(build):
@@ -147,18 +142,12 @@ def build_tools(msbuild, cl):
     return Result(FAILED, "not found: %s (Visual Studio with C++, docs/BUILD.md)" % ", ".join(missing)) if missing else Result(OK, "cl and msbuild found")
 
 
-def table_of_tests():
-    """WHY here too and not in run_tests.ps1 alone: told before anything is built."""
-    lost = affected_tests.without_row()
-    return Result(FAILED, "no row in tests/run_tests.ps1 for " + ", ".join(lost)) if lost else Result(OK, "every tests/test_*.cpp has a row")
-
-
-def exe_is_current(builds, incremental, tools):
+def exe_is_current(builds, incremental):
     """The exes are those of the sources: else an old program would be tested. The shaders are not compared: the game compiles them when it starts."""
     exes = [ROOT / exe_of(build) for build in ("Debug", "Release")]
     if not all(exe.is_file() for exe in exes):
         return Result(FAILED, "no Debug or no Release build: run without -SkipBuild")
-    if all(steps.is_green(step, tools) for step in builds):
+    if all(steps.is_green(step) for step in builds):
         return Result(OK, "built from these sources")
     if incremental:
         return Result(OK, "-Quick: the changed files were touched and built")
@@ -196,9 +185,9 @@ def repository():
 UNITTEST = [ends(), has("runs a test", "out", r"^Ran [1-9]\d* test"), has("says OK", "out", r"^OK")]
 
 
-def steps_of(a, changed, msbuild, cl, tools):
+def steps_of(a, changed, msbuild, cl):
     """The whole check with the options `a`; `changed` are the changed files of -Quick and -Since, None when every file counts as changed.
-    `tools`: machine(). The order is that of the table, and who comes first begins first."""
+    The order is that of the table, and who comes first begins first."""
     def touched(pattern):
         return changed is None or any(pattern.search(f) for f in changed)
 
@@ -220,8 +209,8 @@ def steps_of(a, changed, msbuild, cl, tools):
         whole = target == "Rebuild"
         return Step("build " + name, [msbuild or "msbuild", "DualLayer.vcxproj", "/m", "/nr:false", "/nologo", "/v:minimal", "/t:" + target, "/p:Configuration=" + name, "/p:Platform=x64"],
                     [ends(), none("no error", "out", ": error "), none("no warning", "out", ": warning ", warns=True)] + [built_now(name)] * whole,
-                    needs=("build tools", "town file", "sounds"), memory=4.0, skip=no_build,
-                    reads=("src/**/*", "third_party/**/*", "DualLayer.vcxproj") if whole else (), makes=(exe_of(name),))
+                    needs=("build tools", "town file", "sounds"), memory=4.0, skip=no_build, always=not whole, strict=True,
+                    reads=("src/**/*", "third_party/**/*", "DualLayer.vcxproj"), makes=(exe_of(name),))
 
     builds = [build("Debug"), build("Release")]
     photo = ["--story", "--start", "-2.5", "58.4", "11.3", "2.68", "-0.66", "--save"]
@@ -229,8 +218,10 @@ def steps_of(a, changed, msbuild, cl, tools):
     photo_save = (folder_of("photo, Debug") / "save.txt").relative_to(ROOT).as_posix()
 
     def island(name, words, marks):
-        """A check of the map. WHY each one a step: one after the other they take over 5 minutes, and beside the builds and the game nobody waits for them."""
-        return Step(name, [PYTHON, "-W", "ignore::ResourceWarning", *words], marks, needs=("town file",), memory=6.0, low=True, skip=no_map, reads=MAP_READS)
+        """A check of the map. WHY each one a step: one after the other they take over 5 minutes, and beside the builds and the game nobody waits for them.
+        UNITS: 600 s of standing still, as the compiler and the game go first on a busy computer."""
+        # needs the sounds only as they lie in data, which it reads
+        return Step(name, [PYTHON, "-W", "ignore::ResourceWarning", *words], marks, needs=("town file", "sounds"), memory=2.0, low=True, still=600, skip=no_map, reads=MAP_READS)
 
     def paper(name, tables):
         return island("map check: " + name, ["tools/dlmap.py", "check", name],
@@ -238,25 +229,25 @@ def steps_of(a, changed, msbuild, cl, tools):
 
     whole_check = [
         Step("build tools", do=lambda: build_tools(msbuild, cl)),
-        Step("table of tests", do=table_of_tests),
         # made again when the map changed. WHY before all others: a test of an old town passes for the wrong reason
         Step("town file", [PYTHON, "tools/dlmap.py", "build", "--if-stale"], [ends()], memory=6.0),
         Step("sounds", [PYTHON, "tools/sound/make.py", "--if-missing"], [ends()]),      # computed, not in git; over a minute for all of them, once in a new copy
         # run_tests.ps1 ends a test that hangs or finds no end
         Step("logic tests", RUN_TESTS + ["-Changed"] * a.quick,
-             [ends(), has("says that all passed", "out", r"^all \d+ test\(s\) passed"), none("no test fails", "out", "the build failed|: FAILED|TOO SLOW|missing source|FAIL line"),
+             [ends(), has("says that all passed", "out", r"^all \d+ test\(s\) passed"), none("no test fails", "out", "the build failed|: FAILED|: TOO SLOW|missing source|no row in the table|FAIL line"),
               none("no compiler warning", "out", r"warning C\d+", warns=True)],
-             needs=("build tools", "table of tests", "town file"), memory=4.0, reads=() if a.quick else TEST_READS, makes=("build/tests/test_route.exe",)),
+             needs=("build tools", "town file", "sounds"), memory=4.0, always=a.quick, reads=TEST_READS, makes=("build/tests/test_route.exe",)),
         *builds,
-        Step("exe is current", do=lambda: exe_is_current(builds, a.quick and not a.skip_build, tools), needs=("build Debug", "build Release")),
+        Step("exe is current", do=lambda: exe_is_current(builds, a.quick and not a.skip_build), needs=("build Debug", "build Release")),
         # her walks go along the ways of the map as it is now, found by the program of the route test. -Quick builds only the tests that the changes reach
         Step("way finder", RUN_TESTS + ["-Only", "route", "-BuildOnly"], [ends(), has("says that it is built", "out", r"^all 1 test\(s\) built")], needs=("logic tests",),
              skip=no_story if a.quick else "the logic tests built it"),
 
-        # playthrough.py watches its own runs and tells each part. WHY the count: a script that ends early must not pass by saying little
+        # playthrough.py watches its own runs and tells each part. WHY the count: a script that ends early must not pass by saying little. WHY three times
+        # the usual time to stand still: it stops a run after one, and must be there to say how far the run came
         Step("the story, walked", [PYTHON, "tools/playthrough.py"],
              [ends(), none("no part fails", "out", r"^\[FAIL\]|TOO SLOW"), has("every part is told", "out", r"^\[OK\]", len(playthrough.PARTS) + 2)],
-             needs=("exe is current", "logic tests", "way finder"), memory=3.0, limit=3 * running.LIMIT, skip=no_story,
+             needs=("exe is current", "logic tests", "way finder"), memory=3.0, still=3 * running.STILL, limit=3 * running.LIMIT, skip=no_story,
              reads=(exe_of("Release"), *GAME_READS, "tools/playthrough.py", "tests/play_*", "tests/way*", "tests/test_route.cpp", "tests/*.h")),
 
         game("start on the pier", "Debug", ["--reset-key"], [
@@ -348,6 +339,11 @@ def git_step(seconds, words):
     return Result(FAILED, "exit code %d: read the lines above" % run.code, run.seconds) if run.code else Result(OK, "passed", run.seconds)
 
 
+def may_commit(rows):
+    """Whether every step passed on the files as they are now."""
+    return not any(result.state in BAD or result.saved for result in rows.values())
+
+
 def commit(message, push):
     """The rows of the commit, by name."""
     if not SUBJECT.match(message) or len(message) > 72:
@@ -398,6 +394,8 @@ def main():
     for word in ("--only", "--since", "--commit"):
         p.add_argument(word, default="")
     a = p.parse_args()
+    if a.only and a.commit:
+        raise SystemExit("check: -Commit takes the whole check or -Quick, never the few steps of -Only")
     began = time.monotonic()
     sys.stdout.reconfigure(errors="replace")        # a console that cannot show a letter of a name must not end the check
     only = [word.strip().lower() for word in a.only.split(",") if word.strip()]
@@ -407,8 +405,7 @@ def main():
 
     msbuild, cl = find_tool(r"MSBuild\**\Bin\MSBuild.exe"), find_tool(r"VC\Tools\MSVC\**\bin\Hostx64\x64\cl.exe")
     changed = changed_since(a.since or "HEAD") if a.quick or a.since else None
-    tools = machine(cl)
-    todo = steps_of(a, changed, msbuild, cl, tools)
+    todo = steps_of(a, changed, msbuild, cl)
     if only:
         todo = [step for step in todo if any(step.name.lower().startswith(word) for word in only)]
         if not todo:
@@ -416,10 +413,9 @@ def main():
     if a.quick and not a.skip_build:
         touch(changed)
     steps.CHECK.mkdir(parents=True, exist_ok=True)
-    rows = steps.run_all(todo, tools, a.again or bool(only), lambda step, result: say(step.name, result))
+    rows = steps.run_all(todo, a.again or bool(only), lambda step, result: say(step.name, result))
     if a.commit:
-        passed = not any(result.state in BAD for result in rows.values())
-        for name, result in (commit(a.commit, a.push) if passed else {"commit": Result(SKIPPED, "a step did not pass: nothing was committed")}).items():
+        for name, result in (commit(a.commit, a.push) if may_commit(rows) else {"commit": Result(NOT_RUN, "a step did not pass, or a file was saved meanwhile")}).items():
             rows[name] = result
             say(name, result)
     return table(rows, time.monotonic() - began)

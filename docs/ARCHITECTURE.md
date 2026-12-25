@@ -1014,8 +1014,8 @@ It plays in stages (the evening, the night, each thread with finds from the gall
 
 `tools/check.py` holds the check as a list: a step has a program, the steps it needs, the marks it must leave (a pattern in what it printed, in the log or in a report of the state, a file, an exit code) and the memory it takes.
 `tools/steps.py` runs the list. A step begins when what it needs has passed, no other step of its lane is at work and its memory is free: the story and the short runs of the game are two lanes, and each run has a log of its own (`--log`).
-A step names the files that it reads and makes; while a hash of their contents, of its command, of the compiler and of the driver is the one it passed with, it is skipped. Rejected: dates of files, as for the shaders above.
-`tools/running.py` watches one program. The game lives by its frames (a line in the log every 300), any other program by its output and its processor time; one that stands still is stopped. Each program runs in a job object of Windows, so all that it started ends with it.
+A step names the files that it reads and makes; while a hash of their contents and of its command is the one it passed with, it is skipped (`-Again` after a change of the compiler or the driver, which no file shows). A file saved while its step runs leaves the answer in doubt: a warning, a failure for the two builds, and `-Commit` refuses. Rejected: dates of files, as for the shaders above.
+`tools/running.py` watches one program. The game lives by its frames (a line in the log every 60), any other program by its output and its processor time; one that stands still is stopped. Each program runs in a job object of Windows, so all that it started ends with it.
 `tools/tests/test_check.py` makes the faults on purpose, with `stand_in.py` in place of the game.
 
 ## Debugging

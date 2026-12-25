@@ -10,6 +10,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import affected_tests  # noqa: E402
@@ -50,7 +51,7 @@ class Faults(WithFolder):
     """The start on the pier, with the marks that the check asks for."""
 
     def pier(self, *words, script=None):
-        step, = [s for s in check.steps_of(ALL, None, "msbuild", "cl", "") if s.name == "start on the pier"]
+        step, = [s for s in check.steps_of(ALL, None, "msbuild", "cl") if s.name == "start on the pier"]
         step.command = [sys.executable, str(STAND_IN), *words, *step.command[1:]]
         if script:
             path = self.folder / "script.txt"
@@ -78,12 +79,12 @@ class Faults(WithFolder):
 
     def test_a_program_that_hangs(self):
         step = self.pier("--hang", "700")
-        step.still = 2
+        step.still = 10                                             # UNITS: s; a busy computer starts Python in 2 or 3
         result = steps.run_step(step)
         self.assertEqual(result.state, steps.FAILED)
-        self.assertIn("stood still for 2 s", result.detail)
-        self.assertIn("--play: frame 600", result.detail)
-        self.assertLess(result.seconds, 20)
+        self.assertIn("stood still for 10 s", result.detail)
+        self.assertIn("--play: frame 660", result.detail)
+        self.assertLess(result.seconds, 50)
 
     def test_an_error_of_the_debug_layer(self):
         result = steps.run_step(self.pier("--layer-error"))
@@ -95,7 +96,6 @@ class Faults(WithFolder):
         step.marks.append(steps.none("no word of a map", "said", "map", warns=True))
         self.assertEqual(steps.run_step(step).state, steps.WARN)
 
-    @unittest.skipUnless(os.name == "nt", "the job object is Windows'")
     def test_no_child_outlives_its_step(self):
         self.assertEqual(steps.run_step(self.pier("--child", str(self.folder / "pid.txt"))).state, steps.OK)
         self.assertFalse(alive(int((self.folder / "pid.txt").read_text())))
@@ -108,12 +108,20 @@ class Answers(WithFolder):
         return Step(name, [sys.executable, "-c", text], [steps.ends()], **more)
 
     def test_too_slow_is_not_failed(self):
-        step = self.python("slow", "import time\nwhile True: print('at work'); time.sleep(0.1)", still=5, limit=1)
+        step = self.python("slow", "import time\nwhile True: print('at work'); time.sleep(0.1)", still=60, limit=1)
         self.assertEqual(steps.run_step(step).state, steps.SLOW)
 
-    @unittest.skipUnless(os.name == "nt", "the job object is Windows'")
+    def test_a_program_of_programs_that_had_no_time(self):
+        for code, state in ((running.TOO_SLOW, steps.SLOW), (1, steps.FAILED)):
+            self.assertEqual(steps.run_step(self.python("many", "print('TOO SLOW'); raise SystemExit(%d)" % code)).state, state)
+
+    def test_time_asleep_counts_for_no_limit(self):
+        with mock.patch.object(running, "SLEPT", 0.5):              # each look sleeps longer than that, so all of the 3 s are sleep
+            run = running.watched([sys.executable, "-c", "import time; time.sleep(3)"], self.folder / "out.txt", still=1, limit=1, look=lambda: time.sleep(0.7))
+        self.assertEqual((run.code, run.stopped), (0, ""))
+
     def test_silent_work_is_no_hang(self):
-        step = self.python("silent", "import time\nend = time.time() + 5\nwhile time.time() < end: pass", still=3)
+        step = self.python("silent", "import time\nend = time.time() + 12\nwhile time.time() < end: pass", still=10)
         self.assertEqual(steps.run_step(step).state, steps.OK)
 
     def test_what_did_not_run(self):
@@ -127,7 +135,7 @@ class Answers(WithFolder):
         def nap(name):
             def do():
                 began = time.monotonic()
-                time.sleep(0.3)
+                time.sleep(1)
                 spans[name] = (began, time.monotonic())
                 return steps.Result(steps.OK)
             return do
@@ -147,8 +155,45 @@ class Answers(WithFolder):
         self.assertEqual(state(), steps.SKIPPED)                    # another date, the same contents
         read.write_text("two")
         self.assertEqual([state(), state()], [steps.OK, steps.SKIPPED])
-        self.assertEqual(state(tools="another compiler"), steps.OK)
         self.assertEqual([state("raise SystemExit(1)"), state("raise SystemExit(1)")], [steps.FAILED, steps.FAILED])
+
+    def test_a_file_saved_while_its_step_runs(self):
+        read = self.folder / "read.txt"
+        name = read.relative_to(running.ROOT).as_posix()
+        read.write_text("one")
+        save = "open(%r, 'a').write('x')" % str(read)
+        for strict, state in ((False, steps.WARN), (True, steps.FAILED)):
+            result = steps.run_all([self.python("reads", save, reads=(name,), strict=strict)])["reads"]
+            self.assertEqual((result.state, result.detail), (state, steps.SAVED))
+            self.assertFalse(check.may_commit({"reads": result}))
+        self.assertFalse(steps.GREEN.exists())
+        self.assertTrue(check.may_commit({"warns": steps.Result(steps.WARN)}))
+        self.assertEqual([s.name for s in check.steps_of(ALL, None, "msbuild", "cl") if s.strict], ["build Debug", "build Release"])
+
+    def test_what_is_brought_counts(self):
+        save = self.folder / "save.txt"
+        step = self.python("goes on", "", reads=("tools/check.py",), brings=save.relative_to(running.ROOT).as_posix())
+        self.assertEqual(steps.run_all([step])["goes on"].state, steps.NOT_RUN)     # it is not there
+        for text in ("one", "two"):
+            save.write_text(text)
+            self.assertEqual([steps.run_all([step])["goes on"].state for _ in range(2)], [steps.OK, steps.SKIPPED])
+
+    def test_an_incremental_step_is_never_skipped(self):
+        step = self.python("builds", "", reads=("tools/check.py",), always=True)
+        self.assertEqual([steps.run_all([step])["builds"].state for _ in range(2)], [steps.OK, steps.OK])
+
+    def test_a_fault_of_the_check_leaves_no_program(self):
+        def tell(step, result):
+            raise ValueError("a fault of the check")
+        self.addCleanup(running.halt.clear)
+        began = time.monotonic()
+        with self.assertRaisesRegex(ValueError, "a fault"):
+            steps.run_all([self.python("long", "import time; time.sleep(60)"), self.python("short", "")], tell=tell)
+        self.assertLess(time.monotonic() - began, 40)
+
+    def test_a_few_steps_commit_nothing(self):
+        with mock.patch.object(sys, "argv", ["check.py", "--only", "glyphs", "--commit", "fix: a thing"]), self.assertRaisesRegex(SystemExit, "whole check"):
+            check.main()
 
     def test_a_file_that_was_made_and_is_gone(self):
         made = self.folder / "made.txt"
@@ -159,15 +204,15 @@ class Answers(WithFolder):
         self.assertEqual(steps.run_all([step])["makes"].state, steps.OK)
 
     def test_the_list_holds_together(self):
-        names = [step.name for step in check.steps_of(ALL, None, "msbuild", "cl", "")]
+        names = [step.name for step in check.steps_of(ALL, None, "msbuild", "cl")]
         self.assertEqual(len(names), len(set(names)))
-        for step in check.steps_of(ALL, None, "msbuild", "cl", ""):
+        for step in check.steps_of(ALL, None, "msbuild", "cl"):
             self.assertLessEqual(set(step.needs), set(names), step.name)
 
     def test_the_options_leave_out_what_they_say(self):
         def left_out(changed=None, **options):
-            return [s for s in check.steps_of(argparse.Namespace(**{**vars(ALL), **options}), changed, "", "", "") if s.skip]
-        games = {s.name for s in check.steps_of(ALL, None, "", "", "") if s.frames} | {"the story, walked"}
+            return [s for s in check.steps_of(argparse.Namespace(**{**vars(ALL), **options}), changed, "", "") if s.skip]
+        games = {s.name for s in check.steps_of(ALL, None, "", "") if s.frames} | {"the story, walked"}
         self.assertEqual(len(games), 11)
         self.assertEqual({s.name for s in left_out()}, {"way finder"})
         self.assertEqual({s.name for s in left_out(skip_smoke=True)}, games | {"way finder"})
@@ -177,7 +222,7 @@ class Answers(WithFolder):
         self.assertEqual(left_out(["tools/map/dlt.py"], quick=True), [])
 
     def test_a_change_of_words_walks_no_story(self):
-        story = [{s.name: s.skip for s in check.steps_of(ALL, changed, "", "", "")}["the story, walked"] for changed in (None, ["docs/DESIGN.md"], ["docs/DESIGN.md", "src/main.cpp"])]
+        story = [{s.name: s.skip for s in check.steps_of(ALL, changed, "", "")}["the story, walked"] for changed in (None, ["docs/DESIGN.md"], ["docs/DESIGN.md", "src/main.cpp"])]
         self.assertEqual([bool(why) for why in story], [False, True, False])
 
 
@@ -195,8 +240,15 @@ class Story(unittest.TestCase):
         end, = playthrough.end_of(running.Run(1, stopped="stood still"), "[   9.0] [INFO ] [Main] --play: frame 1200\n")
         self.assertIn("it came to: frame 1200", end)
 
+    def test_the_exit_code_tells_slow_from_wrong(self):
+        self.assertEqual([playthrough.exit_code(told) for told in (["OK"], ["OK", "TOO SLOW"], ["TOO SLOW", "FAIL"])], [0, running.TOO_SLOW, 1])
+        script = (running.ROOT / "tests" / "run_tests.ps1").read_text(encoding="utf-8")
+        self.assertIn("{ %d }" % running.TOO_SLOW, script)
+
 
 class TableOfTests(unittest.TestCase):
+    """tests/run_tests.ps1 refuses such a table before it builds; here it is told without Visual Studio."""
+
     def test_a_test_without_a_row(self):
         self.assertEqual(affected_tests.without_row(), [])
         with tempfile.TemporaryDirectory() as folder:

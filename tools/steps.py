@@ -10,9 +10,10 @@ A step ends in one of six ways:
 The check has passed when no step is FAILED, TOO SLOW or NOT RUN.
 
 Beside each other: a step begins as soon as what it needs is done, no other step of its lane runs, and its memory is free.
-Skipped:           a step says which files it reads and makes. A hash of their contents, of the step's command, of the check's own files, of the compiler and of
-                   the driver is kept when it was OK. The same hash again: the same answer. WHY contents: a checkout or an unzipped file has any date.
-                   A step that names no file is never skipped.
+Skipped:           a step says which files it reads and makes. A hash of their contents, of the step's command and of the check's own files is kept when it was OK.
+                   The same hash again: the same answer. WHY contents: a checkout or an unzipped file has any date. A step that names no file is never skipped.
+                   The compiler and the driver are not in the hash: -Again after a change of them.
+Saved meanwhile:   a file that a step reads was saved while it ran, so nobody knows which contents it saw: OK becomes WARN, or FAILED for a `strict` step.
 """
 import hashlib
 import json
@@ -33,6 +34,7 @@ GREEN = CHECK / "green.json"                # name of a step -> the hash it was 
 OK, WARN, FAILED, SLOW, NOT_RUN, SKIPPED = "OK", "WARN", "FAILED", "TOO SLOW", "NOT RUN", "SKIPPED"
 BAD = (FAILED, SLOW, NOT_RUN)
 UNCHANGED = "nothing that it reads has changed since it passed"
+SAVED = "a file that it reads was saved while it ran: run it again"
 
 
 @dataclass
@@ -59,6 +61,8 @@ class Step:
     reads: tuple = ()                               # patterns of files under the root
     makes: tuple = ()                               # files that later steps use: gone or changed, the step runs again
     brings: str = ""                                # a file that is laid into its folder as save.txt
+    always: bool = False                            # never skipped as unchanged
+    strict: bool = False                            # what it makes is used by others: a file saved while it runs fails it
     skip: str = ""                                  # why it is not asked for
 
 
@@ -68,6 +72,7 @@ class Result:
     detail: str = ""
     seconds: float = 0.0
     lines: list = field(default_factory=list)       # shown under the row
+    saved: bool = False                             # a file that it reads was saved while it ran
 
 
 @dataclass
@@ -130,8 +135,8 @@ def judge(step, left):
         state = WARN if all(mark.warns for mark, _ in wrong) else FAILED
     if left.run.stopped:
         state = SLOW if left.run.stopped == "too slow" else FAILED
-    elif state == FAILED and "TOO SLOW" in left.out and not re.search(r"FAILED|the build failed|\[FAIL\]", left.out):
-        state = SLOW                                                    # a program of programs (the logic tests, the story): one of them had no time
+    elif state == FAILED and left.run.code == running.TOO_SLOW:
+        state = SLOW
     lines = ["%s: %s" % (mark.title, said) for mark, said in wrong] + ([why] if why else [])
     if state in BAD:
         lines += [line.rstrip() for line in left.out.splitlines() if line.strip()][-15:] + ["all of it: " + str(left.folder.relative_to(ROOT))]
@@ -174,15 +179,16 @@ def digest(path):
     return digests[key]
 
 
-def hash_of(step, tools="", made=True):
-    """The hash of all that decides the answer of `step`; "" when there is none: no files are named, or one that it makes is gone.
+def hash_of(step, made=True):
+    """The hash of all that decides the answer of `step`; "" when there is none: no files are named, or one that it makes or is brought is gone.
     `made` False: without what it makes, to see whether what it reads stayed the same while it ran."""
-    if not step.reads or (made and any(not (ROOT / name).is_file() for name in step.makes)):
+    brought = (step.brings,) * bool(step.brings)
+    if not step.reads or any(not (ROOT / name).is_file() for name in brought + step.makes * made):
         return ""
     own = [ROOT / "tools" / name for name in ("check.py", "steps.py", "running.py")]
-    read = [p for pattern in step.reads for p in ROOT.glob(pattern) if p.is_file() and "__pycache__" not in p.parts]
+    read = [p for pattern in step.reads + brought for p in ROOT.glob(pattern) if p.is_file() and "__pycache__" not in p.parts]
     made = [ROOT / name for name in step.makes] if made else []
-    whole = hashlib.sha256(json.dumps([step.command, platform.node(), platform.python_version(), tools]).encode())
+    whole = hashlib.sha256(json.dumps([step.command, platform.node(), platform.python_version()]).encode())
     for path in own + sorted(set(read)) + made:
         whole.update(("%s %s\n" % (path.relative_to(ROOT).as_posix(), digest(path))).encode())
     return whole.hexdigest()
@@ -195,14 +201,14 @@ def greens():
         return {}           # never OK here
 
 
-def is_green(step, tools=""):
-    now = hash_of(step, tools)
+def is_green(step):
+    now = "" if step.always else hash_of(step)
     return bool(now) and greens().get(step.name) == now
 
 
-def keep_green(step, tools):
+def keep_green(step):
     known = greens()
-    known[step.name] = hash_of(step, tools)
+    known[step.name] = hash_of(step)
     CHECK.mkdir(parents=True, exist_ok=True)
     GREEN.write_text(json.dumps(known, indent=1), encoding="utf-8", newline="\n")
 
@@ -214,9 +220,9 @@ def fits(step, others, memory):
     return not others or (all(not step.lane or step.lane != o.lane for o in others) and step.memory + sum(o.memory for o in others) <= memory)
 
 
-def run_all(steps, tools="", again=False, tell=lambda step, result: None):
+def run_all(steps, again=False, tell=lambda step, result: None):
     """Runs the steps, those beside each other that can be; {name: Result} in the order of the list. `tell` is called as each one ends.
-    `tools`: words for the hash. `again`: skip nothing."""
+    `again`: skip nothing."""
     memory = running.free_memory()
     names = [step.name for step in steps]
     done, waiting, at_work = {}, list(steps), {}
@@ -237,10 +243,10 @@ def run_all(steps, tools="", again=False, tell=lambda step, result: None):
             finish(step, Result(NOT_RUN, "needs: " + ", ".join(failed)))
         elif not fits(step, [s for s, _ in at_work.values()], memory):
             return False
-        elif not again and is_green(step, tools):
+        elif not again and is_green(step):
             finish(step, Result(SKIPPED, UNCHANGED))
         else:
-            at_work[pool.submit(run_step, step)] = (step, hash_of(step, tools, made=False))
+            at_work[pool.submit(run_step, step)] = (step, hash_of(step, made=False))
         return True
 
     with ThreadPoolExecutor(max(1, len(steps))) as pool:
@@ -260,10 +266,14 @@ def run_all(steps, tools="", again=False, tell=lambda step, result: None):
                 for future in ended:
                     step, read = at_work.pop(future)
                     result = future.result()
-                    if result.state == OK and read and read == hash_of(step, tools, made=False):    # else a file was saved meanwhile
-                        keep_green(step, tools)
+                    if read and read != hash_of(step, made=False):
+                        result.saved = True
+                        if result.state in (OK, WARN):
+                            result.state, result.detail = FAILED if step.strict else WARN, SAVED
+                    elif read and result.state == OK and not step.always:
+                        keep_green(step)
                     finish(step, result)
-        except KeyboardInterrupt:
+        except BaseException:                                           # Ctrl+C, or a fault of the check itself
             running.halt.set()                                          # the pool waits for its programs: they are stopped
             raise
     return {name: done[name] for name in names}
