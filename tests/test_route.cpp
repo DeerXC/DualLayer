@@ -25,9 +25,11 @@
 //   2. the family thread (8.11): from the gallery to its clues of the night, with no act of another thread done
 //   3. the stair thread (8.10): from the gallery to its clues of the night; the stall stair is down under its portal; a crate of apples
 //      under the lintel changes nothing, the mason's block stands it up
+//   4. the ways of the played runs (tests/ways.tsv), jogged by the player's own body
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "app/PlayedRun.h"
 #include "reach.h"
 #include "scene/Moments.h"
 #include "scene/PhotoSpots.h"
@@ -333,8 +335,8 @@ class Solver
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
         return (m_state == kEvening || d.verb == town::Verb::Read) && Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f);
     }
-    /// Prints the way the flood found to near `p`: its runs off an edge and every 8th cell.
-    void Way(const Vec3& p) const
+    /// The cells of the way the flood found to near `p`, from its start.
+    std::vector<int> WayTo(const Vec3& p) const
     {
         int best = -1;
         float bd = 1.0e9f;
@@ -354,6 +356,40 @@ class Solver
             way.push_back(k);
         }
         std::reverse(way.begin(), way.end());
+        return way;
+    }
+    /// The player's own body jogs that way with W held, as in a played run: true when it gets to the end. `at` is where it stands then.
+    bool Jogs(const Vec3& p, Vec3& at) const
+    {
+        std::vector<Vec3> points;
+        for (const int k : WayTo(p))
+        {
+            const Node& n = m_all[static_cast<std::size_t>(k)];
+            points.push_back({X(n.i), n.y, Z(n.j)});
+        }
+        dl::Player body;
+        body.SetTown(&m_moments);
+        body.Place({points.front().x, points.front().y + kBody.eyeHeight, points.front().z});
+        dl::script::GuidedWalk walk;
+        walk.Start(points, 0);
+        for (int frame = 0;; ++frame)
+        {
+            at = body.Feet();
+            const dl::script::GuidedWalk::Step step = walk.Update(at, frame);
+            if (step.state != dl::script::GuidedWalk::State::On)
+            {
+                return step.state == dl::script::GuidedWalk::State::There;
+            }
+            dl::Player::Input keys;
+            keys.moveForward = 1.0f;
+            keys.heading = step.yaw;
+            body.Update(keys, {std::sin(step.yaw), 0.0f, std::cos(step.yaw)}, m_state, 1.0f / 60.0f);
+        }
+    }
+    /// Prints the way the flood found to near `p`: its runs off an edge and every 8th cell.
+    void Way(const Vec3& p) const
+    {
+        const std::vector<int> way = WayTo(p);
         for (std::size_t q = 0; q < way.size(); ++q)
         {
             const Node& n = m_all[static_cast<std::size_t>(way[q])];
@@ -1236,6 +1272,35 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(inPortal, 0.4f)); // the block stands under the lintel: the stair is open in the night
 }
 
+/// The ways of the played runs (tests/ways.tsv), jogged by the real body: an arc too wide for a stair stops her there.
+void TestWaysJogged()
+{
+    std::ifstream in("tests/ways.tsv");
+    std::string row;
+    int ways = 0;
+    Solver s(Town(), Body::Intended);
+    s.OnFoot();
+    while (std::getline(in, row))
+    {
+        std::istringstream words(row);
+        std::string file, moment;
+        Vec3 from{}, to{}, at{};
+        if (row.empty() || row[0] == '#' || !(words >> file >> moment >> from.x >> from.y >> from.z >> to.x >> to.y >> to.z))
+        {
+            continue;
+        }
+        ++ways;
+        s.Flood(from, moment == "night" ? kNight : kEvening);
+        const bool there = s.Reached(to, 0.8f) && s.Jogs(to, at);
+        if (!there)
+        {
+            std::printf("  %s: she is held at %.2f %.2f %.2f\n", file.c_str(), static_cast<double>(at.x), static_cast<double>(at.y), static_cast<double>(at.z));
+        }
+        CHECK(there);
+    }
+    CHECK(ways > 0);
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1391,6 +1456,7 @@ int main(int argc, char** argv)
     CHECK(NoonOutOfReach(Town()));
     CHECK(!SteepStairs().empty()); // the way up to the radio room of the office
     TestTiles();
+    TestWaysJogged();
     Tally intended;
     Tally maximal;
     std::size_t intendedCells = 0;

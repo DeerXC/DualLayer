@@ -82,7 +82,7 @@ class Player
         float startShare = 0.55f;      ///< 0 .. 1: of the wished speed, that comes at groundAccel
         float driveAccel = 7.0f;       ///< UNITS: m/s^2 the speed grows by over that share (the push of the first step)
         float backShare = 0.36f;       ///< of startShare, for a body that sets off with its back to the way (it turns first)
-        float turnRate = 5.24f;        ///< UNITS: radians a second the way of a moving body turns toward the keys (300 degrees)
+        float turnRate = 8.4f;         ///< UNITS: radians a second the way of a moving body turns toward the keys (480 degrees)
         float turnHoldSeconds = 0.04f; ///< UNITS: seconds a body turned back out of a run stands before it goes back
         float stopSeconds = 0.24f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.53 m)
         // UNITS: m/s^2 of steering in the air (a fall is committed: a third of the ground)
