@@ -367,9 +367,9 @@ HOLDING_WALL = dict(thick=0.5, coping=0.1, lip=0.06)
 HOLDING_WALLS = [dict(a=(-21.95, -14.0), b=(-24.2, -14.25), foot=3.2, top=12.2),       # west of the west house, over the west quay
                  dict(a=(-17.4, -13.05), b=(-15.1, -12.93), foot=0.8, top=9.1)]         # the gap between the west house and the store
 # --- the cut of a way (carve.cut, carve.profile): a shoulder `street` m wide beside a street or a ramp, `other` m beside the rest, eased back to the ground; a
-# corridor `corridor` m past its edge that a later way's shoulder does not change. Its heights: the ground under its line blurred over `blur` m, each pinned end
+# corridor `corridor` m past its edge that a later way's shoulder does not change; a stair level `flight` m past its edges (the diagonal of a cell). Its heights: the ground under its line blurred over `blur` m, each pinned end
 # pulling it over `pull` m (at most half the way), each hint over `hint` m
-WAY_CUT = dict(street=2.6, other=1.7, corridor=0.2, blur=3.0, pull=12.0, hint=7.0)
+WAY_CUT = dict(street=2.6, other=1.7, corridor=0.2, flight=0.7, blur=3.0, pull=12.0, hint=7.0)
 WAY_STEP = 0.5             # metres: a way's line is sampled at this step (carve.profile), so its point i lies i * WAY_STEP along it (lots.lane_lots, lots.stall_houses)
 # the squares made level before the ways, each eased back to the ground over its margin in metres (carve.run)
 SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)

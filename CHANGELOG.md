@@ -625,6 +625,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The clear night has half the fog: the rows of houses stand apart from the sea (2026-12-25, DESIGN 6.3).
 - The floor of the lighthouse's gallery is laid in stone slabs with a kerb (2026-12-25, `art/summit/lighthouse.py` gallery_flags).
 - Small rocks close together on the cliffs beside the roads, which were bare sheets (2026-12-25, DESIGN 7.13, `land.py` ROAD_ROCKS)
+- Stairs level to their edges, and the cliff stair on a new line with landings at its sharp turns (2026-12-25, DESIGN 7.10, 7.13, `carve.py`)
 - The map tool writes the occlusion map compressed; the game takes 0.05 s for it at load in place of 0.41 (2026-12-25, ARCHITECTURE "In the game", `render/ArtMap.h`).
 - The head and the arms of a lamp are seen through with its post (2026-12-25, `render/SlimThings.h` AddCrowns).
 - The ring for the awning and the place for the keg are seen from the quay without a word (2026-12-25, DESIGN 8.6, `fish_shop.py` wall_ring, `favours.py` old_keg).

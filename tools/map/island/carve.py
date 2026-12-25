@@ -59,8 +59,8 @@ def profile(t, d, carved):
     elif d['kind'] == 'stair':
         z0 = zs if zs is not None else float(zt[0])
         z1 = ze if ze is not None else float(zt[-1])
-        lo, hi = d.get('landing', (0.0, 0.0))                             # a level part (from s to s): the climb is spread over the rest
-        climb = np.clip(s_, 0.0, lo) + np.clip(s_ - hi, 0.0, None)
+        level = [d.get('landing', (0.0, 0.0))] + (turn_landings(d['pts'], d['w']) if d.get('turns') else [])
+        climb = s_ - sum(np.clip(s_ - lo, 0.0, hi - lo) for lo, hi in level)       # level parts (from s to s): the climb is spread over the rest
         z = z0 + (z1 - z0) * climb / climb[-1]
     else:
         z = gaussian_filter1d(zt, L.WAY_CUT['blur'] / ds, mode='nearest')
@@ -78,6 +78,23 @@ def profile(t, d, carved):
     w = dict(d); w['p'] = p; w['z'] = z; w['len'] = float(s_[-1])
     w['maxgrade'] = float(np.abs(np.diff(z)).max() / ds) if n > 1 else 0.0                           # per metre of line (the steps of the line are equal)
     return w
+
+
+def turn_landings(pts, width):
+    """[(from s, to s)]: the level part at each turn of a stair along the line `pts`. Two flights of `width` that meet at an angle a cover each other up to
+    width / 2 / tan(a / 2) from the turn. While both climbed there, the inner edge of the lower one lay up to 2 m under the upper one, and the line of the treads,
+    rounded at the turn, ran over both: a fan of spikes. Level as far as they cover each other, the turn is one landing. A turn of less than a right angle has
+    none: the flights cover each other less than half a width, and a level part that short is one tread longer than the rest."""
+    pts = np.asarray(pts, float)
+    s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]
+    out = []
+    for i in range(1, len(pts) - 1):
+        a, b = pts[i - 1] - pts[i], pts[i + 1] - pts[i]
+        between = np.arccos(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+        r = width / 2 / np.tan(between / 2)
+        if between < np.pi / 2:
+            out.append((s[i] - r, s[i] + r))
+    return out
 
 
 def interpolated_height(p, z, q, idx):
@@ -104,7 +121,8 @@ def interpolated_height(p, z, q, idx):
 
 def cut(t, w, protect, done):
     """Cut a way into the ground: its own width level with it, a shoulder that blends back to the ground. The shoulder never changes the ground of a way cut before
-    (`done`: their corridors), so a way does not undermine the lane beside it."""
+    (`done`: their corridors), so a way does not undermine the lane beside it. A stair is cut level `flight` m past its edges, over such a corridor too but not over
+    the other way itself (t['walked']): the ground between two points of the grid is a slope, and with one of them beside the flight its edge fell by up to 1.5 m."""
     H = t['Hc']; p, z = w['p'], w['z']
     half = w['w'] / 2
     sh = L.WAY_CUT['street'] if w['kind'] in ('street', 'ramp') else L.WAY_CUT['other']
@@ -114,12 +132,16 @@ def cut(t, w, protect, done):
     dist, idx = cKDTree(p).query(np.c_[gx.ravel(), gy.ravel()])
     dist = dist.reshape(gx.shape); idx = idx.reshape(gx.shape)
     wgt = np.clip((half + sh - dist) / sh, 0, 1); wgt = wgt * wgt * (3 - 2 * wgt)
-    wgt = np.where(dist <= half, 1.0, wgt)
+    full = half + L.WAY_CUT['flight'] if w['kind'] == 'stair' else half
+    wgt = np.where(dist <= full, 1.0, wgt)
     sub = H[win]
-    ok = t['land'][win] & ~protect[win] & ~(done[win] & (dist > half))
+    ok = t['land'][win] & ~protect[win] & ~(done[win] & (dist > full)) & ~(t['walked'][win] & (dist > half))
     zc = interpolated_height(p, z, np.c_[gx.ravel(), gy.ravel()], idx.ravel()).reshape(gx.shape)
     H[win] = np.where(ok, sub * (1 - wgt) + zc * wgt, sub)
-    done[win] |= dist <= half + L.WAY_CUT['corridor']
+    done[win] |= dist <= max(full, half + L.WAY_CUT['corridor'])
+    t['walked'][win] |= dist <= half
+    if w['kind'] == 'stair':
+        t['flights'][win] |= ok & (dist <= full)
 
 
 def quay_at(x, y):
@@ -154,6 +176,7 @@ def run():
         protect |= contains_xy(poly.buffer(0.2), T.GX, T.GY)
     carved = {}
     done = np.zeros(H.shape, bool)
+    t['walked'], t['flights'] = np.zeros(H.shape, bool), np.zeros(H.shape, bool)       # the ways themselves; the ground cut level for a stair, past its edges too
     for d in Wy.ways():
         w = profile(t, d, carved)
         if not d.get('nocarve'):
@@ -201,7 +224,7 @@ def fill_beside(t, blds):
         near = contains_xy(b['poly'].buffer(L.HOUSE_CUT['margin']), T.GX[win], T.GY[win])
         eave[win] = np.where(near, np.maximum(eave[win], b['eave']), eave[win])
     near_house = ~house & (distance_transform_edt(~house) * T.RES <= L.HOUSE_CUT['margin'])
-    free = t['land'] & ~t['lane'] & near_house
+    free = t['land'] & ~t['kept'] & near_house
     for w in t['ways']:
         if w.get('nocarve'):
             continue
@@ -238,7 +261,7 @@ def fill_behind(t, blds):
         along = dx * b['t'][0] + dy * b['t'][1]
         back = -(dx * b['front'][0] + dy * b['front'][1]) - b['d'] / 2             # metres behind the back wall
         beside = np.abs(along) <= b['w'] / 2 + B['past']
-        strip = beside & (back > 0) & (back <= B['deep']) & t['land'][win] & ~t['lane'][win]
+        strip = beside & (back > 0) & (back <= B['deep']) & t['land'][win] & ~t['kept'][win]
         bank = beside & (back > B['deep']) & (back <= B['deep'] + 2 * T.RES)
         sub = H[win]
         near = distance_transform_edt(~bank, return_distances=False, return_indices=True)

@@ -147,9 +147,9 @@ def church():
     a(F('mule shrine', 'story', -35.5, -6.4, 'AB', 'a shrine in the wall at the turn of the mule road: a candle, a ribbon, a coin', prop='shrine', district=d))
     a(F('road bench', 'story', -23.7, 6.4, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', district=d))
     a(F('grave candles', 'story', -54.7, 10.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
-    a(F('cemetery view', 'view', -51.6, 13.3, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
-    a(F('cliff stair view', 'view', -60.6, 1.5, 'AB', 'half way down the cliff stair: the sea, the rocks below, the swell on them', district=d))
-    a(F('cliff gulls', 'story', -61.2, -4.8, 'AB', 'gulls on a ledge of the cliff beside the stair', prop='nest', district=d))
+    a(F('cemetery view', 'view', -51.6, 13.3, 'AB', 'the cemetery wall: the sunset side', district=d))
+    a(F('cliff stair view', 'view', -62.6, -1.4, 'AB', 'half way down the cliff stair: the sea, the rocks below, the swell on them', district=d))
+    a(F('cliff gulls', 'story', -57.3, -7.5, 'AB', 'gulls at the corner of a landing of the cliff stair', prop='nest', district=d))
     return f
 
 

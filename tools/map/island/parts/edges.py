@@ -159,6 +159,8 @@ def plan_stairs_walls(t, blds):
                 far = np.abs(d - d[i]) > 3.0                                       # nor in the way of the stair itself where it comes back close (a hairpin): its other leg is walked
                 if far.any() and (np.hypot(*(p[far] - q).T) < half + 0.3).any():
                     continue
+                if min(np.hypot(*(p - (q + tv * f)).T).min() for f in (-0.5, 0.5)) < 0.6 * half:      # nor across the landing on the inside of its turn: one end lay in the other flight
+                    continue
                 if any(ways[k] is not w and lane_boxes[k].contains(Point(*q)) for k in lane_tree.query(Point(*q))):
                     continue                                                       # nor across another way: a lane that crosses the head of a stair is walked through
                 if not foot.contains(Point(*q)):

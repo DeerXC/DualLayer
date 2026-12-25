@@ -16,7 +16,8 @@ def build_world():
     """(t, blds): the carved ground with its ways, the buildings, the overlooks and the plants. The same plan always gives the same world."""
     t = carve.run()
     paved, stairm = ground.way_masks(t)
-    t['paved'] = paved; t['stairm'] = stairm; t['lane'] = paved | stairm      # the ground of the ways: a house never changes it
+    t['paved'] = paved; t['stairm'] = stairm; t['lane'] = paved | stairm      # the ground of the ways: a house never changes it,
+    t['kept'] = t['lane'] | t['flights']                                       # nor the ground cut level beside a stair
     blds = lots.build(t)
     lots.clear_roofs(t, blds)                                                   # a roof that the ground meets is raised: no tiled roof is a stair (DESIGN 2, principle 3)
     lots.terraces(t, blds)                                                     # the terraces of the houses of the grammar (DESIGN 6.12)
@@ -24,7 +25,7 @@ def build_world():
     for b in blds:                                                            # a building with a room or an art of its own is cut into the slope, level at its door;
         b['plinth'] = on_plinth(b)                                             # a house of the plan leaves the ground as it is and stands on a plinth (DESIGN 7.13)
         if not b['plinth']:
-            keep = t['lane']
+            keep = t['kept']
             if b['kind'] == 'church':                                         # the way into the nave is laid on its floor: the ground under it is cut as the rest of the church's
                 keep = keep & ~contains_xy(b['poly'], T.GX, T.GY)
             T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=keep)
@@ -35,17 +36,18 @@ def build_world():
     lx, ly = spec.LIGHTHOUSE
     pad = Point(lx, ly).buffer(spec.LIGHT['pad_r'])                         # the crag is cut level inside the terrace wall of the tower (spec.LIGHT); the road below it keeps its ground
     before = t['Hc'].copy()
-    T.flatten_poly(t, pad, spec.LIGHT['floor'], L.LEVEL['lighthouse_ease'], keep=t['lane'])
+    T.flatten_poly(t, pad, spec.LIGHT['floor'], L.LEVEL['lighthouse_ease'], keep=t['kept'])
     outside = ~contains_xy(pad, T.GX, T.GY)                                  # past the wall the ground is only cut down to the floor, never filled: the wall is the edge
     t['Hc'][:] = np.where(outside, np.minimum(t['Hc'], before), t['Hc'])
     court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor
     side = L.LEVEL['court_side']
     T.flatten_poly(t, sbox(court[0] - side, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + side, court[2] - L.LEVEL['court_short']), spec.HALL_UPPER['floor'],
-                   L.LEVEL['court_ease'], keep=t['lane'])
+                   L.LEVEL['court_ease'], keep=t['kept'])
     for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them
-        T.flatten_poly(t, poly, top - L.LEVEL['orchard_under'], L.LEVEL['orchard_ease'], keep=t['lane'])
-    T.flatten_poly(t, sbox(*L.LEVEL['stall_front']), spec.SQUARE_Z, L.LEVEL['stall_ease'], keep=t['lane'])      # the square, to the wall of the stall house
-    T.flatten_poly(t, sbox(*L.LEVEL['hut_front']), spec.QUAY_Z, L.LEVEL['hut_ease'], keep=t['lane'])             # the quay, to the door of the lock keeper's hut
+        T.flatten_poly(t, poly, top - L.LEVEL['orchard_under'], L.LEVEL['orchard_ease'], keep=t['kept'])
+    T.flatten_poly(t, sbox(*L.LEVEL['stall_front']), spec.SQUARE_Z, L.LEVEL['stall_ease'], keep=t['kept'])      # the square, to the wall of the stall house
+    T.flatten_poly(t, sbox(*L.LEVEL['hut_front']), spec.QUAY_Z, L.LEVEL['hut_ease'], keep=t['kept'])             # the quay, to the door of the lock keeper's hut
+    lookout_shelves(t)
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)
