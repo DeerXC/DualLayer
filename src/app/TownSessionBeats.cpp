@@ -67,11 +67,8 @@ void TownSession::GoOnFromSave()
         return;
     }
     // the names on the church's board are what she does first: until they are copied, a game that goes on is shown the way again
-    if (const beats::Sequence* lead = m_beats.Find("first_return"); lead != nullptr && !m_scene.Progress().Has(pages::kCopied))
-    {
-        m_beat.Start(*lead);
-        return;
-    }
+    // (PlayScene starts it, after what the night has still to show: the lantern she hung comes before the church)
+    m_churchDue = m_beats.Find("first_return") != nullptr && !m_scene.Progress().Has(pages::kCopied);
 }
 
 bool TownSession::ThingAt(const char* name, Vec3& at) const
