@@ -433,7 +433,7 @@ void TestLayout()
 {
     using dl::menuscreen::Arrange;
     std::filesystem::remove(kSave);
-    const float sizes[][2] = {{800.0f, 600.0f}, {1280.0f, 720.0f}, {1920.0f, 1080.0f}, {3840.0f, 2160.0f}};
+    const float sizes[][2] = {{800.0f, 600.0f}, {1280.0f, 720.0f}, {1366.0f, 768.0f}, {1600.0f, 900.0f}, {1920.0f, 1080.0f}, {3840.0f, 2160.0f}};
     for (const auto& s : sizes)
     {
         const float w = s[0];
@@ -471,20 +471,17 @@ void TestLayout()
         CHECK(!pause.side && std::fabs(pause.rows[0].text.x - (w - right)) <= 1.0f);
         // the keys beside it, clear of the rows and inside the window; those of the camera only once she has it
         const dl::menuscreen::KeyList keys = dl::menuscreen::ArrangeKeys(pause, p, true);
-        if (w < 1000.0f)
-        {
-            CHECK(keys.count == 0); // no room beside the rows
-        }
-        else
-        {
-            CHECK(keys.count == std::size(dl::menuscreen::kKeys) && Inside(keys.all, w, h) && keys.all.x > pause.column.Right());
-            CHECK(dl::menuscreen::ArrangeKeys(pause, p, false).count == keys.count - dl::menuscreen::kKeysOfCamera);
-        }
+        CHECK(keys.count == std::size(dl::menuscreen::kKeys) && Inside(keys.all, w, h) && keys.all.x > pause.column.Right());
+        CHECK(dl::menuscreen::ArrangeKeys(pause, p, false).count == keys.count - dl::menuscreen::kKeysOfCamera);
         CHECK(dl::menuscreen::ArrangeKeys(title, m, true).count == 0);
         CursorTo(p, Item::Settings);
         p.Press(Key::Confirm);
         CHECK(Arrange(w, h, p).behind == MenuSettings{}.pauseDim);
     }
+    // a window as wide as the rows of the pause: no list
+    Menu narrow(kSave, Volumes{}, MenuSettings{});
+    narrow.OpenPause();
+    CHECK(dl::menuscreen::ArrangeKeys(Arrange(400.0f, 720.0f, narrow), narrow, true).count == 0);
     // 20 steps fit at 800 x 600
     MenuSettings many;
     many.volumeSteps = 20;

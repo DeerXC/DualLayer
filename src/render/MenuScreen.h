@@ -100,28 +100,27 @@ struct KeyList
     float does = 0.0f; ///< and of what they do
     float top = 0.0f;
     float rowHeight = 0.0f;
+    float scale = 1.0f;    ///< of the words: the menu's, or smaller where they would not fit beside its rows
     std::size_t count = 0; ///< 0: nothing is drawn
     Box all;
 };
 
-inline KeyList ArrangeKeys(const Layout& l, const menu::Menu& m, bool camera)
+/// The list with its words at `scale`; no lines when there is no room for it.
+inline KeyList ArrangeKeysAt(const Layout& l, bool camera, float scale)
 {
     KeyList k;
-    if (m.Shown() != menu::Screen::Pause)
-    {
-        return k;
-    }
+    k.scale = scale;
     const std::size_t count = std::size(kKeys) - (camera ? 0 : kKeysOfCamera);
     float keysWidth = 0.0f;
     float doesWidth = 0.0f;
     for (std::size_t i = 0; i < count; ++i)
     {
-        keysWidth = std::max(keysWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].key), l.scale));
-        doesWidth = std::max(doesWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].does), l.scale));
+        keysWidth = std::max(keysWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].key), scale));
+        doesWidth = std::max(doesWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].does), scale));
     }
-    const float cell = OverlayBatch::CellWidth(l.scale);
+    const float cell = OverlayBatch::CellWidth(scale);
     const float width = keysWidth + 2.0f * cell + doesWidth;
-    const float line = OverlayBatch::TextHeight(l.scale);
+    const float line = OverlayBatch::TextHeight(scale);
     k.rowHeight = std::round(line * 1.5f);
     const float height = k.rowHeight * static_cast<float>(count - 1) + line;
     k.keys = std::round(l.width - width - 4.0f * cell);
@@ -129,22 +128,33 @@ inline KeyList ArrangeKeys(const Layout& l, const menu::Menu& m, bool camera)
     k.top = std::round((l.height - height) * 0.5f);
     if (k.keys < l.column.Right() + 2.0f * cell || k.top < 0.0f)
     {
-        return {}; // no room beside the rows: a narrow window
+        return {};
     }
     k.count = count;
     k.all = {k.keys, k.top, width, height};
     return k;
 }
 
-inline void DrawKeys(OverlayBatch& batch, const Layout& l, const KeyList& k)
+inline KeyList ArrangeKeys(const Layout& l, const menu::Menu& m, bool camera)
+{
+    KeyList k;
+    // a font pixel stays a whole number of screen pixels, so the words step down by one at a time; a very narrow window has no list
+    for (float pixel = std::max(1.0f, std::round(l.height / 360.0f)); m.Shown() == menu::Screen::Pause && k.count == 0 && pixel >= 1.0f; pixel -= 1.0f)
+    {
+        k = ArrangeKeysAt(l, camera, subtitle::ScaleFor(pixel));
+    }
+    return k;
+}
+
+inline void DrawKeys(OverlayBatch& batch, const KeyList& k)
 {
     const OverlayColor key{0.92f, 0.92f, 0.90f, 1.0f};
     const OverlayColor does{0.66f, 0.66f, 0.66f, 1.0f};
     for (std::size_t i = 0; i < k.count; ++i)
     {
         const float y = k.top + k.rowHeight * static_cast<float>(i);
-        batch.AddText(k.keys, y, l.scale, text::Say(kKeys[i].key), key);
-        batch.AddText(k.does, y, l.scale, text::Say(kKeys[i].does), does);
+        batch.AddText(k.keys, y, k.scale, text::Say(kKeys[i].key), key);
+        batch.AddText(k.does, y, k.scale, text::Say(kKeys[i].does), does);
     }
 }
 

@@ -268,7 +268,7 @@ void TownSession::DrawMenu()
     }
     const menuscreen::Layout layout = menuscreen::Arrange(width, height, m_menu);
     menuscreen::Draw(*m_hud, layout);
-    menuscreen::DrawKeys(*m_hud, layout, menuscreen::ArrangeKeys(layout, m_menu, !m_opening && !m_boxShut));
+    menuscreen::DrawKeys(*m_hud, menuscreen::ArrangeKeys(layout, m_menu, !m_opening && !m_boxShut));
 }
 
 } // namespace dl
