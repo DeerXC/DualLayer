@@ -24,7 +24,7 @@ namespace dl
 namespace
 {
 
-constexpr Vec3 kLampAt{-4.0f, 59.45f, 14.0f}; // UNITS: metres: the lamp of the lighthouse (tools/map/island/spec.py LIGHT)
+constexpr Vec3 kLampAt{-4.0f, 60.1f, 14.0f};  // UNITS: metres: the lens of the lighthouse (tools/map/island/spec.py LAMP)
 constexpr float kDoorSeconds = 1.1f;          // UNITS: seconds the studio's door takes to open. TUNE: 0.8 .. 1.6
 
 } // namespace
