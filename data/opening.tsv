@@ -13,7 +13,7 @@ shot	quay_glow	22 6.5 -40	-4 1 -22	0 5 1.5
 figure	captain	9.6 1 -31.2	205	captain
 place	stage	10 1 -22.6	5	
 # held until view=back, the end of the talk
-shot	suzu_calls	7.6 2.4 -26.7	10 2.7 -23.15	0.6 60 0.8
+shot	suzu_calls	8.37 2.6 -25.55	10 2.6 -23.15	1.0 60 0.8
 stand	suzu_feet	10 1 -23.15	0 -5	
 figure	suzu	10 1.6 -23.15	200	stage
 figure	crowd_a	11 1 -25.1	-10	crowd
@@ -30,7 +30,7 @@ place	stair_lintel	-22 10.7 -11.5	5
 place	stair_lintel	34.5 8 -8	4	
 place	stair_lintel	-4 7 -10	4.5	
 place	stair_lintel	-11 23.7 11.5	6	
-shot	stair_lintel	26 10.4 -8	28.3 11 -4	0.8 2.5 0
+shot	stair_lintel	26 10.4 -8	28.4 11.9 -3.6	0.3 3.7 0.3
 shot	home_above	30 14 -16	0 44.5 12	0 3 1
 figure	gou	28.55 10.2 -3.7	250	crowd
 # every way up from the lower town meets here, under the terrace of the house, and passes the bend above
@@ -47,14 +47,16 @@ shot	harbour_lights	3 44 2	8 10 -38	1.2 4.5 1.2
 # 4: the cottage on the summit, the box on the child's bed
 place	house	5 34.8 8.3	1.7	
 place	bed	3.9 34.8 7.6	1.9	
-shot	box_close	4.9 35.9 8.15	3.8 35.3 7.6	0.5 2.5 0.6
+# the father's note on the table (spec.HOME note), from over its lower edge
+shot	note_close	5.68 36.05 8.38	5.74 35.57 8.7	0.6 3.2 0.6
+shot	box_close	4.9 35.9 8.15	3.8 35.3 7.6	0.5 6 0.6
 stand	tin_box	3.8 35.25 7.6	80 0	
 
 # 5: the road below the house; the market place, and the other ways down
 place	way_down	4.5 36.4 20.5	4	
 place	way_down	-1 33 22.5	4	
 # the lights go out in the picture of beat 0 (shot storm_ahead), under a clear sky
-shot	town_dark	30 8 -56	-20 24 8	2 6.5 1.2
+shot	town_dark	30 8 -56	-20 24 8	2 9.4 1.2
 place	market_low	7 8.3 -7.5	5	
 place	market_low	28.5 11 -3	3.5	
 place	market_low	30 14.1 4	3	
@@ -63,11 +65,11 @@ place	market_low	-12 6.9 -10.5	5
 place	market_low	-22 10.7 -11.5	5	
 # 5, 6: the market place over the quay; the foot of the stair, and the ways that leave the place without passing it
 stand	market_high	14 8.35 -8.2	90 -5	
-shot	quay_from_market	11 9 -20.5	-2 1 -29	1.2 7 1
+shot	quay_from_market	22 6.5 -40	4 2 -22	1.2 7 1
 place	stair_foot	25.5 8.3 -7	4.5	
 place	stair_foot	3 8.3 -8	4	
 place	stair_foot	15 3.5 -17	4	
-shot	stair_fall	26 10.4 -8	28.3 11 -4	0.4 4 1
+shot	stair_fall	26 10.4 -8	28.4 11.9 -3.6	0.3 4.4 0.3
 # on the upper flight, above the prop: those who come up from the lower town are past it as it breaks, and gone with the blink
 figure	crowd_h	28.5 10.74 -1.6	10	stair_crowd
 figure	crowd_i	29.3 11.10 -1	4	stair_crowd
@@ -79,6 +81,6 @@ stand	way_west	-12 7 -10.5	270 -4
 shot	way_round	-1 11.5 -11	-6.5 9 -6	0.8 3 0.8
 
 # 6, 7: the lighthouse from the crossing; the boats out at sea; its door
-shot	lighthouse_dark	-28 41 14	-1 50 14	1.2 6 0.1
-shot	boats_at_sea	-22 34 -26	-4 3 -225	0 7.6 0.1
+shot	lighthouse_dark	-28 41 14	-1 52 14	1.2 7.6 0.1
+shot	boats_at_sea	0 14 -95	-20 20 -225	0 7.6 0.1
 place	lighthouse_door	5 39 14	3.5	
