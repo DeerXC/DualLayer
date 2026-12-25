@@ -87,9 +87,9 @@ struct FootIkSettings
     float plantedUnder = 0.05f; ///< UNITS: metres: an ankle this little over its height at rest is planted
     float ballUnder = 0.025f;   ///< UNITS: metres: a ball of the foot (toe joint) this little over its height at rest stands
     float swingOver = 0.15f;    ///< UNITS: metres: an ankle this much over it swings
-    float lockRelease = 0.10f;  ///< UNITS: metres: a held foot lets go this far from the clip's ankle (across)
-    float lockReturnSeconds = 0.10f; ///< UNITS: seconds a foot that let go takes back to the clip's ankle
-    float lockSpeed = 0.5f;     ///< UNITS: m/s: the clip's ankle moving slower than this in the world is still
+    float lockRelease = 0.10f;  ///< UNITS: metres: a held foot lets go this far from the ball of the clip's foot (across)
+    float lockReturnSeconds = 0.10f; ///< UNITS: seconds a foot that let go takes back to the clip's foot
+    float lockSpeed = 1.0f;     ///< UNITS: m/s: the ball of the clip's foot moving slower than this in the world is still
     float lockStretch = 0.005f; ///< UNITS: metres a held foot may lengthen the leg past the clip's hip-to-ankle
     float lockKneeMin = 0.1745f; ///< UNITS: radians of knee bend a held foot leaves at least (10 degrees)
     float stepTurn = 0.785f;    ///< UNITS: radians the figure turns over a held foot before it steps (45 degrees)

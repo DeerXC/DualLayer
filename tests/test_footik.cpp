@@ -282,7 +282,7 @@ void TestLock()
     for (int f = 0; f < 30; ++f)
     {
         std::vector<Affine> turns(model.joints.size());
-        const float feet[3] = {0.0f, 0.0f, 1.0f * dt * static_cast<float>(f)};
+        const float feet[3] = {0.0f, 0.0f, 1.2f * s.lockSpeed * dt * static_cast<float>(f)};
         moving.Apply(model, turns, 0.0f, 0.0f, 1.0f, 1.0f, feet, 0.0f, ProbeOf(Floor{}), dt);
         held = held || (f > 0 && (moving.Locked(0) || moving.Locked(1)));
     }

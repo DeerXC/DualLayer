@@ -798,7 +798,7 @@ The stop is distance matching: each frame shows the clip's frame with as far to 
 A sprint's brake waits in the gaits until it has no further to go than the clip's 0.53 m.
 The start's frame is found by the metres moved since the keys went down, so the stride follows the body's acceleration.
 Only the foot that lands next can be put where a clip wants it. Rejected: a second pair of stops and turns for a foot just landing, which held that foot at a place of the clip's own; it was down elsewhere by then and slid up to 33 cm over the ground (`feet_drag` in `tools/skin/review.py` measures this at every phase of the stride).
-The turn plays by time when the keys point back above 3 m/s, and the body stands for `turn_hold_seconds` (0.04 s) between its brake and its way back, over both feet.
+The turn plays by time when the keys point back at 2 m/s or more, and the body stands for `turn_hold_seconds` (0.04 s) between its brake and its way back, over both feet.
 At a crank and on a ladder the game gives the phase of the loop (the clock `drive`: turns of the crank, height over the foot of the ladder by 0.60 m), so the hands stay on what moves, at rest and backwards too. Rejected: a loop by time, whose hands leave the handle as soon as the player lets go. What she does is asked for by `render/Deeds.h`.
 A body that sets off has `start_share` (0.55) of its speed at `ground_accel` and the rest at `drive_accel` (`Player::Drive`), so that the first step has something to push.
 The figure is drawn at the heading it had at the start plus the clip's turn of half a circle: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).

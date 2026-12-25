@@ -421,7 +421,7 @@ class Player
   private:
     static constexpr float kMaxFrameSeconds = 0.1f;
     static constexpr float kMaxFallSpeed = 40.0f; // UNITS: metres per second
-    static constexpr float kTurnHoldFrom = 3.0f; // UNITS: m/s: turned back from less, the body goes back at once
+    static constexpr float kTurnHoldFrom = 2.0f; // UNITS: m/s: turned back from less, the body goes back at once; from it on the clip of the turn plays (data/motion/player.graph)
     static constexpr float kArcFrom = 0.8f; // UNITS: m/s: slower, the way turns to the keys at once
     static constexpr float kAlongWall = 0.35f; // the share of the wish along a wall from which the figure faces along it (20 degrees)
     static constexpr float kMinBrake = 1.0f; // UNITS: m/s^2: a brake from almost no speed still ends
