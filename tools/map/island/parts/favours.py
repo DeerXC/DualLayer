@@ -129,32 +129,53 @@ def candles_thing():
     return dict(name="door candles", verb="open", handle=(x, y, spec.CHURCH_Z + 1.0), item="", after="", text="", boxes=boxes)
 
 
-def _open_lantern(floor, lit):
-    """A lantern without panes on `floor` over the middle of the box: a dish, a candle, four thin bars and the ring that joins them. Open above and at the sides, so the rain reaches the flame (tools/map/island/rules.py, a candle)."""
-    parts = [(CYLINDER, (0.0, 0.0, 0.025), (0.30, 0.30, 0.05), IRON, 0.0), (CYLINDER, (0.0, 0.0, 0.15), (0.11, 0.11, 0.20), WAX, 0.0), (CYLINDER, (0.0, 0.0, 0.45), (0.28, 0.28, 0.03), IRON, 0.0)]
-    parts += [(CYLINDER, (0.12 * a, 0.12 * b, 0.25), (0.022, 0.022, 0.42), IRON, 0.0) for a in (-1, 1) for b in (-1, 1)]
-    parts += [(SPHERE, (0.0, 0.0, 0.31), (0.07, 0.07, 0.13), FLAME, 1.0)] if lit else []
-    return [(shape, (at[0], at[1], floor + at[2]), size, 0.0, 0.0, colour, glow) for shape, at, size, colour, glow in parts]
+def _open_lantern(lit):
+    """A lantern without panes round the middle of its box: a dish, a candle, four thin bars, the lid that joins them and the ring it is carried by. Open at the sides, so the rain
+    reaches the flame (tools/map/island/rules.py, a candle)."""
+    D = spec.DOOR_LANTERN
+    wide, foot, bar, r = D["wide"], -0.5 * D["tall"], 0.40 * D["wide"], 0.045                     # r: of the ring
+    parts = [(CYLINDER, (0.0, 0.0, foot + 0.015), (wide, wide, 0.03), 0.0, 0.0, IRON, 0.0), (CYLINDER, (0.0, 0.0, foot + 0.085), (0.07, 0.07, 0.11), 0.0, 0.0, WAX, 0.0),
+             (CYLINDER, (0.0, 0.0, foot + 0.275), (wide, wide, 0.02), 0.0, 0.0, IRON, 0.0), (CYLINDER, (0.0, 0.0, foot + 0.295), (0.5 * wide, 0.5 * wide, 0.025), 0.0, 0.0, IRON, 0.0)]
+    parts += [(CYLINDER, (bar * math.cos(a), bar * math.sin(a), foot + 0.15), (0.014, 0.014, 0.25), 0.0, 0.0, IRON, 0.0) for a in (0.8, 2.4, 3.9, 5.5)]
+    ring = [(0.0, r * math.sin(a), 0.5 * D["tall"] - r + r * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 9)]
+    parts += [stick(CYLINDER, p, q, 0.012, IRON) for p, q in zip(ring, ring[1:])]
+    return parts + ([(SPHERE, (0.0, 0.0, foot + 0.175), (0.05, 0.05, 0.09), 0.0, 0.0, FLAME, 1.0)] if lit else [])
+
+
+def lantern_place(mesh):
+    """What of the lantern's two places is always there: the stone in the open, and over the door the hood, and under its end, beside the door, the hook. The hook is as high as she reaches
+    (spec.DOOR_LANTERN), so it is on an arm from the wall with a strut under it: from the hood it was a rod of 1.3 m."""
+    D, floor = spec.DOOR_LANTERN, spec.LIGHT["floor"]
+    x, y = D["at"]
+    with mesh.part("stone", False):
+        mesh.cyl((x, y), D["r"], 0.92 * D["r"], floor - 0.02, floor + D["high"], STONE, n=12)
+    with mesh.collider(), mesh.part("stone"):                                      # thinner than it looks (spec.DOOR_LANTERN), and as high as the lantern on it: she climbed onto its rim
+        mesh.cyl((x, y), D["solid"] + 0.02, D["solid"] + 0.02, floor - 0.02, floor + D["high"] + D["tall"], STONE, n=8)
+    slab, z = D["hood"], floor + D["hood_at"][1]
+    hx, hy = spec.LIGHTHOUSE[0] + D["hood_at"][0], spec.LIGHTHOUSE[1]
+    with mesh.part("stone"):
+        mesh.box((hx, hy, z), tuple(2 * s for s in slab), 0.0, tone(STONE, 0.8))
+    with mesh.part("stone", False):
+        for side in (-1, 1):
+            mesh.box((hx - 0.1, hy + 0.7 * side * slab[1], z - 0.12), (0.8, 0.08, 0.12), 0.0, tone(STONE, 0.7))
+    u, v, up = D["hook"]
+    back, r = u - 0.06, 0.011                                                      # the drop to the hook is nearer the wall than the ring
+    wall, arm = spec.LIGHTHOUSE[0] + spec.LIGHT["r0"] - 0.30, up + D["arm"]        # wall: a little in it, as beside the door it turns away
+    line = [(wall, arm), (back, arm), (back, up + 0.03), (u - 0.04, up - 0.01), (u, up - 0.018), (u + 0.022, up - 0.008)]     # a short tip: a longer one came out of her fist
+    with mesh.part("iron", False):
+        for (a, za), (b, zb) in zip(line, line[1:]):
+            mesh.tube((a, v, floor + za), (b, v, floor + zb), r, r, IRON, n=6)
+        mesh.tube((wall, v, floor + up), (0.5 * (wall + back) + 0.1, v, floor + arm), 0.8 * r, 0.8 * r, IRON, n=6)
 
 
 def lantern_thing():
-    """The lantern on its stone in the open beside the lighthouse door; open, it hangs under the hood of the door. The hood is there in every state."""
+    """The lantern alone, on its stone in the open; open, on the hook beside the lighthouse door. Its handle is where she stands to hang it. The box is thinner than the look: it is what stops the body."""
     D, floor = spec.DOOR_LANTERN, spec.LIGHT["floor"]
-    x, y = D["at"]
-    hx, hy = spec.LIGHTHOUSE[0] + D["hood_at"][0], spec.LIGHTHOUSE[1]
-    hz = floor + D["hood_at"][1]
-    stone, slab = (D["half"], D["half"], 0.5 * D["high"]), D["hood"]
-    foot = [(CUBE, (0.0, 0.0, 0.0), (2 * D["half"], 2 * D["half"], D["high"]), 0.0, 0.0, STONE, 0.0)]
-    hood = [(CUBE, (0.0, 0.0, 0.0), tuple(2 * s for s in slab), 0.0, 0.0, tone(STONE, 0.8), 0.0)]
-    hood += [(CUBE, (-0.1, side * 0.7, -0.14), (0.8, 0.07, 0.10), 0.0, 0.0, tone(STONE, 0.7), 0.0) for side in (-1, 1)]
-    u, v, under = D["hook"][0] - hx, D["hook"][1] - hy, -slab[2]
-    hung = lambda lit: [(s, (u + p[0], v + p[1], p[2]), *rest) for s, p, *rest in _open_lantern(under - 0.56, lit)] + [(CYLINDER, (u, v, under - 0.05), (0.03, 0.03, 0.10), 0.0, 0.0, IRON, 0.0)]
+    half = (D["solid"], D["solid"], 0.5 * D["tall"])
+    places = ((*D["at"], floor + D["high"] + half[2]), (*D["hook"][:2], floor + D["hook"][2] - half[2]))
     boxes = []
-    for state in (0, 1):
+    for state, place in enumerate(places):
         for moment, lit in (("noon", False), ("evening+festival", True), ("B", state == 1)):
             shade = _darker if moment == "B" else list
-            standing = foot + (_open_lantern(0.5 * D["high"], lit) if state == 0 else [])
-            hanging = hood + (hung(lit) if state == 1 else [])
-            boxes.append((state, moment, "candles", (x, y, floor + 0.5 * D["high"]), stone, 0.0, shade(standing)))
-            boxes.append((state, moment, "candles", (hx, hy, hz), slab, 0.0, shade(hanging)))
-    return dict(name="door lantern", verb="open", handle=(D["hook"][0], D["hook"][1], floor + 1.2), item="", after="", text="", boxes=boxes)
+            boxes.append((state, moment, "candles", place, half, 0.0, shade(_open_lantern(lit))))
+    return dict(name="door lantern", verb="open", handle=(*D["stand"], floor + 1.2), item="", after="", text="", boxes=boxes)

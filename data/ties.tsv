@@ -13,7 +13,7 @@
 # which holds nothing, so it has no fact.
 # loft_keg and door_candles (8.6) are no ropes: the keg is carried from the quay to the shed's roof (spec.KEG); the candles before the church and the
 # lamps under glass are one spot (spec.DOOR_CANDLES), so E there changes the one for the other. door_lantern (10.6) is one spot too:
-# from its stone in the open the lantern goes under the hood of the lighthouse door (spec.DOOR_LANTERN) and stays there.
+# E is at its stone in the open, and the lantern ends under the hood of the lighthouse door (spec.DOOR_LANTERN) and stays there.
 bunting_line	end	-6.0 6.8 -20.4		
 bunting_line	aerial	1.6 2.4 -21.55 / 1.350 2.375 -21.512	the aerial's line, tied down, open sky	0.10
 bunting_line	lamp_pole	4.0 2.4 -23.17	tied down, open sky	0.052
@@ -27,5 +27,5 @@ door_candles	end	-
 door_candles	candles	-35.55 24.85 3.6	open sky	1.8
 door_candles	lamps	-35.55 24.85 3.6	open sky	1.8
 door_lantern	end	-		
-door_lantern	yard	0.6 40.9 14.95	open sky	0.6
-door_lantern	eaves	0.6 40.9 14.95	under the eaves	0.6
+door_lantern	yard	0.5 40.9 12.3	open sky	0.17
+door_lantern	eaves	0.5 40.9 12.3	under the eaves	0.17

@@ -496,9 +496,14 @@ CHURCH_Z = 24.6
 # wall asks for pale chalks; how far the chalk lies before the wall, and the length of a piece of a line
 CHALK = dict(at=(('cat', 'hut', -24.4, -21.65, 1.17, False), ('lighthouse', 'halllane4', 35.4, 6.1, 1.0, False), ('camera', 'church', -41.4, 0.9, 0.75, False), ('mum', 'tower', -36.6, 12.1, 0.62, True),
                  ('small', 'quay_west', -20.8, -22.15, 0.62, True)), out=0.012, piece=0.045)
-# the lantern at the lighthouse door, the first thing the player changes (docs/DESIGN.md 10.6; parts/favours.py): the stone it stands on in the open (x, y), its half width and height; the hood
-# over the door: its half sizes along x and y, how far its middle is before the tower's axis and how high over the floor; where the lantern hangs under it. UNITS: metres
-DOOR_LANTERN = dict(at=(0.55, 15.4), half=0.2, high=0.4, hood=(0.55, 0.85, 0.06), hood_at=(4.5, 2.95), hook=(0.65, 14.5))
+# the lantern at the lighthouse door, the first thing the player changes (docs/DESIGN.md 10.6; parts/favours.py): its own width and height up to the top of its ring, as the clips of her hands
+# have it (data/motion/player.toml, take_lamp and hang); the stone it stands on in the open south of the door (x, y), its radius and height (over the 0.45 the body steps up);
+# the hood over the door: its half sizes along x and y, how far its middle is before the tower's axis and how high over the floor; the hook beside the door, under the hood's north end,
+# and how high over the floor its ring hangs: 1.55 over her feet, as the ground before the door is 0.06 lower there; where she stands to hang it, facing the wall: 0.08 to the left of the hook and 0.43 before it, 0.03 more than the clip reaches,
+# as her fingers come down along the lantern when they let go and went 0.02 into its lid. UNITS: metres
+# arm: how far over the ring the iron arm goes to the wall, clear of her fist
+# solid: the half width of what stops the body at the stone and at the lantern: her body (0.35) then stands as near as the clips reach (0.41 from the hook, 0.43 from the lantern on its stone)
+DOOR_LANTERN = dict(wide=0.2, tall=0.4, at=(0.5, 12.3), r=0.17, high=0.46, hood=(0.55, 1.2, 0.06), hood_at=(4.5, 2.95), hook=(0.40, 15.0, 1.49), arm=0.17, stand=(0.83, 14.92), solid=0.05)
 # the candles before the porch of the church, one of the favours (parts/favours.py): where the two blocks with a dish stand under the open sky, their half width and height; and
 # where the lamps under glass wait, in the porch beside its front piers
 DOOR_CANDLES = dict(at=((-35.55, 2.0), (-35.55, 5.2)), half=0.2, high=0.42, lamps=((-36.85, 2.4), (-36.85, 5.2)))

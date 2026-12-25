@@ -121,8 +121,17 @@ class FavoursTest(unittest.TestCase):
         x = spec.LIGHTHOUSE[0] + D["hood_at"][0]
         under = lambda at: abs(at[0] - x) < D["hood"][0] and abs(at[1] - spec.LIGHTHOUSE[1]) < D["hood"][1]
         self.assertTrue(under(D["hook"]) and not under(D["at"]))
-        lowest = min(b[3][2] + p[1][2] - 0.5 * p[2][2] for b in boxes if b[0] == 1 and b[3][2] > spec.LIGHT["floor"] + 1 for p in b[6])
-        self.assertGreater(lowest - spec.LIGHT["floor"], 1.8)                # she walks in under it
+
+    def test_the_lantern_hangs_beside_the_door_where_the_clip_reaches(self):
+        D = spec.DOOR_LANTERN
+        door = spec.LIGHT["r0"] * math.sin(math.pi / lighthouse.N)           # half its width: one side of the tower
+        for at in (D["at"], D["hook"]):
+            self.assertGreater(abs(at[1] - spec.LIGHTHOUSE[1]) - 0.5 * D["wide"], door + 0.1)
+        for at in (D["at"], D["hook"][:2]):                                  # her body (0.35) comes as near as her hands need, corners and all
+            self.assertLess(0.35 + math.hypot(D["solid"], D["solid"]), math.hypot(0.16, 0.40))
+        self.assertAlmostEqual(D["stand"][0] - D["hook"][0], 0.43)           # the clip has the hook at 0.40
+        self.assertAlmostEqual(D["hook"][1] - D["stand"][1], 0.08)
+        self.assertLess(0.35 + D["solid"], 0.4001)
 
     def test_the_line_of_the_storms_is_over_the_surge_and_waves(self):
         m = Mesh()
