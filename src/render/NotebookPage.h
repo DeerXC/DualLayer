@@ -130,6 +130,14 @@ struct Turned
     int sheet = 0;
 };
 
+// The shadows lift the paper off the dimmed view and the photos off the paper. UNITS: of the window's height, 9 and 4 pixels at 1080.
+inline constexpr float kPageShadow = 9.0f / 1080.0f;  ///< to the right and down. TUNE
+inline constexpr float kPhotoShadow = 4.0f / 1080.0f; ///< TUNE
+inline constexpr float kPageShadowAlpha = 0.30f;      ///< TUNE
+inline constexpr float kPhotoShadowAlpha = 0.18f;     ///< TUNE
+inline constexpr float kRuleBelow = 5.0f; ///< UNITS: font pixels (3 screen pixels at 1080) from the title to the rule under it, one thick. TUNE
+inline constexpr float kRuleAlpha = 0.35f; ///< TUNE
+
 /// The photos of the album in a row, and its rows.
 constexpr int kAlbumColumns = 5;
 constexpr int kAlbumRows = 2;
@@ -420,6 +428,12 @@ inline OverlayColor Pencil(float alpha)
     return {0.30f, 0.28f, 0.27f, alpha};
 }
 
+/// The shadow of `paper`, `by` pixels to the right and down: drawn before the paper.
+inline void DrawShadow(OverlayBatch& batch, const Box& paper, float by, float alpha)
+{
+    batch.AddRect(paper.x + by, paper.y + by, paper.w, paper.h, {0.0f, 0.0f, 0.0f, alpha});
+}
+
 /// `layout` moved down by `by` pixels: what the page of the list has (tabs, title, rows), for a page on its way into the picture.
 inline Layout Lowered(Layout layout, float by)
 {
@@ -445,6 +459,12 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
                  const NotebookSettings& settings, int turned)
 {
     const NotebookSettings s = Sanitize(settings);
+    const float pageShadow = std::round(layout.height * kPageShadow);
+    DrawShadow(batch, layout.page, pageShadow, kPageShadowAlpha);
+    for (const Box& tab : layout.tabs)
+    {
+        DrawShadow(batch, tab, pageShadow, kPageShadowAlpha); // right of the page's own and apart from each other: no shadow lies on another
+    }
     for (int p = 0; p < pages::kPageCount; ++p)
     {
         const Box& t = layout.tabs[p];
@@ -460,6 +480,8 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
     if (shown.page != pages::Page::Map)
     {
         batch.AddText(layout.title.x, layout.title.y, layout.lineScale, text::Say(pages::Title(shown.page)), Pencil(1.0f));
+        const float pixel = std::max(1.0f, subtitle::DotSize(layout.lineScale));
+        batch.AddRect(layout.content.x, layout.title.Bottom() + kRuleBelow * pixel, layout.content.w, pixel, Pencil(kRuleAlpha));
     }
 
     for (std::size_t r = 0; r < layout.helpRows.size(); ++r)
@@ -517,9 +539,11 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
     {
         const float line = std::max(1.0f, subtitle::DotSize(layout.smallScale)); // a pencil stroke
         const float backRow = std::round(OverlayBatch::TextHeight(layout.smallScale) * 1.35f);
+        const float photoShadow = std::round(layout.height * kPhotoShadow);
         for (std::size_t i = 0; i < layout.cards.size() && i < shown.album.size(); ++i)
         {
             const Card& c = layout.cards[i];
+            DrawShadow(batch, c.card, photoShadow, kPhotoShadowAlpha);
             batch.AddRect(c.card.x, c.card.y, c.card.w, c.card.h, {0.97f, 0.96f, 0.92f, 1.0f}); // the photo's paper
             if (static_cast<int>(i) == turned)
             {

@@ -701,6 +701,16 @@ void TestDraw(const Pages& loaded)
             whole = whole && OnPixels(Drawn(l, p.Current(), 0.0f, -1)) && OnPixels(Drawn(l, p.Current(), 0.0f, 0));
         }
         CHECK(whole);
+        // the rule under the title: over the first line below it, on every page but the map's
+        p.Show(Page::Knows, day);
+        const Layout ruled = Arrange(w, h, settings, p.Current(), "radio_noise");
+        const auto rules = [](const std::vector<dl::OverlayVertex>& all)
+        { return std::count_if(all.begin(), all.end(), [](const dl::OverlayVertex& v) { return v.a == dl::notepage::kRuleAlpha; }); };
+        const float dotSize = dl::subtitle::DotSize(ruled.lineScale);
+        CHECK(ruled.title.Bottom() + (dl::notepage::kRuleBelow + 1.0f) * dotSize < ruled.help.y);
+        CHECK(rules(Drawn(ruled, p.Current(), 0.0f, -1)) == 6);
+        p.Show(Page::Map, day);
+        CHECK(rules(Drawn(Arrange(w, h, settings, p.Current()), p.Current(), 0.0f, -1)) == 0);
         // a fading name: as a lost one at first, as a saved one after the fade
         p.Show(Page::List, day);
         Shown lost = p.Current();
