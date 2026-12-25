@@ -120,6 +120,7 @@ struct Figure
             clips.push_back(Move("look" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("strap_on" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("camera_on" + side, 11, 0.0f, 0.0f, 0.0f));
+            clips.push_back(Move("tie" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("fall" + side, 9, 0.0f, 0.0f, 0.0f));
         }
         clips.push_back(Move("land", 7, 0.0f, 0.0f, 0.0f));
@@ -498,6 +499,11 @@ void TestAct()
     f.states.Update(in);
     in.act = 2;
     CHECK(f.states.Update(in) && f.Shows("strap_on_r") && f.states.Node().stance == 1);
+    in.act = 4; // the hands to a knot, asked for by the game: at once, out of any small act
+    CHECK(f.states.Update(in) && f.Shows("tie_r"));
+    in.act = 0;
+    in.wishSpeed = 1.0f; // a key ends it
+    CHECK(f.states.Update(in) && f.states.Clip() == nullptr);
 }
 
 void TestShift()

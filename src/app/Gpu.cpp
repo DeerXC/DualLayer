@@ -93,6 +93,7 @@ constexpr int kSkirtLogFrames = 600;  // the log tells the skirt's cost once in 
 constexpr float kRadiansPerDegree = 0.017453293f;
 // WHY a second one: these digits are another float in the last places, and the same bits keep the hair's motion as it was tuned
 constexpr float kHairRadiansPerDegree = 0.01745329f;
+constexpr int kTieAct = 4; ///< the graph's `act` for the hands at a knot; 1 to 3 are the idle's (IdleLife::Act)
 
 /// A point of the world in the space of a model placed as PlacedAt does: the inverse of its turn and its move.
 void ToModel(const float world[3], const Vec3& feet, float yaw, float out[3])
@@ -167,7 +168,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     in.turn = m.turn;
     in.stair = m.stair;
     in.shift = playerIdle.Shifts();
-    in.act = static_cast<int>(playerIdle.ActNow());
+    in.act = m.ties ? kTieAct : static_cast<int>(playerIdle.ActNow());
     in.stance = playerGait.Stance();
     if (playerStates.Update(in))
     {
@@ -244,11 +245,25 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerReach.Apply(playerSkin, turns, m.reach); // from where the springs have the camera
     playerSkinPose = SkinMatrices(playerSkin, turns);
+    playerStands = PlacedAt(feet, m.yaw);
     // and the skirt over the legs as posed (DESIGN 6.7)
     if (playerSkirtMesh.vertexCount > 0)
     {
         SwingSkirt(m, turns);
     }
+}
+
+bool Gpu::PlayerHand(Vec3& at) const
+{
+    float place[3];
+    float world[3];
+    if (playerSkinPose.empty() || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, "rightMiddleProximal"), place))
+    {
+        return false;
+    }
+    TransformPoint(playerStands, place, world);
+    at = {world[0], world[1], world[2]};
+    return true;
 }
 
 bool Gpu::LookPoint(const PlayerMotion& m, float out[3]) const

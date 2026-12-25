@@ -47,6 +47,8 @@ node strap_on_l  clip=strap_on_l  clock=time   stance=l
 node strap_on_r  clip=strap_on_r  clock=time   stance=r
 node camera_on_l clip=camera_on_l clock=time   stance=l
 node camera_on_r clip=camera_on_r clock=time   stance=r
+node tie_l       clip=tie_l       clock=time   stance=l
+node tie_r       clip=tie_r       clock=time   stance=r
 node fall_l      clip=fall_l      clock=loop   ik=0 phase=0.5
 node fall_r      clip=fall_r      clock=loop   ik=0 phase=0.0
 node landing     clip=-           clock=gait   dip=1
@@ -57,7 +59,7 @@ group start  start_l,start_r,start_out_l,start_out_r,start_in_l,start_in_r,start
 group stop   stop_l,stop_r
 group turn   turn_l,turn_r
 group shift  shift_l,shift_r
-group act    look_l,look_r,strap_on_l,strap_on_r,camera_on_l,camera_on_r
+group act    look_l,look_r,strap_on_l,strap_on_r,camera_on_l,camera_on_r,tie_l,tie_r
 group at_rest land,land_deep
 group fall   fall_l,fall_r
 group moving ground,start
@@ -93,6 +95,9 @@ edge ground,stop,shift,act,at_rest start_in_r fade=0.12 grounded=1 wish>=1.8 las
 edge ground,stop,shift,act,at_rest start_l fade=0.15 grounded=1 wish>=1.8 last<0.8 stance=0 stair<0.3
 edge ground,stop,shift,act,at_rest start_r fade=0.15 grounded=1 wish>=1.8 last<0.8 stance=1 stair<0.3
 edge start       ground      fade=0.20 stair>=0.3
+# both hands to a knot, which the game asks for (Gpu::PlayerMotion::ties)
+edge ground,stop,shift,act,at_rest tie_l fade=0.15 act=4 stance=0 stair<0.3
+edge ground,stop,shift,act,at_rest tie_r fade=0.15 act=4 stance=1 stair<0.3
 edge stop,shift,act,at_rest ground fade=0.15 wish>=0.1
 edge stop,shift,act,at_rest ground fade=0.20 done=1
 edge ground      shift_l fade=0.30 shift=1 stance=0

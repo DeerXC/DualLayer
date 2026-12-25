@@ -91,6 +91,7 @@ struct Gpu
     SkirtMesh playerSkirtMesh; ///< its skirt as built from the model (render/Skirt.h); no vertices: the springs swing it
     Skirt playerSkirt;         ///< that skirt's shape and swing, after the springs (with clips)
     HandRoom playerHands;      ///< keeps the hands outside it
+    Affine playerStands;       ///< where the pose was last made for: her feet and heading
     CameraReach playerReach;   ///< the hand that takes the camera from her back
     double playerSkirtMs = 0.0; ///< the CPU's time on it since the last line of the log
     int playerSkirtFrames = 0;
@@ -130,6 +131,7 @@ struct Gpu
         bool lookSet = false;       ///< something to look at: the thing in reach (E would use it)
         Vec3 lookAt{};              ///< UNITS: metres, world: its handle
         Vec3 camera{};              ///< UNITS: metres, world: the camera (an idle glance goes to it)
+        bool ties = false;          ///< in the one frame in which her hands go to a knot (the clips tie_l and tie_r)
     };
     /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
     /// cross-faded from the last (a start, stop or turn back by its move clip), leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.
@@ -142,6 +144,8 @@ struct Gpu
     void SwingSkirt(const PlayerMotion& motion, std::vector<Affine>& turns);
     /// UNITS: m/s: the pace of gait `i` on a stair (ClipGait::StairSpeed); 0: no traveller, or no such gait.
     float PlayerStairSpeed(int i, float stair, float going) const { return playerGait.StairSpeed(static_cast<std::size_t>(i), stair, going); }
+    /// UNITS: metres, world: her right hand as last posed, from which a line she holds hangs; false: no traveller.
+    bool PlayerHand(Vec3& at) const;
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
     /// faces its +Z, as yaw 0 does), in every prop state; `shown` false hides it (first person). Nothing when no
     /// traveller was read.
