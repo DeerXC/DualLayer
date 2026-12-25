@@ -2,7 +2,7 @@
 # nagi.toml. The lighthouse keeper: navy tie and trousers under a white shirt, the skin a little browned.
 
 [_Hair_00_HAIR]
-emissive = [0.16, 0.18, 0.22]       # VRoid's light on the hair was as bright as a wet helmet's
+emissive = [0.07, 0.08, 0.10]       # a dull sheen: more of it looked oiled
 shade = [0.50, 0.50, 0.58]
 shift = -0.05
 toony = 0.90
@@ -13,11 +13,11 @@ emissive = [0.0, 0.0, 0.0]
 shade = [0.38, 0.38, 0.45]
 shift = -0.05
 
-[rest]                              # a level look: the model's eyes are narrow, and in a talk he looks down at Nagi
-blink = -0.22
+[rest]                              # open, steady eyes: the model's are narrow, and in a talk he looks down at Nagi
+blink = -0.32
 
 [_SKIN]
-factor = [0.84, 0.75, 0.70, 1.0]
+factor = [0.80, 0.69, 0.62, 1.0]
 shade = [0.72, 0.52, 0.51]
 
 [Face_00_SKIN]                      # an open brow shows the edge of the shade from the hair to the chin: a softer step
@@ -35,10 +35,10 @@ factor = [0.90, 1.15, 1.90, 1.0]
 shade = [0.50, 0.66, 1.20]
 
 [EyeIris]                         # near black
-ramp = [[0.35, 0.36, 0.42], [0.80, 0.84, 0.98]]
+ramp = [[0.16, 0.18, 0.24], [0.38, 0.42, 0.55]]
 
 [EyeWhite]
-ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+ramp = [[0.75, 0.77, 0.82], [0.94, 0.94, 0.96]]
 
 [FaceBrow]
 factor = [0.14, 0.15, 0.20, 1.0]
