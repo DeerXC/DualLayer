@@ -472,6 +472,7 @@ class TownSession
     link::Links m_links;           ///< data/links.tsv
     link::Passage m_passage;       ///< the link being taken
     const link::View* m_climbView = nullptr; ///< the one of m_links that shows her on a ladder
+    bool m_climbSkips = false;               ///< a second view of the ladder is on its way: its cut leaves out a part
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)
     Swing m_lanternSwing;

@@ -23,6 +23,7 @@ namespace
 using dl::link::Kind;
 using dl::link::Links;
 using dl::link::Passage;
+using dl::link::View;
 using dl::link::Way;
 
 constexpr float kStep = 1.0f / 60.0f;
@@ -142,36 +143,43 @@ void TestLadder()
     CHECK(links.Parse(std::string(kLadder) + "rungs\tview\t1 2 0\t0 1 0\t0\nrungs\tview\t1 6 0\t0 5 0\t2\n", error));
     CHECK(links.ViewAt("rungs", 1.9f)->eye.y == 2.0f && links.ViewAt("rungs", 2.0f)->eye.y == 6.0f && links.ViewAt("door", 1.0f) == nullptr);
     CHECK(!links.Parse(std::string(kLadder) + "stair\tview\t1 2 0\t0 1 0\t0\n", error) && !links.Parse(std::string(kLadder) + "rungs\tview\t1 2\t0 1 0\t0\n", error));
-    Way up = links.Ways()[0];
-    up.to.feet.x = 0.85f; // she steps off beside the rungs
     Passage passage;
     CHECK(!passage.Climbs());
-    passage.Begin(up);
+    passage.Begin(links.Ways()[0]);
     float height = 0.0f;
-    float speed = 0.0f;
-    float along = 0.0f;
     float gripped = 0.0f;
+    float leaving = 0.0f;
     int frames = 0;
     bool moved = false;
     while (!moved && frames < 6000)
     {
         CHECK(passage.Climbs() && passage.Black() == 0.0f);
+        leaving += passage.Leaves() ? kStep : 0.0f;
         moved = passage.Update(kStep);
-        const float now = (passage.Height() - height) / kStep;
-        CHECK(now > -1.0e-3f && now < dl::link::kClimb * 1.01f && std::fabs(now - speed) < 1.2f * dl::link::kClimb / dl::link::kEase * kStep + 1.0e-3f);
+        const float speed = (passage.Height() - height) / kStep;
+        CHECK(speed > -1.0e-3f && speed < dl::link::kClimb * 1.01f);
         height = passage.Height();
-        speed = now;
-        const dl::Vec3 feet = passage.Feet();
-        CHECK(std::fabs(feet.y - 1.0f - height) < 1.0e-5f && feet.x >= along);
-        CHECK(feet.x == 0.0f || height > 3.6f - 1.0e-4f); // along only once she is up
-        along = feet.x;
+        CHECK(std::fabs(passage.Feet().y - 1.0f - height) < 1.0e-5f && passage.Feet().x == 0.0f);
         gripped += passage.Holds() && height == 0.0f ? kStep : 0.0f;
         ++frames;
     }
-    CHECK(moved && !passage.Busy() && !passage.Holds() && std::fabs(height - 3.6f) < 1.0e-4f && std::fabs(along - 0.85f) < 1.0e-4f);
-    CHECK(std::fabs(gripped - dl::link::kGrip) < 0.05f);
-    const float seconds = dl::link::kStand + dl::link::kGrip + 3.6f / dl::link::kClimb + dl::link::kEase + dl::link::kOff;
-    CHECK(std::fabs(static_cast<float>(frames) * kStep - seconds) < 0.05f);
+    CHECK(moved && !passage.Busy() && !passage.Holds() && std::fabs(height - (3.6f - dl::link::kShort)) < 0.01f);
+    CHECK(std::fabs(gripped - dl::link::kGrip) < 0.05f && std::fabs(leaving - dl::link::kStand) < 0.05f);
+
+    passage.Begin(links.Ways()[0]); // a part left out: whole loops, so the pose stays, and never past the black at the end
+    while (passage.Height() < 1.0f)
+    {
+        passage.Update(kStep);
+    }
+    height = passage.Height();
+    passage.Skip(2);
+    CHECK(std::fabs(passage.Height() - height - 2.0f * dl::link::kCycle) < 1.0e-3f && !passage.Leaves());
+    passage.Skip(9);
+    CHECK(passage.Leaves() && passage.Busy());
+    while (passage.Busy())
+    {
+        passage.Update(kStep);
+    }
 
     passage.Begin(links.Ways()[1]); // down again: a fade
     CHECK(!passage.Climbs() && links.Ways()[1].kind == Kind::Fade && passage.Update(5.0f) && passage.Black() == 1.0f);
@@ -221,6 +229,11 @@ void TestData()
     }
     CHECK(up && down);
     CHECK(links.ViewAt("lamp_ladder", 0.0f) != nullptr && links.ViewAt("lamp_ladder", 0.0f) != links.ViewAt("lamp_ladder", 3.6f));
+    // no view looks up at her: its eye is over her hips until the next view has come (0.1 m of the climb for the cut)
+    const View& low = *links.ViewAt("lamp_ladder", 0.0f);
+    const View& high = *links.ViewAt("lamp_ladder", 3.6f);
+    constexpr float kHips = 0.95f;
+    CHECK(low.eye.y > 54.8f + high.height + 0.1f + kHips && high.eye.y > 58.4f - dl::link::kShort + kHips);
     std::string parts; // the motion goes by the same metres that the table of the lighthouse names
     float cycle = 0.0f;
     CHECK(dl::tsv::ReadFile("data/clockwork.tsv", parts, error));

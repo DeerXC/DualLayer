@@ -84,6 +84,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     m_links.Restart();                 // the ways of the game before
     m_passage = {};                    // left on the ladder, she would be carried up it in the next game
     m_climbView = nullptr;
+    m_climbSkips = false;
     const bool saved = m_scene.Returned();
     if (start == GameStart::Opening)
     {

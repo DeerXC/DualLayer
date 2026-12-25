@@ -220,21 +220,31 @@ void TownSession::TakeLink(Frame& frame)
     frame.resetPressed = false;
 }
 
-/// The views of a ladder (data/links.tsv), and its end; her body goes with it in WalkAndUse, so that the step off has its stride.
+/// The views of a ladder (data/links.tsv), and its end; her body goes with it in WalkAndUse.
 void TownSession::ClimbOn(bool up)
 {
     const link::Way& way = m_passage.Taken();
     if (up)
     {
-        m_player.Carry(way.to.feet);
+        PutBody({way.to.feet, way.to.yaw, 0.0f}); // the picture is black now
         m_climbView = nullptr;
-        m_camera.SetPose(m_player.Eye(), way.to.yaw, 0.0f);
-        m_shot.Release(); // under a short black to the view behind her
         return;
+    }
+    if (m_passage.Leaves())
+    {
+        m_shot.Release(); // under a short black to the view behind her; the first call counts
+        return;
+    }
+    if (m_climbSkips && m_shot.Weight() >= 1.0f) // the black of the second view is whole: the cut leaves out the middle of the ladder
+    {
+        constexpr int kLoops = 2; // UNITS: loops of the climb: 0.96 m, 4.4 s in which nothing new is seen
+        m_climbSkips = false;
+        m_passage.Skip(kLoops);
     }
     const link::View* view = m_links.ViewAt(way.name, m_passage.Height());
     if (view != nullptr && view != m_climbView)
     {
+        m_climbSkips = m_climbView != nullptr;
         constexpr float kLong = 60.0f; // UNITS: seconds: until the next view, or until she is up
         m_climbView = view;
         m_shot.Start(LookAt(view->eye, view->at), FramedShot::kBlink, kLong, FramedShot::kBlink, FramedShot::Way::Blink);

@@ -8,7 +8,9 @@
 // Passage:  one link being taken; the game gives her no input while it is Busy.
 //             fade    black comes (kOut), she is moved while nothing is seen (kDark), the picture comes back (kIn)
 //             ladder  she is seen: under the short black of the first view she is put at its foot (kStand), her hands take it (kGrip), she
-//                     goes up at kClimb, eased at both ends (Height), and steps off onto the upper floor (kOff). Feet is where she is.
+//                     goes up at kClimb (Height; Feet is where she is), and under a second black (Leaves) she is put on the upper floor.
+//                     WHY not to the last rung in sight: over the upper floor the stiles end below her hands, which then hold nothing.
+//                     Skip leaves out a part of the middle, whole loops of the motion, so that she goes on in the pose she had.
 //                     The way back down a ladder is a fade. WHY: no motion turns her round at the edge and lowers her onto the rungs
 // View:     how a ladder is seen: rows `view` of the table, each from its height on.
 // Plain C++, no Windows: tested without a window (tests/test_links.cpp); the solver of the ways walks the same table (tests/test_route.cpp).
@@ -35,10 +37,10 @@ inline constexpr float kOut = 0.35f;   ///< UNITS: seconds to black. TUNE: 0.25 
 inline constexpr float kDark = 0.25f;  ///< UNITS: seconds of black: the camera finds its place behind her
 inline constexpr float kIn = 0.45f;    ///< UNITS: seconds back from black. TUNE: 0.3 .. 0.6
 inline constexpr float kClimb = 0.22f; ///< UNITS: m/s up a ladder. TUNE: with its motion (its cycle: data/clockwork.tsv `climb`)
-inline constexpr float kEase = 0.25f;  ///< UNITS: seconds from a stand to kClimb, and from it to a stand
+inline constexpr float kEase = 0.25f;  ///< UNITS: seconds from a stand to kClimb
 inline constexpr float kStand = 0.3f;  ///< UNITS: seconds before she stands at the foot: the picture is black by then (FramedShot::kBlink)
 inline constexpr float kGrip = 0.8f;   ///< UNITS: seconds in which hands and feet take the ladder (data/motion/player.toml, move.climb_in)
-inline constexpr float kOff = 0.9f;    ///< UNITS: seconds of the step from the rungs onto the floor. TUNE: 0.7 .. 1.2
+inline constexpr float kShort = 0.6f;  ///< UNITS: metres under the upper floor that she is taken off the ladder: her hands are at the ends of the stiles
 inline constexpr float kCycle = 0.48f; ///< UNITS: metres of a ladder in one loop of the climb's motion (data/clockwork.tsv `climb`)
 
 enum class Kind
@@ -258,7 +260,7 @@ class Passage
         m_busy = true;
         m_moved = false;
         m_time = 0.0f;
-        m_moveAt = way.kind == Kind::Fade ? kOut : kStand + kGrip + ClimbSeconds() + kOff;
+        m_moveAt = way.kind == Kind::Fade ? kOut : kStand + kGrip + (Rise() - kShort) / kClimb + 0.5f * kEase;
         m_end = way.kind == Kind::Fade ? kOut + kDark + kIn : m_moveAt;
     }
 
@@ -312,31 +314,33 @@ class Passage
     /// Her hands and feet are on the ladder: the motion of the climb, by Height.
     bool Holds() const
     {
-        return Carries() && m_time < m_moveAt - kOff;
+        return Carries();
     }
 
     /// UNITS: metres over the foot of the ladder. It alone moves her and her motion, so a hand never slides on its rung.
     float Height() const
     {
-        const float rise = Rise();
-        const float whole = ClimbSeconds();
-        const float t = std::clamp(m_time - kStand - kGrip, 0.0f, whole);
-        if (t < kEase)
-        {
-            return 0.5f * kClimb * t * t / kEase;
-        }
-        const float left = whole - t;
-        return left < kEase ? rise - 0.5f * kClimb * left * left / kEase : kClimb * (t - 0.5f * kEase);
+        const float t = std::max(0.0f, m_time - kStand - kGrip);
+        return t < kEase ? 0.5f * kClimb * t * t / kEase : kClimb * (t - 0.5f * kEase);
     }
 
-    /// Her feet on a ladder: up over its foot, then along to the end of the link.
+    /// The picture has to be black when the passage ends: from now on it goes there.
+    bool Leaves() const
+    {
+        return Climbs() && m_time >= m_moveAt - kStand;
+    }
+
+    /// `loops` of the motion are left out; to be called while nothing is seen.
+    void Skip(int loops)
+    {
+        m_time = std::min(m_time + static_cast<float>(loops) * kCycle / kClimb, m_moveAt - kStand);
+    }
+
+    /// Her feet on a ladder: over its foot.
     Vec3 Feet() const
     {
-        const float t = std::clamp((m_time - (m_moveAt - kOff)) / kOff, 0.0f, 1.0f);
-        const float off = t * t * (3.0f - 2.0f * t);
-        const Vec3& a = m_way.from.feet;
-        const Vec3& b = m_way.to.feet;
-        return {a.x + (b.x - a.x) * off, a.y + Height(), a.z + (b.z - a.z) * off};
+        const Vec3& foot = m_way.from.feet;
+        return {foot.x, foot.y + Height(), foot.z};
     }
 
   private:
@@ -350,11 +354,6 @@ class Passage
     float Rise() const
     {
         return m_way.to.feet.y - m_way.from.feet.y;
-    }
-    /// WHY one kEase more than at an even speed: the two eased ends go half as far in their time.
-    float ClimbSeconds() const
-    {
-        return std::max(Rise() / kClimb + kEase, 2.0f * kEase);
     }
 };
 
