@@ -859,7 +859,7 @@ A foot up to 12 cm short of its landing as it lands goes the rest in the next fr
 The body is followed to its next landing no further than the ramp can be walked (0.2 m of rise in 0.1 m is a wall), for the top of the wall beside a flight was taken for its next tread.
 The body's lowest point hangs over the ramp (a round foot touches a slope beside it), so heights ahead are taken as the ramp's rise from here added to the body's own height.
 The hips go by the mean of what the two feet differ from the ramp; standing with both feet higher than the body they rise (at most 10 cm), or the knees stayed bent.
-What a leg still lacks to reach its tread lowers them with the same easing (`hipsSeconds`) on a stair, at once elsewhere; a foot that the plan gave up is in the air and does not lower them.
+What a leg still lacks to reach its tread lowers them with the same easing (`hipsSeconds`) where a foot has a floor of its own (a stair, the edge of a flight), at once on level ground; a foot that the plan gave up is in the air and does not lower them.
 She stops wherever the key is let go. A foot that then has its floor more than 0.2 m from the other's (`restRise`, one tread), or none, steps to the nearest place where it stands flat within that of the other; the clip's own place left her in a lunge with the hips 25 cm down.
 The floor under a held foot is looked for where it is held, some centimetres off the clip's place: at the edge of a tread it stood 17 cm in the air.
 Starts, stops and turns keyed on level ground are not used on a stair (`stair` in the graph); the gait is faded in and out there.

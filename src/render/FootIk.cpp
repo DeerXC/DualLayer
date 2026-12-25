@@ -21,6 +21,7 @@ constexpr float kRestAside = 0.05f;  // UNITS: metres a resting foot is on its o
 constexpr float kRestAhead = 0.35f;  // and before or behind her at most
 constexpr float kRestLevel = 0.06f;  // UNITS: metres its heel and tip are off the height of its ball at most: a slope, no edge
 constexpr float kClimbs = 0.8f;      // the share of a step to another floor that it goes up in, or down in at its end
+constexpr float kUneven = 0.05f;     // UNITS: metres a floor is over or under the body's feet, to be another tread
 constexpr float kSoleGives = 0.015f; ///< UNITS: metres a clip may roll a foot under its height at rest before it is raised
 
 float Dot(const float a[3], const float b[3])
@@ -788,7 +789,8 @@ void FootIk::LowerHips(const SkinModel& model, const Frame& frame, const LegFram
     // With both feet higher than the body (it stands over the back of a tread) they rise: the knees stayed bent.
     // On a stair the clip is keyed on the ramp and each tread is as often over it as under: the hips go by the mean.
     const bool stair = feet[0].step != nullptr && feet[1].step != nullptr;
-    const bool onStair = m_fromPlan[0] || m_fromPlan[1];
+    // a stair, or the edge of one: a foot has a floor of its own
+    const bool uneven = m_fromPlan[0] || m_fromPlan[1] || std::fabs(m_lift[0]) > kUneven || std::fabs(m_lift[1]) > kUneven;
     const float left = feet[0].weight * m_lift[0];
     const float right = feet[1].weight * m_lift[1];
     const float dropWant = stair ? 0.5f * (left + right) : std::clamp(std::min(left, right), -m_s.hipsDropMax, kHipsRise);
@@ -804,10 +806,10 @@ void FootIk::LowerHips(const SkinModel& model, const Frame& frame, const LegFram
     SetHipsHeight(model, m_hips, side, height, turns);
     g = PoseGlobals(model, turns);
     // down at once (eased down, a leg was pulled straight for some frames first), back up eased like the drop
-    // (taken away at once, it moved both knees in the frame a held foot was let go). On a stair eased both ways: a foot
+    // (taken away at once, it moved both knees in the frame a held foot was let go). Over treads eased both ways: a foot
     // going down to its next tread asked for 20 cm in one frame, and a leg straight for a moment shows less than that
     const float reachDrop = ReachDrop(g, feet); // from the hips as just lowered
-    m_reachDrop = m_first || (reachDrop > m_reachDrop && !onStair) ? reachDrop : m_reachDrop + (reachDrop - m_reachDrop) * ease;
+    m_reachDrop = m_first || (reachDrop > m_reachDrop && !uneven) ? reachDrop : m_reachDrop + (reachDrop - m_reachDrop) * ease;
     if (m_reachDrop > 0.0f)
     {
         SetHipsHeight(model, m_hips, side, height - m_reachDrop, turns);
