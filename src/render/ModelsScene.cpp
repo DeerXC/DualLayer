@@ -391,9 +391,13 @@ void Models::WriteSlim(ID3D11DeviceContext* context, const Picture& picture, con
     const float feet[3] = {m_contact.x, m_contact.y, m_contact.z};
     for (const SlimThing& thing : slim)
     {
-        if (const float share = SlimBefore(thing, eye, feet); share > 0.0f)
+        if (const float share = thing.hangs ? 0.0f : SlimBefore(thing, eye, feet); share > 0.0f)
         {
             m_slimNear.push_back({share, &thing});
+            if (thing.crown >= 0) // what hangs on it goes with it
+            {
+                m_slimNear.push_back({share, &slim[static_cast<std::size_t>(thing.crown)]});
+            }
         }
     }
     std::sort(m_slimNear.begin(), m_slimNear.end(), [](const auto& a, const auto& b) { return a.first > b.first; });

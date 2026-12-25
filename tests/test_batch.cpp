@@ -152,6 +152,35 @@ void AddBox(dl::BatchMesh& m, float x, float y, float z, float hx, float hy, flo
     }
 }
 
+/// A lamp: a post, an arm across it, a head on it and the head's roof. With a wall behind the head it keeps its round hole.
+void TestCrown()
+{
+    for (const bool wall : {false, true})
+    {
+        dl::BatchMesh m;
+        AddBox(m, 1.0f, 1.3f, 2.0f, 0.05f, 1.3f, 0.05f, 0.0f);   // the post, 2.6 m high
+        AddBox(m, 1.0f, 2.2f, 2.0f, 0.3f, 0.02f, 0.02f, 0.0f);   // the arm
+        AddBox(m, 1.0f, 2.8f, 2.0f, 0.15f, 0.2f, 0.15f, 0.0f);   // the head, on the post
+        AddBox(m, 1.0f, 3.05f, 2.0f, 0.2f, 0.05f, 0.2f, 0.0f);   // its roof, on the head alone
+        AddBox(m, 1.3f, 0.2f, 2.0f, 0.2f, 0.2f, 0.2f, 0.0f);     // a crate at the foot
+        if (wall)
+        {
+            AddBox(m, 1.0f, 2.0f, 2.35f, 3.0f, 2.0f, 0.1f, 0.0f);
+        }
+        const std::vector<dl::SlimThing> slim = dl::FindSlim(m);
+        CHECK(slim.size() == (wall ? 1u : 2u));
+        if (wall || slim.size() != 2)
+        {
+            CHECK(!slim.empty() && slim[0].crown == -1);
+            continue;
+        }
+        const dl::SlimThing& crown = slim[1];
+        CHECK(slim[0].crown == 1 && !slim[0].hangs && crown.hangs && crown.crown == -1);
+        CHECK(std::fabs(crown.a[1] - 2.18f) < 1.0e-3f && std::fabs(crown.b[1] - 3.1f) < 1.0e-3f); // from the arm to the roof
+        CHECK(crown.radius >= 0.3f && crown.radius < 0.4f && crown.a[0] == crown.b[0] && std::fabs(crown.a[0] - 1.0f) < 1.0e-3f);
+    }
+}
+
 void TestSlim()
 {
     dl::BatchMesh m;
@@ -314,6 +343,7 @@ int main()
     TestSrgb();
     TestCells();
     TestSlim();
+    TestCrown();
     TestFrustum();
     TestObjectOutside();
     TestRuns();
