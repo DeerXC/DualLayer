@@ -108,6 +108,11 @@ void TownSession::PlayScene(Frame& frame)
     {
         SayOfLine(held->bare ? "THE BARREL STAYS WHERE IT WAS" : kLineBack);
     }
+    const bool off = in.camera.shutterPressed && !out.go && m_scene.Camera().Raised() >= 1.0f && (m_scene.Camera().Shown() != nullptr || away);
+    if (off && m_story && !m_beat.Playing() && m_beat.Line() == nullptr && m_beats.Find("missed") != nullptr)
+    {
+        m_beat.Start(*m_beats.Find("missed")); // a photo that does not lie over the view yet
+    }
     if (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr)
     {
         m_beat.Start(*m_beats.Find("first_return"));
