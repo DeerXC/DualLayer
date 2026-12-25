@@ -117,10 +117,12 @@ edge ground,stop,shift,act,at_rest hang_r fade=0.15 act=6 stance=1 stair<0.3
 edge ground,stop,shift,act,at_rest take_lamp_l fade=0.15 act=7 stance=0 stair<0.3
 edge ground,stop,shift,act,at_rest take_lamp_r fade=0.15 act=7 stance=1 stair<0.3
 edge ground,stop,shift,act,at_rest wind_in fade=0.20 act=8 stair<0.3
-edge wind_in,wind wind_out fade=0.15 act<8
+# let go at the handle's top: the clip for it; anywhere else the hands come off where they are
+edge wind        wind_out    fade=0.15 act<8 done=1
+edge wind_in,wind ground     fade=0.35 act<8
 edge wind_in     wind        fade=0.10 done=1
 edge ground,stop,shift,act,at_rest climb_in fade=0.20 act=9
-edge climb_in,climb ground fade=0.25 act<9
+edge climb_in,climb ground fade=0.35 act<9
 edge climb_in    climb       fade=0.10 done=1
 edge stop,shift,act,at_rest ground fade=0.15 wish>=0.1
 edge stop,shift,act,at_rest ground fade=0.20 done=1

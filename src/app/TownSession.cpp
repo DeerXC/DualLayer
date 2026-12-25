@@ -312,9 +312,9 @@ void TownSession::PlayInput()
             StartWalk(step.label);
             break;
         case script::Step::Kind::Deed:
+            m_playedDrive = m_playedDeed == static_cast<Deed>(static_cast<int>(step.place[0])) ? m_playedDrive : 0.0f; // the same goes on from where it is
             m_playedDeed = static_cast<Deed>(static_cast<int>(step.place[0]));
             m_playedLoops = step.place[1];
-            m_playedDrive = 0.0f;
             break;
         case script::Step::Kind::Eye:
             m_film.Start({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()},

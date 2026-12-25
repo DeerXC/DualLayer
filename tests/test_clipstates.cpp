@@ -534,6 +534,14 @@ void TestDrive()
         in.drive = turns;
         CHECK(!f.states.Update(in) && Near(f.states.MoveFrame(), (turns - std::floor(turns)) * frames, 1.0e-3f));
     }
+    in.act = 0; // let go at the bottom of the turn: no clip, which begins at the top
+    CHECK(f.states.Update(in) && f.states.Clip() == nullptr);
+    in.act = 8;
+    in.drive = 3.0f;
+    for (int i = 0; i < 40 && !f.Shows("wind"); ++i)
+    {
+        f.states.Update(in);
+    }
     in.act = 0;
     CHECK(f.states.Update(in) && f.Shows("wind_out"));
     in.act = 9;

@@ -26,6 +26,8 @@ float LastFrame(const SkinClip* clip)
 
 } // namespace
 
+constexpr float kDriveDone = 0.06f; ///< share of a loop on the clock `drive` round its whole turns: a clip that goes on from there fits
+
 bool ClipStates::Set(MotionGraph graph, const ClipGait& clips, std::string& error)
 {
     std::vector<const SkinClip*> found;
@@ -49,9 +51,13 @@ bool ClipStates::Set(MotionGraph graph, const ClipGait& clips, std::string& erro
 
 bool ClipStates::Ended(const MotionInput& in) const
 {
-    if (Clip() == nullptr || Node().clock == MotionClock::Drive)
+    if (Clip() == nullptr)
     {
         return false;
+    }
+    if (Node().clock == MotionClock::Drive) // a loop is done where the last and the first frame meet
+    {
+        return std::fabs(std::remainder(in.drive, 1.0f)) < kDriveDone;
     }
     // by the metres the end is known before it is shown: held on it for a frame, the figure would stand still at a run
     return Node().clock == MotionClock::Travel ? m_moveTravel + in.moved >= Clip()->travel.back()
