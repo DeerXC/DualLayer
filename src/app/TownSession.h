@@ -280,7 +280,6 @@ class TownSession
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
-    bool m_winding = false;  ///< E was held at the crank a frame ago
     town::Clockwork m_clock; ///< of the lighthouse, wound in the ending
     town::ClockworkParts m_clockParts; ///< data/clockwork.tsv: how it is drawn
     talk::Face m_endFace = talk::Face::Neutral; ///< of everybody on the picture, by a step of the ending (`face=smile`)

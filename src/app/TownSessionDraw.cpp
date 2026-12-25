@@ -108,8 +108,8 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.face = expression.name;
         motion.faceWeight = expression.weight;
         motion.camera = m_camera.Position();
-        motion.deed = m_handsBegin != Deed::None ? m_handsBegin : m_playedDeed;
-        motion.drive = m_playedDrive;
+        motion.deed = m_handsBegin != Deed::None ? m_handsBegin : m_clock.Winding() ? Deed::Wind : m_playedDeed;
+        motion.drive = !m_ending.empty() ? m_clock.Turns() : m_playedDrive;
         m_playedDrive += m_playedLoops * frame.dt;
         if (m_playedDeed < Deed::Wind) // the others are asked for in one frame
         {
