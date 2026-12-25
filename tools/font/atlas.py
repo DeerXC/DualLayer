@@ -9,12 +9,12 @@ Size:   an em of 48 texels, because 24 and 12 pixels are then exactly its second
 Place:  cells of 64 x 64, 32 in a row: an em of 48 and MARGIN round it. Cell 0 is all inside: what a shape without a picture reads.
         Then the glyphs in the order of the table. KEEP IN SYNC: kAtlas* in src/render/Font12.h.
 Latin:  a letter has half an em, as in the 12-dot face, so the layout stays: it stands in the middle of it, and one that is wider is
-        pressed together to fit.
+        pressed together to fit, its upright strokes kept as thick as they were (without that M and W were paler than their neighbours).
 Needs Pillow, numpy and scipy (tools/map/requirements.txt).
 """
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, maximum_filter1d
 
 EM = 48
 MARGIN = 8
@@ -34,6 +34,9 @@ def drawn(font, ch, advance):
         letter = cell.crop((MARGIN * FINE, 0, MARGIN * FINE + wide, cell.height))
         if wide > half:
             letter = letter.resize((half, cell.height))
+            left, _, right, _ = font.getmask("I").getbbox()                          # one upright stroke: how thick the font's are
+            lost = round((right - left) * (1 - half / wide))
+            letter = Image.fromarray(maximum_filter1d(np.asarray(letter), lost + 1, axis=1))
         cell.paste(0, (0, 0, cell.width, cell.height))
         cell.paste(letter, (MARGIN * FINE + (half - letter.width) // 2, 0))
     return np.asarray(cell) > 127
