@@ -71,14 +71,15 @@ def walls(b, Mm):
 
 
 def door(b, Mm):
-    """The frame of the door, and its leaf of boards on two straps, standing wide open."""
+    """The frame of the door, and its leaf of boards on two straps, folded back on the wall: square to it the leaf stood
+    before the camera of whoever puts the keg down at the edge of the roof."""
     d0, d1 = L["door"]
     top = Z0 + L["door_h"]
     for u in (d0 - 0.08, d1):
         b.box(Mm["batten"], u, u + 0.08, V0 - 0.05, V0 + T, Z0, top + 0.08)
     b.box(Mm["batten"], d0 - 0.08, d1 + 0.08, V0 - 0.05, V0 + T, top, top + 0.1)
     w = d1 - d0
-    turn = math.radians(90)                                                                              # from shut, about the hinge at d0, outward
+    turn = math.radians(176)                                                                             # from shut, about the hinge at d0, outward
     hu, hv = d0, V0 - 0.03
     du, dv = math.cos(turn), -math.sin(turn)
     nu, nv = -dv, du
@@ -180,9 +181,9 @@ def fair_nets(b, Mm):
     """The fair's nets on a pole across the door, on two brackets out from the wall, pushed together at its east end: over the whole door they hung before the
     camera of whoever puts the keg down at the edge of the roof."""
     pv, pz = V0 - 0.45, Z0 + 2.33
-    for u in (-1.0, 1.0):
+    for u in (-0.64, 1.0):                                                                             # clear of the leaf on the wall
         b.tube(Mm["batten"], (u, V0, Z0 + 1.9), (u, pv, pz), 0.03, n=5)
-    b.tube(Mm["batten"], (-1.1, pv, pz), (1.1, pv, pz), 0.04, n=6)
+    b.tube(Mm["batten"], (-0.74, pv, pz), (1.1, pv, pz), 0.04, n=6)
     rng = random.Random(83)
     for k in range(3):
         hanging_net(b, Mm, 0.74 + 0.15 * k, pv, pz - 0.03, rng.uniform(1.45, 1.6), rng, width=0.24)

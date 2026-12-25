@@ -18,7 +18,7 @@ bunting_line	aerial	1.6 2.4 -21.55 / 1.350 2.375 -21.512	the aerial's line, tied
 bunting_line	lamp_pole	4.0 2.4 -23.17	tied down, open sky	0.052
 awning_rope	end	-22.83 3.87 -25.0		
 awning_rope	pole	-22.83 2.3 -25.15		0.05
-awning_rope	ring	-24.43 2.22 -23.9	tied down	0.03
+awning_rope	ring	-24.43 2.22 -24.1	tied down	0.03
 loft_keg	end	-		
 loft_keg	quay	23.51 1.28 -20.29	below the tide line, open sky	0.25
 loft_keg	roof	23.79 5.58 -19.50	open sky	0.25

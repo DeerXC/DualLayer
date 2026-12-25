@@ -21,9 +21,10 @@ from .looks import CUBE, CYLINDER
 S = spec.HUT['shop']
 IRON, POLE = (0.15, 0.14, 0.15), tone(G.PLANK, 0.75)
 FOOT = S['awning'][0] + 0.25              # the pole along the wall
-RING = (1.3, 1.35)                        # the iron ring on the wall: along it, between the window and the door, and over the quay
+RING = (1.1, 1.35)                        # the iron ring on the wall: along it, in the middle of the 0.8 m between the bench and the steps, where a body 0.7 m wide stands, and over the quay
 KNOT = 1.3                                # over the quay, where the rope goes round the pole
 CREAM = (0.95, 0.90, 0.78)
+WHITE = (1.0, 0.98, 0.91)                 # the board behind the ring, which hangs in the shade
 STRIPES = 11
 REVEAL = 0.08                             # into the wall: before the pane and its bars, which art/harbour/hut.py draws at the back of a hole of 0.22
 
@@ -45,7 +46,7 @@ def wall_ring(at):
     plate and an eye, and the ring that hangs in it, dark on the cream."""
     u, w = RING
     at.box('wood', u - 0.21, u + 0.21, -0.025, 0.0, w - 0.29, w + 0.13, G.BLUE)          # its top is under the sill of the window
-    at.box('wood', u - 0.16, u + 0.16, -0.035, -0.025, w - 0.24, w + 0.08, CREAM)
+    at.box('wood', u - 0.16, u + 0.16, -0.035, -0.025, w - 0.24, w + 0.08, WHITE)
     at.box('iron', u - 0.06, u + 0.06, -0.05, -0.035, w + 0.03, w + 0.12, IRON)
     at.bar('iron', (u, -0.02, w + 0.09), (u, -0.10, w + 0.09), 0.025, IRON, n=5)
     turn = [(u + 0.13 * math.sin(a), -0.08, w - 0.02 + 0.13 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 15)]
@@ -101,9 +102,9 @@ def ice_bench(at, rng):
         G.ice(t, w - 0.05, deep - 0.05, 0.05, rng)
         G.fish_row(t, w - 0.08, deep - 0.1, 0.06, 0 if k < 0 else 1, rng)
         G.card(t.sub(0.2 * w, 0.5 * deep, 0.14))
-    G.basket(c.sub(-0.22, 0.0, 0.18), 0.17, 0.2)
-    G.heap(c.sub(-0.22, 0.0, 0.18), 0.22, 0.22, 0.15, 0.05, (G.LEMON,), rng, long=1.25)
-    G.glass_float(c.sub(0.24, 0.0, 0.18), 0.14, G.GLASS_FLOATS[0])
+    G.basket(c.sub(-0.15, 0.0, 0.18), 0.15, 0.2)
+    G.heap(c.sub(-0.15, 0.0, 0.18), 0.19, 0.19, 0.15, 0.05, (G.LEMON,), rng, long=1.25)
+    G.glass_float(c.sub(0.17, 0.0, 0.18), 0.13, G.GLASS_FLOATS[0])
 
 
 def hung_fish(mesh):
