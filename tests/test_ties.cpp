@@ -1,5 +1,5 @@
 // test_ties.cpp - tests of the line that is untied and tied again and of what the storm makes of it (no window, no GPU):
-// src/scene/Ties.h, src/scene/KnotWork.h and its place in src/scene/ScenePlay.h.
+// src/scene/Ties.h, src/scene/KnotWork.h, src/scene/LanternWork.h and their place in src/scene/ScenePlay.h.
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ties.cpp src/core/Config.cpp -o test_ties
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only ties
 // What is checked:
@@ -18,6 +18,7 @@
 #include "check.h"
 #include "scene/ScenePlay.h"
 #include "scene/KnotWork.h"
+#include "scene/LanternWork.h"
 #include "scene/Ties.h"
 
 #include <cstdio>
@@ -310,6 +311,80 @@ void TestKnotWork()
     CHECK(!stopped.Busy() && !stopped.Update(kDt, {}, 0.0f).changes);
 }
 
+/// The lantern from its stone to its hook: from three sides of the stone, the last nearer than her hands need.
+void TestLanternWork()
+{
+    using Work = tie::LanternWork;
+    constexpr float kDt = 1.0f / 60.0f;
+    constexpr float kPace = 1.04f;
+    constexpr float kBody = 0.42f; // nearer than this the stone stops her middle
+    const Vec3 stone{0.0f, 0.86f, 0.0f};
+    const Vec3 hook{-0.1f, 1.55f, 2.7f};
+    const Vec3 stand{0.3f, 0.0f, 2.62f};
+    const auto off = [](const Vec3& a, const Vec3& b) { return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z); };
+    for (const Vec3& start : {Vec3{0.4f, 0, 1.5f}, Vec3{1.5f, 0, 0}, Vec3{-0.3f, 0, 0.3f}})
+    {
+        Work work;
+        Vec3 feet = start;
+        float heading = 1.0f;
+        int takes = 0;
+        int hangs = 0;
+        int changes = 0;
+        Vec3 ring = stone;
+        work.Begin(stone, hook, stand, feet, kPace);
+        int frames = 0;
+        for (; work.Busy() && frames < 900; ++frames)
+        {
+            const Work::Now now = work.Update(kDt, feet, heading);
+            takes += now.takes ? 1 : 0;
+            hangs += now.hangs ? 1 : 0;
+            changes += now.changes ? 1 : 0;
+            if (now.takes || now.hangs) // the ring is where the clip has it: ahead of her and to her right
+            {
+                const Vec3& place = now.takes ? stone : hook;
+                const Work::Reach reach = now.takes ? Work::kTake : Work::kHang;
+                const float dx = place.x - feet.x;
+                const float dz = place.z - feet.z;
+                CHECK(std::fabs(dx * std::sin(heading) + dz * std::cos(heading) - reach.ahead) < 0.03f);
+                CHECK(std::fabs(dx * std::cos(heading) - dz * std::sin(heading) - reach.right) < 0.03f);
+            }
+            const Vec3 fist{feet.x + 0.3f * std::cos(heading), 1.0f, feet.z - 0.3f * std::sin(heading)};
+            const Vec3 before = ring;
+            ring = work.Moves() ? work.Ring(fist) : changes > 0 ? hook : stone;
+            CHECK(off(ring, before) < 0.2f); // half a metre from this fist to the ring goes in steps too
+            const float way = work.Heading(feet);
+            feet.x += std::sin(way) * kPace * work.Pace(feet) * kDt;
+            feet.z += std::cos(way) * kPace * work.Pace(feet) * kDt;
+            const float away = std::hypot(feet.x, feet.z);
+            const float out = std::fmax(kBody / away, 1.0f);
+            feet = {feet.x * out, 0.0f, feet.z * out};
+            heading += std::remainder(way - heading, 6.2831853f) * 0.2f;
+        }
+        CHECK(takes == 1 && hangs == 1 && changes == 1 && frames < 600);
+        CHECK(off(feet, stand) < 0.02f);
+    }
+    // something holds her half way to the hook: the work ends, and nothing has changed
+    Work held;
+    held.Begin(stone, hook, stand, {0.0f, 0.0f, 0.431f}, kPace);
+    bool carried = false;
+    bool changed = false;
+    for (int i = 0; i < 300; ++i)
+    {
+        changed = held.Update(kDt, {0.0f, 0.0f, 0.431f}, held.Heading({0.0f, 0.0f, 0.431f})).changes || changed;
+        carried = carried || held.Moves();
+    }
+    CHECK(carried && !changed && !held.Busy() && !held.Moves());
+    held.Begin(stone, hook, stand, {1.0f, 0.0f, 0.0f}, kPace); // the same on the way to the stone
+    for (int i = 0; i < 60; ++i)
+    {
+        CHECK(!held.Update(kDt, {1.0f, 0.0f, 0.0f}, 0.0f).takes);
+    }
+    CHECK(!held.Busy());
+    held.Begin(stone, hook, stand, {1.0f, 0.0f, 0.0f}, kPace);
+    held.Stop();
+    CHECK(!held.Busy() && !held.Update(kDt, {}, 0.0f).changes);
+}
+
 void TestPlay()
 {
     const ledger::Table rules = Rules();
@@ -391,6 +466,7 @@ int main()
     TestBare();
     TestLantern();
     TestKnotWork();
+    TestLanternWork();
     TestPlay();
     TestLeave();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);

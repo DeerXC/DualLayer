@@ -705,6 +705,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The collar's flap and the ends of the neckerchief are cloth of their own and swing (2026-12-26, `tools/skin/loose.py`, `data/character/nagi.toml` loose).
 - The hair of everybody stays in a cone, and wide sleeves hang from a raised arm (2026-12-26, `app/Cast.cpp` HoldSprings, `data/character/crowd_*.toml` springs).
 - No figure has springs in the chest (2026-12-25, `app/Gpu.cpp`, `app/Cast.cpp`).
+- Nagi takes the lantern at the lighthouse door off its stone, carries it over and hangs it on a hook beside the door (2026-12-25, DESIGN 10.6, `src/scene/LanternWork.h`).
 
 ## m1-models (done, 2026-11-17)
 

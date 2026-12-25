@@ -66,6 +66,7 @@
 #include "scene/ScenePlay.h"
 #include "scene/Scenery.h"
 #include "scene/KnotWork.h"
+#include "scene/LanternWork.h"
 #include "scene/Shove.h"
 #include "scene/Sight.h"
 #include "scene/Stands.h"
@@ -227,7 +228,13 @@ class TownSession
     /// Where the line she carries ends: in the hand on the side it comes from, so that it does not cross her; from the first turn of
     /// a knot on at its post.
     Vec3 LineHand(const Vec3& feet, float dt);
-    void ChangeLine(); ///< unties or ties the line at her hands
+    void ChangeLine(const Vec3& feet); ///< unties or ties the line in reach of `feet`
+    /// E at the lantern of the lighthouse door: she takes it off its stone and hangs it on its hook (scene/LanternWork.h).
+    void BeginLantern(const Vec3& feet);
+    /// The lantern from her fist or on its way there; false: it is at one of its places.
+    bool CarryLantern(const Vec3& feet, bool seen);
+    /// Her feet and her hands are at a knot or at the lantern, not the player's.
+    bool AtWork() const { return m_knotWork.Busy() || m_lanternWork.Busy(); }
     /// What she carries goes with her (Things::Carry); `seen`: she is in the picture.
     void CarryInArms(const Vec3& feet, bool seen, float dt);
     /// The lines as they hang at noon and in the evening, the
@@ -457,6 +464,7 @@ class TownSession
     link::Links m_links;           ///< data/links.tsv
     link::Passage m_passage;       ///< the link being taken
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
+    tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)
     std::string m_carried;         ///< the line (scene/Ties.h) of the thing in her arms, or on its way there or from there; empty: none
     float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms, below 0 while they reach for it
     float m_lineRight = 1.0f;      ///< 0 .. 1: the line she carries is in her right hand, 0 in the left
@@ -467,7 +475,7 @@ class TownSession
     Deed m_playedDeed = Deed::None; ///< of a played script (app/Script.h, deed), for its films
     float m_playedLoops = 0.0f;    ///< UNITS: loops a second of it
     float m_playedDrive = 0.0f;    ///< loops done
-    bool m_handsToKnot = false;    ///< for the one frame in which the clip of her hands begins
+    Deed m_handsBegin = Deed::None; ///< for the one frame in which a clip of her hands begins
     bool m_justTied = false;       ///< a knot she has just made: to untie it is not told before she has stepped away
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
     bool m_photoShown = false;   ///< one was shown once: its key is told no more

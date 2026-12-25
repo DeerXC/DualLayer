@@ -99,7 +99,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
 
 void TownSession::StepRoundPeople(const Vec3& before, const Frame& frame)
 {
-    if (m_shove.Holding() || m_knotWork.Busy() || m_wayBack.Sinking() || m_gpu.models.Switching())
+    if (m_shove.Holding() || AtWork() || m_wayBack.Sinking() || m_gpu.models.Switching())
     {
         return; // her feet are not the player's
     }

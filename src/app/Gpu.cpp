@@ -383,6 +383,22 @@ bool Gpu::PlayerHand(const Vec3& feet, float yaw, bool right, Vec3& out) const
     return true;
 }
 
+bool Gpu::PlayerGrip(const Vec3& feet, float yaw, Vec3& out) const
+{
+    // WHY this joint: of the clips take_lamp, hold_lamp and hang it is nearest to the ring they were made for (data/motion/player.toml)
+    float inModel[3] = {};
+    if (playerSkinIndex < 0 || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, "rightMiddleIntermediate"), inModel))
+    {
+        return false;
+    }
+    const float at[3] = {feet.x, feet.y, feet.z};
+    float inWorld[3] = {};
+    TransformPoint(PlacedAt(at, yaw), inModel, inWorld);
+    constexpr float kInTheFist = 0.015f; // UNITS: metres: over the joint, so the curled fingers are round the bar of the ring; at the joint a gap was seen under them
+    out = {inWorld[0], inWorld[1] + kInTheFist, inWorld[2]};
+    return true;
+}
+
 bool Gpu::Init(const Window& window, const Config& config, int adapter)
 {
     if (!InitDevice(window, config, adapter) || !BakeTown(config))

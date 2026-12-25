@@ -1360,6 +1360,10 @@ The teaching photo teaches entering a photo, the fading when Sora is seen, "don'
 
 The first photo has a result of its own.
 At noon a lantern without panes stands on a stone in the open beside the lighthouse door, and E hangs it under the hood over the door (`parts/favours.py` lantern_thing, `door_lantern` in `data/ties.tsv`).
+She does it with her own hands (`src/scene/LanternWork.h`): she steps up to the stone and takes the lantern, carries it past the door to the hook on the other side, turns to the wall and hangs it; the change, its sound and the save come as the ring lies on the hook.
+The hook is as high as she reaches, 1.55 m over her feet, so it is on an iron arm of half a metre from the wall, under the end of the hood, and it hangs beside the door: nobody walks into it (`spec.DOOR_LANTERN`).
+Stopped on the way, by a fall or by the way back, the lantern is on its stone again.
+Rejected: the stone and the hook on one side of the door, because the way between them was one step and the carrying was not seen; the hook over the door, because she would throw the lantern up or stand on something.
 In the night it stood there dark, soaked by the rain; now it burns under the hood and lights the first metres of the way down.
 It is the rule of rain (3.14) in one minute, a few steps from where the photo leads, before anybody's fate hangs on a rule; no name on the list goes with it.
 The return that finds it burning shows it once, with a line (`lantern_saved` in `data/beats.tsv`), and before the light in the church: her own change is the rule of the game. Rejected: the church first, because it drew the eye away from the lamp.

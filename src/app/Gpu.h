@@ -163,6 +163,8 @@ struct Gpu
     /// UNITS: metres, world: the traveller's right (or `left`) fist as posed now, standing at `feet` and facing `yaw`. False, `out`
     /// unchanged, with no traveller or no such joint.
     bool PlayerHand(const Vec3& feet, float yaw, bool right, Vec3& out) const;
+    /// The same for what hangs from her closed right fist: the place inside its fingers, wherever the wrist is bent to.
+    bool PlayerGrip(const Vec3& feet, float yaw, Vec3& out) const;
 
     /// The steps below in turn; false when the device or the town could not be made.
     bool Init(const Window& window, const Config& config, int adapter);

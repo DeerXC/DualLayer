@@ -108,7 +108,7 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.face = expression.name;
         motion.faceWeight = expression.weight;
         motion.camera = m_camera.Position();
-        motion.deed = m_handsToKnot ? Deed::Tie : m_playedDeed;
+        motion.deed = m_handsBegin != Deed::None ? m_handsBegin : m_playedDeed;
         motion.drive = m_playedDrive;
         m_playedDrive += m_playedLoops * frame.dt;
         if (m_playedDeed < Deed::Wind) // the others are asked for in one frame
@@ -117,7 +117,7 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         }
         // from the moment the line is in her hand; the clip of the knot has the hands before
         const tie::Line* held = m_scene.Ties().Held();
-        motion.holds = held == nullptr || m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::None : held->bare ? Holds::Keg : Holds::Rope;
+        motion.holds = m_lanternWork.ArmCarries() ? Holds::Lamp : held == nullptr || m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::None : held->bare ? Holds::Keg : Holds::Rope;
         const bool passing = m_lineRight != (m_lineToRight ? 1.0f : 0.0f);
         motion.line.up[m_lineToRight ? 1 : 0] = passing || !m_lineTrails;
         motion.line.up[m_lineToRight ? 0 : 1] = passing;
@@ -237,8 +237,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     if (Vec3 at; m_scene.Progress().Has("lantern") && ThingAt("door lantern", at))
     {
-        // lower and farther out than its flame: a lamp has no shadow, so from there the wall over the hood would be the brightest place
-        town::DoorLantern({at.x + 0.4f, at.y + 0.9f, at.z}, m_movingLamps);
+        // where she stood to hang it, farther out than its flame: a lamp has no shadow, so from there the wall behind it would be the brightest place
+        town::DoorLantern({at.x + 0.2f, at.y + 0.2f, at.z}, m_movingLamps);
     }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
@@ -294,8 +294,8 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     if (active && !m_shove.Holding() && m_things.Held().empty())
     {
         const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
-        now.lineHasKey = act != tie::Act::None || m_scene.Ties().Held() != nullptr || m_knotWork.Busy();
-        now.line = m_justTied || m_knotWork.Busy() ? prompt::Kind::Count : PromptOfLine(act);
+        now.lineHasKey = act != tie::Act::None || m_scene.Ties().Held() != nullptr || AtWork();
+        now.line = m_justTied || AtWork() ? prompt::Kind::Count : PromptOfLine(act);
     }
     if (const link::Way* way = WayHere(frame); way != nullptr)
     {

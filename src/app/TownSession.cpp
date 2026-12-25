@@ -702,17 +702,18 @@ void TownSession::WalkAndUse(const Frame& frame)
         return; // the hands are on a thing to push: the body goes with it, it does not walk
     }
     Player::Input move;
-    const bool atKnot = m_knotWork.Busy(); // her feet are not the player's: up to the knot, then still
-    move.moveForward = atKnot ? (m_knotWork.WalksUp() ? 1.0f : 0.0f) : sinking ? 0.0f : frame.keys.moveForward;
-    move.moveRight = sinking || atKnot ? 0.0f : frame.keys.moveRight;
+    const bool atWork = AtWork(); // her feet are not the player's: up to the knot or the lantern, then still
+    const float up = m_lanternWork.Busy() ? m_lanternWork.Pace(m_player.Feet()) : m_knotWork.WalksUp() ? 1.0f : 0.0f;
+    move.moveForward = atWork ? up : sinking ? 0.0f : frame.keys.moveForward;
+    move.moveRight = sinking || atWork ? 0.0f : frame.keys.moveRight;
     const bool aiming = m_scene.Camera().Reach() > 0.0f; // the camera in her hands: small steps, nothing opened
-    move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && !atKnot && m_config.GetBool("player", "sprint", true);
-    move.stroll = m_stroll || aiming || atKnot;
+    move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && !atWork && m_config.GetBool("player", "sprint", true);
+    move.stroll = m_stroll || aiming || atWork;
     move.heading = m_avatarYaw;
     LookForStair(frame);
     m_player.SetPace(StairShare(move.sprint ? 2 : move.stroll ? 0 : 1));
-    const float toKnot = atKnot ? m_knotWork.Heading(m_player.Feet()) : 0.0f;
-    const Vec3 ahead = atKnot ? Vec3{std::sin(toKnot), 0.0f, std::cos(toKnot)} : m_camera.Forward();
+    const float toWork = m_lanternWork.Busy() ? m_lanternWork.Heading(m_player.Feet()) : atWork ? m_knotWork.Heading(m_player.Feet()) : 0.0f;
+    const Vec3 ahead = atWork ? Vec3{std::sin(toWork), 0.0f, std::cos(toWork)} : m_camera.Forward();
     m_player.Update(move, ahead, frame.solidState, frame.dt);
     const Vec3 wish = m_player.Facing();
     // from a stand she turns quickly; moving, her heading and her way (Player::Settings::turnRate) bend together
@@ -727,9 +728,9 @@ void TownSession::WalkAndUse(const Frame& frame)
         m_avatarLeft = std::remainder(targetYaw - m_avatarYaw, 6.2831853f);
         m_turnsFromStand = m_turnsFromStand && std::fabs(m_avatarLeft) > 0.15f;
     }
-    else if (atKnot)
+    else if (atWork)
     {
-        m_avatarYaw = TurnHeading(m_avatarYaw, toKnot, frame.dt, 14.0f, most, rise, m_avatarTurn);
+        m_avatarYaw = TurnHeading(m_avatarYaw, toWork, frame.dt, 14.0f, most, rise, m_avatarTurn);
     }
     else if (m_talk.Running())
     {

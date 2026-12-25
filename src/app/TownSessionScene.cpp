@@ -22,7 +22,14 @@ constexpr float kOverHands = 0.09f;    // UNITS: metres from between her hands u
 constexpr float kPastHands = 0.08f;    // UNITS: metres ahead of them
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kLineBack[] = "THE LINE IS TOO SHORT: BACK TO ITS PLACE"; // a row of data/text_ja.tsv
+constexpr char kDoorLantern[] = "door lantern"; // tools/map/island/parts/favours.py: its first box is on the stone, its last on the hook
 constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
+
+const town::ThingDef* DoorLanternOf(const town::TownData& town)
+{
+    const auto thing = std::find_if(town.things.begin(), town.things.end(), [](const town::ThingDef& t) { return t.name == kDoorLantern; });
+    return thing != town.things.end() && !thing->boxes.empty() ? &*thing : nullptr;
+}
 
 } // namespace
 
@@ -72,9 +79,9 @@ void TownSession::PlayScene(Frame& frame)
         }
     }
 
-    if (m_knotWork.Busy())
+    if (AtWork())
     {
-        frame.usePressed = false; // her hands are at a knot
+        frame.usePressed = false; // her hands are at a knot or the lantern
     }
     PlayBeats(frame);
     LearnClues();
@@ -90,7 +97,7 @@ void TownSession::PlayScene(Frame& frame)
     in.camera.raiseHeld = frame.raiseHeld;
     in.camera.shutterPressed = frame.shutterPressed;
     in.camera.allowed = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_shove.Holding() && !m_shot.Active() &&
-                        !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut && !sceneOfNight && !m_knotWork.Busy();
+                        !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut && !sceneOfNight && !AtWork();
     in.camera.feet = here.feet;
     in.camera.yaw = here.yaw;
     in.camera.pitch = here.pitch;
@@ -209,7 +216,7 @@ void TownSession::TieLines(Frame& frame)
 {
     tie::Ties& ties = m_scene.Ties();
     const Vec3 feet = m_player.Feet();
-    m_handsToKnot = false;
+    m_handsBegin = Deed::None;
     if (ties.Update(feet, m_scene.Moment(), m_scene.Progress()))
     {
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
@@ -218,15 +225,26 @@ void TownSession::TieLines(Frame& frame)
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
     if (m_wayBack.Sinking() || m_gpu.models.Switching())
     {
-        m_knotWork.Stop(); // fallen, or gone from the moment: the line stays as it is
+        m_knotWork.Stop(); // fallen, or gone from the moment: the line stays as it is, the lantern on its stone
+        m_lanternWork.Stop();
     }
     if (m_knotWork.Busy())
     {
         const tie::KnotWork::Now now = frame.walking ? m_knotWork.Update(frame.dt, feet, m_avatarYaw) : tie::KnotWork::Now{};
-        m_handsToKnot = now.starts;
+        m_handsBegin = now.starts ? Deed::Tie : Deed::None;
         if (now.changes)
         {
-            ChangeLine();
+            ChangeLine(feet);
+        }
+        return;
+    }
+    if (m_lanternWork.Busy())
+    {
+        const tie::LanternWork::Now now = frame.walking ? m_lanternWork.Update(frame.dt, feet, m_avatarYaw) : tie::LanternWork::Now{};
+        m_handsBegin = now.takes ? Deed::TakeLamp : now.hangs ? Deed::Hang : Deed::None;
+        if (now.changes)
+        {
+            ChangeLine(m_lanternWork.From());
         }
         return;
     }
@@ -239,9 +257,13 @@ void TownSession::TieLines(Frame& frame)
     float post = 0.0f;
     const bool begins = ties.KnotAt(feet, m_scene.Moment(), m_scene.Progress(), knot, post);
     const tie::Act act = ties.Offer(feet, m_scene.Moment(), m_scene.Progress());
-    if (begins && act != tie::Act::Untie && act != tie::Act::Tie)
+    if (begins && act == tie::Act::Hang)
     {
-        ChangeLine(); // a thing without a rope has no knot to work at
+        BeginLantern(feet);
+    }
+    else if (begins && act != tie::Act::Untie && act != tie::Act::Tie)
+    {
+        ChangeLine(feet); // a thing without a rope has no knot to work at
     }
     else if (begins)
     {
@@ -253,11 +275,23 @@ void TownSession::TieLines(Frame& frame)
     }
 }
 
-void TownSession::ChangeLine()
+void TownSession::BeginLantern(const Vec3& feet)
+{
+    const town::ThingDef* thing = DoorLanternOf(m_town);
+    if (thing == nullptr)
+    {
+        return;
+    }
+    const auto ringOf = [](const town::ThingBox& b) { return Vec3{b.centre.x, b.centre.y + b.half.y, b.centre.z}; };
+    // its handle is where she stands before the hook
+    m_lanternWork.Begin(ringOf(thing->boxes.front()), ringOf(thing->boxes.back()), thing->handle, feet, m_player.GetSettings().strollSpeed);
+}
+
+void TownSession::ChangeLine(const Vec3& feet)
 {
     const tie::Line* held = m_scene.Ties().Held();
     const std::string from = held != nullptr ? held->Tied(m_scene.Progress(), m_scene.Moment()).name : std::string();
-    const tie::Act act = m_scene.Ties().Use(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
+    const tie::Act act = m_scene.Ties().Use(feet, m_scene.Moment(), m_scene.Progress());
     if (act == tie::Act::Tie && held->Tied(m_scene.Progress(), m_scene.Moment()).name == from)
     {
         SayOfLine("TIED WHERE IT WAS: NOTHING IS CHANGED"); // the hands and the sound are the same as for a new place
@@ -289,8 +323,27 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
+bool TownSession::CarryLantern(const Vec3& feet, bool seen)
+{
+    const town::ThingDef* thing = m_lanternWork.Moves() ? DoorLanternOf(m_town) : nullptr;
+    if (thing == nullptr)
+    {
+        return false;
+    }
+    Vec3 fist{};
+    seen = seen && m_gpu.PlayerGrip(feet, m_avatarYaw, fist);
+    Vec3 middle = m_lanternWork.Ring(fist);
+    middle.y -= thing->boxes.front().half.y;
+    m_things.Carry(kDoorLantern, seen ? &middle : nullptr, m_moments);
+    return true;
+}
+
 void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)
 {
+    if (CarryLantern(feet, seen))
+    {
+        return;
+    }
     constexpr float kUpSeconds = 0.45f; // UNITS: seconds from its place to her arms and back. TUNE: 0.3 .. 0.6
     constexpr float kReachSeconds = 0.17f; // UNITS: seconds the arms go ahead of it (render/HoldPose.h kSeconds): it does not rise by itself
     const tie::Line* held = m_scene.Ties().Held();
