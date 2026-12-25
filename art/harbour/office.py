@@ -550,7 +550,7 @@ def build(M, reveal, frame_w):
     rise = (d / 2) * math.tan(math.radians(O["pitch"]))
 
     def win_cut(u, z, h):
-        return (Matrix.Translation((u, (reveal - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((1.0, reveal + 0.5, h, 1)), 0.0)
+        return (Matrix.Translation((u, (W - 0.3) / 2, z + h / 2)) @ Matrix.Diagonal((1.0, W + 0.7, h, 1)), 0.0)
 
     rng = random.Random(83)
     Mm = materials(M)
@@ -570,7 +570,7 @@ def build(M, reveal, frame_w):
         half = hw if name in ("south", "north") else d / 2
         wins = front_windows if name == "south" else side_windows(name)
         for u, z, h in wins:
-            planhouse.window(b, Mm, u, z, 1.0, h, "open", rng, box=name == "south" and z < PAD + 2.0)       # the office is at work, its shutters open
+            planhouse.window(b, Mm, u, z, 1.0, h, "open", rng, box=name == "south" and z < PAD + 2.0, clear=True)   # the office is at work, its shutters open
         spans = [(-half, gd[0]), (gd[1], half)] if name == "south" else [(-half, half)]
         B, C, Q = PL["base"], PL["course"], PL["quoin"]
         for (a, c) in spans:

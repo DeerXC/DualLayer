@@ -318,10 +318,11 @@ def dormer(b, Mm, house, u):
     b.box(Mm["frame"], u - D["w"] / 2 - 0.06, u + D["w"] / 2 + 0.06, vf - 0.05, vf, zs, zs + D["h"] + 0.06)
 
 
-def panes(b, Mm, u, z, w, h, v):
+def panes(b, Mm, u, z, w, h, v, clear=False):
     """A window of many panes (DESIGN 6.12) at v (its glass's face), from z to z + h, w wide: white bars (Mm["frame"], spec.PLAIN panes across and up) round
     each pane, and the glass of each row of panes leaning back a little more than the one under it (spec.PLAIN tilt), so that from the street the rows
-    mirror the sky from the horizon up: a gradient of the sky over the window."""
+    mirror the sky from the horizon up: a gradient of the sky over the window. `clear`: the window of a room that is entered (DESIGN 6.12). Its panes face the street
+    alone, and a face turned away is not drawn, so the eye in the room looks out through the hole."""
     P = spec.PLAIN
     cols, rows = P["panes"]
     bar = 0.045
@@ -331,7 +332,11 @@ def panes(b, Mm, u, z, w, h, v):
         for c_ in range(cols):
             pu = u - w / 2 + bar + pw / 2 + c_ * (pw + bar)
             pz = z + bar + ph / 2 + r * (ph + bar)
-            b.cube(Mm["glass"], Matrix.Translation((pu, v + 0.02, pz)) @ lean, (pw + 0.004, 0.02, ph + 0.004))
+            place, half = Matrix.Translation((pu, v + 0.02, pz)) @ lean, ((pw + 0.004) / 2, (ph + 0.004) / 2)
+            if clear:
+                b.quad(Mm["glass"], [place @ Vector((s * half[0], -0.01, t * half[1])) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))])     # looks to -v
+            else:
+                b.cube(Mm["glass"], place, (pw + 0.004, 0.02, ph + 0.004))
     for k in range(cols + 1):
         x = u - w / 2 + k * (pw + bar)
         b.box(Mm["frame"], x, x + bar, v - 0.03, v + 0.02, z, z + h)
@@ -340,12 +345,12 @@ def panes(b, Mm, u, z, w, h, v):
         b.box(Mm["frame"], u - w / 2, u + w / 2, v - 0.03, v + 0.02, zz, zz + bar)
 
 
-def window(b, Mm, u, z, w, h, state, rng, box=False):
+def window(b, Mm, u, z, w, h, state, rng, box=False, clear=False):
     """A window of a plain house (DESIGN 6.12): at the back of its hole the glass of many panes in white bars (panes), a
     stone sill (spec.PLAIN sill), a flat frame of the wall's tone round the hole, the house's shutters (kit.shutters) as `state` says, and a box of
-    geraniums when `box`."""
+    geraniums when `box`; `clear`: see panes."""
     S = spec.PLAIN["sill"]
-    panes(b, Mm, u, z, w, h, REVEAL - 0.04)
+    panes(b, Mm, u, z, w, h, REVEAL - 0.04, clear)
     b.box(Mm["sill"], u - w / 2 - S["past"], u + w / 2 + S["past"], -S["out"], REVEAL, z - S["h"], z)
     for (u0, u1, z0, z1) in ((u - w / 2 - FRAME, u - w / 2, z, z + h + FRAME), (u + w / 2, u + w / 2 + FRAME, z, z + h + FRAME), (u - w / 2, u + w / 2, z + h, z + h + FRAME)):
         b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)

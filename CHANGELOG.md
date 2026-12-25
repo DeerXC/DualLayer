@@ -637,6 +637,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - No rock comes up through the head of the market hall's back stair (2026-12-25, `art/market/terrain.py` build_rock, `hall.py` stair).
 - 35 sounds computed by the project's own code, footsteps by the ground, the sea by the coast, the ambience under a roof; voices are still to be recorded (2026-12-25, DESIGN 10.8, `tools/sound`).
 - The roof over the quay is seen as the keg's place, and the awning's ring has room to stand at (2026-12-25, DESIGN 8.6).
+- The windows of the rooms that are entered are seen through (2026-12-25, DESIGN 6.12, `art/harbour/planhouse.py` panes).
 
 ## m1-models (done, 2026-11-17)
 

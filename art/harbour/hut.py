@@ -65,12 +65,12 @@ def materials(M):
 
 
 # ---------------------------------------------------------------------------------------------------- the walls
-def walls(Mm, reveal):
+def walls(Mm):
     """The plan's four walls, hollow, the door cut through the east one and the windows into the south and east ones."""
     F = frames()
 
     def cut(u, z, h, w):
-        return (Matrix.Translation((u, (reveal - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((w, reveal + 0.5, h, 1)), 0.0)
+        return (Matrix.Translation((u, (W - 0.3) / 2, z + h / 2)) @ Matrix.Diagonal((w, W + 0.7, h, 1)), 0.0)
 
     z0 = PAD - 0.3
     for name in ("south", "north", "east", "west"):
@@ -93,7 +93,7 @@ def plinth(b, Mm, half, door):
 def window(b, Mm, u, z, w, h, reveal, state):
     """A window: its glass of many panes in white bars at the back of the hole (planhouse.panes), a stone sill, a flat frame of the wall's tone, and two
     flat plank leaves (`state` 'open' folded back on the wall, 'shut' in the hole, or None)."""
-    planhouse.panes(b, Mm, u, z, w, h, reveal - 0.04)
+    planhouse.panes(b, Mm, u, z, w, h, reveal - 0.04, clear=True)
     S = PL["sill"]
     b.box(Mm["sill"], u - w / 2 - S["past"], u + w / 2 + S["past"], -S["out"], reveal, z - S["h"], z)
     for (u0, u1, z0, z1) in ((u - w / 2 - FRAME, u - w / 2, z, z + h), (u + w / 2, u + w / 2 + FRAME, z, z + h), (u - w / 2 - FRAME, u + w / 2 + FRAME, z + h, z + h + FRAME)):
@@ -268,7 +268,7 @@ def room(b, Mm):
 def build(M, reveal, frame_w):
     """The hut (`frame_w`, the row's painted window frame, is not used: the hut's frames are its own, of the wall's tone)."""
     Mm = materials(M)
-    walls(Mm, reveal)
+    walls(Mm)
     faces(Mm, reveal)
     b = kit.Builder(Matrix.Identity(4))
     roof(b, Mm)

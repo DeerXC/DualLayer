@@ -14,6 +14,7 @@ import random
 from mathutils import Matrix
 
 import kit
+import planhouse
 from island import spec
 from island.solids import cottage as CS
 
@@ -21,6 +22,7 @@ C = spec.COTTAGE
 FLOOR, EAVE, HALF, W, D = CS.FLOOR, CS.EAVE, CS.HALF, CS.WALL, CS.D
 X, Y = CS.cottage_x, CS.cottage_y
 RIDGE = D / 2                                                    # the ridge's v
+PANE = 0.12                                                      # how far the panes of a window lie back in the wall
 
 WASH = (0.86, 0.80, 0.70)       # a warm lime, the lightest value of the summit
 RUBBLE = (0.58, 0.54, 0.48)
@@ -43,7 +45,7 @@ def materials():
                 roof_under=kit.flat("roof_under_cottage", ROOF_UNDER, both=True), trim=kit.flat("trim_cottage", TRIM),
                 door=kit.flat("door_cottage", TRIM), floor=kit.flat("boards_cottage_A", FLOORBOARD),
                 timber=kit.flat("timber_cottage_A", TIMBER), slate=kit.flat("stone_cottage_slate", SLATE),
-                chalk=kit.flat("paint_cottage_chalk", CHALK), glass=kit.flat("glass", kit.GLASS),
+                chalk=kit.flat("paint_cottage_chalk", CHALK), glass=kit.flat("glass", kit.GLASS), frame=kit.flat("casing_white", spec.PLAIN["frame"]),
                 bed=kit.flat("iron_cottage_bed", BED_IRON),
                 blanket=kit.flat("cloth_cottage_blanket", BLANKET), band=kit.flat("cloth_cottage_band", BAND),
                 mattress=kit.flat("cloth_cottage_mattress", MATTRESS), cloak=kit.flat("cloth_cottage_cloak_A", CLOAK, both=True),
@@ -64,7 +66,15 @@ def walls(b, Mm):
                                    (-HALF - 0.06, -HALF, 0.0, D), (HALF, HALF + 0.06, 0.0, D)):
                 box(b, Mm["rubble"], u0, u1, v0, v1, bl.z0, bl.z1 + 0.25)
         else:
-            b.box(Mm["wash"], bl.x0, bl.x1, bl.y0, bl.y1, max(bl.z0, FLOOR + 0.25), bl.z1)
+            z0 = max(bl.z0, FLOOR + 0.25)
+            holes = [(X(u - w / 2), X(u + w / 2), s, t) for u, w, s, t in CS.cottage_windows()] if bl.what == "south" else []
+            x = bl.x0
+            for a, c, sill, top in holes:                                             # the wall left of each window, under it and over it
+                b.box(Mm["wash"], x, a, bl.y0, bl.y1, z0, bl.z1)
+                b.box(Mm["wash"], a, c, bl.y0, bl.y1, z0, sill)
+                b.box(Mm["wash"], a, c, bl.y0, bl.y1, top, bl.z1)
+                x = c
+            b.box(Mm["wash"], x, bl.x1, bl.y0, bl.y1, z0, bl.z1)
     for u, v in ((-HALF, 0.0), (HALF, 0.0), (-HALF, D), (HALF, D)):          # the quoins, long and short in turn
         for k in range(4):
             z = FLOOR + 0.35 + k * 0.62
@@ -75,10 +85,10 @@ def walls(b, Mm):
 
 
 def windows(b, Mm):
-    """The two south windows: a frame of the wall's tone, a sill, the glass outside and in, and two shutters folded back."""
+    """The two south windows: a frame of the wall's tone, a sill, the panes of the other houses in the depth of the wall, seen through from the room (planhouse.panes), and two
+    shutters folded back."""
     for u, w, z0, z1 in CS.cottage_windows():
-        for v0, v1 in ((-0.03, 0.0), (W, W + 0.03)):                             # the glass, seen from outside and from the room
-            box(b, Mm["glass"], u - w / 2, u + w / 2, v0, v1, z0, z1)
+        planhouse.panes(b, Mm, X(u), z0, w, z1 - z0, Y(PANE), clear=True)
         box(b, Mm["tone"], u - w / 2 - 0.08, u + w / 2 + 0.08, -0.05, 0.0, z1, z1 + 0.08)
         box(b, Mm["tone"], u - w / 2 - 0.12, u + w / 2 + 0.12, -0.12, 0.02, z0 - 0.07, z0)   # the sill
         for s in (-1, 1):
