@@ -90,6 +90,37 @@ enum class Body
     Maximal
 };
 
+/// A stair that the real body walks for the solver: where it stands before the first tread and past the last one.
+struct SteepStair
+{
+    Vec3 low, high;
+};
+
+/// The rows S of data/slice.csv (tools/map/town/slice_csv.py steep_stairs).
+std::vector<SteepStair> SteepStairs()
+{
+    std::vector<SteepStair> out;
+    std::ifstream in("data/slice.csv");
+    std::string line;
+    while (std::getline(in, line))
+    {
+        const std::size_t name = line.find(',') + 1;
+        if (line.rfind("S,", 0) != 0 || line.find(',', name) == std::string::npos)
+        {
+            continue;
+        }
+        std::string six = line.substr(line.find(',', name) + 1);
+        std::replace(six.begin(), six.end(), ',', ' ');
+        std::istringstream numbers(six);
+        SteepStair s;
+        if (numbers >> s.low.x >> s.low.y >> s.low.z >> s.high.x >> s.high.y >> s.high.z)
+        {
+            out.push_back(s);
+        }
+    }
+    return out;
+}
+
 class Solver
 {
   public:
@@ -184,7 +215,7 @@ class Solver
                 m_current = n.parent;
                 Expand(n);
             }
-            if (m_edges.empty() && !WalkStair())
+            if (m_edges.empty() && !WalkStairs())
             {
                 break;
             }
@@ -199,15 +230,23 @@ class Solver
         }
         FindReturns();
     }
-    /// The stair of the harbour office (tools/map/island/spec.py OFFICE stair) rises 40 degrees, too steep for the lattice, whose body fits on 32: where the flood has
-    /// come to one end of it, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does; false too
-    /// when the body does not fit in the cell at the end, or Flood, which asks until nothing is new, would never end.
-    bool WalkStair()
+    /// A stair of the table (SteepStairs) is too steep for the lattice, whose body fits on 32 degrees (the harbour office's rises 40): where the flood has come to one
+    /// end of it, the real controller (scene/Player.h) walks it in the state of the flood, and where it arrives the flood goes on. True when it does for one of them; false
+    /// too when the body does not fit in the cell at the end, or Flood, which asks until nothing is new, would never end.
+    bool WalkStairs()
     {
-        const Vec3 low{-1.5f, 1.0f, -20.0f}, high{4.5f, 5.0f, -20.0f};
-        const bool up = Reached(low, 0.6f);
-        const Vec3 foot = up ? low : high, head = up ? high : low; // from the end the flood came to, to the other
-        if (up == Reached(high, 0.6f))
+        bool any = false;
+        for (const SteepStair& stair : m_stairs)
+        {
+            any = WalkStair(stair) || any;
+        }
+        return any;
+    }
+    bool WalkStair(const SteepStair& stair)
+    {
+        const bool up = Reached(stair.low, 0.6f);
+        const Vec3 foot = up ? stair.low : stair.high, head = up ? stair.high : stair.low; // from the end the flood came to, to the other
+        if (up == Reached(stair.high, 0.6f))
         {
             return false;
         }
@@ -215,13 +254,14 @@ class Solver
         body.SetTown(&m_moments);
         body.SetSpawn({foot.x, foot.y + 0.1f, foot.z});
         body.Respawn();
-        for (int i = 0; i < 60 * 6 && std::fabs(body.Feet().x - head.x) > 0.2f; ++i)
+        const auto left = [&] { return std::hypot(head.x - body.Feet().x, head.z - body.Feet().z); }; // the way still to go, on the ground plane
+        for (int i = 0; i < 60 * 6 && left() > 0.2f; ++i)
         {
             dl::Player::Input in;
             in.moveForward = i < 30 ? 0.0f : 1.0f; // it comes to stand first
-            body.Update(in, {up ? 1.0f : -1.0f, 0.0f, 0.0f}, m_state, 1.0f / 60.0f);
+            body.Update(in, {(head.x - body.Feet().x) / left(), 0.0f, (head.z - body.Feet().z) / left()}, m_state, 1.0f / 60.0f);
         }
-        if (std::fabs(body.Feet().x - head.x) > 0.2f || std::fabs(body.Feet().y - head.y) > 0.2f)
+        if (left() > 0.2f || std::fabs(body.Feet().y - head.y) > 0.2f)
         {
             return false;
         }
@@ -404,6 +444,7 @@ class Solver
     bool m_onFoot = false; ///< no drop: the way a player takes who follows the stairs (OnFoot)
 
     const town::TownData& m_t;
+    const std::vector<SteepStair> m_stairs = SteepStairs();
     town::TriMesh m_island;
     std::array<town::TriMesh, dl::scene::kStateCount> m_props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments m_moments;
@@ -1330,6 +1371,7 @@ int main(int argc, char** argv)
     Town(); // loaded here, once: the threads below only read it
     CHECK(NoonIsEvening(Town())); // noon is walked as the evening's copy (the flood of the evening is noon's)
     CHECK(NoonOutOfReach(Town()));
+    CHECK(!SteepStairs().empty()); // the way up to the radio room of the office
     TestTiles();
     Tally intended;
     Tally maximal;

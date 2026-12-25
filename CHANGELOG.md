@@ -648,6 +648,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The camera stays in the room: no pier or sill lets it out (2026-12-25, DESIGN 3.7, `scene/TownPlayer.h`).
 - The route solver stands on no tiled roof: it slides down from one and never climbs it (2026-12-25, DESIGN 7.10, `tests/test_route.cpp` Tiles).
 - The route solver keeps two floors more than 0.5 m apart as two; it made one of floors almost 1 m apart (2026-12-25, `tests/test_route.cpp` SeenAt).
+- The route test reads where the office's stair stands from the plan, through `data/slice.csv` (2026-12-25, `tools/map/town/slice_csv.py` steep_stairs).
 
 ## m1-models (done, 2026-11-17)
 

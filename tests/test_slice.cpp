@@ -61,6 +61,10 @@ std::vector<Row> ReadRows()
         {
             f.push_back(cell);
         }
+        if (f.empty() || f[0] != "F")
+        {
+            continue; // a steep stair (tests/test_route.cpp)
+        }
         while (f.size() < 9)
         {
             f.emplace_back();
