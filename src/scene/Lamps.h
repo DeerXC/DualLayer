@@ -173,26 +173,34 @@ inline void TorchLamp(const Vec3& hand, std::vector<PointLight>& out)
         l.color[i] = lamps_detail::Linear(kTorchSrgb[i]) * kTorchStrength;
     }
     l.states = scene::kStorm;
+    l.torch = true;
     l.halo = 0.0f;
     out.push_back(l);
 }
 
-/// The lantern at the lighthouse door in the night in which it burns (DESIGN 10.6), at `flame`, added to `out`: it lights the door and
-/// the first metres of the way down. WHY a moving lamp: whether it burns is the player's, and the lamps of the town file stand in it.
-inline void DoorLantern(const Vec3& flame, std::vector<PointLight>& out)
+/// The lantern at the lighthouse door (DESIGN 10.6), burning with its flame at `flame` in the prop states `states`, added to `out`: the light
+/// on the wall and the ground and, at the flame itself, its glow in the air. WHY a moving lamp: where it hangs is the player's, and the
+/// lamps of the town file stand in it.
+inline void DoorLantern(const Vec3& flame, unsigned states, std::vector<PointLight>& out)
 {
     PointLight l;
-    l.pos[0] = flame.x;
-    l.pos[1] = flame.y;
+    // farther from the wall than the flame: a lamp has no shadow, so from the flame the wall behind it would be the brightest place
+    l.pos[0] = flame.x + 0.6f;
+    l.pos[1] = flame.y + 0.15f;
     l.pos[2] = flame.z;
-    l.range = 14.0f; // TUNE: 8 .. 18
+    l.range = 6.0f; // TUNE: 5 .. 14: its pool reaches 0.45 of it ([lighting] lamp_pool)
     const float srgb[3] = {1.0f, 0.78f, 0.44f};
     for (int i = 0; i < 3; ++i)
     {
-        l.color[i] = lamps_detail::Linear(srgb[i]) * 14.0f; // TUNE: 8 .. 20
+        l.color[i] = lamps_detail::Linear(srgb[i]) * 15.0f; // TUNE: 12 .. 40; the moving lamps are drawn at [lighting] torch of it
     }
     l.flicker = 0.12f;
-    l.states = scene::kStorm;
+    l.states = states;
+    out.push_back(l);
+    l.pos[0] = flame.x;
+    l.pos[1] = flame.y;
+    l.range = 0.0f; // lights nothing: only its glow is drawn
+    l.halo = 1.6f;  // TUNE: 1 .. 2.4: smaller than that of a street lamp (kLampHalo)
     out.push_back(l);
 }
 

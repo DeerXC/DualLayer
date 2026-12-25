@@ -364,6 +364,14 @@ void TestTorch()
     // no halo is drawn round it
     dl::scene::SceneObject table[2] = {};
     CHECK(dl::town::AddHalos(torch, eye, 0.1f, 0.0f, table, 0, 2) == 0);
+
+    // the lantern at the lighthouse door, stronger and as near: the torch stays the first; one light and one glow, both in its states only
+    dl::town::DoorLantern(dl::Vec3{0.0f, 1.3f, 0.0f}, dl::scene::kEvening | dl::scene::kStorm, torch);
+    dl::SelectLamps(fixed, torch, dl::scene::kStateStorm, eye, 1.0f, 1.0f, 0.0f, out);
+    CHECK(out.count == 3 && out.torch && out.pos[0][3] == torch[0].range);
+    dl::SelectLamps(fixed, torch, dl::scene::kStateEvening, eye, 1.0f, 1.0f, 0.0f, out);
+    CHECK(out.count == 2 && !out.torch); // its pool is a lamp's, not the torch's
+    CHECK(dl::town::AddHalos(torch, eye, 0.1f, 0.0f, table, 0, 2) == 1 && table[0].states == (dl::scene::kEvening | dl::scene::kStorm));
 }
 
 // ---- 3. the shadow box

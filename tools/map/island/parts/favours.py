@@ -160,7 +160,7 @@ def lantern_place(mesh):
             mesh.box((hx - 0.1, hy + 0.7 * side * slab[1], z - 0.12), (0.8, 0.08, 0.12), 0.0, tone(STONE, 0.7))
     u, v, up = D["hook"]
     back, r = u - 0.06, 0.011                                                      # the drop to the hook is nearer the wall than the ring
-    wall, arm = spec.LIGHTHOUSE[0] + spec.LIGHT["r0"] - 0.30, up + D["arm"]        # wall: a little in it, as beside the door it turns away
+    wall, arm = spec.LIGHTHOUSE[0] + spec.LIGHT["r0"] - 0.40, up + D["arm"]        # wall: 0.1 in it, as beside the door it turns away
     line = [(wall, arm), (back, arm), (back, up + 0.03), (u - 0.04, up - 0.01), (u, up - 0.018), (u + 0.022, up - 0.008)]     # a short tip: a longer one came out of her fist
     with mesh.part("iron", False):
         for (a, za), (b, zb) in zip(line, line[1:]):

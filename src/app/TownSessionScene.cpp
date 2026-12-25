@@ -352,9 +352,20 @@ bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
         return true;
     }
     m_lanternSwing.Update(dt, ring);
-    const Vec3 middle{ring.x, ring.y - thing->boxes.front().half.y, ring.z};
-    m_things.Carry(kDoorLantern, &middle, m_moments, m_lanternSwing.Lean());
+    m_lanternAt = {ring.x, ring.y - thing->boxes.front().half.y, ring.z};
+    m_things.Carry(kDoorLantern, &m_lanternAt, m_moments, m_lanternSwing.Lean());
     return true;
+}
+
+void TownSession::LightDoorLantern()
+{
+    if (const town::ThingDef* thing = DoorLanternOf(m_town))
+    {
+        const bool hangs = m_things.IsOpen(kDoorLantern);
+        const Vec3 middle = m_lanternWork.Moves() ? m_lanternAt : (hangs ? thing->boxes.back() : thing->boxes.front()).centre;
+        const unsigned burns = scene::kEvening | scene::kFestival | (hangs ? scene::kStorm : 0u);
+        town::DoorLantern({middle.x, middle.y - 0.02f, middle.z}, burns, m_movingLamps); // the flame: favours.py _open_lantern
+    }
 }
 
 void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)

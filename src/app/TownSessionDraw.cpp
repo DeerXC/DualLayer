@@ -235,11 +235,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         m_movingLamps.push_back(LighthouseLamp());
     }
-    if (Vec3 at; m_scene.Progress().Has("lantern") && ThingAt("door lantern", at))
-    {
-        // where she stood to hang it, farther out than its flame: a lamp has no shadow, so from there the wall behind it would be the brightest place
-        town::DoorLantern({at.x + 0.2f, at.y + 0.2f, at.z}, m_movingLamps);
-    }
+    LightDoorLantern();
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     const Vec3 lookedFrom = m_camera.Position();
@@ -258,6 +254,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     if (light.halos)
     {
         drawn = town::AddHalos(m_townLamps, eyeAt, light.haloCore, m_gpu.models.Time(), table, drawn, kDrawCapacity);
+        // the heart of a candle's glow is smaller: with that of a street lamp the lantern round it was lost in it
+        drawn = town::AddHalos(m_movingLamps, eyeAt, 0.4f * light.haloCore, m_gpu.models.Time(), table, drawn, kDrawCapacity);
     }
     if (drawn >= kDrawCapacity && !m_tableFullTold)
     {

@@ -38,6 +38,7 @@ struct PointLight
     float halo =
         0.0f; ///< UNITS: metres: the diameter of the soft glow drawn round it (0: none; scene/Lamps.h AddHalos)
     float out = kNeverOut; ///< the moment it goes out (render/IslandLights.h)
+    bool torch = false;    ///< the traveller's torch: the first of the lamps chosen, and the shader widens its pool (scenelight.hlsli LampsAt)
     float image = 1.0f;    ///< the part of its image the water shows (shaders/water.hlsli WaterLights): 0 for a lamp in a room, whose walls the water cannot see through
 };
 
@@ -47,6 +48,7 @@ struct LampBatch
 {
     int count = 0;
     int moving = 0;
+    bool torch = false; ///< the first of them is the torch
     float pos[kMaxLamps][4] = {};
     float color[kMaxLamps][4] = {};
 };
@@ -139,6 +141,10 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     std::partial_sort(picks.begin(), picks.begin() + static_cast<std::ptrdiff_t>(keep), picks.end(),
                       [](const Pick& a, const Pick& b)
                       {
+                          if (a.light->torch != b.light->torch) // a stronger lamp near the camera must not get the torch's wide pool
+                          {
+                              return a.light->torch;
+                          }
                           if (a.moving != b.moving)
                           {
                               return a.moving;
@@ -160,6 +166,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
         col[2] = p.light->color[2] * k;
         col[3] = p.light->image * LightLeft(p.light->out, lightsOut);
         out.moving += p.moving ? 1 : 0;
+        out.torch = out.torch || p.light->torch;
     }
     out.count = static_cast<int>(keep);
 }
