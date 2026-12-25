@@ -1,6 +1,6 @@
 // test_gaze.cpp - tests of a character's eyes turned toward a target (render/CharacterGaze.h; no window, no GPU), on a
 // head built in code: a root, a head 1.5 m up, two eyes in front of it.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_gaze.cpp src/render/SkinModel.cpp src/render/Material.cpp
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_gaze.cpp src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp
 //       src/core/Config.cpp -o test_gaze
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only gaze
 // What is checked:
@@ -12,6 +12,7 @@
 //   5. no target, no look-at, no eyes: the pose's turns are kept
 //   6. a target behind the head: the eyes come back ahead, halfway at 105 degrees; a turn of the eye from the clip is
 //      replaced by the look-at's
+//   7. eased eyes go to a new target over several frames and arrive; a look that ends is eased as well
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -212,6 +213,32 @@ void TestBehindAndClip()
     CHECK(Near(EyeLooks(model, turns, 3).yaw, 0.0f));
 }
 
+/// The eyes of one who looks from a neighbour to somebody else: over some frames, there after half a second, and back the same way.
+void TestEase()
+{
+    const dl::SkinModel model = Head(true);
+    dl::CharacterGaze gaze(model);
+    float target[3];
+    Target(80.0f, 0.0f, target);
+    float before = 0.0f;
+    float most = 0.0f;
+    for (int f = 0; f < 60; ++f)
+    {
+        std::vector<dl::Affine> turns(model.joints.size());
+        gaze.Apply(model, turns, dl::Affine{}, f < 30 ? target : nullptr);
+        gaze.Ease(turns, 1.0f / 60.0f, 0.08f);
+        const float now = EyeLooks(model, turns, 3).yaw;
+        most = std::fmax(most, std::fabs(now - before));
+        before = now;
+        CHECK(f != 29 || Near(now, 80.0f / 90.0f * 12.0f, 0.1f));
+    }
+    CHECK(most > 1.0f && most < 2.2f && Near(before, 0.0f, 0.1f)); // of the 10.7 degrees a fifth in the first frame
+    std::vector<dl::Affine> turns(model.joints.size());
+    gaze.Apply(model, turns, dl::Affine{}, target);
+    gaze.Ease(turns, 10.0f, 0.08f); // who has just come looks at once
+    CHECK(Near(EyeLooks(model, turns, 3).yaw, 80.0f / 90.0f * 12.0f, 0.01f));
+}
+
 } // namespace
 
 int main()
@@ -222,6 +249,7 @@ int main()
     TestHeadFrame();
     TestNothing();
     TestBehindAndClip();
+    TestEase();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

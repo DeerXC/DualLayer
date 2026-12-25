@@ -7,6 +7,7 @@
 // Header-only and with no Windows, so tests/test_gaze.cpp checks it as it is.
 #pragma once
 
+#include "render/SkinClip.h"
 #include "render/SkinModel.h"
 
 #include <algorithm>
@@ -114,6 +115,22 @@ class CharacterGaze
         }
     }
 
+    /// Eases the eyes of `turns`, as Apply or the clip has them, from where they were a call and `dt` ago, with the time constant
+    /// `seconds`: for who looks from one to another. WHY after Apply: whatever set them, also a look that ends, passes here.
+    void Ease(std::vector<Affine>& turns, float dt, float seconds)
+    {
+        const float follow = 1.0f - std::exp(-dt / seconds);
+        for (int side = 0; side < 2; ++side)
+        {
+            if (m_eyes[side] >= 0 && static_cast<std::size_t>(m_eyes[side]) < turns.size())
+            {
+                Affine& eye = turns[static_cast<std::size_t>(m_eyes[side])];
+                m_eased[side] = Slerp(m_eased[side], AffineToQuat(eye), follow);
+                eye = QuatToAffine(m_eased[side]);
+            }
+        }
+    }
+
     float behindFrom = 90.0f; ///< UNITS: degrees to the side past which the eyes come back ahead (Apply)
     float behindTo = 120.0f;  ///< UNITS: degrees to the side where they are back ahead
 
@@ -129,6 +146,7 @@ class CharacterGaze
     int m_eyes[2] = {-1, -1}; ///< the left eye, the right eye
     Affine m_headRest;        ///< the head in model space at rest
     GazeAngles m_angles;
+    Quat m_eased[2];          ///< the eyes of the last Ease
 };
 
 } // namespace dl

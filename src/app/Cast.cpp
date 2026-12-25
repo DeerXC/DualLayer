@@ -21,6 +21,8 @@ constexpr float kWalks = 0.25f;      // UNITS: m/s: from here on the figure walk
 constexpr float kLives = 25.0f;       // UNITS: metres from the eyes: farther off a figure is under 60 pixels tall and keeps its pose. WHY: a skirt costs the CPU 0.5 to 1 ms
 constexpr float kEyes = 1.45f;       // UNITS: metres over the feet of another one of the people
 constexpr float kToOther = 1.05f;    // UNITS: radians: how far one turns to who stands beside them. WHY a limit: some stand shoulder to shoulder
+constexpr float kEyesFollow = 0.08f; // UNITS: seconds: the time constant of the eyes; the head's is 0.3. WHY quicker: the eyes are there first. TUNE: 0.05 .. 0.15
+constexpr float kAtOnce = 10.0f;     // UNITS: seconds, long enough for a head and eyes that have just come to be there at once
 constexpr float kAnswers = 1.0f;     // UNITS: seconds from a question to its answer. TUNE: 0.7 .. 1.4
 constexpr float kJoinsFirst = 0.10f; // UNITS: seconds after the first of those who listen: the next ones join in, each at
 constexpr float kJoinsLast = 0.50f;  //        a time of their own between these two
@@ -483,6 +485,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, float dt)
     }
     const Look look = LookOf(h);
     const bool looks = look.on && !inScene; // a keyed scene turns the heads itself
+    const float follows = seat.sceneSeconds == 0.0f ? kAtOnce : dt;
     const float away = std::hypot(look.at.x - p.feet.x, look.at.z - p.feet.z);
     const float reach = p.reads ? 0.5f * away : away; // the photo is held out half way between the two
     const float high = p.reads ? p.feet.y + kPhotoHigh : look.at.y;
@@ -494,7 +497,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, float dt)
     {
         pose = seat.play.Pose();
         const float target[3] = {reach * std::sin(look.turn), high - p.feet.y, reach * std::cos(look.turn)}; // model space
-        seat.look.Update(looks ? target : nullptr, pose.rise, seat.sceneSeconds == 0.0f ? 10.0f : dt);
+        seat.look.Update(looks ? target : nullptr, pose.rise, follows);
         seat.look.Apply(actor.model, pose);
         turns = PoseTurns(actor.model, pose, actor.hips);
     }
@@ -506,6 +509,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, float dt)
     const float way = p.yaw + look.turn;
     const float eyes[3] = {p.feet.x + reach * std::sin(way), high, p.feet.z + reach * std::cos(way)};
     seat.gaze.Apply(actor.model, turns, placed, looks ? eyes : nullptr);
+    seat.gaze.Ease(turns, follows, kEyesFollow);
     seat.springs.Update(actor.model, turns, placed, dt);
     seat.skin = SkinMatrices(actor.model, turns);
     Dress(models, h, placed, dt);
