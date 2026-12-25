@@ -377,8 +377,33 @@ void TestRead()
     }
 }
 
+/// A turn that is left puts the head ahead of the hips to its side; with none left it comes back.
+void TestAhead()
+{
+    const dl::SkinModel model = Back();
+    dl::Lean lean;
+    CHECK(lean.Set(model, dl::LeanSettings{}));
+    const auto turned = [&]()
+    {
+        const std::vector<Affine> g = Posed(model, lean);
+        return std::atan2(g[kHead].m[2][0], g[kHead].m[2][2]);
+    };
+    const float straight = turned();
+    for (int i = 0; i < 30; ++i)
+    {
+        lean.Update(4.0f, 0.0f, 1.0f / 60.0f, 1.0f, 0.0f, 0.8f);
+    }
+    CHECK(std::fabs(lean.Ahead() - 0.28f) < 0.01f && std::fabs(turned() - straight - 0.28f) < 0.02f);
+    for (int i = 0; i < 60; ++i)
+    {
+        lean.Update(4.0f, 0.0f, 1.0f / 60.0f, 1.0f);
+    }
+    CHECK(std::fabs(lean.Ahead()) < 0.01f);
+}
+
 int main()
 {
+    TestAhead();
     TestLanding();
     TestRead();
     TestSpring();

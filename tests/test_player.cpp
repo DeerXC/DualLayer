@@ -581,7 +581,7 @@ void TestTurnedWays()
         keys.heading = 3.14159265f;
         behind.Run(0.1f, keys);
         CHECK(ahead.player.WalkSpeedNow() > 0.55f * s.walkSpeed && behind.player.WalkSpeedNow() < 0.45f * s.walkSpeed);
-        behind.Run(0.35f, keys);
+        behind.Run(0.5f, keys);
         CHECK(Near(behind.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
     }
 }

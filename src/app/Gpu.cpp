@@ -208,7 +208,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // over it: the back leans into a turn and with a change of speed and folds over a landing, on the ground only (the IK's weight)
     // (by the heading shown: in a turn the clip's, not the drawn one that turns at once toward the keys)
     playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.Node().lean ? playerStates.IkWeight() : 0.0f,
-                      playerStates.Dip(m.landWeight));
+                      playerStates.Dip(m.landWeight), m.turn);
     playerLean.Apply(playerSkin, pose);
     playerHold.Apply(pose, m.holds, m.line, m.dt);
     playerArms.Apply(playerSkin, pose, m.dt);

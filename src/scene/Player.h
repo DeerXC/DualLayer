@@ -8,7 +8,7 @@
 //            is solid.
 // Feel:      numbers of docs/DESIGN.md 3.7. There is no jump and no climb: what is higher than a step is a wall, and an
 //            edge is walked off. On the ground a body at rest answers at once: `startShare` of the wished speed comes at
-//            `groundAccel` (0.07 s), the rest at `driveAccel` (full speed after 0.27 s), as long as the first step takes to
+//            `groundAccel` (0.07 s), the rest at `driveAccel` (full speed after 0.35 s), as long as the first step takes to
 //            push the weight off. Turned back out of a run, the body stands `turnHoldSeconds` between the brake and
 //            the way back: the feet stay down and the figure turns over them. A
 //            brake (the keys let go or pointing back) takes `stopSeconds` from any speed: its deceleration is the speed
@@ -80,9 +80,9 @@ class Player
         float strollSpeed = 1.04f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
         float startShare = 0.55f;      ///< 0 .. 1: of the wished speed, that comes at groundAccel
-        float driveAccel = 10.0f;      ///< UNITS: m/s^2 the speed grows by over that share (the push of the first step)
+        float driveAccel = 7.0f;       ///< UNITS: m/s^2 the speed grows by over that share (the push of the first step)
         float backShare = 0.36f;       ///< of startShare, for a body that sets off with its back to the way (it turns first)
-        float turnRate = 8.4f;         ///< UNITS: radians a second the way of a moving body turns toward the keys (480 degrees)
+        float turnRate = 5.24f;        ///< UNITS: radians a second the way of a moving body turns toward the keys (300 degrees)
         float turnHoldSeconds = 0.04f; ///< UNITS: seconds a body turned back out of a run stands before it goes back
         float stopSeconds = 0.24f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.53 m)
         // UNITS: m/s^2 of steering in the air (a fall is committed: a third of the ground)

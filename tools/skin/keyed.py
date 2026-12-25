@@ -206,7 +206,7 @@ def body_path(move):
     """(ahead(t), speed(t)) of the body in a move."""
     kind, v = move.get("path", "still"), float(move.get("speed", 0.0))
     brake, accel = float(move.get("brake", 0.24)), float(move.get("accel", 36.0))
-    share, drive, hold = float(move.get("share", 0.55)), float(move.get("drive", 10.0)), float(move.get("hold", 0.04))
+    share, drive, hold = float(move.get("share", 0.55)), float(move.get("drive", 7.0)), float(move.get("hold", 0.04))
     quick = share * v / accel
     up = quick + (1.0 - share) * v / drive
 

@@ -21,6 +21,8 @@
 //             the eyes stay nearer level, as a runner's do.
 //          5. over a landing the arms open to the sides with the fold of the back, as a body takes its balance; hanging
 //             they went into the skirt over the bent thighs.
+//          6. a turn goes through the body from above: the head looks the new way first, the chest follows it and the hips come
+//             last, by a share of what is left to turn. Turned as one block a run looked like a figure on a disc.
 //          The legs and the hips are left alone, so the foot IK that comes after keeps the feet where they were.
 #include "core/Config.h"
 #include "render/SkinClip.h"
@@ -39,6 +41,8 @@ struct LeanSettings
     float frequency = 10.0f;   ///< UNITS: rad/s, how quickly the lean follows (w0 of the spring)
     float damping = 0.55f;     ///< zeta: 1 comes to rest without swinging past, less sways
     float headKeep = 0.6f;     ///< share of the lean the neck and head turn back
+    float aheadGain = 0.35f;   ///< share of what is left of a turn that the head is ahead of the hips by
+    float aheadMax = 0.40f;    ///< UNITS: radians, the most of it (about 23 degrees)
     float yawRateMax = 8.0f;   ///< UNITS: rad/s: the fastest turn the lean counts; a faster one counts as this
 };
 
@@ -82,7 +86,8 @@ public:
     /// larger yaw turns toward the figure's right). `weight` 0 .. 1 fades the wished lean (0 in the air: it settles
     /// upright). `sunk`: metres the hips are down by a landing; the back folds over them a little later, as the
     /// spring follows, and comes up past upright: the weight goes through the body from below.
-    void Update(float speed, float yaw, float dt, float weight, float sunk = 0.0f);
+    /// `left`: radians the figure still has to turn, to the right above 0: the head and the chest are ahead of the hips by a share of it.
+    void Update(float speed, float yaw, float dt, float weight, float sunk = 0.0f, float left = 0.0f);
 
     /// Turns the spine, chest and upper chest of `pose` by the present lean, the neck and head back by part of it.
     void Apply(const SkinModel& model, ClipPose& pose) const;
@@ -91,6 +96,9 @@ public:
     /// forward (positive: the head ahead of the hips).
     float Bank() const { return m_bank.x; }
     float Pitch() const { return m_pitch.x; }
+
+    /// UNITS: radians: how far the head is turned ahead of the hips (positive: to the right).
+    float Ahead() const { return m_ahead.x; }
 
     /// The wished leans this frame (step 2), before the springs.
     float BankTarget() const { return m_bankTarget; }
@@ -111,6 +119,7 @@ private:
     float m_pitchTarget = 0.0f;
     LeanSpring m_bank;
     LeanSpring m_pitch;
+    LeanSpring m_ahead;
     LeanSpring m_open;        ///< UNITS: radians: how far the arms are opened by a landing
 };
 
