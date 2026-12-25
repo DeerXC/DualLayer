@@ -15,8 +15,10 @@
 // turns an arm by the model's axes whatever the axes of its joints (the upper arm down by its angle, the forearm
 // forward by its own) and JointPlace finds the joints where it put them. Returns 1 when a check fails.
 #include "check.h"
+#include "render/ShadowShape.h"
 #include "render/SkinModel.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -388,12 +390,69 @@ void TestRelaxedPose()
 }
 } // namespace
 
+/// The shadow's triangles: a flat grid of 1 cm squares becomes one of about a cube's side that covers the same place; a cut-out part keeps apart
+/// what lies apart on the texture; the figure's parts keep their order and their own vertices.
+void TestShadowShape()
+{
+    constexpr std::uint32_t kSide = 41; // vertices along a side: 40 cm
+    dl::SkinModel sheet;
+    sheet.materials.resize(1);
+    for (std::uint32_t y = 0; y < kSide; ++y)
+    {
+        for (std::uint32_t x = 0; x < kSide; ++x)
+        {
+            dl::SkinnedVertex v{};
+            v.position[0] = 0.01f * static_cast<float>(x) + 0.001f;
+            v.position[1] = 0.01f * static_cast<float>(y) + 0.001f;
+            v.uv[0] = x % 2 == 0 ? 0.1f : 0.9f; // neighbours far apart on the texture
+            sheet.vertices.push_back(v);
+            if (x + 1 < kSide && y + 1 < kSide)
+            {
+                const std::uint32_t a = y * kSide + x;
+                sheet.indices.insert(sheet.indices.end(), {a, a + 1, a + kSide, a + 1, a + kSide + 1, a + kSide});
+            }
+        }
+    }
+    sheet.parts.push_back({0, 0, static_cast<std::uint32_t>(sheet.indices.size())});
+    const dl::ShadowShape coarse = dl::MakeShadowShape(sheet);
+    CHECK(coarse.parts.size() == 1 && coarse.indices.size() * 4 < sheet.indices.size());
+    float area = 0.0f;
+    for (std::size_t i = 0; i + 2 < coarse.indices.size(); i += 3)
+    {
+        const float* a = sheet.vertices[coarse.indices[i]].position;
+        const float* b = sheet.vertices[coarse.indices[i + 1]].position;
+        const float* c = sheet.vertices[coarse.indices[i + 2]].position;
+        area += 0.5f * ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    }
+    CHECK(area > 0.9f * 0.16f && area < 1.01f * 0.16f);
+    sheet.materials[0].alphaMode = dl::AlphaMode::Cutout;
+    CHECK(dl::MakeShadowShape(sheet).indices.size() > coarse.indices.size());
+
+    dl::SkinModel figure;
+    std::string error;
+    CHECK(dl::ReadSkinModel(kFigure, figure, error));
+    const dl::ShadowShape shadow = dl::MakeShadowShape(figure);
+    CHECK(shadow.parts.size() == figure.parts.size() && shadow.indices.size() <= figure.indices.size());
+    for (std::size_t p = 0; p < shadow.parts.size(); ++p)
+    {
+        const auto own = figure.indices.begin() + figure.parts[p].firstIndex;
+        const auto end = own + figure.parts[p].indexCount;
+        bool all = shadow.parts[p].material == figure.parts[p].material;
+        for (std::uint32_t i = 0; i < shadow.parts[p].indexCount; ++i)
+        {
+            all = all && std::find(own, end, shadow.indices[shadow.parts[p].firstIndex + i]) != end;
+        }
+        CHECK(all);
+    }
+}
+
 int main()
 {
     TestMaths();
     TestFigure();
     TestRefused();
     TestRelaxedPose();
+    TestShadowShape();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

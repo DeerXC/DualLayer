@@ -197,6 +197,7 @@
     <ClInclude Include="src\render\Material.h" />
     <ClInclude Include="src\render\StateGuard.h" />
     <ClInclude Include="src\render\SkinModel.h" />
+    <ClInclude Include="src\render\ShadowShape.h" />
     <ClInclude Include="src\render\SkinClip.h" />
     <ClInclude Include="src\render\ClipStates.h" />
     <ClInclude Include="src\render\MotionGraph.h" />

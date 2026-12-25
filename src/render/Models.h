@@ -772,6 +772,8 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         std::vector<SkinPart> parts;
+        Microsoft::WRL::ComPtr<ID3D11Buffer> shadowIndexBuffer; ///< the coarser triangles of the shadow pass (render/ShadowShape.h)
+        std::vector<SkinPart> shadowParts;                      ///< part by part as `parts`
         int hiddenPart = -1; ///< a part that is not drawn (HideSkinnedPart), -1: none
         bool Hides(const SkinPart& part) const
         {

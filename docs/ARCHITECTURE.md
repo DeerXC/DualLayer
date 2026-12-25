@@ -551,6 +551,8 @@ The bone's line comes from the rest places of two joints, so neither the side no
 A model's joint palette goes into cbuffer Joints (b5: 256 `row_major float3x4`, 12 KB) and its world matrix into cbuffer Object.
 Then each part is drawn with its material through the same `BindMaterial` as the material models, so a cutout part casts the shadow of its cut.
 VRoid exports nearly every material as cut out, the face and the body too; the cooker writes one as opaque when no texel under its triangles is clear (`cook.close_uncut`: 9 become 3 for Nagi, 12 become 3 for Sora), so its shadow needs no pixel shader.
+The shadow pass draws coarser triangles (`render/ShadowShape.h`): when the model is read, the corners of a part that lie in one cube of 2.5 cm at rest become one of them, and the triangles that shrink to a line are left out. They name the same vertices, so the pose, the cloth and the face move them too.
+A figure that a view cannot see is left out of it (`FigureOutside` in `render/Culling.h`): by the camera for the picture, by the box of the light for each slice of the shadow map.
 `VSSkinned` (`shaders/character_pass.hlsli`) blends the four matrices of a `SkinnedVertex` (position, normal, tangent and UV, joints `R8G8B8A8_UINT`, weights `R8G8B8A8_UNORM`), hands the moved vertex to `VSTextured` and turns the tangent by the blend and the world matrix.
 The palette is a constant buffer: 12 KB fit easily in 64 KB, it needs no view and is written like every other cbuffer.
 A structured buffer pays only past about 1300 joints or for many characters in one instanced draw.

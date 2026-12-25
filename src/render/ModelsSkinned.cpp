@@ -9,6 +9,7 @@
 // structured buffer pays off past about 1300 joints, or to put many characters' palettes in one buffer for instanced
 // draws; a handful of people, each drawn on its own, need neither.
 #include "render/ModelsInternal.h"
+#include "render/ShadowShape.h"
 
 #include <algorithm>
 #include <cstring>
@@ -146,6 +147,13 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         initial.pSysMem = model.indices.data();
         hr = m_device->CreateBuffer(&desc, &initial, &added.indexBuffer);
     }
+    const ShadowShape shadow = MakeShadowShape(model);
+    if (SUCCEEDED(hr) && !shadow.indices.empty())
+    {
+        desc.ByteWidth = static_cast<UINT>(shadow.indices.size() * sizeof(std::uint32_t));
+        initial.pSysMem = shadow.indices.data();
+        hr = m_device->CreateBuffer(&desc, &initial, &added.shadowIndexBuffer);
+    }
     if (FAILED(hr))
     {
         DL_LOG_ERROR("Models", "the buffers of the skinned model %s failed (0x%08X)", name, static_cast<unsigned>(hr));
@@ -161,6 +169,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     // its toon textures (the normal map, the outline's width mask and the tights' mask as numbers, the others as
     // colours); one that is missing or fails is a white texel, and its path is dropped so that the constants say
     // "none" (MakeToonConstants)
+    DL_LOG_INFO("Models", "%s: %zu triangles, %zu in its shadow", name, model.indices.size() / 3, shadow.indices.size() / 3);
     std::vector<int> number;
     for (std::size_t m = 0; m < model.materials.size(); ++m)
     {
@@ -205,6 +214,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         part.material = number[static_cast<std::size_t>(part.material)]; // the reader checked the range
         added.parts.push_back(part);
     }
+    added.shadowParts = shadow.parts;
     added.skin.assign(model.joints.size(), Affine{}); // at rest
     added.face = model.face;
     m_skinnedModels.push_back(std::move(added));
@@ -455,10 +465,12 @@ FaceFrame Models::FaceFrameOf(const GpuSkinned& model, const XMMATRIX& world)
 void Models::DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, bool shadow,
                              const LightingSet& light, float outlinePerMetre, int& counter)
 {
-    for (const SkinPart& part : model.parts)
+    for (std::size_t i = 0; i < model.parts.size(); ++i)
     {
+        const SkinPart& part = model.parts[i];
+        const SkinPart& drawn = shadow ? model.shadowParts[i] : part; // the same part, coarser
         const std::size_t material = static_cast<std::size_t>(part.material);
-        if (model.Hides(part) || m_materials[material].material.alphaMode == AlphaMode::Blend)
+        if (model.Hides(part) || drawn.indexCount == 0 || m_materials[material].material.alphaMode == AlphaMode::Blend)
         {
             continue; // after the opaque parts (DrawBlendedParts); the eyes and the brows cast no shadow of their own
         }
@@ -467,7 +479,7 @@ void Models::DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& mod
         {
             break;
         }
-        context->DrawIndexed(part.indexCount, part.firstIndex, 0);
+        context->DrawIndexed(drawn.indexCount, drawn.firstIndex, 0);
         ++counter;
     }
 }
@@ -559,7 +571,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         const UINT stride = sizeof(SkinnedVertex);
         const UINT offset = 0;
         context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
-        context->IASetIndexBuffer(model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
+        context->IASetIndexBuffer(shadow ? model.shadowIndexBuffer.Get() : model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
         DrawOpaqueParts(context, model, face, shadow, light, outlinePerMetre, counter);
         if (!shadow)
         {
