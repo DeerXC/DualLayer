@@ -339,7 +339,7 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     {
         seat.springs.Reset();
         seat.skirt.Reset();
-        seat.clip = nullptr;
+        seat.plays.Clear();
         seat.speed = 0.0f;
     }
     else if (dt > 0.0f)
@@ -355,21 +355,7 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
 
     const char* still = cast::ClipOf(p.idle, false);
     const SkinClip* wanted = seat.speed > kWalks ? ClipFor(actor, {"walk"}) : ClipFor(actor, {cast::ClipOf(p.idle, actor.talks), still, "stand"});
-    if (wanted != seat.clip && wanted == seat.before && seat.mixed < 1.0f)
-    {
-        // back before the change was through: it runs the other way from where it is (the smoothstep of 1 - x is 1 minus that of x)
-        std::swap(seat.clip, seat.before);
-        std::swap(seat.cycle, seat.cycleBefore);
-        seat.mixed = 1.0f - seat.mixed;
-    }
-    else if (wanted != seat.clip)
-    {
-        seat.before = seat.clip;
-        seat.cycleBefore = seat.cycle;
-        seat.mixed = seat.before == nullptr ? 1.0f : 0.0f;
-        seat.clip = wanted;
-        seat.cycle = wanted != nullptr && wanted->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(p.name);
-    }
+    seat.plays.To({wanted, wanted != nullptr && wanted->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(p.name)});
     const float way = p.yaw + p.headTurn;
     const float away = std::hypot(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
     const float reach = p.reads ? 0.5f * away : away; // the photo is held out half way between the two
@@ -387,17 +373,19 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     {
         turns = PoseTurns(actor.model, keyed, actor.hips);
     }
-    else if (seat.clip != nullptr)
+    else if (seat.plays.now.loop != nullptr)
     {
         const std::size_t joints = actor.model.joints.size();
         const float metres = fresh ? 0.0f : moved;
-        seat.cycle = MovedOn(*seat.clip, seat.cycle, metres, dt);
-        ClipPose pose = SampleClip(*seat.clip, seat.cycle, joints);
-        if (seat.mixed < 1.0f)
+        Playing& now = seat.plays.now;
+        now.cycle = MovedOn(*now.loop, now.cycle, metres, dt);
+        ClipPose pose = SampleClip(*now.loop, now.cycle, joints);
+        if (seat.plays.Mixes())
         {
-            seat.mixed = std::min(1.0f, seat.mixed + dt / kMixSeconds);
-            seat.cycleBefore = MovedOn(*seat.before, seat.cycleBefore, metres, dt);
-            pose = BlendPoses(SampleClip(*seat.before, seat.cycleBefore, joints), pose, seat.mixed * seat.mixed * (3.0f - 2.0f * seat.mixed));
+            Playing& before = seat.plays.before;
+            const float share = seat.plays.MoveOn(dt, kMixSeconds);
+            before.cycle = MovedOn(*before.loop, before.cycle, metres, dt);
+            pose = BlendPoses(SampleClip(*before.loop, before.cycle, joints), pose, share);
         }
         const float target[3] = {reach * std::sin(p.headTurn), high - p.feet.y, reach * std::cos(p.headTurn)}; // model space
         seat.look.Update(p.looks ? target : nullptr, pose.rise, fresh ? 10.0f : dt);

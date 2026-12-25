@@ -317,6 +317,7 @@
     <ClInclude Include="src\scene\Links.h" />
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\app\Cast.h" />
+    <ClInclude Include="src\app\ClipChange.h" />
     <ClInclude Include="src\scene\CastList.h" />
     <ClInclude Include="src\scene\LastPhoto.h" />
     <ClInclude Include="src\scene\Talk.h" />

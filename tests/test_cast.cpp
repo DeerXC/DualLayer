@@ -2,9 +2,11 @@
 // Checks:
 //   1. a row is a name, a .dls file, and quiet or open; a fault names its line and leaves the list empty
 //   2. the clip of each idle, and how tall a placeholder is
-//   3. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
+//   3. from one clip to the next (src/app/ClipChange.h), back again, and set down somewhere else within a change
+//   4. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
 // Build and run (from the repository root):
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
+#include "app/ClipChange.h"
 #include "scene/CastList.h"
 
 #include <cmath>
@@ -81,6 +83,32 @@ void TestShown()
     CHECK(dl::cast::PlaceholderHeight(sora) < dl::cast::PlaceholderHeight(suzu));
 }
 
+/// From clip to clip, and back again; a figure that is set down somewhere else within a change has nothing to go back to.
+void TestChanges()
+{
+    struct Playing
+    {
+        const char* loop = nullptr;
+        float cycle = 0.0f;
+    };
+    const char* const stand = "stand";
+    const char* const talk = "talk";
+    dl::ClipChange<Playing> plays;
+    plays.To({stand, 0.4f});
+    CHECK(plays.now.loop == stand && !plays.Mixes()); // nothing before it: no change to be seen
+    plays.To({talk, 0.1f});
+    CHECK(plays.now.loop == talk && plays.before.loop == stand && plays.Mixes());
+    const float share = plays.MoveOn(0.1f, 0.3f);
+    plays.To({stand, 0.9f}); // back before it is through
+    CHECK(plays.now.loop == stand && plays.now.cycle == 0.4f && plays.before.loop == talk);
+    CHECK(std::fabs(plays.MoveOn(0.0f, 0.3f) - (1.0f - share)) < 1.0e-5f);
+    // a time jump within the change, and then the clip from before it: without Clear the empty one became `before`, and the next
+    // frame read its clip
+    plays.Clear();
+    plays.To({talk, 0.0f});
+    CHECK(plays.now.loop == talk && (!plays.Mixes() || plays.before.loop != nullptr));
+}
+
 void TestData()
 {
     std::string text;
@@ -123,6 +151,7 @@ int main()
     TestParse();
     TestShown();
     TestStage();
+    TestChanges();
     TestData();
     std::printf("cast: %d checks passed, %d failed\n", g_checks - g_failed, g_failed);
     return g_failed == 0 ? 0 : 1;

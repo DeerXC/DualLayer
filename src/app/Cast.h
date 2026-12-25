@@ -6,6 +6,7 @@
 //        what only a body that is steered needs.
 #pragma once
 
+#include "app/ClipChange.h"
 #include "render/Attention.h"
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
@@ -62,6 +63,11 @@ class Cast
     static constexpr std::size_t kWorldSeats = 3;
     static constexpr std::size_t kPhotoSeat = kWorldSeats;
 
+    struct Playing
+    {
+        const SkinClip* loop = nullptr;
+        float cycle = 0.0f; ///< 0 .. 1 of `loop`
+    };
     struct Seat
     {
         int index = -1; ///< its number in Models
@@ -69,11 +75,7 @@ class Cast
         bool posed = false;
         Vec3 feet{};
         float yaw = 0.0f;
-        const SkinClip* clip = nullptr;
-        const SkinClip* before = nullptr; ///< the clip that `clip` came in place of
-        float mixed = 1.0f;               ///< 0 .. 1: how far it has
-        float cycle = 0.0f;               ///< of `clip`
-        float cycleBefore = 0.0f;
+        ClipChange<Playing> plays;
         float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
         std::string scene;         ///< cast::Placed::scene of the last pose
         float sceneSeconds = 0.0f; ///< UNITS: seconds since it began
