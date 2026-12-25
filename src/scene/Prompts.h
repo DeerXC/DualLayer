@@ -35,6 +35,7 @@ enum class Kind
     Tie,     ///< the line in her hands, to the place in reach
     PutDown, ///< the thing in her hands, to the place in reach
     Change,  ///< a thing for the other one that waits beside it
+    Hang,    ///< a lantern, from the open to under the eaves
     ShowPhoto, ///< the one chosen of the raised photos, to the other one of the talk
     Photos,  ///< the photos in her hand, to show one in a talk (render/PhotoFan.h)
     Notebook, ///< the notebook, told once after the names were copied (DESIGN 10.6)
@@ -86,6 +87,8 @@ constexpr Text TextOf(Kind k)
         return {"E", "PUT DOWN"};
     case Kind::Change:
         return {"E", "CHANGE"};
+    case Kind::Hang:
+        return {"E", "HANG UP"};
     case Kind::ShowPhoto:
         return {"E", "SHOW A PHOTO"};
     case Kind::Photos:

@@ -112,6 +112,16 @@ class FavoursTest(unittest.TestCase):
             glows = [part[6] for b in favours.candles_thing()["boxes"] if b[:2] == (state, "B") for part in b[6]]
             self.assertEqual(max(glows) > 0.0, burns)
 
+    def test_the_lantern_burns_in_the_storm_only_under_the_hood(self):
+        D, boxes = spec.DOOR_LANTERN, favours.lantern_thing()["boxes"]
+        for state, burns in ((0, False), (1, True)):
+            self.assertEqual(max(p[6] for b in boxes if b[:2] == (state, "B") for p in b[6]) > 0.0, burns)
+        x = spec.LIGHTHOUSE[0] + D["hood_at"][0]
+        under = lambda at: abs(at[0] - x) < D["hood"][0] and abs(at[1] - spec.LIGHTHOUSE[1]) < D["hood"][1]
+        self.assertTrue(under(D["hook"]) and not under(D["at"]))
+        lowest = min(b[3][2] + p[1][2] - 0.5 * p[2][2] for b in boxes if b[0] == 1 and b[3][2] > spec.LIGHT["floor"] + 1 for p in b[6])
+        self.assertGreater(lowest - spec.LIGHT["floor"], 1.8)                # she walks in under it
+
     def test_the_line_of_the_storms_is_over_the_surge_and_waves(self):
         m = Mesh()
         favours.tide_line(m, self.SHED)
@@ -120,7 +130,7 @@ class FavoursTest(unittest.TestCase):
         self.assertLess(z.min(), spec.QUAY_Z + 0.5)
 
     def test_each_look_fits_the_file(self):
-        for thing in (favours.keg_thing(self.SHED), favours.candles_thing()):
+        for thing in (favours.keg_thing(self.SHED), favours.candles_thing(), favours.lantern_thing()):
             for b in thing["boxes"]:
                 self.assertLessEqual(len(b[6]), 32)
 

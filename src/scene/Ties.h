@@ -42,6 +42,7 @@ inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to whi
 inline constexpr float kAside = 0.10f;
 inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
 
+inline constexpr const char* kEavesFact = "under the eaves"; ///< the same: a thing of one spot is hung there for good (Act::Hang)
 inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
 
 /// What one line saves.
@@ -56,7 +57,8 @@ struct Kept
 };
 inline constexpr Kept kKept[] = {{"awning_rope", "the awning", "the awning", "", "awning", "awning night"},
                                  {"loft_keg", "the barrel", "the barrel", "", "barrel", "loft keg"},
-                                 {"door_candles", "a candle", "a lamp under glass", "lit", "candles", "door candles"}};
+                                 {"door_candles", "a candle", "a lamp under glass", "lit", "candles", "door candles"},
+                                 {"door_lantern", "a candle", "a candle", "lit", "lantern", "door lantern"}};
 
 struct Place
 {
@@ -125,7 +127,8 @@ enum class Act
     Tie,
     TakeUp,  ///< a bare line: the thing goes into her hands
     PutDown, ///< and out of them
-    Change   ///< a bare line of one spot: the one thing for the other
+    Change,  ///< a bare line of one spot: the one thing for the other
+    Hang     ///< the same, from the open to under the eaves. WHY no way back: a second press of E would undo the first result of the game
 };
 
 class Ties;
@@ -279,7 +282,7 @@ class Ties
         {
             TieTo(*place, moment, day);
         }
-        else if (act == Act::Change)
+        else if (act == Act::Change || act == Act::Hang)
         {
             m_held = line;
             const std::vector<Place>& two = Held()->places;
@@ -340,6 +343,11 @@ class Ties
             }
             for (const Place& p : l.places)
             {
+                const bool hangs = l.Changes() && l.places[1].Has(kEavesFact);
+                if (hangs && l.Tied(day, moment).Has(kEavesFact))
+                {
+                    break;
+                }
                 const Vec3 knot = KnotIn(p, day, moment);
                 const float up = knot.y - feet.y;
                 const float middle = Ground(knot, feet);
@@ -355,7 +363,7 @@ class Ties
                     continue;
                 }
                 best = rank;
-                act = l.Changes() ? Act::Change : l.bare ? (inHand ? Act::PutDown : Act::TakeUp) : inHand ? Act::Tie : Act::Untie;
+                act = hangs ? Act::Hang : l.Changes() ? Act::Change : l.bare ? (inHand ? Act::PutDown : Act::TakeUp) : inHand ? Act::Tie : Act::Untie;
                 line = static_cast<int>(i);
                 place = &p;
             }

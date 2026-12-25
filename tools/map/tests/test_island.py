@@ -469,7 +469,7 @@ class IslandTest(unittest.TestCase):
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 29)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
+        self.assertEqual(len(summary["things"]), 30)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them

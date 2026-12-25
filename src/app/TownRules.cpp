@@ -22,6 +22,8 @@ prompt::Kind PromptOfLine(tie::Act act)
         return prompt::Kind::PutDown;
     case tie::Act::Change:
         return prompt::Kind::Change;
+    case tie::Act::Hang:
+        return prompt::Kind::Hang;
     case tie::Act::None:
         break;
     }

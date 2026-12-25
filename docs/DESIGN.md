@@ -1228,6 +1228,14 @@ Beat 9 of the opening prompts the right button to raise the camera and the left 
 Beat 10 is the first picture that can be played: the lighthouse gallery at noon, with Sora's back far off.
 The teaching photo teaches entering a photo, the fading when Sora is seen, "don't tell Sora", and holding Tab to return to the night.
 
+The first photo has a result of its own.
+At noon a lantern without panes stands on a stone in the open beside the lighthouse door, and E hangs it under the hood over the door (`parts/favours.py` lantern_thing, `door_lantern` in `data/ties.tsv`).
+In the night it stood there dark, soaked by the rain; now it burns under the hood and lights the first metres of the way down.
+It is the rule of rain (3.14) in one minute, a few steps from where the photo leads, before anybody's fate hangs on a rule; no name on the list goes with it.
+Whether it burns is asked of the table of rules like the favours (8.6), and its light is a moving lamp (`town::DoorLantern`), because the lamps of the town file do not change.
+Once hung it cannot be taken down.
+Rejected: a way back, because a second press of E would undo the first result of the game; two places to carry it between, because the first act is then two; a lamp under glass, because it burns in the open too and the place would teach nothing.
+
 The first return to the night:
 
 1. She is back on the lighthouse gallery. In the dark town only the church is lit: the camera cuts to it, and Nagi says to herself 「教会に、灯りが……」.

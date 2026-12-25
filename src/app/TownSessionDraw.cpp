@@ -210,6 +210,11 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         m_movingLamps.push_back(LighthouseLamp());
     }
+    if (Vec3 at; m_scene.Progress().Has("lantern") && ThingAt("door lantern", at))
+    {
+        // lower and farther out than its flame: a lamp has no shadow, so from there the wall over the hood would be the brightest place
+        town::DoorLantern({at.x + 0.4f, at.y + 0.9f, at.z}, m_movingLamps);
+    }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     const Vec3 lookedFrom = m_camera.Position();

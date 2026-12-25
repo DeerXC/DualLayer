@@ -176,6 +176,25 @@ inline void TorchLamp(const Vec3& hand, std::vector<PointLight>& out)
     out.push_back(l);
 }
 
+/// The lantern at the lighthouse door in the night in which it burns (DESIGN 10.6), at `flame`, added to `out`: it lights the door and
+/// the first metres of the way down. WHY a moving lamp: whether it burns is the player's, and the lamps of the town file stand in it.
+inline void DoorLantern(const Vec3& flame, std::vector<PointLight>& out)
+{
+    PointLight l;
+    l.pos[0] = flame.x;
+    l.pos[1] = flame.y;
+    l.pos[2] = flame.z;
+    l.range = 14.0f; // TUNE: 8 .. 18
+    const float srgb[3] = {1.0f, 0.78f, 0.44f};
+    for (int i = 0; i < 3; ++i)
+    {
+        l.color[i] = lamps_detail::Linear(srgb[i]) * 14.0f; // TUNE: 8 .. 20
+    }
+    l.flicker = 0.12f;
+    l.states = scene::kStorm;
+    out.push_back(l);
+}
+
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
 /// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, in the prop states the lamp shines in. Returns the new
 /// count. The strength of the picture's set of light and the lights of the island going out come in when it is drawn

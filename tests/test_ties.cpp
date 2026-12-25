@@ -59,7 +59,7 @@ void TestTable()
     Ties t;
     std::string error;
     CHECK(t.Load("data/ties.tsv", error));
-    CHECK(t.All().size() == 4 && t.All()[0].Find("lamp_pole") != nullptr);
+    CHECK(t.All().size() == 5 && t.All()[0].Find("lamp_pole") != nullptr);
     CHECK(t.All()[0].Saves() == nullptr && t.All()[1].Saves() != nullptr && t.All()[1].Find("ring") != nullptr && t.All()[1].places.front().facts.empty());
     CHECK(t.All()[0].places.front().Has(tie::kAerialFact) && !t.All()[0].Find("lamp_pole")->Has(tie::kAerialFact));
 
@@ -237,6 +237,22 @@ void TestBare()
     CHECK(t.Use(block, Moment::Evening, day) == Act::Change && !tie::Storm(t, rules, day, error)); // a table without its result is refused
 }
 
+/// The lantern at the lighthouse door: one press at noon and it burns in the night; a second press does nothing.
+void TestLantern()
+{
+    Ties t;
+    std::string error;
+    CHECK(t.Parse("door_lantern\tend\t-\t\t\ndoor_lantern\tyard\t0 1 0\topen sky\t0.6\ndoor_lantern\teaves\t0 1 0\tunder the eaves\t0.6\n", error));
+    ledger::Table rules{{"the aerial", "a candle"}, {"open sky", tie::kAerialFact, tie::kEavesFact}, {"noise", "received", "out", "lit"},
+                        {{0, 2, 0, 0}, {0, 0, 0, 1}, {1, 1, 0, 2}, {1, 4, 0, 3}}};
+    Day day;
+    const Vec3 beside{1.2f, 0, 0};
+    CHECK(tie::Storm(t, rules, day, error) && !day.Has("lantern"));
+    CHECK(t.Offer(beside, Moment::Noon, day) == Act::Hang && t.Use(beside, Moment::Noon, day) == Act::Hang && t.Held() == nullptr);
+    CHECK(tie::Storm(t, rules, day, error) && day.Has("lantern"));
+    CHECK(t.Offer(beside, Moment::Noon, day) == Act::None && t.Use(beside, Moment::Evening, day) == Act::None && day.Has("lantern"));
+}
+
 /// E a metre and a half from a knot: she walks up, turns, the line changes as the hands are there, then she is free.
 void TestKnotWork()
 {
@@ -346,6 +362,7 @@ int main()
     TestBentKnot();
     TestKept();
     TestBare();
+    TestLantern();
     TestKnotWork();
     TestPlay();
     TestLeave();

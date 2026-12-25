@@ -1,4 +1,4 @@
-"""The things of two favours done in passing (docs/DESIGN.md 8.6; spec.KEG, spec.DOOR_CANDLES): the keg outside the net loft, carried from the quay up to the roof over the
+"""The lantern at the lighthouse door (docs/DESIGN.md 10.6; spec.DOOR_LANTERN) and the things of two favours done in passing (8.6; spec.KEG, spec.DOOR_CANDLES): the keg outside the net loft, carried from the quay up to the roof over the
 line that old storms left on the shed's wall, and the candles before the porch of the church, for which a lamp under glass is set. The third, the awning, is the fish shop's.
 
 Each is a thing of the town file with a shut state, as the map has it, and an open one, as the player leaves it. Neither has a line of text: it is used
@@ -127,3 +127,34 @@ def candles_thing():
         boxes += [(0, moment, "candles", (x, y, spec.CHURCH_Z + 0.2), (0.1, 0.1, 0.2), 0.0, _lamp(-0.2, False)) for moment in ("A", "B")]
     x, y = D["at"][0]
     return dict(name="door candles", verb="open", handle=(x, y, spec.CHURCH_Z + 1.0), item="", after="", text="", boxes=boxes)
+
+
+def _open_lantern(floor, lit):
+    """A lantern without panes on `floor` over the middle of the box: a dish, a candle, four thin bars and the ring that joins them. Open above and at the sides, so the rain reaches the flame (tools/map/island/rules.py, a candle)."""
+    parts = [(CYLINDER, (0.0, 0.0, 0.025), (0.30, 0.30, 0.05), IRON, 0.0), (CYLINDER, (0.0, 0.0, 0.15), (0.11, 0.11, 0.20), WAX, 0.0), (CYLINDER, (0.0, 0.0, 0.45), (0.28, 0.28, 0.03), IRON, 0.0)]
+    parts += [(CYLINDER, (0.12 * a, 0.12 * b, 0.25), (0.022, 0.022, 0.42), IRON, 0.0) for a in (-1, 1) for b in (-1, 1)]
+    parts += [(SPHERE, (0.0, 0.0, 0.31), (0.07, 0.07, 0.13), FLAME, 1.0)] if lit else []
+    return [(shape, (at[0], at[1], floor + at[2]), size, 0.0, 0.0, colour, glow) for shape, at, size, colour, glow in parts]
+
+
+def lantern_thing():
+    """The lantern on its stone in the open beside the lighthouse door; open, it hangs under the hood of the door. The hood is there in every state."""
+    D, floor = spec.DOOR_LANTERN, spec.LIGHT["floor"]
+    x, y = D["at"]
+    hx, hy = spec.LIGHTHOUSE[0] + D["hood_at"][0], spec.LIGHTHOUSE[1]
+    hz = floor + D["hood_at"][1]
+    stone, slab = (D["half"], D["half"], 0.5 * D["high"]), D["hood"]
+    foot = [(CUBE, (0.0, 0.0, 0.0), (2 * D["half"], 2 * D["half"], D["high"]), 0.0, 0.0, STONE, 0.0)]
+    hood = [(CUBE, (0.0, 0.0, 0.0), tuple(2 * s for s in slab), 0.0, 0.0, tone(STONE, 0.8), 0.0)]
+    hood += [(CUBE, (-0.1, side * 0.7, -0.14), (0.8, 0.07, 0.10), 0.0, 0.0, tone(STONE, 0.7), 0.0) for side in (-1, 1)]
+    u, v, under = D["hook"][0] - hx, D["hook"][1] - hy, -slab[2]
+    hung = lambda lit: [(s, (u + p[0], v + p[1], p[2]), *rest) for s, p, *rest in _open_lantern(under - 0.56, lit)] + [(CYLINDER, (u, v, under - 0.05), (0.03, 0.03, 0.10), 0.0, 0.0, IRON, 0.0)]
+    boxes = []
+    for state in (0, 1):
+        for moment, lit in (("noon", False), ("evening+festival", True), ("B", state == 1)):
+            shade = _darker if moment == "B" else list
+            standing = foot + (_open_lantern(0.5 * D["high"], lit) if state == 0 else [])
+            hanging = hood + (hung(lit) if state == 1 else [])
+            boxes.append((state, moment, "candles", (x, y, floor + 0.5 * D["high"]), stone, 0.0, shade(standing)))
+            boxes.append((state, moment, "candles", (hx, hy, hz), slab, 0.0, shade(hanging)))
+    return dict(name="door lantern", verb="open", handle=(D["hook"][0], D["hook"][1], floor + 1.2), item="", after="", text="", boxes=boxes)
