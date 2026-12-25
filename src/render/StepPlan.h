@@ -12,7 +12,8 @@
 //          from what it had as it left the ground to what the landing needs along smootherstep of the swing; the
 //          landing is fixed in the world for the last part of it and while the foot stands.
 // Turned:  a body that turns on the stair, or slides along a wall that it faces, does not go the way it faces: the
-//          landing is looked for from where it will be. A foot in the air as she turns begins its swing
+//          landing is looked for from where it will be, and no further than the ramp can be walked: the top of a wall
+//          beside her is no landing. A foot in the air as she turns begins its swing
 //          anew from where it is, for the landing chosen before lies on the old way.
 //          A foot that stands is left behind to the side by a turn. Over `aside` it slides after her, along its own
 //          tread, so that it goes through no edge.

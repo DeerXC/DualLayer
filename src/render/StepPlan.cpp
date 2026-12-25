@@ -13,6 +13,8 @@ namespace
 constexpr float kSearchStep = 0.01f; // UNITS: metres between two places looked at
 constexpr float kLook = 0.6f;        // UNITS: metres over and under the body a floor is looked for
 constexpr float kSlope = 0.1f;       // UNITS: metres between the heights that say which way a tread runs
+constexpr float kWalkStep = 0.1f;    // UNITS: metres between two heights of the ramp on the way ahead
+constexpr float kWalkRise = 0.2f;    // UNITS: metres: more between two of them is a wall
 constexpr float kTurned = 0.05f;     // UNITS: radians she turns before a landing already fixed is chosen again
 constexpr float kLate = 0.93f;       // 0 .. 1 of the cycle: too near its landing for that
 constexpr float kShorter = 0.05f;    // UNITS: metres between two landings tried
@@ -79,6 +81,41 @@ float Support(const FloorProbe& floor, float x, float z, float dx, float dz, flo
     floor(x, z, yTop, yBottom, y);
     return 0.0f;
 }
+
+namespace
+{
+
+/// The body goes on by `metres` of its way (wx, wz) from `feet`: (x, z) is where it is then, `rise` how much higher its ramp is there. It
+/// gets no further than the ramp can be walked: at a wall it stops, and the top of the wall is no floor for the next step.
+void GoesOn(const FloorProbe& ramp, const float feet[3], float wx, float wz, float metres, float& x, float& z, float& rise)
+{
+    x = feet[0];
+    z = feet[2];
+    rise = 0.0f;
+    float from = 0.0f;
+    if (!ramp(x, z, feet[1] + kLook, feet[1] - kLook, from))
+    {
+        x += wx * metres;
+        z += wz * metres;
+        return;
+    }
+    float last = from;
+    for (float gone = 0.0f; gone < metres;)
+    {
+        gone = std::min(gone + kWalkStep, metres);
+        float y = 0.0f;
+        if (!ramp(feet[0] + wx * gone, feet[2] + wz * gone, last + kLook, last - kLook, y) || std::fabs(y - last) > kWalkRise)
+        {
+            return;
+        }
+        x = feet[0] + wx * gone;
+        z = feet[2] + wz * gone;
+        rise = y - from;
+        last = y;
+    }
+}
+
+} // namespace
 
 /// What the steps of one frame share.
 struct StepPlan::Now
@@ -200,15 +237,10 @@ void StepPlan::GoOver(const Now& now, const Leg& leg, int k)
         swing.from[2] = foot.lift;
     }
     const float u = (p - swing.left) / std::max(1.0f - swing.left, 1.0e-3f);
-    const float left = (1.0f - p) * st.loop;
-    float x = in.feet[0] + now.wx * left; // the body as the foot lands
-    float z = in.feet[2] + now.wz * left;
-    const float reach = kLook + std::fabs(left + now.ahead); // a stair of 45 degrees at the most
-    float from = 0.0f;
-    float then = 0.0f;
-    const bool known = now.ramp(in.feet[0], in.feet[2], in.feet[1] + kLook, in.feet[1] - kLook, from) &&
-                       now.ramp(x, z, in.feet[1] + reach, in.feet[1] - reach, then);
-    const float rise = known ? then - from : 0.0f;
+    float x = 0.0f; // the body as the foot lands
+    float z = 0.0f;
+    float rise = 0.0f;
+    GoesOn(now.ramp, in.feet, now.wx, now.wz, (1.0f - p) * st.loop, x, z, rise);
     x += now.dz * leg.side; // the hip
     z -= now.dx * leg.side;
     // the body hangs over its ramp by some centimetres (the round foot of its capsule touches a slope beside its

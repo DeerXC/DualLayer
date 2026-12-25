@@ -853,6 +853,7 @@ How far the landings lie ahead of the stride is given back to the gait (`HoldBac
 A landing is at most two treads from the foot that stands (`StepPlanSettings::climb`): a sprint that met the flight late in its stride went for the third, with the thigh over level and the hips 13 cm down.
 A foot in the air lands as its cycle comes round and no sooner. In a stop the run gives way to the walk, whose foot stands for longer, and by the phase alone a foot just lifted stood again, on its next tread, in one frame.
 With a key to the side a standing foot more than 0.12 m beside its hip slides along its own tread, and a foot in the air begins its swing anew when she turns; held where they had landed, the feet were left up to 0.63 m beside her.
+The body is followed to its next landing no further than the ramp can be walked (0.2 m of rise in 0.1 m is a wall), for the top of the wall beside a flight was taken for its next tread.
 The body's lowest point hangs over the ramp (a round foot touches a slope beside it), so heights ahead are taken as the ramp's rise from here added to the body's own height.
 The hips go by the mean of what the two feet differ from the ramp; standing with both feet higher than the body they rise (at most 10 cm), or the knees stayed bent.
 Starts, stops and turns keyed on level ground are not used on a stair (`stair` in the graph); the gait is faded in and out there.

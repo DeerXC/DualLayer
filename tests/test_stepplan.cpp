@@ -241,6 +241,35 @@ void TestClimb()
     }
 }
 
+/// She goes along the treads at a wall half a metre high: its top is no floor to go on to, though her way leads there.
+void TestWall(float shift)
+{
+    const auto wall = [](const dl::FloorProbe& floor)
+    {
+        return [floor](float x, float z, float top, float bottom, float& y)
+        { return x > 1.0f ? (y = 3.0f * kGrade + 0.5f, y <= top && y >= bottom) : floor(x, z, top, bottom, y); };
+    };
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.yaw = 1.5707963f;
+    in.stride.loop = in.stride.keyed = 4.0f * kGoing;
+    in.stride.contact = 0.2f;
+    in.stride.duty = 0.4f;
+    in.feet[2] = 3.0f;
+    Ramp(0.0f, in.feet[2], 99.0f, -99.0f, in.feet[1]);
+    in.way[0] = 0.05f;
+    for (int f = 0; f < 90; ++f)
+    {
+        in.feet[0] = std::min(-1.3f + 0.05f * static_cast<float>(f), 0.7f); // as near as her body gets
+        const float phase = shift + 0.05f * static_cast<float>(f) / in.stride.loop;
+        in.cycle = phase - std::floor(phase);
+        plan.Update(in, wall(Tread), wall(Ramp));
+        // for a landing on the wall's top the foot swung 0.22 m under the tread it was over
+        CHECK(std::fabs(plan.Of(0).lift) < 0.1f && std::fabs(plan.Of(1).lift) < 0.1f);
+    }
+}
+
 } // namespace
 
 int main()
@@ -259,6 +288,7 @@ int main()
             TestAside(true, side, 0.05f * static_cast<float>(i));
             TestAside(false, side, 0.05f * static_cast<float>(i));
         }
+        TestWall(0.05f * static_cast<float>(i));
     }
     for (const float way : {1.0f, -1.0f})
     {
