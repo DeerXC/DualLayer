@@ -38,6 +38,10 @@ tie	once	effects	*		tie.wav	a rope tied
 take_up	once	effects	*			a keg taken up (8.6)
 put_down	once	effects	*			a keg or a lamp put down on stone (8.6)
 door	once	effects	*		door.wav	a door or a gate opened
+lamp_hung	once	effects	*		tie.wav	the lantern hung under the eaves (a rope tied, for now)
+lights_out	once	effects	*		back_to_night.wav	the lights of the island going out (the breath back to the night, for now)
+knock	once	effects	*			a knock at a door (5.2)
+clockwork	once	effects	*			the clockwork of the lighthouse wound (5.4)
 cart	once	effects	*			the cart pushed (not in the core version)
 surge	once	effects	*		surge.wav	the storm surge over the quay (5.1, beat 5)
 stair_collapse	once	effects	*		stair_collapse.wav	the stair falling (5.1, beat 6)
