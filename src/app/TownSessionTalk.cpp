@@ -31,10 +31,15 @@ void TownSession::LoadTalks()
     }
 }
 
+bool TownSession::MayTalk(bool free) const
+{
+    return free && !m_talk.Running() && !m_shove.Holding() && m_things.Held().empty() && m_scene.Ties().Held() == nullptr &&
+           m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching();
+}
+
 const stand::Stand* TownSession::PersonInReach(bool free) const
 {
-    if (!free || m_opening || (!m_ending.empty() && m_endPeople != kCalmPeople) || m_talk.Running() || m_shove.Holding() || !m_things.Held().empty() || m_scene.Ties().Held() != nullptr ||
-        m_scene.Camera().Reach() > 0.0f || m_gpu.models.Switching())
+    if (m_opening || (!m_ending.empty() && m_endPeople != kCalmPeople) || !MayTalk(free))
     {
         return nullptr;
     }
@@ -95,7 +100,16 @@ void TownSession::TalkToPeople(Frame& frame)
         }
         return;
     }
-    const stand::Stand* person = PersonInReach(frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen());
+    const bool free = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen();
+    if (const beats::Figure* f = FestivalPersonInReach(free && !m_beat.Locked()); f != nullptr)
+    {
+        DL_LOG_INFO("Stage", "talks with %s", f->name.c_str());
+        m_talk.Say(*m_talks.Named(talk::kOpening + f->name), f->feet, m_scene.Moment());
+        frame.usePressed = false;
+        StepAside(frame);
+        return;
+    }
+    const stand::Stand* person = PersonInReach(free);
     if (person != nullptr && m_talk.Start(m_talks, *person, m_scene.Progress(), m_scene.Moment()))
     {
         DL_LOG_INFO("Stage", "talks with %s", person->person.c_str());
@@ -137,7 +151,7 @@ void TownSession::PhotoKeys(Frame& frame, bool q, int step)
     m_window.ConsumeEscape(); // remembered while Esc does not quit: the key itself is read here, as the mouse is not free
     if (!m_fan.Raised())
     {
-        if (q && m_talk.Running() && !m_fan.OnScreen())
+        if (q && m_talk.Running() && !m_fan.OnScreen() && !m_boxShut) // no photos before the tin box is open
         {
             m_sound.Play("photo_hand");
             m_fan.Raise(static_cast<int>(m_book.Photos(m_scene.Progress()).size()));
@@ -255,7 +269,17 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     const subtitle::Layout layout = subtitle::Arrange(
         static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()),
         speaker != nullptr ? speaker->shown : std::string(), text, card != nullptr);
-    subtitle::Draw(*m_hud, layout, who, face, alpha, card != nullptr && !card->file.empty() ? "data/portraits/" + card->file : std::string());
+    // the portrait comes in after the words, softly, as someone begins to speak; while the same one goes on it stays
+    constexpr float kCardIn = 0.45f; // UNITS: seconds. TUNE: 0.3 .. 0.7
+    const float now = m_gpu.models.Time();
+    if (who != m_cardOf || now < m_cardLast || now - m_cardLast > 0.25f)
+    {
+        m_cardOf = who;
+        m_cardSince = now;
+    }
+    m_cardLast = now;
+    subtitle::Draw(*m_hud, layout, who, face, alpha, card != nullptr && !card->file.empty() ? "data/portraits/" + card->file : std::string(),
+                   photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)));
 }
 
 } // namespace dl

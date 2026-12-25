@@ -521,10 +521,11 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The four people of the crowd stand on the market square and the quay at noon and by the sea in the evening, before the church once Suzu sings there (2026-12-25, DESIGN 8.7, 9, `data/stands.tsv`).
 - Both sisters' faces are sorrowful in the embrace (2026-12-25, DESIGN 5.2, `data/beats.tsv` finale).
 - The unwritten lines have a draft: the calm, the darkroom, the names of the list, the last words; the captain's figure stands on the pier (2026-12-25, DESIGN 5.4, 5.5, `data/talk.tsv`, `data/beats.tsv`, `data/people.tsv`).
+- In the opening a person calls out and talks with E, and the portrait comes in softly (2026-12-25, DESIGN 3.11, `data/talk.tsv` opening.*).
 - The camera turns to a target and back in play, and shows what is hidden between two short blacks (2026-12-25, DESIGN 3.7, `src/scene/FramedShot.h`).
+- The people are bodies she slides past, and nobody shuts her in (2026-12-25, DESIGN 3.11, `src/scene/Crowd.h`).
 - What Sora's sight keeps from frame to frame stands in a class with a test, out of `TownSession` (2026-12-25, DESIGN 12.1, `Watch` in `src/scene/Sight.h`).
 - The keg is put down from close by too: walked straight up to its place on the roof, E did nothing (2026-12-25, `kAside` in `src/scene/Ties.h`).
-- The people are bodies she slides past, and nobody shuts her in (2026-12-25, DESIGN 3.11, `src/scene/Crowd.h`).
 - The stair ahead of her feet stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/scene/StairAhead.h`).
 - Which key prompt the screen shows is one function with one order, out of `TownSession` (2026-12-25, DESIGN 10.6, 12.1, `src/scene/Prompts.h` OnScreen).
 - The view of a talk stands alone, out of `TownSession` (2026-12-25, DESIGN 3.11, 12.1, `src/scene/TalkView.h`).

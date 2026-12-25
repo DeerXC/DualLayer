@@ -255,9 +255,16 @@ inline OverlayColor PlaceholderColour(const std::string& name, talk::Face face)
 /// The subtitle of `layout` into `batch`, `alpha` of it (0 .. 1: its fade in and out): the name Arrange measured, the
 /// card of `who` with `face` when the layout has one: `picture` is its file, and while none is made (empty) a colour and the face's word
 /// stand there.
-inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& who, talk::Face face, float alpha, const std::string& picture = {})
+inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string& who, talk::Face face, float alpha, const std::string& picture = {},
+                 float cardIn = 1.0f)
 {
     const float a = std::clamp(alpha, 0.0f, 1.0f);
+    const float in = std::clamp(cardIn, 0.0f, 1.0f);
+    const float card = a * in; // the portrait's own share
+    Layout layout = arranged;
+    const float rise = std::round((1.0f - in) * 0.12f * layout.card.h); // it comes up into its place
+    layout.card.y += rise;
+    layout.photo.y += rise;
     for (int band = 0; band < kGradientBands; ++band)
     {
         const float top = BandTop(layout, band);
@@ -267,18 +274,18 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& w
     if (layout.card.w > 0.0f)
     {
         const Box& c = layout.card;
-        batch.AddRect(c.x, c.y, c.w, c.h, {0.95f, 0.93f, 0.87f, a}); // the paper
+        batch.AddRect(c.x, c.y, c.w, c.h, {0.95f, 0.93f, 0.87f, card}); // the paper
     }
     if (layout.card.w > 0.0f && !picture.empty())
     {
-        batch.AddPicture(layout.photo.x, layout.photo.y, layout.photo.w, layout.photo.h, picture, {1.0f, 1.0f, 1.0f, a});
+        batch.AddPicture(layout.photo.x, layout.photo.y, layout.photo.w, layout.photo.h, picture, {1.0f, 1.0f, 1.0f, card});
     }
     else if (layout.card.w > 0.0f)
     {
         const Box& c = layout.card;
         const Box& p = layout.photo;
         OverlayColor colour = PlaceholderColour(who, face);
-        colour.a = a;
+        colour.a = card;
         batch.AddRect(p.x, p.y, p.w, p.h, colour);
         // centred on whole pixels: a dot's edge on a half pixel lies on the centres of two pixels, and the rasteriser
         // takes either of them by the float's last bit, so strokes would come out one or two pixels wide
@@ -286,7 +293,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& w
         const float wordX = std::round(p.x + (p.w - wordW) * 0.5f);
         const float paper = c.Bottom() - p.Bottom(); // the wide paper below the picture
         const float wordY = std::round(p.Bottom() + (paper - OverlayBatch::TextHeight(layout.wordScale)) * 0.5f);
-        batch.AddText(wordX, wordY, layout.wordScale, FaceWord(face), {0.35f, 0.35f, 0.38f, a});
+        batch.AddText(wordX, wordY, layout.wordScale, FaceWord(face), {0.35f, 0.35f, 0.38f, card});
     }
     // the text with a shadow one of its own dots down and right, so it reads over a light ground the gradient leaves
     const float shadow = DotSize(layout.lineScale);

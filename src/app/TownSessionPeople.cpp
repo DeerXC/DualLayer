@@ -101,6 +101,25 @@ void TownSession::StepRoundPeople(const Vec3& before, const Frame& frame)
     m_player.PushAside(at.x - now.x, at.z - now.z);
 }
 
+const beats::Figure* TownSession::FestivalPersonInReach(bool free) const
+{
+    if (!m_opening || !MayTalk(free))
+    {
+        return nullptr;
+    }
+    const Vec3 her = m_player.Feet();
+    for (const beats::Figure& f : m_places.Figures())
+    {
+        const bool gone = std::find(m_gone.begin(), m_gone.end(), f.with) != m_gone.end();
+        if (!gone && talk::InReach(f.feet, her) && m_picture.Holds({f.feet.x, f.feet.y + 1.2f, f.feet.z}) &&
+            m_talks.Named(talk::kOpening + f.name) != nullptr)
+        {
+            return &f;
+        }
+    }
+    return nullptr;
+}
+
 bool TownSession::FaceToFace(const beats::Figure& f) const
 {
     const float x = f.feet.x - m_player.Feet().x;

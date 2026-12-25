@@ -22,7 +22,8 @@ opening	1		card	19:30
 opening	1	time:2	fade_in	2			
 opening	1		shot	quay_glow			
 opening	1	time:5	free				
-opening	1		line		captain		ちょっと揺れたな。祭り、楽しんでこいよ
+# he only calls out; what he has to say is said with E (data/talk.tsv opening.captain). The call is a draft (2026-12-25)
+opening	1		line		captain		足もと、気をつけてな
 # Every line of beats 2 to 7 that DESIGN 5.1 does not quote is a draft, for the author to correct.
 # 2: Suzu on the stage calls out, set off by coming near; E, and she says who has waited: the aim of the way home
 opening	2	place:stage	lock				

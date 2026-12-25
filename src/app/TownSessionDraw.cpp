@@ -249,7 +249,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     const bool told = free && !m_shot.Active(); // what is only told waits for the shot of a photo to end
     prompt::Asked now;
     now.talking = m_talk.Running();
-    now.photosTold = m_photosRaised || m_fan.OnScreen() || !m_ending.empty();
+    now.photosTold = m_photosRaised || m_fan.OnScreen() || m_boxShut || !m_ending.empty();
     now.words = lineShown;
     now.beat = !m_beat.Prompt().empty();
     now.beatKey = m_beat.Prompt() == "aim"       ? prompt::Kind::Raise
@@ -257,7 +257,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
                   : m_beat.Prompt() == "use" && free ? prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open)
                                                      : prompt::Kind::Count;
     now.studio = active && AtStudio();
-    now.person = PersonInReach(free) != nullptr;
+    now.person = PersonInReach(free) != nullptr || FestivalPersonInReach(free) != nullptr;
     if (active && !m_shove.Holding() && m_things.Held().empty())
     {
         const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());

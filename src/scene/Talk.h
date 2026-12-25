@@ -100,6 +100,8 @@ inline constexpr char kPlayer[] = "nagi";
 
 /// Sora: the secret is kept from her (DESIGN 3.11), so an entry for every person is not said with her either.
 inline constexpr char kKeptFrom[] = "sora";
+/// An entry whose id begins so is begun by its name (Talks::Named) and never picked by who is near.
+inline constexpr char kNamedOnly[] = "opening.";
 
 /// The word of the columns person and speaker for every person but the player and Sora.
 inline constexpr char kEveryone[] = "*";
@@ -296,7 +298,20 @@ class Talks
     {
         for (const Entry& e : m_entries)
         {
-            if (e.person == person && Holds(e, day, moment, photo))
+            if (e.person == person && e.id.rfind(kNamedOnly, 0) != 0 && Holds(e, day, moment, photo))
+            {
+                return &e;
+            }
+        }
+        return nullptr;
+    }
+
+    /// The entry with the id `id`; nullptr when there is none.
+    const Entry* Named(const std::string& id) const
+    {
+        for (const Entry& e : m_entries)
+        {
+            if (e.id == id)
             {
                 return &e;
             }

@@ -133,6 +133,21 @@ void TestOffer()
     CHECK(who({11.0f, 0.0f, 0.0f}, Moment::Night) == "teru" && who({10.2f, 0.0f, 0.0f}, Moment::Night) == "kochi");
 }
 
+void TestNamed()
+{
+    const Talks people = People();
+    Day day;
+    dl::talk::Entry entry = *people.Pick("kochi", day, Moment::Noon, "");
+    entry.id = dl::talk::kOpening + "kochi";
+    TalkPlay play;
+    CHECK(play.Say(entry, {}, Moment::Night) && play.Running());
+    for (std::size_t i = 0; i < entry.lines.size(); ++i)
+    {
+        play.Next(people, day);
+    }
+    CHECK(!play.Running() && !day.Met("kochi")); // his first meeting is still to come
+}
+
 void TestTalk()
 {
     const Talks people = People();
@@ -274,6 +289,7 @@ int main()
     TestTable();
     TestHead();
     TestOffer();
+    TestNamed();
     TestTalk();
     TestPhoto();
     TestTheGame();

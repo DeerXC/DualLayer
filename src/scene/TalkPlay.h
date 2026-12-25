@@ -31,6 +31,15 @@ inline constexpr float kLeave = 3.5f;  ///< UNITS: metres at which the talk is o
 inline constexpr float kStorey = 1.2f; ///< UNITS: metres of height between the feet that still count as the same floor
 inline constexpr float kFade = 0.15f;  ///< UNITS: seconds
 
+/// The entries of the opening's people begin with this and are named, never picked: they belong to no moment that a photo leads to.
+inline const std::string kOpening = kNamedOnly;
+
+/// Whether someone whose feet are at `them` is near enough to `her` for E.
+inline bool InReach(const Vec3& them, const Vec3& her)
+{
+    return std::hypot(them.x - her.x, them.z - her.z) <= kReach && std::fabs(them.y - her.y) <= kStorey;
+}
+
 /// An entry and the line of it that is said.
 struct Said
 {
@@ -50,8 +59,7 @@ class TalkPlay
         for (const stand::Stand* s : there)
         {
             const float off = Ground(s->feet, feet);
-            if (off <= nearest && s->person != kKeptFrom && // Sora cannot be talked to (DESIGN 9)
-                std::fabs(s->feet.y - feet.y) <= kStorey &&
+            if (off <= nearest && s->person != kKeptFrom && InReach(s->feet, feet) && // Sora cannot be talked to (DESIGN 9)
                 talks.Pick(s->person, day, moment, std::string()) != nullptr)
             {
                 best = s;
@@ -65,13 +73,15 @@ class TalkPlay
     bool Start(const Talks& talks, const stand::Stand& with, const day::Day& day, day::Moment moment)
     {
         const Entry* entry = talks.Pick(with.person, day, moment, std::string());
-        if (entry == nullptr)
-        {
-            return false;
-        }
-        m_now = {*entry, 0};
+        return entry != nullptr && Say(*entry, stand::BodyOf(with), moment);
+    }
+
+    /// Begins with `entry`, said by someone at `at`.
+    bool Say(const Entry& entry, const Vec3& at, day::Moment moment)
+    {
+        m_now = {entry, 0};
         m_later.reset();
-        m_at = stand::BodyOf(with);
+        m_at = at;
         m_moment = moment;
         m_running = true;
         return true;
@@ -176,6 +186,10 @@ class TalkPlay
     /// The entry said to its end is noted; what the person goes on with by itself after a first meeting, if anything.
     const Entry* NoteAndGoOn(const Talks& talks, day::Day& day) const
     {
+        if (m_now.entry.id.rfind(kNamedOnly, 0) == 0)
+        {
+            return nullptr; // the festival night is before the story: nobody has met her in it, and nothing is learned
+        }
         Apply(m_now.entry, day, m_moment);
         const bool first = std::any_of(m_now.entry.when.begin(), m_now.entry.when.end(),
                                        [](const Condition& c) { return c.kind == Condition::Kind::First; });
