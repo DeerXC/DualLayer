@@ -482,20 +482,20 @@ SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), canvas=(0.62, 0.7
 # its legs stand from the ends; `board`: who sings and when (x, y, the way it looks); `tools`: the box on the floor (s, n); `cable`: from the quay to the lamps behind the sail (s, n, z over the floor or the quay);
 # `ladder`: at the first post: its foot (x, y), its height on the post; `crowd`: who stands on the quay while she sings: the rows (m behind the edge), from x to x, m apart, the gap at the gangway (x to x).
 # `singer`: her feet (s, n) and `listener`: 2.5 m from her on the floor; `players`: feet (s, n), the way they look (degrees from n toward s), the seat; `lamps`: (s, n, z, range, strength, the states it is dark in)
-STAGE = dict(c=(-2.6, -32.9), turn=26.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9, -1.7, 1.2, 13),
+STAGE = dict(c=(-2.2, -32.5), turn=40.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9, -1.7, 1.2, 13),
              boats=((0.0, -3.35, 9.4, 2.9, 2.3, 0.75, (0.93, 0.88, 0.76), (0.18, 0.34, 0.28)), (0.0, 0.0, 9.0, 2.9, 2.3, 0.85, (0.70, 0.24, 0.18), (0.88, 0.82, 0.70))),
-             gangway=((5.95, -0.25), 2.75, 0.95), mast=(-1.75, -3.35, 8.7, 0.12), yard=((-3.9, -2.95, 5.3), (3.9, -2.95, 9.3)), foot=((-3.55, -1.95, 1.86), (3.75, -2.0, 1.72)), belly=0.74, half=(3.0, 5.7, 0.30), down=(2.15, 2.45, 0.21, 0.35),
+             gangway=((6.2, -0.25), 2.75, 0.95), mast=(-1.75, -3.35, 8.7, 0.12), yard=((-3.9, -2.95, 5.3), (3.9, -2.95, 9.3)), foot=((-3.55, -1.95, 1.86), (3.75, -2.0, 1.72)), belly=0.74, half=(3.0, 5.7, 0.30), down=(2.15, 2.45, 0.21, 0.35),
              pool=(0.51, 0.82, 0.25, 0.46, 0.13), shade=(0.24, 0.022), rail=(-4.0, 4.0, 10), line=(11, 0.7), posts=((-9.5, -26.9, 3.5), (-16.2, -27.3, 3.3)), between=(7, 0.32),
              benches=((-1.2, -26.0, 256.0), (2.4, -25.7, 240.0), (-4.2, -24.9, 262.0)), bench=(2.0, 0.34, 0.40, 0.04, 0.16), board=(-3.7, -26.75, 35.0), tools=(2.45, 0.75),
-             cable=((7.2, -1.6), (5.6, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9), crowd=((0.55, 1.35), -14.0, 5.6, 0.85, (-6.4, -4.2)),
+             cable=((8.0, -1.6), (5.7, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9), crowd=((0.55, 1.35), -14.0, 5.6, 0.85, (-7.1, -5.1)),
              singer=(-0.35, -0.55), listener=(2.15, -0.45), players=((-2.25, -0.45, 14.0, 'guitar'), (-1.55, -1.0, 10.0, 'drum'), (1.35, -1.15, -14.0, 'accordion')),
              lamps=((0.05, -1.35, 2.75, 10.0, 20.0, ('noon', 'evening', 'storm')), (-0.35, 1.75, 1.05, 9.0, 8.0, ('noon', 'evening', 'storm'))))
 # the boats of the public before the stage: the head of the stem (x, y), the way from it to the stern (degrees from east), length, beam, depth, the bow's rise, the colours of strake and bottom, how bright its lanterns are.
 # Each bow points to the singer within 25 degrees, each a little differently; none lies east of x 6, where the last ferry lands her people. The thwarts (along the hull from its middle, u) are `high` over flat bottom
 # boards, two people on each, `apart` from middle to middle; their feet stand `feet` before their hips. Lanterns hang on both rails and one stands on the foredeck.
 STAGE_PUBLIC = dict(high=0.40, wide=0.27, apart=0.58, feet=0.45, thwarts=(-1.45, -0.50, 0.45), lanterns=(-0.62, -0.20, 0.22, 0.58),
-                    boats=(((0.6, -36.2), -28.0, 5.4, 2.2, 1.85, 0.40, (0.94, 0.80, 0.46), (0.42, 0.24, 0.16), 0.67), ((-0.8, -38.3), -48.0, 4.8, 2.15, 1.85, 0.45, (0.16, 0.40, 0.42), (0.88, 0.82, 0.68), 0.67),
-                           ((-0.2, -32.0), 9.0, 5.2, 2.1, 1.85, 0.45, (0.86, 0.58, 0.24), (0.46, 0.26, 0.17), 1.0), ((0.9, -29.7), 20.0, 4.6, 2.05, 1.85, 0.40, (0.24, 0.42, 0.60), (0.90, 0.86, 0.76), 1.0)))
+                    boats=(((1.7, -34.9), -22.0, 4.6, 2.2, 1.85, 0.40, (0.94, 0.80, 0.46), (0.42, 0.24, 0.16), 0.67), ((1.5, -38.2), -38.0, 4.8, 2.15, 1.85, 0.45, (0.16, 0.40, 0.42), (0.88, 0.82, 0.68), 0.67),
+                           ((0.8, -32.3), 0.0, 5.0, 2.1, 1.85, 0.45, (0.86, 0.58, 0.24), (0.46, 0.26, 0.17), 1.0), ((0.7, -29.9), 22.5, 4.6, 2.0, 1.85, 0.40, (0.24, 0.42, 0.60), (0.90, 0.86, 0.76), 1.0)))
 # what the storm night has left of it, in the words of WRECK (axes of the island; `size`: length, beam, depth, the bow's rise; `look`: strake, bottom, inside): the outer boat thrown with her bow against the mole, her mast up, the
 # `yard` hanging by its peak into the water (its way, degrees from east; how long; what is left of the cloth: from, to along it, how long it falls); the inner one full of water, her stern down; a boat of the public capsized
 # east of the pier, one thrown on the quay behind the bollards, solid; the `raft`: a piece of the floor, adrift (x, y, turn), the lengths of its planks; loose `boards` (x, y, height, long, turn); fallen `lanterns` on the quay

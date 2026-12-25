@@ -457,7 +457,7 @@ class StageTest(unittest.TestCase):
         a, b, wide = stage.boarding()
         self.assertLess((b[2] - a[2]) / np.hypot(*(b - a)[:2]), 0.25)
         self.assertTrue(-harbour.coping_front() < a[1] - terrain.quay_face(a[0]) < 0.0)
-        self.assertTrue(all(abs(a[0] - x) > 0.5 * wide + 0.6 for x in (-7.0, -0.5)))
+        self.assertTrue(all(math.dist(a[:2], (x, terrain.quay_face(x) + 0.7)) > 0.5 * wide + 1.0 for x in (-7.0, -0.5)))
 
     def test_the_singer_stands_before_the_bright_place(self):
         """She and who listens stand on the floor, clear of the players; from the pier's head and from the quay's edge the bright place of the sail is behind her, the mast's shadow is not."""

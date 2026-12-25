@@ -341,7 +341,7 @@ def ashore(m):
             m.box(tuple(a + d * (k + 0.5) / 8 - (0, 0, 0.025)), (np.linalg.norm(d) / 8 - 0.012, wide, 0.05), ALONG, tone(PLANK, (0.95, 1.05)[k % 2]), tilt=(slope, 0.0))
         for x, y, high in S["posts"]:
             m.tube((x, y, quay_top(x, y) - 0.1), (x, y, spec.QUAY_Z + high), 0.06, 0.045, POST, n=8)
-    for x, s, n in ((-7.0, 4.3, -3.35), (-0.5, 4.3, 0.9)):                           # to the bollards
+    for x, s, n in ((-13.5, 4.3, -3.35), (-0.5, 4.3, 0.9)):                           # to the bollards
         rope(m, [(x, quay_face(x) + 0.7, spec.QUAY_Z + 0.3), (x, quay_face(x) - 1.08, spec.QUAY_Z + 0.1), on_stage(s, n, 1.05)], 0.05)
 
 
