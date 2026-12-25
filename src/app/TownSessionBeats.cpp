@@ -307,7 +307,7 @@ void TownSession::DrawBeats()
 {
     const float width = static_cast<float>(m_gpu.device->Width());
     const float height = static_cast<float>(m_gpu.device->Height());
-    if (const float black = std::max(m_beat.Black(), m_shot.Black()); black > 0.0f)
+    if (const float black = std::max({m_beat.Black(), m_shot.Black(), m_passage.Black()}); black > 0.0f)
     {
         m_hud->AddRect(0.0f, 0.0f, width, height, {0.0f, 0.0f, 0.0f, black});
     }

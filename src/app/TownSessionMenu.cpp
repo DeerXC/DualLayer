@@ -79,6 +79,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     m_nightFlags = m_scene.Progress().Flags();
     std::erase_if(m_nightFlags, [&unseen](const std::string& flag) { return unseen.count(flag) > 0; });
     m_aims.Restart();                  // but she says what she is about: whoever comes back has forgotten where the game stood
+    m_links.Restart();                 // the ways of the game before
     const bool saved = m_scene.Returned();
     if (start == GameStart::Opening)
     {

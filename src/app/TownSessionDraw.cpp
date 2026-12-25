@@ -262,7 +262,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
 
 prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
 {
-    const bool free = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked();
+    const bool free = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked() && !m_passage.Busy();
     const bool active = free && m_scene.Camera().Reach() <= 0.0f; // the camera in her hands: E does nothing
     const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds &&
                           m_walkSeconds < kMapOfferSeconds + kMapOfferStays;
@@ -285,6 +285,10 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
         const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
         now.lineHasKey = act != tie::Act::None || m_scene.Ties().Held() != nullptr || m_knotWork.Busy();
         now.line = m_justTied || m_knotWork.Busy() ? prompt::Kind::Count : PromptOfLine(act);
+    }
+    if (const link::Way* way = WayHere(frame); way != nullptr)
+    {
+        now.way = prompt::KindOf(way->verb, prompt::Kind::Count);
     }
     if (m_story && !m_boxShut && told && !m_gpu.models.Switching())
     {

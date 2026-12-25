@@ -80,6 +80,7 @@ void TownSession::PlayScene(Frame& frame)
     LearnClues();
     TalkToPeople(frame); // before the lines: a talk that runs has every press of E
     TieLines(frame);
+    TakeLink(frame); // after those whose prompt goes before the link's
 
     // a short scene of the night (first_return, aerial_saved) is seen before the next photo: the shutter in its first seconds
     // left it to play on inside that photo. The opening and the ending say it by their own steps.
@@ -161,6 +162,39 @@ void TownSession::PlayScene(Frame& frame)
     // noon then change place on the same pixels. The way back opens round the figure as she stands.
     m_eyeHeld = out.to != day::Moment::Night ? 1.0f : 0.0f;
     DL_LOG_INFO("Main", "to the %s, %s", day::MomentWord(out.to), out.place ? "put at a place" : "where she stands");
+}
+
+const link::Way* TownSession::WayHere(const Frame& frame) const
+{
+    const bool free = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked() &&
+                      !m_talk.Running() && !m_shot.Active() && !m_shove.Holding() && !m_knotWork.Busy() && !m_passage.Busy() &&
+                      m_scene.Ties().Held() == nullptr && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching();
+    return free ? m_links.Offer(m_player.Feet(), m_camera.Yaw()) : nullptr;
+}
+
+void TownSession::TakeLink(Frame& frame)
+{
+    if (const link::Way* way = frame.usePressed ? WayHere(frame) : nullptr; way != nullptr)
+    {
+        m_passage.Begin(*way);
+        m_links.Take(*way);
+        DL_LOG_INFO("Stage", "link %s: %s", way->name.c_str(), way->verb.c_str());
+    }
+    if (!m_passage.Busy())
+    {
+        return;
+    }
+    if (m_passage.Update(frame.dt))
+    {
+        const link::End& to = m_passage.Taken().to;
+        PutBody({to.feet, to.yaw, 0.0f});
+    }
+    frame.keys = CameraInput{};
+    frame.usePressed = false;
+    frame.raiseHeld = false;
+    frame.shutterPressed = false;
+    frame.returnHeld = false;
+    frame.resetPressed = false;
 }
 
 void TownSession::SayOfLine(const char* what)

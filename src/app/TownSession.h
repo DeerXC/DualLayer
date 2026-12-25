@@ -54,6 +54,7 @@
 #include "scene/FramedShot.h"
 #include "scene/EyeFollow.h"
 #include "scene/LastPhoto.h"
+#include "scene/Links.h"
 #include "scene/MapMarkers.h"
 #include "scene/Menu.h"
 #include "scene/Moments.h"
@@ -208,6 +209,9 @@ class TownSession
     /// The viewfinder, the shutter and the way back (scene/ScenePlay.h), and what they ask for: the moment on the screen
     /// and the place of the body.
     void PlayScene(Frame& frame);
+    const link::Way* WayHere(const Frame& frame) const; ///< the link that E takes now; nullptr for none
+    /// E at the end of a link (scene/Links.h): the fade, and she is put at the other end; no input meanwhile. A ladder has no motion yet.
+    void TakeLink(Frame& frame);
     void KeepWords(const Frame& frame);
     /// What the lines did to the poles, and which of the two nights that makes it (scene/Things.h Mended): the solid of the night
     /// and the renderer's boats and wreck. Before the place of a return is tested, and once a frame.
@@ -441,6 +445,8 @@ class TownSession
     float m_cardLast = -1.0f;      ///< and when it was drawn last
     talk::TalkView m_talkView;     ///< the view beside the two who talk (scene/TalkView.h)
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
+    link::Links m_links;           ///< data/links.tsv
+    link::Passage m_passage;       ///< the link being taken
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     std::string m_carried;         ///< the line (scene/Ties.h) of the thing in her arms, or on its way there or from there; empty: none
     float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms, below 0 while they reach for it

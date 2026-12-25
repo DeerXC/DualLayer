@@ -40,7 +40,7 @@ void TownSession::BookKeys(Frame& frame)
     {
         m_offerBookLeft = std::max(0.0f, m_offerBookLeft - frame.dt);
         // not under the raised camera and not in the ripple: both belong to the moment on the screen
-        if ((q || m) && !m_beat.Locked() && !m_opening && m_ending.empty() && frame.walking && !m_wayBack.Sinking() && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching())
+        if ((q || m) && !m_beat.Locked() && !m_passage.Busy() && !m_opening && m_ending.empty() && frame.walking && !m_wayBack.Sinking() && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching())
         {
             m_offerBookLeft = q ? 0.0f : m_offerBookLeft;
             OpenBook(m);

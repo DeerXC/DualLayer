@@ -108,6 +108,10 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "no line can be untied: %s", error.c_str());
     }
+    if (std::string error; !m_links.Load("data/links.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "the lighthouse has no way up: %s", error.c_str());
+    }
     LoadTalks();
     StartSound();
     m_scene.SetRules(&m_town.rules);
