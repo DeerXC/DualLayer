@@ -29,7 +29,7 @@ INSIDE, HEMP, IRON, LANTERN = tone(P["wood"], 1.1), (0.62, 0.53, 0.38), (0.22, 0
 PAPER, CANVAS = (0.90, 0.85, 0.73), (0.80, 0.66, 0.44)
 CLOTH = np.array([0.62, 0.39, 0.165])                   # linear: the ochre cloth with the lamp behind it
 DIM = np.array([0.85, 1.05, 1.35])                      # how fast each channel leaves where the cloth is darker
-SAIL_CELLS = dict(up=(48, 36), half=(66, 5))                                     # along the yard, down
+SAIL_CELLS = dict(up=(48, 36), half=(154, 5))                                    # along the yard, down
 SAIL_STEPS = 44                                         # tones of the light on the cloth, each a material
 
 

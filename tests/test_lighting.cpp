@@ -776,7 +776,7 @@ void TestTownLamps()
         const tn::Lamp& l = t.lamps[i];
         const float lin = dl::batch_detail::SrgbToLinear(l.color[1]) * l.intensity;
         same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].states == l.states &&
-               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength ? 0.0f : tn::kLampHalo);
+               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength || l.states == dl::scene::kFestival ? 0.0f : tn::kLampHalo);
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
     CHECK(same && phases);
