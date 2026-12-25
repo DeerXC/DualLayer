@@ -15,7 +15,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `data/chapters/`, `data/character/`, `data/motion/` | the saves that the chapters of the title start from; the colours and painted shades of the figure (`nagi.toml`); the keys, the motion graph and the limits of the review (`player.toml`, `player.graph`, `standard.toml`) |
 | `tests/` | the logic tests, one program for each `test_*.cpp`, and the scripts of the played runs (Tests below) |
 | `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `package.ps1` (the game as a folder for another computer), `playthrough.py` (the whole game played once), `map_checks.py` (the checks of the map, side by side), `test_textures.py`, `tests/` |
-| `art/` | `AREA/` the scripts of the hand-made art; `AREA_baked/` their .glb and occlusion maps; `people/` a look test of the people as cards on one skeleton (`cards.py`) |
+| `art/` | `AREA/` the scripts of the hand-made art; `AREA_baked/` their .glb and occlusion maps |
 | `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `smaa`, the reference SMAA shader and its two tables |
 
 ## One frame

@@ -1375,7 +1375,7 @@ The order and the structure:
 - One class for each system: `Day`, talk, the table of beats, sound and the photo renderer are each a class with its own tests. `TownSession` only wires them together.
 - Rejected: splitting `TownSession` before the work starts, because it costs 1 day more.
 
-Of the known items to delete one is left: the look test of generated townspeople (`art/people/`), whose place the VRoid crowd has taken.
+The known items to delete are gone; the last was the look test of generated townspeople, whose place the VRoid crowd has taken.
 
 Kept from the old Q2: the stall stair, the mason, the block and the crate of apples.
 
