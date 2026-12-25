@@ -94,7 +94,7 @@ void TransformPoint(const Affine& a, const float p[3], float out[3])
 namespace
 {
 
-constexpr std::uint32_t kVersion = 5;
+constexpr std::uint32_t kVersion = 6;
 constexpr std::size_t kHeaderBytes = 84;  // tools/skin/cook.py HEADER
 constexpr std::size_t kLookBytes = 48;    // LOOK
 constexpr std::size_t kMaterialBytes = 32; // after the texture: factor, alpha, cutoff, two sides, shading
@@ -337,7 +337,7 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     cage.open = read.F32();
     if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
     {
-        error = "not a skin file of version 5 (cook it again: python tools/skin/cook.py)";
+        error = "not a skin file of version 6 (cook it again: python tools/skin/cook.py)";
         return false;
     }
     if (h.joints == 0 || h.joints > static_cast<std::uint32_t>(kMaxJoints))

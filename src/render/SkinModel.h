@@ -240,7 +240,7 @@ struct SkinModel
 };
 
 /// The .dls file at `path` into `out`. False, with `error` saying why, when it cannot be read, is not a skin file of
-/// version 5, has more than kMaxJoints joints, a joint before its parent, a part, index, move, spring joint or collider
+/// version 6, has more than kMaxJoints joints, a joint before its parent, a part, index, move, spring joint or collider
 /// out of range, a spring that is not a chain of parent and child, or bytes left over; `out` is then unchanged.
 bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error);
 

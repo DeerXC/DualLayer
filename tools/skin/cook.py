@@ -56,7 +56,7 @@ Space:  glTF is right-handed, +Y up, counter-clockwise front, metres; the game i
         springs' stiffness and gravity, which are lengths per second.
 Matrices in the file: row vectors, as DirectXMath (p' = p A), 4 rows of 3: the x, y and z axes and the place.
 
-File (.dls, little-endian, version 5):
+File (.dls, little-endian, version 6):
     header   char magic[4] "DLSK", u32 version, u32 joints, materials, parts, vertices, indices,
              i32 faceJoint (-1: no face material), f32 faceCentre[3] (model space at rest: the centre of the face's
              sphere, moved by the skinning matrix of faceJoint),
@@ -130,7 +130,7 @@ import parting  # noqa: E402
 import skirt  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-MAGIC, VERSION = b"DLSK", 5
+MAGIC, VERSION = b"DLSK", 6
 MAX_JOINTS = 256                  # src/render/SkinModel.h kMaxJoints: the joint palette of the vertex shader
 NAME_BYTES, TEXTURE_BYTES = 32, 96
 HEIGHT_RANGE = (0.2, 3.0)         # metres; a figure outside it was exported in another unit (--scale)
