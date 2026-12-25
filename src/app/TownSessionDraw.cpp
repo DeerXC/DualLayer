@@ -240,7 +240,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const bool fathers = FathersLamp(fathersLamp);
     if (fathers)
     {
-        town::DoorLantern({fathersLamp.x, fathersLamp.y + 0.7f, fathersLamp.z}, m_movingLamps); // over its glass: from there the square is lit, and not only the stone beside it
+        town::GroundLampLight(fathersLamp, m_movingLamps);
     }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();

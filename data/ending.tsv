@@ -53,7 +53,9 @@ shot	stair_night	26 10.4 -8	28.4 11.9 -3.6	1 4 1
 shot	awning_night	-21 2.65 -27	-23.6 3 -24.6	1 4 1
 shot	candles_night	-33.6 25.9 1	-35.55 25.1 3.6	1 4 1
 shot	boats_night	6 4.5 -27.5	-9 1.6 -33.5	1 4 1
-shot	teru_night	20 10.6 -9	14 9.1 -7	1 4 1
+# the harbour from the bend where the opening showed its lights (data/opening.tsv harbour_lights), the same view on purpose
+shot	harbour_again	3 44 2	8 10 -38	1 3 1
+shot	teru_night	10.9 9.9 -10.2	14 9 -7	1 4 1
 shot	keg_night	20.5 2.65 -24.5	23.8 5.6 -19.5	1 4 1
 
 # 3: the church by candlelight: Suzu sings, everyone listens: the group song has the calm face and the eyes on her (scene/CastList.h)

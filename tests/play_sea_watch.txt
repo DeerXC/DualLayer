@@ -30,6 +30,7 @@
 3830 tap D
 3838 tap D
 3846 tap D
+3854 tap D
 3890 tap E
 4170 tap E
 4230 tap E

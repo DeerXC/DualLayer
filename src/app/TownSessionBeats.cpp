@@ -273,6 +273,8 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
     constexpr float kClose = 3.0f;  // UNITS: metres: looked at from nearer than this the eye moves there, a step or two from her
     constexpr float kEase = 1.0f;   // UNITS: seconds, at least, of a turn there and of one back. TUNE: 0.7 .. 1.5
     constexpr float kSpares = 2.5f; // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
+    constexpr float kFarther = 4.0f; // times the shot's own distance: from farther away it is too small to be made out. TUNE: 3 .. 6
+    constexpr float kNearer = 0.6f;  // and from nearer she stands before it, or it fills the picture
     using Way = FramedShot::Way;
     m_mouseStill = 0.0f;
     if (pose.reach < kClose)
@@ -289,7 +291,7 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
     const Vec3 forward{std::sin(pose.yaw) * std::cos(pose.pitch), std::sin(pose.pitch), std::cos(pose.yaw) * std::cos(pose.pitch)};
     const Vec3 way{pose.eye.x + forward.x * pose.reach - eye.x, pose.eye.y + forward.y * pose.reach - eye.y, pose.eye.z + forward.z * pose.reach - eye.z};
     const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
-    bool seen = true;
+    bool seen = length > kNearer * pose.reach && length < kFarther * pose.reach;
     for (float d = 0.3f; d < length - kSpares && seen; d += 0.2f)
     {
         Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};

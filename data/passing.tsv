@@ -6,12 +6,11 @@
 #   radius  metres on the ground
 # The words are drafts (2026-12-25), for the author to correct.
 
-# the upper north lane, from the lighthouse to the church: Sora's chalk mother on the wall of the bell house; Tobi behind his door
+# the upper north lane, from the lighthouse to the church: Sora's chalk mother on the wall of the bell house
 pass_mum	night !sora	-36.3 24.8 14	2.5
-pass_tobi	night sea_watch !sora	-17 19.4 33	3
-# the bend of the mule road, over the whole harbour
-pass_no_boats	night !aerial	-31.8 14.2 -11.8	3
-pass_boats	night aerial !sora	-31.8 14.2 -11.8	3
+# the bend of the slope road over the harbour, where the opening showed its lights: the same view
+pass_no_boats	night !aerial	-11 25.7 15.5	6.5
+pass_boats	night aerial !sora	-11 25.7 15.5	6.5
 # in the dark over the market: their father, before she has met him in this night
 pass_teru	night names_copied !teru_studio !sora	2 12 -2	4
 pass_teru	night names_copied !teru_studio !sora	1 9 -7	4

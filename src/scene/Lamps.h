@@ -204,35 +204,47 @@ inline void DoorLantern(const Vec3& flame, unsigned states, std::vector<PointLig
     out.push_back(l);
 }
 
-/// The lamp the father has taken along into the night (DESIGN 8.11), on the ground at `foot`: base, glass and lid into the draw table;
-/// its light is a DoorLantern over it. Returns the new count; without room for all three nothing is added.
+/// The lamp the father has taken along into the night (DESIGN 8.11), on the ground at `foot`: base, glass, lid, four bars before the glass
+/// and a handle into the draw table. Returns the new count; without room for all of them nothing is added.
+inline constexpr int kGroundLampParts = 8;
 inline int AddGroundLamp(const Vec3& foot, scene::SceneObject* out, int count, int capacity)
 {
-    struct Part
-    {
-        float across, high, up; // UNITS: metres; up to the middle of the part
-        float color[3];
-        float glow;
-    };
-    constexpr Part kParts[] = {{0.20f, 0.06f, 0.03f, {0.16f, 0.17f, 0.20f}, 0.0f}, {0.13f, 0.20f, 0.16f, {1.0f, 0.80f, 0.46f}, 1.0f}, {0.17f, 0.05f, 0.285f, {0.16f, 0.17f, 0.20f}, 0.0f}};
-    if (out == nullptr || count < 0 || count + static_cast<int>(std::size(kParts)) > capacity)
+    if (out == nullptr || count < 0 || count + kGroundLampParts > capacity)
     {
         return count;
     }
-    for (const Part& p : kParts)
+    constexpr float kIron[3] = {0.16f, 0.17f, 0.20f};
+    constexpr float kGlass[3] = {1.0f, 0.74f, 0.38f};
+    const auto part = [&](float x, float up, float z, float across, float high, const float (&color)[3], float glow)
     {
         scene::SceneObject o{};
         o.shape = scene::ShapeKind::Cylinder;
-        o.position[0] = foot.x;
-        o.position[1] = foot.y + p.up;
-        o.position[2] = foot.z;
-        o.scale[0] = o.scale[2] = p.across;
-        o.scale[1] = p.high;
-        std::copy(std::begin(p.color), std::end(p.color), o.colorSrgb);
-        o.glow = p.glow;
+        o.position[0] = foot.x + x;
+        o.position[1] = foot.y + up;
+        o.position[2] = foot.z + z;
+        o.scale[0] = o.scale[2] = across;
+        o.scale[1] = high;
+        std::copy(std::begin(color), std::end(color), o.colorSrgb);
+        o.glow = glow;
         out[count++] = o;
-    }
+    };
+    part(0.0f, 0.03f, 0.0f, 0.20f, 0.06f, kIron, 0.0f);
+    part(0.0f, 0.16f, 0.0f, 0.12f, 0.20f, kGlass, 0.8f);
+    part(0.0f, 0.285f, 0.0f, 0.17f, 0.05f, kIron, 0.0f);
+    part(0.0f, 0.34f, 0.0f, 0.05f, 0.06f, kIron, 0.0f);
+    constexpr float kOut = 0.075f; // UNITS: metres from the middle to a bar
+    part(kOut, 0.16f, 0.0f, 0.014f, 0.20f, kIron, 0.0f);
+    part(-kOut, 0.16f, 0.0f, 0.014f, 0.20f, kIron, 0.0f);
+    part(0.0f, 0.16f, kOut, 0.014f, 0.20f, kIron, 0.0f);
+    part(0.0f, 0.16f, -kOut, 0.014f, 0.20f, kIron, 0.0f);
     return count;
+}
+
+/// Its light, added to `out`: a pool of about 4 m round it. Lower and shorter than the lantern at the door, so the steps under the square stay dark.
+inline void GroundLampLight(const Vec3& foot, std::vector<PointLight>& out)
+{
+    DoorLantern({foot.x, foot.y + 0.45f, foot.z}, out);
+    out.back().range = 6.5f; // TUNE: 5 .. 9
 }
 
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli

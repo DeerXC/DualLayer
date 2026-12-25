@@ -993,7 +993,7 @@ void TestLantern()
     const float quay[3] = {5.0f, 3.0f, -30.0f};
     const float gallery[3] = {tn::kLanternAt.x - 3.2f, tn::kLanternAt.y, tn::kLanternAt.z};
     CHECK(tn::AddLantern(false, quay, table, 3, 32) == 3);
-    CHECK(tn::AddGroundLamp({14.0f, 8.3f, -7.0f}, table, 3, 6) == 6 && tn::AddGroundLamp({}, table, 4, 6) == 4); // all of the father's lamp or nothing
+    CHECK(tn::AddGroundLamp({14.0f, 8.3f, -7.0f}, table, 3, 11) == 11 && tn::AddGroundLamp({}, table, 4, 11) == 4); // all of the father's lamp or nothing
     CHECK(table[3].position[1] - 0.5f * table[3].scale[1] == 8.3f && table[4].glow > 0.0f);                      // it stands on the ground, and its glass glows
     CHECK(tn::AddLantern(true, gallery, table, 3, 32) == 3 + tn::kLanternBands);
     CHECK(tn::AddLantern(true, quay, table, 3, 32) == 5 + tn::kLanternBands);
