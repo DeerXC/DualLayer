@@ -347,13 +347,13 @@ float4 ScenePS(VSOut input, bool solid)
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;
         const float open = input.uv.x >= 0.0 ? artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r : 1.0; // how much of the sky the bake saw from here
-        const int kind = input.knobs.x < 0.5 ? (int)(input.knobs.x * PAINT_CODES + 0.5) : 0;
+        const int kind = PaintKindOf(input.knobs.x);
         [branch]
         if (kind > 0) // a painted surface (scene/SceneData.h PaintCode): in the place of the shine it carries the direction of its grain
         {
             float2 side = float2(0.0, 0.0);
             const float turn = wallAcross.x * wallDown.y - wallDown.x * wallAcross.y; // 0 on a floor, which has no up
-            if (kind == PAINT_PLASTER && open < 0.98 && abs(n.y) < 0.5 && abs(turn) > 1.0e-9)
+            if (kind == PAINT_PLASTER && wallPixel < PAINT_FAR && open < 0.98 && abs(n.y) < 0.5 && abs(turn) > 1.0e-9)
             {
                 // the map a hand above and a hand below; the step in the map for a metre up solves (across, down) = along * wall.x + up * wall.y
                 const float2 up = (mapDown * wallAcross.x - mapAcross * wallDown.x) / turn * PAINT_HAND;

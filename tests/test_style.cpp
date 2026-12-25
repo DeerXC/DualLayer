@@ -874,7 +874,15 @@ void TestMasonry()
 void TestPaintwork()
 {
     using dl::scene::Paint;
-    CHECK(PAINT_CODES == dl::scene::kPaintCodes && PAINT_ROOF == static_cast<int>(Paint::Roof));
+    CHECK(PAINT_CODES == dl::scene::kPaintCodes && PAINT_ROOF == static_cast<int>(Paint::Roof) && PAINT_PLASTER == static_cast<int>(Paint::Plaster));
+    for (int kind = 0; kind <= static_cast<int>(Paint::Iron); ++kind)
+    {
+        CHECK(PaintKindOf(dl::scene::PaintCode(static_cast<Paint>(kind))) == kind);
+    }
+    for (const float other : {dl::scene::kMatGround, dl::scene::GlassCode(0.0f), dl::scene::kMatGlass, dl::scene::kMatLamp, dl::scene::kMatMasonry})
+    {
+        CHECK(PaintKindOf(other) == 0);
+    }
     CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Iron) + 1u);
     const float slope = 0.766f; // a roof of 40 degrees; its eave runs along x
     for (int kind = static_cast<int>(Paint::Plaster); kind <= static_cast<int>(Paint::Iron); ++kind)
@@ -896,7 +904,11 @@ void TestPaintwork()
                 most = std::max(most, tone);
             }
             CHECK(Near(static_cast<float>(sum / (n * n)), 1.0f, 0.015f)); // the surface stays its own colour
-            CHECK(least > 0.3f && most < 1.3f && most - least > (pixel < 0.01f ? 0.1f : 0.0f));
+            CHECK(least > 0.3f && most < 1.3f && (pixel > 0.01f || most - least > 0.1f));
+            // marks smaller than two pixels are gone: what is left of the spread is the marks that are larger
+            const PaintKind& k = PAINT_KINDS[kind];
+            const float left = (k.broad > 2.0f * pixel ? 2.0f * k.broadTone : 0.0f) + (k.fine > 2.0f * pixel ? 2.0f * k.fineTone : 0.0f);
+            CHECK(most - least <= left + 1.0e-6f);
         }
         const auto far = PaintworkAt(kind, 1.0f, 2.0f, 3.0f, roof ? slope : 0.0f, 1.0f, 0.0f, float2(1.0f, 0.0f), PAINT_FAR);
         CHECK(far.tone == 1.0f && far.warm == 0.0f);
@@ -929,10 +941,11 @@ void TestPaintwork()
     {
         const float x = 0.053f * static_cast<float>(i % 100);
         const float y = 0.047f * static_cast<float>(i / 100);
-        const float2 none = PaintWeather(x, y, 5.0f, even);
-        clean = clean && none.x == 0.0f && none.y == 0.0f && PaintWeather(x, y, 5.0f, foot).x == 0.0f;
-        runs += PaintWeather(x, y, 5.0f, ledge).x > 0.3f ? 1 : 0;
-        patches += PaintWeather(x, y, 5.0f, foot).y > 0.3f ? 1 : 0;
+        const float2 none = PaintWeather(x, y, 5.0f, even, 0.004f);
+        clean = clean && none.x == 0.0f && none.y == 0.0f && PaintWeather(x, y, 5.0f, foot, 0.004f).x == 0.0f;
+        runs += PaintWeather(x, y, 5.0f, ledge, 0.004f).x > 0.3f ? 1 : 0;
+        clean = clean && PaintWeather(x, y, 5.0f, ledge, 0.06f).x == 0.0f; // a run is 0.10 m wide
+        patches += PaintWeather(x, y, 5.0f, foot, 0.004f).y > 0.3f ? 1 : 0;
     }
     CHECK(clean && runs > 100 && runs < 3000 && patches > 100 && patches < 2000);
     // the tiles: the same tone one place along in a tile, and the lip of the course above dark at every PAINT_TILE_HIGH up the slope

@@ -7,7 +7,9 @@
 // Painted, no blur: a noise is cut into three flat tones (PaintTones); left smooth it looks like the airbrush on a toy.
 // Weather:          rain runs of plaster stand where the occlusion map grows darker upward, which is under a ledge, and bare patches there and where it grows
 //                   darker downward, at a foot (PaintSide). Rejected: wherever the map is dark, runs then began in the middle of a wall beside a neighbour.
-// Cost:             two noises a pixel, four more for plaster under a ledge or at a foot, no texture; nothing where a pixel is wider than PAINT_FAR, and nothing for a vertex without a kind.
+// Far away:         a mark goes out by its own size before it is as small as a pixel (PaintSeen); else it is noise from pixel to pixel and shimmers.
+// Cost:             two noises a pixel; for shaded plaster two samples of the occlusion map and up to four noises more. Nothing where a pixel is wider than
+//                   PAINT_FAR, and nothing for a vertex without a kind.
 // Plain HLSL that is also C++ through tests/hlsl_shim.h (tests/test_style.cpp, TestPaintwork): scalars only.
 #ifndef DL_PAINTWORK_HLSLI
 #define DL_PAINTWORK_HLSLI
@@ -53,6 +55,18 @@ struct Paint
     float shine;
     float power;
 };
+
+// The number of the kind that a vertex carries in `knob` (knobs.x), 0 for a vertex with a code of another sort: glass, a lamp, dry stone, the ground.
+int PaintKindOf(float knob)
+{
+    return knob > 0.0f && knob < 0.5f ? (int)(knob * PAINT_CODES + 0.5f) : 0;
+}
+
+// How much of a mark `size` metres wide is left where a pixel is `pixel` metres wide: all up to a quarter of the mark, nothing from 0.6 of it on.
+float PaintSeen(float size, float pixel)
+{
+    return 1.0f - smoothstep(0.25f, 0.6f, pixel / size);
+}
 
 // A number 0 .. 1 of a whole number: fractions and products only, no sine.
 float PaintHash(float n)
@@ -102,14 +116,15 @@ float2 PaintSide(float above, float below)
     return float2(smoothstep(0.03f, 0.12f, below - above), smoothstep(0.03f, 0.12f, above - below));
 }
 
-// The weather of plaster at (x, y, z), `side` from PaintSide: x the runs of rain, narrow and tall, under a ledge; y the patches where the coat has gone.
-float2 PaintWeather(float x, float y, float z, float2 side)
+// The weather of plaster at (x, y, z), `side` from PaintSide, a pixel `pixel` metres wide: x the runs of rain, narrow and tall, under a ledge; y the patches where the coat has gone.
+float2 PaintWeather(float x, float y, float z, float2 side, float pixel)
 {
     const float run = smoothstep(0.64f, 0.74f, PaintNoise(x / 0.10f, y / 2.2f, z / 0.10f)) * smoothstep(0.40f, 0.60f, PaintNoise(x / 0.9f, y / 9.0f, z / 0.9f));
     // the end of the shade moves the edge of a patch, so it closes in a curve there; the small noise makes that edge ragged
-    const float coat = PaintNoise(x / 0.45f + 40.0f, y / 0.3f, z / 0.45f) + 0.16f * PaintNoise(x / 0.09f, y / 0.07f, z / 0.09f);
+    const float ragged = lerp(0.5f, PaintNoise(x / 0.09f, y / 0.07f, z / 0.09f), PaintSeen(0.07f, pixel));
+    const float coat = PaintNoise(x / 0.45f + 40.0f, y / 0.3f, z / 0.45f) + 0.16f * ragged;
     const float bare = smoothstep(0.79f, 0.82f, coat - 0.45f * (1.0f - max(side.x, side.y)));
-    return float2(side.x * run, bare);
+    return float2(side.x * run * PaintSeen(0.10f, pixel), bare * PaintSeen(0.3f, pixel));
 }
 
 // The paint of kind number `kind` at the point (x, y, z), on a surface whose normal rises by `ny`; (gx, gz) are the level parts of the unit
@@ -132,10 +147,10 @@ Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float
         const float pz = z - gz * press;
         const float near = 1.0f - smoothstep(0.5f * PAINT_FAR, PAINT_FAR, pixel);
         const float wide = PaintNoise(px / k.broad, py / k.broad, pz / k.broad);
-        const float broad = near * PaintTones(wide, 2.0f * k.soft);
+        const float broad = near * PaintSeen(k.broad, pixel) * PaintTones(wide, 2.0f * k.soft);
         o.tone += k.broadTone * broad;
         o.warm = k.warm * broad;
-        const float seen = 1.0f - smoothstep(0.25f, 0.6f, pixel / k.fine); // a mark goes out before it is as small as a pixel
+        const float seen = PaintSeen(k.fine, pixel);
         if (seen > 0.0f)
         {
             const float mark = kind == PAINT_ROOF ? PaintTiles(x * gx + z * gz, y, ny)
@@ -145,7 +160,7 @@ Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float
         }
         if (kind == PAINT_PLASTER && side.x + side.y > 0.0f)
         {
-            const float2 weather = PaintWeather(x, y, z, side) * near;
+            const float2 weather = PaintWeather(x, y, z, side, pixel) * near;
             o.tone -= 0.08f * weather.x + 0.08f * weather.y;
             o.warm += 0.02f * weather.x + 0.05f * weather.y; // dust in the runs, earth under the coat
         }
