@@ -33,3 +33,6 @@ data/town.dlt
 data/slice.csv
 data/town.source
 data/town_ao.*
+
+# the sounds of the game: computed by python tools/sound/make.py (docs/BUILD.md)
+data/sounds/

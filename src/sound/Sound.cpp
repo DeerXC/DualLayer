@@ -110,25 +110,28 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         }
     }
     std::size_t index = 0;
-    for (const SoundInfo& info : list.Sounds())
+    std::string unread; // the files that are listed and not there, or are no such WAV
+    for (const SoundInfo& listed : list.Sounds())
     {
         const std::size_t number = index++;
+        auto voice = std::make_unique<Voice>();
+        voice->info = listed;
+        SoundInfo& info = voice->info;
+        std::string fault;
+        if (!info.file.empty() && !LoadWav(folder + "/" + info.file, voice->wave, fault))
+        {
+            unread += "\n  " + fault;
+            info.file.clear(); // from here on a sound without a file
+        }
         if (info.file.empty() && !tones)
         {
-            continue; // no file is chosen yet
+            continue;
         }
-        auto voice = std::make_unique<Voice>();
-        voice->info = info;
         if (info.file.empty())
         {
             voice->wave.rate = kRate;
             voice->wave.samples = Tone(ToneFrequency(number), ToneSeconds(info.kind), kRate, kToneGain,
                                        info.kind == SoundInfo::Kind::Loop || info.kind == SoundInfo::Kind::Point);
-        }
-        else if (!LoadWav(folder + "/" + info.file, voice->wave, error))
-        {
-            Stop();
-            return false;
         }
         WAVEFORMATEX format{};
         format.wFormatTag = WAVE_FORMAT_PCM;
@@ -161,6 +164,10 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
     }
     SetVolumes(m_volumes);
     DL_LOG_INFO("Sound", "XAudio2: %zu voices on 3 buses", m_voices.size());
+    if (!unread.empty())
+    {
+        DL_LOG_WARN("Sound", "these sounds are missing (python tools/sound/make.py --if-missing makes them):%s", unread.c_str());
+    }
     return true;
 }
 

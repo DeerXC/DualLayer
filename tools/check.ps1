@@ -126,6 +126,16 @@ else
     else { Add-Result "town file" "FAIL" "python tools/dlmap.py build failed (exit code $LASTEXITCODE)" }
 }
 
+# ---- 1c. the sounds: computed by tools/sound/make.py and not in git; those that are not there are made (about a minute for all)
+Write-Host "== 1c. sounds" -ForegroundColor Cyan
+if (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "sounds" "SKIP" "python not found: data/sounds is used as it is" }
+else
+{
+    & python tools/sound/make.py --if-missing 2>&1 | ForEach-Object { Write-Host "   $_" }
+    if ($LASTEXITCODE -eq 0) { Add-Result "sounds" "OK" "every sound of tools/sound/sounds.toml has its file" }
+    else { Add-Result "sounds" "FAIL" "python tools/sound/make.py --if-missing failed (exit code $LASTEXITCODE)" }
+}
+
 # ---- 2. the logic tests (and the build-only tools)
 Write-Host "== 2. logic tests" -ForegroundColor Cyan
 if ($haveCl)

@@ -265,9 +265,12 @@
     <ClInclude Include="src\scene\BeatPlaces.h" />
     <ClInclude Include="src\scene\BeatPlay.h" />
     <ClInclude Include="src\sound\Mix.h" />
+    <ClInclude Include="src\sound\Shore.h" />
     <ClInclude Include="src\sound\Sound.h" />
     <ClInclude Include="src\sound\Sources.h" />
     <ClInclude Include="src\sound\SoundList.h" />
+    <ClInclude Include="src\sound\Steps.h" />
+    <ClInclude Include="src\sound\Timer.h" />
     <ClInclude Include="src\sound\Wav.h" />
     <ClInclude Include="src\render\PhotoLook.h" />
     <ClInclude Include="src\render\PhotoTargets.h" />

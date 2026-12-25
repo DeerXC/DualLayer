@@ -15,6 +15,7 @@ How to build, run and test the game, and the map tool that writes its island.
 ## Build and run
 
 1. Once after a clone: `python tools/dlmap.py build`. It writes `data/town.dlt`, the island of the game (about 5 s). The file is built and kept out of git; without it the game says so and stops.
+   The sounds: `python tools/sound/make.py --if-missing` computes the WAV files of `data/sounds/` that are not there (about a minute for all, with the packages of the map tool). They are kept out of git; without them the game runs, says which are missing in the log and is silent in their place. After a change of `tools/sound/sounds.toml`: `make.py NAME`.
 2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look. The first start compiles every shader (about 7 s) and keeps them in `build/shadercache`; later starts load them. The folder may be deleted at any time.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\`, `config\` and, once `data\town.dlt` is built, `data\` next to it.
 4. Only after changing hand-made art: see "Making a piece of the harbour" below. The pieces and their maps are committed, so building the town needs no Blender.

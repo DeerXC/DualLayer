@@ -2,6 +2,7 @@
 and measures them. Needs numpy and scipy; the pages need matplotlib too.
 
     python tools/sound/make.py [name ...]        make them (all without a name) into data/sounds/ and check them
+    python tools/sound/make.py --if-missing      make those whose file is not there (after a clone: about a minute for all)
     python tools/sound/make.py --check           measure the files that are there, change nothing
     python tools/sound/make.py --pages           pictures of the spectra, build/art/sound/page_N.png
     python tools/sound/make.py --listen          all of them in one file, build/art/sound/listen.wav, and listen.txt with the times
@@ -179,6 +180,7 @@ def listen(sounds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*")
+    parser.add_argument("--if-missing", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--pages", action="store_true")
     parser.add_argument("--listen", action="store_true")
@@ -195,6 +197,8 @@ def main():
         if a.listen:
             listen(some)
         return 0
+    if a.if_missing:
+        some = {n: p for n, p in some.items() if not os.path.isfile(os.path.join(SOUNDS, n + ".wav"))}
     if not a.check:
         os.makedirs(SOUNDS, exist_ok=True)
         for name, p in some.items():

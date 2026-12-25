@@ -3,8 +3,8 @@
 #   .\tools\package.ps1 -SkipBuild      with the Release exe as it is
 #   .\tools\package.ps1 -Zip            also build\package\DualLayer.zip
 #   .\tools\package.ps1 -Name new       build\package\new in its place: the folder before it stays, someone may be playing from it
-# What:  the exe, config, shaders, the tables and pictures of data that the game reads, the town file and the cooked character. The last
-#        two are made on this computer and are not in git.
+# What:  the exe, config, shaders, the tables and pictures of data that the game reads, the town file, the sounds and the cooked character. The
+#        last three are made on this computer and are not in git.
 # Shaders: compiled by the test below and packed with the game, so that the first start there does not wait about 20 s for them.
 #        WHY the compiler's DLL is packed too: its version is part of the key of a compiled shader (src/render/ShaderCache.h), and the
 #        one of another Windows would compile them all again. It is the DLL that the Windows SDK gives for this use.
@@ -37,6 +37,9 @@ foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "dat
 {
     if (-not (Test-Path $made)) { Write-Host "[FAIL] $made is not there: docs/BUILD.md says how it is made"; exit 1 }
 }
+# the sounds are computed on this computer and are not in git; without one the game only warns, so the package asks for all of them
+& python (Join-Path $root "tools\sound\make.py") --if-missing
+if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] the sounds are not made: python tools/sound/make.py"; exit 1 }
 
 # the models that are cooked: the player's, and of the table of the people those that are there (the others are drawn as placeholders)
 $cast = @(Get-Content (Join-Path $root "data\cast.tsv") -Encoding UTF8 | Where-Object { $_ -match "^[^#].*\t(build/\w+/\w+)\.dls" } | ForEach-Object { $Matches[1] })

@@ -43,8 +43,9 @@ class Sound
 
     /// The engine, the buses and a voice for every sound of `list`, each file read from `folder`;
     /// the loops and the points start at once, silent until their moment or their distance lets them be heard. False,
-    /// with `error` said, when XAudio2 cannot start or a file cannot be read: nothing plays then.
+    /// with `error` said, when XAudio2 cannot start: nothing plays then.
     /// `tones`: a sound with no file has its test tone; without it such a sound has no voice, and Play of it does nothing.
+    /// A listed file that is missing or cannot be read counts as no file: the others play, and one warning names them all.
     bool Start(const SoundList& list, const std::string& folder, std::string& error, bool tones = true);
 
     /// Every voice gone and the engine closed (also on destruction).
