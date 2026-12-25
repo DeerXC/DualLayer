@@ -11,6 +11,7 @@
 #include "scene/Player.h"
 #include "scene/Prompts.h"
 #include "scene/Things.h"
+#include "scene/Ties.h"
 #include "scene/Town.h"
 
 #include <algorithm>
@@ -48,6 +49,9 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
 /// refusal never changes the state. The line of the thing goes to `words`. Gives back the name of a mark that was read, else empty.
 std::string HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
                const Player& player, int solidState, std::string& words, float& wordsLeft);
+
+/// The prompt that says what E does with a line, a keg or a lamp; Count for nothing.
+prompt::Kind PromptOfLine(tie::Act act);
 
 /// The prompt of the town: the state of the game read into scene/Prompts.h. `active`: the body walks and is not
 /// sinking. `state`: the prop state on the screen. `offerMap`: the player has not opened the map yet.

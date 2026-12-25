@@ -82,7 +82,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Lamps.h` | the lamps of the town and the torch as the renderer wants them; their halos |
 | `scene/Things.h` | the causal rule: things opened, pushed, taken or given before the storm, with their trace in the storm night; marks read; a thing there only after another is opened |
 | `scene/Ledger.h` | the engine of a table of rules (DESIGN 3.14): a row is a thing, the place facts it needs and excludes, and a result; the first matching row applies, and `Problems` reads a table back; the table of the day comes from `tools/map/island/rules.py` through the town file; `Apply` is called by `Storm` of `scene/Ties.h`, for the aerial so far |
-| `scene/Prompts.h` | the one key prompt |
+| `scene/Prompts.h` | the one key prompt: that of the thing in reach (`Choose`), and which of all that ask for a key has the screen (`OnScreen`) |
 | `scene/Talk.h` | what the people say: `data/people.tsv` and `data/talk.tsv` read and checked (every person, speaker, photo and condition), and the first entry whose conditions hold, asked of the `Day` (DESIGN 3.11) |
 | `scene/Beats.h`, `Tsv.h` | the table of beats: `data/beats.tsv` read and checked, and a sequence (the opening, the ending) played frame by frame, each step waiting for a time, a place or a key and then doing one thing for the game to show (DESIGN 5, 12.1); `Tsv.h` reads the tables of text |
 | `scene/BeatPlay.h` | a sequence of beats as the screen shows it: black, the time card, the line, the prompt with its place, the player stopped; the things and the shots go to `app/TownSessionBeats.cpp` |

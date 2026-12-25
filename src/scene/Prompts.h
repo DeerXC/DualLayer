@@ -6,8 +6,10 @@
 //            M MAP, offered to a player who has walked a while and has not opened the map yet. Nothing while the body
 //            does not walk or is sinking. The camera's three (Raise, Shutter, Return) are chosen by scene/ScenePlay.h, each until
 //            it is done once (docs/DESIGN.md 10.6); one for E goes before them.
+// Screen:    Choose is the thing in reach alone. OnScreen sets it among all that asks for a key: the scene that plays, a talk, a person,
+//            a line in her hands, and what is only told; one order, read from the top.
 // Plain logic, no Windows, no Direct3D: tested without a window (tests/test_overlay.cpp). The caller reads the state of
-// the game into an Input; this file knows nothing of the town.
+// the game into an Input and an Asked; this file knows nothing of the town.
 #pragma once
 
 #include "scene/SceneData.h"
@@ -150,6 +152,56 @@ constexpr Shown Choose(const Input& in)
         return {Kind::Map, kMapAlpha};
     }
     return {};
+}
+
+/// What else of the game asks for a key this frame, beside the thing in reach.
+struct Asked
+{
+    bool talking = false;      ///< a talk runs: E goes on with it, and its line is all there is to read
+    bool photosTold = false;   ///< in it: the key of the photos needs no telling now
+    bool words = false;        ///< a line of a scene or a thought is on the screen
+    bool beat = false;         ///< the scene that plays asks for a key
+    Kind beatKey = Kind::Count; ///< the key it asks for; Count while it cannot be pressed
+    bool studio = false;       ///< she stands at the door of the ending
+    bool person = false;       ///< one to talk with is in reach
+    bool lineHasKey = false;   ///< a line, a keg or a lamp has E (scene/Ties.h), so the thing in reach has not
+    Kind line = Kind::Count;   ///< what E does with it; Count: her hands are full, or she has just let go of it
+    Kind lesson = Kind::Count; ///< what the first photo teaches next (DESIGN 10.6)
+    bool walk = false;         ///< the opening has freed her: the keys that move her are to be told
+    bool notebook = false;     ///< the notebook is to be told
+};
+
+/// The one prompt the screen shows; `thing`: that of the thing in reach (Choose). From the top the first that asks has it: what plays,
+/// then what E would do here, then what is only told, which never takes the place of a key that does something.
+constexpr Shown OnScreen(const Shown& thing, const Asked& now)
+{
+    const auto full = [](Kind kind) { return kind != Kind::Count ? Shown{kind, 1.0f} : Shown{}; };
+    if (now.talking)
+    {
+        return now.photosTold ? Shown{} : full(Kind::Photos);
+    }
+    if (now.words && !now.beat)
+    {
+        return {}; // the words first: a label would stand on the subtitle
+    }
+    const Shown here = now.studio                      ? full(Kind::Open)
+                       : now.beatKey != Kind::Count ? full(now.beatKey)
+                       : now.person                    ? full(Kind::Talk)
+                       : now.lineHasKey                ? full(now.line)
+                                                       : thing;
+    if (here.kind != Kind::Count && here.kind != Kind::Map)
+    {
+        return here;
+    }
+    if (now.lesson != Kind::Count)
+    {
+        return full(now.lesson);
+    }
+    if (now.walk && here.kind == Kind::Count)
+    {
+        return full(Kind::Walk);
+    }
+    return now.notebook ? full(Kind::Notebook) : here;
 }
 
 } // namespace dl::prompt

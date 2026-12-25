@@ -224,6 +224,39 @@ void TownSession::BuildDrawTable(const Frame& frame)
                           &eye); // --skin-test only: the test figure's pose, its eyes on the camera
 }
 
+prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
+{
+    const bool free = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked();
+    const bool active = free && m_scene.Camera().Reach() <= 0.0f; // the camera in her hands: E does nothing
+    const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds &&
+                          m_walkSeconds < kMapOfferSeconds + kMapOfferStays;
+    const bool told = free && !m_shot.Active(); // what is only told waits for the shot of a photo to end
+    prompt::Asked now;
+    now.talking = m_talk.Running();
+    now.photosTold = m_photosRaised || m_fan.OnScreen() || !m_ending.empty();
+    now.words = lineShown;
+    now.beat = !m_beat.Prompt().empty();
+    now.beatKey = m_beat.Prompt() == "aim"       ? prompt::Kind::Raise
+                  : m_beat.Prompt() == "shutter" ? prompt::Kind::Shutter
+                  : m_beat.Prompt() == "use" && free ? prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open)
+                                                     : prompt::Kind::Count;
+    now.studio = active && AtStudio();
+    now.person = PersonInReach(free) != nullptr;
+    if (active && !m_shove.Holding() && m_things.Held().empty())
+    {
+        const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
+        now.lineHasKey = act != tie::Act::None || m_scene.Ties().Held() != nullptr;
+        now.line = m_justTied ? prompt::Kind::Count : PromptOfLine(act);
+    }
+    if (m_story && !m_boxShut && told && !m_gpu.models.Switching())
+    {
+        now.lesson = LessonPrompt(m_scene.Teaching());
+    }
+    now.walk = m_opening && !m_walkTold && active && told;
+    now.notebook = m_offerBookLeft > 0.0f && active && told;
+    return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active, offerMap, m_shove.Holding()), now);
+}
+
 void TownSession::Render(const Frame& frame)
 {
     const Vec3 pos = m_camera.Position();
@@ -270,66 +303,9 @@ void TownSession::Render(const Frame& frame)
             char status[160];
             // the names of the map's data, for whoever builds it: the story shows none (the title of the window has it)
             std::snprintf(status, sizeof(status), "%s", m_story ? "" : m_town.NearestPlace(body.x, body.z));
-            const photo::Viewfinder& finder = m_scene.Camera();
-            const bool free = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked();
-            const bool active = free && finder.Reach() <= 0.0f; // the camera in her hands: E does nothing
-            const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds && m_walkSeconds < kMapOfferSeconds + kMapOfferStays;
-            prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active,
-                                                      offerMap, m_shove.Holding());
-            if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
-            {
-                const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
-                const prompt::Kind kind = act == tie::Act::Untie    ? prompt::Kind::Untie
-                                          : act == tie::Act::Tie    ? prompt::Kind::Tie
-                                          : act == tie::Act::TakeUp ? prompt::Kind::Take
-                                          : act == tie::Act::Change ? prompt::Kind::Change
-                                                                    : prompt::Kind::PutDown;
-                prompt = act != tie::Act::None  ? (m_justTied ? prompt::Shown{} : prompt::Shown{kind, 1.0f})
-                         : m_scene.Ties().Held() != nullptr ? prompt::Shown{} // her hands are full: E does nothing else
-                                                             : prompt;
-            }
-            if (PersonInReach(free) != nullptr)
-            {
-                prompt = {prompt::Kind::Talk, 1.0f};
-            }
-            if (m_beat.Prompt() == "use" && free)
-            {
-                prompt = {prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open), 1.0f};
-            }
-            if (m_beat.Prompt() == "aim" || m_beat.Prompt() == "shutter")
-            {
-                prompt = {m_beat.Prompt() == "aim" ? prompt::Kind::Raise : prompt::Kind::Shutter, 1.0f};
-            }
-            if (active && AtStudio())
-            {
-                prompt = {prompt::Kind::Open, 1.0f};
-            }
-            if (m_story && !m_boxShut && !m_shot.Active() && free && !m_gpu.models.Switching() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
-            {
-                const prompt::Kind lesson = LessonPrompt(m_scene.Teaching());
-                prompt = lesson != prompt::Kind::Count ? prompt::Shown{lesson, 1.0f} : prompt;
-            }
-            if (m_opening && !m_walkTold && active && !m_shot.Active() && prompt.kind == prompt::Kind::Count)
-            {
-                prompt = {prompt::Kind::Walk, 1.0f};
-            }
-            if (m_offerBookLeft > 0.0f && active && !m_shot.Active() && (prompt.kind == prompt::Kind::Count || prompt.kind == prompt::Kind::Map))
-            {
-                prompt = {prompt::Kind::Notebook, 1.0f};
-            }
-            if (m_talk.Running())
-            {
-                // E goes on with the talk, and the line is all there is to read; Q, and E over the raised photos, are told until done once
-                prompt = m_photosRaised || m_fan.OnScreen() || !m_ending.empty() ? prompt::Shown{}
-                                                              : prompt::Shown{prompt::Kind::Photos, 1.0f};
-            }
             const float under = m_wayBack.Sinking() ? 1.0f : 0.0f;
             const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_stopLeft > 0.0f || m_leadLeft > 0.0f;
-            if (lineShown && !m_talk.Running() && m_beat.Prompt().empty())
-            {
-                prompt = {}; // the words first: a thing's label would stand on the subtitle
-            }
-            BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
+            BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), KeyPrompt(frame, lineShown), status, under,
                      !frame.orbit && !m_book.IsOpen(), lineShown);
             AddHoldRing(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Returning());
             if (m_fan.OnScreen())
@@ -366,8 +342,8 @@ void TownSession::Render(const Frame& frame)
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");
             const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
             TakeLastPhoto();
-            m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), m_lastFinder ? 1.0f : finder.Raised(),
-                              m_gpu.photos.Photo(ShownPhoto()), finder.Opacity(), m_finderWarm,
+            m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), m_lastFinder ? 1.0f : m_scene.Camera().Raised(),
+                              m_gpu.photos.Photo(ShownPhoto()), m_scene.Camera().Opacity(), m_finderWarm,
                               m_gpu.models.Time());
             m_gpu.overlay.Draw(m_gpu.device->GetContext(), *m_hud, m_gpu.device->Width(), m_gpu.device->Height());
         }

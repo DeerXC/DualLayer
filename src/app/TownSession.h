@@ -295,6 +295,7 @@ class TownSession
     void PushFlyingCamera(const Frame& frame);
     void BuildDrawTable(const Frame& frame);
     void MoveFigure(const Frame& frame, const Vec3& feet);
+    prompt::Shown KeyPrompt(const Frame& frame, bool lineShown) const; ///< the one of this frame: the state of the game read into prompt::OnScreen
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the

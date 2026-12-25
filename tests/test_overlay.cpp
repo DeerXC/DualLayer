@@ -342,6 +342,47 @@ void TestPrompts()
     }
 }
 
+/// Which prompt the screen shows when several things ask for a key at once (prompt::OnScreen).
+void TestOnScreen()
+{
+    using prompt::Kind;
+    const prompt::Shown thing{Kind::Read, 1.0f, "a mark"};
+    const prompt::Shown map{Kind::Map, prompt::kMapAlpha};
+    const auto kind = [](const prompt::Shown& at, const prompt::Asked& now) { return prompt::OnScreen(at, now).kind; };
+    prompt::Asked now;
+    CHECK(kind({}, now) == Kind::Count);
+    CHECK(kind(thing, now) == Kind::Read && std::string(prompt::OnScreen(thing, now).label) == "a mark");
+    CHECK(kind(map, now) == Kind::Map && Near(prompt::OnScreen(map, now).alpha, prompt::kMapAlpha));
+    // what is only told takes the place of the map at most
+    now.notebook = true;
+    CHECK(kind({}, now) == Kind::Notebook && kind(map, now) == Kind::Notebook && kind(thing, now) == Kind::Read);
+    now.walk = true;
+    CHECK(kind({}, now) == Kind::Walk && kind(thing, now) == Kind::Read);
+    now.lesson = Kind::Raise;
+    CHECK(kind({}, now) == Kind::Raise && kind(map, now) == Kind::Raise && kind(thing, now) == Kind::Read);
+    // each further one that asks comes before those so far
+    now.lineHasKey = true;
+    CHECK(kind(thing, now) == Kind::Raise); // her hands are full: E does nothing here, and the lesson has room
+    now.line = Kind::PutDown;
+    CHECK(kind(thing, now) == Kind::PutDown);
+    now.person = true;
+    CHECK(kind(thing, now) == Kind::Talk);
+    now.beat = true;
+    CHECK(kind(thing, now) == Kind::Talk); // a key that cannot be pressed yet is not shown
+    now.beatKey = Kind::Shutter;
+    CHECK(kind(thing, now) == Kind::Shutter);
+    now.words = true;
+    CHECK(kind(thing, now) == Kind::Shutter); // the scene's own key stands beside its line
+    now.studio = true;
+    CHECK(kind(thing, now) == Kind::Open);
+    now.beat = false;
+    CHECK(kind(thing, now) == Kind::Count); // the words alone
+    now.talking = true;
+    CHECK(kind(thing, now) == Kind::Photos);
+    now.photosTold = true;
+    CHECK(kind(thing, now) == Kind::Count);
+}
+
 void TestFace12()
 {
     namespace f12 = dl::font12;
@@ -411,6 +452,7 @@ int main()
     TestShapes();
     TestPictures();
     TestPrompts();
+    TestOnScreen();
     TestFace12();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
