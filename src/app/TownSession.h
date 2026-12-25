@@ -471,6 +471,7 @@ class TownSession
     std::filesystem::path m_settingsFile; ///< the volumes and the camera's distance; empty: not kept
     GameStart m_next = GameStart::None;
     std::array<bool, 13> m_menuKeyDown{}; ///< the memory of the menu's keys (TownSessionMenu.cpp kMenuKeys)
+    float m_menuSeconds = 0.0f; ///< UNITS: seconds since the title or the pause was opened: what of it is there (render/MenuScreen.h)
     int m_menuX = -1;          ///< UNITS: pixels: the pointer in the frame before; a still one leaves the cursor to the keys
     int m_menuY = -1;
     bool m_fromEye = false;    ///< --from-eye

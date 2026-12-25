@@ -22,6 +22,9 @@
 //   6. the layout from 800 x 600 to 3840 x 2160: every box inside the window, the rows one under the other, the cursor
 //      left of its row, the bars' lit squares the volumes, the pause and the title dimmed, the name over the title's
 //      rows; every point of a row and every square of a bar found again from the pointer; the drawing: continue drawn faint, the row of the cursor alone warm, every vertex on a whole pixel, nothing when no menu is shown
+//   8. the arrival: the title black and empty at first, half of its name while no row is there, the rows one after the other, all
+//      there at the end and the same as without the seconds; the pause whole after kPauseSeconds; the sound of a choice, of a way
+//      back, of the cursor (none)
 // The files are made under build/tests/menu_files (git ignores build/; build/tests/menu is the runner's own folder of
 // this test, its output open while the test runs) and removed at the end. Returns 1 when a check fails.
 
@@ -558,6 +561,57 @@ void TestDraw()
     CHECK(Drawn(Menu(kSave, Volumes{}, MenuSettings{})).empty());
 }
 
+void TestArrival()
+{
+    using namespace dl::menuscreen;
+    std::filesystem::remove(kSave);
+    Menu m = Title();
+    const Layout title = Arrange(1280.0f, 720.0f, m);
+    const std::size_t last = title.rows.size() - 1;
+    CHECK(BlackShare(title, 0.0f) == 1.0f && NameShare(0.0f) == 0.0f && RowShare(title, 0, 0.0f) == 0.0f);
+    const float name = kNameFrom + 0.5f * kNameSeconds; // the middle: half the name, no row yet
+    CHECK(std::fabs(NameShare(name) - 0.5f) < 1e-3f && RowShare(title, 0, name) == 0.0f && BlackShare(title, name) > 0.0f);
+    const float rows = kRowsFrom + 0.5f * kRowSeconds;
+    CHECK(std::fabs(RowShare(title, 0, rows) - 0.5f) < 1e-3f && RowShare(title, 1, rows) < 0.5f && RowShare(title, 1, rows) > RowShare(title, 2, rows));
+    const float end = kRowsFrom + kRowAfterRow * static_cast<float>(last) + kRowSeconds + 0.01f;
+    CHECK(BlackShare(title, end) == 0.0f && NameShare(end) == 1.0f && RowShare(title, last, end) == 1.0f && end < 1.6f);
+    // the drawing follows: nothing of the words at 0, at the end the picture of a menu that stands
+    static dl::OverlayBatch batch;
+    const auto drawn = [&title](float seconds)
+    {
+        batch.Clear();
+        Draw(batch, title, seconds);
+        return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
+    };
+    const std::vector<dl::OverlayVertex> first = drawn(0.0f);
+    const std::size_t black = 6 * static_cast<std::size_t>(kFadeStrips);
+    bool hidden = first.size() > black + 6 && first[black].a == 1.0f && first[black].r == 0.0f;
+    for (std::size_t i = black + 6; i < first.size(); ++i)
+    {
+        hidden = hidden && first[i].a == 0.0f;
+    }
+    CHECK(hidden);
+    const std::vector<dl::OverlayVertex> there = drawn(end);
+    const std::vector<dl::OverlayVertex> stands = Drawn(m);
+    CHECK(there.size() == stands.size() && std::equal(there.begin(), there.end(), stands.begin(), stands.end(),
+                                                      [](const dl::OverlayVertex& a, const dl::OverlayVertex& b) { return a.x == b.x && a.y == b.y && a.a == b.a; }));
+    // the pause: all of it together, no black
+    m.OpenPause();
+    const Layout pause = Arrange(1280.0f, 720.0f, m);
+    CHECK(BlackShare(pause, 0.0f) == 0.0f && RowShare(pause, 0, 0.0f) == 0.0f && RowShare(pause, 3, kPauseSeconds) == 1.0f);
+    CHECK(std::fabs(RowShare(pause, 0, 0.5f * kPauseSeconds) - 0.5f) < 1e-3f && RowShare(pause, 0, 0.05f) == RowShare(pause, 3, 0.05f));
+}
+
+void TestSounds()
+{
+    using dl::menu::SoundOf;
+    const auto is = [](Screen before, Screen after, Action action, const char* name) { return std::string(SoundOf(before, after, action)) == name; };
+    CHECK(is(Screen::Title, Screen::Title, Action::None, "") && is(Screen::Settings, Screen::Settings, Action::ApplyVolumes, ""));
+    CHECK(is(Screen::Title, Screen::Chapters, Action::None, "photo_show") && is(Screen::Pause, Screen::Settings, Action::None, "photo_show"));
+    CHECK(is(Screen::Title, Screen::None, Action::NewGame, "photo_show") && is(Screen::Pause, Screen::None, Action::ToTitle, "photo_show"));
+    CHECK(is(Screen::Pause, Screen::None, Action::Resume, "page_turn") && is(Screen::Settings, Screen::Title, Action::SaveSettings, "page_turn"));
+}
+
 } // namespace
 
 int main()
@@ -574,6 +628,8 @@ int main()
     TestMenuSettings();
     TestLayout();
     TestDraw();
+    TestArrival();
+    TestSounds();
     std::filesystem::remove_all(kFolder);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

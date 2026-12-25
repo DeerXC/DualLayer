@@ -648,4 +648,17 @@ class Menu
     Chapter m_chapter = Chapter::Opening;
 };
 
+/// The sound of what a key or a click did, "" for none: a screen or a game chosen sounds like a photo shown; back, and the pause
+/// closed, like a page turned. The cursor and the bars are silent: the shortest sound of data/sounds.tsv that could stand for them
+/// lasts 0.45 s, and a hand on the mouse crosses five rows in that time.
+inline const char* SoundOf(Screen before, Screen after, Action action)
+{
+    if (before == after)
+    {
+        return "";
+    }
+    const bool chosen = after == Screen::Settings || after == Screen::Chapters || (after == Screen::None && action != Action::Resume);
+    return chosen ? "photo_show" : "page_turn";
+}
+
 } // namespace dl::menu

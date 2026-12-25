@@ -144,6 +144,10 @@ void TownSession::HoldForMenu(bool open)
     m_window.ConsumeMapClick();
     m_menuKeyDown.fill(true);   // a key still held from the game, or from the menu before, must come up first
     m_menuX = -1;
+    if (open)
+    {
+        m_menuSeconds = 0.0f;
+    }
 }
 
 void TownSession::OpenPause()
@@ -152,6 +156,7 @@ void TownSession::OpenPause()
     // seen before: a save is there, and only a return after the opening writes one
     m_menu.OpenPause(m_opening && m_menu.HasSave());
     HoldForMenu(true);
+    m_sound.Play("page_turn");
     DL_LOG_INFO("Main", "pause");
 }
 
@@ -170,6 +175,8 @@ void TownSession::MenuKeys(Frame& frame)
         }
         return;
     }
+    m_menuSeconds += frame.dt;
+    const menu::Screen before = m_menu.Shown();
     menu::Action action = menu::Action::None;
     for (std::size_t i = 0; i < std::size(kMenuKeys); ++i)
     {
@@ -206,6 +213,10 @@ void TownSession::MenuKeys(Frame& frame)
     frame.usePressed = false; // the menu's keys are no keys of the game
     frame.turnOverPressed = false;
     frame.shutterPressed = false;
+    if (const char* sound = menu::SoundOf(before, m_menu.Shown(), action); sound[0] != '\0')
+    {
+        m_sound.Play(sound);
+    }
     DoMenu(action);
 }
 
@@ -270,8 +281,8 @@ void TownSession::DrawMenu()
         DrawBeats(); // the black and the time card of a scene stay under the pause
     }
     const menuscreen::Layout layout = menuscreen::Arrange(width, height, m_menu);
-    menuscreen::Draw(*m_hud, layout);
-    menuscreen::DrawKeys(*m_hud, menuscreen::ArrangeKeys(layout, m_menu, !m_opening && !m_boxShut));
+    menuscreen::Draw(*m_hud, layout, m_menuSeconds);
+    menuscreen::DrawKeys(*m_hud, menuscreen::ArrangeKeys(layout, m_menu, !m_opening && !m_boxShut), m_menuSeconds);
 }
 
 } // namespace dl

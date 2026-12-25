@@ -12,6 +12,8 @@
 // Keys:    beside the rows of the pause stand the keys of the game (kKeys): each is taught once as it is first needed, and a player who
 //          comes back days later finds them where the game is held. Rejected: a screen of its own behind one more row, because a
 //          player who has forgotten the keys would have to look for it.
+// Arrival: the title comes out of black, then its name, then its rows one after the other; the pause fades in at once. The functions
+//          below give each part's share by the seconds since the menu was opened, and Draw is given those seconds.
 // Pointer: RowAt says which row a point of the window is on (the whole width of the column, no gap between two rows, so
 //          the cursor never flickers), BarAt how much of a bar a click asks for.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
@@ -20,6 +22,7 @@
 
 #include "core/Text.h"
 #include "render/OverlayBatch.h"
+#include "render/PhotoFan.h"
 #include "render/Subtitle.h"
 #include "scene/Menu.h"
 
@@ -70,6 +73,47 @@ inline constexpr char kGameName[] = "DualLayer";
 inline constexpr float kSideLeft = 0.09f; ///< the rows start here, of the window's width. TUNE
 inline constexpr float kFadeEnd = 0.62f;  ///< the dark behind them ends here. TUNE
 inline constexpr int kFadeStrips = 160;   ///< in so many strips: the steepest step is 0.8 * 1.5 / 160, under 1/130, no edge is seen (40 gave 1/33 and showed)
+
+// UNITS: seconds since the menu was opened, all of them. TUNE by eye.
+inline constexpr float kBlackSeconds = 1.2f;    ///< the black over the view of the title goes in this time
+inline constexpr float kNameFrom = 0.5f;        ///< the name of the game begins to show
+inline constexpr float kNameSeconds = 0.6f;     ///< and takes so long
+inline constexpr float kRowsFrom = 0.9f;        ///< the first row begins to show
+inline constexpr float kRowSeconds = 0.35f;     ///< each row takes so long
+inline constexpr float kRowAfterRow = 0.07f;    ///< and begins so long after the one above it
+inline constexpr float kPauseSeconds = 0.15f;   ///< the pause, its dark and its words together
+inline constexpr float kArrived = 60.0f;        ///< long after all of it: the menu as it stays
+
+/// How much of something is there `seconds` after the menu was opened that begins at `from` and takes `length`: 0 .. 1, smooth.
+inline float Come(float seconds, float from, float length)
+{
+    return photofan::Ease((seconds - from) / length);
+}
+
+/// The black over the view of the title.
+inline float BlackShare(const Layout& l, float seconds)
+{
+    return l.side ? 1.0f - Come(seconds, 0.0f, kBlackSeconds) : 0.0f;
+}
+
+/// The name of the game.
+inline float NameShare(float seconds)
+{
+    return Come(seconds, kNameFrom, kNameSeconds);
+}
+
+/// Row `row` with its cursor and its bar; over the game all rows, the dark and the keys together.
+inline float RowShare(const Layout& l, std::size_t row, float seconds)
+{
+    return l.side ? Come(seconds, kRowsFrom + kRowAfterRow * static_cast<float>(row), kRowSeconds) : Come(seconds, 0.0f, kPauseSeconds);
+}
+
+/// `color` with its alpha times `part`.
+inline OverlayColor Faded(OverlayColor color, float part)
+{
+    color.a *= part;
+    return color;
+}
 
 /// A key of the game and what it does: rows of data/text_ja.tsv.
 struct KeyLine
@@ -146,10 +190,12 @@ inline KeyList ArrangeKeys(const Layout& l, const menu::Menu& m, bool camera)
     return k;
 }
 
-inline void DrawKeys(OverlayBatch& batch, const KeyList& k)
+/// The list, `seconds` after the pause was opened.
+inline void DrawKeys(OverlayBatch& batch, const KeyList& k, float seconds = kArrived)
 {
-    const OverlayColor key{0.92f, 0.92f, 0.90f, 1.0f};
-    const OverlayColor does{0.66f, 0.66f, 0.66f, 1.0f};
+    const float part = Come(seconds, 0.0f, kPauseSeconds);
+    const OverlayColor key{0.92f, 0.92f, 0.90f, part};
+    const OverlayColor does{0.66f, 0.66f, 0.66f, part};
     for (std::size_t i = 0; i < k.count; ++i)
     {
         const float y = k.top + k.rowHeight * static_cast<float>(i);
@@ -252,8 +298,8 @@ inline float BarAt(const Layout& l, int row, float x)
     return std::clamp((std::floor((x - bar.x) / l.pitch) + 1.0f) / static_cast<float>(l.steps), 0.0f, 1.0f);
 }
 
-/// The menu of `layout` into `batch`. Nothing when no menu is shown.
-inline void Draw(OverlayBatch& batch, const Layout& layout)
+/// The menu of `layout` into `batch`, `seconds` after it was opened. Nothing when no menu is shown.
+inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArrived)
 {
     if (layout.rows.empty())
     {
@@ -271,7 +317,11 @@ inline void Draw(OverlayBatch& batch, const Layout& layout)
     }
     else
     {
-        batch.AddRect(0.0f, 0.0f, layout.width, layout.height, {0.02f, 0.03f, 0.05f, layout.behind});
+        batch.AddRect(0.0f, 0.0f, layout.width, layout.height, {0.02f, 0.03f, 0.05f, layout.behind * RowShare(layout, 0, seconds)});
+    }
+    if (const float black = BlackShare(layout, seconds); black > 0.0f)
+    {
+        batch.AddRect(0.0f, 0.0f, layout.width, layout.height, {0.0f, 0.0f, 0.0f, black});
     }
     const OverlayColor bright{0.92f, 0.92f, 0.90f, 1.0f};
     const OverlayColor chosen{1.0f, 0.82f, 0.50f, 1.0f}; // the row of the cursor. TUNE
@@ -279,14 +329,16 @@ inline void Draw(OverlayBatch& batch, const Layout& layout)
     const OverlayColor faint{0.40f, 0.40f, 0.42f, 1.0f}; // a row that cannot be chosen
     if (layout.title.w > 0.0f)
     {
-        batch.AddText(layout.title.x, layout.title.y, layout.titleScale, kGameName, bright);
+        batch.AddText(layout.title.x, layout.title.y, layout.titleScale, kGameName, Faded(bright, NameShare(seconds)));
     }
-    batch.AddRect(layout.cursor.x, layout.cursor.y, layout.cursor.w, layout.cursor.h, chosen);
+    batch.AddRect(layout.cursor.x, layout.cursor.y, layout.cursor.w, layout.cursor.h,
+                  Faded(chosen, RowShare(layout, static_cast<std::size_t>(layout.cursorRow), seconds)));
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
     {
         const Row& r = layout.rows[i];
+        const float part = RowShare(layout, i, seconds);
         const OverlayColor words = !r.enabled ? faint : static_cast<int>(i) == layout.cursorRow ? chosen : other;
-        batch.AddText(r.text.x, r.text.y, layout.scale, text::Say(menu::ItemWord(r.item)), words);
+        batch.AddText(r.text.x, r.text.y, layout.scale, text::Say(menu::ItemWord(r.item)), Faded(words, part));
         if (r.bar.w <= 0.0f)
         {
             continue;
@@ -294,7 +346,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout)
         for (int step = 0; step < layout.steps; ++step)
         {
             const float x = r.bar.x + layout.pitch * static_cast<float>(step);
-            batch.AddRect(x, r.bar.y, layout.square, layout.square, step < r.lit ? words : faint);
+            batch.AddRect(x, r.bar.y, layout.square, layout.square, Faded(step < r.lit ? words : faint, part));
         }
     }
 }
