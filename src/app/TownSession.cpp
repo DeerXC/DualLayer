@@ -311,6 +311,11 @@ void TownSession::PlayInput()
         case script::Step::Kind::Walk:
             StartWalk(step.label);
             break;
+        case script::Step::Kind::Deed:
+            m_playedDeed = static_cast<Deed>(static_cast<int>(step.place[0]));
+            m_playedLoops = step.place[1];
+            m_playedDrive = 0.0f;
+            break;
         case script::Step::Kind::Eye:
             m_film.Start({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()},
                          LookAt({step.place[0], step.place[1], step.place[2]}, {step.place[3], step.place[4], step.place[5]}), step.place[6]);

@@ -121,7 +121,15 @@ struct Figure
             clips.push_back(Move("strap_on" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("camera_on" + side, 11, 0.0f, 0.0f, 0.0f));
             clips.push_back(Move("tie" + side, 11, 0.0f, 0.0f, 0.0f));
+            for (const char* deed : {"knock", "hang", "take_lamp"})
+            {
+                clips.push_back(Move(deed + side, 11, 0.0f, 0.0f, 0.0f));
+            }
             clips.push_back(Move("fall" + side, 9, 0.0f, 0.0f, 0.0f));
+        }
+        for (const char* deed : {"wind_in", "wind", "wind_out", "climb_in", "climb"})
+        {
+            clips.push_back(Move(deed, 11, 0.0f, 0.0f, 0.0f));
         }
         clips.push_back(Move("land", 7, 0.0f, 0.0f, 0.0f));
         clips.push_back(Move("land_deep", 9, 0.0f, 0.0f, 0.0f));
@@ -506,6 +514,42 @@ void TestAct()
     CHECK(f.states.Update(in) && f.states.Clip() == nullptr);
 }
 
+/// A crank or a ladder: in by time, then the clip's phase is the one the game gives, at rest and backwards too, and out when it is
+/// asked for no longer.
+void TestDrive()
+{
+    Figure f;
+    MotionInput in = Moving(0.0f, 0.1f);
+    f.states.Update(in);
+    in.act = 8;
+    CHECK(f.states.Update(in) && f.Shows("wind_in"));
+    for (int i = 0; i < 40 && !f.Shows("wind"); ++i)
+    {
+        f.states.Update(in);
+    }
+    CHECK(f.Shows("wind"));
+    const float frames = static_cast<float>(f.states.Clip()->frames);
+    for (const float turns : {0.25f, 1.5f, 1.5f, 1.0f, -0.25f})
+    {
+        in.drive = turns;
+        CHECK(!f.states.Update(in) && Near(f.states.MoveFrame(), (turns - std::floor(turns)) * frames, 1.0e-3f));
+    }
+    in.act = 0;
+    CHECK(f.states.Update(in) && f.Shows("wind_out"));
+    in.act = 9;
+    f.states.Update(in);
+    for (int i = 0; i < 40 && !f.Shows("climb"); ++i)
+    {
+        f.states.Update(in);
+    }
+    in.grounded = false; // off the ground on a ladder is no fall
+    in.dt = 0.5f;
+    CHECK(f.Shows("climb") && !f.states.Update(in) && f.Shows("climb"));
+    in.act = 0;
+    in.grounded = true;
+    CHECK(f.states.Update(in) && f.states.Clip() == nullptr);
+}
+
 void TestShift()
 {
     Figure f;
@@ -696,6 +740,7 @@ int main()
     TestOnce();
     TestSet();
     TestShift();
+    TestDrive();
     TestAct();
     TestStartTurned();
     TestStop();

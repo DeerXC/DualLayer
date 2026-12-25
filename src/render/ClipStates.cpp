@@ -49,7 +49,7 @@ bool ClipStates::Set(MotionGraph graph, const ClipGait& clips, std::string& erro
 
 bool ClipStates::Ended(const MotionInput& in) const
 {
-    if (Clip() == nullptr)
+    if (Clip() == nullptr || Node().clock == MotionClock::Drive)
     {
         return false;
     }
@@ -117,7 +117,7 @@ void ClipStates::Enter(const MotionEdge& edge, const MotionInput& in)
     if (m_phase >= 0.0f)
     {
         // by the time left and not the clip's travel: a turn goes back over its own way; a loop has no end to wait for
-        const float seconds = Node().clock == MotionClock::Loop ? 0.0f : (LastFrame(left) - m_moveFrame) / left->fps;
+        const float seconds = Node().clock == MotionClock::Loop || Node().clock == MotionClock::Drive ? 0.0f : (LastFrame(left) - m_moveFrame) / left->fps;
         m_phaseMetres = std::max(0.0f, seconds) * in.speed;
         if (Node().clock == MotionClock::Travel && Ended(in))
         {
@@ -172,6 +172,9 @@ void ClipStates::MoveOn(const MotionInput& in, bool entered)
     case MotionClock::Travel:
         m_moveTravel += in.moved;
         m_moveFrame = std::max(m_moveFrame, FrameAtTravel(*clip, m_moveTravel));
+        break;
+    case MotionClock::Drive:
+        m_moveFrame = (in.drive - std::floor(in.drive)) * static_cast<float>(clip->frames);
         break;
     default:
         m_moveFrame += entered ? 0.0f : in.dt * clip->fps;

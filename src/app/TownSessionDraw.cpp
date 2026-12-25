@@ -108,7 +108,13 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.face = expression.name;
         motion.faceWeight = expression.weight;
         motion.camera = m_camera.Position();
-        motion.ties = m_handsToKnot;
+        motion.deed = m_handsToKnot ? Deed::Tie : m_playedDeed;
+        motion.drive = m_playedDrive;
+        m_playedDrive += m_playedLoops * frame.dt;
+        if (m_playedDeed < Deed::Wind) // the others are asked for in one frame
+        {
+            m_playedDeed = Deed::None;
+        }
         // from the moment the line is in her hand; the clip of the knot has the hands before
         const tie::Line* held = m_scene.Ties().Held();
         motion.holds = held == nullptr || m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::None : held->bare ? Holds::Keg : Holds::Rope;

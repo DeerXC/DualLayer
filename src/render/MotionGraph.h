@@ -24,6 +24,7 @@ enum class MotionClock
     Brake,   ///< the frame with as far to go as the body has to its stop; by time once it stands
     Time,
     Loop,    ///< by time, the last frame running on into the first (the fall)
+    Drive,   ///< a loop whose phase the game gives (a crank's turn, the height on a ladder): the hands stay on what moves, also back or at rest
 };
 
 /// The numbers a condition can ask for, by the names the table uses (kGraphValueNames).

@@ -20,6 +20,7 @@
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME trace FILE     from then on every frame writes her joints in the world to FILE (Gpu::TracePlayer): a motion as
 //                                 the game shows it, with every layer over the clips (tools/skin/review.py measures it)
+//            FRAME deed NUMBER LOOPS_A_SECOND  what her hands do (render/Deeds.h), with no scene for it: the crank and the ladder until deed 0 0
 //            FRAME eye X Y Z X Y Z SECONDS   the view goes in SECONDS (0: a cut) from where it is to this eye, looking at the second
 //                                 point, and stays: the camera of a film of the game (tools/film.py)
 //            FRAME overlay N      0: from then on no words, prompts or menu over the picture; 1: they are back
@@ -58,6 +59,7 @@ struct Step
         Picture,
         Trace,
         Eye,
+        Deed,
         Overlay,
         Close
     };
@@ -66,7 +68,7 @@ struct Step
     int key = 0;       ///< Down, Up: the virtual-key code
     int width = 0;     ///< Resize; Look: dx; Wheel: the notches; Click: x; Overlay: 0 or 1
     int height = 0;    ///< Resize; Look: dy; Click: y
-    float place[7] = {}; ///< Put: x, y, z, yaw, pitch; Eye: the eye, the point looked at, the seconds
+    float place[7] = {}; ///< Deed: which (render/Deeds.h), loops a second; Put: x, y, z, yaw, pitch; Eye: the eye, the point looked at, the seconds
     std::string label; ///< Report: its label; Picture, Walk: its file
 };
 
@@ -205,6 +207,16 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             if (!Numbers(words, step.place, 5))
             {
                 error = "line " + std::to_string(number) + ": put X Y Z YAW PITCH";
+                return false;
+            }
+            steps.push_back(step);
+        }
+        else if (what == "deed")
+        {
+            step.kind = Step::Kind::Deed;
+            if (!Numbers(words, step.place, 2) || step.place[0] < 0.0f || step.place[0] > 9.0f)
+            {
+                error = "line " + std::to_string(number) + ": deed NUMBER LOOPS_A_SECOND, the number 0 to 9";
                 return false;
             }
             steps.push_back(step);

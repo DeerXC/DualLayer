@@ -16,6 +16,7 @@
 #include "render/Smaa.h"
 #include "render/ViewfinderPass.h"
 #include "render/ClipStates.h"
+#include "render/Deeds.h"
 #include "render/Footfalls.h"
 #include "render/FootIk.h"
 #include "scene/Player.h"
@@ -134,7 +135,8 @@ struct Gpu
         bool lookSet = false;       ///< something to look at: the thing in reach (E would use it)
         Vec3 lookAt{};              ///< UNITS: metres, world: its handle
         Vec3 camera{};              ///< UNITS: metres, world: the camera (an idle glance goes to it)
-        bool ties = false;          ///< in the one frame in which her hands go to a knot (the clips tie_l and tie_r)
+        Deed deed = Deed::None;     ///< what she begins in this frame or is at (render/Deeds.h)
+        float drive = 0.0f;         ///< loops done of the crank or the ladder she is at
         Holds holds = Holds::None;  ///< what she carries, as long as she does (render/HoldPose.h)
         LineHands line;             ///< and for a line, which hands
     };

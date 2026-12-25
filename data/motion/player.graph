@@ -3,7 +3,7 @@
 # node NAME clip=.. clock=.. [ik=0] [lean=0] [stance=l|r] [phase=..] [dip=1]
 #   clock  how the clip's frame is found: gait (no clip: the paces blended by speed), travel (the metres moved since it
 #          began), brake (as far to go to its end as the body has to its stop, then by time), time, loop (time,
-#          round again)
+#          round again), drive (a loop whose phase the game gives: a crank's turn, the height on a ladder)
 #   ik     0: the feet are the clip's own, not set on the ground
 #   lean   0: the back leans as the clip has it, not by the body's accelerations (in a turn back they toppled her
 #          sideways after the turn was over)
@@ -49,6 +49,17 @@ node camera_on_l clip=camera_on_l clock=time   stance=l
 node camera_on_r clip=camera_on_r clock=time   stance=r
 node tie_l       clip=tie_l       clock=time   stance=l
 node tie_r       clip=tie_r       clock=time   stance=r
+node knock_l     clip=knock_l     clock=time   stance=l
+node knock_r     clip=knock_r     clock=time   stance=r
+node hang_l      clip=hang_l      clock=time   stance=l
+node hang_r      clip=hang_r      clock=time   stance=r
+node take_lamp_l clip=take_lamp_l clock=time   stance=l
+node take_lamp_r clip=take_lamp_r clock=time   stance=r
+node wind_in     clip=wind_in     clock=time   lean=0
+node wind        clip=wind        clock=drive  lean=0
+node wind_out    clip=wind_out    clock=time   lean=0 stance=l
+node climb_in    clip=climb_in    clock=time   ik=0 lean=0
+node climb       clip=climb       clock=drive  ik=0 lean=0
 node fall_l      clip=fall_l      clock=loop   ik=0 phase=0.5
 node fall_r      clip=fall_r      clock=loop   ik=0 phase=0.0
 node landing     clip=-           clock=gait   dip=1
@@ -59,7 +70,7 @@ group start  start_l,start_r,start_out_l,start_out_r,start_in_l,start_in_r,start
 group stop   stop_l,stop_r
 group turn   turn_l,turn_r
 group shift  shift_l,shift_r
-group act    look_l,look_r,strap_on_l,strap_on_r,camera_on_l,camera_on_r,tie_l,tie_r
+group act    look_l,look_r,strap_on_l,strap_on_r,camera_on_l,camera_on_r,tie_l,tie_r,knock_l,knock_r,hang_l,hang_r,take_lamp_l,take_lamp_r,wind_out
 group at_rest land,land_deep
 group fall   fall_l,fall_r
 group moving ground,start
@@ -98,6 +109,19 @@ edge start       ground      fade=0.20 stair>=0.3
 # both hands to a knot, which the game asks for (Gpu::PlayerMotion::ties)
 edge ground,stop,shift,act,at_rest tie_l fade=0.15 act=4 stance=0 stair<0.3
 edge ground,stop,shift,act,at_rest tie_r fade=0.15 act=4 stance=1 stair<0.3
+# what else the game asks her hands for (render/Deeds.h); a crank and a ladder last as long as they are asked for
+edge ground,stop,shift,act,at_rest knock_l fade=0.15 act=5 stance=0 stair<0.3
+edge ground,stop,shift,act,at_rest knock_r fade=0.15 act=5 stance=1 stair<0.3
+edge ground,stop,shift,act,at_rest hang_l fade=0.15 act=6 stance=0 stair<0.3
+edge ground,stop,shift,act,at_rest hang_r fade=0.15 act=6 stance=1 stair<0.3
+edge ground,stop,shift,act,at_rest take_lamp_l fade=0.15 act=7 stance=0 stair<0.3
+edge ground,stop,shift,act,at_rest take_lamp_r fade=0.15 act=7 stance=1 stair<0.3
+edge ground,stop,shift,act,at_rest wind_in fade=0.20 act=8 stair<0.3
+edge wind_in,wind wind_out fade=0.15 act<8
+edge wind_in     wind        fade=0.10 done=1
+edge ground,stop,shift,act,at_rest climb_in fade=0.20 act=9
+edge climb_in,climb ground fade=0.25 act<9
+edge climb_in    climb       fade=0.10 done=1
 edge stop,shift,act,at_rest ground fade=0.15 wish>=0.1
 edge stop,shift,act,at_rest ground fade=0.20 done=1
 edge ground      shift_l fade=0.30 shift=1 stance=0

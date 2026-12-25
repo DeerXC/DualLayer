@@ -93,7 +93,6 @@ constexpr int kSkirtLogFrames = 600;  // the log tells the skirt's cost once in 
 constexpr float kRadiansPerDegree = 0.017453293f;
 // WHY a second one: these digits are another float in the last places, and the same bits keep the hair's motion as it was tuned
 constexpr float kHairRadiansPerDegree = 0.01745329f;
-constexpr int kTieAct = 4; ///< the graph's `act` for the hands at a knot; 1 to 3 are the idle's (IdleLife::Act)
 
 /// A point of the world in the space of a model placed as PlacedAt does: the inverse of its turn and its move.
 void ToModel(const float world[3], const Vec3& feet, float yaw, float out[3])
@@ -168,7 +167,8 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     in.turn = m.turn;
     in.stair = m.stair;
     in.shift = playerIdle.Shifts();
-    in.act = m.ties ? kTieAct : static_cast<int>(playerIdle.ActNow());
+    in.act = m.deed != Deed::None ? static_cast<int>(m.deed) : static_cast<int>(playerIdle.ActNow());
+    in.drive = m.drive;
     in.stance = playerGait.Stance();
     if (playerStates.Update(in))
     {
@@ -193,11 +193,14 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     {
         target = playerGait.GroundPose(playerSkin, m.speed);
     }
-    else if (playerStates.Node().clock == MotionClock::Loop) // the fall: the body's own way down carries the height
+    else if (playerStates.Node().clock == MotionClock::Loop || playerStates.Node().clock == MotionClock::Drive)
     {
         const SkinClip& loop = *playerStates.Clip();
         target = SampleClip(loop, playerStates.MoveFrame() / static_cast<float>(loop.frames), joints);
-        target.rise = 0.0f;
+        if (playerStates.Node().clock == MotionClock::Loop) // the fall: the body's own way down carries the height
+        {
+            target.rise = 0.0f;
+        }
     }
     else // a move: its clip at the frame its clock found, turned as far as the clip has turned
     {
@@ -634,7 +637,8 @@ void Gpu::LoadTravellerMotion(const Config& config, const std::string& traveller
     playerLook.Set(playerSkin, LookSettings{});
     playerIdle.Set(IdleSettings{});
     playerGaze = CharacterGaze(playerSkin);
-    playerHold.Set(playerSkin, playerGait.Find("hold_keg"), playerGait.Find("hold_rope_l"), playerGait.Find("hold_rope_r"));
+    playerHold.Set(playerSkin, playerGait.Find("hold_keg"), playerGait.Find("hold_rope_l"), playerGait.Find("hold_rope_r"),
+                   playerGait.Find("hold_lamp"));
     playerArms.Set(playerSkin, {config.GetFloat("motion", "arm_late", 0.030f), config.GetFloat("motion", "hand_late", 0.050f)});
     {
         ArmSwaySettings sway;

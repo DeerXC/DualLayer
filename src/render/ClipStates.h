@@ -42,6 +42,7 @@ struct MotionInput
     float cycle = 0.0f;       ///< 0 .. 1: the gait's phase (ClipGait::Cycle)
     bool shift = false;       ///< a still body changes the leg it stands on (IdleLife::Shifts)
     int act = 0;              ///< a small thing a still body does this frame (IdleLife::ActNow; 0: none)
+    float drive = 0.0f;       ///< loops done of a clip on the clock `drive`, any part of one counted (below 0 too)
     int stance = 0;           ///< the leg stood on (ClipGait::Stance)
 };
 

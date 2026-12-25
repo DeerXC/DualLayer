@@ -104,6 +104,11 @@ int main()
     hold.Set(model, nullptr, &left, &right);
     p = After(hold, Holds::Keg, {}, 0.4f);
     CHECK(Near(Angle(p, 1), 0.0f) && Near(Angle(p, 4), 0.0f));
+
+    const dl::SkinClip lamp = Clip(0.7f); // a lamp takes the right arm, the left one swings on
+    hold.Set(model, nullptr, nullptr, nullptr, &lamp);
+    p = After(hold, Holds::Lamp, {}, 0.4f);
+    CHECK(Near(Angle(p, 1), 0.0f) && Near(Angle(p, 4), 0.7f) && Near(Angle(p, 5), 0.7f));
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

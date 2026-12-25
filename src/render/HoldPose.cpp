@@ -7,10 +7,12 @@
 namespace dl
 {
 
-void HoldPose::Set(const SkinModel& model, const SkinClip* keg, const SkinClip* ropeLeft, const SkinClip* ropeRight)
+void HoldPose::Set(const SkinModel& model, const SkinClip* keg, const SkinClip* ropeLeft, const SkinClip* ropeRight,
+                   const SkinClip* lamp)
 {
     const auto first = [&model](const SkinClip* clip) { return clip != nullptr ? SampleClipAt(*clip, 0.0f, model.joints.size()) : ClipPose{}; };
     m_keg = first(keg);
+    m_lamp = first(lamp);
     m_ropes[0] = first(ropeLeft);
     m_ropes[1] = first(ropeRight);
     for (int side = 0; side < 2; ++side)
@@ -44,7 +46,10 @@ void HoldPose::Apply(ClipPose& pose, Holds holds, const LineHands& line, float d
         const int side = k / 2;
         Part& part = m_parts[side][k % 2];
         const bool rope = holds == Holds::Rope && (line.up[side] || (k % 2 == 1 && line.fist[side]));
-        const ClipPose* wanted = holds == Holds::Keg ? &m_keg : rope ? &m_ropes[side] : nullptr;
+        const ClipPose* wanted = holds == Holds::Keg                 ? &m_keg
+                                 : holds == Holds::Lamp && side == 1 ? &m_lamp
+                                 : rope                              ? &m_ropes[side]
+                                                                     : nullptr;
         if (wanted != nullptr && wanted->turns.empty())
         {
             wanted = nullptr; // no such clip
