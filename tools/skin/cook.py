@@ -71,7 +71,7 @@ File (.dls, little-endian, version 5):
              to the joint's space at rest (glTF's inverse bind matrix)                                132 bytes
     material char texture[96] (from the project root; empty: white), f32 factor[4], u32 alpha (0 opaque, 1 cutout,
              2 blend, 3 blend and faintly seen through the hair), f32 cutoff, u32 doubleSided, u32 shading (1 character,
-             2 face; 0, the town's light, is never written), then its MToon part:
+             2 face; 0, the town's light, is never written; from bit 8 on its finish, finish_of), then its MToon part:
              u32 mtoon (1: the material has VRMC_materials_mtoon; 0: a plain glTF one, the fields below at the
              schema's defaults),
              char shadeTexture[96], f32 shadeColour[3], f32 shadingShift, f32 shadingToony, f32 giEqualization,
@@ -125,6 +125,7 @@ import faceshade  # noqa: E402
 import glb  # noqa: E402
 import collar  # noqa: E402
 import kin  # noqa: E402
+import legs  # noqa: E402
 import parting  # noqa: E402
 import skirt  # noqa: E402
 
@@ -434,6 +435,15 @@ def is_body(name):
 def shows_through(name):
     """True for the brows, which the game shows faintly through the hair in front of them."""
     return any(w.startswith("FaceBrow") for w in re.split(r"[_\s.()]+", name or ""))
+
+
+def finish_of(name):
+    """What the rain does to a material (src/render/Wet.h Finish), by VRoid's names: 3 leather for the shoes and the camera with its
+    strap, 2 hair, 1 skin, 0 cloth for all else."""
+    for number, part in ((3, "Shoes"), (3, "Camera"), (2, "HAIR"), (1, "SKIN")):
+        if part in (name or ""):
+            return number
+    return 0
 
 
 def is_face(name):
@@ -829,7 +839,7 @@ def write_dls(cooked, out, texture_paths):
 
     for m in mats:
         data += fixed(path_of(m["image"]), TEXTURE_BYTES) + struct.pack(
-            "<4fIfII", *m["factor"], m["alpha"], m["cutoff"], int(m["double"]), m["shading"])
+            "<4fIfII", *m["factor"], m["alpha"], m["cutoff"], int(m["double"]), m["shading"] | finish_of(m.get("name")) << 8)
         data += write_toon(m["toon"], path_of)
     for p in parts:
         data += struct.pack("<3I", p["material"], p["first"], p["count"])
@@ -917,7 +927,7 @@ def read_dls(path):
         texture = data[at:at + TEXTURE_BYTES].split(b"\0")[0].decode()
         f0, f1, f2, f3, alpha, cutoff, double, shading = struct.unpack_from("<4fIfII", data, at + TEXTURE_BYTES)
         materials.append({"texture": texture, "factor": [f0, f1, f2, f3], "alpha": alpha, "cutoff": cutoff,
-                          "double": bool(double), "shading": shading,
+                          "double": bool(double), "shading": shading & 0xff, "finish": shading >> 8,
                           "toon": read_toon_bytes(data, at + TEXTURE_BYTES + 32)})
         at += MATERIAL_BYTES
     parts = []
@@ -1018,7 +1028,7 @@ def apply_look(materials, path):
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
     tables = look_tables(path)
-    for key in ("skirt", "part", "collar", "kin", "cap"):                    # cook_file's own
+    for key in ("skirt", "part", "collar", "kin", "cap", "legs"):                    # cook_file's own
         tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
@@ -1292,6 +1302,8 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
             parting.sew(cooked, **p)
         if "kin" in tables:                                           # the other faces lie beside the source
             kin.mix(cooked, [(cook(pathlib.Path(source).with_name(name), scale)[0], share) for name, share in tables["kin"]["faces"]])
+        if "girth" in tables.get("legs", {}):                                          # before the skirt and the tuck, which are fitted to the body
+            print("cook: %d vertices of the legs moved" % legs.shape(cooked, tables["legs"]["girth"]))
         if "collar" in tables:
             collar.add(cooked, images, collar.Collar(**tables["collar"]))
         if pleats:
@@ -1325,6 +1337,8 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         if not bodies:
             raise CookError("no body material (VRoid's ..._Body_..._SKIN) to put the tights' mask on")
         mask = np.asarray(Image.open(io.BytesIO(data)).convert("RGB"))
+        if "thin" in tables.get("legs", {}):
+            mask = legs.paint_thin(cooked, images, tables["legs"]["thin"], mask)
         packed = io.BytesIO()                                       # the leg's seam drew a bare line down it
         Image.fromarray(cast.past_seams(cooked, bodies[0]["name"], mask, 40)).save(packed, "PNG")
         images.append((packed.getvalue(), "png"))

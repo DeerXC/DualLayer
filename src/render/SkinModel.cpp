@@ -415,16 +415,19 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         material.throughHair = alpha == 3;
         material.alphaCutoff = read.F32();
         material.doubleSided = read.U32() != 0;
-        const std::uint32_t shading = read.U32();
+        const std::uint32_t packed = read.U32(); // the shading, and the finish 8 bits up: 0, cloth, in a file cooked before it
+        const std::uint32_t shading = packed & 0xffu;
+        const std::uint32_t finish = packed >> 8;
         ReadToon(read, model.toons[m]);
         model.toons[m].blend = alpha >= 2;
         const int outline = model.toons[m].outlineWidthMode;
-        if (alpha > 3 || shading > 2 || outline < 0 || outline > 2)
+        if (alpha > 3 || shading > 2 || finish >= static_cast<std::uint32_t>(kFinishes) || outline < 0 || outline > 2)
         {
-            error = "an alpha mode of " + std::to_string(alpha) + ", a shading of " + std::to_string(shading) +
+            error = "an alpha mode of " + std::to_string(alpha) + ", a shading of " + std::to_string(shading) + ", a finish of " + std::to_string(finish) +
                     " or an outline mode of " + std::to_string(outline);
             return false;
         }
+        material.finish = static_cast<Finish>(finish);
         material.shading = static_cast<Shading>(shading); // Town 0, Character 1, Face 2: the cooker's numbers
     }
     model.parts.resize(h.parts);

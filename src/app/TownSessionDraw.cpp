@@ -132,6 +132,19 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
     }
 }
 
+void TownSession::SoakFigures(const Vec3& feet, float dt)
+{
+    const scene::Scenery now = m_gpu.models.Target();
+    const float rain = m_gpu.models.RainOnFigures(now);
+    const bool anew = !(now == m_wetIn); // nothing is carried from one moment into another, the wet neither (render/Wet.h)
+    m_wetIn = now;
+    m_wetBefore = anew ? m_wet : m_wetBefore; // for the half of a ripple that is still the moment before
+    const bool under = rain > 0.0f && RoofOver(feet);
+    m_wet = anew ? SettledWet(rain, under) : SoakedWet(m_wet, rain, under, dt, m_gpu.models.Wetting());
+    m_gpu.models.SetSkinnedWet(m_gpu.playerSkinIndex, m_wet, m_wetBefore);
+    m_gpu.cast.Soak(m_gpu.models, rain, [this](const Vec3& at) { return RoofOver(at); }, anew, dt);
+}
+
 void TownSession::BuildDrawTable(const Frame& frame)
 {
     // what is drawn one by one: the town is in the static batch; here the sea, the things and the
@@ -198,6 +211,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         }
     }
     m_gpu.cast.Place(m_gpu.models, people, herEyes, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
+    SoakFigures(feet, frame.still ? 0.0f : frame.dt);
     m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_shot.Turns() ? m_shot.At() : herEyes,
                           frame.orbit && !m_talk.Running() && (!m_shot.Active() || m_shot.Turns()), frame.dt);
     drawn = AddPlaceholders(people, table, drawn);

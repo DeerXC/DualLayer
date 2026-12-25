@@ -683,6 +683,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The title, the pause and the notebook have an arrival, sounds and shadows; the chosen row is warm, and a choice goes through black (2026-12-25, DESIGN 4, `render/MenuScreen.h`, `render/Book.h`).
 - The mason's cart nobody pushed lies thrown over before the fallen stair in the storm night (2026-12-25, DESIGN 8.10, `parts/q2.py`).
 - No lamp in a room has an image on the water: the radio's stayed orange there after the island's lights were out (2026-12-25, DESIGN 6.6, `src/scene/Lamps.h`).
+- Rain on the figures: they soak in the open storm and dry under a roof, with a gloss, beads and thin runs down the tights (2026-12-25, DESIGN 6.7, `render/Wet.h`).
 
 ## m1-models (done, 2026-11-17)
 

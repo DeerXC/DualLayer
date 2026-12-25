@@ -14,6 +14,7 @@
 // UNITS: none (colours are linear 0 .. 1, as in glTF; the texture itself is sRGB).
 #include "core/Config.h"
 #include "render/MeshData.h"
+#include "render/Wet.h"
 #include "scene/SceneData.h"
 
 #include <string>
@@ -46,6 +47,7 @@ struct Material
     bool doubleSided = false;                   ///< false: the back faces are culled
     bool throughHair = false;                   ///< Blend: also faintly seen through the hair in front (the brows)
     Shading shading = Shading::Town;
+    Finish finish = Finish::Cloth; ///< what the rain does to it (render/Wet.h)
 };
 
 /// "opaque" or "cutout" (small letters) into `out`. False for anything else, `out` unchanged.

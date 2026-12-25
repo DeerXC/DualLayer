@@ -155,6 +155,26 @@ void Cast::ClearView(Models& models, const Vec3& eye, const Vec3& her, bool foll
     }
 }
 
+void Cast::Soak(Models& models, float rain, const std::function<bool(const Vec3&)>& roofed, bool anew, float dt)
+{
+    for (Actor& actor : m_actors)
+    {
+        for (std::size_t i = 0; i < kWorldSeats; ++i)
+        {
+            Seat& s = actor.seats[i];
+            if (!s.taken)
+            {
+                s.wet = -1.0f;
+                continue;
+            }
+            const bool under = rain > 0.0f && roofed(s.root); // WHY first: on a dry day nobody's roof is looked for
+            s.wetBefore = anew ? std::max(s.wet, 0.0f) : s.wetBefore;
+            s.wet = anew || s.wet < 0.0f ? SettledWet(rain, under) : SoakedWet(s.wet, rain, under, dt, models.Wetting());
+            models.SetSkinnedWet(s.index, s.wet, s.wetBefore);
+        }
+    }
+}
+
 Vec3 Cast::FeetOf(const cast::Placed& p)
 {
     if (const Actor* actor = Find(p.name); actor != nullptr)

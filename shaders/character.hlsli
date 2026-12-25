@@ -191,10 +191,17 @@ float TightsSheen(float3 n, float3 along, float3 l, float3 v, float power)
     return size * pow(saturate(dot(n, across) / max(size, 1.0e-4f)), power);
 }
 
+// How much of that sheen the cloth gives where it is stretched by `stretch` (the mask's G): cloth drawn tight over a thigh is smooth
+// and shines, the slack of it at the shin and the ankle a third as much.
+float TightsTaut(float stretch)
+{
+    return lerp(0.35f, 1.0f, smoothstep(0.1f, 0.6f, stretch));
+}
+
 // The sheens of all lights together, held under `most`: up to half of it they are added as they are, above it they
 // bend toward it, so a second lamp makes the line a little brighter and ten of them never a white stripe. The colour is
 // kept: all three channels are scaled by the same share.
-float3 TightsSheenTogether(float3 sheen, float most)
+float3 SheenTogether(float3 sheen, float most)
 {
     const float all = dot(sheen, float3(0.2126f, 0.7152f, 0.0722f));
     const float knee = 0.5f * most;

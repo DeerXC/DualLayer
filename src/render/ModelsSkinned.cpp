@@ -13,6 +13,7 @@
 #include "render/ShadowShape.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstring>
 #include <filesystem>
 
@@ -28,7 +29,7 @@ namespace
 /// cbuffer Joints (shaders/character_pass.hlsli): three rows a joint, each a row of the skinning matrix written for
 /// column vectors (row_major float3x4), so a joint is the TRANSPOSE of the row-vector Affine, its last column
 /// dropped.
-/// After the palette a uint4, the run of vertices a cloth moves (first, count, 0, 0), and a float4, its span (the hem and
+/// After the palette a uint4, the run of vertices a cloth moves (first, count, how wet the figure is, 1 for drops), and a float4, its span (the hem and
 /// the top at rest, 0, 0).
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
@@ -293,6 +294,22 @@ void Models::SetSkinnedSeen(int index, float share)
     }
 }
 
+void Models::SetSkinnedWet(int index, float wet, float before)
+{
+    if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
+    {
+        GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+        model.wet = std::clamp(wet, 0.0f, 1.0f);
+        model.wetBefore = std::clamp(before, 0.0f, 1.0f);
+    }
+}
+
+float Models::RainOnFigures(const scene::Scenery& scenery) const
+{
+    const bool plain = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
+    return RainAmount(m_rain, LightingOf(scenery).rain, plain) * m_characterLook.wet.amount;
+}
+
 void Models::SetSkinnedOutline(int index, bool drawn)
 {
     if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
@@ -365,7 +382,7 @@ bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, const Lig
 {
     const GpuMaterial& gpu = m_materials[index];
     const ToonConstants constants =
-        MakeToonConstants(gpu.toonValues, gpu.material.shading, m_characterLook, light, outlinePerMetre);
+        MakeToonConstants(gpu.toonValues, gpu.material.shading, m_characterLook, light, outlinePerMetre, gpu.material.finish);
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_toonBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
     {
@@ -444,7 +461,7 @@ void Models::UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model)
 }
 
 // The pose into cbuffer Joints. False when it cannot be written.
-bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, bool shadow)
+bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, float wet, bool shadow)
 {
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_jointBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
@@ -467,8 +484,8 @@ bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model,
     std::uint32_t* run = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(map.pData) + kPaletteBytes);
     run[0] = model.clothFirst;
     run[1] = model.clothView ? model.clothCount : 0u;
-    run[2] = 0u;
-    run[3] = 0u;
+    run[2] = std::bit_cast<std::uint32_t>(wet);
+    run[3] = m_characterLook.wet.beads ? 1u : 0u;
     float* span = reinterpret_cast<float*>(run + 4);
     span[0] = model.clothSpan[0];
     span[1] = model.clothSpan[1];
@@ -589,7 +606,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             continue;
         }
         UploadPendingMoves(context, model);
-        if (!WritePalette(context, model, shadow))
+        if (!WritePalette(context, model, picture.scenery == Target() ? model.wet : model.wetBefore, shadow))
         {
             continue;
         }

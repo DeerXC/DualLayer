@@ -37,7 +37,9 @@
 
 #include "hlsl_shim.h"
 
+#include "../shaders/lighting.hlsli"
 #include "../shaders/character.hlsli"
+#include "../shaders/wet.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -400,15 +402,35 @@ void TestTights()
     // the back of the leg, away from the half vector: none
     CHECK(Near(TightsSheen(float3(0.0f, 0.0f, 1.0f), along, front, front, 40.0f), 0.0f));
     // the sheens together: added as they are up to half of the most, bent under it above, the hue kept, no step at the knee
-    const float3 dim = TightsSheenTogether(float3(0.03f, 0.03f, 0.03f), 0.1f);
+    const float3 dim = SheenTogether(float3(0.03f, 0.03f, 0.03f), 0.1f);
     CHECK(Near(dim.x, 0.03f) && Near(dim.z, 0.03f));
-    const float3 one = TightsSheenTogether(float3(0.1f, 0.1f, 0.1f), 0.1f);
+    const float3 one = SheenTogether(float3(0.1f, 0.1f, 0.1f), 0.1f);
     CHECK(Near(one.y, 0.1f - 0.05f * std::exp(-1.0f), 1.0e-5f));
-    const float3 ten = TightsSheenTogether(float3(1.0f, 0.5f, 0.25f), 0.1f);
+    const float3 ten = SheenTogether(float3(1.0f, 0.5f, 0.25f), 0.1f);
     CHECK(0.2126f * ten.x + 0.7152f * ten.y + 0.0722f * ten.z <= 0.1f + 1.0e-6f);
     CHECK(Near(ten.x, 2.0f * ten.y, 1.0e-5f) && Near(ten.y, 2.0f * ten.z, 1.0e-5f));
-    CHECK(Near(TightsSheenTogether(float3(0.0501f, 0.0501f, 0.0501f), 0.1f).y, 0.0501f, 1.0e-5f));
-    CHECK(Near(TightsSheenTogether(float3(0.0f, 0.0f, 0.0f), 0.0f).y, 0.0f) && Near(TightsSheenTogether(float3(1.0f, 1.0f, 1.0f), 0.0f).y, 0.0f));
+    CHECK(Near(SheenTogether(float3(0.0501f, 0.0501f, 0.0501f), 0.1f).y, 0.0501f, 1.0e-5f));
+    CHECK(Near(SheenTogether(float3(0.0f, 0.0f, 0.0f), 0.0f).y, 0.0f) && Near(SheenTogether(float3(1.0f, 1.0f, 1.0f), 0.0f).y, 0.0f));
+    // the drops: over the place at rest at most 1, on the smaller part of a surface, the same at each look; a dry lane and wet ones
+    bool inside = true;
+    int beads = 0;
+    int runs = 0;
+    float highest = 0.0f;
+    for (int i = 0; i < 200; ++i)
+    {
+        for (int j = 0; j < 200; ++j)
+        {
+            const float bead = WetBead(float3(0.0005f * static_cast<float>(i), 0.5f + 0.0005f * static_cast<float>(j), 0.031f));
+            const float run = WetRun(float2(0.30f + 0.0007f * static_cast<float>(i), 0.5f + 0.001f * static_cast<float>(j)), 3.0f);
+            inside = inside && bead >= 0.0f && bead <= 1.0f && run >= 0.0f && run <= 1.0f;
+            beads += bead > 0.0f ? 1 : 0;
+            runs += run > 0.0f ? 1 : 0;
+            highest = std::max(highest, bead);
+        }
+    }
+    CHECK(inside);
+    CHECK(beads > 200 && beads < 6000 && highest > 0.5f); // 0.5 % .. 15 % of a piece of 10 cm
+    CHECK(runs > 20 && runs < 2000);                      // thin: under 5 % of it
     // the weave's finest stripes: a thread of 4 pixels across and down gives diagonal stripes of 4 / sqrt(2) pixels;
     // the texture's two axes running the same way on the screen (0.3 threads a pixel each) stripes of 1 / 0.6
     // pixels, gone, though each axis alone counts only 0.3; one axis alone, its threads
@@ -464,6 +486,35 @@ void TestTights()
 
 } // namespace
 
+// 9. the wet (render/Wet.h, [wet]): soaked in the open, dry under a roof, never past where it ends up
+void TestWet()
+{
+    const dl::WetLook w;
+    CHECK(Near(dl::SettledWet(1.0f, false), 1.0f) && Near(dl::SettledWet(1.0f, true), 0.0f) && Near(dl::SettledWet(0.0f, false), 0.0f));
+    CHECK(Near(dl::SoakedWet(0.0f, 1.0f, false, w.soakSeconds, w), 1.0f - std::exp(-1.0f), 1.0e-4f));
+    CHECK(Near(dl::SoakedWet(1.0f, 1.0f, true, w.drySeconds, w), std::exp(-1.0f), 1.0e-4f));
+    CHECK(dl::SoakedWet(1.0f, 1.0f, true, 1.0e6f, w) == 0.0f && dl::SoakedWet(0.5f, 1.0f, false, 0.0f, w) == 0.5f);
+    float wet = 0.0f; // 60 frames of a second are one step of a second
+    for (int i = 0; i < 60; ++i)
+    {
+        wet = dl::SoakedWet(wet, 1.0f, false, 1.0f / 60.0f, w);
+    }
+    CHECK(Near(wet, dl::SoakedWet(0.0f, 1.0f, false, 1.0f, w), 1.0e-4f));
+
+    dl::Config config;
+    config.ParseString("[wet]\nsoak_seconds = 5\nleather = 0.9 0.4 60\ncloth = 2 0.1\nhair = 7 0.2 0\n");
+    const dl::WetLook read = dl::ReadCharacterLook(config).wet;
+    CHECK(Near(read.soakSeconds, 5.0f) && Near(read.drySeconds, w.drySeconds) && read.beads);
+    CHECK(Near(read.finish[3].dark, 0.9f) && Near(read.finish[3].gloss, 0.4f) && Near(read.finish[3].power, 60.0f));
+    CHECK(Near(read.finish[0].dark, w.finish[0].dark));                                    // two numbers are none
+    CHECK(Near(read.finish[2].dark, 1.0f) && Near(read.finish[2].power, 1.0f));            // pulled into range
+    config.ParseString("[render]\nquality = low\n");
+    CHECK(!dl::ReadCharacterLook(config).wet.beads);
+
+    const dl::ToonConstants k = dl::MakeToonConstants(dl::SkinToon{}, dl::Shading::Character, dl::CharacterLook{}, dl::LightingSet{}, 0.0f, dl::Finish::Leather);
+    CHECK(Near(k.step[3], w.finish[3].dark) && Near(k.moment[3], w.finish[3].gloss) && Near(k.tint[3], w.finish[3].power));
+}
+
 int main()
 {
     TestShading();
@@ -477,6 +528,7 @@ int main()
     TestConstants();
     TestSettings();
     TestTights();
+    TestWet();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

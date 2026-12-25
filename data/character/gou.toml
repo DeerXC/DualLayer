@@ -12,8 +12,8 @@ emissive = [0.0, 0.0, 0.0]
 shade = [0.50, 0.50, 0.58]
 shift = -0.05
 
-[rest]                              # level: narrowed, a smile half shut them
-blink = 0.0
+[rest]                              # the lids higher than VRoid made them: a smile half shut them
+blink = -0.15
 
 [_SKIN]
 factor = [0.88, 0.82, 0.78, 1.0]

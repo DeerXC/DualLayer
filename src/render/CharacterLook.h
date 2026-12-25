@@ -11,6 +11,7 @@
 #include "core/Config.h"
 #include "render/SkinModel.h"
 #include "render/Skirt.h"
+#include "render/Wet.h"
 
 #include <algorithm>
 #include <cmath>
@@ -50,6 +51,7 @@ struct CharacterLook
     float skinEdge = 0.12f; ///< 0 ..: the red added where skin turns from light to shade, a share of the light
     TightsLook tights;   ///< [tights]
     SkirtSettings skirt; ///< [skirt] (render/Skirt.h)
+    WetLook wet;         ///< [wet] (render/Wet.h)
 };
 
 inline float CharacterClamp(float v, float lo, float hi, float fallback)
@@ -128,6 +130,19 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
     k.inertia = CharacterClamp(c.GetFloat("skirt", "inertia", dk.inertia), 0.0f, 1.0f, dk.inertia);
     k.air = CharacterClamp(c.GetFloat("skirt", "air", dk.air), 0.0f, 0.5f, dk.air);
     k.clearance = CharacterClamp(c.GetFloat("skirt", "clearance", dk.clearance), 0.0f, 0.05f, dk.clearance);
+    WetLook& w = s.wet;
+    w.amount = CharacterClamp(c.GetFloat("wet", "amount", w.amount), 0.0f, 1.0f, w.amount);
+    w.soakSeconds = CharacterClamp(c.GetFloat("wet", "soak_seconds", w.soakSeconds), 0.1f, 600.0f, w.soakSeconds);
+    w.drySeconds = CharacterClamp(c.GetFloat("wet", "dry_seconds", w.drySeconds), 0.1f, 600.0f, w.drySeconds);
+    w.beads = c.GetBool("wet", "beads", w.beads) && c.GetString("render", "quality", "high") != "low";
+    const char* const finishes[kFinishes] = {"cloth", "skin", "hair", "leather"};
+    for (int i = 0; i < kFinishes; ++i)
+    {
+        WetFinish& f = w.finish[i];
+        float three[3] = {f.dark, f.gloss, f.power};
+        CharacterThree(c.GetString("wet", finishes[i], ""), three);
+        f = {CharacterClamp(three[0], 0.0f, 1.0f, f.dark), CharacterClamp(three[1], 0.0f, 4.0f, f.gloss), CharacterClamp(three[2], 1.0f, 512.0f, f.power)};
+    }
     t.sheen = CharacterClamp(c.GetFloat("tights", "sheen", dt.sheen), 0.0f, 4.0f, dt.sheen);
     t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);
     t.weave = CharacterClamp(c.GetFloat("tights", "weave", dt.weave), 0.0f, 1.0f, dt.weave);
@@ -153,7 +168,7 @@ enum ToonSlot : std::size_t
 struct ToonConstants
 {
     float shade[4]; ///< rgb: the shade colour (times the shade texture); a: the shading shift
-    /// x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: free
+    /// x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: what the wet leaves of the colour (Wet.h)
     float step[4];
     /// rgb: the emissive colour (times its texture), lit as a highlight; a: the most toony of the sun's ramp under
     /// the tights ([tights] toony; its own float4's spare w, so no float4 more)
@@ -172,9 +187,9 @@ struct ToonConstants
     /// (0: no skin); w: 1 where the emission is the hair's band
     float figure[4];
     /// the light of the moment on a figure (LightingSet): x: the most of the sun and the sky; y: the most of the lamps;
-    /// z: the hue kept; w: free
+    /// z: the hue kept; w: the gloss of the film when wet
     float moment[4];
-    float tint[4]; ///< rgb: the hue the sun and the sky take on a figure, of luminance 1, so it changes no brightness; w: free
+    float tint[4]; ///< rgb: the hue the sun and the sky take on a figure, of luminance 1, so it changes no brightness; w: the power of that gloss
 };
 static_assert(sizeof(ToonConstants) == 192, "cbuffer Toon: twelve float4");
 
@@ -206,7 +221,7 @@ inline float OutlinePerMetre(float pixels, float projectionY)
 /// gives a figure (its figure_ keys, the same for the face and the body: a share of its own for the face left a seam at
 /// the jaw), and the outline (0 wide when DrawsOutline says no).
 inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, const CharacterLook& look,
-                                       const LightingSet& light, float outlinePerMetre)
+                                       const LightingSet& light, float outlinePerMetre, Finish finish = Finish::Cloth)
 {
     ToonConstants k{};
     const bool face = shading == Shading::Face;
@@ -230,6 +245,10 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.moment[0] = light.figureLight;
     k.moment[1] = light.figureLamps;
     k.moment[2] = light.figureHue;
+    const WetFinish& wet = look.wet.finish[static_cast<int>(finish)];
+    k.step[3] = wet.dark;
+    k.moment[3] = wet.gloss;
+    k.tint[3] = wet.power;
     const float* tint = light.figureTint;
     const float luma = std::max(0.2126f * tint[0] + 0.7152f * tint[1] + 0.0722f * tint[2], 1.0e-3f);
     for (int i = 0; i < 3; ++i)
