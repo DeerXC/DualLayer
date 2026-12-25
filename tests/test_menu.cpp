@@ -530,14 +530,19 @@ void TestDraw()
     for (const dl::OverlayVertex& v : title)
     {
         whole = whole && v.x == std::round(v.x) && v.y == std::round(v.y);
-        faint = faint || (v.r == 0.40f && v.a == 1.0f); // continue, with no save
+        faint = faint || (v.r == 0.58f && v.a == 1.0f); // continue, with no save
     }
     CHECK(whole && faint);
-    // the dark ground first: over the whole height from the left edge, fainter from strip to strip, each beginning where the last ends
+    // the dark ground first: over the whole height from the left edge, full as far as kFadeFrom and fainter from strip to strip
+    // after it, each beginning where the last ends
     CHECK(title[0].x == 0.0f && title[0].y == 0.0f && title[2].y == 720.0f && title[0].a == MenuSettings{}.titleDim);
     for (std::size_t i = 6; i < 6 * dl::menuscreen::kFadeStrips; i += 6)
     {
-        CHECK(title[i].x == title[i - 4].x && title[i].a < title[i - 6].a);
+        CHECK(title[i].x == title[i - 4].x);
+        const float now = static_cast<float>(i / 6) / static_cast<float>(dl::menuscreen::kFadeStrips);
+        const bool full = now <= dl::menuscreen::kFadeFrom && title[i].a == title[0].a;
+        const bool fainter = now > dl::menuscreen::kFadeFrom && title[i].a < title[i - 6].a;
+        CHECK(full || fainter);
     }
     // under the pause it is one rectangle over the whole window
     Menu paused = m;

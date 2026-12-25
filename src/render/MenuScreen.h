@@ -73,7 +73,8 @@ inline constexpr char kGameName[] = "DualLayer";
 
 inline constexpr float kSideLeft = 0.09f; ///< the rows start here, of the window's width. TUNE
 inline constexpr float kFadeEnd = 0.62f;  ///< the dark behind them ends here. TUNE
-inline constexpr int kFadeStrips = 160;   ///< in so many strips: the steepest step is 0.8 * 1.5 / 160, under 1/130, no edge is seen (40 gave 1/33 and showed)
+inline constexpr int kFadeStrips = 240;   ///< in so many strips: the steepest step is 0.8 * 1.5 / 0.65 / 240, under 1/130, no edge is seen (1/33 showed)
+inline constexpr float kFadeFrom = 0.35f;  ///< of the fade: full up to here, so that the bars of the settings lie on dark ground. TUNE
 
 // UNITS: seconds since the menu was opened, all of them. TUNE by eye.
 inline constexpr float kBlackSeconds = 1.2f;    ///< the black over the view of the title goes in this time
@@ -197,8 +198,8 @@ inline KeyList ArrangeKeys(const Layout& l, const menu::Menu& m, bool camera)
 inline void DrawKeys(OverlayBatch& batch, const KeyList& k, float seconds = kArrived)
 {
     const float part = Come(seconds, 0.0f, kPauseSeconds);
-    const OverlayColor key{0.92f, 0.92f, 0.90f, part};
-    const OverlayColor does{0.66f, 0.66f, 0.66f, part};
+    const OverlayColor key{0.72f, 0.73f, 0.75f, part};
+    const OverlayColor does{0.55f, 0.56f, 0.58f, part};
     for (std::size_t i = 0; i < k.count; ++i)
     {
         const float y = k.top + k.rowHeight * static_cast<float>(i);
@@ -313,9 +314,10 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArr
         for (int i = 0; i < kFadeStrips; ++i)
         {
             const float part = static_cast<float>(i) / static_cast<float>(kFadeStrips);
+            const float gone = std::max(0.0f, (part - kFadeFrom) / (1.0f - kFadeFrom));
             const float x0 = std::round(layout.width * kFadeEnd * part);
             const float x1 = std::round(layout.width * kFadeEnd * (part + 1.0f / static_cast<float>(kFadeStrips)));
-            batch.AddRect(x0, 0.0f, x1 - x0, layout.height, {0.02f, 0.03f, 0.05f, layout.behind * (1.0f - part * part * (3.0f - 2.0f * part))});
+            batch.AddRect(x0, 0.0f, x1 - x0, layout.height, {0.02f, 0.03f, 0.05f, layout.behind * (1.0f - gone * gone * (3.0f - 2.0f * gone))});
         }
     }
     else
@@ -328,8 +330,8 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArr
     }
     const OverlayColor bright{0.92f, 0.92f, 0.90f, 1.0f};
     const OverlayColor chosen{1.0f, 0.82f, 0.50f, 1.0f}; // the row of the cursor. TUNE
-    const OverlayColor other{0.72f, 0.73f, 0.75f, 1.0f}; // the rows beside it. TUNE
-    const OverlayColor faint{0.40f, 0.40f, 0.42f, 1.0f}; // a row that cannot be chosen
+    const OverlayColor other{0.80f, 0.82f, 0.85f, 1.0f}; // the rows beside it. TUNE
+    const OverlayColor faint{0.58f, 0.62f, 0.70f, 1.0f}; // a row that cannot be chosen
     if (layout.title.w > 0.0f)
     {
         batch.AddText(layout.title.x, layout.title.y, layout.titleScale, kGameName, Faded(bright, NameShare(seconds)));
