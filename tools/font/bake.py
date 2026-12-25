@@ -174,8 +174,14 @@ def header(glyphs):
 
 
 def marks(glyphs, font):
-    """What the atlas says of itself in its PNG: the font it is of, and the characters of its cells as one hash."""
-    return {"font": font.name, "glyphs": hashlib.sha256("".join(sorted(glyphs, key=ord)).encode("utf-8")).hexdigest()}
+    """What the atlas says of itself in its PNG: the font it is of, and the characters of its cells and the script that drew them, each as
+    a hash."""
+    script = (pathlib.Path(__file__).parent / "atlas.py").read_text(encoding="utf-8")      # as text: a line end is one sign on every machine
+    return {"font": font.name, "glyphs": digest("".join(sorted(glyphs, key=ord))), "script": digest(script)}
+
+
+def digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def bake_atlas(glyphs, font, out):
@@ -189,13 +195,18 @@ def bake_atlas(glyphs, font, out):
 
 
 def atlas_error(glyphs):
-    """What is wrong with data/font.png, or None. The marks are read as the bytes of the PNG's text chunks."""
+    """What is wrong with data/font.png and its list, or None. The marks are read as the bytes of the PNG's text chunks."""
     if not ATLAS.exists():
         return "the font is there and data/font.png is not" if FONT.exists() else None
     data = ATLAS.read_bytes()
-    for name, text in marks(glyphs, FONT).items():
-        if ("tEXt%s\0%s" % (name, text)).encode("ascii") not in data:
-            return "data/font.png is of another font or of other texts"
+    cells = ATLAS.with_suffix(".tsv")
+    if not cells.exists():
+        return "data/font.png is there and data/font.tsv is not"
+    wanted = marks(glyphs, FONT)
+    wanted["list"] = digest(cells.read_text(encoding="ascii"))     # atlas.py marks the picture with the list it wrote beside it
+    wrong = [name for name, text in wanted.items() if ("tEXt%s\0%s" % (name, text)).encode("ascii") not in data]
+    if wrong:
+        return "data/font.png is of another " + " and another ".join(wrong)
     return None
 
 

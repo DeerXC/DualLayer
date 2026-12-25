@@ -17,6 +17,8 @@ Signs:  the font means the ellipsis (U+2026) for Latin: its points lie on the fo
         Brackets, commas and the long bar have a full em in the font and lie where they belong.
 Needs Pillow, numpy and scipy (tools/map/requirements.txt).
 """
+import hashlib
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 from scipy.ndimage import distance_transform_edt
@@ -55,8 +57,8 @@ def field(inside):
 
 
 def bake(font_path, glyphs, out, marks):
-    """Writes the atlas of `glyphs` ({char: (advance, rows)}) from the font file into `out`, with `marks` ({name: text}) in the file.
-    Beside it, with the ending .tsv, goes the list of its cells: the code point and the advance of each glyph, an em being 12. The game
+    """Writes the atlas of `glyphs` ({char: (advance, rows)}) from the font file into `out`, with `marks` ({name: text}) and the hash
+    of its list in the file. Beside it, with the ending .tsv, goes the list of its cells: the code point and the advance of each glyph, an em being 12. The game
     draws the atlas only when that list names the glyphs of its own table (ReadAdvances in src/render/Font12.h).
     Returns the characters the font does not have: their cells hold a box."""
     font = ImageFont.truetype(str(font_path), EM * FINE)
@@ -79,10 +81,12 @@ def bake(font_path, glyphs, out, marks):
         if wide == 6 and ch != " " and ch not in missing:
             wide = font.getlength(ch) / (EM * FINE) * 12
         cells.append("%04X\t%.2f\n" % (ord(ch), wide))
+    listed = "".join(cells)
     info = PngImagePlugin.PngInfo()
+    info.add_text("list", hashlib.sha256(listed.encode("ascii")).hexdigest())
     for name, text in marks.items():
         info.add_text(name, text)
     out.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(atlas).save(out, optimize=True, pnginfo=info)
-    out.with_suffix(".tsv").write_text("".join(cells), encoding="ascii", newline="\n")
+    out.with_suffix(".tsv").write_text(listed, encoding="ascii", newline="\n")
     return missing
