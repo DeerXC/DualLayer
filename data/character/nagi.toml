@@ -3,7 +3,7 @@
 # needs under this game's low sun, where she mostly stands with her front in the shade.
 
 [_Hair_00_HAIR]                     # the locks, painted anew (sRGB): a blue-black, lighter to the tips, and one zigzag of light
-hair = { root = [33, 35, 52], middle = [42, 46, 68], tip = [74, 88, 122], deep = [22, 23, 36], band = [52.0, 5.0, 5.0], pieces = [[-62, -12], [-6, 12], [20, 72], [82, 140], [148, 167], [174, 205], [214, 286]] }
+hair = { root = [33, 35, 52], middle = [42, 46, 68], tip = [74, 88, 122], deep = [22, 23, 36], band = [52.0, 5.0, 5.0], pieces = [[-62, -12], [-6, 12], [20, 72], [82, 140], [214, 286]] }
 factor = [1.0, 1.0, 1.0, 1.0]
 shade = [0.50, 0.50, 0.58]
 shift = -0.05
