@@ -12,8 +12,8 @@ emissive = [0.0, 0.0, 0.0]
 shade = [0.50, 0.50, 0.58]
 shift = -0.05
 
-[rest]                              # eyes narrowed by the sun
-blink = 0.18
+[rest]                              # level: narrowed, a smile half shut them
+blink = 0.0
 
 [_SKIN]
 factor = [0.88, 0.82, 0.78, 1.0]
