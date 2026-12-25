@@ -82,7 +82,7 @@ class Doors
         for (const Pane& p : m_panes)
         {
             const Home* home = homes.Find(p.home);
-            if (home == nullptr || !Homes::Lit(*home, moment, day) || count + 2 > capacity)
+            if (home == nullptr || !Homes::Lit(*home, moment, day) || count + 4 > capacity)
             {
                 continue;
             }
@@ -98,9 +98,18 @@ class Doors
             o.colorSrgb[0] = 1.0f;
             o.colorSrgb[1] = 0.78f;
             o.colorSrgb[2] = 0.45f;
-            o.glow = 0.9f;
+            o.glow = 0.6f; // TUNE
             o.states = 1u << scene::kStateStorm;
             out[count++] = o;
+            scene::SceneObject bar = o; // the cross of the window, dark before the light
+            bar.colorSrgb[0] = bar.colorSrgb[1] = bar.colorSrgb[2] = 0.10f;
+            bar.glow = 0.0f;
+            bar.scale[2] = kThick + 0.04f;
+            bar.scale[0] = 0.06f;
+            out[count++] = bar;
+            bar.scale[0] = p.wide;
+            bar.scale[1] = 0.06f;
+            out[count++] = bar;
             if (std::hypot(p.at.x - eye.x, p.at.z - eye.z) > kGlowReach)
             {
                 continue;

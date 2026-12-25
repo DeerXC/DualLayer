@@ -163,8 +163,8 @@ void TestDoors()
     dl::day::Day today;
     CHECK(doors.AddLit(homes, dl::day::Moment::Night, today, {}, out, 0, 8) == 0);
     today.Set("awning");
-    CHECK(doors.AddLit(homes, dl::day::Moment::Night, today, {}, out, 0, 8) == 2); // the pane and its glow
-    CHECK(doors.AddLit(homes, dl::day::Moment::Night, today, {500.0f, 0.0f, 0.0f}, out, 0, 8) == 1);
+    CHECK(doors.AddLit(homes, dl::day::Moment::Night, today, {}, out, 0, 8) == 4); // the pane and its glow
+    CHECK(doors.AddLit(homes, dl::day::Moment::Night, today, {500.0f, 0.0f, 0.0f}, out, 0, 8) == 3);
     CHECK(doors.AddLit(homes, dl::day::Moment::Noon, today, {}, out, 0, 8) == 0);
     CHECK(doors.AddLit(homes, dl::day::Moment::Night, today, {}, out, 7, 8) == 7);
     for (const char* bad : {"door\tnobody\t1 2 3\n", "door\thira\t1 2\n", "door\thira\t1 2 3\ndoor\thira\t1 2 3\n", "pane\thira\t1 2 3\t1 0 0\n", "gate\thira\t1 2 3\n"})

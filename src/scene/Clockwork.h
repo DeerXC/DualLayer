@@ -111,7 +111,7 @@ inline int AddClockwork(const Clockwork& clock, scene::SceneObject* out, int cou
     const float y = kCrankAt + kCrankArm * std::cos(turn);
     const float z = kCrankArm * std::sin(turn);
     const float weight = kWeightLow + kWeightUp * clock.Share();
-    constexpr float kBeside = -0.32f; // the weight hangs beside the post, clear of the crank
+    constexpr float kBeside = 0.32f; // the weight hangs beside the post, clear of the crank, on the side of the camera (data/ending.tsv, shot lamp_room)
     part(scene::ShapeKind::Cube, {0.0f, 0.5f * kPostHigh, 0.0f}, {0.2f, kPostHigh, 0.26f}, kIron, 0.0f);
     part(scene::ShapeKind::Cube, {-0.14f, kCrankAt, 0.0f}, {0.1f, 0.06f, 0.06f}, kBrass, turn);
     part(scene::ShapeKind::Cube, {-0.18f, 0.5f * (kCrankAt + y), 0.5f * z}, {0.03f, kCrankArm + 0.05f, 0.05f}, kBrass, turn);
@@ -121,12 +121,12 @@ inline int AddClockwork(const Clockwork& clock, scene::SceneObject* out, int cou
     return count;
 }
 
-inline constexpr int kBeamGlows = 14;
+inline constexpr int kBeamGlows = 26;
 inline constexpr float kBeamFirst = 5.0f;   ///< UNITS: metres from the lens to the first glow
-inline constexpr float kBeamGrows = 1.24f;  ///< each glow stands this much farther out than the one before
+inline constexpr float kBeamGrows = 1.12f;  ///< each glow stands this much farther out than the one before
 inline constexpr float kBeamDown = 0.10f;   ///< radians under the horizon. TUNE
-inline constexpr float kBeamWide = 0.55f;   ///< a glow is this much of its distance across: they overlap, so no beads are seen. TUNE
-inline constexpr float kBeamCore = 0.035f;  ///< and its heart this much. TUNE
+inline constexpr float kBeamWide = 0.55f;   ///< a glow is this much of its distance across: TUNE
+inline constexpr float kBeamCore = 0.12f;   ///< and its heart this much: as wide as the step to the next one, or the hearts are seen as a row of beads
 inline constexpr float kBeamGlow = 1.6f;    ///< TUNE
 
 /// The beam of the lit lens toward `yaw`, as seen from outside. Returns the new count.
