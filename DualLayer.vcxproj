@@ -309,6 +309,7 @@
     <ClInclude Include="src\scene\Crowd.h" />
     <ClInclude Include="src\scene\StairAhead.h" />
     <ClInclude Include="src\scene\WayBack.h" />
+    <ClInclude Include="src\scene\Links.h" />
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\app\Cast.h" />
     <ClInclude Include="src\scene\CastList.h" />

@@ -7,7 +7,7 @@
 //            does not walk or is sinking. The camera's three (Raise, Shutter, Return) are chosen by scene/ScenePlay.h, each until
 //            it is done once (docs/DESIGN.md 10.6); one for E goes before them.
 // Screen:    Choose is the thing in reach alone. OnScreen sets it among all that asks for a key: the scene that plays, a talk, a person,
-//            a line in her hands, and what is only told; one order, read from the top.
+//            a line in her hands, a link (scene/Links.h), and what is only told; one order, read from the top.
 // Plain logic, no Windows, no Direct3D: tested without a window (tests/test_overlay.cpp). The caller reads the state of
 // the game into an Input and an Asked; this file knows nothing of the town.
 #pragma once
@@ -44,6 +44,8 @@ enum class Kind
     Knock,   ///< the door of a house of the list (scene/Homes.h)
     Wind,    ///< the clockwork of the lighthouse, held (scene/Clockwork.h)
     Walk,    ///< the keys that move her, told once as the opening frees her (DESIGN 5.1)
+    GoUp,    ///< a way that is not walked, to its upper end (scene/Links.h)
+    GoDown,  ///< the same, to its lower end
     Count
 };
 
@@ -108,6 +110,10 @@ constexpr Text TextOf(Kind k)
         return {"HOLD E", "WIND UP"};
     case Kind::Walk:
         return {"W A S D", "WALK"};
+    case Kind::GoUp:
+        return {"E", "GO UP"};
+    case Kind::GoDown:
+        return {"E", "GO DOWN"};
     case Kind::Count:
         break;
     }
@@ -180,6 +186,7 @@ struct Asked
     bool door = false;         ///< a door to knock at is, and nothing else that E would do
     bool lineHasKey = false;   ///< a line, a keg or a lamp has E (scene/Ties.h), so the thing in reach has not
     Kind line = Kind::Count;   ///< what E does with it; Count: her hands are full, or she has just let go of it
+    Kind way = Kind::Count;    ///< a link she stands at and is turned to (scene/Links.h): before a thing, which can be reached from more places
     Kind lesson = Kind::Count; ///< what the first photo teaches next (DESIGN 10.6)
     bool walk = false;         ///< the opening has freed her: the keys that move her are to be told
     bool notebook = false;     ///< the notebook is to be told
@@ -202,6 +209,7 @@ constexpr Shown OnScreen(const Shown& thing, const Asked& now)
                        : now.beatKey != Kind::Count ? full(now.beatKey)
                        : now.person                    ? full(Kind::Talk)
                        : now.lineHasKey                ? full(now.line)
+                       : now.way != Kind::Count && thing.kind != Kind::LetGo ? full(now.way)
                        : now.door && thing.kind == Kind::Count ? full(Kind::Knock)
                                                        : thing;
     if (here.kind != Kind::Count && here.kind != Kind::Map)

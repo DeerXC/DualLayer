@@ -252,11 +252,11 @@ inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], fl
 }
 
 /// The lens of the lighthouse as it is drawn (art/summit/lighthouse.py: a barrel of seven bands of glass between brass rings): its middle.
-/// KEEP IN SYNC: spec.LIGHTHOUSE and LIGHT_TOP of tools/map/island/spec.py; tests/test_lighting.cpp looks for the glass there.
-inline constexpr Vec3 kLanternAt{-4.0f, 59.5f, 14.0f}; // UNITS: metres
+/// KEEP IN SYNC: spec.LIGHTHOUSE, LIGHT_TOP and LAMP (lens) of tools/map/island/spec.py; tests/test_lighting.cpp looks for the glass there.
+inline constexpr Vec3 kLanternAt{-4.0f, 60.15f, 14.0f}; // UNITS: metres
 inline constexpr int kLanternBands = 7;
-inline constexpr float kLanternBand = 0.23f;           ///< UNITS: metres from one band to the next
-inline constexpr float kLanternAcross = 1.27f;         ///< UNITS: metres: the widest band, a finger wider than its glass; the outer ones are narrower
+inline constexpr float kLanternBand = 0.1457f;         ///< UNITS: metres from one band to the next
+inline constexpr float kLanternAcross = 0.87f;         ///< UNITS: metres: the widest band, a finger wider than its glass; the outer ones are narrower
 inline constexpr float kLanternNear = 6.0f;            ///< UNITS: metres: an eye nearer than this is in the lamp room or on the gallery
 inline constexpr float kLanternPane[2] = {4.6f, 1.5f}; ///< UNITS: metres: the ring of the panes, across (inside the bars) and high, from the parapet up
 inline constexpr float kLanternPaneAt = 59.98f;        ///< UNITS: metres: the middle of its height
@@ -294,7 +294,7 @@ inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int
     {
         o.position[1] = kLanternAt.y + kLanternBand * static_cast<float>(band - 3);
         o.scale[0] = o.scale[2] = LanternAcross(band);
-        o.scale[1] = kLanternBand - 0.05f; // between two rings
+        o.scale[1] = kLanternBand - 0.03f; // between two rings
         o.glow = band == 0 || band == kLanternBands - 1 ? 0.6f : 1.0f;
         out[count++] = o;
     }

@@ -363,6 +363,9 @@ void TestOnScreen()
     now.lesson = Kind::Raise;
     CHECK(kind({}, now) == Kind::Raise && kind(map, now) == Kind::Raise && kind(thing, now) == Kind::Read);
     // each further one that asks comes before those so far
+    now.way = Kind::GoUp;
+    CHECK(kind({}, now) == Kind::GoUp && kind(map, now) == Kind::GoUp && kind(thing, now) == Kind::GoUp);
+    CHECK(kind({Kind::LetGo, 1.0f}, now) == Kind::LetGo); // her hands are on a thing to push
     now.lineHasKey = true;
     CHECK(kind(thing, now) == Kind::Raise); // her hands are full: E does nothing here, and the lesson has room
     now.line = Kind::PutDown;
