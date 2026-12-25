@@ -245,25 +245,11 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerReach.Apply(playerSkin, turns, m.reach); // from where the springs have the camera
     playerSkinPose = SkinMatrices(playerSkin, turns);
-    playerStands = PlacedAt(feet, m.yaw);
     // and the skirt over the legs as posed (DESIGN 6.7)
     if (playerSkirtMesh.vertexCount > 0)
     {
         SwingSkirt(m, turns);
     }
-}
-
-bool Gpu::PlayerHand(Vec3& at) const
-{
-    float place[3];
-    float world[3];
-    if (playerSkinPose.empty() || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, "rightMiddleProximal"), place))
-    {
-        return false;
-    }
-    TransformPoint(playerStands, place, world);
-    at = {world[0], world[1], world[2]};
-    return true;
 }
 
 bool Gpu::LookPoint(const PlayerMotion& m, float out[3]) const
@@ -365,16 +351,16 @@ void Gpu::TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, fl
     std::fprintf(out, "\t%d\n", (playerSteps.Fell(0) ? 1 : 0) + (playerSteps.Fell(1) ? 2 : 0)); // 1 the left foot came down, 2 the right
 }
 
-bool Gpu::PlayerHand(const Vec3& feet, float yaw, Vec3& out) const
+bool Gpu::PlayerHand(const Vec3& feet, float yaw, bool left, Vec3& out) const
 {
     float inModel[3] = {};
-    if (playerSkinIndex < 0 || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, "rightHand"), inModel))
+    if (playerSkinIndex < 0 || !JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, left ? "leftHand" : "rightHand"), inModel))
     {
         return false;
     }
     // the joint is the wrist: the fist closes farther on, along the forearm
     float elbow[3] = {};
-    if (JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, "rightLowerArm"), elbow))
+    if (JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, left ? "leftLowerArm" : "rightLowerArm"), elbow))
     {
         constexpr float kToFist = 0.07f; // UNITS: metres
         const float along[3] = {inModel[0] - elbow[0], inModel[1] - elbow[1], inModel[2] - elbow[2]};

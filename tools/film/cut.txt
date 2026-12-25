@@ -61,7 +61,7 @@ clip into data/chapters/first_thread.txt 745 1000
 860 up MOUSERIGHT
 
 # she unties the line at the pole; then, nearer, she stands before the lamp and ties it there
-clip knot data/chapters/first_thread.txt 1085 1160 1204 1300
+clip knot data/chapters/first_thread.txt 1150 1270 1455 1560
 700 put -2.5 1 -26.4 0.489 0.244
 760 down MOUSERIGHT
 850 tap MOUSELEFT
@@ -69,13 +69,13 @@ clip knot data/chapters/first_thread.txt 1085 1160 1204 1300
 1000 put 1.0 1.0 -23.0 0.15 0.1
 1002 eye 4.5 1.8 -25.8 1.8 1.9 -22 0
 1100 tap E
-1130 down D
-1165 up D
-1170 put 3.3 1.0 -23.35 1.32 0
-1172 eye 3.2 2.3 -26.0 3.7 2.2 -23.2 0
-1225 tap E
+1320 down D
+1355 up D
+1360 put 3.3 1.0 -23.35 1.32 0
+1362 eye 3.2 2.3 -26.0 3.7 2.2 -23.2 0
+1415 tap E
 
-clip saved data/chapters/first_thread.txt 1310 1660
+clip saved data/chapters/first_thread.txt 1630 1980
 700 put -2.5 1 -26.4 0.489 0.244
 760 down MOUSERIGHT
 850 tap MOUSELEFT
@@ -83,14 +83,14 @@ clip saved data/chapters/first_thread.txt 1310 1660
 1000 put 1.0 1.0 -23.0 0.15 0.1
 1002 eye 4.5 1.8 -25.8 1.8 1.9 -22 0
 1100 tap E
-1130 down D
-1172 up D
-1200 tap E
-1280 put -2.5 1 -26.4 0.75 0.1
-1290 eye 8.5 2.0 -30.5 -0.3 4.7 -21.8 0
-1300 down TAB
-1370 up TAB
-1371 eye 7.5 2.0 -29.5 -0.3 4.7 -21.8 6
+1310 down D
+1352 up D
+1410 tap E
+1600 put -2.5 1 -26.4 0.75 0.1
+1610 eye 8.5 2.0 -30.5 -0.3 4.7 -21.8 0
+1620 down TAB
+1690 up TAB
+1691 eye 7.5 2.0 -29.5 -0.3 4.7 -21.8 6
 
 # the sea after the storm
 clip calm data/chapters/finale.txt 5250 5500 5600 5960

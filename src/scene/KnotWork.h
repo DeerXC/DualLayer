@@ -1,8 +1,8 @@
 // KnotWork.h - from E at a knot to the line changed: the few seconds in which she steps up, turns and works on it
 // (docs/DESIGN.md 3.6).
 // Steps:    1. E is offered up to 1.6 m away (scene/Ties.h kReach), an arm is shorter: she walks to kStand from the knot and
-//              turns to it. A post or a wall in the way stops her earlier, so the walk has a time limit and not only a goal.
-//           2. The hands start; the line changes kChange later, when they are at the knot.
+//              turns to it. A post in the way stops her earlier: the walk is over as soon as she comes no nearer.
+//           2. The hands start; the line changes kChange later, as the right one has gone round the post.
 //           3. Her feet are free again after kHold; the arms come down on the way.
 // WHY no jump to the place, as at a thing to push (scene/Shove.h): the way is a metre long and in full view.
 // Plain C++, no Windows: tested without a window (tests/test_ties.cpp). UNITS: metres, seconds.
@@ -18,9 +18,9 @@ namespace dl::tie
 class KnotWork
 {
   public:
-    static constexpr float kStand = 0.42f;  ///< from the feet to the knot on the ground: where the hands of the clip meet
-    static constexpr float kChange = 0.5f;  ///< from the start of the hands to the line changed
-    static constexpr float kHold = 0.8f;    ///< from the start of the hands to her feet free
+    static constexpr float kStand = 0.36f;  ///< from the feet to the knot on the ground: where the hands of the clips tie_l and tie_r meet
+    static constexpr float kChange = 1.2f;  ///< from the start of the hands to the line changed: the right hand has gone round the post and pulls
+    static constexpr float kHold = 1.4f;    ///< from the start of the hands to her feet free
     static constexpr float kFacing = 0.15f; ///< UNITS: radians: turned to the knot well enough to start
 
     struct Now
@@ -36,6 +36,8 @@ class KnotWork
         m_step = Step::WalkUp;
         m_left = std::fmax(0.0f, Off(feet) - kStand) / std::fmax(speed, 0.1f) + 0.4f; // the start from a stand, and some more
         m_since = 0.0f;
+        m_nearest = Off(feet);
+        m_held = 0.0f;
     }
 
     void Stop()
@@ -67,7 +69,10 @@ class KnotWork
         if (m_step == Step::WalkUp)
         {
             m_left -= dt;
-            m_step = Off(feet) <= kStand || m_left <= 0.0f ? Step::Turn : Step::WalkUp;
+            const float off = Off(feet);
+            m_held = off > m_nearest - 0.1f * dt ? m_held + dt : 0.0f; // nearer by less than 0.1 m/s
+            m_nearest = std::fmin(m_nearest, off);
+            m_step = off <= kStand || m_held > kHeldAtMost || m_left <= 0.0f ? Step::Turn : Step::WalkUp;
             m_left = m_step == Step::Turn ? kTurnAtMost : m_left;
         }
         else if (m_step == Step::Turn)
@@ -99,11 +104,14 @@ class KnotWork
         Hands
     };
     static constexpr float kTurnAtMost = 0.8f;
+    static constexpr float kHeldAtMost = 0.2f; ///< longer than the start from a stand takes to move her
 
     Step m_step = Step::None;
     Vec3 m_knot{};
     float m_left = 0.0f;  ///< of the walk or the turn, at most
     float m_since = 0.0f; ///< the start of the hands
+    float m_nearest = 0.0f; ///< UNITS: metres to the knot, the least of this walk
+    float m_held = 0.0f;    ///< for how long something has stopped her
 
     float Off(const Vec3& feet) const
     {

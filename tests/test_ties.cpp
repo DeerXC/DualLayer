@@ -263,7 +263,7 @@ void TestKnotWork()
             feet.z = work.WalksUp() ? std::fmin(feet.z + kPace * kDt, knot.z - wall) : feet.z;
             heading += (work.Heading(feet) - heading) * 0.2f;
         }
-        CHECK(starts == 1 && changes == 1 && frames < 180);
+        CHECK(starts == 1 && changes == 1 && frames < (wall > 0.0f ? 165 : 180));
         CHECK(std::fabs(knot.z - feet.z - std::fmax(wall, tie::KnotWork::kStand)) < 0.03f);
     }
     tie::KnotWork stopped;

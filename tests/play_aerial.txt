@@ -50,21 +50,21 @@
 8260 report noon2
 8270 put 1.0 1.0 -23.0 0.15 0.1
 8360 tap E
-8530 down D
-8572 up D
-8600 tap E
-8760 report tied
-8770 down TAB
-8840 up TAB
-9020 report back3
+8570 down D
+8612 up D
+8640 tap E
+8840 report tied
+8850 down TAB
+8920 up TAB
+9100 report back3
 # the radio again: the warning, then the list
-9230 walk build/check/way_back.txt
-9560 put 3.7 5.0 -17.7 0.4 -0.3
-9650 tap E
-9690 report clear
-9740 tap Q
-9840 tap D
-9870 tap D
-9940 tap Q
-9990 report end
-10000 close
+9310 walk build/check/way_back.txt
+9640 put 3.7 5.0 -17.7 0.4 -0.3
+9730 tap E
+9770 report clear
+9820 tap Q
+9920 tap D
+9950 tap D
+10020 tap Q
+10070 report end
+10080 close

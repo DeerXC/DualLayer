@@ -158,9 +158,12 @@ void TownSession::TieLines(Frame& frame)
     {
         m_knotWork.Stop(); // fallen, or gone from the moment: the line stays as it is
     }
+    m_handsStart = false;
     if (m_knotWork.Busy())
     {
-        if (frame.walking && m_knotWork.Update(frame.dt, feet, m_avatarYaw).changes)
+        const tie::KnotWork::Now now = frame.walking ? m_knotWork.Update(frame.dt, feet, m_avatarYaw) : tie::KnotWork::Now{};
+        m_handsStart = now.starts;
+        if (now.changes)
         {
             ChangeLine();
         }
@@ -206,7 +209,26 @@ void TownSession::ChangeLine()
         m_sound.Play(done.sound);
         m_justTied = act != tie::Act::Untie && act != tie::Act::TakeUp;
         DL_LOG_INFO("Stage", "%s in the %s", done.word, day::MomentWord(m_scene.Moment()));
+        m_lineHand = 1.0f; // the left hand holds as the right one works (the clips tie_l and tie_r)
     }
+}
+
+void TownSession::LineHand(const Frame& frame, Vec3& hand)
+{
+    const tie::Line* line = m_scene.Ties().Held();
+    Vec3 right{};
+    Vec3 left{};
+    if (line == nullptr || !m_gpu.PlayerHand(m_player.Feet(), m_avatarYaw, false, right) || !m_gpu.PlayerHand(m_player.Feet(), m_avatarYaw, true, left))
+    {
+        return;
+    }
+    // WHY the hand on that side: from the other one the line went through her neck and her face
+    constexpr float kSwap = 0.5f; // UNITS: metres to a side before the line changes hands: it does not go to and fro as she turns
+    const Vec3 feet = m_player.Feet();
+    const float side = (line->end.x - feet.x) * std::cos(m_avatarYaw) - (line->end.z - feet.z) * std::sin(m_avatarYaw);
+    m_lineLeft = side < -kSwap || (m_lineLeft && side < kSwap);
+    m_lineHand += ((m_lineLeft ? 1.0f : 0.0f) - m_lineHand) * (1.0f - std::exp(-12.0f * frame.dt));
+    hand = {right.x + (left.x - right.x) * m_lineHand, right.y + (left.y - right.y) * m_lineHand, right.z + (left.z - right.z) * m_lineHand};
 }
 
 Vec3 TownSession::Hand() const

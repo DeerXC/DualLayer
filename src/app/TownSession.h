@@ -209,6 +209,8 @@ class TownSession
     /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it. She steps up to the knot first,
     /// and the line changes as her hands are at it (scene/KnotWork.h).
     void TieLines(Frame& frame);
+    /// The hand a line in her hands hangs from, as posed in this frame; `hand` is left as it is without her model.
+    void LineHand(const Frame& frame, Vec3& hand);
     void ChangeLine(); ///< unties or ties the line at her hands
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
@@ -403,6 +405,9 @@ class TownSession
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
     talk::TalkView m_talkView;     ///< the view beside the two who talk (scene/TalkView.h)
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
+    float m_lineHand = 0.0f;       ///< 0 the right hand has the line .. 1 the left one: the one on the side it comes from (LineHand)
+    bool m_lineLeft = true;        ///< which of the two it goes to
+    bool m_handsStart = false;     ///< in the one frame in which her hands go to a knot (Gpu::PlayerMotion::ties)
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     bool m_justTied = false;       ///< a knot she has just made: to untie it is not told before she has stepped away
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
