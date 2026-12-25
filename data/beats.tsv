@@ -204,7 +204,8 @@ ending	3		shot	church_song
 ending	3		sound	suzu_song			
 ending	3		fade_in	1			
 # 4: about 01:00, the calm: the sea glows as never before, people before the church; the player walks (5.5)
-ending	4	time:8	fade_out	2			
+ending	3	time:3.5	shot	church_suzu			
+ending	4	time:5.5	fade_out	2			
 ending	4	time:2	card	01:00			嵐のあと
 ending	4		props	scenery=calm			
 ending	4		props	people=calm			
