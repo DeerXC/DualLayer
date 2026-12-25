@@ -158,9 +158,9 @@ void TownSession::PlayScene(Frame& frame)
     {
         constexpr float kPast = 0.20f; // UNITS: radians: as the view leaves her eye it turns this much, so that her head is not before
                                        // what the photo shows. TUNE: 0.15 .. 0.3
-        const float held = m_eyeHeld;
+        const float before = m_eyeHeld;
         m_eyeHeld = std::max(0.0f, m_eyeHeld - frame.dt / kLetGoSeconds);
-        m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + kPast * (held - m_eyeHeld), m_camera.Pitch());
+        m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + kPast * (before - m_eyeHeld), m_camera.Pitch());
     }
     if (!out.go)
     {
