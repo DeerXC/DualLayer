@@ -2,51 +2,57 @@
 # She walks from the lighthouse to the upper hall of the market: the way to the hall lane is printed by test_route, the
 # short stair from the lane into the hall is tests/way_gallery.txt, as the solver does not take it. Later a put stands for
 # the ways that the aerial's thread has walked.
-300 walk build/check/way_hall.txt
-2300 walk tests/way_gallery.txt
+300 walk build/check/way_hatch.txt
+470 put -3.15 58.4 12.55 -1.571 0
+480 tap E
+1480 walk build/check/way_trap.txt
+1600 put -3.05 54.8 14.35 1.571 0
+1610 tap E
+1690 walk build/check/way_hall.txt
+2970 walk tests/way_gallery.txt
 # the bag on the west form: its letters are what lets Nagi say it (the fact suzu_letters);
 # the view looks closely at it for four seconds, and no camera is raised meanwhile
-2384 put 13.65 16 -0.15 -1.571 -0.2
-2394 tap E
-2640 report hall
+3054 put 13.65 16 -0.15 -1.571 -0.2
+3064 tap E
+3310 report hall
 # into N3: Suzu practises; the secret, then E1 shown, and what Nagi says once she has read the letters
-2650 put 11.4 16 0.4 1.955 -0.052
-2710 down MOUSERIGHT
-2750 tap MOUSELEFT
-2760 up MOUSERIGHT
-2920 report noon3
-2930 put 13.4 16 -0.5 1.6 -0.1
-2960 tap E
-3010 tap E
-3110 tap Q
-3144 tap D
-3152 tap D
-3160 tap D
-3168 tap D
-3176 tap D
-3220 tap E
-3500 tap E
-3560 tap E
-3620 tap E
+3320 put 11.4 16 0.4 1.955 -0.052
+3380 down MOUSERIGHT
+3420 tap MOUSELEFT
+3430 up MOUSERIGHT
+3590 report noon3
+3600 put 13.4 16 -0.5 1.6 -0.1
+3630 tap E
+3680 tap E
+3780 tap Q
+3814 tap D
+3822 tap D
+3830 tap D
+3838 tap D
+3846 tap D
+3890 tap E
+4170 tap E
+4230 tap E
+4290 tap E
 # a step away ends the talk, whichever of her lines the photo cut short: no way back while one runs
-3640 put 11.4 16 0.4 1.955 -0.052
-3660 report suzu
-3670 down TAB
-3740 up TAB
-4160 report back
+4310 put 11.4 16 0.4 1.955 -0.052
+4330 report suzu
+4340 down TAB
+4410 up TAB
+4830 report back
 # N6 from the church square, and out of it straight into E1 on the quay
-4170 put -36.8 24.6 0.6 3.211 -0.209
-4230 down MOUSERIGHT
-4270 tap MOUSELEFT
-4280 up MOUSERIGHT
-4440 report noon6
-4450 put 11.6 1.05 -26.2 -0.4538 0.0349
-4510 down MOUSERIGHT
-4550 tap MOUSELEFT
-4560 up MOUSERIGHT
-4720 report evening1
-4730 down TAB
-4800 up TAB
-5040 put -49.8 24.42 6.2 4.0 -0.1
-5100 report church
-5110 close
+4840 put -36.8 24.6 0.6 3.211 -0.209
+4900 down MOUSERIGHT
+4940 tap MOUSELEFT
+4950 up MOUSERIGHT
+5110 report noon6
+5120 put 11.6 1.05 -26.2 -0.4538 0.0349
+5180 down MOUSERIGHT
+5220 tap MOUSELEFT
+5230 up MOUSERIGHT
+5390 report evening1
+5400 down TAB
+5470 up TAB
+5710 put -49.8 24.42 6.2 4.0 -0.1
+5770 report church
+5780 close

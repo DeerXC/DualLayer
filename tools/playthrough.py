@@ -60,16 +60,16 @@ PARTS = [
     Part("aerial", "play_aerial", "the aerial's thread, start to end", 700, alone=("--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689"),
          save=dict(flags="aerial names_copied", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
-         log=[(WALKED, 5, 5), ("the aerial stands: the night is shown", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
+         log=[(WALKED, 7, 7), ("the aerial stands: the night is shown", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
     Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=GALLERY,
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
-         never=dict(facts="stage_dress"), log=[(WALKED, 2, 2), ("E1 shown to suzu", 1, None)]),
+         never=dict(facts="stage_dress"), log=[(WALKED, 4, 4), ("E1 shown to suzu", 1, None)]),
     Part("stair", "play_stair", "the stair, start to end", 290,
          save=dict(flags="aerial sea_watch stair", facts="lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
     Part("family", "play_family", "the family's clues, played", 290,
          save=dict(facts="teru_studio spare_key chalk_drawings", talked="teru:evening", photos="E3")),
-    Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"), log=[(WALKED, 1, None)],
+    Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"), log=[(WALKED, 3, 3)],
          reports=[("finale", "finale 1"), ("ending", "ending 1"), ("calm", "ending 4"), ("photo", "ending 6"), ("title", r"\| title")], files=["last_photo.png"]),
 ]
 # the pause, the title again and two chapters; a chapter is played on no save, so none may be there at its end

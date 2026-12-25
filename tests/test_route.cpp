@@ -12,10 +12,13 @@
 // not played. The night is one state: the solver walks the solid and not the ways (the stall stair's way is closed in the night, 7.3), so
 // the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states (a photo
 // is entered only at its spot, 3.1): the evening is flooded from the start on the quay and the night from the lighthouse gallery.
+// The links of data/links.tsv (scene/Links.h), E at one end and she is at the other, are moves of the flood too, each in the directions that
+// its row gives; they are taken once walking finds nothing new, so a way that can be walked is printed walked. A link is an `e` in a way.
 // Ways: test_route [every] x y z [names of the things done] prints the way found to (x, y, z) in the evening;
 // test_route night fx fy fz x y z prints the way of the night from (fx, fy, fz), cell by cell (`walk` of a
 // --play script takes it);
 // test_route probe x y z ... prints the floor and the fit there in the evening and in the night.
+// Before the stages: without the links the night does not leave the gallery.
 // The stages, each proved with the intended body and with the maximal body (which only ever has more: a step up of 0.6 m, and a run off an
 // edge by the rule of reach.h; TestRunOffReach in test_player.cpp holds the rule to the real controller):
 //   0. the evening, nothing done: from the start the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast
@@ -31,6 +34,7 @@
 #include "check.h"
 #include "app/PlayedRun.h"
 #include "reach.h"
+#include "scene/Links.h"
 #include "scene/Moments.h"
 #include "scene/PhotoSpots.h"
 #include "scene/Player.h"
@@ -73,6 +77,23 @@ const town::TownData& Town()
         }
     }
     return data;
+}
+
+/// The ways of data/links.tsv; none, with a word, when it does not load.
+const std::vector<dl::link::Way>& LinkWays()
+{
+    static dl::link::Links links;
+    static bool loaded = false;
+    if (!loaded)
+    {
+        loaded = true;
+        std::string error;
+        if (!links.Load("data/links.tsv", error))
+        {
+            std::printf("  cannot load data/links.tsv: %s\n", error.c_str());
+        }
+    }
+    return links.Ways();
 }
 
 constexpr float kCell = 0.5f;
@@ -204,6 +225,7 @@ class Solver
         m_current = -1;
         m_how = 'w';
         m_state = state;
+        m_taken.assign(LinkWays().size(), 0);
         float y = 0.0f;
         if (Floor(from.x, from.z, from.y + 0.5f, from.y - 3.0f, state, y))
         {
@@ -218,7 +240,7 @@ class Solver
                 m_current = n.parent;
                 Expand(n);
             }
-            if (m_edges.empty() && !WalkStairs())
+            if (m_edges.empty() && !WalkStairs() && !TakeLinks())
             {
                 break;
             }
@@ -287,6 +309,62 @@ class Solver
         }
         m_from[static_cast<std::size_t>(m_current)].push_back(top); // the stair is walked both ways
         return true;
+    }
+    /// The links whose near end the flood has come to since the last call: from the cell there to the one at the far end, as E does. True when there
+    /// was one. A far end without a floor takes nobody (TestRoute asks for the floors).
+    bool TakeLinks()
+    {
+        bool any = false;
+        const std::vector<dl::link::Way>& ways = LinkWays();
+        for (std::size_t w = 0; w < ways.size() && m_links; ++w)
+        {
+            const int from = m_taken[w] || !LinkOpen(ways[w]) ? -1 : CellAt(ways[w].from.feet);
+            if (from < 0)
+            {
+                continue;
+            }
+            m_taken[w] = 1;
+            any = true;
+            const Vec3& to = ways[w].to.feet;
+            const int i = Ix(to.x), j = Iz(to.z);
+            float y = 0.0f;
+            if (Floor(X(i), Z(j), to.y + dl::link::kLevel, to.y - dl::link::kLevel, m_state, y))
+            {
+                m_current = from;
+                m_how = 'e';
+                Visit(i, j, y);
+            }
+        }
+        return any;
+    }
+    /// Whether the flood has gone by the link that `way` asks for. One that asks for a link not taken yet is open: she took it before that one.
+    bool LinkOpen(const dl::link::Way& way) const
+    {
+        const std::vector<dl::link::Way>& ways = LinkWays();
+        bool open = way.after.empty() || way.until;
+        for (std::size_t w = 0; w < ways.size(); ++w)
+        {
+            open = open || (m_taken[w] && !ways[w].back && ways[w].name == way.after);
+        }
+        return open;
+    }
+    /// The cell of the flood at `p`, within a cell and on its floor; -1 for none.
+    int CellAt(const Vec3& p) const
+    {
+        for (std::size_t k = 0; k < m_all.size(); ++k)
+        {
+            const Node& n = m_all[k];
+            if (n.i == Ix(p.x) && n.j == Iz(p.z) && std::fabs(n.y - p.y) <= dl::link::kLevel)
+            {
+                return static_cast<int>(k);
+            }
+        }
+        return -1;
+    }
+    /// Whether the floods take the links; at first they do.
+    void UseLinks(bool use)
+    {
+        m_links = use;
     }
     void OnFoot()
     {
@@ -471,13 +549,15 @@ class Solver
         int i, j;
         float y;
         int parent = -1;
-        char how = 'w'; ///< w walk, r a run off an edge (Maximal only)
+        char how = 'w'; ///< w walk, r a run off an edge (Maximal only), e a link
         bool tiles = false; ///< on a tiled roof (Tiles): passed over on the way down, no place to stand
     };
     int m_state = kEvening; ///< the state of the flood (Flood)
     int m_current = -1;
     std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may run off, waiting for the walking to be done (Flood)
     char m_how = 'w';
+    std::vector<char> m_taken;  ///< [way of LinkWays]: the flood has gone by it
+    bool m_links = true;        ///< UseLinks
     bool m_onFoot = false; ///< no drop: the way a player takes who follows the stairs (OnFoot)
 
     const town::TownData& m_t;
@@ -1215,6 +1295,12 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
         return;
     }
 
+    // the way between the foot of the lighthouse and its gallery is the ladder and the link: without them the night ends in the lamp room
+    s.UseLinks(false);
+    s.Flood(gallery, kNight);
+    TALLY(s.Reached(lampRoom, 1.2f) && !s.Reached(plateau, 1.5f) && !s.Returns(gallery, 1.2f));
+    s.UseLinks(true);
+
     // stage 0: the evening, nothing done, from the start on the quay (the game starts in the evening)
     TALLY(t.startState == dl::scene::kStateEvening);
     s.Flood(t.spawn, kEvening);
@@ -1229,6 +1315,11 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(!s.Reached(upper, 1.2f));                           // the radio room: the gate of its stair is locked by day (tools/map/island/parts/radio_room.py)
     TALLY(s.Reached(below, 0.4f) && s.Reached(inPortal, 0.4f) && s.Reached(beyond, 0.4f)); // the stall stair stands, open under its portal
     TALLY(s.Reached(belfry, 1.2f) && s.Reached(lampRoom, 1.2f));
+    TALLY(!LinkWays().empty());
+    for (const dl::link::Way& way : LinkWays())
+    {
+        TALLY(s.CellAt(way.from.feet) >= 0 && s.CellAt(way.to.feet) >= 0); // both ends stand on a floor that is reached
+    }
     TALLY(s.HandleReached(apples) && s.HandleReached(block)); // the stair's act is done in the evening (8.10: at noon or in the evening)
 
     // stage 1: the night, nothing done, from the gallery
@@ -1236,6 +1327,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     Report(s, "the night, nothing done", tally);
     TALLY(FindsReached(s, finds, "", tally, "the night, of no thread"));
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f) && s.Reached(belfry, 1.2f));
+    TALLY(s.Returns(gallery, 1.2f) && s.Returns(lampRoom, 1.2f)); // down the ladder and by the link, and up again
     TALLY(s.Reached(upper, 1.2f) && s.HandleReached(id("log paper noise"))); // the storm has blown the gate and the upper door open
 
     // every spot of a photo is walked to in the night, where its camera is raised (docs/DESIGN.md 7.10; test_walk stands the body on each)
@@ -1452,6 +1544,7 @@ int main(int argc, char** argv)
     }
     CHECK(kStep <= kBody.stepHeight + 1.0e-4f); // the solver never steps up what the real body cannot
     Town(); // loaded here, once: the threads below only read it
+    LinkWays();
     CHECK(NoonIsEvening(Town())); // noon is walked as the evening's copy (the flood of the evening is noon's)
     CHECK(NoonOutOfReach(Town()));
     CHECK(!SteepStairs().empty()); // the way up to the radio room of the office
