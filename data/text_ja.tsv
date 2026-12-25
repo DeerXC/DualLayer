@@ -102,7 +102,6 @@ mason	石工
 broken prop	折れたつっかい棒
 arch	アーチ
 wall	石壁
-chalk map	チョークの地図
 stone block	石材
 apple crate	りんご箱
 paper lantern	紙ちょうちん
@@ -133,9 +132,6 @@ THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.	ゴウが見上げて、石�
 THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.	木箱を、まぐさ石の下に置いた。ゴウは首を振る。「それじゃ、もたん」
 
 # the child and the fourth question (island/parts/q4.py, lighthouse.py, island/finds.py)
-THE KEEPER: HAVE YOU SEEN MY CHILD? I GAVE THE CHILD A LIGHT TO CARRY.	灯台守：「うちの子を見なかったか。灯りを持たせたんだが」
-A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.	壁にチョークの地図。「かくれが」と書いてある。鐘楼と、その横の階段、階段の下に×印。
-A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.	木箱の足もとに、消えた紙ちょうちん。小さい子が、ここにいたらしい。
 THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR SORA.	父さんの日誌、最後の行：「ソラを探しに降りた」
 THE LINES OF OLD HIGH WATER. THE HIGHEST IS OVER MY HEAD.	昔の高潮の跡。……いちばん上の線は、頭より高い
 SUZU'S BAG. LETTERS TO ME. SHE SENT NONE OF THEM.	スズのかばん。私あての手紙。……一通も、出していない
