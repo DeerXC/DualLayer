@@ -45,9 +45,9 @@ TALK, TAKE, TIE	話す・取る・結ぶ
 WHEEL	ホイール
 CAMERA DISTANCE	カメラの距離
 BACK TO THE WAY	道に戻る
-# ? until the author's words come: the way up and down the lighthouse (data/links.tsv)
-GO UP	?
-GO DOWN	?
+# a draft: the way up and down the lighthouse (data/links.tsv)
+GO UP	上る
+GO DOWN	下りる
 new game	はじめから
 continue	つづきから
 chapters	チャプター
