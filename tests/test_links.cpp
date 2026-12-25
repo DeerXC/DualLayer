@@ -201,9 +201,9 @@ void TestData()
         }
         return false;
     };
-    CHECK(offered("lamp_ladder") && offered("tower_down") && !offered("gallery_down"));
+    CHECK(offered("lamp_down") && offered("tower_down") && !offered("gallery_down"));
     links.Take(links.Ways()[0]);
-    CHECK(offered("lamp_ladder") && offered("tower_down") && !offered("gallery_down"));
+    CHECK(offered("lamp_down") && offered("tower_down") && !offered("gallery_down"));
     for (const Way& way : links.Ways())
     {
         if (way.name == "lamp_ladder")
@@ -211,7 +211,7 @@ void TestData()
             links.Take(way);
         }
     }
-    CHECK(offered("lamp_ladder") && offered("tower_down") && offered("gallery_down"));
+    CHECK(offered("lamp_down") && offered("tower_down") && offered("gallery_down"));
     for (const Way& way : links.Ways())
     {
         CHECK(dl::prompt::KindOf(way.verb, dl::prompt::Kind::Count) != dl::prompt::Kind::Count);

@@ -15,11 +15,13 @@
 # She arrives looking along it to the harbour: straight out from the west door the camera behind her would stand in the great lamp.
 # The ladder and the trap stay, so a way down is there for a night that starts on the gallery.
 # lamp_ladder: the keeper's room (floor 54.8) and the lamp room (floor 58.4), 3.60 m from floor to floor.
-# Its views: from beside the clock's casing, and from the lamp room as her hands come through the hatch.
+# lamp_down: a row of its own, because she arrives looking into the room: with the ladder at her back the camera had no place.
+# The views of the climb: from beside the clock's casing, and from the lamp room as her hands come through the hatch.
 tower_up	fade	-1.9 40 14 270	-3.05 54.8 14.35 200	GO UP	-	!lamp_ladder
 tower_down	fade	-3.05 54.8 14.35 90	-1.9 40 14 90	GO DOWN	-	-
 gallery_up	fade	-1.9 40 14 270	-6.5 58.4 14 200	GO UP	-	lamp_ladder
 gallery_down	fade	-6.5 58.4 14 90	-1.9 40 14 90	GO DOWN	-	lamp_ladder
-lamp_ladder	ladder	-4 54.8 12.55 90	-3.15 58.4 12.55 90	GO UP	GO DOWN	-
+lamp_ladder	ladder	-4 54.8 12.55 90	-3.15 58.4 12.55 90	GO UP	-	-
+lamp_down	fade	-3.15 58.4 12.55 270	-4.2 54.8 12.9 330	GO DOWN	-	-
 lamp_ladder	view	-6.2 55.9 13.7	-3.9 56.5 12.55	0
 lamp_ladder	view	-5.9 60.3 13.35	-3.8 58.95 12.5	2
