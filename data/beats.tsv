@@ -113,8 +113,9 @@ opening	6		fade_in	0.3
 opening	6	time:0.8	line		nagi		船だ。……灯台が、見えないのに
 opening	6	time:1.4	sound	boat_crash			
 opening	6		props	boat_lights=off			
-# their lights are given the time to go out, however fast she ran
+# their lights are given the time to go out and her words to be read, however fast she ran
 opening	6	time:4	line		nagi		……間に合って
+opening	6	time:3	free				
 # 7: at its door the one jump in time: the story takes over on the gallery at 23:30 (`gallery`, beat 8)
 opening	7	place:lighthouse_door	fade_out	1			
 opening	7	time:1	props	scene=gallery			

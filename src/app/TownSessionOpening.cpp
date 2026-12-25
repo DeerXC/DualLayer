@@ -21,7 +21,7 @@ namespace dl
 namespace
 {
 
-constexpr float kLightsSeconds = 7.0f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
+constexpr float kLightsSeconds = 6.0f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
 constexpr float kStormSeconds = 9.0f;  // UNITS: seconds from the first wind to the full storm. TUNE: 6 .. 15
 constexpr float kStormAhead = 0.7f;    // 0 .. 1: the storm of beat 0 (Models::SetStormNear): rain and cloud, and still a part of the windows lit. TUNE: 0.5 .. 0.9
 constexpr float kBoatsSeconds = 4.5f;  // UNITS: seconds from the crash until the last boat's light is gone. TUNE: 4 .. 5
