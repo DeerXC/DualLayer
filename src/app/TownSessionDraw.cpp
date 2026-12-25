@@ -169,9 +169,18 @@ void TownSession::BuildDrawTable(const Frame& frame)
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
         // (and on the way to her eye until the camera is at her side: the arm's part ends there, render/CameraReach.h)
         // WHY by time and not by the distance: before a wall the camera stands still at a metre, and she would stay half drawn
-        const bool seen = m_boom * (1.0f - AtEye()) >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shot.HidesHer(feet);
+        // under a framed shot the eye is not the one behind her: in a narrow room that one stands at her back, and she was missing
+        const Vec3 eye = m_camera.Position();
+        const Vec3 head = m_player.Eye();
+        const float shot = std::sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.y - head.y) * (eye.y - head.y) + (eye.z - head.z) * (eye.z - head.z));
+        const float away = m_shot.Weight() > 0.5f ? shot : m_boom * (1.0f - AtEye());
+        const bool seen = away >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shot.HidesHer(feet);
         const float wanted = seen ? 1.0f : 0.0f;
         m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));
+        if (away < 0.5f && AtEye() <= 0.0f)
+        {
+            m_bodySeen = 0.0f; // pressed to her back by a wall: a half drawn collar over the whole picture is worse than a cut
+        }
         skinShown = m_bodySeen > 0.03f && m_gpu.playerSkinIndex >= 0; // under one pixel of 16
         m_gpu.models.SetSkinnedSeen(m_gpu.playerSkinIndex, m_bodySeen > 0.97f ? 1.0f : m_bodySeen);
     }
