@@ -939,8 +939,8 @@ void TestPaintwork()
     const float rise = PAINT_TILE_HIGH * std::sqrt(1.0f - slope * slope);
     for (int row = 0; row < 20; ++row)
     {
-        const float foot = rise * static_cast<float>(row);
-        CHECK(PaintTiles(3.1f, foot + 0.99f * rise, slope) < PaintTiles(3.1f, foot + 0.5f * rise, slope) - 0.2f);
+        const float course = rise * static_cast<float>(row);
+        CHECK(PaintTiles(3.1f, course + 0.99f * rise, slope) < PaintTiles(3.1f, course + 0.5f * rise, slope) - 0.2f);
     }
 }
 
