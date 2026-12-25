@@ -308,6 +308,11 @@ float4 ScenePS(VSOut input, bool solid)
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
     const float3 v = normalize(eye - input.worldPosition);
+    // ... and how the place in the occlusion map and the place on a wall (along it, up it) change to the next pixel across and down
+    const float2 mapAcross = ddx(input.uv);
+    const float2 mapDown = ddy(input.uv);
+    const float2 wallAcross = float2(dot(ddx(input.worldPosition).xz, float2(-n.z, n.x)), ddx(input.worldPosition.y));
+    const float2 wallDown = float2(dot(ddy(input.worldPosition).xz, float2(-n.z, n.x)), ddy(input.worldPosition.y));
 
     if (!solid && input.knobs.x > 6.5)
     {
@@ -346,7 +351,17 @@ float4 ScenePS(VSOut input, bool solid)
         [branch]
         if (kind > 0) // a painted surface (scene/SceneData.h PaintCode): in the place of the shine it carries the direction of its grain
         {
-            const Paint paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, open, wallPixel);
+            float2 side = float2(0.0, 0.0);
+            const float turn = wallAcross.x * wallDown.y - wallDown.x * wallAcross.y; // 0 on a floor, which has no up
+            if (kind == PAINT_PLASTER && open < 0.98 && abs(n.y) < 0.5 && abs(turn) > 1.0e-9)
+            {
+                // the map a hand above and a hand below; the step in the map for a metre up solves (across, down) = along * wall.x + up * wall.y
+                const float2 up = (mapDown * wallAcross.x - mapAcross * wallDown.x) / turn * PAINT_HAND;
+                const float coarse = exp2(ART_MAP_BIAS);
+                side = PaintSide(artMap.SampleGrad(artSampler, input.uv + up, mapAcross * coarse, mapDown * coarse).r,
+                                 artMap.SampleGrad(artSampler, input.uv - up, mapAcross * coarse, mapDown * coarse).r);
+            }
+            const Paint paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, side, wallPixel);
             surface.albedo *= paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm);
             surface.shine = paint.shine;
             surface.power = paint.power;

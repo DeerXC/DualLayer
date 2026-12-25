@@ -5,9 +5,9 @@
 //                   normal (a pattern laid on the wall drew rings on what is round). It is stretched along the grain. Rejected: a texture, because a polygon of
 //                   the town file has no place on its wall, and because a tile of it is seen to repeat.
 // Painted, no blur: a noise is cut into three flat tones (PaintTones); left smooth it looks like the airbrush on a toy.
-// Weather:          rain runs and bare patches of plaster stand where the occlusion map is a little dark: under a ledge, at the foot of a wall and in its
-//                   corners. The bake has no other mark of a ledge, and this one costs nothing; what has no map stays clean.
-// Cost:             two noises a pixel, four more for plaster in the shade of a ledge, no texture; nothing where a pixel is wider than PAINT_FAR, and nothing for a vertex without a kind.
+// Weather:          rain runs of plaster stand where the occlusion map grows darker upward, which is under a ledge, and bare patches there and where it grows
+//                   darker downward, at a foot (PaintSide). Rejected: wherever the map is dark, runs then began in the middle of a wall beside a neighbour.
+// Cost:             two noises a pixel, four more for plaster under a ledge or at a foot, no texture; nothing where a pixel is wider than PAINT_FAR, and nothing for a vertex without a kind.
 // Plain HLSL that is also C++ through tests/hlsl_shim.h (tests/test_style.cpp, TestPaintwork): scalars only.
 #ifndef DL_PAINTWORK_HLSLI
 #define DL_PAINTWORK_HLSLI
@@ -16,6 +16,7 @@
 #define PAINT_PLASTER 1       // the one kind that weathers (PaintWeather)
 #define PAINT_ROOF 4          // the one kind with a pattern of its own (PaintTiles)
 #define PAINT_FAR 0.13f       // UNITS: metres: a pixel this wide on the surface sees no paint
+#define PAINT_HAND 0.15f      // UNITS: metres: how far above and below a point of plaster the occlusion map is read
 #define PAINT_TILE_WIDE 0.21f // UNITS: metres: a tile of a roof along the eave ...
 #define PAINT_TILE_HIGH 0.24f // UNITS: metres: ... and what shows of it up the slope
 
@@ -95,21 +96,25 @@ float PaintTiles(float eave, float y, float ny)
     return 0.24f * own - 0.42f * lip - 0.14f * joint + 0.08f; // the last makes the mean 0
 }
 
-// What the weather takes from the tone of plaster at (x, y, z) where the occlusion map is `open` (1 sees all the sky): x the runs of rain, narrow and
-// tall, y the patches where the coat has gone. Both are few, and none where the wall is open.
-float2 PaintWeather(float x, float y, float z, float open)
+// Which way the occlusion map darkens on a wall, from its values `above` and `below` a point (1 sees all the sky): x 1 under a ledge, y 1 at a foot.
+float2 PaintSide(float above, float below)
 {
-    const float shade = smoothstep(0.02f, 0.22f, 1.0f - open);
+    return float2(smoothstep(0.03f, 0.12f, below - above), smoothstep(0.03f, 0.12f, above - below));
+}
+
+// The weather of plaster at (x, y, z), `side` from PaintSide: x the runs of rain, narrow and tall, under a ledge; y the patches where the coat has gone.
+float2 PaintWeather(float x, float y, float z, float2 side)
+{
     const float run = smoothstep(0.64f, 0.74f, PaintNoise(x / 0.10f, y / 2.2f, z / 0.10f)) * smoothstep(0.40f, 0.60f, PaintNoise(x / 0.9f, y / 9.0f, z / 0.9f));
-    // the shade moves the edge of a patch, so it closes in a curve where the shade ends; the small noise makes that edge ragged
-    const float coat = PaintNoise(x / 0.8f + 40.0f, y / 0.5f, z / 0.8f) + 0.16f * PaintNoise(x / 0.09f, y / 0.07f, z / 0.09f);
-    const float bare = smoothstep(0.74f, 0.755f, coat - 0.45f * (1.0f - shade));
-    return float2(shade * run, bare);
+    // the end of the shade moves the edge of a patch, so it closes in a curve there; the small noise makes that edge ragged
+    const float coat = PaintNoise(x / 0.45f + 40.0f, y / 0.3f, z / 0.45f) + 0.16f * PaintNoise(x / 0.09f, y / 0.07f, z / 0.09f);
+    const float bare = smoothstep(0.79f, 0.82f, coat - 0.45f * (1.0f - max(side.x, side.y)));
+    return float2(side.x * run, bare);
 }
 
 // The paint of kind number `kind` at the point (x, y, z), on a surface whose normal rises by `ny`; (gx, gz) are the level parts of the unit
-// direction of the grain, which never falls; a pixel is `pixel` metres wide there; `open` is the occlusion map, 1 where there is none.
-Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float gz, float open, float pixel)
+// direction of the grain, which never falls; a pixel is `pixel` metres wide there; `side` is PaintSide, 0 where there is no map.
+Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float gz, float2 side, float pixel)
 {
     const PaintKind k = PAINT_KINDS[kind];
     Paint o;
@@ -138,11 +143,11 @@ Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float
             const float shown = lerp(1.0f, smoothstep(0.50f, 0.62f, wide), k.calm); // the patches of the first noise tell where
             o.tone += seen * shown * k.fineTone * mark;
         }
-        if (kind == PAINT_PLASTER && open < 0.98f)
+        if (kind == PAINT_PLASTER && side.x + side.y > 0.0f)
         {
-            const float2 weather = PaintWeather(x, y, z, open) * near;
-            o.tone -= 0.13f * weather.x + 0.16f * weather.y;
-            o.warm += 0.06f * weather.y - 0.02f * weather.x; // earth under the coat, grey water in the runs
+            const float2 weather = PaintWeather(x, y, z, side) * near;
+            o.tone -= 0.08f * weather.x + 0.08f * weather.y;
+            o.warm += 0.02f * weather.x + 0.05f * weather.y; // dust in the runs, earth under the coat
         }
     }
     return o;
