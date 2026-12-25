@@ -541,10 +541,12 @@ void TestFeel()
             worst = w.player.WalkSpeedNow() > worst ? w.player.WalkSpeedNow() : worst;
         }
         CHECK(worst < 0.3f);
+        CHECK(Near(w.player.Facing().x, 1.0f, 1e-3f)); // straight into it: she faces it
         World slide(&room);
         slide.PlaceFeet({1.0f, kFloor, 0.0f});
         slide.Run(0.5f, Keys(1.0f), {0.7071f, 0.0f, 0.7071f});
         CHECK(slide.player.Feet().z > 0.8f && slide.player.Feet().x < 2.0f - 0.25f - 0.3f);
+        CHECK(Near(slide.player.Facing().z, 1.0f, 1e-3f) && Near(slide.player.WishDirection().z, 0.7071f, 1e-3f)); // she faces along it
     }
 }
 

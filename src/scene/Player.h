@@ -255,6 +255,17 @@ class Player
         return m_wish;
     }
 
+    /// The way the figure should face for the wish: along a wall that the walk runs into at a slant, since that is where the body goes;
+    /// facing the wall, the legs ran one way and the body went another. The wish itself off a wall, or more or less straight into one.
+    Vec3 Facing() const
+    {
+        const float into = m_wish.x * m_hitX + m_wish.z * m_hitZ;
+        const float x = m_wish.x - into * m_hitX;
+        const float z = m_wish.z - into * m_hitZ;
+        const float along = std::sqrt(x * x + z * z);
+        return into < 0.0f && along > kAlongWall ? Vec3{x / along, 0.0f, z / along} : m_wish;
+    }
+
     /// The share of every pace that the ground allows (a stair, whose treads set the length of a step); 1 on level ground.
     void SetPace(float share)
     {
@@ -347,6 +358,8 @@ class Player
         float wishX = 0.0f;
         float wishZ = 0.0f;
         m_wish = {};
+        m_hitX = 0.0f;
+        m_hitZ = 0.0f;
         m_wishSpeed = 0.0f;
         const float flat = std::sqrt(lookForward.x * lookForward.x + lookForward.z * lookForward.z);
         if (std::isfinite(flat) && flat > 1.0e-4f) // (a NaN direction gives a NaN length: false)
@@ -410,6 +423,7 @@ class Player
     static constexpr float kMaxFallSpeed = 40.0f; // UNITS: metres per second
     static constexpr float kTurnHoldFrom = 3.0f; // UNITS: m/s: turned back from less, the body goes back at once
     static constexpr float kArcFrom = 0.8f; // UNITS: m/s: slower, the way turns to the keys at once
+    static constexpr float kAlongWall = 0.35f; // the share of the wish along a wall from which the figure faces along it (20 degrees)
     static constexpr float kMinBrake = 1.0f; // UNITS: m/s^2: a brake from almost no speed still ends
     static constexpr float kLandWeightSeconds = 0.42f; // UNITS: seconds for LandWeight to fall from 1 to 0
     static constexpr float kAirDrag = 1.5f;            // UNITS: m/s^2 that the air takes from keys that are let go
@@ -919,6 +933,8 @@ class Player
         }
         const float hx = m_wallX / wallPush;
         const float hz = m_wallZ / wallPush;
+        m_hitX = hx;
+        m_hitZ = hz;
         const float walkInto = m_moveX * hx + m_moveZ * hz;
         if (walkInto < 0.0f)
         {
@@ -990,6 +1006,8 @@ class Player
     float m_hold = 0.0f;  // UNITS: seconds the body still stands before it goes back (turnHoldSeconds)
     float m_wallX = 0.0f; // UNITS: metres, the push of this step from solids that are not ground (AddWallPush)
     float m_wallZ = 0.0f;
+    float m_hitX = 0.0f;  // away from the wall that the walk touched in the last Update, as a unit direction; (0, 0): none (Facing)
+    float m_hitZ = 0.0f;
     float m_vx = 0.0f; // UNITS: metres per second, the slide on the ground that does not come from the keys
     float m_vy = 0.0f;
     float m_vz = 0.0f;

@@ -687,7 +687,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     const float toKnot = atKnot ? m_knotWork.Heading(m_player.Feet()) : 0.0f;
     const Vec3 ahead = atKnot ? Vec3{std::sin(toKnot), 0.0f, std::cos(toKnot)} : m_camera.Forward();
     m_player.Update(move, ahead, frame.solidState, frame.dt);
-    const Vec3 wish = m_player.WishDirection();
+    const Vec3 wish = m_player.Facing();
     // from a stand she turns quickly; moving, her heading and her way (Player::Settings::turnRate) bend together
     m_turnsFromStand = m_turnsFromStand || m_player.WalkSpeedNow() < 0.5f;
     const float quick = m_config.GetFloat("motion", "turn_rate_max", 720.0f) * 0.017453293f; // render/ClipStates.h
