@@ -34,12 +34,12 @@ shot	church_voice	-45.5 25.92 4	-55.4 26.4 4.9	0 14 0
 figure	suzu	-51.1 24.42 4.4	90	voice
 
 # 2: 20:30, the lamp room: Nagi winds the clockwork (scene/Clockwork.h), Teru and Sora beside her
-shot	lamp_room	-5.1 59.6 15.85	-5.45 59.2 14.2	0 600 0
+shot	lamp_room	-5.1 59.6 15.85	-5.45 59.35 14.2	0 600 0
 figure	teru	-5.56 58.4 12.91	10	lamp
 figure	nagi	-5.6 58.4 14.2	90	lamp
 figure	sora	-6.2 58.4 14	80	lamp
 # ... and the beam, once the weight is up: from the air behind the lighthouse, over the town to the harbour and the sea
-shot	beam_sea	6 66 40	-9 52 -20	1.5 14 0
+shot	beam_sea	6 66 40	-9 52 -20	0 14 0
 
 # the church in the night she returns to after the sea watch (data/beats.tsv sea_watch_saved)
 shot	church_night	-43.2 26.3 4.3	-51 25.3 4.5	0 4 0
