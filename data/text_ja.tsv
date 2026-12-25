@@ -117,6 +117,8 @@ church board	教会の掲示板
 tin box	ブリキの箱
 keeper's log	灯台の日誌
 chalk drawing	チョークの絵
+Suzu's bag	スズのかばん
+key hooks	鍵かけ
 
 # the harbour (island/finds.py)
 
@@ -132,6 +134,11 @@ THE KEEPER: HAVE YOU SEEN MY CHILD? I GAVE THE CHILD A LIGHT TO CARRY.	灯台守
 A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.	壁にチョークの地図。「かくれが」と書いてある。鐘楼と、その横の階段、階段の下に×印。
 A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.	木箱の足もとに、消えた紙ちょうちん。小さい子が、ここにいたらしい。
 THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR SORA.	父さんの日誌、最後の行：「ソラを探しに降りた」
+THE LINES OF OLD HIGH WATER. THE HIGHEST IS OVER MY HEAD.	昔の高潮の跡。……いちばん上の線は、頭より高い
+SUZU'S BAG. LETTERS TO ME. SHE SENT NONE OF THEM.	スズのかばん。私あての手紙。……一通も、出していない
+THE KEY HOOKS. ONLY THE SPARE KEY OF THE STUDIO IS MISSING.	鍵かけ。写真館の合い鍵だけが、ない
+SORA'S CHALK. MUM, AND THE PHOTO STUDIO.	ソラのチョークの絵。母さんと、写真館
+
 # placeholders until the author's words come: the log paper of the radio room (docs/DESIGN.md 8.8)
 THE LOG: 17:30 NOISE. 18:00 NOISE. 19:00 NOISE. NOTHING ELSE.	記録用紙：「17:30　雑音。18:00　雑音。19:00　雑音」……ほかには、何もない。
 THE LOG: 17:30 STORM WARNING FROM THE MAINLAND, LANDFALL AROUND MIDNIGHT. ALL BOATS CALLED BACK. THE FESTIVAL ENDS BY NINE.	記録用紙：「17:30　本土より暴風警報。上陸は深夜ごろ。漁船はすべて呼び戻した。祭りは九時まで」

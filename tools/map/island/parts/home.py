@@ -4,7 +4,7 @@
     the drawings       Sora's, in coloured chalk on the wall over the bed: Mum with her camera, a small one holding her hand, and the photo studio with the sign of a camera. No writing
     the note           Teru's to Sora, on the table from the festival night on
 
-The drawings and the board stand there in every state, as a wall does not change with the story; the two are things to read in the storm night alone. Their words are the author's (`GAP`).
+The drawings and the board stand there in every state, as a wall does not change with the story; the two are things to read in the storm night alone. Their words are drafts.
 """
 import math
 
@@ -17,7 +17,8 @@ from .looks import CUBE, CYLINDER, INK, PAPER
 
 H = spec.HOME
 SHADES = (0.93, 1.0, 1.07)                             # how the colour of a stick of chalk varies along a line: in steps, as each shade is a material of the town file
-GAP = "?"                                              # a line that the author has not written yet: the game shows it as it is
+HOOK_LINE = "THE KEY HOOKS. ONLY THE SPARE KEY OF THE STUDIO IS MISSING."          # what the two say when they are read: drafts, for the author to correct
+DRAWINGS_LINE = "SORA'S CHALK. MUM, AND THE PHOTO STUDIO."
 BOARD, BRASS, KEY, PALE = (0.34, 0.42, 0.44), (0.74, 0.58, 0.32), (0.56, 0.54, 0.50), (0.45, 0.55, 0.57)
 RING = 0.022                                           # UNITS: metres: the radius of a bunch's ring at size 1
 HOOK = (0.028, 0.018), (0.004, 0.026), (0.0, 0.040), (0.016, 0.050)      # a hook from the board out: over its foot, off the board
@@ -166,7 +167,7 @@ def hook_thing():
     discs, bars = trace()
     look = [disc(*d) for d in discs] + [bar(*b) for b in bars]
     x, y, _z = wall.at(a, 0.0, k["stand"])
-    return dict(name="key hook", verb="read", handle=(x, y, CS.FLOOR + 1.0), item="", after="", text=GAP,
+    return dict(name="key hook", verb="read", handle=(x, y, CS.FLOOR + 1.0), item="", after="", text=HOOK_LINE,
                 boxes=[(0, "B", "mark", tuple(c), (0.05, 0.002, middle), 0.0, look)])
 
 
@@ -234,7 +235,7 @@ def drawing_thing():
     for (a0, h0), (a1, h1) in zip(points, points[1:]):                        # the box is turned to the wall: its u runs to the south, its v off the wall
         look.append((CUBE, (0.75 - 0.5 * (a0 + a1), 0.0, 0.5 * (h0 + h1) - up), (a1 - a0 + 0.01, 0.002, d["thick"] * wide), 0.0, 0.0, colour, 0.0))
     x, y, _z = wall.at(d["reader"][1], 0.0, d["reader"][0])
-    return dict(name="chalk drawings", verb="read", handle=(x, y, CS.FLOOR + 1.0), item="", after="", text=GAP,
+    return dict(name="chalk drawings", verb="read", handle=(x, y, CS.FLOOR + 1.0), item="", after="", text=DRAWINGS_LINE,
                 boxes=[(0, "B", "mark", tuple(wall.at(mid, w + up, 0.004)), (0.75, 0.002, up), -0.5 * math.pi, look)])
 
 

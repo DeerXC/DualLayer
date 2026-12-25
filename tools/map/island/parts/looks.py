@@ -199,7 +199,7 @@ LABELS = {
     'prop stub': 'broken prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'lintel block': 'stone block',
     'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'awning night': 'awning', 'loft keg': 'keg', 'door candles': 'candles', 'door lantern': 'lantern', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
-    'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': '?', 'key hook': '?', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "keeper's log": "keeper's log",
+    'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': "Suzu's bag", 'key hook': 'key hooks', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "keeper's log": "keeper's log",
 }
 
 

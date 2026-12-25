@@ -1,7 +1,7 @@
 """What tells of the sea watch in the storm night (docs/DESIGN.md 8.9): the lines of old storms' water on a wall of the harbour, and Suzu's bag with the letters she never sent.
 
 The lines are cut into the corner house's pier beside the way along the quay and stand there in every state (`water_lines`); in the storm night they are a thing to read.
-The bag lies on a form of the market's upper hall in the storm night alone (`bag`), one letter beside it the look of the thing that is read. The words of both are the author's (`GAP`).
+The bag lies on a form of the market's upper hall in the storm night alone (`bag`), one letter beside it the look of the thing that is read. The words of both are drafts.
 """
 import math
 
@@ -14,7 +14,8 @@ from .blocks import tone
 from .looks import CUBE, PAPER
 
 W, B = spec.WATER_LINES, spec.SUZU_BAG
-GAP = "?"                                       # a line that the author has not written yet: the game shows it as it is
+MARKS = "THE LINES OF OLD HIGH WATER. THE HIGHEST IS OVER MY HEAD."          # what the two say when they are read: drafts, for the author to correct
+LETTERS = "SUZU'S BAG. LETTERS TO ME. SHE SENT NONE OF THEM."
 CUT, LIP = (0.16, 0.19, 0.24), (0.95, 0.93, 0.86)      # a stroke of the chisel, painted dark; the pale edge under it
 
 
@@ -179,7 +180,7 @@ def lines_thing():
     x = 0.5 * sum(W["x"])
     level = W["lines"][-1][0]
     last = [(CUBE, (0.0, 0.0, 0.0), (0.013, 0.004, 0.06), 0.0, 0.0, tone(CUT, 0.72), 0.0)]            # the last stroke of the highest line's date: a mark without a look is drawn as its box
-    return dict(name="storm marks", verb="read", handle=(x, W["stand"], spec.QUAY_Z + 1.0), item="", after="", text=GAP,
+    return dict(name="storm marks", verb="read", handle=(x, W["stand"], spec.QUAY_Z + 1.0), item="", after="", text=MARKS,
                 boxes=[(0, "B", "mark", (W["x"][0] + 0.40, W["face"], spec.QUAY_Z + level + 0.058), (0.01, 0.005, 0.03), 0.0, last)])
 
 
@@ -189,5 +190,5 @@ def bag_thing():
     x, y, z = form()
     look = [(CUBE, (0.0, 0.0, 0.0), (0.115, 0.165, 0.005), 0.0, 0.0, PAPER, 0.0), (CUBE, (0.035, 0.06, 0.003), (0.028, 0.022, 0.002), 0.0, 0.0, STAMP, 0.0),
             (CUBE, (0.0, -0.01, 0.003), (0.007, 0.09, 0.002), 0.0, 0.0, ADDRESS, 0.0)]
-    return dict(name="suzu bag", verb="read", handle=(x + 0.3, y, hall.FLOOR + 1.0), item="", after="", text=GAP,
+    return dict(name="suzu bag", verb="read", handle=(x + 0.3, y, hall.FLOOR + 1.0), item="", after="", text=LETTERS,
                 boxes=[(0, "B", "mark", (x + B["letter"], y, z + 0.004), (0.06, 0.085, 0.004), 0.12, look)])
