@@ -19,20 +19,21 @@
 7120 tap E
 7210 walk build/check/way_ladder.txt
 7330 put -4 54.8 12.55 1.571 0
+# up the ladder in sight: 15 seconds, the keys are hers again after them
 7340 tap E
 # the ladder is known now: the short way from the gallery down to the door, and up again by it
-7480 put -6.5 58.4 14 1.571 0
-7500 tap E
-7590 report down
-7600 put -1.9 40 14 -1.571 0
-7620 tap E
-7710 report up
-7720 put -3.15 58.4 12.55 3.1 0
-7760 walk build/check/way_photo.txt
-8240 report gallery
-8340 down MOUSERIGHT
-8400 up MOUSERIGHT
-8550 tap MOUSELEFT
-9040 report photo
-10690 report title
-10700 close
+8380 put -6.5 58.4 14 1.571 0
+8400 tap E
+8490 report down
+8500 put -1.9 40 14 -1.571 0
+8520 tap E
+8610 report up
+8620 put -3.15 58.4 12.55 3.1 0
+8660 walk build/check/way_photo.txt
+9140 report gallery
+9240 down MOUSERIGHT
+9300 up MOUSERIGHT
+9450 tap MOUSELEFT
+9940 report photo
+11590 report title
+11600 close
