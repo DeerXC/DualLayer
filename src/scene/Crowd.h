@@ -1,5 +1,6 @@
 // Crowd.h - the people as bodies that Nagi does not walk through (docs/DESIGN.md 3.11). Seen from above each is a circle, and a step
 // that ends in one is moved out to its edge along the way from its middle, so she slides past whoever she walks at.
+// Head on:  at the very middle of a person no side is nearer, and she would stand. She steps to the side where there is room.
 // Shut in:  two rules see to it that nobody ever holds her fast.
 //           A circle is never larger than her distance as the step began: whoever appears where she stands (a photo, a return) stops
 //           only the steps that come nearer, and every way out is free.
@@ -52,8 +53,17 @@ class Bodies
         }
         const float asked = Off(before, now);
         const bool stopped = asked > 1.0e-5f && Off(before, at) < 0.3f * asked;
-        m_pressed = stopped && !WayRound(people, before, now, stands) ? m_pressed + dt : 0.0f;
+        const float side = stopped ? WayRound(people, before, now, stands) : 1.0f;
+        m_pressed = side == 0.0f ? m_pressed + dt : 0.0f;
         m_gives = m_pressed >= kYield;
+        if (stopped && side != 0.0f)
+        {
+            const Vec3 aside{before.x + side * (now.z - before.z), now.y, before.z - side * (now.x - before.x)};
+            if (stands(aside) && std::none_of(people.begin(), people.end(), [&](const Vec3& p) { return Inside(p, before, aside); }))
+            {
+                return aside;
+            }
+        }
         return at;
     }
 
@@ -93,10 +103,11 @@ class Bodies
         return {p.x + (at.x - p.x) * radius / off, at.y, p.z + (at.z - p.z) * radius / off};
     }
 
-    /// Whether she has room beside the one she walks at, to the left or to the right of him.
-    static bool WayRound(const std::vector<Vec3>& people, const Vec3& before, const Vec3& now, const std::function<bool(const Vec3&)>& stands)
+    /// The side with room beside the one she walks at: 1 to her right, -1 to her left, 0 none.
+    static float WayRound(const std::vector<Vec3>& people, const Vec3& before, const Vec3& now, const std::function<bool(const Vec3&)>& stands)
     {
         const float length = Off(before, now);
+        float side = 1.0f;
         const float rightX = (now.z - before.z) / length;
         const float rightZ = -(now.x - before.x) / length;
         for (const Vec3& p : people)
@@ -112,10 +123,13 @@ class Bodies
             };
             if (!open(1.0f) && !open(-1.0f))
             {
-                return false;
+                return 0.0f;
             }
+            // the side she is on already, so that she does not cross before him
+            const float own = (now.x - p.x) * rightX + (now.z - p.z) * rightZ < -1.0e-3f ? -1.0f : 1.0f;
+            side = open(own) ? own : -own;
         }
-        return true;
+        return side;
     }
 };
 

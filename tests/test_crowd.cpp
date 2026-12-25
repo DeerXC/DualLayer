@@ -40,7 +40,16 @@ void TestStops()
     {
         at = b.Step({{0, 0, 0}}, at, {at.x, at.y, at.z + kPace}, kDt, Anywhere);
     }
-    CHECK(std::fabs(Off(at, {0, 0, 0}) - kApart) < 0.02f && at.z < 0.0f); // five seconds: in the open he never gives way
+    CHECK(at.z > 1.0f); // walked at head on she steps aside by herself
+    const auto wall = [](const Vec3& where) { return where.x < 0.2f; };
+    at = {0, 0, -2};
+    for (int i = 0; i < 300; ++i)
+    {
+        const Vec3 next = b.Step({{0, 0, 0}}, at, {at.x, at.y, at.z + kPace}, kDt, wall);
+        CHECK(next.x < 0.2f && (Off(next, {0, 0, 0}) > kApart - 0.01f));
+        at = next;
+    }
+    CHECK(at.z > 1.0f && at.x < 0.0f); // to the side where there is room
 
     Vec3 past{0.2f, 0, -2};
     float least = 9.0f;
