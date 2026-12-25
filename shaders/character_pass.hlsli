@@ -459,9 +459,13 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     const float dark = water.x;
     // where the cloth is drawn tight now: the painted places, moved by the knee of this leg (left: +x at rest)
     const float drawn = TightsDrawn(mask.g, input.rest.y - knees.z, input.rest.x > 0.0 ? knees.x : knees.y);
+    const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across
+    const float2 threadsDown = ddy(input.colourUv * toonTightsFibre.w);   // and one pixel down
+    const float weave = TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown));
+    const float3 dye = TightsDye(toonTights.rgb, drawn) * weave;
     const float strength = toonTightsFibre.x * TightsTaut(drawn) * water.y;
     const float power = toonTightsFibre.y * TightsNarrow(drawn) * water.z;
-    const float3 tights = CharacterDiffuse(light, toonTights.rgb, toonTights.rgb * toonTightsShape.w);
+    const float3 tights = CharacterDiffuse(light, dye, dye * toonTightsShape.w);
     const float3 g = normalize(input.worldNormal);
     const float3 t = normalize(input.worldTangent.xyz - g * dot(g, input.worldTangent.xyz));
     const float3 along = cross(g, t) * input.worldTangent.w;
@@ -472,12 +476,9 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     // a film of water mirrors a wide way round, so half the hue of a lamp stays: with all of it wet cloth read as bronze
     lines = LightHue(lines, lerp(1.0, 0.5, saturate(0.5 * (water.z - 1.0))));
     const float3 sheen = SheenTogether(lines * strength, strength * max(toonMoment.x, toonMoment.y));
-    const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across
-    const float2 threadsDown = ddy(input.colourUv * toonTightsFibre.w);   // and one pixel down
     const float opacity = TightsCover(
         TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
-        TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown)),
-        toonTightsFibre.z);
+        weave, toonTightsFibre.z);
     return lerp(skin * lerp(1.0, dark, mask.r), tights * dark + sheen, saturate(mask.r * opacity));
 }
 
@@ -554,8 +555,8 @@ float CharacterAlpha(float alpha, float covered, float faint)
 // is under clouds and in the shade, a wide weak cool one. Against a low sun the thin edge on its side lets some of it through, warm.
 // Wet hair hangs in locks: the lights' band is shorter, stronger and split lock by lock, the sky's nearly gone.
 // The back of the head has no band of its own: the locks lie flat there and it read as a stripe.
-static const float HAIR_PAINTED = 0.45; // 0 .. 1: what is left of the painted band
-static const float HAIR_KEY = 0.20;     // times the sun's or the moon's light: its band
+static const float HAIR_PAINTED = 0.20; // 0 .. 1: what is left of the painted band
+static const float HAIR_KEY = 0.13;     // times the sun's or the moon's light: its band
 static const float HAIR_SKY = 0.07;     // times the sky's light: its band
 static const float HAIR_WET_KEY = 1.7;  // times: the lights' band on wet hair
 static const float HAIR_WET_SKY = 0.4;  // times: the sky's on wet hair
@@ -568,18 +569,19 @@ float3 HairLight(CharacterLighting light, float3 painted, float3 rest, float3 n,
     const float before = smoothstep(-0.05, 0.02, rest.z); // 0 on the back of the head
     const float split = lerp(1.0, smoothstep(-0.12, 0.10, lock), wet);
     const float3 key = light.light * light.shading;
-    // a drawn edge: the band is there or not
-    const float strand = smoothstep(0.35, 0.6, HairStrand(n, l, v, 0.55 * lock, lerp(18.0, 40.0, wet))) *
+    // a soft edge: a hard one on the fringe looked like a patch of dye
+    const float strand = smoothstep(0.3, 0.85, HairStrand(n, l, v, 0.55 * lock, lerp(18.0, 40.0, wet))) *
                          HairBand(n, l + v, 0.35, lerp(0.35, 0.15, wet));
     const float dome = HairStrand(n, float3(0.0, 1.0, 0.0), v, 0.2 * lock, 5.0);
     const float ring = HairBand(n, v, 0.45, 0.20) * split;
-    float3 band = key * lerp(HAIR_COOL, float3(1.0, 1.0, 1.0), 0.5) * (HAIR_KEY * strand * before * split * lerp(1.0, HAIR_WET_KEY, wet));
-    band += light.sky * HAIR_COOL * (HAIR_SKY * dome * before * lerp(1.0, HAIR_WET_SKY, wet));
+    const float3 own = key * lerp(HAIR_COOL, float3(1.0, 1.0, 1.0), 0.5) * (HAIR_KEY * strand * before * split * lerp(1.0, HAIR_WET_KEY, wet));
+    float3 band = light.sky * HAIR_COOL * (HAIR_SKY * dome * before * lerp(1.0, HAIR_WET_SKY, wet));
     band += painted * ring * (HAIR_PAINTED * (key + light.sky) + light.lamps);
     const float thin = 1.0 - saturate(dot(n, v));
     const float against = saturate(-dot(v, l));
     const float side = smoothstep(0.0, 0.6, dot(n, l));
-    return band * HairBandLift(key + light.lamps + light.sky) +
+    // the light's own band is not lifted in the dark: twice as strong it turned the evening's hair brown
+    return own + band * HairBandLift(key + light.lamps + light.sky) +
            HAIR_THROUGH * light.light * (light.sun * side * thin * thin * against * against * against);
 }
 
