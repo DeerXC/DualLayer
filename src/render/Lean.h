@@ -119,7 +119,8 @@ private:
     float m_pitchTarget = 0.0f;
     LeanSpring m_bank;
     LeanSpring m_pitch;
-    LeanSpring m_ahead;
+    LeanSpring m_ahead;       ///< UNITS: radians: how far the head is ahead of the hips in a turn
+    LeanSpring m_aheadChest;  ///< the same of the chest: slower, two thirds of it
     LeanSpring m_open;        ///< UNITS: radians: how far the arms are opened by a landing
 };
 

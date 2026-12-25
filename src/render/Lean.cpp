@@ -124,6 +124,7 @@ void Lean::Restart()
     m_pitch = LeanSpring{};
     m_open = LeanSpring{};
     m_ahead = LeanSpring{};
+    m_aheadChest = LeanSpring{};
 }
 
 void Lean::Update(float speed, float yaw, float dt, float weight, float sunk, float left)
@@ -152,13 +153,15 @@ void Lean::Update(float speed, float yaw, float dt, float weight, float sunk, fl
     // 3. the springs follow
     m_bank.Step(m_bankTarget, m_s.frequency, m_s.damping, dt);
     m_pitch.Step(m_pitchTarget, m_s.frequency, m_s.damping, dt);
-    m_ahead.Step(weight * Clamp(m_s.aheadGain * left, -m_s.aheadMax, m_s.aheadMax), 2.0f * m_s.frequency, 1.0f, dt);
+    const float ahead = weight * Clamp(m_s.aheadGain * left, -m_s.aheadMax, m_s.aheadMax);
+    m_ahead.Step(ahead, 3.0f * m_s.frequency, 1.0f, dt);              // the head at once ..
+    m_aheadChest.Step(0.65f * ahead, 2.0f * m_s.frequency, 1.0f, dt); // .. the chest after it, less far
     m_open.Step(m_s.open * sunk, 2.0f * m_s.frequency, 1.0f, dt); // sooner than the back: clear of the thighs as they bend
 }
 
 void Lean::Apply(const SkinModel& model, ClipPose& pose) const
 {
-    if (!Ready() || (m_bank.x == 0.0f && m_pitch.x == 0.0f && m_open.x == 0.0f && m_ahead.x == 0.0f))
+    if (!Ready() || (m_bank.x == 0.0f && m_pitch.x == 0.0f && m_open.x == 0.0f && m_ahead.x == 0.0f && m_aheadChest.x == 0.0f))
     {
         return;
     }
@@ -173,11 +176,11 @@ void Lean::Apply(const SkinModel& model, ClipPose& pose) const
     const float keep = -0.5f * m_s.headKeep;
     TurnInModelSpace(rest, pose, m_neck, keep * m_bank.x, keep * m_pitch.x);
     TurnInModelSpace(rest, pose, m_head, keep * m_bank.x, keep * m_pitch.x);
-    // 6. the turn from above: the chest has two fifths of it, the neck and the head the rest
+    // 6. the turn from above: the chest comes to two thirds of it, the neck and the head share what the chest has not
     static const float up[3] = {0.0f, 1.0f, 0.0f}; // a turn round +Y takes the front (+Z) to the right (+X)
-    TurnJointInModel(rest, pose, m_upperChest >= 0 ? m_upperChest : m_chest, RotationAxis(up, 0.4f * m_ahead.x));
-    TurnJointInModel(rest, pose, m_neck, RotationAxis(up, 0.3f * m_ahead.x));
-    TurnJointInModel(rest, pose, m_head, RotationAxis(up, 0.3f * m_ahead.x));
+    TurnJointInModel(rest, pose, m_upperChest >= 0 ? m_upperChest : m_chest, RotationAxis(up, m_aheadChest.x));
+    TurnJointInModel(rest, pose, m_neck, RotationAxis(up, 0.5f * (m_ahead.x - m_aheadChest.x)));
+    TurnJointInModel(rest, pose, m_head, RotationAxis(up, 0.5f * (m_ahead.x - m_aheadChest.x)));
     // 5. the arms, after their own turn, so round the axis ahead of the chest however they hang (as TurnFigure the hips)
     const float ahead[3] = {0.0f, 0.0f, 1.0f};
     for (int side = 0; side < 2; ++side)
