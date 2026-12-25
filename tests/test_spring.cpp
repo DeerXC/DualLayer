@@ -222,7 +222,7 @@ void TestCollider()
 
 void TestCone()
 {
-    // gravity alone on a sideways bone: it hangs down free, and stops at the edge of a cone of 0.3 radians
+    // gravity alone on a sideways bone: it hangs down free, and is held inside a cone of 0.3 radians, past its free part
     for (const float most : {3.15f, 0.3f})
     {
         dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
@@ -243,7 +243,8 @@ void TestCone()
         TailOf(model, turns, dl::Affine{}, 1, tail);
         JointOf(model, turns, dl::Affine{}, 1, joint);
         CHECK(Near(Distance(tail, joint), 0.5f, 1.0e-3f));
-        CHECK(Near(std::atan2(joint[1] - tail[1], tail[0] - joint[0]), most < 1.0f ? most : 1.5708f, 0.02f));
+        const float down = std::atan2(joint[1] - tail[1], tail[0] - joint[0]);
+        CHECK(most < 1.0f ? down > 0.55f * most && down <= most : Near(down, 1.5708f, 0.02f));
     }
 }
 

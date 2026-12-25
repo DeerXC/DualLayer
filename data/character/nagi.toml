@@ -20,9 +20,9 @@ side = 0.082
 behind = 0.0
 keep = 0.3
 
-[springs.Hair]                      # the locks come to rest sooner: after a landing they flew over the mouth and apart in lumps
-drag = 0.50
-stiffness = 0.70
+[springs.Hair]                      # past rest once by about half a centimetre and still in a quarter of a second; the cone (hair_swing) keeps a landing off the mouth
+drag = 0.30
+stiffness = 0.45
 
 [Tops]                              # warm off-white: VRoid's shade is a blue that turned the blouse lavender
 shade = [0.60, 0.56, 0.68]

@@ -85,6 +85,7 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         {
             actor.skirt = SkirtMesh{};
         }
+        RemoveSprings(actor.model, "Bust"); // as the player's (Gpu.cpp)
         if (!ReadSkinClips(member.file.substr(0, member.file.size() - 4) + ".dla", actor.model, actor.clips, error))
         {
             DL_LOG_INFO("Cast", "%s stands without a clip: %s", member.name.c_str(), error.c_str());

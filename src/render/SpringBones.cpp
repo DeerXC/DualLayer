@@ -157,12 +157,15 @@ Affine Blend(const Affine& a, const Affine& b, float t)
 
 } // namespace
 
-/// The bone `v` brought into the cone of `most` radians round the unit direction `axis`, its length kept.
+/// The bone `v` brought into the cone of `most` radians round the unit direction `axis`, its length kept. Up to kConeFree of it the bone
+/// is free, past that it nears the edge more and more slowly: stopped dead at the edge, every lock hung there in the same line.
+constexpr float kConeFree = 0.6f;
 V3 InCone(const V3& v, const V3& axis, float most)
 {
     const float length = Length(v);
     const float along = Dot(v, axis);
-    if (along >= length * std::cos(most))
+    const float begin = kConeFree * most;
+    if (most > 3.14f || along >= length * std::cos(begin)) // no limit set (SkinSpringJoint), or inside the free part
     {
         return v;
     }
@@ -172,7 +175,9 @@ V3 InCone(const V3& v, const V3& axis, float most)
     {
         return axis * length; // straight against the axis: no side to go back by
     }
-    return axis * (length * std::cos(most)) + aside * (length * std::sin(most) / off);
+    const float room = most - begin;
+    const float held = begin + room * (1.0f - std::exp(-(std::atan2(off, along) - begin) / room));
+    return axis * (length * std::cos(held)) + aside * (length * std::sin(held) / off);
 }
 
 void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt)
