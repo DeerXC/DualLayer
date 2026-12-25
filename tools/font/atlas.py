@@ -10,6 +10,7 @@ Place:  cells of 64 x 64, 32 in a row: an em of 48 and MARGIN round it. Cell 0 i
         Then the glyphs in the order of the table. KEEP IN SYNC: kAtlas* in src/render/Font12.h.
 Latin:  a letter has the advance the font gives it: in half an em each, as the dots stand, a narrow l is adrift and a wide M is squeezed.
         Kana, kanji and the signs of their width keep the whole em, so the grid of the Japanese stays.
+        The space keeps half an em too: the 0.28 of the font is meant between Latin words, and beside kana it is hardly seen.
 Signs:  the font means the ellipsis (U+2026) for Latin: its points lie on the foot of the line and it is narrower than an em. In Japanese
         they stand at the middle, and two of them make one even row, so it is set from three of the font's points at a sixth, a half and
         five sixths of the em. The other narrow signs of a full cell (the multiplication sign is the one in use) are moved to its middle.
@@ -75,7 +76,7 @@ def bake(font_path, glyphs, out, marks):
         y, x = k // COLUMNS * CELL, k % COLUMNS * CELL
         atlas[y:y + CELL, x:x + CELL] = field(inside)
         wide = glyphs[ch][0]
-        if wide == 6 and ch not in missing:
+        if wide == 6 and ch != " " and ch not in missing:
             wide = font.getlength(ch) / (EM * FINE) * 12
         cells.append("%04X\t%.2f\n" % (ord(ch), wide))
     info = PngImagePlugin.PngInfo()
