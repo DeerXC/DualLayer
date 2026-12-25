@@ -78,7 +78,8 @@ class Overlay
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthState;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
-    TextureCache m_files;                 ///< the pictures read from files, the letters and the white texel
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_letters; ///< the atlas of the letters, null: they are dots
+    TextureCache m_files;                 ///< the pictures read from files, and the white texel
     std::vector<NamedPicture> m_pictures; ///< the textures of the game (SetPicture)
 };
 

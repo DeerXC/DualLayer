@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 #include "render/GpuDebug.h"
+#include "render/Image.h"
 #include "render/ShaderCompiler.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -12,6 +13,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 
@@ -28,6 +30,44 @@ constexpr char kShaderPath[] = "shaders/overlay.hlsl";
 float SrgbToLinear(float c)
 {
     return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
+}
+
+/// The atlas of the letters as a texture, or null. WHY its own and not of the TextureCache: a distance is one number, and only the first
+/// level is read (shaders/overlay.hlsl), so one byte a texel without mips does: 2.7 MB in place of 14.7.
+ComPtr<ID3D11ShaderResourceView> LoadLetters(ID3D11Device* device)
+{
+    Image image;
+    std::string error;
+    if (!ReadImage(font12::kAtlasPath, image, error))
+    {
+        DL_LOG_WARN("Overlay", "%s: %s", font12::kAtlasPath, error.c_str());
+        return nullptr;
+    }
+    std::vector<std::uint8_t> distances(image.rgba.size() / 4);
+    for (std::size_t i = 0; i < distances.size(); ++i)
+    {
+        distances[i] = image.rgba[4 * i]; // the picture is grey: its red is the distance
+    }
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = image.width;
+    desc.Height = image.height;
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_IMMUTABLE;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    const D3D11_SUBRESOURCE_DATA data{distances.data(), image.width, 0}; // a row is `width` bytes
+    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<ID3D11ShaderResourceView> view;
+    if (FAILED(device->CreateTexture2D(&desc, &data, &texture)) ||
+        FAILED(device->CreateShaderResourceView(texture.Get(), nullptr, &view)))
+    {
+        DL_LOG_WARN("Overlay", "the texture of %s could not be made", font12::kAtlasPath);
+        return nullptr;
+    }
+    SetDebugName(texture.Get(), "Overlay.Letters");
+    return view;
 }
 
 } // namespace
@@ -181,7 +221,11 @@ bool Overlay::Init(ID3D11Device* device)
     }
     // no atlas is no error: the letters are drawn in their dots
     std::vector<float> advances;
-    if (std::filesystem::exists(font12::kAtlasPath) && m_files.Get(font12::kAtlasPath, true) != nullptr)
+    if (std::filesystem::exists(font12::kAtlasPath))
+    {
+        m_letters = LoadLetters(device);
+    }
+    if (m_letters)
     {
         std::ifstream list(font12::kAdvancesPath);
         advances = font12::ReadAdvances(list);
@@ -203,6 +247,7 @@ bool Overlay::Init(ID3D11Device* device)
 void Overlay::Shutdown()
 {
     m_pictures.clear();
+    m_letters.Reset();
     m_files.Shutdown();
     m_sampler.Reset();
     m_depthState.Reset();
@@ -228,7 +273,7 @@ ID3D11ShaderResourceView* Overlay::PictureOf(const std::string& name)
 {
     if (name.empty())
     {
-        return OverlayBatch::Smooth() ? m_files.Get(font12::kAtlasPath, true) : m_files.White();
+        return OverlayBatch::Smooth() ? m_letters.Get() : m_files.White();
     }
     for (const NamedPicture& p : m_pictures)
     {
