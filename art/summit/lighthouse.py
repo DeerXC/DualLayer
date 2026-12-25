@@ -6,7 +6,7 @@ The tower of grey weathered stone (6.3: a white one would glow against the night
 trim a step lighter: a moulded base, a lowest stage of coursed blocks, moulded string courses, a portal with a rising
 sun over the door, a table of brackets and small arches under the gallery; a few stones stand out of the plain shaft,
 and the rain has left stains under the courses. Three windows are cut through the wall beside the stair. Inside it is
-lime-washed, the stair a spiral of oak treads round the newel with a rope for a handrail; up top the lamp room, a low
+lime-washed, the stair a spiral of oak treads round the newel with a rail of iron and oak; up top the lamp room, a low
 iron parapet and glass above it, two doors in it (east and west, their leaves folded back), the great lens on its brass
 pedestal (dark glass: the game lights it, src/scene/Lamps.h AddLantern), a ribbed copper dome gone green with a vent
 and a wind vane on it.
@@ -542,7 +542,8 @@ def floor(b, Mm):
 
 
 def stair(b, Mm):
-    """The treads on the generator's swept stair (its top at the line's height), the soffit under them, and a rope on the wall for a handrail."""
+    """The treads on the generator's swept stair (its top at the line's height), the soffit under them, and on their outer end a string, iron bars and a hand rail:
+    the wall is up to 0.9 m from the treads, so a rail on it was out of reach."""
     p, z, th = LH.stair_line()
     w = L["stair_w"]
     for i in range(len(p)):
@@ -556,17 +557,25 @@ def stair(b, Mm):
         a0, a1 = th[i], th[i + 2]
         q = [polar(r0, a0, z[i] - 0.4), polar(r0, a1, z[i + 2] - 0.4), polar(r1, a1, z[i + 2] - 0.4), polar(r1, a0, z[i] - 0.4)]
         bm.faces.new([bm.verts.new(v) for v in q])
-    for i in range(0, len(p) - 4, 4):                                             # the rope, on iron eyes in the wall
-        ra = LH.radius(z[i] - F) - L["wall"] - 0.1
-        rb = LH.radius(z[i + 4] - F) - L["wall"] - 0.1
-        a = polar(ra, th[i], z[i] + 0.9)
-        c = polar(rb, th[i + 4], z[i + 4] + 0.9)
-        mid = tuple(0.5 * (u + v) for u, v in zip(a, c))
-        mid = (mid[0], mid[1], mid[2] - 0.08)                                     # a little sag between the eyes
-        b.tube(Mm["rope"], a, mid, 0.025, n=4)
-        b.tube(Mm["rope"], mid, c, 0.025, n=4)
-        b.tube(Mm["iron"], a, polar(ra + 0.1, th[i], z[i] + 0.9), 0.015, n=4)
-        b.tube(Mm["iron"], c, polar(rb + 0.1, th[i + 4], z[i + 4] + 0.9), 0.015, n=4)   # an eye at each end
+    def at(k, r, up):                                                            # a place `k` treads up the stair, `r` from the axis, `up` over the treads
+        i = min(int(k), len(p) - 2)
+        a, h = (v[i] + (v[i + 1] - v[i]) * (k - i) for v in (th, z))
+        return polar(r, a, min(h + up, TOP - 0.02))                              # nothing of it comes up through the sill of the lantern
+
+    halves = [0.5 * k for k in range(2 * len(p) - 1)]
+    bm = b.bm(Mm["oak"])                                                         # the string: one board along the outer end of the treads, which hides their ends and closes the soffit
+    edges = [[bm.verts.new(at(k, r, up)) for r, up in ((r1, -0.42), (r1, 0.10), (r1 + 0.05, 0.10), (r1 + 0.05, -0.42))] for k in halves]
+    for low, high in zip(edges, edges[1:]):
+        for c in range(4):
+            bm.faces.new((low[c], low[(c + 1) % 4], high[(c + 1) % 4], high[c]))
+    for e, turn in ((edges[0], -1), (edges[-1], 1)):
+        bm.faces.new(e[::turn])
+    halves = [k for k in halves if LH.radius(z[int(k)] - F) - L["wall"] - r1 > 0.12]              # the tower narrows: on the last turn the wall stands beside the treads and is the rail
+    rail = [at(k, r1 + 0.025, 0.95) for k in halves]                             # the hand rail of oak on an iron bar at every half tread
+    for a, c in zip(rail, rail[1:]):
+        b.tube(Mm["oak_dark"], a, c, 0.035, n=8)
+    for k, head in zip(halves, rail):
+        b.tube(Mm["iron"], at(k, r1 + 0.025, 0.08), head, 0.02 if k % 4 == 0 or k == halves[-1] else 0.011, n=5)
 
 
 def leaf(b, Mm, hinge, end):
