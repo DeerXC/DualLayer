@@ -51,14 +51,14 @@ def with_face(source, shares, out):
     clips.write_dla(list(motion.items()), out.with_suffix(".dla"))
 
 
-def shoot(skin, person, picture):
-    """One picture of the game: `person` holds the place and the ways of the camera (portraits.toml)."""
+def shoot(skin, person, picture, outlined):
+    """One picture of the game, `outlined` for Nagi alone: `person` holds the place and the ways of the camera (portraits.toml)."""
     steps = ["5 click 800 800", "8 wheel 8", "12 look %d %d" % tuple(person["look"]), "%d picture %s" % (person["frame"], picture.as_posix()),
              "%d close" % (person["frame"] + 2)]
     script = WORK / "play.txt"
     script.write_text("\n".join(steps) + "\n", encoding="utf-8")
     command = [str(EXE), "--start", *[str(v) for v in person["start"]], "--light", "noon", "--layer", "N", "--play", str(script),
-               str(WORK / "play.out"), "--size", "%dx%d" % (WINDOW, WINDOW), "--player-skin", str(skin.relative_to(ROOT))]
+               str(WORK / "play.out"), "--size", "%dx%d" % (WINDOW, WINDOW), "--player-skin", str(skin.relative_to(ROOT))] + ["--no-outline"] * (not outlined)
     if subprocess.run(command, cwd=ROOT, timeout=120).returncode != 0 or not picture.is_file():
         raise SystemExit("portraits: the game made no picture (logs/dual.log)")
     if "base pose" in (ROOT / "logs/dual.log").read_text(encoding="utf-8", errors="replace"):
@@ -81,7 +81,7 @@ def main():
         with_face(args.skin.resolve(), person[face], skin)
         whole = WORK / ("%s_%s.png" % (args.name, face))
         whole.unlink(missing_ok=True)
-        shoot(skin, person, whole)
+        shoot(skin, person, whole, args.name == "nagi")
         picture = Image.open(whole).convert("RGB").crop((left, top, left + side, top + side))
         picture = picture.resize((SIDE, SIDE), Image.LANCZOS)
         picture.save(OUT / ("%s_%s.png" % (args.name, face)))

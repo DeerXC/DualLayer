@@ -373,6 +373,8 @@ class Models
     void SetSkinnedMoves(int index, const std::vector<float>& moves);
     /// The share (0 .. 1) of the pixels of skinned model `index` that is drawn, the holes in an even pattern; its shadow stays whole.
     void SetSkinnedSeen(int index, float share);
+    /// Whether the outline is drawn round skinned model `index` (DESIGN 6.7: Nagi alone has one); none until it is asked for.
+    void SetSkinnedOutline(int index, bool drawn);
     /// The heights the cloth of skinned model `index` hangs between, from its points `rest` (xyz) at rest: the body there gives way to it in depth
     /// (shaders/character_pass.hlsli VSSkinned).
     void SetSkinnedClothSpan(int index, const std::vector<float>& rest);
@@ -802,6 +804,7 @@ class Models
         std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
         bool clothChanged = false;
         float seen = 1.0f; ///< SetSkinnedSeen
+        bool outlined = false; ///< SetSkinnedOutline
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned states = scene::kAllStates;

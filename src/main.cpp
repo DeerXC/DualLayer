@@ -69,6 +69,7 @@
 //                        of the config (build/skin/player.dls); FILE from the project root. It moves by the clips of
 //                        the .dla of the same name beside it (tools/skin/keyed.py), else stands in its base pose; a
 //                        file that cannot be read gives the test figure (data/test/figure.dls)
+//          --no-outline   that character is somebody else than Nagi: no outline (DESIGN 6.7; tools/skin/portraits.py)
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -249,6 +250,7 @@ struct Options
     std::string skinFace;
     std::string skinProp;
     std::string playerSkinFile;
+    bool noOutline = false;
 };
 
 /// Every option that ParseOptions knows.
@@ -376,6 +378,7 @@ Options ParseOptions(int argc, char** argv, const dl::Config& config)
         }
         o.fromEye = o.fromEye || word == "--from-eye";
         o.resetKey = o.resetKey || word == "--reset-key";
+        o.noOutline = o.noOutline || word == "--no-outline";
         if (word == "--done" && values >= 1)
         {
             o.done.push_back(argv[i + 1]);
@@ -597,6 +600,7 @@ void ApplyToGpu(const Options& options, dl::Gpu& gpu)
     gpu.skinFace = options.skinFace;
     gpu.skinProp = options.skinProp;
     gpu.playerSkinFile = options.playerSkinFile;
+    gpu.playerOutlined = !options.noOutline;
     if (options.lightsOut)
     {
         gpu.models.SetLightsOut(*options.lightsOut);

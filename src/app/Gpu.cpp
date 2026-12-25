@@ -568,6 +568,7 @@ void Gpu::LoadTraveller(const Config& config)
         DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
     }
     playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
+    models.SetSkinnedOutline(playerSkinIndex, playerOutlined);
     playerCameraPart = FindPart(playerSkin, FindJoint(playerSkin, "camera"));
     models.SetSkinnedClothSpan(playerSkinIndex, playerSkirtMesh.rest);
     playerFace = CharacterFace(playerSkin, 1u);

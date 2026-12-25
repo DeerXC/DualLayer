@@ -180,7 +180,7 @@ static_assert(sizeof(ToonConstants) == 192, "cbuffer Toon: twelve float4");
 /// Whether the game draws its outline round a material (6.7): every MToon material that is not blended (the eyes,
 /// brows and lashes are), and of the face's materials (Shading::Face) only those with VRoid's outline width texture:
 /// that texture keeps the line to the jaw, and the mouth and the white of the eye, which have none, get no line.
-/// VRoid's own outline mode is not asked: the game draws its own line round every figure (6.7).
+/// VRoid's own outline mode is not asked: the game draws its own line, and round Nagi alone (Models::SetSkinnedOutline).
 inline bool DrawsOutline(const SkinToon& toon, Shading shading)
 {
     if (!toon.mtoon || toon.blend)

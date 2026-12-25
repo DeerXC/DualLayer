@@ -106,6 +106,7 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
             seat.index = i == 0 ? first : models.CopySkinnedModel(first);
             models.SetSkinnedShown(seat.index, i == kPhotoSeat ? Models::Shown::InPhotos : Models::Shown::InTheWorld);
             models.SetSkinnedClothSpan(seat.index, actor.skirt.rest);
+            models.SetSkinnedOutline(seat.index, member.name == "nagi"); // DESIGN 6.7
             seat.look.Set(actor.model, LookSettings{});
             seat.gaze = CharacterGaze(actor.model);
             seat.face = CharacterFace(actor.model, seed++);

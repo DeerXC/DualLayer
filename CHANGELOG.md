@@ -642,6 +642,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The ring for the awning and the place for the keg are seen from the quay without a word (2026-12-25, DESIGN 8.6, `fish_shop.py` wall_ring, `favours.py` old_keg).
 - The four of the crowd each stand in a way of their own (2026-12-25, `data/motion/crowd_a.toml` to `crowd_d.toml`, docs/BUILD.md).
 - Figures: a material without a hole is cooked opaque, though VRoid marks it as cut out (2026-12-25, ARCHITECTURE The skinned pass, `tools/skin/cook.py`).
+- The outline is Nagi's alone (2026-12-25, DESIGN 6.7).
 - The people are counted in the GPU time and cost less: none is drawn out of sight, and their shadows have fewer triangles (2026-12-25, DESIGN 11, `render/ShadowShape.h`).
 - The camera's painted shade is off Nagi's blouse until she has the camera (2026-12-25, DESIGN 5.1, `tools/skin/cast.py` paint_worn).
 - The made buildings have one state, and the occlusion map is 8192 x 4096, half the memory (2026-12-25, ARCHITECTURE "Occlusion", `tools/map/town/art.py` pack).

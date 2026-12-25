@@ -49,7 +49,7 @@ The options of the game, all optional:
 | `--perf LIST OUT` | measures the views of a list file in one run, without showing the window (`tools/perf.ps1`) |
 | `--play SCRIPT OUT` | plays the game hidden in fixed steps from a script of keys, resizes and reports (`src/app/Script.h`) and writes each report of the state to OUT: the game check of `tools/check.ps1` |
 | `--from-eye` | with `--shot` or `--shots`: from her eye through the viewfinder's lens, no figure and no overlay |
-| `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin` |
+| `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin`; `--no-outline` for anybody but Nagi |
 | `--skin-test` | stands the skinned test figure beside the start; `--skin-file FILE` stands a cooked character in its place |
 | `--skin-face NAME` | with `--skin-test`: the figure shows the expression NAME; the committed test figure has `surprised` and `nose`, a cooked character of `--skin-file` has VRoid's (`blink`, `happy` and the others) |
 | `--skin-prop JOINT` | with `--skin-test`: the figure holds a test box under the joint JOINT (a VRM humanoid name such as `rightHand`, which a cooked character of `--skin-file` has and the committed test figure has not) |

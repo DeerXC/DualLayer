@@ -1,6 +1,6 @@
 // ModelsSkinned.cpp - the skinned models (render/SkinModel.h): their buffers, the joint palette and the pass that draws
 // them with their materials, once in the picture and once in the shadow map; in the picture an MToon material is lit
-// with its MToon values (cbuffer Toon, render/CharacterLook.h) and the game's outline is drawn round the figure
+// with its MToon values (cbuffer Toon, render/CharacterLook.h) and the game's outline is drawn round Nagi
 // (shaders/character_pass.hlsli).
 //
 // WHY a constant buffer for the joint palette, not a structured buffer: 256 joints of three float4 rows are 12 KB,
@@ -282,6 +282,14 @@ void Models::SetSkinnedSeen(int index, float share)
     if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
     {
         m_skinnedModels[static_cast<std::size_t>(index)].seen = std::clamp(share, 0.0f, 1.0f);
+    }
+}
+
+void Models::SetSkinnedOutline(int index, bool drawn)
+{
+    if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
+    {
+        m_skinnedModels[static_cast<std::size_t>(index)].outlined = drawn;
     }
 }
 
@@ -596,7 +604,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             DrawBlendedParts(context, model, face, light, outlinePerMetre, counter);
         }
-        if (outline)
+        if (outline && model.outlined)
         {
             DrawOutline(context, model, face, light, outlinePerMetre, counter);
         }
