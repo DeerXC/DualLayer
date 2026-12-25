@@ -58,12 +58,15 @@ void TestStage()
     dl::cast::Placed p{"crowd_a", {11.0f, 1.0f, -26.0f}, 0.0f, 0.0f, true, 1u, dl::stand::Idle::Watch};
     dl::cast::WatchStage(p, singer);
     CHECK(p.glad && !p.calm);
+    CHECK(!dl::cast::Chats(p));
     p.idle = dl::stand::Idle::Listen;
     dl::cast::WatchStage(p, singer);
     CHECK(p.calm && !p.glad);
+    CHECK(!dl::cast::Chats(p));
     p.idle = dl::stand::Idle::Stand;
     dl::cast::WatchStage(p, singer);
     CHECK(!p.glad && !p.calm);
+    CHECK(dl::cast::Chats(p));
     dl::cast::Placed suzu{"suzu", singer, 0.0f, 0.0f, true, 1u, dl::stand::Idle::Watch};
     dl::cast::WatchStage(suzu, singer);
     CHECK(!suzu.glad);

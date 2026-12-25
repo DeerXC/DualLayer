@@ -480,7 +480,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, float dt)
     if (!inScene)
     {
         const bool busy = cast::Attends(p, h.nagi) || actor.talks;
-        const bool company = h.other != nullptr && h.other->seat->play.CanAnswer(h.other->actor->clips) && !cast::Attends(h.other->p, h.nagi) && !h.other->actor->talks;
+        const bool company = h.other != nullptr && cast::Chats(p) && h.other->seat->play.CanAnswer(h.other->actor->clips) && !cast::Attends(h.other->p, h.nagi) && !h.other->actor->talks;
         begun = seat.play.MoveOn(actor.clips, {busy, h.singer != nullptr, company, h.rest}, moved, dt);
     }
     const Look look = LookOf(h);

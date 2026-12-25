@@ -285,6 +285,12 @@ inline bool Attends(const Placed& p, const Vec3& her)
     return p.idle != stand::Idle::Listen && std::hypot(her.x - p.feet.x, her.z - p.feet.z) < 0.5f * (stand::kTurnsAll + stand::kTurnsNone) && std::fabs(her.y - p.feet.y) < stand::kTurnsNone;
 }
 
+/// Whether `p` turns to the one beside them for a word: not who came for Suzu, their eyes stay with her.
+inline bool Chats(const Placed& p)
+{
+    return p.idle != stand::Idle::Watch && p.idle != stand::Idle::Listen;
+}
+
 /// Who `p` listens to among `people`, nullptr: nobody. It is Suzu, in the same moment, up to 8 m away and before them.
 inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
 {
