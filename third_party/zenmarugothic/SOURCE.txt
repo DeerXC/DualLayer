@@ -3,8 +3,9 @@ Zen Maru Gothic, weight Medium, under the SIL Open Font License 1.1 (OFL.txt).
   ZenMaruGothic-Medium.ttf   the font as its authors give it, unchanged
   OFL.txt                    the licence with the copyright line of its authors, unchanged
 
-NOT HERE YET: neither file has been taken. Both come from one release of the project
-(https://github.com/googlefonts/zen-marugothic); the release and the date are written here when they are.
+Taken on 2026-12-25 from ofl/zenmarugothic of https://github.com/google/fonts, whose last change to that folder is
+92503f07 (2026-03-12). The project of the authors is https://github.com/googlefonts/zen-marugothic.
+SHA-256 of the font: 3cfdb98a13571ede17fcc769f5093a97c38b80a7b9b2ab754a26b4d822092b3b
 
 tools/font/bake.py reads the font and draws the letters the game shows into data/font.png. The licence goes with the
 letters: tools/package.ps1 puts OFL.txt into the package.

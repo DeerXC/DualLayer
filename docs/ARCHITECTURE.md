@@ -16,7 +16,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `tests/` | the logic tests, one program for each `test_*.cpp`, and the scripts of the played runs (Tests below) |
 | `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1` with `check.py`, `steps.py` and `running.py` (the full check: its list of steps, their runner, one watched program), `quiet.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `package.ps1` (the game as a folder for another computer), `playthrough.py` (the whole game played once), `test_textures.py`, `tests/` |
 | `art/` | `AREA/` the scripts of the hand-made art; `AREA_baked/` their .glb and occlusion maps |
-| `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `zenmarugothic`, the font of the smooth letters (its `SOURCE.txt` says whether the file is there yet); `smaa`, the reference SMAA shader and its two tables |
+| `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `zenmarugothic`, the font of the smooth letters (Zen Maru Gothic Medium, `SOURCE.txt` says where it was taken); `smaa`, the reference SMAA shader and its two tables |
 
 ## One frame
 

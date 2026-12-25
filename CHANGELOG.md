@@ -684,6 +684,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The mason's cart nobody pushed lies thrown over before the fallen stair in the storm night (2026-12-25, DESIGN 8.10, `parts/q2.py`).
 - No lamp in a room has an image on the water: the radio's stayed orange there after the island's lights were out (2026-12-25, DESIGN 6.6, `src/scene/Lamps.h`).
 - Smooth letters from a distance field, ready for the font file; until `data/font.png` is baked the game draws the dots (2026-12-25, DESIGN 3.11, `tools/font/atlas.py`).
+- The letters are smooth at every size: Zen Maru Gothic, baked as a distance field in place of the 12 dots (2026-12-25, DESIGN 3.11, `tools/font/atlas.py`).
 
 ## m1-models (done, 2026-11-17)
 

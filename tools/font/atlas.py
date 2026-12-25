@@ -56,7 +56,7 @@ def bake(font_path, glyphs, out, marks):
     missing = []
     cells = []
     for k, ch in enumerate(sorted(glyphs, key=ord), 1):
-        if bytes(font.getmask(ch)) == none:
+        if not ch.isspace() and bytes(font.getmask(ch)) == none:      # a font may draw nothing for one it lacks, as for a space
             missing.append(ch)
         inside = box if ch in missing else drawn(font, ch)
         y, x = k // COLUMNS * CELL, k % COLUMNS * CELL
