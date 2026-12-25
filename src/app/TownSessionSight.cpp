@@ -20,7 +20,14 @@ void TownSession::KeepFromSora(const Vec3& before)
     if (m_watch.HoldsBack(SoraNear(), m_sora.Feet(), before, m_player.SolidFeet(), m_scene.Progress(), m_sightSettings))
     {
         // no step nearer. Back to where the frame began, which was free: a point pushed out to the circle may be inside a wall
-        m_player.Place({before.x, before.y + m_player.GetSettings().eyeHeight, before.z});
+        if (m_player.Grounded())
+        {
+            m_player.Carry(before); // still on the ground: held in the air for a second she would be taken for wedged (scene/WayBack.h)
+        }
+        else
+        {
+            m_player.Place({before.x, before.y + m_player.GetSettings().eyeHeight, before.z});
+        }
     }
 }
 

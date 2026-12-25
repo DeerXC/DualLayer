@@ -34,6 +34,7 @@
 #include "scene/Player.h"
 #include "scene/SceneData.h"
 #include "scene/TriMesh.h"
+#include "scene/WayBack.h"
 
 #include <cmath>
 #include <cstdio>
@@ -230,6 +231,33 @@ void TestStanding()
         CHECK(!f.player.Grounded()); // still in the air
         f.Run(1.5f);
         CHECK(f.player.Grounded() && Near(f.player.Feet().y, kFloor, 0.005f));
+    }
+}
+
+/// Someone in the way holds her where she was, frame after frame (app/TownSessionSight.cpp KeepFromSora): she stands there on the
+/// ground, and the way back does not take her for one wedged in the air.
+void TestHeldBack()
+{
+    for (const bool carried : {true, false})
+    {
+        World w;
+        w.Run(0.5f);
+        town::WayBack way;
+        way.Begin(w.player.SolidFeet());
+        int back = 0;
+        Player::Input ahead;
+        ahead.moveForward = 1.0f;
+        for (int i = 0; i < 180; ++i)
+        {
+            const Vec3 before = w.player.SolidFeet();
+            w.Run(kDt, ahead);
+            carried ? w.player.Carry(before) : w.PlaceFeet(before);
+            town::WayBack::Body body;
+            body.feet = w.player.SolidFeet();
+            body.grounded = w.player.Grounded();
+            back += way.Update(body, kDt) ? 1 : 0;
+        }
+        CHECK(carried ? back == 0 : back > 0); // the second is what the first is there for
     }
 }
 
@@ -990,6 +1018,7 @@ void TestStandOnSlope()
 int main()
 {
     TestStanding();
+    TestHeldBack();
     TestWalking();
     TestEdge();
     TestStates();
