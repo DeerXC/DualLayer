@@ -13,8 +13,9 @@
 //          landing is fixed in the world for the last part of it and while the foot stands.
 // Turned:  a body that turns on the stair, or slides along a wall that it faces, does not go the way it faces: the
 //          landing is looked for from where it will be, and no further than the ramp can be walked: the top of a wall
-//          beside her is no landing. A foot in the air as she turns begins its swing
-//          anew from where it is, for the landing chosen before lies on the old way.
+//          beside her is no landing. In a turn the landing is chosen again, and the foot goes the share of the way
+//          still left to it that the time gone in the frame is of the time left. (Begun anew in each frame of a turn,
+//          the swing went nowhere, and the foot dropped the whole way as it landed.)
 //          A foot that stands is left behind to the side by a turn. Over `aside` it slides after her, along its own
 //          tread, so that it goes through no edge.
 // Height:  the body goes up the ramp under the noses and the stair clips are keyed on that ramp (`grade` metres up a
@@ -78,8 +79,7 @@ private:
         float last = 0.0f;    ///< the phase of the frame before
         bool stands = false;
         bool met = false;     ///< the other foot has stood since this one left the ground
-        float yaw = 0.0f;     ///< UNITS: radians: her heading as the swing began or was begun anew
-        float from[3] = {};   ///< the offset (x, z) and the lift as the foot left the ground
+        float yaw = 0.0f;     ///< UNITS: radians: her heading as the landing was chosen
         float ground[3] = {}; ///< the place of the ball of the foot in the world, chosen or stood on
     };
     struct Now;

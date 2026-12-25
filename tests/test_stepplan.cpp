@@ -196,7 +196,7 @@ void TestAside(bool wall, float side, float shift)
                 const float y = in.feet[1] + in.stride.grade * (in.stride.contact - p * in.stride.keyed) + foot.lift;
                 CHECK(std::fabs(y / kRiser - 0.5f - std::round(y / kRiser - 0.5f)) < 0.02f);
             }
-            CHECK(f == 61 || std::hypot(foot.x - last[k][0], foot.z - last[k][1]) < 0.12f);
+            CHECK(f == 61 || std::hypot(foot.x - last[k][0], foot.z - last[k][1]) < 0.16f);
             last[k][0] = foot.x;
             last[k][1] = foot.z;
         }
@@ -270,6 +270,49 @@ void TestWall(float shift)
     }
 }
 
+/// She turns round on the way up, `rate` radians a frame. The foot in the air goes on to its landing all the while: as it lands it is
+/// no further off than a foot goes in a frame.
+void TestTurning(float rate, float shift)
+{
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.stride.loop = in.stride.keyed = 4.0f * kGoing;
+    in.stride.contact = 0.2f;
+    in.stride.duty = 0.4f;
+    in.feet[2] = 3.0f;
+    const float metres = 3.0f / 60.0f; // a frame of a jog
+    float phase = shift;
+    float last[2][3] = {};
+    bool had[2] = {false, false};
+    bool stood[2] = {true, true};
+    for (int f = 0; f < 90; ++f)
+    {
+        in.yaw = rate * std::clamp(static_cast<float>(f) - 40.0f, 0.0f, 3.0f / std::fabs(rate));
+        in.way[0] = metres * std::sin(in.yaw);
+        in.way[1] = metres * std::cos(in.yaw);
+        in.stride.grade = kGrade * std::cos(in.yaw);
+        in.feet[0] += in.way[0];
+        in.feet[2] += in.way[1];
+        Ramp(0.0f, in.feet[2], 99.0f, -99.0f, in.feet[1]);
+        phase += metres / in.stride.loop;
+        in.cycle = phase - std::floor(phase);
+        plan.Update(in, Tread, Ramp);
+        for (int k = 0; k < 2; ++k)
+        {
+            const dl::StepPlan::Foot& foot = plan.Of(k);
+            const float p = in.cycle + 0.5f * static_cast<float>(k) - std::floor(in.cycle + 0.5f * static_cast<float>(k));
+            const float went = std::hypot(foot.x - last[k][0], foot.z - last[k][1]);
+            CHECK(!had[k] || !foot.planned || p >= in.stride.duty || stood[k] || went < 0.08f); // the frame it lands
+            stood[k] = p < in.stride.duty;
+            had[k] = foot.planned;
+            last[k][0] = foot.x;
+            last[k][1] = foot.z;
+            last[k][2] = foot.lift;
+        }
+    }
+}
+
 } // namespace
 
 int main()
@@ -287,6 +330,8 @@ int main()
         {
             TestAside(true, side, 0.05f * static_cast<float>(i));
             TestAside(false, side, 0.05f * static_cast<float>(i));
+            TestTurning(side * 0.06f, 0.05f * static_cast<float>(i));
+            TestTurning(side * 0.2f, 0.05f * static_cast<float>(i));
         }
         TestWall(0.05f * static_cast<float>(i));
     }

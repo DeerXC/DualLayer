@@ -16,7 +16,6 @@ constexpr float kSlope = 0.1f;       // UNITS: metres between the heights that s
 constexpr float kWalkStep = 0.1f;    // UNITS: metres between two heights of the ramp on the way ahead
 constexpr float kWalkRise = 0.2f;    // UNITS: metres: more between two of them is a wall
 constexpr float kTurned = 0.05f;     // UNITS: radians she turns before a landing already fixed is chosen again
-constexpr float kLate = 0.93f;       // 0 .. 1 of the cycle: too near its landing for that
 constexpr float kShorter = 0.05f;    // UNITS: metres between two landings tried
 constexpr float kUpDown = 0.8f;      // 0 .. 1: the share of a swing in which the foot goes to its new height
 
@@ -113,6 +112,21 @@ void GoesOn(const FloorProbe& ramp, const float feet[3], float wx, float wz, flo
         rise = y - from;
         last = y;
     }
+}
+
+/// What share of the way still left at `before` of a swing's time is gone at `now` (both 0 .. 1), along smootherstep.
+float ShareGone(float before, float now)
+{
+    const float gone = Smootherstep(before);
+    return gone < 1.0f ? (Smootherstep(now) - gone) / (1.0f - gone) : 1.0f;
+}
+
+/// The offset (x, z) of `foot` goes the share `over` of its way to the one asked, its lift the share `up`.
+void MoveOver(StepPlan::Foot& foot, float x, float z, float lift, float over, float up)
+{
+    foot.x += (x - foot.x) * over;
+    foot.z += (z - foot.z) * over;
+    foot.lift += (lift - foot.lift) * up;
 }
 
 } // namespace
@@ -226,17 +240,11 @@ void StepPlan::GoOver(const Now& now, const Leg& leg, int k)
     {
         swing.stands = false;
         swing.met = false;
-    }
-    const bool turned = std::fabs(std::remainder(in.yaw - swing.yaw, 6.2831853f)) > kTurned && p < kLate;
-    if (leaves || turned)
-    {
-        swing.yaw = in.yaw;
         swing.left = p;
-        swing.from[0] = foot.x;
-        swing.from[1] = foot.z;
-        swing.from[2] = foot.lift;
     }
-    const float u = (p - swing.left) / std::max(1.0f - swing.left, 1.0e-3f);
+    const float whole = std::max(1.0f - swing.left, 1.0e-3f);
+    const float before = leaves ? 0.0f : (swing.last - swing.left) / whole;
+    const float u = (p - swing.left) / whole;
     float x = 0.0f; // the body as the foot lands
     float z = 0.0f;
     float rise = 0.0f;
@@ -248,17 +256,18 @@ void StepPlan::GoOver(const Now& now, const Leg& leg, int k)
     // The ramp's height alone put the foot off by that gap in the air, and it dropped in the frame it landed
     const float body = in.feet[1] + rise;
     swing.met = swing.met || other.stands;
-    if ((u < m_s.fixedFrom && (other.stands || !swing.met)) || !foot.planned)
+    const bool early = u < m_s.fixedFrom && (other.stands || !swing.met);
+    const bool turned = std::fabs(std::remainder(in.yaw - swing.yaw, 6.2831853f)) > kTurned;
+    if (early || turned || !foot.planned)
     {
         Land(now, x, z, body, (1.0f - p) * st.loop, k);
     }
-    const float e = Smootherstep(u);
-    foot.x = swing.from[0] + (swing.ground[0] - x - now.dx * st.contact - swing.from[0]) * e;
-    foot.z = swing.from[1] + (swing.ground[2] - z - now.dz * st.contact - swing.from[1]) * e;
     // up first and then over, over first and then down: with one curve for both the first foot down a flight went
     // 11 cm through the edge of the landing
-    const float up = swing.ground[1] - (body + st.grade * st.contact) - swing.from[2];
-    foot.lift = swing.from[2] + up * Smootherstep(up > 0.0f ? u / kUpDown : (u - 1.0f + kUpDown) / kUpDown);
+    const float lift = swing.ground[1] - (body + st.grade * st.contact);
+    const float late = lift > foot.lift ? 0.0f : 1.0f - kUpDown;
+    MoveOver(foot, swing.ground[0] - x - now.dx * st.contact, swing.ground[2] - z - now.dz * st.contact, lift, ShareGone(before, u),
+             ShareGone((before - late) / kUpDown, (u - late) / kUpDown));
     foot.planned = true;
 }
 
@@ -277,6 +286,7 @@ void StepPlan::Land(const Now& now, float x, float z, float body, float left, in
     {
         along = Support(now.floor, lx - now.dx * back, lz - now.dz * back, now.dx, now.dz, body + kLook, body - kLook, m_s, y) - back;
     }
+    swing.yaw = now.in.yaw;
     swing.ground[0] = lx + now.dx * along;
     swing.ground[1] = y;
     swing.ground[2] = lz + now.dz * along;
