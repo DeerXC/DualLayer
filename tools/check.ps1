@@ -298,12 +298,15 @@ else
     $playDir = Join-Path $root "build\check"
     New-Item -ItemType Directory -Force -Path $playDir | Out-Null
     $scriptPath = Join-Path $playDir "play.txt"
+    # A played run ends by itself at a frame of its script, however slow the frames come, so this only ends one that hangs.
+    # WHY so long: a limit near the usual time failed runs that were right, when other work kept the computer busy.
+    $playLimit = 1800000 # UNITS: ms
     $reportPath = Join-Path $playDir "play_out.txt"
     [IO.File]::WriteAllText($scriptPath, ($script -replace "`r`n", "`n"))
     Remove-Item $logPath, $reportPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--reset-key", "--play", "`"$scriptPath`"", "`"$reportPath`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle # WHY: a Process from Start-Process forgets its exit code unless its handle was taken while it ran
-    if (-not $proc.WaitForExit(120000))
+    if (-not $proc.WaitForExit($playLimit))
     {
         $proc.Kill(); [void]$proc.WaitForExit(5000) # WHY wait: a killed game still holds the log
         Add-Result "game" "FAIL" "the played run did not end in 120 s; read logs\dual.log"
@@ -403,7 +406,7 @@ else
     Remove-Item $logPath, $rippleOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--layer", "B", "--play", "`"$ripplePath`"", "`"$rippleOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(60000))
+    if (-not $proc.WaitForExit($playLimit))
     {
         $proc.Kill(); [void]$proc.WaitForExit(5000)
         Add-Result "ripple (--layer B)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
@@ -450,7 +453,7 @@ else
         Remove-Item $logPath, $storyOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
         $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.5", "58.4", "11.3", "2.68", "-0.66", "--save", "`"$storySave`"", "--play", "`"$storyScript`"", "`"$storyOut`"" -WorkingDirectory $root -PassThru
         $null = $proc.Handle
-        if (-not $proc.WaitForExit(90000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+        if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
         $storyCodes += $proc.ExitCode
         $says = if (Test-Path $storyOut) { [IO.File]::ReadAllText($storyOut) } else { "" }
         $storySays += ($says -match "raised \|.*moment night \| camera raised N1 matched") -and ($says -match "noon \|.*layer A.*moment noon") -and ($says -match "night \|.*layer B.*moment night")
@@ -484,7 +487,7 @@ else
     Remove-Item $logPath, $threadSave, $threadOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689", "--save", "`"$threadSave`"", "--play", "`"$(Join-Path $root 'tests\play_aerial.txt')`"", "`"$threadOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(360000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $threadLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $threadDay = if (Test-Path $threadSave) { [IO.File]::ReadAllText($threadSave) } else { "" }
     $missing = @()
@@ -507,7 +510,7 @@ else
     [IO.File]::WriteAllText($seaSave, $threadDay)
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_sea_watch.txt')`"", "`"$seaOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(360000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $seaLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $seaDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
     $missing = @()
@@ -527,7 +530,7 @@ else
     Remove-Item $logPath, $stairOut -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_stair.txt')`"", "`"$stairOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $stairLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $stairDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
     $missing = @()
@@ -544,7 +547,7 @@ else
     Remove-Item $logPath, $familyOut -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_family.txt')`"", "`"$familyOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(180000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $familyLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $familyDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
     $missing = @()
@@ -562,7 +565,7 @@ else
     Remove-Item $logPath, $endingOut, $lastPhoto -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--save", "`"$seaSave`"", "--play", "`"$(Join-Path $root 'tests\play_ending.txt')`"", "`"$endingOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(300000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $endingSaid = if (Test-Path $endingOut) { [IO.File]::ReadAllText($endingOut) } else { "" }
     $endingLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $endingDay = if (Test-Path $seaSave) { [IO.File]::ReadAllText($seaSave) } else { "" }
@@ -586,7 +589,7 @@ else
     Remove-Item $logPath, $openingOut, $openingSave -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $exe -ArgumentList "--title", "--save", "`"$openingSave`"", "--play", "`"$(Join-Path $root 'tests\play_opening.txt')`"", "`"$openingOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(480000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $openingSaid = if (Test-Path $openingOut) { [IO.File]::ReadAllText($openingOut) } else { "" }
     $openingLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $wrong = @()
@@ -607,7 +610,7 @@ else
     Remove-Item $logPath, $mouseOut -ErrorAction SilentlyContinue
     $proc = Start-Process -FilePath $exe -ArgumentList "--story", "--start", "-36.95", "24.6", "2.85", "4.14", "-0.17", "--play", "`"$(Join-Path $root 'tests\play_mouse.txt')`"", "`"$mouseOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(120000)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
+    if (-not $proc.WaitForExit($playLimit)) { $proc.Kill(); [void]$proc.WaitForExit(5000) }
     $mouseSaid = if (Test-Path $mouseOut) { [IO.File]::ReadAllText($mouseOut) } else { "" }
     $wrong = @()
     foreach ($label in "free", "let go") { if ($mouseSaid -notmatch "(?m)^\d+ $label \|.*click for mouse look") { $wrong += $label } }
@@ -630,7 +633,7 @@ else
     Remove-Item ($shotPics + $shotsOut) -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--shots", "`"$shotsList`"", "--play", "`"$shotsScript`"", "`"$shotsOut`"" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(90000))
+    if (-not $proc.WaitForExit($playLimit))
     {
         $proc.Kill(); [void]$proc.WaitForExit(5000)
         Add-Result "shots of a played run" "FAIL" "the run did not end in 90 s; read logs\dual.log"
@@ -650,7 +653,7 @@ else
     Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--photo-test" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(60000))
+    if (-not $proc.WaitForExit($playLimit))
     {
         $proc.Kill(); [void]$proc.WaitForExit(5000)
         Add-Result "photo test (--photo-test)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
@@ -667,7 +670,7 @@ else
     Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--overlay-test" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(60000))
+    if (-not $proc.WaitForExit($playLimit))
     {
         $proc.Kill(); [void]$proc.WaitForExit(5000)
         Add-Result "overlay test (--overlay-test)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
@@ -684,7 +687,7 @@ else
     Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--sound-test" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(60000))
+    if (-not $proc.WaitForExit($playLimit))
     {
         $proc.Kill(); [void]$proc.WaitForExit(5000)
         Add-Result "sound test (--sound-test)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
@@ -701,7 +704,7 @@ else
     Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
     $proc = Start-Process -FilePath $exe -ArgumentList "--crash-test" -WorkingDirectory $root -PassThru
     $null = $proc.Handle
-    if (-not $proc.WaitForExit(60000))
+    if (-not $proc.WaitForExit($playLimit))
     {
         $proc.Kill(); [void]$proc.WaitForExit(5000)
         Add-Result "crash report (--crash-test)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
