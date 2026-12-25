@@ -302,7 +302,7 @@ void Device::EndFrame()
 }
 
 // WHY: the layer writes to a debugger's window only; without this the log of a Debug run says "0 errors" whatever the layer
-// found, and tools/check.ps1 counts the errors of the log. Once for each kind: a wrong call comes back in every frame.
+// found, and tools/check.py counts the errors of the log. Once for each kind: a wrong call comes back in every frame.
 void Device::LogDebugMessages()
 {
     if (m_messages == nullptr)

@@ -28,7 +28,7 @@
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
 //           moment, the town and the camera stay as they were. When that fails, or after kMaxRecoveries losses in one session, the session says so and ends.
 // Played:   --play (app/Script.h): the window stays hidden, time goes in fixed steps, the keys come from the script and
-//           its reports of the state go to a file (tools/check.ps1 step 4).
+//           its reports of the state go to a file (tools/check.py).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
 // Files:    TownSession.cpp (the start, the loop, the keys, the camera, the body), TownSessionMap.cpp
 //           (the map and the notebook), TownSessionMenu.cpp (the start of a game, the title and the pause), TownSessionScene.cpp (the camera, the photos and the moments), TownSessionDraw.cpp (the draw table, the render, the title bar),
@@ -142,7 +142,7 @@ class TownSession
     /// measure, which ends the session by itself and leaves the window to the next shot. `append`: the reports go
     /// after those of the shots before (--shots); otherwise OUT is written anew. False if OUT cannot be written.
     bool SetPlay(std::vector<script::Step> steps, const std::string& outPath, bool append);
-    /// --reset-key: F9 makes every GPU object again, as [debug] device_reset_key = 1 does (tools/check.ps1 tests it).
+    /// --reset-key: F9 makes every GPU object again, as [debug] device_reset_key = 1 does (tools/check.py tests it).
     void AllowResetKey() { m_resetKeyAllowed = true; }
 
   private:
@@ -332,7 +332,7 @@ class TownSession
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the
-    /// layer (A: the props before the storm, B: those of the storm), the mode, the place, what is held, the notebook, the falls, the light. tools/check.ps1 reads it.
+    /// layer (A: the props before the storm, B: those of the storm), the mode, the place, what is held, the notebook, the falls, the light. tools/check.py reads it.
     std::wstring StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const;
     /// --play: the steps of the frame that come before the keys are read (keys, resize, close).
     void PlayInput();

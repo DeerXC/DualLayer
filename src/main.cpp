@@ -7,7 +7,7 @@
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
 //          --layer A|B|N A the evening (the town's own start), N noon, B the storm night, which ripples in from the evening at
-//                        the start: a developer view (the letters are those of tools/check.ps1 and of the title bar)
+//                        the start: a developer view (the letters are those of tools/check.py and of the title bar)
 //          --light noon|evening|night|clear   every picture is drawn in that set of light (render/LightingSet.h,
 //                        [light.NAME] of the config), whatever the moment; a developer view of the four lightings
 //          --size WxH    the window's client size in place of [window] width and height (tools/perf.ps1 measures at
@@ -40,10 +40,12 @@
 //          --from-eye    with --shot or --shots: from her eye through the viewfinder's lens, no figure and no overlay
 //          --done NAME   the thing of that name is done from the start, as by her hand before the storm (to look
 //                        at the trace it leaves)
-//          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
+//          --log FILE    the log goes there in place of logs/dual.log, so two runs from one folder do not write over each other's
+//                        (tools/check.py); a crash still leaves its minidump in logs/
+//          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.py presses it)
 //          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of
 //                        1/60 s, the keys are the script's (the keyboard is not read) and its reports of the state go to
-//                        OUT, one line each; the script's last step closes the game. tools/check.ps1 plays the game so
+//                        OUT, one line each; the script's last step closes the game. tools/check.py plays the game so
 //                        while the author works. With --shot or --shots every shot plays the script from its first
 //                        frame: a picture of the traveller in motion (a jog, a sprint) at the shot's frame; the shot's
 //                        frame ends it (the script's close is left out) and OUT holds the reports of every shot
@@ -257,7 +259,7 @@ struct Options
 
 /// Every option that ParseOptions knows.
 constexpr const char* kOptions[] = {
-    "--adapter", "--crash-test", "--done", "--from-eye", "--layer", "--light", "--lights-out",
+    "--adapter", "--crash-test", "--done", "--from-eye", "--layer", "--light", "--lights-out", "--log",
     "--material-test", "--no-outline", "--overlay-test", "--perf", "--photo-test", "--play", "--player-skin", "--reset-key",
     "--save", "--shot", "--shots", "--size", "--skin-face", "--skin-file", "--skin-prop", "--skin-test",
     "--sound-test", "--start", "--story", "--title"
@@ -708,10 +710,23 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     return code;
 }
 
+/// The file of --log, else logs/dual.log. Read before the other options, which write into it.
+const char* LogPath(int argc, char** argv)
+{
+    for (int i = 1; i + 1 < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--log") == 0)
+        {
+            return argv[i + 1];
+        }
+    }
+    return "logs/dual.log";
+}
+
 int RunApp(HINSTANCE instance, int argc, char** argv)
 {
     CreateDirectoryA("logs", nullptr);
-    dl::log::OpenFile("logs/dual.log");
+    dl::log::OpenFile(LogPath(argc, argv));
     dl::crash::Install();
     DL_LOG_INFO("Main", "start");
 

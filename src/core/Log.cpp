@@ -56,7 +56,7 @@ bool OpenFile(const char* path)
 {
     Close();
 #if defined(_WIN32)
-    // WHY _fsopen and not fopen_s: a file of fopen_s is shared with nobody, so a script (tools/check.ps1) or an editor
+    // WHY _fsopen and not fopen_s: a file of fopen_s is shared with nobody, so a script (tools/running.py) or an editor
     // could not read the log while the game runs. Others may read it; only the game writes.
     S().file = _fsopen(path, "w", _SH_DENYWR);
 #else

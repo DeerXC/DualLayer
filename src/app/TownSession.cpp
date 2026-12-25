@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <share.h>
 
 namespace dl
 {
@@ -227,6 +228,10 @@ int TownSession::Run()
         {
             PlayReports(frame);
             m_run.NextFrame();
+            if (m_run.Frame() % 300 == 0) // UNITS: frames, 5 s of the game: the sign of life that tools/running.py waits for
+            {
+                DL_LOG_INFO("Main", "--play: frame %d", m_run.Frame());
+            }
         }
         if (m_next != GameStart::None)
         {
@@ -262,9 +267,9 @@ TownSession::~TownSession()
 
 bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& outPath, bool append)
 {
-    if (fopen_s(&m_playOut, outPath.c_str(), append ? "ab" : "wb") != 0 || m_playOut == nullptr)
+    m_playOut = _fsopen(outPath.c_str(), append ? "ab" : "wb", _SH_DENYWR); // as the log (core/Log.cpp): others read it while the game runs
+    if (m_playOut == nullptr)
     {
-        m_playOut = nullptr;
         return false;
     }
     m_run.Set(std::move(steps));
@@ -365,6 +370,7 @@ void TownSession::StartWalk(const std::string& file)
         DL_LOG_ERROR("Main", "--play: no points to walk in %s", file.c_str());
         return;
     }
+    DL_LOG_INFO("Main", "--play: walks %s", file.c_str()); // tools/playthrough.py names the way on which she is held up
     input::SetPlayedKey('W', true);
 }
 
@@ -438,7 +444,7 @@ bool TownSession::RecoverDevice(bool resetTest)
 {
     if (resetTest)
     {
-        DL_LOG_INFO("Main", "F9: the GPU objects are made again (test)"); // asked for: not a warning (tools/check.ps1 counts those)
+        DL_LOG_INFO("Main", "F9: the GPU objects are made again (test)"); // asked for: not a warning (tools/check.py counts those)
     }
     else
     {

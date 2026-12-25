@@ -427,10 +427,10 @@ void TownSession::UpdateTitle(const Frame& frame)
     {
         return;
     }
-    // The title bar: adapter, size, speed, where the body is, the mode and the progress. tools/check.ps1 reads it, so
+    // The title bar: adapter, size, speed, where the body is, the mode and the progress. tools/check.py reads it, so
     // the words "layer", "walk", "fly", "noclip" and "quay" are part of the contract.
     // the GPU time of the frame and of its parts (render/GpuTimer.h), right after the frame time: a frame time that
-    // does not move with the work is a cap, and this says what the GPU spends. None of the words that check.ps1 reads
+    // does not move with the work is a cap, and this says what the GPU spends. None of the words that check.py reads
     // is in it.
     wchar_t gpuText[256];
     if (m_gpu.timer.Valid())

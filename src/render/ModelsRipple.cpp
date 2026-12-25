@@ -173,7 +173,7 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     {
         return false;
     }
-    if (!m_rippleDrawn) // once a run: tools/check.ps1 reads it as the proof that a composite reached the screen
+    if (!m_rippleDrawn) // once a run: tools/check.py reads it as the proof that a composite reached the screen
     {
         m_rippleDrawn = true;
         DL_LOG_INFO("Models", "ripple drawn: the first composite of the run (%u x %u)", m_pictureWidth, m_pictureHeight);

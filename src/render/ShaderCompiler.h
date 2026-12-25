@@ -6,7 +6,7 @@
 //            otherwise, because the post-build step copies shaders\ next to it), as is the cache, build/shadercache.
 // Errors:    the compiler's message (or the reason the file could not be read) is logged under `logModule`; the
 //            function then returns false and `out` stays empty. A shader with an error is never kept.
-// Warnings:  logged each time, also from the cache, which keeps them beside the bytecode: tools/check.ps1 reads them in
+// Warnings:  logged each time, also from the cache, which keeps them beside the bytecode: tools/check.py reads them in
 //            the log whether the shader was compiled in that run or before.
 // Threading: main thread only (it logs).
 #pragma once
