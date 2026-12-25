@@ -48,6 +48,19 @@ inline CameraPose Mix(const CameraPose& a, const CameraPose& b, float w)
             a.pitch + (b.pitch - a.pitch) * w};
 }
 
+/// Whether a body standing at `feet` is between the pose's eye and what it looks at: nearer than `radius` to that line, seen from above.
+inline bool StandsBefore(const CameraPose& pose, const Vec3& feet, float radius)
+{
+    const float sin = std::sin(pose.yaw);
+    const float cos = std::cos(pose.yaw);
+    const float dx = feet.x - pose.eye.x;
+    const float dz = feet.z - pose.eye.z;
+    const float along = std::clamp(dx * sin + dz * cos, 0.0f, pose.reach * std::cos(pose.pitch)); // the nearest point of the line
+    const float offX = dx - along * sin;
+    const float offZ = dz - along * cos;
+    return offX * offX + offZ * offZ < radius * radius;
+}
+
 class FramedShot
 {
   public:
@@ -135,6 +148,13 @@ class FramedShot
         }
         m_time += dt;
         m_active = m_time < m_in + m_hold + m_out;
+    }
+
+    /// Whether her body has to go from the picture: the eye has moved beside her for a look from close, and she stands in its view.
+    bool HidesHer(const Vec3& feet) const
+    {
+        constexpr float kBody = 0.55f; // UNITS: metres: her body with an arm. TUNE: 0.4 .. 0.7
+        return m_way == Way::Fly && m_pose.reach > 0.0f && Weight() > 0.2f && StandsBefore(m_pose, feet, kBody);
     }
 
     bool Active() const

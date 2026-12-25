@@ -434,6 +434,17 @@ void TestFramedShot()
     shot.Update(2.0f);
     shot.HandBack();
     CHECK(!shot.Active() && Near(shot.View(a).yaw, 3.0f));
+    // a look from close, 1.2 m along +Z: her body goes while she stands in the view or at the eye, and stays beside and behind it
+    const CameraPose near = dl::LookAt({0.0f, 1.1f, 0.0f}, {0.0f, 0.5f, 1.2f});
+    shot.Start(near, 0.5f, 2.0f, 0.5f);
+    CHECK(!shot.HidesHer({0.0f, 0.0f, 0.5f})); // not before the eye has left hers
+    shot.Update(1.0f);
+    CHECK(shot.HidesHer({0.1f, 0.0f, 0.0f}) && shot.HidesHer({-0.3f, 0.0f, 0.8f}));
+    CHECK(!shot.HidesHer({0.8f, 0.0f, 0.6f}) && !shot.HidesHer({0.0f, 0.0f, -0.7f}));
+    shot.Start(near, 0.5f, 2.0f, 0.5f, dl::FramedShot::Way::Turn); // seen from where the camera is: she stays
+    shot.Update(1.0f);
+    CHECK(!shot.HidesHer({0.1f, 0.0f, 0.0f}));
+    shot.HandBack();
 }
 
 /// The largest step of the eye and of the yaw between two pictures, 60 a second, until the shot is over; under black a jump is not seen.

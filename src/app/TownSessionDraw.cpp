@@ -148,7 +148,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
         // (and on the way to her eye until the camera is at her side: the arm's part ends there, render/CameraReach.h)
         // WHY by time and not by the distance: before a wall the camera stands still at a metre, and she would stay half drawn
-        const float wanted = m_boom * (1.0f - AtEye()) >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen ? 1.0f : 0.0f;
+        const bool seen = m_boom * (1.0f - AtEye()) >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shot.HidesHer(feet);
+        const float wanted = seen ? 1.0f : 0.0f;
         m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));
         skinShown = m_bodySeen > 0.03f && m_gpu.playerSkinIndex >= 0; // under one pixel of 16
         m_gpu.models.SetSkinnedSeen(m_gpu.playerSkinIndex, m_bodySeen > 0.97f ? 1.0f : m_bodySeen);
