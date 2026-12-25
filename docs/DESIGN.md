@@ -128,7 +128,7 @@ One answer a line.
 | Are there two Nagis? | No: the moment she steps into that day she becomes that day's Nagi (rule 4 of chapter 3) |
 | Do the islanders at noon not find her odd? | She says she came back early on a fishing boat; the boat is no ferry, so Sora, who waits for the ferry, does not learn of it |
 | Why not simply tell everyone that a storm comes tonight? | The sky is still clear, and no one would believe it. Only what the listener can check counts |
-| How does she get round the wrecked night? | The sea has drawn back; the stair is down, and a long way round leads past it (7.3) |
+| How does she get round the wrecked night? | The sea has drawn back; the stair is down, and the west steps, no longer than it, are open (5.1, 7.3) |
 
 ## 2. Principles
 
@@ -381,15 +381,15 @@ About 4 minutes to the gallery, in 10 beats. From 19:30 to the lighthouse's door
 
 | # | Time, place | What happens | Player | Camera, clue planted |
 |---|---|---|---|---|
-| 0 | after the title | the night to come, for about 15 s: the harbour of the title's picture in wind and rain; the lighthouse goes dark, then the lights of the town go out one by one, and one line: 「あの夜、島の灯りがひとつずつ消えた」. Then a time card: 19:30 | none | the question of the game in one picture; light is its theme |
+| 0 | after the title | the night to come, for about 15 s: the harbour of the title's picture in wind and rain; the lighthouse goes dark, then the lights of the town go out one by one, and one line: 「あの夜、島の灯りがひとつずつ消えた」. Then a time card: 19:30, and under it that this is before the storm | none | the question of the game in one picture; light is its theme |
 | 1 | 19:30, the quay | Nagi steps off the ferry, and no one meets her. The captain on the pier calls 「足もと、気をつけてな」, and says with E: 「ちょっと揺れたな。祭り、楽しんでこいよ」. People gather on the quay; the sea glows blue | can walk | the framing camera on the glowing sea and the quay (the first picture is the signature picture, 6.10) |
 | 2 | the quay | Suzu calls from the stage: 「ナギ！？帰ってたの？」. E, and she says who has waited: Sora, at the lighthouse, the whole day; 「……あとで聴きに来てよね」. Nagi: 「……うん」 | E, once | Suzu alive, and a slightly awkward distance between them; the aim: home to Sora; the letters she means to give Nagi after singing (learned only in the night) |
-| 3 | up the hill | Gou at his timber prop under the lintel, Kochi and his crackling radio where the ways meet, one line each in passing; at the last bend the whole harbour lies in lights below | walk | the view turns to the prop and to the house; the causes of the stair and of the aerial; the people of the list, met before it is read |
-| 4 | the house on the summit | Teru's note to Sora on the table, the tin box on the bed (おねえちゃんへ): Sora is missing. Nagi picks it up unopened: first find Sora, then look together | walk, pick up the box | the view goes to the box; the hook of keys |
+| 3 | up the hill | Gou at his timber prop under the lintel, Kochi and his crackling radio where the ways meet, one line each in passing; Nagi says whose house it is and who waits: her sister; at the last bend the whole harbour lies in lights below | walk | the view turns to the prop and to the house; the causes of the stair and of the aerial; the people of the list, met before it is read |
+| 4 | the house on the summit | Teru's note to Sora (「ソラへ　うちにいなさい。父」), the tin box on the bed (おねえちゃんへ), both told as lines: Sora is missing. Nagi picks it up unopened: first find Sora, then look together | walk, pick up the box | the view goes to the box; the hook of keys |
 | 5 | down to the market | the island puts out its lights (one switch) and the glow of the sea rises, in the very picture of beat 0; over nine seconds the wind and the rain come up; from the market place the surge floods the quay, white where the sea glowed, and swallows the stage and the crowd | walk; no control for some seconds at the lights and at the surge | the loveliest moment just before the worst; the sea watch thread |
 | 6 | the foot of the stair, the way back up | people fleeing the lower town crowd onto the stair, the prop breaks, and the stair falls before her eyes. By the west steps she goes up again, and where the ways meet the lighthouse goes dark ahead of her; a boat's horn at sea, then a crash | set off at the foot of the stair; walk | dust and rubble; the stair, aerial and family threads |
 | 7 | the lighthouse door | the picture goes black, the one jump in time | walk | the dark lantern at the door (10.6) |
-| 8 | 23:30, the lighthouse gallery | time card. The lamp is dark, and Teru is not there. She opens the tin box: photos and her mother's instant camera. The first back says ここから船が見える: it was taken right here. The photo glows in her hand | open the box (E) | close-up |
+| 8 | 23:30, the lighthouse gallery | time card. The lamp is dark, and Teru is not there. She opens the tin box: photos and her mother's instant camera. She says whose camera it is, and reads the first back, ここから船が見える: it was taken right here. She is turned to the harbour, 20 degrees over the photo's view, so that the photo shows as the camera goes up | open the box (E) | close-up |
 | 9 | the lighthouse gallery | prompt: the right button raises the camera. In the viewfinder the sunlight of noon lies over the downpour. Prompt: the left button | raise, shutter | the viewfinder's composite |
 | 10 | noon, the lighthouse gallery | white light, the bell, a clear sky, the noise of the festival. On the path below the gallery a small figure with a camera walks toward the town: Sora | the teaching starts | Sora seen; the rule of fading |
 
@@ -410,6 +410,8 @@ About 4 minutes to the gallery, in 10 beats. From 19:30 to the lighthouse's door
 - The ferry of 19:30 lies outside the mole, behind the end of the pier, for as long as the festival night's props stand: her windows lit, two lines on bollards, a brow to the mole and a gangway from there to the pier (`spec.LAST_FERRY`). The sea gate is shut, and the basin is 14 m deep where the ship is 22 m long. Both ends of the gangway are roped off, so the way leads along the pier. Her windows are glowing glass and no lamps, since the shader's places are taken. Rejected: the ship beside the pier in the basin, because she would hide the boats and the quay in the framing camera's picture and would have come through a shut gate.
 - The people of the festival night on the quay are the rows of `data/opening.tsv`, which leave as the surge comes.
 - The lantern of the lighthouse burns or is dark by one call, `town::AddLantern(lit, ...)` (`scene/Lamps.h`), said every frame by the beat that shows it: light on the seven bands of the lens, and for an eye outside the lit panes and a glow in the air. It is no lamp of the shader, whose places are taken, and no prop state, since it goes out in the middle of the storm night's.
+- The way back to the night is taught after 25 s in the first photo (`ScenePlay::kLookAround`). Rejected: at once, because the only key on the screen then says go back, and she has seen nothing.
+- Kept free: seven seconds of the lights going out in beat 5, for lights that go out one by one towards the sea from the stage, if the stage is made of boats.
 - The places and shots are `data/opening.tsv`. What stands in for a thing not made yet is told by a warning in the log.
 
 ### 5.2 The finale
@@ -752,7 +754,7 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 | the stall stair (`stallstair`) | open | open at noon and in the evening; down in the night until the stair thread is done. The storm night's stair, filled to its vault, is how it lies in the night |
 | the path of the market ruin (`m_ruin`) | closed (a house across it) | removed |
 
-With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so the long way round of the night already exists.
+With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so nobody is held below in the night: from the foot of the stair to the house it is 95 m by the west steps and about 104 m by the stair.
 The stone stair hung on the wall of the harbour office stands in all three moments and leads to the radio room upstairs.
 By day it is locked: a chained gate at its foot and a screen beside it, and the upper door shut. In the storm night the wind has blown the gate and the door open, so the radio room is reached at night and only then.
 Rejected: the old way up, pushing the ballast crate under a 4 m platform to climb it, because the way to the radio room should be no puzzle of its own.
@@ -794,7 +796,7 @@ Rejected: a sketch page in the notebook, because it costs 1.5 days.
 | A favour (8.6) | 3 |
 | A person's words (the crowd of about 15, a line or two in each moment, changing with the moment and the flags) | about 45 |
 | Sora's chalk drawings (in dead ends and corners: a cat, the lighthouse, a camera, Mum, ...; the last near the studio, answering the drawings on her room's wall) | 5 |
-| A shortcut (the stall stair, after the stair thread) | 1 |
+| A second way up (the stall stair, after the stair thread; no shorter than the west steps, its worth is the three people) | 1 |
 
 A dead end always gives something: a chalk drawing, a view or a person who speaks.
 The chalk drawings outside (`parts/chalk.py`): a cat beside the door of the fish shop, the lighthouse in the lane over the market, a camera on the church's south wall, Mum on the bell tower's north side, and beside the studio a small figure at a red door. Their words are the author's; nothing reads them yet.
@@ -1127,11 +1129,11 @@ Rejected: a stage that depends on the flag `sea_watch`, because the town file wo
 
 | Part | Content |
 |---|---|
-| The night | the stall stair has collapsed, the rubble up to its vault, a broken timber prop beside it. The nearest way from the market up the hill is cut |
+| The night | the stall stair has collapsed, the rubble up to its vault, a broken timber prop beside it. One of the two ways from the market up the hill is gone, and three people with it |
 | Clues | night: the broken prop. Night: the arch of the market hall stands on stone pillars and has not fallen (the rule in plain view). N4: the lintel's crack and the prop. Gou at noon: 「ひびが入っててな。祭りが終わるまでは木でもたせる」. Gou's handcart on the stair's landing, with a block of stone on it |
 | The act | at noon or in the evening, push the handcart with the block under the lintel |
 | First try that fails | propping it with a crate of apples: in the night the crate is crushed, apples roll everywhere, and the stair fell anyway (load: timber breaks) |
-| Result in the night | the stair stands and becomes the night's shortcut between the lower and the upper town |
+| Result in the night | the stair stands, and the three people who were on it are alive; as a way it saves nothing (5.1) |
 
 The portal and what is pushed are `island/parts/q2.py`, their sizes `spec.py` STALL, CART, FALL and CRUSHED.
 The cart waits on the landing with three stones, clearly lower than the lintel, so that only the timber is seen to hold it. Under the lintel the mason sets one more stone and a plate, which close the stack to it: a single block left two metres of air over it, and nothing showed why the stair would stand.
@@ -1250,6 +1252,7 @@ The first photo has a result of its own.
 At noon a lantern without panes stands on a stone in the open beside the lighthouse door, and E hangs it under the hood over the door (`parts/favours.py` lantern_thing, `door_lantern` in `data/ties.tsv`).
 In the night it stood there dark, soaked by the rain; now it burns under the hood and lights the first metres of the way down.
 It is the rule of rain (3.14) in one minute, a few steps from where the photo leads, before anybody's fate hangs on a rule; no name on the list goes with it.
+The return that finds it burning shows it once, with a line (`lantern_saved` in `data/beats.tsv`).
 Whether it burns is asked of the table of rules like the favours (8.6), and its light is a moving lamp (`town::DoorLantern`), because the lamps of the town file do not change.
 Once hung it cannot be taken down.
 Rejected: a way back, because a second press of E would undo the first result of the game; two places to carry it between, because the first act is then two; a lamp under glass, because it burns in the open too and the place would teach nothing.

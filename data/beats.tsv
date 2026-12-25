@@ -14,11 +14,12 @@ opening	0		fade_in	2
 opening	0	time:4	props	lighthouse=dark			
 opening	0		sound	lighthouse_out			
 opening	0	time:0.5	props	island_lights=off			
+opening	0		sound	lights_out			
 opening	0	time:2.5	line				あの夜、島の灯りがひとつずつ消えた
 opening	0	time:7	fade_out	1.5			
 # 1: 19:30, some hours before: the quay, off the ferry, the captain, the glowing sea framed
 opening	1	time:1.6	props	light=festival			
-opening	1		card	19:30			
+opening	1		card	19:30			その日の夕方、嵐の前
 opening	1	time:2	fade_in	2			
 opening	1		shot	quay_glow			
 opening	1	time:5	free				
@@ -42,21 +43,25 @@ opening	2		free
 opening	3	place:stair_lintel	shot	stair_lintel			
 opening	3		line		gou		ひびが入っててな。祭りが終わるまでは木でもたせる
 opening	3	time:4.3	shot	home_above			
-opening	3		line		nagi		あそこが、うち。……灯台のとなり
+opening	3		line		nagi		家は、灯台のとなり。……妹が、待ってる
 opening	3	place:crossing	line		kochi		昼すぎからザーザーうるさくてな。天気のせいだろ
 opening	3	place:bend	shot	harbour_lights			
 # 4: the house: the view goes to the box on her sister's bed; it is picked up unopened: first find Sora, then look together
 opening	4	place:house	shot	box_close			
 opening	4		line		nagi		ただいま。……ソラ？
+# the father's note, then what is written on the box (DESIGN 5.1): both are lines, as neither can be read on the thing itself
+opening	4	time:3	line				「ソラへ　うちにいなさい。父」
 opening	4	place:bed	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
-opening	4	time:0.6	line		nagi		この箱は、ソラと一緒に開けよう
+opening	4	time:0.6	line		nagi		『おねえちゃんへ』……ソラの字だ
+opening	4	time:3	line		nagi		ソラがいない……。探さなきゃ。箱は、見つけてから一緒に
 opening	4		props	aim=sora			
 # 5: down again: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the wind and the rain
 # come up over some seconds as she walks on; in the market place the surge floods the quay below (no control)
 opening	5	place:way_down	lock				
 opening	5		shot	town_dark			
 opening	5	time:2	props	island_lights=off			
+opening	5		sound	lights_out			
 opening	5	time:7	props	light=storm_comes			
 opening	5	time:0.7	free				
 opening	5	time:3	line		nagi		風が……急に
@@ -83,7 +88,7 @@ opening	6		props	stair_crowd=gone
 opening	6		fade_in	0.5			
 opening	6	time:2.2	shot	way_round			
 opening	6	time:1	props	nagi_to=way_west			
-opening	6		line		nagi		石段が……。西の坂から上がるしかない
+opening	6		line		nagi		石段が……。西の坂から、灯台の父さんのところへ
 opening	6	time:3	free				
 # ... and where the ways meet the lighthouse goes dark ahead of her; a horn, a crash. She walks on through it
 opening	6	place:crossing	props	boat_lights=on			
@@ -226,10 +231,21 @@ gallery	8	time:1	free
 gallery	8	place:tin_box	prompt	use			
 gallery	8	key:use	props	tin_box=open			
 gallery	8		shot	tin_close			
+# whose camera it is, and what is on the back of the first photo (DESIGN 5.1; drafts). Under the shot she is turned to the harbour, so
+# that the photo shows as soon as the camera is up, and only the last degrees are the player's
+gallery	8	time:0.5	line		nagi		母さんのカメラ……。写真は、ぜんぶソラが撮ったんだ
+gallery	8	time:1.2	props	nagi=first_photo			
+gallery	8	time:4	line		nagi		『ここから船が見える』……ここだ。この場所で、撮ったんだ
 
 # The first return to the night (DESIGN 10.6), on the gallery
 first_return	11	time:2	shot	church_light			
 first_return	11	time:0.5	line		nagi		教会に、灯りが……
+
+# The return after the lantern at the lighthouse door was hung (DESIGN 10.6): the first result, a draft of a line with it
+lantern_saved	12	time:2	lock				
+lantern_saved	12		shot	lantern_night			
+lantern_saved	12	time:0.8	line		nagi		さっきの灯りだ。……消えてない
+lantern_saved	12	time:3.4	free				
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
 aerial_saved	12	time:2	shot	aerial_night			

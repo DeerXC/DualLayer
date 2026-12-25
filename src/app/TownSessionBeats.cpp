@@ -176,6 +176,10 @@ void TownSession::PlayBeats(Frame& frame)
             m_boxShut = false;
             DL_LOG_INFO("Stage", "the tin box is open");
         }
+        else if (const beats::Standing* stand = s->arg == "nagi=first_photo" ? m_endPlaces.FindStand("first_photo") : nullptr; stand != nullptr)
+        {
+            PutBody({stand->feet, stand->yaw, stand->pitch});
+        }
         else if (s->act == beats::Act::Shot && s->arg == "tin_close" && hasBox)
         {
             const float away = std::max(0.01f, std::hypot(feet.x - box.x, feet.z - box.z));

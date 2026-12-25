@@ -669,6 +669,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The sky is drawn after the town, so covered pixels are not shaded: 0.1 to 0.4 ms less a frame (2026-12-25, `render/ModelsScene.cpp` DrawSky).
 - The tights have one fixed material, and every lamp lies on them as the sun does, all together under a limit (2026-12-25, DESIGN 6.7, `tests/test_mtoon.cpp`).
 - Drafts of words where a stranger was lost: why Sora is not met yet, what the notebook asks, Kochi and Gou when nothing is passed on (2026-12-25, `data/talk.tsv`, `data/questions.tsv`).
+- The opening says who Sora is, whose the camera is and where the first photo was taken; the way back is taught after a look around (2026-12-25, DESIGN 5.1, `data/beats.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

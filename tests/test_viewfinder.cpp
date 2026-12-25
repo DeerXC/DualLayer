@@ -315,7 +315,12 @@ void TestLessons()
     }
     CHECK(play.Teaching() == Lesson::None); // raised, nothing lined up: the finder hints at nothing
     CHECK(!Play(play, At(0, 0, 0)).go && play.Teaching() == Lesson::Shutter);
-    CHECK(Shoot(play, At(0, 0, 0)).go && play.Teaching() == Lesson::Return);
+    CHECK(Shoot(play, At(0, 0, 0)).go && play.Teaching() == Lesson::None); // first she looks around
+    for (float t = 0.0f; t < ScenePlay::kLookAround; t += camera.dt)
+    {
+        Play(play, At(0, 0, 90));
+    }
+    CHECK(play.Teaching() == Lesson::Return);
     CHECK(Return(play, At(0, 0, 0, false)).go && play.Teaching() == Lesson::None);
     Play(play, At(0, 0, 0));
     CHECK(play.Teaching() == Lesson::None); // each is explained once

@@ -36,6 +36,7 @@ class ScenePlay
 {
   public:
     static constexpr float kReturnSeconds = 1.0f; ///< DESIGN 3.1: hold Tab for about 1 s
+    static constexpr float kLookAround = 25.0f;   ///< UNITS: seconds in the first photo before the way back is taught: said at once, it sends her back before she has looked. TUNE: 15 .. 40
 
     /// The act to explain now, if any.
     enum class Lesson
@@ -137,7 +138,7 @@ class ScenePlay
         }
         if (m_moment != day::Moment::Night)
         {
-            return Lesson::Return;
+            return m_within < kLookAround ? Lesson::None : Lesson::Return;
         }
         if (m_camera.Matched())
         {
@@ -209,12 +210,14 @@ class ScenePlay
             m_through = entered->id;
             m_moment = entered->moment;
             m_held = 0.0f;
+            m_within = 0.0f;
             out.go = true;
             out.to = m_moment;
             out.place = true;
             out.at = {entered->stand, entered->yaw, entered->pitch};
             return out;
         }
+        m_within = m_moment == day::Moment::Night ? 0.0f : m_within + in.camera.dt;
         const bool holding = in.returnHeld && free && m_moment != day::Moment::Night;
         m_held = holding ? m_held + in.camera.dt : 0.0f;
         if (m_held < kReturnSeconds)
@@ -301,6 +304,7 @@ class ScenePlay
     const ledger::Table* m_rules = nullptr;
     Place m_left;        ///< where she stood in the night as she entered the last photo from it
     float m_held = 0.0f; ///< UNITS: seconds Tab has been held
+    float m_within = 0.0f; ///< UNITS: seconds in the photo entered last
     bool m_returned = false; ///< she has come back from a photo once, in this run or in the one saved
     std::filesystem::path m_path;
 };
