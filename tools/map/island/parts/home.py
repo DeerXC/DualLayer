@@ -16,6 +16,7 @@ from .blocks import tone
 from .looks import CUBE, CYLINDER, INK, PAPER
 
 H = spec.HOME
+SHADES = (0.93, 1.0, 1.07)                             # how the colour of a stick of chalk varies along a line: in steps, as each shade is a material of the town file
 GAP = "?"                                              # a line that the author has not written yet: the game shows it as it is
 BOARD, BRASS, KEY, PALE = (0.34, 0.42, 0.44), (0.74, 0.58, 0.32), (0.56, 0.54, 0.50), (0.45, 0.55, 0.57)
 RING = 0.022                                           # UNITS: metres: the radius of a bunch's ring at size 1
@@ -220,7 +221,7 @@ def chalk_lines(m):
                 n = max(1, round(np.linalg.norm(q - p) / d["piece"]))
                 for i in range(n):
                     a, b = p + (q - p) * (i - 0.06) / n, p + (q - p) * (i + 1.06) / n
-                    wall.stroke(m, *((x[0] + d["at"][0], x[1] + d["at"][1]) for x in (a, b)), d["thick"] * wide * rng.uniform(0.78, 1.12), tone(colour, rng.uniform(0.92, 1.08)), 0.003 + 0.00008 * k)
+                    wall.stroke(m, *((x[0] + d["at"][0], x[1] + d["at"][1]) for x in (a, b)), d["thick"] * wide * rng.uniform(0.78, 1.12), tone(colour, rng.choice(SHADES)), 0.003 + 0.00008 * k)
 
 
 def drawing_thing():

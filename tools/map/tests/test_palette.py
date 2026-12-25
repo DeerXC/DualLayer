@@ -25,6 +25,16 @@ def hue_gap(a, b):
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
+class TestTable(unittest.TestCase):
+    def test_one_colour_of_a_role_is_one_material(self):
+        """The file holds dlt.MAX_MATERIALS materials: a mesh added later shares those that are there."""
+        table = mats.Materials(dlt.TownFile())
+        wood, trim, colour = M.ROLES.index("wood"), M.ROLES.index("trim"), (0.60, 0.44, 0.28)
+        first = table.many([wood, trim], [colour, colour])
+        self.assertNotEqual(first[0], first[1])
+        self.assertEqual(table.many([wood], [colour])[0], first[0])
+
+
 class TestFit(unittest.TestCase):
     def test_lightness_kept_in_a(self):
         for c in [(0.93, 0.79, 0.54), (0.70, 0.25, 0.18), (0.30, 0.48, 0.30)]:

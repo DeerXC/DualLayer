@@ -80,6 +80,7 @@ class Materials:
     def __init__(self, out):
         self.out = out
         self.count = {}
+        self.made = {}              # (role, the colour in steps, the step): the index of the material, one for every mesh that has that colour
 
     def many(self, roles, cols, step=M.COLOUR_STEP):
         """The material index for each (role, colour) row, made as needed."""
@@ -87,11 +88,16 @@ class Materials:
         uniq, inv = np.unique(key, axis=0, return_inverse=True)
         made = []
         for row in uniq:
+            known = (*row.tolist(), step)
+            if known in self.made:
+                made.append(self.made[known])
+                continue
             role = M.ROLES[row[0]]
             n = self.count[role] = self.count.get(role, 0) + 1
             a = tuple(float(c) for c in np.clip(row[1:] * step, 0, 1))
             lit = role == "lit"
             made.append(self.out.add_material("%s %d" % (role, n), *self.pair(a, None, lit, role)))
+            self.made[known] = made[-1]
         return np.asarray(made, np.uint16)[inv.reshape(-1)]
 
     @staticmethod
