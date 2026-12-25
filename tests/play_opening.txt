@@ -25,5 +25,5 @@
 10840 report gallery
 10900 put -2.14 58.4 11.34 2.705 -0.689
 10940 tap E
-11190 report box
-11220 close
+11250 report box
+11280 close
