@@ -57,7 +57,7 @@
       <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;windowscodecs.lib;dwmapi.lib;pdh.lib;xaudio2.lib;version.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)third_party\smaa\SMAA.hlsl" "$(OutDir)third_party\smaa\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
+      <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)third_party\smaa\SMAA.hlsl" "$(OutDir)third_party\smaa\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q /S "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
       <Message>Copy shaders (with the SMAA shader they include) and config next to the exe (so it also runs when started from Explorer)</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
