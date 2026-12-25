@@ -722,6 +722,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The photo of the father, shown to him in the evening, puts a lamp beside him in the night (2026-12-25, DESIGN 8.11, `data/talk.tsv`).
 - Goods and furniture no higher than a step stop the body: 42 of them were stepped on (2026-12-26, DESIGN 7.4, `parts/blocks.py` stop).
 - The townspeople have small acts between the rounds of their idles: a hand to the tie, a look at a neighbour, a quiet clap before the stage (2026-12-25, DESIGN 3.11, `data/motion/`, `src/scene/CastList.h` ActClock).
+- Two who stand together ask and answer, the listeners before the stage clap one after the other, and the weight goes from leg to leg (2026-12-25, DESIGN 3.11, `data/company.tsv`, `src/app/CastPlay.h`).
 
 ## m1-models (done, 2026-11-17)
 

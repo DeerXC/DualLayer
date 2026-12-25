@@ -4,15 +4,15 @@
 # The head is keyed level over the lean of the back: the look at who speaks to him comes on top (render/Attention.h), and a
 # chin keyed low as well hid the eyes.
 
-[loop.stand]                        # slow breath, the weight a little over one foot and back
-seconds = 7.6
+[loop.stand]                        # slow breath; the weight goes over to the left foot and rests there
+seconds = 11.0
 [loop.stand.keys]
-hip_x = [[0.15, 0.012], [0.65, -0.006]]
+hip_x = [[0.091, 0.034], [0.173, -0.030], [0.218, -0.030], [0.359, -0.030], [0.545, -0.030], [0.627, 0.034], [0.673, 0.034], [0.859, 0.034]]
 hip_y = [[0, 0.012]]
-hip_roll = [[0.15, 1.6], [0.65, -0.8]]
+hip_roll = [[0.095, 3.4], [0.177, -3.0], [0.223, -3.0], [0.364, -3.0], [0.550, -3.0], [0.632, 3.4], [0.677, 3.4], [0.864, 3.4]]
 hip_yaw = [[0, 3.0]]
 hip_pitch = [[0, 1.0]]
-sp_roll = [[0.18, -2.0], [0.68, 1.0]]
+sp_roll = [[0.107, -4.2], [0.189, 3.8], [0.235, 3.8], [0.375, 3.8], [0.562, 3.8], [0.644, -4.2], [0.689, -4.2], [0.875, -4.2]]
 sp_yaw = [[0.2, -2.0], [0.7, -4.0]]
 sp_pitch = [[0.05, 4.5], [0.28, 2.0], [0.55, 4.5], [0.78, 2.0]]
 hd_yaw = [[0.1, -4.0], [0.3, -4.0], [0.42, 12.0], [0.64, 12.0], [0.8, -3.0]]

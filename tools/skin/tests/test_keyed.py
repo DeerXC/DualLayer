@@ -245,7 +245,7 @@ class Motion(OnTheFigure):
 
     def test_the_keys_of_the_people(self):
         """Whoever stands in data/stands.tsv and has keys: a loop of the name of every idle there and one to talk in, and beside them
-        only the acts that leave one of these (stand_1) and the scenes of data/ending.tsv; the feet still and no sole under the
+        only the acts that leave one of these (stand_1, stand_ask) and the scenes of data/ending.tsv; the feet still and no sole under the
         floor."""
         rows = [line.split("\t") for line in (ROOT / "data/stands.tsv").read_text(encoding="utf-8").splitlines()
                 if line and not line.startswith("#")]
@@ -258,7 +258,7 @@ class Motion(OnTheFigure):
             file = ROOT / "data/motion" / (person + ".toml")
             motion, keys = keyed.read_motion(file), tomllib.loads(file.read_text(encoding="utf-8"))
             wanted = {n for idle in idles[person] for n in (idle, {"stand": "talk", "sit": "sit_talk"}[idle])}
-            acts = {n for n in motion if re.fullmatch("(%s)_[0-9]" % "|".join(sorted(wanted)), n)}
+            acts = {n for n in motion if re.fullmatch("(%s)_([0-9]|ask|answer)" % "|".join(sorted(wanted)), n)}
             self.assertEqual(set(motion) - acts - scenes, wanted, person)
             for name, clip, _ in keyed.cook_motion(self.rig, motion):
                 feet = []
