@@ -5,7 +5,7 @@
 //   3. the small acts: when and which, never one twice running, the same in every run, and no two people alike
 //      data/company.tsv: who stands with whom, and who has Nagi so near that they are hers
 //   4. who listens: before Suzu, near, in the same moment
-//   5. from one clip to the next (src/app/ClipChange.h), back again, and set down somewhere else within a change
+//   5. from one clip to the next (src/app/ClipChange.h), and set down somewhere else within a change
 //   6. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
 // Build and run (from the repository root):
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
@@ -209,30 +209,23 @@ void TestListeners()
     CHECK(dl::cast::HeardBy(one, people) == nullptr);
 }
 
-/// From clip to clip, and back again; a figure that is set down somewhere else within a change has nothing to go back to.
+/// From clip to clip; a figure that is set down somewhere else within a change has nothing to go back to.
 void TestChanges()
 {
     struct Playing
     {
         const char* loop = nullptr;
-        float cycle = 0.0f;
     };
-    const char* const stand = "stand";
-    const char* const talk = "talk";
     dl::ClipChange<Playing> plays;
-    plays.To({stand, 0.4f});
-    CHECK(plays.now.loop == stand && !plays.Mixes()); // nothing before it: no change to be seen
-    plays.To({talk, 0.1f});
-    CHECK(plays.now.loop == talk && plays.before.loop == stand && plays.Mixes());
-    const float share = plays.MoveOn(0.1f, 0.3f);
-    plays.To({stand, 0.9f}); // back before it is through
-    CHECK(plays.now.loop == stand && plays.now.cycle == 0.4f && plays.before.loop == talk);
-    CHECK(std::fabs(plays.MoveOn(0.0f, 0.3f) - (1.0f - share)) < 1.0e-5f);
-    // a time jump within the change, and then the clip from before it: without Clear the empty one became `before`, and the next
-    // frame read its clip
+    plays.Start({"stand"});
+    CHECK(!plays.Mixes()); // nothing before it: no change to be seen
+    plays.Start({"talk"});
+    CHECK(plays.Mixes() && plays.before.loop != nullptr && plays.Share() == 0.0f);
+    CHECK(std::fabs(plays.MoveOn(0.15f, 0.3f) - 0.5f) < 1.0e-5f);
+    // a time jump within the change: without Clear the empty one became `before`, and the next frame read its clip
     plays.Clear();
-    plays.To({talk, 0.0f});
-    CHECK(plays.now.loop == talk && (!plays.Mixes() || plays.before.loop != nullptr));
+    plays.Start({"stand"});
+    CHECK(!plays.Mixes() || plays.before.loop != nullptr);
 }
 
 void TestData()

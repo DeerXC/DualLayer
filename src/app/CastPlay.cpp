@@ -51,13 +51,18 @@ void CastPlay::Playing::MoveOn(float metres, float dt)
 
 ClipPose CastPlay::Playing::Pose(std::size_t joints) const
 {
+    if (!held.turns.empty())
+    {
+        return held;
+    }
     return act != nullptr ? SampleClipAt(*act, actSeconds * act->fps, joints) : SampleClip(*loop, cycle, joints);
 }
 
-void CastPlay::Start(const std::string& name)
+void CastPlay::Start(const std::string& name, std::size_t joints)
 {
     *this = CastPlay{};
     m_name = name;
+    m_joints = joints;
     m_clock = cast::ActClock(name);
 }
 
@@ -67,8 +72,7 @@ void CastPlay::Loop(const SkinClip* loop)
     {
         return;
     }
-    m_plays.To({loop, loop != nullptr && loop->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(m_name)});
-    m_seconds = kLoopSeconds;
+    Change({loop, loop != nullptr && loop->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(m_name)}, kLoopSeconds);
     m_owed.clear();
     m_withCompany = false;
 }
@@ -80,10 +84,19 @@ void CastPlay::Owe(const std::string& act, float seconds)
     m_withCompany = act[0] == '_';
 }
 
+void CastPlay::Change(const Playing& next, float seconds)
+{
+    if (m_plays.Mixes() && Now() != nullptr)
+    {
+        m_plays.now.held = Pose();
+    }
+    m_plays.Start(next);
+    m_seconds = seconds;
+}
+
 void CastPlay::Begin(const SkinClip& act)
 {
-    m_plays.Start({m_plays.now.loop, 0.0f, &act, 0.0f});
-    m_seconds = kIntoAct;
+    Change({Now(), 0.0f, &act}, kIntoAct);
 }
 
 const SkinClip* CastPlay::OwnAct(const std::vector<SkinClip>& clips, const std::string& of)
@@ -112,14 +125,9 @@ CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Aroun
     {
         m_owed.clear();
         m_withCompany = false;
-        if (Acts() && m_plays.Mixes())
+        if (Acts())
         {
-            m_plays.Back(); // it had only begun
-        }
-        else if (Acts())
-        {
-            m_plays.Start({Now(), 0.0f});
-            m_seconds = kLetGo;
+            Change({Now(), m_plays.Mixes() ? m_plays.before.cycle : 0.0f}, kLetGo); // one that had only begun: to where the loop was
         }
         return Begun::Nothing;
     }
@@ -163,10 +171,10 @@ CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Aroun
     return heard != nullptr ? Begun::Listen : Begun::Nothing;
 }
 
-ClipPose CastPlay::Pose(std::size_t joints) const
+ClipPose CastPlay::Pose() const
 {
-    const ClipPose pose = m_plays.now.Pose(joints);
-    return m_plays.Mixes() ? BlendPoses(m_plays.before.Pose(joints), pose, m_plays.Share()) : pose;
+    const ClipPose pose = m_plays.now.Pose(m_joints);
+    return m_plays.Mixes() ? BlendPoses(m_plays.before.Pose(m_joints), pose, m_plays.Share()) : pose;
 }
 
 } // namespace dl

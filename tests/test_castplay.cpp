@@ -4,7 +4,8 @@
 //   2. two together: every second act is one for two, and it is said so; the answer begins when it is owed
 //   3. who listens begins an act of the listeners, where they have one
 //   4. Nagi near, or a line: nothing begins, an act on its way is let go, and what was owed is forgotten
-//   5. a walk begins no act; a person without clips plays nothing
+//   5. a change that begins within another one starts from the pose that is shown
+//   6. a walk begins no act; a person without clips plays nothing
 // Build and run (from the repository root):
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_castplay.cpp src/app/CastPlay.cpp src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_castplay
 #include "app/CastPlay.h"
@@ -56,13 +57,13 @@ dl::SkinClip Clip(const char* name, float seconds, float high, float metres = 0.
 
 const std::vector<dl::SkinClip> kClips = {Clip("stand", 4.0f, 0.01f), Clip("stand_1", 2.0f, 0.1f),       Clip("stand_2", 2.0f, 0.1f),
                                           Clip("stand_ask", 2.0f, 0.1f), Clip("stand_answer", 2.0f, 0.1f), Clip("listen_1", 2.0f, 0.1f),
-                                          Clip("walk", 1.0f, 0.01f, 1.0f)};
+                                          Clip("walk", 1.0f, 0.01f, 1.0f), Clip("talk", 4.0f, 0.01f)};
 const dl::cast::Rest kRest{1.0f, 2.0f};
 
 dl::CastPlay Standing(const char* name = "teru")
 {
     dl::CastPlay play;
-    play.Start(name);
+    play.Start(name, 1);
     play.Loop(&kClips[0]);
     return play;
 }
@@ -85,14 +86,14 @@ Begun UntilActs(dl::CastPlay& play, const dl::CastPlay::Around& around)
 void TestAlone()
 {
     dl::CastPlay play = Standing();
-    float before = play.Pose(1).rise;
+    float before = play.Pose().rise;
     float most = 0.0f;
     int acts = 0;
     bool acted = false;
     for (int f = 0; f < 3600; ++f)
     {
         CHECK(play.MoveOn(kClips, {false, false, false, kRest}, 0.0f, kFrame) == Begun::Nothing);
-        const float rise = play.Pose(1).rise;
+        const float rise = play.Pose().rise;
         most = std::max(most, std::fabs(rise - before));
         before = rise;
         acts += play.Acts() && !acted ? 1 : 0;
@@ -160,12 +161,12 @@ void TestNagi()
         {
             play.MoveOn(kClips, {false, false, true, kRest}, 0.0f, kFrame);
         }
-        float before = play.Pose(1).rise;
+        float before = play.Pose().rise;
         float most = 0.0f;
         for (int f = 0; f < 600; ++f)
         {
             CHECK(play.MoveOn(kClips, near, 0.0f, kFrame) == Begun::Nothing && !play.Acts() && !play.WithCompany());
-            const float rise = play.Pose(1).rise;
+            const float rise = play.Pose().rise;
             most = std::max(most, std::fabs(rise - before));
             before = rise;
         }
@@ -177,10 +178,38 @@ void TestNagi()
     CHECK(play.Free() && !play.WithCompany());
 }
 
+/// A line begins some frames after an act was let go, or into the act: two changes, the second within the first.
+void TestCutIn()
+{
+    for (const int into : {10, 90})
+    {
+        for (const int later : {0, 4, 15})
+        {
+            dl::CastPlay play = Standing();
+            UntilActs(play, {false, false, true, kRest});
+            float before = play.Pose().rise;
+            float most = 0.0f;
+            for (int f = 0; f < 200; ++f)
+            {
+                const bool near = f >= into;
+                if (f >= into + later)
+                {
+                    play.Loop(&kClips[7]);
+                }
+                play.MoveOn(kClips, {near, false, true, kRest}, 0.0f, kFrame);
+                const float rise = play.Pose().rise;
+                most = std::max(most, std::fabs(rise - before));
+                before = rise;
+            }
+            CHECK(most < 0.011f); // 0.1 m in 0.3 s is 0.0083 in a frame at the most; the oldest pose dropped at once was up to 0.1
+        }
+    }
+}
+
 void TestWalk()
 {
     dl::CastPlay play;
-    play.Start("sora");
+    play.Start("sora", 1);
     CHECK(play.MoveOn(kClips, {false, false, false, kRest}, 0.0f, kFrame) == Begun::Nothing && play.Now() == nullptr && !play.Free());
     play.Loop(&kClips[6]);
     for (int f = 0; f < 1200; ++f)
@@ -198,6 +227,7 @@ int main()
     TestTwo();
     TestListen();
     TestNagi();
+    TestCutIn();
     TestWalk();
     std::printf("castplay: %d checks passed, %d failed\n", g_checks - g_failed, g_failed);
     return g_failed == 0 ? 0 : 1;

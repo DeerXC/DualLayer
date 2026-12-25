@@ -1,12 +1,11 @@
 // ClipChange.h - a figure goes from what it plays to something else (app/Cast.h): the two run side by side for a moment, and the
 //               pose is blended from one to the other.
-// Back again: asked for the old one before the change is through, the figure goes back from where it is; begun anew, the pose
-//             would jump.
+// Two and no more: who begins a change within a change makes `now` the pose that is shown before Start (CastPlay::Change), or the
+//             part of the oldest one would be gone from one frame to the next.
 // Plain C++, no Windows: tested without a window (tests/test_cast.cpp).
 #pragma once
 
 #include <algorithm>
-#include <utility>
 
 namespace dl
 {
@@ -30,34 +29,12 @@ struct ClipChange
         return mixed < 1.0f;
     }
 
-    /// Plays `next` from here on, unless its clip is on already.
-    void To(const Playing& next)
-    {
-        if (next.loop == now.loop)
-        {
-            return;
-        }
-        if (Mixes() && next.loop == before.loop)
-        {
-            Back();
-            return;
-        }
-        Start(next);
-    }
-
-    /// Plays `next` from here on, of the same clip or another.
+    /// Plays `next` from here on, of the same clip or another; what is on now is what it is blended from.
     void Start(const Playing& next)
     {
         before = now;
         now = next;
         mixed = before.loop == nullptr ? 1.0f : 0.0f;
-    }
-
-    /// Within a change: the other way, from where it is.
-    void Back()
-    {
-        std::swap(now, before);
-        mixed = 1.0f - mixed; // the smoothstep of 1 - x is 1 minus that of x
     }
 
     /// Moves the change on by `dt` of its `seconds`; how much of the pose is that of `now`.

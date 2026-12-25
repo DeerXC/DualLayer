@@ -3,7 +3,8 @@
 //          one asks, the other answers a second later; listen_1 .. are for those who hear Suzu, and one who begins it draws the
 //          others after them. A person without a clip of the name goes without the act.
 // Blended: an act is keyed from the first pose of its loop and back to it (tools/skin/keyed.py). It may begin anywhere in the
-//          loop, so the start is blended; the end is not, the loop goes on from its first pose.
+//          loop, so the start is blended; the end is not, the loop goes on from its first pose. A change that begins within
+//          another one starts from the pose on the screen, as the player's do (render/ClipStates.h).
 // Nagi:    who attends to her or talks begins nothing, and what they were about is let go.
 // Plain C++, no Windows: tested without a window (tests/test_castplay.cpp).
 #pragma once
@@ -28,6 +29,7 @@ class CastPlay
         float cycle = 0.0f;            ///< 0 .. 1 of the loop
         const SkinClip* act = nullptr; ///< it starts and ends in the pose of the loop at 0
         float actSeconds = 0.0f;       ///< UNITS: seconds since the act began
+        ClipPose held{};               ///< not empty: this pose, which stands still, in place of both
 
         /// By the metres walked and the time; an act that is over gives way to the loop.
         void MoveOn(float metres, float dt);
@@ -51,8 +53,8 @@ class CastPlay
         Listen,  ///< the others who listen join in
     };
 
-    /// A person called `name` stands somewhere: nothing is played yet.
-    void Start(const std::string& name);
+    /// A person called `name`, whose model has `joints`, stands somewhere: nothing is played yet.
+    void Start(const std::string& name, std::size_t joints);
     /// Plays `loop` from here on (nullptr: the figure has none).
     void Loop(const SkinClip* loop);
     /// Moves on by a frame and begins an act of `clips` when it is time for one.
@@ -60,7 +62,7 @@ class CastPlay
     /// Begins the act that ends in `act` (_answer, or listen_1 as a whole) in `seconds`, if nothing comes between.
     void Owe(const std::string& act, float seconds);
     /// The pose of this frame.
-    ClipPose Pose(std::size_t joints) const;
+    ClipPose Pose() const;
 
     const SkinClip* Now() const { return m_plays.now.loop; }
     bool Acts() const { return m_plays.now.act != nullptr; }
@@ -70,11 +72,14 @@ class CastPlay
     bool WithCompany() const { return m_withCompany; }
 
   private:
+    /// To `next` in `seconds`; within another change from the pose that is shown.
+    void Change(const Playing& next, float seconds);
     void Begin(const SkinClip& act);
     /// One of `<of>_1`, `<of>_2` .., the clock says which; nullptr: there are none.
     const SkinClip* OwnAct(const std::vector<SkinClip>& clips, const std::string& of);
 
     std::string m_name;
+    std::size_t m_joints = 0;
     ClipChange<Playing> m_plays;
     float m_seconds = 0.3f; ///< UNITS: seconds of the change that is on
     cast::ActClock m_clock;

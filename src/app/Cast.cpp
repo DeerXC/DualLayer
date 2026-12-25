@@ -392,7 +392,7 @@ float Cast::Arrive(const Here& h, float dt)
     {
         seat.springs.Reset();
         seat.skirt.Reset();
-        seat.play.Start(p.name);
+        seat.play.Start(p.name, h.actor->model.joints.size());
         seat.speed = 0.0f;
     }
     else if (dt > 0.0f)
@@ -491,7 +491,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, float dt)
     }
     else if (seat.play.Now() != nullptr)
     {
-        pose = seat.play.Pose(actor.model.joints.size());
+        pose = seat.play.Pose();
         const float target[3] = {reach * std::sin(look.turn), high - p.feet.y, reach * std::cos(look.turn)}; // model space
         seat.look.Update(looks ? target : nullptr, pose.rise, seat.sceneSeconds == 0.0f ? 10.0f : dt);
         seat.look.Apply(actor.model, pose);
