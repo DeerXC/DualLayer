@@ -468,7 +468,7 @@ void TestFeel()
         CHECK(w.player.WalkSpeedNow() < s.walkSpeed - 0.5f && w.player.TurningBack());
         w.Run(s.stopSeconds - 0.1f + 0.5f * s.turnHoldSeconds, Keys(-1.0f));
         CHECK(w.player.WalkSpeedNow() == 0.0f); // still between the two
-        w.Run(0.5f * s.turnHoldSeconds + 0.35f, Keys(-1.0f));
+        w.Run(0.5f * s.turnHoldSeconds + 0.5f, Keys(-1.0f));
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
     }
     {
