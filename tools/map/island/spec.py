@@ -179,9 +179,9 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
 LOFT_HOIST = dict(u=1.25, out=1.25, over=0.45, mast=1.5)            # the beam over the loft's front that lifts the nets (only drawn): its u, how far out, over the ridge; the pennant's mast on it
 # the keg of a favour (docs/DESIGN.md 8.6; parts/favours.py), in the frame of the first shed: where it stands on the quay (`low`) and where it is carried to, at the edge of the roof before
-# the net loft (`up`), where its shape stands against the sky from the quay, beside one that is always there (`old`); the height of the line of old storms on the shed's front, over the highest crest of the surge (shaders/surge.hlsli), how low
+# the net loft (`up`), where its shape stands against the sky from the quay, beside one that is always there (`old`) and a sling on a beam (`sling`: its u); the height of the line of old storms on the shed's front, over the highest crest of the surge (shaders/surge.hlsli), how low
 # over the quay the damp under it goes, and the runs of the wall that show it (from u to u, a seed)
-KEG = dict(wide=0.44, high=0.56, low=(-1.95, -0.45), up=(-1.75, 0.36), old=(-1.18, 0.40), line=3.9, foot=0.45, marks=((-2.5, -1.35, 1.0), (1.35, 2.5, 4.0)))
+KEG = dict(wide=0.44, high=0.56, low=(-1.95, -0.45), up=(-1.75, 0.36), old=(-1.18, 0.40), sling=-2.3, line=3.9, foot=0.45, marks=((-2.5, -1.35, 1.0), (1.35, 2.5, 4.0)))
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.1), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=3.2),
           dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (looked at, not climbed)
 CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.05, board=0.03, apart=0.035, lid=4, woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):

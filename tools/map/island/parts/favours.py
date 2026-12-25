@@ -2,7 +2,7 @@
 line that old storms left on the shed's wall, and the candles before the porch of the church, for which a lamp under glass is set. The third, the awning, is the fish shop's.
 
 Each is a thing of the town file with a shut state, as the map has it, and an open one, as the player leaves it. Neither has a line of text: it is used
-as a line of data/ties.tsv (src/scene/Ties.h), at the places given there. In the storm night the shut keg is broken down to its bottom, three staves and a hoop, and the candles are out.
+as a line of data/ties.tsv (src/scene/Ties.h), at the places given there. In the storm night the shut keg is broken down to its bottom, four staves and a hoop, and the candles are out.
 """
 import math
 
@@ -14,7 +14,7 @@ from .blocks import Frame, tone
 from .fish_shop import stick
 from .looks import CUBE, CYLINDER, SPHERE
 
-IRON, WAX, FLAME, GLASS = (0.16, 0.15, 0.16), (0.90, 0.83, 0.66), (1.0, 0.78, 0.44), (0.80, 0.88, 0.88)
+IRON, ROPE, WAX, FLAME, GLASS = (0.16, 0.15, 0.16), (0.72, 0.64, 0.48), (0.90, 0.83, 0.66), (1.0, 0.78, 0.44), (0.80, 0.88, 0.88)
 STONE, WET = (0.72, 0.66, 0.57), 0.72                       # everything of the storm night is painted darker (docs/DESIGN.md 6.2)
 
 
@@ -39,7 +39,7 @@ def keg_thing(shed):
         return state, moment, "keg", (*f.pt(*place), floor + half[2]), half, f.ang, parts
     keg = _keg(K["high"], K["wide"])
     x, y = f.pt(*K["low"])
-    left = [(CUBE, (u, v, 0.012), (0.12, 0.56, 0.03), turn, 0.0, tone(G.PLANK, t), 0.0) for u, v, turn, t in ((-0.42, -0.2, 0.5, 0.85), (-0.1, -0.42, 1.7, 0.75), (0.42, -0.25, 2.5, 0.8))]
+    left = [(CUBE, (u, v, 0.012), (0.12, 0.56, 0.03), turn, 0.0, tone(G.PLANK, t), 0.0) for u, v, turn, t in ((-0.62, -0.15, 0.5, 0.85), (-0.98, -0.4, 1.9, 0.9), (-0.1, -0.42, 1.7, 0.75), (0.74, -0.3, 2.5, 0.8))]
     for k in range(9):                                                           # its bottom still stands, the staves broken off at one height and another
         a = 2.0 * math.pi * k / 9
         high = (0.24, 0.12, 0.30, 0.17, 0.10, 0.26, 0.14, 0.09, 0.20)[k]
@@ -56,7 +56,8 @@ def keg_thing(shed):
 
 
 def old_keg(mesh, shed):
-    """The keg that is always on the roof: from the quay it says where a keg belongs."""
+    """The keg that is always on the roof, and beside it a beam over the edge with a sling for kegs on its rope, which hangs into the view of whoever stands on the
+    quay: from there the two say where a keg belongs."""
     f, K = Frame(shed), spec.KEG
     x, y = f.pt(*K["old"])
     z, third, r, wood = spec.SHEDROOF_Z, K["high"] / 3.0, 0.5 * K["wide"], tone(G.PLANK, 0.92)
@@ -66,6 +67,16 @@ def old_keg(mesh, shed):
     with mesh.part("iron", False):
         for w, r1 in ((0.05, 0.90), (0.33, 1.02), (0.67, 1.02), (0.95, 0.90)):
             mesh.cyl((x, y), r1 * r, r1 * r, z + w * K["high"] - 0.015, z + w * K["high"] + 0.015, IRON, n=12)
+    at = G.At(mesh, (*f.pt(K["sling"], 0.0), z), f.ang)
+    at.bar('wood', (0.0, 0.9, 0.10), (0.0, -0.65, 0.34), 0.055, tone(G.PLANK, 0.6), n=6)          # the beam, its foot on the roof, a prop under it at the edge
+    at.bar('wood', (0.0, 0.16, 0.0), (0.0, 0.16, 0.22), 0.05, tone(G.PLANK, 0.6), n=6)
+    knot, hoop = -1.75, -2.25                                                                      # the rope's knot and the hoop under it, over a head on the quay
+    at.bar('wood', (0.0, -0.6, 0.33), (0.0, -0.6, knot), 0.022, ROPE, n=5)
+    ring = [(0.24 * math.cos(a), -0.6 + 0.24 * math.sin(a), hoop) for a in np.linspace(0.0, 2.0 * math.pi, 13)]
+    for p, q in zip(ring, ring[1:]):
+        at.bar('iron', p, q, 0.022, IRON, n=5)
+    for p in ring[:-1:3]:
+        at.bar('wood', (0.0, -0.6, knot), p, 0.018, ROPE, n=5)
 
 
 def tide_line(mesh, shed):

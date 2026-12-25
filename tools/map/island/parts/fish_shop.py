@@ -23,7 +23,7 @@ IRON, POLE = (0.15, 0.14, 0.15), tone(G.PLANK, 0.75)
 FOOT = S['awning'][0] + 0.25              # the pole along the wall
 RING = (1.3, 1.35)                        # the iron ring on the wall: along it, between the window and the door, and over the quay
 KNOT = 1.3                                # over the quay, where the rope goes round the pole
-WORN, STUB = (0.90, 0.88, 0.80), (0.84, 0.76, 0.58)    # iron painted white, and dry rope
+CREAM = (0.95, 0.90, 0.78)
 STRIPES = 11
 REVEAL = 0.08                             # into the wall: before the pane and its bars, which art/harbour/hut.py draws at the back of a hole of 0.22
 
@@ -41,18 +41,16 @@ def fish_shop(mesh, rng):
 
 
 def wall_ring(at):
-    """The ring on the wall that the awning can be tied to: a board in the awning's blue, so that the two belong together from across the quay, an iron plate and an eye,
-    the white ring that hangs in it, and the stub of an old rope through it."""
+    """The ring on the wall that the awning can be tied to: a board in the awning's own blue and cream, so that the two belong together from across the quay, an iron
+    plate and an eye, and the ring that hangs in it, dark on the cream."""
     u, w = RING
     at.box('wood', u - 0.21, u + 0.21, -0.025, 0.0, w - 0.29, w + 0.13, G.BLUE)          # its top is under the sill of the window
-    at.box('iron', u - 0.07, u + 0.07, -0.04, -0.025, w + 0.01, w + 0.12, IRON)
-    at.bar('iron', (u, -0.02, w + 0.09), (u, -0.10, w + 0.09), 0.025, WORN, n=5)
+    at.box('wood', u - 0.16, u + 0.16, -0.035, -0.025, w - 0.24, w + 0.08, CREAM)
+    at.box('iron', u - 0.06, u + 0.06, -0.05, -0.035, w + 0.03, w + 0.12, IRON)
+    at.bar('iron', (u, -0.02, w + 0.09), (u, -0.10, w + 0.09), 0.025, IRON, n=5)
     turn = [(u + 0.13 * math.sin(a), -0.08, w - 0.02 + 0.13 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 15)]
     for p, q in zip(turn, turn[1:]):
-        at.bar('iron', p, q, 0.026, WORN, n=6)
-    bend, end = (u - 0.05, -0.13, w - 0.15), (u - 0.07, -0.07, w - 0.50)
-    for p, q in (((u - 0.04, -0.045, w - 0.08), bend), (bend, end), ((u - 0.04, -0.045, w - 0.08), (u - 0.01, -0.045, w - 0.36))):
-        at.bar('wood', p, q, 0.026, STUB, n=6)
+        at.bar('iron', p, q, 0.026, IRON, n=6)
 
 
 def awning_whole(m):

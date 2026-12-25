@@ -177,14 +177,15 @@ def room(b, Mm, rng):
 
 
 def fair_nets(b, Mm):
-    """The fair's nets hung to dry on a pole across the door, on two brackets out from the wall."""
+    """The fair's nets on a pole across the door, on two brackets out from the wall, pushed together at its east end: over the whole door they hung before the
+    camera of whoever puts the keg down at the edge of the roof."""
     pv, pz = V0 - 0.45, Z0 + 2.33
     for u in (-1.0, 1.0):
         b.tube(Mm["batten"], (u, V0, Z0 + 1.9), (u, pv, pz), 0.03, n=5)
     b.tube(Mm["batten"], (-1.1, pv, pz), (1.1, pv, pz), 0.04, n=6)
     rng = random.Random(83)
     for k in range(3):
-        hanging_net(b, Mm, -0.25 + 0.55 * k, pv, pz - 0.03, rng.uniform(1.45, 1.6), rng)     # clear of the open leaf at d0
+        hanging_net(b, Mm, 0.74 + 0.15 * k, pv, pz - 0.03, rng.uniform(1.45, 1.6), rng, width=0.24)
 
 
 def build(M):
