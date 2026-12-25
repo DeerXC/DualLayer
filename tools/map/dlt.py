@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 33): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 34): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -22,7 +22,7 @@ Little-endian, every number a float32 unless said otherwise:
         prompt calls it), handle (3), box count (u16), the boxes: state (u8),
         prop states (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
         1 sphere, 2 cylinder), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
-    lamps (u32): x, y, z, range, colour (3), intensity, flicker, prop states (u8)
+    lamps (u32): x, y, z, range, colour (3), intensity, flicker, prop states (u8), in a room (u8: 0 or 1, version 34)
     plan (version 19: one sheet): cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes, row by row from z0 up, each row from x0 east
     art meshes (u32, version 13: the hand-made town, docs/ARCHITECTURE.md, Hand-made art): prop states (u8), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
         occlusion map), material (u16),
@@ -60,7 +60,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 33
+VERSION = 34
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING = 0, 1, 2, 3, 4, 5      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -118,7 +118,7 @@ class TownFile:
         self.things = []             # (name, verb, handle, [(state, states, material, centre, half, yaw, parts)], item, after, text, label): parts the look of the box
         #                              [(shape, place, size, yaw, tilt, colour, glow)], in the game's axes and the frame of the box ([] for the box itself); item is what a take gives and a give needs (the page of a read),
         #                              after the name of the thing that has to be open before this one is there ("" for none), text the line shown (a give has two, `given|refused`)
-        self.lamps = []              # (x, y, z, range, colour, intensity, flicker, states)
+        self.lamps = []              # (x, y, z, range, colour, intensity, flicker, states, in a room)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet)
         self.art = []                # (states, flags, material, positions (n, 3), normals (n, 3), uvs (n, 2), indices (m, 3)), in the game's axes
         self.shots = []              # (name, eye (3), at (3)): the framed shots, in the game's axes
@@ -182,8 +182,8 @@ class TownFile:
                 for shape, place, size, pyaw, tilt, colour, glow in parts:
                     out += struct.pack("<B12f", shape, *place, *size, pyaw, tilt, *colour, glow)
         out += struct.pack("<I", len(self.lamps))
-        for x, y, z, rng, col, inten, flick, states in self.lamps:
-            out += struct.pack("<8f", x, y, z, rng, *col, inten) + struct.pack("<fB", flick, states)
+        for x, y, z, rng, col, inten, flick, states, room in self.lamps:
+            out += struct.pack("<8f", x, y, z, rng, *col, inten) + struct.pack("<fBB", flick, states, room)
         if self.plan is None:
             raise DltError("the town has no plan (the game reads one)")
         cell, x0, z0, nx, nz, sheet = self.plan
@@ -370,8 +370,8 @@ def read(path_or_bytes, geometry=False):
         raise DltError("%d lamps" % n_lamps)
     for _ in range(n_lamps):
         x, y, z, rng, cr, cg, cb, inten = r.unpack("<8f")
-        flick, states = r.unpack("<fB")
-        if rng <= 0 or inten < 0 or not 1 <= states <= ALL_STATES or not all(math.isfinite(v) for v in (x, y, z)):
+        flick, states, room = r.unpack("<fBB")
+        if rng <= 0 or inten < 0 or room > 1 or not 1 <= states <= ALL_STATES or not all(math.isfinite(v) for v in (x, y, z)):
             raise DltError("a lamp that the game refuses")
         lamp_list.append((x, y, z, rng, states))
     cell, x0, z0, nx, nz = r.unpack("<3fHH")

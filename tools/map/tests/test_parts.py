@@ -767,5 +767,20 @@ class ThrownCartTest(unittest.TestCase):
             self.assertLess(corner, foot + 0.01)
 
 
+class RoomTest(unittest.TestCase):
+    def test_a_lamp_in_a_room_is_told_from_one_outside(self):
+        """The plan's rooms: the office on both floors, the lock keeper's hut, the darkroom, the nave and the keeper's room of the lighthouse; outside, a lamp of the quay, the stage, the arcade
+        under the market hall and the lanterns beside the door of the church."""
+        _t, blds = world.build_world()
+        O = spec.OFFICE
+        inside = [office.room_lamp("ground_room"), (O["radio"]["light"][0], O["y0"] + O["radio"]["light"][1], office.SILL_Z + O["radio"]["light"][2]), (1.1, -12.4, 7.8),
+                  (*spec.HUT["c"], spec.QUAY_Z + 2.0), studio.safelight()[:3], (*spec.CHURCH["c"], spec.CHURCH_FLOOR + 3.0), (spec.LIGHTHOUSE[0] + 1.0, spec.LIGHTHOUSE[1] + 0.5, spec.LIGHT["floor"] + spec.LIGHT["room"][0] + 2.7)]
+        outside = [*(lamp[:3] for lamp in harbour.town_lamps()[:len(harbour.lamp_spots())]), stage.lights()[0][:3], (15.1, 1.0, 11.1), (-38.7, 2.5, 27.0), (-38.7, 5.5, 27.0)]
+        for at in inside:
+            self.assertTrue(world.in_a_room(blds, *at), at)
+        for at in outside:
+            self.assertFalse(world.in_a_room(blds, *at), at)
+
+
 if __name__ == "__main__":
     unittest.main()

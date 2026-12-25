@@ -1,4 +1,5 @@
 """The island as a world (the carved ground, the ways, the buildings, the overlooks) and, from it, the things standing on it."""
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -10,6 +11,7 @@ from shapely.ops import unary_union
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
 from .parts import aerial, boulders, chalk, church, cliffs, edges, fair, favours, fish_shop, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, sea_watch, terraces, tubs
+from .solids.rooms import entered_rooms
 
 
 def build_world():
@@ -122,6 +124,17 @@ def shared(t, blds):
 
 
 HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, q4.cottage)
+
+
+def in_a_room(blds, x, y, z):
+    """Whether (x, y, z) lies inside the walls of a house: the image of a lamp there is not seen on the water (src/scene/Lamps.h). A building made by hand is asked room by room
+    (solids/rooms.py), as the ground floor of the market hall is an open arcade; any other is closed from its outline to its eave, and the lighthouse is round."""
+    if math.dist((x, y), spec.LIGHTHOUSE) < lighthouse.radius(z - spec.LIGHT['floor']) - spec.LIGHT['wall']:
+        return True
+    for b in blds:
+        if z < b['eave'] and b['poly'].contains(Point(x, y)):
+            return b['kind'] not in HERO or any(r.x0 < x < r.x1 and r.y0 < y < r.y1 and z > r.floor for r in entered_rooms())
+    return False
 
 
 def art_replaces(key):

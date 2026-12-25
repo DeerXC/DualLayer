@@ -277,7 +277,7 @@ inline bool TownData::ParseLamps(Reader& r)
     {
         Lamp lamp;
         ok = r.F32(lamp.at.x) && r.F32(lamp.at.y) && r.F32(lamp.at.z) && r.F32(lamp.range) &&
-             r.Floats(lamp.color, 3) && r.F32(lamp.intensity) && r.F32(lamp.flicker) && r.U8(lamp.states) &&
+             r.Floats(lamp.color, 3) && r.F32(lamp.intensity) && r.F32(lamp.flicker) && r.U8(lamp.states) && r.U8(lamp.room) && lamp.room <= 1 &&
              lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.states >= 1 && lamp.states <= scene::kAllStates;
         lamps.push_back(lamp);
     }

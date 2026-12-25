@@ -775,10 +775,22 @@ void TestTownLamps()
         const tn::Lamp& l = t.lamps[i];
         const float lin = dl::batch_detail::SrgbToLinear(l.color[1]) * l.intensity;
         same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].states == l.states &&
-               lights[i].range == l.range && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength ? 0.0f : tn::kLampHalo);
+               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength ? 0.0f : tn::kLampHalo);
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
     CHECK(same && phases);
+    // what the map says of a room: the three lamps of the harbour office and all that burns through the storm hang in one, the street lamps of the quay do not
+    int office = 0, open = 0;
+    bool roomed = true;
+    for (const tn::Lamp& l : t.lamps)
+    {
+        const bool inOffice = l.at.x > -3.0f && l.at.x < 6.2f && l.at.z > -19.6f && l.at.z < -11.1f;
+        office += inOffice ? 1 : 0;
+        open += l.room == 0 ? 1 : 0;
+        roomed = roomed && (l.room != 0 || (!inOffice && (l.states & dl::scene::kStorm) == 0));
+        roomed = roomed && (l.room == 0 || l.at.z > -19.6f || l.at.x < -24.0f); // on the quay only the lock keeper's hut has a room
+    }
+    CHECK(office == 3 && open > 10 && roomed);
     // what a lamp does on the ground under it, through the shader maths: a warm pool that the shoulder keeps under 1
     const tn::Lamp* street = t.lamps.empty() ? nullptr : &t.lamps.front();
     CHECK(street != nullptr);

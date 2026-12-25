@@ -16,7 +16,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 33;
+inline constexpr std::uint32_t kVersion = 34;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.dds";
 /// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
@@ -137,6 +137,7 @@ struct Lamp
     float intensity = 1.0f;              ///< the strength: 1 lights a wall with the light of the sun
     float flicker = 0.0f;                ///< 0 .. 0.4
     std::uint8_t states = scene::kAllStates; ///< the prop states it shines in
+    std::uint8_t room = 0;               ///< 1: it hangs inside the walls of a house (version 34)
 };
 
 /// What stands in a cell of the plan.

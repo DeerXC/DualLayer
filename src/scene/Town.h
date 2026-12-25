@@ -37,6 +37,7 @@
 //            as the renderer uploads them.
 // Afloat:    version 32: the boats that ride the surge of the opening (docs/DESIGN.md 5.1): their middles
 //            and polygons; the last section of the file.
+// Rooms:     version 34: a lamp that hangs inside the walls of a house says so (docs/DESIGN.md 6.6, scene/Lamps.h).
 // Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
