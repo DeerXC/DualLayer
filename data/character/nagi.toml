@@ -131,6 +131,8 @@ folds = [[0.030, -0.124, 1.300, -0.114, 1.210, -0.110, 1.120], [0.022, 0.116, 1.
 colour = [0.71, 0.69, 0.79]
 
 [legs]                              # tools/skin/legs.py: places from the ankle (0) over the knee (1) to the hip (2)
+# the thigh a little fuller than VRoid's, most just under the hem, and out again before the hip; the calf's belly a little higher
+girth = [[0.35, 1.0], [0.55, 0.98], [0.80, 1.03], [0.98, 1.0], [1.42, 1.12], [2.02, 1.0]]
 # how far the tights are stretched there, ahead and behind: they shine where they are taut and let a little more through
 thin = [[0.05, 0.0, 0.0], [0.30, 0.16, 0.12], [0.68, 0.24, 0.20], [0.90, 0.30, 0.24], [1.02, 0.46, 0.26], [1.12, 0.42, 0.32], [1.35, 0.64, 0.42], [1.80, 0.64, 0.42]]
 
