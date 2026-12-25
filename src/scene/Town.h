@@ -232,8 +232,12 @@ class TownData
     /// that keeps its look: the ground, the rock, cloth, glass, plants.
     static scene::Paint PaintOf(const Material& m);
 
+    /// The paint of a face made of `kind` whose corners' normals rise by `low` to `high`: None for a stone floor, a flat roof and a roof's underside.
+    /// It is asked for a whole face, because the shader would blend two codes in one triangle into a third kind.
+    static scene::Paint FacePaint(scene::Paint kind, float low, float high);
+
     /// Writes the code of the paint and the direction of its grain into the vertex, by its normal: along the `board` for wood and enamel, along the
-    /// eave for a roof, a slanting sweep for the rest. A stone floor, a flat roof, its underside and a surface without a kind stay plain.
+    /// eave for a roof, a slanting sweep for the rest. A surface without a kind stays plain.
     static void GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board);
 
     /// Whether a face whose normal rises by `up` is the slope of a roof.

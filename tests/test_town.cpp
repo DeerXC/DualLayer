@@ -209,7 +209,7 @@ void TestPaint()
         v.normal[0] = normal.x;
         v.normal[1] = normal.y;
         v.normal[2] = normal.z;
-        TownData::GivePaint(v, kind, board);
+        TownData::GivePaint(v, TownData::FacePaint(kind, normal.y, normal.y), board);
         return v;
     };
     const Vec3 up{0.0f, 1.0f, 0.0f};
@@ -271,10 +271,37 @@ void TestPaint()
     };
     CHECK(edgeOf(true) == scene::PaintCode(Paint::Roof) && edgeOf(false) == 0.0f);
 
-    // the town: every kind is there, each grain is a direction, and what has a code of its own keeps it
+    // a wall and a rounded step that share two corners: the step is plain as a whole, and the wall keeps its paint up to the edge
+    {
+        town::TownData r;
+        town::Material stone;
+        stone.name = "stone";
+        r.materials.push_back(stone);
+        town::ArtMesh mesh;
+        mesh.vertices = {{{0.0f, 0.0f, 0.0f}, wall, {}}, {{0.0f, 1.0f, 0.0f}, wall, {}}, {{1.0f, 1.0f, 0.0f}, wall, {}}, {{0.0f, 1.0f, -1.0f}, up, {}}};
+        mesh.indices = {0, 1, 2, 1, 3, 2};
+        r.art.push_back(mesh);
+        const dl::BatchMesh step = r.Bake(TownData::kBase);
+        CHECK(step.vertices.size() == 6 && step.indices.size() == 6);
+        for (std::size_t k = 0; k < step.indices.size(); ++k)
+        {
+            CHECK(step.vertices[step.indices[k]].params[0] == (k < 3 ? scene::PaintCode(Paint::Stone) : 0.0f));
+        }
+    }
+
+    // the town: every kind is there, each grain is a direction, what has a code of its own keeps it, and no triangle carries two kinds
+    const dl::BatchMesh all = Town().Bake(TownData::kBase);
+    std::size_t mixed = 0;
+    for (std::size_t k = 0; k + 2 < all.indices.size(); k += 3)
+    {
+        const float code = all.vertices[all.indices[k]].params[0];
+        const bool same = all.vertices[all.indices[k + 1]].params[0] == code && all.vertices[all.indices[k + 2]].params[0] == code;
+        mixed += code < 0.5f && !same ? 1u : 0u; // the code of a window's glass goes with the height (GlassCode)
+    }
+    CHECK(mixed == 0);
     std::array<std::size_t, 7> count{};
     bool sound = true;
-    for (const dl::BatchVertex& v : Town().Bake(TownData::kBase).vertices)
+    for (const dl::BatchVertex& v : all.vertices)
     {
         const float code = v.params[0] * scene::kPaintCodes;
         if (code > 0.0f && v.params[0] < 0.5f)

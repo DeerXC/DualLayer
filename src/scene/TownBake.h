@@ -259,24 +259,26 @@ inline std::vector<Vec3> TownData::Boards(const ArtMesh& m)
     return boards;
 }
 
+inline scene::Paint TownData::FacePaint(scene::Paint kind, float low, float high)
+{
+    using scene::Paint;
+    constexpr float kFloor = 0.9f; // a stone that looks up by more than this is a floor and keeps its look, as the ground
+    // the upright edge of a roof shows the ends of the tiles, the underside nothing
+    const bool plain = (kind == Paint::Stone && high > kFloor) || (kind == Paint::Roof && (low <= -0.1f || high >= kFlatRoof));
+    return plain ? Paint::None : kind;
+}
+
 inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board)
 {
     using scene::Paint;
-    constexpr float kFloor = 0.9f;  // a stone that looks up by more than this is a floor and keeps its look, as the ground
-    const float up = v.normal[1];
     Vec3 grain{0.68f, 0.27f, 0.68f}; // the sweep of a brush, slanting by about 22 degrees on a wall along either axis of the map
     if (kind == Paint::Roof)
     {
-        kind = up > -0.1f && up < kFlatRoof ? kind : Paint::None; // the upright edge shows the ends of the tiles, the underside nothing
         grain = {-v.normal[2], 0.0f, v.normal[0]}; // level, at a right angle to the fall
     }
     else if (kind == Paint::Wood || kind == Paint::Enamel)
     {
         grain = board;
-    }
-    else if (kind == Paint::Stone && up > kFloor)
-    {
-        kind = Paint::None;
     }
     const float length = std::sqrt(tri::Dot(grain, grain));
     if (kind == Paint::None || !(length > 1.0e-6f))
@@ -427,24 +429,34 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
     const scene::Paint paint = PaintOf(mat);
     const std::vector<Vec3> boards = paint == scene::Paint::Wood || paint == scene::Paint::Enamel ? Boards(m) : std::vector<Vec3>(m.vertices.size());
-    bool pitched = false;                       // it has a slope that sheds rain: a flower pot of the same clay has none, and so no tiles
-    std::vector<bool> round(m.vertices.size()); // on a face that is shaded round (the copper dome): it has no eave, so no courses of tiles
+    bool pitched = false; // it has a slope that sheds rain: a flower pot of the same clay has none, and so no tiles
     for (std::size_t k = 0; paint == scene::Paint::Roof && k + 2 < m.indices.size(); k += 3)
     {
-        const Vec3& n = m.vertices[m.indices[k]].normal;
-        pitched = pitched || Pitched(n.y);
-        const bool bent = std::min(tri::Dot(n, m.vertices[m.indices[k + 1]].normal), tri::Dot(n, m.vertices[m.indices[k + 2]].normal)) < 0.999f;
-        for (std::size_t c = k; bent && c < k + 3; ++c)
-        {
-            round[m.indices[c]] = true;
-        }
+        pitched = pitched || Pitched(m.vertices[m.indices[k]].normal.y);
     }
+    const auto paintOf = [&](std::size_t k, float turn) // of the triangle at index k, seen from the side `turn`
+    {
+        const Vec3& a = m.vertices[m.indices[k]].normal;
+        const Vec3& b = m.vertices[m.indices[k + 1]].normal;
+        const Vec3& c = m.vertices[m.indices[k + 2]].normal;
+        const bool bent = std::min(tri::Dot(a, b), tri::Dot(a, c)) < 0.999f; // shaded round (the copper dome): it has no eave, so no courses of tiles
+        const auto [low, high] = std::minmax({a.y * turn, b.y * turn, c.y * turn});
+        return paint == scene::Paint::Roof && (bent || !pitched) ? scene::Paint::None : FacePaint(paint, low, high);
+    };
     for (int side = 0; side < sides; ++side)
     {
         const float turn = side == 0 ? 1.0f : -1.0f;
-        const std::uint32_t first = static_cast<std::uint32_t>(mesh.vertices.size());
-        for (std::size_t i = 0; i < m.vertices.size(); ++i)
+        // the shader blends the three codes of a triangle, so all three are one: a corner that a painted and a plain triangle share is made twice
+        constexpr std::uint32_t kNone = 0xFFFFFFFFu;
+        std::vector<std::uint32_t> made[2] = {std::vector<std::uint32_t>(m.vertices.size(), kNone), std::vector<std::uint32_t>(m.vertices.size(), kNone)};
+        const auto corner = [&](std::uint32_t i, scene::Paint kind)
         {
+            std::uint32_t& at = made[kind == scene::Paint::None ? 0 : 1][i];
+            if (at != kNone)
+            {
+                return at;
+            }
+            at = static_cast<std::uint32_t>(mesh.vertices.size());
             const ArtVertex& a = m.vertices[i];
             BatchVertex v = look;
             v.position[0] = a.position.x;
@@ -457,19 +469,24 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
             v.normal[0] = a.normal.x * turn;
             v.normal[1] = a.normal.y * turn;
             v.normal[2] = a.normal.z * turn;
-            GivePaint(v, round[i] || (paint == scene::Paint::Roof && !pitched) ? scene::Paint::None : paint, boards[i]);
+            GivePaint(v, kind, boards[i]);
             if (mapped)
             {
                 v.uv[0] = a.uv[0];
                 v.uv[1] = a.uv[1];
             }
             mesh.vertices.push_back(v);
-        }
+            return at;
+        };
         for (std::size_t k = 0; k + 2 < m.indices.size(); k += 3)
         {
-            mesh.indices.push_back(first + m.indices[k]);
-            mesh.indices.push_back(first + m.indices[side == 0 ? k + 1 : k + 2]);
-            mesh.indices.push_back(first + m.indices[side == 0 ? k + 2 : k + 1]);
+            const scene::Paint kind = paintOf(k, turn);
+            const std::uint32_t from = corner(m.indices[k], kind);
+            const std::uint32_t second = corner(m.indices[k + 1], kind);
+            const std::uint32_t third = corner(m.indices[k + 2], kind);
+            mesh.indices.push_back(from);
+            mesh.indices.push_back(side == 0 ? second : third);
+            mesh.indices.push_back(side == 0 ? third : second);
         }
     }
     ++mesh.objects;
@@ -545,7 +562,7 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
             v.normal[0] = normal.x;
             v.normal[1] = normal.y;
             v.normal[2] = normal.z;
-            GivePaint(v, paint, board);
+            GivePaint(v, FacePaint(paint, normal.y, normal.y), board);
             return v;
         };
         AddSide(mesh, p, n, true, painted(n));
