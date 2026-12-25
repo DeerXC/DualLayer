@@ -94,7 +94,7 @@ def materials(moment):
                 block2=kit.flat("stone_lighthouse_block2_" + s,
                                 tuple(0.92 * c for c in STONE[s])), joint=kit.flat("stone_lighthouse_joint_" + s,
                         tuple(0.80 * c for c in STONE[s])),
-                bare=kit.flat("stone_lighthouse_bare_" + s, tuple(0.93 * c for c in STONE[s])),
+                bare=kit.flat("stone_lighthouse_bare_" + s, tuple(0.93 * c for c in STONE[s])), worn=kit.flat("stone_lighthouse_worn_" + s, tuple(0.86 * c for c in STONE[s])),
                 stain=kit.flat("stone_lighthouse_stain_" + s,
                                tuple(0.94 * c for c in STONE[s])),
                 wash=kit.flat("wash_lighthouse_" + s, WASH[s]),
@@ -603,6 +603,31 @@ def leaf(b, Mm, hinge, end):
     b.quad(Mm["iron"], q[::-1])
 
 
+FLAGS = dict(kerb=0.34, joint=0.022, deep=0.03, tones=("bare", "worn", "shell", "block2", "bare", "worn", "stain", "shell", "block2"))
+
+
+def gallery_flags(b, Mm, r_in, gr):
+    """The gallery's floor as a mason lays a ring: radial slabs from the lantern out to a kerb of longer stones, in the tones of one quarry, a dark joint
+    round each (metres: the kerb's width, a joint, the edge of a slab that shows over it). The outline keeps the 36 sides of the slab they lie on."""
+    step = 2 * math.pi / 36
+    kerb = gr - FLAGS["kerb"]
+    for course, (r0, r1, sides, first) in enumerate(((r_in, kerb - FLAGS["joint"], 2, 0), (kerb, gr, 3, 1))):
+        for k in range(36 // sides):
+            bm = b.bm(Mm["block1"] if course else Mm[FLAGS["tones"][k % len(FLAGS["tones"])]])
+            angles = [(first + k * sides + j - 0.5) * step for j in range(sides + 1)]
+
+            def edge(r):                                                         # the slab's corners at radius r, half a joint in from its neighbours
+                side = 0.5 * FLAGS["joint"] / r
+                return [polar(r, a, TOP) for a in (angles[0] + side, *angles[1:-1], angles[-1] - side)]
+
+            around = edge(r0)[::-1] + edge(r1)
+            bm.faces.new([bm.verts.new(q) for q in around])
+            bm = b.bm(Mm["joint"])
+            for p, q in zip(around, around[1:] + around[:1]):                    # its edges down into the joint, as dark: in the slab's own tone the low sun lit them
+                low = [(x, y, z - FLAGS["deep"]) for x, y, z in (p, q)]
+                bm.faces.new([bm.verts.new(v) for v in (p, low[0], low[1], q)])
+
+
 def lamp_room(b, Mm, moment, rng):
     """The floor ring of planks, the gallery and its corbelled slab, the rail, the parapet and the glass, the copper roof, the great lens."""
     r_in = LH.radius(TOP - F) - L["wall"]
@@ -619,7 +644,8 @@ def lamp_room(b, Mm, moment, rng):
         bm.faces.new([bm.verts.new(q) for q in (polar(L["core"], a, TOP), polar(r_in, a, TOP), polar(r_in, a, TOP - 0.4), polar(L["core"], a, TOP - 0.4))])
     gr = L["gallery_r"]
     # (it ends within the wall: from the wall's inner side its edge came through the lime as a broken line)
-    ring_band(b, Mm["dressed"], r_in + 0.25, gr, TOP - 0.4, TOP, n=36)
+    ring_band(b, Mm["joint"], r_in + 0.25, gr - 0.012, TOP - 0.4, TOP - 0.012, n=36)
+    gallery_flags(b, Mm, r_in + 0.3 + FLAGS["joint"], gr)                       # (a joint round the sill of the lantern too)
     # the sill of the lantern, over the top of the wall: between the wall and the foot of the glass the sky showed from
     # the stair, a thin slit all round
     ring_band(b, Mm["dressed"], GLASS_R * math.cos(math.pi / 18) - 0.05, r_in + 0.3, TOP - 0.12, TOP + 0.006, n=36,
@@ -630,7 +656,7 @@ def lamp_room(b, Mm, moment, rng):
         foot = polar(gr - 0.1, a, TOP)
         head = polar(gr - 0.1 + (0.35 if moment == "B" and k == 7 else 0.0), a, TOP + 1.0)
         b.tube(Mm["iron"], foot, head, 0.035, n=4)
-        b.sphere(Mm["iron"], (head[0], head[1], head[2] + 0.05), 0.055, subdiv=2)
+        b.sphere(Mm["iron"], (head[0], head[1], head[2] + 0.05), 0.055, subdiv=3)
         if moment == "B" and k in (15, 16):
             continue
         a2 = 2 * math.pi * (k + 1) / posts
