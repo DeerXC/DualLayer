@@ -3,16 +3,16 @@
 #   when: step (a step props aim=NAME of the opening names it), or conditions that all hold: noon, evening, night, a flag, a known fact,
 #   each with ! for not. The first row that holds is the aim.
 # Every line is a draft (2026-12-25), for the author to correct.
-home	step	家へ帰ろう。ソラが待ってる	灯台のとなりが、うち。坂の上だ
+home	step	家に帰ろう。ソラが待ってる	灯台のとなりが、うち。坂の上だ
 sora	step	ソラがいない。……探さなくちゃ	お祭りの灯りを、見に行ったのかもしれない
 lighthouse	step	灯台へ。父さんなら、きっと	灯りが消えていても、灯台は見える。島のいちばん上だ
 noon_first	!names_copied !night	ここは、まだ昼だ。……まだ、何も起きていない	灯台のまわりを、よく見てみよう
-church	!names_copied	みんな、無事でいて。……教会まで、下りてみよう	教会の扉に、何か貼ってあるみたいだ
-boats_known	!aerial bunting_tied	船は、どうして戻れなかったんだろう。……帰してあげたい	昼なら、まだ間に合う。……あの旗を、アンテナから外せたら
-boats	!aerial	船は、どうして戻れなかったんだろう。……帰してあげたい	港の無線……雑音ばかりって、どうしてだろう
-both	!sea_watch !stair	昼が変われば、夜も変わる。……まず、みんなを。それから、ソラを	
+church	!names_copied	みんな、無事でいて。……教会まで、下りてみよう	教会の掲示板を見れば、何かわかるかもしれない
+boats_known	!aerial bunting_tied	船は、どうして戻れなかったんだろう。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
+boats	!aerial	船は、どうして戻れなかったんだろう。……今なら、まだ	港の無線……雑音ばかりって、どうしてだろう
+both	!sea_watch !stair	まず、みんなを。……ソラは、必ず迎えに行く	
 quay	!sea_watch	岸壁で海を見ていた人たちが、まだ戻らない	
-stair	!stair	階段で消えた三人を、あきらめたくない	
-last_awning	!sora !awning	あとは、ソラだけ。……それと、魚屋のヒラさん	合い鍵の、ママの部屋。……でも、あの扉を開けたら、もう昼には戻れない気がする
-last_candles	!sora !candles	あとは、ソラだけ。……それと、教会のハゼさん	合い鍵の、ママの部屋。……でも、あの扉を開けたら、もう昼には戻れない気がする
-last	!sora	みんな、帰ってきた。……あとは、ソラだけ	合い鍵の、ママの部屋。……夕方の、あの扉だ
+stair	!stair	階段にいた三人が、まだ戻らない。……助けたい	
+last_awning	!sora !awning	あとは、ソラと……魚屋のヒラさん	母さんの写真館。……でも、あの扉を開けたら、もう戻れない気がする
+last_candles	!sora !candles	あとは、ソラと……教会のハゼさん	母さんの写真館。……でも、あの扉を開けたら、もう戻れない気がする
+last	!sora	みんな、帰ってきた。……あとは、ソラだけ	母さんの写真館。……夕方の、あの扉だ

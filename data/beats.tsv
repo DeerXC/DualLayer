@@ -40,17 +40,17 @@ opening	2		free
 # 3: up the hill: Gou at his prop under the lintel, then the house, for whoever is new here; Kochi and his radio where the ways
 # meet; the harbour in lights from the last bend
 opening	3	place:stair_lintel	shot	stair_lintel			
-opening	3		line		gou		ひびが入っててな。祭りが終わるまでは木で持たせる
+opening	3		line		gou		ひびが入っててな。祭りが終わるまでは木でもたせる
 opening	3	time:4.3	shot	home_above			
-opening	3		line		nagi		まず、家に帰ろう。灯台のとなり
-opening	3	place:crossing	line		kochi		最近ザーザーうるさくてな。天気のせいだろ
+opening	3		line		nagi		あそこが、うち。……灯台のとなり
+opening	3	place:crossing	line		kochi		昼すぎからザーザーうるさくてな。天気のせいだろ
 opening	3	place:bend	shot	harbour_lights			
 # 4: the house: the view goes to the box on her sister's bed; it is picked up unopened: first find Sora, then look together
 opening	4	place:house	shot	box_close			
 opening	4		line		nagi		ただいま。……ソラ？
 opening	4	place:bed	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
-opening	4	time:0.6	line		nagi		ソラがいない……。探さなきゃ。箱は、見つけてから一緒に
+opening	4	time:0.6	line		nagi		この箱は、ソラと一緒に開けよう
 opening	4		props	aim=sora			
 # 5: down again: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the wind and the rain
 # come up over some seconds as she walks on; in the market place the surge floods the quay below (no control)
@@ -135,12 +135,13 @@ finale	3		shot	dark_both
 finale	3	time:0.5	fade_in	1			
 finale	3	time:2	shot	dark_sora			
 # draft (2026-12-25), for the author to correct:
-finale	3	time:0.5	line		sora	sorrow	おねえちゃんに、おまつり見せたかったの。……ママの写真も、見たかった
-finale	3	time:4	shot	dark_photo			
+finale	3	time:0.5	line		sora	sorrow	おねえちゃんに、おまつり見せたかったの
+finale	3	time:3.5	line		sora	sorrow	……ママにも、会いたかった
+finale	3	time:3.5	shot	dark_photo			
 finale	3	time:0.5	line				夕凪の空を照らす
 # 4: what is in her heart
 finale	4	time:3	shot	dark_both			
-finale	4	time:0.5	line		nagi	sorrow	ひとりにして、ごめん。
+finale	4	time:0.5	line		nagi	sorrow	ひとりにして、ごめん
 finale	4	time:3.5	shot	dark_nagi			
 finale	4	time:0.5	line		nagi	smile	……今夜は一緒に、灯台で見よう
 finale	4	time:4	fade_out	1			
@@ -173,7 +174,7 @@ ending	2		shot	lamp_room
 ending	2	time:2	fade_in	1			
 # the player winds it: E held until the weight is up; then the beam over the sea and the boats in the harbour
 # drafts (2026-12-25), for the author to correct: why it is wound, and how late it is after the song
-ending	2	time:1	line		teru		重りを巻き上げてくれ。止まると、灯が消える
+ending	2	time:1	line		teru		重りを頼む。……今夜は、絶やせない
 ending	2	time:3	prompt	wound			WIND UP
 ending	2	key:wound	sound	put_down			
 ending	2	time:0.6	shot	beam_sea			
@@ -185,7 +186,7 @@ ending	3		sound	suzu_song
 ending	3		fade_in	1			
 # 4: about 01:00, the calm: the sea glows as never before, people before the church; the player walks (5.5)
 ending	4	time:8	fade_out	2			
-ending	4	time:2	card	01:00			嵐の、あと
+ending	4	time:2	card	01:00			嵐のあと
 ending	4		props	scenery=calm			
 ending	4		props	people=calm			
 ending	4		props	nagi=lighthouse_door			
@@ -210,7 +211,8 @@ ending	6	time:6	line		nagi		あの夜を覚えているのは、私だけ
 ending	6	time:6	props	last_photo=page			
 ending	6	time:6	fade_out	2			
 # draft (2026-12-25): the credits wait for the author's name and thanks
-ending	6	time:3	line				おわり。……遊んでくれて、ありがとう
+ending	6	time:3	line				おわり
+ending	6	time:3	line				遊んでくださり、ありがとうございました
 ending	6	time:4	props	scene=title			
 
 # Beat 8 of the opening, 23:30 on the lighthouse gallery: a sequence of its own, as a game that skips the opening starts with
@@ -243,6 +245,6 @@ candles_saved	12	time:2	shot	candles_night
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
 studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先
 # the bunting is on the aerial again, or in her hands: the boats would be lost again
-studio_line	13		line		nagi	sorrow	……旗の綱を、アンテナに戻しちゃだめだ。船が、帰れなくなる
+studio_line	13		line		nagi	sorrow	……待って。旗の綱が、あのままじゃ、船が帰れない
 # what she changed last has not been seen in the night yet
 studio_faces	13		line		nagi		……その前に、みんなの顔を見ておこう

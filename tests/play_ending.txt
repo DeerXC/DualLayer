@@ -20,5 +20,5 @@
 8680 up MOUSERIGHT
 8830 tap MOUSELEFT
 9320 report photo
-10580 report title
-10590 close
+10970 report title
+10980 close

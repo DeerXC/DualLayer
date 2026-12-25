@@ -239,9 +239,9 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 - Coming near, a person may call out a few words by himself; what he has to say begins with E, so nothing is missed in passing (the captain and Suzu in the opening, `opening.*` of `data/talk.tsv`). The portrait comes up beside the line in 0.45 s.
 - Showing a photo: during a talk, Q raises the instant photos in Nagi's hand from the bottom of the screen as a fan of cards. The chosen one lifts and can be turned over to read its back. The wheel or A and D choose, Space turns the photo over, E shows it, Q or Esc puts them away; she stands still meanwhile. A line that the photo cuts short is said again after the answer.
 - On showing, the photo flies to the middle of the screen, the camera moves briefly to a two-shot (`FramedShot`), and the other person looks down at the photo (the look at the player, given another target), pauses a beat, then speaks.
-- A wrong photo falls back into her hand, and the other person only says 「それが何？」: no failure and no dead end.
+- A wrong photo falls back into her hand, and the other person only says 「……この写真が、どうかした？」: no failure and no dead end.
 - Rejected: the notebook's album page opened inside a talk, because it breaks the picture of the talk and the photo no longer feels held.
-- Keeping the secret: when a person first meets Nagi and that first meeting is at noon or in the evening, one exchange is added by itself (「ソラには内緒にしてて」「……わかった、サプライズね」); never for Sora herself, nor at a first meeting at night, when Sora is missing. The exchange is said in full to the first person of the game; to the others Nagi says her line and their own talk goes on at once, since everybody gave the same answer.
+- Keeping the secret: when a person first meets Nagi and that first meeting is at noon or in the evening, one exchange is added by itself (「私が帰ったこと、ソラには内緒にしてて」「……わかった。ソラには言わないよ」); never for Sora herself, nor at a first meeting at night, when Sora is missing. The exchange is said in full to the first person of the game; to the others Nagi says her line and their own talk goes on at once, since everybody gave the same answer.
 - Belief moves through disbelief, doubt, belief and action, each step by a condition. Only Suzu goes all four steps; the others have lines of disbelief only (Kochi acts by himself once the aerial is mended, and the player pushes the block).
 
 | Ability | What the player sees | How |
@@ -250,7 +250,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 | Knows the time | at noon happy and busy; in the evening speaks of the wind; at night speaks of the lost | the moment as a condition of a line |
 | Knows what she showed and did | speaks to the photo; mentions what she did; remembers in the evening what was said at noon (「昼間の話、ずっと考えてた」) | conditions: the photo shown, flags, known facts, whom she talked with in which moment |
 | Doubts and can be persuaded | told of a storm tonight, each disbelieves in their own way; shown something checkable, they doubt, believe and act | belief |
-| Passes word on | in a later moment someone talks about it (「スズちゃん、今年は教会の前で歌うんだって」「港が閉まったって」) | conditions of other people's lines, read from the flags |
+| Passes word on | in a later moment someone talks about it (「スズちゃん、今年は教会の前で歌うんだとよ」「港が閉まったそうだ」) | conditions of other people's lines, read from the flags |
 
 - A talk that Nagi walks away from is not noted: no flag, no known fact, and a first meeting stays a first meeting. Rejected: noting it at its first line, because she would then know a clue nobody told her.
 - Talk is data. An entry holds who speaks, in which moment, its conditions (flags, the photo shown, known facts, a first meeting or not), a few lines (speaker, the portrait's expression, the text), and the effect when it is done (a flag set, a known fact added). The first entry whose conditions hold is used.
@@ -421,7 +421,7 @@ About 3 minutes.
 | 1 | Evening, the studio's door, locked from inside. Nagi knocks: 「ソラ」 | walk to the door, press E |
 | 2 | The door opens. Sora: 「……おねえちゃん？」. Nagi holds her. The photos in the tin box fade to white one by one | none |
 | 3 | Under the red light of the darkroom Sora says she wanted to photograph the festival for her sister and to see their mother's photos. On the wall the old photo of the family of four; on its back 夕凪の空を照らす | none |
-| 4 | Nagi says what is in her heart: 「ひとりにして、ごめん。……今夜は一緒に、灯台で見よう」 | none |
+| 4 | Nagi says what is in her heart: 「ひとりにして、ごめん……今夜は一緒に、灯台で見よう」 | none |
 
 The studio is the ground floor of the west house of the quay row (`spec.STUDIO`): a red door of one leaf, as in Sora's drawing (8.11), between two shop windows, and behind it a hall that is dark, so what opens is a door into the dark. The leaf is hung on its west side: from the west, where she knocks and where E4 was taken, the eye goes past it into the house, where a leaf hung on the other side filled the hole and looked shut. The house stays solid from wall to wall, and nobody walks in.
 The front is that of an old shop that has been closed for some years: framed portraits and views in the show window, the curtain of the other window drawn, a pot of dry stalks, over them the board of the shop's name and an old camera as a sign on an iron arm, square to the front so that both ways along the quay see it. The board is blank: its words are the author's (`spec.STUDIO` board, middle at game x -17.96, y 3.58, z -22.30). The faces of the portraits have no features, as no one is meant.
@@ -1088,7 +1088,7 @@ The teaching thread.
 | Part | Content |
 |---|---|
 | The night | the harbour is empty; a wrecked boat lies sunk by its stern before the quay, where the boats lie in the other night. Fishermen's names are on the list |
-| Clues | night: the log paper in the radio room holds only a run of noise (ザー). Night: the bent aerial pole on the quay, wound with torn bunting. N2: the bunting tied to the aerial pole. E2: the pole pulled askew by the wind. Kochi in the evening: 「最近ザーザーうるさくてな。天気のせいだろ」 |
+| Clues | night: the log paper in the radio room holds only a run of noise (ザー). Night: the bent aerial pole on the quay, wound with torn bunting. N2: the bunting tied to the aerial pole. E2: the pole pulled askew by the wind. Kochi in the evening: 「昼すぎからザーザーうるさくてな。天気のせいだろ」 |
 | The act | at noon, untie the bunting line from the aerial pole and tie it to the street lamp pole beside it |
 | First tries that fail | 1: telling people a storm comes tonight; the sky is clear, and no one believes it. 2: untying without tying it elsewhere; festival people find the bunting on the ground and tie it again to the nearest tall pole, which is the aerial. 3: untying in the evening; the aerial is already bent, and untying it brings no signal back |
 | Result in the night | all the boats in harbour, the fishermen's names gone; the log paper holds a clear warning; "harbour closed" posted at the office's door; the last ferry did not sail; candles burn in the church, and people shelter there |
@@ -1128,7 +1128,7 @@ Rejected: a stage that depends on the flag `sea_watch`, because the town file wo
 | Part | Content |
 |---|---|
 | The night | the stall stair has collapsed, the rubble up to its vault, a broken timber prop beside it. The nearest way from the market up the hill is cut |
-| Clues | night: the broken prop. Night: the arch of the market hall stands on stone pillars and has not fallen (the rule in plain view). N4: the lintel's crack and the prop. Gou at noon: 「ひびが入っててな。祭りが終わるまでは木で持たせる」. Gou's handcart on the stair's landing, with a block of stone on it |
+| Clues | night: the broken prop. Night: the arch of the market hall stands on stone pillars and has not fallen (the rule in plain view). N4: the lintel's crack and the prop. Gou at noon: 「ひびが入っててな。祭りが終わるまでは木でもたせる」. Gou's handcart on the stair's landing, with a block of stone on it |
 | The act | at noon or in the evening, push the handcart with the block under the lintel |
 | First try that fails | propping it with a crate of apples: in the night the crate is crushed, apples roll everywhere, and the stair fell anyway (load: timber breaks) |
 | Result in the night | the stair stands and becomes the night's shortcut between the lower and the upper town |
@@ -1183,7 +1183,7 @@ Each person is a line through the three moments.
 | Person | Noon | Evening | Night |
 |---|---|---|---|
 | Sora | has just taken a photo and walks away (cannot be talked to) | locked in the studio | absent |
-| Teru | helps carry crates at the market: 「帰ってたのか。ソラには会ったか？」 | below the lighthouse, having just lit it | searching the lower town for Sora |
+| Teru | helps carry crates at the market: 「帰ってたのか。……飯は、食ったか」 | below the lighthouse, having just lit it | searching the lower town for Sora |
 | Suzu | practising on the gallery of the market hall | on the stage on the quay, in her stage dress | on the list (in the church once the sea watch is done) |
 | Kochi | at the desk of the harbour office | outside the office's ground floor door, near the leaning aerial pole (the stair to the radio is locked by day) | at the radio upstairs (once the aerial is done) or in the church |
 | Gou | at the stair, pushing in the prop | at the stair | on the list, or in the church once the stair is done |

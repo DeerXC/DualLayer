@@ -15,14 +15,14 @@
 # the aerial (8.8). The pole of N2 stands beside the office, and Kochi is at its door in the evening
 aerial	radio_noise	the upper room of the office	港のほうで、何か聞こえた気がする	港務所の二階、無線室をまだ見ていない
 aerial	aerial_bent	harbour office	岸壁のアンテナが、いつもと違って見えた	港務所の横のアンテナを、まだ近くで見ていない
-aerial	bunting_tied	harbour office	昼の岸壁は、どんなふうだっただろう	昼の旗の写真に、まだ入っていない（N2）
+aerial	bunting_tied	harbour office	昼の岸壁は、どんなふうだったんだろう	昼の旗の写真に、まだ入っていない（N2）
 aerial	aerial_askew	harbour office	夕方には、風が出ていた	夕方の岸壁の写真に、まだ入っていない（E2）
 aerial	kochi_noise	harbour office	コチさんなら、無線のことがわかるかもしれない	夕方、港務所の前のコチさんにまだ聞いていない
 
 # the sea watch (8.9). No place: the harbour wall, the spot of E1 (the quay)
 sea_watch	storm_marks		岸壁に、昔の高潮の跡があったはず	岸壁の壁に残る水の跡を、まだ見ていない
 sea_watch	suzu_letters	the market hall	スズは、歌う前にどこにいたんだろう	市場の広間を、まだ調べていない
-sea_watch	suzu_practice	the market hall	昼のスズは、何をしていただろう	昼の市場の写真に、まだ入っていない（N3）
+sea_watch	suzu_practice	the market hall	昼のスズは、何をしていたんだろう	昼の市場の写真に、まだ入っていない（N3）
 sea_watch	sea_from_square	the church square	海が見えるのは、岸壁だけじゃない	昼の教会前の写真に、まだ入っていない（N6）
 sea_watch	stage_dress		夕方のスズを、ちゃんと見ていなかった	夕方の舞台の写真に、まだ入っていない（E1）
 
@@ -38,5 +38,5 @@ stair	handcart_stone	the stall stair	階段の踊り場に、何か置いてあ�
 sora	spare_key		家の鍵かけが、気になる	家の鍵かけを、まだ見ていない
 sora	chalk_drawings		ソラの部屋に、何かあるかもしれない	ソラの部屋の壁を、まだ見ていない
 #sora	backs_of_mum		ソラは、写真の裏に何か書いていた	写真の裏を、まだ全部は読んでいない
-sora	teru_studio		父さんは、下町でソラを探している	夜の下町で、父さんにまだ聞いていない
+sora	teru_studio		父さんは、下の町でソラを探している	夜の下の町で、父さんにまだ聞いていない
 sora	studio_door		ソラの写真に、扉が写っていた	夕方の扉の写真に、まだ入っていない（E4）

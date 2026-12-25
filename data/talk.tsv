@@ -7,24 +7,24 @@
 # the calm of the ending (5.5): one line of each main character on the square; the gaps are the author's
 calm.suzu	suzu	night	flag:sora		suzu	smile	聴いてくれた？
 # draft (2026-12-25), for the author to correct:
-calm.teru	teru	night	flag:sora		teru	smile	灯は、朝まで消さないよ。……おかえり、ナギ
+calm.teru	teru	night	flag:sora		teru	smile	灯は、朝まで消さない。……おかえり、ナギ
 calm.kochi	kochi	night	flag:sora		kochi	smile	こちらコチ。……全員、無事だ
-calm.gou	gou	night	flag:sora		gou	smile	よくもってくれたよ、あの石は
+calm.gou	gou	night	flag:sora		gou	smile	あの石、よく持ちこたえてくれたよ
 
 # the saved, in the night after (DESIGN 10.1): one line of what it meant to them. Drafts (2026-12-25), for the author to correct
 saved.kochi	kochi	night	flag:aerial		kochi	smile	「全船、港へ」。……あの一言が、ちゃんと届いたんだ
-saved.suzu	suzu	night	flag:sea_watch		suzu	smile	岸壁にいた子たちも、ここで聴いてたの。……ここで歌って、よかった
+saved.suzu	suzu	night	flag:sea_watch		suzu	smile	海を見に行く気だった子も、みんな来てくれたの。……ここで歌って、よかった
 saved.gou	gou	night	flag:stair		gou	smile	上がってくる足音が、ずっと聞こえてた。……数えてたんだ、俺は
 
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
 # the first person of the game; to the others Nagi's line alone, and their own talk goes on at once
-short.noon	*	noon	first flag:secret_told		nagi		ソラには内緒にしてて
-short.evening	*	evening	first flag:secret_told		nagi		ソラには内緒にしてて
-secret.noon	*	noon	first	set:secret_told	nagi		ソラには内緒にしてて
-secret.noon					*	smile	……わかった、サプライズね
-secret.evening	*	evening	first	set:secret_told	nagi		ソラには内緒にしてて
-secret.evening					*	smile	……わかった、サプライズね
+short.noon	*	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.evening	*	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+secret.noon	*	noon	first	set:secret_told	nagi		私が帰ったこと、ソラには内緒にしてて
+secret.noon					*	smile	……わかった。ソラには言わないよ
+secret.evening	*	evening	first	set:secret_told	nagi		私が帰ったこと、ソラには内緒にしてて
+secret.evening					*	smile	……わかった。ソラには言わないよ
 # the sea watch (8.9), at noon: Suzu is shown the dress that no one has seen. What Nagi says from the heart needs the
 # letters; without them the talk stops at the question (her uneasy answer is not written yet)
 dress.heart	suzu	noon	photo:E1 found:suzu_letters	set:sea_watch	suzu	surprise	……なんで知ってるの？
@@ -34,30 +34,30 @@ dress.shown	suzu	noon	photo:E1		suzu	surprise	……なんで知ってるの？
 dress.shown					nagi	sorrow	……うまく、言えない
 # a photo that means nothing to the one it is shown to: no failure, no dead end; it stands before
 # the entries that ask for no photo, so a photo shown is answered first
-photo.other	*	*	photo		*	surprise	それが何？
+photo.other	*	*	photo		*	surprise	……この写真が、どうかした？
 # after it she says it again; before, a gap: the author writes what she says as she practises. It has to lead to the evening
 # on the quay (the stage, the dress no one has seen): played without the design, nothing says which photo to show her
-church.suzu	suzu	noon	flag:sea_watch		suzu	smile	……今年は、教会の前で歌う
+church.suzu	suzu	noon	flag:sea_watch		suzu	smile	歌う場所、変えてもらったからね。……ちゃんと来てよ？
 # draft (2026-12-25), for the author to correct:
 practice.suzu	suzu	noon			suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
-practice.suzu					suzu	surprise	衣装？　夜まで、誰にも見せないの
+practice.suzu					suzu	surprise	衣装はね、夜まで誰にも見せないの
 # in the evening she remembers what was said at noon
 remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
 # word passed on, read from the threads' flags
-word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだって
+word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだとよ
 # Teru says first what he has seen, the clue of the studio (8.11), and the word of the harbour from the second talk on
-word.teru	teru	night	flag:aerial talked:night		teru		港が閉まったって
+word.teru	teru	night	flag:aerial talked:night		teru		港が閉まったそうだ
 studio.teru	teru	night		learn:teru_studio	teru	sorrow	写真館も見た。鍵がかかってた
 # draft (2026-12-25), for the author to correct:
-light.teru	teru	evening			teru		日が沈んだら、灯をともす。毎日のことだ。……ソラは、まだ外か
+light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 # lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方からずっと雑音で……
 # once he has said the noise (his first talk is the secret), a gap: the author ties the noise to the pole of the aerial, which no one names yet
 # draft (2026-12-25), for the author to correct:
-pole.kochi	kochi	evening	!flag:aerial knows:kochi_noise		kochi		昼までは、よく聞こえてたんだがな。……祭りの日は、いつもこうだ
-noise.kochi	kochi	evening	!flag:aerial	learn:kochi_noise	kochi		最近ザーザーうるさくてな。天気のせいだろ
-crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。祭りが終わるまでは木で持たせる
-sora.teru	teru	noon			teru		帰ってたのか。ソラには会ったか？
+pole.kochi	kochi	evening	!flag:aerial knows:kochi_noise		kochi		そういや、去年の祭りの日も、こんなだったな
+noise.kochi	kochi	evening	!flag:aerial	learn:kochi_noise	kochi		昼すぎからザーザーうるさくてな。天気のせいだろ
+crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。祭りが終わるまでは木でもたせる
+sora.teru	teru	noon			teru		帰ってたのか。……飯は、食ったか
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		今はまだ……
 # draft (2026-12-25), for the author to correct: the same stop once the three threads are done
