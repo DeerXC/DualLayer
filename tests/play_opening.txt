@@ -5,20 +5,23 @@
 120 tap E
 800 report quay
 900 walk build/check/way_pier.txt
-1200 report stage
-1210 walk build/check/way_market.txt
-1700 report lintel
-1970 walk build/check/way_house.txt
-3700 report house
-# the lights go out while she stands; then the box on the bed
+1150 report stage
+# E: Suzu says who has waited
+1200 tap E
+1850 walk build/check/way_market.txt
+2450 report lintel
+2800 walk build/check/way_house.txt
+4300 report house
+# the box on the bed
 4460 put 4.7 34.8 7.9 4.4 -0.3
 4500 report bed
 4560 tap E
-4990 report carried
-5660 walk build/check/way_foot.txt
-6250 report fallen
-6260 walk build/check/way_long.txt
-7550 walk build/check/way_door.txt
+4750 report carried
+4900 walk build/check/way_down.txt
+6350 report surge
+6750 walk build/check/way_foot.txt
+7050 report fallen
+7500 walk build/check/way_up.txt
 9050 report gallery
 9110 put -2.14 58.4 11.34 2.705 -0.689
 9150 tap E

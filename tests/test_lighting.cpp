@@ -20,6 +20,7 @@
 //      evening and one for the storm night, a cap, a distance)
 //   6. the lights of the island going out (render/IslandLights.h): the moments from the summit to the quay, the number of the
 //      shader and of C++, the lamps and the glass of the baked town at 0, on the way and at 1; the storm night without street lamps
+//   7. a storm that comes up: the clear night's set on its way to the storm's (MixLightingSets)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -1080,6 +1081,25 @@ void TestHalos()
     CHECK(hi - lo > 0.1f);
 }
 
+/// A storm on its way (MixLightingSets): the ends, the middle, and what must not slide.
+void TestStormComes()
+{
+    dl::LightingSet clear;
+    dl::LightingSet storm;
+    clear.swell[1] = 14.0f;
+    storm.swell[1] = 32.0f;
+    clear.wind = 70.0f;
+    storm.wind = 90.0f;
+    storm.toLight[0] = 1.0f;
+    storm.rain = 1.0f;
+    storm.windows = 0.0f;
+    clear.windows = 0.25f;
+    const dl::LightingSet half = dl::MixLightingSets(clear, storm, 0.5f);
+    CHECK(half.rain == 0.5f && half.windows == 0.125f);
+    CHECK(dl::MixLightingSets(clear, storm, 0.0f).rain == 0.0f && dl::MixLightingSets(clear, storm, 1.0f).rain == 1.0f);
+    CHECK(half.swell[1] == 14.0f && half.wind == 70.0f && half.toLight[0] == 0.0f);
+}
+
 } // namespace
 
 int main()
@@ -1101,6 +1121,7 @@ int main()
     TestLightsGoOut();
     TestHalos();
     TestLantern();
+    TestStormComes();
     TestBoatLights();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

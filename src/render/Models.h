@@ -182,6 +182,10 @@ class Models
     /// That number for a picture of `scenery`: kLightsOn where neither the clear night nor the festival is.
     float LightsOutOf(const scene::Scenery& scenery) const;
 
+    /// How near the storm is on the clear night: 0 the clear night .. 1 the light, the rain and the wind of the storm night. The caller
+    /// moves it.
+    void SetStormNear(float part);
+
     /// The storm surge over the quay (docs/DESIGN.md 5.1, beat 5; shaders/surge.hlsli): the seconds since it began, 0 for none. The caller
     /// moves it; no clock runs here.
     void SetSurge(float seconds)
@@ -677,6 +681,8 @@ class Models
     // ---- light
     LightingSettings m_lighting;
     std::array<LightingSet, kLightingCount> m_sets{}; // the four sets of light, by kLightNoon .. kLightClear
+    LightingSet m_stormComing;                        // the clear night with SetStormNear's part of the storm in it
+    float m_stormNear = 0.0f;                         // SetStormNear
     float m_surge = 0.0f;                             // UNITS: seconds: SetSurge
     float m_lightsOut = 0.0f;                         // SetLightsOut
     int m_forcedLighting = -1;                        // --light: the set of every picture; -1: the scenery's own

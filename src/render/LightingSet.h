@@ -20,10 +20,13 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
 #include <string>
+#include <type_traits>
 
 namespace dl
 {
@@ -364,6 +367,27 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.figureRim = c.GetFloat(k, "figure_rim", d.figureRim);
     s.rain = c.GetFloat(k, "rain", d.rain);
     return Sanitize(s);
+}
+
+/// `from` on its way to `to` (0 .. 1): a storm that comes up while she walks (DESIGN 5.1 beat 5). Every number of a set moves in a
+/// straight line, but for the direction of the light, the swell's length and bearing and the wind's bearing: those stay `from`'s. WHY:
+/// they stand inside a wave's phase (a length that slides sends every crest running) or turn all shadows round in seconds.
+inline LightingSet MixLightingSets(const LightingSet& from, const LightingSet& to, float amount)
+{
+    static_assert(std::is_trivially_copyable_v<LightingSet> && sizeof(LightingSet) % sizeof(float) == 0, "a set is floats and nothing else");
+    using Numbers = std::array<float, sizeof(LightingSet) / sizeof(float)>;
+    Numbers mixed = std::bit_cast<Numbers>(from);
+    const Numbers end = std::bit_cast<Numbers>(to);
+    for (std::size_t i = 0; i < mixed.size(); ++i)
+    {
+        mixed[i] += (end[i] - mixed[i]) * amount;
+    }
+    LightingSet set = std::bit_cast<LightingSet>(mixed);
+    std::copy(std::begin(from.toLight), std::end(from.toLight), set.toLight);
+    set.swell[1] = from.swell[1];
+    set.swell[2] = from.swell[2];
+    set.wind = from.wind;
+    return set;
 }
 
 /// All four sets, in the order of kLightNoon .. kLightClear.

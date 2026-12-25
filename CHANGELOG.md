@@ -638,6 +638,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - 35 sounds computed by the project's own code, footsteps by the ground, the sea by the coast, the ambience under a roof; voices are still to be recorded (2026-12-25, DESIGN 10.8, `tools/sound`).
 - The roof over the quay is seen as the keg's place, and the awning's ring has room to stand at (2026-12-25, DESIGN 8.6).
 - The windows of the rooms that are entered are seen through (2026-12-25, DESIGN 6.12, `art/harbour/planhouse.py` panes).
+- The opening is walked in one piece from the quay to the lighthouse door: Suzu names the aim, the lights go out below her and the storm comes up on the way down (2026-12-25, DESIGN 5.1, `data/beats.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

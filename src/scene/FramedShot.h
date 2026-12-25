@@ -60,6 +60,12 @@ class FramedShot
         m_active = true;
     }
 
+    /// The view goes back now, eased as at the end of the shot.
+    void LetGo()
+    {
+        m_time = std::max(m_time, m_in + m_hold);
+    }
+
     /// Hands the view back at once (a turn of the mouse).
     void HandBack()
     {

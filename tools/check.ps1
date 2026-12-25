@@ -590,7 +590,7 @@ else
     $openingSaid = if (Test-Path $openingOut) { [IO.File]::ReadAllText($openingOut) } else { "" }
     $openingLog = if (Test-Path $logPath) { [IO.File]::ReadAllText($logPath) } else { "" }
     $wrong = @()
-    foreach ($want in @("title", "\| title"), @("quay", "opening 1"), @("stage", "opening 2"), @("lintel", "opening 3"), @("house", "opening 4"), @("carried", "opening 5"), @("fallen", "opening 6"),
+    foreach ($want in @("title", "\| title"), @("quay", "opening 1"), @("stage", "opening 2"), @("lintel", "opening 3"), @("house", "opening 4"), @("carried", "opening 4"), @("surge", "opening 5"), @("fallen", "opening 6"),
         @("paused", "\| pause"), @("title again", "\| title"), @("chapter", "moment night"), @("evening", "moment evening"), @("finale", "finale 1"))
     {
         if ($openingSaid -notmatch "(?m)^\d+ $($want[0]) \|.*$($want[1])") { $wrong += $want[0] }

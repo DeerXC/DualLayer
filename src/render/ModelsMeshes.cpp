@@ -68,13 +68,19 @@ bool Models::CreateGpuMesh(Shape shape, const MeshData& data)
 const LightingSet& Models::LightingOf(const scene::Scenery& scenery) const
 {
     const int index = m_forcedLighting >= 0 ? m_forcedLighting : scenery.light;
-    return m_sets[static_cast<std::size_t>(index)];
+    return index == kLightClear && m_stormNear > 0.0f ? m_stormComing : m_sets[static_cast<std::size_t>(index)];
+}
+
+void Models::SetStormNear(float part)
+{
+    m_stormNear = part > 0.0f ? std::min(part, 1.0f) : 0.0f; // (a NaN is 0)
+    m_stormComing = MixLightingSets(m_sets[kLightClear], m_sets[kLightNight], m_stormNear);
 }
 
 float Models::LightsOutOf(const scene::Scenery& scenery) const
 {
     // the festival's lamps stay as they are when the storm's light comes over them (6.11); the night after has its own few lamps
-    return &LightingOf(scenery) == &m_sets[kLightClear] || scenery.state == scene::kStateFestival ? m_lightsOut : kLightsOn;
+    return scenery.light == kLightClear || scenery.state == scene::kStateFestival ? m_lightsOut : kLightsOn;
 }
 
 // The baked town straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are kept (the

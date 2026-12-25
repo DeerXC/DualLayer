@@ -9,8 +9,10 @@ shot	title	30 8 -56	-20 21 8	0 1 0
 stand	quay	9 1.05 -32.5	0 0	
 shot	quay_glow	22 6.5 -40	-4 1 -22	0 5 1.5
 figure	captain	9.6 1 -31.2	205	captain
-place	stage	10 1 -22.6	7	
-shot	suzu_calls	7.6 2.4 -26.7	10 2.7 -23.15	0.6 3 0.8
+place	stage	10 1 -22.6	5	
+# held until view=back, the end of the talk
+shot	suzu_calls	7.6 2.4 -26.7	10 2.7 -23.15	0.6 60 0.8
+stand	suzu_feet	10 1 -23.15	0 -5	
 figure	suzu	10 1.6 -23.15	200	stage
 figure	crowd_a	11 1 -25.1	-10	crowd
 figure	crowd_b	12.1 1 -25.5	-30	crowd
@@ -27,17 +29,33 @@ place	stair_lintel	34.5 8 -8	4
 place	stair_lintel	-11 23.7 11.5	6	
 shot	stair_lintel	26 10.4 -8	28.3 11 -4	0.8 2.5 0
 shot	home_above	30 14 -16	0 44.5 12	0 3 1
+figure	gou	28.55 10.2 -3.7	250	crowd
+# every way up from the lower town meets here, under the terrace of the house, and passes the bend above
+place	crossing	-5 19.7 6	4	
+figure	kochi	-4.5 19.76 7	200	crowd
+place	bend	-11 25.7 15.5	4	
+place	bend	-11.5 27 18.5	4	
+# from the air over the bend's edge: the whole harbour. Seen twice: in lights on the way up, going dark on the way down
+shot	harbour_lights	2 44 4	8 10 -24	1.2 4.5 1.2
 
 # 4: the cottage on the summit, the box on the child's bed
 place	house	5 34.8 8.3	1.7	
 place	bed	3.9 34.8 7.6	1.9	
 shot	box_close	4.9 35.9 8.15	3.8 35.3 7.6	0.5 2.5 0.6
 stand	tin_box	3.8 35.25 7.6	80 0	
-shot	house_window	2 44 4	8 10 -24	0.8 8.5 1
 
+# 5: the road below the house; the market place, and the other ways down
+place	way_down	4.5 36.4 20.5	4	
+place	way_down	-1 33 22.5	4	
+place	market_low	7 8.3 -7.5	5	
+place	market_low	28.5 11 -3	3.5	
+place	market_low	30 14.1 4	3	
+place	market_low	34.5 7.5 -8	4	
+place	market_low	-12 6.9 -10.5	5	
+place	market_low	-22 10.7 -11.5	5	
 # 5, 6: the market place over the quay; the foot of the stair, and the ways that leave the place without passing it
 stand	market_high	14 8.35 -8.2	90 -5	
-shot	quay_from_market	11 9 -20.5	-2 1 -26	0 8.2 0.1
+shot	quay_from_market	11 9 -20.5	-2 1 -26	1.2 7 1
 place	stair_foot	25.5 8.3 -7	4.5	
 place	stair_foot	3 8.3 -8	4	
 place	stair_foot	15 3.5 -17	4	
@@ -52,12 +70,7 @@ figure	crowd_m	29.9 13.08 2.3	10	stair_crowd
 stand	way_west	-12 7 -10.5	270 -4	
 shot	way_round	17 10.3 -7.7	4 8.8 -8.6	0.8 3 0.8
 
-# 7: the ways west and east out of the lower town; the road under the lighthouse
-place	long_way	-12 6.9 -10.5	5	
-place	long_way	2 10.5 -3.5	3	
-place	long_way	34.5 7.5 -8	4	
-place	long_way	15 3.5 -17	4	
-stand	lighthouse_road	-10 27.8 18.8	60 8	
-shot	lighthouse_dark	-28 41 14	-1 50 14	0 7 0.1
+# 6, 7: the lighthouse from the crossing; the boats out at sea; its door
+shot	lighthouse_dark	-28 41 14	-1 50 14	1.2 6 0.1
 shot	boats_at_sea	-22 34 -26	-4 3 -225	0 7.6 0.1
 place	lighthouse_door	5 39 14	3.5	

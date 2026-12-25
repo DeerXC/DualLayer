@@ -257,7 +257,7 @@ inline float LanternAcross(int band)
 /// over the parapet full of light, and the glow in the air. The caller says it every frame. Returns the new count.
 /// WHY objects and no lamp of the shader: its places are taken in the evening (kMaxLamps), and in the storm no lamp of the town burns
 /// (docs/DESIGN.md 6.11); what is seen from the town is the light itself. WHY no mask of the town file: the lamp goes out in the
-/// middle of the storm state (22:00).
+/// middle of the storm state (DESIGN 5.1 beat 6).
 inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int count, int capacity)
 {
     if (!lit || out == nullptr || count < 0 || count + kLanternBands + 2 > capacity)

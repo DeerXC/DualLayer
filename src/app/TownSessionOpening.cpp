@@ -1,5 +1,5 @@
 // TownSessionOpening.cpp - TownSession (app/TownSession.h), the opening's beats 0 to 7 (docs/DESIGN.md 5.1): from the
-// ferry at 19:30 to the road under the dark lighthouse at 22:00. The steps are rows of data/beats.tsv (`opening`), their
+// ferry at 19:30 to the door of the dark lighthouse, walked in one piece. The steps are rows of data/beats.tsv (`opening`), their
 // places, shots and people rows of data/opening.tsv (scene/BeatPlaces.h); here is what each step does to the town.
 // The two evenings: until the stair falls the props are those of the festival night, under the clear sky and then in the
 //           light of the storm; the fall is the change to the props of the storm night, which the rest of the game has.
@@ -22,6 +22,7 @@ namespace
 {
 
 constexpr float kLightsSeconds = 7.0f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
+constexpr float kStormSeconds = 9.0f;  // UNITS: seconds from the first wind to the full storm. TUNE: 6 .. 15
 constexpr float kBoatsSeconds = 4.5f;  // UNITS: seconds from the crash until the last boat's light is gone. TUNE: 4 .. 5
 constexpr float kWalkTold = 4.0f;      // UNITS: metres walked after which the keys are told no more
 
@@ -57,7 +58,7 @@ void TownSession::StartOpening()
     }
     m_opening = true;
     m_boxShut = true;
-    m_lampLit = true;               // until 22:00
+    m_lampLit = true;               // until beat 6
     m_gone.assign(1, "stair_crowd"); // they come down with the storm
     m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
     m_beat.Start(*opening);
@@ -95,6 +96,16 @@ bool TownSession::DoOpening(const beats::Step& step)
     {
         return PutOn(state.c_str());
     }
+    if (step.arg == "view=back")
+    {
+        m_shot.LetGo();
+        return true;
+    }
+    if (step.arg == "light=storm_comes")
+    {
+        m_stormNear = 0.0f;
+        return true;
+    }
     if (thing == "nagi_to")
     {
         // on her feet, turned to a place: the shot over it hides the turn, and the view comes back the way she has to go
@@ -108,8 +119,9 @@ bool TownSession::DoOpening(const beats::Step& step)
     }
     if (thing == "light" && state == "night")
     {
-        m_lightsLeave = true; // out for good since 20:00, however soon she left the house (docs/DESIGN.md 6.11: no lamp burns in the storm)
+        m_lightsLeave = true; // out for good, however fast she came down (docs/DESIGN.md 6.11: no lamp burns in the storm)
         m_lightsOut = 1.0f;
+        m_stormNear = -1.0f; // the storm's own light from here on
         return m_gpu.models.GoTo({scene::kStateFestival, kLightNight}, 0.0f);
     }
     if (step.arg == "water=surge")
@@ -150,6 +162,7 @@ bool TownSession::DoOpening(const beats::Step& step)
     if (step.arg == "scene=gallery")
     {
         m_opening = false;
+        m_stormNear = -1.0f;
         m_boats = Boats::None;
         PutBody({m_town.spawn, m_town.spawnYaw, m_town.spawnPitch});
         DL_LOG_INFO("Stage", "the opening is over: the gallery at 23:30");
@@ -176,6 +189,7 @@ void TownSession::UpdateOpening(float dt)
 {
     m_surgeFor = m_surgeFor < 0.0f || !m_opening ? -1.0f : m_surgeFor + dt;
     m_gpu.models.SetSurge(std::max(0.0f, m_surgeFor));
+    m_gpu.models.SetStormNear(std::max(0.0f, m_stormNear));
     if (!m_opening)
     {
         return;
@@ -184,6 +198,10 @@ void TownSession::UpdateOpening(float dt)
     {
         m_lightsOut = std::min(1.0f, m_lightsOut + dt / kLightsSeconds);
         m_gpu.models.SetLightsOut(m_lightsOut);
+    }
+    if (m_stormNear >= 0.0f)
+    {
+        m_stormNear = std::min(1.0f, m_stormNear + dt / kStormSeconds);
     }
     if (m_boats == Boats::Strike)
     {

@@ -14,43 +14,54 @@ opening	1	time:4	fade_in	2
 opening	1		shot	quay_glow			
 opening	1	time:5	free				
 opening	1		line		captain		ちょっと揺れたな。祭り、楽しんでこいよ
-# 2: 19:40, Suzu on the stage, set off by coming near
-opening	2	place:stage	line		suzu		ナギ！？帰ってたの？……あとで聴きに来てよね
+# Every line of beats 2 to 7 that DESIGN 5.1 does not quote is a draft, for the author to correct.
+# 2: Suzu on the stage calls out, set off by coming near; E, and she says who has waited: the aim of the way home
+opening	2	place:stage	lock				
 opening	2		shot	suzu_calls			
-opening	2	time:5	line		nagi		……うん
-# 3: 19:50, the stair: Gou's prop under the lintel, the camera lingers in passing; then the house, for whoever is new here
-# (the line is a placeholder until the author's)
+opening	2		line		suzu	surprise	ナギ！？帰ってたの？
+opening	2	time:1	props	nagi_to=suzu_feet			
+opening	2	time:0.5	prompt	use			TALK
+opening	2	key:use	line		suzu	smile	ソラちゃん、今日ずっと灯台で待ってたよ
+opening	2	time:3.5	line		nagi		……うん
+opening	2	time:2	line		suzu		……あとで聴きに来てよね
+opening	2	time:2.5	props	view=back			
+opening	2	time:0.8	props	aim=home			
+opening	2		free				
+# 3: up the hill: Gou at his prop under the lintel, then the house, for whoever is new here; Kochi and his radio where the ways
+# meet; the harbour in lights from the last bend
 opening	3	place:stair_lintel	shot	stair_lintel			
-opening	3	time:3.5	shot	home_above			
+opening	3		line		gou		ひびが入っててな。祭りが終わるまでは木で持たせる
+opening	3	time:4.3	shot	home_above			
 opening	3		line		nagi		まず、家に帰ろう。灯台のとなり
-# 4: 20:00, the house: the island's lights go out, the sea's glow rises; the tin box picked up unopened
-opening	4	place:house	lock				
-opening	4		shot	house_window			
-opening	4	time:1	props	island_lights=off			
-# ... and what is left to do there: the view goes to the box before she is free
-opening	4	time:9	shot	box_close			
-opening	4	time:3	free				
+opening	3	place:crossing	line		kochi		最近ザーザーうるさくてな。天気のせいだろ
+opening	3	place:bend	shot	harbour_lights			
+# 4: the house: the view goes to the box on her sister's bed; it is picked up unopened: first find Sora, then look together
+opening	4	place:house	shot	box_close			
+opening	4		line		nagi		ただいま。……ソラ？
 opening	4	place:bed	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
-# placeholder until the author's: why she goes out again, unread box in hand (DESIGN 5.1: first find Sora, then look together)
 opening	4	time:0.6	line		nagi		ソラがいない……。探さなきゃ。箱は、見つけてから一緒に
-# 5: 20:30, high in the market: time card; the surge floods the quay; no control for a few seconds
-opening	5	time:6.2	lock				
-opening	5		fade_out	1			
-opening	5	time:1	card	20:30			
-opening	5		props	light=night			
+opening	4		props	aim=sora			
+# 5: down again: the island puts its lights out below her and the sea is at its brightest; the wind and the rain come up over some
+# seconds; in the market place the surge floods the quay below (no control)
+opening	5	place:way_down	shot	harbour_lights			
+opening	5	time:0.8	props	island_lights=off			
+opening	5	time:7	props	light=storm_comes			
+opening	5	time:3	line		nagi		風が……急に
+opening	5	place:market_low	lock				
+opening	5		shot	quay_from_market			
+opening	5	time:1.2	props	light=night			
 opening	5		props	stair_crowd=here			
 opening	5		props	nagi=market_high			
-opening	5	time:2	fade_in	1			
-opening	5		shot	quay_from_market			
-opening	5	time:1	sound	surge			
+opening	5		sound	surge			
 opening	5		props	water=surge			
 opening	5	time:2.3	props	captain=gone			
 opening	5	time:1.5	props	stage=broken			
 opening	5		props	crowd=gone			
-opening	5	time:3.5	free				
-# 6: 20:45, the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the
-# standing stair and the fallen one change place in one frame. The line is a placeholder until the author's
+opening	5	time:3	free				
+opening	5		line		nagi	surprise	みんな、石段へ逃げてる……！
+# 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
+# and the fallen one change place in one frame. The west steps are open and not longer: what presses her is the lighthouse
 opening	6	place:stair_foot	lock				
 opening	6		shot	stair_fall			
 opening	6	time:1.4	sound	stair_collapse			
@@ -60,24 +71,20 @@ opening	6		props	stair_crowd=gone
 opening	6		fade_in	0.5			
 opening	6	time:2.2	shot	way_round			
 opening	6	time:1	props	nagi_to=way_west			
-opening	6		line		nagi		階段が……。遠回りするしかない
+opening	6		line		nagi		石段が……。西の坂から上がるしかない
 opening	6	time:3	free				
-# 7: 22:00, the long way round: time card (walking stays on, DESIGN 3.7); the lighthouse goes dark; a horn, a crash. At its
-# door the story takes over (`gallery`, beat 8)
-opening	7	place:long_way	fade_out	1			
-opening	7	time:1	card	22:00			
-opening	7		props	nagi=lighthouse_road			
-opening	7		props	boat_lights=on			
-opening	7	time:2	fade_in	1			
-opening	7		shot	lighthouse_dark			
-opening	7	time:2	props	lighthouse=dark			
-opening	7		sound	lighthouse_out			
-# placeholder until the author's: where she runs to
-opening	7	time:1	line		nagi		灯台が、消えた……。行かなきゃ
-opening	7	time:3.8	sound	boat_horn			
-opening	7		shot	boats_at_sea			
-opening	7	time:2.2	sound	boat_crash			
-opening	7		props	boat_lights=off			
+# ... and where the ways meet the lighthouse goes dark ahead of her; a horn, a crash. She walks on through it
+opening	6	place:crossing	props	boat_lights=on			
+opening	6		shot	lighthouse_dark			
+opening	6	time:2.5	props	lighthouse=dark			
+opening	6		sound	lighthouse_out			
+opening	6	time:1	line		nagi		灯台が、消えた……。行かなきゃ
+opening	6		props	aim=lighthouse			
+opening	6	time:3.8	sound	boat_horn			
+opening	6		shot	boats_at_sea			
+opening	6	time:2.2	sound	boat_crash			
+opening	6		props	boat_lights=off			
+# 7: at its door the one jump in time: the story takes over on the gallery at 23:30 (`gallery`, beat 8)
 opening	7	place:lighthouse_door	fade_out	1			
 opening	7	time:1	props	scene=gallery			
 

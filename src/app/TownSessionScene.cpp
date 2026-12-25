@@ -54,7 +54,7 @@ void TownSession::FollowStorm()
     {
         m_things.Set(kStoneBlock, true, m_moments);
     }
-    // in the opening the boat strikes at 22:00 only: until then the storm shows the harbour without its wreck
+    // in the opening the boat strikes in beat 6 only: until then the storm shows the harbour without its wreck
     m_gpu.models.SetMended(m_things.Mended() || (m_opening && m_boats != Boats::Strike));
 }
 

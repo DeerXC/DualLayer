@@ -387,6 +387,7 @@ class TownSession
     };
     Boats m_boats = Boats::None;  ///< the boats of beat 7
     float m_boatsOut = 0.0f;      ///< 0 .. 1: how far their lights are out (town::AddBoatLights)
+    float m_stormNear = -1.0f;    ///< 0 .. 1: how far the storm has come up (Models::SetStormNear); negative: it does not
     float m_surgeFor = -1.0f;     ///< UNITS: seconds since the surge began (Models::SetSurge); negative: none
     bool m_lastFinder = false;    ///< the viewfinder stands over the last shot
     bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo
