@@ -303,7 +303,9 @@ def steps_of(a, changed, msbuild, cl):
             has("a report of each", "said", r"^\d+ seen \|", 2, 2), has("each waits for its first Present", "log", "first Present done", 2, 2)], "tests/play_shots.txt"),
         # three tests that the game holds itself (render/PhotoTargets.h, render/Overlay.h, sound/Sound.h): exit code 0 when every check holds
         game("photo test", "Debug", ["--photo-test"], [ends(), *CLEAN, has("tells what it read", "log", "photo test: black")]),
-        game("overlay test", "Debug", ["--overlay-test"], [ends(), *CLEAN, has("tells what it drew", "log", r"overlay test: \d+ draw")]),
+        # it asks for one picture that is not there, on purpose
+        game("overlay test", "Debug", ["--overlay-test"], [
+            ends(), none("no error in the log", "log", r"\[ERROR\](?!.*no_such_picture)"), has("tells what it drew", "log", r"overlay test: \d+ draw")]),
         game("sound test", "Debug", ["--sound-test"], [ends(), *CLEAN, has("tells what it played", "log", r"sound test: \d+ of")]),
         # writes to address 0 (core/CrashReport.h); not CLEAN, as its log must hold the errors of the crash
         game("crash report", "Debug", ["--crash-test"], [
