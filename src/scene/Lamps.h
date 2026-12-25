@@ -77,6 +77,8 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
             l.color[i] = lamps_detail::Linear(lamp.color[i]) * lamp.intensity;
         }
         l.states = lamp.states;
+        // what burns through the storm stands in a room (docs/DESIGN.md 6.11): the water shows its lit window, no image of the lamp
+        l.image = (l.states & scene::kStorm) != 0u ? 0.0f : 1.0f;
         l.flicker = lamp.flicker;
         l.phase = 6.2831853f * std::fmod(std::fabs(lamp.at.x * 12.9898f + lamp.at.z * 78.233f), 1.0f);
         l.halo = lamp.intensity < kHaloStrength ? 0.0f : kLampHalo;

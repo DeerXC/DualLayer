@@ -883,12 +883,22 @@ void TestLightsGoOut()
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, less, 0.85f);
     dl::SelectLamps(lamps, {}, 0, eye, 1.0f, 1.0f, 0.0f, none, 1.0f);
     // what is left of a lamp stands beside its colour, for its image in the water; no torch among the lamps of the town
-    CHECK(all.color[0][3] == 1.0f && all.moving == 0 && none.count > 0 && none.color[0][3] == 1.0f);
+    CHECK(all.color[0][3] == 1.0f && all.moving == 0 && none.count > 0);
     CHECK(all.count > less.count && less.count > none.count);
     for (int i = 0; i < none.count; ++i)
     {
         CHECK(StaysLit(none.pos[i]));
     }
+    // the image on the water: none of a lamp in a room, which would shine through its walls once the lights before it are out
+    for (int i = 0; i < none.count; ++i)
+    {
+        CHECK(!StaysLit(none.pos[i]) || none.color[i][3] == 0.0f);
+    }
+    std::vector<dl::PointLight> torch;
+    tn::TorchLamp({quay.pos[0], quay.pos[1], quay.pos[2]}, torch);
+    dl::LampBatch carried;
+    dl::SelectLamps({}, torch, dl::scene::kStateStorm, eye, 1.0f, 1.0f, 0.0f, carried);
+    CHECK(carried.count == 1 && carried.color[0][3] == 1.0f); // the torch is in the open and keeps its image
     static dl::scene::SceneObject table[200];
     CHECK(tn::AddHalos({quay}, eye, 0.1f, 0.0f, table, 0, 200) == 1);
     CHECK(dl::HaloGlow(table[0], 1.0f, 0.0f) > 0.0f && dl::HaloGlow(table[0], 1.0f, 1.0f) == 0.0f); // its glow leaves with it
