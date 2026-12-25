@@ -138,6 +138,12 @@ void TownSession::PlayBeats(Frame& frame)
     {
         keys.push_back("shutter");
     }
+    const bool winding = m_beat.Prompt() == "wound" && frame.useHeld;
+    if (winding && !m_winding)
+    {
+        m_sound.Play("clockwork");
+    }
+    m_winding = winding;
     m_clock.Update(frame.dt, m_beat.Prompt() == "wound", frame.useHeld);
     if (m_clock.Wound())
     {

@@ -119,6 +119,7 @@ void TownSession::TalkToPeople(Frame& frame)
     }
     else if (const home::Door* door = DoorInReach(free); door != nullptr)
     {
+        m_sound.Play("knock");
         const home::Answer said = m_homes.Knock(*m_homes.Find(door->home), m_scene.Moment(), m_scene.Progress());
         talk::Entry answer;
         answer.id = talk::kThroughDoor + door->home;

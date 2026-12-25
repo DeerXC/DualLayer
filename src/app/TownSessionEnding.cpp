@@ -29,15 +29,30 @@ constexpr float kDoorSeconds = 1.1f;          // UNITS: seconds the studio's doo
 
 } // namespace
 
+const char* TownSession::ShutBy() const
+{
+    const day::Day& day = m_scene.Progress();
+    if (!sight::FinaleOpen(day))
+    {
+        return "studio_shut";
+    }
+    // the ending works the night out as a return does: a line in her hands, or tied to the aerial since, would undo the rescue of the boats
+    if (m_scene.Ties().Held() != nullptr || tie::AerialBent(m_scene.Ties(), day, day::Moment::Night))
+    {
+        return "studio_line";
+    }
+    std::set<std::string> shown = m_nightFlags;
+    return beats::NextSaved(m_beats, day.Flags(), shown) != nullptr ? "studio_faces" : nullptr;
+}
+
 bool TownSession::AtStudio() const
 {
     if (!m_story || !m_ending.empty() || m_beat.Playing() || m_talk.Running() || m_scene.Moment() != day::Moment::Evening ||
-        m_gpu.models.Switching() || m_scene.Progress().Has("sora") || !sight::FinaleOpen(m_scene.Progress()))
+        m_gpu.models.Switching() || m_scene.Progress().Has("sora"))
     {
         return false;
     }
-    // the ending works the night out as a return does: a line in her hands, or tied to the aerial since, would undo the rescue of the boats
-    if (m_scene.Ties().Held() != nullptr || tie::AerialBent(m_scene.Ties(), m_scene.Progress(), day::Moment::Night))
+    if (ShutBy() != nullptr)
     {
         return false;
     }
@@ -56,7 +71,8 @@ void TownSession::SayNotYet()
     }
     std::vector<std::string> places;
     m_endPlaces.AddPlacesAt(m_player.Feet(), places);
-    const beats::Sequence* line = m_beats.Find("studio_shut");
+    const char* why = ShutBy();
+    const beats::Sequence* line = why != nullptr ? m_beats.Find(why) : nullptr;
     if (line != nullptr && std::find(places.begin(), places.end(), "studio_door") != places.end())
     {
         m_studioTold = true;

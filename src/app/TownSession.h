@@ -259,6 +259,7 @@ class TownSession
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
+    bool m_winding = false;  ///< E was held at the crank a frame ago
     town::Clockwork m_clock; ///< of the lighthouse, wound in the ending
     talk::Face m_endFace = talk::Face::Neutral; ///< of everybody on the picture, by a step of the ending (`face=smile`)
     talk::Face m_herFace = talk::Face::Neutral; ///< of the line Nagi said in the last frame drawn: her body shows it in the next
@@ -278,6 +279,7 @@ class TownSession
     // the finale at the studio's door and the ending (TownSessionEnding.cpp)
     bool AtStudio() const;
     /// At the studio before that: one line, once an evening, or the right door would seem to be a wrong one.
+    const char* ShutBy() const; ///< the sequence of data/beats.tsv that says why the studio's door stays shut; none: it opens
     void SayNotYet(); ///< E there begins the finale: the evening, the three threads done
     /// Back in the night: what was changed since it was last seen is shown once, by the sequence FLAG_saved of data/beats.tsv.
     void ShowSaved();
@@ -302,8 +304,6 @@ class TownSession
     void SetSoundVolumes();
     day::Moment HeardMoment() const; ///< whose ambience plays: the festival night before the storm sounds as the evening
     bool StormHeard() const;         ///< it rains: the night's ambience, wet steps, the festival silent
-    /// A shot in play: turned to when it is seen from here, else shown between two short blacks (scene/FramedShot.h).
-    void LookTo(const CameraPose& pose, float in, float hold, float out);
     void PlaySounds(float seconds);
     bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
     /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.

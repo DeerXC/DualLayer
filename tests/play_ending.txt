@@ -13,12 +13,12 @@
 3480 report ending
 3500 down E
 6200 up E
-6440 report calm
-6450 walk build/check/way_lighthouse.txt
-8190 report gallery
-8290 down MOUSERIGHT
-8350 up MOUSERIGHT
-8500 tap MOUSELEFT
-8990 report photo
-10250 report title
-10260 close
+6770 report calm
+6780 walk build/check/way_lighthouse.txt
+8520 report gallery
+8620 down MOUSERIGHT
+8680 up MOUSERIGHT
+8830 tap MOUSELEFT
+9320 report photo
+10580 report title
+10590 close

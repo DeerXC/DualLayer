@@ -172,7 +172,9 @@ ending	2		props	lighthouse=lit
 ending	2		shot	lamp_room			
 ending	2	time:2	fade_in	1			
 # the player winds it: E held until the weight is up; then the beam over the sea and the boats in the harbour
-ending	2	time:1	prompt	wound			WIND UP
+# drafts (2026-12-25), for the author to correct: why it is wound, and how late it is after the song
+ending	2	time:1	line		teru		重りを巻き上げてくれ。止まると、灯が消える
+ending	2	time:3	prompt	wound			WIND UP
 ending	2	key:wound	sound	put_down			
 ending	2	time:0.6	shot	beam_sea			
 # 3: in the storm, the church by candlelight: Suzu sings
@@ -183,10 +185,11 @@ ending	3		sound	suzu_song
 ending	3		fade_in	1			
 # 4: about 01:00, the calm: the sea glows as never before, people before the church; the player walks (5.5)
 ending	4	time:8	fade_out	2			
-ending	4	time:2	props	scenery=calm			
+ending	4	time:2	card	01:00			嵐の、あと
+ending	4		props	scenery=calm			
 ending	4		props	people=calm			
 ending	4		props	nagi=lighthouse_door			
-ending	4	time:0.5	shot	square_calm			
+ending	4	time:3	shot	square_calm			
 ending	4		fade_in	2			
 ending	4	time:5.5	free				
 # draft (2026-12-25), for the author to correct: where to go
@@ -239,3 +242,7 @@ candles_saved	12	time:2	shot	candles_night
 
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
 studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先
+# the bunting is on the aerial again, or in her hands: the boats would be lost again
+studio_line	13		line		nagi	sorrow	……旗の綱を、アンテナに戻しちゃだめだ。船が、帰れなくなる
+# what she changed last has not been seen in the night yet
+studio_faces	13		line		nagi		……その前に、みんなの顔を見ておこう
