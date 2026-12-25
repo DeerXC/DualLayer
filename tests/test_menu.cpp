@@ -21,7 +21,7 @@
 //      meet
 //   6. the layout from 800 x 600 to 3840 x 2160: every box inside the window, the rows one under the other, the cursor
 //      left of its row, the bars' lit squares the volumes, the pause and the title dimmed, the name over the title's
-//      rows; every point of a row and every square of a bar found again from the pointer; the drawing: continue drawn faint, every vertex on a whole pixel, nothing when no menu is shown
+//      rows; every point of a row and every square of a bar found again from the pointer; the drawing: continue drawn faint, the row of the cursor alone warm, every vertex on a whole pixel, nothing when no menu is shown
 // The files are made under build/tests/menu_files (git ignores build/; build/tests/menu is the runner's own folder of
 // this test, its output open while the test runs) and removed at the end. Returns 1 when a check fails.
 
@@ -405,7 +405,7 @@ bool Sound(const dl::menuscreen::Layout& l, int cursor)
         }
     }
     const dl::menuscreen::Row& at = l.rows[static_cast<std::size_t>(cursor)];
-    return ok && l.cursor.Right() < at.text.x && l.cursor.y >= at.text.y && l.cursor.Bottom() <= at.text.Bottom();
+    return ok && l.cursorRow == cursor && l.cursor.Right() < at.text.x && l.cursor.y >= at.text.y && l.cursor.Bottom() <= at.text.Bottom();
 }
 
 /// Every row found again from a point on it and every square of a bar from a point in it, nothing beside them.
@@ -462,13 +462,8 @@ void TestLayout()
         p.OpenPause();
         const dl::menuscreen::Layout pause = Arrange(w, h, p);
         CHECK(Sound(pause, p.Cursor()) && pause.behind == MenuSettings{}.pauseDim && pause.rows.size() == 4);
-        // the pause in the middle: as far from the left as the widest row from the right
-        float right = 0.0f;
-        for (const dl::menuscreen::Row& r : pause.rows)
-        {
-            right = std::max(right, r.text.Right());
-        }
-        CHECK(!pause.side && std::fabs(pause.rows[0].text.x - (w - right)) <= 1.0f);
+        // the pause at the left like the title, the dark over the whole game
+        CHECK(!pause.side && pause.rows[0].text.x == title.rows[0].text.x);
         // the keys beside it, clear of the rows and inside the window; those of the camera only once she has it
         const dl::menuscreen::KeyList keys = dl::menuscreen::ArrangeKeys(pause, p, true);
         CHECK(keys.count == std::size(dl::menuscreen::kKeys) && Inside(keys.all, w, h) && keys.all.x > pause.column.Right());
@@ -503,6 +498,13 @@ void TestLayout()
     }
     // no menu: no rows
     CHECK(Arrange(1280.0f, 720.0f, Menu(kSave, Volumes{}, MenuSettings{})).rows.empty());
+}
+
+/// Whether a vertex of `drawn` in the height of `row` has the warm colour of the chosen row.
+bool Warm(const std::vector<dl::OverlayVertex>& drawn, const dl::menuscreen::Row& row)
+{
+    return std::any_of(drawn.begin(), drawn.end(), [&row](const dl::OverlayVertex& v)
+                       { return v.r == 1.0f && v.g == 0.82f && v.y >= row.text.y && v.y <= row.text.Bottom(); });
 }
 
 /// The vertices `m` draws in a window of 1280 x 720.
@@ -549,6 +551,9 @@ void TestDraw()
         apart += moved[i].y != title[i].y ? 1u : 0u;
     }
     CHECK(moved.size() == title.size() && apart == 6);
+    const dl::menuscreen::Layout after = dl::menuscreen::Arrange(1280.0f, 720.0f, m);
+    CHECK(after.cursorRow == 2 && Warm(moved, after.rows[2]) && !Warm(moved, after.rows[0])); // over continue, with no save
+    CHECK(Warm(title, after.rows[0]) && !Warm(title, after.rows[2]));
     // no menu: nothing
     CHECK(Drawn(Menu(kSave, Volumes{}, MenuSettings{})).empty());
 }

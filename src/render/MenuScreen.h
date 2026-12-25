@@ -1,9 +1,8 @@
 // MenuScreen.h - the title menu and the pause menu on the screen (scene/Menu.h).
 // Layout:  Arrange works out every box from the window's size and the menu as it stands; Draw puts them into the
 //          overlay. The rows are one column, starting at [menu] top of the window's height (higher when the last row
-//          would end below the window). The pause has it in the middle of the window, the title and what is
-//          opened from it at the left, beside the view; the cursor is a small square left of
-//          its row. A settings row has its volume's bar right of the words: one square a step, the steps up to the
+//          would end below the window), at the left of the window on every screen; the cursor is a small square left of
+//          its row, and the row it is on is warm, the others grey. A settings row has its volume's bar right of the words: one square a step, the steps up to the
 //          volume lit. Over the rows of the title stands the name of the game. Sizes follow the window's height as the subtitle's do
 //          (render/Subtitle.h), so a window of any size shows about the same picture: a font pixel is a whole number
 //          of screen pixels, round(height / 360), so the text's share of the height steps between those sizes.
@@ -60,6 +59,7 @@ struct Layout
     float titleScale = 1.0f;
     Box title;  ///< the name of the game (w 0: not on this screen)
     Box cursor; ///< the square left of the cursor's row
+    int cursorRow = 0; ///< that row, an index into `rows`: drawn warm
     Box column; ///< the cursor, the words and the bars of every row: where the pointer picks
     std::vector<Row> rows;
 };
@@ -67,9 +67,9 @@ struct Layout
 /// The name on the title (docs/DESIGN.md 14: not decided for good).
 inline constexpr char kGameName[] = "DualLayer";
 
-inline constexpr float kSideLeft = 0.09f; ///< the title's rows start here, of the window's width. TUNE
+inline constexpr float kSideLeft = 0.09f; ///< the rows start here, of the window's width. TUNE
 inline constexpr float kFadeEnd = 0.62f;  ///< the dark behind them ends here. TUNE
-inline constexpr int kFadeStrips = 40;    ///< in so many strips: a step of the alpha is under 1/50, no edge is seen
+inline constexpr int kFadeStrips = 160;   ///< in so many strips: the steepest step is 0.8 * 1.5 / 160, under 1/130, no edge is seen (40 gave 1/33 and showed)
 
 /// A key of the game and what it does: rows of data/text_ja.tsv.
 struct KeyLine
@@ -191,7 +191,7 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
     const float barWidth = static_cast<float>(l.steps - 1) * l.pitch + l.square;
     const float columnWidth = wordsWidth + (bars ? gap + barWidth : 0.0f);
     // a window too narrow: from its edge
-    const float left = std::max(0.0f, std::round(l.side ? std::min(width * kSideLeft, width - columnWidth) : (width - columnWidth) * 0.5f));
+    const float left = std::max(0.0f, std::round(std::min(width * kSideLeft, width - columnWidth)));
     // [menu] top, held up so the last row ends inside the window (a low top with wide rows would push it out)
     const float column = l.rowHeight * (static_cast<float>(items.size()) - 1.0f) + lineHeight;
     const float top = std::max(0.0f, std::min(std::round(height * s.top), height - column));
@@ -214,7 +214,8 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
     }
     if (!l.rows.empty())
     {
-        const Box& at = l.rows[static_cast<std::size_t>(m.Cursor())].text;
+        l.cursorRow = m.Cursor();
+        const Box& at = l.rows[static_cast<std::size_t>(l.cursorRow)].text;
         l.cursor = {std::max(0.0f, at.x - gap * 0.5f - l.square), std::round(at.y + (lineHeight - l.square) * 0.5f),
                     l.square, l.square};
         l.column = {l.cursor.x, top, left + columnWidth - l.cursor.x, l.rowHeight * static_cast<float>(items.size())};
@@ -273,16 +274,19 @@ inline void Draw(OverlayBatch& batch, const Layout& layout)
         batch.AddRect(0.0f, 0.0f, layout.width, layout.height, {0.02f, 0.03f, 0.05f, layout.behind});
     }
     const OverlayColor bright{0.92f, 0.92f, 0.90f, 1.0f};
-    const OverlayColor faint{0.40f, 0.40f, 0.42f, 1.0f};
+    const OverlayColor chosen{1.0f, 0.82f, 0.50f, 1.0f}; // the row of the cursor. TUNE
+    const OverlayColor other{0.72f, 0.73f, 0.75f, 1.0f}; // the rows beside it. TUNE
+    const OverlayColor faint{0.40f, 0.40f, 0.42f, 1.0f}; // a row that cannot be chosen
     if (layout.title.w > 0.0f)
     {
         batch.AddText(layout.title.x, layout.title.y, layout.titleScale, kGameName, bright);
     }
-    batch.AddRect(layout.cursor.x, layout.cursor.y, layout.cursor.w, layout.cursor.h, bright);
+    batch.AddRect(layout.cursor.x, layout.cursor.y, layout.cursor.w, layout.cursor.h, chosen);
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
     {
         const Row& r = layout.rows[i];
-        batch.AddText(r.text.x, r.text.y, layout.scale, text::Say(menu::ItemWord(r.item)), r.enabled ? bright : faint);
+        const OverlayColor words = !r.enabled ? faint : static_cast<int>(i) == layout.cursorRow ? chosen : other;
+        batch.AddText(r.text.x, r.text.y, layout.scale, text::Say(menu::ItemWord(r.item)), words);
         if (r.bar.w <= 0.0f)
         {
             continue;
@@ -290,7 +294,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout)
         for (int step = 0; step < layout.steps; ++step)
         {
             const float x = r.bar.x + layout.pitch * static_cast<float>(step);
-            batch.AddRect(x, r.bar.y, layout.square, layout.square, step < r.lit ? bright : faint);
+            batch.AddRect(x, r.bar.y, layout.square, layout.square, step < r.lit ? words : faint);
         }
     }
 }
