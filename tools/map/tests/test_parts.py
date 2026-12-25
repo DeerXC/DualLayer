@@ -89,6 +89,13 @@ class FavoursTest(unittest.TestCase):
         gone = next(b for b in thing["boxes"] if b[:2] == (0, "B"))
         self.assertLess(gone[4][2], 0.05)                                  # and staves are left of it when it stood on the quay
 
+    def test_the_saved_keg_is_seen_from_the_quay(self):
+        eye, over = 1.6, spec.SHEDROOF_Z - spec.QUAY_Z                     # an eye 6 m before the shed, the edge of the roof at v = 0
+        for _, v in (spec.KEG["up"], spec.KEG["old"]):
+            hidden = v * (over - eye) / 6.0
+            self.assertLess(hidden, 0.5 * spec.KEG["high"])
+            self.assertGreater(v - 0.5 * spec.KEG["wide"], 0.1)            # and it stands whole on the roof
+
     def test_the_candles_stand_under_the_open_sky_and_the_lamps_wait_in_the_porch(self):
         p = spec.PORCH
 

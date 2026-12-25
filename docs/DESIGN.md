@@ -958,8 +958,8 @@ Each is only a place and a rule, driven by data; they are optional, and the firs
 | The candles at the church door: replace them with a lamp under glass | rain | none | the people in the shelter can see the way in the night (one name fewer on the list) |
 
 On the map each is a thing with a shut state, the result of doing nothing, and an open one (`parts/favours.py`, `parts/fish_shop.py`; the scene sets it, no hand does yet).
-Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the ring.
-The barrel is a keg that a person can carry. It goes from the quay before the first shed up to the shed's roof beside the loft's door; the line of old storms on the shed's front is higher than the quay's walkers and lower than that roof, so the wall itself says where it is safe.
+Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the ring. The ring is white on a board in the awning's blue, so the two are seen to belong together from across the quay.
+The barrel is a keg that a person can carry. It goes from the quay before the first shed up to the edge of the shed's roof, where an old keg always stands in sight of the quay; the line of old storms on the shed's front is higher than the quay's walkers and lower than that roof, so the wall itself says where it is safe.
 The candles stand on two blocks before the porch, under the open sky, and two lamps under glass wait in the porch.
 Rejected: a barrel that is pushed, because the way up has treads and a pushed thing takes none.
 

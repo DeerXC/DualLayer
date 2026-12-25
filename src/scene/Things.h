@@ -662,7 +662,7 @@ class Things
                 for (const unsigned side : {scene::kIntact, scene::kStorm})
                 {
                     const unsigned states = carried && side == scene::kStorm ? 0u : b.states & side; // carried before the storm only
-                    if (states == 0u || (side & shown) == 0u || count >= capacity)
+                    if ((states & shown) == 0u || count >= capacity)
                     {
                         continue;
                     }
