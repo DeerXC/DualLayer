@@ -1,8 +1,8 @@
 """The things of two favours done in passing (docs/DESIGN.md 8.6; spec.KEG, spec.DOOR_CANDLES): the keg outside the net loft, carried from the quay up to the roof over the
 line that old storms left on the shed's wall, and the candles before the porch of the church, for which a lamp under glass is set. The third, the awning, is the fish shop's.
 
-Each is a thing of the town file with a shut state, as the map has it, and an open one, as the player leaves it. Neither has a line of text: no hand uses it until the scene
-gives it a verb (src/scene/Things.h). In the storm night the shut keg is gone but for two staves, and the candles are out.
+Each is a thing of the town file with a shut state, as the map has it, and an open one, as the player leaves it. Neither has a line of text: it is used
+as a line of data/ties.tsv (src/scene/Ties.h), at the places given there. In the storm night the shut keg is gone but for two staves, and the candles are out.
 """
 import math
 

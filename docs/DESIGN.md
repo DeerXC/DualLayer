@@ -205,6 +205,7 @@ For each person saved, that name disappears from the board at the church door an
 |---|---|---|
 | Push a heavy thing | E grabs and pushes. Blocks and a handcart, on level ground only | `Shove`, kept |
 | Untie, tie | E. Rope, bunting, canvas: untied in one place and tied in another; let go of, or carried off past its length, it is tied to its first place again by the festival people (8.8) | `Ties`, `data/ties.tsv` |
+| Take up, put down, change | E. A thing that is no rope goes the same way (8.6): the keg is carried in both arms to where it can stand, the candles are changed for the lamps beside them; left on the way, it is back where it was | the same table, a line whose fixed end is `-` |
 | Carry a small thing | one in the hand at a time (a lamp under glass and the like) | |
 
 The **place facts** (open sky, under the eaves, below the tide line, bearing a load) are map data, and the table of rules reads them.
@@ -1036,7 +1037,7 @@ The core version takes about 75.5 days:
 - the rest: performance 0.25; art 12.25; sound 4.25 (without X3DAudio and footsteps); menu, saving, chapters 2; tests and polish 2.5.
 
 - Two things of the full version were built early: Kochi is a VRoid figure of his own, and the stair thread is played with Gou. So the finale needs all three threads (`scene/Sight.h` kFinaleThreads).
-- The core's one favour is tying the awning. It is built: a second line in `data/ties.tsv`, asked for by the same table of the storm as the aerial (`scene/Ties.h` kKept).
+- The core's one favour is tying the awning. It is built: a second line in `data/ties.tsv`, asked for by the same table of the storm as the aerial (`scene/Ties.h` kKept). The barrel and the candles of the full version are built the same way.
 
 Of the core these are missing (2026-12-25):
 
@@ -1052,7 +1053,7 @@ The full version follows after 18 February, in this order, the technical highlig
 2. A smooth glyph atlas 1. Built: live photos; the fan of photos in the hand.
 3. The art made later: hard spots of light at noon 0.5, film grain 0.25. Built: the plants, both halves (6.13).
 4. Polish 2.
-5. The rest: X3DAudio and the footsteps' sounds (the moments a foot comes down are found, `render/Footfalls.h`), handwriting, memories at overlooks, the chalk drawings at 5 places; the favours of the barrel and the candles 1; the festival guide map 0.5. Built: the two-shot on showing, fading names, the low-quality switch, the photo studio by `docs/BUILD.md`, the walk in the calm, the route solver.
+5. The rest: X3DAudio and the footsteps' sounds (the moments a foot comes down are found, `render/Footfalls.h`), handwriting, memories at overlooks, the chalk drawings at 5 places; the festival guide map 0.5. Built: the favours of the barrel and the candles, without the fisherman's line; the two-shot on showing, fading names, the low-quality switch, the photo studio by `docs/BUILD.md`, the walk in the calm, the route solver.
 
 When behind, a reckoning each Sunday moves items to the full version in this order:
 

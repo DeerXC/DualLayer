@@ -522,6 +522,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Both sisters' faces are sorrowful in the embrace (2026-12-25, DESIGN 5.2, `data/beats.tsv` finale).
 - The view of a talk stands alone, out of `TownSession` (2026-12-25, DESIGN 3.11, 12.1, `src/scene/TalkView.h`).
 - The fish shop's awning can be tied to the ring on the wall; left on its pole, the storm smashes the window with it (2026-12-25, DESIGN 8.6, `data/ties.tsv`, `src/scene/Ties.h` kKept).
+- The keg outside the net loft can be carried to its roof, and the candles at the church door changed for lamps under glass; the night shows what was done (2026-12-25, DESIGN 8.6, `data/ties.tsv`, `src/scene/Ties.h`)
 - The way back from a fall or the water stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/scene/WayBack.h`).
 - The played run stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/app/PlayedRun.h`).
 - A head turns to Nagi by 45 degrees at most, 60 looked wrung (2026-12-25, DESIGN 3.11, `src/scene/Stands.h`).

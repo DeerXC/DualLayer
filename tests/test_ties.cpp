@@ -11,6 +11,8 @@
 //      lamp's pole at noon the aerial stands and the flag is set; tied back, it is cleared
 //      a knot on the aerial moves with the pole as it bends; what a rope holds (the awning) is whole when the rope was on the
 //      ring by the night
+//      a thing that is no rope (8.6): the keg is taken up and put down, not where she stands, and kept over the line of the storms;
+//      the candles are changed for the lamps and back, and the lamps burn in the night
 //   4. the same through a play: the flag comes with the return to the night and is in the save's Day
 // Returns 1 when a check fails.
 #include "check.h"
@@ -56,8 +58,8 @@ void TestTable()
     Ties t;
     std::string error;
     CHECK(t.Load("data/ties.tsv", error));
-    CHECK(t.All().size() == 2 && t.All()[0].Find("lamp_pole") != nullptr);
-    CHECK(!t.All()[0].Holds() && t.All()[1].Holds() && t.All()[1].Find("ring") != nullptr && t.All()[1].places.front().facts.empty());
+    CHECK(t.All().size() == 4 && t.All()[0].Find("lamp_pole") != nullptr);
+    CHECK(t.All()[0].Saves() == nullptr && t.All()[1].Saves() != nullptr && t.All()[1].Find("ring") != nullptr && t.All()[1].places.front().facts.empty());
     CHECK(t.All()[0].places.front().Has(tie::kAerialFact) && !t.All()[0].Find("lamp_pole")->Has(tie::kAerialFact));
 
     const char* wrong[] = {
@@ -180,8 +182,56 @@ void TestKept()
     CHECK(!t.All()[1].Kept(day));
     CHECK(tie::Storm(t, rules, day, error) && day.Has("awning") && !day.Has("aerial"));
     CHECK(t.All()[1].Kept(day) && !t.All()[0].Kept(day));
+    // with both in reach it goes to the other one, though the one it came from is nearer
+    Day other;
+    CHECK(t.Use({20.5f, 0, 0}, Moment::Noon, other) == Act::Untie && t.Use({20.5f, 0, 0}, Moment::Noon, other) == Act::Tie &&
+          t.All()[1].Tied(other, Moment::Noon).name == "ring");
     CHECK(t.Use({22, 0, 0}, Moment::Evening, day) == Act::Untie && t.Use({20, 0, 0}, Moment::Evening, day) == Act::Tie);
     CHECK(tie::Storm(t, rules, day, error) && !day.Has("awning")); // taken off again in the evening
+}
+
+/// The keg and the candles: lines without a rope, asked of the real table's answers for them (tests/test_ledger.cpp holds it to these).
+void TestBare()
+{
+    Ties t;
+    std::string error;
+    CHECK(t.Parse("loft_keg\tend\t-\t\t\nloft_keg\tquay\t0 1.3 0\tbelow the tide line, open sky\t0.25\nloft_keg\troof\t9 5.6 0\topen sky\t0.25\n"
+                  "door_candles\tend\t-\t\t\ndoor_candles\tcandles\t30 1.2 0\topen sky\t1.8\ndoor_candles\tlamps\t30 1.2 0\topen sky\t1.8\n",
+                  error));
+    CHECK(!t.Parse("x\tend\t0 0 0\t\t\nx\ta\t-\t\t\nx\tb\t1 0 0\t\t\n", error)); // only an end can be missing
+    const auto& keg = t.All()[0];
+    const auto& candles = t.All()[1];
+    CHECK(keg.bare && !keg.Changes() && candles.bare && candles.Changes());
+    ledger::Table rules{{"the aerial", "the barrel", "a candle", "a lamp under glass"},
+                        {"open sky", tie::kAerialFact, "below the tide line"},
+                        {"noise", "received", "washed away", "out", "lit"},
+                        {{0, 2, 0, 0}, {0, 0, 0, 1}, {1, 4, 0, 2}, {2, 1, 0, 3}, {3, 0, 0, 4}}};
+    Day day;
+    CHECK(tie::Storm(t, rules, day, error) && !day.Has("barrel") && !day.Has("candles"));
+    // the keg: up with it, any way she likes, and down beside her
+    const Vec3 quay{1.0f, 1.0f, 0.0f};
+    const Vec3 roof{8.0f, 5.3f, 0.0f};
+    CHECK(t.Offer(quay, Moment::Night, day) == Act::None);
+    CHECK(t.Use(quay, Moment::Evening, day) == Act::TakeUp && t.Held() == &keg);
+    CHECK(!t.Update({90, 0, 90}, Moment::Evening, day) && t.Held() == &keg); // nothing holds it back
+    CHECK(t.Offer({30, 1, 0}, Moment::Evening, day) == Act::None);          // her hands are full
+    CHECK(t.Offer({8.8f, 5.3f, 0}, Moment::Evening, day) == Act::None);     // she stands where it would be
+    CHECK(t.Offer({8, 1, 0}, Moment::Evening, day) == Act::None);           // below the roof
+    CHECK(t.Use(roof, Moment::Evening, day) == Act::PutDown && t.Held() == nullptr);
+    CHECK(keg.Tied(day, Moment::Noon).name == "quay" && keg.Tied(day, Moment::Night).name == "roof");
+    CHECK(tie::Storm(t, rules, day, error) && day.Has("barrel"));
+    // left in the middle of the way, it is on the quay again
+    CHECK(t.Use(roof, Moment::Evening, day) == Act::TakeUp && t.LetGo(Moment::Evening, day));
+    CHECK(tie::Storm(t, rules, day, error) && !day.Has("barrel"));
+    // the candles: from either of the two blocks, and back
+    const Vec3 block{31.5f, 1.0f, 2.5f};
+    CHECK(t.Use(block, Moment::Noon, day) == Act::Change && t.Held() == nullptr && candles.Tied(day, Moment::Evening).name == "lamps");
+    CHECK(tie::Storm(t, rules, day, error) && day.Has("candles"));
+    CHECK(t.Use(block, Moment::Evening, day) == Act::Change);
+    CHECK(tie::Storm(t, rules, day, error) && !day.Has("candles"));
+    CHECK(candles.Tied(day, Moment::Noon).name == "lamps"); // noon stays as it was left
+    rules.results.back() = "bright";
+    CHECK(t.Use(block, Moment::Evening, day) == Act::Change && !tie::Storm(t, rules, day, error)); // a table without its result is refused
 }
 
 void TestPlay()
@@ -254,6 +304,7 @@ int main()
     TestStorm();
     TestBentKnot();
     TestKept();
+    TestBare();
     TestPlay();
     TestLeave();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);

@@ -155,6 +155,7 @@ class Things
         m_mesh.assign(n * 2 * scene::kStateCount, TriMesh{});
         m_moving.assign(n * scene::kStateCount, TriMesh{});
         m_offset.assign(n, Vec3{});
+        m_carried = -1;
         m_goal.assign(n, Vec3{});
         m_mover.assign(n, {});
         m_night = {town.BuildMesh(scene::kNightBroken), town.BuildMesh(scene::kNightMended)};
@@ -376,7 +377,7 @@ class Things
             std::vector<const TriMesh*> list;
             for (std::size_t i = 0; i < m_open.size(); ++i)
             {
-                if (!Exists(i) || static_cast<int>(i) == except)
+                if (!Exists(i) || static_cast<int>(i) == except || static_cast<int>(i) == m_carried)
                 {
                     continue;
                 }
@@ -535,6 +536,24 @@ class Things
         return false;
     }
 
+    /// The thing `name` is in her arms with its middle at `at`: drawn there (null: she is not in the picture, nor is it) and solid nowhere ("": none is). What is done with it is
+    /// the lines' (scene/Ties.h); here it only leaves its place.
+    void Carry(const std::string& name, const Vec3* at, Moments& moments)
+    {
+        int which = -1;
+        for (std::size_t i = 0; m_town != nullptr && !name.empty() && i < m_town->things.size(); ++i)
+        {
+            which = m_town->things[i].name == name ? static_cast<int>(i) : which;
+        }
+        m_carriedSeen = at != nullptr;
+        m_carriedAt = at != nullptr ? *at : m_carriedAt;
+        if (which != m_carried)
+        {
+            m_carried = which;
+            ApplyTo(moments);
+        }
+    }
+
     /// Set to open, and seen to turn on its hinge for `seconds`. What is solid is the open state at once: nobody walks in a scene.
     bool Swing(const std::string& name, float seconds, Moments& moments)
     {
@@ -633,10 +652,16 @@ class Things
                     continue;
                 }
                 // a mover where it stands now; the open state's boxes stand where the plan put them
-                const ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], m_offset[i]) : m_swinging == static_cast<int>(i) ? OnItsWay(t, k) : t.boxes[k];
+                ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], m_offset[i]) : m_swinging == static_cast<int>(i) ? OnItsWay(t, k) : t.boxes[k];
+                const bool carried = static_cast<int>(i) == m_carried;
+                if (carried && !m_carriedSeen)
+                {
+                    continue;
+                }
+                b.centre = carried ? m_carriedAt : b.centre;
                 for (const unsigned side : {scene::kIntact, scene::kStorm})
                 {
-                    const unsigned states = b.states & side;
+                    const unsigned states = carried && side == scene::kStorm ? 0u : b.states & side; // carried before the storm only
                     if (states == 0u || (side & shown) == 0u || count >= capacity)
                     {
                         continue;
@@ -717,6 +742,9 @@ class Things
     std::vector<TriMesh> m_mesh; ///< [thing][shut, open][prop state] (Slot), without the movers
     std::array<TriMesh, 2> m_night; ///< [broken, mended]: what of the town is solid in that night only
     std::vector<TriMesh> m_moving; ///< [thing][prop state] (MovingSlot): the movers of a thing to push, where they stand now
+    int m_carried = -1;            ///< the thing in her arms (Carry); -1: none
+    Vec3 m_carriedAt{};            ///< the middle of it
+    bool m_carriedSeen = false;
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started
     std::vector<Vec3> m_goal;      ///< ... and from where it started to its goal
     std::vector<std::vector<bool>> m_mover; ///< [thing][box]: a box that moves with a thing to push

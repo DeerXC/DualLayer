@@ -17,7 +17,9 @@ namespace dl
 namespace
 {
 
-constexpr float kLetGoSeconds = 0.6f; // UNITS: seconds from her eye out to behind her, once the moment has opened
+constexpr float kArms = 0.38f;         // UNITS: metres from her middle to the middle of what she carries
+constexpr float kArmsHeight = 0.95f;   // UNITS: metres over her feet
+constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
 
 } // namespace
@@ -29,9 +31,15 @@ void TownSession::FollowStorm()
     {
         m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
     }
-    for (const tie::Kept& k : tie::kKept) // what a line of hers held, whole or not
+    // the favours: what the storm left, and before it where a keg or a lamp was put by then
+    const day::Moment moment = m_scene.Moment();
+    for (const tie::Line& line : m_scene.Ties().All())
     {
-        m_things.Set(k.night, m_scene.Progress().Has(k.flag), m_moments);
+        if (const tie::Kept* k = line.placed ? line.Saves() : nullptr)
+        {
+            const bool moved = line.Tied(m_scene.Progress(), moment).name != line.places.front().name;
+            m_things.Set(k->shown, line.bare && moment != day::Moment::Night ? moved : line.Kept(m_scene.Progress()), m_moments);
+        }
     }
     // the stair: the push itself is the act, and a save goes on with the block where she left it
     if (m_things.IsOpen(kStoneBlock))
@@ -150,9 +158,19 @@ void TownSession::TieLines(Frame& frame)
     const tie::Act act = ties.Use(feet, m_scene.Moment(), m_scene.Progress());
     if (act != tie::Act::None)
     {
-        m_sound.Play(act == tie::Act::Untie ? "untie" : "tie");
-        m_justTied = act == tie::Act::Tie;
-        DL_LOG_INFO("Stage", "a line %s in the %s", act == tie::Act::Untie ? "untied" : "tied", day::MomentWord(m_scene.Moment()));
+        struct Done
+        {
+            const char* sound;
+            const char* word;
+        };
+        const Done done = act == tie::Act::Untie    ? Done{"untie", "a line untied"}
+                          : act == tie::Act::Tie    ? Done{"tie", "a line tied"}
+                          : act == tie::Act::TakeUp ? Done{"take_up", "a thing taken up"}
+                          : act == tie::Act::Change ? Done{"put_down", "a thing changed for another"}
+                                                    : Done{"put_down", "a thing put down"};
+        m_sound.Play(done.sound);
+        m_justTied = act != tie::Act::Untie && act != tie::Act::TakeUp;
+        DL_LOG_INFO("Stage", "%s in the %s", done.word, day::MomentWord(m_scene.Moment()));
     }
     if (act != tie::Act::None || ties.Held() != nullptr)
     {
@@ -168,6 +186,14 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
+void TownSession::CarryInArms(bool seen)
+{
+    const tie::Line* held = m_scene.Ties().Held();
+    const Vec3 feet = m_player.Feet();
+    const Vec3 arms{feet.x + std::sin(m_avatarYaw) * kArms, feet.y + kArmsHeight, feet.z + std::cos(m_avatarYaw) * kArms};
+    m_things.Carry(held != nullptr && held->bare ? held->Saves()->shown : "", seen ? &arms : nullptr, m_moments);
+}
+
 int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand) const
 {
     const tie::Ties& ties = m_scene.Ties();
@@ -177,13 +203,13 @@ int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand
         // is there in the night as it was tied, so what she did is seen again
         for (const day::Moment moment : {day::Moment::Noon, day::Moment::Evening, day::Moment::Night})
         {
-            if (line.placed && (moment != day::Moment::Night || line.Kept(m_scene.Progress())))
+            if (line.placed && !line.bare && (moment != day::Moment::Night || line.Kept(m_scene.Progress())))
             {
                 const bool held = hand != nullptr && ties.Held() == &line && moment == m_scene.Moment();
                 const tie::Place& place = line.Tied(m_scene.Progress(), moment);
                 const Vec3 to = held ? *hand : ties.KnotIn(place, m_scene.Progress(), moment);
                 const unsigned states = 1u << scene::SceneryOf(moment).state;
-                count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity, !line.Holds());
+                count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity, line.Saves() == nullptr);
                 if (!held)
                 {
                     count = town::AddKnot(to, line.end, place.post, states, m_gpu.models.Time(), table, count, kDrawCapacity);

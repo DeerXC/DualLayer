@@ -28,6 +28,8 @@ photo_hand	once	effects	*		the photos fanned in the hand (3.11)
 photo_show	once	effects	*		a photo shown (3.11)
 untie	once	effects	*		a rope untied
 tie	once	effects	*		a rope tied
+take_up	once	effects	*		a keg taken up (8.6)
+put_down	once	effects	*		a keg or a lamp put down on stone (8.6)
 cart	once	effects	*		the cart pushed
 surge	once	effects	*		the storm surge over the quay (5.1, beat 5)
 stair_collapse	once	effects	*		the stair falling (5.1, beat 6)

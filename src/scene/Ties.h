@@ -1,16 +1,19 @@
-// Ties.h - a line untied in one place and tied in another (docs/DESIGN.md 3.6, 8.8), and what the storm makes of where
-// it was tied (3.14).
+// Ties.h - a line untied in one place and tied in another (docs/DESIGN.md 3.6, 8.8), a thing carried or changed the same way (8.6),
+// and what the storm makes of where each is by the night (3.14).
 // Line:     one end is fixed, the other is tied to one of a few places (data/ties.tsv). Untied, it is in her hands; tied,
 //           the place goes into the Day with the moment (Day::Move), so noon carries into the evening and the night
 //           by the one rule of Day::Where and nothing is kept here but what her hands hold.
 // Left:     a line let go of without a new place (she leaves the moment, or walks off farther than the line is long)
 //           is tied by the festival people to its first place, the tallest pole: the try that fails in 8.8. So a line is
 //           always tied somewhere, and there is no state of a line lying about.
+// Bare:     a line whose fixed end is `-` is no rope but a thing by itself (the keg, the candles). Its places are where it can stand:
+//           taken up and put down it goes the way of a line, and with both places at one spot E changes the one for the other.
+//           Nothing holds it back, so it slips out of her hands only when she leaves the moment.
 // Aerial:   the wind rises between the moments, so what hangs on the aerial in one moment has bent it by the next: at noon
 //           it is straight, in the evening bent by noon's line, at night by noon's or the evening's. Untying it in the
 //           evening is therefore too late. A knot on it has a second place for the bent pole.
-// Kept:     a thing that a line holds against the wind (Kept, the fish shop's awning, 8.6): the storm asks the table for it with the
-//           facts of the place its line is tied to by the night. Where no rule takes it, it stands, and its favour's flag is set.
+// Kept:     what a favour saves (Kept, 8.6): the storm asks the table for the thing with the facts of the place its line is at by the
+//           night. When the result is the one that saves it (for most: no rule takes it), its favour's flag is set.
 // Rules:    Storm() reads the table of the day (scene/Ledger.h) for the aerial and the things kept, and gives their flags. It is worked
 //           out anew on each return to the night, so tying the line back undoes the rescue, with no history.
 // Plain C++, no Windows: tested without a window (tests/test_ties.cpp). UNITS: metres.
@@ -34,19 +37,24 @@ namespace dl::tie
 
 inline constexpr float kReach = 1.6f; ///< UNITS: metres on the ground from the feet to a knot, as for a handle (Things.h)
 inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to which a knot is reached with the arms up
+inline constexpr float kBody = 0.35f; ///< UNITS: metres: the radius of the body (Player.h), which a thing is not put down in
 inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
 
 inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
 
-/// A thing that one line holds.
+/// What one line saves.
 struct Kept
 {
-    const char* line;  ///< its name in data/ties.tsv
-    const char* thing; ///< tools/map/island/rules.py THINGS
-    const char* flag;  ///< of the Day (scene/Day.h): the storm has left it whole
-    const char* night; ///< the thing of the town file that shows the night's end of it: open when it is whole
+    const char* line;   ///< its name in data/ties.tsv
+    const char* thing;  ///< tools/map/island/rules.py THINGS: at the first place of the line
+    const char* moved;  ///< the same at any other place: another thing where the one was changed for the other
+    const char* result; ///< rules.py RESULTS: the one that saves it; "": it is saved when no rule takes it
+    const char* flag;   ///< of the Day (scene/Day.h): the storm has left it whole
+    const char* shown;  ///< the thing of the town file that shows it: open when it is saved, and for a bare line where it was moved
 };
-inline constexpr Kept kKept[] = {{"awning_rope", "the awning", "awning", "awning night"}};
+inline constexpr Kept kKept[] = {{"awning_rope", "the awning", "the awning", "", "awning", "awning night"},
+                                 {"loft_keg", "the barrel", "the barrel", "", "barrel", "loft keg"},
+                                 {"door_candles", "a candle", "a lamp under glass", "lit", "candles", "door candles"}};
 
 struct Place
 {
@@ -54,7 +62,7 @@ struct Place
     Vec3 knot{};
     Vec3 bent{}; ///< the knot once the wind has bent the aerial; the same as `knot` on anything else
     std::vector<std::string> facts;
-    float post = 0.0f; ///< UNITS: metres: the radius of what it is tied round; 0: the turns are not drawn
+    float post = 0.0f; ///< UNITS: metres: the radius of what it is tied round; 0: the turns are not drawn. Of a bare line: of the ground it takes up
 
     bool Has(const char* fact) const
     {
@@ -68,17 +76,25 @@ struct Line
     bool placed = false; ///< every knot has its numbers: the line is in the game
     Vec3 end{};          ///< the fixed end
     std::vector<Place> places;
+    bool bare = false; ///< no rope: a thing by itself
 
-    /// A plain rope that holds a thing; any other line is a bunting, with flags on it.
-    bool Holds() const
+    /// What it saves; nullptr: nothing, it is a bunting with flags on it.
+    const tie::Kept* Saves() const
     {
-        return std::any_of(std::begin(kKept), std::end(kKept), [this](const tie::Kept& k) { return name == k.line; });
+        const auto* k = std::find_if(std::begin(kKept), std::end(kKept), [this](const tie::Kept& one) { return name == one.line; });
+        return k != std::end(kKept) ? k : nullptr;
     }
 
-    /// The storm has left what it holds whole (Storm).
+    /// The storm has left what it saves whole (Storm).
     bool Kept(const day::Day& day) const
     {
-        return std::any_of(std::begin(kKept), std::end(kKept), [&](const tie::Kept& k) { return name == k.line && day.Has(k.flag); });
+        return Saves() != nullptr && day.Has(Saves()->flag);
+    }
+
+    /// Its places are one spot: E changes what stands there.
+    bool Changes() const
+    {
+        return bare && places[0].knot.x == places[1].knot.x && places[0].knot.z == places[1].knot.z;
     }
 
     const Place* Find(const std::string& place) const
@@ -104,7 +120,10 @@ enum class Act
 {
     None,
     Untie,
-    Tie
+    Tie,
+    TakeUp,  ///< a bare line: the thing goes into her hands
+    PutDown, ///< and out of them
+    Change   ///< a bare line of one spot: the one thing for the other
 };
 
 class Ties;
@@ -132,11 +151,12 @@ class Ties
                     return tsv::Fail(error, number, "a line and a place are named with letters, digits and _");
                 }
                 Vec3 knot{};
+                const bool bare = cells[1] == "end" && cells[2] == "-";
                 const bool placed = cells[2] != "?";
                 const std::size_t cut = cells[2].find('/');
-                if (placed && !Numbers(cells[2].substr(0, cut), knot))
+                if (placed && !bare && !Numbers(cells[2].substr(0, cut), knot))
                 {
-                    return tsv::Fail(error, number, "a knot is x y z, or ?");
+                    return tsv::Fail(error, number, "a knot is x y z, or ? (an end: or -)");
                 }
                 Vec3 bent = knot;
                 if (cut != std::string::npos &&
@@ -157,7 +177,7 @@ class Ties
                             return tsv::Fail(error, number, "the rows of a line stand together");
                         }
                     }
-                    lines.push_back({cells[0], false, knot, {}});
+                    lines.push_back({cells[0], false, knot, {}, bare});
                     unplaced.push_back(placed ? 0 : 1);
                     return (cells[3].empty() && cells[4].empty()) || tsv::Fail(error, number, "the fixed end has no facts and no post");
                 }
@@ -167,7 +187,7 @@ class Ties
                 }
                 float post = 0.0f;
                 std::istringstream radius(cells[4]);
-                if (!cells[4].empty() && (!(radius >> post) || !radius.eof() || !(post > 0.0f && post < 1.0f)))
+                if (!cells[4].empty() && (!(radius >> post) || !radius.eof() || !(post > 0.0f && post < 2.0f)))
                 {
                     return tsv::Fail(error, number, "a post is its radius in metres, or empty");
                 }
@@ -224,19 +244,25 @@ class Ties
         return Nearest(feet, moment, day, line, place);
     }
 
-    /// E: unties or ties, as Offer says; the act done.
+    /// E: does what Offer says; the act done.
     Act Use(const Vec3& feet, day::Moment moment, day::Day& day)
     {
         int line = -1;
         const Place* place = nullptr;
         const Act act = Nearest(feet, moment, day, line, place);
-        if (act == Act::Untie)
+        if (act == Act::Untie || act == Act::TakeUp)
         {
             m_held = line;
         }
-        else if (act == Act::Tie)
+        else if (act == Act::Tie || act == Act::PutDown)
         {
             TieTo(*place, moment, day);
+        }
+        else if (act == Act::Change)
+        {
+            m_held = line;
+            const std::vector<Place>& two = Held()->places;
+            TieTo(place == &two[0] ? two[1] : two[0], moment, day);
         }
         return act;
     }
@@ -245,7 +271,7 @@ class Ties
     bool Update(const Vec3& feet, day::Moment moment, day::Day& day)
     {
         const Line* held = Held();
-        if (held == nullptr)
+        if (held == nullptr || held->bare)
         {
             return false;
         }
@@ -282,7 +308,7 @@ class Ties
     Act Nearest(const Vec3& feet, day::Moment moment, const day::Day& day, int& line, const Place*& place) const
     {
         Act act = Act::None;
-        float best = kReach;
+        float best = 2.0f * kReach;
         for (std::size_t i = 0; i < m_lines.size() && moment != day::Moment::Night; ++i)
         {
             const Line& l = m_lines[i];
@@ -295,13 +321,20 @@ class Ties
             {
                 const Vec3 knot = KnotIn(p, day, moment);
                 const float up = knot.y - feet.y;
-                const float off = Ground(knot, feet);
-                if (off > best || up < 0.0f || up > kRise || (!inHand && &p != &l.Tied(day, moment)))
+                const float middle = Ground(knot, feet);
+                const float off = l.bare ? std::max(0.0f, middle - p.post) : middle; // a thing is reached from its side
+                if (inHand && l.bare && middle < p.post + kBody)
+                {
+                    continue; // she stands where it would be
+                }
+                // in her hands, the place it came from comes last: with both in reach, E moves it on (the ring is two metres from the pole)
+                const float rank = inHand && &p == &l.Tied(day, moment) ? off + kReach : off;
+                if (off > kReach || rank > best || up < 0.0f || up > kRise || (!inHand && &p != &l.Tied(day, moment)))
                 {
                     continue;
                 }
-                best = off;
-                act = inHand ? Act::Tie : Act::Untie;
+                best = rank;
+                act = l.Changes() ? Act::Change : l.bare ? (inHand ? Act::PutDown : Act::TakeUp) : inHand ? Act::Tie : Act::Untie;
                 line = static_cast<int>(i);
                 place = &p;
             }
@@ -371,7 +404,7 @@ inline ledger::Facts BitsOf(const Place& place, const ledger::Table& rules)
 }
 
 /// The night after the storm, worked out from the Day by the table of the day (DESIGN 3.14): the flag `aerial` of the thread
-/// is set when the radio is received and cleared when it is noise; the flag of a thing kept is set when no rule takes it.
+/// is set when the radio is received and cleared when it is noise; the flag of a favour is set when what it saves is whole (Kept).
 /// False, with `error`, when the table does not name what is asked of it; the Day is then as it was.
 inline bool Storm(const Ties& ties, const ledger::Table& rules, day::Day& day, std::string& error)
 {
@@ -391,16 +424,23 @@ inline bool Storm(const Ties& ties, const ledger::Table& rules, day::Day& day, s
     {
         return false;
     }
-    const Line* held[std::size(kKept)] = {}; // the line of each thing kept; nullptr: it is not in the game
+    const Line* held[std::size(kKept)] = {}; // the line of each favour; nullptr: it is not in the game
     std::size_t things[std::size(kKept)] = {};
+    std::size_t saved[std::size(kKept)] = {}; // the result that saves it
     for (std::size_t i = 0; i < std::size(kKept); ++i)
     {
         for (const Line& l : ties.All())
         {
             held[i] = l.placed && l.name == kKept[i].line ? &l : held[i];
         }
-        things[i] = held[i] != nullptr ? index(rules.things, kKept[i].thing) : 0;
-        if (held[i] != nullptr && things[i] >= rules.things.size())
+        if (held[i] == nullptr)
+        {
+            continue;
+        }
+        const bool first = held[i]->Tied(day, day::Moment::Night).name == held[i]->places.front().name;
+        things[i] = index(rules.things, first ? kKept[i].thing : kKept[i].moved);
+        saved[i] = *kKept[i].result != '\0' ? index(rules.results, kKept[i].result) : 0;
+        if (things[i] >= rules.things.size() || saved[i] >= rules.results.size())
         {
             return false;
         }
@@ -418,7 +458,8 @@ inline bool Storm(const Ties& ties, const ledger::Table& rules, day::Day& day, s
     }
     for (std::size_t i = 0; i < std::size(kKept); ++i)
     {
-        if (held[i] != nullptr && !ledger::Apply(rules, things[i], BitsOf(held[i]->Tied(day, day::Moment::Night), rules)))
+        const auto end = held[i] != nullptr ? ledger::Apply(rules, things[i], BitsOf(held[i]->Tied(day, day::Moment::Night), rules)) : result;
+        if (held[i] != nullptr && (*kKept[i].result != '\0' ? end && *end == saved[i] : !end))
         {
             day.Set(kKept[i].flag);
         }

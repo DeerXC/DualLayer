@@ -119,9 +119,6 @@ void TownSession::BuildDrawTable(const Frame& frame)
     // halos
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
-    const Vec3 cameraAt = m_camera.Position();
-    const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
-    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt, shown); // looks near, boxes far
     // how high the camera is over the ground below it: the rain is thinned from the air (docs/DESIGN.md 6.11)
     {
         const Vec3 at = m_camera.Position();
@@ -149,6 +146,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
+    CarryInArms(skinShown);
+    const Vec3 cameraAt = m_camera.Position();
+    const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
+    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt, shown); // looks near, boxes far
     const std::vector<cast::Placed> people = PeopleNow();
     if (m_gpu.cast.Has("nagi") && std::any_of(people.begin(), people.end(), [](const cast::Placed& p) { return p.name == "nagi"; }))
     {
@@ -278,8 +279,12 @@ void TownSession::Render(const Frame& frame)
             if (free && finder.Reach() <= 0.0f && !m_shove.Holding() && m_things.Held().empty())
             {
                 const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
-                prompt = act == tie::Act::Untie ? (m_justTied ? prompt::Shown{} : prompt::Shown{prompt::Kind::Untie, 1.0f})
-                         : act == tie::Act::Tie ? prompt::Shown{prompt::Kind::Tie, 1.0f}
+                const prompt::Kind kind = act == tie::Act::Untie    ? prompt::Kind::Untie
+                                          : act == tie::Act::Tie    ? prompt::Kind::Tie
+                                          : act == tie::Act::TakeUp ? prompt::Kind::Take
+                                          : act == tie::Act::Change ? prompt::Kind::Change
+                                                                    : prompt::Kind::PutDown;
+                prompt = act != tie::Act::None  ? (m_justTied ? prompt::Shown{} : prompt::Shown{kind, 1.0f})
                          : m_scene.Ties().Held() != nullptr ? prompt::Shown{} // her hands are full: E does nothing else
                                                              : prompt;
             }
