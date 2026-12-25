@@ -231,22 +231,35 @@ void TownSession::CarryInArms(bool seen)
 
 Vec3 TownSession::LineHand(const Vec3& feet, float dt)
 {
-    constexpr float kChangeSeconds = 0.25f; // UNITS: seconds from hand to hand. TUNE: 0.15 .. 0.4
+    // UNITS: seconds until the other hand is up beside the first (render/HoldPose.h kSeconds); sooner as she turns with the line behind her
+    const float meet = m_lineTrails ? 0.1f : 0.2f;
+    constexpr float kChangeSeconds = 0.1f; // UNITS: seconds from hand to hand
     const tie::Line* line = m_scene.Ties().Held();
-    float to = m_lineRight < 0.5f ? 0.0f : 1.0f;
+    bool toRight = m_lineToRight;
     const bool onPost = line == nullptr || (m_knotWork.WorksOn(m_knotWork.Knot()) && m_knotWork.Wound() > 0.0f);
     if (onPost)
     {
-        to = 1.0f; // the right one has gone round the post
+        toRight = true; // the right one has gone round the post
+        m_lineTrails = false;
     }
     else
     {
         const float dx = line->end.x - feet.x;
         const float dz = line->end.z - feet.z;
-        const float side = (dx * std::cos(m_avatarYaw) - dz * std::sin(m_avatarYaw)) / std::max(std::hypot(dx, dz), 0.01f);
-        to = side > 0.3f ? 1.0f : side < -0.3f ? 0.0f : to; // straight ahead or behind it stays where it is
+        const float away = std::max(std::hypot(dx, dz), 0.01f);
+        const float side = (dx * std::cos(m_avatarYaw) - dz * std::sin(m_avatarYaw)) / away;
+        const float ahead = (dx * std::sin(m_avatarYaw) + dz * std::cos(m_avatarYaw)) / away;
+        // WHY down at her side: from a hand before her chest a line that ends behind her went through her
+        m_lineTrails = ahead < (m_lineTrails ? -0.2f : -0.5f);
+        const float least = m_lineTrails ? 0.08f : 0.3f; // straight ahead it stays where it is; behind, the other side is across her back
+        toRight = side > least || (side > -least && toRight);
     }
-    m_lineRight += std::clamp(to - m_lineRight, -dt / kChangeSeconds, dt / kChangeSeconds);
+    m_lineWaits = toRight == m_lineToRight ? m_lineWaits + dt : 0.0f;
+    m_lineToRight = toRight;
+    if (onPost || m_lineWaits >= meet)
+    {
+        m_lineRight += std::clamp((toRight ? 1.0f : 0.0f) - m_lineRight, -dt / kChangeSeconds, dt / kChangeSeconds);
+    }
     Vec3 left = Hand();
     Vec3 right = left;
     m_gpu.PlayerHand(feet, m_avatarYaw, false, left);

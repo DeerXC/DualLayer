@@ -210,13 +210,14 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.Node().lean ? playerStates.IkWeight() : 0.0f,
                       playerStates.Dip(m.landWeight));
     playerLean.Apply(playerSkin, pose);
+    playerHold.Apply(pose, m.holds, m.line, m.dt);
     playerArms.Apply(playerSkin, pose, m.dt);
     const float standing[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerSway.Apply(playerSkin, pose, playerGait.Hips(), PlacedAt(standing, m.yaw), m.dt);
     // then what the figure attends to: a still body changes legs, has its small acts and glances at the camera; the head
     // turns toward the thing in reach, else toward the glance, and the eyes finish the look
     const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f;
-    playerIdle.Update(still, m.lookSet, m.dt);
+    playerIdle.Update(still, m.lookSet || m.holds != Holds::None, m.dt); // full hands do not go to the strap or the camera
     float lookWorld[3] = {0.0f, 0.0f, 0.0f};
     const bool looking = LookPoint(m, lookWorld);
     float lookModel[3] = {0.0f, 0.0f, 0.0f};
@@ -631,6 +632,7 @@ void Gpu::LoadTravellerMotion(const Config& config, const std::string& traveller
     playerLook.Set(playerSkin, LookSettings{});
     playerIdle.Set(IdleSettings{});
     playerGaze = CharacterGaze(playerSkin);
+    playerHold.Set(playerSkin, playerGait.Find("hold_keg"), playerGait.Find("hold_rope_l"), playerGait.Find("hold_rope_r"));
     playerArms.Set(playerSkin, {config.GetFloat("motion", "arm_late", 0.030f), config.GetFloat("motion", "hand_late", 0.050f)});
     {
         ArmSwaySettings sway;

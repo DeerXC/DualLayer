@@ -30,6 +30,7 @@
 #include "render/SkinModel.h"
 #include "render/CameraReach.h"
 #include "render/HandRoom.h"
+#include "render/HoldPose.h"
 #include "render/Skirt.h"
 #include "render/SpringBones.h"
 #include "scene/Camera.h" // Vec3
@@ -79,6 +80,7 @@ struct Gpu
     ClipStates playerStates;   ///< what is shown now by the motion graph, and the changes ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
     StepPlan playerPlan;       ///< where the feet come down on a stair (render/StepPlan.h)
+    HoldPose playerHold;       ///< the arms round what she carries
     ArmFollow playerArms;      ///< the arms a little behind the pose ([motion] arm_late, hand_late)
     Footfalls playerSteps;    ///< the feet that came down in this frame (what a footstep sounds by)
     ArmSway playerSway;        ///< and their weight: what the body is thrown into swings them ([motion] arm_sway)
@@ -131,6 +133,8 @@ struct Gpu
         Vec3 lookAt{};              ///< UNITS: metres, world: its handle
         Vec3 camera{};              ///< UNITS: metres, world: the camera (an idle glance goes to it)
         bool ties = false;          ///< in the one frame in which her hands go to a knot (the clips tie_l and tie_r)
+        Holds holds = Holds::None;  ///< what she carries, as long as she does (render/HoldPose.h)
+        LineHands line;             ///< and for a line, which hands
     };
     /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
     /// cross-faded from the last (a start, stop or turn back by its move clip), leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.

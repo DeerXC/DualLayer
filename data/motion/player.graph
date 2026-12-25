@@ -1,12 +1,13 @@
 # The traveller's motion graph (src/render/MotionGraph.h): what may be shown, and what leads from one to another.
 #
-# node NAME clip=.. clock=.. [ik=0] [lean=0] [stance=l|r] [phase=..] [dip=1]
+# node NAME clip=.. clock=.. [ik=0] [lean=0] [hands=1] [stance=l|r] [phase=..] [dip=1]
 #   clock  how the clip's frame is found: gait (no clip: the paces blended by speed), travel (the metres moved since it
 #          began), brake (as far to go to its end as the body has to its stop, then by time), time, loop (time,
 #          round again)
 #   ik     0: the feet are the clip's own, not set on the ground
 #   lean   0: the back leans as the clip has it, not by the body's accelerations (in a turn back they toppled her
 #          sideways after the turn was over)
+#   hands  1: the clip works with the hands, so what she carries does not have the arms (src/render/HoldPose.h)
 #   stance the leg the figure stands on from then on (which of the idle's twins is shown)
 #   phase  the phase of the gait the clip ends at: the gait goes on with the same foot
 #   dip    1: the hips sink by the landing's weight
@@ -47,8 +48,8 @@ node strap_on_l  clip=strap_on_l  clock=time   stance=l
 node strap_on_r  clip=strap_on_r  clock=time   stance=r
 node camera_on_l clip=camera_on_l clock=time   stance=l
 node camera_on_r clip=camera_on_r clock=time   stance=r
-node tie_l       clip=tie_l       clock=time   stance=l
-node tie_r       clip=tie_r       clock=time   stance=r
+node tie_l       clip=tie_l       clock=time   stance=l hands=1
+node tie_r       clip=tie_r       clock=time   stance=r hands=1
 node fall_l      clip=fall_l      clock=loop   ik=0 phase=0.5
 node fall_r      clip=fall_r      clock=loop   ik=0 phase=0.0
 node landing     clip=-           clock=gait   dip=1

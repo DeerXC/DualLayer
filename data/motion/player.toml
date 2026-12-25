@@ -600,6 +600,41 @@ leave = ["idle_r", 0.0]
 sp_yaw = [[0.40, 6.0], [1.05, 10.5], [1.75, 10.5], [2.8, 4.5]]
 hip_yaw = [[1.1, -2.5], [1.9, -2.5], [2.9, -5.0]]
 
+[loop.hold_keg]                     # a keg 0.44 m wide on both palms, under its middle, 0.33 m ahead and 1.05 m up: of it and of hold_rope_l only the arms are shown, over any gait
+seconds = 0.1
+[loop.hold_keg.keys]
+l_put = [[0, 1.0]]
+l_at_x = [[0, -0.255]]
+l_at_y = [[0, -0.261]]
+l_at_z = [[0, 0.255]]
+l_lift = [[0, 12.0]]
+l_wr_in = [[0, 43.3]]
+l_wr_down = [[0, 44.0]]
+l_roll = [[0, -59.2]]
+l_curl = [[0, 24.0]]
+r_put = [[0, 1.0]]
+r_at_x = [[0, 0.255]]
+r_at_y = [[0, -0.261]]
+r_at_z = [[0, 0.255]]
+r_lift = [[0, 12.0]]
+r_wr_in = [[0, 43.3]]
+r_wr_down = [[0, 44.0]]
+r_roll = [[0, -59.2]]
+r_curl = [[0, 24.0]]
+
+[loop.hold_rope_l]                  # a line's end in the left fist before her; with the twin the fists are side by side
+seconds = 0.1
+[loop.hold_rope_l.keys]
+l_put = [[0, 1.0]]
+l_at_x = [[0, -0.089]]
+l_at_y = [[0, -0.172]]
+l_at_z = [[0, 0.185]]
+l_lift = [[0, 12.0]]
+l_wr_in = [[0, 45.5]]
+l_wr_down = [[0, 37.8]]
+l_roll = [[0, -17.2]]
+l_curl = [[0, 62.0]]
+
 [move.tie_l]                           # both hands to a knot 0.36 m ahead and 1.4 m up: the left holds, the right goes round the pole twice and pulls it home; to undo one it is the same
 enter = ["idle_l", 0.0]
 leave = ["idle_l", 0.0]

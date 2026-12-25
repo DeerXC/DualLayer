@@ -106,6 +106,12 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.faceWeight = expression.weight;
         motion.camera = m_camera.Position();
         motion.ties = m_handsToKnot;
+        // from the moment the line is in her hand; the clip of the knot has the hands before
+        motion.holds = m_scene.Ties().Held() != nullptr && !m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::Rope : Holds::None;
+        const bool passing = m_lineRight != (m_lineToRight ? 1.0f : 0.0f);
+        motion.line.up[m_lineToRight ? 1 : 0] = passing || !m_lineTrails;
+        motion.line.up[m_lineToRight ? 0 : 1] = passing;
+        motion.line.fist[m_lineRight >= 0.5f ? 1 : 0] = true;
         motion.floor = [this, state](float x, float z, float yTop, float yBottom, float& y) {
             return m_moments.FootFloorAt(x, z, yTop, yBottom, state, y);
         };

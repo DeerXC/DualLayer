@@ -75,6 +75,10 @@ bool ReadNode(std::istringstream& words, MotionNode& node, std::string& why)
         {
             node.lean = number != 0.0f;
         }
+        else if (split && name == "hands" && numeric)
+        {
+            node.hands = number != 0.0f;
+        }
         else if (split && name == "dip" && numeric)
         {
             node.dip = number != 0.0f;

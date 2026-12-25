@@ -138,6 +138,7 @@
     <ClCompile Include="src\render\Attention.cpp" />
     <ClCompile Include="src\render\CameraReach.cpp" />
     <ClCompile Include="src\render\ArmFollow.cpp" />
+    <ClCompile Include="src\render\HoldPose.cpp" />
     <ClCompile Include="src\render\ArmSway.cpp" />
     <ClCompile Include="src\render\Lean.cpp" />
     <ClCompile Include="src\render\HandRoom.cpp" />
@@ -204,6 +205,7 @@
     <ClInclude Include="src\render\Attention.h" />
     <ClInclude Include="src\render\CameraReach.h" />
     <ClInclude Include="src\render\ArmFollow.h" />
+    <ClInclude Include="src\render\HoldPose.h" />
     <ClInclude Include="src\render\ArmSway.h" />
     <ClInclude Include="src\render\Footfalls.h" />
     <ClInclude Include="src\render\Lean.h" />

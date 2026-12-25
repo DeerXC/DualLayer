@@ -41,6 +41,7 @@ struct MotionNode
     MotionClock clock = MotionClock::Gait;
     bool ik = true;            ///< the foot IK sets the feet on the ground
     bool lean = true;          ///< the back leans by the body's accelerations (render/Lean.h); off: the clip has its own
+    bool hands = false;        ///< the clip works with the hands: what she carries does not have the arms (render/HoldPose.h)
     bool dip = false;          ///< the hips sink by the landing's weight
     int stance = -1;           ///< the leg stood on afterwards: 0 left, 1 right, -1 as before
     float phase = -1.0f;       ///< 0 .. 1: the gait's phase at the clip's end; below 0: none

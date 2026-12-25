@@ -408,6 +408,9 @@ class TownSession
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     float m_lineRight = 1.0f;      ///< 0 .. 1: the line she carries is in her right hand, 0 in the left
+    bool m_lineToRight = true;     ///< the hand it is to be in
+    bool m_lineTrails = false;     ///< its end is behind her: the hand hangs at her side and draws it along
+    float m_lineWaits = 0.0f;      ///< UNITS: seconds since the other hand began to come for it
     float m_lineAtPost = 1.0f;     ///< 0 .. 1: its end is at the post she works at, 0 in her hand
     bool m_handsToKnot = false;    ///< for the one frame in which the clip of her hands begins
     bool m_justTied = false;       ///< a knot she has just made: to untie it is not told before she has stepped away
