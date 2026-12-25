@@ -12,14 +12,17 @@ namespace
 
 constexpr float kSearchStep = 0.01f; // UNITS: metres between two places looked at
 constexpr float kLook = 0.6f;        // UNITS: metres over and under the body a floor is looked for
-constexpr float kLand = 0.3f;        // UNITS: metres over and under the ramp a standing foot is held: a coping lies higher, the ground
+constexpr float kLand = 0.3f;        // UNITS: metres over and under the ramp a foot stands: a coping lies higher, the ground
                                      // beside a flight lower
 constexpr float kSlope = 0.1f;       // UNITS: metres between the heights that say which way a tread runs
 constexpr float kWalkStep = 0.1f;    // UNITS: metres between two heights of the ramp on the way ahead
 constexpr float kWalkRise = 0.2f;    // UNITS: metres: more between two of them is a wall
 constexpr float kTurned = 0.05f;     // UNITS: radians she turns before a landing already fixed is chosen again
 constexpr float kShorter = 0.05f;    // UNITS: metres between two landings tried
+constexpr float kBack = 2.0f;        // times `search`: a landing is no further behind the hip
 constexpr float kAsideMost = 2.0f;   // times `aside`: a foot that stands further off to her side is given up
+constexpr float kOverPace = 2.0f;    // times the body's speed: the most a foot goes over to its landing with, across
+constexpr float kLiftPace = 1.0f;    // times the body's speed: the same, up or down
 constexpr float kUpDown = 0.8f;      // 0 .. 1: the share of a swing in which the foot goes to its new height
 
 float Smootherstep(float x)
@@ -124,12 +127,18 @@ float ShareGone(float before, float now)
     return gone < 1.0f ? (Smootherstep(now) - gone) / (1.0f - gone) : 1.0f;
 }
 
-/// The offset (x, z) of `foot` goes the share `over` of its way to the one asked, its lift the share `up`.
-void MoveOver(StepPlan::Foot& foot, float x, float z, float lift, float over, float up)
+/// The offset (x, z) of `foot` goes the share `over` of its way to the one asked, its lift the share `up`, no faster than the paces above
+/// while the body goes `moved` metres.
+void MoveOver(StepPlan::Foot& foot, float x, float z, float lift, float over, float up, float moved)
 {
-    foot.x += (x - foot.x) * over;
-    foot.z += (z - foot.z) * over;
-    foot.lift += (lift - foot.lift) * up;
+    const float wx = (x - foot.x) * over;
+    const float wz = (z - foot.z) * over;
+    const float length = std::hypot(wx, wz);
+    const float most = kOverPace * moved;
+    const float held = length > most ? most / length : 1.0f;
+    foot.x += wx * held;
+    foot.z += wz * held;
+    foot.lift += std::clamp((lift - foot.lift) * up, -kLiftPace * moved, kLiftPace * moved);
 }
 
 } // namespace
@@ -206,6 +215,7 @@ void StepPlan::Stand(const Now& now, const Leg& leg, int k)
     const float cx = in.feet[0] + now.dx * under + now.dz * leg.side;
     const float cz = in.feet[2] + now.dz * under - now.dx * leg.side;
     const float slope = in.feet[1] + in.stride.grade * under;
+    bool reached = true;
     if (!foot.planned) // the stair begins under a foot that stands: the nearest place that carries it
     {
         float y = in.feet[1];
@@ -214,10 +224,15 @@ void StepPlan::Stand(const Now& now, const Leg& leg, int k)
         swing.ground[1] = y;
         swing.ground[2] = cz + now.dz * along;
     }
+    else if (!swing.stands) // it lands: what is left of its way is no more than it goes in a frame
+    {
+        reached = std::hypot(swing.ground[0] - cx - foot.x, swing.ground[2] - cz - foot.z) <= kOverPace * leg.moved &&
+                  std::fabs(swing.ground[1] - slope - foot.lift) <= kOverPace * leg.moved;
+    }
     const float off = FollowAlongTread(now, cx, cz, leg.moved, swing.ground);
     const float reaches = (swing.ground[0] - in.feet[0]) * now.dx + (swing.ground[2] - in.feet[2]) * now.dz;
     const float lift = swing.ground[1] - slope;
-    swing.givenUp = !Holds(now, reaches, off, swing.ground[1] - in.feet[1]);
+    swing.givenUp = !reached || !Holds(now, reaches, off, swing.ground[1] - in.feet[1]);
     swing.stands = !swing.givenUp;
     foot = swing.givenUp ? Foot{} : Foot{true, swing.ground[0] - cx, swing.ground[2] - cz, lift};
 }
@@ -277,37 +292,65 @@ void StepPlan::GoOver(const Now& now, const Leg& leg, int k)
     const bool turned = std::fabs(std::remainder(in.yaw - swing.yaw, 6.2831853f)) > kTurned;
     if (early || turned || !foot.planned)
     {
-        Land(now, x, z, body, (1.0f - p) * st.loop, k);
+        Land(now, leg, x, z, body, leaves, k);
     }
     // up first and then over, over first and then down: with one curve for both the first foot down a flight went
     // 11 cm through the edge of the landing
     const float lift = swing.ground[1] - (body + st.grade * st.contact);
     const float late = lift > foot.lift ? 0.0f : 1.0f - kUpDown;
     MoveOver(foot, swing.ground[0] - x - now.dx * st.contact, swing.ground[2] - z - now.dz * st.contact, lift, ShareGone(before, u),
-             ShareGone((before - late) / kUpDown, (u - late) / kUpDown));
+             ShareGone((before - late) / kUpDown, (u - late) / kUpDown), leg.moved);
     foot.planned = true;
 }
 
-void StepPlan::Land(const Now& now, float x, float z, float body, float left, int k)
+void StepPlan::Land(const Now& now, const Leg& leg, float x, float z, float body, bool leaves, int k)
 {
+    const Stride& st = now.in.stride;
+    const Foot& foot = m_foot[k];
     const Swing& other = m_swing[1 - k];
     Swing& swing = m_swing[k];
-    const float lx = x + now.dx * now.ahead;
-    const float lz = z + now.dz * now.ahead;
-    const float reach = kLook + std::fabs(left + now.ahead);
-    float y = body;
-    float along = Support(now.floor, lx, lz, now.dx, now.dz, body + kLook, body - kLook, m_s, y);
-    // at most two treads from the foot that stands: a sprint that met the flight late in its stride went for the
-    // third, with the thigh over level and the hips pulled down
-    for (float back = kShorter; other.stands && std::fabs(y - other.ground[1]) > m_s.climb && back < reach; back += kShorter)
+    const float left = (1.0f - leg.phase) * st.loop; // UNITS: metres the body goes until then
+    const float over = kOverPace * left;             // what the foot can go over in that time
+    // where the foot would land if it went no further over: ahead, and to her right of the hip
+    const float from = st.contact + foot.x * now.dx + foot.z * now.dz;
+    const float right = foot.x * now.dz - foot.z * now.dx;
+    const float aside = right - std::clamp(right, -over, over);
+    float place = 0.0f;
+    float y = 0.0f;
+    const auto carries = [&](float along)
     {
-        along = Support(now.floor, lx - now.dx * back, lz - now.dz * back, now.dx, now.dz, body + kLook, body - kLook, m_s, y) - back;
+        const float mid = body + st.grade * along;
+        y = mid;
+        place = along + Support(now.floor, x + now.dx * along + now.dz * aside, z + now.dz * along - now.dx * aside, now.dx, now.dz,
+                                mid + kLand, mid - kLand, m_s, y);
+        const float lift = y - (body + st.grade * st.contact);
+        const bool inTime = std::fabs(place - from) <= over && std::fabs(lift - foot.lift) <= kLiftPace * left;
+        // at most two treads from the foot that stands: a sprint that met the flight late in its stride went for the third,
+        // with the thigh over level and the hips pulled down
+        const bool near = !other.stands || std::fabs(y - other.ground[1]) <= m_s.climb;
+        return inTime && near && place >= -kBack * m_s.search && Holds(now, place, aside, y - body);
+    };
+    // where the stride would take it, or else the nearest place to that
+    const float first = std::clamp(now.ahead, from - over, from + over);
+    const float ways = now.ahead + m_s.search + m_s.behind; // all that a leg reaches
+    bool found = carries(first);
+    for (float d = kShorter; d < ways && !found; d += kShorter)
+    {
+        found = carries(first - d) || carries(first + d);
+    }
+    if (!found && !leaves)
+    {
+        return; // the landing chosen before is as good as any
+    }
+    if (!found)
+    {
+        carries(first);
     }
     swing.yaw = now.in.yaw;
-    swing.ground[0] = lx + now.dx * along;
+    swing.ground[0] = x + now.dx * place + now.dz * aside;
     swing.ground[1] = y;
-    swing.ground[2] = lz + now.dz * along;
-    m_early = along;
+    swing.ground[2] = z + now.dz * place - now.dx * aside;
+    m_early = place - now.ahead;
 }
 
 } // namespace dl

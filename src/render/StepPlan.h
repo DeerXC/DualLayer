@@ -19,6 +19,9 @@
 //          A foot that stands is left behind to the side by a turn. Over `aside` it slides after her, along its own
 //          tread, so that it goes through no edge. Where the tread runs along her way it cannot, and over twice that,
 //          or out of the leg's reach, it is given up: the foot IK takes it back to the clip's until its next swing.
+// In time: a landing is one that the foot gets to: across at twice the body's pace, up or down at its pace. Late in a swing
+//          that leaves places near the foot. (A lower tread chosen in the last frames of a turn took the foot and the hips
+//          down a whole riser in one.) What a landing may be and what a standing foot is given up by is one rule (Holds).
 // Height:  the body goes up the ramp under the noses and the stair clips are keyed on that ramp (`grade` metres up a
 //          metre ahead), so a foot's lift is only what the tread's height differs from the ramp: half a riser at the
 //          most.
@@ -90,13 +93,14 @@ private:
     // The steps of Update for the foot k: it stands, or it goes over to its landing.
     void Stand(const Now& now, const Leg& leg, int k);
     void GoOver(const Now& now, const Leg& leg, int k);
-    /// Chooses the landing of the foot k: its hip is over (x, z) then, the body at the height `body`, `left` metres on.
-    void Land(const Now& now, float x, float z, float body, float left, int k);
+    /// Chooses the landing of the foot k: its hip is over (x, z) then, the body at the height `body`.
+    /// `leaves`: it leaves the ground in this frame.
+    void Land(const Now& now, const Leg& leg, float x, float z, float body, bool leaves, int k);
     /// Slides the place `ground` along its tread, by `most` metres at the most, until it is within `aside` of (x, z) to her side.
     /// Returns how far it is to her right then.
     float FollowAlongTread(const Now& now, float x, float z, float most, float ground[3]) const;
     /// Whether a leg holds a foot that stands `along` metres before the body, `aside` to her right of where the clip has it and
-    /// `height` over the body's feet.
+    /// `height` over the body's feet. A landing is chosen by the same rule as a foot is given up by.
     bool Holds(const Now& now, float along, float aside, float height) const;
 
     StepPlanSettings m_s;

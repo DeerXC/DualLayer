@@ -202,7 +202,7 @@ void TestAside(bool wall, float side, float shift)
                 const float y = in.feet[1] + in.stride.grade * (in.stride.contact - p * in.stride.keyed) + foot.lift;
                 CHECK(std::fabs(y / kRiser - 0.5f - std::round(y / kRiser - 0.5f)) < 0.02f);
             }
-            CHECK(f == 61 || !had[k] || std::hypot(foot.x - last[k][0], foot.z - last[k][1]) < 0.16f);
+            CHECK(f == 61 || !had[k] || std::hypot(foot.x - last[k][0], foot.z - last[k][1]) < 0.12f);
             last[k][0] = foot.x;
             last[k][1] = foot.z;
         }
@@ -210,80 +210,6 @@ void TestAside(bool wall, float side, float shift)
         had[1] = plan.Of(1).planned;
     }
     CHECK(given < 28); // a tenth of the frames, at the ends of stances
-}
-
-/// A stride too long for the flight: no foot goes for a third tread over the one that stands.
-void TestClimb(float goings)
-{
-    int given = 0;
-    for (int i = 0; i < 20; ++i)
-    {
-        dl::StepPlan plan;
-        dl::StepPlanInput in;
-        in.stair = true;
-        in.stride.contact = 0.3f;
-        in.stride.loop = in.stride.keyed = goings * kGoing;
-        in.stride.duty = 0.4f;
-        in.stride.grade = kGrade;
-        const float z0 = 3.0f + 0.05f * static_cast<float>(i);
-        float ground[2] = {};
-        bool known[2] = {false, false}; // the plan had the foot when it stood last
-        for (int f = 0; f < 90; ++f)
-        {
-            const float z = z0 + 0.06f * static_cast<float>(f);
-            in.cycle = 0.06f * static_cast<float>(f) / in.stride.loop;
-            in.cycle -= std::floor(in.cycle);
-            in.feet[2] = z;
-            Ramp(0.0f, z, 99.0f, -99.0f, in.feet[1]);
-            plan.Update(in, Tread, Ramp);
-            for (int k = 0; k < 2; ++k)
-            {
-                const float p = in.cycle + (k == 0 ? 0.0f : 0.5f) - (in.cycle >= 0.5f && k == 1 ? 1.0f : 0.0f);
-                given += f > 50 && p < in.stride.duty && !plan.Of(k).planned ? 1 : 0;
-                known[k] = p < in.stride.duty ? plan.Of(k).planned : known[k];
-                if (p < in.stride.duty && known[k])
-                {
-                    const float under = in.stride.contact - p * in.stride.keyed;
-                    ground[k] = in.feet[1] + in.stride.grade * under + plan.Of(k).lift;
-                }
-            }
-            if (f > 50 && known[0] && known[1])
-            {
-                CHECK(std::fabs(ground[0] - ground[1]) < 2.5f * kRiser);
-            }
-        }
-    }
-    // a stride of whole treads needs no foot given up
-    CHECK(goings > 4.0f || given == 0);
-}
-
-/// She goes along the treads at a wall half a metre high: its top is no floor to go on to, though her way leads there.
-void TestWall(float shift)
-{
-    const auto wall = [](const dl::FloorProbe& floor)
-    {
-        return [floor](float x, float z, float top, float bottom, float& y)
-        { return x > 1.0f ? (y = 3.0f * kGrade + 0.5f, y <= top && y >= bottom) : floor(x, z, top, bottom, y); };
-    };
-    dl::StepPlan plan;
-    dl::StepPlanInput in;
-    in.stair = true;
-    in.yaw = 1.5707963f;
-    in.stride.loop = in.stride.keyed = 4.0f * kGoing;
-    in.stride.contact = 0.2f;
-    in.stride.duty = 0.4f;
-    in.feet[2] = 3.0f;
-    Ramp(0.0f, in.feet[2], 99.0f, -99.0f, in.feet[1]);
-    in.way[0] = 0.05f;
-    for (int f = 0; f < 90; ++f)
-    {
-        in.feet[0] = std::min(-1.3f + 0.05f * static_cast<float>(f), 0.7f); // as near as her body gets
-        const float phase = shift + 0.05f * static_cast<float>(f) / in.stride.loop;
-        in.cycle = phase - std::floor(phase);
-        plan.Update(in, wall(Tread), wall(Ramp));
-        // for a landing on the wall's top the foot swung 0.22 m under the tread it was over
-        CHECK(std::fabs(plan.Of(0).lift) < 0.1f && std::fabs(plan.Of(1).lift) < 0.1f);
-    }
 }
 
 /// She turns round on the way up, `rate` radians a frame. The foot in the air goes on to its landing all the while: as it lands it is
@@ -333,12 +259,93 @@ void TestTurning(float rate, float shift)
             held[k] = stands;
             at[k][0] = x;
             at[k][1] = z;
+            if (f > 20 && had[k] && foot.planned)
+            {
+                CHECK(went < 2.0f * metres + 1.0e-4f);
+                CHECK(std::fabs(foot.lift - last[k][2]) < 4.0f * metres + 1.0e-4f);
+            }
             had[k] = foot.planned;
             last[k][0] = foot.x;
             last[k][1] = foot.z;
             last[k][2] = foot.lift;
         }
     }
+}
+
+/// She goes along the treads at a wall half a metre high: its top is no floor to go on to, though her way leads there.
+void TestWall(float shift)
+{
+    const auto wall = [](const dl::FloorProbe& floor)
+    {
+        return [floor](float x, float z, float top, float bottom, float& y)
+        { return x > 1.0f ? (y = 3.0f * kGrade + 0.5f, y <= top && y >= bottom) : floor(x, z, top, bottom, y); };
+    };
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.yaw = 1.5707963f;
+    in.stride.loop = in.stride.keyed = 4.0f * kGoing;
+    in.stride.contact = 0.2f;
+    in.stride.duty = 0.4f;
+    in.feet[2] = 3.0f;
+    Ramp(0.0f, in.feet[2], 99.0f, -99.0f, in.feet[1]);
+    in.way[0] = 0.05f;
+    for (int f = 0; f < 90; ++f)
+    {
+        in.feet[0] = std::min(-1.3f + 0.05f * static_cast<float>(f), 0.7f); // as near as her body gets
+        const float phase = shift + 0.05f * static_cast<float>(f) / in.stride.loop;
+        in.cycle = phase - std::floor(phase);
+        plan.Update(in, wall(Tread), wall(Ramp));
+        // for a landing on the wall's top the foot swung 0.22 m under the tread it was over
+        CHECK(std::fabs(plan.Of(0).lift) < 0.1f && std::fabs(plan.Of(1).lift) < 0.1f);
+    }
+}
+
+/// A stride too long for the flight: no foot goes for a third tread over the one that stands.
+void TestClimb(float goings)
+{
+    int stood = 0;
+    int given = 0;
+    for (int i = 0; i < 20; ++i)
+    {
+        dl::StepPlan plan;
+        dl::StepPlanInput in;
+        in.stair = true;
+        in.stride.contact = 0.3f;
+        in.stride.loop = in.stride.keyed = goings * kGoing;
+        in.stride.duty = 0.4f;
+        in.stride.grade = kGrade;
+        const float z0 = 3.0f + 0.05f * static_cast<float>(i);
+        float ground[2] = {};
+        bool known[2] = {false, false}; // the plan had the foot when it stood last
+        for (int f = 0; f < 90; ++f)
+        {
+            const float z = z0 + 0.06f * static_cast<float>(f);
+            in.cycle = 0.06f * static_cast<float>(f) / in.stride.loop;
+            in.cycle -= std::floor(in.cycle);
+            in.feet[2] = z;
+            Ramp(0.0f, z, 99.0f, -99.0f, in.feet[1]);
+            plan.Update(in, Tread, Ramp);
+            for (int k = 0; k < 2; ++k)
+            {
+                const float p = in.cycle + (k == 0 ? 0.0f : 0.5f) - (in.cycle >= 0.5f && k == 1 ? 1.0f : 0.0f);
+                stood += f > 50 && p < in.stride.duty ? 1 : 0;
+                given += f > 50 && p < in.stride.duty && !plan.Of(k).planned ? 1 : 0;
+                known[k] = p < in.stride.duty ? plan.Of(k).planned : known[k];
+                if (p < in.stride.duty && known[k])
+                {
+                    const float under = in.stride.contact - p * in.stride.keyed;
+                    ground[k] = in.feet[1] + in.stride.grade * under + plan.Of(k).lift;
+                }
+            }
+            if (f > 50 && known[0] && known[1])
+            {
+                CHECK(std::fabs(ground[0] - ground[1]) < 2.5f * kRiser);
+            }
+        }
+    }
+    // a stride of whole treads needs no foot given up; one that no flight has gives up some
+    CHECK(goings > 4.0f ? given * 10 <= stood * 3 : given == 0);
 }
 
 } // namespace
