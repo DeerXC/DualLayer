@@ -807,7 +807,7 @@ The figure is drawn at the heading it had at the start plus the clip's turn of h
 A start to the side or back from a stand has clips of its own (`start_out`, `start_in` for a quarter turn toward the free or the standing leg, `start_back_out`, `start_back_in` for half a circle, each with its mirror). The graph picks one by `turn`, the degrees left to the heading the keys ask for, and `ClipStates` scales the clip's turn to that angle, so 70 and 110 degrees use one clip and end where they should.
 Behind her she sets off slower (`[player] back_share`), so the turn is seen before the way: at the full share she slid backwards while she turned.
 Moving, the way of the body and the heading bend together at `turn_rate` (480 degrees a second); a way that changed at once under a heading that followed drew the legs across it.
-Rejected: 300 for a heavier turn, since an arc of 0.8 m at the jog misses the top of the lighthouse's stair; the head and chest that go ahead (`turn_ahead`) carry the weight, and `test_route` jogs the ways of the played runs.
+Rejected: 300 for a heavier turn, since an arc of 0.8 m at the jog missed the top of the winding stair that the lighthouse had; the head and chest that go ahead (`turn_ahead`) carry the weight, and `test_route` jogs the ways of the played runs.
 Along a wall she faces the way the body slides and not the keys (`Player::Facing`); more or less straight into one she faces it.
 Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual inertialization.
 Motion matching (a search of a large database of motion each frame) was rejected: it needs hours of captured motion, and keyed moves chosen by the foot and shown by distance and time keep each rule one line.
