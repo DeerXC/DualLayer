@@ -218,6 +218,15 @@ float TightsDrawn(float painted, float up, float bend)
     return saturate(painted * (1.0f + near * lerp(-0.45f, 0.6f, bend)));
 }
 
+// The dye of the knit where it is `drawn`: slack loops lie on each other and look deeper, drawn ones lie flat and show a paler, greyer
+// thread. It is the cloth's own colour, whatever is under it: the opacity does not change with it.
+float3 TightsDye(float3 dye, float drawn)
+{
+    const float grey = dot(dye, float3(0.2126f, 0.7152f, 0.0722f));
+    const float taut = smoothstep(0.1f, 0.8f, drawn);
+    return lerp(dye * 0.75f, lerp(dye, float3(grey, grey, grey), 0.25f) * 1.7f, taut);
+}
+
 // How thin the sheen is there, times its power: a wide soft one on slack cloth, whose threads lie all ways, a narrow one on tight cloth.
 float TightsNarrow(float drawn)
 {

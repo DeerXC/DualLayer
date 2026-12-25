@@ -27,11 +27,11 @@ namespace dl
 /// author chose, the same as the shipped config's; tests/test_mtoon.cpp holds both.
 struct TightsLook
 {
-    float colour[3] = {0.018f, 0.019f, 0.046f}; ///< linear: the thread's colour in full light
+    float colour[3] = {0.022f, 0.023f, 0.032f}; ///< linear: the thread's colour in full light
     float shade = 0.65f;       ///< 0 .. 1: the colour of the thread in the shade, as a share of `colour`
-    float facing = 0.965f;     ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
-    float edge = 0.975f;       ///< 0 .. 1: the most they close toward the leg's edge, where the eye looks slantwise
-    float stretch = 0.12f;     ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
+    float facing = 1.0f;     ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
+    float edge = 1.0f;       ///< 0 .. 1: the most they close toward the leg's edge, where the eye looks slantwise
+    float stretch = 0.0f;     ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
     float sheen = 0.22f;       ///< 0 ..: the highlight along the leg, a share of the light of each source
     float sheenPower = 20.0f;  ///< how thin that highlight is
     float weave = 0.2f;        ///< 0 .. 1: how much the weave moves the opacity close up
