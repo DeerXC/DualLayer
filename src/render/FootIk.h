@@ -137,6 +137,33 @@ private:
         float restToes = 0.0f;  ///< UNITS: metres: the toe joint's
         Affine restUpper;       ///< the thigh's turn at rest (model space), for the way its knee faces
     };
+    struct Frame;    ///< where the body is in this frame (FootIk.cpp)
+    struct LegFrame; ///< what one leg carries from step to step within a frame (FootIk.cpp)
+
+    // The steps of Apply, in its order; `k` is the side (0 left, 1 right), `g` the pose's PoseGlobals.
+    LegFrame ReadClip(const std::vector<Affine>& g, int k, const Frame& frame, float grade, const StepPlan* plan) const;
+    void FollowFloor(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot);
+    void RaiseSunkFoot(int k, LegFrame& foot) const;
+    void WeighFoot(int k, const Frame& frame, LegFrame& foot) const;
+    void UpdateLock(const std::vector<Affine>& g, int k, const Frame& frame, const LegFrame& foot);
+    void MoveAcross(int k, const Frame& frame, LegFrame& foot);
+    void LowerHips(const SkinModel& model, const Frame& frame, const LegFrame feet[2], float rise, float dip,
+                   std::vector<Affine>& g, std::vector<Affine>& turns);
+    void SolveLeg(const SkinModel& model, int k, const LegFrame& foot, std::vector<Affine>& g, std::vector<Affine>& turns) const;
+    void RememberFrame(const Frame& frame, const LegFrame feet[2]);
+
+    // Parts of the steps.
+    /// True when the clip has the foot low and still in the world (the header's Lock).
+    bool Stands(int k, const Frame& frame, const LegFrame& foot) const;
+    /// Ends the hold of a foot that is (dx, dz) metres of the world off its held place and begins its way back.
+    void LetGo(const std::vector<Affine>& g, int k, const Frame& frame, const LegFrame& foot, float dx, float dz, bool down);
+    /// The share (0 .. 1) of m_back the leg reaches without being stretched.
+    float ShareInReach(const std::vector<Affine>& g, int k, const LegFrame& foot) const;
+    /// The way to the plan's place, and the way back to the clip's: `across` in the model (x, z).
+    void GoToPlan(int k, float dt, float across[2]);
+    void GoBack(int k, float dt, float across[2], LegFrame& foot);
+    /// UNITS: metres the hips must go down besides, for no leg to be pulled straight.
+    float ReachDrop(const std::vector<Affine>& g, const LegFrame feet[2]) const;
     /// UNITS: seconds the way back of a foot that let go takes: a step's, else lockReturnSeconds.
     float BackSeconds(int side) const;
     /// True when the held place (the clip's ankle moved by acrossX, acrossZ in the model) would stretch the leg (the
