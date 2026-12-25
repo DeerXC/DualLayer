@@ -617,7 +617,7 @@ void Gpu::LoadTravellerMotion(const Config& config, const std::string& traveller
     const std::string graphFile = config.GetString("motion", "graph", "data/motion/player.graph");
     if (!graph.Read(graphFile, clipError) || !playerStates.Set(std::move(graph), playerGait, clipError))
     {
-        DL_LOG_WARN("Gpu", "traveller: no motion graph (%s), base pose", clipError.c_str());
+        DL_LOG_ERROR("Gpu", "traveller: no motion graph (%s), base pose", clipError.c_str());
         playerGait = ClipGait{};
     }
     FootIkSettings ik;
