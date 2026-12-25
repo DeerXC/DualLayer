@@ -7,6 +7,7 @@
 
 #define WET_BEAD_CELL 0.019f   // UNITS: metres: one bead at most in a cube of this side
 #define WET_BEAD_SHARE 0.80f   // 0 .. 1: of the cubes that hold one: about eight on a hand of cloth. TUNE: 0.4 .. 0.9
+#define WET_BEAD_TIGHTS 0.30f // .. on the tights, whose untreated thread draws most drops in
 #define WET_BEAD_HAIR 0.25f   // .. and of those in the hair, where many pale dots on dark locks would be dust
 #define WET_BEAD_SMALL 0.0022f // UNITS: metres: the radius of the smallest ..
 #define WET_BEAD_LARGE 0.0042f // .. and of the largest; the cell is wide enough for it in any place
@@ -27,6 +28,30 @@ float WetBead(float3 rest, float share)
     const float3 middle = (cell + float3(0.5f, 0.5f, 0.5f) + (float3(a / WET_BEAD_SHARE, b, c) - float3(0.5f, 0.5f, 0.5f)) * 0.55f) * WET_BEAD_CELL;
     const float3 off = (rest - middle) / radius;
     return saturate(1.0f - dot(off, off));
+}
+
+// 0 .. 1: patches about `across` metres wide and `down` metres high on the figure at rest, from two sides, so none is drawn out round a leg.
+float WetPatch(float3 rest, float across, float down)
+{
+    return 0.5f * (CloudNoiseExact(rest.x / across, rest.y / down) + CloudNoiseExact(rest.z / across + 17.0f, rest.y / down + 5.0f));
+}
+
+// How wet the tights are at `rest` when the figure is `wet`: in patches with soft borders, the ankle first (it is splashed
+// from the ground) and dry last (the water drains to it). Wet through they are even: 1 everywhere, and 0 everywhere when dry.
+float TightsWetAt(float3 rest, float wet)
+{
+    const float late = 0.6f * WetPatch(rest, 0.05f, 0.09f) + 0.4f * saturate((rest.y - 0.1f) / 0.7f);
+    return saturate(1.8f * wet - 0.8f * late);
+}
+
+// What the water does to them where they are `w` wet. x: their colour, times. It comes first and goes last: water in the gaps
+// of the thread. y: the strength of the sheen, a little duller while only damp, twice when a film lies over the threads;
+// z: how much thinner it is then (its power, times: 3 makes it 0.58 as wide).
+float3 TightsWet(float w)
+{
+    const float damp = smoothstep(0.0f, 0.5f, w);
+    const float film = smoothstep(0.45f, 1.0f, w);
+    return float3(lerp(1.0f, 0.6f, damp), lerp(lerp(1.0f, 0.85f, damp), 2.1f, film), lerp(1.0f, 3.0f, film));
 }
 
 #endif

@@ -85,15 +85,16 @@ float SkinEdge(float ndl, float shift, float toony, float soft)
     return 4.0f * s * (1.0f - s);
 }
 
-// How much of its painted band of light the hair shows where it faces the way `n`, seen along `v`: all of it toward the
-// eye, none at the sides, as a highlight moves with the eye. Painted alone it was one even ring round the head. The
-// change is short, so the band ends at a lock or on a drawn edge, and never fades out over a wide one.
-float HairBand(float3 n, float3 v)
+// How much of its painted band of light the hair shows where it faces the way `n`: all of it toward `toward`, none at the
+// sides, seen from above. Painted alone it was one even ring round the head. The band begins at the cosine `from` and is
+// whole `over` later: a short way ends it at a lock or on a drawn edge, as a lamp or the sun does, a long one spreads it, as
+// the sky does.
+float HairBand(float3 n, float3 toward, float from, float over)
 {
     const float3 a = float3(n.x, 0.0f, n.z);
-    const float3 b = float3(v.x, 0.0f, v.z);
+    const float3 b = float3(toward.x, 0.0f, toward.z);
     const float facing = dot(a, b) / max(length(a) * length(b), 1.0e-4f);
-    const float t = saturate((facing - 0.45f) / 0.2f);
+    const float t = saturate((facing - from) / over);
     return t * t * (3.0f - 2.0f * t);
 }
 

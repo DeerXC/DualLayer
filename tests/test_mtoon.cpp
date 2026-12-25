@@ -98,10 +98,14 @@ void TestFigureLight()
     CHECK(Near(SkinEdge(0.5f, 0.0f, 0.9f, 0.25f), 0.0f) && Near(SkinEdge(-0.5f, 0.0f, 0.9f, 0.25f), 0.0f));
     // the hair's band: whole toward the eye whatever the tilt, none at the side and behind
     const float3 v(0.0f, 0.0f, -1.0f);
-    CHECK(Near(HairBand(float3(0.0f, 0.6f, -0.8f), v), 1.0f) && Near(HairBand(float3(1.0f, 0.0f, 0.0f), v), 0.0f));
+    CHECK(Near(HairBand(float3(0.0f, 0.6f, -0.8f), v, 0.45f, 0.2f), 1.0f) && Near(HairBand(float3(1.0f, 0.0f, 0.0f), v, 0.45f, 0.2f), 0.0f));
     CHECK(Near(HairBandLift(float3(1.2f, 1.2f, 1.2f)), 1.0f) && Near(HairBandLift(float3(0.25f, 0.25f, 0.25f)), 2.0f));
     CHECK(Near(HairBandLift(float3(0.0f, 0.0f, 0.0f)), 2.0f)); // no light, no band: it is twice nothing
-    CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v), 0.0f));
+    CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v, 0.45f, 0.2f), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v, 0.45f, 0.2f), 0.0f));
+    // the sky's is there still where a lamp's has ended, and half as strong where that is whole
+    const float3 aside(0.8f, 0.0f, -0.6f);
+    CHECK(HairBand(float3(0.95f, 0.0f, -0.31f), v, 0.1f, 0.9f) > 0.1f && Near(HairBand(float3(0.95f, 0.0f, -0.31f), v, 0.45f, 0.2f), 0.0f));
+    CHECK(HairBand(aside, v, 0.1f, 0.9f) < 0.8f && HairBand(aside, v, 0.45f, 0.2f) > 0.8f);
 }
 
 /// The drawn shade of the face: the light's turn round the head, and the ramp's middle at the texel's own turn.
@@ -428,6 +432,23 @@ void TestTights()
     }
     CHECK(inside);
     CHECK(beads > 200 && beads < 6000 && highest > 0.5f); // 0.5 % .. 15 % of a piece of 10 cm
+    // the wet tights: dry nothing changes, wet through they are even; between, the ankle is before the thigh and the darkening
+    // before the film; no sheen past twice and a little, so [tights] still sets it
+    const float3 ankle(0.05f, 0.12f, 0.02f);
+    const float3 thigh(0.05f, 0.75f, 0.02f);
+    CHECK(Near(TightsWetAt(ankle, 0.0f), 0.0f) && Near(TightsWetAt(thigh, 0.0f), 0.0f));
+    CHECK(Near(TightsWetAt(ankle, 1.0f), 1.0f) && Near(TightsWetAt(thigh, 1.0f), 1.0f));
+    float low = 0.0f;
+    float high = 0.0f;
+    for (int i = 0; i < 40; ++i)
+    {
+        low += TightsWetAt(float3(0.01f * static_cast<float>(i), 0.12f, 0.02f), 0.4f);
+        high += TightsWetAt(float3(0.01f * static_cast<float>(i), 0.75f, 0.02f), 0.4f);
+    }
+    CHECK(low > high + 4.0f);
+    CHECK(Near(TightsWet(0.0f).x, 1.0f) && Near(TightsWet(0.0f).y, 1.0f) && Near(TightsWet(0.0f).z, 1.0f));
+    CHECK(TightsWet(0.4f).x < 0.7f && TightsWet(0.4f).y < 1.0f && Near(TightsWet(0.4f).z, 1.0f));
+    CHECK(Near(TightsWet(1.0f).x, 0.6f) && Near(TightsWet(1.0f).y, 2.1f) && Near(TightsWet(1.0f).z, 3.0f));
     // the weave's finest stripes: a thread of 4 pixels across and down gives diagonal stripes of 4 / sqrt(2) pixels;
     // the texture's two axes running the same way on the screen (0.3 threads a pixel each) stripes of 1 / 0.6
     // pixels, gone, though each axis alone counts only 0.3; one axis alone, its threads
