@@ -142,7 +142,7 @@ void TownSession::PlaySounds(float seconds)
     {
         const town::Place* place = m_town.PlaceOf(s.thing);
         Vec3 at = place != nullptr ? place->at : Vec3{};
-        const bool heard = !InMenu() && shown != scene::kCalm && s.Heard(m_scene.Progress(), m_opening, festival) &&
+        const bool heard = !InMenu() && shown != scene::kCalm && s.Heard(m_scene.Progress(), m_opening, festival, m_sound.Playing(s.sound)) &&
                            (place != nullptr || ThingAt(s.thing.c_str(), at));
         const float distance = heard ? std::sqrt((ears.x - at.x) * (ears.x - at.x) + (ears.y - at.y) * (ears.y - at.y) +
                                                  (ears.z - at.z) * (ears.z - at.z))

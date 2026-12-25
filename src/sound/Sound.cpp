@@ -303,6 +303,7 @@ void Sound::Play(const std::string& name)
     {
         v->distanceGain = 1.0f;
     }
+    v->playing = v->info.kind == SoundInfo::Kind::Point;
     v->source->Stop(0);
     v->source->FlushSourceBuffers();
     if (!SubmitAndStart(*v))
@@ -314,6 +315,23 @@ void Sound::Play(const std::string& name)
         return;
     }
     v->retry = false;
+}
+
+void Sound::Silence(const std::string& name)
+{
+    Voice* v = Find(name);
+    if (v != nullptr && v->info.kind == SoundInfo::Kind::Point)
+    {
+        v->playing = false;
+        v->distanceGain = 0.0f;
+        v->source->SetVolume(0.0f);
+    }
+}
+
+bool Sound::Playing(const std::string& name) const
+{
+    const Voice* v = Find(name);
+    return v != nullptr && v->playing;
 }
 
 void Sound::SetDistance(const std::string& name, float distance, float inner, float outer)

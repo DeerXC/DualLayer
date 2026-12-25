@@ -67,12 +67,13 @@ void TestRows()
                               Row("intro", "2", "", "shot", "quay") + Row("intro", "2", "", "sound", "bell") +
                               Row("intro", "3", "", "line", "", "", "", "a caption") +
                               Row("intro", "3", "", "prompt", "shutter") + Row("intro", "3", "", "free") +
+                              Row("intro", "3", "", "silence", "bell") +
                               Row("outro", "1", "", "prompt", "aim") + Row("outro", "1", "key:aim", "fade_in", "2") +
                               Row("outro", "2", "time:3", "fade_in", "1");
     CHECK(b.Parse(table, people, error));
     CHECK(b.Sequences().size() == 2 && b.Find("intro") != nullptr && b.Find("nothing") == nullptr);
     const std::vector<Step>& s = b.Find("intro")->steps;
-    CHECK(s.size() == 11 && s[0].act == Act::Lock && s[0].wait == Wait::None && s[0].row == 2);
+    CHECK(s.size() == 12 && s[0].act == Act::Lock && s[0].wait == Wait::None && s[0].row == 2);
     CHECK(s[1].act == Act::FadeOut && s[1].fade == 0.5f);
     CHECK(s[2].wait == Wait::Time && s[2].seconds == 2.0f && s[2].act == Act::Card && s[2].arg == "20:30" &&
           s[2].line == "the market" && s[2].beat == 1);
@@ -83,6 +84,7 @@ void TestRows()
     CHECK(b.Find("outro")->steps[1].fade == 2.0f && b.Find("outro")->steps[1].waitName == "aim");
     // a fade after a wait of time: each its own seconds (the wait 3, the fade 1)
     CHECK(b.Find("outro")->steps[2].seconds == 3.0f && b.Find("outro")->steps[2].fade == 1.0f);
+    CHECK(b.Names(Act::Silence) == std::vector<std::string>{"bell"});
     CHECK(b.Names(Act::Sound) == std::vector<std::string>{"bell"} && b.Places() == std::vector<std::string>{"stage"});
     // each fault, refused with its line (the faulty row is line 2, after a good one), nothing kept
     const std::string good = Row("intro", "0", "", "lock");

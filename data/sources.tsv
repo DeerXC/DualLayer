@@ -4,7 +4,8 @@
 #   thing  the thing of the map it comes from, or a place of the plan by its name
 #   inner  metres: heard in full within this
 #   outer  metres: silent from here
-#   when   empty: always; one flag of the day, or ! and a flag; festival: in the festival night of the opening alone
+#   when   empty: always; one flag of the day, or ! and a flag; festival: in the festival night of the opening
+#          alone; played: from the step of data/beats.tsv that plays it to the one that silences it
 
 # The office's lit window cannot be seen on the way from the church, so the noise leads there (10.6): it is heard on the
 # mule road and grows down the net loft lane.

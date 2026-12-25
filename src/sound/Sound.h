@@ -82,6 +82,11 @@ class Sound
     /// moment's and is left as it is.
     void Play(const std::string& name);
 
+    /// The point source `name` broken off, in the block of 10 ms that XAudio2 mixes next: it takes a new volume in a ramp over
+    /// that block, so there is no click. Playing: whether it was played and not silenced since (Source::played).
+    void Silence(const std::string& name);
+    bool Playing(const std::string& name) const;
+
     /// The listener's distance to the point source `name`, and where it is heard fully (`inner`) and not at all
     /// (`outer`), in metres.
     void SetDistance(const std::string& name, float distance, float inner, float outer);
@@ -120,6 +125,7 @@ class Sound
         float distanceGain = 0.0f;            ///< a point source: DistanceGain of the last SetDistance; a step: its gain
         Timer timer;                          ///< a sound that plays by itself
         int count = -1;                       ///< PlayWhenMore's last count; below 0: none yet
+        bool playing = false;                 ///< a point source that Play started and Silence has not ended
         bool retry = false;                   ///< a point source whose Play failed: started again at each Update
     };
 

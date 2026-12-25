@@ -37,6 +37,8 @@ void TestRows()
     CHECK(!s.All()[0].Heard(day) && s.All()[1].Heard(day));
     // the opening: only the festival's own sources, and those only while its night is shown
     CHECK(!s.All()[1].Heard(day, true, true));
+    CHECK(s.Parse("festival_night\tthe pole\t3\t45\tplayed\n", list, error)); // whatever the hour and the storm are
+    CHECK(s.All()[0].Heard(day, true, false, true) && !s.All()[0].Heard(day, true, true, false) && !s.All()[0].Heard(day));
     CHECK(s.Parse("festival_night\tthe pole\t3\t45\tfestival\n", list, error));
     CHECK(s.All()[0].Heard(day, true, true) && !s.All()[0].Heard(day, true, false) && !s.All()[0].Heard(day));
     CHECK(s.Parse("radio_noise\tradio\t3\t45\t!aerial\nquay_sea\tthe sea\t1\t2\t\n", list, error));

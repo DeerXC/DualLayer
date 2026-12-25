@@ -191,6 +191,7 @@ class BeatPlay
         case Act::Shot:
         case Act::Props:
         case Act::Sound:
+        case Act::Silence:
             out.push_back(&s);
             break;
         }

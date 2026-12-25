@@ -34,6 +34,7 @@
 #include "sound/Timer.h"
 #include "sound/Wav.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -385,7 +386,13 @@ void TestList()
     dl::talk::Talks allPeople;
     CHECK(allPeople.Load("data/people.tsv", "data/talk.tsv", error) && beats.Parse(beatsText, allPeople, error));
     // every sound a beat plays is listed, and is one that Play starts: a loop is the moment's, a step not made
-    for (const std::string& name : beats.Names(dl::beats::Act::Sound))
+    const std::vector<std::string> played = beats.Names(dl::beats::Act::Sound);
+    for (const std::string& name : beats.Names(dl::beats::Act::Silence)) // what a beat breaks off, a beat has played
+    {
+        const dl::sound::SoundInfo* s = list.Find(name);
+        CHECK(s != nullptr && s->kind == dl::sound::SoundInfo::Kind::Point && std::count(played.begin(), played.end(), name) == 1);
+    }
+    for (const std::string& name : played)
     {
         const dl::sound::SoundInfo* s = list.Find(name);
         if (s == nullptr || s->kind == dl::sound::SoundInfo::Kind::Loop || s->kind == dl::sound::SoundInfo::Kind::Step)

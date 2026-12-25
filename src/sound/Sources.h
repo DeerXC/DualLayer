@@ -1,5 +1,6 @@
 // Sources.h - the places of the point sounds (docs/DESIGN.md 10.8): data/sources.tsv ties a sound to a thing or a place of the map,
-// with the distances of its fall-off and a flag of the day that lets it be heard (or the word festival: the opening's night).
+// with the distances of its fall-off and a flag of the day that lets it be heard (or the word festival: the opening's night; or the
+// word played: from the step of a beat that plays it to the one that silences it).
 // Threading: none. Plain C++, no Windows: tested without a device (tests/test_sources.cpp).
 #pragma once
 
@@ -25,10 +26,16 @@ struct Source
     std::string flag;   ///< empty: always
     bool without = false; ///< heard while the flag is not set
     bool festival = false; ///< heard in the festival night of the opening alone, which is no moment of the day
+    bool played = false;   ///< heard while it plays: a step of data/beats.tsv starts it and another breaks it off
 
     /// Whether it sounds now: `opening`, the opening runs, whose only sounds from the town are the festival's.
-    bool Heard(const day::Day& day, bool opening = false, bool festivalNight = false) const
+    /// `playing`: a beat has played it (Sound::Playing).
+    bool Heard(const day::Day& day, bool opening = false, bool festivalNight = false, bool playing = false) const
     {
+        if (played)
+        {
+            return playing;
+        }
         if (festival || opening)
         {
             return festival && festivalNight;
@@ -96,11 +103,12 @@ class Sources
             return tsv::Fail(error, number, "inner and outer are metres, outer at least 1 beyond inner");
         }
         s.festival = cells[4] == "festival";
+        s.played = cells[4] == "played";
         s.without = !cells[4].empty() && cells[4][0] == '!';
-        s.flag = s.festival ? std::string() : cells[4].substr(s.without ? 1 : 0);
-        if (!cells[4].empty() && !s.festival && !day::IsName(s.flag))
+        s.flag = s.festival || s.played ? std::string() : cells[4].substr(s.without ? 1 : 0);
+        if (!cells[4].empty() && !s.festival && !s.played && !day::IsName(s.flag))
         {
-            return tsv::Fail(error, number, "when is a flag, ! and a flag, or festival");
+            return tsv::Fail(error, number, "when is a flag, ! and a flag, festival or played");
         }
         rows.push_back(s);
         return true;

@@ -207,6 +207,10 @@ void TownSession::PlayBeats(Frame& frame)
         {
             m_sound.Play(s->arg);
         }
+        else if (s->act == beats::Act::Silence)
+        {
+            m_sound.Silence(s->arg);
+        }
         else
         {
             DL_LOG_WARN("Stage", "a beat asks for %s, which the game does not do yet", s->arg.c_str());

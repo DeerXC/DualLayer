@@ -20,6 +20,7 @@
 //                        shot       the framed shot `arg` (a pose of the map data, scene/FramedShot.h)
 //                        props      one thing as `arg` says, THING=STATE ("state=festival_night", "stage=broken")
 //                        sound      the sound `arg`, once
+//                        silence    the sound `arg` breaks off, at once
 //                        line       `line`, said by `who` (a name of data/people.tsv; empty for a caption) with `face`
 //                        prompt     the key prompt of the key `arg`; `line`: the English verb of the prompt (scene/Prompts.h),
 //                                   empty for the key's first one (use: OPEN)
@@ -60,6 +61,7 @@ enum class Act
     Shot,
     Props,
     Sound,
+    Silence,
     Line,
     Prompt,
     Lock,
@@ -307,7 +309,7 @@ class Beats
         } kActs[] = {{"card", Act::Card},   {"fade_out", Act::FadeOut}, {"fade_in", Act::FadeIn},
                      {"shot", Act::Shot},   {"props", Act::Props},      {"sound", Act::Sound},
                      {"line", Act::Line},   {"prompt", Act::Prompt},    {"lock", Act::Lock},
-                     {"free", Act::Free}};
+                     {"free", Act::Free},   {"silence", Act::Silence}};
         for (const auto& a : kActs)
         {
             if (text == a.word)
@@ -345,6 +347,7 @@ class Beats
             return ParseSeconds(step.arg, step.fade) && noSpeaker && noLine;
         case Act::Shot:
         case Act::Sound:
+        case Act::Silence:
             why = "a shot or a sound is a name in arg, and nothing else";
             return day::IsName(step.arg) && noSpeaker && noLine;
         case Act::Props:
@@ -438,7 +441,7 @@ class Beats
         if (!ParseAct(cells[kDo], step.act))
         {
             return tsv::Fail(error, number,
-                             "do is card, fade_out, fade_in, shot, props, sound, line, prompt, lock or free");
+                             "do is card, fade_out, fade_in, shot, props, sound, silence, line, prompt, lock or free");
         }
         if (step.wait == Wait::Key && !Prompted(sequences.back().steps, step.waitName))
         {
