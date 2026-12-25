@@ -920,6 +920,8 @@ int main()
         const float x = 0.37f * static_cast<float>(i);
         TestRestBeside(x, 1.7f * x, 0.0f, [](float metres, float& y) { y = 0.0f; return metres > 0.67f; });
     }
+    // a tread 0.1 m up with the next one, 0.17 m higher, on its near side: the heel of a foot turned out hangs over that one
+    TestRestBeside(0.0f, 0.0f, 0.6f, [](float metres, float& y) { y = metres > 0.3f ? 0.1f : 0.27f; return metres > 0.2f; });
     TestPutElsewhere(10.0f, 3.0f);
     TestPutElsewhere(10.0f, -3.0f);
     TestPutElsewhere(1.0f, 1.0f);

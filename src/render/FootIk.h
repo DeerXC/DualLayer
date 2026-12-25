@@ -165,11 +165,15 @@ private:
     /// feet; false and 0 where there is none within reach.
     bool FloorUnder(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
                     float& over) const;
+    /// The same with the foot `off`, UNITS: metres of the world (x, z), from the clip's place.
+    bool FloorAt(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
+                 const float off[2], float& over) const;
     /// True when the clip has the foot low and still in the world (the header's Lock).
     bool Stands(int k, const Frame& frame, const LegFrame& foot) const;
     /// The nearest place for the foot k where it stands flat and within restRise of the other foot, whose floor is `other` over the
     /// body's feet.
-    bool FindRest(int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot, float other, float place[2]) const;
+    bool FindRest(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
+                  float other, float place[2]) const;
     /// Ends the hold of a foot whose held place a jump of the body has left behind.
     void LeaveBehind(int k, const LegFrame& foot);
     /// Begins a step of the foot k from where it was shown to where it goes now.

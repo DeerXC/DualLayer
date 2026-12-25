@@ -437,15 +437,20 @@ FootIk::LegFrame FootIk::ReadClip(const std::vector<Affine>& g, int k, const Fra
     return foot;
 }
 
+// Where the foot is shown: at the held place, some centimetres off the clip's, it stood a tread too high at the edge of one
 bool FootIk::FloorUnder(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
                         float& over) const
+{
+    const float held[2] = {m_lockAt[k][0] - foot.clipAt[0], m_lockAt[k][1] - foot.clipAt[1]};
+    return FloorAt(g, k, frame, probe, foot, m_locked[k] ? held : foot.rest, over);
+}
+
+bool FootIk::FloorAt(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
+                     const float off[2], float& over) const
 {
     // the higher of the floor under the ankle and under the toes, so neither the heel nor the ball of the foot goes
     // into a step
     const float* feet = frame.feet;
-    // where the foot is shown: at the held place, some centimetres off the clip's, it stood a tread too high at the edge of one
-    const float dx = m_locked[k] ? m_lockAt[k][0] - foot.clipAt[0] : foot.rest[0];
-    const float dz = m_locked[k] ? m_lockAt[k][1] - foot.clipAt[1] : foot.rest[1];
     bool found = false;
     float floor = 0.0f;
     const int points[2] = {m_legs[k].foot, m_legs[k].toes};
@@ -458,7 +463,7 @@ bool FootIk::FloorUnder(const std::vector<Affine>& g, int k, const Frame& frame,
         float at[2];
         frame.ToWorld(feet, PlaceOf(g, point), at);
         float y = 0.0f;
-        if (probe(at[0] + dx, at[1] + dz, feet[1] + m_s.reachUp + 0.05f, feet[1] - m_s.reachDown - 0.05f, y) &&
+        if (probe(at[0] + off[0], at[1] + off[1], feet[1] + m_s.reachUp + 0.05f, feet[1] - m_s.reachDown - 0.05f, y) &&
             (!found || y > floor))
         {
             floor = y;
@@ -504,7 +509,7 @@ void FootIk::Settle(const std::vector<Affine>& g, const Frame& frame, const Floo
     {
         const float other = known[1 - k] ? floor[1 - k] : 0.0f;
         float place[2];
-        if (!stopped || (known[k] && std::fabs(floor[k] - other) <= m_s.restRise) || !FindRest(k, frame, probe, feet[k], other, place))
+        if (!stopped || (known[k] && std::fabs(floor[k] - other) <= m_s.restRise) || !FindRest(g, k, frame, probe, feet[k], other, place))
         {
             continue;
         }
@@ -547,9 +552,14 @@ void FootIk::LeaveBehind(int k, const LegFrame& foot)
     }
 }
 
-bool FootIk::FindRest(int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot, float other, float place[2]) const
+bool FootIk::FindRest(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
+                      float other, float place[2]) const
 {
-    const StepPlanSettings shoe; // its heel and tip
+    const StepPlanSettings shoe; // its heel and tip, along the foot: one turned out has its heel to the side of the ball
+    float ahead[2] = {foot.ball[0] - foot.clip[0], foot.ball[2] - foot.clip[2]};
+    const float length = std::hypot(ahead[0], ahead[1]);
+    ahead[0] = length > 0.01f ? ahead[0] / length : 0.0f;
+    ahead[1] = length > 0.01f ? ahead[1] / length : 1.0f;
     const float side = k == 0 ? -1.0f : 1.0f;
     for (float far = kRestStep; far < kRestReach; far += kRestStep)
     {
@@ -566,15 +576,17 @@ bool FootIk::FindRest(int k, const Frame& frame, const FloorProbe& probe, const 
             const float along[3] = {0.0f, -shoe.heel, shoe.tip};
             for (int j = 0; j < 3 && flat; ++j)
             {
-                const float at[3] = {ball[0], 0.0f, ball[2] + along[j]};
+                const float at[3] = {ball[0] + along[j] * ahead[0], 0.0f, ball[2] + along[j] * ahead[1]};
                 float world[2];
                 frame.ToWorld(frame.feet, at, world);
                 flat = probe(world[0], world[1], frame.feet[1] + m_s.reachUp, frame.feet[1] - m_s.reachDown, under[j]) &&
                        std::fabs(under[j] - under[0]) < kRestLevel;
             }
-            if (flat && std::fabs(under[0] - frame.feet[1] - other) <= m_s.restRise)
+            frame.ToWorld(frame.feet, ball, place);
+            const float off[2] = {place[0] - foot.clipAt[0], place[1] - foot.clipAt[1]};
+            float over = 0.0f; // measured as Settle will in the next frame: by another rule the step to it could begin without end
+            if (flat && FloorAt(g, k, frame, probe, foot, off, over) && std::fabs(over - other) <= m_s.restRise)
             {
-                frame.ToWorld(frame.feet, ball, place);
                 return true;
             }
         }
