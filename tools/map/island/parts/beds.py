@@ -285,7 +285,9 @@ def island_rock(t, gv, kinds, art, feet):
     from . import boulders
     gv = np.asarray(gv, np.float64)
     faces = np.asarray(t['cliffs']['tris'], np.float64)
-    plan = np.concatenate([gv[G.drawn_as_rock(kinds, gv) & ~art(gv.mean(axis=1))], faces[~art(faces.mean(axis=1))]])
+    mid = gv.mean(axis=1)
+    terraced = at_grid(t['terraced'].astype(float), mid[:, 0], mid[:, 1]) > 0.5     # a bank of a terrace is earth: a rock in it came through the dry wall beside it
+    plan = np.concatenate([gv[G.drawn_as_rock(kinds, gv) & ~terraced & ~art(mid)], faces[~art(faces.mean(axis=1))]])
     x0, x1, y0, y1 = spec.BELLSTAIR['room']                                   # the cellar under its mound: a rock on the mound came through its roof; and the tower's round room
     kept = unary_union([box(x0, y0, x1, y1), Point(spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'])])
     ways = t['lane'] | t['quay'] | contains_xy(unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']]), T.GX, T.GY)

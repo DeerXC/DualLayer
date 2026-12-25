@@ -431,6 +431,7 @@ GROUND = dict(
     slope_blur=1.5,        # metres, the sigma of that smoothing: rock and grass change over metres, not from cell to cell
     verge=1.5,             # metres from a way: there rock is only what is steeper than `rock_slope` itself, not smoothed: the slope at the foot of a cliff was drawn as teeth of rock on the path
     wall_slope=45.0,       # degrees: on a terrace, ground steeper than this (not smoothed) is the riser, a dry-stone wall
+    wall_reach=0.8,        # metres from the line of a wall that stands there (terraces.plan); a riser farther from any is a bank of grass
     sand_under=0.9,        # metres of height: sand and tide rock under it
     # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock
     # over a dark slope, plates with spikes between the stair and the wall of the mule road

@@ -69,6 +69,11 @@ def kinds(t):
     verge = distance_transform_edt(~t['lane']) * T.RES < g['verge']
     k[(k == KIND['rock']) & (at_texels(verge) > 0.5) & (own < g['rock_slope'])] = KIND['grass']
     k[(at_texels(t['terraced']) > 0.5) & (at_texels(slope) > g['wall_slope'])] = KIND['wall']
+    if 'terrace_walls' in t:                         # a step where no wall stands (beside a way that cut it) is a bank of grass: in the wall's grey it was a dark ribbon beside the olive path
+        built = unary_union([LineString(pc['p']).buffer(g['wall_reach'], cap_style='flat') for pc in t['terrace_walls']])
+        iy, ix = np.nonzero(k == KIND['wall'])
+        bare = ~contains_xy(built, XF[iy, ix], YF[iy, ix])
+        k[iy[bare], ix[bare]] = KIND['grass']
     k[at_texels(H) < g['sand_under']] = KIND['sand']
 
     def paint(shape, kind):
