@@ -696,6 +696,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The crowd told apart: hair, clothes and faces of eleven, and two of them change places (2026-12-26, `data/character/crowd_*.toml`, `data/stands.tsv`).
 - Who watches Suzu sing smiles, each in their own strength, and looks at her (2026-12-26, `scene/CastList.h` WatchStage, `data/cast.tsv`, `data/stands.tsv` watch).
 - In the church of the ending the people look at Suzu and listen with a calm face (2026-12-26, `scene/CastList.h` CalmOf).
+- The collar's flap and the ends of the neckerchief are cloth of their own and swing (2026-12-26, `tools/skin/loose.py`, `data/character/nagi.toml` loose).
 - No figure has springs in the chest (2026-12-25, `app/Gpu.cpp`, `app/Cast.cpp`).
 
 ## m1-models (done, 2026-11-17)

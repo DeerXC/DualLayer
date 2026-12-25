@@ -586,12 +586,18 @@ void Gpu::LoadTraveller(const Config& config)
     const float root = radians("hair_swing", 16.0f);
     const float tip = radians("hair_swing_tip", 22.0f);
     const float hung = radians("camera_swing", 15.0f);
+    const float collar = radians("collar_swing", 10.0f);
+    const float scarf = radians("scarf_swing", 12.0f);
     for (SkinSpring& spring : playerSkin.springs)
     {
         for (std::size_t n = 0; n < spring.joints.size(); ++n)
         {
             float& most = spring.joints[n].swingMost;
-            most = spring.name == "Hair" ? (n == 0 ? root : tip) : spring.name == "Camera" ? hung : most;
+            most = spring.name == "Hair"     ? (n == 0 ? root : tip)
+                   : spring.name == "Camera" ? hung
+                   : spring.name == "Collar" ? collar
+                   : spring.name == "Scarf"  ? scarf
+                                             : most;
         }
     }
     playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));

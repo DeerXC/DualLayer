@@ -126,6 +126,7 @@ import glb  # noqa: E402
 import collar  # noqa: E402
 import kin  # noqa: E402
 import legs  # noqa: E402
+import loose  # noqa: E402
 import parting  # noqa: E402
 import skirt  # noqa: E402
 
@@ -1028,7 +1029,7 @@ def apply_look(materials, path):
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
     tables = look_tables(path)
-    for key in ("skirt", "part", "collar", "kin", "cap", "legs"):                    # cook_file's own
+    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose"):                    # cook_file's own
         tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
@@ -1326,6 +1327,12 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
                 paint_ramp(images, m["image"], m["toon"]["ramp"])
         if "cap" in tables:
             cap.add(cooked, images, cap.Cap(**tables["cap"]))
+        if "loose" in tables:                                         # after the colours, which it copies, and before the strap, which lies on it
+            try:
+                loose.add(cooked, images, [loose.Loose(**t) for t in tables["loose"]])
+            except (TypeError, ValueError) as e:
+                raise CookError("%s: %s" % (look, e))
+            check_bind(cooked)
     if tights is not None:
         try:
             data = pathlib.Path(tights).read_bytes()
