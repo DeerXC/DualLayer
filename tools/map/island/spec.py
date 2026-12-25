@@ -280,12 +280,28 @@ PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_t
 # the notice board of the church (parts/church.py; docs/DESIGN.md 10.6), under the porch before its south-west pier: beside the door, its face through the
 # porch's opening to the square, where the front piers hide the least of it. `c` its middle; `turn`: the way it runs, degrees from the east, its face to the right of that way; the panel `w` wide from `low` to `high` over the paving; the posts; its roof `roof` = (long, deep, how far over the panel). UNITS: metres
 CHURCH_BOARD = dict(c=(-37.82, 2.28), turn=102.0, w=1.16, low=0.82, high=1.77, thick=0.05, post=0.09, roof=(1.26, 0.40, 0.14))
-# --- the lighthouse (Q4, docs/DESIGN.md 8.11, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
-LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, core=0.9, stair_r=1.65, stair_w=1.4, revs=4, rise_rev=4.6, door_deg=0.0, start_deg=70.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0))
+# --- the lighthouse (Q4, docs/DESIGN.md 5.2, 7.13): a ground room behind the door, the keeper's room under the lamp room, a gallery outside it. Nothing is built between the ground
+# room and the keeper's: that climb is a fade. UNITS: metres, heights over the floor of the ground room, `floor`; `top` the floor of the lamp room, `ground` the ceiling of the ground
+# room, `room` the floor and the ceiling of the keeper's room, `slab` the thickness of the three floors; `climb` how far before the rungs her feet stand at the ladder; `log` the place of the keeper's log in the lamp room: from the axis, degrees round it
+LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, top=18.4, ground=3.4, room=(14.8, 18.0), slab=0.4, climb=0.40, door_deg=0.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0), log=(1.9, 215.0))
+# The keeper's room and the way up from it. UNITS: metres from the tower's axis (east, north). A ladder stands upright, its rungs run north and south: `x` the plane of its rungs, whose
+# climber looks east; `y` its middle, `stile` from there to the middle of each stile, `thick` a stile, `rung` from one rung to the next, `over` how far the stiles go on over the upper floor,
+# `free` what stays empty round a stile for her hands. The hatch lies before the rungs (x0, x1, y0, y1), and the climber steps off between the stiles onto the floor behind them. `up`: the ladder of the ground room, before a trap that stays shut.
+# `shaft`: half a side of the casing that the clock's weight runs down in, on the axis; the bed and the table (x0, x1, y0, y1, height); `trap`: the shut trap in the
+# room's floor under the way up from the ground, with a rail on three sides of it, open to the west; `rise`: where she stands before it, coming up or going down (data/links.tsv); `view`: where a body stands at the south window
+KEEPER = dict(ladder=dict(x=0.40, y=-1.45, stile=0.21, thick=0.04, rung=0.24, over=0.95, free=0.06), hatch=(-0.40, 0.40, -1.85, -1.05), up=dict(x=-2.70, y=0.0), shaft=0.25,
+              bed=(-0.95, 0.95, 1.50, 2.26, 0.50), table=(-2.15, -1.60, -0.05, 0.95, 0.76), trap=(1.40, 2.15, -0.38, 0.38), rise=(0.95, 0.35), view=(-0.35, -1.95))
+# The great lamp of the lamp room and its clockwork. UNITS: metres from the axis (east, north) and over the floor of the lamp room. The lens (its radius, foot and head) stands on an open iron
+# stand, `r` round and `high`, so that the weight on the axis is seen as it goes down through the hole in the floor (`hole` half its side). `crank`: the free end of the axle, which points west;
+# a turn of `arm` round it, the handle `handle` long; `case`: the housing of the clockwork that bears the axle (x0, x1, y0, y1, foot, head), lower than the crank, which is looked at over it;
+# `hold`: the iron plate on the housing where her left hand lies: north of the axle, over the floor. `weight`: its middle when it is wound up, how far it goes down from there, its radius and height
+LAMP = dict(r=0.50, high=1.20, hole=0.16, lens=(0.42, 1.24, 2.26), crank=dict(at=(-1.18, 0.20, 1.12), arm=0.16, handle=0.12), hold=(0.27, 1.18),
+            case=(-1.12, -0.72, 0.00, 0.50, 0.50, 0.92),
+            weight=dict(top=0.86, travel=1.00, r=0.11, high=0.34))
 # the biscuit tin of the photos on the gallery (parts/lighthouse.py; docs/DESIGN.md 5.1, beat 8), under the eave against the parapet of the lamp room: `at` = (metres from the tower's
 # axis, degrees round it from the east), between the place where the night's story starts and the spot of N1; long, deep, high
 TIN_BOX = dict(at=(2.52, -68.0), size=(0.34, 0.25, 0.12))
-LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # the floor of the lamp room, 18.4 m over the door
+LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp room, 18.4 m over the door
 # the tower stands on a walled round terrace, `pad_r` m across at the floor, its wall battered out to base[0] m at base[1] m under the floor (DESIGN 7.13):
 # the road passes 1 m from the tower's foot and 18 m under it, and a pad cut level in the crag stood there as a bare drum of rock
 
@@ -298,9 +314,10 @@ COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid
 # The lamps of the rooms (parts/scenes.py room_lamps): a room that is entered has a lamp hung from its ceiling. `rooms`: a name, the find whose floor
 # it shares, and the lamp's place from that find (east, north); a room with no find names its floor of FLOORS, and the place is the island's. UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
 # `reach` up; its light reaches `range` with `intensity`.
+# (The ground room of the lighthouse has none: the shader has no place for one more lamp in the evening, and the lanterns of its door stand outside.)
 ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intensity=8.0,
                   rooms=(('office upper', 'office_upper', (1.1, -12.4)), ('hall', 'ledgers', (1.2, 0.8)), ('nave', 'pews', (0.0, 0.0)),
-                         ('sanctuary', 'altar', (1.4, 0.0)), ('lighthouse foot', 'oilskins', (0.9, 0.0))))
+                         ('sanctuary', 'altar', (1.4, 0.0)), ('keeper room', 'keeper_room', (LIGHTHOUSE[0] + 1.0, LIGHTHOUSE[1] + 0.5))))
 # The lanterns of the key buildings' doors (parts/scenes.py door_lamps; DESIGN 6.2: a landmark is told by its light, not by a palette of its own): a pair on
 # brackets, one to each side of the door, mounted on the wall that is drawn there. `doors`: a name, the find whose floor the door shares, the middle of the
 # door (x, y) and the wall's outward normal. UNITS: metres: `aside` from the door's middle, `height` over the floor, the bracket
@@ -407,7 +424,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 32 MB compressed to BC4, 43 MB with its
 # mips on the GPU; the next power of two, four times that, is refused: a coarser texel instead)
-ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.036, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192,
+ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.05, church=0.036, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192,
                grain=dict(reach=5, tone=30))   # `grain`: what the grain of the bake is taken out with when the maps are packed (town/art.py ungrain): the texels round one it looks at, and how far apart (of 255) two values are still one surface. `texel_of`: the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 8192 x 4096 (town/art.py pack: the upper half of the square)
@@ -664,5 +681,5 @@ def hall_bounds():
 # the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
 FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, office_upper=QUAY_Z + OFFICE['sill'], crate=CRATES[0]['top'],
               hall_upper=HALL_UPPER['floor'],
-              belfry=TOWER['belfry'][0], lamp_room=LIGHT_TOP,
+              belfry=TOWER['belfry'][0], lamp_room=LIGHT_TOP, keeper_room=LIGHT['floor'] + LIGHT['room'][0],
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

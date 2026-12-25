@@ -4,6 +4,7 @@ import os
 import re
 import sys
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -547,6 +548,170 @@ class NightThingsTest(unittest.TestCase):
         self.assertLessEqual(r + 0.5 * deep, 2.65)
         for box in thing["boxes"]:
             self.assertLessEqual(len(box[6]), 32)
+
+
+def table(name):
+    """The rows of data/`name`, each its cells split at the tabs, a cell of numbers as a tuple."""
+    def cell(text):
+        try:
+            return tuple(map(float, text.split()))
+        except ValueError:
+            return text
+    lines = (Path(__file__).resolve().parents[3] / "data" / name).read_text(encoding="utf-8").splitlines()
+    return [[cell(c) for c in line.split("\t")] for line in lines if line and not line.startswith("#")]
+
+
+def links():
+    """The two ends (x, y, z, yaw) of each row of data/links.tsv, by its name, in the game's axes."""
+    return {r[0]: r[2:4] for r in table("links.tsv")}
+
+
+class LighthouseRoomsTest(unittest.TestCase):
+    """The rooms of the tower (DESIGN 7.13): the ground room, the keeper's room, the ladder and the hatch into the lamp room."""
+    BODY = 0.35                                                            # UNITS: metres: the radius of the walking body
+
+    def inner(self, z):
+        """The wall's inner side at the height z over the door, at the middle of a side of the tower, where it is nearest."""
+        return (lighthouse.radius(z) - spec.LIGHT["wall"]) * math.cos(math.pi / lighthouse.N)
+
+    def test_the_rooms_fit_under_the_lamp_room(self):
+        L = spec.LIGHT
+        self.assertAlmostEqual(spec.LIGHT_TOP, 58.4)
+        self.assertAlmostEqual(L["room"][1] + L["slab"], L["top"])
+        self.assertGreater(L["ground"], 2.4 + 0.5)                          # over the head of the door
+        self.assertLess(L["ground"] + L["slab"], L["room"][0] - L["slab"])
+
+    def test_the_furniture_stands_inside_the_wall(self):
+        K, low = spec.KEEPER, spec.LIGHT["room"][0]
+        for x0, x1, y0, y1, high in (K["bed"], K["table"]):
+            self.assertLess(max(math.hypot(x, y) for x in (x0, x1) for y in (y0, y1)), self.inner(low + high) - 0.02)
+
+    def test_the_hatch_is_clear(self):
+        """0.80 m square, inside the glass and clear of the lamp's stand; the ladder stands at its east side, the floor behind it holds a body."""
+        x0, x1, y0, y1 = spec.KEEPER["hatch"]
+        D = spec.KEEPER["ladder"]
+        self.assertAlmostEqual(x1 - x0, 0.80)
+        self.assertAlmostEqual(y1 - y0, 0.80)
+        self.assertAlmostEqual(D["x"], x1)
+        self.assertAlmostEqual(D["y"], 0.5 * (y0 + y1))
+        self.assertLess(y1 + 0.04, -spec.LAMP["r"])
+        self.assertLess(math.hypot(x0, y0), 2.35 * math.cos(math.pi / 18))
+        self.assertGreaterEqual(min(y1 - D["y"], D["y"] - y0) - D["stile"] - 0.5 * D["thick"], D["free"])
+        self.assertAlmostEqual(lighthouse.hatch()[1] - x1 - 0.5 * D["thick"], D["free"])
+        self.assertLess(math.hypot(lighthouse.hatch()[1] + self.BODY, D["y"]) + self.BODY, 2.35 * math.cos(math.pi / 18))
+
+    def test_the_ladder_is_whole_steps(self):
+        """The lamp room's floor is its last step, and a cycle of the climb is two of them; she stands in the hatch's opening and steps off to a floor that holds her."""
+        rung = spec.KEEPER["ladder"]["rung"]
+        steps = (spec.LIGHT["top"] - spec.LIGHT["room"][0]) / rung
+        self.assertAlmostEqual(steps, round(steps))
+        self.assertEqual([r[2] for r in table("clockwork.tsv") if r[:2] == ["climb", "lamp_ladder"]], [(round(2 * rung, 3),)])
+        (x, y, low), (off, _y, high) = lighthouse.climb()
+        self.assertAlmostEqual(high - low, 3.60)
+        x0, x1, y0, y1 = spec.KEEPER["hatch"]
+        self.assertTrue(x0 < x - spec.LIGHTHOUSE[0] < x1 and y0 < y - spec.LIGHTHOUSE[1] < y1)
+        self.assertGreater(off - spec.LIGHTHOUSE[0] - lighthouse.hatch()[1], self.BODY)
+
+    def test_a_body_comes_up_beside_the_trap(self):
+        """She arrives before the open side of the trap's rail, clear of the ladder and the furniture, with 1.4 m behind her for the camera."""
+        K = spec.KEEPER
+        x0, x1, y0, y1 = K["trap"]
+        x, y = K["rise"]
+        D, low = K["ladder"], spec.LIGHT["room"][0]
+        self.assertLess(max(math.hypot(x1 + 0.04, v) for v in (y0 - 0.04, y1 + 0.04)), self.inner(low + D["over"]))
+        self.assertTrue(self.BODY < x0 - x < 0.9 and y0 < y < y1)
+        self.assertGreater(x - K["shaft"], self.BODY)
+        self.assertGreater(K["bed"][2] - y, self.BODY)
+        self.assertGreater(math.hypot(x - D["x"], y - D["y"]), 1.0)          # neither in the hands' free space nor offered the ladder
+        _up, down = (links()[k] for k in ("tower_up", "tower_down"))
+        yaw = math.radians(_up[1][3])
+        back = (-math.sin(yaw), -math.cos(yaw))
+        wall = self.inner(low + 1.5)
+        self.assertLess(math.hypot(x + 1.4 * back[0], y + 1.4 * back[1]), wall)
+        px, py, pz = lighthouse.rise()
+        for end in (_up[1], down[0]):
+            for a, b in zip(end[:3], (px, pz, py)):
+                self.assertAlmostEqual(a, b)
+
+    def test_the_ladder_of_the_links_is_the_built_one(self):
+        for end, (x, y, z) in zip(links()["lamp_ladder"], lighthouse.climb()):
+            for a, b in zip(end[:3], (x, z, y)):
+                self.assertAlmostEqual(a, b)
+
+    def test_the_floor_is_whole_but_for_its_hole(self):
+        """The strips of a floor cover the round less the hole, and none lies over the hatch."""
+        r = 2.4
+        hole = lighthouse.hatch()
+        area = 0.0
+        for q in lighthouse.strips(r, (hole,)):
+            area += 0.5 * sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1]))
+            u, v = (sum(p[k] for p in q) / 4 for k in (0, 1))
+            self.assertFalse(hole[0] < u < hole[1] and hole[2] < v < hole[3])
+        whole = math.pi * r * r - (hole[1] - hole[0]) * (hole[3] - hole[2])
+        self.assertLess(area, whole)
+        self.assertGreater(area, 0.97 * whole)
+
+    def test_a_body_stands_at_the_south_window(self):
+        x, y = spec.KEEPER["view"]
+        self.assertLess(math.hypot(x, y) + self.BODY, self.inner(spec.LIGHT["room"][0] + 1.0))
+        D = spec.KEEPER["ladder"]
+        self.assertGreater(D["x"] - x, self.BODY)
+
+
+class ClockworkTest(unittest.TestCase):
+    """data/clockwork.tsv, the parts that the game moves, against the plan (spec.LAMP) that the drawn tower goes by."""
+
+    def setUp(self):
+        self.rows = table("clockwork.tsv")
+        self.move = {r[1]: r for r in self.rows if r[0] == "move"}
+
+    def game(self, x, y, z):
+        """A place from the tower's axis and the lamp room's floor, in the game's axes."""
+        return (spec.LIGHTHOUSE[0] + x, spec.LIGHT_TOP + z, spec.LIGHTHOUSE[1] + y)
+
+    def near(self, a, b):
+        self.assertEqual(len(a), len(b))
+        for p, q in zip(a, b):
+            self.assertAlmostEqual(p, q, places=4)
+
+    def test_the_crank_stands_on_the_axle_of_the_plan(self):
+        c = spec.LAMP["crank"]
+        _move, _name, how, at, yaw, radius = self.move["crank"]
+        self.assertEqual((how, yaw), ("turn", (180.0,)))
+        self.near(at, self.game(*c["at"]))
+        self.near(radius, (c["arm"],))
+        handle = [r for r in self.rows if r[0] == "part" and r[1] == "crank"][-1]
+        self.assertEqual(handle[2], "rod")
+        self.near(handle[3][1:], (c["arm"], 0.0))
+        self.near(handle[4][:1], (c["handle"],))
+        north, up = spec.LAMP["hold"]
+        hold, = (r for r in self.rows if r[0] == "hold")
+        self.near(hold[2], self.game(c["at"][0], c["at"][1] + north, up))
+        self.assertGreater(north, c["arm"] + 0.05)                           # the arm turns past the hand
+
+    def test_the_housing_hides_no_turn_of_the_crank(self):
+        """The arm turns over the housing and before it, and she stands clear of it."""
+        c, case = spec.LAMP["crank"], spec.LAMP["case"]
+        self.assertLess(case[5], c["at"][2] - c["arm"])
+        self.assertGreater(case[0], c["at"][0] + 0.03)
+        self.assertGreater(case[0] - (c["at"][0] - 0.42), LighthouseRoomsTest.BODY)
+
+    def test_the_weight_goes_down_in_sight(self):
+        w, lamp = spec.LAMP["weight"], spec.LAMP
+        _move, _name, how, at, _yaw, travel = self.move["weight"]
+        self.assertEqual(how, "slide")
+        self.near(at, self.game(0.0, 0.0, w["top"]))
+        self.near(travel, (w["travel"],))
+        parts = [r for r in self.rows if r[0] == "part" and r[1] == "weight"]
+        head = max(p[3][1] + 0.5 * p[4][1] for p in parts)
+        self.near((head,), (0.5 * w["high"],))
+        self.assertAlmostEqual(min(p[3][1] - 0.5 * p[4][1] for p in parts), -0.5 * w["high"], places=4)
+        self.assertLess(w["top"] + head, lamp["high"] - 0.04)                # under the plate that carries the lens
+        self.assertGreater(w["top"] - w["travel"] + head, 0.0)              # its head stays in sight at the end
+        self.assertLess(max(p[4][0] for p in parts), 2 * lamp["hole"])
+        rope, = (r for r in self.rows if r[0] == "rope")
+        self.near(rope[3], (head,))
+        self.assertLess(spec.LIGHT_TOP + w["top"] + head, rope[2][1])
 
 
 if __name__ == "__main__":

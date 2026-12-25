@@ -202,7 +202,7 @@ def objects(t, blds, sh, art=None):
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
     with m.collider():
-        lighthouse.shell(m); lighthouse.helix_stair(m); lighthouse.lamp_room(m)
+        lighthouse.shell(m); lighthouse.lower_rooms(m); lighthouse.lamp_room(m)
     with m.collider():
         q4.cottage(m)
     home.standing(m)

@@ -98,7 +98,7 @@ FIXED = {      # name: (moment, eye, bearing, pitch, lens)
     'towerInA': ('A', (-35.5, 8.6, 24.6 + 1.65), 270, 6, 80), 'stairInA': ('A', (-35.4, 11.0, 24.6 + 1.3 * 3 + 1.65), 180, 6, 80),
     'belfryA': ('A', (-37.4, 8.4, 37.6 + 1.65), 120, 0, 84),
     'lightDoorA': ('A', (1.6, 14.0, spec.LIGHT['floor'] + 1.65), 270, 4, 78), 'lightInA': ('A', (-1.2, 12.0, spec.LIGHT['floor'] + 1.65), 200, 8, 84),
-    'galleryA': ('A', (-0.6, 14.0, spec.LIGHT_TOP + 1.65), 0, -10, 84),
+    'keeperRoomA': ('A', (-2.4, 14.6, spec.LIGHT['floor'] + spec.LIGHT['room'][0] + 1.65), 250, -8, 90), 'galleryA': ('A', (-0.6, 14.0, spec.LIGHT_TOP + 1.65), 0, -10, 84),
     'summitA': ('A', (13.0, 24.0, 40.0), 225, -14, 60), 'cottageInA': ('A', (5.5, 10.2, spec.COTTAGE_PAD + 1.65), 180, 4, 84),
     'cellarA': ('A', (-40.0, 15.6, 23.4 + 1.65), 0, -4, 76),
     'fisherA': ('A', (9.0, -38.8, 1.0 + 1.5), 200, 2, 56), 'wellA': ('A', (-2.0, 28.5, 21.0 + 1.6), 20, 2, 58), 'keeperA': ('A', (11.0, -7.3, 8.3 + 1.6), 0, 2, 56),

@@ -40,7 +40,6 @@ class Find:
     district: str = 'harbour'
     on: str = ''                    # what holds it, when it is not the floor of the plan under its place (the module's notes)
     over: float = 0.0               # its height over that floor
-    at: float = None                # a height that a part computes (a window of the lighthouse's stair), never a number of the table
     z: float = None                 # the height of its floor, made by `settle`
 
 
@@ -54,8 +53,8 @@ def clues(finds):
     return [(f.id, THREAD[f.question], f.district) for f in finds if f.kind in CLUES]
 
 
-def F(id_, kind, x, y, moments='AB', desc='', question='', prop='', read='', after='', district='harbour', on='', over=0.0, at=None, **args):
-    return Find(id_, kind, (float(x), float(y)), moments, desc, question, prop, args, read, after, district, on, float(over), at)
+def F(id_, kind, x, y, moments='AB', desc='', question='', prop='', read='', after='', district='harbour', on='', over=0.0, **args):
+    return Find(id_, kind, (float(x), float(y)), moments, desc, question, prop, args, read, after, district, on, float(over))
 
 
 def harbour():
@@ -154,10 +153,10 @@ def summit():
     a(F('oilskins', 'story', -4.57, 17.25, 'AB', "the keeper's oilskins on pegs by the door: yellow and wet (A), stiff and white with salt (B)", prop='oilskins', district=d))
     a(F('oil barrels', 'story', -5.66, 11.76, 'AB', 'barrels of lamp oil by the wall of the ground room (A: full; B: empty, the staves silvered)', prop='barrels', district=d))
     a(F('keeper supper', 'story', -3.6, 11.27, 'A', "the keeper's supper, left on the table: he went out in a hurry", prop='table_supper', plates=1, district=d))
-    sx_, sy_, sz_ = lighthouse.stair_point(160.0, 1)
-    a(F('stair view', 'view', sx_, sy_, 'AB', 'a window half way up the tower: the lanes and the church over the roofs', at=sz_, district=d))
+    vx, vy = spec.KEEPER['view']
+    a(F('keeper window', 'view', lxx + vx, lyy + vy, 'AB', "the south window of the keeper's room: the harbour far below", on='keeper_room', district=d))
     a(F('keeper log', 'clue', lx, ly, 'B', "Teru's log, the last line: he went down to look for Sora (8.11)", 'Q4', on='lamp_room', district=d))
-    a(F('great lamp', 'landmark', lxx, lyy, 'AB', 'the great lamp on the newel', on='lamp_room', over=1.9, district=d))
+    a(F('great lamp', 'landmark', lxx, lyy, 'AB', 'the great lamp on its stand', on='lamp_room', over=round(sum(spec.LAMP['lens'][1:]) / 2, 2), district=d))
     a(F('gallery view', 'view', lxx + 3.0, lyy, 'AB', 'the gallery of the lighthouse: the whole island and the sea round it (the finale is seen from here)', on='lamp_room', district=d))
     a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))   # 1 m clear of the north wall and the door's line
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
@@ -256,8 +255,6 @@ def way_z(w, x, y):
 
 def holder_z(f, t, blds):
     """The height of the floor that holds find `f` (its `on`, else the floor of the plan under its place); a name the island does not have stops the build."""
-    if f.at is not None:
-        return f.at
     if not f.on:
         under = floor_under(t, blds, *f.xy)
         if under is None:

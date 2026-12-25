@@ -98,39 +98,6 @@ def miter_offsets(p):
     return out
 
 
-def corner_indices(p, every=2, turn_deg=4.0):
-    """The vertices of a polyline to build on: every `every`-th, and every one where the line turns, and both ends."""
-    p = np.asarray(p, float)
-    d = np.diff(p, axis=0)
-    ang = np.arctan2(d[:, 1], d[:, 0])
-    turn = np.abs(np.angle(np.exp(1j * np.diff(ang))))
-    keep = {0, len(p) - 1}
-    keep |= {i for i in range(0, len(p), every)}
-    keep |= {i + 1 for i, a in enumerate(turn) if a > np.radians(turn_deg)}
-    return sorted(keep)
-
-
-def prism_along(mesh, p, z, l0, l1, zb, zt, col, topcol=None, k=0.8, caps=True, every=2):
-    """A solid swept along a polyline p (N, 2) with heights z (N,): between the lateral offsets l0 and l1 (positive to the left) and from z + zb to z + zt. One continuous surface:
-    where the line turns, the faces meet along the mitre, so that there is no step, no gap and no overlap. `caps`: close the two ends. `every`: use every n-th point of p (and every one where the line turns). A turn must have no stations nearer than (l1 - l0) / 2 either side of it, or the mitre folds over itself."""
-    p = np.asarray(p, float); z = np.asarray(z, float)
-    idx = corner_indices(p, every)
-    p, z = p[idx], z[idx]
-    m = miter_offsets(p)
-    A, B = p + m * l0, p + m * l1                                               # the two edges of the strip
-    t = topcol or col
-    for i in range(len(p) - 1):
-        a0, b0, a1, b1 = A[i], B[i], A[i + 1], B[i + 1]
-        mesh.quad((*a0, z[i] + zt), (*a1, z[i + 1] + zt), (*b1, z[i + 1] + zt), (*b0, z[i] + zt), t, 0, k)               # top (up: counter-clockwise from above, l0 on the right of the way)
-        mesh.quad((*b0, z[i] + zb), (*b1, z[i + 1] + zb), (*a1, z[i + 1] + zb), (*a0, z[i] + zb), col, 0, k)             # bottom (down)
-        mesh.quad((*a0, z[i] + zb), (*a1, z[i + 1] + zb), (*a1, z[i + 1] + zt), (*a0, z[i] + zt), col, 0, k)             # the side at l0 (faces away from l1)
-        mesh.quad((*b1, z[i + 1] + zb), (*b0, z[i] + zb), (*b0, z[i] + zt), (*b1, z[i + 1] + zt), col, 0, k)             # the side at l1 (faces away from l0)
-    if caps:
-        for i, sg in ((0, -1), (len(p) - 1, 1)):
-            a, b = A[i], B[i]
-            q = ((*a, z[i] + zb), (*b, z[i] + zb), (*b, z[i] + zt), (*a, z[i] + zt))
-            mesh.quad(*(q if sg > 0 else q[::-1]), col, 0, k)
-
 def flight_treads(p, z, width, ground, clip=None):
     """The treads of a flight along the line `p` (heights `z` at its ends), as (a0, b0, a1, b1, top, below) each: the corners of its lower edge (left,
     right) and of its upper edge, the height of its top and of the tread before it. land.STAIR holds the numbers.

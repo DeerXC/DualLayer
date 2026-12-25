@@ -508,8 +508,8 @@ class ArtTest(unittest.TestCase):
                                      np.array([cx + 5.0, cy + half, L["floor"] + 2.3])), 0)
 
     def test_gallery_slab_ends_within_the_tower_wall(self):
-        """DESIGN 7.13: the slab of the gallery began on the inner side of the wall and showed through the lime over the
-        stair; no stone at its height comes within the wall."""
+        """DESIGN 7.13: the slab of the gallery began on the inner side of the wall and showed through the lime
+        inside; no stone at its height comes within the wall."""
         (cx, cy), L, high = spec.LIGHTHOUSE, spec.LIGHT, spec.LIGHT_TOP - spec.LIGHT["floor"]
         inner = lighthouse.radius(high) - L["wall"]
         (_name, meshes, _ao), = [p for p in art.baked(ROOT / spec.ART["summit"]["baked"]) if p[0] == "lighthouse"]
