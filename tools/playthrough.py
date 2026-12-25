@@ -122,8 +122,8 @@ def save_before(part):
     return held
 
 
-def play(folder, options, steps, save="", watch=None):
-    """Plays `steps` in `folder`: (exit code, log, reports, save). `watch(save file, reports file)` is asked ten times a second."""
+def play(folder, options, steps, save=""):
+    """Plays `steps` in `folder`: (exit code, log, reports, save, the seconds from the start to the first sight of a save, or None)."""
     folder.mkdir(parents=True, exist_ok=True)
     script, said, kept = folder / "script.txt", folder / "reports.txt", folder / "save.txt"
     for old in (said, kept, LOG, folder / "last_photo.png"):
@@ -132,15 +132,17 @@ def play(folder, options, steps, save="", watch=None):
     if save:
         kept.write_text(save, encoding="utf-8", newline="\n")
     run = subprocess.Popen([str(EXE), *options, "--save", str(kept), "--play", str(script), str(said)], cwd=ROOT)
-    until = time.monotonic() + LIMIT
-    while run.poll() is None:
-        if time.monotonic() > until:
-            run.kill()
-            run.wait()
-        if watch:
-            watch(kept, said)
-        time.sleep(0.1)
-    return (run.returncode, *(p.read_text(encoding="utf-8", errors="replace") if p.is_file() else "" for p in (LOG, said, kept)))
+    began, saved = time.monotonic(), None
+    try:
+        while run.poll() is None and time.monotonic() - began < LIMIT:
+            # WHY only whether it is there: the game holds its log and its reports open for itself alone, so neither can be read before its end
+            if saved is None and kept.is_file():
+                saved = time.monotonic() - began
+            time.sleep(0.1)
+    finally:
+        run.kill() # nothing when it has ended; a game left behind would hold the log against every run after it
+        run.wait()
+    return (run.returncode, *(p.read_text(encoding="utf-8", errors="replace") if p.is_file() else "" for p in (LOG, said, kept)), saved)
 
 
 def missing(part, log, said, save, folder):
@@ -155,6 +157,12 @@ def missing(part, log, said, save, folder):
     out += ["the report " + label for label, state in part.reports if not re.search(r"(?m)^\d+ %s \|.*%s" % (re.escape(label), state), said)]
     out += [name for name in part.files if not (folder / name).is_file()]
     return out + ["no error: " + line.strip() for line in log.splitlines() if "[ERROR]" in line]
+
+
+def told_at(log, label):
+    """The second of the run at which the report `label` came (the clock of the log's lines), or None."""
+    line = re.search(r"(?m)^\[ *([\d.]+)\].*--play: report %s$" % re.escape(label), log)
+    return float(line[1]) if line else None
 
 
 def stretch(text, part, log):
@@ -208,7 +216,7 @@ def alone(part):
     """Plays one part by itself; what is missing, and the seconds."""
     began = time.monotonic()
     folder = OUT / part.name
-    code, log, said, save = play(folder, part.alone, script_of(part), save_before(part))
+    code, log, said, save, _ = play(folder, part.alone, script_of(part), save_before(part))
     wrong = missing(part, log, said, save, folder) + (["exit code %d" % code] if code else [])
     if part in (PARTS[0], MENUS) and save:
         wrong.append("no save before the first return")
@@ -220,19 +228,14 @@ def whole(every):
     steps = chained(PARTS)
     if every:
         steps = pictured(steps, every)
-    early = []
-
-    def watch(save, said):
-        # the first return writes the first save. The save is looked at before the reports: what is seen then was there at the last report
-        if not early and save.is_file():
-            names = re.findall(r"(?m)^\d+ ([^|]+?) \|", said.read_text(encoding="utf-8", errors="replace")) if said.is_file() else []
-            early.append("noon1" not in names)
-
-    code, log, said, save = play(OUT, ("--title",), steps, watch=watch)
+    code, log, said, save, saved = play(OUT, ("--title",), steps)
     if every:
         print("playthrough: %d sheets in %s" % (sheets(steps), OUT.relative_to(ROOT)))
     wrong = {part.name: missing(part, stretch(log, part.name, True), stretch(said, part.name, False), save, OUT) for part in PARTS}
-    if early and early[0]:
+    before = log.split("--play: report part %s" % PARTS[0].name)[0] # the start of the game, before any part
+    wrong[PARTS[0].name] += ["no error: " + line.strip() for line in before.splitlines() if "[ERROR]" in line]
+    noon = told_at(log, "noon1") # the first photo: the way back from it writes the first save
+    if saved is not None and noon is not None and saved < noon:
         wrong[PARTS[0].name].append("no save before the first return")
     if code:
         reached = [part.name for part in PARTS if stretch(said, part.name, False)] or [PARTS[0].name]
