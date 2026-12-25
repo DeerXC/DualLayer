@@ -187,6 +187,7 @@ ending	2	time:4	fade_out	1
 ending	2	time:1	card	20:30			
 ending	2		props	scenery=night			
 ending	2		props	people=lamp			
+ending	2		props	nagi=crank			
 ending	2		props	lighthouse=lit			
 ending	2		shot	lamp_room			
 ending	2	time:2	fade_in	1			
