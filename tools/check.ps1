@@ -22,7 +22,7 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipSmoke,
     [switch]$Again,
-    [string]$Only = "",
+    [string[]]$Only = @(),        # WHY a list: PowerShell makes one of -Only a,b
     [string]$Since = "",
     [string]$Commit = "",
     [switch]$Push
@@ -39,7 +39,7 @@ if ($SkipBuild) { $words += "--skip-build" }
 if ($SkipSmoke) { $words += "--skip-smoke" }
 if ($Again) { $words += "--again" }
 if ($Push) { $words += "--push" }
-if ($Only) { $words += "--only=$Only" }
+if ($Only) { $words += "--only=$($Only -join ",")" }
 if ($Since) { $words += "--since=$Since" }
 if ($Commit) { $words += "--commit=$Commit" }
 & python (Join-Path $PSScriptRoot "check.py") $words
