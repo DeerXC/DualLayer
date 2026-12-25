@@ -186,9 +186,9 @@ class TalkPlay
     /// The entry said to its end is noted; what the person goes on with by itself after a first meeting, if anything.
     const Entry* NoteAndGoOn(const Talks& talks, day::Day& day) const
     {
-        if (m_now.entry.id.rfind(kNamedOnly, 0) == 0)
+        if (m_now.entry.id.rfind(kNamedOnly, 0) == 0 || m_now.entry.id.rfind(kThroughDoor, 0) == 0)
         {
-            return nullptr; // the festival night is before the story: nobody has met her in it, and nothing is learned
+            return nullptr; // the festival night is before the story, and behind a door nobody is met: nothing is learned
         }
         Apply(m_now.entry, day, m_moment);
         const bool first = std::any_of(m_now.entry.when.begin(), m_now.entry.when.end(),

@@ -81,6 +81,12 @@ class Book
         m_help = help;
     }
 
+    /// The list as it was read (scene/Homes.h takes the flag of each household from it).
+    const std::vector<pages::Lost>& LostRows() const
+    {
+        return m_pages.LostRows();
+    }
+
     /// UNITS: pixels: the window the book is laid out in.
     void SetWindow(float width, float height)
     {

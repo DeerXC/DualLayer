@@ -50,10 +50,11 @@ const stand::Stand* TownSession::PersonInReach(bool free) const
     std::vector<const stand::Stand*> there = m_stands.There(m_scene.Moment(), day);
     std::erase_if(there, [this](const stand::Stand* s) { return !m_picture.Holds({s->feet.x, s->feet.y + 1.2f, s->feet.z}); });
     const stand::Stand* person = talk::TalkPlay::Offer(m_talks, there, feet, day, m_scene.Moment());
-    // E is one key: of a person and a thing to push, both in reach, the one nearer to the middle of the picture has it (Gou
-    // stands beside the block she pushes). WHY not the nearer one: a crate at her side took the key while she faced him
+    // E is one key: of a person and a thing not read yet, both in reach, the one nearer to the middle of the picture has it (Gou
+    // stands beside the block she pushes, Kochi sits beside the paper of the radio). WHY not the nearer one: a crate at her side took
+    // the key while she faced him
     const int thing = person != nullptr ? m_things.Reachable(feet, m_gpu.models.Target().state) : -1;
-    if (thing >= 0 && m_things.IsPush(static_cast<std::size_t>(thing)))
+    if (thing >= 0 && !m_things.IsRead(static_cast<std::size_t>(thing)))
     {
         if (m_picture.OffMiddle(m_things.HandleOf(static_cast<std::size_t>(thing))) < m_picture.OffMiddle(person->feet))
         {
@@ -116,6 +117,28 @@ void TownSession::TalkToPeople(Frame& frame)
         frame.usePressed = false;
         StepAside(frame);
     }
+    else if (const home::Door* door = DoorInReach(free); door != nullptr)
+    {
+        const home::Answer said = m_homes.Knock(*m_homes.Find(door->home), m_scene.Moment(), m_scene.Progress());
+        talk::Entry answer;
+        answer.id = talk::kThroughDoor + door->home;
+        answer.person = door->home;
+        answer.lines.push_back({said.who, talk::Face::Neutral, said.line});
+        m_talk.Say(answer, door->at, m_scene.Moment());
+        frame.usePressed = false;
+        DL_LOG_INFO("Stage", "knocks at the door of %s", door->home.c_str());
+    }
+}
+
+const home::Door* TownSession::DoorInReach(bool free) const
+{
+    const Vec3 feet = m_player.Feet();
+    if (m_opening || !m_ending.empty() || !MayTalk(free) || m_things.Reachable(feet, m_gpu.models.Target().state) >= 0 ||
+        m_scene.Ties().Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None)
+    {
+        return nullptr;
+    }
+    return m_doors.InReach(feet);
 }
 
 void TownSession::StepAside(const Frame& frame)

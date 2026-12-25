@@ -109,21 +109,6 @@ class BeatPlaces
         return nullptr;
     }
 
-    /// Exactly `count` finite numbers of `cell` into `out`.
-    static bool Numbers(const std::string& cell, int count, float* out)
-    {
-        std::istringstream in(cell);
-        for (int i = 0; i < count; ++i)
-        {
-            if (!(in >> out[i]) || !std::isfinite(out[i]))
-            {
-                return false;
-            }
-        }
-        std::string rest;
-        return !(in >> rest);
-    }
-
     bool Add(const std::vector<std::string>& cells, int number, std::string& error)
     {
         constexpr float kRadians = 0.017453293f;
@@ -136,28 +121,28 @@ class BeatPlaces
         float a[3] = {};
         float b[3] = {};
         float c[3] = {};
-        if (!Numbers(cells[2], 3, a))
+        if (!tsv::Numbers(cells[2], 3, a))
         {
             return tsv::Fail(error, number, "the third cell is x y z");
         }
         const Vec3 at{a[0], a[1], a[2]};
-        if (kind == "place" && Numbers(cells[3], 1, b) && b[0] > 0.0f && cells[4].empty())
+        if (kind == "place" && tsv::Numbers(cells[3], 1, b) && b[0] > 0.0f && cells[4].empty())
         {
             m_places.push_back({name, at, b[0]});
             return true;
         }
-        if (kind == "stand" && Numbers(cells[3], 2, b) && cells[4].empty() && FindStand(name) == nullptr)
+        if (kind == "stand" && tsv::Numbers(cells[3], 2, b) && cells[4].empty() && FindStand(name) == nullptr)
         {
             m_stands.push_back({name, at, b[0] * kRadians, b[1] * kRadians});
             return true;
         }
-        if (kind == "shot" && Numbers(cells[3], 3, b) && Numbers(cells[4], 3, c) && c[0] >= 0.0f && c[1] > 0.0f && c[2] >= 0.0f &&
+        if (kind == "shot" && tsv::Numbers(cells[3], 3, b) && tsv::Numbers(cells[4], 3, c) && c[0] >= 0.0f && c[1] > 0.0f && c[2] >= 0.0f &&
             FindShot(name) == nullptr)
         {
             m_shots.push_back({name, at, {b[0], b[1], b[2]}, c[0], c[1], c[2]});
             return true;
         }
-        if (kind == "figure" && Numbers(cells[3], 1, b) && (cells[4].empty() || day::IsName(cells[4])))
+        if (kind == "figure" && tsv::Numbers(cells[3], 1, b) && (cells[4].empty() || day::IsName(cells[4])))
         {
             m_figures.push_back({name, at, b[0] * kRadians, cells[4]});
             return true;

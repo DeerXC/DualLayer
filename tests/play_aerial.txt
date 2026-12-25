@@ -59,12 +59,12 @@
 9100 report back3
 # the radio again: the warning, then the list
 9310 walk build/check/way_back.txt
-9640 put 3.7 5.0 -17.7 0.4 -0.3
-9730 tap E
-9770 report clear
-9820 tap Q
-9920 tap D
-9950 tap D
-10020 tap Q
-10070 report end
-10080 close
+9820 put 3.7 5.0 -17.7 0.4 -0.3
+9910 tap E
+9950 report clear
+10000 tap Q
+10100 tap D
+10130 tap D
+10200 tap Q
+10250 report end
+10260 close

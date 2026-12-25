@@ -222,6 +222,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const Vec3 lookedFrom = m_camera.Position();
     const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
     drawn = town::AddLantern(m_lampLit, eyeAt, table, drawn, kDrawCapacity);
+    drawn = m_doors.AddLit(m_homes, m_scene.Moment(), m_scene.Progress(), lookedFrom, table, drawn, kDrawCapacity);
     if (m_endPeople == "lamp") // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
     {
         drawn = town::AddClockwork(m_clock, table, drawn, kDrawCapacity);
@@ -269,6 +270,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
                                                      : prompt::Kind::Count;
     now.studio = active && AtStudio();
     now.person = PersonInReach(free) != nullptr || FestivalPersonInReach(free) != nullptr;
+    now.door = DoorInReach(free) != nullptr;
     if (active && !m_shove.Holding() && m_things.Held().empty())
     {
         const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());

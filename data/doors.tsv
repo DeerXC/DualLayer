@@ -1,0 +1,4 @@
+# Where the houses of data/homes.tsv stand (docs/DESIGN.md 3.11; scene/HomeDoors.h), split by tabs, in metres and degrees:
+#   door  the home  x y z of the feet that knock
+#   pane  the home  x y z of its middle  width height yaw (the way it faces, 0 along +z)
+# A home without a row here is not in the town yet.

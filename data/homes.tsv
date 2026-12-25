@@ -1,0 +1,29 @@
+# The houses of the people on the list of names, and what a knock at the door brings (scene/Homes.h checks the rows).
+# Four columns split by tabs:
+#   door    who answers, a person of data/lost.tsv; the door in the town file goes by this name
+#   others  who else lives there, split by spaces (may be empty); all of one house have the same flag in data/lost.tsv
+#   noon    the line from inside at noon
+#   saved   the line from inside in the storm night, once the flag of the house is set
+# Who lives with whom and every line are drafts (2026-12-25), for the author to correct.
+# Suzu and Sora have their own story, and Haze belongs to the candles at the church: no house here.
+
+# shared by all the houses, captions in the third column: nobody in, in the evening; no answer, in the storm night
+none.evening		……留守みたいだ。みんな、お祭りかな	
+none.night		……返事がない	
+
+# the fishing boats
+aji	sawa	網を片づけたら行くよ。先に見ておいで	船を戻せと言われてな。……ああ、茶がうまい
+buri		すまん、いま手が魚くさいんだ	こんな晩は、陸で寝るにかぎるよ
+masu		祭りの魚なら、もう届けたよ	綱は二本かけた。船は大丈夫だ
+# the quay
+hamo	kisu	待ってね、帯がうまく結べなくて	すごい雨ね。ふたりとも、ちゃんと家にいるわ
+sayo	ayu	いま、ちょうちんに色を塗ってるの	教会の歌、よかったねって話してたの
+tobi		だれ？　仮装はまだ見せないよ！	まだ起きてるよ。だって、雷がすごいんだもん
+shira	meba	お団子、丸めてるところ。手が真っ白よ	濡れた靴を乾かしてるの。あなたも温まって
+iwa		椅子を運ぶんだ。いい席を取らないとな	海は、あしたゆっくり見るさ
+nishi		太鼓の皮を張ってるんだ。うるさいかい？	太鼓も濡れずにすんだよ。もうおやすみ
+# the stair
+kare	tai	市場へ行くなら、階段の荷車に気をつけて	あの階段、びくともしなかったよ
+ana		飾りの花が足りないの。あと十本！	坂の上まで、みんなで上がれたの。ほっとした
+# the fish shop
+hira		悪いね、魚は売り切れだ。祭りだからね	日よけの綱、誰か結んでくれたんだな。助かった

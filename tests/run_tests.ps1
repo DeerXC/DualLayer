@@ -137,6 +137,7 @@ $tests = @(
     @{ Name = "sight";     Sources = @("tests\test_sight.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "talkview";  Sources = @("tests\test_talkview.cpp");                                                           Flags = @("/WX") }
     @{ Name = "clockwork"; Sources = @("tests\test_clockwork.cpp");                                                          Flags = @("/WX") }
+    @{ Name = "homes";     Sources = @("tests\test_homes.cpp");                                                              Flags = @("/WX") }
     @{ Name = "aims";      Sources = @("tests\test_aims.cpp");                                                               Flags = @("/WX") }
     @{ Name = "crowd";     Sources = @("tests\test_crowd.cpp");                                                              Flags = @("/WX") }
     @{ Name = "stairahead"; Sources = @("tests\test_stairahead.cpp");                                                        Flags = @("/WX") }

@@ -264,6 +264,9 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 - The amount of text: 6 main characters, 3 moments, about 3 groups of about 3 lines make about 160; the crowd about 60, the opening and the ending about 40; about 260 lines in all. The author edits the Japanese.
 - The talk system is new: today it exists only as design. The interface (`OverlayBatch`) draws colour blocks, bitmap text and pictures ([Architecture](ARCHITECTURE.md), Pictures in the overlay).
 
+- The houses of the names. The people on the list who are never met live in 12 houses, and Nagi can knock at their doors (E). At noon a voice answers from inside, in the evening the house is empty, and in the storm night nobody answers until the household is saved; from then on somebody does, and its windows are lit. So a name on the list has a place in the town, and what a return has changed is seen from the street. Who lives where and the lines (drafts) are `data/homes.tsv`, the doors and the panes `data/doors.tsv` (`scene/Homes.h`, `scene/HomeDoors.h`). Rejected: a figure at each door, which needs 17 more faces, and a mask of the town file for each household, since the masks hold a few states of the whole town.
+- E is one key. Of a person and a thing not read or used yet, both in reach, the one nearer to the middle of the picture has it; a door has it when nothing else does.
+
 ### 3.12 The three moments
 
 | | Night (00:30, after the storm) | Noon (the festival's opening to the afternoon) | Evening (about an hour before sunset, 6.11) |

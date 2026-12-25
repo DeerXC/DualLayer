@@ -102,6 +102,8 @@ inline constexpr char kPlayer[] = "nagi";
 inline constexpr char kKeptFrom[] = "sora";
 /// An entry whose id begins so is begun by its name (Talks::Named) and never picked by who is near.
 inline constexpr char kNamedOnly[] = "opening.";
+/// An answer through a door (scene/Homes.h): nobody was met.
+inline constexpr char kThroughDoor[] = "home.";
 
 /// The word of the columns person and speaker for every person but the player and Sora.
 inline constexpr char kEveryone[] = "*";

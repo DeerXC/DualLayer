@@ -40,6 +40,7 @@ enum class Kind
     Photos,  ///< the photos in her hand, to show one in a talk (render/PhotoFan.h)
     Notebook, ///< the notebook, told once after the names were copied (DESIGN 10.6)
     Talk,    ///< a person who has something to say (scene/TalkPlay.h)
+    Knock,   ///< the door of a house of the list (scene/Homes.h)
     Wind,    ///< the clockwork of the lighthouse, held (scene/Clockwork.h)
     Walk,    ///< the keys that move her, told once as the opening frees her (DESIGN 5.1)
     Count
@@ -98,6 +99,8 @@ constexpr Text TextOf(Kind k)
         return {"Q", "NOTEBOOK"};
     case Kind::Talk:
         return {"E", "TALK"};
+    case Kind::Knock:
+        return {"E", "KNOCK"};
     case Kind::Wind:
         return {"HOLD E", "WIND UP"};
     case Kind::Walk:
@@ -170,6 +173,7 @@ struct Asked
     Kind beatKey = Kind::Count; ///< the key it asks for; Count while it cannot be pressed
     bool studio = false;       ///< she stands at the door of the ending
     bool person = false;       ///< one to talk with is in reach
+    bool door = false;         ///< a door to knock at is, and nothing else that E would do
     bool lineHasKey = false;   ///< a line, a keg or a lamp has E (scene/Ties.h), so the thing in reach has not
     Kind line = Kind::Count;   ///< what E does with it; Count: her hands are full, or she has just let go of it
     Kind lesson = Kind::Count; ///< what the first photo teaches next (DESIGN 10.6)
@@ -194,6 +198,7 @@ constexpr Shown OnScreen(const Shown& thing, const Asked& now)
                        : now.beatKey != Kind::Count ? full(now.beatKey)
                        : now.person                    ? full(Kind::Talk)
                        : now.lineHasKey                ? full(now.line)
+                       : now.door && thing.kind == Kind::Count ? full(Kind::Knock)
                                                        : thing;
     if (here.kind != Kind::Count && here.kind != Kind::Map)
     {

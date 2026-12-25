@@ -6,6 +6,7 @@
 
 #include <fstream>
 #include <sstream>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -85,6 +86,21 @@ inline bool Fail(std::string& error, int number, const std::string& why)
 {
     error = "line " + std::to_string(number) + ": " + why;
     return false;
+}
+
+/// Exactly `count` finite numbers of `cell` into `out`.
+inline bool Numbers(const std::string& cell, int count, float* out)
+{
+    std::istringstream in(cell);
+    for (int i = 0; i < count; ++i)
+    {
+        if (!(in >> out[i]) || !std::isfinite(out[i]))
+        {
+            return false;
+        }
+    }
+    std::string rest;
+    return !(in >> rest);
 }
 
 } // namespace dl::tsv

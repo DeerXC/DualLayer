@@ -75,6 +75,7 @@
 #include "scene/Walk.h"
 #include "scene/Aims.h"
 #include "scene/Clockwork.h"
+#include "scene/HomeDoors.h"
 #include "scene/Crowd.h"
 #include "scene/StairAhead.h"
 #include "scene/WayBack.h"
@@ -228,6 +229,8 @@ class TownSession
     void LoadTalks();
     /// The person E would talk to, nullptr: none, or her hands are not free (`free`: she walks and no book is open).
     const stand::Stand* PersonInReach(bool free) const;
+    /// The door she can knock at while E would do nothing else; nullptr for none.
+    const home::Door* DoorInReach(bool free) const;
     /// The same in the opening, whose people stand by its own table: one who has an entry talk::kOpening + name.
     const beats::Figure* FestivalPersonInReach(bool free) const;
     bool MayTalk(bool free) const; ///< no talk runs and her hands and her eyes are free for one
@@ -381,6 +384,8 @@ class TownSession
     std::string m_soraIn;          ///< the photo m_sora was started for
     sight::SightSettings m_sightSettings;
     sight::Watch m_watch;          ///< the step taken back, the photo's fade and the line of the stop (scene/Sight.h)
+    home::Homes m_homes;           ///< the houses of the people on the list (scene/Homes.h)
+    home::Doors m_doors;           ///< and where they stand
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_leadLeft = 0.0f;       ///< UNITS: and the seconds it still stays
