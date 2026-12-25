@@ -392,6 +392,12 @@ void TestRelaxedPose()
 
 /// The shadow's triangles: a flat grid of 1 cm squares becomes one of about a cube's side that covers the same place; a cut-out part keeps apart
 /// what lies apart on the texture; the figure's parts keep their order and their own vertices.
+void TestBarePath()
+{
+    CHECK(dl::BarePath("build/skin/player_3.png") == "build/skin/player_3_bare.png");
+    CHECK(dl::BarePath("").empty()); // a material without a picture
+}
+
 void TestShadowShape()
 {
     constexpr std::uint32_t kSide = 41; // vertices along a side: 40 cm
@@ -453,6 +459,7 @@ int main()
     TestRefused();
     TestRelaxedPose();
     TestShadowShape();
+    TestBarePath();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

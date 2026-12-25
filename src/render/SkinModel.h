@@ -84,6 +84,14 @@ struct SkinFace
     float centre[3] = {0, 0, 0};     ///< model space at rest
 };
 
+/// The picture of a figure that does not wear its removable part (Nagi without the camera): NAME_bare.png beside NAME.png,
+/// without the shade that the part throws on the cloth. tools/skin/cook.py writes it for the pictures that have such a shade.
+inline std::string BarePath(const std::string& path)
+{
+    const std::size_t dot = path.rfind('.');
+    return dot == std::string::npos ? std::string() : path.substr(0, dot) + "_bare" + path.substr(dot);
+}
+
 /// The MToon part of a material (VRM 1.0 VRMC_materials_mtoon, as VRoid exports it; tools/skin/cook.py File): what
 /// the character shader needs besides the base colour of Material. Textures are paths from the project root; empty:
 /// none (white, a flat normal). Colours are linear.

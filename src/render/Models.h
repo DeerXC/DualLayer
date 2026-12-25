@@ -360,8 +360,8 @@ class Models
     /// joints is ignored.
     void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned states,
                         const std::vector<Affine>& skin);
-    /// Leaves part `part` (SkinModel::parts) of skinned model `index` out of the picture, its outline and its shadow; -1: every
-    /// part is drawn.
+    /// Leaves part `part` (SkinModel::parts) of skinned model `index` out of the picture, its outline, its shadow and the shade
+    /// painted under it (SkinModel.h BarePath); -1: every part is drawn. A copy of the model shares the painted shade.
     void HideSkinnedPart(int index, int part);
     /// The face of skinned model `index` (render/CharacterFace.h SumMoves: four floats a vertex; COPIED), drawn from
     /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
@@ -756,6 +756,9 @@ class Models
     {
         Material material;
         ID3D11ShaderResourceView* baseColor = nullptr; // BORROWS from m_textures, which lives as long as Models
+        ID3D11ShaderResourceView* bareColor = nullptr; // BORROWED: drawn in its place while `bare` (SkinModel.h BarePath), null: none
+        ID3D11ShaderResourceView* bareShade = nullptr; // BORROWED: the same for the toon texture of the shaded side (kToonShade)
+        bool bare = false;                             // the model's removable part is left out (HideSkinnedPart)
         // a skinned MToon material (AddSkinnedModel): its MToon values and the textures t8 .. t12 of
         // shaders/character_pass.hlsli (white where it has none). toon false: lit as the town is (PSTextured)
         bool toon = false;

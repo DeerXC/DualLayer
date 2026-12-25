@@ -1327,11 +1327,12 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
     if camera:
         carry.add(cooked, images)
         check_bind(cooked)
+    bare = {}                                                        # the pictures without the camera's shade on them
     if look is not None:
         faceshade.add(cooked, images)
         if tights is not None:
             faceshade.neck(cooked, images)
-        cast.paint(cooked, images, whole["cast"])                    # after the camera: its strap throws a shadow too
+        bare = cast.paint_worn(cooked, images, whole["cast"], "Camera")     # after the camera: its strap throws a shadow too
     cuts = sum(m["alpha"] == CUTOUT for m in cooked["materials"])
     print("cook: %d of %d cut-out materials have no hole and are opaque" % (len(close_uncut(cooked, images)), cuts))
     out = pathlib.Path(out).resolve()
@@ -1339,6 +1340,10 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         out.relative_to(ROOT)
     except ValueError:
         raise CookError("%s is outside the project: the game finds textures from the project root" % out)
+    for old in out.parent.glob("%s_*_bare.*" % out.stem):            # of a cook before this one, whose numbers may be others
+        old.unlink()
+    for n, (data, ext) in bare.items():                              # the game takes it for NAME_n.png by its name (SkinModel.h BarePath)
+        out.with_name("%s_%d_bare.%s" % (out.stem, n, ext)).write_bytes(data)
     paths = []
     for n, (data, ext) in enumerate(images):
         texture = out.with_name("%s_%d.%s" % (out.stem, n, ext))

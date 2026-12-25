@@ -186,6 +186,15 @@ def past_seams(cooked, on, data, steps):
     return np.round(data).astype(np.uint8)
 
 
+def paint_worn(cooked, images, casts, name):
+    """Paints the shades `casts`, those that the part `name` throws last of all. Returns the pictures as they were before those,
+    {number of the image: (bytes, ending)}: the figure without that part must not wear its shadow."""
+    paint(cooked, images, [c for c in casts if c.get("by") != name])
+    before = list(images)
+    paint(cooked, images, [c for c in casts if c.get("by") == name])
+    return {n: old for n, old in enumerate(before) if images[n] is not old}
+
+
 def paint(cooked, images, casts):
     """Paints the shades `casts`, tables of: on (a part of the material's name), colour (linear: what is left of the
     light in the shade), and one of: by (the part that throws), ways (toward the light, one or more), far (metres the

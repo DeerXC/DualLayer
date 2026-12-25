@@ -63,6 +63,17 @@ class Shadows(unittest.TestCase):
         self.assertEqual(out[20, 50, 0], 200)           # under the height it ends at
         self.assertEqual(cast.picture(images, 1)[10, 50, 0], 200)
 
+    def test_what_is_worn_leaves_a_picture_without_its_shade(self):
+        cooked, images = scene()
+        fold = {"on": "Wall", "side": "front", "folds": [[0.02, -0.04, 0.02, 0.04, 0.02]], "colour": [0.5, 0.5, 0.5]}
+        roof = {"on": "Wall", "by": "Roof", "ways": [[0, 1, 1]], "far": 0.2, "soft": 0.0005, "colour": [0.5, 0.5, 0.5]}
+        bare = cast.paint_worn(cooked, images, [roof, fold], "Roof")
+        self.assertEqual(list(bare), [0])               # the wall's picture alone was in the roof's shade
+        without = cast.picture([bare[0]], 0)
+        self.assertEqual(without[10, 50, 0], 200)
+        self.assertLess(cast.picture(images, 0)[10, 50, 0], 160)
+        self.assertLess(without[60:95].min(), 195)      # the fold is there in both
+
 
 class Drawn(unittest.TestCase):
     def test_a_fold_runs_out_to_a_point_on_one_side_of_the_figure(self):

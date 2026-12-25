@@ -129,7 +129,7 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
     }
     std::memcpy(map.pData, &constants, sizeof(constants));
     context->Unmap(m_materialBuffer.Get(), 0);
-    ID3D11ShaderResourceView* texture = gpu.baseColor;
+    ID3D11ShaderResourceView* texture = gpu.bare && gpu.bareColor != nullptr ? gpu.bareColor : gpu.baseColor;
     context->PSSetShaderResources(6, 1, &texture);
     return true;
 }

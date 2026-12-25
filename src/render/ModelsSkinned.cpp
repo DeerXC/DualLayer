@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -170,11 +171,18 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     // colours); one that is missing or fails is a white texel, and its path is dropped so that the constants say
     // "none" (MakeToonConstants)
     DL_LOG_INFO("Models", "%s: %zu triangles, %zu in its shadow", name, model.indices.size() / 3, shadow.indices.size() / 3);
+    const auto bareOf = [this](const std::string& path) -> ID3D11ShaderResourceView*
+    {
+        const std::string bare = BarePath(path);
+        std::error_code unread; // most pictures have none, which is no fault: asked for here, not by a failed read
+        return !bare.empty() && std::filesystem::exists(bare, unread) ? m_textures.Get(bare) : nullptr;
+    };
     std::vector<int> number;
     for (std::size_t m = 0; m < model.materials.size(); ++m)
     {
         const int index = AddMaterial(model.materials[m]);
         number.push_back(index);
+        m_materials[static_cast<std::size_t>(index)].bareColor = bareOf(model.materials[m].baseColorTexture);
         if (m >= model.toons.size() || !model.toons[m].mtoon)
         {
             continue;
@@ -182,6 +190,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         GpuMaterial& gpu = m_materials[static_cast<std::size_t>(index)];
         gpu.toon = true;
         gpu.toonValues = model.toons[m];
+        gpu.bareShade = bareOf(model.toons[m].shadeTexture); // VRoid's cloth names one picture for the lit and the shaded side
         SkinToon& t = gpu.toonValues;
         std::string* paths[kToonSlots] = {};
         paths[kToonShade] = &t.shadeTexture;
@@ -225,7 +234,12 @@ void Models::HideSkinnedPart(int index, int part)
 {
     if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
     {
-        m_skinnedModels[static_cast<std::size_t>(index)].hiddenPart = part;
+        GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+        model.hiddenPart = part;
+        for (const SkinPart& worn : model.parts)
+        {
+            m_materials[static_cast<std::size_t>(worn.material)].bare = part >= 0;
+        }
     }
 }
 
@@ -343,7 +357,12 @@ bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, const Lig
     }
     std::memcpy(map.pData, &constants, sizeof(constants));
     context->Unmap(m_toonBuffer.Get(), 0);
-    context->PSSetShaderResources(8, static_cast<UINT>(kToonMask), gpu.toonTextures.data()); // t8 .. t12
+    std::array<ID3D11ShaderResourceView*, kToonSlots> textures = gpu.toonTextures;
+    if (gpu.bare && gpu.bareShade != nullptr)
+    {
+        textures[kToonShade] = gpu.bareShade;
+    }
+    context->PSSetShaderResources(8, static_cast<UINT>(kToonMask), textures.data()); // t8 .. t12
     context->PSSetShaderResources(14, 1, &gpu.toonTextures[kToonMask]);
     return true;
 }

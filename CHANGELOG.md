@@ -629,6 +629,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The four of the crowd each stand in a way of their own (2026-12-25, `data/motion/crowd_a.toml` to `crowd_d.toml`, docs/BUILD.md).
 - Figures: a material without a hole is cooked opaque, though VRoid marks it as cut out (2026-12-25, ARCHITECTURE The skinned pass, `tools/skin/cook.py`).
 - The people are counted in the GPU time and cost less: none is drawn out of sight, and their shadows have fewer triangles (2026-12-25, DESIGN 11, `render/ShadowShape.h`).
+- The camera's painted shade is off Nagi's blouse until she has the camera (2026-12-25, DESIGN 5.1, `tools/skin/cast.py` paint_worn).
 
 ## m1-models (done, 2026-11-17)
 

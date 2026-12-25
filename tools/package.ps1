@@ -50,6 +50,8 @@ foreach ($model in $models)
     $pictures = @([regex]::Matches($text, "build/[\w\-/]+\.png") | ForEach-Object { $_.Value })
     if ($pictures.Count -eq 0 -and $model -eq "build/skin/player") { Write-Host "[FAIL] $model.dls names no picture"; exit 1 }
     $cooked += @("$model.dls") + $pictures
+    # the pictures without the camera's shade, which the game finds by their names (src/render/SkinModel.h BarePath)
+    $cooked += @($pictures | ForEach-Object { $_ -replace "\.png$", "_bare.png" } | Where-Object { Test-Path (Join-Path $root $_) })
     # its clips, and those it has with another one (src/app/Cast.cpp)
     $cooked += @("$model.dla", "$($model)_scenes.dla") | Where-Object { Test-Path (Join-Path $root $_) }
 }
