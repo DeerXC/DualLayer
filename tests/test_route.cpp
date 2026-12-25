@@ -21,7 +21,7 @@
 //   0. the evening, nothing done: from the start the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast
 //      stones, the west quay by the sea gate, the office, the stall stair, the belfry, the lamp room, the handles of the stair's act and every
 //      find of the evening are reached; the radio room of the office is not (its stair is locked by day)
-//   1. the night, nothing done, from the gallery: the plateau, the belfry, the finds of no thread and the radio room (its log paper) are reached
+//   1. the night, nothing done, from the gallery: the plateau, the belfry, the finds of no thread, the spots of the photos and the radio room (its log paper) are reached
 //   2. the family thread (8.11): from the gallery to its clues of the night, with no act of another thread done
 //   3. the stair thread (8.10): from the gallery to its clues of the night; the stall stair is down under its portal; a crate of apples
 //      under the lintel changes nothing, the mason's block stands it up
@@ -30,6 +30,7 @@
 #include "check.h"
 #include "reach.h"
 #include "scene/Moments.h"
+#include "scene/PhotoSpots.h"
 #include "scene/Player.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
@@ -1200,6 +1201,23 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(FindsReached(s, finds, "", tally, "the night, of no thread"));
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f) && s.Reached(belfry, 1.2f));
     TALLY(s.Reached(upper, 1.2f) && s.HandleReached(id("log paper noise"))); // the storm has blown the gate and the upper door open
+
+    // every spot of a photo is walked to in the night, where its camera is raised (docs/DESIGN.md 7.10; test_walk stands the body on each)
+    dl::photo::PhotoSpots spots;
+    std::string error;
+    TALLY(spots.Load("data/photos.tsv", error));
+    int placed = 0;
+    for (const dl::photo::Spot& spot : spots.All())
+    {
+        const bool reached = spot.placed && s.Reached(spot.stand, 0.8f);
+        placed += spot.placed ? 1 : 0;
+        if (spot.placed && !reached)
+        {
+            tally.log += "  the spot of photo " + spot.id + " is not reached\n";
+        }
+        TALLY(reached || !spot.placed);
+    }
+    TALLY(placed > 0);
 
     // stage 2, the family thread (docs/DESIGN.md 8.11): from the gallery to its clues of the night, with no act of another thread done
     TALLY(FindsReached(s, finds, "family", tally, "the night, the family thread"));

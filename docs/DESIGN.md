@@ -810,7 +810,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - Every join between ways is within a step, and every way within its grade.
 - Every height follows 7.4.
 - Every loop of the net holds something to see (a view, a clue, a small story, a chalk drawing or a person who speaks); every dead end gives something.
-- Every photo spot stands on walkable ground, is reached in the night from the lighthouse gallery, and sees what it is meant to show. This reuses the ray check of the overlooks, which see what the plan names.
+- Every photo spot stands on walkable ground (`tests/test_walk.cpp`) and is reached in the night from the lighthouse gallery (`tests/test_route.cpp`). That it sees what it is meant to show is judged by eye: `data/photos.tsv` names no subject that a ray could be drawn to.
 - The first frame and the overlooks see what they promise (rays).
 - Every stair is walked by the real body, and the body stands on every way without sliding (`tests/test_walk.cpp`).
 - Every prop stands on a floor or hangs on a wall; no solid prop stands on a way.
