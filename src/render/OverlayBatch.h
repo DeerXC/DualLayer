@@ -119,10 +119,11 @@ class OverlayBatch
         return atlas ? Advances()[static_cast<std::size_t>(&g - font12::kGlyphs)] : static_cast<float>(g.advance);
     }
     static constexpr char kNotAscii = 1; ///< what the 5 x 7 face is asked for a character that is not ASCII (it has no glyph: the box)
-    /// The 12-dot face: screen pixels per font pixel for a 5 x 7 pixel of `scale` (12 rows about as high as 7, at least 1).
+    /// The 12-dot face: screen pixels per font pixel for a 5 x 7 pixel of `scale` (12 rows about as high as 7). Dots need a whole number,
+    /// at least 1; smooth letters are never lower than 16 pixels, because the strokes of a kanji of 12 are thinner than a pixel and run together.
     static float Pixel(float scale)
     {
-        return std::max(1.0f, std::round(scale * 7.0f / 12.0f));
+        return std::max(Smooth() ? 16.0f / 12.0f : 1.0f, std::round(scale * 7.0f / 12.0f));
     }
     static constexpr int kMaxVertices =
         240000; ///< 40000 rectangles: the HUD needs a few hundred, the map (smooth ink) up to ~50000 vertices

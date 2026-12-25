@@ -481,6 +481,7 @@ void TestFace12()
 
     // smooth letters: one rectangle a glyph with its own cell of the atlas, the next one after its own advance (A is 7.5 here)
     OverlayBatch::SetSmooth(advances);
+    CHECK(OverlayBatch::TextHeight(2.0f) == 16.0f && OverlayBatch::TextHeight(3.0f) == 24.0f); // the smallest are 16 high, not 12
     batch.Clear();
     CHECK(batch.AddText(10.0f, 20.0f, 3.0f, mixed, {}) == 39.0f && batch.Count() == 12 && batch.Runs().size() == 1);
     CHECK(OverlayBatch::TextWidth(mixed, 3.0f) == 39.0f && OverlayBatch::Cells(mixed) == 4); // cells: room enough, never less

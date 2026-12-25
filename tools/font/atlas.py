@@ -5,7 +5,7 @@ What:   a texel of a glyph says how far it is from the outline: 0.5 on it, 1 at 
 Why:    the letters are drawn from 12 to 216 pixels high, and a picture of plain coverage is right only near the size it was drawn for.
         Against the font drawn at the size itself (RMS of the coverage, an em of 48 texels both): letters of 24 pixels 0.03 from the
         field and 0.02 from coverage, letters of 216 pixels 0.05 and 0.12. The soft dark round the subtitles comes from the same field.
-Size:   an em of 48 texels, because 24 and 12 pixels are then exactly its second and third mip level.
+Size:   an em of 48 texels: with 64 the letters of 216 pixels are nearer by 0.007 only, for 1.6 times the texels.
 Place:  cells of 64 x 64, 32 in a row: an em of 48 and MARGIN round it. Cell 0 is all inside: what a shape without a picture reads.
         Then the glyphs in the order of the table. KEEP IN SYNC: kAtlas* in src/render/Font12.h.
 Latin:  a letter has the advance the font gives it: in half an em each, as the dots stand, a narrow l is adrift and a wide M is squeezed.

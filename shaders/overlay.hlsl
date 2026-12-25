@@ -53,8 +53,8 @@ float4 PSText(VSOut input) : SV_Target
     picture.GetDimensions(size.x, size.y);
     // atlas texels to a screen pixel: below 1 where a letter is drawn larger than its cell; 0 on a shape, whose place does not change
     const float texels = max(fwidth(input.uv.y) * size.y, 1e-4);
-    // one mip level alone, the nearest: 48, 24 and 12 pixels are levels of their own, and a mix of two blurs the strokes
-    const float inside = picture.SampleLevel(pictureSampler, input.uv, max(round(log2(texels)), 0.0)).r;
+    // the first level alone: a mean of distances rounds the strokes off, and down to 12 pixels each letter is nearer to the font without
+    const float inside = picture.SampleLevel(pictureSampler, input.uv, 0.0).r;
     // the edge is one screen pixel wide: from half a pixel outside the outline to half a pixel inside
     const float letter = saturate(0.5 + (inside - 0.5) * FIELD_TEXELS / texels);
     const float halo = smoothstep(0.0, 0.5, inside);
