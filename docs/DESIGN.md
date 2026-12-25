@@ -553,7 +553,7 @@ Rule 6, the people.
 - Rejected: the colour texture alone, because the shade colours, highlights and normals tuned in VRoid would be lost, and the game would no longer look like the work in VRoid.
 - At sunset a character is tinted only in part, and the face keeps its natural skin colour. The main reference tints the face too; the game departs from it on purpose.
 - The light on a figure belongs to the moment (2026-12-25): brightest at noon; warm on the lit side with a violet shade in the evening; in the storm the darkest, flat and slate blue, with the torch and the lamps as the only warm light; in the clear night cool, with the moon as a line along one side. Each `[light.NAME]` says it in five numbers (`figure_light`, `figure_lamps`, `figure_hue`, `figure_tint`, `figure_rim`), tuned with F5. Rejected: one limit and one share of hue for every moment. Every light strong enough reached the same limit, so a white blouse was as bright in the storm as at noon; and the lamps had no limit, so her own torch lit her front to white.
-- Depth of field: in close views only (talk, cut scenes, the close-ups of the opening and the ending, a character about 40% of the picture's height or more). It is off while exploring, so the picture stays clear.
+- Depth of field: in close views only (talk, cut scenes, the close-ups of the opening and the ending, a character about 40% of the picture's height or more). It is off while exploring, so the picture stays clear. What lies behind the one in focus softens with the distance, as behind a thin lens; the two of a talk are both sharp, and a framed shot takes it by how near its subject is (`render/DepthOfField.h`, `[focus]`). Rejected: a blur of what is nearer than the focus as well, because a shoulder at the edge of the picture would run over the face; and the levels of the bloom as the blur, because they hold only what glows.
 - The cast: 6 VRoid characters. The crowd is about 4 VRoid models with other colours and hair, in fixed poses, not walking; only Sora walks, near her photo spots.
 - Far townspeople are simple (outlined, two steps, no features drawn), in clothes of low chroma (sage green, slate, brown, wine red, grey-violet).
 - Everything that moves reads VRoid's data: spring bones (hair and ribbons swing, with colliders), the skirt lifted by the legs under it, expressions (blinking at idle, an expression for each line in talk, the mouth moving while speaking), the gaze (the eyes look at the player).
@@ -1042,7 +1042,6 @@ The core version takes about 75.5 days:
 Of the core these are missing (2026-12-25):
 
 - the sounds and Suzu's song: the system runs, and no row of `data/sounds.tsv` has a file yet;
-- depth of field in close views (6.7);
 - the lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) and say nothing yet;
 - the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's are not given, and the darkroom, the calm and the credits wait for their lines (5.4);
 - the uncoached play (10.6) and the polish after it.
@@ -1291,7 +1290,7 @@ The body's numbers are in `config/default.ini`; how far a run off an edge carrie
 
 Performance, on the author's computer (a laptop with an RTX 5060) at 1920×1080: the GPU takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo, which gives about 60 fps on a mid-range desktop card.
 `tools/perf.ps1` measures a few fixed views at 1920×1080 in each of the four lightings and in the step into a photo, and says each time within the budget or over it.
-A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass, and no town mirrored in the wet ground, whose film keeps the sky. Depth of field is to go too once it is built. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of ten views fell from 5.3 to 3.5 ms (2026-12-25, `tools/perf.ps1 -Only lighthouse,olive`).
+A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass, no town mirrored in the wet ground, whose film keeps the sky, and no depth of field. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of ten views fell from 5.3 to 3.5 ms (2026-12-25, `tools/perf.ps1 -Only lighthouse,olive`).
 On 2026-12-25 all 20 measured views were within the budget; the slowest took 4.97 ms.
 
 ## 12. Order of work

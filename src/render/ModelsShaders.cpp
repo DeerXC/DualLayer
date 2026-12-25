@@ -80,6 +80,9 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomPrefilter", out.bloomPrefilterPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomDown", out.bloomDownPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomUp", out.bloomUpPS);
+    ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSFocusTake", out.focusTakePS);
+    ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSFocusBlur", out.focusBlurPS);
+    ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSFocusLay", out.focusLayPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSNearestDepth", out.nearestDepthPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSResolveColour", out.resolveColourPS);
     ok &= MakeVertexShader(m_device.Get(), kRainDropsShaderPath, "VSMain", out.dropsVS);
@@ -227,6 +230,9 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_shaders.bloomPrefilterPS.Get(), "Models.Post.Bloom.Prefilter.PS");
     SetDebugName(m_shaders.bloomDownPS.Get(), "Models.Post.Bloom.Down.PS");
     SetDebugName(m_shaders.bloomUpPS.Get(), "Models.Post.Bloom.Up.PS");
+    SetDebugName(m_shaders.focusTakePS.Get(), "Models.Post.Focus.Take.PS");
+    SetDebugName(m_shaders.focusBlurPS.Get(), "Models.Post.Focus.Blur.PS");
+    SetDebugName(m_shaders.focusLayPS.Get(), "Models.Post.Focus.Lay.PS");
     SetDebugName(m_shaders.nearestDepthPS.Get(), "Models.NearestDepth.PS");
     SetDebugName(m_shaders.resolveColourPS.Get(), "Models.ResolveColour.PS");
     SetDebugName(m_shaders.dropsVS.Get(), "Models.Rain.Drops.VS");

@@ -24,6 +24,7 @@
 
 #include "check.h"
 #include "render/BloomSettings.h"
+#include "render/DepthOfField.h"
 #include "render/Grade.h"
 #include "render/LightingSettings.h"
 #include "render/SmaaSettings.h"
@@ -627,6 +628,29 @@ void TestBloom()
     CHECK(Near(dl::MakeBloom(tight, false, 1.0f, sun, moon).add[0], 0.6f, 1.0e-6f));
 }
 
+// The depth of field (render/DepthOfField.h): sharp up to the one in focus and a little behind, softer with the distance, off in play.
+void TestDepthOfField()
+{
+    dl::Config c;
+    c.ParseString("[focus]\nblur = 9\nclear = 0.5\n");
+    const dl::DepthOfFieldSettings s = dl::ReadDepthOfField(c);
+    CHECK(s.blur == 0.03f && s.clear == 0.5f && dl::ReadDepthOfField(dl::Config{}).blur == dl::DepthOfFieldSettings{}.blur);
+
+    constexpr float kNear = 0.1f;
+    constexpr float kFar = 500.0f;
+    const float m22 = kFar / (kFar - kNear);
+    const float m32 = -kNear * m22;
+    const auto circle = [&](float share, float metres)
+    {
+        return dl::CircleAt(dl::MakeFocus(s, {2.5f, share}, m22, m32, 1920.0f, 1080.0f), m22 + m32 / metres);
+    };
+    CHECK(circle(1.0f, 0.5f) == 0.0f && circle(1.0f, 2.5f) == 0.0f && circle(1.0f, 2.99f) == 0.0f);
+    CHECK(Near(circle(1.0f, 6.0f), 0.5f, 1.0e-3f) && circle(1.0f, 400.0f) > 0.98f && circle(1.0f, 12.0f) > circle(1.0f, 6.0f));
+    CHECK(circle(0.0f, 400.0f) == 0.0f && Near(circle(0.5f, 6.0f), 0.25f, 1.0e-3f));
+
+    CHECK(dl::CloseShare(1.0f) == 1.0f && dl::CloseShare(3.0f) == 1.0f && dl::CloseShare(4.2f) == 0.0f && dl::CloseShare(20.0f) == 0.0f);
+}
+
 // The tone-mapped resolve of the samples of a pixel (shaders/post.hlsl PSResolveColour, shaders/lighting.hlsli KarisWeight): the
 // samples averaged with the weights 1 / (1 + luminance after the exposure).
 float3 ResolveOf(const std::vector<float3>& samples, float exposure)
@@ -852,6 +876,7 @@ int main()
     TestHighlight();
     TestLastPass();
     TestBloom();
+    TestDepthOfField();
     TestResolve();
     TestSmaa();
     TestSettings();

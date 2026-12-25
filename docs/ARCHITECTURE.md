@@ -451,6 +451,15 @@ A picture that is partly clear needs its clear pixels in the colour of its edge,
 A file is read at its first draw and kept; `Overlay::ForgetPicture` has it read again once it was written anew.
 A file that cannot be read is a plain grey card, and the log says so once.
 
+### Depth of field
+
+`PSFocusTake`, `PSFocusBlur`, `PSFocusLay` in `shaders/post.hlsl`, `Models::DrawFocus`, `TownSession::FocusNow`, `render/DepthOfField.h`, `[focus]`; DESIGN 6.7.
+It runs in close views only, between the resolve of the samples and the bloom, so that a lamp out of focus glows as the disc it has become.
+The first pass brings the picture to half its size as colour times circle, with the circle in the alpha: a sharp pixel weighs nothing and cannot bleed into the town behind.
+The second gathers 32 points on a spiral of the golden angle; a point counts when its own circle reaches the pixel, and one farther away with the pixel's circle at most, or the far shore would run over a post before it.
+The third lays the result over the sharp picture, whole where the circle is two pixels wide.
+The depth is the copy at one sample that the water made before it was drawn, so the sea takes the depth of its floor, and during a switch, when that copy belongs to one of two pictures, there is no depth of field.
+
 ### Bloom
 
 `PSBloomPrefilter`, `PSBloomDown`, `PSBloomUp` in `shaders/post.hlsl`, `Models::DrawBloom`, `render/BloomSettings.h`, `[bloom]`; DESIGN 6.3.

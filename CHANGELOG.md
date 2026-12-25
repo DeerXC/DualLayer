@@ -567,6 +567,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The speaker's name has a dark ground, the notes are larger in a window of 900 rows, the map is offered for 15 s, and the mended aerial is shown from nearer (2026-12-25, `src/render/Subtitle.h`, `src/render/Book.h`, `src/app/TownSessionBeats.cpp`).
 - She comes into the picture in a fifth of a second as the camera leaves her eye (2026-12-25, `src/app/TownSessionDraw.cpp` kBodyCome).
 - She steps up to a knot and turns to it before the line changes (2026-12-25, `src/scene/KnotWork.h`, DESIGN 3.6).
+- Close views have a depth of field (2026-12-25, `src/render/DepthOfField.h`, DESIGN 6.7).
 - The dry walls show their stones: terrace walls, the walls of lanes and stairs, plinths (2026-12-25, DESIGN 7.13, `shaders/masonry.hlsli`).
 - Rocks shade each other where they meet and are drawn from their outer side only; the boulders and the feet of the houses are rocks of the same kit (2026-12-25, DESIGN 7.13, `island/parts/beds.py`).
 - The hand-made plain houses stand on a plinth of dry stone up to their floor (2026-12-25, DESIGN 7.13, `island/parts/houses.py`).

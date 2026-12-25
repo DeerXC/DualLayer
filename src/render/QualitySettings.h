@@ -1,7 +1,7 @@
 // QualitySettings.h - [render] quality of the config: what a weak computer draws less of (docs/DESIGN.md 11).
 //   high   the numbers of [render] as they stand
 //   low    the picture at kLowScale of the window's width and height (half of its pixels), at most kLowSamples samples a pixel, at
-//          most kLowGrass of the grass, no town mirrored in the wet ground. A number of [render] that is lower already stays.
+//          most kLowGrass of the grass, no town mirrored in the wet ground, no depth of field. A number of [render] that is lower already stays.
 // The interface is drawn over the enlarged picture at the window's own size, so its text stays sharp.
 // Plain C++, no Direct3D: tested without a window (tests/test_quality.cpp).
 #pragma once
@@ -25,6 +25,7 @@ struct QualitySettings
     int samples = 4;       ///< a pixel ([render] msaa)
     float grass = 1.0f;    ///< 0 .. 1 ([render] grass_quality)
     bool wetMirror = true; ///< the town mirrored in the wet ground (Models::DrawWetGround); its film keeps the sky without it
+    bool depthOfField = true; ///< the soft background of close views (Models::SetFocus)
 };
 
 /// A `quality` that is neither word counts as high.
@@ -39,6 +40,7 @@ inline QualitySettings ReadQuality(const Config& config)
         q.samples = std::min(q.samples, kLowSamples);
         q.grass = std::min(q.grass, kLowGrass);
         q.wetMirror = false;
+        q.depthOfField = false;
     }
     return q;
 }

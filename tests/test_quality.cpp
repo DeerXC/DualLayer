@@ -26,14 +26,14 @@ void TestHigh()
     for (const char* word : {"", "quality = high\n", "quality = middle\n"})
     {
         const dl::QualitySettings q = Read(std::string(word) + "msaa = 8\ngrass_quality = 0.75\n");
-        CHECK(q.scale == 1.0f && q.samples == 8 && q.grass == 0.75f && q.wetMirror);
+        CHECK(q.scale == 1.0f && q.samples == 8 && q.grass == 0.75f && q.wetMirror && q.depthOfField);
     }
 }
 
 void TestLow()
 {
     const dl::QualitySettings q = Read("quality = low\nmsaa = 4\ngrass_quality = 1.0\n");
-    CHECK(q.samples == dl::kLowSamples && q.grass == dl::kLowGrass && !q.wetMirror);
+    CHECK(q.samples == dl::kLowSamples && q.grass == dl::kLowGrass && !q.wetMirror && !q.depthOfField);
     const float pixels = dl::ScaledPixels(1920.0f, q.scale) * dl::ScaledPixels(1080.0f, q.scale);
     CHECK(std::fabs(pixels / (1920.0f * 1080.0f) - 0.5f) < 0.01f);
     const dl::QualitySettings lower = Read("quality = low\nmsaa = 1\ngrass_quality = 0\n");

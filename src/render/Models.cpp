@@ -141,6 +141,8 @@ void Models::Shutdown()
     m_bloomForWidth = 0;
     m_bloomForHeight = 0;
     m_bloomBuffer.Reset();
+    m_focusHalves = {};
+    m_focusBuffer.Reset();
     ReleaseShadowMap();
     m_coverMap.Reset();
     m_coverTarget.Reset();
@@ -595,6 +597,7 @@ void Models::LoadLighting(const Config& config)
     }
     m_rain = ReadRainSettings(config);
     m_bloom = ReadBloomSettings(config);
+    m_focusSettings = ReadDepthOfField(config);
     DL_LOG_INFO("Models", "lighting: shadows %s %d (radius %.0f m, near %.0f m), lamps %s, exposure %.2f, knee %.2f",
                 m_lighting.shadows ? "on" : "off", m_lighting.shadowSize, static_cast<double>(m_lighting.shadowRadius),
                 static_cast<double>(m_lighting.shadowNear), m_lighting.pointLights ? "on" : "off",
@@ -736,6 +739,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
         DrawObjects(context, view, projection, eye, Target(), 1, m_picture);
     }
     ResolveColour(context, m_picture, m_picture.resolvedView.Get()); // the bloom and the grade read the picture at one sample
+    DrawFocus(context, projection);                        // ModelsPost.cpp
     const bool bloom = DrawBloom(context);                 // ModelsPost.cpp
     DrawGrade(context, screenView.Get(), viewport, bloom); // ModelsPost.cpp
 }

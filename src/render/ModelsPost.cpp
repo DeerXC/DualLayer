@@ -5,11 +5,13 @@
 //          bloom starts from it), and everything drawn over the picture (halos, reflections, rain) is graded once with
 //          the rest. Cost: the picture is twice the size of an eight-bit one, the levels of the bloom a third of an
 //          eight-bit screen together, and the passes (docs/ARCHITECTURE.md, the last pass; tools/perf.ps1 "post").
+// Focus:   in a close view the town behind is blurred first (DrawFocus, render/DepthOfField.h): two textures of half the size.
 // Levels:  R11G11B10_FLOAT: the glow needs no alpha and no sign, so 32 bits a texel instead of the picture's 64.
 #include "render/ModelsInternal.h"
 
 #include "render/Grade.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 #include <utility>
@@ -43,6 +45,14 @@ bool Models::CreatePostResources()
         return false;
     }
     SetDebugName(m_bloomBuffer.Get(), "Models.Post.Bloom.CB");
+    cb.ByteWidth = sizeof(FocusConstants);
+    const HRESULT focusHr = m_device->CreateBuffer(&cb, nullptr, &m_focusBuffer);
+    if (FAILED(focusHr))
+    {
+        DL_LOG_ERROR("Models", "creating the constant buffer of the depth of field failed (0x%08X)", static_cast<unsigned>(focusHr));
+        return false;
+    }
+    SetDebugName(m_focusBuffer.Get(), "Models.Post.Focus.CB");
     // the exposure of the resolve (ResolveColour): written with UpdateSubresource, a constant buffer of the default usage
     D3D11_BUFFER_DESC resolve{};
     resolve.Usage = D3D11_USAGE_DEFAULT;
@@ -125,6 +135,79 @@ bool Models::EnsureBloomLevels(UINT width, UINT height)
     DL_LOG_INFO("Models", "bloom: %d levels from %u x %u", kBloomLevels, m_bloomLevels[0].width,
                 m_bloomLevels[0].height);
     return true;
+}
+
+void Models::DrawFocus(ID3D11DeviceContext* context, const XMMATRIX& projection)
+{
+    // WHY not during a switch: the depth at one sample (CopyForReflection) is then that of the last picture drawn, and the screen shows two
+    if (!m_focusOn || !(m_focus.share > 0.0f) || !(m_focusSettings.blur > 0.0f) || m_debugView == kDebugViewPlain || Switching() ||
+        !m_reflect.depthView || !m_shaders.focusTakePS || !m_shaders.focusBlurPS || !m_shaders.focusLayPS)
+    {
+        return;
+    }
+    const UINT width = std::max(m_pictureWidth / 2, 1u);
+    const UINT height = std::max(m_pictureHeight / 2, 1u);
+    for (BloomLevel& half : m_focusHalves)
+    {
+        if (half.width == width && half.height == height)
+        {
+            continue;
+        }
+        BloomLevel fresh;
+        const HRESULT hr = CreateColorTarget(width, height, kPictureFormat, fresh.color, fresh.renderView, fresh.shaderView);
+        if (FAILED(hr))
+        {
+            DL_LOG_ERROR("Models", "a picture of the depth of field (%u x %u) could not be made (0x%08X): it is off", width, height,
+                         static_cast<unsigned>(hr));
+            m_focusOn = false;
+            return;
+        }
+        SetDebugName(fresh.color.Get(), "Models.Post.Focus.Half");
+        fresh.width = width;
+        fresh.height = height;
+        half = std::move(fresh);
+    }
+    const GpuScope postTime(m_timer, context, GpuTimer::kPost);
+    XMFLOAT4X4 p;
+    XMStoreFloat4x4(&p, projection);
+    const FocusConstants constants = MakeFocus(m_focusSettings, m_focus, p._33, p._43, static_cast<float>(m_pictureWidth),
+                                               static_cast<float>(m_pictureHeight));
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (FAILED(context->Map(m_focusBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+    {
+        return;
+    }
+    std::memcpy(mapped.pData, &constants, sizeof(constants));
+    context->Unmap(m_focusBuffer.Get(), 0);
+    ID3D11Buffer* buffer = m_focusBuffer.Get();
+    context->PSSetConstantBuffers(10, 1, &buffer);
+    ID3D11SamplerState* sampler = m_sampler.Get();
+    context->PSSetSamplers(0, 1, &sampler);
+    ID3D11ShaderResourceView* none[2] = {};
+    // `from` at t0 (the picture) or t1 (a half), drawn into `into`
+    const auto pass = [&](ID3D11PixelShader* shader, ID3D11ShaderResourceView* sharp, ID3D11ShaderResourceView* half,
+                          ID3D11RenderTargetView* into, UINT w, UINT h)
+    {
+        context->PSSetShaderResources(0, 2, none); // a texture cannot be read and drawn into at once
+        context->OMSetRenderTargets(1, &into, nullptr);
+        const CD3D11_VIEWPORT viewport(0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h));
+        context->RSSetViewports(1, &viewport);
+        ID3D11ShaderResourceView* sources[2] = {sharp, half};
+        context->PSSetShaderResources(0, 2, sources);
+        DrawFullScreen(context, shader);
+    };
+    // the picture was the target until now: unbound before it is read, and so is its depth (t4 is a copy of it)
+    context->OMSetRenderTargets(0, nullptr, nullptr);
+    ID3D11ShaderResourceView* depth = m_reflect.depthView.Get();
+    context->PSSetShaderResources(4, 1, &depth);
+    context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
+    pass(m_shaders.focusTakePS.Get(), m_picture.shaderView.Get(), nullptr, m_focusHalves[0].renderView.Get(), width, height);
+    pass(m_shaders.focusBlurPS.Get(), nullptr, m_focusHalves[0].shaderView.Get(), m_focusHalves[1].renderView.Get(), width, height);
+    context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff); // over the picture by the alpha; the picture keeps its own
+    ID3D11RenderTargetView* sharp = m_samples == 1 ? m_picture.renderView.Get() : m_picture.resolvedView.Get();
+    pass(m_shaders.focusLayPS.Get(), nullptr, m_focusHalves[1].shaderView.Get(), sharp, m_pictureWidth, m_pictureHeight);
+    context->PSSetShaderResources(0, 2, none);
+    context->PSSetShaderResources(4, 1, none);
 }
 
 bool Models::DrawBloom(ID3D11DeviceContext* context)

@@ -54,6 +54,7 @@
 #include "core/Config.h"
 #include "render/ArtMap.h"
 #include "render/BloomSettings.h"
+#include "render/DepthOfField.h"
 #include "render/CharacterLook.h"
 #include "render/GpuTimer.h"
 #include "render/Grass.h"
@@ -132,6 +133,11 @@ class Models
 
     /// Whether the town is mirrored in the wet ground (DrawWetGround): off for a slow GPU. The film of water and the sky in it stay.
     void SetWetMirror(bool on) { m_wetMirror = on; }
+
+    /// Whether close views have a depth of field at all: off for a slow GPU.
+    void SetDepthOfField(bool on) { m_focusOn = on; }
+    /// What the view of the next frame is about (render/DepthOfField.h); a share of 0: everything is sharp, and no pass runs.
+    void SetFocus(const Focus& focus) { m_focus = focus; }
 
     /// F5: compiles every shader of Models again and uses the new ones (SMAA, the photo print, the finder and the overlay
     /// keep theirs). All or nothing: when one does not compile,
@@ -449,6 +455,9 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomPrefilterPS; // post.hlsl PSBloomPrefilter: what glows, at half size
         Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown
         Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> focusTakePS;      // post.hlsl PSFocusTake: what is out of focus, at half size
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> focusBlurPS;      // post.hlsl PSFocusBlur
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> focusLayPS;       // post.hlsl PSFocusLay: over the sharp picture
         Microsoft::WRL::ComPtr<ID3D11PixelShader> nearestDepthPS;   // post.hlsl PSNearestDepth: the depth at one sample
         Microsoft::WRL::ComPtr<ID3D11PixelShader> resolveColourPS;  // post.hlsl PSResolveColour: the colour at one sample
         Microsoft::WRL::ComPtr<ID3D11PixelShader> wetGroundPS;      // models.hlsl PSWetGround: the town mirrored in the wet ground
@@ -535,6 +544,8 @@ class Models
     bool EnsurePicture(UINT width, UINT height);
     /// The levels of the bloom for a picture of this size (each half the one before); false keeps the bloom off.
     bool EnsureBloomLevels(UINT width, UINT height);
+    /// The depth of field of a close view (SetFocus) into the resolved picture; nothing in play, in the plain view or during a switch.
+    void DrawFocus(ID3D11DeviceContext* context, const DirectX::XMMATRIX& projection);
     /// The bloom of the picture of the frame into the levels (shaders/post.hlsl): what glows at half size, down the
     /// chain and back up. False (no bloom this frame) when it is off, in the plain view or cannot be made.
     bool DrawBloom(ID3D11DeviceContext* context);
@@ -827,6 +838,7 @@ class Models
 
     float m_grassQuality = 1.0f; ///< SetGrassQuality
     bool m_wetMirror = true;     ///< SetWetMirror
+    bool m_focusOn = true;       ///< SetDepthOfField
 
     // ---- the samples of a pixel (SetSamples)
     UINT m_samples = 1;
@@ -901,6 +913,11 @@ class Models
     UINT m_bloomForHeight = 0;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_bloomBuffer;
     BloomSettings m_bloom;
+    // ---- the depth of field: two pictures of half the size (what is out of focus, and blurred), its numbers, what the view is about
+    std::array<BloomLevel, 2> m_focusHalves;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_focusBuffer;
+    DepthOfFieldSettings m_focusSettings;
+    Focus m_focus;
     UINT m_targetWidth = 0;
     UINT m_targetHeight = 0;
     float m_rippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen ([ripple] seconds)

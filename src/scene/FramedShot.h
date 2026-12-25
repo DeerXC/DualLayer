@@ -23,6 +23,7 @@ struct CameraPose
     Vec3 eye{};
     float yaw = 0.0f;
     float pitch = 0.0f;
+    float reach = 0.0f; ///< UNITS: metres to the point it was made to look at (LookAt); 0: at nothing in particular
 };
 
 /// The pose that looks from `eye` at `at`.
@@ -31,7 +32,7 @@ inline CameraPose LookAt(const Vec3& eye, const Vec3& at)
     const float dx = at.x - eye.x;
     const float dy = at.y - eye.y;
     const float dz = at.z - eye.z;
-    return {eye, std::atan2(dx, dz), std::atan2(dy, std::sqrt(dx * dx + dz * dz))};
+    return {eye, std::atan2(dx, dz), std::atan2(dy, std::sqrt(dx * dx + dz * dz)), std::sqrt(dx * dx + dy * dy + dz * dz)};
 }
 
 /// `a` mixed toward `b` by `w` (0 .. 1); the yaw the short way round.
@@ -93,6 +94,12 @@ class FramedShot
                                                         : 1.0f - (m_time - m_in - m_hold) / m_out;
         const float w = std::clamp(t, 0.0f, 1.0f);
         return w * w * (3.0f - 2.0f * w);
+    }
+
+    /// Metres from the shot's own place to what it looks at; 0: none is known.
+    float Reach() const
+    {
+        return m_pose.reach;
     }
 
     /// The view of this frame: the follow camera's pose, mixed toward the shot.

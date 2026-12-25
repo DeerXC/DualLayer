@@ -286,6 +286,9 @@ class TownSession
     void PutBody(const ScenePlay::Place& at);
     /// 0 .. 1: how far the view is at her eye: the raised camera, or the view kept there after the shutter.
     float AtEye() const;
+    /// What this frame is about for the depth of field: the two of a talk, or what a close shot shows,
+    /// with the `people` who stand near behind it.
+    Focus FocusNow(const std::vector<cast::Placed>& people) const;
     void MoveBody(const Frame& frame);
     void WalkAndUse(const Frame& frame);
     /// Moves m_stair on: a stair under her or a step ahead, and which way it goes along her heading.

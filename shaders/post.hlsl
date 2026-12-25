@@ -11,9 +11,12 @@
 //          filters are the "dual" filter of Kawase as Bjorge showed it (SIGGRAPH 2015): few taps of the bilinear
 //          sampler, each covering four texels, so a wide blur is cheap; a level half as wide and half as high as the one before
 //          blurs twice as far for a quarter of the cost.
+// Focus:   in a close view what lies behind the one in focus is blurred (render/DepthOfField.h): PSFocusTake brings the picture to half
+//          its size, PSFocusBlur gathers a disc there, PSFocusLay lays it over the sharp picture. Before the bloom, so that a lamp
+//          out of focus glows as the disc it has become.
 // Slots:   t0 = the picture (render/ModelsPost.cpp), t1 = a level of the bloom (the one read), s0 = linear clamp,
 //          b0 = Grade, b1 = Bloom, t2 = the multisampled depth (PSNearestDepth), t3 and b8 = the multisampled colour and the
-//          exposure (PSResolveColour). The vertex shader is ripple.hlsl
+//          exposure (PSResolveColour), t4 and b10 = the depth at one sample and Focus (the depth of field). The vertex shader is ripple.hlsl
 //          VSMain (one triangle over the screen).
 // Grades:  alpha says whose grade a pixel takes: 0 the picture on the screen, 1 the one behind the ripple (cbuffer Frame
 //          gradeMoment). With no ripple the two are the same. The ripple shows both; between 0
@@ -21,7 +24,7 @@
 // Colour:  the screen is written through an sRGB view: the colour returned is linear. A small ordered dither in linear
 //          light keeps the slow gradients of the sky and the fog from showing bands on the eight-bit screen.
 // KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 80 bytes), struct BloomConstants in
-//               src/render/BloomSettings.h (64 bytes).
+//               src/render/BloomSettings.h (64 bytes), struct FocusConstants in src/render/DepthOfField.h (32 bytes).
 #pragma warning(disable : 4000) // as common.hlsli
 #include "grade.hlsli"
 
@@ -29,6 +32,7 @@ Texture2D picture : register(t0);
 Texture2D bloomLevel : register(t1);
 Texture2DMS<float> pictureDepth : register(t2); // no shader of the scene reads t2: binding it disturbs no pass
 Texture2DMS<float4> pictureSamples : register(t3); // the picture with its samples (PSResolveColour); unbound after it
+Texture2D<float> depthOne : register(t4); // the picture's depth at one sample, as the halos read it
 SamplerState linearClamp : register(s0);
 
 cbuffer Grade : register(b0)
@@ -53,6 +57,13 @@ cbuffer Bloom : register(b1)
     float4 bloomHueB;  // rgb: the same for alpha 1
 };
 
+cbuffer Focus : register(b10)
+{
+    float4 lens;       // x: the depth where the blur begins (metres), y: the share (0 .. 1), z: the largest radius of the picture's height,
+                       // w: the picture's height over its width
+    float4 focusDepth; // x, y: from the depth buffer to metres, y / (d - x); z: the picture's height in pixels, w: unused
+};
+
 struct VSOut
 {
     float4 position : SV_Position;
@@ -63,6 +74,64 @@ struct VSOut
 float3 GradeOf(float3 c, int first, float2 ndc)
 {
     return GradeMoment(c, moment[first], moment[first + 1], ndc);
+}
+
+// ---- the depth of field
+
+// The circle a point of this depth spreads to, 0 .. 1 of the largest one: the thin lens (KEEP IN SYNC: CircleAt in render/DepthOfField.h).
+float CircleAt(float d)
+{
+    const float z = focusDepth.y / min(d - focusDepth.x, -1.0e-6);
+    return lens.y * saturate(1.0 - lens.x / max(z, 1.0e-3));
+}
+
+// The picture and its circles into half the size: the colour times the circle, and the circle. A sharp pixel weighs nothing, so the
+// one in focus never bleeds into the town behind.
+float4 PSFocusTake(VSOut input) : SV_Target
+{
+    const int2 corner = int2(input.position.xy) * 2;
+    uint width;
+    uint height;
+    picture.GetDimensions(width, height);
+    const int2 last = int2(width, height) - 1;
+    float4 sum = float4(0.0, 0.0, 0.0, 0.0);
+    [unroll]
+    for (int i = 0; i < 4; ++i)
+    {
+        const int3 at = int3(min(corner + int2(i & 1, i >> 1), last), 0);
+        sum += float4(picture.Load(at).rgb, 1.0) * CircleAt(depthOne.Load(at));
+    }
+    return sum * 0.25;
+}
+
+// A disc of kTaps points on a spiral of the golden angle (even over the disc without rows). A point counts when its own circle
+// reaches this pixel, so a wall in the middle distance stays clearer than the far shore beside it; and what is farther than this
+// pixel counts with this pixel's circle, or the shore's wide one would run over a post in front of it.
+float4 PSFocusBlur(VSOut input) : SV_Target
+{
+    static const int kTaps = 32;
+    const float2 radius = lens.z * float2(lens.w, 1.0); // of the whole picture, in uv
+    const float4 middle = bloomLevel.SampleLevel(linearClamp, input.uv, 0.0);
+    float4 sum = middle;
+    [unroll]
+    for (int i = 0; i < kTaps; ++i)
+    {
+        const float r = sqrt((i + 0.5) / kTaps);
+        float s;
+        float c;
+        sincos(i * 2.39996323, s, c);
+        const float4 tap = bloomLevel.SampleLevel(linearClamp, input.uv + float2(c, s) * r * radius, 0.0);
+        sum += tap * saturate((min(tap.a, middle.a) - r) * 6.0 + 1.0);
+    }
+    return float4(sum.rgb / max(sum.a, 1.0e-4), sum.a > 1.0e-3 ? 1.0 : 0.0);
+}
+
+// The blurred picture over the sharp one (the blend state mixes by the alpha): whole where the circle is two pixels wide or more.
+float4 PSFocusLay(VSOut input) : SV_Target
+{
+    const float circle = CircleAt(depthOne.Load(int3(int2(input.position.xy), 0)));
+    const float4 soft = bloomLevel.SampleLevel(linearClamp, input.uv, 0.0);
+    return float4(soft.rgb, soft.a * saturate(circle * lens.z * focusDepth.z * 0.5));
 }
 
 // ---- the bloom

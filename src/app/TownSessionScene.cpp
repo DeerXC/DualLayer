@@ -257,6 +257,38 @@ float TownSession::AtEye() const
     return std::max(m_scene.Camera().Raised(), held);
 }
 
+Focus TownSession::FocusNow(const std::vector<cast::Placed>& people) const
+{
+    const Vec3 eye = m_camera.Position();
+    const Vec3 look = m_camera.Forward();
+    const auto depth = [&](float x, float y, float z)
+    {
+        return (x - eye.x) * look.x + (y - eye.y) * look.y + (z - eye.z) * look.z;
+    };
+    constexpr float kHead = 1.4f; // UNITS: metres over the feet
+    if (m_shot.Active() && m_shot.Reach() > 0.0f)
+    {
+        // whoever belongs to the scene is sharp: at the studio's door the shot looks at the one who knocks, and Sora stands behind the leaf
+        constexpr float kWith = 2.5f; // UNITS: metres behind the point the shot looks at
+        float metres = m_shot.Reach();
+        for (const cast::Placed& p : people)
+        {
+            const float at = depth(p.feet.x, p.feet.y + kHead, p.feet.z);
+            metres = at < m_shot.Reach() + kWith ? std::max(metres, at) : metres;
+        }
+        return {metres, m_shot.Weight() * CloseShare(m_shot.Reach())};
+    }
+    if (m_talkView.Between() < 0.01f || AtEye() > 0.0f)
+    {
+        return {};
+    }
+    // a talk: sharp as far as the farther one of the two
+    const Vec3 her = m_player.Feet();
+    return {std::max(depth(her.x, her.y + kHead, her.z),
+                     depth(her.x + 2.0f * m_talkView.By().x, her.y + kHead, her.z + 2.0f * m_talkView.By().z)),
+            m_talkView.Between()};
+}
+
 void TownSession::PutBody(const ScenePlay::Place& at)
 {
     m_player.Place({at.feet.x, at.feet.y + m_player.GetSettings().eyeHeight, at.feet.z});

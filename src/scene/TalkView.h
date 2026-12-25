@@ -84,6 +84,12 @@ class TalkView
         return m_between;
     }
 
+    /// UNITS: metres, level: the way from her to the middle, so half the way to the other one.
+    const Vec3& By() const
+    {
+        return m_by;
+    }
+
   private:
     static constexpr float kRound = 6.2831853f;
 
