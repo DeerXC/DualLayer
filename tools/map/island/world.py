@@ -211,6 +211,7 @@ def objects(t, blds, sh, art=None):
     harbour.pier_and_harbour(m, skip_bollards=art_replaces('bollards'))
     with m.collider():
         harbour.sea_gate(m)
+    harbour.quay_bodies(m)
     harbour.gate_iron(m)
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, skip=art_replaces('lamps'))

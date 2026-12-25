@@ -327,7 +327,11 @@ CHURCH_CANDLES = dict(rows=((-52.35, 4.15, 1.06), (-52.2, 4.4, 1.06), (-52.2, 5.
 # what the people who shelter in the church have brought (parts/church.py nave_shelter), in the storm night: a crate with blankets in the corner by the door, a bedroll beside it, and a
 # blanket over the back of the last pew: their middles (x, y)
 SHELTER = dict(crate=(-39.95, 8.02), roll=(-40.72, 8.16), pew=(-43.1, 5.6))
-BENCH = dict(back=(0.6, 1.0, 1.4, 1.8), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
+# what stands before the houses of the quay row and stops a body: (kind, the house, the middle along its front from the front's middle, metres out of the front, how long). The art draws them
+# (art/harbour/look.py quay_props), the generator makes their bodies (parts/harbour.py quay_bodies), QUAY_BODY deep and high; a heap of net is walked over
+QUAY_THINGS = (('bench', 'quay_west', 1.17, 0.35, 1.1), ('crates', 'quay_store', -1.63, 0.55, 1.82), ('bench', 'quay_pier', 1.72, 0.35, 1.05), ('crates', 'quay_east', 2.92, 0.55, 1.82))
+QUAY_BODY = dict(bench=(0.5, 0.96), crates=(0.4, 0.5))   # UNITS: metres
+BENCH = dict(body=(1.8, 0.5, 0.96), back=(0.7, 1.1, 1.5, 1.9), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: what of it stops a body (long, deep, high), the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
 BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18.1), door=1.6, room=(-41.6, -38.4, 18.6, 22.2), crates=(21.3, 22.2), roof=25.0, wall=0.5)

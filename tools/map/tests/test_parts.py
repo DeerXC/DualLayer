@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import numpy as np  # noqa: E402
-from shapely.geometry import LineString, Point, Polygon  # noqa: E402
+from shapely.geometry import LineString, MultiPoint, Point, Polygon  # noqa: E402
 
 from island import lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
@@ -318,6 +318,30 @@ class WreckTest(unittest.TestCase):
         for x, y, z in hull:
             self.assertLess(y, terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3)
             self.assertGreater(z, terrain.height_at(t["Hc"], x, y))
+
+
+class BenchTest(unittest.TestCase):
+    """What a body meets of the benches of the overlooks and of the things before the quay row (spec.BENCH, spec.QUAY_THINGS)."""
+
+    def bodies(self, make):
+        """The outlines of the solid blocks that `make` puts into a mesh, twelve triangles each."""
+        m = Mesh()
+        make(m)
+        V, _c, _e, _k, _s, _r, solid = m.arrays()
+        return [MultiPoint(b[:, :2]).convex_hull for b in V[solid == COLLIDER].reshape(-1, 36, 3)]
+
+    def test_every_bench_stops_a_body_and_leaves_its_overlook_free(self):
+        t, _blds = world.build_world()
+        found = self.bodies(lambda m: edges.benches(m, t))
+        self.assertEqual(len(found), sum(1 for i in t['overlooks'] if i != 'o2'))                    # (o2 is on a roof, away from the ground)
+        for o in t['overlooks'].values():
+            self.assertTrue(all(b.distance(Point(o['xy'])) > 0.4 for b in found))                    # the body's radius is 0.35 m
+
+    def test_the_things_of_the_quay_leave_it_open(self):
+        found = self.bodies(harbour.quay_bodies)
+        self.assertEqual(len(found), len(spec.QUAY_THINGS))
+        for b in found:
+            self.assertTrue(all(y > terrain.quay_face(x) + 5.0 for x, y in b.exterior.coords))
 
 
 class StageTest(unittest.TestCase):

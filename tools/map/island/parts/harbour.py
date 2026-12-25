@@ -4,7 +4,7 @@ town; the sea gate, shut; the harbour office and the lock keeper's hut, the two 
 import math
 import numpy as np
 
-from .. import terrain as T, spec
+from .. import lots, terrain as T, spec
 from ..geo import spline
 from ..mesh import COLOUR_STEP, P, plaster
 from ..solids import gate, hut as HS, office as OS
@@ -50,6 +50,17 @@ def gangway(mesh, g, za, zb, piles=True):
         for o in (-0.5, 0.5):                                                                   # the rings it is lashed to
             p = at(L - 0.1, o, 0.02)
             mesh.tube((p[0], p[1], p[2]), (p[0] + u[0] * 0.12, p[1] + u[1] * 0.12, p[2]), 0.06, 0.06, P['dark'], n=6)
+
+
+def quay_bodies(mesh):
+    """What stops a body of the benches and the crates that the art draws before the houses of the quay row (spec.QUAY_THINGS)."""
+    ends = {tag: (x0, x1) for x0, x1, _kind, _n, _roof, extra in lots.QUAY_ROW for tag in [extra.get('tag')]}
+    with mesh.part('wood'), mesh.collider():
+        for kind, house, u, out, long in spec.QUAY_THINGS:
+            along, into, front = lots.quay_frame(0.5 * sum(ends[house]))
+            x, y = front + u * along - out * into
+            deep, high = spec.QUAY_BODY[kind]
+            mesh.box((x, y, QUAY_Z + 0.5 * high), (long, deep, high), math.atan2(along[1], along[0]), P['wood'])
 
 
 def pier_and_harbour(mesh, skip_bollards=()):

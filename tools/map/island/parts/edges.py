@@ -95,6 +95,9 @@ def benches(mesh, t):
             else:
                 continue
             z = max(foot)
+            long, deep, high = B['body']
+            with mesh.part('wood'), mesh.collider():                           # one block from its lower foot: no body stands between its slats
+                mesh.box((c[0], c[1], 0.5 * (min(foot) + z + high)), (long, deep, z + high - min(foot)), ang, P['wood'])
             seat = G.At(mesh, (c[0], c[1], z), ang)                           # its front toward -v when the view lies there
             way = -1.0 if np.dot(seat.pt(0.0, -1.0, 0.0)[:2] - c, f) > 0 else 1.0
             for k in range(3):                                                 # three slats to sit on, two to lean on, on cast sides

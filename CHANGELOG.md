@@ -674,6 +674,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Drafts of words where a stranger was lost: why Sora is not met yet, what the notebook asks, Kochi and Gou when nothing is passed on (2026-12-25, `data/talk.tsv`, `data/questions.tsv`).
 - The opening says who Sora is, whose the camera is and where the first photo was taken; the way back is taught after a look around (2026-12-25, DESIGN 5.1, `data/beats.tsv`).
 - The full check is a list of steps with their marks: side by side, skipped while nothing they read has changed, a hang told by standing still, and faults made on purpose as its tests (2026-12-25, [Architecture](docs/ARCHITECTURE.md), The full check, `tools/check.py`).
+- The benches of the overlooks and the benches and crates of the quay stop a body; they were only drawn (2026-12-25, DESIGN 7.13, `spec.BENCH`, `spec.QUAY_THINGS`).
 
 ## m1-models (done, 2026-11-17)
 
