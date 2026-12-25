@@ -10,6 +10,10 @@ Place:  cells of 64 x 64, 32 in a row: an em of 48 and MARGIN round it. Cell 0 i
         Then the glyphs in the order of the table. KEEP IN SYNC: kAtlas* in src/render/Font12.h.
 Latin:  a letter has the advance the font gives it: in half an em each, as the dots stand, a narrow l is adrift and a wide M is squeezed.
         Kana, kanji and the signs of their width keep the whole em, so the grid of the Japanese stays.
+Signs:  the font means the ellipsis (U+2026) for Latin: its points lie on the foot of the line and it is narrower than an em. In Japanese
+        they stand at the middle, and two of them make one even row, so it is set from three of the font's points at a sixth, a half and
+        five sixths of the em. The other narrow signs of a full cell (the multiplication sign is the one in use) are moved to its middle.
+        Brackets, commas and the long bar have a full em in the font and lie where they belong.
 Needs Pillow, numpy and scipy (tools/map/requirements.txt).
 """
 import numpy as np
@@ -24,10 +28,19 @@ BASELINE = 0.88      # from the top of the em, as Japanese fonts place it
 FINE = 8             # the outline is drawn so many times larger before the distances are measured
 
 
-def drawn(font, ch):
-    """The cell of `ch` as a black and white picture, FINE times larger."""
+def drawn(font, ch, full):
+    """The cell of `ch` as a black and white picture, FINE times larger; `full`: its glyph has the whole em."""
     cell = Image.new("L", (CELL * FINE, CELL * FINE))
-    ImageDraw.Draw(cell).text((MARGIN * FINE, (MARGIN + BASELINE * EM) * FINE), ch, font=font, fill=255, anchor="ls")
+    if ch == "\u2026":
+        point = Image.new("L", cell.size)
+        ImageDraw.Draw(point).text((cell.width // 2, cell.height // 2), ".", font=font, fill=255, anchor="ms")
+        point = point.crop(point.getbbox())
+        for sixth in (1, 3, 5):
+            middle = (MARGIN * FINE + sixth * EM * FINE // 6, cell.height // 2)
+            cell.paste(point, (middle[0] - point.width // 2, middle[1] - point.height // 2))
+        return np.asarray(cell) > 127
+    left = MARGIN * FINE + (max(0, EM * FINE - font.getlength(ch)) / 2 if full else 0)
+    ImageDraw.Draw(cell).text((left, (MARGIN + BASELINE * EM) * FINE), ch, font=font, fill=255, anchor="ls")
     return np.asarray(cell) > 127
 
 
@@ -58,7 +71,7 @@ def bake(font_path, glyphs, out, marks):
     for k, ch in enumerate(sorted(glyphs, key=ord), 1):
         if not ch.isspace() and bytes(font.getmask(ch)) == none:      # a font may draw nothing for one it lacks, as for a space
             missing.append(ch)
-        inside = box if ch in missing else drawn(font, ch)
+        inside = box if ch in missing else drawn(font, ch, glyphs[ch][0] == 12)
         y, x = k // COLUMNS * CELL, k % COLUMNS * CELL
         atlas[y:y + CELL, x:x + CELL] = field(inside)
         wide = glyphs[ch][0]
