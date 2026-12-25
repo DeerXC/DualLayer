@@ -9,12 +9,12 @@
 //          body moves `loop` metres a cycle, so the landing place is known during the whole swing: the body's place
 //          plus the metres left plus the contact. From there the nearest place ahead or behind is searched where the
 //          heel, the ball and the tip of the shoe stand on one tread (Support). The foot's offset from the clip runs
-//          from what it had as it left the ground to what the landing needs along smootherstep of the swing, and is
-//          fixed in the world for the last part of it and while the foot stands.
+//          from what it had as it left the ground to what the landing needs along smootherstep of the swing; the
+//          landing is fixed in the world for the last part of it and while the foot stands.
 // Turned:  a body that turns on the stair, or slides along a wall that it faces, does not go the way it faces: the
-//          landing is looked for from where it will be. A foot in the air as she turns begins its swing anew from where
-//          it is, for the landing chosen before lies on the old way. A foot that stands is left behind to the side by a turn; held
-//          to the end of its stance it pulled the leg across the other. Over `aside` it slides after her, along its own
+//          landing is looked for from where it will be. A foot in the air as she turns begins its swing
+//          anew from where it is, for the landing chosen before lies on the old way.
+//          A foot that stands is left behind to the side by a turn. Over `aside` it slides after her, along its own
 //          tread, so that it goes through no edge.
 // Height:  the body goes up the ramp under the noses and the stair clips are keyed on that ramp (`grade` metres up a
 //          metre ahead), so a foot's lift is only what the tread's height differs from the ramp: half a riser at the
@@ -73,14 +73,24 @@ public:
 private:
     struct Swing
     {
-        float left = 0.0f; ///< 0 .. 1: the phase it left the ground at
-        float last = 0.0f; ///< the phase of the frame before
+        float left = 0.0f;    ///< 0 .. 1: the phase it left the ground at
+        float last = 0.0f;    ///< the phase of the frame before
         bool stands = false;
-        float yaw = 0.0f;  ///< UNITS: radians: her heading as the swing began or was begun anew
-        bool met = false;  ///< the other foot has stood since this one left the ground
-        float from[3] = {};     ///< the offset (x, z) and the lift as the foot left the ground
-        float ground[3] = {};   ///< the place of the ball of the foot in the world, chosen or stood on
+        bool met = false;     ///< the other foot has stood since this one left the ground
+        float yaw = 0.0f;     ///< UNITS: radians: her heading as the swing began or was begun anew
+        float from[3] = {};   ///< the offset (x, z) and the lift as the foot left the ground
+        float ground[3] = {}; ///< the place of the ball of the foot in the world, chosen or stood on
     };
+    struct Now;
+    struct Leg;
+    // The steps of Update for the foot k: it stands, or it goes over to its landing.
+    void Stand(const Now& now, const Leg& leg, int k);
+    void GoOver(const Now& now, const Leg& leg, int k);
+    /// Chooses the landing of the foot k: its hip is over (x, z) then, the body at the height `body`, `left` metres on.
+    void Land(const Now& now, float x, float z, float body, float left, int k);
+    /// Slides the place `ground` along its tread until it is within `aside` of (x, z) to her side.
+    void FollowAlongTread(const Now& now, float x, float z, float ground[3]) const;
+
     StepPlanSettings m_s;
     Foot m_foot[2];
     Swing m_swing[2];
