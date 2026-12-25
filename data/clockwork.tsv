@@ -1,0 +1,32 @@
+# The moving parts of the lamp room of the lighthouse: the crank, the weight of the clockwork and its rope. They are no part of the baked tower
+# (art/summit/lighthouse.py draws what holds them): each is made of unit shapes, as a look of the town file is (src/scene/SceneData.h ShapeKind).
+# The places follow tools/map/island/spec.py LAMP; tools/map/tests/test_parts.py ClockworkTest holds the two together.
+# x y z in metres, the game's axes (y up); degrees; colours sRGB 0..1.
+#
+# move	NAME	turn	x y z	YAW	RADIUS		turns round its own x axis; x y z the free end of the axle. YAW turns that axis (180: it points west, at the player)
+#		The angle A of the crank is 360 degrees times the phase of the winding, 0 with the handle at the top, clockwise as the winder sees it.
+# move	NAME	slide	x y z	0	TRAVEL		goes straight down from x y z (wound up) by 0 .. TRAVEL
+# part	NAME	SHAPE	x y z	sx sy sz	r g b	a part, its middle and size from the origin of NAME, before the yaw. SHAPE:
+#	box	a cube; it turns with the crank: with the angle A its middle is (x, y cos A - z sin A, y sin A + z cos A), its tilt A, its yaw YAW
+#	rod	a cylinder that lies along the axle (sx its length, sy and sz across): its middle turns as a box's; its tilt 90 and its yaw YAW + 90 stay
+#	drum	a cylinder that stands (sy its height)
+# hold	NAME	x y z					where the left hand lies while the right one turns NAME: the face of an iron plate that does not move
+# rope	NAME	x y z	UP	ACROSS	r g b		a standing cylinder from x y z, which stays, down to UP over the middle of NAME: only its height and middle change
+# climb	NAME	RISE				the ladder NAME of data/links.tsv, which does not move: the metres that one cycle of the climb goes up, two rungs (spec.py KEEPER `rung`).
+#		The phase of a climb is the height over the ladder's foot / RISE.
+
+move	crank	turn	-5.18 59.52 14.2	180	0.16
+part	crank	rod	-0.01 0 0	0.08 0.075 0.075	0.13 0.15 0.16
+part	crank	box	0 0.08 0	0.03 0.2 0.045	0.13 0.15 0.16
+part	crank	rod	0.02 0.16 0	0.03 0.06 0.06	0.78 0.6 0.3
+part	crank	rod	0.08 0.16 0	0.12 0.036 0.036	0.52 0.39 0.27
+hold	crank	-5.18 59.58 14.47
+
+move	weight	slide	-4 59.26 14	0	1
+part	weight	drum	0 -0.03 0	0.22 0.28 0.22	0.13 0.15 0.16
+part	weight	drum	0 0.02 0	0.226 0.03 0.226	0.78 0.6 0.3
+part	weight	drum	0 0.13 0	0.13 0.04 0.13	0.13 0.15 0.16
+part	weight	drum	0 0.16 0	0.05 0.02 0.05	0.78 0.6 0.3
+rope	weight	-4 59.57 14	0.17	0.028	0.78 0.68 0.5
+
+climb	lamp_ladder	0.48
