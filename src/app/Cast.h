@@ -4,6 +4,8 @@
 //        buffers on the GPU; each has a pose, springs, a skirt and a face of its own.
 // Order: the clip, the head toward Nagi, the eyes, the springs, the skirt over the legs: as the traveller's (app/Gpu.cpp), without
 //        what only a body that is steered needs.
+// Acts:  a loop is a few seconds of standing; now and then a round of it gives way to a small act keyed to leave it and come back
+//        (data/motion/<person>.toml, [move.stand_1]), when cast::ActClock says so.
 #pragma once
 
 #include "app/ClipChange.h"
@@ -63,11 +65,19 @@ class Cast
     static constexpr std::size_t kWorldSeats = 3;
     static constexpr std::size_t kPhotoSeat = kWorldSeats;
 
+    /// The loop a figure is in, or the small act played once in place of a round of it.
     struct Playing
     {
         const SkinClip* loop = nullptr;
-        float cycle = 0.0f; ///< 0 .. 1 of `loop`
+        float cycle = 0.0f;            ///< 0 .. 1 of the loop
+        const SkinClip* act = nullptr; ///< it starts and ends in the pose of the loop at 0
+        float actSeconds = 0.0f;       ///< UNITS: seconds since the act began
+
+        /// By the metres walked and the time; true when a round of a loop that goes nowhere is over.
+        bool MoveOn(float metres, float dt);
+        ClipPose Pose(std::size_t joints) const;
     };
+
     struct Seat
     {
         int index = -1; ///< its number in Models
@@ -76,6 +86,7 @@ class Cast
         Vec3 feet{};
         float yaw = 0.0f;
         ClipChange<Playing> plays;
+        cast::ActClock acts;
         float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
         std::string scene;         ///< cast::Placed::scene of the last pose
         float sceneSeconds = 0.0f; ///< UNITS: seconds since it began
@@ -108,6 +119,8 @@ class Cast
 
     Actor* Find(const std::string& name);
     static const SkinClip* ClipFor(const Actor& actor, std::initializer_list<const char*> names);
+    /// Begins one of the acts of the loop (stand_1, stand_2 ..; for who listens listen_1 .., where they have any), when it is time for one.
+    static void MaybeAct(const Actor& actor, Seat& seat, bool listens);
     /// The pose of `p.scene`, and seat.root moved by its steps; false when the figure has no such clip.
     static bool PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, ClipPose& pose);
     void Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt);

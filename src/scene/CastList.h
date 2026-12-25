@@ -76,6 +76,9 @@ struct Placed
     bool calm = false;      ///< one of those who listen: a little of `relaxed` (CalmOf), unless `glad` is set too
     bool watches = false;   ///< looks at `watched` in place of Nagi's eyes
     Vec3 watched{};
+    // app/Cast.cpp sets these two from where the others stand:
+    bool listens = false; ///< to the singer (HeardBy)
+    bool attends = false; ///< to Nagi, who stands before them: no small act begins
 };
 
 /// Those the data have watching (stand::Idle::Watch) are glad, and look at Suzu as she sings; whom Nagi comes close to turns to
@@ -130,15 +133,87 @@ inline const char* ClipOf(stand::Idle idle, bool talks)
     }
 }
 
-/// 0 .. 1: where in its loops a person starts, the same each time for the same name, so that no two who stand together breathe as one.
-inline float PhaseOf(const std::string& name)
+/// A number from a name, the same in every run (FNV-1a).
+inline std::uint32_t HashOf(const std::string& name)
 {
-    std::uint32_t h = 2166136261u; // FNV-1a
+    std::uint32_t h = 2166136261u;
     for (const char c : name)
     {
         h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
     }
-    return static_cast<float>(h % 997u) / 997.0f;
+    return h;
+}
+
+/// 0 .. 1: where in its loops a person starts, the same each time for the same name, so that no two who stand together breathe as one.
+inline float PhaseOf(const std::string& name)
+{
+    return static_cast<float>(HashOf(name) % 997u) / 997.0f;
+}
+
+/// When a person does one of their small acts (a look aside, a hand to the sleeve) in place of the loop, and which: asked at the end
+/// of every round of the loop. An act comes after one round, now and then after two, never the same one twice running.
+/// WHY rounds and no seconds: an act leaves the loop at its first pose and comes back to it there, so nothing has to be blended.
+/// WHY seeded by the name: two people never keep the same time, and a played run (app/Script.h) shows the same acts again.
+class ActClock
+{
+  public:
+    ActClock() = default;
+    explicit ActClock(const std::string& name) : m_state(HashOf(name)) {}
+
+    /// 0: the loop again; 1 .. `acts`: that act now.
+    int Next(int acts)
+    {
+        const std::uint32_t drawn = Draw();
+        if (acts <= 0 || (!m_waited && drawn % 4u == 0u))
+        {
+            m_waited = true;
+            return 0;
+        }
+        m_waited = false;
+        if (acts == 1 || m_last == 0)
+        {
+            m_last = 1 + static_cast<int>(Draw() % static_cast<std::uint32_t>(acts));
+        }
+        else // one of the others: those from the last one on are counted one lower
+        {
+            const int other = 1 + static_cast<int>(Draw() % static_cast<std::uint32_t>(acts - 1));
+            m_last = other < m_last ? other : other + 1;
+        }
+        return m_last;
+    }
+
+  private:
+    std::uint32_t Draw()
+    {
+        m_state = m_state * 1664525u + 1013904223u; // a linear congruential generator; its high bits are the random ones
+        return m_state >> 16;
+    }
+    std::uint32_t m_state = 1u;
+    int m_last = 0;
+    bool m_waited = false; ///< a round has passed since the last act
+};
+
+/// Who `p` listens to among `people`, nullptr: nobody. It is Suzu, in the same moment, up to 8 m away and before them.
+inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
+{
+    constexpr float kHeard = 8.0f; // UNITS: metres
+    constexpr float kBefore = 0.5f; // the cosine of 60 degrees to either side
+    if (p.idle != stand::Idle::Stand)
+    {
+        return nullptr;
+    }
+    for (const Placed& singer : people)
+    {
+        const float x = singer.feet.x - p.feet.x;
+        const float z = singer.feet.z - p.feet.z;
+        const float away = std::hypot(x, z);
+        if (singer.name == "suzu" && p.name != "suzu" && (singer.states & p.states) != 0 && away < kHeard && std::fabs(singer.feet.y - p.feet.y) < 2.0f &&
+            x * std::sin(p.yaw) + z * std::cos(p.yaw) > kBefore * away)
+        {
+            return &singer;
+        }
+    }
+    return nullptr;
 }
 
 /// How much of the expression `relaxed` one who listens wears: a quarter to a half, the same each time for the same name.

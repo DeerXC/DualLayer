@@ -2,8 +2,10 @@
 // Checks:
 //   1. a row is a name, a .dls file, and quiet or open; a fault names its line and leaves the list empty
 //   2. the clip of each idle, and how tall a placeholder is
-//   3. from one clip to the next (src/app/ClipChange.h), back again, and set down somewhere else within a change
-//   4. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
+//   3. the small acts: after one round of the loop or two, never one twice running, the same in every run, and no two people alike
+//   4. who listens: before Suzu, near, in the same moment
+//   5. from one clip to the next (src/app/ClipChange.h), back again, and set down somewhere else within a change
+//   6. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
 // Build and run (from the repository root):
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
 #include "app/ClipChange.h"
@@ -11,6 +13,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <set>
 #include <string>
 
@@ -83,6 +86,57 @@ void TestShown()
     CHECK(dl::cast::PlaceholderHeight(sora) < dl::cast::PlaceholderHeight(suzu));
 }
 
+std::string ActsOf(const std::string& name, int acts, int rounds)
+{
+    dl::cast::ActClock clock(name);
+    std::string out;
+    for (int i = 0; i < rounds; ++i)
+    {
+        out += static_cast<char>('0' + clock.Next(acts));
+    }
+    return out;
+}
+
+void TestActs()
+{
+    std::set<std::string> kinds;
+    const char* const people[] = {"suzu", "teru", "kochi", "gou", "captain", "shelter", "crowd_a", "crowd_b", "crowd_c", "crowd_d", "crowd_e", "crowd_f", "crowd_g"};
+    for (const char* name : people)
+    {
+        const std::string row = ActsOf(name, 2, 60);
+        kinds.insert(row.substr(0, 12));
+        CHECK(row == ActsOf(name, 2, 60));
+        CHECK(row.find("00") == std::string::npos && row.find("0") != std::string::npos); // two rounds without an act at most, and not one at every round
+        CHECK(row.find("1") != std::string::npos && row.find("2") != std::string::npos);
+        char last = '0';
+        for (const char c : row)
+        {
+            CHECK(c == '0' || c != last);
+            last = c == '0' ? last : c;
+        }
+        CHECK(ActsOf(name, 0, 20) == std::string(20, '0')); // nobody has to have acts
+        CHECK(ActsOf(name, 1, 20).find("2") == std::string::npos);
+    }
+    CHECK(kinds.size() == std::size(people));
+}
+
+void TestListeners()
+{
+    using dl::stand::Idle;
+    const dl::cast::Placed suzu{"suzu", {10.0f, 1.6f, -23.15f}, 3.5f, 0.0f, true, 1u, Idle::Stand};
+    dl::cast::Placed one{"crowd_a", {11.0f, 1.0f, -25.1f}, -0.17f, 0.0f, true, 1u, Idle::Stand};
+    std::vector<dl::cast::Placed> people = {one, suzu};
+    CHECK(dl::cast::HeardBy(one, people) == &people[1] && dl::cast::HeardBy(people[1], people) == nullptr);
+    one.states = 2u; // in another moment
+    CHECK(dl::cast::HeardBy(one, people) == nullptr);
+    one.states = 1u;
+    one.yaw = 3.0f; // the back to her
+    CHECK(dl::cast::HeardBy(one, people) == nullptr);
+    one.yaw = -0.17f;
+    one.feet.z = -33.0f; // too far off
+    CHECK(dl::cast::HeardBy(one, people) == nullptr);
+}
+
 /// From clip to clip, and back again; a figure that is set down somewhere else within a change has nothing to go back to.
 void TestChanges()
 {
@@ -151,6 +205,8 @@ int main()
     TestParse();
     TestShown();
     TestStage();
+    TestActs();
+    TestListeners();
     TestChanges();
     TestData();
     std::printf("cast: %d checks passed, %d failed\n", g_checks - g_failed, g_failed);
