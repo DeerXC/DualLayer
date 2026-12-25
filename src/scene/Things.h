@@ -610,8 +610,9 @@ class Things
     /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
     /// is null) and else in the colour of its material; one object for the states before the storm it is in and one for the storm night, whose colours
     /// differ. The traces draw nothing: a glow on what was changed told the player where to look (docs/DESIGN.md 10.5).
-    /// Returns the new count.
-    int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& /*traces*/, const Vec3* eye = nullptr) const
+    /// `shown`: the states in the picture (StateBit); what is in none of them takes no place in the table. Returns the new count.
+    int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& /*traces*/, const Vec3* eye = nullptr,
+                unsigned shown = scene::kIntact | scene::kStorm) const
     {
         if (m_town == nullptr || out == nullptr)
         {
@@ -636,7 +637,7 @@ class Things
                 for (const unsigned side : {scene::kIntact, scene::kStorm})
                 {
                     const unsigned states = b.states & side;
-                    if (states == 0u || count >= capacity)
+                    if (states == 0u || (side & shown) == 0u || count >= capacity)
                     {
                         continue;
                     }

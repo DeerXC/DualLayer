@@ -223,6 +223,7 @@ void TestRules()
         dl::scene::SceneObject o6[8] = {};
         town::Traces tr6;
         CHECK(t6.AddDraw(o6, 0, 8, tr6) == 2 && o6[0].states == dl::scene::kIntact && o6[1].states == dl::scene::kStorm);
+        CHECK(t6.AddDraw(o6, 0, 8, tr6, nullptr, dl::scene::kStorm) == 1 && o6[0].states == dl::scene::kStorm); // only what is shown
         for (int state = 0; state < dl::scene::kStateCount; ++state)
         {
             CHECK(solid(state, 1.0f));
@@ -487,9 +488,9 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 26); // the marks and the lines of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
+    CHECK(t.things.size() == 29); // the marks and the lines of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
                                   // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio and what the storm left there (studio.py)
-                                  // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py)
+                                  // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py), the awning (fish_shop.py), the keg and the candles (favours.py)
     struct Want
     {
         const char* name;
@@ -1039,7 +1040,8 @@ void TestLooks()
     CHECK(outside == 0);
     // what the things put in the table of what is drawn one by one, from beside any of them: looks only near the eye,
     // so the things keep to half the table (app/TownSession.h kDrawCapacity, 1024) and the figure, the sea and the
-    // halos after them always find room (played: the looks of the whole island filled it at the pier end)
+    // halos after them always find room (played: the looks of the whole island filled it at the pier end); in each night, and
+    // before the storm, as the table holds only what the picture shows (AddDraw `shown`)
     {
         town::Things all;
         all.Init(t);
@@ -1055,11 +1057,14 @@ void TestLooks()
             for (const town::ThingDef& d : t.things)
             {
                 const Vec3 eye{d.handle.x, d.handle.y + 1.5f, d.handle.z};
-                const int n = all.AddDraw(table, 0, 2048, traces, &eye);
-                if (n > worst)
+                for (const unsigned shown : {dl::scene::kIntact, dl::scene::kStorm})
                 {
-                    worst = n;
-                    where = d.name + (mended ? ", mended" : "");
+                    const int n = all.AddDraw(table, 0, 2048, traces, &eye, shown);
+                    if (n > worst)
+                    {
+                        worst = n;
+                        where = d.name + (mended ? ", mended" : "");
+                    }
                 }
             }
         }

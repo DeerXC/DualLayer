@@ -90,7 +90,7 @@ void TownSession::DrawPhoto(int index, const photo::Spot& spot)
     eye.y += m_player.GetSettings().eyeHeight;
     std::vector<scene::SceneObject> table(kDrawCapacity);
     int count = town::AddSea(eye, table.data(), 0, kDrawCapacity, m_town.sea);
-    count = m_things.AddDraw(table.data(), count, kDrawCapacity, m_traces, &eye);
+    count = m_things.AddDraw(table.data(), count, kDrawCapacity, m_traces, &eye, scene::StateBit(scenery.state));
     count = AddLines(table.data(), count, nullptr);
     std::vector<cast::Placed> people;
     AddStanding(spot.moment, spot.stand, people);

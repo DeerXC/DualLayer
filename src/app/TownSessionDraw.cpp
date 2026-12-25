@@ -120,7 +120,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const Vec3 cameraAt = m_camera.Position();
-    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt); // looks near, boxes far
+    const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
+    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt, shown); // looks near, boxes far
     // how high the camera is over the ground below it: the rain is thinned from the air (docs/DESIGN.md 6.11)
     {
         const Vec3 at = m_camera.Position();
