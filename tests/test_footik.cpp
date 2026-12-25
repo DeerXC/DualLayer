@@ -1,5 +1,5 @@
 // test_footik.cpp - tests of the foot IK (src/render/FootIk.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_footik.cpp src/render/FootIk.cpp src/render/SkinClip.cpp
+//   g++ -std=c++20 -Wall -Wextra -I src tests/test_footik.cpp src/render/FootIk.cpp src/render/StepPlan.cpp src/render/SkinClip.cpp
 //       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_footik
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only footik
 // What is checked: Inverse undoes a matrix; a matrix turned into a quaternion and back is the same (also past half a
@@ -15,6 +15,7 @@
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/FootIk.h"
+#include "render/StepPlan.h"
 #include "render/SkinClip.h"
 
 #include <algorithm>
@@ -524,9 +525,54 @@ void TestBallHeld()
     CHECK(ankleUp > 0.05f);
 }
 
+// The plan of a stair takes the feet, 0.19 m from where they are held, and lets go of them after `frames`, at the leg's
+// weight `weight` (under 1 in the frames after a landing): from where the foot was shown both times, never in a jump.
+void TestPlanTaken(int frames, float weight)
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    // the tread begins 0.02 m ahead of the balls of the feet: a whole foot stands 0.15 m further on
+    const dl::FloorProbe level = [](float, float, float, float, float& y) { y = 0.0f; return true; };
+    const dl::FloorProbe treads = [](float, float z, float, float, float& y) { y = 0.0f; return z >= 0.18f; };
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stride.contact = 0.12f;
+    in.stride.across = 0.1f;
+    in.stride.duty = 0.9f;
+    float before = 0.0f;
+    float first = 0.0f;
+    float most = 0.0f;
+    float farthest = 0.0f;
+    for (int f = 0; f < 60; ++f)
+    {
+        // the feet are held where they stood while the body goes on by 4 cm
+        const float body = 0.04f * std::min(static_cast<float>(f) / 19.0f, 1.0f);
+        const float at[3] = {0.0f, 0.0f, body};
+        in.feet[2] = body;
+        in.stair = f >= 20 && f < 20 + frames;
+        plan.Update(in, treads, level);
+        std::vector<Affine> turns(model.joints.size());
+        ik.Apply(model, turns, 0.0f, 0.0f, weight, 1.0f, at, 0.0f, level, 1.0f / 60.0f, 0.0f, &plan);
+        const float now = body + Place(dl::PoseGlobals(model, turns), kLeftFoot)[2];
+        const float moved = std::fabs(now - before);
+        first = f == 20 ? moved : first;
+        most = f >= 20 ? std::max(most, moved) : most;
+        farthest = std::max(farthest, now);
+        before = now;
+    }
+    CHECK(frames < 30 || farthest > 0.1f); // the plan had it
+    CHECK(first < 0.004f);
+    CHECK(most < 0.05f); // the quickest frame of the way over to the plan
+}
+
 int main()
 {
     TestMatrices();
+    TestPlanTaken(2, 1.0f);
+    TestPlanTaken(4, 1.0f);
+    TestPlanTaken(30, 1.0f);
+    TestPlanTaken(30, 0.5f);
     TestTwoBone();
     TestLegs();
     TestComingDown();

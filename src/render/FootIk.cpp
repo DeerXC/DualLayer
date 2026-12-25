@@ -568,7 +568,7 @@ void FootIk::MoveAcross(int k, const Frame& frame, LegFrame& foot)
     float across[2] = {0.0f, 0.0f}; // the place to show less the clip's (model x, z)
     if (foot.step != nullptr)
     {
-        GoToPlan(k, frame.dt, across);
+        GoToPlan(k, frame.dt, foot.weight, across);
     }
     else if (m_locked[k])
     {
@@ -586,17 +586,19 @@ void FootIk::MoveAcross(int k, const Frame& frame, LegFrame& foot)
     foot.ankle[2] += across[1];
 }
 
-void FootIk::GoToPlan(int k, float dt, float across[2])
+void FootIk::GoToPlan(int k, float dt, float weight, float across[2])
 {
     across[0] = m_back[k][0]; // UpdateLock has put the plan's offset there
     across[1] = m_back[k][1];
     // from where the foot was shown over to the plan: a start on a stair took a held foot to its tread in one frame
     if (!m_onPlan[k])
     {
+        // the leg is moved by `weight` of this way (SolveLeg): the whole of it is what was shown over the weight
+        const float whole = weight > 0.01f ? 1.0f / weight : 0.0f;
         m_planSeconds[k] = 0.0f;
-        m_toPlan[k][0] = m_shown[k][0] - across[0];
-        m_toPlan[k][1] = m_shown[k][1] - m_lift[k];
-        m_toPlan[k][2] = m_shown[k][2] - across[1];
+        m_toPlan[k][0] = whole * m_shown[k][0] - across[0];
+        m_toPlan[k][1] = whole * m_shown[k][1] - m_lift[k];
+        m_toPlan[k][2] = whole * m_shown[k][2] - across[1];
     }
     m_planSeconds[k] += dt;
     // at kToPlanSpeed, in the time of a step at most: longer for a few centimetres, a foot was under its tread meanwhile
@@ -606,6 +608,9 @@ void FootIk::GoToPlan(int k, float dt, float across[2])
     across[0] += m_toPlan[k][0] * left;
     across[1] += m_toPlan[k][2] * left;
     m_lift[k] += m_toPlan[k][1] * left;
+    // a plan that ends before the foot is over: the way back begins where the foot is, short of the plan's place
+    m_back[k][0] = across[0];
+    m_back[k][1] = across[1];
 }
 
 void FootIk::GoBack(int k, float dt, float across[2], LegFrame& foot)

@@ -160,7 +160,7 @@ private:
     /// The share (0 .. 1) of m_back the leg reaches without being stretched.
     float ShareInReach(const std::vector<Affine>& g, int k, const LegFrame& foot) const;
     /// The way to the plan's place, and the way back to the clip's: `across` in the model (x, z).
-    void GoToPlan(int k, float dt, float across[2]);
+    void GoToPlan(int k, float dt, float weight, float across[2]);
     void GoBack(int k, float dt, float across[2], LegFrame& foot);
     /// UNITS: metres the hips must go down besides, for no leg to be pulled straight.
     float ReachDrop(const std::vector<Affine>& g, const LegFrame feet[2]) const;
