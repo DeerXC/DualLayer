@@ -281,7 +281,7 @@ def island_rock(t, gv, kinds, art, feet):
     """The island's rocks (as `rocks` gives them). They stand on the steep rock: the ground's triangles `gv` that the map of the kinds `kinds`
     draws as rock (ground.drawn_as_rock) and the faces of the cliffs; on the feet of the houses, `feet` (triangles, parts/houses.py rock_feet); and as boulders on the
     grass. `art`: for points (n, 2 or 3), whether an area of art draws its own rock there (world.in_art_ground): left out."""
-    from scipy.ndimage import distance_transform_edt, minimum_filter
+    from scipy.ndimage import distance_transform_edt
     from . import boulders
     gv = np.asarray(gv, np.float64)
     faces = np.asarray(t['cliffs']['tris'], np.float64)
@@ -293,7 +293,13 @@ def island_rock(t, gv, kinds, art, feet):
     built = distance_transform_edt(~(t['footprint'] | kept)) * T.RES
     house, rooms = distance_transform_edt(~t['footprint']) * T.RES, distance_transform_edt(~kept) * T.RES
     off_ways = distance_transform_edt(~ways) * T.RES
-    low = minimum_filter(np.where(ways, t['Hc'], np.inf), 7)                    # the height of the lowest way within 1.5 m of each point
+    each = [contains_xy(LineString(w['p']).buffer(w['w'] / 2), T.GX, T.GY) for w in t['ways']]
+    each = [m for m in each + [ways & ~np.any(each, axis=0)] if m.any()]        # every way by itself, and the squares and the quay together
+
+    off_each = []                                                               # for every way: the metres in plan to it, and the height of its nearest point
+    for m in each:
+        off, (jy, jx) = distance_transform_edt(~m, return_indices=True)
+        off_each.append((off * T.RES, t['Hc'][jy, jx]))
 
     def beside(q):
         """The metres in plan from points q to the nearest way."""
@@ -306,8 +312,12 @@ def island_rock(t, gv, kinds, art, feet):
     def over_the_way(q):
         """The metres from points q to what is built, and to the nearest way: over the heads of those who walk it in space, not in plan. WHY: a cliff that stands
         at the edge of a road is no distance from it in plan at any height, and stayed a bare sheet from its foot to its top."""
-        over = np.maximum(q[:, 2] - low[np.rint((q[:, 1] - T.Y0) / T.RES).astype(int), np.rint((q[:, 0] - T.X0) / T.RES).astype(int)] - L.ROAD_ROCKS['head'], 0.0)
-        return np.minimum.reduce([at_grid(house, q[:, 0], q[:, 1]) - L.ROAD_ROCKS['house'], at_grid(rooms, q[:, 0], q[:, 1]), np.hypot(beside(q), over)])
+        iy, ix = np.rint((q[:, 1] - T.Y0) / T.RES).astype(int), np.rint((q[:, 0] - T.X0) / T.RES).astype(int)
+        clear = np.full(len(q), np.inf)
+        for off, near in off_each:                                              # each way by itself: beside a stair over a lane, the height over the lane alone let rocks onto the stair
+            over = np.maximum(q[:, 2] - near[iy, ix] - L.ROAD_ROCKS['head'], 0.0)
+            clear = np.minimum(clear, np.hypot(at_grid(off, q[:, 0], q[:, 1]), over))
+        return np.minimum.reduce([at_grid(house, q[:, 0], q[:, 1]) - L.ROAD_ROCKS['house'], at_grid(rooms, q[:, 0], q[:, 1]), clear])
 
     trodden = distance_transform_edt(~(ways | kept)) * T.RES   # a rock of a house's foot keeps off the ways, and stands on the house
     near = beside(plan.mean(axis=1)) < L.ROAD_ROCKS['reach']
