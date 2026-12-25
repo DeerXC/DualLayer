@@ -142,7 +142,8 @@ inline void TimeLampGlass(BatchVertex& v, const PointLight* lamp)
         v.colorB[3] = 0.0f;
         return;
     }
-    v.params[2] = lamp != nullptr ? lamp->out : OutMoment(v.position[1], 0.5f);
+    // a lantern of the public's boats is the island's, though the nearest lamp is the one behind the sail
+    v.params[2] = lamp != nullptr && lamp->out != kSailMoment ? lamp->out : OutMoment(v.position[1], 0.5f);
     if (lamp == nullptr || (lamp->states & scene::kStorm) == 0u)
     {
         v.colorB[3] = 0.0f;

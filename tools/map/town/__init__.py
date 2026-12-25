@@ -110,12 +110,12 @@ def of_the_stage(out, mats, put):
     def lanterns(tops):
         lit, plain = M.Mesh(), M.Mesh()
         for top in tops:
-            stage.paper(lit, top, 0.16)
-            stage.paper(plain, top, 0.16, lit=False)
+            stage.lantern_paper(lit, top, 0.16)
+            stage.lantern_paper(plain, top, 0.16, lit=False)
         put(plain, HALF)
         shining([(stage.LANTERN, False, lit)], UP)
     m = M.Mesh()
-    tops = stage.between(m)
+    tops = stage.lantern_line(m)
     put(m, HALF)
     put(m, UP)
     lanterns(tops)
@@ -124,7 +124,7 @@ def of_the_stage(out, mats, put):
     put(m, UP)
     lit = M.Mesh()
     for top in tops:
-        stage.paper(lit, top, 0.16)
+        stage.lantern_paper(lit, top, 0.16)
     shining([(stage.LANTERN, False, lit)], UP)
 
     first = out.triangle_count()
@@ -132,11 +132,11 @@ def of_the_stage(out, mats, put):
     stage.workboats(m)
     put(m, dlt.INTACT)
     m = M.Mesh()
-    for top in stage.rail():
+    for top in stage.rail_places():
         stage.caps(m, top, 0.16)
     put(m, HALF)
     put(m, UP)
-    lanterns(stage.rail())
+    lanterns(stage.rail_places())
     for look, states in (("half", HALF), ("up", UP), ("down", DOWN)):
         m = M.Mesh()
         stage.rigging(m, look)
@@ -163,7 +163,7 @@ def of_the_night(out, mats, t, by_moment):
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM),
                          (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
-                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.benches, dlt.EVENING | dlt.FESTIVAL), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
+                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)

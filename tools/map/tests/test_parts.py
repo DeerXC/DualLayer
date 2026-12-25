@@ -416,7 +416,7 @@ class StageTest(unittest.TestCase):
     @staticmethod
     def plans():
         """The hulls of the two workboats and of the public's boats in plan."""
-        out = [((*stage.at(s, n, 0)[:2],), stage.ALONG + math.pi, size) for s, n, *size in (b[:6] for b in spec.STAGE["boats"])]
+        out = [((*stage.on_stage(s, n, 0)[:2],), stage.ALONG + math.pi, size) for s, n, *size in (b[:6] for b in spec.STAGE["boats"])]
         out += [stage.public_place(k) for k in range(len(spec.STAGE_PUBLIC["boats"]))]
         polygons = []
         for (x, y), way, (long, beam, depth, bow) in out:
@@ -440,7 +440,7 @@ class StageTest(unittest.TestCase):
 
     def test_the_public_sits_and_looks_at_the_singer(self):
         """Two on a thwart, 0.55 m of width each and 0.6 m free before their thwart; each bow points to the singer within 25 degrees and no two alike; the feet are inside the hull."""
-        p, singer = spec.STAGE_PUBLIC, stage.at(*spec.STAGE["singer"], spec.STAGE["deck"])
+        p, singer = spec.STAGE_PUBLIC, stage.on_stage(*spec.STAGE["singer"], spec.STAGE["deck"])
         self.assertGreaterEqual(p["apart"], 0.55)
         self.assertGreaterEqual(min(b - a for a, b in zip(p["thwarts"], p["thwarts"][1:])) - p["wide"], 0.6)
         hulls, turns = self.plans()[2:], []
@@ -454,7 +454,7 @@ class StageTest(unittest.TestCase):
 
     def test_it_is_walked_up_by_its_gangway(self):
         """From the coping onto the floor on a slope that is walked, clear of the bollards."""
-        a, b, wide = stage.gangway()
+        a, b, wide = stage.boarding()
         self.assertLess((b[2] - a[2]) / np.hypot(*(b - a)[:2]), 0.25)
         self.assertTrue(-harbour.coping_front() < a[1] - terrain.quay_face(a[0]) < 0.0)
         self.assertTrue(all(abs(a[0] - x) > 0.5 * wide + 0.6 for x in (-7.0, -0.5)))
@@ -486,8 +486,8 @@ class StageTest(unittest.TestCase):
         for i, plan in enumerate(plans):
             with self.subTest(thing=i):
                 self.assertTrue(all(plan.distance(p) > 0.8 for p in plans[:i]))
-                self.assertGreater(plan.distance(Point(*stage.gangway()[0][:2])), 1.1)
-        singer = stage.at(*spec.STAGE["singer"], 0)[:2]
+                self.assertGreater(plan.distance(Point(*stage.boarding()[0][:2])), 1.1)
+        singer = stage.on_stage(*spec.STAGE["singer"], 0)[:2]
         for line in (LineString([(0.6, -27.1), singer]).buffer(0.4), LineString([(5.2, -26.9), (1.6, -21.55)]).buffer(0.3)):
             self.assertFalse(any(line.intersects(plan) for plan in plans))
 

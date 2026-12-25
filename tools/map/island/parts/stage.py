@@ -33,7 +33,7 @@ SAIL_CELLS = dict(up=(48, 36), half=(24, 44))                                   
 SAIL_STEPS = 44                                         # tones of the light on the cloth, each a material
 
 
-def at(s, n, z):
+def on_stage(s, n, z):
     """The point of the island's axes at (s, n, z) of the stage's frame."""
     x, y = np.array(S["c"]) + s * D + n * N
     return float(x), float(y), float(z)
@@ -47,7 +47,7 @@ def quay_top(x, y):
 
 # ---------------------------------------------------------------------------------------------------- the lanterns
 
-def paper(m, top, r, bright=1.0, lit=True):
+def lantern_paper(m, top, r, bright=1.0, lit=True):
     """The paper of a lantern of the radius `r` that hangs with its upper cap at `top`, a barrel: `lit`, or plain paper."""
     rings = ((0.0, 0.5), (0.2, 0.9), (0.5, 1.0), (0.8, 0.9), (1.0, 0.5))
     with m.part("lit" if lit else "cloth", False):
@@ -83,7 +83,7 @@ def strung(m, a, b, count, sag):
 
 # ---------------------------------------------------------------------------------------------------- the two boats, the floor, the sail
 
-def hull(m, middle, way, size, look):
+def moored_hull(m, middle, way, size, look):
     """A workboat afloat, its bow along `way`: `size` (length, beam, depth, the bow's rise), `look` (strake, bottom, inside). Returns the place of a point of its own frame."""
     long, beam, depth, bow = size
     with m.part("wood", False):
@@ -93,20 +93,20 @@ def hull(m, middle, way, size, look):
     return put
 
 
-def floor(m):
+def stage_floor(m):
     """The planks along the stage on three trestles that stand in the inner boat, and the crates the players sit on."""
     s0, s1, n0, n1, count = S["floor"]
     thick, wide = S["plank"], (n1 - n0) / count
     with m.part("wood", False):
         for k in range(count):
-            m.box(at(0.05 * ((k * 5) % 7 - 3) / 3 + 0.5 * (s0 + s1), n0 + (k + 0.5) * wide, DECK - 0.5 * thick), (s1 - s0, wide - 0.014, thick), ALONG, tone(PLANK, (1.12, 1.0, 1.18, 1.06, 0.96)[k % 5]))
+            m.box(on_stage(0.05 * ((k * 5) % 7 - 3) / 3 + 0.5 * (s0 + s1), n0 + (k + 0.5) * wide, DECK - 0.5 * thick), (s1 - s0, wide - 0.014, thick), ALONG, tone(PLANK, (1.12, 1.0, 1.18, 1.06, 0.96)[k % 5]))
         for s in (-1.9, 0.0, 1.9):
-            m.box(at(s, 0.5 * (n0 + n1), DECK - thick - 0.07), (0.14, n1 - n0 - 0.1, 0.14), ALONG, tone(POST, 0.85))
+            m.box(on_stage(s, 0.5 * (n0 + n1), DECK - thick - 0.07), (0.14, n1 - n0 - 0.1, 0.14), ALONG, tone(POST, 0.85))
             for n in (-0.85, 0.75):
                 for foot in (-0.2, 0.2):
-                    m.tube(at(s + foot, n, 0.28), at(s, n, DECK - thick - 0.1), 0.05, 0.05, tone(POST, 0.8), n=5)
+                    m.tube(on_stage(s + foot, n, 0.28), on_stage(s, n, DECK - thick - 0.1), 0.05, 0.05, tone(POST, 0.8), n=5)
         for s, n, _turn, _plays in S["players"]:
-            m.box(at(s, n - 0.35, DECK + 0.21), (0.55, 0.42, 0.42), ALONG, tone(PLANK, 0.85))
+            m.box(on_stage(s, n - 0.35, DECK + 0.21), (0.55, 0.42, 0.42), ALONG, tone(PLANK, 0.85))
 
 
 def yard(look):
@@ -117,7 +117,7 @@ def yard(look):
     return ends
 
 
-def hung(u, w, look="up"):
+def sail_point(u, w, look="up"):
     """The point of the sail at `u` along the yard (0 the throat .. 1 the peak) and `w` down (0 the yard .. 1 the foot), on an evening without wind: full, or slack in folds across."""
     (throat, peak), (tack, clew) = yard(look), (np.array(p) for p in S["foot"])
     s, n, z = (1 - w) * (throat + (peak - throat) * u) + w * (tack + (clew - tack) * u)
@@ -129,13 +129,13 @@ def hung(u, w, look="up"):
         n += 0.10 * math.sin(17 * u + 5.5 * w * (1 - u) + 1) * w * (1 - 0.4 * w) + 0.05 * math.sin(38 * u - 7 * w) * w * w
     z -= 0.20 * arch * w ** 6
     s -= (u - 0.5) * 0.30 * math.sin(math.pi * w)
-    return at(s, n, z)
+    return on_stage(s, n, z)
 
 
-def cells(look="up"):
+def sail_cells(look="up"):
     """The cells of the sail: (the middle's u, w; the four corners)."""
     cols, rows = SAIL_CELLS[look]
-    points = [[hung(i / cols, j / rows, look) for i in range(cols + 1)] for j in range(rows + 1)]
+    points = [[sail_point(i / cols, j / rows, look) for i in range(cols + 1)] for j in range(rows + 1)]
     for j in range(rows):
         for i in range(cols):
             yield (i + 0.5) / cols, (j + 0.5) / rows, (points[j + 1][i], points[j + 1][i + 1], points[j][i + 1], points[j][i])
@@ -152,7 +152,7 @@ def shine(u, w):
 def lit_sail():
     """The sail with the lamps behind it, in SAIL_STEPS tones, a light each."""
     steps = {}
-    for u, w, corners in cells():
+    for u, w, corners in sail_cells():
         m = steps.setdefault(round(SAIL_STEPS * shine(u, w)), Mesh())
         with m.part("lit", False):
             m.quad(*corners, LANTERN, e=0.9)
@@ -171,48 +171,48 @@ def rigging(m, look):
     way = (peak - throat) / np.linalg.norm(peak - throat)
     off = np.array([0.0, -0.09, 0.06])
     with m.part("wood", False):
-        m.tube(at(*(throat - 0.5 * way + off)), at(*(peak + 0.45 * way + off)), 0.095, 0.06, tone(POST, 0.9), n=8)
+        m.tube(on_stage(*(throat - 0.5 * way + off)), on_stage(*(peak + 0.45 * way + off)), 0.095, 0.06, tone(POST, 0.9), n=8)
     with m.part("cloth", False):
-        m.tube(at(s, n, high - 0.1), at(*(throat + (peak - throat) * 0.29)), 0.014, 0.014, HEMP, n=4, cap=False)
+        m.tube(on_stage(s, n, high - 0.1), on_stage(*(throat + (peak - throat) * 0.29)), 0.014, 0.014, HEMP, n=4, cap=False)
         for k in range(14):                                                          # the lashings round the yard
             p = throat + (peak - throat) * k / 13 + off
-            m.tube(at(*(p - 0.03 * way)), at(*(p + 0.03 * way)), 0.115, 0.115, HEMP, n=6, cap=False)
+            m.tube(on_stage(*(p - 0.03 * way)), on_stage(*(p + 0.03 * way)), 0.115, 0.115, HEMP, n=6, cap=False)
         if look == "down":
             _z0, _z1, r, hang = S["down"]
             rings = []
             for i in range(41):
                 p = throat + (peak - throat) * i / 40
                 thick = r * (0.75 + 0.25 * abs(math.sin(14 * math.pi * i / 40 * 0.5))) * (0.55 if i in (0, 40) else 1.0)
-                rings.append([at(*(p + (0.0, thick * math.cos(q) + 0.05, -0.12 - hang * 0.5 + (0.5 * hang + 0.05) * math.sin(q) - 0.05 * math.sin(1.7 * i)))) for q in np.linspace(0, 2 * math.pi, 11)])
+                rings.append([on_stage(*(p + (0.0, thick * math.cos(q) + 0.05, -0.12 - hang * 0.5 + (0.5 * hang + 0.05) * math.sin(q) - 0.05 * math.sin(1.7 * i)))) for q in np.linspace(0, 2 * math.pi, 11)])
             for a, b in zip(rings, rings[1:]):
                 for k in range(10):
                     m.quad(a[k], b[k], b[k + 1], a[k + 1], tone(CANVAS, 0.92 + 0.08 * (k % 2)))
             return
         for a, b in ((S["foot"][1], (4.4, -2.5, 1.1)), (S["foot"][0], (-3.9, -3.3, 1.6))):
-            m.tube(at(*a), at(*b), 0.014, 0.014, HEMP, n=4, cap=False)
+            m.tube(on_stage(*a), on_stage(*b), 0.014, 0.014, HEMP, n=4, cap=False)
         if look == "half":
-            for _u, _w, corners in cells(look):
+            for _u, _w, corners in sail_cells(look):
                 m.quad(*corners, CANVAS)
 
 
 def workboats(m):
     """The two boats with what stands on them, lashed together."""
     for s, n, long, beam, depth, bow, strake, bottom in S["boats"]:
-        hull(m, at(s, n, 0)[:2], ALONG + math.pi, (long, beam, depth, bow), (strake, bottom, INSIDE))
-    floor(m)
+        moored_hull(m, on_stage(s, n, 0)[:2], ALONG + math.pi, (long, beam, depth, bow), (strake, bottom, INSIDE))
+    stage_floor(m)
     s, n, high, r = S["mast"]
     with m.part("wood", False):
-        m.tube(at(s, n, 0.2), at(s, n, high), r, 0.6 * r, POST, n=10)
+        m.tube(on_stage(s, n, 0.2), on_stage(s, n, high), r, 0.6 * r, POST, n=10)
     with m.part("cloth", False):
         for b in ((-4.4, -3.35, 1.85), (4.4, -4.2, 1.1), (0.4, -4.75, 1.0)):         # the stays
-            m.tube(at(s, n, high - 0.12), at(*b), 0.014, 0.014, HEMP, n=4, cap=False)
+            m.tube(on_stage(s, n, high - 0.12), on_stage(*b), 0.014, 0.014, HEMP, n=4, cap=False)
     s, n = S["tools"]
     with m.part("wood", False):                                                      # the box of tools, a hammer on its lid
-        m.box(at(s, n, DECK + 0.13), (0.52, 0.26, 0.26), ALONG + 0.3, (0.24, 0.36, 0.42))
-        m.box(at(s + 0.05, n, DECK + 0.28), (0.30, 0.035, 0.035), ALONG + 0.7, PLANK)
+        m.box(on_stage(s, n, DECK + 0.13), (0.52, 0.26, 0.26), ALONG + 0.3, (0.24, 0.36, 0.42))
+        m.box(on_stage(s + 0.05, n, DECK + 0.28), (0.30, 0.035, 0.035), ALONG + 0.7, PLANK)
 
 
-def rail():
+def rail_places():
     """The places of the lanterns along the inner boat, on the public's side."""
     s, n, long, beam, depth, bow = S["boats"][1][:6]
     s0, s1, count = S["rail"]
@@ -220,13 +220,13 @@ def rail():
     for k in range(count):
         u = s1 + (s0 - s1) * k / (count - 1)
         half, gunwale, _keel = hull_section(-u / (0.5 * long), beam, depth, bow)
-        out.append(at(s + u, n + half + 0.19, gunwale - 0.02))
+        out.append(on_stage(s + u, n + half + 0.19, gunwale - 0.02))
     return out
 
 
 def middle():
     """The middle of the two boats, which the surge turns them about."""
-    return at(0, 0.5 * S["boats"][0][1], 0)[:2]
+    return on_stage(0, 0.5 * S["boats"][0][1], 0)[:2]
 
 
 # ---------------------------------------------------------------------------------------------------- the public in its boats
@@ -286,7 +286,7 @@ def public_boat(m, k):
     middle, way, size = public_place(k)
     strake, bottom, bright = PUBLIC["boats"][k][6:]
     long, beam, depth, bow = size
-    put = hull(m, middle, way, size, (strake, bottom, INSIDE))
+    put = moored_hull(m, middle, way, size, (strake, bottom, INSIDE))
     t = 0.66                                                                         # the board on the foredeck
     half, gunwale, _keel = hull_section(t, beam, depth, bow)
     with m.part("wood", False):
@@ -300,7 +300,7 @@ def public_boat(m, k):
         tops += [put(0.5 * t * long, side * (half + 0.18), gunwale - 0.02) for side in (1, -1)]
     for top in tops:
         caps(m, top, 0.15)
-        paper(m, top, 0.15, bright)
+        lantern_paper(m, top, 0.15, bright)
     for j, (boat, x, y, z, w) in enumerate(seats()):
         if boat == k and j % 11 != 7:                                                # a place or two is empty
             back = PUBLIC["feet"]
@@ -310,7 +310,7 @@ def public_boat(m, k):
 def crowd(m):
     """Who stands on the quay while she sings, as still figures: rows along the edge, open at the gangway."""
     rows, x0, x1, apart, (gap0, gap1) = S["crowd"]
-    singer = at(*S["singer"], 0)
+    singer = on_stage(*S["singer"], 0)
     k = 0
     for j, row in enumerate(rows):
         for i in range(int((x1 - x0) / apart)):
@@ -324,16 +324,16 @@ def crowd(m):
 
 # ---------------------------------------------------------------------------------------------------- on the quay, and what a foot meets
 
-def gangway():
+def boarding():
     """The way onto the floor: (its end on the quay, its end on the floor, how wide)."""
     (s, n), inner, wide = S["gangway"]
-    x, y, _z = at(s, n, 0)
-    return np.array([x, y, quay_top(x, y) + 0.01]), np.array(at(inner, n, DECK)), wide
+    x, y, _z = on_stage(s, n, 0)
+    return np.array([x, y, quay_top(x, y) + 0.01]), np.array(on_stage(inner, n, DECK)), wide
 
 
 def ashore(m):
     """What does not float and stands however the sail does: the gangway, the mooring ropes, the posts on the quay."""
-    a, b, wide = gangway()
+    a, b, wide = boarding()
     d = b - a
     slope = math.atan2(d[2], np.hypot(*d[:2]))
     with m.part("wood", False):
@@ -342,14 +342,14 @@ def ashore(m):
         for x, y, high in S["posts"]:
             m.tube((x, y, quay_top(x, y) - 0.1), (x, y, spec.QUAY_Z + high), 0.06, 0.045, POST, n=8)
     for x, s, n in ((-7.0, 4.3, -3.35), (-0.5, 4.3, 0.9)):                           # to the bollards
-        rope(m, [(x, quay_face(x) + 0.7, spec.QUAY_Z + 0.3), (x, quay_face(x) - 1.08, spec.QUAY_Z + 0.1), at(s, n, 1.05)], 0.05)
+        rope(m, [(x, quay_face(x) + 0.7, spec.QUAY_Z + 0.3), (x, quay_face(x) - 1.08, spec.QUAY_Z + 0.1), on_stage(s, n, 1.05)], 0.05)
 
 
 def tops_of_the_posts():
     return [np.array([x, y, spec.QUAY_Z + high - 0.05]) for x, y, high in S["posts"]]
 
 
-def between(m):
+def lantern_line(m):
     """The line of lanterns between the two posts of the quay: their places."""
     a, b = tops_of_the_posts()
     return strung(m, a, b, *S["between"])
@@ -357,10 +357,10 @@ def between(m):
 
 def to_the_peak(m):
     """The line of lanterns from the first post to the peak of the hoisted yard: their places."""
-    return strung(m, tops_of_the_posts()[0], at(*(yard("up")[1] + (0.2, -0.05, 0.1))), *S["line"])
+    return strung(m, tops_of_the_posts()[0], on_stage(*(yard("up")[1] + (0.2, -0.05, 0.1))), *S["line"])
 
 
-def benches(m):
+def quay_benches(m):
     """The benches of the quay and the board that says who sings, and when (the words come with its picture)."""
     long, deep, high, thick, leg = S["bench"]
     with m.part("wood", False):
@@ -383,7 +383,7 @@ def made_ready(m):
     """The work that goes on while the sail is half up: the cable to the lamps, and a ladder at the first post."""
     points = []
     for s, n in S["cable"]:
-        x, y, _z = at(s, n, 0)
+        x, y, _z = on_stage(s, n, 0)
         points.append((x, y, (DECK if s < S["gangway"][1] + 0.2 else quay_top(x, y) + 0.02) + 0.025))
     with m.part("iron", False):
         for a, b in zip(points, points[1:]):
@@ -403,24 +403,24 @@ def made_ready(m):
 
 def solids(m):
     """What a foot meets of it before the storm: the gangway, the floor, the crates, the benches, the posts, and the sail behind her, which also keeps the camera before it."""
-    a, b, wide = gangway()
+    a, b, wide = boarding()
     side = np.array([*(0.5 * wide * N), 0.0])
     s0, s1, n0, n1, _count = S["floor"]
     with m.collider(), m.part("wood", True):
         m.quad(tuple(a - side), tuple(a + side), tuple(b + side), tuple(b - side), POST)
-        m.box(at(0.5 * (s0 + s1), 0.5 * (n0 + n1), DECK - 0.2), (s1 - s0, n1 - n0, 0.4), ALONG, POST)
+        m.box(on_stage(0.5 * (s0 + s1), 0.5 * (n0 + n1), DECK - 0.2), (s1 - s0, n1 - n0, 0.4), ALONG, POST)
         for s, n, _turn, _plays in S["players"]:
-            m.box(at(s, n - 0.35, DECK + 0.21), (0.55, 0.42, 0.42), ALONG, POST)
+            m.box(on_stage(s, n - 0.35, DECK + 0.21), (0.55, 0.42, 0.42), ALONG, POST)
         for x, y, way in S["benches"]:
             m.box((x, y, quay_top(x, y) + 0.5 * S["bench"][2]), (S["bench"][0], S["bench"][1], S["bench"][2]), math.radians(way) + 0.5 * math.pi, POST)
         for x, y, high in S["posts"]:
             m.cyl((x, y), 0.07, 0.07, spec.QUAY_Z - 0.1, spec.QUAY_Z + high, POST, n=6)
-        m.box(at(0.1, n0 + 0.03, DECK + 1.7), (7.3, 0.06, 3.4), ALONG, POST)
+        m.box(on_stage(0.1, n0 + 0.03, DECK + 1.7), (7.3, 0.06, 3.4), ALONG, POST)
 
 
 def lights():
     """The lamps of the stage, as harbour.town_lamps gives a lamp: (x, y, z, range, intensity, flicker, the states it is dark in). They burn on the festival night alone, which makes them lights of the sail (src/scene/Lamps.h TownLamps)."""
-    return [(*at(s, n, z), reach, strength, 0.03, dark) for s, n, z, reach, strength, dark in S["lamps"]]
+    return [(*on_stage(s, n, z), reach, strength, 0.03, dark) for s, n, z, reach, strength, dark in S["lamps"]]
 
 
 # ---------------------------------------------------------------------------------------------------- the storm night
