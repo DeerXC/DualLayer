@@ -12,7 +12,7 @@
 radio_noise	read:log paper noise
 aerial_bent	near:aerial night
 bunting_tied	photo:N2
-aerial_askew	photo:E2
+aerial_askew	photo:E2	aerial
 
 # the sea watch (8.9)
 storm_marks	read:storm marks

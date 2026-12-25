@@ -8,7 +8,8 @@
 calm.suzu	suzu	night	flag:sora		suzu	smile	聴いてくれた？
 # draft (2026-12-25), for the author to correct:
 calm.teru	teru	night	flag:sora		teru	smile	灯は、朝まで消さない。……おかえり、ナギ
-calm.kochi	kochi	night	flag:sora		kochi	smile	こちらコチ。……全員、無事だ
+calm.kochi	kochi	night	flag:sora flag:awning flag:candles		kochi	smile	こちらコチ。……全員、無事だ
+boats.kochi	kochi	night	flag:sora		kochi	smile	こちらコチ。……船は、全部そろってる
 calm.gou	gou	night	flag:sora		gou	smile	あの石、よく持ちこたえてくれたよ
 
 # the saved, in the night after (DESIGN 10.1): one line of what it meant to them. Drafts (2026-12-25), for the author to correct
@@ -34,6 +35,10 @@ dress.heart					nagi	sorrow	スズがいなくなるのは、もう嫌だ
 dress.heart					suzu	smile	……今年は、教会の前で歌う
 dress.shown	suzu	noon	photo:E1 !flag:sea_watch		suzu	surprise	……なんで知ってるの？
 dress.shown					nagi	sorrow	……うまく、言えない
+# a photo that means something to the one it is shown to, and is not the one that helps. Drafts (2026-12-25), for the author to correct
+dress.now	suzu	evening	photo:E1		suzu	surprise	え、いまの私？　……昼に見てたら、ひっくり返ってたかも
+room.teru	teru	night	photo:E4		teru	sorrow	……母さんの部屋だ。合い鍵は、もう何年も見つからん
+pole.shown	kochi	evening	photo:E2 !flag:aerial		kochi		旗の重みで、傾いてるのか。……いや、祭りの間だけだ
 # a photo that means nothing to the one it is shown to: no failure, no dead end; it stands before
 # the entries that ask for no photo, so a photo shown is answered first
 photo.other	*	*	photo		*	surprise	……この写真が、どうかした？
@@ -42,6 +47,7 @@ photo.other	*	*	photo		*	surprise	……この写真が、どうかした？
 church.suzu	suzu	noon	flag:sea_watch		suzu	smile	歌う場所、変えてもらったからね。……ちゃんと来てよ？
 # draft (2026-12-25), for the author to correct:
 practice.suzu	suzu	noon			suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
+practice.suzu					nagi		衣装も、もうできたの？
 practice.suzu					suzu	surprise	衣装はね、夜まで誰にも見せないの
 # in the evening she remembers what was said at noon
 believed.suzu	suzu	evening	flag:sea_watch talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
@@ -56,17 +62,30 @@ studio.teru	teru	night		learn:teru_studio	teru	sorrow	嵐の前に、写真館�
 light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 # lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方からずっと雑音で……
+# draft (2026-12-25), for the author to correct:
+home.shelter	shelter	night	flag:aerial		shelter	smile	船、みんな戻ってたの。……よかった、ほんとに
 # once he has said the noise (his first talk is the secret), a gap: the author ties the noise to the pole of the aerial, which no one names yet
 # draft (2026-12-25), for the author to correct:
 pole.kochi	kochi	evening	!flag:aerial knows:kochi_noise		kochi		そういや、去年の祭りの日も、こんなだったな
 noise.kochi	kochi	evening	!flag:aerial	learn:kochi_noise	kochi		昼すぎからザーザーうるさくてな。天気のせいだろ
-# draft (2026-12-25), for the author to correct:
+# drafts (2026-12-25), for the author to correct:
+warned.kochi	kochi	evening	flag:aerial		kochi	smile	本土の警報が、はっきり入った。……船は、もう呼び戻したよ
 clear.kochi	kochi	noon			kochi	smile	いい日だ。無線も、よく聞こえる
 silent.kochi	kochi	night	!flag:aerial		kochi	sorrow	雑音しか、入らなかった。……何度呼んでも、だめだった
 crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。祭りが終わるまでは木でもたせる
 # draft (2026-12-25), for the author to correct:
 repair.gou	gou	evening	!flag:stair		gou		祭りが終わったら、あの階段は石で直す。……あと一晩だ
 sora.teru	teru	noon			teru		帰ってたのか。……飯は、食ったか
+# what the people and Suzu say when nothing else is said. Drafts (2026-12-25), for the author to correct
+first.suzu	suzu	evening			suzu	smile	もうすぐ、本番。……ちょっとだけ、緊張してる
+day.crowd_a	crowd_a	noon			crowd_a	smile	祭りの日に帰ってくるなんて、いいねえ
+day.crowd_b	crowd_b	noon			crowd_b		昼のうちに、買い物をすませておかないとね
+day.crowd_c	crowd_c	noon			crowd_c	smile	今年も、広間に人がいっぱいだよ
+day.crowd_d	crowd_d	noon			crowd_d		海が、やけに静かだなあ
+dusk.crowd_a	crowd_a	evening			crowd_a	smile	スズちゃんの歌、毎年これが楽しみでね
+dusk.crowd_b	crowd_b	evening			crowd_b		風が出てきたな。……上着を持ってくればよかった
+dusk.crowd_c	crowd_c	evening			crowd_c	smile	いい席、取っておいたよ
+dusk.crowd_d	crowd_d	evening			crowd_d		雲が、低いなあ
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		見つかったら、写真が消える。……今はまだ
 # draft (2026-12-25), for the author to correct: the same stop once the three threads are done
