@@ -170,6 +170,8 @@ private:
     /// The nearest place for the foot k where it stands flat and within restRise of the other foot, whose floor is `other` over the
     /// body's feet.
     bool FindRest(int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot, float other, float place[2]) const;
+    /// Ends the hold of a foot whose held place a jump of the body has left behind.
+    void LeaveBehind(int k, const LegFrame& foot);
     /// Begins a step of the foot k from where it was shown to where it goes now.
     void StepOver(int k, const Frame& frame, const LegFrame& foot);
     /// Ends the hold of a foot that is (dx, dz) metres of the world off its held place and begins its way back.

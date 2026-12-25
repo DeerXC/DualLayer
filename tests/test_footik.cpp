@@ -797,6 +797,34 @@ void TestRestOnACrate(float x, float z)
     }
 }
 
+/// She stands and is put somewhere else, `metres` off and `up` higher (a link, a respawn), where the ground is as flat: the feet are the
+/// clip's there from the first frame on. Looked for under the old held places, no floor was in reach and both feet stepped aside.
+void TestPutElsewhere(float metres, float up)
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const dl::FloorProbe grounds = [metres, up](float x, float, float top, float bottom, float& y)
+    {
+        y = x < 0.5f * metres ? 0.0f : up;
+        return y <= top && y >= bottom;
+    };
+    const std::vector<Affine> clip(model.joints.size());
+    const std::vector<Affine> rest = dl::PoseGlobals(model, clip);
+    for (int f = 0; f < 90; ++f)
+    {
+        const float at[3] = {f < 30 ? 0.0f : metres, f < 30 ? 0.0f : up, 0.0f};
+        std::vector<Affine> turns = clip;
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, 0.0f, at, 0.0f, grounds, 1.0f / 60.0f);
+        const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+        CHECK(f != 29 || (ik.Locked(0) && ik.Locked(1)));
+        for (const int foot : {kLeftFoot, kRightFoot})
+        {
+            CHECK(Distance(Place(g, foot), Place(rest, foot)) < 1.0e-3f);
+        }
+    }
+}
+
 // She lands on a stair: the legs have a tenth of their weight and the hips dip as the plan takes the feet. The dip is no way that a foot
 // was moved by: over the weight, it put the ankles 0.57 m off their floor.
 void TestPlanTakenInALanding()
@@ -846,6 +874,9 @@ int main()
     TestRestOnACrate(0.0f, 0.0f);
     TestRestOnACrate(0.18f, 0.0f);
     TestRestOnACrate(-0.18f, 0.0f);
+    TestPutElsewhere(10.0f, 3.0f);
+    TestPutElsewhere(10.0f, -3.0f);
+    TestPutElsewhere(1.0f, 1.0f);
     TestPlanLeftAtARun();
     TestPlanTaken(2, 1.0f);
     TestPlanTaken(4, 1.0f);

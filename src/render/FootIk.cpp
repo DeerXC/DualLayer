@@ -22,6 +22,7 @@ constexpr float kRestAhead = 0.35f;  // and before or behind her at most
 constexpr float kRestLevel = 0.06f;  // UNITS: metres its heel and tip are off the height of its ball at most: a slope, no edge
 constexpr float kClimbs = 0.8f;      // the share of a step to another floor that it goes up in, or down in at its end
 constexpr float kUneven = 0.05f;     // UNITS: metres a floor is over or under the body's feet, to be another tread
+constexpr float kJump = 3.0f;        // times lockRelease: a held place this far from the clip's was left by a jump of the body
 constexpr float kSoleGives = 0.015f; ///< UNITS: metres a clip may roll a foot under its height at rest before it is raised
 
 float Dot(const float a[3], const float b[3])
@@ -492,6 +493,7 @@ void FootIk::Settle(const std::vector<Affine>& g, const Frame& frame, const Floo
             foot.rest[0] = dx;
             foot.rest[1] = dz;
         }
+        LeaveBehind(k, foot);
         known[k] = FloorUnder(g, k, frame, probe, foot, floor[k]);
     }
     // first the one further from the body's height or over no floor at all, then the other if that one found no place near it
@@ -527,6 +529,20 @@ void FootIk::Settle(const std::vector<Affine>& g, const Frame& frame, const Floo
             foot.ballAt[0] += foot.rest[0];
             foot.ballAt[1] += foot.rest[1];
         }
+    }
+}
+
+// A jump of the body (a respawn, a link) is no slide: the foot is the clip's at once. Before the floor is looked for: under the place
+// left behind there was none in reach, and she looked for one to rest at
+void FootIk::LeaveBehind(int k, const LegFrame& foot)
+{
+    const float dx = m_lockAt[k][0] - foot.clipAt[0] - foot.rest[0];
+    const float dz = m_lockAt[k][1] - foot.clipAt[1] - foot.rest[1];
+    if (m_locked[k] && dx * dx + dz * dz > kJump * kJump * m_s.lockRelease * m_s.lockRelease)
+    {
+        m_locked[k] = m_step[k] = false;
+        m_back[k][0] = m_back[k][1] = 0.0f;
+        m_backSeconds[k] = BackSeconds(k); // after m_step, which BackSeconds reads
     }
 }
 
@@ -657,8 +673,7 @@ void FootIk::UpdateLock(const std::vector<Affine>& g, int k, const Frame& frame,
         const bool steps = (off || turned) && m_locked[1 - k];
         float held[2];
         frame.ToModel(dx, dz, held);
-        if (!down || steps || Overreached(g, m_legs[k], foot.ankle, held[0], held[1]) ||
-            dx * dx + dz * dz > 9.0f * m_s.lockRelease * m_s.lockRelease)
+        if (!down || steps || Overreached(g, m_legs[k], foot.ankle, held[0], held[1]))
         {
             LetGo(g, k, frame, foot, dx, dz, down);
         }
@@ -680,11 +695,9 @@ void FootIk::LetGo(const std::vector<Affine>& g, int k, const Frame& frame, cons
     const float share = ShareInReach(g, k, foot);
     m_back[k][0] *= share;
     m_back[k][1] *= share;
-    // a jump of the body (a respawn: over three times lockRelease) is no slide: the foot is the clip's at once
-    const bool far = dx * dx + dz * dz > 9.0f * m_s.lockRelease * m_s.lockRelease;
     // a step (lifted on its way back) only on the spot: moving, the clip's own stride carries the foot
-    m_step[k] = down && frame.speed < m_s.stepSpeed && !far;
-    m_backSeconds[k] = far ? BackSeconds(k) : 0.0f; // after m_step, which BackSeconds reads
+    m_step[k] = down && frame.speed < m_s.stepSpeed;
+    m_backSeconds[k] = 0.0f;
 }
 
 float FootIk::ShareInReach(const std::vector<Affine>& g, int k, const LegFrame& foot) const
