@@ -236,6 +236,19 @@ class Ties
         return m_held < 0 ? nullptr : &m_lines[static_cast<std::size_t>(m_held)];
     }
 
+    /// The knot that E would work on; false when it would do nothing.
+    bool KnotAt(const Vec3& feet, day::Moment moment, const day::Day& day, Vec3& knot) const
+    {
+        int line = -1;
+        const Place* place = nullptr;
+        if (Nearest(feet, moment, day, line, place) == Act::None)
+        {
+            return false;
+        }
+        knot = KnotIn(*place, day, moment);
+        return true;
+    }
+
     /// What E would do for a body with its feet at `feet`: nothing in the night, where no act changes anything (DESIGN 3.3).
     Act Offer(const Vec3& feet, day::Moment moment, const day::Day& day) const
     {

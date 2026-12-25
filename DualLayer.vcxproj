@@ -273,6 +273,7 @@
     <ClInclude Include="src\scene\PhotoSpots.h" />
     <ClInclude Include="src\scene\Picture.h" />
     <ClInclude Include="src\scene\ScenePlay.h" />
+    <ClInclude Include="src\scene\KnotWork.h" />
     <ClInclude Include="src\scene\Ties.h" />
     <ClInclude Include="src\scene\Stands.h" />
     <ClInclude Include="src\scene\TalkPlay.h" />

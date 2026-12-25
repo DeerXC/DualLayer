@@ -251,8 +251,8 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     if (active && !m_shove.Holding() && m_things.Held().empty())
     {
         const tie::Act act = m_scene.Ties().Offer(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
-        now.lineHasKey = act != tie::Act::None || m_scene.Ties().Held() != nullptr;
-        now.line = m_justTied ? prompt::Kind::Count : PromptOfLine(act);
+        now.lineHasKey = act != tie::Act::None || m_scene.Ties().Held() != nullptr || m_knotWork.Busy();
+        now.line = m_justTied || m_knotWork.Busy() ? prompt::Kind::Count : PromptOfLine(act);
     }
     if (m_story && !m_boxShut && told && !m_gpu.models.Switching())
     {

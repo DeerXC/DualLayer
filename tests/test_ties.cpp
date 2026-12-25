@@ -1,5 +1,5 @@
 // test_ties.cpp - tests of the line that is untied and tied again and of what the storm makes of it (no window, no GPU):
-// src/scene/Ties.h and its place in src/scene/ScenePlay.h.
+// src/scene/Ties.h, src/scene/KnotWork.h and its place in src/scene/ScenePlay.h.
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ties.cpp src/core/Config.cpp -o test_ties
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only ties
 // What is checked:
@@ -17,6 +17,7 @@
 // Returns 1 when a check fails.
 #include "check.h"
 #include "scene/ScenePlay.h"
+#include "scene/KnotWork.h"
 #include "scene/Ties.h"
 
 #include <cstdio>
@@ -234,6 +235,43 @@ void TestBare()
     CHECK(t.Use(block, Moment::Evening, day) == Act::Change && !tie::Storm(t, rules, day, error)); // a table without its result is refused
 }
 
+/// E a metre and a half from a knot: she walks up, turns, the line changes as the hands are there, then she is free.
+void TestKnotWork()
+{
+    constexpr float kDt = 1.0f / 60.0f;
+    constexpr float kPace = 1.0f;
+    const dl::Vec3 knot{0.0f, 1.6f, 1.5f};
+    for (const float wall : {0.0f, 0.8f}) // nothing in the way, and a post that stops her 0.8 m before the knot
+    {
+        tie::KnotWork work;
+        dl::Vec3 feet{};
+        float heading = 2.0f;
+        int starts = 0;
+        int changes = 0;
+        float sinceStart = 0.0f;
+        work.Begin(knot, feet, kPace);
+        CHECK(work.Busy() && work.WalksUp());
+        int frames = 0;
+        for (; work.Busy() && frames < 600; ++frames)
+        {
+            const tie::KnotWork::Now now = work.Update(kDt, feet, heading);
+            sinceStart += starts > 0 ? kDt : 0.0f;
+            starts += now.starts ? 1 : 0;
+            changes += now.changes ? 1 : 0;
+            CHECK(!now.starts || std::fabs(heading) < tie::KnotWork::kFacing);
+            CHECK(!now.changes || std::fabs(sinceStart - tie::KnotWork::kChange) < 2.0f * kDt);
+            feet.z = work.WalksUp() ? std::fmin(feet.z + kPace * kDt, knot.z - wall) : feet.z;
+            heading += (work.Heading(feet) - heading) * 0.2f;
+        }
+        CHECK(starts == 1 && changes == 1 && frames < 180);
+        CHECK(std::fabs(knot.z - feet.z - std::fmax(wall, tie::KnotWork::kStand)) < 0.03f);
+    }
+    tie::KnotWork stopped;
+    stopped.Begin(knot, {}, kPace);
+    stopped.Stop();
+    CHECK(!stopped.Busy() && !stopped.Update(kDt, {}, 0.0f).changes);
+}
+
 void TestPlay()
 {
     const ledger::Table rules = Rules();
@@ -305,6 +343,7 @@ int main()
     TestBentKnot();
     TestKept();
     TestBare();
+    TestKnotWork();
     TestPlay();
     TestLeave();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);

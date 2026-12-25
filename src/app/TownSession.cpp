@@ -683,15 +683,18 @@ void TownSession::WalkAndUse(const Frame& frame)
         return; // the hands are on a thing to push: the body goes with it, it does not walk
     }
     Player::Input move;
-    move.moveForward = sinking ? 0.0f : frame.keys.moveForward;
-    move.moveRight = sinking ? 0.0f : frame.keys.moveRight;
+    const bool atKnot = m_knotWork.Busy(); // her feet are not the player's: up to the knot, then still
+    move.moveForward = atKnot ? (m_knotWork.WalksUp() ? 1.0f : 0.0f) : sinking ? 0.0f : frame.keys.moveForward;
+    move.moveRight = sinking || atKnot ? 0.0f : frame.keys.moveRight;
     const bool aiming = m_scene.Camera().Reach() > 0.0f; // the camera in her hands: small steps, nothing opened
-    move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && m_config.GetBool("player", "sprint", true);
-    move.stroll = m_stroll || aiming;
+    move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && !atKnot && m_config.GetBool("player", "sprint", true);
+    move.stroll = m_stroll || aiming || atKnot;
     move.heading = m_avatarYaw;
     LookForStair(frame);
     m_player.SetPace(StairShare(move.sprint ? 2 : move.stroll ? 0 : 1));
-    m_player.Update(move, m_camera.Forward(), frame.solidState, frame.dt);
+    const float toKnot = atKnot ? m_knotWork.Heading(m_player.Feet()) : 0.0f;
+    const Vec3 ahead = atKnot ? Vec3{std::sin(toKnot), 0.0f, std::cos(toKnot)} : m_camera.Forward();
+    m_player.Update(move, ahead, frame.solidState, frame.dt);
     const Vec3 wish = m_player.WishDirection();
     // from a stand she turns quickly; moving, her heading and her way (Player::Settings::turnRate) bend together
     m_turnsFromStand = m_turnsFromStand || m_player.WalkSpeedNow() < 0.5f;
@@ -704,6 +707,10 @@ void TownSession::WalkAndUse(const Frame& frame)
         m_avatarYaw = TurnHeading(m_avatarYaw, targetYaw, frame.dt, 22.0f, most, rise, m_avatarTurn);
         m_avatarLeft = std::remainder(targetYaw - m_avatarYaw, 6.2831853f);
         m_turnsFromStand = m_turnsFromStand && std::fabs(m_avatarLeft) > 0.15f;
+    }
+    else if (atKnot)
+    {
+        m_avatarYaw = TurnHeading(m_avatarYaw, toKnot, frame.dt, 14.0f, most, rise, m_avatarTurn);
     }
     else if (m_talk.Running())
     {

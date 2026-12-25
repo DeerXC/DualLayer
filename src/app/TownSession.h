@@ -63,6 +63,7 @@
 #include "scene/SceneData.h"
 #include "scene/ScenePlay.h"
 #include "scene/Scenery.h"
+#include "scene/KnotWork.h"
 #include "scene/Shove.h"
 #include "scene/Sight.h"
 #include "scene/Stands.h"
@@ -205,8 +206,10 @@ class TownSession
     /// What the lines did to the poles, and which of the two nights that makes it (scene/Things.h Mended): the solid of the night
     /// and the renderer's boats and wreck. Before the place of a return is tested, and once a frame.
     void FollowStorm();
-    /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it.
+    /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it. She steps up to the knot first,
+    /// and the line changes as her hands are at it (scene/KnotWork.h).
     void TieLines(Frame& frame);
+    void ChangeLine(); ///< unties or ties the line at her hands
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     /// What she carries goes with her (Things::Carry); `seen`: she is in the picture.
@@ -397,6 +400,7 @@ class TownSession
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
     talk::TalkView m_talkView;     ///< the view beside the two who talk (scene/TalkView.h)
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
+    tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     bool m_justTied = false;       ///< a knot she has just made: to untie it is not told before she has stepped away
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
     bool m_photoShown = false;   ///< one was shown once: its key is told no more

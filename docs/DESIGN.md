@@ -204,7 +204,7 @@ For each person saved, that name disappears from the board at the church door an
 | Act | What it is | Code |
 |---|---|---|
 | Push a heavy thing | E grabs and pushes. Blocks and a handcart, on level ground only | `Shove`, kept |
-| Untie, tie | E. Rope, bunting, canvas: untied in one place and tied in another; let go of, or carried off past its length, it is tied to its first place again by the festival people (8.8) | `Ties`, `data/ties.tsv` |
+| Untie, tie | E, up to 1.6 m away: she steps up to the knot, turns to it, and the line changes once her hands are there. Rope, bunting, canvas: untied in one place and tied in another; let go of, or carried off past its length, it is tied to its first place again by the festival people (8.8) | `Ties`, `KnotWork`, `data/ties.tsv` |
 | Take up, put down, change | E. A thing that is no rope goes the same way (8.6): the keg is carried in both arms to where it can stand, the candles are changed for the lamps beside them; left on the way, it is back where it was | the same table, a line whose fixed end is `-` |
 | Carry a small thing | one in the hand at a time (a lamp under glass and the like) | |
 

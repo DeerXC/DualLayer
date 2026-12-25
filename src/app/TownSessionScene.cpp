@@ -70,6 +70,10 @@ void TownSession::PlayScene(Frame& frame)
         }
     }
 
+    if (m_knotWork.Busy())
+    {
+        frame.usePressed = false; // her hands are at a knot
+    }
     PlayBeats(frame);
     LearnClues();
     TalkToPeople(frame); // before the lines: a talk that runs has every press of E
@@ -83,7 +87,7 @@ void TownSession::PlayScene(Frame& frame)
     in.camera.raiseHeld = frame.raiseHeld;
     in.camera.shutterPressed = frame.shutterPressed;
     in.camera.allowed = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_shove.Holding() && !m_shot.Active() &&
-                        !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut && !sceneOfNight;
+                        !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut && !sceneOfNight && !m_knotWork.Busy();
     in.camera.feet = here.feet;
     in.camera.yaw = here.yaw;
     in.camera.pitch = here.pitch;
@@ -150,12 +154,43 @@ void TownSession::TieLines(Frame& frame)
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
     }
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
+    if (m_wayBack.Sinking() || m_gpu.models.Switching())
+    {
+        m_knotWork.Stop(); // fallen, or gone from the moment: the line stays as it is
+    }
+    if (m_knotWork.Busy())
+    {
+        if (frame.walking && m_knotWork.Update(frame.dt, feet, m_avatarYaw).changes)
+        {
+            ChangeLine();
+        }
+        return;
+    }
     if (!frame.usePressed || !frame.walking || m_wayBack.Sinking() || m_shove.Holding() || !m_things.Held().empty() ||
         m_scene.Camera().Reach() > 0.0f)
     {
         return;
     }
-    const tie::Act act = ties.Use(feet, m_scene.Moment(), m_scene.Progress());
+    Vec3 knot{};
+    const bool begins = ties.KnotAt(feet, m_scene.Moment(), m_scene.Progress(), knot);
+    const tie::Act act = ties.Offer(feet, m_scene.Moment(), m_scene.Progress());
+    if (begins && act != tie::Act::Untie && act != tie::Act::Tie)
+    {
+        ChangeLine(); // a thing without a rope has no knot to work at
+    }
+    else if (begins)
+    {
+        m_knotWork.Begin(knot, feet, m_player.GetSettings().strollSpeed);
+    }
+    if (begins || ties.Held() != nullptr)
+    {
+        frame.usePressed = false; // spent, or the hands are full: no other use of it this frame
+    }
+}
+
+void TownSession::ChangeLine()
+{
+    const tie::Act act = m_scene.Ties().Use(m_player.Feet(), m_scene.Moment(), m_scene.Progress());
     if (act != tie::Act::None)
     {
         struct Done
@@ -171,10 +206,6 @@ void TownSession::TieLines(Frame& frame)
         m_sound.Play(done.sound);
         m_justTied = act != tie::Act::Untie && act != tie::Act::TakeUp;
         DL_LOG_INFO("Stage", "%s in the %s", done.word, day::MomentWord(m_scene.Moment()));
-    }
-    if (act != tie::Act::None || ties.Held() != nullptr)
-    {
-        frame.usePressed = false; // spent, or the hands are full: no other use of it this frame
     }
 }
 
