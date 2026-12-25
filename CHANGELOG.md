@@ -645,6 +645,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The opening is walked in one piece from the quay to the lighthouse door: Suzu names the aim, the lights go out below her and the storm comes up on the way down (2026-12-25, DESIGN 5.1, `data/beats.tsv`).
 - The opening begins with the storm to come: the lighthouse and the town go dark before 19:30 (2026-12-25, DESIGN 5.1).
 - The lantern at the lighthouse door: hung under the hood at noon, it burns in the night (2026-12-25, DESIGN 10.6, `data/ties.tsv`).
+- The camera stays in the room: no pier or sill lets it out (2026-12-25, DESIGN 3.7, `scene/TownPlayer.h`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -67,6 +67,41 @@ int main()
     Moments w(nullptr);
     w.SetExtra(kEvening, {&walled});
     CHECK(CameraClearDistance(w, eye, forward, 3, kEvening, kEvening) < 1.81f);
+    // the pier between two windows of a room is no post, though it is as narrow; without the ceiling it is one
+    TriMesh room;
+    box(room, 0.0f, -2.0f, 0.15f);
+    Quad(room, {-3, 0, -2}, {3, 0, -2}, {3, 0.9f, -2}, {-3, 0.9f, -2});
+    Quad(room, {-3, 2.1f, -2}, {3, 2.1f, -2}, {3, 3, -2}, {-3, 3, -2});
+    room.Build();
+    TriMesh ceiling;
+    Quad(ceiling, {-3, 3, -2}, {3, 3, -2}, {3, 3, 3}, {-3, 3, 3});
+    ceiling.Build();
+    Moments open(nullptr);
+    open.SetExtra(kEvening, {&room});
+    Moments roofed(nullptr);
+    roofed.SetExtra(kEvening, {&room, &ceiling});
+    const Vec3 head{0, 1.5f, 0};
+    CHECK(CameraClearDistance(open, head, forward, 3, kEvening, kEvening) == 3.0f);
+    CHECK(CameraClearDistance(roofed, head, forward, 3, kEvening, kEvening) < 1.81f);
+    // by a window the camera stays in the room, by a door as wide it goes out, a bench outside or none
+    for (const bool window : {true, false})
+    {
+        TriMesh opening;
+        Quad(opening, {-3, 3, -2.2f}, {3, 3, -2.2f}, {3, 3, 3}, {-3, 3, 3});
+        if (window)
+        {
+            Quad(opening, {-1, 0.9f, -2.2f}, {1, 0.9f, -2.2f}, {1, 0.9f, -1.9f}, {-1, 0.9f, -1.9f});
+        }
+        else
+        {
+            Quad(opening, {-1, 0.9f, -2.8f}, {1, 0.9f, -2.8f}, {1, 0.9f, -2.4f}, {-1, 0.9f, -2.4f});
+        }
+        opening.Build();
+        Moments seen(nullptr);
+        seen.SetExtra(kEvening, {&opening});
+        const float d = CameraClearDistance(seen, head, forward, 3, kEvening, kEvening);
+        CHECK(window ? d < 1.9f : d == 3.0f);
+    }
     // what is thick or long is a wall, met in its middle, at its edge or end-on: the camera stays before it at every reach. WHY every reach:
     // a solid is a shell, and a sphere past its front face touches nothing
     struct Solid
