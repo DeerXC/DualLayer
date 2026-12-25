@@ -150,7 +150,7 @@ private:
     void LowerHips(const SkinModel& model, const Frame& frame, const LegFrame feet[2], float rise, float dip,
                    std::vector<Affine>& g, std::vector<Affine>& turns);
     void SolveLeg(const SkinModel& model, int k, const LegFrame& foot, std::vector<Affine>& g, std::vector<Affine>& turns) const;
-    void RememberFrame(const Frame& frame, const LegFrame feet[2]);
+    void RememberFrame(const std::vector<Affine>& g, const Frame& frame, const LegFrame feet[2]);
 
     // Parts of the steps.
     /// True when the clip has the foot low and still in the world (the header's Lock).
@@ -160,7 +160,7 @@ private:
     /// The share (0 .. 1) of m_back the leg reaches without being stretched.
     float ShareInReach(const std::vector<Affine>& g, int k, const LegFrame& foot) const;
     /// The way to the plan's place, and the way back to the clip's: `across` in the model (x, z).
-    void GoToPlan(int k, float dt, float weight, float across[2]);
+    void GoToPlan(int k, float dt, float across[2]);
     void GoBack(int k, float dt, float across[2], LegFrame& foot);
     /// UNITS: metres the hips must go down besides, for no leg to be pulled straight.
     float ReachDrop(const std::vector<Affine>& g, const LegFrame feet[2]) const;
@@ -185,8 +185,9 @@ private:
     bool m_step[2] = {false, false}; ///< the way back is a step (lifted): the clip still plants the foot
     float m_back[2][2] = {};      ///< UNITS: metres: across the model, the held place less the clip's ankle at the release
     float m_backSeconds[2] = {1.0e3f, 1.0e3f}; ///< since the release
-    float m_shown[2][3] = {};     ///< UNITS: metres: what the clip's ankles were moved by in the last frame (model)
+    float m_shown[2][3] = {};     ///< UNITS: metres: the way of the ankles from the clip's in the last frame, at a whole weight (model)
     bool m_onPlan[2] = {false, false}; ///< the plan of a stair has the foot
+    bool m_fromPlan[2] = {false, false}; ///< it has the foot, or let go of it and the way back is not over
     float m_toPlan[2][3] = {};    ///< UNITS: metres: at the frame it took the foot: the shown move less the plan's
     float m_planSeconds[2] = {};  ///< since then
     bool m_clipBefore = false;    ///< the clip's ankles of the frame before are known

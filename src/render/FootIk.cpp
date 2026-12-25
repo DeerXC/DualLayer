@@ -177,6 +177,8 @@ struct FootIk::LegFrame
 {
     const StepPlan::Foot* step = nullptr; ///< where the plan of a stair puts the foot; null: the lock has it
     float ankle[3] = {};   ///< UNITS: metres: the clip's ankle (model), moved by the steps; m_lift is not in it
+    float clip[3] = {};    ///< UNITS: metres: the clip's ankle (model), as the clip has it
+    float hung[3] = {};    ///< UNITS: metres: the same as the lowered hips put it
     float ball[3] = {};    ///< UNITS: metres: the clip's ball of the foot (model), as the clip has it
     float ballAt[2] = {};  ///< UNITS: metres: the same in the world (x, z)
     float clipLeg = 0.0f;  ///< UNITS: metres: the clip's own hip to ankle
@@ -313,7 +315,7 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
     m_clipBefore = false;
     for (int k = 0; k < 2; ++k)
     {
-        m_onPlan[k] = false;
+        m_onPlan[k] = m_fromPlan[k] = false;
         m_shown[k][0] = m_shown[k][1] = m_shown[k][2] = 0.0f;
     }
     m_hips = FindJoint(model, "hips");
@@ -389,9 +391,11 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
     LowerHips(model, frame, legs, rise, dip, g, turns);
     for (int k = 0; k < 2; ++k)
     {
+        const float* hung = PlaceOf(g, m_legs[k].foot);
+        std::copy(hung, hung + 3, legs[k].hung);
         SolveLeg(model, k, legs[k], g, turns);
     }
-    RememberFrame(frame, legs);
+    RememberFrame(g, frame, legs);
 }
 
 // 1. Where the clip has the ankle and the ball of the foot, and whether the plan of a stair has the foot
@@ -404,7 +408,7 @@ FootIk::LegFrame FootIk::ReadClip(const std::vector<Affine>& g, int k, const Fra
     LegFrame foot;
     for (int i = 0; i < 3; ++i)
     {
-        foot.ankle[i] = ankle[i];
+        foot.ankle[i] = foot.clip[i] = ankle[i];
         foot.ball[i] = ball[i];
     }
     frame.ToWorld(frame.feet, ball, foot.ballAt);
@@ -464,7 +468,11 @@ void FootIk::WeighFoot(int k, const Frame& frame, LegFrame& foot) const
     const float swing = std::clamp((frame.speed - m_s.swingSpeed) / 0.5f, 0.0f, 1.0f);
     const float over = foot.ankle[1] - foot.slope - m_legs[k].restAnkle;
     foot.planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
-    foot.weight = frame.weight * (foot.step != nullptr ? 1.0f : 1.0f - swing + swing * foot.planted);
+    const float own = 1.0f - swing + swing * foot.planted;
+    // a foot on the plan of a stair has the whole of it, and gives it back as it goes back to the clip's: at a run off the
+    // end of a flight the weight fell in one frame, and the foot went 60 cm in it
+    const float plan = foot.step != nullptr ? 1.0f : m_fromPlan[k] ? WayLeft(std::min(m_backSeconds[k] / BackSeconds(k), 1.0f)) : 0.0f;
+    foot.weight = frame.weight * (own + (1.0f - own) * plan);
 }
 
 bool FootIk::Stands(int k, const Frame& frame, const LegFrame& foot) const
@@ -568,7 +576,7 @@ void FootIk::MoveAcross(int k, const Frame& frame, LegFrame& foot)
     float across[2] = {0.0f, 0.0f}; // the place to show less the clip's (model x, z)
     if (foot.step != nullptr)
     {
-        GoToPlan(k, frame.dt, foot.weight, across);
+        GoToPlan(k, frame.dt, across);
     }
     else if (m_locked[k])
     {
@@ -579,26 +587,22 @@ void FootIk::MoveAcross(int k, const Frame& frame, LegFrame& foot)
         GoBack(k, frame.dt, across, foot);
     }
     m_onPlan[k] = foot.step != nullptr;
-    m_shown[k][0] = foot.weight * across[0];
-    m_shown[k][1] = foot.weight * m_lift[k];
-    m_shown[k][2] = foot.weight * across[1];
+    m_fromPlan[k] = m_onPlan[k] || (m_fromPlan[k] && m_backSeconds[k] <= BackSeconds(k));
     foot.ankle[0] += across[0];
     foot.ankle[2] += across[1];
 }
 
-void FootIk::GoToPlan(int k, float dt, float weight, float across[2])
+void FootIk::GoToPlan(int k, float dt, float across[2])
 {
     across[0] = m_back[k][0]; // UpdateLock has put the plan's offset there
     across[1] = m_back[k][1];
     // from where the foot was shown over to the plan: a start on a stair took a held foot to its tread in one frame
     if (!m_onPlan[k])
     {
-        // the leg is moved by `weight` of this way (SolveLeg): the whole of it is what was shown over the weight
-        const float whole = weight > 0.01f ? 1.0f / weight : 0.0f;
         m_planSeconds[k] = 0.0f;
-        m_toPlan[k][0] = whole * m_shown[k][0] - across[0];
-        m_toPlan[k][1] = whole * m_shown[k][1] - m_lift[k];
-        m_toPlan[k][2] = whole * m_shown[k][2] - across[1];
+        m_toPlan[k][0] = m_shown[k][0] - across[0];
+        m_toPlan[k][1] = m_shown[k][1] - m_lift[k];
+        m_toPlan[k][2] = m_shown[k][2] - across[1];
     }
     m_planSeconds[k] += dt;
     // at kToPlanSpeed, in the time of a step at most: longer for a few centimetres, a foot was under its tread meanwhile
@@ -722,9 +726,20 @@ void FootIk::SolveLeg(const SkinModel& model, int k, const LegFrame& foot, std::
     SetLimb(model, g, turns, leg.upper, leg.lower, leg.foot, target, pole, faces, footTurn);
 }
 
-// What the next frame measures the ball's speed from. Last, for the steps above still ask for m_first
-void FootIk::RememberFrame(const Frame& frame, const LegFrame feet[2])
+// What the next frame measures the ball's speed from, and where the feet are shown. Last, for the steps above still ask for m_first
+void FootIk::RememberFrame(const std::vector<Affine>& g, const Frame& frame, const LegFrame feet[2])
 {
+    for (int k = 0; k < 2; ++k)
+    {
+        // a leg goes `weight` of the way from where the lowered hips had its foot (SolveLeg): the whole of that way is kept, for the
+        // weight of the next frame is another one
+        const float* ankle = PlaceOf(g, m_legs[k].foot);
+        const float whole = feet[k].weight > 0.01f ? 1.0f / feet[k].weight : 0.0f;
+        for (int i = 0; i < 3; ++i)
+        {
+            m_shown[k][i] = whole > 0.0f ? feet[k].hung[i] + whole * (ankle[i] - feet[k].hung[i]) - feet[k].clip[i] : 0.0f;
+        }
+    }
     for (int i = 0; i < 3; ++i)
     {
         m_feetBefore[i] = frame.feet[i];

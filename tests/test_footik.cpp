@@ -566,9 +566,76 @@ void TestPlanTaken(int frames, float weight)
     CHECK(most < 0.05f); // the quickest frame of the way over to the plan
 }
 
+// The plan lets go of a foot in the air at a run, where the leg's own weight is 0: the foot goes back to the clip's in its time.
+void TestPlanLeftAtARun()
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const dl::FloorProbe level = [](float, float, float, float, float& y) { y = 0.0f; return true; };
+    const dl::FloorProbe treads = [](float, float z, float, float, float& y) { y = 0.0f; return z >= 0.18f; };
+    const auto about = [](float radians)
+    {
+        return dl::QuatToAffine(dl::Quat{std::sin(radians / 2), 0.0f, 0.0f, std::cos(radians / 2)});
+    };
+    std::vector<Affine> clip(model.joints.size());
+    clip[kLeftUpper] = about(-0.8f); // the left foot raised under the hip
+    clip[kLeftLower] = about(1.6f);
+    const float still = Place(dl::PoseGlobals(model, clip), kLeftFoot)[2];
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stride.contact = 0.12f;
+    in.stride.across = 0.1f;
+    in.stride.duty = 0.9f;
+    const float at[3] = {0.0f, 0.0f, 0.04f}; // a whole foot stands within the search
+    in.feet[2] = at[2];
+    float before = 0.0f;
+    float farthest = 0.0f;
+    for (int f = 0; f < 90; ++f)
+    {
+        in.stair = f < 40;
+        plan.Update(in, treads, level);
+        std::vector<Affine> turns = clip;
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, 4.0f, at, 0.0f, level, 1.0f / 60.0f, 0.0f, &plan);
+        const float now = Place(dl::PoseGlobals(model, turns), kLeftFoot)[2];
+        CHECK(f < 40 || std::fabs(now - before) < 0.07f); // 0.16 m in the 0.1 s of a way back
+        farthest = std::max(farthest, now - still);
+        before = now;
+    }
+    CHECK(farthest > 0.1f); // the plan had it
+    CHECK(Near(before, still, 1.0e-3f));
+}
+
+// She lands on a stair: the legs have a tenth of their weight and the hips dip as the plan takes the feet. The dip is no way that a foot
+// was moved by: over the weight, it put the ankles 0.57 m off their floor.
+void TestPlanTakenInALanding()
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const dl::FloorProbe level = [](float, float, float, float, float& y) { y = 0.0f; return true; };
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stride.contact = 0.12f;
+    in.stride.across = 0.1f;
+    in.stride.duty = 0.9f;
+    const float at[3] = {};
+    for (int f = 0; f < 12; ++f)
+    {
+        in.stair = f >= 3;
+        plan.Update(in, level, level);
+        std::vector<Affine> turns(model.joints.size());
+        const float weight = f < 4 ? 0.1f : 1.0f;
+        ik.Apply(model, turns, 0.0f, 0.1f, weight, 1.0f, at, 0.0f, level, 1.0f / 60.0f, 0.0f, &plan);
+        CHECK(f < 4 || Near(Place(dl::PoseGlobals(model, turns), kLeftFoot)[1], 0.1f, 0.01f));
+    }
+}
+
 int main()
 {
     TestMatrices();
+    TestPlanTakenInALanding();
+    TestPlanLeftAtARun();
     TestPlanTaken(2, 1.0f);
     TestPlanTaken(4, 1.0f);
     TestPlanTaken(30, 1.0f);
