@@ -33,6 +33,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -226,11 +227,11 @@ class Stuck
     /// or the game is paused); `day` as it stands now.
     void Update(float dt, const day::Day& day)
     {
-        // Only the count of facts and flags is compared: a new count is a fact or a flag gained, or a flag the storm took back (scene/Ties.h), which is news too.
-        const std::size_t count = day.Facts().size() + day.Flags().size();
-        if (count != m_count)
+        // a fact or a flag gained, or a flag the storm took back (scene/Ties.h), which is news too
+        if (day.Facts() != m_facts || day.Flags() != m_flags)
         {
-            m_count = count; // progress: help is vague again
+            m_facts = day.Facts(); // progress: help is vague again
+            m_flags = day.Flags();
             m_seconds = 0.0f;
             return;
         }
@@ -246,7 +247,8 @@ class Stuck
     }
 
   private:
-    std::size_t m_count = 0; ///< the facts and flags of the Day at the last progress
+    std::set<std::string> m_facts; ///< of the Day at the last progress
+    std::set<std::string> m_flags;
     float m_seconds = 0.0f;
 };
 

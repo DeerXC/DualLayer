@@ -206,6 +206,11 @@ void TestProgress()
     day.Set("awning"); // a flag gained
     stuck.Update(10.0f, day);
     CHECK(stuck.Seconds() == 0.0f);
+    stuck.Update(200.0f, day);
+    day.Clear("awning"); // one lost and one gained in the same frame: as many as before
+    day.Set("candles");
+    stuck.Update(10.0f, day);
+    CHECK(stuck.Seconds() == 0.0f);
     // the icon again when the next clue turns exact, even straight from an exact line of the clue before
     const Hint a2 = c.For(day, 500.0f, s);
     day.Learn("a2");
