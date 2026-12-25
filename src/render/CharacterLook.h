@@ -22,16 +22,17 @@ namespace dl
 {
 
 /// [tights] of the config: the tights drawn over a body whose material has their mask (SkinToon maskTexture; the
-/// formulas: TightsOpacity, TightsSheen and TightsWeave in shaders/character.hlsli).
+/// formulas: TightsOpacity, TightsSheen and TightsWeave in shaders/character.hlsli). The defaults are the material the
+/// author chose, the same as the shipped config's; tests/test_mtoon.cpp holds both.
 struct TightsLook
 {
     float colour[3] = {0.012f, 0.012f, 0.014f}; ///< linear: the thread's colour in full light
     float shade = 0.6f;        ///< 0 .. 1: the colour of the thread in the shade, as a share of `colour`
-    float facing = 0.65f;      ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
+    float facing = 0.85f;      ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
     float edge = 0.95f;        ///< 0 .. 1: the most they close toward the leg's edge, where the eye looks slantwise
-    float stretch = 0.6f;      ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
-    float sheen = 0.08f;       ///< 0 ..: the highlight along the leg, a share of the light of the sun or the moon
-    float sheenPower = 25.0f;  ///< how thin that highlight is
+    float stretch = 0.5f;      ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
+    float sheen = 0.14f;       ///< 0 ..: the highlight along the leg, a share of the light of each source
+    float sheenPower = 12.0f;  ///< how thin that highlight is
     float weave = 0.2f;        ///< 0 .. 1: how much the weave moves the opacity close up
     float weaveScale = 600.0f; ///< threads to a unit of the body texture (about 3 mm apart on VRoid's legs)
     /// 0 .. 1: the most toony of the sun's ramp on the legs under them (TightsToony); the rest of the body keeps its

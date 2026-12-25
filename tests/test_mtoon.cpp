@@ -311,6 +311,15 @@ void TestSettings()
     {
         CHECK(shipped.Has("tights", key));
     }
+    // the material of the tights is fixed: the shipped numbers, and the defaults, are those the author chose
+    const dl::TightsLook made;
+    const dl::TightsLook ship = dl::ReadCharacterLook(shipped).tights;
+    for (const dl::TightsLook& t : {made, ship})
+    {
+        CHECK(Near(t.colour[0], 0.012f) && Near(t.colour[1], 0.012f) && Near(t.colour[2], 0.014f) && Near(t.shade, 0.6f));
+        CHECK(Near(t.facing, 0.85f) && Near(t.edge, 0.95f) && Near(t.stretch, 0.5f) && Near(t.toony, 0.5f));
+        CHECK(Near(t.sheen, 0.14f) && Near(t.sheenPower, 12.0f) && Near(t.weave, 0.2f) && Near(t.weaveScale, 600.0f));
+    }
 
     // cbuffer Toon: as many float4 as ToonConstants has
     std::ifstream file("shaders/character_pass.hlsli");
@@ -390,6 +399,16 @@ void TestTights()
     CHECK(Near(TightsSheen(front, along, tilted, tilted, 40.0f), 0.8660254f, 1.0e-4f));
     // the back of the leg, away from the half vector: none
     CHECK(Near(TightsSheen(float3(0.0f, 0.0f, 1.0f), along, front, front, 40.0f), 0.0f));
+    // the sheens together: added as they are up to half of the most, bent under it above, the hue kept, no step at the knee
+    const float3 dim = TightsSheenTogether(float3(0.03f, 0.03f, 0.03f), 0.1f);
+    CHECK(Near(dim.x, 0.03f) && Near(dim.z, 0.03f));
+    const float3 one = TightsSheenTogether(float3(0.1f, 0.1f, 0.1f), 0.1f);
+    CHECK(Near(one.y, 0.1f - 0.05f * std::exp(-1.0f), 1.0e-5f));
+    const float3 ten = TightsSheenTogether(float3(1.0f, 0.5f, 0.25f), 0.1f);
+    CHECK(0.2126f * ten.x + 0.7152f * ten.y + 0.0722f * ten.z <= 0.1f + 1.0e-6f);
+    CHECK(Near(ten.x, 2.0f * ten.y, 1.0e-5f) && Near(ten.y, 2.0f * ten.z, 1.0e-5f));
+    CHECK(Near(TightsSheenTogether(float3(0.0501f, 0.0501f, 0.0501f), 0.1f).y, 0.0501f, 1.0e-5f));
+    CHECK(Near(TightsSheenTogether(float3(0.0f, 0.0f, 0.0f), 0.0f).y, 0.0f) && Near(TightsSheenTogether(float3(1.0f, 1.0f, 1.0f), 0.0f).y, 0.0f));
     // the weave's finest stripes: a thread of 4 pixels across and down gives diagonal stripes of 4 / sqrt(2) pixels;
     // the texture's two axes running the same way on the screen (0.3 threads a pixel each) stripes of 1 / 0.6
     // pixels, gone, though each axis alone counts only 0.3; one axis alone, its threads

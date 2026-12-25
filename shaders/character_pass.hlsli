@@ -234,6 +234,8 @@ struct CharacterLighting
     float3 sky;      // the sky's light (MToon's GI), made even in every direction by the GI equalization
     float3 lamps;    // the lamps' light where their ramp says lit (it lights the lit colour)
     float3 lampsOnShade; // the rest of their light (it lights the shade colour)
+    float lampsKept;     // what a figure takes of the lamps' light (FigureExposure; the red lamp's own strength) ..
+    float lampsHue;      // .. and of its hue: for a light of theirs added up elsewhere (TightsLampSheen)
 };
 
 // The neck (the blue of the body's mask, tools/skin/faceshade.py `neck`) is lit as a sheet that looks where the
@@ -369,6 +371,8 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFac
     const float3 luma = float3(0.2126, 0.7152, 0.0722);
     // the red lamp has a strength of its own; every other light of a lamp is held under the moment's
     const float lampsKept = lerp(FigureExposure(dot(lampsLit + lampsOnShade, luma), toonMoment.y), RED_STRENGTH, red);
+    light.lampsKept = lampsKept;
+    light.lampsHue = hueKept;
     light.lamps = LightHue(lampsLit, hueKept) * lampsKept;
     light.lampsOnShade = LightHue(lampsOnShade, hueKept) * lampsKept;
     // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
@@ -404,9 +408,34 @@ float2 TightsMask(float2 uv)
     return toonTightsTexture.SampleBias(colourSampler, uv, -2.0).rg;
 }
 
+// The light of the lamps on the tights' sheen, the torch among them: each lamp has its own line down the leg, where it
+// stands, in its colour, by its strength and its distance. Taken as one light from the middle of them, two lamps on
+// either side of her gave a line that belonged to neither.
+float3 TightsLampSheen(float3 p, float3 n, float3 along, float3 v, CharacterLighting light)
+{
+    float3 sum = float3(0.0, 0.0, 0.0);
+    const int count = LitLampCount();
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        const float3 d = lampPos[i].xyz - p;
+        const float range = lampPos[i].w * lampCount.y;
+        const float dist = length(d);
+        if (dist >= range)
+        {
+            continue;
+        }
+        const float3 way = d / max(dist, 1.0e-4);
+        sum += lampTint[i].xyz * (LampAttenuation(dist, range) * LampBackFade(dot(n, way)) *
+                                  TightsSheen(n, along, way, v, toonTightsFibre.y));
+    }
+    return LightHue(sum, light.lampsHue) * light.lampsKept;
+}
+
 // The tights over the skin (6.7), where this material's mask says: the skin as lit (`skin`) and the tights lit as a
 // figure is, their colour and its shade through the same ramp, mixed by their opacity (by view, thinned by the
-// stretch, moved by the weave close up); their sheen on top along the threads. The threads run along the leg, the
+// stretch, moved by the weave close up); their sheen on top along the threads, one line for each light: the sun or the
+// moon and every lamp, all of them together held under what one light at the moment's most gives. The threads run along the leg, the
 // texture's up (VRoid lays the legs upright in the body texture), taken from the surface's own tangent frame.
 float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting light, float3 skin)
 {
@@ -416,14 +445,16 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     const float3 g = normalize(input.worldNormal);
     const float3 t = normalize(input.worldTangent.xyz - g * dot(g, input.worldTangent.xyz));
     const float3 along = cross(g, t) * input.worldTangent.w;
-    const float sheen = toonTightsFibre.x * TightsSheen(n, along, normalize(toLight), v, toonTightsFibre.y);
+    const float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsSheen(n, along, normalize(toLight), v, toonTightsFibre.y) +
+                         TightsLampSheen(input.worldPosition, n, along, v, light);
+    const float3 sheen = TightsSheenTogether(lines * toonTightsFibre.x, toonTightsFibre.x * max(toonMoment.x, toonMoment.y));
     const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across
     const float2 threadsDown = ddy(input.colourUv * toonTightsFibre.w);   // and one pixel down
     const float opacity = TightsCover(
         TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
         TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown)),
         toonTightsFibre.z);
-    return lerp(skin, tights + (light.light * light.shading + 0.5 * light.sky) * sheen, saturate(mask.r * opacity));
+    return lerp(skin, tights + sheen, saturate(mask.r * opacity));
 }
 
 // The alpha a figure's pixel leaves: the share of its samples a cut-out edge covers, a blended part's opacity, or the
