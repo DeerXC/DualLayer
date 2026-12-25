@@ -47,6 +47,22 @@ float MovedOn(const SkinClip& clip, float cycle, float metres, float dt)
     return cycle - std::floor(cycle);
 }
 
+/// The most a lock and a sleeve swing from their rest. Without it a ponytail stood out sideways after its owner bent down.
+void HoldSprings(SkinModel& model)
+{
+    constexpr float kRoot = 0.28f;   // UNITS: radians, 16 degrees, as [motion] hair_swing of the traveller
+    constexpr float kTip = 0.38f;    // UNITS: radians, 22 degrees, hair_swing_tip
+    constexpr float kSleeve = 0.61f; // UNITS: radians, 35 degrees: a wide sleeve hangs from a raised arm
+    for (SkinSpring& spring : model.springs)
+    {
+        for (std::size_t n = 0; n < spring.joints.size(); ++n)
+        {
+            float& most = spring.joints[n].swingMost;
+            most = spring.name == "Hair" ? (n == 0 ? kRoot : kTip) : spring.name == "TopsUpperArm" ? kSleeve : most;
+        }
+    }
+}
+
 } // namespace
 
 void Cast::Init(Models& models, const std::vector<cast::Member>& members)
@@ -75,6 +91,8 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         actor.names = {member.name};
         actor.file = member.file;
         actor.open = member.open;
+        actor.glad = member.glad;
+        actor.gladness = member.gladness;
         actor.model = std::move(model);
         actor.hips = FindJoint(actor.model, "hips");
         if (BuildSkirt(actor.model, "Skirt", actor.skirt, error))
@@ -85,6 +103,8 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         {
             actor.skirt = SkirtMesh{};
         }
+        RemoveSprings(actor.model, "Bust"); // as the player's (Gpu.cpp)
+        HoldSprings(actor.model);
         if (!ReadSkinClips(member.file.substr(0, member.file.size() - 4) + ".dla", actor.model, actor.clips, error))
         {
             DL_LOG_INFO("Cast", "%s stands without a clip: %s", member.name.c_str(), error.c_str());
@@ -151,6 +171,26 @@ void Cast::ClearView(Models& models, const Vec3& eye, const Vec3& her, bool foll
             const float wanted = follows && s.taken ? cast::SeenShare(eye, her, s.root) : 1.0f;
             s.seen += (wanted - s.seen) * (1.0f - std::exp(-kEase * dt));
             models.SetSkinnedSeen(s.index, s.seen);
+        }
+    }
+}
+
+void Cast::Soak(Models& models, float rain, const std::function<bool(const Vec3&)>& roofed, bool anew, float dt)
+{
+    for (Actor& actor : m_actors)
+    {
+        for (std::size_t i = 0; i < kWorldSeats; ++i)
+        {
+            Seat& s = actor.seats[i];
+            if (!s.taken)
+            {
+                s.wet = -1.0f;
+                continue;
+            }
+            const bool under = rain > 0.0f && roofed(s.root); // WHY first: on a dry day nobody's roof is looked for
+            s.wetBefore = anew ? std::max(s.wet, 0.0f) : s.wetBefore;
+            s.wet = anew || s.wet < 0.0f ? SettledWet(rain, under) : SoakedWet(s.wet, rain, under, dt, models.Wetting());
+            models.SetSkinnedWet(s.index, s.wet, s.wetBefore);
         }
     }
 }
@@ -290,8 +330,9 @@ bool Cast::PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, Clip
     return true;
 }
 
-void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& seenFrom, float dt)
+void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p, const Vec3& herEyes, float dt)
 {
+    const Vec3 seenFrom = p.watches ? p.watched : herEyes;
     const float moved = std::hypot(p.feet.x - seat.feet.x, p.feet.z - seat.feet.z);
     const bool fresh = !seat.posed || Apart(seat.feet, p.feet) > kJump || seat.scene != p.scene;
     if (fresh)
@@ -373,7 +414,18 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
         models.SetSkinnedCloth(seat.index, actor.skirt.firstVertex, actor.skirt.vertexCount, seat.skirt.Drawn());
     }
     const talk::Expression said = talk::ExpressionOf(actor.said, actor.open);
-    seat.face.SetFace(said.name, said.weight);
+    if (actor.said == talk::Face::Neutral && p.glad && !actor.glad.empty())
+    {
+        seat.face.SetFace(actor.glad, actor.gladness);
+    }
+    else if (actor.said == talk::Face::Neutral && p.calm)
+    {
+        seat.face.SetFace("relaxed", cast::CalmOf(p.name));
+    }
+    else
+    {
+        seat.face.SetFace(said.name, said.weight);
+    }
     if (seat.face.Advance(dt))
     {
         SumMoves(actor.model, seat.face.Weights(), m_moves);

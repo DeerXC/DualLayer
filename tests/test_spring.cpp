@@ -222,7 +222,7 @@ void TestCollider()
 
 void TestCone()
 {
-    // gravity alone on a sideways bone: it hangs down free, and stops at the edge of a cone of 0.3 radians
+    // gravity alone on a sideways bone: it hangs down free, and is held inside a cone of 0.3 radians, past its free part
     for (const float most : {3.15f, 0.3f})
     {
         dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
@@ -243,7 +243,8 @@ void TestCone()
         TailOf(model, turns, dl::Affine{}, 1, tail);
         JointOf(model, turns, dl::Affine{}, 1, joint);
         CHECK(Near(Distance(tail, joint), 0.5f, 1.0e-3f));
-        CHECK(Near(std::atan2(joint[1] - tail[1], tail[0] - joint[0]), most < 1.0f ? most : 1.5708f, 0.02f));
+        const float down = std::atan2(joint[1] - tail[1], tail[0] - joint[0]);
+        CHECK(most < 1.0f ? down > 0.55f * most && down <= most : Near(down, 1.5708f, 0.02f));
     }
 }
 
@@ -386,6 +387,47 @@ void TestCentre()
     }
     CHECK(trail[0] > 0.05f);              // in the world: behind
     CHECK(std::fabs(trail[1]) < 1.0e-4f); // in the root's space: straight under the joint
+}
+
+void TestTurnBack()
+{
+    // the drawn heading spins half round in a quarter of a second while the hips are held back against it, as in a turn back: the
+    // figure is seen to stand still, so its strand does too once the springs know; without that it is thrown
+    dl::SkinModel strand = Strand(0.0f, 0.0f, -0.5f);
+    dl::SkinModel model = strand;
+    model.joints.insert(model.joints.begin(), dl::SkinJoint{}); // the root over the hips
+    for (std::size_t j = 1; j < model.joints.size(); ++j)
+    {
+        model.joints[j].parent = static_cast<int>(j) - 1;
+    }
+    model.springs[0].centre = 0;
+    for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+    {
+        ++sj.joint;
+        sj.stiffness = 2.0f;
+    }
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    float thrown[2] = {0.0f, 0.0f};
+    for (int told = 0; told <= 1; ++told)
+    {
+        dl::SpringBones springs;
+        std::vector<dl::Affine> turns;
+        for (int frame = 0; frame < 60; ++frame)
+        {
+            const float yaw = std::clamp(static_cast<float>(frame - 20) / 15.0f, 0.0f, 1.0f) * 3.14159265f;
+            turns.assign(model.joints.size(), dl::Affine{});
+            turns[1] = dl::RotationAxis(up, -yaw);
+            const dl::Affine world = dl::RotationAxis(up, yaw);
+            springs.Update(model, turns, world, kDt, told == 1 ? -yaw : 0.0f);
+            const std::vector<dl::Affine> global = dl::PoseGlobals(model, turns);
+            float tail[3];
+            dl::TransformPoint(dl::Compose(global[2], world), model.springs[0].joints[0].tail, tail);
+            const float rest[3] = {0.0f, 2.0f, -0.5f};
+            thrown[told] = std::max(thrown[told], Distance(tail, rest));
+        }
+    }
+    CHECK(thrown[0] > 0.05f);
+    CHECK(thrown[1] < 1.0e-3f);
 }
 
 /// Where the first bone's tail is after a sideways strand has fallen under gravity for half a second, at `hz` frames
@@ -591,6 +633,7 @@ int main()
     TestCapsuleSlide();
     TestInertiaAndJump();
     TestCentre();
+    TestTurnBack();
     TestFrameRate();
     TestSwayFrameRate();
     TestFrames();

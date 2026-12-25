@@ -19,6 +19,7 @@
 
 #include <array>
 #include <deque>
+#include <functional>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -39,6 +40,10 @@ class Cast
     /// Who stands between the camera at `eye` and Nagi's head at `her` is drawn in part; `follows` false: the camera is not behind her,
     /// everybody is whole. Call it after Place.
     void ClearView(Models& models, const Vec3& eye, const Vec3& her, bool follows, float dt);
+
+    /// The wet of everybody in the world (render/Wet.h): `rain` (0 .. 1) falls on whom `roofed` finds in the open. `anew`: the
+    /// moment has changed, and each is as if they had stood there all along. Call it after Place.
+    void Soak(Models& models, float rain, const std::function<bool(const Vec3&)>& roofed, bool anew, float dt);
 
     /// Where the feet of `p` are drawn: the place of the list, moved on by the steps a keyed scene has taken since. Call it after Place.
     Vec3 FeetOf(const cast::Placed& p);
@@ -73,6 +78,8 @@ class Cast
         std::string scene;         ///< cast::Placed::scene of the last pose
         float sceneSeconds = 0.0f; ///< UNITS: seconds since it began
         float seen = 1.0f;         ///< of the pixels, eased (cast::SeenShare)
+        float wet = -1.0f;         ///< render/Wet.h; under 0: not known, they have just come
+        float wetBefore = 0.0f;    ///< in the moment before this one, for the other half of a ripple
         Vec3 root{};               ///< the feet, moved on by the steps the scene has taken
         std::vector<Affine> skin;
         SpringBones springs;
@@ -86,6 +93,8 @@ class Cast
         std::vector<std::string> names; ///< of the figures that share the file: one model on the GPU, up to kWorldSeats of them at a time
         std::string file;
         bool open = false; ///< cast::Member::open
+        std::string glad;  ///< cast::Member::glad
+        float gladness = 0.0f;
         SkinModel model;
         SkirtMesh skirt; ///< no vertices: the springs swing it
         std::vector<SkinClip> clips;

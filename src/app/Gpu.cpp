@@ -248,7 +248,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
                      walks ? plan.stride.grade : 0.0f, &playerPlan); // off an edge the ground below pulled the hips down
     playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
-    playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
+    playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt, playerStates.ExtraYaw());
     playerReach.Apply(playerSkin, turns, m.reach); // from where the springs have the camera
     playerSkinPose = SkinMatrices(playerSkin, turns);
     // and the skirt over the legs as posed (DESIGN 6.7)
@@ -575,18 +575,29 @@ void Gpu::LoadTraveller(const Config& config)
     {
         DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
     }
+    RemoveSprings(playerSkin, "Bust"); // the body has no swing of its own; what follows it is hair and cloth
     playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
     models.SetSkinnedOutline(playerSkinIndex, playerOutlined);
     playerCameraPart = FindPart(playerSkin, FindJoint(playerSkin, "camera"));
     models.SetSkinnedClothSpan(playerSkinIndex, playerSkirtMesh.rest);
     playerFace = CharacterFace(playerSkin, 1u);
     playerSprings.Reset();
-    const float swing = std::clamp(config.GetFloat("motion", "hair_swing", 22.0f), 1.0f, 180.0f) * kHairRadiansPerDegree;
+    const auto radians = [&config](const char* key, float degrees) { return std::clamp(config.GetFloat("motion", key, degrees), 1.0f, 180.0f) * kHairRadiansPerDegree; };
+    const float root = radians("hair_swing", 16.0f);
+    const float tip = radians("hair_swing_tip", 22.0f);
+    const float hung = radians("camera_swing", 15.0f);
+    const float collar = radians("collar_swing", 14.0f);
+    const float scarf = radians("scarf_swing", 17.0f);
     for (SkinSpring& spring : playerSkin.springs)
     {
-        for (SkinSpringJoint& joint : spring.joints)
+        for (std::size_t n = 0; n < spring.joints.size(); ++n)
         {
-            joint.swingMost = spring.name == "Hair" ? swing : joint.swingMost;
+            float& most = spring.joints[n].swingMost;
+            most = spring.name == "Hair"     ? (n == 0 ? root : tip)
+                   : spring.name == "Camera" ? hung
+                   : spring.name == "Collar" ? collar
+                   : spring.name == "Scarf"  ? scarf
+                                             : most;
         }
     }
     playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));

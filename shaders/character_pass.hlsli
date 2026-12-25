@@ -12,18 +12,21 @@
 // KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (192 bytes); VSSkinnedIn with
 //         struct SkinnedVertex in src/render/SkinModel.h and the skinned input layout in src/render/ModelsShaders.cpp.
 #include "character.hlsli"
+#include "wet.hlsli"
 
 // The joint palette: the skinning matrix of every joint of the model being drawn (render/SkinModel.h SkinMatrices),
 // 256 at most (kMaxJoints). row_major float3x4: three registers a joint, each a row of the matrix written for column
 // vectors (p' = M p); the fourth row of an affine matrix is always (0, 0, 0, 1), so it is not sent. 256 x 48 bytes =
 // 12 KB, well inside the 64 KB of a constant buffer.
-// After it the run of vertices a cloth moves (the skirt, render/Skirt.h): x its first vertex, y how many (0: none).
+// After it the run of vertices a cloth moves (the skirt, render/Skirt.h): x its first vertex, y how many (0: none); z: how wet the
+// figure is (asfloat, 0 .. 1: render/Wet.h); w: 1 where the drops themselves are drawn.
 cbuffer Joints : register(b5)
 {
     row_major float3x4 jointPalette[256];
     uint4 clothRun;
     float4 clothSpan; // x, y: the rest heights of the cloth's hem and top; z: the share of the figure's pixels that is drawn; w: 1 in
                       // the picture, 0 in the shadow pass, whose eye is the light's
+    float4 knees;     // x, y: how far the left and the right knee are bent (0 .. 1: render/LegBend.h); z: their height at rest
 };
 
 // The pixels of a figure that stands between the camera and the traveller are left out in a pattern (Models::SetSkinnedSeen): each
@@ -38,7 +41,8 @@ void LeaveHoles(float2 pixel)
 cbuffer Toon : register(b7)
 {
     float4 toonShade;    // rgb: the shade colour (times its texture); a: the shading shift
-    float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none)
+    float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none);
+                         // w: what the wet leaves of the colour (render/Wet.h WetFinish)
     float4 toonEmissive; // rgb: the emissive colour (times its texture), lit as a highlight;
                          // a: the most toony of the sun's ramp under the tights (TightsToony)
     float4 toonMatcap;   // rgb: the matcap colour (0: none);
@@ -49,8 +53,11 @@ cbuffer Toon : register(b7)
     float4 toonTightsShape; // x: their opacity facing the eye; y: at the edge; z: the stretch; w: the shade's share
     float4 toonTightsFibre; // x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
     float4 toonFigure; // x: the rim's strength; y: its width; z: the skin's warm edge (0: no skin); w: 1 the hair's band
-    float4 toonMoment; // the light of the moment on a figure: x: the most of the sun and the sky; y: of the lamps; z: the hue kept
-    float4 toonTint;   // rgb: the hue the sun and the sky take on a figure, of luminance 1
+    float4 toonMoment; // the light of the moment on a figure: x: the most of the sun and the sky; y: of the lamps; z: the hue kept;
+                       // w: the gloss of the film of water when wet
+    float4 toonTint;   // rgb: the hue the sun and the sky take on a figure, of luminance 1; w: the power of that gloss
+    float4 toonTightsAbsorb; // rgb: how fast the tights take each channel of the skin's light (TightsThrough);
+                             // a: the hue kept of it
 };
 
 Texture2D toonShadeTexture : register(t8);     // sRGB: times toonShade
@@ -95,6 +102,7 @@ struct CharacterOut
     float2 uv : TEXCOORD4;
     float2 colourUv : TEXCOORD5;
     float4 worldTangent : TEXCOORD6; // xyz: the direction of growing u in the world; w: the side of the texture's up
+    float3 rest : TEXCOORD7; // the place at rest, in the model's space: the drops of the rain keep to it (wet.hlsli)
 };
 
 // The body under the skirt gives way to it: its depth, and nothing else of it, lies UNDER_CLOTH further from the eye, so
@@ -153,6 +161,7 @@ CharacterOut VSSkinned(VSSkinnedIn input)
     // the tangent lies in the surface, so it turns as a direction does: by the blend, then by the world matrix (a
     // figure's world is a turn and a place, which the normal's matrix would only repeat)
     // (on the cloth the normal is not the blend's: the tangent is made square to it again, as the cooker made it)
+    output.rest = input.position;
     float3 tangent = mul((float3x3)skin, input.tangent.xyz);
     tangent -= textured.normal * dot(textured.normal, tangent);
     output.worldTangent = float4(normalize(mul(tangent, (float3x3)world)), input.tangent.w);
@@ -411,7 +420,7 @@ float2 TightsMask(float2 uv)
 // The light of the lamps on the tights' sheen, the torch among them: each lamp has its own line down the leg, where it
 // stands, in its colour, by its strength and its distance. Taken as one light from the middle of them, two lamps on
 // either side of her gave a line that belonged to neither.
-float3 TightsLampSheen(float3 p, float3 n, float3 along, float3 v, CharacterLighting light)
+float3 TightsLampSheen(float3 p, float3 n, float3 along, float3 v, float power, CharacterLighting light)
 {
     float3 sum = float3(0.0, 0.0, 0.0);
     const int count = LitLampCount();
@@ -427,7 +436,7 @@ float3 TightsLampSheen(float3 p, float3 n, float3 along, float3 v, CharacterLigh
         }
         const float3 way = d / max(dist, 1.0e-4);
         sum += lampTint[i].xyz * (LampAttenuation(dist, range) * LampBackFade(dot(n, way)) *
-                                  TightsSheen(n, along, way, v, toonTightsFibre.y));
+                                  TightsGloss(n, along, way, v, power));
     }
     return LightHue(sum, light.lampsHue) * light.lampsKept;
 }
@@ -437,24 +446,107 @@ float3 TightsLampSheen(float3 p, float3 n, float3 along, float3 v, CharacterLigh
 // stretch, moved by the weave close up); their sheen on top along the threads, one line for each light: the sun or the
 // moon and every lamp, all of them together held under what one light at the moment's most gives. The threads run along the leg, the
 // texture's up (VRoid lays the legs upright in the body texture), taken from the surface's own tangent frame.
-float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting light, float3 skin)
+float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting light, float3 skin, float wet)
 {
     const float2 mask = TightsMask(input.colourUv).rg;
-    const float3 colour = toonTights.rgb;
-    const float3 tights = CharacterDiffuse(light, colour, colour * toonTightsShape.w);
+    // the rain (wet.hlsli): x darker with the skin seen through them, as close as when dry (6.7); y, z their band stronger and
+    // thinner, broken where the film is
+    float3 water = float3(1.0, 1.0, 1.0);
+    [branch]
+    if (wet > 0.0)
+    {
+        water = TightsWet(TightsWetAt(input.rest, wet));
+        water.y *= lerp(1.0, 0.65 + 0.7 * WetPatch(input.rest, 0.008, 0.012), saturate(0.5 * (water.z - 1.0)));
+    }
+    const float dark = water.x;
+    // where the cloth is drawn tight now: the painted places, moved by the knee of this leg (left: +x at rest)
+    const float drawn = TightsDrawn(mask.g, input.rest.y - knees.z, input.rest.x > 0.0 ? knees.x : knees.y);
+    const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across
+    const float2 threadsDown = ddy(input.colourUv * toonTightsFibre.w);   // and one pixel down
+    const float weave = TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown));
+    const float3 dye = TightsDye(toonTights.rgb, drawn) * weave;
+    const float strength = toonTightsFibre.x * TightsTaut(drawn) * water.y;
+    const float power = toonTightsFibre.y * TightsNarrow(drawn) * water.z;
+    // black cloth shows little of a lamp's hue: with all of it the front of the leg was brown
+    const float3 tights = LightHue(CharacterDiffuse(light, dye, dye * toonTightsShape.w), 0.35);
     const float3 g = normalize(input.worldNormal);
     const float3 t = normalize(input.worldTangent.xyz - g * dot(g, input.worldTangent.xyz));
     const float3 along = cross(g, t) * input.worldTangent.w;
-    const float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsSheen(n, along, normalize(toLight), v, toonTightsFibre.y) +
-                         TightsLampSheen(input.worldPosition, n, along, v, light);
-    const float3 sheen = TightsSheenTogether(lines * toonTightsFibre.x, toonTightsFibre.x * max(toonMoment.x, toonMoment.y));
-    const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across
-    const float2 threadsDown = ddy(input.colourUv * toonTightsFibre.w);   // and one pixel down
+    const float facing = saturate(dot(n, v)); // before the waves below: they move the sheen, and would blotch the skin's light
+    // knit cloth is never a turned cylinder: its slight waves move the line, and it breaks up as the leg turns
+    n = normalize(n + cross(along, g) * (0.22 * (WetPatch(input.rest, 0.025, 0.06) - 0.5)));
+    float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsGloss(n, along, normalize(toLight), v, power) +
+                         TightsLampSheen(input.worldPosition, n, along, v, power, light);
+    // and so does its sheen, dry and wet: with all of the hue it read as bronze
+    lines = LightHue(lines, 0.3);
+    const float3 sheen = SheenTogether(lines * strength, strength * max(toonMoment.x, toonMoment.y));
     const float opacity = TightsCover(
-        TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
-        TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown)),
-        toonTightsFibre.z);
-    return lerp(skin, tights + sheen, saturate(mask.r * opacity));
+        TightsOpacity(facing, drawn, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
+        weave, toonTightsFibre.z);
+    // the skin's light through the layer, each channel by its own depth, and the thread for what does not come through; the
+    // sheen lies on the thread, so it is as strong as the cover. A bent knee draws the cloth and shows more (`drawn`)
+    const float closed = saturate(opacity);
+    const float3 through = TightsThrough(closed, toonTightsAbsorb.rgb);
+    // the grade deepens a dark colour, so with all of its hue the leg was bronze in the evening and by the lamps
+    const float3 under = LightHue(skin, toonTightsAbsorb.a);
+    const float3 clothed = (under * through + tights * (1.0 - through)) * dark + sheen * closed;
+    return lerp(skin, clothed, saturate(mask.r));
+}
+
+// The normal of a surface with drops on it: `height` (0 .. 1) of them, DROP_HIGH metres at 1. The slope is read from how the height and
+// the place change to the next pixel, so it needs no texture and no direction of one.
+static const float DROP_HIGH = 0.0011; // UNITS: metres
+float3 DropNormal(float3 p, float3 n, float height)
+{
+    const float3 across = ddx(p);
+    const float3 down = ddy(p);
+    const float3 a = cross(down, n);
+    const float3 b = cross(n, across);
+    const float area = dot(across, a);
+    const float3 slope = sign(area) * DROP_HIGH * (ddx(height) * a + ddy(height) * b);
+    return normalize(max(abs(area), 1.0e-12) * n - slope);
+}
+
+// The water on a figure (6.7, `wet` over 0): the gloss of the film on the surface (`gloss`, `power`: its finish) and the sharp points of
+// light in the drops, `drops` their height, each light by itself as on the tights, both held under one light's most.
+static const float DROP_GLOSS = 0.8;
+static const float DROP_POWER = 28.0;
+static const float DROP_DARK = 0.08; // of the surface under a drop: its light side stands against this one
+float3 WetLight(float3 p, float3 n, float3 v, float gloss, float power, float drops, CharacterLighting light)
+{
+    const float3 bent = DropNormal(p, n, drops);
+    const float there = smoothstep(0.0, 0.25, drops);
+    const float3 h = normalize(normalize(toLight) + v);
+    const float3 main = light.light * light.shading + 0.5 * light.sky;
+    float3 film = main * pow(saturate(dot(n, h)), power);
+    float3 points = main * pow(saturate(dot(bent, h)), DROP_POWER);
+    float3 lampFilm = float3(0.0, 0.0, 0.0);
+    float3 lampPoints = float3(0.0, 0.0, 0.0);
+    const int count = LitLampCount();
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        const float3 d = lampPos[i].xyz - p;
+        const float range = lampPos[i].w * lampCount.y;
+        const float dist = length(d);
+        if (dist >= range)
+        {
+            continue;
+        }
+        const float3 way = d / max(dist, 1.0e-4);
+        const float3 between = normalize(way + v);
+        const float3 received = lampTint[i].xyz * (LampAttenuation(dist, range) * LampBackFade(dot(n, way)));
+        lampFilm += received * pow(saturate(dot(n, between)), power);
+        lampPoints += received * pow(saturate(dot(bent, between)), DROP_POWER);
+    }
+    film += LightHue(lampFilm, light.lampsHue) * light.lampsKept;
+    points += LightHue(lampPoints, light.lampsHue) * light.lampsKept;
+    // the sky seen low over a wet surface, as over a wet stone: it draws the upper side of a shoe under a sky without a moon
+    film += light.sky * (saturate(reflect(-v, n).y) * (0.04 + 0.96 * pow(1.0 - saturate(dot(n, v)), 5.0)));
+    // .. and in each drop, on the side that looks up: under a sky without a moon and away from the lamps it is what shows a drop
+    points += light.sky * (saturate(reflect(-v, bent).y) * (0.10 + 0.90 * pow(1.0 - saturate(dot(bent, v)), 5.0)));
+    const float most = max(toonMoment.x, toonMoment.y);
+    return SheenTogether(film * gloss, gloss * most) + SheenTogether(points * (DROP_GLOSS * there), DROP_GLOSS * most);
 }
 
 // The alpha a figure's pixel leaves: the share of its samples a cut-out edge covers, a blended part's opacity, or the
@@ -468,12 +560,54 @@ float CharacterAlpha(float alpha, float covered, float faint)
     return materialAlpha.z > 0.5 ? alpha * faint : gradeMoment.x;
 }
 
+// The light on the hair. The band the model's picture has (`painted`) lies in one place, so it keeps a part of itself and the rest is
+// the strands' own (HairStrand), each light in its way; the hair differs with the hour and the weather and not only in brightness:
+// the sun and the moon a short band in their colour, where they stand; the lamps the painted one, toward the eye; the sky, all there
+// is under clouds and in the shade, a wide weak cool one. Against a low sun the thin edge on its side lets some of it through, warm.
+// Wet hair hangs in locks: the lights' band is shorter, stronger and split lock by lock, the sky's nearly gone.
+// The back of the head has no band of its own: the locks lie flat there and it read as a stripe.
+static const float HAIR_PAINTED = 0.20; // 0 .. 1: what is left of the painted band
+static const float HAIR_KEY = 0.09;     // times the sun's or the moon's light: its band
+static const float HAIR_SKY = 0.07;     // times the sky's light: its band
+static const float HAIR_WET_KEY = 1.7;  // times: the lights' band on wet hair
+static const float HAIR_WET_SKY = 0.4;  // times: the sky's on wet hair
+static const float3 HAIR_COOL = float3(0.86, 0.98, 1.22);     // the hue a blue-black strand gives back, of luminance 1
+static const float3 HAIR_THROUGH = float3(0.16, 0.085, 0.05); // of the light that comes through the edge toward the eye
+float3 HairLight(CharacterLighting light, float3 painted, float3 rest, float3 n, float3 v, float wet)
+{
+    const float3 l = normalize(toLight);
+    const float lock = WetPatch(rest, 0.010, 0.22) - 0.5; // -0.5 .. 0.5: which way this lock leans
+    const float before = smoothstep(-0.05, 0.02, rest.z); // 0 on the back of the head
+    const float split = lerp(1.0, smoothstep(-0.12, 0.10, lock), wet);
+    const float3 key = light.light * light.shading;
+    // a soft edge: a hard one on the fringe looked like a patch of dye
+    const float strand = smoothstep(0.3, 0.85, HairStrand(n, l, v, 0.55 * lock, lerp(30.0, 44.0, wet))) *
+                         HairBand(n, l + v, 0.35, lerp(0.35, 0.15, wet));
+    const float dome = HairStrand(n, float3(0.0, 1.0, 0.0), v, 0.2 * lock, 5.0);
+    const float ring = HairBand(n, v, 0.45, 0.20) * split;
+    const float3 own = LightHue(key, 0.3) * HAIR_COOL * (HAIR_KEY * strand * before * split * lerp(1.0, HAIR_WET_KEY, wet));
+    float3 band = light.sky * HAIR_COOL * (HAIR_SKY * dome * before * lerp(1.0, HAIR_WET_SKY, wet));
+    band += painted * ring * (HAIR_PAINTED * (key + light.sky) + light.lamps);
+    const float thin = 1.0 - saturate(dot(n, v));
+    const float against = saturate(-dot(v, l));
+    const float side = smoothstep(0.0, 0.6, dot(n, l));
+    // the light's own band is not lifted in the dark: twice as strong it turned the evening's hair brown
+    return own + band * HairBandLift(key + light.lamps + light.sky) +
+           HAIR_THROUGH * light.light * (light.sun * side * thin * thin * against * against * against);
+}
+
 float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
 {
     LeaveHoles(input.position.xy);
-    const float4 base = BaseColour(input.colourUv);
+    float4 base = BaseColour(input.colourUv);
     const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
+    const float restPixel = max(length(ddx(input.rest)), length(ddy(input.rest))); // metres of the figure under one pixel
     const float3 n = CharacterNormal(input, front);
+    // the rain (render/Wet.h): what looks up is darkened more by it; the face stays dry, a wet one is a crying one
+    const float wet = faceSphere.w > 0.5 ? 0.0 : asfloat(clothRun.z);
+    // (the darkening comes first and goes last: the cloth drinks before a film stands on it)
+    const float soaked = lerp(1.0, toonStep.w, smoothstep(0.0, 0.7, wet) * lerp(0.75, 1.0, saturate(n.y)));
+    base.rgb *= soaked;
     const float3 v = normalize(eye - input.worldPosition);
     const StyleParams style = Style();
     // under the tights the sun's ramp is softer (TightsToony): the cut of the skin drew a line down each leg
@@ -500,15 +634,19 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     {
         return float4(light.sun, light.sun, light.sun, gradeMoment.x);
     }
-    const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
+    const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb * soaked;
     float3 shaded = CharacterDiffuse(light, base.rgb, shade);
     // VRoid paints the hair's highlight as emission, which MToon adds unlit, so it would glow at night. In the game it
-    // is a highlight (6.7), lit by what falls there: the sun or the moon where the ramp says lit, the lamps, and the sky,
-    // so the crown keeps its band when she stands with her front in the shade
+    // is a highlight (6.7), lit by what falls there; the hair's own (HairLight) by each light in its way
     const float3 emissive = toonEmissive.rgb * toonEmissiveTexture.Sample(colourSampler, input.colourUv).rgb;
-    const float band = lerp(1.0, HairBand(n, v), toonFigure.w);
-    const float3 onBand = light.light * light.shading + light.lamps + light.sky;
-    shaded += emissive * band * lerp(1.0, HairBandLift(onBand), toonFigure.w) * onBand;
+    if (toonFigure.w > 0.5)
+    {
+        shaded += HairLight(light, emissive, input.rest, n, v, wet);
+    }
+    else
+    {
+        shaded += emissive * (light.light * light.shading + light.lamps + light.sky);
+    }
     shaded += base.rgb * float3(1.0, 0.25, 0.15) * light.light *
               (toonFigure.z * light.sun * SkinEdge(ndl, toonShade.w, toony, 0.25));
     // MToon's rim: the matcap and the parametric rim, times as much of the light falling there as the mix says
@@ -518,15 +656,26 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     shaded += rim * lerp(float3(1.0, 1.0, 1.0), falling, toonMatcap.a);
     if (toonTights.a > 0.5)
     {
-        shaded = CharacterTights(input, n, v, light, shaded);
+        shaded = CharacterTights(input, n, v, light, shaded, wet);
     }
     // the game's rim, over the tights too: mostly the surface's colour, so navy stays cloth
     // and no skin shines at the edge of the tights
     const float3 surface = lerp(base.rgb, toonTights.rgb, cover);
     // a surface that lies flat to the sky and is seen along it is all rim: without this a level part of the skirt is a grey sheet
     const float edge = (1.0 - 0.9 * smoothstep(0.35, 0.8, n.y)) * (1.0 - neck);
-    shaded += edge * lerp(surface, float3(1.0, 1.0, 1.0), 0.25) * (light.light * light.sun + 0.5 * light.sky) *
+    // the white in it drew a pale line down the side of dark tights, so they keep a fifth of it
+    shaded += edge * lerp(surface, float3(1.0, 1.0, 1.0), lerp(0.25, 0.05, cover)) * (light.light * light.sun + 0.5 * light.sky) *
               (toonFigure.x * FigureRim(saturate(dot(n, v)), ndl, toonFigure.y));
+    [branch]
+    if (wet > 0.0)
+    {
+        // the drops (on all but the face) are drawn while one covers about a pixel; smaller, they would only flicker
+        const float near = 1.0 - smoothstep(0.0015, 0.0032, restPixel);
+        const float beads = near * smoothstep(0.1, 0.6, wet) * (clothRun.w > 0 ? 1.0 : 0.0);
+        const float drops = WetBead(input.rest, toonFigure.w > 0.5 ? WET_BEAD_HAIR : lerp(WET_BEAD_SHARE, WET_BEAD_TIGHTS, cover)) * beads;
+        shaded *= 1.0 - DROP_DARK * smoothstep(0.0, 0.25, drops);
+        shaded += WetLight(input.worldPosition, n, v, toonMoment.w * wet * (1.0 - cover), toonTint.w, drops, light);
+    }
     if (view == 4) // the lamps alone: the skin and the tights over it in their light, as PSOutline draws the line
     {
         CharacterLighting lamps = light;
@@ -535,7 +684,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
         shaded = CharacterDiffuse(lamps, base.rgb, shade);
         if (toonTights.a > 0.5)
         {
-            shaded = CharacterTights(input, n, v, lamps, shaded);
+            shaded = CharacterTights(input, n, v, lamps, shaded, wet);
         }
     }
     return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style),

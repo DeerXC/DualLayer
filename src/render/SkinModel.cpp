@@ -94,7 +94,7 @@ void TransformPoint(const Affine& a, const float p[3], float out[3])
 namespace
 {
 
-constexpr std::uint32_t kVersion = 5;
+constexpr std::uint32_t kVersion = 6;
 constexpr std::size_t kHeaderBytes = 84;  // tools/skin/cook.py HEADER
 constexpr std::size_t kLookBytes = 48;    // LOOK
 constexpr std::size_t kMaterialBytes = 32; // after the texture: factor, alpha, cutoff, two sides, shading
@@ -337,7 +337,7 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     cage.open = read.F32();
     if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
     {
-        error = "not a skin file of version 5 (cook it again: python tools/skin/cook.py)";
+        error = "not a skin file of version 6 (cook it again: python tools/skin/cook.py)";
         return false;
     }
     if (h.joints == 0 || h.joints > static_cast<std::uint32_t>(kMaxJoints))
@@ -415,16 +415,19 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         material.throughHair = alpha == 3;
         material.alphaCutoff = read.F32();
         material.doubleSided = read.U32() != 0;
-        const std::uint32_t shading = read.U32();
+        const std::uint32_t packed = read.U32(); // the shading, and the finish 8 bits up: 0, cloth, in a file cooked before it
+        const std::uint32_t shading = packed & 0xffu;
+        const std::uint32_t finish = packed >> 8;
         ReadToon(read, model.toons[m]);
         model.toons[m].blend = alpha >= 2;
         const int outline = model.toons[m].outlineWidthMode;
-        if (alpha > 3 || shading > 2 || outline < 0 || outline > 2)
+        if (alpha > 3 || shading > 2 || finish >= static_cast<std::uint32_t>(kFinishes) || outline < 0 || outline > 2)
         {
-            error = "an alpha mode of " + std::to_string(alpha) + ", a shading of " + std::to_string(shading) +
+            error = "an alpha mode of " + std::to_string(alpha) + ", a shading of " + std::to_string(shading) + ", a finish of " + std::to_string(finish) +
                     " or an outline mode of " + std::to_string(outline);
             return false;
         }
+        material.finish = static_cast<Finish>(finish);
         material.shading = static_cast<Shading>(shading); // Town 0, Character 1, Face 2: the cooker's numbers
     }
     model.parts.resize(h.parts);

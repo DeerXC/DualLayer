@@ -27,6 +27,8 @@ enum class Idle
     Talk,
     Sit,
     Crouch,
+    Watch, ///< stands and watches Suzu sing, glad (scene/CastList.h WatchStage)
+    Listen, ///< the same with a calm face, and Nagi does not draw their eyes: the church in the ending
 };
 
 struct Stand
@@ -145,11 +147,11 @@ class Stands
             s.yaw *= 0.017453293f;
             s.placed = true;
         }
-        const char* idles[] = {"stand", "talk", "sit", "crouch"};
+        const char* idles[] = {"stand", "talk", "sit", "crouch", "watch", "listen"};
         const auto* idle = std::find(std::begin(idles), std::end(idles), cells[4]);
         if (idle == std::end(idles))
         {
-            return tsv::Fail(error, number, "an idle is stand, talk, sit or crouch");
+            return tsv::Fail(error, number, "an idle is stand, talk, sit, crouch, watch or listen");
         }
         s.idle = static_cast<Idle>(idle - std::begin(idles));
         s.negated = !cells[5].empty() && cells[5][0] == '!';

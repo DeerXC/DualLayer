@@ -85,16 +85,28 @@ float SkinEdge(float ndl, float shift, float toony, float soft)
     return 4.0f * s * (1.0f - s);
 }
 
-// How much of its painted band of light the hair shows where it faces the way `n`, seen along `v`: all of it toward the
-// eye, none at the sides, as a highlight moves with the eye. Painted alone it was one even ring round the head. The
-// change is short, so the band ends at a lock or on a drawn edge, and never fades out over a wide one.
-float HairBand(float3 n, float3 v)
+// How much of its painted band of light the hair shows where it faces the way `n`: all of it toward `toward`, none at the
+// sides, seen from above. Painted alone it was one even ring round the head. The band begins at the cosine `from` and is
+// whole `over` later: a short way ends it at a lock or on a drawn edge, as a lamp or the sun does, a long one spreads it, as
+// the sky does.
+float HairBand(float3 n, float3 toward, float from, float over)
 {
     const float3 a = float3(n.x, 0.0f, n.z);
-    const float3 b = float3(v.x, 0.0f, v.z);
+    const float3 b = float3(toward.x, 0.0f, toward.z);
     const float facing = dot(a, b) / max(length(a) * length(b), 1.0e-4f);
-    const float t = saturate((facing - 0.45f) / 0.2f);
+    const float t = saturate((facing - from) / over);
     return t * t * (3.0f - 2.0f * t);
+}
+
+// The highlight of straight hair for a light toward `l`, seen along `v`: hair hangs down over the head, and a strand shines where the
+// half vector stands square to it, so the band climbs to the crown under a high sun and sinks beside a low one. `stray`: how far this
+// lock leans, which breaks the ring; `power`: how thin the band is. None on top, where the locks lie flat and have no way down.
+float HairStrand(float3 n, float3 l, float3 v, float stray, float power)
+{
+    const float3 down = n * n.y - float3(0.0f, 1.0f, 0.0f);
+    const float size = length(down);
+    const float along = dot(down, normalize(l + v)) / max(size, 1.0e-3f) + stray;
+    return smoothstep(0.15f, 0.5f, size) * pow(max(1.0f - along * along, 0.0f), power);
 }
 
 // How many times the band of light is lifted in the light `light`: once in daylight, and more as it gets dark, at most
@@ -179,6 +191,17 @@ float TightsOpacity(float ndv, float thinning, float facing, float stretch, floa
     return path <= knee ? path : edge - gap * exp(-(path - knee) / gap);
 }
 
+// What of the skin's light comes through the tights, channel by channel, where their opacity is `opacity`: the share that
+// passes, 1 - opacity, taken to a power for each channel (`absorb`; 1 1 1: a grey veil, the skin only darker). Red comes
+// through best and green least, so the skin under them is rosier than bare skin, and the deeper the layer the more so: a
+// dusky red toward the leg's edge before it closes. A tint multiplied on would be the same at every depth. No cover lets
+// all through and a full one nothing, whatever the powers.
+float3 TightsThrough(float opacity, float3 absorb)
+{
+    const float passes = saturate(1.0f - opacity);
+    return float3(pow(passes, absorb.x), pow(passes, absorb.y), pow(passes, absorb.z));
+}
+
 // The sheen of nylon: a thin highlight down the leg. The threads run along it (`along`, unit) and smear a highlight
 // along them, so the leg shines like a polished cylinder: as a line down its length, where the normal `n` faces the
 // part of the half vector (between the light `l` and the eye `v`) that lies across the threads. The line is `power` as
@@ -191,10 +214,47 @@ float TightsSheen(float3 n, float3 along, float3 l, float3 v, float power)
     return size * pow(saturate(dot(n, across) / max(size, 1.0e-4f)), power);
 }
 
+// How much of that sheen the cloth gives where it is stretched by `stretch` (the mask's G): cloth drawn tight over a thigh is smooth
+// and shines, the slack of it at the shin and the ankle a third as much.
+float TightsTaut(float stretch)
+{
+    return lerp(0.35f, 1.0f, smoothstep(0.1f, 0.6f, stretch));
+}
+
+// How tight the cloth is where the mask paints it `painted` tight, `up` metres above the knee at rest, with the knee bent by `bend`
+// (0 .. 1): round the knee it is slacker on a straight leg and tighter on a bent one, elsewhere as painted.
+float TightsDrawn(float painted, float up, float bend)
+{
+    const float near = exp(-(up * up) / (0.12f * 0.12f));
+    return saturate(painted * (1.0f + near * lerp(-0.45f, 0.6f, bend)));
+}
+
+// The dye of the knit where it is `drawn`: slack loops lie on each other and look deeper, drawn ones lie flat and show a paler, greyer
+// thread. It is the cloth's own colour; the skin that shows through more there is TightsOpacity's.
+float3 TightsDye(float3 dye, float drawn)
+{
+    const float grey = dot(dye, float3(0.2126f, 0.7152f, 0.0722f));
+    const float taut = smoothstep(0.1f, 0.8f, drawn);
+    return lerp(dye * 0.75f, lerp(dye, float3(grey, grey, grey), 0.9f) * 1.5f, taut);
+}
+
+// How thin the sheen is there, times its power: a wide soft one on slack cloth, whose threads lie all ways, a narrow one on tight cloth.
+float TightsNarrow(float drawn)
+{
+    return lerp(0.5f, 1.5f, smoothstep(0.1f, 0.8f, drawn));
+}
+
+// The whole gloss of the threads for one light: the line (TightsSheen) and, a third as strong and five times as broad, the light the
+// inner loops of the knit scatter, which turns with the leg where the line has already left it.
+float TightsGloss(float3 n, float3 along, float3 l, float3 v, float power)
+{
+    return 0.8f * TightsSheen(n, along, l, v, power) + 0.3f * TightsSheen(n, along, l, v, 0.2f * power);
+}
+
 // The sheens of all lights together, held under `most`: up to half of it they are added as they are, above it they
 // bend toward it, so a second lamp makes the line a little brighter and ten of them never a white stripe. The colour is
 // kept: all three channels are scaled by the same share.
-float3 TightsSheenTogether(float3 sheen, float most)
+float3 SheenTogether(float3 sheen, float most)
 {
     const float all = dot(sheen, float3(0.2126f, 0.7152f, 0.0722f));
     const float knee = 0.5f * most;

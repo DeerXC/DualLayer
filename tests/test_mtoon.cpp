@@ -29,6 +29,7 @@
 #include "check.h"
 #include "core/Config.h"
 #include "render/CharacterLook.h"
+#include "render/LegBend.h"
 
 #include <cmath>
 #include <fstream>
@@ -37,7 +38,9 @@
 
 #include "hlsl_shim.h"
 
+#include "../shaders/lighting.hlsli"
 #include "../shaders/character.hlsli"
+#include "../shaders/wet.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -96,10 +99,30 @@ void TestFigureLight()
     CHECK(Near(SkinEdge(0.5f, 0.0f, 0.9f, 0.25f), 0.0f) && Near(SkinEdge(-0.5f, 0.0f, 0.9f, 0.25f), 0.0f));
     // the hair's band: whole toward the eye whatever the tilt, none at the side and behind
     const float3 v(0.0f, 0.0f, -1.0f);
-    CHECK(Near(HairBand(float3(0.0f, 0.6f, -0.8f), v), 1.0f) && Near(HairBand(float3(1.0f, 0.0f, 0.0f), v), 0.0f));
+    CHECK(Near(HairBand(float3(0.0f, 0.6f, -0.8f), v, 0.45f, 0.2f), 1.0f) && Near(HairBand(float3(1.0f, 0.0f, 0.0f), v, 0.45f, 0.2f), 0.0f));
     CHECK(Near(HairBandLift(float3(1.2f, 1.2f, 1.2f)), 1.0f) && Near(HairBandLift(float3(0.25f, 0.25f, 0.25f)), 2.0f));
     CHECK(Near(HairBandLift(float3(0.0f, 0.0f, 0.0f)), 2.0f)); // no light, no band: it is twice nothing
-    CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v), 0.0f));
+    CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v, 0.45f, 0.2f), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v, 0.45f, 0.2f), 0.0f));
+    // the strands' own band: under a high sun it lies nearer the crown than beside a low one, never over 1; none on top
+    const auto highest = [&v](float3 l)
+    {
+        float at = 0.0f;
+        float best = -1.0f;
+        for (int i = 0; i < 89; ++i)
+        {
+            const float up = 0.0174533f * static_cast<float>(i);
+            const float s = HairStrand(float3(0.0f, std::sin(up), -std::cos(up)), l, v, 0.0f, 18.0f);
+            at = s > best ? up : at;
+            best = std::max(s, best);
+        }
+        return best <= 1.0f ? at : -1.0f;
+    };
+    CHECK(highest(float3(0.0f, 0.95f, -0.31f)) > highest(float3(0.0f, 0.1f, -0.99f)) + 0.3f && highest(float3(0.0f, 0.1f, -0.99f)) >= 0.0f);
+    CHECK(Near(HairStrand(float3(0.0f, 1.0f, 0.0f), float3(0.0f, 1.0f, 0.0f), v, 0.0f, 18.0f), 0.0f));
+    // the sky's is there still where a lamp's has ended, and half as strong where that is whole
+    const float3 aside(0.8f, 0.0f, -0.6f);
+    CHECK(HairBand(float3(0.95f, 0.0f, -0.31f), v, 0.1f, 0.9f) > 0.1f && Near(HairBand(float3(0.95f, 0.0f, -0.31f), v, 0.45f, 0.2f), 0.0f));
+    CHECK(HairBand(aside, v, 0.1f, 0.9f) < 0.8f && HairBand(aside, v, 0.45f, 0.2f) > 0.8f);
 }
 
 /// The drawn shade of the face: the light's turn round the head, and the ramp's middle at the texel's own turn.
@@ -311,14 +334,15 @@ void TestSettings()
     {
         CHECK(shipped.Has("tights", key));
     }
-    // the material of the tights is fixed: the shipped numbers, and the defaults, are those the author chose
+    // the material of the tights is fixed: the shipped numbers, and the defaults, are these
     const dl::TightsLook made;
     const dl::TightsLook ship = dl::ReadCharacterLook(shipped).tights;
     for (const dl::TightsLook& t : {made, ship})
     {
-        CHECK(Near(t.colour[0], 0.012f) && Near(t.colour[1], 0.012f) && Near(t.colour[2], 0.014f) && Near(t.shade, 0.6f));
-        CHECK(Near(t.facing, 0.85f) && Near(t.edge, 0.95f) && Near(t.stretch, 0.5f) && Near(t.toony, 0.5f));
-        CHECK(Near(t.sheen, 0.14f) && Near(t.sheenPower, 12.0f) && Near(t.weave, 0.2f) && Near(t.weaveScale, 600.0f));
+        CHECK(Near(t.colour[0], 0.024f) && Near(t.colour[1], 0.021f) && Near(t.colour[2], 0.023f) && Near(t.shade, 0.65f));
+        CHECK(Near(t.absorb[0], 0.97f) && Near(t.absorb[1], 1.04f) && Near(t.absorb[2], 1.0f) && Near(t.hue, 0.6f));
+        CHECK(Near(t.facing, 0.78f) && Near(t.edge, 0.95f) && Near(t.stretch, 0.5f) && Near(t.toony, 0.5f));
+        CHECK(Near(t.sheen, 0.22f) && Near(t.sheenPower, 20.0f) && Near(t.weave, 0.12f) && Near(t.weaveScale, 600.0f));
     }
 
     // cbuffer Toon: as many float4 as ToonConstants has
@@ -384,6 +408,17 @@ void TestTights()
         previous = opacity;
     }
     CHECK(rising && underEdge);
+    // the skin's light through them: all with no cover, none under a full one, grey with even powers; with the shipped ones
+    // red comes through best and the deeper layer is the rosier
+    {
+        const float3 even(1.0f, 1.0f, 1.0f);
+        const float3 rosy(0.97f, 1.04f, 1.0f);
+        CHECK(Near(TightsThrough(0.0f, rosy).y, 1.0f) && Near(TightsThrough(1.0f, rosy).x, 0.0f));
+        CHECK(Near(TightsThrough(0.6f, even).x, 0.4f) && Near(TightsThrough(0.6f, even).y, 0.4f));
+        const float3 thin = TightsThrough(0.3f, rosy);
+        const float3 deep = TightsThrough(0.8f, rosy);
+        CHECK(thin.x > thin.z && thin.z > thin.y && deep.x / deep.y > thin.x / thin.y);
+    }
     // the sheen: threads along +Y, light and eye in front (-Z): all of it where the normal faces them
     const float3 along(0.0f, 1.0f, 0.0f);
     const float3 front(0.0f, 0.0f, -1.0f);
@@ -400,15 +435,73 @@ void TestTights()
     // the back of the leg, away from the half vector: none
     CHECK(Near(TightsSheen(float3(0.0f, 0.0f, 1.0f), along, front, front, 40.0f), 0.0f));
     // the sheens together: added as they are up to half of the most, bent under it above, the hue kept, no step at the knee
-    const float3 dim = TightsSheenTogether(float3(0.03f, 0.03f, 0.03f), 0.1f);
+    const float3 dim = SheenTogether(float3(0.03f, 0.03f, 0.03f), 0.1f);
     CHECK(Near(dim.x, 0.03f) && Near(dim.z, 0.03f));
-    const float3 one = TightsSheenTogether(float3(0.1f, 0.1f, 0.1f), 0.1f);
+    const float3 one = SheenTogether(float3(0.1f, 0.1f, 0.1f), 0.1f);
     CHECK(Near(one.y, 0.1f - 0.05f * std::exp(-1.0f), 1.0e-5f));
-    const float3 ten = TightsSheenTogether(float3(1.0f, 0.5f, 0.25f), 0.1f);
+    const float3 ten = SheenTogether(float3(1.0f, 0.5f, 0.25f), 0.1f);
     CHECK(0.2126f * ten.x + 0.7152f * ten.y + 0.0722f * ten.z <= 0.1f + 1.0e-6f);
     CHECK(Near(ten.x, 2.0f * ten.y, 1.0e-5f) && Near(ten.y, 2.0f * ten.z, 1.0e-5f));
-    CHECK(Near(TightsSheenTogether(float3(0.0501f, 0.0501f, 0.0501f), 0.1f).y, 0.0501f, 1.0e-5f));
-    CHECK(Near(TightsSheenTogether(float3(0.0f, 0.0f, 0.0f), 0.0f).y, 0.0f) && Near(TightsSheenTogether(float3(1.0f, 1.0f, 1.0f), 0.0f).y, 0.0f));
+    CHECK(Near(SheenTogether(float3(0.0501f, 0.0501f, 0.0501f), 0.1f).y, 0.0501f, 1.0e-5f));
+    CHECK(Near(SheenTogether(float3(0.0f, 0.0f, 0.0f), 0.0f).y, 0.0f) && Near(SheenTogether(float3(1.0f, 1.0f, 1.0f), 0.0f).y, 0.0f));
+    // the drops: over the place at rest at most 1, on the smaller part of a surface, the same at each look
+    // (the piece lies aslant through the cubes, as cloth does: a level one between two layers of them would hold no bead)
+    bool inside = true;
+    int beads = 0;
+    float highest = 0.0f;
+    for (int i = 0; i < 200; ++i)
+    {
+        for (int j = 0; j < 200; ++j)
+        {
+            const float bead = WetBead(float3(0.0005f * static_cast<float>(i), 0.5f + 0.0005f * static_cast<float>(j), 0.031f + 0.00025f * static_cast<float>(i + j)), WET_BEAD_SHARE);
+            inside = inside && bead >= 0.0f && bead <= 1.0f;
+            beads += bead > 0.0f ? 1 : 0;
+            highest = std::max(highest, bead);
+        }
+    }
+    CHECK(inside);
+    CHECK(beads > 200 && beads < 6000 && highest > 0.5f); // 0.5 % .. 15 % of a piece of 10 cm
+    // the cloth over the knee: slack on a straight leg, tight on a bent one, as painted a hand's length away; its sheen narrower where tight
+    CHECK(TightsDrawn(0.6f, 0.0f, 0.0f) < 0.4f && TightsDrawn(0.6f, 0.0f, 1.0f) > 0.9f && Near(TightsDrawn(0.6f, 0.4f, 1.0f), 0.6f, 1.0e-3f));
+    CHECK(Near(TightsDrawn(0.0f, 0.0f, 1.0f), 0.0f) && TightsNarrow(1.0f) > 2.0f * TightsNarrow(0.0f));
+    {
+        // the dye: paler drawn than slack, and a grey whatever the thread
+        const float3 navy(0.02f, 0.03f, 0.06f);
+        const float3 slack = TightsDye(navy, 0.0f);
+        const float3 taut = TightsDye(navy, 1.0f);
+        CHECK(slack.z < navy.z && taut.x > navy.x && taut.x > slack.x && taut.z / taut.x < 1.25f);
+    }
+    // the knee's turn: none at rest, half a radian read back, never over 1, and a turn of the whole leg is none
+    {
+        const auto turned = [](float a)
+        {
+            dl::Affine r;
+            r.m[1][1] = r.m[2][2] = std::cos(a);
+            r.m[1][2] = std::sin(a);
+            r.m[2][1] = -std::sin(a);
+            return r;
+        };
+        CHECK(Near(dl::KneeBend(dl::Affine{}, dl::Affine{}), 0.0f, 1.0e-3f));
+        CHECK(Near(dl::KneeBend(turned(0.3f), turned(0.8f)), 0.5f / dl::kKneeFull, 1.0e-3f));
+        CHECK(Near(dl::KneeBend(turned(0.7f), turned(0.7f)), 0.0f, 1.0e-3f) && Near(dl::KneeBend(turned(0.0f), turned(2.0f)), 1.0f));
+    }
+    // the wet tights: dry nothing changes, wet through they are even; between, the ankle is before the thigh and the darkening
+    // before the film; no sheen past twice and a little, so [tights] still sets it
+    const float3 ankle(0.05f, 0.12f, 0.02f);
+    const float3 thigh(0.05f, 0.75f, 0.02f);
+    CHECK(Near(TightsWetAt(ankle, 0.0f), 0.0f) && Near(TightsWetAt(thigh, 0.0f), 0.0f));
+    CHECK(Near(TightsWetAt(ankle, 1.0f), 1.0f) && Near(TightsWetAt(thigh, 1.0f), 1.0f));
+    float low = 0.0f;
+    float high = 0.0f;
+    for (int i = 0; i < 40; ++i)
+    {
+        low += TightsWetAt(float3(0.01f * static_cast<float>(i), 0.12f, 0.02f), 0.4f);
+        high += TightsWetAt(float3(0.01f * static_cast<float>(i), 0.75f, 0.02f), 0.4f);
+    }
+    CHECK(low > high + 4.0f);
+    CHECK(Near(TightsWet(0.0f).x, 1.0f) && Near(TightsWet(0.0f).y, 1.0f) && Near(TightsWet(0.0f).z, 1.0f));
+    CHECK(TightsWet(0.4f).x < 0.65f && TightsWet(0.4f).y < 1.0f && Near(TightsWet(0.4f).z, 1.0f));
+    CHECK(Near(TightsWet(1.0f).x, 0.5f) && Near(TightsWet(1.0f).y, 1.7f) && Near(TightsWet(1.0f).z, 3.0f));
     // the weave's finest stripes: a thread of 4 pixels across and down gives diagonal stripes of 4 / sqrt(2) pixels;
     // the texture's two axes running the same way on the screen (0.3 threads a pixel each) stripes of 1 / 0.6
     // pixels, gone, though each axis alone counts only 0.3; one axis alone, its threads
@@ -464,6 +557,35 @@ void TestTights()
 
 } // namespace
 
+// 9. the wet (render/Wet.h, [wet]): soaked in the open, dry under a roof, never past where it ends up
+void TestWet()
+{
+    const dl::WetLook w;
+    CHECK(Near(dl::SettledWet(1.0f, false), 1.0f) && Near(dl::SettledWet(1.0f, true), 0.0f) && Near(dl::SettledWet(0.0f, false), 0.0f));
+    CHECK(Near(dl::SoakedWet(0.0f, 1.0f, false, w.soakSeconds, w), 1.0f - std::exp(-1.0f), 1.0e-4f));
+    CHECK(Near(dl::SoakedWet(1.0f, 1.0f, true, w.drySeconds, w), std::exp(-1.0f), 1.0e-4f));
+    CHECK(dl::SoakedWet(1.0f, 1.0f, true, 1.0e6f, w) == 0.0f && dl::SoakedWet(0.5f, 1.0f, false, 0.0f, w) == 0.5f);
+    float wet = 0.0f; // 60 frames of a second are one step of a second
+    for (int i = 0; i < 60; ++i)
+    {
+        wet = dl::SoakedWet(wet, 1.0f, false, 1.0f / 60.0f, w);
+    }
+    CHECK(Near(wet, dl::SoakedWet(0.0f, 1.0f, false, 1.0f, w), 1.0e-4f));
+
+    dl::Config config;
+    config.ParseString("[wet]\nsoak_seconds = 5\nleather = 0.9 0.4 60\ncloth = 2 0.1\nhair = 7 0.2 0\n");
+    const dl::WetLook read = dl::ReadCharacterLook(config).wet;
+    CHECK(Near(read.soakSeconds, 5.0f) && Near(read.drySeconds, w.drySeconds) && read.beads);
+    CHECK(Near(read.finish[3].dark, 0.9f) && Near(read.finish[3].gloss, 0.4f) && Near(read.finish[3].power, 60.0f));
+    CHECK(Near(read.finish[0].dark, w.finish[0].dark));                                    // two numbers are none
+    CHECK(Near(read.finish[2].dark, 1.0f) && Near(read.finish[2].power, 1.0f));            // pulled into range
+    config.ParseString("[render]\nquality = low\n");
+    CHECK(!dl::ReadCharacterLook(config).wet.beads);
+
+    const dl::ToonConstants k = dl::MakeToonConstants(dl::SkinToon{}, dl::Shading::Character, dl::CharacterLook{}, dl::LightingSet{}, 0.0f, dl::Finish::Leather);
+    CHECK(Near(k.step[3], w.finish[3].dark) && Near(k.moment[3], w.finish[3].gloss) && Near(k.tint[3], w.finish[3].power));
+}
+
 int main()
 {
     TestShading();
@@ -477,6 +599,7 @@ int main()
     TestConstants();
     TestSettings();
     TestTights();
+    TestWet();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

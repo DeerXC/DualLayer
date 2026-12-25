@@ -255,6 +255,7 @@ class TownSession
     int AddPlaceholders(const std::vector<cast::Placed>& people, scene::SceneObject* table, int count) const;
     /// Those of them who stand in `moment`, their heads to `seenFrom` (feet). The new count.
     void AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const;
+    void Watching(std::vector<cast::Placed>& people, std::size_t from) const; ///< those of the people from `from` on who watch Suzu (cast::WatchStage)
     // ---- the photos drawn from the world (TownSessionPhotos.cpp)
     void StartPhotos();     ///< every photo waits to be drawn, and the overlay knows their pictures
     void DrawPhotos();      ///< the one whose turn it is, before the frame is drawn
@@ -313,6 +314,9 @@ class TownSession
     void StartSound();
     void SetSoundVolumes();
     day::Moment HeardMoment() const; ///< whose ambience plays: the festival night before the storm sounds as the evening
+    bool RoofOver(const Vec3& feet) const; ///< something covers a body there in the moment that is coming or on the screen
+    /// The rain on her and on the people (render/Wet.h), after they are placed.
+    void SoakFigures(const Vec3& feet, float dt);
     bool StormHeard() const;         ///< it rains: the night's ambience, wet steps, the festival silent
     void PlaySounds(float seconds);
     bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
@@ -499,6 +503,9 @@ class TownSession
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
     float m_viewDistance = 3.0f; ///< UNITS: metres, the follow camera's distance the wheel has set ([camera] view_distance)
     float m_viewEased = 3.0f;    ///< UNITS: metres, m_viewDistance eased: the distance of this frame (zoom_ease)
+    float m_wet = 0.0f;                     ///< 0 .. 1: hers (render/Wet.h)
+    float m_wetBefore = 0.0f;               ///< hers in the moment before this one
+    scene::Scenery m_wetIn{-1, -1};         ///< the moment it fell in
     float m_bodySeen = 0.0f; ///< 0 .. 1: the share of her that is drawn, as the camera leaves her eye or comes to it
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
     float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)

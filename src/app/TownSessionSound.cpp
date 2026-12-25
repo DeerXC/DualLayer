@@ -42,6 +42,12 @@ void TownSession::StartSound()
     m_sound.JumpToMoment(m_soundMoment);
 }
 
+bool TownSession::RoofOver(const Vec3& feet) const
+{
+    float roof = 0.0f;
+    return m_moments.FloorAt(feet.x, feet.z, feet.y + kRoofTo, feet.y + kRoofFrom, m_gpu.models.Target().state, roof);
+}
+
 /// By the light and not by the props: the storm of the opening comes over the festival's props, before the stair falls.
 bool TownSession::StormHeard() const
 {
@@ -114,8 +120,7 @@ void TownSession::PlaySounds(float seconds)
     const Vec3 feet = m_player.Feet();
     const scene::Scenery shown = m_gpu.models.Target();
     const sound::SeaReach sea = sound::ReadSeaReach(m_config);
-    float roof = 0.0f;
-    m_sound.SetRoofed(!InMenu() && m_moments.FloorAt(feet.x, feet.z, feet.y + kRoofTo, feet.y + kRoofFrom, shown.state, roof));
+    m_sound.SetRoofed(!InMenu() && RoofOver(feet));
     m_sound.SetDistance("quay_sea", InMenu() ? sea.outer : m_sound.Coast().Quay(ears), sea.inner, sea.outer);
     m_sound.SetDistance("rock_sea", InMenu() ? sea.outer : m_sound.Coast().Rock(ears), sea.inner, sea.outer);
     const bool left = m_gpu.playerSteps.Fell(0); // of the frame before: this one's pose is not made yet

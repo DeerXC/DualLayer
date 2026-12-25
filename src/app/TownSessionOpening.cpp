@@ -67,6 +67,7 @@ void TownSession::StartOpening()
 void TownSession::StartFestival()
 {
     m_lampLit = true;                // until beat 6
+    m_wetIn = {-1, -1};              // the storm seen ahead came over this same moment: nobody is wet from it
     m_gone.assign(1, "stair_crowd"); // they come down with the storm
     m_stormNear = 0.0f;
     m_stormRises = false;
@@ -115,7 +116,7 @@ bool TownSession::DoOpening(const beats::Step& step)
     if (step.arg == "light=storm_ahead")
     {
         m_stormNear = kStormAhead;
-        m_gone.assign({"captain", "crowd", "stage", "stair_crowd"}); // nobody is out in it
+        m_gone.assign({"audience", "captain", "crowd", "stage", "stair_crowd"}); // nobody is out in it
         return true;
     }
     if (step.arg == "light=festival")

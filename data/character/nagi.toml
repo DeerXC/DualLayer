@@ -20,9 +20,9 @@ side = 0.082
 behind = 0.0
 keep = 0.3
 
-[springs.Hair]                      # the locks come to rest sooner: after a landing they flew over the mouth and apart in lumps
-drag = 0.50
-stiffness = 0.70
+[springs.Hair]                      # past rest once by about half a centimetre and still in a quarter of a second; the cone (hair_swing) keeps a landing off the mouth
+drag = 0.30
+stiffness = 0.45
 
 [Tops]                              # warm off-white: VRoid's shade is a blue that turned the blouse lavender
 shade = [0.60, 0.56, 0.68]
@@ -130,6 +130,12 @@ folds = [[0.030, -0.124, 1.300, -0.114, 1.210, -0.110, 1.120], [0.022, 0.116, 1.
          [0.016, 0.318, 1.318, 0.324, 1.360], [0.016, -0.322, 1.318, -0.314, 1.362]]
 colour = [0.71, 0.69, 0.79]
 
+[legs]                              # tools/skin/legs.py: places from the ankle (0) over the knee (1) to the hip (2)
+# the thigh a little fuller than VRoid's, most just under the hem, and out again before the hip; the calf's belly a little higher
+girth = [[0.35, 1.0], [0.55, 0.98], [0.80, 1.03], [0.98, 1.0], [1.42, 1.12], [2.02, 1.0]]
+# how far the tights are stretched there, ahead and behind: where they are taut they shine, the thread is paler and more of the skin shows through
+thin = [[0.05, 0.0, 0.0], [0.30, 0.16, 0.12], [0.68, 0.24, 0.20], [0.90, 0.30, 0.24], [1.02, 0.46, 0.26], [1.12, 0.42, 0.32], [1.35, 0.64, 0.42], [1.80, 0.64, 0.42]]
+
 # Her skirt (tools/skin/skirt.py Cut): metres at rest, y up, sRGB colours.
 [skirt]
 cloth = "Bottoms"                   # the material of VRoid's skirt, which this one replaces
@@ -146,3 +152,63 @@ stripe = [226, 228, 234]
 stripes = [[0.717, 0.725], [0.733, 0.741]]
 under = 0.50                        # what is left of the light under the next crease
 crease = 1.9                        # and on the pressed edge
+
+# Cloth that hangs free of the blouse, on which VRoid only paints it (tools/skin/loose.py Loose): metres at rest. x is negative on
+# her left. The strokes of hold are the camera's strap, which presses the cloth to the body.
+[[loose]]                           # the collar's flap: two sheets that lap by 8 mm in the middle of the back: where they only met, the blouse showed between them
+name = "Collar"
+cloth = "Tops"
+side = "back"
+pieces = [[[-0.1190, 1.367, 0.004, 1.367], [-0.1195, 1.345, 0.004, 1.345], [-0.1212, 1.327, 0.004, 1.325], [-0.1229, 1.305, 0.004, 1.303], [-0.1222, 1.284, 0.004, 1.283], [-0.1194, 1.2762, 0.004, 1.275], [-0.1120, 1.2716, 0.004, 1.2627]],
+          [[-0.004, 1.367, 0.1190, 1.367], [-0.004, 1.345, 0.1195, 1.345], [-0.004, 1.325, 0.1212, 1.327], [-0.004, 1.303, 0.1229, 1.305], [-0.004, 1.283, 0.1222, 1.284], [-0.004, 1.275, 0.1194, 1.2762], [-0.004, 1.2627, 0.1120, 1.2716]]]
+cells = [12, 12]
+lift = [0.0006, 0.0045]
+grow = 0.006
+chains = [[-0.080, 1.330, -0.080, 1.268], [0.070, 1.360, 0.070, 1.267]]
+hold = [[0.020, 0.055, -0.1005, 1.380, -0.095, 1.360, -0.075, 1.340, -0.057, 1.320, -0.042, 1.300],
+        [0.029, 0.062, -0.042, 1.300, -0.030, 1.280, -0.012, 1.260, 0.003, 1.240, 0.020, 1.225],    # wider where the camera swings the strap
+        [0.0, 0.045, -0.128, 1.380, -0.128, 1.250], [0.0, 0.045, 0.128, 1.380, 0.128, 1.250]]    # and the sleeves, which push the blouse out
+stiffness = 0.50
+drag = 0.30
+gravity = 0.10
+ball = 0.25
+bearer = "upperChest"               # the shoulder bears more of the cloth there, and an arm would take the flap along
+
+[[loose]]                           # the neckerchief below its knot: held by the strap, free under it
+name = "Scarf"
+cloth = "Tops"
+side = "front"
+pieces = [[[-0.0080, 1.261, 0.0085, 1.261], [-0.0131, 1.245, 0.0123, 1.245], [-0.0162, 1.230, 0.0155, 1.230], [-0.0183, 1.210, 0.0184, 1.210], [-0.0208, 1.192, 0.0203, 1.188], [-0.0224, 1.173, 0.0222, 1.155], [-0.0238, 1.1535, 0.0227, 1.1240]]]
+cells = [8, 18]
+lift = [0.0006, 0.0040]
+grow = 0.006
+chains = [[0.0, 1.210, 0.0, 1.139]]
+hold = [[0.022, 0.044, -0.028, 1.280, 0.0045, 1.240, 0.030, 1.200, 0.061, 1.160]]
+stiffness = 0.45
+drag = 0.28
+gravity = 0.15
+ball = 0.12
+
+[[cast]]                            # the loose cloth on the blouse under it
+on = "Tops"
+by = "Loose"
+ways = [[0.15, 0.85, 0.50], [0.15, 0.85, -0.50]]
+far = 0.02
+soft = 0.002
+colour = [0.71, 0.69, 0.79]
+
+[[cast]]                            # and the strap on the loose cloth, as on the blouse
+on = "LooseCollar"
+by = "Camera"
+ways = [[0.35, 0.75, -0.55], [0.0, 0.0, -1.0]]
+far = 0.05
+soft = 0.005
+colour = [0.62, 0.58, 0.68]
+
+[[cast]]
+on = "LooseScarf"
+by = "Camera"
+ways = [[0.35, 0.75, 0.55], [0.0, 0.0, 1.0]]
+far = 0.05
+soft = 0.005
+colour = [0.62, 0.58, 0.68]

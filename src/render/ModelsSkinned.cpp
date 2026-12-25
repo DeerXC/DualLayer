@@ -8,11 +8,13 @@
 // same Map / WRITE_DISCARD as every other cbuffer of Models, and is read as a plain array by the vertex shader. A
 // structured buffer pays off past about 1300 joints, or to put many characters' palettes in one buffer for instanced
 // draws; a handful of people, each drawn on its own, need neither.
+#include "render/LegBend.h"
 #include "render/ModelsInternal.h"
 #include "render/OutlineHull.h"
 #include "render/ShadowShape.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstring>
 #include <filesystem>
 
@@ -28,11 +30,12 @@ namespace
 /// cbuffer Joints (shaders/character_pass.hlsli): three rows a joint, each a row of the skinning matrix written for
 /// column vectors (row_major float3x4), so a joint is the TRANSPOSE of the row-vector Affine, its last column
 /// dropped.
-/// After the palette a uint4, the run of vertices a cloth moves (first, count, 0, 0), and a float4, its span (the hem and
-/// the top at rest, 0, 0).
+/// After the palette a uint4, the run of vertices a cloth moves (first, count, how wet the figure is, 1 for drops), and a float4, its span (the hem and
+/// the top at rest, the share drawn, 1 in the picture), and a float4, the knees (LegBend.h: the bend of the left and the right one, their height
+/// at rest, 0).
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
-constexpr UINT kJointBufferBytes = kPaletteBytes + 32;
+constexpr UINT kJointBufferBytes = kPaletteBytes + 48;
 static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run and span");
 static_assert(kJointBufferBytes <= D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16, "a constant buffer holds 64 KB");
 
@@ -185,6 +188,17 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         std::error_code unread; // most pictures have none, which is no fault: asked for here, not by a failed read
         return !bare.empty() && std::filesystem::exists(bare, unread) ? m_textures.Get(bare) : nullptr;
     };
+    const char* const legs[4] = {"leftUpperLeg", "leftLowerLeg", "rightUpperLeg", "rightLowerLeg"};
+    for (std::size_t k = 0; k < 4; ++k)
+    {
+        added.legs[k] = FindJoint(model, legs[k]);
+    }
+    if (added.legs[1] >= 0)
+    {
+        // the joint's place at rest: the inverse bind matrix sends it to the origin (its turn is a rotation, so its transpose undoes it)
+        const Affine& bind = model.joints[static_cast<std::size_t>(added.legs[1])].inverseBind;
+        added.kneeHeight = -(bind.m[3][0] * bind.m[1][0] + bind.m[3][1] * bind.m[1][1] + bind.m[3][2] * bind.m[1][2]);
+    }
     std::vector<int> number;
     for (std::size_t m = 0; m < model.materials.size(); ++m)
     {
@@ -293,6 +307,22 @@ void Models::SetSkinnedSeen(int index, float share)
     }
 }
 
+void Models::SetSkinnedWet(int index, float wet, float before)
+{
+    if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
+    {
+        GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+        model.wet = std::clamp(wet, 0.0f, 1.0f);
+        model.wetBefore = std::clamp(before, 0.0f, 1.0f);
+    }
+}
+
+float Models::RainOnFigures(const scene::Scenery& scenery) const
+{
+    const bool plain = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
+    return RainAmount(m_rain, LightingOf(scenery).rain, plain) * m_characterLook.wet.amount;
+}
+
 void Models::SetSkinnedOutline(int index, bool drawn)
 {
     if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
@@ -365,7 +395,7 @@ bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, const Lig
 {
     const GpuMaterial& gpu = m_materials[index];
     const ToonConstants constants =
-        MakeToonConstants(gpu.toonValues, gpu.material.shading, m_characterLook, light, outlinePerMetre);
+        MakeToonConstants(gpu.toonValues, gpu.material.shading, m_characterLook, light, outlinePerMetre, gpu.material.finish);
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_toonBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
     {
@@ -444,7 +474,7 @@ void Models::UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model)
 }
 
 // The pose into cbuffer Joints. False when it cannot be written.
-bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, bool shadow)
+bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, float wet, bool shadow)
 {
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_jointBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
@@ -467,13 +497,22 @@ bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model,
     std::uint32_t* run = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(map.pData) + kPaletteBytes);
     run[0] = model.clothFirst;
     run[1] = model.clothView ? model.clothCount : 0u;
-    run[2] = 0u;
-    run[3] = 0u;
+    run[2] = std::bit_cast<std::uint32_t>(wet);
+    run[3] = m_characterLook.wet.beads ? 1u : 0u;
     float* span = reinterpret_cast<float*>(run + 4);
     span[0] = model.clothSpan[0];
     span[1] = model.clothSpan[1];
     span[2] = model.seen;
     span[3] = shadow ? 0.0f : 1.0f; // the body gives way to the skirt in the picture alone
+    float* knees = span + 4;
+    for (std::size_t side = 0; side < 2; ++side)
+    {
+        const int thigh = model.legs[2 * side];
+        const int shin = model.legs[2 * side + 1];
+        knees[side] = thigh < 0 || shin < 0 ? 0.0f : KneeBend(model.skin[static_cast<std::size_t>(thigh)], model.skin[static_cast<std::size_t>(shin)]);
+    }
+    knees[2] = model.kneeHeight;
+    knees[3] = 0.0f;
     context->Unmap(m_jointBuffer.Get(), 0);
     return true;
 }
@@ -589,7 +628,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             continue;
         }
         UploadPendingMoves(context, model);
-        if (!WritePalette(context, model, shadow))
+        if (!WritePalette(context, model, picture.scenery == Target() ? model.wet : model.wetBefore, shadow))
         {
             continue;
         }

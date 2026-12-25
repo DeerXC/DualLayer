@@ -375,6 +375,15 @@ class Models
     void SetSkinnedSeen(int index, float share);
     /// Whether the outline is drawn round skinned model `index` (DESIGN 6.7: Nagi alone has one); none until it is asked for.
     void SetSkinnedOutline(int index, bool drawn);
+    /// How wet skinned model `index` is, 0 .. 1 (render/Wet.h), in the target's moment and, while a ripple runs, in the one before it.
+    void SetSkinnedWet(int index, float wet, float before);
+    /// 0 .. 1: the rain that falls on a figure there: the moment's, by [rain] and [wet] amount; none in the plain view.
+    float RainOnFigures(const scene::Scenery& scenery) const;
+    /// [wet] of the config: how fast a figure soaks and dries.
+    const WetLook& Wetting() const
+    {
+        return m_characterLook.wet;
+    }
     /// The heights the cloth of skinned model `index` hangs between, from its points `rest` (xyz) at rest: the body there gives way to it in depth
     /// (shaders/character_pass.hlsli VSSkinned).
     void SetSkinnedClothSpan(int index, const std::vector<float>& rest);
@@ -804,8 +813,12 @@ class Models
         float clothSpan[2] = {0.0f, 0.0f}; ///< metres at rest: the hem and the top of the cloth
         std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
         bool clothChanged = false;
+        int legs[4] = {-1, -1, -1, -1}; ///< the joints of the left thigh and shin and of the right (LegBend.h); -1: none
+        float kneeHeight = 0.0f;        ///< metres at rest
         float seen = 1.0f; ///< SetSkinnedSeen
         bool outlined = false; ///< SetSkinnedOutline
+        float wet = 0.0f;      ///< SetSkinnedWet
+        float wetBefore = 0.0f;
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned states = scene::kAllStates;
@@ -815,7 +828,7 @@ class Models
     bool MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name);
     // ---- the parts of DrawSkinnedModels, one model each (ModelsSkinned.cpp)
     void UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model);
-    bool WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, bool shadow);
+    bool WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, float wet, bool shadow);
     static FaceFrame FaceFrameOf(const GpuSkinned& model, const DirectX::XMMATRIX& world);
     void DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, bool shadow,
                          const LightingSet& light, float outlinePerMetre, int& counter);
