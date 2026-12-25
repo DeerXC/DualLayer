@@ -102,7 +102,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Book.h` | the notebook as the game holds it: open or shut, the pages turned, the photo turned over, help when stuck, the icon of a new line |
 | `scene/Homes.h` | who lives in the houses of the list and what a knock brings (DESIGN 3.11), from `data/homes.tsv`; the flag of a household comes from `data/lost.tsv` |
 | `scene/HomeDoors.h` | where those houses have their doors and windows (`data/doors.tsv`), and the panes lit once a household is saved |
-| `scene/Clockwork.h` | the clockwork of the lighthouse in the ending (DESIGN 5.4): E held winds it, the parts it is drawn of, and the beam as a row of glows |
+| `scene/Clockwork.h` | the clockwork of the lighthouse in the ending (DESIGN 5.4): E held winds it, and the beam as a row of glows |
 | `scene/ClockworkParts.h` | the moving parts of that clockwork as they are drawn (DESIGN 7.13): `ClockworkParts` reads `data/clockwork.tsv`; `AddDraw` places the crank, the drum, the weight and the rope by the angle of the crank and how far the weight is up |
 | `scene/Aims.h` | what Nagi is about (DESIGN 10.1): the row of `data/aims.tsv` that a step of the opening names or that fits the day, said once and then over the notebook's list |
 | `scene/Help.h` | help when stuck (DESIGN 10.9): from a `Day` and the seconds without progress, the first unread clue of the earliest open thread (`data/help.tsv`, a clue read when its known fact is), its line at level 1 or 2 and the map's circle; the seconds start again when the `Day` gains a fact or a flag; asked by `render/Book.h`, its line shown by `app/TownSessionSight.cpp` |

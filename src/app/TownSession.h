@@ -76,6 +76,7 @@
 #include "scene/Walk.h"
 #include "scene/Aims.h"
 #include "scene/Clockwork.h"
+#include "scene/ClockworkParts.h"
 #include "scene/HomeDoors.h"
 #include "scene/Crowd.h"
 #include "scene/StairAhead.h"
@@ -266,6 +267,7 @@ class TownSession
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
     bool m_winding = false;  ///< E was held at the crank a frame ago
     town::Clockwork m_clock; ///< of the lighthouse, wound in the ending
+    town::ClockworkParts m_clockParts; ///< data/clockwork.tsv: how it is drawn
     talk::Face m_endFace = talk::Face::Neutral; ///< of everybody on the picture, by a step of the ending (`face=smile`)
     talk::Face m_herFace = talk::Face::Neutral; ///< of the line Nagi said in the last frame drawn: her body shows it in the next
     /// The scenes that play by themselves (TownSessionBeats.cpp): data/beats.tsv read, a frame of a scene, its picture.

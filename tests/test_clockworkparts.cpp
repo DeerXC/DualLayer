@@ -54,7 +54,7 @@ std::vector<SceneObject> Rope(const ClockworkParts& parts, float share)
 
 void TestCrank(const ClockworkParts& parts)
 {
-    for (int k = 0; k <= 36; ++k)
+    for (int k = -3; k <= 36; ++k)
     {
         const float angle = 2.0f * kPi * static_cast<float>(k) / 36.0f;
         const Vec3 at = parts.HandleAt(angle);
@@ -62,7 +62,7 @@ void TestCrank(const ClockworkParts& parts)
         CHECK(Close(at.z, kAxle.z - 0.16f * std::sin(angle))); // she looks east: clockwise goes over her right, the south
     }
     // the worn middle of the grip is drawn where the hand is: 0.08 m from the arm, toward her
-    for (const float angle : {0.0f, 0.5f * kPi, 200.0f * kPi / 180.0f})
+    for (const float angle : {-0.45f, 0.0f, 0.5f * kPi, 200.0f * kPi / 180.0f})
     {
         const Vec3 hand = parts.HandleAt(angle);
         int grips = 0;

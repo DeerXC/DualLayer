@@ -232,13 +232,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
     drawn = town::AddLantern(m_lampLit, eyeAt, table, drawn, kDrawCapacity);
     drawn = m_doors.AddLit(m_homes, m_scene.Moment(), m_scene.Progress(), lookedFrom, table, drawn, kDrawCapacity);
-    if (m_endPeople == "lamp") // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
+    drawn = m_clockParts.AddDraw(m_clock.Crank(), m_clock.Share(), lookedFrom, table, drawn, kDrawCapacity);
+    if (m_endPeople == "lamp" && m_clock.Wound()) // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
     {
-        drawn = town::AddClockwork(m_clock, table, drawn, kDrawCapacity);
-        if (m_clock.Wound())
-        {
-            drawn = town::AddBeam(kBeamStart + m_clock.Beam(), table, drawn, kDrawCapacity);
-        }
+        drawn = town::AddBeam(kBeamStart + m_clock.Beam(), table, drawn, kDrawCapacity);
     }
     if (m_boats != Boats::None)
     {

@@ -112,6 +112,10 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "the lighthouse has no way up: %s", error.c_str());
     }
+    if (std::string error; !m_clockParts.Load("data/clockwork.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "the clockwork of the lighthouse is not drawn: %s", error.c_str());
+    }
     LoadTalks();
     StartSound();
     m_scene.SetRules(&m_town.rules);

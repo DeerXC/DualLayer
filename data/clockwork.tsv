@@ -5,7 +5,7 @@
 #
 # move	NAME	turn	x y z	YAW	RADIUS		turns round its own x axis; x y z its origin on the axle. YAW turns that axis (180: it points west, at the player)
 #		crank: the origin is the free end of the axle, RADIUS that of the handle's way. Its angle A is 360 degrees times the phase of the
-#		winding, 0 with the handle at the top, clockwise as the winder sees it.
+#		winding, 0 with the handle at the top, clockwise as the winder sees it; at rest it stands 26 degrees before the top.
 #		drum: RADIUS from the axle to the middle of the rope on it. Its angle is the way of the weight up / RADIUS.
 # move	NAME	slide	x y z	0	TRAVEL		goes straight up to x y z, the place of its origin when it is wound up, from TRAVEL under it
 # part	NAME	SHAPE	x y z	sx sy sz	r g b	COUNT	a part, its middle and size from the origin of NAME, before the yaw. COUNT of them stand evenly round the axle. SHAPE:

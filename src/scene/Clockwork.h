@@ -5,9 +5,9 @@
 //         at kRest, is taken at kTaken and is at full speed at the top of its turn at kIn; let go, it runs out to -kRest within kOut and
 //         falls back to its rest. WHY whole turns only: the clips meet the loop at the top of the turn, so the fist opens on a handle
 //         that is there. Rejected: a stop at any angle, for which a clip of letting go would be needed at every one.
-// Drawn:  a post with a crank, a rope and a weight of plain shapes, until the lamp room has meshes of its own; the beam is a row of
-//         glows (scene::kMatHaloOver) that grow and pale along it. WHY not a cone: a hard edge in the rain reads as a solid, and the
-//         glow of a lamp already fades at its rim and behind what stands before it.
+// Drawn:  its moving parts by scene/ClockworkParts.h, from Crank and Share. The beam is a row of glows (scene::kMatHaloOver) that
+//         grow and pale along it. WHY not a cone: a hard edge in the rain reads as a solid, and the glow of a lamp already fades at
+//         its rim and behind what stands before it.
 // Plain C++, no Windows: tested without a window (tests/test_clockwork.cpp).
 // UNITS:  metres, seconds, radians.
 #pragma once
@@ -155,61 +155,6 @@ class Clockwork
     float m_angle = kRest;
     float m_beam = 0.0f;
 };
-
-inline constexpr Vec3 kPostAt{-4.93f, 58.4f, 14.2f}; ///< UNITS: metres: the foot of the post, between Nagi and the lens (data/ending.tsv, figure nagi lamp)
-inline constexpr float kPostHigh = 1.3f;
-// the crank and the rest stand where her clips have the hands (data/motion/player.toml, loop.wind): 0.42 m before her feet
-inline constexpr float kCrankAt = 1.12f;  ///< its axis over the floor; it lies along x, toward her
-inline constexpr float kCrankArm = 0.16f; ///< the radius the handle goes round on
-inline constexpr Vec3 kPalmAt{-0.25f, 1.18f, 0.27f}; ///< from the foot of the post: her left palm lies on the head of a stay there
-inline constexpr float kWeightLow = 0.35f; ///< the middle of the weight over the floor before it is wound
-inline constexpr float kWeightUp = 0.95f; ///< how far it rises
-inline constexpr float kRopeTop = 2.2f;
-inline constexpr int kClockParts = 7;
-
-/// The clockwork as it stands. Returns the new count.
-inline int AddClockwork(const Clockwork& clock, scene::SceneObject* out, int count, int capacity)
-{
-    if (out == nullptr || count < 0 || count + kClockParts > capacity)
-    {
-        return count;
-    }
-    const auto part = [&](scene::ShapeKind shape, const Vec3& at, const Vec3& size, const float (&srgb)[3], float tilt)
-    {
-        scene::SceneObject o{};
-        o.shape = shape;
-        o.position[0] = kPostAt.x + at.x;
-        o.position[1] = kPostAt.y + at.y;
-        o.position[2] = kPostAt.z + at.z;
-        o.scale[0] = size.x;
-        o.scale[1] = size.y;
-        o.scale[2] = size.z;
-        o.tilt = tilt;
-        std::copy(srgb, srgb + 3, o.colorSrgb);
-        o.shineStrength = 0.3f;
-        o.shininess = 24.0f;
-        out[count++] = o;
-    };
-    constexpr float kIron[3] = {0.20f, 0.23f, 0.25f};
-    constexpr float kBrass[3] = {0.72f, 0.55f, 0.28f};
-    constexpr float kWood[3] = {0.45f, 0.29f, 0.18f};
-    constexpr float kPainted[3] = {0.62f, 0.14f, 0.10f}; // the arm: brass was lost before the brown chair behind it
-    constexpr float kRope[3] = {0.62f, 0.54f, 0.40f};
-    const float turn = -clock.Crank(); // the axis points away from her, so clockwise for her is the other way round it
-    const float y = kCrankAt + kCrankArm * std::cos(turn);
-    const float z = kCrankArm * std::sin(turn);
-    const float weight = kWeightLow + kWeightUp * clock.Share();
-    constexpr float kBeside = 0.42f; // the weight hangs beside the post, clear of the crank, on the side of the camera (data/ending.tsv, shot lamp_room)
-    part(scene::ShapeKind::Cube, {0.0f, 0.5f * kPostHigh, 0.0f}, {0.2f, kPostHigh, 0.26f}, kIron, 0.0f);
-    part(scene::ShapeKind::Cube, {-0.14f, kCrankAt, 0.0f}, {0.1f, 0.06f, 0.06f}, kBrass, turn);
-    part(scene::ShapeKind::Cube, {-0.18f, 0.5f * (kCrankAt + y), 0.5f * z}, {0.03f, kCrankArm + 0.05f, 0.05f}, kPainted, turn);
-    part(scene::ShapeKind::Cube, {-0.25f, y, z}, {0.13f, 0.04f, 0.04f}, kWood, turn);
-    part(scene::ShapeKind::Cylinder, {0.0f, weight, kBeside}, {0.17f, 0.3f, 0.17f}, kBrass, 0.0f);
-    part(scene::ShapeKind::Cube, {0.0f, 0.5f * (weight + kRopeTop), kBeside}, {0.02f, kRopeTop - weight, 0.02f}, kRope, 0.0f);
-    constexpr float kHead = 0.05f; // UNITS: metres: the stay ends under her palm
-    part(scene::ShapeKind::Cube, {kPalmAt.x, 0.5f * (kPalmAt.y - 0.02f), kPalmAt.z}, {kHead, kPalmAt.y - 0.02f, kHead}, kIron, 0.0f);
-    return count;
-}
 
 inline constexpr int kBeamGlows = 34; ///< the last one 105 m out
 inline constexpr float kBeamFirst = 2.5f;   ///< UNITS: metres from the lens to the first glow

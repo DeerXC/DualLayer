@@ -2,15 +2,17 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_clockwork.cpp -o test_clockwork
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clockwork
 // What is checked: only a held E that the scene asks for winds; let go, the turn is ended and the weight stays; the crank keeps
-// the times of her hands, without a jump; wound, the beam goes round by itself; the parts stay between floor and ceiling and clear
-// of each other; the glows of the beam overlap.
+// the times of her hands, without a jump; wound, the beam goes round by itself; the handle that is drawn
+// keeps to its circle and the weight never sinks; the glows of the beam overlap.
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "scene/Clockwork.h"
+#include "scene/ClockworkParts.h"
 
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 using namespace dl;
 using town::Clockwork;
@@ -85,31 +87,27 @@ void TestBeamGoesRound()
     CHECK(std::fabs(clock.Beam() - before - 6.2832f) < 0.05f);
 }
 
+/// The parts that are drawn (scene/ClockworkParts.h) as this clockwork moves them.
 void TestParts()
 {
+    town::ClockworkParts parts;
+    std::string error;
+    CHECK(parts.Load("data/clockwork.tsv", error));
     Clockwork clock;
-    scene::SceneObject low[32];
-    scene::SceneObject high[32];
-    CHECK(town::AddClockwork(clock, low, 0, 32) == town::kClockParts);
-    CHECK(town::AddClockwork(clock, low, 0, town::kClockParts - 1) == 0);
-    Hold(clock, kWhole + 0.1f, true);
-    town::AddClockwork(clock, high, 0, 32);
-    CHECK(std::fabs(high[4].position[1] - low[4].position[1] - town::kWeightUp) < 0.001f);
-    for (int i = 0; i < town::kClockParts; ++i)
+    const Vec3 axle{-5.18f, 59.52f, 14.2f}; // where her clips have the crank (data/motion/player.toml, loop.wind)
+    const Vec3 rest = parts.HandleAt(clock.Crank());
+    CHECK(rest.y < axle.y + 0.15f && rest.z > axle.z); // before the top, on her left
+    float before = parts.WeightAt(clock.Share()).y;
+    for (int i = 0; i < 80; ++i) // held and let go again and again: the handle keeps to its circle, the weight never sinks
     {
-        CHECK(low[i].position[1] - 0.5f * low[i].scale[1] >= town::kPostAt.y - 0.001f);  // over the floor
-        CHECK(high[i].position[1] + 0.5f * high[i].scale[1] < town::kPostAt.y + 2.4f);   // under the ceiling
+        Hold(clock, 0.15f, i % 9 != 8);
+        const Vec3 hand = parts.HandleAt(clock.Crank());
+        CHECK(std::fabs(std::hypot(hand.y - axle.y, hand.z - axle.z) - 0.16f) < 0.001f);
+        const float height = parts.WeightAt(clock.Share()).y;
+        CHECK(height >= before);
+        before = height;
     }
-    for (int i = 0; i < 40; ++i) // the handle goes round its axis, never through the post
-    {
-        Clockwork part;
-        Hold(part, 0.15f * static_cast<float>(i), true);
-        town::AddClockwork(part, low, 0, 32);
-        const float y = low[3].position[1] - town::kPostAt.y - town::kCrankAt;
-        const float z = low[3].position[2] - town::kPostAt.z;
-        CHECK(std::fabs(std::hypot(y, z) - town::kCrankArm) < 0.001f);
-        CHECK(low[3].position[0] + 0.5f * low[3].scale[0] < low[0].position[0] - 0.5f * low[0].scale[0]);
-    }
+    CHECK(clock.Wound() && std::fabs(before - parts.WeightAt(1.0f).y) < 0.001f);
 }
 
 void TestBeam()
