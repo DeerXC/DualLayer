@@ -121,6 +121,72 @@ void TestWalk(float way, float steps, float shift, float keyed, float over)
     CHECK(!plan.Of(0).planned && !plan.Of(1).planned && plan.Early() == 0.0f);
 }
 
+/// The body is pushed back (or on) by `push` metres in the frame a foot lands, so the foot is short of its landing. From 5 to 10 cm it
+/// stays planned and goes the rest at twice the body's pace at the most. Returns whether the foot was that far short.
+bool TestLandingShort(float push, float shift)
+{
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.stride.loop = in.stride.keyed = 4.0f * kGoing;
+    in.stride.contact = 0.2f;
+    in.stride.duty = 0.5f;
+    in.stride.grade = kGrade;
+    constexpr int kStrides = 2;    // cycles before the landing looked at, the left foot's
+    constexpr int kAfter = 8;      // frames looked at from it on
+    const float moved = 1.2f / 60.0f;
+    float z = 3.0f + shift;
+    float phase = 0.0f;
+    float before = 0.0f;           // the offset of the frame before
+    float at[kAfter + 1][2] = {};  // z and height in the world; [0]: with the offset it came with
+    int landed = 0;
+    while (landed < kAfter)
+    {
+        z += moved;
+        phase += moved / in.stride.loop;
+        if (landed == 0 && phase >= static_cast<float>(kStrides))
+        {
+            z += push;
+        }
+        in.cycle = phase - std::floor(phase);
+        in.feet[2] = z;
+        Ramp(0.0f, z, 99.0f, -99.0f, in.feet[1]);
+        plan.Update(in, Tread, Ramp);
+        const dl::StepPlan::Foot& foot = plan.Of(0);
+        if (phase >= static_cast<float>(kStrides))
+        {
+            const float under = in.stride.contact - in.cycle * in.stride.keyed;
+            if (landed == 0)
+            {
+                at[0][0] = z + under + before;
+                if (at[0][0] - push - z > in.stride.contact + dl::StepPlanSettings{}.search)
+                {
+                    return false; // the push took the landing out of the leg's reach: given up by another rule
+                }
+            }
+            ++landed;
+            CHECK(foot.planned);
+            at[landed][0] = z + under + foot.z;
+            at[landed][1] = in.feet[1] + in.stride.grade * under + foot.lift;
+        }
+        before = foot.z;
+    }
+    const float place = at[kAfter][0];
+    const float rest = std::fabs(place - at[0][0]);
+    if (rest < 0.05f || rest > 0.1f)
+    {
+        return false;
+    }
+    const float most = 2.0f * moved;
+    for (int i = 1; i <= kAfter; ++i)
+    {
+        CHECK(std::fabs(at[i][0] - at[i - 1][0]) <= most + 1.0e-4f);
+        CHECK(std::fabs(at[i][0] - place) <= std::max(rest - most * static_cast<float>(i), 0.0f) + 1.0e-4f); // and no slower
+    }
+    CHECK(std::fabs(at[kAfter][1] - kRiser * (std::floor(place / kGoing) + 0.5f)) < 1.0e-3f); // on its tread
+    return true;
+}
+
 /// A stop out of a run: the stride shortens and its foot stands for longer from frame to frame. A foot that has left
 /// the ground stays in the air till its own landing: its place never jumps.
 void TestSlowing(float way, float shift)
@@ -358,6 +424,15 @@ int main()
     {
         TestClimb(goings);
     }
+    int fallShort = 0;
+    for (int i = 0; i < 16; ++i)
+    {
+        for (const float push : {-0.09f, -0.07f, 0.07f, 0.09f})
+        {
+            fallShort += TestLandingShort(push, 0.02f * static_cast<float>(i)) ? 1 : 0;
+        }
+    }
+    CHECK(fallShort > 50);
     for (int i = 0; i < 40; ++i)
     {
         TestSlowing(1.0f, 0.033f * static_cast<float>(i));
