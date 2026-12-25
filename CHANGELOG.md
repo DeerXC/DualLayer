@@ -518,6 +518,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The studio's door turns on its hinge in the finale, and the photos of the tin box come in one after the other (2026-12-25, DESIGN 5.2, `src/scene/Things.h` Swing).
 - The embrace is seen from inside the door, against the harbour at sunset (2026-12-25, `data/ending.tsv`).
 - E beside a thing to push goes to whom she looks at, and a talk between walls is seen from the side (2026-12-25, DESIGN 3.11).
+- Both sisters' faces are sorrowful in the embrace (2026-12-25, DESIGN 5.2, `data/beats.tsv` finale).
 - The way back from a fall or the water stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/scene/WayBack.h`).
 - The played run stands alone, out of `TownSession` (2026-12-25, DESIGN 12.1, `src/app/PlayedRun.h`).
 - A head turns to Nagi by 45 degrees at most, 60 looked wrung (2026-12-25, DESIGN 3.11, `src/scene/Stands.h`).

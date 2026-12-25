@@ -98,6 +98,7 @@ finale	2	time:4	props	studio=open
 finale	2		props	people=door			
 finale	2	time:1	line		sora	surprise	……おねえちゃん？
 finale	2	time:2.5	props	people=embrace			
+finale	2		props	face=sorrow			
 finale	2		shot	studio_embrace			
 finale	2	time:4.5	props	photos=white			
 # 3: under the red light of the darkroom; its lamp burns in the scenery of the calm alone (DESIGN 5.2). What Sora says is the author's
@@ -105,6 +106,7 @@ finale	2	time:4.5	props	photos=white
 # family's photo are a line, as the back is not made
 finale	3	time:6	fade_out	1			
 finale	3	time:1.2	props	photos=gone			
+finale	3		props	face=neutral			
 finale	3		props	scenery=calm			
 finale	3		props	people=darkroom			
 finale	3		props	nagi=darkroom			
