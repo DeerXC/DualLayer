@@ -233,8 +233,14 @@ class TownData
     static scene::Paint PaintOf(const Material& m);
 
     /// Writes the code of the paint and the direction of its grain into the vertex, by its normal: along the `board` for wood and enamel, along the
-    /// eave for a roof, a slanting sweep for the rest. A stone floor, a flat or upright face of a roof and a surface without a kind stay plain.
+    /// eave for a roof, a slanting sweep for the rest. A stone floor, a flat roof, its underside and a surface without a kind stay plain.
     static void GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board);
+
+    /// Whether a face whose normal rises by `up` is the slope of a roof.
+    static bool Pitched(float up)
+    {
+        return up > 0.2f && up < kFlatRoof;
+    }
 
     /// The drawn town: the polygons but the water and the colliders, and the art meshes, in one batch. `state` kBase:
     /// the base, what is in all four prop states, and as its parts what the night of the aerial decides on

@@ -216,7 +216,7 @@ void TestPaint()
     const Vec3 wall{0.0f, 0.0f, 1.0f};
     const Vec3 slope{0.6f, 0.8f, 0.0f};
     CHECK(vertex(Paint::Stone, wall, {}).params[0] == scene::PaintCode(Paint::Stone) && vertex(Paint::Stone, up, {}).params[0] == 0.0f); // a floor stays
-    CHECK(vertex(Paint::Roof, up, {}).params[0] == 0.0f && vertex(Paint::Roof, wall, {}).params[0] == 0.0f);
+    CHECK(vertex(Paint::Roof, up, {}).params[0] == 0.0f && vertex(Paint::Roof, {0.6f, -0.8f, 0.0f}, {}).params[0] == 0.0f);
     const dl::BatchVertex tiles = vertex(Paint::Roof, slope, {});
     CHECK(tiles.params[0] == scene::PaintCode(Paint::Roof) && Near(tiles.params[1], 0.0f, 1e-6f) && Near(tiles.params[2], 1.0f, 1e-6f)); // along the eave
     const dl::BatchVertex falling = vertex(Paint::Wood, wall, {3.0f, -4.0f, 0.0f});
@@ -249,6 +249,27 @@ void TestPaint()
     {
         CHECK(baked.vertices[i].params[0] == scene::PaintCode(Paint::Wood) && Near(std::fabs(baked.vertices[i].params[1]), i < 4 ? 0.0f : 1.0f, 1e-6f));
     }
+
+    // the edge of a roof has tiles, a pot of the same clay has none
+    const auto edgeOf = [](bool slope)
+    {
+        town::TownData r;
+        town::Material clay;
+        clay.name = "roof";
+        r.materials.push_back(clay);
+        town::ArtMesh mesh;
+        mesh.vertices = {{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}, {{0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}, {{1.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}};
+        mesh.indices = {0, 1, 2};
+        if (slope)
+        {
+            const Vec3 n{0.0f, 0.8f, -0.6f};
+            mesh.vertices.insert(mesh.vertices.end(), {{{0.0f, 1.0f, 0.0f}, n, {}}, {{0.0f, 1.6f, 0.8f}, n, {}}, {{1.0f, 1.6f, 0.8f}, n, {}}});
+            mesh.indices.insert(mesh.indices.end(), {3, 4, 5});
+        }
+        r.art.push_back(mesh);
+        return r.Bake(TownData::kBase).vertices[0].params[0];
+    };
+    CHECK(edgeOf(true) == scene::PaintCode(Paint::Roof) && edgeOf(false) == 0.0f);
 
     // the town: every kind is there, each grain is a direction, and what has a code of its own keeps it
     std::array<std::size_t, 7> count{};

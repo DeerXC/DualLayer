@@ -341,17 +341,18 @@ float4 ScenePS(VSOut input, bool solid)
         }
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;
+        const float open = input.uv.x >= 0.0 ? artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r : 1.0; // how much of the sky the bake saw from here
         const int kind = input.knobs.x < 0.5 ? (int)(input.knobs.x * PAINT_CODES + 0.5) : 0;
         [branch]
         if (kind > 0) // a painted surface (scene/SceneData.h PaintCode): in the place of the shine it carries the direction of its grain
         {
-            const Paint paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel);
+            const Paint paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, open, wallPixel);
             surface.albedo *= paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm);
             surface.shine = paint.shine;
             surface.power = paint.power;
         }
         surface.glow = input.knobs.w;
-        surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
+        surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(open, styleArt.y, styleArt.z, styleArt.w) : 1.0;
         surface.rim = city ? styleToon.w : 1.0;
         surface.ndlWidth = ndlWidth;
         surface.wet = 1.0;

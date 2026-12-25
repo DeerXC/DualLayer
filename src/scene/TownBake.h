@@ -263,12 +263,11 @@ inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& b
 {
     using scene::Paint;
     constexpr float kFloor = 0.9f;  // a stone that looks up by more than this is a floor and keeps its look, as the ground
-    constexpr float kUpright = 0.2f; // a face of a roof that looks up by less is its edge, without tiles
     const float up = v.normal[1];
     Vec3 grain{0.68f, 0.27f, 0.68f}; // the sweep of a brush, slanting by about 22 degrees on a wall along either axis of the map
     if (kind == Paint::Roof)
     {
-        kind = up > kUpright && up < kFlatRoof ? kind : Paint::None;
+        kind = up > -0.1f && up < kFlatRoof ? kind : Paint::None; // the upright edge shows the ends of the tiles, the underside nothing
         grain = {-v.normal[2], 0.0f, v.normal[0]}; // level, at a right angle to the fall
     }
     else if (kind == Paint::Wood || kind == Paint::Enamel)
@@ -428,10 +427,12 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
     const scene::Paint paint = PaintOf(mat);
     const std::vector<Vec3> boards = paint == scene::Paint::Wood || paint == scene::Paint::Enamel ? Boards(m) : std::vector<Vec3>(m.vertices.size());
+    bool pitched = false;                       // it has a slope that sheds rain: a flower pot of the same clay has none, and so no tiles
     std::vector<bool> round(m.vertices.size()); // on a face that is shaded round (the copper dome): it has no eave, so no courses of tiles
     for (std::size_t k = 0; paint == scene::Paint::Roof && k + 2 < m.indices.size(); k += 3)
     {
         const Vec3& n = m.vertices[m.indices[k]].normal;
+        pitched = pitched || Pitched(n.y);
         const bool bent = std::min(tri::Dot(n, m.vertices[m.indices[k + 1]].normal), tri::Dot(n, m.vertices[m.indices[k + 2]].normal)) < 0.999f;
         for (std::size_t c = k; bent && c < k + 3; ++c)
         {
@@ -456,7 +457,7 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
             v.normal[0] = a.normal.x * turn;
             v.normal[1] = a.normal.y * turn;
             v.normal[2] = a.normal.z * turn;
-            GivePaint(v, round[i] ? scene::Paint::None : paint, boards[i]);
+            GivePaint(v, round[i] || (paint == scene::Paint::Roof && !pitched) ? scene::Paint::None : paint, boards[i]);
             if (mapped)
             {
                 v.uv[0] = a.uv[0];
@@ -515,6 +516,10 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     }
     n = {n.x / length, n.y / length, n.z / length};
     const Vec3 back{-n.x, -n.y, -n.z};
+    if (paint == scene::Paint::Roof && !Pitched(std::fabs(n.y))) // alone, an upright face may be a pot's or a chimney's
+    {
+        paint = scene::Paint::None;
+    }
     Vec3 board{};
     for (std::uint32_t k = 1; k + 1 < p.count; ++k)
     {

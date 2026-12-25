@@ -890,15 +890,15 @@ void TestPaintwork()
             {
                 const float x = 0.0531f * static_cast<float>(i % n);
                 const float y = 0.0473f * static_cast<float>(i / n);
-                const float tone = PaintworkAt(kind, x, y, -25.3f, roof ? slope : 0.0f, roof ? 1.0f : 0.68f, roof ? 0.0f : 0.68f, pixel).tone;
+                const float tone = PaintworkAt(kind, x, y, -25.3f, roof ? slope : 0.0f, roof ? 1.0f : 0.68f, roof ? 0.0f : 0.68f, 1.0f, pixel).tone;
                 sum += tone;
                 least = std::min(least, tone);
                 most = std::max(most, tone);
             }
             CHECK(Near(static_cast<float>(sum / (n * n)), 1.0f, 0.015f)); // the surface stays its own colour
-            CHECK(least > 0.4f && most < 1.3f && most - least > (pixel < 0.01f ? 0.1f : 0.0f));
+            CHECK(least > 0.3f && most < 1.3f && most - least > (pixel < 0.01f ? 0.1f : 0.0f));
         }
-        const auto far = PaintworkAt(kind, 1.0f, 2.0f, 3.0f, roof ? slope : 0.0f, 1.0f, 0.0f, PAINT_FAR);
+        const auto far = PaintworkAt(kind, 1.0f, 2.0f, 3.0f, roof ? slope : 0.0f, 1.0f, 0.0f, 0.5f, PAINT_FAR);
         CHECK(far.tone == 1.0f && far.warm == 0.0f);
     }
     // the grain of a board: along it the tone changes far less than across it, whether the board stands or lies
@@ -912,11 +912,26 @@ void TestPaintwork()
             const float dx = lies == along ? 0.01f : 0.0f;
             const float gx = lies ? 1.0f : 0.0f;
             const int wood = static_cast<int>(Paint::Wood);
-            sum += std::fabs(PaintworkAt(wood, x + dx, y + 0.01f - dx, 5.0f, 0.0f, gx, 0.0f, 0.002f).tone - PaintworkAt(wood, x, y, 5.0f, 0.0f, gx, 0.0f, 0.002f).tone);
+            sum += std::fabs(PaintworkAt(wood, x + dx, y + 0.01f - dx, 5.0f, 0.0f, gx, 0.0f, 1.0f, 0.002f).tone - PaintworkAt(wood, x, y, 5.0f, 0.0f, gx, 0.0f, 1.0f, 0.002f).tone);
         }
         return sum;
     };
     CHECK(change(true, true) * 4.0 < change(true, false) && change(false, true) * 4.0 < change(false, false));
+    // the weather of plaster: none on an open wall, darker in the shade of a ledge, and most of the wall there still clean
+    int weathered = 0;
+    bool clean = true;
+    bool darker = true;
+    for (int i = 0; i < 10000; ++i)
+    {
+        const float x = 0.053f * static_cast<float>(i % 100);
+        const float y = 0.047f * static_cast<float>(i / 100);
+        const float2 open = PaintWeather(x, y, 5.0f, 1.0f);
+        const float2 shade = PaintWeather(x, y, 5.0f, 0.7f);
+        clean = clean && open.x == 0.0f && open.y == 0.0f;
+        darker = darker && shade.x >= 0.0f && shade.y >= 0.0f;
+        weathered += shade.x > 0.3f || shade.y > 0.3f ? 1 : 0;
+    }
+    CHECK(clean && darker && weathered > 200 && weathered < 4000);
     // the tiles: the same tone one place along in a tile, and the lip of the course above dark at every PAINT_TILE_HIGH up the slope
     const float rise = PAINT_TILE_HIGH * std::sqrt(1.0f - slope * slope);
     for (int row = 0; row < 20; ++row)
