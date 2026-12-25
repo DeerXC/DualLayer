@@ -224,7 +224,7 @@ float3 TightsDye(float3 dye, float drawn)
 {
     const float grey = dot(dye, float3(0.2126f, 0.7152f, 0.0722f));
     const float taut = smoothstep(0.1f, 0.8f, drawn);
-    return lerp(dye * 0.75f, lerp(dye, float3(grey, grey, grey), 0.25f) * 1.7f, taut);
+    return lerp(dye * 0.75f, lerp(dye, float3(grey, grey, grey), 0.9f) * 1.9f, taut);
 }
 
 // How thin the sheen is there, times its power: a wide soft one on slack cloth, whose threads lie all ways, a narrow one on tight cloth.

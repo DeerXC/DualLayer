@@ -27,7 +27,7 @@ namespace dl
 /// author chose, the same as the shipped config's; tests/test_mtoon.cpp holds both.
 struct TightsLook
 {
-    float colour[3] = {0.022f, 0.023f, 0.032f}; ///< linear: the thread's colour in full light
+    float colour[3] = {0.022f, 0.022f, 0.023f}; ///< linear: the thread's colour in full light
     float shade = 0.65f;       ///< 0 .. 1: the colour of the thread in the shade, as a share of `colour`
     float facing = 1.0f;     ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
     float edge = 1.0f;       ///< 0 .. 1: the most they close toward the leg's edge, where the eye looks slantwise

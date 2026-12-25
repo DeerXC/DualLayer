@@ -339,7 +339,7 @@ void TestSettings()
     const dl::TightsLook ship = dl::ReadCharacterLook(shipped).tights;
     for (const dl::TightsLook& t : {made, ship})
     {
-        CHECK(Near(t.colour[0], 0.022f) && Near(t.colour[1], 0.023f) && Near(t.colour[2], 0.032f) && Near(t.shade, 0.65f));
+        CHECK(Near(t.colour[0], 0.022f) && Near(t.colour[1], 0.022f) && Near(t.colour[2], 0.023f) && Near(t.shade, 0.65f));
         CHECK(Near(t.facing, 1.0f) && Near(t.edge, 1.0f) && Near(t.stretch, 0.0f) && Near(t.toony, 0.5f));
         CHECK(Near(t.sheen, 0.22f) && Near(t.sheenPower, 20.0f) && Near(t.weave, 0.2f) && Near(t.weaveScale, 600.0f));
     }
@@ -453,11 +453,11 @@ void TestTights()
     CHECK(TightsDrawn(0.6f, 0.0f, 0.0f) < 0.4f && TightsDrawn(0.6f, 0.0f, 1.0f) > 0.9f && Near(TightsDrawn(0.6f, 0.4f, 1.0f), 0.6f, 1.0e-3f));
     CHECK(Near(TightsDrawn(0.0f, 0.0f, 1.0f), 0.0f) && TightsNarrow(1.0f) > 2.0f * TightsNarrow(0.0f));
     {
-        // the dye: paler and greyer drawn than slack, still the blue of the cloth
+        // the dye: paler drawn than slack, and a grey whatever the thread
         const float3 navy(0.02f, 0.03f, 0.06f);
         const float3 slack = TightsDye(navy, 0.0f);
         const float3 taut = TightsDye(navy, 1.0f);
-        CHECK(slack.z < navy.z && taut.z > navy.z && taut.z > taut.y && taut.y > taut.x && taut.z / taut.x < slack.z / slack.x);
+        CHECK(slack.z < navy.z && taut.x > navy.x && taut.x > slack.x && taut.z / taut.x < 1.25f);
     }
     // the knee's turn: none at rest, half a radian read back, never over 1, and a turn of the whole leg is none
     {
