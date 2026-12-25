@@ -31,7 +31,7 @@ stair	broken_prop	the stall stair	階段のそばに、折れた柱があった	
 stair	stone_arch	the market hall	同じ嵐でも、崩れなかったところがある	市場の広間のアーチを、まだ見ていない
 stair	lintel_crack	the stall stair	昼の階段は、まだ立っていた	昼の階段の写真に、まだ入っていない（N4）
 stair	gou_timber		階段のことなら、ゴウさんだ	昼、階段にいるゴウさんにまだ聞いていない
-stair	handcart_stone	the stall stair	階段の踊り場に、何か置いてあった	崩れた階段の踊り場を、まだ見ていない
+stair	handcart_stone	the stall stair	階段の踊り場に、何かあった	崩れた階段の踊り場を、まだ見ていない
 
 # the family, the finale (8.11). No place: Nagi's home (the cottage has no named place), the photo backs,
 # Teru in the lower town, the studio's door (no named place)
