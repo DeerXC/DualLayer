@@ -59,6 +59,11 @@ void TestStage()
     dl::cast::Placed away{"crowd_b", {11.0f, 1.0f, -26.0f}, 3.14f, 0.0f, true, 1u, dl::stand::Idle::Watch};
     dl::cast::WatchStage(away, singer, far, 2.4f);
     CHECK(away.glad && !away.watches);
+    // who listens is calm and keeps the eyes on the singer, also with Nagi beside them
+    dl::cast::Placed calm{"gou", {11.0f, 1.0f, -26.0f}, 0.0f, 0.0f, true, 1u, dl::stand::Idle::Listen};
+    dl::cast::WatchStage(calm, singer, {12.0f, 1.0f, -26.0f}, 2.4f);
+    CHECK(calm.calm && !calm.glad && calm.watches && calm.watched.x == singer.x);
+    CHECK(dl::cast::CalmOf("gou") >= 0.25f && dl::cast::CalmOf("gou") <= 0.5f);
 }
 
 void TestShown()

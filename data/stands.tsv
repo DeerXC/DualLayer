@@ -4,7 +4,7 @@
 #   moment  night, noon or evening
 #   stand   the feet: x y z in metres, the game's axes (y up); ? while the map has no place: the person is then not there
 #   yaw     degrees, 0 north, 90 east, as in data/photos.tsv; ? with the place
-#   idle    what they do: stand, talk, sit, crouch or watch (glad, the eyes on Suzu as she sings). The feet of one who sits are before the seat: the hips are 0.45 m behind them
+#   idle    what they do: stand, talk, sit, crouch, watch (glad, the eyes on Suzu as she sings) or listen (the same, calm). The feet of one who sits are before the seat: the hips are 0.45 m behind them
 #   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
 # the calm of the ending, on the square before the church (5.5): the flag sora is set as the finale ends

@@ -73,6 +73,7 @@ struct Placed
     bool reads = false; ///< looks down at the photo that Nagi holds out, in place of her eyes
     std::string scene = {}; ///< a scene keyed for its figures (embrace): <scene>_in once, then <scene> round and round; none of them: the idle
     bool glad = false;      ///< one of those who watch her sing (WatchStage): Member::glad on the face, unless a line of theirs is said
+    bool calm = false;      ///< one of those who listen: a little of `relaxed` (CalmOf) in place of Member::glad
     bool watches = false;   ///< looks at `watched` in place of Nagi's eyes
     Vec3 watched{};
 };
@@ -82,14 +83,16 @@ struct Placed
 inline void WatchStage(Placed& p, const Vec3& singer, const Vec3& her, float herEyes)
 {
     const float metres = std::hypot(singer.x - p.feet.x, singer.z - p.feet.z);
-    if (p.idle != stand::Idle::Watch || metres < 0.5f)
+    const bool listens = p.idle == stand::Idle::Listen;
+    if ((p.idle != stand::Idle::Watch && !listens) || metres < 0.5f)
     {
         return;
     }
-    p.glad = true;
+    p.glad = !listens;
+    p.calm = listens;
     constexpr float kMost = 0.7854f;
     const float close = std::clamp((4.5f - std::hypot(her.x - p.feet.x, her.z - p.feet.z)) / 2.0f, 0.0f, 1.0f);
-    const float turned = close * close * (3.0f - 2.0f * close);
+    const float turned = listens ? 0.0f : close * close * (3.0f - 2.0f * close);
     const float way = std::remainder(std::atan2(singer.x - p.feet.x, singer.z - p.feet.z) - p.yaw, 6.2831853f);
     if (std::fabs(way) > 1.75f)
     {
@@ -136,6 +139,12 @@ inline float PhaseOf(const std::string& name)
         h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
     }
     return static_cast<float>(h % 997u) / 997.0f;
+}
+
+/// How much of the expression `relaxed` one who listens wears: a quarter to a half, the same each time for the same name.
+inline float CalmOf(const std::string& name)
+{
+    return 0.25f + 0.25f * PhaseOf(name);
 }
 
 /// How much of a person who stands at `feet` is drawn while the camera at `eye` follows Nagi, whose head is at `her`: kGhost for one

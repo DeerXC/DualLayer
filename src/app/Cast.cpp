@@ -397,8 +397,18 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
         models.SetSkinnedCloth(seat.index, actor.skirt.firstVertex, actor.skirt.vertexCount, seat.skirt.Drawn());
     }
     const talk::Expression said = talk::ExpressionOf(actor.said, actor.open);
-    const bool glad = p.glad && actor.said == talk::Face::Neutral && !actor.glad.empty();
-    seat.face.SetFace(glad ? actor.glad : std::string(said.name), glad ? actor.gladness : said.weight);
+    if (actor.said == talk::Face::Neutral && p.calm)
+    {
+        seat.face.SetFace("relaxed", cast::CalmOf(p.name));
+    }
+    else if (actor.said == talk::Face::Neutral && p.glad && !actor.glad.empty())
+    {
+        seat.face.SetFace(actor.glad, actor.gladness);
+    }
+    else
+    {
+        seat.face.SetFace(said.name, said.weight);
+    }
     if (seat.face.Advance(dt))
     {
         SumMoves(actor.model, seat.face.Weights(), m_moves);
