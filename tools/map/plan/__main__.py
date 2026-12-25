@@ -29,9 +29,9 @@ def run(argv=None):
         print('paper gate of the slice:', 'passed' if not bad else f'{bad} check(s) failed')
         return 1 if bad else 0
     os.makedirs(a.out, exist_ok=True)
-    draw.plan_picture(plan, os.path.join(a.out, 'v5_plan.png'))
-    draw.section_picture(plan, os.path.join(a.out, 'v5_sections.png'))
-    print('wrote', os.path.relpath(os.path.join(a.out, 'v5_plan.png'), REPO), 'and v5_sections.png')
+    draw.plan_picture(plan, os.path.join(a.out, 'plan.png'))
+    draw.section_picture(plan, os.path.join(a.out, 'sections.png'))
+    print('wrote', os.path.relpath(os.path.join(a.out, 'plan.png'), REPO), 'and sections.png')
     return 0
 
 

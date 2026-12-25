@@ -12,7 +12,7 @@ pedestal (dark glass: the game lights it, src/scene/Lamps.h AddLantern), a ribbe
 and a wind vane on it.
 
 A, the fair's evening: the door open, the keeper's lectern with the log closed on it (the log of B is a thing of the town file), his stool and oil can
-by the lens. B, twelve years on: the stone keeps, the iron goes (rust: the parapet, the rail, a post bent, a length of it
+by the lens. B: the stone keeps, the iron goes (rust: the parapet, the rail, a post bent, a length of it
 gone), the glass (five panes broken out: the glass is told by its bars, not drawn), the door (fallen in), the rope (rotted to lengths); the oak under the roof keeps, greyed; gulls nest on
 the gallery.
 """

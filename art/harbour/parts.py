@@ -1,5 +1,5 @@
 """The parts library in Blender (docs/ARCHITECTURE.md, Hand-made art): the art of the parts whose solids are island/solids/parts.py, drawn from the
-same numbers of spec and on the same blocks. What twelve years did to a part in B is a share of small pieces `missing` (bars, tiles), not a drawing of its
+same numbers of spec and on the same blocks. What sets a part of B apart is a share of small pieces `missing` (bars, tiles) in place of a drawing of its
 own per building.
 
 Like the kit (kit.py), a part is built in the frame of its wall: u along the face, v into the wall (out of it negative), z over the sea. The numbers here

@@ -2,7 +2,7 @@
 ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing is
 plain stone. A stone stair hangs on the front up to the landing, an iron screen beside its foot; the gate and the upper door are things of the town file, locked
 by day and blown open in the storm night (island/parts/radio_room.py). In A the door of the ground floor stands open and the shutters are folded back. In B the
-office has been shut for twelve years: the storm's line is on its walls inside and out, the door and a beam lie across its doorway, the shutters are closed or gone.
+office is shut: the storm's line is on its walls inside and out, the door and a beam lie across its doorway, the shutters are closed or gone.
 
 Its look follows DESIGN 6.12 in the colours of spec.QUAY_LOOK: a mint wall with the mouldings of the plain houses (a light stone base course, a string
 course at the upper floor, quoins, a cornice over the painted shadow of the eave), windows of white panes on stone sills, the grey teal of the doors,
@@ -163,7 +163,7 @@ def radio(b, Mm, z1, xm):
 
 def materials(M, moment):
     """The office's own: its wash, the tone a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the mouldings of the plain
-    houses (planhouse.mouldings), the roof, and the things of its two rooms. B is A after twelve winters (kit.faded)."""
+    houses (planhouse.mouldings), the roof, and the things of its two rooms. B is A faded (kit.faded)."""
     s = moment
 
     def of(colour):
@@ -306,8 +306,8 @@ def rooms(b, Mm, moment, xm):
     """The ground floor and the upper room on their solids (OS.rooms, OS.floors), in the front's frame. Few large things, one warm
     lamp, one focus: the desk under the lit lamp (A), the harbourmaster's table with the lamp lit in B.
     B: the ground floor was under the storm's sea (the line on its four walls, the stove rusted, its kettle and what stood low carried
-    off, the chair thrown over); the upper room is over it and under the roof, so it is kept, grey and sound, but for the boards by the door left open
-    twelve years, which the rain has rotted."""
+    off, the chair thrown over); the upper room is over it and under the roof, so it is kept, grey and sound, but for the boards by the door left open,
+    which the rain has rotted."""
     W, d, hw = O["wall"], O["depth"], (O["x1"] - O["x0"]) / 2
     e0, e1, f0, back = -hw + W, hw - W, W, d - W                                  # the inner faces: west, east, south, north
     sill = PAD + O["sill"]

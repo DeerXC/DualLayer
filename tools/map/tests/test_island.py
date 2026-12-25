@@ -425,13 +425,13 @@ class IslandTest(unittest.TestCase):
 
     def test_every_way_is_reached_in_each_moment(self):
         """The reach of DESIGN 7.10 is walked again in each moment over the ways open in it: the stall stair down in the night cuts nothing off (the long way
-        round exists), the heap of the quay closed in the night cuts the west quay off, and the stall stair is excepted only in the night."""
+        round exists), the middle of the quay closed in the night cuts the west quay off, and the stall stair is excepted only in the night."""
         def failed(t):
             return [(n, d) for n, ok, d in checks.reach_by_moment(t) if not ok]
         self.assertEqual(failed(self.t), [])
         self.assertIn("stallstair", net.unreached(self.t, dlt.STORM))      # the stair is down in the night of the built island, and excepted
         self.assertEqual(failed(self.closing("stallstair", dlt.STORM)), [])
-        self.assertEqual(failed(self.closing("heap", dlt.STORM)), [("every way is reached from the quay in the night", "heap, quay_w")])
+        self.assertEqual(failed(self.closing("quay_mid", dlt.STORM)), [("every way is reached from the quay in the night", "quay_mid, quay_w")])
         self.assertEqual(failed(self.closing("stallstair", dlt.NOON)), [("every way is reached from the quay at noon", "stallstair")])
 
     def test_every_thread_has_clues_in_two_districts(self):

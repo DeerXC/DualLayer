@@ -61,8 +61,8 @@ def get_scene(t, blds, moment, state=None):
         K = np.ones(len(V), np.float32)
         zero = np.zeros(len(V), np.float32)
         ov = world.objects(t, blds, sh)
-        parts = [ov[:5]] + ([thing_triangles(t, blds, moment, state)[:5]] if state is not None else [])
-        arrs = [np.concatenate([(V, C, zero, K, zero)[k]] + [p[k] for p in parts]) for k in range(5)]
+        parts = [ov[:4]] + ([thing_triangles(t, blds, moment, state)[:4]] if state is not None else [])
+        arrs = [np.concatenate([(V, C, zero, K)[k]] + [p[k] for p in parts]) for k in range(4)]
         r = render.Scene(*arrs, n_terr=len(V))
         r.shadow_map(SUN[moment], 4096)
         _scenes[key] = r
@@ -85,35 +85,28 @@ def on_way(t, wid, f, h=EYE_STAND, ahead=0.12):
 FIXED = {      # name: (moment, eye, bearing, pitch, lens)
     'firstB': ('B', spec.FIRST_FRAME, 308, 20.6, 78), 'firstA': ('A', spec.FIRST_FRAME, 308, 20.6, 78),
     'lookcrateA': ('A', (9.6, -22.9, 2.4), 320, -14, 60),   # the looks of things (+0)
-    'quayB': ('B', (22.0, -24.8, 2.65), 280, 6, 70), 'quayA': ('A', (22.0, -24.8, 2.65), 280, 6, 70),
+    'quayA': ('A', (22.0, -24.8, 2.65), 280, 6, 70),
     'squareA': ('A', (22.0, -7.2, spec.SQUARE_Z + EYE_STAND), 285, 2, 70), 'seaviewA': ('A', (7.0, -8.0, spec.SQUARE_Z + EYE_STAND), 175, -4, 72),
     'shedroofA': ('A', (28.0, -16.5, spec.SHEDROOF_Z + EYE_STAND), 170, -6, 76), 'churchA': ('A', (-28.5, 4.0, spec.CHURCH_Z + EYE_STAND), 270, 8, 72),
-    'cornerA': ('A', (-4.9, -24.0, 2.6), 0, 22, 72), 'cornerB': ('B', (-4.9, -25.0, 2.6), 0, 20, 72), 'cornerInB': ('B', (-4.9, -17.5, 4.5), 20, -4, 80),
-    'shedsA': ('A', (21.0, -23.5, 2.6), 60, 14, 74), 'shedsB': ('B', (31.0, -26.0, 2.6), 20, 18, 74), 'roofsA': ('A', (21.0, -13.5, 8.9), 80, -4, 76),
-    'moleA': ('A', (9.3, -39.0, 2.6), 180, 6, 74), 'moleB': ('B', (30.0, -44.0, 3.9), 300, 6, 76), 'hallA': ('A', (15.0, -13.0, 8.3 + 1.65), 0, 10, 72),
-    'loggiaA': ('A', (15.0, 0.5, 16.0 + 1.65), 180, -8, 80), 'orchardA': ('A', (40.0, -11.5, 6.1 + 1.65), 0, 8, 76), 'marketB': ('B', (0.0, -9.3, 7.6 + 1.65), 8, 14, 74),
+    'cornerA': ('A', (-4.9, -24.0, 2.6), 0, 22, 72),
+    'shedsA': ('A', (21.0, -23.5, 2.6), 60, 14, 74), 'roofsA': ('A', (21.0, -13.5, 8.9), 80, -4, 76),
+    'moleA': ('A', (9.3, -39.0, 2.6), 180, 6, 74), 'hallA': ('A', (15.0, -13.0, 8.3 + 1.65), 0, 10, 72),
+    'loggiaA': ('A', (15.0, 0.5, 16.0 + 1.65), 180, -8, 80), 'orchardA': ('A', (40.0, -11.5, 6.1 + 1.65), 0, 8, 76),
     'loftA': ('A', (25.5, -17.0, 5.3 + 1.65), 0, 0, 80),
-    'mouthB': ('B', (-61.0, -11.6, 3.9), 306, -20, 74), 'mouthA': ('A', (-61.0, -11.6, 3.9), 306, -20, 74),
-    'churchsqA': ('A', (-28.5, 0.5, 24.6 + 1.65), 275, 6, 74), 'churchsqB': ('B', (-28.5, 0.5, 24.6 + 1.65), 275, 6, 74),
+    'mouthA': ('A', (-61.0, -11.6, 3.9), 306, -20, 74),
+    'churchsqA': ('A', (-28.5, 0.5, 24.6 + 1.65), 275, 6, 74),
     'towerInA': ('A', (-35.5, 8.6, 24.6 + 1.65), 270, 6, 80), 'stairInA': ('A', (-35.4, 11.0, 24.6 + 1.3 * 3 + 1.65), 180, 6, 80),
     'belfryA': ('A', (-37.4, 8.4, 37.6 + 1.65), 120, 0, 84),
     'lightDoorA': ('A', (1.6, 14.0, spec.LIGHT['floor'] + 1.65), 270, 4, 78), 'lightInA': ('A', (-1.2, 12.0, spec.LIGHT['floor'] + 1.65), 200, 8, 84),
-    'lampB': ('B', (-5.0, 15.5, spec.LIGHT_TOP + 1.65), 90, -6, 84), 'galleryA': ('A', (-0.6, 14.0, spec.LIGHT_TOP + 1.65), 0, -10, 84),
-    'summitA': ('A', (13.0, 24.0, 40.0), 225, -14, 60), 'cottageInA': ('A', (5.5, 10.2, spec.COTTAGE_PAD + 1.65), 180, 4, 84), 'cottageB': ('B', (5.5, 10.2, spec.COTTAGE_PAD + 1.65), 180, 4, 84),
-    'cellarA': ('A', (-40.0, 15.6, 23.4 + 1.65), 0, -4, 76), 'cellarB': ('B', (-40.0, 15.6, 23.4 + 1.65), 0, -4, 76),
+    'galleryA': ('A', (-0.6, 14.0, spec.LIGHT_TOP + 1.65), 0, -10, 84),
+    'summitA': ('A', (13.0, 24.0, 40.0), 225, -14, 60), 'cottageInA': ('A', (5.5, 10.2, spec.COTTAGE_PAD + 1.65), 180, 4, 84),
+    'cellarA': ('A', (-40.0, 15.6, 23.4 + 1.65), 0, -4, 76),
     'fisherA': ('A', (9.0, -38.8, 1.0 + 1.5), 200, 2, 56), 'wellA': ('A', (-2.0, 28.5, 21.0 + 1.6), 20, 2, 58), 'keeperA': ('A', (11.0, -7.3, 8.3 + 1.6), 0, 2, 56),
-    'seastairA': ('A', (15.0, -24.5, 1.0 + 1.65), 0, 14, 70), 'seastairB': ('B', (15.0, -24.5, 1.0 + 1.65), 0, 14, 70), 'westA': ('A', (-9.0, -23.0, 1.0 + 1.65), 120, 6, 70), 'northA': ('A', (-30.0, 20.0, 24.6 + 8.0), 100, -22, 60),
-    'shrineB': ('B', (7.3, 4.4, 16.5 + 1.6), 40, 2, 70), 'stallstairB': ('B', (26.0, 5.2, 16.7 + 1.6), 150, 6, 70),
-    'img1_0': ('B', (7.3, 4.4, 16.5 + 0.9), 0, 2, 70), 'img2_0': ('B', (26.0, 5.2, 16.7 + 0.9), 0, 4, 70),
-    'img1_90': ('B', (7.3, 4.4, 16.5 + 0.9), 90, 2, 70), 'img2_90': ('B', (26.0, 5.2, 16.7 + 0.9), 90, 4, 70),
-    'img1_180': ('B', (7.3, 4.4, 16.5 + 0.9), 180, 2, 70), 'img2_180': ('B', (26.0, 5.2, 16.7 + 0.9), 180, 4, 70),
-    'img1_270': ('B', (7.3, 4.4, 16.5 + 0.9), 270, 2, 70), 'img2_270': ('B', (26.0, 5.2, 16.7 + 0.9), 270, 4, 70),
-    'down2a': ('B', (26.0, 5.2, 16.7 + 1.6), 200, -28, 62), 'down2b': ('B', (26.0, 5.2, 16.7 + 1.6), 160, -28, 62), 'down2c': ('B', (26.0, 5.2, 16.7 + 1.6), 240, -28, 62), 'down2d': ('B', (26.0, 5.2, 16.7 + 1.6), 120, -28, 62),
-    'stallA': ('A', (25.5, -7.8, 8.3 + 1.65), 10, 8, 74), 'stallB': ('B', (25.5, -7.8, 8.3 + 1.65), 10, 8, 74),
+    'seastairA': ('A', (15.0, -24.5, 1.0 + 1.65), 0, 14, 70), 'westA': ('A', (-9.0, -23.0, 1.0 + 1.65), 120, 6, 70), 'northA': ('A', (-30.0, 20.0, 24.6 + 8.0), 100, -22, 60),
+    'stallA': ('A', (25.5, -7.8, 8.3 + 1.65), 10, 8, 74),
 }
-AERIAL = {'aerialA': ('A', (30, -150, 80), (0, 6, 14), 36, 0.0012), 'aerialB': ('B', (30, -150, 80), (0, 6, 14), 36, 0.0022),
-          'aerialNW': ('A', (-120, 90, 85), (0, 6, 14), 40, 0.0012)}
-NAMES = list(FIXED) + ['look@NAME[@B]+0 (in front of a thing of the town file)', 'stairA', 'laneA', 'revealA', 'revealB', 'northB'] + list(AERIAL) + ['ovo1A .. ovo6B (an overlook: ov<id><A|B>)']
+AERIAL = {'aerialA': ('A', (30, -150, 80), (0, 6, 14), 36, 0.0012), 'aerialNW': ('A', (-120, 90, 85), (0, 6, 14), 40, 0.0012)}
+NAMES = list(FIXED) + ['look@NAME[@B]+0 (in front of a thing of the town file)', 'stairA', 'laneA', 'revealA'] + list(AERIAL) + ['ovo1A .. ovo6B (an overlook: ov<id><A|B>)']
 
 
 def view_of(name, t):
@@ -130,10 +123,8 @@ def view_of(name, t):
         return 'A', (15, -23.0, 2.7), (15, -9, 9.8), 66, None
     if name == 'laneA':
         e, g = on_way(t, 'lowlane', 0.12, ahead=0.15); return 'A', e, g, 70, None
-    if name in ('revealA', 'revealB'):
-        e, _ = on_way(t, 'lighthouseroad', 0.36); return name[-1], e, look(e, 170, -6), 78, None
-    if name == 'northB':
-        e, _ = on_way(t, 'cliffpath_n', 0.9); return 'B', e, look(e, 5, -3), 74, None
+    if name == 'revealA':
+        e, _ = on_way(t, 'lighthouseroad', 0.36); return 'A', e, look(e, 170, -6), 78, None
     if name in AERIAL:
         return AERIAL[name]
     raise KeyError(name)
@@ -157,7 +148,7 @@ def look_at_thing(t, blds, spec_):
 
 def shot(t, blds, name, path, small=False):
     """Render one named picture to path; returns the seconds it took."""
-    state = int(name[-1]) if name[-2:-1] == '+' else None          # 'stallB+1': the things in their state 1 (done)
+    state = int(name[-1]) if name[-2:-1] == '+' else None          # 'stallA+1': the things in their state 1 (done)
     if name.startswith('look@'):
         mo, eye, tgt, fov, fog = look_at_thing(t, blds, name.split('+')[0])
     else:

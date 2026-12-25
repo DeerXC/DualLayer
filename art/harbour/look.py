@@ -274,7 +274,7 @@ def bands(b, M, house, gaps):
 
 
 def build_house(M, house):
-    """A house of the row in both moments. B (twelve years after the storm, the house shut): the wash and the trim faded, the storm's line along the base,
+    """A house of the row in both moments. B (the house shut): the wash and the trim faded, the storm's line along the base,
     the shutters shut or gone, no flowers, no vine, no laundry, the awning's cloth gone. The same rng draws the same openings in both."""
     for moment in ("A", "B"):
         rng = random.Random(house.seed)
@@ -290,7 +290,7 @@ def build_house(M, house):
                 state, box, void = (None if n in (0, 3) else "hang" if n == 4 else "shut"), False, n == 0
             planhouse.window(b, Mm, x, z, w, h, state if house.shutters else None, rng, box=box, void=void)
         worn = kit.weather_materials(house.name, faded(house.wash)) if moment == "B" else None
-        if moment == "B":                                                        # what twelve winters left on the front (kit.WEATHER)
+        if moment == "B":                                                        # what the weather left on the front (kit.WEATHER)
             kit.weather(b, worn, [wn[:4] for wn in windows],
                         [(cu, 0.0, w, top + w / 2) for (cu, w, top) in arches] + [(u, 0.0, w, h) for (u, w, h) in doors],
                         -house.w / 2, house.w / 2, 0.0, STORM, random.Random(house.seed + 7))

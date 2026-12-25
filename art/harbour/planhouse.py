@@ -59,7 +59,7 @@ class PlanHouse:
 
 def materials(house, moment):
     """A house's materials in one moment (DESIGN 6.12): its wash, the trim's tone a step lighter (kit.lighter), its contrast of hue, its base, the roof
-    of the harbour (kit.TERRACOTTA: one terracotta of a middle value, a lighter ridge); B is A after twelve winters (kit.faded)."""
+    of the harbour (kit.TERRACOTTA: one terracotta of a middle value, a lighter ridge); B is A faded (kit.faded)."""
     def of(colour):
         return colour if moment == "A" else kit.faded(colour)
     key = "%s_%s" % (house.tag, moment)
@@ -433,7 +433,7 @@ def gable_along(b, Mm, house):
 
 
 def build_house(house):
-    """A house in both moments. B (twelve years on, the house shut): the wash, the trim and the doors faded, the shutters shut or gone (timber in
+    """A house in both moments. B (the house shut): the wash, the trim and the doors faded, the shutters shut or gone (timber in
     the open), no flowers; the roof weathered. The same rng draws the same openings in both."""
     for moment in house.moments:
         rng = random.Random(house.seed)

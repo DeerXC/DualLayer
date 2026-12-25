@@ -6,7 +6,7 @@ in courses along the square with joints of mortar between them, a border of long
 sea stair to the hall's arch: the axis the player arrives on. Without the border the floor ran evenly to every wall and read as unfinished. The orchard's terraces are the plan's solids (roofs.orchard, kept as the collider) with faces of dry stone, courses of uneven
 stones a little proud of each other, and a top of earth.
 
-B (twelve years on): the stone greyer and darker in the rain, slabs gone (the mortar bed shows) and some tilted; the terraces' earth gone
+B: the stone greyer and darker in the rain, slabs gone (the mortar bed shows) and some tilted; the terraces' earth gone
 to rough grass, a few stones of their faces fallen to the foot. No mesh of the ground takes the occlusion map (kit.MAPPED): the town's map is full.
 """
 import math
@@ -38,7 +38,7 @@ FACE_DEPTH = 1.9                   # how far down a terrace's face is built in s
 
 
 def greyer(colour):
-    """Stone after twelve winters in the rain (B): toward a cool grey, darker."""
+    """Stone worn by the rain (B): toward a cool grey, darker."""
     return tuple(0.8 * (0.6 * c + 0.4 * g) for c, g in zip(colour, (0.55, 0.56, 0.57)))
 
 

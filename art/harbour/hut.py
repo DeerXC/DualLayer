@@ -6,8 +6,8 @@ the shutters of the two south windows and the door; the detail is at the door, a
 Inside, the room of a man who lives alone at his work: his bed along the west wall, the stove and its flue in the north-east corner, the tide table
 over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall; his table and supper are a prop of the finds.
 
-In A the fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove. In B twelve
-years after the storm, the storm's sea stood `HUT room tide` over the floor inside, and every thing obeys that line (B goes with DESIGN 12.1): what stood
+In A the fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove. In B the
+storm's sea stood `HUT room tide` over the floor inside, and every thing obeys that line (B goes with DESIGN 12.1): what stood
 under it is salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
 there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.ART harbour storm, over the quay), the line of every wall of the row.
 The roof still stands. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit,
@@ -39,7 +39,7 @@ PL = spec.PLAIN
 RUBBLE = {"A": (0.56, 0.52, 0.46), "B": (0.46, 0.43, 0.38)}     # the plinth; in B under the line, stained
 FRAME = 0.08                                                     # the flat frame round a window, of the wall's tone
 TIMBER = (0.46, 0.35, 0.25)
-TIMBER_B = (0.30, 0.27, 0.24)                                    # the floor and the bed of B, soaked and dried twelve years
+TIMBER_B = (0.30, 0.27, 0.24)                                    # the floor and the bed of B, soaked and dried
 RUST = (0.36, 0.20, 0.12)
 BLANKET = (0.42, 0.46, 0.52)
 OILSKIN = (0.64, 0.54, 0.30)
@@ -66,7 +66,7 @@ def openings(name):
 
 def materials(M, moment):
     """The hut's own: its wash and the tone of its trim (painted as the wall: wash_), the mouldings of the plain houses (planhouse.mouldings), the plinth,
-    the roof, the contrast of hue (trim_), timber dry or soaked, rust, cloth, paper and the lit glass of B. B is A after twelve winters (kit.faded)."""
+    the roof, the contrast of hue (trim_), timber dry or soaked, rust, cloth, paper and the lit glass of B. B is A faded (kit.faded)."""
     s = moment
 
     def of(colour):

@@ -4,7 +4,7 @@ keeper's path), the floor, the child's bed and desk, the two tie beams, the roof
 parts/q4.py cottage emits them as the cottage's collider; art/summit/cottage.py draws on them. The cottage is square to the island's axes: u runs east
 from its middle, v north from the outer face of its south wall; heights are over the sea.
 
-B, twelve years on: the south slope of the roof has come down and the north one leans on the north wall, so the south half of the room is under the sky.
+The roof of B (cottage_roof("B")): the south slope has come down and the north one leans on the north wall, so the south half of the room is under the sky.
 """
 from .. import spec
 from . import Block

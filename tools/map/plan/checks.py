@@ -1,7 +1,7 @@
 """The paper gate on a plan of platforms (docs/DESIGN.md 7.10).
 
     contacts(plan)     the joins that the outlines make, classified by the heights of 7.4
-    ways_graph(plan)   every way between platforms: (a, b, kind, after), the drops one way only
+    ways_graph(plan)   every way between platforms: (a, b, kind), the drops one way only
     reach(plan)        a search over platforms and the acts done from the start: what is reached, and with which acts
     run(plan)          the checks, as (name, ok, detail), and the measures
 
@@ -96,61 +96,53 @@ def check_edge(plan, e):
 
 
 def ways_graph(plan):
-    """Every way between platforms: (a, b, kind, after) for each direction it can be walked."""
+    """Every way between platforms: (a, b, kind) for each direction it can be walked."""
     walls = {frozenset((e.a, e.b)) for e in plan.edges if e.kind == 'wall'}
     out = []
     cs = contacts(plan)
     for a, b, kind, _pt in cs:
         if frozenset((a, b)) in walls:
             continue
-        out.append((a, b, kind, ''))
+        out.append((a, b, kind))
         if kind != 'drop':
-            out.append((b, a, kind, ''))
+            out.append((b, a, kind))
     for e in plan.edges:
         if e.kind == 'wall':
             continue
-        out.append((e.a, e.b, e.kind, e.after))
+        out.append((e.a, e.b, e.kind))
         if e.kind != 'drop':
-            out.append((e.b, e.a, e.kind, e.after))
+            out.append((e.b, e.a, e.kind))
     return out
 
 
-def reach(plan, acts_allowed=None):
-    """From the start: {platform} reached and the acts done, for the given set of acts the player may do (None: all of them). The search is run again
-    with the acts done so far until no new act is done: an act may make a floor from which another is reached."""
-    by = plan.by_id()
+def reach(plan):
+    """From the start: {platform} reached and the acts done. An act is done once its platform is reached and the acts it needs are done."""
     ways = defaultdict(list)
-    for a, b, kind, after in ways_graph(plan):
-        ways[a].append((b, after))
-    allowed = {a.id for a in plan.acts} if acts_allowed is None else set(acts_allowed)
+    for a, b, _kind in ways_graph(plan):
+        ways[a].append(b)
+    seen = {plan.start}
+    q = deque([plan.start])
+    while q:
+        for b in ways[q.popleft()]:
+            if b not in seen:
+                seen.add(b); q.append(b)
     flags = frozenset()
     while True:
-        seen = {plan.start}
-        q = deque([plan.start])
-        while q:
-            pid = q.popleft()
-            for b, after in ways[pid]:
-                if (after and after not in flags) or not by[b].exists(flags) or b in seen:
-                    continue
-                seen.add(b); q.append(b)
         new = set(flags)
         for act in plan.acts:
-            if act.id in allowed and act.id not in new and act.where in seen and all(n in new for n in act.needs):
+            if act.id not in new and act.where in seen and all(n in new for n in act.needs):
                 new.add(act.id)
         if frozenset(new) == flags:
             return seen, flags
         flags = frozenset(new)
 
 
-def net_graph(plan, flags):
-    """The net as an undirected graph of platforms with every way that exists once the acts `flags` are done."""
+def net_graph(plan):
+    """The net as an undirected graph of platforms with every way."""
     G = nx.Graph()
-    by = plan.by_id()
     for p in plan.platforms:
         G.add_node(p.id)
-    for a, b, kind, after in ways_graph(plan):
-        if (after and after not in flags) or not (by[a].exists(flags) and by[b].exists(flags)):
-            continue
+    for a, b, _kind in ways_graph(plan):
         G.add_edge(a, b)
     return G
 
@@ -180,18 +172,14 @@ def run(plan, coverage_radius=12.0):
             if za[0] - 0.45 < zb[1] and zb[0] - 0.45 < za[1] and a.level and b.level:
                 same.append(f"{a.id}/{b.id}")
     add('no two floors overlap at one height', not same, ', '.join(same))
-    seen0, _ = reach(plan, acts_allowed=[a.id for a in plan.acts if not a.answers])
     seen, flags = reach(plan)
-    unreached = [p.id for p in plan.platforms if p.id not in seen0
-                 and not (p.after and any(a.id == p.after and a.answers for a in plan.acts))]
+    unreached = [p.id for p in plan.platforms if p.id not in seen]
     add('every platform is reached from the start with no question answered (3.4)', not unreached, ', '.join(unreached))
-    late = [p.id for p in plan.platforms if p.after and p.id not in seen]
-    add('every platform that an act makes is reached after it', not late, ', '.join(late))
-    blocked = [a.id for a in plan.acts if a.where not in seen0]
+    blocked = [a.id for a in plan.acts if a.where not in seen]
     add('every act can be done with no question answered (3.4)', not blocked, ', '.join(blocked))
     done = sorted(flags)
     add('every act is done by some order of play', all(a.id in flags for a in plan.acts), 'done: ' + ', '.join(done))
-    G = net_graph(plan, flags)
+    G = net_graph(plan)
     deg = dict(G.degree())
     found = defaultdict(list)
     for f in plan.points:

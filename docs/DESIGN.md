@@ -732,7 +732,7 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 | Way (`ways.py`) | Today | Planned |
 |---|---|---|
 | most ways (the quay, the squares, the lanes, the church road, the lighthouse road, ...) | open | open in all three moments |
-| the stretch of the quay where the heap of wreck lay (`heap`) | open; the heap removed | open in all three |
+| the stretch of the quay where the heap of wreck lay (`quay_mid`) | open; the heap removed | open in all three |
 | the net-loft passage (`passage_w`), the keeper's timber stair (`keeperstair`), the north half of the arch lane (`upperarch_n`) | open | open in all three |
 | the south half of the arch lane (`upperarch_s`) | closed (nets across it) | open in all three: the arch lane becomes one way |
 | the stall stair (`stallstair`) | open | open at noon and in the evening; down in the night until the stair thread is done. The storm night's stair, filled to its vault, is how it lies in the night |

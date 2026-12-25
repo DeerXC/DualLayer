@@ -13,11 +13,11 @@ from . import checks
 
 CMAP = plt.get_cmap('YlOrBr')
 NORM = Normalize(-1, 16)
-ACT_EDGE = '#e07b00'           # the outline of a floor that an act makes, and the line of the sections
+CUT_COLOUR = '#e07b00'         # the line of the sections
 FIND_COLOUR = dict(view='#ffd400', story='#9b6bd6', clue='#e0245e', reward='#ff7ab6', act='#18a058', person='#00a3c4', mark='#7a7a7a', way='#ffffff',
                    landmark='#333333', favour='#7bd35b')
-EDGE_MARK = dict(step=('o', '#ffffff'), door=('s', '#ffffff'), stair=('P', '#dddddd'), ladder=('|', '#c56a1b'),
-                 drop=('v', '#e0245e'), plank=('_', '#c56a1b'))
+EDGE_MARK = dict(step=('o', '#ffffff'), door=('s', '#ffffff'), stair=('P', '#dddddd'),
+                 drop=('v', '#e0245e'))
 
 
 def poly_patch(geom, **kw):
@@ -30,24 +30,19 @@ def poly_patch(geom, **kw):
     return PathPatch(Path(verts, codes), **kw)
 
 
-def panel(ax, plan, flags):
-    by = plan.by_id()
+def panel(ax, plan):
     for p in sorted(plan.platforms, key=lambda q: q.z_range()[1]):
         zmid = sum(p.z_range()) / 2
-        ax.add_patch(poly_patch(p.poly, fc=CMAP(NORM(zmid)), ec='#3b2a22', lw=0.7, zorder=2,
-                                hatch='////' if p.after else None, alpha=0.95))
-        if p.after:
-            ax.add_patch(poly_patch(p.poly, fc='none', ec=ACT_EDGE, lw=1.8, zorder=3, ls='--'))
+        ax.add_patch(poly_patch(p.poly, fc=CMAP(NORM(zmid)), ec='#3b2a22', lw=0.7, zorder=2, alpha=0.95))
     cs = checks.contacts(plan)
     for a, b, kind, pt in cs:
-        if by[a].exists(flags) and by[b].exists(flags):
-            m, c = EDGE_MARK[kind]
-            ax.plot(*pt, marker=m, color=c, mec='#222', ms=6 if kind != 'step' else 4, zorder=6)
+        m, c = EDGE_MARK[kind]
+        ax.plot(*pt, marker=m, color=c, mec='#222', ms=6 if kind != 'step' else 4, zorder=6)
     for e in plan.edges:
-        if e.kind == 'wall' or not (by[e.a].exists(flags) and by[e.b].exists(flags)):
+        if e.kind == 'wall':
             continue
         m, c = EDGE_MARK.get(e.kind, ('*', '#fff'))
-        ax.plot(*e.at, marker=m, color=c, mec='#222', ms=8, mew=1.5 if e.kind == 'ladder' else 0.8, zorder=7)
+        ax.plot(*e.at, marker=m, color=c, mec='#222', ms=8, mew=0.8, zorder=7)
     for f in plan.points:
         ax.plot(*f.xy, marker='o', ms=6.5, color=FIND_COLOUR[f.kind], mec='#111', mew=0.6, zorder=8)
     for name, x, y in LABELS:
@@ -64,12 +59,10 @@ LABELS = [('quay', 14, -24.5), ('pier', 6.4, -33), ('gangway', 46.2, -33.0), ('m
 
 
 def plan_picture(plan, path):
-    _, flags = checks.reach(plan)
     fig, ax = plt.subplots(1, 1, figsize=(17, 11.5), dpi=100)
-    panel(ax, plan, flags)
-    ax.set_title('the evening of the fair (dashed: a floor that an act makes)', fontsize=14)
+    panel(ax, plan)
+    ax.set_title('the evening of the fair', fontsize=14)
     leg = [Patch(fc=CMAP(NORM(z)), ec='#3b2a22', label=f'floor at {z:g} m') for z in (1, 5, 8, 11, 15)]
-    leg += [Patch(fc='white', ec=ACT_EDGE, hatch='////', lw=1.8, ls='--', label='a floor that an act makes')]
     leg += [Line2D([0], [0], marker=m, color='w', mfc=c, mec='#222', ms=8, label=k) for k, (m, c) in EDGE_MARK.items()]
     leg += [Line2D([0], [0], marker='o', color='w', mfc=c, mec='#111', ms=8, label='find: ' + k) for k, c in FIND_COLOUR.items()]
     fig.legend(handles=leg, loc='lower center', ncol=7, fontsize=9, frameon=False)
@@ -86,21 +79,18 @@ CUTS = [(-5.0, 'x = -5: the mole, the middle of the quay, the corner house and i
 
 
 def section_picture(plan, path):
-    _, flags = checks.reach(plan)
     fig, axs = plt.subplots(len(CUTS), 1, figsize=(15, 4.2 * len(CUTS)), dpi=100)
     for ax, (x, title) in zip(axs, CUTS):
         cut = LineString([(x, -60), (x, 20)])
         ax.axhspan(-3, 0, color='#cfe3ea', zorder=0)
         for p in plan.platforms:
-            if not p.exists(flags):
-                continue
             inter = p.poly.intersection(cut)
             for seg in getattr(inter, 'geoms', [inter]):
                 if seg.is_empty or seg.length < 0.05 or seg.geom_type != 'LineString':
                     continue
                 ys = np.linspace(seg.coords[0][1], seg.coords[-1][1], 12)
                 zs = [p.z_at(x, y) for y in ys]
-                ax.plot(ys, zs, color=ACT_EDGE, lw=4, solid_capstyle='butt')
+                ax.plot(ys, zs, color=CUT_COLOUR, lw=4, solid_capstyle='butt')
                 ax.text(float(np.mean(ys)), max(zs) + 0.55, p.id, fontsize=7, ha='center', color='#222')
         ax.set_title(title, fontsize=10, loc='left')
         ax.set_xlim(-48, 9); ax.set_ylim(-3, 18); ax.set_xlabel('y (m, south to north)', fontsize=8); ax.set_ylabel('height (m)', fontsize=8)

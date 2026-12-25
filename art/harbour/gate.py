@@ -3,7 +3,7 @@ the caps an iron truss carrying two pulleys, so that the player on the quay sees
 pulleys, and a counterweight hangs on each pier's harbour face from a sheave at its cap. The gate stays shut: the portcullis, the weights and the chains
 are drawn by the generator (island/parts/harbour.py gate_iron, as their looks); this piece draws the stone, the truss and the sheaves.
 
-In A the iron is black and painted, both lamps are lit. In B twelve winters of salt: the iron is rust, rust has run down the stone under the truss, one
+In A the iron is black and painted, both lamps are lit. In B the salt has had the iron: it is rust, rust has run down the stone under the truss, one
 brace of the truss hangs from a single rivet, the sea-side lamp is broken, and the weed of the batter stands higher.
 
 The piers, the caps and the chords stand on the blocks of island/solids/gate.py, the same blocks the generator keeps as the colliders.

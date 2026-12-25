@@ -7,7 +7,7 @@ the red band of the lighthouse (DESIGN 6.7), the desk and a stool under the east
 cloak on a peg by the door;
 the supper table is a prop of the finds.
 
-A, the fair's evening: the door stands open, the shutters folded back, the cloak still on its peg (the child went out without it). B, twelve years on:
+A, the fair's evening: the door stands open, the shutters folded back, the cloak still on its peg (the child went out without it). B:
 the south slope of the roof has come down, so the south half of the room is under the sky: the iron bed rusted and
 standing, its mattress and blanket gone; the raw desk rotted to stubs; the south tie beam gone,
 two stubs in the walls. Under the north slope, which leans on the north wall, things are kept: the north tie beam (the gulls of the finds nest on it),

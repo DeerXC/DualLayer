@@ -45,7 +45,7 @@ def look_at(eye, tgt, up=(0, 0, 1)):
     u = np.cross(r, f)
     return eye, f, r, u
 
-def project_persp(V, eye, f, r, u, fov, aspect, near=0.15):
+def project_persp(V, eye, f, r, u, fov, aspect):
     d = V - eye[None, None, :]
     x = d @ r; y = d @ u; z = d @ f
     t = math.tan(math.radians(fov) / 2)
@@ -53,8 +53,8 @@ def project_persp(V, eye, f, r, u, fov, aspect, near=0.15):
     return ndcx, ndcy, z
 
 class Scene:
-    def __init__(self, V, C, E, K, S, n_terr=0):
-        self.V, self.C, self.E, self.K, self.S = V, C, E, K, S
+    def __init__(self, V, C, E, K, n_terr=0):
+        self.V, self.C, self.E, self.K = V, C, E, K
         self.n_terr = n_terr      # the first n_terr triangles are the ground
         self.n = len(V)
         e1 = V[:, 1] - V[:, 0]; e2 = V[:, 2] - V[:, 0]
@@ -207,8 +207,7 @@ def render(scene, cam, moment, W=1600, H=900, ss=2, fov=55, sunv=None, fog=None,
     else:
         ao = 1.0
     # shadow side takes a cool tint
-    shade = amb * (ao[:, None] if hasattr(ao, 'shape') else ao) * (1.0 + 0.0 * lit[:, None])
-    direct = sun_col[None] * lit[:, None]
+    shade = amb * (ao[:, None] if hasattr(ao, 'shape') else ao)
     # soft toon step: three-step banding blended with the smooth value for a painted look
     lum = lit
     band = np.round(lum * 3.0) / 3.0
@@ -220,7 +219,6 @@ def render(scene, cam, moment, W=1600, H=900, ss=2, fov=55, sunv=None, fog=None,
     if moment == 'B':
         refl = np.clip(Nn[:, 2], 0, 1) ** 4 * 0.16
         colr += (np.array([0.30, 0.40, 0.62])[None] * refl[:, None]) * (kk[:, None] > 0.5)
-    # sun-lit rim on plaster in A
     dist = np.linalg.norm(P - eye[None], axis=1)
     fogf = 1 - np.exp(-fogd * dist)
     # height fog: thicker low down
@@ -295,7 +293,6 @@ def render(scene, cam, moment, W=1600, H=900, ss=2, fov=55, sunv=None, fog=None,
         dn = (nimg[:Hs - dy, :Ws - dx] * nimg[dy:, dx:]).sum(2)
         e = (rel > 0.035) | ((dn < 0.45) & (rel < 0.02) & hit[:Hs - dy, :Ws - dx] & hit[dy:, dx:])
         edge[:Hs - dy, :Ws - dx] = np.maximum(edge[:Hs - dy, :Ws - dx], e)
-        edge[dy:, dx:] = np.maximum(edge[dy:, dx:], e * 0.0)
     # thicken a little, then soften
     edge = cv2.GaussianBlur(edge, (0, 0), 0.7 * ss / 2)
     edge = np.clip(edge * 1.6, 0, 1)

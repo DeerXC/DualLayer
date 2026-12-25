@@ -10,7 +10,7 @@ roof, and behind the altar (a prop of the finds, as the pews are) a niche in the
 the wall, their openings a step wider inside; their panes toward the room, and the candles, are parts/church.py's.
 
 A, the fair's evening: green garlands with flowers swag between the windows and over the door, the doors open to the square, the windows dark.
-B, twelve years on: the church was kept (stone and a sound roof keep), the lime greyed; the doors stand open; the garlands are gone.
+B: the church was kept (stone and a sound roof keep), the lime greyed; the doors stand open; the garlands are gone.
 """
 import math
 import random

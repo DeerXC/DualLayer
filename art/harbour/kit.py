@@ -145,7 +145,7 @@ CLOTHS = {"cloth_white": (0.92, 0.91, 0.88), "cloth_blue": (0.34, 0.48, 0.66), "
 
 
 def faded(colour):
-    """A wash after twelve winters (B): half way to the grey of bare lime, a little darker."""
+    """A wash in B: half way to the grey of bare lime, a little darker."""
     return tuple(0.92 * (0.5 * c + 0.5 * g) for c, g in zip(colour, BARE_LIME))
 
 
@@ -337,7 +337,7 @@ def flower_box(b, Mm, u, z):
     b.plant("geraniums", u, -0.2, z + 0.17)
 
 
-# What twelve winters leave on a wall that nobody paints (B: rot and growth): placed where each has its cause, never spread over the
+# What weather leaves on a wall that nobody paints (B: rot and growth): placed where each has its cause, never spread over the
 # wall. B's palette keeps almost no chroma (island/palette.py ALBEDO B), so each is told by its value against the wall and by its shape, never by a
 # hue. UNITS: metres; values are shares of the wall's own colour. `render`: the bare render where plaster fell; `bare` such patches a face
 # (least, most), `size` their half width and half height (least, most), `corner` the share of them at a corner, `lumps` of the fallen plaster
@@ -441,7 +441,7 @@ def balcony(b, M, u0, u1, z, depth=0.75, pots=False):
 
 
 def balcony_fallen(b, M, worn, u0, u1, z, lie, foot, rng, depth=0.75):
-    """The same balcony twelve winters on (B, rust: its iron brackets went, and what they held fell): on the wall the brackets' stubs,
+    """The same balcony in B (rust: its iron brackets went, and what they held fell): on the wall the brackets' stubs,
     the scar of the slab's seat (`worn`: weather_materials, its render; what fell is its fallen) and a short end of the slab still in the wall; on the ground under it, between `lie` (u from, to) and against the wall, the slab in three broken pieces leaning on each other and the railing lying bent over them."""
     b.box(worn["render"], u0, u1, -0.02, 0.0, z - 0.3, z + 0.04)                                                    # the scar where the slab sat
     b.box(worn["render"], u1 - 0.7, u1, -depth * 0.6, 0.0, z - 0.14, z)                                       # the end that the wall still holds

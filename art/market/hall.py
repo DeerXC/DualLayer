@@ -320,7 +320,7 @@ def roof(b, Mm, h):
 def room(b, Mm, h, moment, rng):
     """The fair committee's upper hall (finds: its table and supper in A, the pigeons in the rafters of B): the cupboard of the ledgers, the trestle of
     the fair's bunting with a coil of rope beside it, the bench along the back wall and the notices of the fair over it, each on its block of
-    island/solids/hall.py. B, twelve years under the roof: the cupboard and the bench kept and grey, the cupboard's doors hanging and ledgers fallen;
+    island/solids/hall.py. B, under the roof: the cupboard and the bench kept and grey, the cupboard's doors hanging and ledgers fallen;
     the trestle gone with the fair, a rag of bunting where it stood; the pigeons' droppings under their tie beam."""
     f = h.floor
     blocks = {bl.what: bl for bl in HS.committee_furniture(moment)}

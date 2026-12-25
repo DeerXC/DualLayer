@@ -8,7 +8,7 @@ Inside, picture-book as the hut's: a floor of flags (the tally is a prop of the 
 the corners and flights of steps along the walls round the open well, an iron rail on its open side, up to the belfry's floor and its bell, bronze
 on an oak headstock, its clapper hanging inside.
 
-A, the fair's evening: the door open, the bell bronze. B, twelve years on: the tower stands (stone, a sound roof), the oak greyed, the
+A, the fair's evening: the door open, the bell bronze. B: the tower stands (stone, a sound roof), the oak greyed, the
 bell gone green; the door stands ajar.
 """
 import math

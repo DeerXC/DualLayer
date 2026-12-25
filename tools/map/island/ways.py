@@ -82,11 +82,11 @@ def on(wid):
 def ways():
     """The ways of the island, in the order they are carved."""
     px = spec.PIER_X
-    h0, h1 = spec.HEAP['x0'], spec.HEAP['x1']
+    h0, h1 = spec.QUAY_MID['x0'], spec.QUAY_MID['x1']
     out = [
         # --- the harbour: the quay is one level street
-        W('quay_w', 'street', 6.0, quay_line(-24, h0, 2.0), QUAY_Z, QUAY_Z, 'the west quay', flat=QUAY_Z, plaza=True, je=['heap']),
-        W('heap', 'street', 6.0, quay_line(h0, h1, 2.5), QUAY_Z, QUAY_Z, 'the middle of the quay', flat=QUAY_Z, plaza=True, js=['quay_w'], je=['quay_e']),
+        W('quay_w', 'street', 6.0, quay_line(-24, h0, 2.0), QUAY_Z, QUAY_Z, 'the west quay', flat=QUAY_Z, plaza=True, je=['quay_mid']),
+        W('quay_mid', 'street', 6.0, quay_line(h0, h1, 2.5), QUAY_Z, QUAY_Z, 'the middle of the quay', flat=QUAY_Z, plaza=True, js=['quay_w'], je=['quay_e']),
         W('quay_e', 'street', 6.0, quay_line(h1, 45, 2.5), QUAY_Z, QUAY_Z, 'the quay', flat=QUAY_Z, plaza=True),
         W('pier', 'street', 2.4, [(px, yf(px) - 0.2), (px, yf(px) - spec.PIER_LEN)], QUAY_Z, QUAY_Z, 'the pier', flat=QUAY_Z, nocarve=True, js=['quay_e']),
         W('slip', 'ramp', 3.0, [(41.7, yf(41.7) - 0.5), (41.7, yf(41.7) - 2.5)], QUAY_Z, QUAY_Z, 'the slipway', flat=QUAY_Z, nocarve=True, js=['quay_e']),
@@ -100,7 +100,7 @@ def ways():
         W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 6.8, 5.8, 'the warehouse lane',
           hints=SLICE_HINTS['lowlane']),
         W('seastair', 'stair', 5.0, [(15, yf(15) + 5.2), (15, -9.0)], QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
-        W('passage_w', 'stair', spec.PASSAGE_W['w'], [spec.PASSAGE_W['foot'], spec.PASSAGE_W['top']], QUAY_Z, on('lowlane'), 'the net-loft passage', js=['heap']),
+        W('passage_w', 'stair', spec.PASSAGE_W['w'], [spec.PASSAGE_W['foot'], spec.PASSAGE_W['top']], QUAY_Z, on('lowlane'), 'the net-loft passage', js=['quay_mid']),
         W('eaststair', 'stair', 2.6, [(42.0, -22.4), (42.0, -10.0)], QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
         W('shedroof', 'street', 4.0, [(34.4, -16.5), (37.5, -16.4)], SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
         W('rooflink', 'stair', 1.8, [(35.5, -11.4), (35.5, -15.5)], on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),

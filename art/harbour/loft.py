@@ -10,7 +10,7 @@ boards, the detail at the door (its frame, the leaf, the pole of the fair's nets
 along the back wall, the mending bench along the west wall, a basket of cork floats in the corner, a coil of rope, a lamp from the tie beam.
 
 A, the fair's evening: the door stands open, the fair's nets hang to dry on a pole across it, the nets inside hang full from their hooks, the lamp is
-unlit (nobody works up here tonight). B, twelve years on, the loft cut off since the second shed fell: tar keeps the boards, grey and
+unlit (nobody works up here tonight). B, the loft cut off since the second shed fell: tar keeps the boards, grey and
 sound, a batten or two gone; under its own roof the nets are kept, but the hooks have rusted through and most of the nets lie fallen in a heap on
 the floor; the pole is gone, two stubs of its brackets left; the door hangs half open. No lamp: nobody lights a loft nobody reaches.
 """
@@ -28,7 +28,7 @@ T = L["thick"]
 U0, U1, V0, V1 = L["u0"], L["u1"], L["v0"], L["v1"]
 IU0, IU1, IV0, IV1 = U0 + T, U1 - T, V0 + T, V1 - T              # the room inside the walls
 
-TAR = {"A": (0.30, 0.26, 0.23), "B": (0.42, 0.41, 0.38)}         # tarred boards: a dark middle value; B greyed by twelve years of sun, still sound
+TAR = {"A": (0.30, 0.26, 0.23), "B": (0.42, 0.41, 0.38)}         # tarred boards: a dark middle value; B greyed by the sun, still sound
 BATTEN = {"A": (0.24, 0.21, 0.19), "B": (0.36, 0.35, 0.33)}
 FLOORBOARD = {"A": (0.60, 0.50, 0.38), "B": (0.48, 0.46, 0.42)}  # raw boards indoors: kept, greyer
 ROOF = {"A": (0.46, 0.40, 0.35), "B": (0.44, 0.42, 0.40)}        # the roof's boards and felt: a middle value, never the darkest thing (6.12)

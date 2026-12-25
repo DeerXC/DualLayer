@@ -34,7 +34,7 @@ QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(eave=15.47, tag='quay_west'
 # the others' eaves are spec.QUAY_HOUSE eave)
 # the lanes with lots, the fill zones and the numbers of both are land.LOT_LANES, FILL_ZONES, LOT, FILL
 NOT_LOT_WAYS = {'shedroof', 'rooflink'}                     # roofs are not lanes
-NO_FILL_WAYS = {'lighthouseroad', 'shedroof', 'quay_w', 'quay_e', 'heap', 'square', 'hallin', 'churchsq', 'churchsq_n', 'church_in', 'pier', 'slip'}
+NO_FILL_WAYS = {'lighthouseroad', 'shedroof', 'quay_w', 'quay_e', 'quay_mid', 'square', 'hallin', 'churchsq', 'churchsq_n', 'church_in', 'pier', 'slip'}
 
 
 def B(kind, c, w, d, t, front, pad, eave, **kw):

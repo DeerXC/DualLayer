@@ -1,10 +1,10 @@
 """The island as platforms and the edges between them (docs/DESIGN.md 7.4, 7.12).
 
-A platform is a level or sloped floor that the body stands on: a quay, a lane, a stair, a roof, a room, a rock. An edge says how two platforms are joined, by the
-heights of 7.4 or by a thing (a stair, a ladder, a plank, rubble). Some platforms exist only once an act has been done.
+A platform is a level or sloped floor that the body stands on: a quay, a lane, a stair, a roof, a room. An edge says how two platforms are joined, by the
+heights of 7.4 or by a thing (a door, a stair).
 
 Edges come from two places:
-    declared   an Edge of the data (a door, a stair, a ladder, a plank, a wall that closes a contact): its kind is checked against the heights at its point
+    declared   an Edge of the data (a door, a stair, a wall that closes a contact): its kind is checked against the heights at its point
     contact    two platforms whose outlines touch over 0.8 m: classified by 7.4 from the heights along the contact (step, drop)
 Lengths are metres in the plan of the island: x east, y north, z up.
 """
@@ -16,7 +16,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 STEP = 0.45            # a step: walked (DESIGN 7.4)
 TOUCH = 0.5            # outlines closer than this touch (the thickness of a wall or a kerb)
 CONTACT = 0.8          # a contact shorter than this is a corner, not a way
-GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, rubble=32, rock=32)
+GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32)
 
 
 @dataclass
@@ -26,9 +26,8 @@ class Platform:
     poly: Polygon
     z: object
     district: str
-    kind: str = 'street'            # street, stair, ramp, roof, room, deck, rock, rubble, block, terrace
+    kind: str = 'street'            # street, stair, ramp, roof, room, deck, block, terrace
     name: str = ''
-    after: str = ''                 # exists only once this act is done
     exit: str = ''                  # leaves the slice here (the rest of the island), so it is not a dead end
     contact: bool = True            # False: it joins the others only by declared edges (a flight of a winding stair lies over the others in plan)
     grade: float = None             # the steepest slope in degrees, when the platform comes from a carved way that measured it (a bend is shorter than its arc)
@@ -61,18 +60,14 @@ class Platform:
         dz = np.abs(np.diff(self._zs)); dd = np.diff(self._d)
         return float(np.degrees(np.arctan((dz / np.maximum(dd, 1e-6)).max())))
 
-    def exists(self, flags):
-        return not self.after or self.after in flags
-
 
 @dataclass
 class Edge:
-    """A declared join at point `at`: kind is step, drop (a to b only), door, stair, ladder, plank, rubble or wall (closed)."""
+    """A declared join at point `at`: kind is step, drop (a to b only), door, stair or wall (closed)."""
     a: str
     b: str
     kind: str
     at: tuple
-    after: str = ''
     name: str = ''
 
 
@@ -96,7 +91,6 @@ class Spot:
     kind: str
     text: str
     question: str = ''
-    after: str = ''
 
 
 @dataclass

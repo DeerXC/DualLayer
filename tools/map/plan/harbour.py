@@ -1,13 +1,14 @@
 """The harbour and the market as platforms (docs/DESIGN.md 7.12): the slice of the island that is built at the density of the design.
 
 The plan reads the numbers of the game (tools/map/island: spec, lots, finds) and the shapes of its buildings, so that what is checked on paper is what is built; the game's own tests
-(tests/test_slice.cpp, test_route.cpp) then stand a real body on it. What the plan adds is the design: which floors there are, what an act makes, how floors join.
+(tests/test_slice.cpp, test_route.cpp) then stand a real body on it. What the plan adds is the design: which floors there are, what the acts are, how floors join.
 
 Prototypes: Procida and Corricella (the quay of tall houses, the roofs over it, the steps between them), Manarola (the terraces). The aim: a small place in which
 every corner gives something and every place has something to read.
 """
 import numpy as np
 from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
 
 from island import finds as island_finds, lots, spec, world
 from island.geo import spline
@@ -53,7 +54,7 @@ def slice_plan(made=None):
     pw = spec.PASSAGE_W
     passage = Platform('passage', strip([pw['foot'], pw['top']], pw['w']), ([pw['foot'], pw['top']], [QUAY, 6.9]), H, 'stair', 'the net-loft passage')
     east_stair = Platform('east_stair', rect(40.7, -24.8, 43.3, -10.0), ([(42.0, -24.8), (42.0, -10.0)], [QUAY, 5.9]), H, 'stair', name='the east stair')
-    built = unary_all([b['poly'] for b in blds if b['kind'] != 'tower'])
+    built = unary_union([b['poly'] for b in blds if b['kind'] != 'tower'])
     lane = Platform('lane', strip(LANE[0], 3.0).difference(square.poly).difference(sea_stair.poly).difference(built).difference(passage.poly).difference(east_stair.poly), LANE,
                     H, 'street', name='the warehouse lane', exit='the mule road')
     hall_lane = Platform('hall_lane', strip(HALL_LANE[0], 2.6), HALL_LANE, M, 'street', name='the hall lane', exit='the borgo and the olive slope')
@@ -62,7 +63,7 @@ def slice_plan(made=None):
     # --- the quay, the pier, the gangway and the mole
     cf = harbour.coping_front()                                                       # the quay is walked to the front of its coping
     quay_w = Platform('quay_w', band(yf, -24, -10, -cf, 6.7), QUAY, H, 'street', name='the west quay')
-    heap = Platform('heap', band(yf, -10, -5, -cf, 6.7).difference(passage.poly), QUAY, H, 'street', 'the middle of the quay')
+    quay_mid = Platform('quay_mid', band(yf, -10, -5, -cf, 6.7).difference(passage.poly), QUAY, H, 'street', 'the middle of the quay')
     px = spec.PIER_X
     pier = Platform('pier', rect(px - 1.2, yf(px) - 0.2 - spec.PIER_LEN, px + 1.2, yf(px)), QUAY, H, 'deck', name='the pier')
     slip = Platform('slip', rect(40.2, yf(41.7) - 2.5, 43.2, yf(41.7) - 0.3), QUAY, H, 'ramp', name='the slipway')
@@ -78,8 +79,8 @@ def slice_plan(made=None):
                    hb['pad'], H, 'room', name="the lock keeper's hut")
     hut_step = Platform('hut_step', Polygon([hf.pt(hb['w'] / 2, 1.5), hf.pt(hb['w'] / 2 + 0.9, 1.5), hf.pt(hb['w'] / 2 + 0.9, 2.9), hf.pt(hb['w'] / 2, 2.9)]).difference(quay_w.poly),
                         hb['pad'] - 0.3, H, 'block', name='the step at the door of the hut')
-    P += [quay_w, heap, quay_e, pier, gangway, mole, slip, hut, hut_step]
-    E += [Edge('heap', 'passage', 'step', (pw['foot'][0], pw['foot'][1] - 0.3))]
+    P += [quay_w, quay_mid, quay_e, pier, gangway, mole, slip, hut, hut_step]
+    E += [Edge('quay_mid', 'passage', 'step', (pw['foot'][0], pw['foot'][1] - 0.3))]
 
     # --- the harbour office: the ground floor is open (the desk); the stair hung on the front is locked by day and open only in the storm night
     # (island/parts/radio_room.py), so the landing and the upper room are no floors of the plan
@@ -137,17 +138,12 @@ def slice_plan(made=None):
     E += [Edge('hall_stair', 'hall_u', 'step', (15.0, 2.9)), Edge('hall_stair', 'hall_lane', 'step', (15.0, 5.0))]
     E += [Edge('st_east', t.id, 'step', (o['x0'], o['y0'])) for t, o in zip(terr, spec.ORCHARD)]     # each terrace runs level into the slope beside the stair
 
-    acts = [Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]
+    acts = [Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair", answers='Q2')]
     island, _blds = made or world.build_world()                               # the church district reads the ways of the built island
     cp, ce = church_platforms(island)
     P += cp; E += ce
     districts = {H: rect(-31, -47, 58, -8), M: rect(-11, -12, 46, 9), 'church': rect(-70, -14, -22, 16)}
     return Plan(P, E, acts, place_finds(P, island_finds.settle(island_finds.all_finds(), island, _blds)), 'pier', districts)
-
-
-def unary_all(polys):
-    from shapely.ops import unary_union
-    return unary_union(polys)
 
 
 PLANNED = ('harbour', 'market', 'church')
@@ -167,5 +163,5 @@ def place_finds(P, fs):
             dz = abs(p.z_at(*f.xy) - f.z)
             if best is None or dz < best[0]:
                 best = (dz, p.id)
-        out.append(Spot(f.id, best[1] if best and best[0] < 1.2 else '', f.xy, f.kind, f.desc, f.question, f.after))
+        out.append(Spot(f.id, best[1] if best and best[0] < 1.2 else '', f.xy, f.kind, f.desc, f.question))
     return out

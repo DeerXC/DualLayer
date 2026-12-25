@@ -530,11 +530,11 @@ GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58)      # the profile 
 GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32)
 
 # --- the harbour (DESIGN 8.8): the middle of the quay, the harbour office, the pier, the gate
-HEAP = dict(x0=-10.0, x1=-5.0)                       # the middle of the quay (the way `heap`): where it starts and ends
+QUAY_MID = dict(x0=-10.0, x1=-5.0)                   # the middle of the quay (the way `quay_mid`): where it starts and ends
 OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               door=(-2.4, -1.0), door_h=2.6,              # the door of the ground floor: open in A, a fallen beam across it in B
               upper=(4.4, 5.6), upper_h=2.4, sill=4.0, slab=0.3,   # the upper door, on the landing: its sill, the floor of the upper room, 4.0 m over the quay
-              # the parts of the front (solids/parts.py; each part's numbers in one dict, `age` what twelve years did to it in B):
+              # the parts of the front (solids/parts.py; each part's numbers in one dict, `age` what sets it apart in B):
               # the stone landing in front of the upper door (x from, to; how far out from the wall; thick) on two corbels (their middles `inset` in from the
               # landing's ends; half wide, out from the wall, tall); its edge is 4.0 m over the quay, out of reach from it (DESIGN 3.7)
               landing=dict(x=(3.9, 6.1), out=1.3, t=0.25, corbel=dict(inset=0.35, half=0.2, out=0.5, tall=0.9)),
