@@ -1,5 +1,5 @@
 # The finale and the ending (docs/DESIGN.md 5.2, 5.4), played by tools/check.ps1 as the game goes on from the save of
-# tests/play_stair.txt: into E4, E at the studio's door, the scenes that play by themselves, the calm on foot up to the gallery
+# tests/play_stair.txt: into E4, E at the studio's door, the scenes that play by themselves, E held for the clockwork, the calm on foot up to the gallery
 # (the way is made by the route solver), the last photo, and the title.
 290 put -21.6 1 -26.6 0.6807 0.0349
 330 down MOUSERIGHT
@@ -11,12 +11,14 @@
 600 tap E
 700 report finale
 3480 report ending
-5660 report calm
-5670 walk build/check/way_lighthouse.txt
-7410 report gallery
-7510 down MOUSERIGHT
-7570 up MOUSERIGHT
-7720 tap MOUSELEFT
-8210 report photo
-9470 report title
-9480 close
+3500 down E
+6200 up E
+6440 report calm
+6450 walk build/check/way_lighthouse.txt
+8190 report gallery
+8290 down MOUSERIGHT
+8350 up MOUSERIGHT
+8500 tap MOUSELEFT
+8990 report photo
+10250 report title
+10260 close

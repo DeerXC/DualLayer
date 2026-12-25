@@ -28,6 +28,7 @@ static_assert(CameraReach::kHold <= photo::Viewfinder::kTaken && photo::Viewfind
 namespace
 {
 
+constexpr float kBeamStart = 2.0f; // UNITS: radians: the beam of the ending starts out of the picture and comes over the sea (data/ending.tsv beam_sea)
 constexpr float kBodyCome = 14.0f; // UNITS: 1 / seconds: she is there a fifth of a second after the camera has left her eye. TUNE: 8 .. 25
 constexpr float kBodyGo = 45.0f;   // UNITS: 1 / seconds: and gone in 0.06 s, before the camera is in her head. TUNE: 30 .. 80
 constexpr float kMapOfferSeconds =
@@ -221,6 +222,14 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const Vec3 lookedFrom = m_camera.Position();
     const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
     drawn = town::AddLantern(m_lampLit, eyeAt, table, drawn, kDrawCapacity);
+    if (m_endPeople == "lamp") // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
+    {
+        drawn = town::AddClockwork(m_clock, table, drawn, kDrawCapacity);
+        if (m_clock.Wound())
+        {
+            drawn = town::AddBeam(kBeamStart + m_clock.Beam(), table, drawn, kDrawCapacity);
+        }
+    }
     if (m_boats != Boats::None)
     {
         drawn = town::AddBoatLights(m_boatsOut, m_gpu.models.Time(), eyeAt, table, drawn, kDrawCapacity);
@@ -255,6 +264,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     now.beat = !m_beat.Prompt().empty();
     now.beatKey = m_beat.Prompt() == "aim"       ? prompt::Kind::Raise
                   : m_beat.Prompt() == "shutter" ? prompt::Kind::Shutter
+                  : m_beat.Prompt() == "wound"   ? prompt::Kind::Wind
                   : m_beat.Prompt() == "use" && free ? prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open)
                                                      : prompt::Kind::Count;
     now.studio = active && AtStudio();

@@ -442,13 +442,14 @@ About 5 minutes.
 | # | Time | What happens | Player, camera |
 |---|---|---|---|
 | 1 | evening to 20:30 | no more switches. A few fixed shots with fades and time cards between: the boats in harbour, people walking up the stair to the church, Suzu trying her voice in the church | no control; the existing lightings, no time-lapse |
-| 2 | 20:30 | the storm strikes the lit lighthouse. In the lamp room Teru winds the clockwork, with Nagi and Sora beside him | no control; the framing camera |
+| 2 | 20:30 | the storm strikes the lit lighthouse. In the lamp room Nagi winds the clockwork, with Teru and Sora beside her: the weight rises, then the beam goes round over the town, the boats in the harbour and the sea | hold E until the weight is up; the framing camera |
 | 3 | in the storm | the church by candlelight: Suzu sings, and everyone listens | no control; the framing camera |
 | 4 | about 01:00, the calm | the storm has passed, the sea lies flat and glows as never before. People come out of the church and stand on the slope to watch the sea | can walk (5.5) |
 | 5 | the lighthouse gallery | Sora is waiting. Prompt: raise the camera. The player presses the last shutter: the two sisters and the glowing sea | raise, shutter |
 | 6 | the close | the instant photo slowly develops and comes to lie on the page of the list. A monologue: 「あの夜を覚えているのは、私だけ」 | the photo fills the screen; the credits |
 
 - The ending places people by the flags, as the night does (3.5). The three threads are the condition of the finale, so the people they save are all there. A favour left undone leaves its person off the square and the name on the list, and the photo still covers the list.
+- The winding is the last thing the player does for the island, and the lamp that went dark at 22:00 in the other night burns on. It takes about 6 s of holding E; let go, the ratchet holds the weight, so it can be waited with and never failed. Rejected: Teru winds and the player looks on (the lamp is then lit by somebody else), and a rhythm to press in (a test in the middle of the ending). The crank, the rope and the weight are plain shapes until the lamp room has meshes of its own (`scene/Clockwork.h`).
 - The opening and the ending answer each other. The opening opens the tin box in the storm, on the lighthouse gallery, beside the dark lamp; the ending presses the shutter in the calm, on the same gallery, beside the lit lamp.
 - The places, shots and people are `data/ending.tsv`. The photo is the picture on the screen as the shutter is pressed, cut to a square and kept beside the save as `last_photo.png`: it is the player's own. Rejected: a picture made beforehand, the same for everyone.
 - The save is written as the finale ends, and goes on with the ending from its beginning: no evening is left to go back to. Rejected: a save that goes on in the storm night, where nothing is left to do. What Sora says in the darkroom, the lines of the calm but Suzu's (5.5), and the credits are drafts for the author to correct, marked so in the data.

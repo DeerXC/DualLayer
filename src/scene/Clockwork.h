@@ -1,0 +1,161 @@
+// Clockwork.h - the clockwork that turns the light of the lighthouse, wound by the player in the ending (docs/DESIGN.md 5.4 beat 2).
+// Wind:   while E is held the crank turns and the weight rises; let go, the ratchet holds it where it stands. It cannot be failed, only
+//         waited with. At the top it stays, and the beam starts on its way round over the sea.
+// Speed:  the crank gathers speed and loses it over kEase, so a short press is a short pull.
+// Drawn:  a post with a crank, a rope and a weight of plain shapes, until the lamp room has meshes of its own; the beam is a row of
+//         glows (scene::kMatHaloOver) that grow and pale along it. WHY not a cone: a hard edge in the rain reads as a solid, and the
+//         glow of a lamp already fades at its rim and behind what stands before it.
+// Plain C++, no Windows: tested without a window (tests/test_clockwork.cpp).
+// UNITS:  metres, seconds, radians.
+#pragma once
+
+#include "scene/Camera.h" // Vec3
+#include "scene/Lamps.h"
+#include "scene/SceneData.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace dl::town
+{
+
+class Clockwork
+{
+  public:
+    static constexpr float kWindSeconds = 6.0f; ///< of holding, from the bottom to the top. TUNE: 4 .. 8
+    static constexpr float kTurns = 6.0f;       ///< of the crank on that way
+    static constexpr float kEase = 0.35f;       ///< until the crank turns at its full speed, and until it stands
+    static constexpr float kLap = 11.0f;        ///< the beam once round. TUNE: 8 .. 15
+
+    /// One frame. `asked`: the scene asks for it; `held`: E is down.
+    void Update(float dt, bool asked, bool held)
+    {
+        if (Wound())
+        {
+            m_beam += dt * 2.0f * kPi / kLap;
+            return;
+        }
+        const float wanted = asked && held ? 1.0f : 0.0f;
+        const float step = dt / kEase;
+        m_speed += std::clamp(wanted - m_speed, -step, step);
+        m_share = std::min(1.0f, m_share + m_speed * dt / kWindSeconds);
+    }
+
+    bool Wound() const
+    {
+        return m_share >= 1.0f;
+    }
+
+    /// How far the weight is up, 0 .. 1.
+    float Share() const
+    {
+        return m_share;
+    }
+
+    /// The angle of the crank from its lowest place.
+    float Crank() const
+    {
+        return m_share * kTurns * 2.0f * kPi;
+    }
+
+    /// How far the beam has gone round since the weight was up.
+    float Beam() const
+    {
+        return m_beam;
+    }
+
+  private:
+    static constexpr float kPi = 3.14159265f;
+    float m_share = 0.0f;
+    float m_speed = 0.0f; ///< 0 .. 1 of the full speed
+    float m_beam = 0.0f;
+};
+
+inline constexpr Vec3 kPostAt{-4.93f, 58.4f, 14.2f}; ///< UNITS: metres: the foot of the post, between Nagi and the lens (data/ending.tsv, figure nagi lamp)
+inline constexpr float kPostHigh = 1.1f;
+inline constexpr float kCrankAt = 0.95f;  ///< its axis over the floor; it lies along x, toward her
+inline constexpr float kCrankArm = 0.2f;  ///< the radius the handle goes round on
+inline constexpr float kWeightLow = 0.35f; ///< the middle of the weight over the floor before it is wound
+inline constexpr float kWeightUp = 0.95f; ///< how far it rises
+inline constexpr float kRopeTop = 2.2f;
+inline constexpr int kClockParts = 6;
+
+/// The clockwork as it stands. Returns the new count.
+inline int AddClockwork(const Clockwork& clock, scene::SceneObject* out, int count, int capacity)
+{
+    if (out == nullptr || count < 0 || count + kClockParts > capacity)
+    {
+        return count;
+    }
+    const auto part = [&](scene::ShapeKind shape, const Vec3& at, const Vec3& size, const float (&srgb)[3], float tilt)
+    {
+        scene::SceneObject o{};
+        o.shape = shape;
+        o.position[0] = kPostAt.x + at.x;
+        o.position[1] = kPostAt.y + at.y;
+        o.position[2] = kPostAt.z + at.z;
+        o.scale[0] = size.x;
+        o.scale[1] = size.y;
+        o.scale[2] = size.z;
+        o.tilt = tilt;
+        std::copy(srgb, srgb + 3, o.colorSrgb);
+        o.shineStrength = 0.3f;
+        o.shininess = 24.0f;
+        out[count++] = o;
+    };
+    constexpr float kIron[3] = {0.20f, 0.23f, 0.25f};
+    constexpr float kBrass[3] = {0.72f, 0.55f, 0.28f};
+    constexpr float kWood[3] = {0.45f, 0.29f, 0.18f};
+    constexpr float kRope[3] = {0.62f, 0.54f, 0.40f};
+    const float turn = clock.Crank() + 3.14159265f; // from the lowest place
+    const float y = kCrankAt + kCrankArm * std::cos(turn);
+    const float z = kCrankArm * std::sin(turn);
+    const float weight = kWeightLow + kWeightUp * clock.Share();
+    constexpr float kBeside = -0.32f; // the weight hangs beside the post, clear of the crank
+    part(scene::ShapeKind::Cube, {0.0f, 0.5f * kPostHigh, 0.0f}, {0.2f, kPostHigh, 0.26f}, kIron, 0.0f);
+    part(scene::ShapeKind::Cube, {-0.14f, kCrankAt, 0.0f}, {0.1f, 0.06f, 0.06f}, kBrass, turn);
+    part(scene::ShapeKind::Cube, {-0.18f, 0.5f * (kCrankAt + y), 0.5f * z}, {0.03f, kCrankArm + 0.05f, 0.05f}, kBrass, turn);
+    part(scene::ShapeKind::Cube, {-0.25f, y, z}, {0.13f, 0.04f, 0.04f}, kWood, turn);
+    part(scene::ShapeKind::Cylinder, {0.0f, weight, kBeside}, {0.17f, 0.3f, 0.17f}, kBrass, 0.0f);
+    part(scene::ShapeKind::Cube, {0.0f, 0.5f * (weight + kRopeTop), kBeside}, {0.02f, kRopeTop - weight, 0.02f}, kRope, 0.0f);
+    return count;
+}
+
+inline constexpr int kBeamGlows = 14;
+inline constexpr float kBeamFirst = 5.0f;   ///< UNITS: metres from the lens to the first glow
+inline constexpr float kBeamGrows = 1.24f;  ///< each glow stands this much farther out than the one before
+inline constexpr float kBeamDown = 0.10f;   ///< radians under the horizon. TUNE
+inline constexpr float kBeamWide = 0.55f;   ///< a glow is this much of its distance across: they overlap, so no beads are seen. TUNE
+inline constexpr float kBeamCore = 0.035f;  ///< and its heart this much. TUNE
+inline constexpr float kBeamGlow = 1.6f;    ///< TUNE
+
+/// The beam of the lit lens toward `yaw`, as seen from outside. Returns the new count.
+inline int AddBeam(float yaw, scene::SceneObject* out, int count, int capacity)
+{
+    if (out == nullptr || count < 0 || count + kBeamGlows > capacity)
+    {
+        return count;
+    }
+    float away = kBeamFirst;
+    for (int i = 0; i < kBeamGlows; ++i)
+    {
+        scene::SceneObject o{};
+        o.shape = scene::ShapeKind::Sphere;
+        o.position[0] = kLanternAt.x + std::sin(yaw) * std::cos(kBeamDown) * away;
+        o.position[1] = kLanternAt.y - std::sin(kBeamDown) * away;
+        o.position[2] = kLanternAt.z + std::cos(yaw) * std::cos(kBeamDown) * away;
+        o.scale[0] = o.scale[1] = o.scale[2] = kBeamWide * away;
+        o.colorSrgb[0] = 1.0f;
+        o.colorSrgb[1] = 0.84f;
+        o.colorSrgb[2] = 0.52f;
+        o.checker = scene::kMatHalo;
+        o.shineStrength = kBeamCore * away;
+        o.shininess = kNeverOut;
+        o.glow = kBeamGlow * (1.0f - static_cast<float>(i) / static_cast<float>(kBeamGlows));
+        out[count++] = o;
+        away *= kBeamGrows;
+    }
+    return count;
+}
+
+} // namespace dl::town

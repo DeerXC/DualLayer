@@ -89,10 +89,10 @@ struct Sequence
     std::vector<Step> steps;
 };
 
-/// The keys a step can wait for.
+/// The keys a step can wait for; "wound" is E held until the clockwork is wound (scene/Clockwork.h).
 inline const std::vector<std::string>& Keys()
 {
-    static const std::vector<std::string> keys = {"use", "aim", "shutter"};
+    static const std::vector<std::string> keys = {"use", "aim", "shutter", "wound"};
     return keys;
 }
 

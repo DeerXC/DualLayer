@@ -55,6 +55,7 @@ void TownSession::StartEnding(const char* sequence)
         return;
     }
     m_ending = sequence;
+    m_clock = town::Clockwork{};
     m_boxShut = true; // no photo is entered any more
     m_beat.Start(*s);
     DL_LOG_INFO("Stage", "the %s begins", sequence);

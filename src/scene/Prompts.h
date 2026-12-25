@@ -40,6 +40,7 @@ enum class Kind
     Photos,  ///< the photos in her hand, to show one in a talk (render/PhotoFan.h)
     Notebook, ///< the notebook, told once after the names were copied (DESIGN 10.6)
     Talk,    ///< a person who has something to say (scene/TalkPlay.h)
+    Wind,    ///< the clockwork of the lighthouse, held (scene/Clockwork.h)
     Walk,    ///< the keys that move her, told once as the opening frees her (DESIGN 5.1)
     Count
 };
@@ -97,6 +98,8 @@ constexpr Text TextOf(Kind k)
         return {"Q", "NOTEBOOK"};
     case Kind::Talk:
         return {"E", "TALK"};
+    case Kind::Wind:
+        return {"HOLD E", "WIND UP"};
     case Kind::Walk:
         return {"W A S D", "WALK"};
     case Kind::Count:

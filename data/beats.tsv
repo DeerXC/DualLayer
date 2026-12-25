@@ -171,8 +171,12 @@ ending	2		props	people=lamp
 ending	2		props	lighthouse=lit			
 ending	2		shot	lamp_room			
 ending	2	time:2	fade_in	1			
+# the player winds it: E held until the weight is up; then the beam over the sea and the boats in the harbour
+ending	2	time:1	prompt	wound			WIND UP
+ending	2	key:wound	sound	put_down			
+ending	2	time:0.6	shot	beam_sea			
 # 3: in the storm, the church by candlelight: Suzu sings
-ending	3	time:5	fade_out	1			
+ending	3	time:9	fade_out	1			
 ending	3	time:1	props	people=song			
 ending	3		shot	church_song			
 ending	3		sound	suzu_song			

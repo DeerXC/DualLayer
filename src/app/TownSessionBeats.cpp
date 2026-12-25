@@ -137,6 +137,11 @@ void TownSession::PlayBeats(Frame& frame)
     {
         keys.push_back("shutter");
     }
+    m_clock.Update(frame.dt, m_beat.Prompt() == "wound", frame.useHeld);
+    if (m_clock.Wound())
+    {
+        keys.push_back("wound");
+    }
     const bool asked = !m_beat.Prompt().empty();
     std::vector<const beats::Step*> steps;
     m_beat.Update(frame.dt, places, keys, steps);

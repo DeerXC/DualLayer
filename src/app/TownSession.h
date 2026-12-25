@@ -74,6 +74,7 @@
 #include "scene/TriMesh.h"
 #include "scene/Walk.h"
 #include "scene/Aims.h"
+#include "scene/Clockwork.h"
 #include "scene/Crowd.h"
 #include "scene/StairAhead.h"
 #include "scene/WayBack.h"
@@ -157,6 +158,7 @@ class TownSession
         bool raiseHeld = false;    ///< the right button is down, the mouse in the game's hands
         bool shutterPressed = false; ///< the left button went down (the click that captures the mouse is none)
         bool returnHeld = false;   ///< Tab is down
+        bool useHeld = false;      ///< E is down
         int notches = 0;           ///< the wheel: -1, 0 or +1 for a photo of the hand
         bool walking = false;      ///< the body walks (not flying, not without collision)
         bool thirdPerson = false;  ///< [player] third_person
@@ -254,6 +256,7 @@ class TownSession
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
     void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
+    town::Clockwork m_clock; ///< of the lighthouse, wound in the ending
     talk::Face m_endFace = talk::Face::Neutral; ///< of everybody on the picture, by a step of the ending (`face=smile`)
     talk::Face m_herFace = talk::Face::Neutral; ///< of the line Nagi said in the last frame drawn: her body shows it in the next
     /// The scenes that play by themselves (TownSessionBeats.cpp): data/beats.tsv read, a frame of a scene, its picture.

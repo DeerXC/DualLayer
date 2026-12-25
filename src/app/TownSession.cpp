@@ -574,6 +574,7 @@ void TownSession::ReadKeys(Frame& frame)
     frame.raiseHeld = focused && mouse && input::IsDown(VK_RBUTTON);
     frame.shutterPressed = shutter && mouse;
     frame.returnHeld = focused && input::IsDown(VK_TAB);
+    frame.useHeld = focused && input::IsDown('E');
     m_mouseReady = m_window.MouseCaptured();
     frame.walking = m_walk && m_collide;
     frame.thirdPerson = !m_fromEye && m_config.GetBool("player", "third_person", true);
