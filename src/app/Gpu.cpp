@@ -213,7 +213,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     playerHold.Apply(pose, m.holds, m.line, m.dt);
     playerArms.Apply(playerSkin, pose, m.dt);
     const float standing[3] = {m.feet.x, m.feet.y, m.feet.z};
-    playerSway.Apply(playerSkin, pose, playerGait.Hips(), PlacedAt(standing, m.yaw), m.dt);
+    playerSway.Apply(playerSkin, pose, playerGait.Hips(), PlacedAt(standing, m.yaw), m.dt, m.holds != Holds::Keg);
     // then what the figure attends to: a still body changes legs, has its small acts and glances at the camera; the head
     // turns toward the thing in reach, else toward the glance, and the eyes finish the look
     const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f;

@@ -160,7 +160,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
-    CarryInArms(feet, skinShown);
+    CarryInArms(feet, skinShown, frame.dt);
     const Vec3 cameraAt = m_camera.Position();
     const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt, shown); // looks near, boxes far

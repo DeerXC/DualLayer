@@ -18,8 +18,8 @@ namespace
 {
 
 constexpr float kArms = 0.33f;         // UNITS: metres from her middle to the middle of what she carries, at the least
-constexpr float kOverHands = 0.07f;    // UNITS: metres from between her hands up to it: they are under its middle
-constexpr float kPastHands = 0.05f;    // UNITS: metres ahead of them
+constexpr float kOverHands = 0.09f;    // UNITS: metres from between her hands up to it: they are under its middle
+constexpr float kPastHands = 0.08f;    // UNITS: metres ahead of them
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
 
@@ -222,9 +222,25 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
-void TownSession::CarryInArms(const Vec3& feet, bool seen)
+void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)
 {
+    constexpr float kUpSeconds = 0.45f; // UNITS: seconds from its place to her arms and back. TUNE: 0.3 .. 0.6
     const tie::Line* held = m_scene.Ties().Held();
+    held = held != nullptr && held->bare ? held : nullptr;
+    if (held != nullptr && held->name != m_carried)
+    {
+        m_carriedUp = 0.0f;
+        m_carried = held->name;
+    }
+    m_carriedUp = std::clamp(m_carriedUp + (held != nullptr ? dt : -dt) / kUpSeconds, 0.0f, 1.0f);
+    const auto& lines = m_scene.Ties().All();
+    const auto line = std::find_if(lines.begin(), lines.end(), [this](const tie::Line& l) { return l.name == m_carried; });
+    if (line == lines.end() || m_carriedUp <= 0.0f || (held == nullptr && m_gpu.models.Switching()))
+    {
+        m_carried.clear();
+        m_things.Carry("", nullptr, m_moments);
+        return;
+    }
     Vec3 left{};
     Vec3 right{};
     seen = seen && m_gpu.PlayerHand(feet, m_avatarYaw, false, left) && m_gpu.PlayerHand(feet, m_avatarYaw, true, right);
@@ -235,7 +251,10 @@ void TownSession::CarryInArms(const Vec3& feet, bool seen)
     const float ahead = (between.x - feet.x) * sy + (between.z - feet.z) * cy;
     const float more = std::max(ahead + kPastHands, kArms) - ahead; // the arms still come up: it is not in her body
     const Vec3 arms{between.x + sy * more, between.y + kOverHands, between.z + cy * more};
-    m_things.Carry(held != nullptr && held->bare ? held->Saves()->shown : "", seen ? &arms : nullptr, m_moments);
+    const Vec3 rest = line->Tied(m_scene.Progress(), m_scene.Moment()).knot; // where it was taken up, then where it is put down
+    const float t = m_carriedUp * m_carriedUp * (3.0f - 2.0f * m_carriedUp);
+    const Vec3 at{rest.x + (arms.x - rest.x) * t, rest.y + (arms.y - rest.y) * t, rest.z + (arms.z - rest.z) * t};
+    m_things.Carry(line->Saves()->shown, seen ? &at : nullptr, m_moments);
 }
 
 Vec3 TownSession::LineHand(const Vec3& feet, float dt)

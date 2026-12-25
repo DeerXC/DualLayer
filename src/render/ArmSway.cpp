@@ -91,7 +91,7 @@ float ArmSway::Away(int side) const
     return Length(m_arms[side].turn);
 }
 
-void ArmSway::Apply(const SkinModel& model, ClipPose& pose, int hips, const Affine& place, float dt)
+void ArmSway::Apply(const SkinModel& model, ClipPose& pose, int hips, const Affine& place, float dt, bool loose)
 {
     if (m_arms[0].upper < 0 || !(dt > 0.0f))
     {
@@ -128,7 +128,7 @@ void ArmSway::Apply(const SkinModel& model, ClipPose& pose, int hips, const Affi
             a.bend = a.bendSpeed = 0.0f;
         }
         const float kick = Length(push);
-        const float share = std::isfinite(kick) ? m_s.gain / dt * (kick > kMostKick ? kMostKick / kick : 1.0f) : 0.0f;
+        const float share = loose && std::isfinite(kick) ? m_s.gain / dt * (kick > kMostKick ? kMostKick / kick : 1.0f) : 0.0f;
         for (float& e : push)
         {
             e = share > 0.0f ? e * share : 0.0f;

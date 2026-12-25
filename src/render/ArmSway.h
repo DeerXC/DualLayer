@@ -42,8 +42,8 @@ class ArmSway
     void SetSettings(const ArmSwaySettings& settings);
 
     /// Moves the arms on by `dt` seconds and turns those of `pose` by it. `place` puts the figure in the world. The first call,
-    /// a long frame and a figure put elsewhere start it at rest.
-    void Apply(const SkinModel& model, ClipPose& pose, int hips, const Affine& place, float dt);
+    /// a long frame and a figure put elsewhere start it at rest. `loose`: false: they hold something heavy, and nothing throws them.
+    void Apply(const SkinModel& model, ClipPose& pose, int hips, const Affine& place, float dt, bool loose = true);
 
     /// UNITS: radians: how far the upper arm of a side (0 left, 1 right) is from the pose, and how far its elbow is closed.
     float Away(int side) const;
