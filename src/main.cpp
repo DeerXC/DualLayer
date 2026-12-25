@@ -91,6 +91,8 @@
 #include "render/PhotoTargets.h"
 #include "sound/Sound.h"
 
+#include <crtdbg.h>
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -256,7 +258,7 @@ struct Options
 /// Every option that ParseOptions knows.
 constexpr const char* kOptions[] = {
     "--adapter", "--crash-test", "--done", "--from-eye", "--layer", "--light", "--lights-out",
-    "--material-test", "--overlay-test", "--perf", "--photo-test", "--play", "--player-skin", "--reset-key",
+    "--material-test", "--no-outline", "--overlay-test", "--perf", "--photo-test", "--play", "--player-skin", "--reset-key",
     "--save", "--shot", "--shots", "--size", "--skin-face", "--skin-file", "--skin-prop", "--skin-test",
     "--sound-test", "--start", "--story", "--title"
 };
@@ -722,6 +724,8 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         // nobody is at the screen: a crash or an assert ends the run with its exit code, and brings up no box that waits for OK
         SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
         _set_error_mode(_OUT_TO_STDERR);
+        _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE); // the checks of the Debug library, as an index past the end of a vector
+        _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
     }
     if (options.selfTest == SelfTest::Crash)
     {
