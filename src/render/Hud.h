@@ -41,6 +41,10 @@ struct PromptRow
 
 inline constexpr float kPromptBottom = 0.90f; ///< the row's bottom, of the window's height: under her feet, clear of the edge. TUNE
 
+/// The black behind the prompt and its label. The picture is blended in linear light, so 82 % of black over a white border of a photo
+/// leaves 0.18 of its light: a contrast of 4.6 : 1 for the white words and of 3.4 : 1 for the yellow key. TUNE
+inline constexpr float kPromptGround = 0.82f;
+
 /// The row in a window `height` pixels high. `underLine`: a subtitle is on the screen, whose words end 7 % over the bottom
 /// (render/Subtitle.h): the row goes into the margin below them. A dot of the letters is a whole number of pixels, 2 at 900 rows.
 inline PromptRow PlacePrompt(int height, bool underLine)
@@ -79,7 +83,7 @@ inline void AddPrompt(OverlayBatch& hud, int width, int height, const prompt::Sh
         const float rowHeight = row.height;
         const float total = keyWidth + gap + verbWidth;
         const float x = std::floor(0.5f * (w - total));
-        hud.AddRect(x - pad, y - pad, total + 3.0f * pad, rowHeight, {0.0f, 0.0f, 0.0f, 0.55f * a});
+        hud.AddRect(x - pad, y - pad, total + 3.0f * pad, rowHeight, {0.0f, 0.0f, 0.0f, kPromptGround * a});
         hud.AddFrame(x, y - pad, keyWidth, rowHeight, std::max(1.0f, std::floor(unit * 0.5f)), {1.0f, 0.86f, 0.45f, a});
         hud.AddText(x + pad, y, unit, key, {1.0f, 0.86f, 0.45f, a});
         hud.AddText(x + keyWidth + gap, y, unit, verb, {1.0f, 1.0f, 1.0f, a});
@@ -91,7 +95,7 @@ inline void AddPrompt(OverlayBatch& hud, int width, int height, const prompt::Sh
             const float labelWidth = OverlayBatch::TextWidth(label, unit);
             const float ly = row.labelTop;
             const float lx = std::floor(0.5f * (w - labelWidth));
-            hud.AddRect(lx - pad, ly, labelWidth + 2.0f * pad, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
+            hud.AddRect(lx - pad, ly, labelWidth + 2.0f * pad, rowHeight, {0.0f, 0.0f, 0.0f, kPromptGround * a});
             hud.AddText(lx, ly + pad, unit, label, {1.0f, 0.86f, 0.45f, a});
         }
     }
