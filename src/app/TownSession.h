@@ -67,6 +67,7 @@
 #include "scene/Sight.h"
 #include "scene/Stands.h"
 #include "scene/TalkPlay.h"
+#include "scene/TalkView.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
@@ -391,10 +392,7 @@ class TownSession
     std::string m_soundsHeard;    ///< the point sounds that reached her in the frame before
     bool m_wasMatched = false;    ///< the viewfinder lined up in the frame before
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
-    bool m_aside = false;          ///< the view still turns to m_asideYaw; a turn of the mouse ends it
-    float m_asideYaw = 0.0f;       ///< UNITS: radians
-    float m_between = 0.0f;        ///< 0 .. 1, eased: in a talk the view turns round the middle of the two, and the other one to her
-    Vec3 m_betweenBy{};            ///< UNITS: metres from her to that middle, level
+    talk::TalkView m_talkView;     ///< the view beside the two who talk (scene/TalkView.h)
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     bool m_justTied = false;       ///< a knot she has just made: to untie it is not told before she has stepped away
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes

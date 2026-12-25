@@ -35,7 +35,6 @@ constexpr float kDefaultLandDip =
     // land_dip, 0 = off
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
-constexpr float kAsideEase = 5.0f;      // UNITS: 1 / seconds; the view of a talk stands beside the two in about half a second. TUNE
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
 static_assert(kFarPlane <= town::kViewDistance,
               "scene/TownEffects.h kViewDistance must reach the far plane: the sea is sized by it");
@@ -516,7 +515,7 @@ void TownSession::LookWithMouse(float notches)
     {
         m_shot.HandBack();
     }
-    m_aside = false; // the view is the player's from the first turn on
+    m_talkView.HandBack(); // the view is the player's from the first turn on
     const float sensitivity =
         std::clamp(m_config.GetFloat("mouse", "sensitivity", kDefaultMouseSensitivity), 0.0002f, 0.02f);
     const float invert = m_config.GetBool("mouse", "invert_y", false) ? -1.0f : 1.0f;
@@ -853,18 +852,12 @@ void TownSession::PlaceEye(const Frame& frame)
     // the camera holds the pitch it looks at; the player's own pitch is that plus the swing of the last frame, so the
     // mouse keeps turning what the player turned and the swing never piles up
     const float playerPitch = std::clamp(m_camera.Pitch() + m_swing, s.pitchMin, s.pitchMax);
-    m_aside = m_aside && m_talk.Running() && frame.orbit;
-    const float aside = m_aside ? std::remainder(m_asideYaw - m_camera.Yaw(), 6.2831853f) : 0.0f;
-    const float yaw = m_camera.Yaw() + aside * (1.0f - std::exp(-kAsideEase * frame.dt)); // a talk's step aside, then hers again
+    const float yaw = m_talkView.Yaw(m_camera.Yaw(), m_talk.Running() && frame.orbit, frame.dt);
     if (frame.orbit)
     {
         const int left = m_gpu.models.OnScreen().state; // during a ripple the state that is left; else the solid one
-        if (m_talk.Running())
-        {
-            m_betweenBy = {0.5f * (m_talk.At().x - eye.x), 0.0f, 0.5f * (m_talk.At().z - eye.z)};
-        }
-        m_between += ((m_talk.Running() ? 1.0f : 0.0f) - m_between) * (1.0f - std::exp(-kAsideEase * frame.dt));
-        const Vec3 pivot{eye.x + m_between * m_betweenBy.x, eye.y - s.pivotDrop, eye.z + m_between * m_betweenBy.z};
+        Vec3 pivot = m_talkView.Middle(eye, m_talk.Running(), m_talk.At(), frame.dt);
+        pivot.y -= s.pivotDrop;
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
         // changes the measure that made it swing.

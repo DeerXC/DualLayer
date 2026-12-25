@@ -106,14 +106,10 @@ void TownSession::TalkToPeople(Frame& frame)
 
 void TownSession::StepAside(const Frame& frame)
 {
-    constexpr float kBeside = 0.70f;    // UNITS: radians (40 degrees) off the line between the two. TUNE: under 0.45 she hides the other
-    constexpr float kTurns[] = {0.0f, 0.30f, 0.60f, 0.87f}; // UNITS: radians past kBeside, to 90 degrees: the two from the side
     constexpr float kHeadHigh = 1.4f;   // UNITS: metres over the feet: what must be seen of each, sitting or standing
-    constexpr float kRooms[] = {2.0f, 1.4f}; // UNITS: metres the camera needs behind the middle of the two; the second one, tight, before a back
     const Vec3 her = m_player.Feet();
     const Vec3 at = m_talk.At();
     const Vec3 middle{0.5f * (her.x + at.x), her.y + kHeadHigh, 0.5f * (her.z + at.z)};
-    const float line = std::atan2(at.x - her.x, at.z - her.z);
     const auto sees = [&](float yaw, float least)
     {
         const Vec3 forward = follow::Forward(yaw, m_camera.Pitch());
@@ -132,24 +128,7 @@ void TownSession::StepAside(const Frame& frame)
         }
         return open;
     };
-    const float here = follow::BesideYaw(m_camera.Yaw(), line, kBeside);
-    const int side = std::remainder(here - line, 6.2831853f) < 0.0f ? -1 : 1;
-    // From the least turn to the greatest, on this side and on the other. Behind the other's back, who then speaks unseen, comes last.
-    std::vector<std::pair<float, float>> views{{here, kRooms[0]}}; // the yaw and the room it needs; first the view as it is
-    for (const float room : kRooms)
-    {
-        for (const float turn : kTurns)
-        {
-            views.push_back({line + side * (kBeside + turn), room});
-            views.push_back({line - side * (kBeside + turn), room});
-        }
-    }
-    const float behind = line + 3.1415927f;
-    views.push_back({behind - side * kBeside, kRooms[0]});
-    views.push_back({behind + side * kBeside, kRooms[0]});
-    const auto found = std::find_if(views.begin(), views.end(), [&](const std::pair<float, float>& v) { return sees(v.first, v.second); });
-    m_asideYaw = found != views.end() ? found->first : here;
-    m_aside = true;
+    m_talkView.Begin(her, at, m_camera.Yaw(), sees);
 }
 
 void TownSession::PhotoKeys(Frame& frame, bool q, int step)

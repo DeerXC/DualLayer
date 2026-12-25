@@ -21,7 +21,7 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
         {
             const float toHer = std::atan2(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
-            p.yaw += m_between * std::remainder(toHer - p.yaw, 6.2831853f); // who stands turns to her while they talk
+            p.yaw += m_talkView.Between() * std::remainder(toHer - p.yaw, 6.2831853f); // who stands turns to her while they talk
         }
         p.reads = m_fan.Showing() && s->person == m_talk.With() && moment == m_scene.Moment();
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
