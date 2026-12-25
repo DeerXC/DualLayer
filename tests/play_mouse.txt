@@ -16,12 +16,15 @@
 470 report map
 500 tap ESCAPE
 520 report closed
-530 put -42.7 24.42 7.4 1.8 0
-625 tap E
-660 tap Q
-700 wheel -1
-740 tap ESCAPE
-780 report still held
-800 tap ESCAPE
-820 report let go
-830 close
+# the tin box, without which she has no photos to hold up; then the talk
+530 put -2.14 58.4 11.34 2.705 -0.689
+600 tap E
+880 put -42.7 24.42 7.4 1.8 0
+975 tap E
+1010 tap Q
+1050 wheel -1
+1090 tap ESCAPE
+1130 report still held
+1150 tap ESCAPE
+1170 report let go
+1180 close
