@@ -16,14 +16,14 @@ gou	build/cast/gou.dls	quiet	relaxed	0.8
 captain	build/cast/captain.dls	quiet
 # the four people of the shelter; the same four flee up the stair and stand in its stead where only one is seen
 crowd_a	build/cast/crowd_a.dls	quiet	relaxed	0.85
-crowd_b	build/cast/crowd_b.dls	quiet	happy	0.55
+crowd_b	build/cast/crowd_b.dls	quiet	happy	0.35
 crowd_c	build/cast/crowd_c.dls	quiet	relaxed	1
 crowd_d	build/cast/crowd_d.dls	quiet	relaxed	0.6
 # eight more in the opening, on the quay and on the upper flight; the last on the flight is the first of the quay, never in one view with it
 crowd_e	build/cast/crowd_e.dls	quiet	relaxed	0.95
-crowd_f	build/cast/crowd_f.dls	quiet	happy	0.8
-crowd_g	build/cast/crowd_g.dls	quiet	happy	0.45
-crowd_h	build/cast/crowd_h.dls	quiet	happy	0.65
+crowd_f	build/cast/crowd_f.dls	quiet	happy	0.4
+crowd_g	build/cast/crowd_g.dls	quiet	happy	0.25
+crowd_h	build/cast/crowd_h.dls	quiet	happy	0.3
 crowd_i	build/cast/crowd_i.dls	quiet
 crowd_j	build/cast/crowd_j.dls	quiet
 crowd_k	build/cast/crowd_k.dls	quiet

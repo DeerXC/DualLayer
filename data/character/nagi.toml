@@ -155,12 +155,12 @@ crease = 1.9                        # and on the pressed edge
 
 # Cloth that hangs free of the blouse, on which VRoid only paints it (tools/skin/loose.py Loose): metres at rest. x is negative on
 # her left. The strokes of hold are the camera's strap, which presses the cloth to the body.
-[[loose]]                           # the collar's flap: two sheets that meet in the middle of the back, where the picture has its seam
+[[loose]]                           # the collar's flap: two sheets that lap by 8 mm in the middle of the back: where they only met, the blouse showed between them
 name = "Collar"
 cloth = "Tops"
 side = "back"
-pieces = [[[-0.1190, 1.367, 0.0, 1.367], [-0.1195, 1.345, 0.0, 1.345], [-0.1212, 1.327, 0.0, 1.325], [-0.1229, 1.305, 0.0, 1.303], [-0.1222, 1.284, 0.0, 1.283], [-0.1194, 1.2762, 0.0, 1.275], [-0.1120, 1.2716, 0.0, 1.2627]],
-          [[0.0, 1.367, 0.1190, 1.367], [0.0, 1.345, 0.1195, 1.345], [0.0, 1.325, 0.1212, 1.327], [0.0, 1.303, 0.1229, 1.305], [0.0, 1.283, 0.1222, 1.284], [0.0, 1.275, 0.1194, 1.2762], [0.0, 1.2627, 0.1120, 1.2716]]]
+pieces = [[[-0.1190, 1.367, 0.004, 1.367], [-0.1195, 1.345, 0.004, 1.345], [-0.1212, 1.327, 0.004, 1.325], [-0.1229, 1.305, 0.004, 1.303], [-0.1222, 1.284, 0.004, 1.283], [-0.1194, 1.2762, 0.004, 1.275], [-0.1120, 1.2716, 0.004, 1.2627]],
+          [[-0.004, 1.367, 0.1190, 1.367], [-0.004, 1.345, 0.1195, 1.345], [-0.004, 1.325, 0.1212, 1.327], [-0.004, 1.303, 0.1229, 1.305], [-0.004, 1.283, 0.1222, 1.284], [-0.004, 1.275, 0.1194, 1.2762], [-0.004, 1.2627, 0.1120, 1.2716]]]
 cells = [12, 12]
 lift = [0.0006, 0.0045]
 grow = 0.006

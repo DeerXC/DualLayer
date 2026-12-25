@@ -586,8 +586,8 @@ void Gpu::LoadTraveller(const Config& config)
     const float root = radians("hair_swing", 16.0f);
     const float tip = radians("hair_swing_tip", 22.0f);
     const float hung = radians("camera_swing", 15.0f);
-    const float collar = radians("collar_swing", 10.0f);
-    const float scarf = radians("scarf_swing", 12.0f);
+    const float collar = radians("collar_swing", 14.0f);
+    const float scarf = radians("scarf_swing", 17.0f);
     for (SkinSpring& spring : playerSkin.springs)
     {
         for (std::size_t n = 0; n < spring.joints.size(); ++n)
