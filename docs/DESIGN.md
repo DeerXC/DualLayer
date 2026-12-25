@@ -783,7 +783,7 @@ Rejected: a sketch page in the notebook, because it costs 1.5 days.
 | A shortcut (the stall stair, after the stair thread) | 1 |
 
 A dead end always gives something: a chalk drawing, a view or a person who speaks.
-The chalk drawings use what the code already has; the five are not made yet, their words are the author's.
+The chalk drawings outside (`parts/chalk.py`): a cat beside the door of the fish shop, the lighthouse in the lane over the market, a camera on the church's south wall, Mum on the bell tower's north side, and beside the studio a small figure at a red door. Their words are the author's; nothing reads them yet.
 The dark places of the old design (caves, crypt, crawl space) are gone.
 
 ### 7.8 Landmarks

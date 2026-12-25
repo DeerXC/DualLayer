@@ -466,6 +466,10 @@ SURGE_LINE = 4.0
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3
 CHURCH_Z = 24.6
+# Sora's chalk drawings outside (docs/DESIGN.md 7.7; parts/chalk.py): the picture, the house whose wall it is on and a point near the place, the height of its foot over the ground (over the base course of the house) and whether the
+# wall asks for pale chalks; how far the chalk lies before the wall, and the length of a piece of a line
+CHALK = dict(at=(('cat', 'hut', -24.4, -21.65, 1.17, False), ('lighthouse', 'halllane4', 35.4, 6.1, 1.0, False), ('camera', 'church', -41.4, 0.9, 0.75, False), ('mum', 'tower', -36.6, 12.1, 0.62, True),
+                 ('small', 'quay_west', -20.8, -22.15, 0.62, True)), out=0.012, piece=0.045)
 # the candles before the porch of the church, one of the favours (parts/favours.py): where the two blocks with a dish stand under the open sky, their half width and height; and
 # where the lamps under glass wait, in the porch beside its front piers
 DOOR_CANDLES = dict(at=((-35.55, 2.0), (-35.55, 5.2)), half=0.2, high=0.42, lamps=((-36.85, 2.4), (-36.85, 5.2)))
