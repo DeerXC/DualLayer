@@ -714,6 +714,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The twelve houses of the names have a voice each, noon and night of one person (2026-12-25, DESIGN 3.11, `data/homes.tsv`).
 - The photo of the fish shop has its place, and it and the photo of the church square lead to the awning and the candles beside them (2026-12-25, DESIGN 3.13, `data/clues.tsv`).
 - What is said or heard as Nagi comes past a place, different before and after a rescue (2026-12-25, DESIGN 10.1, `data/passing.tsv`).
+- A line that a shown photo cut short goes on only while its conditions still hold (2026-12-25, DESIGN 3.11, `src/scene/TalkPlay.h`).
 
 ## m1-models (done, 2026-11-17)
 

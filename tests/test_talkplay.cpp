@@ -204,6 +204,18 @@ void TestPhoto()
     play.Next(people, day);
     CHECK(!play.Running());
     CHECK(people.Answer("sora", day, Moment::Noon, "N1") == nullptr); // not to be shown one
+
+    // the answer has set what the cut line does not go with: that line is not taken up again
+    Talks song;
+    std::string error;
+    CHECK(song.ParsePeople("nagi\tNagi\nsuzu\tSuzu\n", error) && song.Parse("yes.suzu\tsuzu\tnoon\tphoto:E1 !flag:sea_watch\tset:sea_watch\tsuzu\t\tat the church\n"
+                     "wait.suzu\tsuzu\tnoon\t!flag:sea_watch\t\tsuzu\t\tnobody sees the dress\nwait.suzu\t\t\t\t\tsuzu\t\tnobody\n", error));
+    Stands at;
+    CHECK(at.Parse("suzu\tnoon\t0 0 0\t0\tstand\t\n", song, error));
+    Day sung;
+    CHECK(play.Start(song, *at.There(Moment::Noon, sung)[0], sung, Moment::Noon) && play.Show(song, sung, "E1"));
+    play.Next(song, sung);
+    CHECK(sung.Has("sea_watch") && !play.Running());
 }
 
 // Whether the three balls of a body (scene/Player.h) with their radius taken as `radius` touch nothing solid with the feet at `feet`.

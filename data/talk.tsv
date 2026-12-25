@@ -50,7 +50,7 @@ photo.other	*	*	photo		*	surprise	……この写真が、どうかした？
 # on the quay (the stage, the dress no one has seen): played without the design, nothing says which photo to show her
 church.suzu	suzu	noon	flag:sea_watch		suzu	smile	歌う場所、変えてもらったからね。……ちゃんと来てよ？
 # draft (2026-12-25), for the author to correct:
-practice.suzu	suzu	noon			suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
+practice.suzu	suzu	noon	!flag:sea_watch		suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
 practice.suzu					nagi		衣装も、もうできたの？
 practice.suzu					suzu	surprise	衣装はね、夜まで誰にも見せないの
 # in the evening she remembers what was said at noon

@@ -103,7 +103,7 @@ class TalkPlay
         {
             m_now = {*more, 0};
         }
-        else if (m_later)
+        else if (m_later && StillSaid(m_later->entry, day))
         {
             m_now = *m_later;
             m_later.reset();
@@ -181,6 +181,15 @@ class TalkPlay
     bool OnLastLine() const
     {
         return m_now.line + 1 >= m_now.entry.lines.size();
+    }
+
+    /// Whether what a photo cut short is still to be said: the answer may have set a flag that it does not go with. A first meeting and
+    /// the photo of the moment are not asked again, because the answer itself has ended them.
+    bool StillSaid(Entry cut, const day::Day& day) const
+    {
+        std::erase_if(cut.when, [](const Condition& c) { return c.kind == Condition::Kind::First || c.kind == Condition::Kind::AnyPhoto ||
+                                                                c.kind == Condition::Kind::Photo; });
+        return Holds(cut, day, m_moment, std::string());
     }
 
     /// The entry said to its end is noted; what the person goes on with by itself after a first meeting, if anything.
