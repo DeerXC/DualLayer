@@ -15,6 +15,7 @@ namespace
 constexpr float kToPlanSpeed = 1.5f; // UNITS: m/s a foot goes over to the plan of a stair at
 constexpr float kHipsRise = 0.1f; // UNITS: metres the hips rise at most with feet that stand higher than the body
 constexpr float kRestReach = 0.6f;   // UNITS: metres from the clip's place a foot looks for one to rest at
+constexpr float kRestLeave = 0.7f;   // UNITS: metres from it she leaves that place at: over the reach, for the clip sways a little
 constexpr float kRestStep = 0.04f;   // UNITS: metres: the grid of that search, and the ways round it looks
 constexpr int kRestWays = 16;
 constexpr float kRestAside = 0.05f;  // UNITS: metres a resting foot is on its own side of her at least,
@@ -483,7 +484,7 @@ void FootIk::Settle(const std::vector<Affine>& g, const Frame& frame, const Floo
         const float dx = m_restAt[k][0] - foot.ballAt[0];
         const float dz = m_restAt[k][1] - foot.ballAt[1];
         const bool turned = std::fabs(std::remainder(frame.yaw - m_restYaw[k], 6.2831853f)) > m_s.stepTurn;
-        if (m_rests[k] && (!stopped || turned || dx * dx + dz * dz > kRestReach * kRestReach))
+        if (m_rests[k] && (!stopped || turned || dx * dx + dz * dz > kRestLeave * kRestLeave))
         {
             m_rests[k] = false;
             StepOver(k, frame, foot);

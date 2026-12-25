@@ -718,8 +718,8 @@ int TestHipsDown(float goings, float side, float shift)
 
 /// She comes to rest on a flight, heading `yaw`, with the left foot `spread` metres before the right one, as a key let go at any phase of
 /// a stride leaves her: 0.6 s later the feet are on one tread or on neighbours, and flat. Returns 1 when the clip's own places are further
-/// apart than that.
-int TestRest(float yaw, float spread, float shift)
+/// apart than that. `out`: radians the feet are turned out, each to its own side.
+int TestRest(float yaw, float spread, float shift, float out)
 {
     const dl::SkinModel model = Legs();
     dl::FootIk ik;
@@ -734,7 +734,9 @@ int TestRest(float yaw, float spread, float shift)
         const int upper = k == 0 ? kLeftUpper : kRightUpper;
         SetLeg(clip, upper, k == 0 ? kLeftLower : kRightLower, ahead, 0.8f);
         const float turn = std::atan2(ahead, 0.8f) - std::acos(std::hypot(ahead, 0.8f) / 0.9f); // the sole level
-        clip[static_cast<std::size_t>(upper) + 2] = dl::QuatToAffine(dl::Quat{std::sin(turn / 2), 0.0f, 0.0f, std::cos(turn / 2)});
+        const float aside = k == 0 ? -out : out;
+        clip[static_cast<std::size_t>(upper) + 2] = dl::Compose(dl::QuatToAffine(dl::Quat{0.0f, std::sin(aside / 2), 0.0f, std::cos(aside / 2)}),
+                                                                dl::QuatToAffine(dl::Quat{std::sin(turn / 2), 0.0f, 0.0f, std::cos(turn / 2)}));
         const float x = k == 0 ? -0.1f : 0.1f;
         TreadDown(0.0f, at[2] + (0.12f + 1.0f / 3.0f) * std::cos(yaw) + ahead * std::cos(yaw) - x * std::sin(yaw), 99.0f, -99.0f, under[k]);
     }
@@ -795,6 +797,42 @@ void TestRestOnACrate(float x, float z)
     {
         CHECK(on(x + Place(g, toes)[0], z + Place(g, toes)[2]));
     }
+}
+
+/// She stands at (x, z) on level ground with the left foot, turned out by `out`, over a hole. `beside`: the floor `metres` to the left of
+/// her middle, false over the hole. The foot takes one step to that floor and stays there.
+void TestRestBeside(float x, float z, float out, bool (*beside)(float metres, float& y))
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const dl::FloorProbe floor = [&](float px, float, float, float, float& y)
+    {
+        y = 0.0f;
+        return px - x > -0.02f || beside(x - px, y);
+    };
+    const float at[3] = {x, 0.0f, z};
+    std::vector<Affine> clip(model.joints.size());
+    clip[kHips] = Move(0.0f, -0.1f, 0.0f);
+    SetLeg(clip, kLeftUpper, kLeftLower, 0.0f, 0.8f);
+    SetLeg(clip, kRightUpper, kRightLower, 0.0f, 0.8f);
+    const float level = -std::acos(0.8f / 0.9f);
+    const Affine sole = dl::QuatToAffine(dl::Quat{std::sin(level / 2), 0.0f, 0.0f, std::cos(level / 2)});
+    clip[kLeftFoot] = dl::Compose(dl::QuatToAffine(dl::Quat{0.0f, -std::sin(out / 2), 0.0f, std::cos(out / 2)}), sole);
+    clip[kRightFoot] = sole;
+    float before[3] = {};
+    for (int f = 0; f < 60; ++f)
+    {
+        std::vector<Affine> turns = clip;
+        ik.Apply(model, turns, -0.1f, 0.0f, 1.0f, 0.0f, at, 0.0f, floor, 1.0f / 60.0f);
+        const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+        const float* now = Place(g, kLeftFoot + 1);
+        CHECK(f < 40 || Distance(now, before) < 1.0e-3f);
+        std::copy(now, now + 3, before);
+    }
+    CHECK(ik.Locked(0)); // the step has come to its end
+    float y = 0.0f;
+    CHECK(beside(-before[0], y));
 }
 
 /// She stands and is put somewhere else, `metres` off and `up` higher (a link, a respawn), where the ground is as flat: the feet are the
@@ -868,12 +906,20 @@ int main()
     for (int i = 0; i < 8 * 8 * 8; ++i)
     {
         const float spread = -0.6f + 1.2f * static_cast<float>(i / 64) / 7.0f;
-        wide += TestRest(kPi * 0.25f * static_cast<float>(i % 8), spread, 0.04f * static_cast<float>(i / 8 % 8));
+        for (const float out : {0.0f, 0.35f, 0.7f})
+        {
+            wide += TestRest(kPi * 0.25f * static_cast<float>(i % 8), spread, 0.04f * static_cast<float>(i / 8 % 8), out);
+        }
     }
-    CHECK(wide > 20);
+    CHECK(wide > 60);
     TestRestOnACrate(0.0f, 0.0f);
     TestRestOnACrate(0.18f, 0.0f);
     TestRestOnACrate(-0.18f, 0.0f);
+    for (int i = 0; i < 20; ++i) // the nearest floor as far off as one is looked for
+    {
+        const float x = 0.37f * static_cast<float>(i);
+        TestRestBeside(x, 1.7f * x, 0.0f, [](float metres, float& y) { y = 0.0f; return metres > 0.67f; });
+    }
     TestPutElsewhere(10.0f, 3.0f);
     TestPutElsewhere(10.0f, -3.0f);
     TestPutElsewhere(1.0f, 1.0f);
