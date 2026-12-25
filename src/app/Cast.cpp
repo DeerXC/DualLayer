@@ -397,13 +397,13 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
         models.SetSkinnedCloth(seat.index, actor.skirt.firstVertex, actor.skirt.vertexCount, seat.skirt.Drawn());
     }
     const talk::Expression said = talk::ExpressionOf(actor.said, actor.open);
-    if (actor.said == talk::Face::Neutral && p.calm)
-    {
-        seat.face.SetFace("relaxed", cast::CalmOf(p.name));
-    }
-    else if (actor.said == talk::Face::Neutral && p.glad && !actor.glad.empty())
+    if (actor.said == talk::Face::Neutral && p.glad && !actor.glad.empty())
     {
         seat.face.SetFace(actor.glad, actor.gladness);
+    }
+    else if (actor.said == talk::Face::Neutral && p.calm)
+    {
+        seat.face.SetFace("relaxed", cast::CalmOf(p.name));
     }
     else
     {

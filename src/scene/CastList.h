@@ -73,7 +73,7 @@ struct Placed
     bool reads = false; ///< looks down at the photo that Nagi holds out, in place of her eyes
     std::string scene = {}; ///< a scene keyed for its figures (embrace): <scene>_in once, then <scene> round and round; none of them: the idle
     bool glad = false;      ///< one of those who watch her sing (WatchStage): Member::glad on the face, unless a line of theirs is said
-    bool calm = false;      ///< one of those who listen: a little of `relaxed` (CalmOf) in place of Member::glad
+    bool calm = false;      ///< one of those who listen: a little of `relaxed` (CalmOf), unless `glad` is set too
     bool watches = false;   ///< looks at `watched` in place of Nagi's eyes
     Vec3 watched{};
 };

@@ -11,8 +11,8 @@ nagi	build/skin/player.dls	quiet
 sora	build/skin/sora.dls	open
 teru	build/cast/teru.dls	quiet
 suzu	build/cast/suzu.dls	quiet
-kochi	build/cast/kochi.dls	quiet
-gou	build/cast/gou.dls	quiet
+kochi	build/cast/kochi.dls	quiet	relaxed	0.9
+gou	build/cast/gou.dls	quiet	relaxed	0.8
 captain	build/cast/captain.dls	quiet
 # the four people of the shelter; the same four flee up the stair and stand in its stead where only one is seen
 crowd_a	build/cast/crowd_a.dls	quiet	relaxed	0.85
