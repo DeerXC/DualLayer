@@ -295,24 +295,22 @@ inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string&
         const float wordY = std::round(p.Bottom() + (paper - OverlayBatch::TextHeight(layout.wordScale)) * 0.5f);
         batch.AddText(wordX, wordY, layout.wordScale, FaceWord(face), {0.35f, 0.35f, 0.38f, card});
     }
-    // the text with a shadow one of its own dots down and right, so it reads over a light ground the gradient leaves
-    const float shadow = DotSize(layout.lineScale);
-    const float nameShadow = DotSize(layout.nameScale);
+    // the text with a shadow of its own (OverlayBatch::AddTextShadow), so it reads over a light ground the gradient leaves
     const OverlayColor dark{0.0f, 0.0f, 0.0f, 0.6f * a};
     if (layout.name.w > 0.0f)
     {
         const char* name = layout.nameText.c_str();
         // a ground of its own: it stands where the gradient is still faint, mostly on her skirt
-        const float pad = std::round(3.0f * nameShadow);
+        const float pad = std::round(3.0f * DotSize(layout.nameScale));
         const Box& n = layout.name;
         batch.AddRect(std::round(n.x) - 2.0f * pad, std::round(n.y) - pad, std::round(n.w) + 4.0f * pad, std::round(n.h) + 2.0f * pad, {0.0f, 0.0f, 0.0f, 0.5f * a});
-        batch.AddText(layout.name.x + nameShadow, layout.name.y + nameShadow, layout.nameScale, name, dark);
+        batch.AddTextShadow(layout.name.x, layout.name.y, layout.nameScale, name, dark);
         batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name, {1.0f, 0.86f, 0.45f, a}); // the gold of the keys: a grey name was lost on her shirt
     }
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
     {
         const float y = layout.text.y + layout.rowHeight * static_cast<float>(i);
-        batch.AddText(layout.text.x + shadow, y + shadow, layout.lineScale, layout.rows[i].c_str(), dark);
+        batch.AddTextShadow(layout.text.x, y, layout.lineScale, layout.rows[i].c_str(), dark);
         batch.AddText(layout.text.x, y, layout.lineScale, layout.rows[i].c_str(), {1.0f, 1.0f, 1.0f, a});
     }
 }

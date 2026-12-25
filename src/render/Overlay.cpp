@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <filesystem>
 
 using Microsoft::WRL::ComPtr;
 
@@ -32,12 +33,15 @@ float SrgbToLinear(float c)
 
 bool Overlay::BuildShaders(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11VertexShader>& vertexShader,
                            Microsoft::WRL::ComPtr<ID3D11PixelShader>& pixelShader,
+                           Microsoft::WRL::ComPtr<ID3D11PixelShader>& textShader,
                            Microsoft::WRL::ComPtr<ID3D11InputLayout>& inputLayout)
 {
     ComPtr<ID3DBlob> vsBlob;
     ComPtr<ID3DBlob> psBlob;
+    ComPtr<ID3DBlob> textBlob;
     if (!CompileShader(kShaderPath, "VSMain", "vs_5_0", vsBlob, "Overlay") ||
-        !CompileShader(kShaderPath, "PSMain", "ps_5_0", psBlob, "Overlay"))
+        !CompileShader(kShaderPath, "PSMain", "ps_5_0", psBlob, "Overlay") ||
+        !CompileShader(kShaderPath, "PSText", "ps_5_0", textBlob, "Overlay"))
     {
         return false;
     }
@@ -47,12 +51,17 @@ bool Overlay::BuildShaders(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11Ve
     {
         hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &pixelShader);
     }
+    if (SUCCEEDED(hr))
+    {
+        hr = device->CreatePixelShader(textBlob->GetBufferPointer(), textBlob->GetBufferSize(), nullptr, &textShader);
+    }
     // a vertex is OverlayVertex: a position in clip space after the copy (8 bytes), a linear colour with alpha (16 bytes),
-    // then the place in the picture (8 bytes)
+    // then the place in the picture (8 bytes) and whether it is the halo of a letter (4 bytes)
     const D3D11_INPUT_ELEMENT_DESC layout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(OverlayVertex, x), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(OverlayVertex, r), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(OverlayVertex, u), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"HALO", 0, DXGI_FORMAT_R32_FLOAT, 0, offsetof(OverlayVertex, halo), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
     if (SUCCEEDED(hr))
     {
@@ -66,6 +75,7 @@ bool Overlay::BuildShaders(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11Ve
     }
     SetDebugName(vertexShader.Get(), "Overlay.VS");
     SetDebugName(pixelShader.Get(), "Overlay.PS");
+    SetDebugName(textShader.Get(), "Overlay.TextPS");
     SetDebugName(inputLayout.Get(), "Overlay.InputLayout");
     return true;
 }
@@ -79,14 +89,16 @@ bool Overlay::ReloadShaders(ID3D11Device* device)
     // all or nothing, as Models::ReloadShaders: one error keeps the old shaders
     ComPtr<ID3D11VertexShader> vertexShader;
     ComPtr<ID3D11PixelShader> pixelShader;
+    ComPtr<ID3D11PixelShader> textShader;
     ComPtr<ID3D11InputLayout> inputLayout;
-    if (!BuildShaders(device, vertexShader, pixelShader, inputLayout))
+    if (!BuildShaders(device, vertexShader, pixelShader, textShader, inputLayout))
     {
         DL_LOG_WARN("Overlay", "F5: the overlay shader did not compile; the old one stays (the error is above)");
         return false;
     }
     m_vertexShader = vertexShader;
     m_pixelShader = pixelShader;
+    m_textShader = textShader;
     m_inputLayout = inputLayout;
     DL_LOG_INFO("Overlay", "F5: the overlay shader is read again");
     return true;
@@ -99,7 +111,7 @@ bool Overlay::Init(ID3D11Device* device)
     {
         return false;
     }
-    if (!BuildShaders(device, m_vertexShader, m_pixelShader, m_inputLayout))
+    if (!BuildShaders(device, m_vertexShader, m_pixelShader, m_textShader, m_inputLayout))
     {
         Shutdown();
         return false;
@@ -166,12 +178,14 @@ bool Overlay::Init(ID3D11Device* device)
         Shutdown();
         return false;
     }
+    // no atlas is no error: the letters are drawn in their dots
+    OverlayBatch::SetSmooth(std::filesystem::exists(font12::kAtlasPath) && m_files.Get(font12::kAtlasPath, true) != nullptr);
     SetDebugName(m_vertexBuffer.Get(), "Overlay.VB");
     SetDebugName(m_blendState.Get(), "Overlay.Blend");
     SetDebugName(m_rasterizerState.Get(), "Overlay.Rasterizer");
     SetDebugName(m_depthState.Get(), "Overlay.Depth");
     SetDebugName(m_sampler.Get(), "Overlay.Sampler");
-    DL_LOG_INFO("Overlay", "ready");
+    DL_LOG_INFO("Overlay", "ready; the letters are %s", OverlayBatch::Smooth() ? font12::kAtlasPath : "dots");
     return true;
 }
 
@@ -185,6 +199,7 @@ void Overlay::Shutdown()
     m_blendState.Reset();
     m_vertexBuffer.Reset();
     m_inputLayout.Reset();
+    m_textShader.Reset();
     m_pixelShader.Reset();
     m_vertexShader.Reset();
 }
@@ -202,7 +217,7 @@ ID3D11ShaderResourceView* Overlay::PictureOf(const std::string& name)
 {
     if (name.empty())
     {
-        return m_files.White();
+        return OverlayBatch::Smooth() ? m_files.Get(font12::kAtlasPath, true) : m_files.White();
     }
     for (const NamedPicture& p : m_pictures)
     {
@@ -248,7 +263,8 @@ void Overlay::Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int 
                 c = {kMissingPicture.r, kMissingPicture.g, kMissingPicture.b, in[i].a};
             }
             out[i] = OverlayVertex{in[i].x * sx - 1.0f, 1.0f - in[i].y * sy, SrgbToLinear(c.r), SrgbToLinear(c.g),
-                                   SrgbToLinear(c.b),   c.a,                 in[i].u,           in[i].v};
+                                   SrgbToLinear(c.b),   c.a,                 in[i].u,           in[i].v,
+                                   in[i].halo};
         }
     }
     context->Unmap(m_vertexBuffer.Get(), 0);
@@ -264,12 +280,12 @@ void Overlay::Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int 
     const UINT offset = 0;
     context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
     context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
-    context->PSSetShader(m_pixelShader.Get(), nullptr, 0);
     ID3D11SamplerState* sampler = m_sampler.Get();
     context->PSSetSamplers(0, 1, &sampler);
     for (std::size_t k = 0; k < runs.size(); ++k)
     {
         ID3D11ShaderResourceView* view = views[k] != nullptr ? views[k] : m_files.White();
+        context->PSSetShader(runs[k].picture.empty() ? m_textShader.Get() : m_pixelShader.Get(), nullptr, 0);
         context->PSSetShaderResources(0, 1, &view);
         context->Draw(static_cast<UINT>(runs[k].count), static_cast<UINT>(runs[k].first));
     }

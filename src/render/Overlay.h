@@ -5,7 +5,9 @@
 //            (no test, no write), the sampler, and the pictures read from files (render/TextureCache.h: sRGB, with mips).
 // Pictures:  the batch names them. A name given to SetPicture is a texture of the game (a live photo); every other name
 //            is a file, read at its first Draw. A file that cannot be read is a plain card, and the log says so once.
-// Draws:     one call for each run of the batch (OverlayBatch::Runs), in order; shapes and text read a white texel.
+// Letters:   data/font.png (tools/font/atlas.py), a distance field read by Init, which then turns OverlayBatch::SetSmooth on. Without the
+//            file the letters are dots, and shapes and text read a white texel.
+// Draws:     one call for each run of the batch (OverlayBatch::Runs), in order; shapes and text have a pixel shader of their own (PSText).
 // Order:     drawn last in the frame, after the models and their passes, into the bound back buffer.
 // State:     Draw sets everything it needs and, at the end, puts back the default blend, depth and rasterizer states,
 //            so the next pass of the next frame starts from the defaults.
@@ -52,12 +54,13 @@ class Overlay
     void Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int width, int height);
 
   private:
-    /// The shaders and the input layout of shaders/overlay.hlsl into the three (left empty when one fails).
+    /// The shaders and the input layout of shaders/overlay.hlsl into the four (left empty when one fails).
     static bool BuildShaders(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11VertexShader>& vertexShader,
                              Microsoft::WRL::ComPtr<ID3D11PixelShader>& pixelShader,
+                             Microsoft::WRL::ComPtr<ID3D11PixelShader>& textShader,
                              Microsoft::WRL::ComPtr<ID3D11InputLayout>& inputLayout);
 
-    /// The texture of a name in a batch: the white texel for "", nullptr for a file that cannot be read.
+    /// The texture of a name in a batch: the letters (or the white texel) for "", nullptr for a file that cannot be read.
     ID3D11ShaderResourceView* PictureOf(const std::string& name);
 
     struct NamedPicture
@@ -67,14 +70,15 @@ class Overlay
     };
 
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_vertexShader;
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_pixelShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_pixelShader; ///< of the pictures
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_textShader;  ///< of the shapes and the text
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_inputLayout;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_vertexBuffer;
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_blendState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthState;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
-    TextureCache m_files;                 ///< the pictures read from files, and the white texel
+    TextureCache m_files;                 ///< the pictures read from files, the letters and the white texel
     std::vector<NamedPicture> m_pictures; ///< the textures of the game (SetPicture)
 };
 

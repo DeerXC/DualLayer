@@ -7,6 +7,8 @@
 //            drawn as a box, so a missing glyph is seen at once (as in render/Font5x7.h).
 // UTF-8:     the text of the game is UTF-8 (data/text_ja.tsv); Next reads one code point and moves past it. A byte that
 //            does not start a valid sequence is read as one U+FFFD, so a broken line still advances.
+// Smooth:    where data/font.png is there (tools/font/atlas.py), the letters are drawn from it and only the advance is taken from here,
+//            so the layout is the same with and without it. Its cells follow the order of the table: AtlasCell.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_overlay.cpp).
 #pragma once
 
@@ -22,6 +24,13 @@ namespace dl::font12
 inline constexpr int kHeight = 12;    ///< rows of a glyph
 inline constexpr int kHalf = 6;       ///< the advance of a Latin letter, in pixels: the cell that line widths are counted in
 inline constexpr char32_t kNone = 0xFFFD;
+
+// The atlas of the smooth letters. KEEP IN SYNC: tools/font/atlas.py (EM, MARGIN, COLUMNS) and FIELD_TEXELS in shaders/overlay.hlsl.
+inline constexpr char kAtlasPath[] = "data/font.png";
+inline constexpr int kAtlasColumns = 32;
+inline constexpr int kAtlasRows = static_cast<int>(std::size(kGlyphs)) / kAtlasColumns + 1; ///< cell 0 is a full one, for the shapes
+inline constexpr int kAtlasMargin = 2; ///< round the glyph in its cell, in font pixels (12 are the 48 texels of the em)
+inline constexpr int kAtlasCell = kHeight + 2 * kAtlasMargin;
 
 /// What a character that is not in the table is drawn as: a frame of 10 x 10.
 inline constexpr Glyph kBox = {kNone, 12, {0x000, 0xFFC, 0x804, 0x804, 0x804, 0x804, 0x804, 0x804, 0x804, 0x804, 0xFFC, 0x000}};
@@ -44,6 +53,12 @@ inline const Glyph& Find(char32_t c)
         }
     }
     return lo < std::size(kGlyphs) && kGlyphs[lo].code == c ? kGlyphs[lo] : kBox;
+}
+
+/// The cell of `g`, a glyph of the table, in the atlas: counted along the rows from the top left.
+inline int AtlasCell(const Glyph& g)
+{
+    return static_cast<int>(&g - kGlyphs) + 1;
 }
 
 /// True when pixel (x, y) of `g` is lit; x from the left, y from the top.
