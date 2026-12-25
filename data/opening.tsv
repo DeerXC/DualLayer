@@ -72,7 +72,7 @@ figure	crowd_k	29.6 12.12 0.7	8	stair_crowd
 figure	crowd_l	29 12.60 1.5	12	stair_crowd
 figure	crowd_m	29.9 13.08 2.3	10	stair_crowd
 stand	way_west	-12 7 -10.5	270 -4	
-shot	way_round	10.5 10.6 -8.6	2.6 10.6 -3.5	0.8 3 0.8
+shot	way_round	-1 11.5 -11	-6.5 9 -6	0.8 3 0.8
 
 # 6, 7: the lighthouse from the crossing; the boats out at sea; its door
 shot	lighthouse_dark	-28 41 14	-1 50 14	1.2 6 0.1
