@@ -64,6 +64,7 @@ $views = @(
     @{ Name = "first";      Start = "" },                              # the town's own start on the pier
     @{ Name = "lighthouse"; Start = "1.4 37.3 14 3.18 -0.35" },        # the lighthouse door, down over the whole town
     @{ Name = "church";     Start = "-33 24.8 4 1.79 -0.15" },         # the church square, east across the town
+    @{ Name = "house";      Start = "-14.5 1.5 -25 -0.6 0.12" },       # the photo shop on the quay: walls fill the picture, each pixel painted
     @{ Name = "olive";      Start = "39 12.4 5.6 0.95 0" }             # the top of the olive path: the most grass near the eye, and trees
 )
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
