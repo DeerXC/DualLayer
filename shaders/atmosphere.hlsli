@@ -187,7 +187,7 @@ float3 FogColour(float3 worldPos)
 }
 
 // The glow of a lit lamp in the air (DESIGN 6.3): drawn on the back faces of a sphere round the lamp (so each pixel once, the eye
-// outside or inside it), with the depth of the picture bound at t4 instead of as the depth buffer (render/ModelsScene.cpp DrawHalos).
+// outside or inside it), with the copy of the picture's depth bound at t4 instead of as the depth buffer (render/ModelsScene.cpp DrawHalos).
 // HaloScatter sums the light the air scatters along the ray up to the first surface, so a post, a wall or the traveller in front of
 // the lamp is never covered; `core` (knobs.y) metres more let the lamp's own glass and frame not hide its heart. It fades to 0 at the
 // sphere's rim, is added to the picture (that of the lighthouse also covers it, by its alpha), and lost in the fog like everything far away. knobs.w is its strength.

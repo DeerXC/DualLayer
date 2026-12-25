@@ -119,7 +119,7 @@ float3 FilmLamps(float3 p, float3 n, float3 v)
 }
 
 // What the contact shadow under the feet of the traveller and of the other people (6.7) leaves of the light at a point: the sun, the sky and the lamps are taken by one amount, so
-// what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was.
+// the ground keeps its hue and gets darker; contact.w (the radius) is 0 in first person and the light stays as it was.
 float ContactLeft(Surface s, float3 l)
 {
     const float3 lightFlat = float3(-l.x, 0.0, -l.z);

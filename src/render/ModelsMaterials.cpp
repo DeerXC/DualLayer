@@ -110,7 +110,7 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
                                            : m_shaders.texturedPS.Get();
     context->PSSetShader(pixel, nullptr, 0);
     // a cut-out edge in the picture by alpha-to-coverage (DESIGN 12.1, m_coverageBlend); the shadow pass keeps the clip of
-    // PSCutoutShadow. A blended material is laid over the picture by its alpha, as water is
+    // PSCutoutShadow. A blended material is laid over the picture by its alpha
     const bool coverage = cutout && !shadow;
     const bool blended = material.alphaMode == AlphaMode::Blend && !shadow;
     ID3D11BlendState* blend = coverage ? m_coverageBlend.Get() : (blended ? m_waterBlend.Get() : m_blendState.Get());

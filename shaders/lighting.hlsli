@@ -311,7 +311,7 @@ float RimTerm(float ndv, float ndl, float ny)
 // (1 + stretch) times that along `away`, its centre moved along `away` so that its near end stays at the feet. Its
 // edge fades over the outer `softness` of it (smoothstep of the elliptical distance), only on what faces up (a wall
 // or a step's riser keeps its light), and it fades over `fade` metres above or below the feet (a fall lifts it away).
-// The caller multiplies the light by 1 minus it, so what is left is the sky's own colour, never black (6.3).
+// The caller multiplies the light by 1 minus it, so the hue stays and, at a strength under 1, it is never black (6.3).
 // 0 when the radius or the strength is 0.
 float ContactShade(float3 offset, float ny, float3 away, float radius, float strength, float softness, float stretch,
                    float fade)

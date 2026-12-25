@@ -30,7 +30,7 @@
 //          hands the moved vertex to VSTextured; an MToon material is lit by PSCharacter (docs/DESIGN.md 6.7, character.hlsli), a
 //          plain one by PSTextured, and the game draws an outline round a figure (VSOutline, PSOutline).
 // Light:   the sun or the moon lights a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
-//          VSBatched, draw into it with the matrix of the light and no pixel shader), the lamps of the moment light it too (cbuffer
+//          VSBatched, draw into it with the matrix of the light and no pixel shader but the cut of leaves and cutouts), the lamps of the moment light it too (cbuffer
 //          Lamps: up to MAX_LAMPS point lights chosen by render/Lights.h), and the sky and the glow of the surface are added; the
 //          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. What is far
 //          goes toward the sky at the horizon behind it (atmosphere.hlsli ThroughAir). The glow of each lit lamp in the air (kMatHalo) is added, as far as the first surface.
@@ -78,7 +78,7 @@ SamplerState skyMapSampler : register(s5);
 #include "reflect.hlsli"
 
 // The picture and its depth as they were before the water (render/ModelsWater.cpp, CopyForReflection): what the water reflects.
-// For the halos t4 is the depth of the picture itself, with the water (render/ModelsScene.cpp DrawHalos).
+// The halos read the same copy of the depth (render/ModelsScene.cpp DrawHalos); the water writes none.
 Texture2D sceneColour : register(t3);
 Texture2D<float> sceneDepth : register(t4);
 SamplerState sceneSampler : register(s1);

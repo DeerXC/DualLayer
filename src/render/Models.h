@@ -33,7 +33,7 @@
 //            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
 // Light:     each picture is drawn in one of four sets of light (render/LightingSet.h, [light.*] in the config: the
 //            scenery's, or the one --light forces). Its sun or moon casts shadows into a shadow map (an orthographic box that follows the
-//            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
+//            camera, drawn with the same shaders and no pixel shader but the cut of leaves and cutouts: render/ShadowMath.h), the lamps of the moment
 //            (render/Lights.h: the fixed lamps of the town and the moving one, the torch, at most kMaxLamps chosen
 //            every frame)
 //            light every surface, the sum is bent by a soft shoulder, and the halos (kMatHalo objects) are added over
@@ -673,7 +673,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthState;
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_blendState;
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_coverageBlend;     // a cut-out material: alpha-to-coverage
-    Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // water: blended over what is behind it
+    Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // blended by alpha over what is behind it
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_waterDepth; // water: tested against the depth, not written
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes: as water, and at the same depth too
     const scene::SceneObject* m_sea = nullptr;                    // the sea of the picture being drawn (DrawOpaque)

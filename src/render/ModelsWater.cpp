@@ -143,7 +143,7 @@ void Models::DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& s
     UnbindReflection(context);
 }
 
-// The sea (sorted out by DrawOpaque): after everything opaque, blended.
+// The sea (sorted out by DrawOpaque): after everything opaque, drawn whole (alpha 1).
 void Models::DrawWater(ID3D11DeviceContext* context)
 {
     if (m_sea == nullptr)

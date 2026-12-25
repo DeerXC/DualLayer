@@ -716,7 +716,7 @@ Under them the sun's ramp is softer (`TightsToony`): the skin's toony 0.9, a ram
 The lamps' ramps and the outline keep the material's toony, and the value rides in `toonEmissive.a`, a spare component of cbuffer Toon.
 The outline over them is the skin seen through them at that `edge`; the values are in `[tights]` and come back on F5 with `[character]`.
 
-The contact shadow (`ContactLeft` in `surface.hlsli`, `character_contact_*`, Nagi's feet sent as `contact` of cbuffer Frame, those of the ten other people nearest to the eye as `contactOthers`) darkens the ground round the feet by one amount, as the occlusion map does, so what is left is the sky's colour.
+The contact shadow (`ContactLeft` in `surface.hlsli`, `character_contact_*`, Nagi's feet sent as `contact` of cbuffer Frame, those of the ten other people nearest to the eye as `contactOthers`) darkens the ground round the feet by one amount, as the occlusion map does, so the ground keeps its hue.
 The shadow map is too coarse to show where a shoe meets the ground.
 In first person no figure is drawn and the radius is 0.
 

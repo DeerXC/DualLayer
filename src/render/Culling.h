@@ -16,7 +16,7 @@
 // Order:     the picture draws its squares nearest first. The depth test then finds most hidden pixels already
 //            covered and skips their pixel shader (early depth): drawn far first, every wall behind another is shaded
 //            and then painted over. The order of the triangles in the buffer is fixed (row by row), so it is the order
-//            of the calls that follows the camera. The shadow has no pixel shader and keeps the buffer's order.
+//            of the calls that follows the camera. The town's squares have no pixel shader in the shadow pass (leaves and cutouts have one, for the cut), so it keeps the buffer's order.
 // Runs:      squares drawn one after the other that follow each other in the index buffer are one range, one call.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_batch.cpp).
 #pragma once

@@ -255,7 +255,7 @@ bool Models::CreateStates()
     }
     // a cut-out material (DESIGN 12.1): the alpha of its pixel shader says what share of the pixel's samples the leaf or
     // the hair covers, so its edge is as smooth as a triangle's at 4 samples; the colour is written whole where covered.
-    // The picture's alpha is not written: it holds the moment of the grade (post.hlsl), already there from the clear
+    // The picture's alpha is not written: it holds the moment of the grade (post.hlsl), already there from the sky, drawn first
     D3D11_BLEND_DESC coverage = blend;
     coverage.AlphaToCoverageEnable = TRUE;
     coverage.RenderTarget[0].RenderTargetWriteMask =
@@ -264,8 +264,8 @@ bool Models::CreateStates()
     {
         hr = m_device->CreateBlendState(&coverage, &m_coverageBlend);
     }
-    // water: blended over what is behind it (its alpha says how much of it is seen), tested against the depth but not
-    // written, so that what is under it still shows and one water does not hide another
+    // blended by alpha, tested against the depth and not written: the wet ground, a figure's eyes and brows. The sea is
+    // drawn with it too, at alpha 1: it covers what is behind it and takes its bed from the copy (reflect.hlsli)
     D3D11_BLEND_DESC waterBlend{};
     waterBlend.RenderTarget[0].BlendEnable = TRUE;
     waterBlend.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
