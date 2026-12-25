@@ -86,6 +86,7 @@ private:
         bool met = false;     ///< the other foot has stood since this one left the ground
         float yaw = 0.0f;     ///< UNITS: radians: her heading as the landing was chosen
         bool givenUp = false; ///< it stood too far from her: the foot IK has it until it leaves the ground
+        float toGo[3] = {};   ///< UNITS: metres (x, z, up) from `ground` to where it is, once it has landed
         float ground[3] = {}; ///< the place of the ball of the foot in the world, chosen or stood on
     };
     struct Now;

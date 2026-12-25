@@ -855,6 +855,7 @@ A foot in the air lands as its cycle comes round and no sooner. In a stop the ru
 With a key to the side a standing foot more than 0.12 m beside its hip slides along its own tread; over 0.24 m, or out of the leg's reach, the plan gives it up to the foot IK until its next swing. Held where they had landed, the feet were left up to 0.63 m beside her.
 A foot in the air as she turns gets a new landing and keeps the time of its swing. Begun anew in every frame of the turn, the swing went nowhere and the foot dropped up to 0.8 m in the frame it landed.
 A landing is a place the foot gets to in the time left, across at twice the body's pace and up or down at its pace; a lower tread chosen in the last frames of a turn took the foot and the hips down up to 20 cm in one.
+A foot up to 12 cm short of its landing as it lands goes the rest in the next frames, at the same pace; given up for it, it was lost for a whole stance.
 The body is followed to its next landing no further than the ramp can be walked (0.2 m of rise in 0.1 m is a wall), for the top of the wall beside a flight was taken for its next tread.
 The body's lowest point hangs over the ramp (a round foot touches a slope beside it), so heights ahead are taken as the ramp's rise from here added to the body's own height.
 The hips go by the mean of what the two feet differ from the ramp; standing with both feet higher than the body they rise (at most 10 cm), or the knees stayed bent.

@@ -15,6 +15,7 @@ constexpr float kLook = 0.6f;        // UNITS: metres over and under the body a 
 constexpr float kLand = 0.3f;        // UNITS: metres over and under the ramp a foot stands: a coping lies higher, the ground
                                      // beside a flight lower
 constexpr float kSlope = 0.1f;       // UNITS: metres between the heights that say which way a tread runs
+constexpr float kAcross = 0.4f;      // the cosine of 66 degrees: treads that run nearer to the heading lead to no side of it
 constexpr float kWalkStep = 0.1f;    // UNITS: metres between two heights of the ramp on the way ahead
 constexpr float kWalkRise = 0.2f;    // UNITS: metres: more between two of them is a wall
 constexpr float kTurned = 0.05f;     // UNITS: radians she turns before a landing already fixed is chosen again
@@ -22,6 +23,7 @@ constexpr float kShorter = 0.05f;    // UNITS: metres between two landings tried
 constexpr float kBack = 2.0f;        // times `search`: a landing is no further behind the hip
 constexpr float kAsideMost = 2.0f;   // times `aside`: a foot that stands further off to her side is given up
 constexpr float kOverPace = 2.0f;    // times the body's speed: the most a foot goes over to its landing with, across
+constexpr float kFinish = 0.12f;     // UNITS: metres of its way a foot still goes once it has landed
 constexpr float kLiftPace = 1.0f;    // times the body's speed: the same, up or down
 constexpr float kUpDown = 0.8f;      // 0 .. 1: the share of a swing in which the foot goes to its new height
 
@@ -47,7 +49,7 @@ bool AlongTread(const FloorProbe& ramp, const float feet[3], float dx, float dz,
     const float gz = rise(0.0f, kSlope);
     const float length = std::hypot(gx, gz);
     const float side = length > 1.0e-4f ? (gz * dz + gx * dx) / length : 0.0f; // the cosine between the heading and the way up
-    if (std::fabs(side) < 0.4f)
+    if (std::fabs(side) < kAcross)
     {
         return false;
     }
@@ -215,7 +217,6 @@ void StepPlan::Stand(const Now& now, const Leg& leg, int k)
     const float cx = in.feet[0] + now.dx * under + now.dz * leg.side;
     const float cz = in.feet[2] + now.dz * under - now.dx * leg.side;
     const float slope = in.feet[1] + in.stride.grade * under;
-    bool reached = true;
     if (!foot.planned) // the stair begins under a foot that stands: the nearest place that carries it
     {
         float y = in.feet[1];
@@ -223,18 +224,28 @@ void StepPlan::Stand(const Now& now, const Leg& leg, int k)
         swing.ground[0] = cx + now.dx * along;
         swing.ground[1] = y;
         swing.ground[2] = cz + now.dz * along;
+        std::fill(swing.toGo, swing.toGo + 3, 0.0f);
     }
-    else if (!swing.stands) // it lands: what is left of its way is no more than it goes in a frame
+    else if (!swing.stands) // it lands: what is left of its way is gone in the next frames
     {
-        reached = std::hypot(swing.ground[0] - cx - foot.x, swing.ground[2] - cz - foot.z) <= kOverPace * leg.moved &&
-                  std::fabs(swing.ground[1] - slope - foot.lift) <= kOverPace * leg.moved;
+        swing.toGo[0] = foot.x - (swing.ground[0] - cx);
+        swing.toGo[1] = foot.z - (swing.ground[2] - cz);
+        swing.toGo[2] = foot.lift - (swing.ground[1] - slope);
     }
+    const float most = kOverPace * leg.moved;
+    const float over = std::hypot(swing.toGo[0], swing.toGo[1]);
+    const bool reached = over <= kFinish && std::fabs(swing.toGo[2]) <= kFinish;
+    const float share = over > most ? 1.0f - most / over : 0.0f;
+    swing.toGo[0] *= share;
+    swing.toGo[1] *= share;
+    swing.toGo[2] -= std::clamp(swing.toGo[2], -most, most);
     const float off = FollowAlongTread(now, cx, cz, leg.moved, swing.ground);
     const float reaches = (swing.ground[0] - in.feet[0]) * now.dx + (swing.ground[2] - in.feet[2]) * now.dz;
     const float lift = swing.ground[1] - slope;
     swing.givenUp = !reached || !Holds(now, reaches, off, swing.ground[1] - in.feet[1]);
     swing.stands = !swing.givenUp;
-    foot = swing.givenUp ? Foot{} : Foot{true, swing.ground[0] - cx, swing.ground[2] - cz, lift};
+    foot = swing.givenUp ? Foot{}
+                         : Foot{true, swing.ground[0] - cx + swing.toGo[0], swing.ground[2] - cz + swing.toGo[1], lift + swing.toGo[2]};
 }
 
 bool StepPlan::Holds(const Now& now, float along, float aside, float height) const
