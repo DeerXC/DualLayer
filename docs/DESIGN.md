@@ -1290,8 +1290,9 @@ The body's numbers are in `config/default.ini`; how far a run off an edge carrie
 
 Performance, on the author's computer (a laptop with an RTX 5060) at 1920×1080: the GPU takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo, which gives about 60 fps on a mid-range desktop card.
 `tools/perf.ps1` measures a few fixed views at 1920×1080 in each of the four lightings and in the step into a photo, and says each time within the budget or over it.
-A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass, no town mirrored in the wet ground, whose film keeps the sky, and no depth of field. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of ten views fell from 5.3 to 3.5 ms (2026-12-25, `tools/perf.ps1 -Only lighthouse,olive`).
-On 2026-12-25 all 20 measured views were within the budget; the slowest took 4.97 ms.
+A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass, no town mirrored in the wet ground, whose film keeps the sky, and no depth of field. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of the 20 views falls from 6.3 to 4.3 ms (2026-12-25).
+Measured on 2026-12-25 with all the people in their places: at low quality all 20 views are within the budget, at high quality 13 and 12 in two runs. Over it are the pier, the lighthouse and the church in the evening (6.2 to 6.8 ms), the pier and, by a hair, the church in the storm (6.6 and 6.0 ms) and the step into a photo at those three places (9.1 to 10.6 ms).
+The people take 0.3 to 1.6 ms of a frame, most of it in the shadow map. A measurement counts only with the cooked people in `build/skin` and `build/cast`: without them the game draws placeholders and the frame is shorter by what the people take.
 
 ## 12. Order of work
 
