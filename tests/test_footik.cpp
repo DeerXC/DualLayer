@@ -716,6 +716,73 @@ int TestHipsDown(float goings, float side, float shift)
     return checked;
 }
 
+/// She comes to rest on a flight, heading `yaw`, with the left foot `spread` metres before the right one, as a key let go at any phase of
+/// a stride leaves her: 0.6 s later the feet are on one tread or on neighbours, and flat. Returns 1 when the clip's own places are further
+/// apart than that.
+int TestRest(float yaw, float spread, float shift)
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    std::vector<Affine> clip(model.joints.size());
+    clip[kHips] = Move(0.0f, -0.1f, 0.0f);
+    float at[3] = {0.0f, 0.0f, 3.0f + shift};
+    float under[2] = {}; // the treads where the clip has the feet when she has stopped
+    for (int k = 0; k < 2; ++k)
+    {
+        const float ahead = k == 0 ? 0.5f * spread : -0.5f * spread;
+        const int upper = k == 0 ? kLeftUpper : kRightUpper;
+        SetLeg(clip, upper, k == 0 ? kLeftLower : kRightLower, ahead, 0.8f);
+        const float turn = std::atan2(ahead, 0.8f) - std::acos(std::hypot(ahead, 0.8f) / 0.9f); // the sole level
+        clip[static_cast<std::size_t>(upper) + 2] = dl::QuatToAffine(dl::Quat{std::sin(turn / 2), 0.0f, 0.0f, std::cos(turn / 2)});
+        const float x = k == 0 ? -0.1f : 0.1f;
+        TreadDown(0.0f, at[2] + (0.12f + 1.0f / 3.0f) * std::cos(yaw) + ahead * std::cos(yaw) - x * std::sin(yaw), 99.0f, -99.0f, under[k]);
+    }
+    float apart = 0.0f;
+    float before[2] = {};
+    for (int f = 0; f < 56; ++f)
+    {
+        const float speed = f < 20 ? 1.0f : 0.0f;
+        at[0] += speed / 60.0f * std::sin(yaw);
+        at[2] += f < 20 ? speed / 60.0f * std::cos(yaw) : 0.0f;
+        RampDown(0.0f, at[2], 99.0f, -99.0f, at[1]);
+        std::vector<Affine> turns = clip;
+        ik.Apply(model, turns, -0.1f, 0.0f, 1.0f, speed, at, yaw, TreadDown, 1.0f / 60.0f);
+        const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+        for (int k = 0; k < 2; ++k)
+        {
+            const float ankle = Place(g, k == 0 ? kLeftFoot : kRightFoot)[1];
+            CHECK(f <= 20 || std::fabs(ankle - before[k]) < 0.06f); // a step of 0.3 s, no jump
+            before[k] = ankle;
+        }
+        apart = std::fabs(before[0] - before[1]);
+    }
+    CHECK(apart < kRiser + 0.02f);
+    return std::fabs(under[0] - under[1]) > 1.5f * kRiser ? 1 : 0;
+}
+
+/// She stops on a crate, at `x`, `z` from its middle, with a foot beside it: both feet come over it.
+void TestRestOnACrate(float x, float z)
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    const auto on = [](float px, float pz) { return std::fabs(px) < 0.25f && std::fabs(pz) < 0.3f; };
+    const dl::FloorProbe crate = [&on](float px, float pz, float, float, float& y) { y = 0.0f; return on(px, pz); };
+    const float at[3] = {x, 0.0f, z};
+    std::vector<Affine> g;
+    for (int f = 0; f < 40; ++f)
+    {
+        std::vector<Affine> turns(model.joints.size());
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, 0.0f, at, 0.0f, crate, 1.0f / 60.0f);
+        g = dl::PoseGlobals(model, turns);
+    }
+    for (const int toes : {kLeftFoot + 1, kRightFoot + 1})
+    {
+        CHECK(on(x + Place(g, toes)[0], z + Place(g, toes)[2]));
+    }
+}
+
 // She lands on a stair: the legs have a tenth of their weight and the hips dip as the plan takes the feet. The dip is no way that a foot
 // was moved by: over the weight, it put the ankles 0.57 m off their floor.
 void TestPlanTakenInALanding()
@@ -755,6 +822,16 @@ int main()
         }
     }
     CHECK(checked > 60); // the strides of 5 and more goings have such feet
+    int wide = 0;
+    for (int i = 0; i < 8 * 8 * 8; ++i)
+    {
+        const float spread = -0.6f + 1.2f * static_cast<float>(i / 64) / 7.0f;
+        wide += TestRest(kPi * 0.25f * static_cast<float>(i % 8), spread, 0.04f * static_cast<float>(i / 8 % 8));
+    }
+    CHECK(wide > 20);
+    TestRestOnACrate(0.0f, 0.0f);
+    TestRestOnACrate(0.18f, 0.0f);
+    TestRestOnACrate(-0.18f, 0.0f);
     TestPlanLeftAtARun();
     TestPlanTaken(2, 1.0f);
     TestPlanTaken(4, 1.0f);

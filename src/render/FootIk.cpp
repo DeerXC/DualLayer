@@ -14,6 +14,13 @@ namespace
 
 constexpr float kToPlanSpeed = 1.5f; // UNITS: m/s a foot goes over to the plan of a stair at
 constexpr float kHipsRise = 0.1f; // UNITS: metres the hips rise at most with feet that stand higher than the body
+constexpr float kRestReach = 0.6f;   // UNITS: metres from the clip's place a foot looks for one to rest at
+constexpr float kRestStep = 0.04f;   // UNITS: metres: the grid of that search, and the ways round it looks
+constexpr int kRestWays = 16;
+constexpr float kRestAside = 0.05f;  // UNITS: metres a resting foot is on its own side of her at least,
+constexpr float kRestAhead = 0.35f;  // and before or behind her at most
+constexpr float kRestLevel = 0.06f;  // UNITS: metres its heel and tip are off the height of its ball at most: a slope, no edge
+constexpr float kClimbs = 0.8f;      // the share of a step to another floor that it goes up in, or down in at its end
 constexpr float kSoleGives = 0.015f; ///< UNITS: metres a clip may roll a foot under its height at rest before it is raised
 
 float Dot(const float a[3], const float b[3])
@@ -180,7 +187,9 @@ struct FootIk::LegFrame
     float clip[3] = {};    ///< UNITS: metres: the clip's ankle (model), as the clip has it
     float hung[3] = {};    ///< UNITS: metres: the same as the lowered hips put it
     float ball[3] = {};    ///< UNITS: metres: the clip's ball of the foot (model), as the clip has it
-    float ballAt[2] = {};  ///< UNITS: metres: the same in the world (x, z)
+    float ballAt[2] = {};  ///< UNITS: metres: the same in the world (x, z), moved by `rest`
+    float clipAt[2] = {};  ///< UNITS: metres: the same as the clip has it
+    float rest[2] = {};    ///< UNITS: metres of the world (x, z) from the clip's place to the one she rests at
     float clipLeg = 0.0f;  ///< UNITS: metres: the clip's own hip to ankle
     float slope = 0.0f;    ///< UNITS: metres: the height of the clip's own ramp under the foot
     float toes = 0.0f;     ///< UNITS: metres: the toe joint over that ramp
@@ -312,6 +321,7 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
     m_drop = 0.0f;
     m_locked[0] = m_locked[1] = false;
     m_backSeconds[0] = m_backSeconds[1] = 1.0e3f;
+    m_rests[0] = m_rests[1] = m_climbs[0] = m_climbs[1] = false;
     m_clipBefore = false;
     for (int k = 0; k < 2; ++k)
     {
@@ -378,10 +388,14 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
     const Frame frame = {feet, yaw, std::sin(yaw), std::cos(yaw), std::clamp(weight, 0.0f, 1.0f), speed, dt};
     std::vector<Affine> g = PoseGlobals(model, turns);
     LegFrame legs[2];
-    // one leg through all of these before the other: the right foot's lock asks whether the left one is held now
     for (int k = 0; k < 2; ++k)
     {
         legs[k] = ReadClip(g, k, frame, grade, plan);
+    }
+    Settle(g, frame, probe, legs);
+    // one leg through all of these before the other: the right foot's lock asks whether the left one is held now
+    for (int k = 0; k < 2; ++k)
+    {
         FollowFloor(g, k, frame, probe, legs[k]);
         RaiseSunkFoot(k, legs[k]);
         WeighFoot(k, frame, legs[k]);
@@ -411,7 +425,8 @@ FootIk::LegFrame FootIk::ReadClip(const std::vector<Affine>& g, int k, const Fra
         foot.ankle[i] = foot.clip[i] = ankle[i];
         foot.ball[i] = ball[i];
     }
-    frame.ToWorld(frame.feet, ball, foot.ballAt);
+    frame.ToWorld(frame.feet, ball, foot.clipAt);
+    std::copy(foot.clipAt, foot.clipAt + 2, foot.ballAt);
     foot.clipLeg = Distance(PlaceOf(g, leg.upper), ankle);
     foot.slope = grade * ball[2]; // the model's +Z is ahead: a ramp that goes up ahead is higher under a foot in front
     foot.toes = leg.toes >= 0 ? ball[1] - foot.slope : leg.restToes;
@@ -419,12 +434,14 @@ FootIk::LegFrame FootIk::ReadClip(const std::vector<Affine>& g, int k, const Fra
     return foot;
 }
 
-// 1. The lift: how much higher (> 0) or lower the floor under the foot is than the body's feet, eased
-void FootIk::FollowFloor(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot)
+bool FootIk::FloorUnder(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
+                        float& over) const
 {
     // the higher of the floor under the ankle and under the toes, so neither the heel nor the ball of the foot goes
     // into a step
     const float* feet = frame.feet;
+    const float dx = foot.rest[0];
+    const float dz = foot.rest[1];
     bool found = false;
     float floor = 0.0f;
     const int points[2] = {m_legs[k].foot, m_legs[k].toes};
@@ -437,7 +454,8 @@ void FootIk::FollowFloor(const std::vector<Affine>& g, int k, const Frame& frame
         float at[2];
         frame.ToWorld(feet, PlaceOf(g, point), at);
         float y = 0.0f;
-        if (probe(at[0], at[1], feet[1] + m_s.reachUp + 0.05f, feet[1] - m_s.reachDown - 0.05f, y) && (!found || y > floor))
+        if (probe(at[0] + dx, at[1] + dz, feet[1] + m_s.reachUp + 0.05f, feet[1] - m_s.reachDown - 0.05f, y) &&
+            (!found || y > floor))
         {
             floor = y;
             found = true;
@@ -445,10 +463,132 @@ void FootIk::FollowFloor(const std::vector<Affine>& g, int k, const Frame& frame
     }
     // none in the air (weight 0): followed there, the floor coming up from below was still in the lift at the
     // landing and pressed the feet into the ground
-    const float want =
-        found && frame.weight > 0.0f ? std::clamp(floor - feet[1] - foot.slope, -m_s.reachDown, m_s.reachUp) : 0.0f;
+    over = found && frame.weight > 0.0f ? std::clamp(floor - feet[1] - foot.slope, -m_s.reachDown, m_s.reachUp) : 0.0f;
+    return found;
+}
+
+// Rest. A foot two treads over or under the other steps to a floor near it, once she has stopped
+void FootIk::Settle(const std::vector<Affine>& g, const Frame& frame, const FloorProbe& probe, LegFrame feet[2])
+{
+    const bool stopped =
+        probe && frame.weight >= 0.5f && frame.speed < m_s.stepSpeed && feet[0].step == nullptr && feet[1].step == nullptr;
+    float floor[2] = {};
+    bool known[2] = {};
+    for (int k = 0; k < 2; ++k)
+    {
+        LegFrame& foot = feet[k];
+        const float dx = m_restAt[k][0] - foot.ballAt[0];
+        const float dz = m_restAt[k][1] - foot.ballAt[1];
+        const bool turned = std::fabs(std::remainder(frame.yaw - m_restYaw[k], 6.2831853f)) > m_s.stepTurn;
+        if (m_rests[k] && (!stopped || turned || dx * dx + dz * dz > kRestReach * kRestReach))
+        {
+            m_rests[k] = false;
+            StepOver(k, frame, foot);
+        }
+        if (m_rests[k])
+        {
+            foot.rest[0] = dx;
+            foot.rest[1] = dz;
+        }
+        known[k] = FloorUnder(g, k, frame, probe, foot, floor[k]);
+    }
+    // first the one further from the body's height or over no floor at all, then the other if that one found no place near it
+    const auto off = [&](int k) { return known[k] ? std::fabs(floor[k]) : m_s.reachDown + m_s.reachUp; };
+    const int first = off(0) > off(1) ? 0 : 1;
+    for (const int k : {first, 1 - first})
+    {
+        const float other = known[1 - k] ? floor[1 - k] : 0.0f;
+        float place[2];
+        if (!stopped || (known[k] && std::fabs(floor[k] - other) <= m_s.restRise) || !FindRest(k, frame, probe, feet[k], other, place))
+        {
+            continue;
+        }
+        m_rests[k] = true;
+        m_restYaw[k] = frame.yaw;
+        for (int i = 0; i < 2; ++i)
+        {
+            m_restAt[k][i] = place[i];
+            feet[k].rest[i] = place[i] - feet[k].ballAt[i];
+        }
+        StepOver(k, frame, feet[k]);
+        known[k] = FloorUnder(g, k, frame, probe, feet[k], floor[k]);
+    }
+    for (int k = 0; k < 2; ++k)
+    {
+        LegFrame& foot = feet[k];
+        if (m_rests[k])
+        {
+            float across[2];
+            frame.ToModel(foot.rest[0], foot.rest[1], across);
+            foot.ankle[0] += across[0];
+            foot.ankle[2] += across[1];
+            foot.ballAt[0] += foot.rest[0];
+            foot.ballAt[1] += foot.rest[1];
+        }
+    }
+}
+
+bool FootIk::FindRest(int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot, float other, float place[2]) const
+{
+    const StepPlanSettings shoe; // its heel and tip
+    const float side = k == 0 ? -1.0f : 1.0f;
+    for (float far = kRestStep; far < kRestReach; far += kRestStep)
+    {
+        for (int i = 0; i < kRestWays; ++i)
+        {
+            const float way = 6.2831853f * static_cast<float>(i) / static_cast<float>(kRestWays);
+            const float ball[3] = {foot.ball[0] + far * std::sin(way), 0.0f, foot.ball[2] + far * std::cos(way)};
+            if (side * ball[0] < kRestAside || std::fabs(ball[2]) > kRestAhead)
+            {
+                continue; // over to the other foot's side, or too long a stride to stand in
+            }
+            bool flat = true;
+            float under[3] = {};
+            const float along[3] = {0.0f, -shoe.heel, shoe.tip};
+            for (int j = 0; j < 3 && flat; ++j)
+            {
+                const float at[3] = {ball[0], 0.0f, ball[2] + along[j]};
+                float world[2];
+                frame.ToWorld(frame.feet, at, world);
+                flat = probe(world[0], world[1], frame.feet[1] + m_s.reachUp, frame.feet[1] - m_s.reachDown, under[j]) &&
+                       std::fabs(under[j] - under[0]) < kRestLevel;
+            }
+            if (flat && std::fabs(under[0] - frame.feet[1] - other) <= m_s.restRise)
+            {
+                frame.ToWorld(frame.feet, ball, place);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void FootIk::StepOver(int k, const Frame& frame, const LegFrame& foot)
+{
+    float rest[2];
+    frame.ToModel(foot.rest[0], foot.rest[1], rest);
+    m_locked[k] = false;
+    m_step[k] = m_climbs[k] = true;
+    m_climbFrom[k] = m_lift[k];
+    m_backSeconds[k] = 0.0f;
+    m_back[k][0] = m_shown[k][0] - rest[0];
+    m_back[k][1] = m_shown[k][2] - rest[1];
+}
+
+// 1. The lift: how much higher (> 0) or lower the floor under the foot is than the body's feet, eased
+void FootIk::FollowFloor(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot)
+{
+    float want = 0.0f;
+    FloorUnder(g, k, frame, probe, foot, want);
     const float ease = EaseShare(frame.dt, m_s.footSeconds);
     m_lift[k] = foot.step != nullptr ? foot.step->lift : m_first ? want : m_lift[k] + (want - m_lift[k]) * ease;
+    m_climbs[k] = m_climbs[k] && foot.step == nullptr && m_step[k] && m_backSeconds[k] <= m_s.stepSeconds;
+    if (m_climbs[k]) // to another floor: up first and then over, or over first and then down
+    {
+        const float u = m_backSeconds[k] / m_s.stepSeconds;
+        const float share = want > m_climbFrom[k] ? u / kClimbs : (u - 1.0f + kClimbs) / kClimbs;
+        m_lift[k] = m_climbFrom[k] + (want - m_climbFrom[k]) * (1.0f - WayLeft(std::clamp(share, 0.0f, 1.0f)));
+    }
 }
 
 // 1. No lower than a foot that stands: half way through a fade out of a crouch the hips of one pose and the legs of the
@@ -484,8 +624,8 @@ bool FootIk::Stands(int k, const Frame& frame, const LegFrame& foot) const
     {
         float before[2];
         frame.ToWorld(m_feetBefore, m_clipBallBefore[k], before);
-        const float dx = foot.ballAt[0] - before[0];
-        const float dz = foot.ballAt[1] - before[1];
+        const float dx = foot.clipAt[0] - before[0];
+        const float dz = foot.clipAt[1] - before[1];
         still = dx * dx + dz * dz < m_s.lockSpeed * m_s.lockSpeed * frame.dt * frame.dt;
     }
     const bool low = leg.toes >= 0 ? foot.toes - leg.restToes < m_s.ballUnder : foot.planted >= 1.0f;

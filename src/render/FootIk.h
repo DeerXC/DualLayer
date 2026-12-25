@@ -22,6 +22,12 @@
 //          The weight (ClipStates::IkWeight) fades all of it out in the air. Over `swingSpeed`, only
 //          the planted foot is moved, the swinging one is the clip's (the author's choice, 2026-12-10): a fast stride's
 //          swing must not be pulled about by the steps it passes over.
+// Rest:    she stops wherever the key is let go, and at the edge of a flight one foot of the clip can be over a floor two
+//          treads under the other's, or over none: the hips went down 25 cm and she stayed in a lunge. Once she is slower
+//          than stepSpeed, the foot whose floor is further from the body's height steps to the nearest place where it stands
+//          flat and within restRise of the other. WHY that foot: the hips are at the body's height, so the other leg is the
+//          one that carries her. The place is fixed in the world until she goes on or turns, and is the clip's foot for the
+//          lock.
 // Lock:    a foot that stands in the clip is held by its ball (the toe joint) where it was put down in the world, so it
 //          never slides when the clip's stride and the body's speed or turn differ. WHY the ball: a pushing foot
 //          stands on it while its heel rises, so its ankle must move; held by the ankle, the toe slid. It stands when it
@@ -97,6 +103,7 @@ struct FootIkSettings
     float stepSeconds = 0.3f;   ///< UNITS: seconds a step on the spot takes (a way back along the ground takes
                                 ///< lockReturnSeconds)
     float stepSpeed = 0.5f;     ///< UNITS: m/s: a turn makes steps only under this (the clips step when moving)
+    float restRise = 0.2f;      ///< UNITS: metres one foot stands over the other at most when she has come to rest: one tread
 };
 
 /// The highest floor at (x, z) of the world between yTop and yBottom (metres); false where there is none.
@@ -143,6 +150,7 @@ private:
     // The steps of Apply, in its order; `k` is the side (0 left, 1 right), `g` the pose's PoseGlobals.
     LegFrame ReadClip(const std::vector<Affine>& g, int k, const Frame& frame, float grade, const StepPlan* plan) const;
     void FollowFloor(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot);
+    void Settle(const std::vector<Affine>& g, const Frame& frame, const FloorProbe& probe, LegFrame feet[2]);
     void RaiseSunkFoot(int k, LegFrame& foot) const;
     void WeighFoot(int k, const Frame& frame, LegFrame& foot) const;
     void UpdateLock(const std::vector<Affine>& g, int k, const Frame& frame, const LegFrame& foot);
@@ -153,8 +161,17 @@ private:
     void RememberFrame(const std::vector<Affine>& g, const Frame& frame, const LegFrame feet[2]);
 
     // Parts of the steps.
+    /// `over`, UNITS: metres: how much higher (> 0) or lower the floor under the foot (at the place it rests at) is than the body's
+    /// feet; false and 0 where there is none within reach.
+    bool FloorUnder(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
+                    float& over) const;
     /// True when the clip has the foot low and still in the world (the header's Lock).
     bool Stands(int k, const Frame& frame, const LegFrame& foot) const;
+    /// The nearest place for the foot k where it stands flat and within restRise of the other foot, whose floor is `other` over the
+    /// body's feet.
+    bool FindRest(int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot, float other, float place[2]) const;
+    /// Begins a step of the foot k from where it was shown to where it goes now.
+    void StepOver(int k, const Frame& frame, const LegFrame& foot);
     /// Ends the hold of a foot that is (dx, dz) metres of the world off its held place and begins its way back.
     void LetGo(const std::vector<Affine>& g, int k, const Frame& frame, const LegFrame& foot, float dx, float dz, bool down);
     /// The share (0 .. 1) of m_back the leg reaches without being stretched.
@@ -190,6 +207,11 @@ private:
     bool m_fromPlan[2] = {false, false}; ///< it has the foot, or let go of it and the way back is not over
     float m_toPlan[2][3] = {};    ///< UNITS: metres: at the frame it took the foot: the shown move less the plan's
     float m_planSeconds[2] = {};  ///< since then
+    bool m_rests[2] = {false, false}; ///< the foot stands at m_restAt, off the clip's, near the height of the other
+    float m_restAt[2][2] = {};    ///< UNITS: metres: the world x, z of its ball there
+    float m_restYaw[2] = {};      ///< UNITS: radians: the figure's heading as it was chosen
+    bool m_climbs[2] = {false, false}; ///< the step goes to another floor: the lift takes the time of the step
+    float m_climbFrom[2] = {};    ///< UNITS: metres: the lift as it began
     bool m_clipBefore = false;    ///< the clip's ankles of the frame before are known
     float m_clipBallBefore[2][3] = {}; ///< UNITS: metres: the clip's balls of the feet a frame ago (model)
     float m_feetBefore[3] = {};   ///< UNITS: metres: the body's feet a frame ago (world)

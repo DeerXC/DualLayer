@@ -860,6 +860,7 @@ The body is followed to its next landing no further than the ramp can be walked 
 The body's lowest point hangs over the ramp (a round foot touches a slope beside it), so heights ahead are taken as the ramp's rise from here added to the body's own height.
 The hips go by the mean of what the two feet differ from the ramp; standing with both feet higher than the body they rise (at most 10 cm), or the knees stayed bent.
 What a leg still lacks to reach its tread lowers them with the same easing (`hipsSeconds`) on a stair, at once elsewhere; a foot that the plan gave up is in the air and does not lower them.
+She stops wherever the key is let go. A foot that then has its floor more than 0.2 m from the other's (`restRise`, one tread), or none, steps to the nearest place where it stands flat within that of the other; the clip's own place left her in a lunge with the hips 25 cm down.
 Starts, stops and turns keyed on level ground are not used on a stair (`stair` in the graph); the gait is faded in and out there.
 Rejected: gaits keyed foot by foot for one stair, since the flights of the town have goings from 0.27 to 0.59 m; and the foot IK alone, which finds a floor for a foot but does not move a landing off the edge of a tread.
 
