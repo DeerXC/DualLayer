@@ -8,8 +8,10 @@
 
 #include <cmath>
 #include <map>
+#include <numeric>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace dl::town
@@ -184,6 +186,110 @@ inline BatchVertex TownData::LookOf(const Material& m, bool painted, const float
     return v;
 }
 
+inline scene::Paint TownData::PaintOf(const Material& m)
+{
+    if (m.shinesA || m.shinesB)
+    {
+        return scene::Paint::None;
+    }
+    using scene::Paint;
+    constexpr std::pair<const char*, Paint> kKinds[] = {{"plaster", Paint::Plaster}, {"stone", Paint::Stone},    {"wood", Paint::Wood},
+                                                        {"roof", Paint::Roof},       {"shutter", Paint::Enamel}, {"trim", Paint::Enamel},
+                                                        {"iron", Paint::Iron}};
+    for (const auto& [start, kind] : kKinds)
+    {
+        if (m.name.rfind(start, 0) == 0)
+        {
+            return kind;
+        }
+    }
+    return Paint::None;
+}
+
+inline Vec3 TownData::BoardSide(const Vec3& a, const Vec3& b, const Vec3& c)
+{
+    std::array<Vec3, 3> sides = {Vec3{b.x - a.x, b.y - a.y, b.z - a.z}, Vec3{c.x - b.x, c.y - b.y, c.z - b.z}, Vec3{a.x - c.x, a.y - c.y, a.z - c.z}};
+    std::sort(sides.begin(), sides.end(), [](const Vec3& p, const Vec3& q) { return tri::Dot(p, p) < tri::Dot(q, q); });
+    return sides[1];
+}
+
+/// The number of a place, the same for all within half a millimetre.
+inline std::uint64_t PlaceKey(const Vec3& q)
+{
+    const auto r = [](float v) { return static_cast<std::int64_t>(std::llround(static_cast<double>(v) * 1000.0)); };
+    return (static_cast<std::uint64_t>(r(q.x) & 0x1FFFFF) << 42) | (static_cast<std::uint64_t>(r(q.y) & 0x1FFFFF) << 21) | static_cast<std::uint64_t>(r(q.z) & 0x1FFFFF);
+}
+
+inline std::vector<Vec3> TownData::Boards(const ArtMesh& m)
+{
+    // a union-find: each vertex points to another of its board, the root to itself
+    std::vector<std::uint32_t> next(m.vertices.size());
+    std::iota(next.begin(), next.end(), 0u);
+    const auto root = [&next](std::uint32_t i)
+    {
+        while (next[i] != i)
+        {
+            next[i] = next[next[i]];
+            i = next[i];
+        }
+        return i;
+    };
+    std::unordered_map<std::uint64_t, std::uint32_t> at; // [place]: the first vertex there
+    for (std::uint32_t i = 0; i < next.size(); ++i)
+    {
+        next[root(i)] = root(at.emplace(PlaceKey(m.vertices[i].position), i).first->second);
+    }
+    for (std::size_t k = 0; k + 2 < m.indices.size(); k += 3)
+    {
+        next[root(m.indices[k + 1])] = root(m.indices[k]);
+        next[root(m.indices[k + 2])] = root(m.indices[k]);
+    }
+    std::vector<Vec3> longest(next.size());
+    for (std::size_t k = 0; k + 2 < m.indices.size(); k += 3)
+    {
+        const Vec3 side = BoardSide(m.vertices[m.indices[k]].position, m.vertices[m.indices[k + 1]].position, m.vertices[m.indices[k + 2]].position);
+        Vec3& best = longest[root(m.indices[k])];
+        best = tri::Dot(side, side) > tri::Dot(best, best) ? side : best;
+    }
+    std::vector<Vec3> boards(next.size());
+    for (std::uint32_t i = 0; i < next.size(); ++i)
+    {
+        boards[i] = longest[root(i)];
+    }
+    return boards;
+}
+
+inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board)
+{
+    using scene::Paint;
+    constexpr float kFloor = 0.9f;  // a stone that looks up by more than this is a floor and keeps its look, as the ground
+    constexpr float kUpright = 0.2f; // a face of a roof that looks up by less is its edge, without tiles
+    const float up = v.normal[1];
+    Vec3 grain{0.68f, 0.27f, 0.68f}; // the sweep of a brush, slanting by about 22 degrees on a wall along either axis of the map
+    if (kind == Paint::Roof)
+    {
+        kind = up > kUpright && up < kFlatRoof ? kind : Paint::None;
+        grain = {-v.normal[2], 0.0f, v.normal[0]}; // level, at a right angle to the fall
+    }
+    else if (kind == Paint::Wood || kind == Paint::Enamel)
+    {
+        grain = board;
+    }
+    else if (kind == Paint::Stone && up > kFloor)
+    {
+        kind = Paint::None;
+    }
+    const float length = std::sqrt(tri::Dot(grain, grain));
+    if (kind == Paint::None || !(length > 1.0e-6f))
+    {
+        return;
+    }
+    const float turn = grain.y < 0.0f ? -1.0f : 1.0f; // it never falls, so the shader finds its y from the other two
+    v.params[0] = scene::PaintCode(kind);
+    v.params[1] = turn * grain.x / length;
+    v.params[2] = turn * grain.z / length;
+}
+
 inline void TownData::AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const BatchVertex& look,
                               const std::vector<Vec3>* smooth) const
 {
@@ -231,11 +337,6 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
         return m_smooth;
     }
     m_smooth.assign(vertices.size(), Vec3{0.0f, 1.0f, 0.0f});
-    const auto key = [](const Vec3& q)
-    {
-        const auto r = [](float v) { return static_cast<std::int64_t>(std::llround(static_cast<double>(v) * 1000.0)); };
-        return (static_cast<std::uint64_t>(r(q.x) & 0x1FFFFF) << 42) | (static_cast<std::uint64_t>(r(q.y) & 0x1FFFFF) << 21) | static_cast<std::uint64_t>(r(q.z) & 0x1FFFFF);
-    };
     struct Face
     {
         Vec3 n;       // unit, facing up
@@ -264,7 +365,7 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
         faces[i] = {n, len};
         for (int k = 0; k < p.count; ++k)
         {
-            at[key(vertices[p.first + static_cast<std::uint32_t>(k)])].push_back(faces[i]);
+            at[PlaceKey(vertices[p.first + static_cast<std::uint32_t>(k)])].push_back(faces[i]);
         }
     }
     const float cosCrease = std::cos(kCreaseDegrees * 3.14159265f / 180.0f);
@@ -279,7 +380,7 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
         {
             const std::uint32_t vi = p.first + static_cast<std::uint32_t>(k);
             Vec3 sum{0.0f, 0.0f, 0.0f};
-            for (const Face& f : at[key(vertices[vi])])
+            for (const Face& f : at[PlaceKey(vertices[vi])])
             {
                 if (tri::Dot(f.n, faces[i].n) >= cosCrease)
                 {
@@ -325,12 +426,25 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
     const BatchVertex look = LookOf(mat, Painted(mat.name), params);
     const bool mapped = (m.flags & ArtMesh::kMapped) != 0;
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
+    const scene::Paint paint = PaintOf(mat);
+    const std::vector<Vec3> boards = paint == scene::Paint::Wood || paint == scene::Paint::Enamel ? Boards(m) : std::vector<Vec3>(m.vertices.size());
+    std::vector<bool> round(m.vertices.size()); // on a face that is shaded round (the copper dome): it has no eave, so no courses of tiles
+    for (std::size_t k = 0; paint == scene::Paint::Roof && k + 2 < m.indices.size(); k += 3)
+    {
+        const Vec3& n = m.vertices[m.indices[k]].normal;
+        const bool bent = std::min(tri::Dot(n, m.vertices[m.indices[k + 1]].normal), tri::Dot(n, m.vertices[m.indices[k + 2]].normal)) < 0.999f;
+        for (std::size_t c = k; bent && c < k + 3; ++c)
+        {
+            round[m.indices[c]] = true;
+        }
+    }
     for (int side = 0; side < sides; ++side)
     {
         const float turn = side == 0 ? 1.0f : -1.0f;
         const std::uint32_t first = static_cast<std::uint32_t>(mesh.vertices.size());
-        for (const ArtVertex& a : m.vertices)
+        for (std::size_t i = 0; i < m.vertices.size(); ++i)
         {
+            const ArtVertex& a = m.vertices[i];
             BatchVertex v = look;
             v.position[0] = a.position.x;
             v.position[1] = a.position.y;
@@ -342,6 +456,7 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
             v.normal[0] = a.normal.x * turn;
             v.normal[1] = a.normal.y * turn;
             v.normal[2] = a.normal.z * turn;
+            GivePaint(v, round[i] ? scene::Paint::None : paint, boards[i]);
             if (mapped)
             {
                 v.uv[0] = a.uv[0];
@@ -380,6 +495,7 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         params[0] = scene::kMatMasonry;
     }
     BatchVertex look = LookOf(m, Painted(m.name), params);
+    scene::Paint paint = p.kind == Kind::Terrain ? scene::Paint::None : PaintOf(m);
     const std::uint32_t at = static_cast<std::uint32_t>(&p - polygons.data());
     for (const Afloat& a : afloat)
     {
@@ -388,6 +504,7 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         {
             look.uv[0] = kRidesFrom + a.x;
             look.uv[1] = a.z;
+            paint = scene::Paint::None; // the paint stands still in the world: it would slide over a boat that is lifted
         }
     }
     Vec3 n = FanNormal(p);
@@ -398,6 +515,12 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     }
     n = {n.x / length, n.y / length, n.z / length};
     const Vec3 back{-n.x, -n.y, -n.z};
+    Vec3 board{};
+    for (std::uint32_t k = 1; k + 1 < p.count; ++k)
+    {
+        const Vec3 side = BoardSide(vertices[p.first], vertices[p.first + k], vertices[p.first + k + 1]);
+        board = tri::Dot(side, side) > tri::Dot(board, board) ? side : board;
+    }
     if (p.kind == Kind::Terrain) // the ground is seen from above only: the side that faces up
     {
         if (n.y >= 0.0f)
@@ -411,8 +534,17 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     }
     else // both sides: the polygons have no fixed winding
     {
-        AddSide(mesh, p, n, true, look);
-        AddSide(mesh, p, back, false, look);
+        const auto painted = [&](const Vec3& normal)
+        {
+            BatchVertex v = look;
+            v.normal[0] = normal.x;
+            v.normal[1] = normal.y;
+            v.normal[2] = normal.z;
+            GivePaint(v, paint, board);
+            return v;
+        };
+        AddSide(mesh, p, n, true, painted(n));
+        AddSide(mesh, p, back, false, painted(back));
     }
     ++mesh.objects;
 }

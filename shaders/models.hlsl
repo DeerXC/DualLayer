@@ -50,6 +50,8 @@
 //          storm night) keeps its glow.
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
+// Paint:   a surface of the town that is made of plaster, stone, wood, tile, enamel or iron has the kind in the fraction of knobs.x and the direction of its
+//          grain in knobs.y and z (scene/TownBake.h GivePaint); its pattern is worked out here (paintwork.hlsli).
 // Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs,
 //          the materials and the entry points (VSMain, VSTextured, VSBatched, PSSky, PSMain, PSTownNear, PSTextured, PSCutoutShadow;
 //          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
@@ -157,6 +159,7 @@ struct VSOut
 // The parts of the shader by job (each says what it needs first):
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryTone)
+#include "paintwork.hlsli"  // the paint of plaster, wood, stone, tile, enamel and iron (PaintworkAt)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
@@ -338,6 +341,15 @@ float4 ScenePS(VSOut input, bool solid)
         }
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;
+        const int kind = input.knobs.x < 0.5 ? (int)(input.knobs.x * PAINT_CODES + 0.5) : 0;
+        [branch]
+        if (kind > 0) // a painted surface (scene/SceneData.h PaintCode): in the place of the shine it carries the direction of its grain
+        {
+            const Paint paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel);
+            surface.albedo *= paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm);
+            surface.shine = paint.shine;
+            surface.power = paint.power;
+        }
         surface.glow = input.knobs.w;
         surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
         surface.rim = city ? styleToon.w : 1.0;

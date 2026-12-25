@@ -37,6 +37,7 @@
 #include "scene/TriMesh.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -177,6 +178,91 @@ void TestPainted()
           !TownData::Painted("bloom") && !TownData::Painted("water") && !TownData::Painted("tree") &&
           !TownData::Painted("cypress") && !TownData::Painted("moss"));
     CHECK(!TownData::Painted(""));
+}
+
+/// The paint of the surfaces (docs/DESIGN.md 6.2): the kind by the name of the material, the grain by the board, the eave or the sweep.
+void TestPaint()
+{
+    namespace scene = dl::scene;
+    using scene::Paint;
+    using town::TownData;
+    const auto kindOf = [](const char* name)
+    {
+        town::Material m;
+        m.name = name;
+        return TownData::PaintOf(m);
+    };
+    CHECK(kindOf("plaster7") == Paint::Plaster && kindOf("stone_dark") == Paint::Stone && kindOf("wood3") == Paint::Wood);
+    CHECK(kindOf("roof4") == Paint::Roof && kindOf("shutter") == Paint::Enamel && kindOf("trim12") == Paint::Enamel && kindOf("iron") == Paint::Iron);
+    for (const char* plain : {"rock", "ground", "grass", "paving", "masonry", "glass", "cloth2", "foliage", "flower", "lit", ""})
+    {
+        CHECK(kindOf(plain) == Paint::None);
+    }
+    town::Material lamp;
+    lamp.name = "iron";
+    lamp.shinesB = true;
+    CHECK(TownData::PaintOf(lamp) == Paint::None); // what glows is a lamp's
+
+    const auto vertex = [](Paint kind, const Vec3& normal, const Vec3& board)
+    {
+        dl::BatchVertex v{};
+        v.normal[0] = normal.x;
+        v.normal[1] = normal.y;
+        v.normal[2] = normal.z;
+        TownData::GivePaint(v, kind, board);
+        return v;
+    };
+    const Vec3 up{0.0f, 1.0f, 0.0f};
+    const Vec3 wall{0.0f, 0.0f, 1.0f};
+    const Vec3 slope{0.6f, 0.8f, 0.0f};
+    CHECK(vertex(Paint::Stone, wall, {}).params[0] == scene::PaintCode(Paint::Stone) && vertex(Paint::Stone, up, {}).params[0] == 0.0f); // a floor stays
+    CHECK(vertex(Paint::Roof, up, {}).params[0] == 0.0f && vertex(Paint::Roof, wall, {}).params[0] == 0.0f);
+    const dl::BatchVertex tiles = vertex(Paint::Roof, slope, {});
+    CHECK(tiles.params[0] == scene::PaintCode(Paint::Roof) && Near(tiles.params[1], 0.0f, 1e-6f) && Near(tiles.params[2], 1.0f, 1e-6f)); // along the eave
+    const dl::BatchVertex falling = vertex(Paint::Wood, wall, {3.0f, -4.0f, 0.0f});
+    CHECK(Near(falling.params[1], -0.6f, 1e-6f) && falling.params[2] == 0.0f); // turned round: the grain never falls
+    CHECK(vertex(Paint::Wood, wall, {}).params[0] == 0.0f);
+
+    // two boards in one mesh, one standing, one lying: each has the grain of its own length, and no diagonal is taken for it
+    town::ArtMesh m;
+    const auto add = [&m](float x, float wide, float high)
+    {
+        const std::uint32_t first = static_cast<std::uint32_t>(m.vertices.size());
+        for (const Vec3& p : {Vec3{x, 0.0f, 0.0f}, Vec3{x, high, 0.0f}, Vec3{x + wide, high, 0.0f}, Vec3{x + wide, 0.0f, 0.0f}})
+        {
+            m.vertices.push_back({p, {0.0f, 0.0f, -1.0f}, {}});
+        }
+        for (const std::uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u})
+        {
+            m.indices.push_back(first + k);
+        }
+    };
+    add(0.0f, 0.2f, 2.0f);
+    add(1.0f, 3.0f, 0.2f);
+    town::TownData t;
+    town::Material wood;
+    wood.name = "wood";
+    t.materials.push_back(wood);
+    t.art.push_back(m);
+    const dl::BatchMesh baked = t.Bake(TownData::kBase);
+    for (std::size_t i = 0; i < 8; ++i)
+    {
+        CHECK(baked.vertices[i].params[0] == scene::PaintCode(Paint::Wood) && Near(std::fabs(baked.vertices[i].params[1]), i < 4 ? 0.0f : 1.0f, 1e-6f));
+    }
+
+    // the town: every kind is there, each grain is a direction, and what has a code of its own keeps it
+    std::array<std::size_t, 7> count{};
+    bool sound = true;
+    for (const dl::BatchVertex& v : Town().Bake(TownData::kBase).vertices)
+    {
+        const float code = v.params[0] * scene::kPaintCodes;
+        if (code > 0.0f && v.params[0] < 0.5f)
+        {
+            sound = sound && code == std::floor(code) && code <= 6.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
+            ++count[static_cast<std::size_t>(code)];
+        }
+    }
+    CHECK(sound && std::count(count.begin() + 1, count.end(), 0u) == 0);
 }
 
 void TestDrawn()
@@ -1093,6 +1179,7 @@ int main()
     TestNights();
     TestArt();
     TestPainted();
+    TestPaint();
     TestDrawn();
     TestStart();
     TestStreets();

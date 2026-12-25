@@ -85,7 +85,7 @@ inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of 
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
 // Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
-// surface, 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 3 dry stone (kMatMasonry), 4 the sea, 7 a halo, 8 one that covers. KEEP IN SYNC: the shader compares with these numbers.
+// surface (its paint in the fraction, PaintCode), 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 3 dry stone (kMatMasonry), 4 the sea, 7 a halo, 8 one that covers. KEEP IN SYNC: the shader compares with these numbers.
 inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
 inline constexpr float kMatGlass =
     1.0f; ///< a window's glass (DESIGN 6.11, 6.12): lit warm or mirroring the sky; its shine strength holds its draw (WindowDraw)
@@ -97,6 +97,27 @@ inline constexpr float kMatSea =
 inline constexpr float kMatHalo =
     7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.3)
 inline constexpr float kMatHaloOver = 8.0f; ///< a halo that also covers what is behind it: the lighthouse, whose glow stands on the sky
+
+/// What a surface of the town is made of (docs/DESIGN.md 6.2): the shader paints each kind in its own way (shaders/paintwork.hlsli). KEEP IN SYNC:
+/// the order of its table PAINT_KINDS and PAINT_ROOF.
+enum class Paint
+{
+    None,
+    Plaster,
+    Stone,
+    Wood,
+    Roof,
+    Enamel, ///< paint on wood: shutters, frames, doors, trims
+    Iron,
+};
+
+/// The material code of a painted surface: a plain one (0) with the number of its kind as a fraction, 1/16 to 6/16, so that every test for
+/// another material still passes it by and the vertex needs no field more. KEEP IN SYNC: PAINT_CODES.
+inline constexpr float kPaintCodes = 16.0f;
+constexpr float PaintCode(Paint kind)
+{
+    return static_cast<float>(kind) / kPaintCodes;
+}
 
 /// The code of a point of a window's glass at the height `rise` in its window (0 the sill, 1 the head): it lies in 0.6 .. 1.4 round
 /// kMatGlass, so the vertex needs no field more. The curtain is drawn by it (shaders/lighting.hlsli GlassCurtain). KEEP IN SYNC: GLASS_RISE.

@@ -20,6 +20,8 @@
 //      MakeStyle (plain = zeros, the master, the shafts need the shadows, the evening and the night differ)
 //   6. the dry stone (7.13): shaders/masonry.hlsli as C++: the same mean tone at every footprint, flat from far away, no upright joint
 //      through three courses (TestMasonry)
+//   7. the paint of the surfaces (6.2): shaders/paintwork.hlsli as C++: each kind keeps the mean of its colour at every footprint, goes out
+//      with the distance, runs along the grain it is given, and its tiles lie in courses (TestPaintwork)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -28,6 +30,7 @@
 #include "render/Grade.h"
 #include "render/LightingSettings.h"
 #include "render/SmaaSettings.h"
+#include "scene/SceneData.h"
 
 #include <algorithm>
 #include <cmath>
@@ -43,6 +46,7 @@
 
 #include "../shaders/lighting.hlsli"
 #include "../shaders/masonry.hlsli"
+#include "../shaders/paintwork.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -866,6 +870,62 @@ void TestMasonry()
     CHECK(joints > 100 && through * 20 < joints);
 }
 
+// ---- the paint of the surfaces (shaders/paintwork.hlsli; DESIGN 6.2)
+void TestPaintwork()
+{
+    using dl::scene::Paint;
+    CHECK(PAINT_CODES == dl::scene::kPaintCodes && PAINT_ROOF == static_cast<int>(Paint::Roof));
+    CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Iron) + 1u);
+    const float slope = 0.766f; // a roof of 40 degrees; its eave runs along x
+    for (int kind = static_cast<int>(Paint::Plaster); kind <= static_cast<int>(Paint::Iron); ++kind)
+    {
+        const bool roof = kind == PAINT_ROOF;
+        for (const float pixel : {0.004f, 0.02f, 0.05f})
+        {
+            double sum = 0.0;
+            float least = 2.0f;
+            float most = 0.0f;
+            const int n = 300;
+            for (int i = 0; i < n * n; ++i)
+            {
+                const float x = 0.0531f * static_cast<float>(i % n);
+                const float y = 0.0473f * static_cast<float>(i / n);
+                const float tone = PaintworkAt(kind, x, y, -25.3f, roof ? slope : 0.0f, roof ? 1.0f : 0.68f, roof ? 0.0f : 0.68f, pixel).tone;
+                sum += tone;
+                least = std::min(least, tone);
+                most = std::max(most, tone);
+            }
+            CHECK(Near(static_cast<float>(sum / (n * n)), 1.0f, 0.015f)); // the surface stays its own colour
+            CHECK(least > 0.4f && most < 1.3f && most - least > (pixel < 0.01f ? 0.1f : 0.0f));
+        }
+        const auto far = PaintworkAt(kind, 1.0f, 2.0f, 3.0f, roof ? slope : 0.0f, 1.0f, 0.0f, PAINT_FAR);
+        CHECK(far.tone == 1.0f && far.warm == 0.0f);
+    }
+    // the grain of a board: along it the tone changes far less than across it, whether the board stands or lies
+    const auto change = [](bool lies, bool along)
+    {
+        double sum = 0.0;
+        for (int i = 0; i < 4000; ++i)
+        {
+            const float x = 0.037f * static_cast<float>(i % 80);
+            const float y = 0.041f * static_cast<float>(i / 80);
+            const float dx = lies == along ? 0.01f : 0.0f;
+            const float gx = lies ? 1.0f : 0.0f;
+            const int wood = static_cast<int>(Paint::Wood);
+            sum += std::fabs(PaintworkAt(wood, x + dx, y + 0.01f - dx, 5.0f, 0.0f, gx, 0.0f, 0.002f).tone - PaintworkAt(wood, x, y, 5.0f, 0.0f, gx, 0.0f, 0.002f).tone);
+        }
+        return sum;
+    };
+    CHECK(change(true, true) * 4.0 < change(true, false) && change(false, true) * 4.0 < change(false, false));
+    // the tiles: the same tone one place along in a tile, and the lip of the course above dark at every PAINT_TILE_HIGH up the slope
+    const float rise = PAINT_TILE_HIGH * std::sqrt(1.0f - slope * slope);
+    for (int row = 0; row < 20; ++row)
+    {
+        const float foot = rise * static_cast<float>(row);
+        CHECK(PaintTiles(3.1f, foot + 0.99f * rise, slope) < PaintTiles(3.1f, foot + 0.5f * rise, slope) - 0.2f);
+    }
+}
+
 } // namespace
 
 int main()
@@ -881,6 +941,7 @@ int main()
     TestSmaa();
     TestSettings();
     TestMasonry();
+    TestPaintwork();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
