@@ -339,9 +339,10 @@ void TestSettings()
     const dl::TightsLook ship = dl::ReadCharacterLook(shipped).tights;
     for (const dl::TightsLook& t : {made, ship})
     {
-        CHECK(Near(t.colour[0], 0.022f) && Near(t.colour[1], 0.022f) && Near(t.colour[2], 0.023f) && Near(t.shade, 0.65f));
-        CHECK(Near(t.facing, 1.0f) && Near(t.edge, 1.0f) && Near(t.stretch, 0.0f) && Near(t.toony, 0.5f));
-        CHECK(Near(t.sheen, 0.22f) && Near(t.sheenPower, 20.0f) && Near(t.weave, 0.2f) && Near(t.weaveScale, 600.0f));
+        CHECK(Near(t.colour[0], 0.024f) && Near(t.colour[1], 0.021f) && Near(t.colour[2], 0.023f) && Near(t.shade, 0.65f));
+        CHECK(Near(t.absorb[0], 0.97f) && Near(t.absorb[1], 1.04f) && Near(t.absorb[2], 1.0f) && Near(t.hue, 0.6f));
+        CHECK(Near(t.facing, 0.78f) && Near(t.edge, 0.95f) && Near(t.stretch, 0.5f) && Near(t.toony, 0.5f));
+        CHECK(Near(t.sheen, 0.22f) && Near(t.sheenPower, 20.0f) && Near(t.weave, 0.12f) && Near(t.weaveScale, 600.0f));
     }
 
     // cbuffer Toon: as many float4 as ToonConstants has
@@ -407,6 +408,17 @@ void TestTights()
         previous = opacity;
     }
     CHECK(rising && underEdge);
+    // the skin's light through them: all with no cover, none under a full one, grey with even powers; with the shipped ones
+    // red comes through best and the deeper layer is the rosier
+    {
+        const float3 even(1.0f, 1.0f, 1.0f);
+        const float3 rosy(0.97f, 1.04f, 1.0f);
+        CHECK(Near(TightsThrough(0.0f, rosy).y, 1.0f) && Near(TightsThrough(1.0f, rosy).x, 0.0f));
+        CHECK(Near(TightsThrough(0.6f, even).x, 0.4f) && Near(TightsThrough(0.6f, even).y, 0.4f));
+        const float3 thin = TightsThrough(0.3f, rosy);
+        const float3 deep = TightsThrough(0.8f, rosy);
+        CHECK(thin.x > thin.z && thin.z > thin.y && deep.x / deep.y > thin.x / thin.y);
+    }
     // the sheen: threads along +Y, light and eye in front (-Z): all of it where the normal faces them
     const float3 along(0.0f, 1.0f, 0.0f);
     const float3 front(0.0f, 0.0f, -1.0f);

@@ -133,7 +133,7 @@ colour = [0.71, 0.69, 0.79]
 [legs]                              # tools/skin/legs.py: places from the ankle (0) over the knee (1) to the hip (2)
 # the thigh a little fuller than VRoid's, most just under the hem, and out again before the hip; the calf's belly a little higher
 girth = [[0.35, 1.0], [0.55, 0.98], [0.80, 1.03], [0.98, 1.0], [1.42, 1.12], [2.02, 1.0]]
-# how far the tights are stretched there, ahead and behind: they shine where they are taut, and the thread is paler
+# how far the tights are stretched there, ahead and behind: where they are taut they shine, the thread is paler and more of the skin shows through
 thin = [[0.05, 0.0, 0.0], [0.30, 0.16, 0.12], [0.68, 0.24, 0.20], [0.90, 0.30, 0.24], [1.02, 0.46, 0.26], [1.12, 0.42, 0.32], [1.35, 0.64, 0.42], [1.80, 0.64, 0.42]]
 
 # Her skirt (tools/skin/skirt.py Cut): metres at rest, y up, sRGB colours.

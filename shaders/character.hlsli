@@ -191,6 +191,17 @@ float TightsOpacity(float ndv, float thinning, float facing, float stretch, floa
     return path <= knee ? path : edge - gap * exp(-(path - knee) / gap);
 }
 
+// What of the skin's light comes through the tights, channel by channel, where their opacity is `opacity`: the share that
+// passes, 1 - opacity, taken to a power for each channel (`absorb`; 1 1 1: a grey veil, the skin only darker). Red comes
+// through best and green least, so the skin under them is rosier than bare skin, and the deeper the layer the more so: a
+// dusky red toward the leg's edge before it closes. A tint multiplied on would be the same at every depth. No cover lets
+// all through and a full one nothing, whatever the powers.
+float3 TightsThrough(float opacity, float3 absorb)
+{
+    const float passes = saturate(1.0f - opacity);
+    return float3(pow(passes, absorb.x), pow(passes, absorb.y), pow(passes, absorb.z));
+}
+
 // The sheen of nylon: a thin highlight down the leg. The threads run along it (`along`, unit) and smear a highlight
 // along them, so the leg shines like a polished cylinder: as a line down its length, where the normal `n` faces the
 // part of the half vector (between the light `l` and the eye `v`) that lies across the threads. The line is `power` as
@@ -219,7 +230,7 @@ float TightsDrawn(float painted, float up, float bend)
 }
 
 // The dye of the knit where it is `drawn`: slack loops lie on each other and look deeper, drawn ones lie flat and show a paler, greyer
-// thread. It is the cloth's own colour, whatever is under it: the opacity does not change with it.
+// thread. It is the cloth's own colour; the skin that shows through more there is TightsOpacity's.
 float3 TightsDye(float3 dye, float drawn)
 {
     const float grey = dot(dye, float3(0.2126f, 0.7152f, 0.0722f));

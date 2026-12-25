@@ -56,6 +56,8 @@ cbuffer Toon : register(b7)
     float4 toonMoment; // the light of the moment on a figure: x: the most of the sun and the sky; y: of the lamps; z: the hue kept;
                        // w: the gloss of the film of water when wet
     float4 toonTint;   // rgb: the hue the sun and the sky take on a figure, of luminance 1; w: the power of that gloss
+    float4 toonTightsAbsorb; // rgb: how fast the tights take each channel of the skin's light (TightsThrough);
+                             // a: the hue kept of it
 };
 
 Texture2D toonShadeTexture : register(t8);     // sRGB: times toonShade
@@ -470,6 +472,7 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     const float3 g = normalize(input.worldNormal);
     const float3 t = normalize(input.worldTangent.xyz - g * dot(g, input.worldTangent.xyz));
     const float3 along = cross(g, t) * input.worldTangent.w;
+    const float facing = saturate(dot(n, v)); // before the waves below: they move the sheen, and would blotch the skin's light
     // knit cloth is never a turned cylinder: its slight waves move the line, and it breaks up as the leg turns
     n = normalize(n + cross(along, g) * (0.22 * (WetPatch(input.rest, 0.025, 0.06) - 0.5)));
     float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsGloss(n, along, normalize(toLight), v, power) +
@@ -478,9 +481,16 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     lines = LightHue(lines, 0.3);
     const float3 sheen = SheenTogether(lines * strength, strength * max(toonMoment.x, toonMoment.y));
     const float opacity = TightsCover(
-        TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
+        TightsOpacity(facing, drawn, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
         weave, toonTightsFibre.z);
-    return lerp(skin * lerp(1.0, dark, mask.r), tights * dark + sheen, saturate(mask.r * opacity));
+    // the skin's light through the layer, each channel by its own depth, and the thread for what does not come through; the
+    // sheen lies on the thread, so it is as strong as the cover. A bent knee draws the cloth and shows more (`drawn`)
+    const float closed = saturate(opacity);
+    const float3 through = TightsThrough(closed, toonTightsAbsorb.rgb);
+    // the grade deepens a dark colour, so with all of its hue the leg was bronze in the evening and by the lamps
+    const float3 under = LightHue(skin, toonTightsAbsorb.a);
+    const float3 clothed = (under * through + tights * (1.0 - through)) * dark + sheen * closed;
+    return lerp(skin, clothed, saturate(mask.r));
 }
 
 // The normal of a surface with drops on it: `height` (0 .. 1) of them, DROP_HIGH metres at 1. The slope is read from how the height and

@@ -27,14 +27,17 @@ namespace dl
 /// author chose, the same as the shipped config's; tests/test_mtoon.cpp holds both.
 struct TightsLook
 {
-    float colour[3] = {0.022f, 0.022f, 0.023f}; ///< linear: the thread's colour in full light
+    float colour[3] = {0.024f, 0.021f, 0.023f}; ///< linear: the thread's colour in full light
+    /// > 0: how fast the layer takes red, green and blue of the skin's light (TightsThrough; 1 1 1 a grey veil)
+    float absorb[3] = {0.97f, 1.04f, 1.00f};
+    float hue = 0.6f;          ///< 0 .. 1: how much of its hue the skin keeps seen through them (0: grey)
     float shade = 0.65f;       ///< 0 .. 1: the colour of the thread in the shade, as a share of `colour`
-    float facing = 1.0f;     ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
-    float edge = 1.0f;       ///< 0 .. 1: the most they close toward the leg's edge, where the eye looks slantwise
-    float stretch = 0.0f;     ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
+    float facing = 0.78f;    ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
+    float edge = 0.95f;      ///< 0 .. 1: the most they close toward the leg's edge, where the eye looks slantwise
+    float stretch = 0.5f;     ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
     float sheen = 0.22f;       ///< 0 ..: the highlight along the leg, a share of the light of each source
     float sheenPower = 20.0f;  ///< how thin that highlight is
-    float weave = 0.2f;        ///< 0 .. 1: how much the weave moves the opacity close up
+    float weave = 0.12f;       ///< 0 .. 1: how much the weave moves the opacity close up
     float weaveScale = 600.0f; ///< threads to a unit of the body texture (about 3 mm apart on VRoid's legs)
     /// 0 .. 1: the most toony of the sun's ramp on the legs under them (TightsToony); the rest of the body keeps its
     /// own
@@ -76,8 +79,8 @@ inline bool CharacterThree(const std::string& text, float out[3])
     return true;
 }
 
-/// [character] outline_px, outline_shade, rim, rim_width and skin_edge, and [tights] (TightsLook's fields: colour as three numbers,
-/// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale, toony); a missing key keeps its default,
+/// [character] outline_px, outline_shade, rim, rim_width and skin_edge, and [tights] (TightsLook's fields: colour and absorb as three numbers,
+/// hue, shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale, toony); a missing key keeps its default,
 /// nonsense is pulled into its range, and a colour that is not three numbers keeps the default. A `facing` above
 /// `edge` is lowered to `edge`, and `warning` (when given) says so: TightsOpacity would hold the whole leg
 /// at `edge`, and the thinning by stretch above it would be lost unseen. "" in `warning` when nothing was lowered.
@@ -102,6 +105,15 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
             t.colour[i] = CharacterClamp(colour[i], 0.0f, 1.0f, dt.colour[i]);
         }
     }
+    float absorb[3];
+    if (CharacterThree(c.GetString("tights", "absorb", ""), absorb))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            t.absorb[i] = CharacterClamp(absorb[i], 0.25f, 4.0f, dt.absorb[i]);
+        }
+    }
+    t.hue = CharacterClamp(c.GetFloat("tights", "hue", dt.hue), 0.0f, 1.0f, dt.hue);
     t.shade = CharacterClamp(c.GetFloat("tights", "shade", dt.shade), 0.0f, 1.0f, dt.shade);
     t.facing = CharacterClamp(c.GetFloat("tights", "facing", dt.facing), 0.0f, 1.0f, dt.facing);
     t.edge = CharacterClamp(c.GetFloat("tights", "edge", dt.edge), 0.0f, 1.0f, dt.edge);
@@ -164,7 +176,7 @@ enum ToonSlot : std::size_t
     kToonSlots
 };
 
-/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (twelve float4).
+/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (thirteen float4).
 struct ToonConstants
 {
     float shade[4]; ///< rgb: the shade colour (times the shade texture); a: the shading shift
@@ -190,8 +202,9 @@ struct ToonConstants
     /// z: the hue kept; w: the gloss of the film when wet
     float moment[4];
     float tint[4]; ///< rgb: the hue the sun and the sky take on a figure, of luminance 1, so it changes no brightness; w: the power of that gloss
+    float tightsAbsorb[4]; ///< rgb: how fast the tights take each channel of the skin's light (TightsThrough); a: the hue kept of it
 };
-static_assert(sizeof(ToonConstants) == 192, "cbuffer Toon: twelve float4");
+static_assert(sizeof(ToonConstants) == 208, "cbuffer Toon: thirteen float4");
 
 /// Whether the game draws its outline round a material (6.7): every MToon material that is not blended (the eyes,
 /// brows and lashes are), and of the face's materials (Shading::Face) only those with VRoid's outline width texture:
@@ -260,7 +273,9 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     for (int i = 0; i < 3; ++i)
     {
         k.tights[i] = t.colour[i];
+        k.tightsAbsorb[i] = t.absorb[i];
     }
+    k.tightsAbsorb[3] = t.hue;
     k.tights[3] = toon.maskTexture.empty() || face ? 0.0f : 1.0f;
     k.tightsShape[0] = t.facing;
     k.tightsShape[1] = t.edge;
