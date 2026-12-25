@@ -520,6 +520,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - E beside a thing to push goes to whom she looks at, and a talk between walls is seen from the side (2026-12-25, DESIGN 3.11).
 - The four people of the crowd stand on the market square and the quay at noon and by the sea in the evening, before the church once Suzu sings there (2026-12-25, DESIGN 8.7, 9, `data/stands.tsv`).
 - Both sisters' faces are sorrowful in the embrace (2026-12-25, DESIGN 5.2, `data/beats.tsv` finale).
+- The unwritten lines have a draft: the calm, the darkroom, the names of the list, the last words; the captain's figure stands on the pier (2026-12-25, DESIGN 5.4, 5.5, `data/talk.tsv`, `data/beats.tsv`, `data/people.tsv`).
 - The camera turns to a target and back in play, and shows what is hidden between two short blacks (2026-12-25, DESIGN 3.7, `src/scene/FramedShot.h`).
 - What Sora's sight keeps from frame to frame stands in a class with a test, out of `TownSession` (2026-12-25, DESIGN 12.1, `Watch` in `src/scene/Sight.h`).
 - The keg is put down from close by too: walked straight up to its place on the roof, E did nothing (2026-12-25, `kAside` in `src/scene/Ties.h`).

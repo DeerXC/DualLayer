@@ -15,3 +15,22 @@ crowd_a	避難した人
 crowd_b	避難した人
 crowd_c	避難した人
 crowd_d	避難した人
+# those of the list of names (data/lost.tsv) who are never met: a draft (2026-12-25), for the author to correct
+aji	アジ
+sawa	サワ
+buri	ブリ
+masu	マス
+hamo	ハモ
+sayo	サヨ
+kisu	キス
+ayu	アユ
+tobi	トビ
+shira	シラ
+meba	メバ
+iwa	イワ
+nishi	ニシ
+kare	カレ
+tai	タイ
+ana	アナ
+hira	ヒラ
+haze	ハゼ

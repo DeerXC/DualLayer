@@ -21,3 +21,5 @@ walker_b	build/cast/crowd_b.dls	quiet
 walker_c	build/cast/crowd_c.dls	quiet
 walker_d	build/cast/crowd_d.dls	quiet
 shelter	build/cast/crowd_d.dls	quiet
+# the ferry's captain: a placeholder is drawn until the file is there
+captain	build/cast/captain.dls	quiet

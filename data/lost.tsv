@@ -3,32 +3,33 @@
 #   group   where the person was last seen, as written above the names (said through data/text_ja.tsv)
 #   flag    the flag of the Day that saves the person (scene/Day.h Threads)
 #   person  a name of data/people.tsv, whose shown name is written
+# The names but Suzu and Sora are a draft (2026-12-25), fish names cut short (DESIGN 1.4), for the author to correct.
 # A person written ? alone is a placeholder for a name the author has not given yet; the page shows the ?. Any other
 # cell is taken as written. DESIGN 4 gives the counts and the flags; of the names it gives only Suzu and Sora, and of
 # the places only the boats, the quay and the stair (the fish shop: the old man of the awning, DESIGN 8.6).
 
 # the fishing boats: 4, saved by the aerial (8.8)
-the boats	aerial	?
-the boats	aerial	?
-the boats	aerial	?
-the boats	aerial	?
+the boats	aerial	aji
+the boats	aerial	sawa
+the boats	aerial	buri
+the boats	aerial	masu
 # watching the sea on the quay: 9, and Suzu, saved by the sea watch (8.9)
-the quay	sea_watch	?
-the quay	sea_watch	?
-the quay	sea_watch	?
-the quay	sea_watch	?
-the quay	sea_watch	?
-the quay	sea_watch	?
-the quay	sea_watch	?
-the quay	sea_watch	?
-the quay	sea_watch	?
+the quay	sea_watch	hamo
+the quay	sea_watch	sayo
+the quay	sea_watch	kisu
+the quay	sea_watch	ayu
+the quay	sea_watch	tobi
+the quay	sea_watch	shira
+the quay	sea_watch	meba
+the quay	sea_watch	iwa
+the quay	sea_watch	nishi
 the quay	sea_watch	suzu
 # the stair, people fleeing up from the lower town after the surge: 3, saved by the stair (8.10)
-the stair	stair	?
-the stair	stair	?
-the stair	stair	?
+the stair	stair	kare
+the stair	stair	tai
+the stair	stair	ana
 # the favours: one each (8.6)
-the fish shop	awning	?
-? the candles	candles	?
+the fish shop	awning	hira
+? the candles	candles	haze
 # Sora, saved by the finale (5.2)
 ? sora	sora	sora

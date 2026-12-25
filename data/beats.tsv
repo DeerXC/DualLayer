@@ -133,7 +133,8 @@ finale	3		props	nagi=darkroom
 finale	3		shot	dark_both			
 finale	3	time:0.5	fade_in	1			
 finale	3	time:2	shot	dark_sora			
-finale	3	time:0.5	line		sora	sorrow	？
+# draft (2026-12-25), for the author to correct:
+finale	3	time:0.5	line		sora	sorrow	おねえちゃんに、おまつり見せたかったの。……ママの写真も、見たかった
 finale	3	time:4	shot	dark_photo			
 finale	3	time:0.5	line				夕凪の空を照らす
 # 4: what is in her heart
@@ -198,7 +199,9 @@ ending	6		props	last_photo=developing
 ending	6	time:6	line		nagi		あの夜を覚えているのは、私だけ
 ending	6	time:6	props	last_photo=page			
 ending	6	time:6	fade_out	2			
-ending	6	time:3	props	scene=title			
+# draft (2026-12-25): the credits wait for the author's name and thanks
+ending	6	time:3	line				おわり。……遊んでくれて、ありがとう
+ending	6	time:4	props	scene=title			
 
 # Beat 8 of the opening, 23:30 on the lighthouse gallery: a sequence of its own, as a game that skips the opening starts with
 # it. Beats 9 and 10 are the lessons of the camera (scene/ScenePlay.h), which follow the box.

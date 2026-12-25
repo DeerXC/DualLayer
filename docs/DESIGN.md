@@ -45,7 +45,7 @@ Her name, Nagi (凪, a calm), is that ending.
 
 ### 1.3 The people
 
-Six named people, and Katsu (カツ), the ferry captain, who speaks one line from the wheelhouse and is not modelled.
+Six named people, and Katsu (カツ), the ferry captain, who stands at the foot of the pier on the festival night and speaks one line.
 
 | Person | Who and what they are like | Role in the story |
 |---|---|---|
@@ -450,7 +450,7 @@ About 5 minutes.
 - The ending places people by the flags, as the night does (3.5). The three threads are the condition of the finale, so the people they save are all there. A favour left undone leaves its person off the square and the name on the list, and the photo still covers the list.
 - The opening and the ending answer each other. The opening opens the tin box in the storm, on the lighthouse gallery, beside the dark lamp; the ending presses the shutter in the calm, on the same gallery, beside the lit lamp.
 - The places, shots and people are `data/ending.tsv`. The photo is the picture on the screen as the shutter is pressed, cut to a square and kept beside the save as `last_photo.png`: it is the player's own. Rejected: a picture made beforehand, the same for everyone.
-- The save is written as the finale ends, and goes on with the ending from its beginning: no evening is left to go back to. Rejected: a save that goes on in the storm night, where nothing is left to do. What Sora says in the darkroom, the lines of the calm but Suzu's (5.5), and the credits are not written yet.
+- The save is written as the finale ends, and goes on with the ending from its beginning: no evening is left to go back to. Rejected: a save that goes on in the storm night, where nothing is left to do. What Sora says in the darkroom, the lines of the calm but Suzu's (5.5), and the credits are drafts for the author to correct, marked so in the data.
 - The opening's first picture is the glowing sea and the crowd that does not know; the last picture that can be walked is the glowing sea and the crowd that lived. Both use the same lighting (6.4).
 
 ### 5.5 The walk in the calm
@@ -1051,7 +1051,7 @@ Of the core these are missing (2026-12-25):
 
 - the voices and Suzu's song, and a few sounds of the hands: the rows of `data/sounds.tsv` without a file (10.8);
 - the lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) and say nothing yet;
-- the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's are not given, and the darkroom, the calm and the credits wait for their lines (5.4);
+- the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's, the darkroom, the calm and the credits are drafts for the author to correct (5.4);
 - the uncoached play (10.6) and the polish after it.
 
 The full version follows after 18 February, in this order, the technical highlights first (about 25.5 days as estimated, less what is built):
