@@ -55,7 +55,7 @@ boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船�
 # once he has said the noise (his first talk is the secret), a gap: the author ties the noise to the pole of the aerial, which no one names yet
 # draft (2026-12-25), for the author to correct:
 pole.kochi	kochi	evening	!flag:aerial knows:kochi_noise		kochi		昼までは、よく聞こえてたんだがな。……祭りの日は、いつもこうだ
-noise.kochi	kochi	evening		learn:kochi_noise	kochi		最近ザーザーうるさくてな。天気のせいだろ
+noise.kochi	kochi	evening	!flag:aerial	learn:kochi_noise	kochi		最近ザーザーうるさくてな。天気のせいだろ
 crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。祭りが終わるまでは木で持たせる
 sora.teru	teru	noon			teru		帰ってたのか。ソラには会ったか？
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
