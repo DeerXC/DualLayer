@@ -17,8 +17,8 @@
 //          the session takes back (app/TownSessionSight.cpp KeepFromSora); StopLine says the line once each time she
 //          comes up to it, and again only after she has stepped back [sight] rearm beyond it or Reset has armed it for
 //          a new noon visit.
-// Out:     Sora's place and walk, the moment (Sora is there at noon only), walls between the two and the photos'
-//          drawing belong to the game; this file asks only two places, a facing and the Day.
+// Out:     Sora's place and walk, the moment (Sora is there at noon only), and the photos' drawing belong to the game; this file asks only two places, a facing and the Day.
+// LIMIT:     walls between the two are not asked for, so the photos fade for a Sora round a corner as well.
 // Plain C++, no Windows: tested without a window (tests/test_sight.cpp).
 // UNITS: metres; [sight] angle in degrees.
 #pragma once

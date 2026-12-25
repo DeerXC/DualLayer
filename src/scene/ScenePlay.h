@@ -3,7 +3,7 @@
 // Who calls: app/TownSession, once a frame. It says what the keys and the body do (Input) and is given back what to do
 //            (Output): go to a moment, put the body somewhere. ScenePlay draws nothing and moves nothing itself, so
 //            it is tested without a window (tests/test_viewfinder.cpp). Rejected: this logic as members of
-//            TownSession, which has about 70 and needs a window.
+//            TownSession, which has many and needs a window.
 // Entering:  the photo decides where she appears (DESIGN 3, rule 2): on its spot, looking along it.
 // Back:      Tab held for `returnSeconds`. She stays where she stands; where the night has no room for her there
 //            (ruins, water), she goes to where she entered the last photo (DESIGN 3.1), which is a place of the night.

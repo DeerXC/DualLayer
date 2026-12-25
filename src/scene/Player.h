@@ -286,7 +286,7 @@ class Player
         return Braking() && m_wish.x * m_moveX + m_wish.z * m_moveZ < 0.0f;
     }
 
-    /// 0 .. 1: how heavily the body has just landed; 1 right after a long fall, falling to 0 in about 0.3 s. Drawn only
+    /// 0 .. 1: how heavily the body has just landed; 1 right after a long fall, falling to 0 in kLandWeightSeconds. Drawn only
     /// (the figure bends its knees, the camera dips): the body itself does not read it.
     float LandWeight() const
     {

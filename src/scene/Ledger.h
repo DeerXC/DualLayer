@@ -4,7 +4,8 @@
 //            result. The first row that matches decides; a thing that no row matches is as it was. The same thing at
 //            the same place gives the same result, whatever else happened and in whatever order.
 // Table:     the rules are data, and so are the names of the things, the facts and the results: a row refers to them by
-//            index. A new case may need a new row, never new code. Problems() reads a table back for rows that can
+//            index. A new case is a new row here; what shows its result in the town is
+//            code (scene/Ties.h kKept). Problems() reads a table back for rows that can
 //            never match and names the table does not have.
 // The table of the day is written from tools/map/island/rules.py into the town file (scene/Town.h `rules`). The
 // return to the night asks it for the aerial (scene/Ties.h Storm); tests/test_ledger.cpp checks it on that table and on a
