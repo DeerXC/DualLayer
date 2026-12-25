@@ -25,10 +25,11 @@ ALL = argparse.Namespace(quick=False, fast=False, skip_build=False, skip_smoke=F
 
 
 def alive(pid):
+    # UNITS: ms, of waiting. WHY 5000: Windows counts a process out of its job a moment before its handle says that it has ended
     handle = ctypes.windll.kernel32.OpenProcess(0x00100000, False, pid)             # SYNCHRONIZE
     if not handle:
         return False
-    ended = ctypes.windll.kernel32.WaitForSingleObject(handle, 0) == 0
+    ended = ctypes.windll.kernel32.WaitForSingleObject(handle, 5000) == 0
     ctypes.windll.kernel32.CloseHandle(handle)
     return not ended
 
