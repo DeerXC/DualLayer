@@ -98,6 +98,17 @@ float HairBand(float3 n, float3 toward, float from, float over)
     return t * t * (3.0f - 2.0f * t);
 }
 
+// The highlight of straight hair for a light toward `l`, seen along `v`: hair hangs down over the head, and a strand shines where the
+// half vector stands square to it, so the band climbs to the crown under a high sun and sinks beside a low one. `stray`: how far this
+// lock leans, which breaks the ring; `power`: how thin the band is. None on top, where the locks lie flat and have no way down.
+float HairStrand(float3 n, float3 l, float3 v, float stray, float power)
+{
+    const float3 down = n * n.y - float3(0.0f, 1.0f, 0.0f);
+    const float size = length(down);
+    const float along = dot(down, normalize(l + v)) / max(size, 1.0e-3f) + stray;
+    return smoothstep(0.15f, 0.5f, size) * pow(max(1.0f - along * along, 0.0f), power);
+}
+
 // How many times the band of light is lifted in the light `light`: once in daylight, and more as it gets dark, at most
 // twice. Lit in proportion the band was gone in the evening, under what the eye tells from the hair beside it.
 float HairBandLift(float3 light)

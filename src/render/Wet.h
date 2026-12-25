@@ -37,7 +37,7 @@ struct WetLook
     float amount = 1.0f;       ///< 0 .. 1: the master of it: 0, everybody stays dry
     float soakSeconds = 10.0f; ///< UNITS: seconds in the full rain until the wet is there (63 % of it)
     float drySeconds = 45.0f;  ///< UNITS: seconds under a roof until it is gone (63 % of it)
-    WetFinish finish[kFinishes] = {{0.80f, 0.04f, 14.0f}, {1.0f, 0.10f, 40.0f}, {0.68f, 0.22f, 60.0f}, {0.90f, 0.55f, 45.0f}};
+    WetFinish finish[kFinishes] = {{0.62f, 0.07f, 18.0f}, {1.0f, 0.10f, 40.0f}, {0.68f, 0.22f, 60.0f}, {0.90f, 0.55f, 45.0f}};
     bool beads = true; ///< the drops themselves, near by; not at low quality (render/QualitySettings.h)
 };
 

@@ -103,6 +103,22 @@ void TestFigureLight()
     CHECK(Near(HairBandLift(float3(1.2f, 1.2f, 1.2f)), 1.0f) && Near(HairBandLift(float3(0.25f, 0.25f, 0.25f)), 2.0f));
     CHECK(Near(HairBandLift(float3(0.0f, 0.0f, 0.0f)), 2.0f)); // no light, no band: it is twice nothing
     CHECK(Near(HairBand(float3(0.0f, 0.0f, 1.0f), v, 0.45f, 0.2f), 0.0f) && Near(HairBand(float3(0.0f, 1.0f, 0.0f), v, 0.45f, 0.2f), 0.0f));
+    // the strands' own band: under a high sun it lies nearer the crown than beside a low one, never over 1; none on top
+    const auto highest = [&v](float3 l)
+    {
+        float at = 0.0f;
+        float best = -1.0f;
+        for (int i = 0; i < 89; ++i)
+        {
+            const float up = 0.0174533f * static_cast<float>(i);
+            const float s = HairStrand(float3(0.0f, std::sin(up), -std::cos(up)), l, v, 0.0f, 18.0f);
+            at = s > best ? up : at;
+            best = std::max(s, best);
+        }
+        return best <= 1.0f ? at : -1.0f;
+    };
+    CHECK(highest(float3(0.0f, 0.95f, -0.31f)) > highest(float3(0.0f, 0.1f, -0.99f)) + 0.3f && highest(float3(0.0f, 0.1f, -0.99f)) >= 0.0f);
+    CHECK(Near(HairStrand(float3(0.0f, 1.0f, 0.0f), float3(0.0f, 1.0f, 0.0f), v, 0.0f, 18.0f), 0.0f));
     // the sky's is there still where a lamp's has ended, and half as strong where that is whole
     const float3 aside(0.8f, 0.0f, -0.6f);
     CHECK(HairBand(float3(0.95f, 0.0f, -0.31f), v, 0.1f, 0.9f) > 0.1f && Near(HairBand(float3(0.95f, 0.0f, -0.31f), v, 0.45f, 0.2f), 0.0f));
@@ -465,8 +481,8 @@ void TestTights()
     }
     CHECK(low > high + 4.0f);
     CHECK(Near(TightsWet(0.0f).x, 1.0f) && Near(TightsWet(0.0f).y, 1.0f) && Near(TightsWet(0.0f).z, 1.0f));
-    CHECK(TightsWet(0.4f).x < 0.7f && TightsWet(0.4f).y < 1.0f && Near(TightsWet(0.4f).z, 1.0f));
-    CHECK(Near(TightsWet(1.0f).x, 0.6f) && Near(TightsWet(1.0f).y, 2.1f) && Near(TightsWet(1.0f).z, 3.0f));
+    CHECK(TightsWet(0.4f).x < 0.65f && TightsWet(0.4f).y < 1.0f && Near(TightsWet(0.4f).z, 1.0f));
+    CHECK(Near(TightsWet(1.0f).x, 0.5f) && Near(TightsWet(1.0f).y, 1.7f) && Near(TightsWet(1.0f).z, 3.0f));
     // the weave's finest stripes: a thread of 4 pixels across and down gives diagonal stripes of 4 / sqrt(2) pixels;
     // the texture's two axes running the same way on the screen (0.3 threads a pixel each) stripes of 1 / 0.6
     // pixels, gone, though each axis alone counts only 0.3; one axis alone, its threads

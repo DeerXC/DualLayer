@@ -5,12 +5,12 @@
 #ifndef DL_WET_HLSLI
 #define DL_WET_HLSLI
 
-#define WET_BEAD_CELL 0.019f   // UNITS: metres: one bead at most in a cube of this side
-#define WET_BEAD_SHARE 0.80f   // 0 .. 1: of the cubes that hold one: about eight on a hand of cloth. TUNE: 0.4 .. 0.9
+#define WET_BEAD_CELL 0.024f   // UNITS: metres: one bead at most in a cube of this side
+#define WET_BEAD_SHARE 0.50f   // 0 .. 1: of the cubes that hold one; many small ones read as lint. TUNE: 0.4 .. 0.9
 #define WET_BEAD_TIGHTS 0.30f // .. on the tights, whose untreated thread draws most drops in
 #define WET_BEAD_HAIR 0.25f   // .. and of those in the hair, where many pale dots on dark locks would be dust
-#define WET_BEAD_SMALL 0.0022f // UNITS: metres: the radius of the smallest ..
-#define WET_BEAD_LARGE 0.0042f // .. and of the largest; the cell is wide enough for it in any place
+#define WET_BEAD_SMALL 0.0030f // UNITS: metres: the radius of the smallest ..
+#define WET_BEAD_LARGE 0.0054f // .. and of the largest; the cell is wide enough for it in any place
 
 // The beads: the surface at `rest` (the model's space, at rest) cuts through small balls strewn in space, so they lie on any part
 // whatever its texture, and a ball cut off its middle is a smaller bead. `share`: of the cubes that hold one, at most WET_BEAD_SHARE.
@@ -45,13 +45,13 @@ float TightsWetAt(float3 rest, float wet)
 }
 
 // What the water does to them where they are `w` wet. x: their colour, times. It comes first and goes last: water in the gaps
-// of the thread. y: the strength of the sheen, a little duller while only damp, twice when a film lies over the threads;
+// of the thread. y: the strength of the sheen, duller while only damp, stronger when a film lies over the threads;
 // z: how much thinner it is then (its power, times: 3 makes it 0.58 as wide).
 float3 TightsWet(float w)
 {
     const float damp = smoothstep(0.0f, 0.5f, w);
     const float film = smoothstep(0.45f, 1.0f, w);
-    return float3(lerp(1.0f, 0.6f, damp), lerp(lerp(1.0f, 0.85f, damp), 2.1f, film), lerp(1.0f, 3.0f, film));
+    return float3(lerp(1.0f, 0.5f, damp), lerp(lerp(1.0f, 0.6f, damp), 1.7f, film), lerp(1.0f, 3.0f, film));
 }
 
 #endif

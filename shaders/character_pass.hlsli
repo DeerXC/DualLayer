@@ -467,8 +467,10 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     const float3 along = cross(g, t) * input.worldTangent.w;
     // knit cloth is never a turned cylinder: its slight waves move the line, and it breaks up as the leg turns
     n = normalize(n + cross(along, g) * (0.22 * (WetPatch(input.rest, 0.025, 0.06) - 0.5)));
-    const float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsGloss(n, along, normalize(toLight), v, power) +
+    float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsGloss(n, along, normalize(toLight), v, power) +
                          TightsLampSheen(input.worldPosition, n, along, v, power, light);
+    // a film of water mirrors a wide way round, so half the hue of a lamp stays: with all of it wet cloth read as bronze
+    lines = LightHue(lines, lerp(1.0, 0.5, saturate(0.5 * (water.z - 1.0))));
     const float3 sheen = SheenTogether(lines * strength, strength * max(toonMoment.x, toonMoment.y));
     const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across
     const float2 threadsDown = ddy(input.colourUv * toonTightsFibre.w);   // and one pixel down
@@ -546,31 +548,39 @@ float CharacterAlpha(float alpha, float covered, float faint)
     return materialAlpha.z > 0.5 ? alpha * faint : gradeMoment.x;
 }
 
-// The light on the hair, `painted` its band as the model's picture has it. Each light shows it in its way, so the hair differs
-// with the hour and the weather and not only in brightness:
-// the sun and the moon where the hair looks half way between them and the eye, short and in their own colour, so the band
-// goes round the head with the hour; the lamps toward the eye; the sky, all there is under clouds and in the shade, wide,
-// weak and cool. Against a low sun the thin edge lets some of it through, warm.
+// The light on the hair. The band the model's picture has (`painted`) lies in one place, so it keeps a part of itself and the rest is
+// the strands' own (HairStrand), each light in its way; the hair differs with the hour and the weather and not only in brightness:
+// the sun and the moon a short band in their colour, where they stand; the lamps the painted one, toward the eye; the sky, all there
+// is under clouds and in the shade, a wide weak cool one. Against a low sun the thin edge on its side lets some of it through, warm.
 // Wet hair hangs in locks: the lights' band is shorter, stronger and split lock by lock, the sky's nearly gone.
-static const float HAIR_OWN = 0.6;      // 0 .. 1: how far the band takes the light's colour for the painted one
-static const float HAIR_KEY = 1.35;     // times: the sun's and the moon's band
-static const float HAIR_SKY = 0.55;     // times: the sky's
-static const float HAIR_WET_KEY = 1.6;  // times: the lights' band on wet hair
+// The back of the head has no band of its own: the locks lie flat there and it read as a stripe.
+static const float HAIR_PAINTED = 0.45; // 0 .. 1: what is left of the painted band
+static const float HAIR_KEY = 0.20;     // times the sun's or the moon's light: its band
+static const float HAIR_SKY = 0.07;     // times the sky's light: its band
+static const float HAIR_WET_KEY = 1.7;  // times: the lights' band on wet hair
 static const float HAIR_WET_SKY = 0.4;  // times: the sky's on wet hair
-static const float3 HAIR_THROUGH = float3(0.30, 0.15, 0.08); // of the light that comes through the edge toward the eye
+static const float3 HAIR_COOL = float3(0.86, 0.98, 1.22);     // the hue a blue-black strand gives back, of luminance 1
+static const float3 HAIR_THROUGH = float3(0.16, 0.085, 0.05); // of the light that comes through the edge toward the eye
 float3 HairLight(CharacterLighting light, float3 painted, float3 rest, float3 n, float3 v, float wet)
 {
     const float3 l = normalize(toLight);
-    const float over = lerp(0.20, 0.08, wet);
-    const float3 own = lerp(painted, dot(painted, float3(0.2126, 0.7152, 0.0722)).xxx, HAIR_OWN);
+    const float lock = WetPatch(rest, 0.010, 0.22) - 0.5; // -0.5 .. 0.5: which way this lock leans
+    const float before = smoothstep(-0.05, 0.02, rest.z); // 0 on the back of the head
+    const float split = lerp(1.0, smoothstep(-0.12, 0.10, lock), wet);
     const float3 key = light.light * light.shading;
-    const float3 lights = key * (HAIR_KEY * HairBand(n, l + v, 0.50, over)) + light.lamps * HairBand(n, v, 0.50, over);
-    const float3 sky = light.sky * (HAIR_SKY * HairBand(n, v, 0.10, 0.90));
-    const float locks = wet > 0.0 ? lerp(1.0, smoothstep(0.35, 0.60, WetPatch(rest, 0.012, 0.15)), wet) : 1.0;
-    const float3 band = own * lights * (locks * lerp(1.0, HAIR_WET_KEY, wet)) + painted * sky * lerp(1.0, HAIR_WET_SKY, wet);
+    // a drawn edge: the band is there or not
+    const float strand = smoothstep(0.35, 0.6, HairStrand(n, l, v, 0.55 * lock, lerp(18.0, 40.0, wet))) *
+                         HairBand(n, l + v, 0.35, lerp(0.35, 0.15, wet));
+    const float dome = HairStrand(n, float3(0.0, 1.0, 0.0), v, 0.2 * lock, 5.0);
+    const float ring = HairBand(n, v, 0.45, 0.20) * split;
+    float3 band = key * lerp(HAIR_COOL, float3(1.0, 1.0, 1.0), 0.5) * (HAIR_KEY * strand * before * split * lerp(1.0, HAIR_WET_KEY, wet));
+    band += light.sky * HAIR_COOL * (HAIR_SKY * dome * before * lerp(1.0, HAIR_WET_SKY, wet));
+    band += painted * ring * (HAIR_PAINTED * (key + light.sky) + light.lamps);
     const float thin = 1.0 - saturate(dot(n, v));
     const float against = saturate(-dot(v, l));
-    return band * HairBandLift(key + light.lamps + light.sky) + HAIR_THROUGH * light.light * (light.sun * thin * thin * against * against * against);
+    const float side = smoothstep(0.0, 0.6, dot(n, l));
+    return band * HairBandLift(key + light.lamps + light.sky) +
+           HAIR_THROUGH * light.light * (light.sun * side * thin * thin * against * against * against);
 }
 
 float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
@@ -582,7 +592,8 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 n = CharacterNormal(input, front);
     // the rain (render/Wet.h): what looks up is darkened more by it; the face stays dry, a wet one is a crying one
     const float wet = faceSphere.w > 0.5 ? 0.0 : asfloat(clothRun.z);
-    const float soaked = lerp(1.0, toonStep.w, wet * lerp(0.6, 1.0, saturate(n.y)));
+    // (the darkening comes first and goes last: the cloth drinks before a film stands on it)
+    const float soaked = lerp(1.0, toonStep.w, smoothstep(0.0, 0.7, wet) * lerp(0.75, 1.0, saturate(n.y)));
     base.rgb *= soaked;
     const float3 v = normalize(eye - input.worldPosition);
     const StyleParams style = Style();
