@@ -231,7 +231,7 @@ class Motion(OnTheFigure):
                 for track, quat in zip(c["tracks"], q):
                     turns[self.rig.index[track]] = clips.rows_of(quat)
                 g = clips.model_globals(self.joints, turns, rise)
-                if not name.startswith("fall"):
+                if not name.startswith("fall") and name != "climb":  # on a ladder the feet hold rungs, which pass under her as she rises
                     # over the ground; on a stair over its ramp under the ball of the foot (the sole is level there, and the
                     # game puts it on the tread)
                     grade = getattr(motion.get(name), "grade", 0.0)
