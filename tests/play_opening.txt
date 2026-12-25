@@ -1,6 +1,5 @@
-# The game from its title, played by tools/check.ps1: a new game, the opening's beats 0 to 7 (docs/DESIGN.md 5.1) walked from the pier to
-# the lighthouse gallery at 23:30, the tin box; then the pause, the title again, and two chapters from its menu, the last one into the finale. The ways are printed
-# by test_route from the map as it is. A walk ends where the scene stops her: the waits after it are longer than the scene.
+# The game from its title, played by tools/playthrough.py: a new game, the opening's beats 0 to 7 (docs/DESIGN.md 5.1) walked from the pier to
+# the lighthouse gallery at 23:30, and the tin box. The ways are printed by test_route from the map as it is. A walk ends where the scene stops her: the waits after it are longer than the scene.
 60 report title
 120 tap E
 1590 report quay
@@ -27,34 +26,4 @@
 10780 put -2.14 58.4 11.34 2.705 -0.689
 10820 tap E
 11070 report box
-11120 tap ESCAPE
-11150 report paused
-11160 tap S
-11180 tap S
-11200 tap E
-11250 report title again
-# no save yet: the second row that can be chosen is the chapters, and their second one the first thread
-11260 tap S
-11280 tap E
-11300 tap S
-11320 tap E
-11420 report chapter
-11430 tap ESCAPE
-11450 tap S
-11465 tap S
-11480 tap E
-# the last chapter: she stands where the photo of the studio's door was taken; through it, and E at the door
-11540 tap S
-11560 tap E
-11580 tap S
-11595 tap S
-11610 tap S
-11625 tap E
-11770 down MOUSERIGHT
-11850 tap MOUSELEFT
-11860 up MOUSERIGHT
-12000 report evening
-12040 put -18.5 1 -23.6 0.2 0
-12090 tap E
-12160 report finale
-12180 close
+11100 close

@@ -1,4 +1,4 @@
-# The finale and the ending (docs/DESIGN.md 5.2, 5.4), played by tools/check.ps1 as the game goes on from the save of
+# The finale and the ending (docs/DESIGN.md 5.2, 5.4), played by tools/playthrough.py as the game goes on from the save of
 # tests/play_stair.txt: into E4, E at the studio's door, the scenes that play by themselves, E held for the clockwork, the calm on foot up to the gallery
 # (the way is made by the route solver), the last photo, and the title.
 290 put -21.6 1 -26.6 0.6807 0.0349

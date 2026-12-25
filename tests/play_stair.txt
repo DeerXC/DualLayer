@@ -1,4 +1,4 @@
-# The stair (docs/DESIGN.md 8.10), played by tools/check.ps1 as the game goes on from the save of tests/play_sea_watch.txt: into
+# The stair (docs/DESIGN.md 8.10), played by tools/playthrough.py as the game goes on from the save of tests/play_sea_watch.txt: into
 # N4, up to the landing, Gou, the block pushed under the lintel, and in the night the stair climbed that was closed. The way
 # to the landing is tests/way_stair.txt; tests/way_stair_up.txt goes on from it: both by hand, as the solver's body
 # does not pass between the block and the crate, and hers does.

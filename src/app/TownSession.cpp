@@ -390,6 +390,7 @@ void TownSession::PlayReports(const Frame& frame)
         WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, utf8.data(), static_cast<int>(utf8.size()), nullptr, nullptr);
         std::fprintf(m_playOut, "%d %s | %s\n", m_run.Frame(), step->label.c_str(), utf8.c_str());
         std::fflush(m_playOut); // a run that crashes later still leaves what it saw
+        DL_LOG_INFO("Main", "--play: report %s", step->label.c_str()); // tools/playthrough.py cuts the log of a long run by it
     }
 }
 

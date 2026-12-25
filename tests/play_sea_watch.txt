@@ -1,4 +1,4 @@
-# The sea watch (docs/DESIGN.md 8.9), played by tools/check.ps1 as the game goes on from the save of tests/play_aerial.txt.
+# The sea watch (docs/DESIGN.md 8.9), played by tools/playthrough.py as the game goes on from the save of tests/play_aerial.txt.
 # She walks from the lighthouse to the upper hall of the market: the way to the hall lane is printed by test_route, the
 # short stair from the lane into the hall is tests/way_gallery.txt, as the solver does not take it. Later a put stands for
 # the ways that the aerial's thread has walked.

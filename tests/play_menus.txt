@@ -1,0 +1,30 @@
+# The menus (docs/DESIGN.md 4), played by tools/playthrough.py: the title without a save, a chapter from its menu, the pause, the title
+# again, and the last chapter into the finale.
+60 report title
+# no save: the second row that can be chosen is the chapters, and their second one the first thread
+120 tap S
+140 tap E
+160 tap S
+180 tap E
+280 report chapter
+290 tap ESCAPE
+320 report paused
+330 tap S
+350 tap S
+370 tap E
+420 report title again
+430 tap S
+450 tap E
+# the last chapter: she stands where the photo of the studio's door was taken; through it, and E at the door
+470 tap S
+485 tap S
+500 tap S
+515 tap E
+660 down MOUSERIGHT
+740 tap MOUSELEFT
+750 up MOUSERIGHT
+890 report evening
+930 put -18.5 1 -23.6 0.2 0
+980 tap E
+1050 report finale
+1070 close

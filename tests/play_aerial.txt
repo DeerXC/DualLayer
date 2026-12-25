@@ -1,4 +1,4 @@
-# The aerial's thread (docs/DESIGN.md 8.8, 10.6) from the tin box to the names gone, played by tools/check.ps1 as a new
+# The aerial's thread (docs/DESIGN.md 8.8, 10.6) from the tin box to the names gone, played by tools/playthrough.py as a new
 # game of the story. She walks it; the ways are printed by test_route from
 # the map as it is. A put after a walk turns her to what comes; on the quay it moves her by a few metres.
 # the gallery: the tin box, then into N1 and back

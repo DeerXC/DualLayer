@@ -1,5 +1,5 @@
 # The ways of the played runs (tests/play_*.txt), printed by build/tests/test_route.exe from the map as it is into build/check/: read by
-# tools/check.ps1 and tools/playthrough.py. A row is three columns split by tabs:
+# tools/playthrough.py. A row is three columns split by tabs:
 #   file    what `walk build/check/FILE` of a script names
 #   moment  the moment whose floors the solver walks
 #   ends    the feet at the start and at the end: x y z x y z, metres

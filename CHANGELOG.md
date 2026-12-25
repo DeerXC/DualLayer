@@ -658,6 +658,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The route solver keeps two floors more than 0.5 m apart as two; it made one of floors almost 1 m apart (2026-12-25, `tests/test_route.cpp` SeenAt).
 - The route test reads where the office's stair stands from the plan, through `data/slice.csv` (2026-12-25, `tools/map/town/slice_csv.py` steep_stairs).
 - The route test walks to the spot of every placed photo in the night (2026-12-25, DESIGN 7.10, `tests/test_route.cpp`).
+- The full check walks the story once, in the Release build, checks the map beside the builds and tells the seconds of each step (2026-12-25, [Build](docs/BUILD.md), `tools/playthrough.py`, `tools/map_checks.py`).
 
 ## m1-models (done, 2026-11-17)
 

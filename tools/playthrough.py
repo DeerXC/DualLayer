@@ -1,64 +1,176 @@
-"""playthrough.py - the whole game played once, from the title to the title again, in one run of the Release exe (docs/BUILD.md, by hand before a milestone).
+"""playthrough.py - the whole game played once, from the title to the title again, in one run of the Release exe (docs/BUILD.md, Checks).
 
-    python tools/playthrough.py                  # the run and what it reached
-    python tools/playthrough.py --pictures 180   # and a picture every 180 frames and before each key, laid out as sheets
+    python tools/playthrough.py                    # the run, a line for each part of it, and the menus
+    python tools/playthrough.py --only aerial      # one part alone (several: aerial,stair), from a save of its own: about half a minute
+    python tools/playthrough.py --pictures 180     # and a picture every 180 frames and before each key, laid out as sheets
 
-The steps are those of the played runs of tools/check.ps1 (PARTS), put one after another on one clock. The check starts each part from a save, and may
-write into it what a part before did not teach: only a run through all of them, on a save of its own, shows whether the game can be finished.
-The run is hidden and takes about 2.5 minutes, 4 with pictures. Everything is written to build/check/playthrough/.
+tools/check.ps1 plays the story through this file and nowhere else. The parts are the scripts of tests/play_*.txt, put one after another on
+one clock, so the run shows that the game can be finished; each part has its marks (PARTS): what it must leave in the save, the log and the reports.
+A part that fails takes the parts behind it along, as the save they need is not there. So each of those is played again alone, from the save that
+it expects (save_before), and only what fails there too is a fault of its own.
+Rejected: a run for each part, side by side, because no run would then go from one part into the next.
+The run is hidden, takes about 4 minutes, and is written to build/check/playthrough/.
 """
 import argparse
 import re
 import shutil
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from pathlib import Path
-
-from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "build" / "x64" / "Release" / "DualLayer.exe"
 ROUTE = ROOT / "build" / "tests" / "test_route.exe"
-WAYS = ROOT / "build" / "check"             # where the scripts look for the ways of tests/ways.tsv
-OUT = WAYS / "playthrough"
+CHECK = ROOT / "build" / "check"            # where the scripts look for the ways of tests/ways.tsv
+OUT = CHECK / "playthrough"
+LOG = ROOT / "logs" / "dual.log"
 
 GALLERY = "-2.14 58.4 11.34 2.705 -0.3"     # where a game that goes on from a save starts: feet, yaw, pitch
-# script of tests/, its first and last frame that belong to the story, None: up to its close (after 11070 the opening's tries the menus; the aerial's
-# opens the tin box again before 500, as it starts without the opening), and where she is put first, None: where the part before left her
-PARTS = [("play_opening", 60, 11070, None), ("play_aerial", 500, None, None), ("play_sea_watch", 300, None, GALLERY), ("play_stair", 290, None, None),
-         ("play_family", 290, None, None), ("play_ending", 290, None, None)]
-FLAGS = ["aerial", "sea_watch", "stair", "sora"]                     # the threads the save must hold at the end (src/scene/Day.h)
-REPORTS = [("finale", "finale 1"), ("ending", "ending 1"), ("calm", "ending 4"), ("photo", "ending 6")]
 GAP = 120                                   # frames between two parts: a put settles
 BEFORE_KEY = 3                              # frames before a key: the picture of what the player sees when it is pressed
+LIMIT = 1800                                # UNITS: s. WHY so long: it ends a run that hangs; a slow computer fails no run
+
+
+@dataclass
+class Part:
+    """One script of tests/ and its marks."""
+    name: str
+    script: str
+    title: str                              # as the table of tools/check.ps1 names it
+    first: int = 0                          # the first frame of the script that belongs to the one run
+    start: str = ""                         # where she is put first in the one run; empty: where the part before left her
+    alone: tuple = ("--story",)             # the options of the part played alone
+    save: dict = field(default_factory=dict)    # field of the save -> the words it must hold
+    never: dict = field(default_factory=dict)   # field of the save -> the words it must not hold
+    log: list = field(default_factory=list)     # (pattern, the fewest, the most or None) lines of the log
+    reports: list = field(default_factory=list) # (label, pattern of the state)
+    files: list = field(default_factory=list)   # written beside the save
+
+
+WALKED = "walked there in"
+PARTS = [
+    Part("opening", "play_opening", "the title and the opening, played", 60, alone=("--title",),
+         log=[("the opening is over", 1, None), ("the tin box is open", 1, None), ("story: a new game, from the opening", 1, None)],
+         reports=[("title", r"\| title"), ("quay", "opening 1"), ("stage", "opening 2"), ("lintel", "opening 3"), ("house", "opening 4"),
+                  ("carried", "opening 4"), ("surge", "opening 5"), ("fallen", "opening 6"), ("box", "moment night")]),
+    # before 500 the script opens the tin box, as it starts without the opening
+    Part("aerial", "play_aerial", "the aerial's thread, start to end", 500, alone=("--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689"),
+         save=dict(flags="aerial names_copied", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise"),
+         # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
+         log=[(WALKED, 5, 5), ("the aerial stands: the night is shown", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
+    # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
+    Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=GALLERY,
+         save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
+         never=dict(facts="stage_dress"), log=[(WALKED, 2, 2), ("E1 shown to suzu", 1, None)]),
+    Part("stair", "play_stair", "the stair, start to end", 290,
+         save=dict(flags="aerial sea_watch stair", facts="lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
+    Part("family", "play_family", "the family's clues, played", 290,
+         save=dict(facts="teru_studio spare_key chalk_drawings", talked="teru:evening", photos="E3")),
+    Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"), log=[(WALKED, 1, None)],
+         reports=[("finale", "finale 1"), ("ending", "ending 1"), ("calm", "ending 4"), ("photo", "ending 6"), ("title", r"\| title")], files=["last_photo.png"]),
+]
+# the pause, the title again and two chapters; a chapter is played on no save, so none may be there at its end
+MENUS = Part("menus", "play_menus", "the pause and the chapters, played", alone=("--title",), log=[("story: goes on from the save", 1, None)],
+             reports=[("chapter", "moment night"), ("paused", r"\| pause"), ("title again", r"\| title"), ("evening", "moment evening"), ("finale", "finale 1")])
 
 
 def rows(path):
     return [line for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
 
 
-def chained(every):
-    """[(frame, step)] of all the parts on one clock, with a picture every `every` frames (0: none)."""
+def script_of(part):
+    return [(int(line.split(" ", 1)[0]), line.split(" ", 1)[1]) for line in rows(ROOT / "tests" / (part.script + ".txt"))]
+
+
+def chained(parts):
+    """[(frame, step)] of the parts on one clock; a report `part NAME` begins each."""
     steps, at = [], 0
-    for name, first, last, start in PARTS:
-        if start:
-            steps.append((at + 10, "put " + start))
-        shift = at + GAP - first
-        for line in rows(ROOT / "tests" / (name + ".txt")):
-            frame, step = line.split(" ", 1)
-            if step != "close" and first <= int(frame) and (last is None or int(frame) <= last):
-                steps.append((int(frame) + shift, step))
+    for part in parts:
+        steps.append((at + 5, "report part " + part.name))
+        if part.start:
+            steps.append((at + 10, "put " + part.start))
+        shift = at + GAP - part.first
+        steps += [(frame + shift, step) for frame, step in script_of(part) if step != "close" and frame >= part.first]
         at = steps[-1][0]
-    end = at + GAP
-    if every:
-        frames = set(range(every, end, every)) | {f - BEFORE_KEY for f, step in steps if step.startswith("tap")}
-        steps += [(f, "picture build/check/playthrough/%05d.png" % f) for f in frames]
-    steps.append((end, "close"))
-    return sorted(steps, key=lambda s: s[0])
+    return steps + [(at + GAP, "close")]
+
+
+def pictured(steps, every):
+    """`steps` with a picture every `every` frames and before each key."""
+    frames = set(range(every, steps[-1][0], every)) | {f - BEFORE_KEY for f, step in steps if step.startswith("tap")}
+    return sorted(steps + [(f, "picture build/check/playthrough/%05d.png" % f) for f in frames], key=lambda s: s[0])
+
+
+def fields(save):
+    """The lines `field = word word` of a save."""
+    return {name: words.split() for name, words in re.findall(r"(?m)^(\w+) =(.*)$", save)}
+
+
+def save_before(part):
+    """The save that a game has when it comes to `part`: that of a chapter (data/chapters), with the marks of the parts since."""
+    names = [p.name for p in PARTS]
+    if part.name not in names or names.index(part.name) < names.index("sea_watch"):
+        return ""
+    held = (ROOT / "data" / "chapters" / "free_part.txt").read_text(encoding="utf-8")
+    for before in PARTS[names.index("sea_watch"):names.index(part.name)]:
+        for name, words in before.save.items():
+            both = sorted(set(fields(held)[name]) | set(words.split()))
+            held = re.sub(r"(?m)^%s =.*$" % name, "%s = %s" % (name, " ".join(both)), held)
+    return held
+
+
+def play(folder, options, steps, save="", watch=None):
+    """Plays `steps` in `folder`: (exit code, log, reports, save). `watch(save file, reports file)` is asked ten times a second."""
+    folder.mkdir(parents=True, exist_ok=True)
+    script, said, kept = folder / "script.txt", folder / "reports.txt", folder / "save.txt"
+    for old in (said, kept, LOG, folder / "last_photo.png"):
+        old.unlink(missing_ok=True)
+    script.write_text("".join("%d %s\n" % s for s in steps), encoding="ascii", newline="\n")
+    if save:
+        kept.write_text(save, encoding="utf-8", newline="\n")
+    run = subprocess.Popen([str(EXE), *options, "--save", str(kept), "--play", str(script), str(said)], cwd=ROOT)
+    until = time.monotonic() + LIMIT
+    while run.poll() is None:
+        if time.monotonic() > until:
+            run.kill()
+            run.wait()
+        if watch:
+            watch(kept, said)
+        time.sleep(0.1)
+    return (run.returncode, *(p.read_text(encoding="utf-8", errors="replace") if p.is_file() else "" for p in (LOG, said, kept)))
+
+
+def missing(part, log, said, save, folder):
+    """What `part` did not leave; `log` and `said` are its own stretch of the run."""
+    held = fields(save)
+    out = ["%s %s" % (name, word) for name, words in part.save.items() for word in words.split() if word not in held.get(name, [])]
+    out += ["%s without %s" % (name, word) for name, words in part.never.items() for word in words.split() if word in held.get(name, [])]
+    for pattern, least, most in part.log:
+        n = len(re.findall(pattern, log))
+        if n < least or (most is not None and n > most):
+            out.append('"%s" %d times, not %s' % (pattern, n, least if most == least else "%d or more" % least))
+    out += ["the report " + label for label, state in part.reports if not re.search(r"(?m)^\d+ %s \|.*%s" % (re.escape(label), state), said)]
+    out += [name for name in part.files if not (folder / name).is_file()]
+    return out + ["no error: " + line.strip() for line in log.splitlines() if "[ERROR]" in line]
+
+
+def stretch(text, part, log):
+    """The lines of `text` from the report `part NAME` up to the next part's; "" when the run did not come so far."""
+    head = r"--play: report part %s\b" if log else r"(?m)^\d+ part %s \|"
+    begin = re.search(head % part, text)
+    if not begin:
+        return ""
+    end = re.search(head % r"\w+", text[begin.end():])
+    return text[begin.start():begin.end() + end.start() if end else len(text)]
 
 
 def sheets(steps):
     """Six pictures a sheet, each under its frame, its time and the key that is pressed next."""
+    from PIL import Image, ImageDraw
+
     keys = {f - BEFORE_KEY: step[4:] for f, step in steps if step.startswith("tap")}
     pictures = sorted(OUT.glob("[0-9]*.png"))
     for i in range(0, len(pictures), 6):
@@ -73,44 +185,94 @@ def sheets(steps):
     return (len(pictures) + 5) // 6
 
 
-def missing(log, said, save):
-    """What the run did not reach."""
-    flags = re.search(r"(?m)^flags =(.*)$", save)
-    held = flags.group(1).split() if flags else []
-    out = ["the flag " + f for f in FLAGS if f not in held]
-    out += ["the report " + label for label, state in REPORTS if not re.search(r"(?m)^\d+ %s \|.*%s" % (label, state), said)]
-    # WHY the last report alone: the opening's first one says `title` too
-    if not said.strip().splitlines()[-1:] or "| title" not in said.strip().splitlines()[-1]:
-        out.append("the title at the end")
-    return out + ["no error: " + line for line in log.splitlines() if "[ERROR]" in line]
+def ways():
+    """Writes the ways that the scripts walk, along the map as it is now (tests/ways.tsv); the names of those that are not found."""
+    def one(row):
+        name, moment, ends = row.split("\t")
+        found = subprocess.run([str(ROUTE), moment] + ends.split(), cwd=ROOT, capture_output=True, text=True)
+        (CHECK / name).write_text(found.stdout, encoding="ascii", newline="\n")
+        return "" if found.returncode == 0 and found.stdout else name
+
+    CHECK.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(4) as pool:
+        return [name for name in pool.map(one, rows(ROOT / "tests" / "ways.tsv")) if name]
+
+
+def verdict(title, wrong, note):
+    """One line, read by tools/check.ps1."""
+    print("[%s] %s  %s" % ("FAIL" if wrong else "OK", title, "missing: " + "; ".join(wrong) if wrong else note), flush=True)
+    return not wrong
+
+
+def alone(part):
+    """Plays one part by itself; what is missing, and the seconds."""
+    began = time.monotonic()
+    folder = OUT / part.name
+    code, log, said, save = play(folder, part.alone, script_of(part), save_before(part))
+    wrong = missing(part, log, said, save, folder) + (["exit code %d" % code] if code else [])
+    if part in (PARTS[0], MENUS) and save:
+        wrong.append("no save before the first return")
+    return wrong, time.monotonic() - began
+
+
+def whole(every):
+    """The one run through all parts; what is missing of each, by its name."""
+    steps = chained(PARTS)
+    if every:
+        steps = pictured(steps, every)
+    early = []
+
+    def watch(save, said):
+        # the first return writes the first save. The save is looked at before the reports: what is seen then was there at the last report
+        if not early and save.is_file():
+            names = re.findall(r"(?m)^\d+ ([^|]+?) \|", said.read_text(encoding="utf-8", errors="replace")) if said.is_file() else []
+            early.append("noon1" not in names)
+
+    code, log, said, save = play(OUT, ("--title",), steps, watch=watch)
+    if every:
+        print("playthrough: %d sheets in %s" % (sheets(steps), OUT.relative_to(ROOT)))
+    wrong = {part.name: missing(part, stretch(log, part.name, True), stretch(said, part.name, False), save, OUT) for part in PARTS}
+    if early and early[0]:
+        wrong[PARTS[0].name].append("no save before the first return")
+    if code:
+        reached = [part.name for part in PARTS if stretch(said, part.name, False)] or [PARTS[0].name]
+        wrong[reached[-1]].append("exit code %d" % code)
+    return wrong, steps[-1][0]
 
 
 def main():
     parser = argparse.ArgumentParser(description="the whole game played once")
+    parser.add_argument("--only", default="", metavar="PARTS", help="these parts alone: " + ", ".join(p.name for p in PARTS + [MENUS]))
     parser.add_argument("--pictures", type=int, default=0, metavar="EVERY", help="a picture every so many frames (60 a second) and before each key")
     args = parser.parse_args()
+    known = {p.name: p for p in PARTS + [MENUS]}
+    asked = [name for name in args.only.split(",") if name]
+    if [name for name in asked if name not in known]:
+        raise SystemExit("playthrough: the parts are " + ", ".join(known))
     for exe in (EXE, ROUTE):
         if not exe.is_file():
             raise SystemExit("playthrough: no %s (tools/check.ps1 builds it)" % exe.relative_to(ROOT))
     shutil.rmtree(OUT, ignore_errors=True)
-    OUT.mkdir(parents=True)
-    for row in rows(ROOT / "tests" / "ways.tsv"):
-        name, moment, ends = row.split("\t")
-        way = subprocess.run([str(ROUTE), moment] + ends.split(), cwd=ROOT, capture_output=True, text=True, check=True).stdout
-        (WAYS / name).write_text(way, encoding="ascii", newline="\n")
+    lost = ways()
+    good = verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")
 
-    steps = chained(args.pictures)
-    script, said, save, log = OUT / "script.txt", OUT / "reports.txt", OUT / "save.txt", ROOT / "logs" / "dual.log"
-    script.write_text("".join("%d %s\n" % s for s in steps), encoding="ascii", newline="\n")
-    log.unlink(missing_ok=True)
-    run = subprocess.run([str(EXE), "--title", "--save", str(save), "--play", str(script), str(said)], cwd=ROOT, timeout=900)
-
-    read = [p.read_text(encoding="utf-8", errors="replace") if p.is_file() else "" for p in (log, said, save)]
-    wrong = missing(*read) + (["exit code %d" % run.returncode] if run.returncode else [])
-    if args.pictures:
-        print("playthrough: %d sheets in %s" % (sheets(steps), OUT.relative_to(ROOT)))
-    print("playthrough: %d frames, %s" % (steps[-1][0], "from the title to the title" if not wrong else "missing: " + "; ".join(wrong)))
-    return 1 if wrong else 0
+    if not asked:
+        began = time.monotonic()
+        wrong, frames = whole(args.pictures)
+        broken = [part for part in PARTS if wrong[part.name]]
+        print("   the whole game in one run: %d frames, %.0f s%s" % (frames, time.monotonic() - began, "" if not broken else ", broken in: " + broken[0].name), flush=True)
+        for part in PARTS:
+            if part not in broken:
+                verdict(part.title, [], "in the one run")
+        if broken:
+            good = verdict(broken[0].title, wrong[broken[0].name], "")
+        asked = [part.name for part in broken[1:]] + ["menus"]
+    for name in asked:
+        wrong_alone, seconds = alone(known[name])
+        good = verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds) and good
+    if not good:
+        print("   one part again: python tools/playthrough.py --only NAME (%s)" % ", ".join(known))
+    return 0 if good else 1
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# The family's clues (docs/DESIGN.md 8.11), played by tools/check.ps1 as the game goes on from the save of tests/play_stair.txt:
+# The family's clues (docs/DESIGN.md 8.11), played by tools/playthrough.py as the game goes on from the save of tests/play_stair.txt:
 # Teru in the lower town at night, E3, Teru before the lighthouse in the evening, and the two clues at home in the night.
 290 put 13.6 8.3 -8.3 0.3 0
 330 tap E
