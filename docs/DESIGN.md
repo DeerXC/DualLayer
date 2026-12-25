@@ -2,7 +2,7 @@
 
 What DualLayer is and why it is built this way.
 The code as built is in [Architecture](ARCHITECTURE.md); what is done and open is in the [Changelog](../CHANGELOG.md).
-Code comments quote the section numbers, so a number keeps its meaning; the appendix lists the retired numbers.
+Code comments quote the section numbers, so a number keeps its meaning; the appendix lists the retired numbers. The headings without a number only divide a long section.
 The chapters describe the full version; 8.7 lists what the core version, due on 2027-02-18, does more simply.
 
 ## 1. The game
@@ -50,14 +50,14 @@ Six named people, and Katsu (カツ), the ferry captain, who stands at the foot 
 | Person | Who and what they are like | Role in the story |
 |---|---|---|
 | Nagi | Lives on the mainland. Cool outside and warm inside; says little and says it straight; bad at showing what she feels, and cares the most | Growth: from keeping it in to saying what is in her heart |
-| Sora | 8, the younger sister. Adores her sister, misses their mother | Took the photos of that day; the one to meet in the finale |
+| Sora | The younger sister. Adores her sister, misses their mother | Took the photos of that day; the one to meet in the finale |
 | Teru (テル) | The father, the lighthouse keeper. Few words, a heavy sense of duty | Leaves the lighthouse to look for Sora |
-| Suzu (スズ) | 17, a childhood friend. Bright, laughs easily, sings at the festival every year; holds a small grudge that Nagi "went away and grew cold" | Where she sings, the people go |
+| Suzu (スズ) | A childhood friend. Bright, laughs easily, sings at the festival every year; holds a small grudge that Nagi "went away and grew cold" | Where she sings, the people go |
 | Kochi (コチ) | The harbour master, alone at the radio for decades | Hears only noise; on a warning he follows the rules: closes the harbour, calls the boats back, tells the church to prepare a shelter |
 | Gou (ゴウ) | The mason, skilled, rushed off his feet before the festival | The stair thread |
 
 Yuu (ユウ), the mother, a photographer, has died; she appears only in photos and in the studio.
-The crowd is about 15 people (6.7).
+The crowd is twelve people (6.7).
 
 ### 1.4 Names
 
@@ -165,7 +165,7 @@ The game never explains why it works; the rules are clear and stay the same.
 - Within about 20 m, facing roughly along the photo's view, the photo from the album is laid over the picture, half transparent, more opaque the closer the position and the direction.
 - At the right spot the photo and the world line up, the frame turns warm, and the sound of that moment (the bell, voices) leaks in; only then does the shutter work.
 - At a match the view settles onto the photo's exact spot, so what is near (a railing) lines up as well as the harbour behind it, and the shutter changes the moment without a jump. Rejected: a match of a few centimetres, because holding still on the spot is no puzzle.
-- On the shutter the two pictures are composited in the shape of the viewfinder, and she steps into the moment (the composite of today's ripple switch).
+- On the shutter the two pictures are composited in the shape of the viewfinder, and she steps into the moment (the composite of the ripple, 12.1).
 - The overlay is the photo itself. Rejected: the moment rendered live in the viewfinder every frame, because it costs half a day more, doubles the GPU cost while the camera is raised, and looks little different.
 - Going back, she returns to where she stands; if that place is under water or in ruins in the night (the check before a switch), she returns to where she entered the photo.
 - A switch in the air is never needed (11).
@@ -213,6 +213,8 @@ Not made: free physics, throwing, an inventory, timers.
 
 ### 3.7 Player and camera
 
+#### Movement
+
 - Movement has weight: a start answers the keys at once with about half the speed, and the first step pushes the rest. Three paces without stamina: a jog by default, a walk toggled on and off, a sprint while held. An edge is walked off: the body keeps its speed, falls and lands with bent knees.
 - There is no jump (author, 2026-12-24). A step of up to 0.45 m is walked and anything higher is a wall. A jump of 1.5 m was built and removed: with it turned off the solver of the ways still reached every find of every thread once a few stairs were set right, the walk to talks and photos asks nothing of it, and nine of the fourteen motions keyed by hand served it alone.
 - There is no climbing. Rejected (2026-12-23): pulling the body up onto ledges of up to 2 m and catching marked ones in a jump. The solver of the ways reached the same places with both turned off, and neither the hands nor the skirt looked right in it.
@@ -220,6 +222,9 @@ Not made: free physics, throwing, an inventory, timers.
 - Stairs are walked (steps up to 0.45 m), and the view eases over them.
 - The height of the lighthouse is not walked (author, 2026-12-25): E inside the tower's door, turned to the way up, fades to black for about a second, and she stands in the keeper's room beside a trap in its floor; E before the trap brings her down the same way. From there a ladder goes up to the lamp room and the gallery, for now by the same fade: the climb in sight (`lamp_ladder` in the table) waits for its motion. Once she has gone up the ladder, the door leads to the gallery at once, and E at the west door of the lamp room back down; a loaded save has forgotten it. The links are rows of `data/links.tsv` (`scene/Links.h`), and the solver of the ways takes them as she does. Rejected: the winding stair of 18.4 m, because it was a long climb made again on each way to and from the gallery; a fade straight to the gallery from the start, because the keeper's room and its ladder would then be passed unseen.
 - No fall damage. Falling into the water, or pressing R, returns her to the last way she stood on. Every way leads back to the quay on foot; a garden under a terrace wall, into which she can fall, need not.
+
+#### The camera
+
 - The follow camera starts 3 m behind at 55 degrees, a little above the head and looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone.
 - The wheel (or a settings row) sets its distance from 1.5 to 5 m; closer than 3 m the lens narrows toward 45 degrees and the head rises in the frame, so a close view does not stretch her. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`).
 - A person who stands between the camera and Nagi is drawn with holes in an even pattern, a fifth of the pixels left, and whole again as she walks on (`scene/CastList.h` SeenShare); the shadow stays. Rejected: pulling the camera in as before a wall, because it would jump at everybody she walks past.
@@ -229,13 +234,19 @@ Not made: free physics, throwing, an inventory, timers.
 - Outside the beats of chapter 5 marked "no control", any turn of the mouse breaks a shot off and the view eases back in 0.4 s, and walking is never taken away. A shot is an eye and the point it looks at (`scene/FramedShot.h`), a row of `data/opening.tsv` or `data/ending.tsv`. In a look from close her body goes from the picture while she stands in its view (`FramedShot::HidesHer`).
 - In play the picture never jumps to a target. What can be seen from where the camera stands is turned to, there and back in a second at least, the eye in its place; what is hidden is shown between two short blacks of 0.3 s; only what is looked at from nearer than 3 m moves the eye (`TownSession::LookTo`). Cuts stay in the scenes of the finale and the ending. Rejected: a flight of the eye to every shot, because the straight way leads through houses and the lighthouse.
 - Raising the camera switches to the first-person viewfinder (3.1). Her right hand goes to the camera on her back first, and the view leaves for her eye when it has it; the whole act is 0.4 s, runs backward when the key is let go, and never stops her walk ([Architecture](ARCHITECTURE.md), The camera on its strap).
+
+#### The torch
+
 - The light of the night is a torch from home with a small beam: what it lights is what is seen. Rejected: lightning and the far lights of the church alone, because too little could be seen and play became tiring.
 
 The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 
 ### 3.11 People and talk
 
+#### Meeting, talking, showing a photo
+
 - E talks, to a person the picture shows: who is within reach but outside it is not offered, nor is a thing. Where a thing to push stands beside a person, E goes to the one nearer to the middle of the picture; rejected: to the nearer one, because a crate at her side then took the key while she faced Gou. There are no choices: E only goes on, and walking away ends the talk. The player's choice is which photo to show.
+- E is one key. Of a person and a thing not read or used yet, both in reach, the one nearer to the middle of the picture has it; a door has it when nothing else does.
 - The people are bodies: her step ends at 0.55 m from the middle of one and slides past (`scene/Crowd.h`). Nobody holds her fast: who appears where she stands stops only the steps that come nearer, and in a way too narrow to pass he gives way after 0.6 s. Rejected: the people among the solids of the town, because the solver would throw her out of one who appears around her, and the camera would jump at everybody it passes.
 - Coming near, a person may call out a few words by himself; what he has to say begins with E, so nothing is missed in passing (the captain and Suzu in the opening, `opening.*` of `data/talk.tsv`). The portrait comes up beside the line in 0.45 s.
 - Showing a photo: during a talk, Q raises the instant photos in Nagi's hand from the bottom of the screen as a fan of cards. The chosen one lifts and can be turned over to read its back. The wheel or A and D choose, Space turns the photo over, E shows it, Q or Esc puts them away; she stands still meanwhile. A line that the photo cuts short is said again after the answer.
@@ -253,9 +264,14 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 | Doubts and can be persuaded | told of a storm tonight, each disbelieves in their own way; shown something checkable, they doubt, believe and act | belief |
 | Passes word on | in a later moment someone talks about it (「スズちゃん、今年は教会の前で歌うんだとよ」「港が閉まったそうだ」) | conditions of other people's lines, read from the flags |
 
+#### Talk as data
+
 - A talk that Nagi walks away from is not noted: no flag, no known fact, and a first meeting stays a first meeting. Rejected: noting it at its first line, because she would then know a clue nobody told her.
 - Talk is data. An entry holds who speaks, in which moment, its conditions (flags, the photo shown, known facts, a first meeting or not), a few lines (speaker, the portrait's expression, the text), and the effect when it is done (a flag set, a known fact added). The first entry whose conditions hold is used.
 - The data is in `data/talk.tsv`, outside the code (12.1). Word passed on, remembered words and belief are all the same conditions.
+
+#### How talk looks
+
 - The interface is made of three materials only: instant-photo paper, notebook paper and Nagi's handwriting.
 - Text is a greyscale glyph atlas baked from an open-source font and replaces today's 12-dot bitmap font. Rejected: the bitmap font, because 260 lines are always in view and its dots clash with the portraits and the photos. The atlas holds distances from the outline, one size for all (`tools/font/atlas.py`). Rejected: an atlas of plain coverage, because it is right only near the size it was drawn for, and the letters go from 12 pixels to 216. Line breaking by the Japanese rules, and the test that every character is baked, stay.
 - A talk looks like film subtitles: a faint dark gradient along the bottom, no frame, the speaker's name small above the line. The camera stays the player's (walking away ends the talk). As a talk begins it turns by itself to stand beside the two, 40 degrees off their line and round the middle between them, at the nearest place from which nothing covers either head (where walls leave no room at 40 degrees, on to 90 on both sides, first with 2 m behind the two and then with 1.4 m; behind the other only when that fails too); the first turn of the mouse ends that. The other person turns to look at her, and one who stands turns the whole body. Rejected: the view left as it was, because she is walked up to a person and then hides them; a fixed two-shot for the whole talk, because the player would lose the view.
@@ -263,10 +279,11 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 - The main characters have portraits, four each: neutral, smile, surprise, sorrow. The game takes them itself of its own figures (`tools/skin/portraits.py`). Rejected: pictures taken in VRoid, because their light, hair and cloth are other than the game's. The crowd has names only. No voices.
 - The faces in the engine blink and change expression with the line (6.7). No gestures for single lines: a talking idle stands in. The idles are keyed like the rest of the motion (6.7), for each of the main characters their own, `data/motion/<person>.toml`: how one stands tells who it is before a word is read. Teru stands on both feet with his arms hanging, and one hand and a nod are all his talk; Suzu keeps her hands behind her back and her weight never long on one leg, and a hand opens as she speaks; Kochi bends over his set, and on his feet holds a stiff back; Gou stands wide with his fists on his hips and looks up at the work. Rejected: one set of idles for everyone, because at the distance of a talk the posture is most of what is seen.
 - The amount of text: 6 main characters, 3 moments, about 3 groups of about 3 lines make about 160; the crowd about 60, the opening and the ending about 40; about 260 lines in all. The author edits the Japanese.
-- The talk system is new: today it exists only as design. The interface (`OverlayBatch`) draws colour blocks, bitmap text and pictures ([Architecture](ARCHITECTURE.md), Pictures in the overlay).
+- The talk system is `scene/Talk.h` and `scene/TalkPlay.h`. The interface (`OverlayBatch`) draws colour blocks, text and pictures ([Architecture](ARCHITECTURE.md), Pictures in the overlay).
+
+#### The houses of the names
 
 - The houses of the names. The people on the list who are never met live in 12 houses, and Nagi can knock at their doors (E). At noon a voice answers from inside, in the evening the house is empty, and in the storm night nobody answers until the household is saved; from then on somebody does, and its windows are lit. So a name on the list has a place in the town, and what a return has changed is seen from the street. Who lives where and the lines (drafts) are `data/homes.tsv`, the doors and the panes `data/doors.tsv` (`scene/Homes.h`, `scene/HomeDoors.h`). Rejected: a figure at each door, which needs 17 more faces, and a mask of the town file for each household, since the masks hold a few states of the whole town.
-- E is one key. Of a person and a thing not read or used yet, both in reach, the one nearer to the middle of the picture has it; a door has it when nothing else does.
 
 ### 3.12 The three moments
 
@@ -369,7 +386,7 @@ For the program it is a table: each name belongs to a flag.
 ## 5. The opening and the ending
 
 Everything is played live in the engine and written as a table of beats in data (12.1).
-The player can walk except in the beats marked "no control"; key pictures use today's framing camera (`FramedShot`).
+The player can walk except in the beats marked "no control"; key pictures use the framing camera (`FramedShot`).
 A jump in time is a fade to black, a time card and a fade in.
 A **time card** is a black screen with the time in one line of white (「21:00」) and the place in small type below, held about 2 s; it also shows the first time noon and evening are entered (「12:00　祭りの日」).
 No voices; the lines are talk cards.
@@ -565,6 +582,8 @@ Rule 5, the sea.
 
 Rule 6, the people.
 
+#### Line, shading and light
+
 - Outline: on Nagi alone, who is found by it at once; the other people and the scenery have none. Rejected: a line round everybody (seen in play, 2026-12-25). Back faces pushed out and compensated for distance, about 1.5 to 2 pixels at 1080 lines. The line's colour is the base colour times about 0.55 and follows the light and the moment's colour; the inner lines (face, strands of hair) come from VRoid's textures.
 - Shading reads the MToon settings that VRoid exports (shade colour and shade texture, the shading shift and toony factor, matcap, rim light, the normal map), so what VRoid shows is what the game shows, under the game's four lightings and the torch.
 - The shading rules are set in VRoid and measured by tests: two hard steps; skin shadow toward rose, about 0.7 of the lit side; hair in three steps with a band of highlight; a natural skin colour; characters no brighter or more saturated than the scene.
@@ -573,9 +592,15 @@ Rule 6, the people.
 - At sunset a character is tinted only in part, and the face keeps its natural skin colour. The main reference tints the face too; the game departs from it on purpose.
 - The light on a figure belongs to the moment (2026-12-25): brightest at noon; warm on the lit side with a violet shade in the evening; in the storm the darkest, flat and slate blue, with the torch and the lamps as the only warm light; in the clear night cool, with the moon as a line along one side. Each `[light.NAME]` says it in five numbers (`figure_light`, `figure_lamps`, `figure_hue`, `figure_tint`, `figure_rim`), tuned with F5. Rejected: one limit and one share of hue for every moment. Every light strong enough reached the same limit, so a white blouse was as bright in the storm as at noon; and the lamps had no limit, so her own torch lit her front to white.
 - Depth of field: in close views only (talk, cut scenes, the close-ups of the opening and the ending, a character about 40% of the picture's height or more). It is off while exploring, so the picture stays clear. What lies behind the one in focus softens with the distance, as behind a thin lens; the two of a talk are both sharp, and a framed shot takes it by how near its subject is (`render/DepthOfField.h`, `[focus]`). Rejected: a blur of what is nearer than the focus as well, because a shoulder at the edge of the picture would run over the face; and the levels of the bloom as the blur, because they hold only what glows.
+
+#### The cast
+
 - The cast: 6 VRoid characters. The crowd is twelve: four VRoid models of their own and eight figures made over the files of the cast (below), each with a stand of their own, not walking; only Sora walks, near her photo spots.
 - Far townspeople are simple (two steps, no features drawn), in clothes of low chroma (sage green, slate, brown, wine red, grey-violet).
 - Everything that moves reads VRoid's data: spring bones (hair and ribbons swing, with colliders), the skirt lifted by the legs under it, expressions (blinking at idle, an expression for each line in talk, the mouth moving while speaking), the gaze (the eyes look at the player).
+
+#### Motion
+
 - How a character moves is keyed by hand, pose by pose, for that character (author, 2026-12-23). Captured clips retargeted and corrected in tables were tried from 2026-12-10 to 2026-12-23: every correction (a shorter stride, feet on two lines, a shallower crouch, held poses) moved a fault to another place, the poses stayed another person's, and a motion that was missing could not be made. Keys cost more work and each pose is judged by eye; in return a pose can be told apart and explained. The gaits are drawn motion and not measured walking: tuned to the gait of real people, they looked wide and swayed from side to side in play, and the author rejected them (2026-12-24). A gait is compact above and long below: the head stays over the line of the feet, the hands stay near the waist, and a leg pushes off straight, trails, folds and swings through without a stop. The knees and the toes point ahead or a little in, never out, and the forearms stay close. A start, a stop and a leap keep their weight, solved from the keys when they are cooked (ARCHITECTURE, Skinned characters); a simulation of her body in the game was rejected, since it takes the pose out of the author's hands. Nagi is cool and brisk: quiet standing and walking, with the weight on one leg and small movements; a clear pose and a quick rhythm in the run, the stop and the turn, and no large twists. A stop takes two steps, whatever foot was down when the keys were let go: the next foot lands ahead and she stays on it, the other comes up beside it and the hips give once more; a start is a low quick step onto which the weight sinks, then a long one; a turn back is made over two planted feet, the head last to leave and first to arrive; standing long, she changes legs. The body answers the keys at once and the clip follows the body. The keys are in `data/motion/player.toml`, and what leads from one motion to another in `data/motion/player.graph` (ARCHITECTURE, Clips and The motion graph).
 - The standard of her motion, so that a change cannot make it worse unseen (author, 2026-12-24). Its numbers are limits in `data/motion/standard.toml`, taken from measured footage of stylised girls of her kind and from what the author accepted in play. In words:
   - Quiet, not still. The head keeps its line and the feet theirs; between them the pelvis, the back and the shoulders always give a little. With the pelvis on a rail and a back that never bent, the run passed every still and read as a doll.
@@ -587,6 +612,9 @@ Rule 6, the people.
   - On a stair every foot stands whole on a tread: one tread a step walking, two running. The body leans a little into the way up and stays upright going down.
   - Standing, she breathes unevenly and now and then does one small thing: changes legs, looks aside, takes the strap, steadies the camera. Between them she is left alone for some seconds.
 - Motion is judged in motion. `tools/skin/review.py` plays every scene in the game, traces the joints as shown and measures them against the limits; then the old and the new are watched beside each other at the game's speed, and the author's word in play is last. Rejected: checks of the cooked clips and of single pictures, which passed while the game showed a snap at every change.
+
+#### The look of each person
+
 - What VRoid does not make well, such as hats, is made in Blender and hung on the bones of the hand and the head. The camera and its strap are the exception, built by `tools/skin/carry.py`: a strap has to follow the body it lies on, so it is computed from it and is right again after every change of the clothes.
 - The looks were decided on 2026-12-16. At the end of August everyone wears summer clothes.
 - Nagi is the author's VRoid model: a short-sleeved blouse in warm off-white, a navy tie with two off-white stripes, a navy neckerchief; a navy pleated skirt with its hem at mid-thigh; black tights, drawn by the game's tights shader over the model's bare legs; dark loafers; a near-black bob to the chin and blue eyes.
@@ -597,28 +625,37 @@ Rule 6, the people.
 - Her skirt has 24 real knife pleats, which open over a raised thigh and close again. Rejected: pleats painted on a smooth cone, which stretched like rubber over a raised thigh; and the pleats as simulated cloth, which twitched where the leg, the waist and the length of the cloth disagreed and wrapped the thigh as a sack. A pressed pleat keeps its shape and turns about the waistband, so that is what it does.
 - Sora is made by the author in VRoid, saved from Nagi's project: the skin, blue eyes, near-black hair and shading are her sister's. 1.28 m and six heads tall (2026-12-25): at five heads the head was too large beside Nagi's. Their mother's instant camera hangs on her chest (a Blender prop).
 - Sora wears one dress of sage green to the knee, with a round cream collar, three buttons and one cream stripe at the hem, white socks and black strap shoes. VRoid's dress is the pattern; its skirt and its collar are made anew at the cook, since the skirt stood up as a spike over each raised thigh and the collar was paint on a tube round the neck. Her skirt moves as Nagi's does, with 16 wider pleats.
-- The others of the island are VRoid's templates with colours of their own (`data/character/<person>.toml`): Teru in a white shirt with navy tie and trousers, Kochi in a moss green knit with glasses, Gou in a white shirt, khaki and boots, Suzu in a white blouse tied over a coral dress, the one warm red among them. The crowd is four: an old woman in an indigo kimono, a student in a knit vest, a woman in a cream shirt and a long tweed skirt, a man of fifty in a sand jacket.
+- The others of the island are VRoid's templates with colours of their own (`data/character/<person>.toml`): Teru in a white shirt with navy tie and trousers, Kochi in a moss green knit with glasses, Gou in a white shirt, khaki and boots, Suzu in a white blouse tied over a coral dress, the one warm red among them. The four of the crowd with a file of their own: an old woman in an indigo kimono, a student in a knit vest, a woman in a cream shirt and a long tweed skirt, a man in a sand jacket.
 - Every person has a face of their own, the crowd too. The six and four of the crowd have a VRoid file each, with hair and clothes used once. Katsu and the eight others of the crowd stand on such a file a second time: the face is mixed out of others (`tools/skin/kin.py`), and the colours, the height, the age and the stand are their own, with the cut of the clothes the file's. Seven of the eight have a cut of hair of their own; the woman with the grey bob shares it with the one in the cream shirt. Katsu has a moustache and the captain's cap (`tools/skin/cap.py`) besides. The eight are seen before the stage and on the stair, mostly from behind. The people are few and seen from near, so a face met twice is noticed. Rejected: three of the crowd as other colours over the bodies of Gou, Suzu and Teru, and one face under several hairdos.
 - Clothes other than Nagi's and Sora's skirts keep the cut VRoid gives them. Suzu's dress is VRoid's, narrowed by its slider until a hanging hand stands clear of it. Rejected: the pleated skirt of the cook on it, which looked foreign to the dress and cut through it.
 - VRoid's grown faces are smooth, so age is drawn on them as a painter would: thin arcs at the cheeks, under the eyes, at their corners and on the brow, each running out to a point (`[[cast]]` folds). Rejected: a shaved shade on the chin, which looked like a mask with an edge; lines painted in VRoid, because there they cannot be changed by a number.
 - Sora's walk is a child's: 0.70 s for two steps, 1.2 m/s, a spring in it, the arms long and loose. Rejected: Nagi's walk on her body, which was a calm girl's walk made small.
+
+#### Clothes
+
 - Clothes for every character use VRoid's templates, the look made by sliders, colours and patterns painted on the texture. A look of two layers is painted on one template, or templates are stacked in one item.
 - Clothes are shortened by sliders. A cut by transparency alone leaves black under the cut, which becomes a dark edge at a distance.
 - White is a warm off-white (about `#EDE6D8`) in place of pure white. One small accent of saturated colour at most. No fine stripes, which shimmer at a distance, and no print.
 - How each model is made and exported is in `build/art/characters/` (`nagi_vroid.md`, `sora_vroid.md`, outside git): VRM 1.0, materials not merged so that the names "Face" and "Eye" survive, two exports for the tights.
 - Rejected: freely drawn concept outfits (an open jacket, a buckled raincoat, a cable sweater), because VRoid has no template for them and the author could not build them. Rejected: shorts, because the outfit the author built looks better.
+
+#### The tights
+
 - The tights are sheer: where the leg faces the eye the skin shows through, and toward its edges, where the eye looks slantwise through the layer, they close softly to near black, with no bright rim. They are closest at the ankle and thinnest on the front of the thigh, and a bent knee draws them thinner. The thread changes too: paler and greyer where it is drawn tight, deeper where it is slack (`TightsDye`).
 - The skin seen through them keeps only a part of its hue, because the grade deepens a dark colour: with all of it the leg was bronze in the evening and by the lamps. Rejected: opaque tights, which cured the bronze but left the leg a flat black shape.
 - Sheen: a soft anisotropic band along the leg, stronger and narrower where the cloth is tight. Fibre: a fine weave close up that fades with distance, against moiré.
 - Every light gives the tights its own line: the sun or the moon, each lamp and the torch, in its colour, by its strength and distance. All of them together stay under what one light gives at the moment's most, so several lamps never add up to a white stripe.
 - Their material is fixed: one set of numbers in every light, in `[tights]` of the config, held by `tests/test_mtoon.cpp`; the light and the wet change how they look, nothing else. A thread near black, about a fifth of the skin's light through it at the ankle and nearly half on the front of the thigh, with a soft narrow sheen where the cloth is taut. Rejected: thinner (a bare leg at noon), thick and matt (a flat black at night), and satin (a hard stripe in the evening).
 - The sheen of the tights moves with the leg: over a bent knee the cloth is drawn tight and its line is narrow and bright, on a straight leg it is slack and the sheen wide and dull; slight waves of the knit break the line up as the leg turns. Rejected: tight and slack places painted once, whose highlight lay still in every step.
-- Rain on a figure, Nagi and everybody else alike: one number, how wet they are, taken up in some ten seconds in the open storm and given back in about a minute under a roof. It shows in this order: the gloss of a film (strong on shoes and the camera's leather, faint on cloth), beads near by, and last a slight darkening. The tights change in the order wet nylon does: first patches of darker thread with soft borders, up from the ankle, a little duller than dry; then, wet through, an even dark leg whose sheen is about half as wide and stronger, broken where the film is; dry again from the thigh down. Few beads stand on them. Wet hair is darker and its band splits lock by lock. Rejected: runs down the legs, whose dark line read as a ladder in the tights. No cloth turns more see-through by the wet, and the face stays dry.
-- The wet belongs to its moment: a figure seen in another one is as if they had stood there all along. Rejected: wet clothes that dry in the next moment, since nothing but what is known is carried between moments.
 - The outline over the tights is the skin seen through them at the cap, so the leg keeps its line without a black ring. Under the tights the sun's light and shade turn softer by their mask, so a low sun leaves no line down the leg; the body, clothes and face keep their cut.
 - VRoid paints tights into the body texture, so the game's model has none. The shape (length, top, lace) is chosen in VRoid and exported once with the tights as they are, then once without; the game uses the second, with real skin on the legs.
 - A small tool in `tools/skin/` compares the two body textures and writes the mask: R where the tights are, G their thinning by stretch, which can be painted further by hand. Colour, thickness, sheen and weave are in the game's config and come back with F5.
 - Rejected: tights painted into the colour texture only, because the skin would not show through by view and the legs would look flat.
+
+#### Rain on a figure
+
+- Rain on a figure, Nagi and everybody else alike: one number, how wet they are, taken up in some ten seconds in the open storm and given back in about a minute under a roof. It shows in this order: the gloss of a film (strong on shoes and the camera's leather, faint on cloth), beads near by, and last a slight darkening. The tights change in the order wet nylon does: first patches of darker thread with soft borders, up from the ankle, a little duller than dry; then, wet through, an even dark leg whose sheen is about half as wide and stronger, broken where the film is; dry again from the thigh down. Few beads stand on them. Wet hair is darker and its band splits lock by lock. Rejected: runs down the legs, whose dark line read as a ladder in the tights. No cloth turns more see-through by the wet, and the face stays dry.
+- The wet belongs to its moment: a figure seen in another one is as if they had stood there all along. Rejected: wet clothes that dry in the next moment, since nothing but what is known is carried between moments.
 
 ### 6.9 One style for the whole island
 
@@ -692,23 +729,37 @@ Rejected: a few hand-made trees, because green is what the picture lacks most.
 Their look (the colours, clumps painted as masses) follows the target picture (6.10).
 Made: the trees, the shrubs, the grass, the flowers and the climbers, in the wind.
 
+#### Crowns and leaves
+
 - A crown is a few round masses, as a painter blocks it in, under cards of leaves. A closed core in each mass hides what lies behind; the cards give the outline its leaves. A card is lit with the normals of the masses, so a hundred cards take the light as one round thing, in the same flat steps as the walls (6.10).
 - Rejected: smooth closed crowns without cards (clay: the first trees of the island were that and read as cut stones); cards with their own normals (every card its own light: noise).
 - Two or three shapes for each kind (umbrella pine, olive, cypress, shrub), turned, sized and tinted plant by plant. Every plant is a copy of one of them on the GPU ([Architecture](ARCHITECTURE.md), Plants). Rejected: every plant's own triangles in the static batch, some 40 KB a plant and no wind later.
 - A little of the sun comes through the leaves, so a crown has a shaded side and never a black one.
 - Against a low sun a crown keeps two bands. The sky over the horizon toward the sun is the brightest part of the sky and lights that side of a crown, in the open or in the shadow of the hill; and light comes through the outline, where the way to the sun through the round mass is short. The middle stays dark, so the crown is still seen against the light. A cypress, whose sides the high sun of noon only grazes, takes that light from the side at noon too. Rejected: more light on the whole crown, which lifts the dark with it. The amounts are at the head of `shaders/plants.hlsli`.
+
+#### The wind
+
 - The wind (`shaders/wind.hlsli`) is a function of the place and the time and keeps nothing from frame to frame. Gusts are a field of noise that travels down the wind, so one gust takes the trees of a slope one after the other. A plant leans and swings about its lean as an arc of constant length on a foot that stays; a tall one swings slower. The masses of its crown swing by a few centimetres after one another, and the leaves near the eye tremble. Rejected: a shift that grows with the height (a tall plant is stretched); springs with a state for each plant (the shadow, the tests and a lost device would each need that state).
 - The strength is the light set's `wind_strength`, and the direction its `wind`, the same as the ripples on the sea. Noon 0.35, light air: leaves and thin tops move. Evening 0.22: the lull before the wind rises at about 18:00, the hour the set shows. The storm 1: every crown leans, also between the gusts. The clear night 0.12: almost still. The lean goes with the square of the strength, as the push of the air does, so the storm is far from the light air of noon.
+
+#### Where they grow
+
 - Where they grow is a rule on the ground (`land.PLANTS`, `parts/planting.py`): olives on the terraces, pines on the shoulder, cypresses at the church, shrubs at the foot of rock and walls and beside the ways, and a few places by hand where a walker looks. A tree stands on the lowest ground under its foot (`terrain.footing`), in the orchard on the top of its terrace, and none grows on ground steeper than 45° (`land.STEEP`); boulders and the loose stones of the paths keep the same rule (`test_island.py`). No trunk stands in a way, a wall, a terrace wall or over a find, and no crown grows into a line of sight that the first frame or an overlook promises (7.10).
 - About 50 trees and 60 shrubs (author, 2026-12-23; `test_island.py` holds the counts), from 25 and 4 clumps: most on the olive terraces and the shoulder, since the quay, the streets and the squares are paved and take none.
 - On the paving of the market and at the church a plant stands in a holder (`land.PLANTS` tubs, `parts/tubs.py`): clay pots with small cypresses to each side of the arch of the market hall and of the door of the bell tower, planters of boards against blank walls and at the edge over the quay, and one pine in a pit in an empty corner of each square, its crown above the heads. They are eleven and all by hand: a holder belongs to a door, a corner or an edge, which no rule on the ground knows. They are solid, and `test_island.py` keeps them on level paving, off the walls and out of the middle of the ways. Rejected: an olive in the pit of the market, whose crown begins at a walker's head and hid the arch; more of them in the open middle, where people walk and trade.
 - The pots of the scenes (the gardens on the roofs) hold small shrubs of the same prototypes. The balls of leaves with boxes for flowers that stood in them are gone.
 - Their trunks do not stop the body.
+
+#### Grass
+
 - The grass is tufts of eight tapered blades, about 8700 of them (`land.GRASS`, `parts/grass.py`; `test_grass.py` and `test_grass.cpp` hold 5000 to 16000). They stand in clumps, high in the middle and lower at the rim, thicker at the foot of rock and walls and along the edges of the green, with calm ground between them; a few tufts carry ears of seed. Rejected: tufts spread evenly, which read as noise near the eye and as a lawn from the terrace above; a cone for each blade in the art, the first grass of the orchard, which read as thorns.
 - A blade has the colour and the light of the ground at its root (`SurfaceShade`), and its tip is lighter and a little yellower. So grass and ground are one mass, dry where the ground is dry, and the lift of the tips fades as a blade gets thinner on the picture: from the lighthouse the ground keeps its calm fields. The lift follows the light: the moon, which is blue, gives a third of it and none of the yellow, and in the shade a tip is lifted more, since dark blades before a pale wall read as a comb. Rejected: a green of its own, whose tufts would stand on the ground as stickers.
 - Along an earth path the roots go a little over the edge of the green and the blades lean out over it, so grass breaks the drawn line. Nothing grows on paving, stairs, before a door or round a find.
 - The orchard's terraces and the joints of the market square show who keeps the island: in the storm night the grass of the terraces stands 1.7 times as high, and tufts grow between the slabs that no one sweeps.
 - Grass bends in the same wind as the trees and lies down round the legs of the walker. It casts no shadow: a texel of the map is wider than a blade.
+
+#### Flowers and climbers
+
 - The flowers and the climbers (`land.FLOWERS`) are made as the crowns are, a core under cards: a bougainvillea on a wall and one that falls over an edge, boxes and pots of geraniums, ivy on a wall and ivy that hangs from a pot. Round patches on the sunny side of the masses are in flower, card and core alike, so a plant is three to five masses of colour. Rejected: a ball for each leaf and each flower, the first flowers of the island, which read as beads and took 48,000 triangles.
 - On a wall the normals of the masses turn a third of the way to the open, so a climber takes the light of its wall with a few lumps in it.
 - Three kinds join the houses and the rocks to the ground (`land.FLOWERS`): a curtain that falls over the top of a terrace wall; spires, upright spikes of flowers; a carpet that spreads from the foot of a rock. Their flowers are small heads of cards without a core, so the green shows between them. Rejected for them: the round patches of the bougainvillea, which on a low plant near the eye read as cut stones. Rejected too: a tall creeper for the blank walls, tried as round masses, as one closed sheet and as fingers of leaves, because from the squares each read as a shrub standing before the wall; a blank wall has courses, an arch and a window (6.12).
@@ -716,8 +767,14 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 - The lower mass of every crown is darker and warmer (`shaders/plants.hlsli` LEAF_LOW), and olives and shrubs are a step deeper in colour: at noon they were a pale mint that did not part from the pale stone behind them.
 - The colours: the magenta of the bougainvillea stays a step under what 6.2 allows, since it is the strongest colour of the quay; the geraniums are pink, rose or coral, one for a house front. Ivy has no flowers and stands where a wall is bare: over the steps of the market, by the stair of the quay and at the foot of the church.
 - They grow where the art has made the pot, the box or the wall for them, clear of doors, windows and signs; the few by hand each stand against a drawn wall, and none comes within 0.15 m of a thing that is read (`test_island.py`).
+
+#### After the storm
+
 - The storm has torn them: after it one card of leaves in ten is gone, and half of the petals show the green under them. The crowns of the trees lose the same leaves.
 - In the storm a crown leans down the wind all the time and swings about that lean. A gust bends it 15 degrees farther, presses the half that faces the wind flat, draws the lee half out, and turns leaves of the olives over: their undersides are pale, so a gust is seen as silver that goes through the grove. All of it follows the strength of the wind alone and begins over a half of the storm's, so the calm of the ending stands straight. Rejected: torn leaves on the ground, which would need the height of the ground under each and float on every slope without it. The leaves are darker and those that look up mirror a little of the sky. No model of its own: a broken tree would have to be broken in the calm of the ending too.
+
+#### Near the eye, and cost
+
 - The camera behind the walker backs into crowns, and a leaf there would cover half the picture. So the leaves fade from 1.8 m to 0.8 m, the core and the boughs under them farther out, or they would stand bare. Once the eye is in a crown all its wood is gone; the trunk of a tree the walker only passes stays. The shadow does not fade.
 - For a slow GPU `grass_quality` in the config draws a part of the tufts, wider and nearer to the eye. The trees and the flowers keep to one quality, because they hold the picture together.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
@@ -804,7 +861,7 @@ Rejected: a sketch page in the notebook, because it costs 1.5 days.
 | A clue (8.8 to 8.11; about 5 for each thread, 7 of them photos) | about 20 |
 | A small story (Suzu's letters, the chalk drawings in Sora's room, the family photo and the words on its back, Teru's log, the small shoe at the studio's door) | 5 |
 | A favour (8.6) | 3 |
-| A person's words (the crowd of about 15, a line or two in each moment, changing with the moment and the flags) | about 45 |
+| A person's words (the crowd of twelve, a line or two in each moment, changing with the moment and the flags) | about 45 |
 | Sora's chalk drawings (in dead ends and corners: a cat, the lighthouse, a camera, Mum, ...; the last near the studio, answering the drawings on her room's wall) | 5 |
 | A second way up (the stall stair, after the stair thread; no shorter than the west steps, its worth is the three people) | 1 |
 
@@ -825,6 +882,8 @@ No causeway, road or lane is drawn that is not walked.
 
 The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/island/checks.py`) and the C++ tests hold it.
 
+#### What the plan holds
+
 - Every place is reached from the quay in each of the three moments that can be played, the stall stair in the night excepted.
 - Every act is possible from the start, and none makes another thread impossible.
 - Every thread has two or more clues in more than one district. A clue carries two tags, its thread and its district (`finds.clues`), and the check counts them for each of the four threads.
@@ -837,6 +896,9 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - Every prop stands on a floor or hangs on a wall; no solid prop stands on a way.
 - Every find stands on what holds it (`finds.settle`): the floor of the house its place is in, else the way it is on, else the drawn ground. A row can name another floor with `on` (a roof, one way where two cross, a floor of `spec.FLOORS`) and a thing on a table with `over`.
 - A prop is put on the drawn floor within `spec.FIND_REACH` (0.3 m) of that height, or the build stops. So a ground or a way drawn again takes its finds with it (`test_island.py`). A shrine on a pier of its own keeps that height, and its pier goes down to the lowest ground under its corners (`scenes.shrine`).
+
+#### The audit of sense
+
 - The audit of sense (`python tools/dlmap.py sense`, `island/sense.py`) reads the town file as the game draws it, the art's meshes included, and holds six rules. A finding of a gated rule fails `python tools/dlmap.py check` (`sense.GATE`); a walk of pictures along every way (`tools/walk.py`) finds what a rule does not see.
 - Stands: every drawn piece is carried, through what it touches (0.15 m), down to the ground or the water. Nothing loose of wood, cloth or leaves stands on a roof that the plan does not name as a floor.
 - Seen: nothing loose lies wholly inside the walls of a house of the plan, which has no room inside.
@@ -847,10 +909,16 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - The walls beside a flight stand in pieces of 1.2 m that share their corners at every turn, cut at half its angle (`edges.mitred`); so do their solids (`test_island.py`). Rejected: a stone post at each turn, because a flight with a turn every 1.2 m would become a row of posts.
 - A thing on a wall asks the drawn triangles where the wall is (`island/drawn.py`: a ray to the first face, the generator's and the baked art's) and sits on the face it finds. A line's end with no wall within reach stands on a post from the floor. What finds neither is not made and fails the check (`spec.HANG`). The festival's lines are data (`spec.FAIR_LINES`, `spec.FAIR`).
 - Rejected for the mounts: the collider's walls moved onto the art's, because the walk and the route are tuned on them; a table of mount points by hand, because the next change of a facade would break it silently.
+
+#### Stairs and benches
+
 - The treads of a stair are drawn on the ramp that the body walks (`parts/blocks.py flight_treads`, `land.STAIR`). A tread's edge is where the ground along the line crosses a whole number of risers, so every riser is equal and a level stretch comes out as a landing. On a curve the treads are wedges that meet, and a flight is as narrow as its narrowest place within 1.5 m, so its sides are lines.
 - Rejected for the stairs: straight flights with level landings at every turn, because they need new ways and new ground under them (a turn sharper than a right angle has one, `carve.turn_landings`); treads level with their upper edge, because the feet on the ramp would sink half a riser into each.
 - The cliff stair is three long flights and a short one, 1.8 m wide, with a landing at each sharp turn as long as its two flights cover each other. On its first line, five sharp turns 2.4 m wide, both flights climbed where they overlapped: the inner edge lay up to 2 m under the flight above, and the treads, laid along the rounded line, twisted into a fan of spikes. Rejected: landings on that line, because the rest of the climb would be steeper than 32 degrees.
 - A bench stands only where the ground under its legs and seat is level (`spec.BENCH`). One block is its body, as for the benches and the crates of the quay (`spec.QUAY_THINGS`, which the art and the bodies share). The lookouts o3 to o6 lie on slopes, so a shelf of 3.2 by 2 m is made level for each beside its way (`land.LOOKOUT`, `world.lookout_shelves`). Lookout o5 is at the head of the cliff stair: along the cemetery path there is no room without a cut of 3 m, or a house stands before the sea.
+
+#### The route solver and the generator
+
 - The route solver walks the geometry with the step and the fall, and fails on any way round an act (`tests/test_route.cpp`). A tiled roof is no floor to it: from one it goes across or down, and it counts no place there as reached (7.4). It floods two states, each on its own: the evening from the quay, and the night from the lighthouse gallery, with the stair down and with the stair standing. Noon is the evening's grid, and the test holds the two equal but for named things. It does not move between states, because a photo is entered only at its spot (3.1).
 - The solver's stages are the four threads: each starts on the lighthouse gallery in the night and walks to its clues, its spot and the place of its act.
 - Every random draw of the generator is seeded by what it makes (`geo.seeded`): a house by its place, a row of lots by its lane and side, a cell by the cell, a find by its id, a piece by its name. An index in a list, or a generator shared with other things, is never used. So a change of the ground or of one house moves only what it touches (`test_island.py`).
@@ -875,6 +943,8 @@ The ground is made for its look; its triangle count is no goal (its 61,000 trian
 Every way and place that the plan and the tests hold stays where it is.
 The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` makes the height field from them in three stages: the rock, the terraces, the sea bed.
 
+#### The relief
+
 - The relief is a skeleton of lines placed by hand and exaggerated (`land.py`). One main ridge runs from the west cape over the church headland, the saddle and the summit to the north-east cape; spurs run down to the sea between the districts, and V-shaped gullies between them end in coves.
 - Each line of the skeleton has a lift (a ridge) or a cut (a gully) and a width; the lifts are about 8 to 15 m, with a crag on the summit as the island's landmark.
 - Rejected: real elevation data, because it fits neither the plan's ways nor so small an island; an eroded or a rounded relief, because both read as one lump at the scale of a model.
@@ -889,6 +959,9 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 - About 60 boulders of 0.25 to 0.65 m lie on the grass at the foot of the rock (`island/parts/boulders.py`, `land.BOULDERS`), shapes of the kit of the rocks below, solid.
 - A cliff is a rock face of its own (`island/parts/cliffs.py`, `land.CLIFF`): a group of cells steeper than 53 degrees, where the body cannot stand, grown over the ground steeper than 35 degrees round it, that falls 2 m or more. It keeps 0.5 m off a way and 1.4 m off a house, and off the terraces and the sea.
 - Ground that a square, a way or a house cut or filled by more than 0.5 m belongs to no terrace any more (`land.TERRACE_CUT`), so what is steep there becomes a face of rock. The market square's cut through the hillside had kept the name of terrace, got no face and was drawn in cells of 0.5 m: a row of spikes over the first climb.
+
+#### How the rock is drawn
+
 - The height field keeps the cliffs, since the map, the finds and the tests read it; the drawn ground leaves their cells out, and a face fills the hole. Lines of equal height at each bed's foot cut the cells into bands, and each band is triangulated with its lines as edges (a constrained Delaunay triangulation).
 - The ground's cells beside a cliff share every vertex with the face, so no T-junction opens (`test_the_ground_has_no_crack`). The faces are colliders of the role rock.
 - The rock is a smooth mass with rocks of a kit set into it (`island/parts/beds.py`, `land.KIT`, `land.ROCKS`). The plan's surface of the rock is drawn by the terrain's shader with smooth normals, in the rock's colour.
@@ -898,22 +971,37 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 - Where rocks meet they shade each other (`parts/beds.py` occlusion, `land.CONTACT`). From each corner of a drawn rock four steps go out along the face, up to 1.8 m; the share of each step that a neighbour or the ground takes is the light lost. The faces are cut finer where the shade changes, and what lies inside a neighbour is not drawn.
 - The rocks are drawn as a piece of the hand-made art whose occlusion map is a ramp from black to white, each corner placed at its shade. They take the three tones of shade that the art has and are drawn from their outer side only. The body meets the whole rocks. Rejected: a shade per triangle, because it ends on the triangles' sides as a saw; a new field in the town file, because the art's path already carries a shade to every pixel.
 - Rejected for the rock: rocks of up to 8.5 m, because beside a way one plain face filled half the view and read as a crate; flat chamfered blocks in the beds, because a relief that shallow has no volume and no silhouette; the rock baked as art in Blender, because its 7,800 m² would need room in the occlusion map.
+
+#### The lighthouse
+
 - No boulder, rock or grass stands on the round of the lighthouse (`lighthouse.on_round`): the tower is no house of the plan, so what is scattered did not know it, and a boulder lay on its floor with a rock of the crag through the wall. The rocks of the crag keep off the round as off a way (`beds.island_rock`). The stone slab of the gallery ends within the wall and a sill closes the foot of the lantern's glass: the slab showed through the lime inside, and the sky under the glass. Rejected: the tower as a house of the plan, because a house also gets a plinth, a roof and a margin that would move the ways and the finds on the summit.
 - The lighthouse has three rooms over one another: a plain ground room behind the door, the keeper's room 14.8 m over it, and the lamp room at 18.4 m (`spec.LIGHT`, `spec.KEEPER`). Between the first two nothing is built, and the climb is a fade: it ends at a shut trap in the keeper's floor, with an iron rail on three sides of it to show that a way comes up there. From the keeper's room an upright ladder of 3.6 m goes through a hatch of 0.8 m, with a rail round it, into the lamp room. The keeper's room holds five large things: the bed, the table, a window to the west and one to the south, the casing that the clock's weight runs down in, and the ladder. Rejected: the stair that wound round a column up the whole tower, because four turns between two blank walls showed the player nothing.
 - The lens stands on an open iron stand 1.2 m high, so that the weight of its clockwork is seen going down 0.85 m through the stand and into the floor (`spec.LAMP`). The crank with its ratchet wheel, the drum, the weight of iron discs and the rope are parts that the game moves by two numbers (`data/clockwork.tsv`, `scene/ClockworkParts.h`), left out of the baked tower. The rope is a row of short pieces in two tones that go in behind the drum, because one stretched cylinder would show its tones growing. Rejected: the lens at its old height of 0.25 m, because the weight had no way to go.
+
+#### Colour and the kinds of ground
+
 - The rock and the ground carry no look made by noise: a large surface shows its form and the light on it, and value is not painted on it by a procedure. Rejected after a try: steps of value by height, streaks, a damp foot, a drift of value, shade read from the map of the kinds, dark edges along paths, because at the game's size they read as rings, wobbly lines and the lattice of the noise.
 - The colour of the ground is broad flat fields, as the masses of a painted background: one colour for each kind of ground (grass, scrub, rock, terrace wall, sand, paving), changing only slowly with height and district. Rejected: colour noise from cell to cell, because it read as a patchwork that hid the paths.
 - The kinds of ground are a control map read by the terrain's shader (`island/ground.py`, `render/GroundMap.h`, `shaders/ground.hlsli` GroundAlbedo). The generator writes the kind of each 0.25 m texel from the ways, the squares, the quay, the terraces, the slope and the height; the shader draws each kind's colour and cuts the edges, so the colour no longer depends on the mesh.
 - Within 1.5 m of a way only ground that is steep itself is rock (`land.GROUND` verge). By the slope smoothed over metres the gentle foot of a cliff was rock too, and its triangles lay as teeth along the edge of the path.
 - The shader reads the four texels round a point and weighs the kinds itself, since a filtered kind number would be a third kind. Rejected: a colour per triangle, because every edge between two kinds became the staircase of the 0.5 m cells.
+
+#### Paving
+
 - One exception to the flat fields: the level paving of the quay shows its joints (`shaders/quayjoints.hlsli`), slabs of 1.8 m by 1.13 m in six courses along the bend of the face, each course moved by 0.38 of a slab, the joint 3 cm wide in 0.62 of the slab's colour. Reason: the quay is the largest level floor beside the walker and the first one seen; without a line on it neither its size nor its direction can be read. The lines are straight and flat in colour, so nothing on it is noise. Slopes, stairs and all other ground stay plain.
 - A pixel shows the share of its footprint that lies in a joint, worked out exactly (a box filter), so a joint finer than a pixel is a fainter line and far paving has its mean tone, without moire from the lighthouse. In the rain a joint holds a full film of water. Rejected: a texture of the paving, one more file and sampler for lines that two divisions give; a joint of at least a pixel, because far lines would close up to a dark field.
 - The slabs of the quay have three flat tones, and over them lie larger shapes (`quayjoints.hlsli` QuayTone): a pale course at the water, a dark one at the houses, mended blocks of three by two. With one tone the lower third of every picture along the quay was empty. The tones go to their mean where a pixel nears the size of a slab.
 - The market square, whose slabs are art (`art/market/ground.py`), has a border of long dark grey slabs with a gutter inside it, open where the pale band from the sea stair to the arch of the hall goes through. Without it the floor ran evenly to every wall. Rejected: a brown border, which read as a strip of bare sand.
 - A second exception: the church square (`shaders/squarepaving.hlsli`), which was one bare field 15 m wide and read as sand. Four rings of wedge-shaped slabs lie round a wind rose of eight points, a dark band of two rows of small stones closes them, and one way of lighter slabs between two rows of the band's stones leads from the road over the rose to the door. A slab keeps one of four flat tones, one in eight has sunk and is darker; all of it is a radius and an angle, with the joints of the quay's box filter, and fades to its mean once a pixel holds a slab. Tufts stand in clumps along its rim (`land.GRASS` rim_of) and leave gaps, so the edge is not a drawn circle. Rejected: a path that is only worn lighter, with soft edges, because no picture showed it; the courses of the quay here too, because two places with one pattern read as one place; stains and moss by noise, for the reason above.
+
+#### Edges and paths
+
 - Edges are drawn like a brush: a crisp line along the map's filtered edge, moved by a little noise in world space, about 0.3 m on an earth path, less on paving and least on a stair or the quay. The brush of a texel is the smallest of the kinds near it.
 - Paths: paving in the town and on the quay; outside the town a way of earth, a little narrower than the way and looser at its edge; stairs of stone.
 - Slow variation only: the grass warm low and greyer high, with patches of scrub of about 10 m. Each kind has one colour in each lighting from the palette (`palette.py`), and their values step evenly (scrub, grass, earth, paving), so they part even without colour.
+
+#### Walls and houses
+
 - The dry walls show their stones (role masonry, `shaders/masonry.hlsli`): the terrace walls, the walls and cheeks of the lanes and stairs, the plinths. The height gives the course (0.19 m), and in each course the plan is cut into the cells of points moved by chance, so a stone runs on round a bend and over the top and no joint goes through two courses. Each stone has one flat tone, the joint is 0.58 as bright, and from far the wall is its mean tone.
 - Reason: a wall of one flat colour reads as a box, since nothing on it tells its size. Rejected: a picture laid along the wall, because a polygon of the town file has no place on the wall and the picture would break at each bend.
 - A terrace's riser is a dry-stone wall on a line of equal height (`island/parts/terraces.py`, `land.TERRACE_WALL`): a face battered 10%, a shaded foot, a pale cap 0.1 m over the upper tread. The body stands on the cap; the riser itself is a wall (7.4). A riser where no wall stands, beside a way that cut it, is a bank of grass: in the wall's grey it was a dark ribbon beside the olive path.
@@ -926,13 +1014,22 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 - The ground meets built edges cleanly. Under the quay's coping of 1 m the ground is level, so the cells that fall to the sea lie behind its stone. Where a way passes a house closer than its margin, the strip between is filled to 0.2 m under the way, never nearer than 1.5 m to the eave, and a drop deeper than 3 m is kept for a wall or a foot of its own.
 - No slot holds a fallen body. Behind the west house of the quay, two sheds and the market hall the ground is filled to 0.2 m under the bank along the whole back wall, or under a flat roof's edge (`land.BEHIND`, `carve.fill_behind`), with a stone apron over the seam at the wall. A gap of at most 1 m between two buildings of the quay row is closed by a shared wall 1.2 m behind the fronts, so the joint stays a line of shadow (`lots.arches`). `test_walk` drops bodies along these places.
 - Where the fill behind the west houses of the quay ends, at the corner of the west house and in the gap beside the store, a dry-stone wall with a parapet holds the mule road over the drop of 6 to 7 m (`land.HOLDING_WALLS`).
+- Rejected for the slots: the fill of every narrow strip beside a way, because where it filled a part of a slot it was a dam, and the rest a pit without a way out.
+
+#### Flights
+
 - A flight is cut level 0.7 m past its edges, the diagonal of a cell of the grid (`land.WAY_CUT` flight), also over the shoulder of a lane beside it, and no later cut of a house takes that ground. Between a point of the grid on the flight and a lower one beside it the ground is a slope, so the edge of a flight fell by up to 1.5 m under its treads. The steps to the lighthouse leave their two lanes square and run midway between them, because along a lane there is no such room.
 - The walls beside a flight go down into the ground wherever a bank falls away beside them (`edges.plan_stairs_walls`); a foot at one depth under the treads hung up to 1 m over the bank west of the stall stair.
 - The warehouse lane crosses the sea stair while the stair still climbs. Beside the flight the lane falls to the height of the treads over 1.5 m (`land.CROSSING`, `carve.ease_crossings`). Rejected: a landing as deep as the lane, because the rest of the climb would be steeper than a stair may be (32 degrees).
-- Rejected for the slots: the fill of every narrow strip beside a way, because where it filled a part of a slot it was a dam, and the rest a pit without a way out.
+
+#### Earth ways and roads
+
 - The earth ways outside the town have no walls of boxes (`island/parts/edges.py` path_edges, `land.PATH_EDGE`): the uphill side is the ground's own cut. Where the ground falls 1 m or more within 2 m of the edge, a kerb of dry stones lines the way (solid, about 70); elsewhere a pebble lies by chance beside the way (drawn only, about 110).
 - The two roads that lead somewhere, to the lighthouse and up the mule road, show where they go (`land.ROAD_WALL`, `ROAD_FLAGS`; `edges.road_walls`, `road_flags`): where the ground falls 0.5 m or more within 2 m of the edge, a low wall with a pale coping in slabs slopes with the road, so its line is seen from below and from its own bends, and two rows of worn flags lie down its middle, some missing. The wall ends in a pier where it ends in the open. Rejected: a paler band in the map of the ground, because it read as a brush stroke; signs, because the town has none.
 - Rejected for the paths: the walls of the lanes along them, because they read as a row of slabs with a sawtooth edge.
+
+#### The mesh and the ground of the art
+
 - The mesh follows the ground (`island/ground.py`, `land.MESH`): a restricted quadtree. A square of 2 to 32 cells is kept whole if its two triangles lie within 2 cm of every point of the grid in it (0.3 m on the sea bed deeper than 1 m); no square lies beside one less than half its size; a square beside smaller ones is a fan from its centre, so no crack and no T-junction opens.
 - An area of hand-made art may draw its own ground (`spec.ART` ground; first the market). The generator's ground triangles and rock faces in the area become colliders, so what the body walks on stays the plan's.
 - In such an area the art draws the gentle ground, added back as terrain for the shader and the map of the kinds, and the rock as beds of limestone (`art/market/terrain.py`). `test_art` holds the art's gentle ground to the plan's within 1 mm.
@@ -1071,14 +1168,14 @@ The core version takes about 75.5 days:
 Of the core these are missing (2026-12-25):
 
 - the voices and Suzu's song, and a few sounds of the hands: the rows of `data/sounds.tsv` without a file (10.8);
-- the lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) and say nothing yet;
+- the full lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) with one draft line each in `data/talk.tsv`;
 - the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's, the darkroom, the calm and the credits are drafts for the author to correct (5.4);
 - the uncoached play (10.6) and the polish after it.
 
 The full version follows after 18 February, in this order, the technical highlights first (about 25.5 days as estimated, less what is built):
 
 1. Picture technique: stylised PBR highlights 1.5, a filmic tone curve and auto exposure 1.25 (12.1). Built: screen-space reflections on wet ground.
-2. A smooth glyph atlas 1. Built: live photos; the fan of photos in the hand.
+2. Built: the smooth glyph atlas; live photos; the fan of photos in the hand.
 3. The art made later: hard spots of light at noon 0.5, film grain 0.25. Built: the plants, both halves (6.13).
 4. Polish 2.
 5. The rest: X3DAudio and the footsteps' sounds (the moments a foot comes down are found, `render/Footfalls.h`), handwriting, memories at overlooks, the chalk drawings at 5 places; the festival guide map 0.5. Built: the favours of the barrel and the candles, without the fisherman's line; the two-shot on showing, fading names, the low-quality switch, the photo studio by `docs/BUILD.md`, the walk in the calm, the route solver.
@@ -1202,7 +1299,7 @@ Each person is a line through the three moments.
 | Suzu | practising on the gallery of the market hall | on the stage on the quay, in her stage dress | on the list (in the church once the sea watch is done) |
 | Kochi | at the desk of the harbour office | outside the office's ground floor door, near the leaning aerial pole (the stair to the radio is locked by day) | at the radio upstairs (once the aerial is done) or in the church |
 | Gou | at the stair, pushing in the prop | at the stair | on the list, or in the church once the stair is done |
-| The crowd (about 15) | the market and the quay, a line or two each | getting ready to watch the sea | in the church |
+| The crowd (twelve) | the market and the quay, a line or two each | getting ready to watch the sea | in the church |
 
 The small stories are listed in 7.7.
 Left unsaid: why the camera can cross; what became of Sora on the original night, which is only hinted at.
@@ -1240,7 +1337,7 @@ A lit window means that something was saved (10.7).
 
 One page of map, with no fast travel and no minimap.
 A photo's spot is marked only after the player has entered the photo there once: finding it is the puzzle, and the mark is for coming back.
-The map is a page of the notebook (4), drawn as a printed guide map of the festival with Nagi's pencil marks: the photo spots entered, and the player's own marks (today's `MapMarkers`, six shapes).
+The map is a page of the notebook (4), drawn as a printed guide map of the festival with Nagi's pencil marks: the photo spots entered, and the player's own marks (`MapMarkers`, six shapes).
 No fog: she grew up here and knows the whole island from the start.
 No marker posts in the world.
 The vector drawing, zoom and pan stay.
@@ -1254,7 +1351,7 @@ Rejected: an outline that glows on approach, because with so few things it is no
 
 ### 10.6 The first minute
 
-The key prompts are today's `Prompts`, at the bottom centre, shown only when the act is possible: a tenth of the height above the edge, and in the margin under the subtitle while a line is shown.
+The key prompts (`Prompts`) are at the bottom centre, shown only when the act is possible: a tenth of the height above the edge, and in the margin under the subtitle while a line is shown.
 The right button, the left button, holding Tab and Q are each explained once, the first time they are needed; after that only the prompt for E remains, in context (「E ほどく」).
 Holding Tab shows a ring of progress.
 Beat 9 of the opening prompts the right button to raise the camera and the left to press the shutter.
