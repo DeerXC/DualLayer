@@ -14,6 +14,7 @@ import pathlib
 import re
 import sys
 import tempfile
+import tomllib
 import unittest
 
 import numpy as np
@@ -243,17 +244,22 @@ class Motion(OnTheFigure):
                 self.assertLess((ankle - knee) @ front, 0.02, name)      # the shin folds behind the thigh
 
     def test_the_keys_of_the_people(self):
-        """Whoever stands in data/stands.tsv and has keys: a loop of the name of every idle there and one to talk in, the feet still
-        and no sole under the floor."""
+        """Whoever stands in data/stands.tsv and has keys: a loop of the name of every idle there and one to talk in, and beside them
+        only the acts that leave one of these (stand_1) and the scenes of data/ending.tsv; the feet still and no sole under the
+        floor."""
         rows = [line.split("\t") for line in (ROOT / "data/stands.tsv").read_text(encoding="utf-8").splitlines()
                 if line and not line.startswith("#")]
         idles = {}
         for row in rows:
             idles.setdefault(row[0], set()).add(row[4].strip())
+        scenes = {line.split("\t")[4] for line in (ROOT / "data/ending.tsv").read_text(encoding="utf-8").splitlines()
+                  if line.startswith("figure\t")}
         for person in ("teru", "suzu", "kochi", "gou"):
-            motion = keyed.read_motion(ROOT / "data/motion" / (person + ".toml"))
+            file = ROOT / "data/motion" / (person + ".toml")
+            motion, keys = keyed.read_motion(file), tomllib.loads(file.read_text(encoding="utf-8"))
             wanted = {n for idle in idles[person] for n in (idle, {"stand": "talk", "sit": "sit_talk"}[idle])}
-            self.assertEqual(set(motion), wanted, person)
+            acts = {n for n in motion if re.fullmatch("(%s)_[0-9]" % "|".join(sorted(wanted)), n)}
+            self.assertEqual(set(motion) - acts - scenes, wanted, person)
             for name, clip, _ in keyed.cook_motion(self.rig, motion):
                 feet = []
                 for f in range(0, clip["frames"], 20):
@@ -263,7 +269,8 @@ class Motion(OnTheFigure):
                     g = clips.model_globals(self.joints, turns, clip["rise"][f])
                     self.assertGreater(min(p[1] for s in ("left", "right") for p in self.sole(g, s)), -0.005, name)
                     feet.append([self.place(g, s + "Toes") + [clip["side"][f], 0, 0] for s in ("left", "right")])
-                self.assertLess(np.ptp(feet, axis=0).max(), 0.002, person + " " + name)
+                rolls = "feet" in keys.get("move", {}).get(name, {})          # up on the ball, which the joint of the toes goes round
+                self.assertLess(np.ptp(feet, axis=0).max(), 0.012 if rolls else 0.002, person + " " + name)
 
     def test_a_leg_in_the_air_is_settled(self):
         t = np.linspace(0.0, 1.0, 40)
