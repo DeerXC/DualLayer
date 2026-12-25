@@ -12,7 +12,7 @@
 
 #define PAINT_CODES 16.0f     // the code of a kind is its number divided by this. KEEP IN SYNC: scene/SceneData.h kPaintCodes
 #define PAINT_ROOF 4          // the one kind with a pattern of its own (PaintTiles)
-#define PAINT_FAR 0.06f       // UNITS: metres: a pixel this wide on the surface sees no paint
+#define PAINT_FAR 0.13f       // UNITS: metres: a pixel this wide on the surface sees no paint
 #define PAINT_TILE_WIDE 0.21f // UNITS: metres: a tile of a roof along the eave ...
 #define PAINT_TILE_HIGH 0.24f // UNITS: metres: ... and what shows of it up the slope
 
