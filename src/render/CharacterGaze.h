@@ -35,7 +35,7 @@ struct GazeAngles
     float pitch = 0.0f;
 };
 
-/// The eyes of one character. Use: one per drawn character; Apply every frame after the pose (and the springs),
+/// The eyes of one character. Use: one per drawn character; Apply every frame after the pose (it turns the eyes alone, which carry no spring),
 /// before SkinMatrices.
 class CharacterGaze
 {

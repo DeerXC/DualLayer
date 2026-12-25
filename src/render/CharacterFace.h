@@ -5,7 +5,7 @@
 // that follows: every vertex goes up on a frame whose weights changed (about 24k for player.vrm, 380 KB), none on a
 // still one, and the vertex shader reads one float4 per vertex. A list of moves per vertex with the
 // weights in a cbuffer would upload nothing each frame but needs an offset and a count per vertex and a loop in the
-// shader; it pays when many expressions mix (lip sync on every line), which the game does not do yet.
+// shader; it pays when many expressions mix, and a line spoken sets one, with no shapes of the mouth yet.
 // Header-only and with no Windows, so tests/test_face.cpp checks it as it is.
 #pragma once
 

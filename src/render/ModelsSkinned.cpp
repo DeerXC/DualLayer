@@ -444,7 +444,7 @@ void Models::UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model)
 }
 
 // The pose into cbuffer Joints. False when it cannot be written.
-bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model)
+bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, bool shadow)
 {
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_jointBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
@@ -473,7 +473,7 @@ bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model)
     span[0] = model.clothSpan[0];
     span[1] = model.clothSpan[1];
     span[2] = model.seen;
-    span[3] = 0.0f;
+    span[3] = shadow ? 0.0f : 1.0f; // the body gives way to the skirt in the picture alone
     context->Unmap(m_jointBuffer.Get(), 0);
     return true;
 }
@@ -589,7 +589,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             continue;
         }
         UploadPendingMoves(context, model);
-        if (!WritePalette(context, model))
+        if (!WritePalette(context, model, shadow))
         {
             continue;
         }

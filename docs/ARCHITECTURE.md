@@ -621,7 +621,7 @@ The cost on the test machine is logged every 600 frames ("skirt: ... ms a frame 
 
 `render/CharacterGaze.h` turns the eyes toward a target (VRM 1.0 look-at of the type "bone"; VRoid writes no other).
 The angle to the target is found from the look-at's offset in the head, in the head's frame as the pose has turned it, so a turned head or a turned figure with the target ahead of it turns no eye.
-Each eye turns by the spec's range maps: the angle held to the map's input range and scaled to its output, by the inner map toward the nose and the outer map away from it, round the model's axes as they are in the eye at rest (`TurnInModelSpace`), after the springs and before `SkinMatrices`.
+Each eye turns by the spec's range maps: the angle held to the map's input range and scaled to its output, by the inner map toward the nose and the outer map away from it, round the model's axes as they are in the eye at rest (`TurnInModelSpace`), after the pose and before `SkinMatrices`; no spring hangs on an eye, so the springs may come after it.
 The look-at sets the eye's turn in place of the clip's, as VRM does; past 90 degrees to the side the turn fades, gone at 120, so the eyes come back ahead for a target behind the head instead of flipping from one side to the other.
 The figure of `--skin-test` looks at the camera; its eyes turn only when it has `leftEye` and `rightEye` joints, as a cooked character given by `--skin-file` has and the committed test figure has not.
 The traveller's target is that of her head (Look and idle, below).

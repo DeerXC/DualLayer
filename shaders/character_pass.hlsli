@@ -22,7 +22,8 @@ cbuffer Joints : register(b5)
 {
     row_major float3x4 jointPalette[256];
     uint4 clothRun;
-    float4 clothSpan; // x, y: the rest heights of the cloth's hem and top; z: the share of the figure's pixels that is drawn
+    float4 clothSpan; // x, y: the rest heights of the cloth's hem and top; z: the share of the figure's pixels that is drawn; w: 1 in
+                      // the picture, 0 in the shadow pass, whose eye is the light's
 };
 
 // The pixels of a figure that stands between the camera and the traveller are left out in a pattern (Models::SetSkinnedSeen): each
@@ -96,6 +97,22 @@ struct CharacterOut
     float4 worldTangent : TEXCOORD6; // xyz: the direction of growing u in the world; w: the side of the texture's up
 };
 
+// The body under the skirt gives way to it: its depth, and nothing else of it, lies UNDER_CLOTH further from the eye, so
+// where a deeply bent hip comes through the cloth's coarse triangles the cloth is still what is seen. It comes in over the
+// first centimetres above the hem (`up`: the vertex's height at rest), so the leg below keeps its own depth. The body is
+// the material with the tights' mask. In the shadow pass nothing gives way: it binds no cbuffer Toon, and it has no eye.
+float4 GivesWay(float4 position, float3 worldPosition, float up)
+{
+    if (toonTights.a > 0.5 && clothRun.y > 0 && clothSpan.w > 0.5)
+    {
+        const float under = smoothstep(clothSpan.x, clothSpan.x + 0.05, up) * step(up, clothSpan.y);
+        const float3 away = normalize(worldPosition - eye) * (UNDER_CLOTH * under);
+        const float4 behind = mul(float4(worldPosition + away, 1.0), viewProjection);
+        position.z = behind.z / behind.w * position.w;
+    }
+    return position;
+}
+
 // A skinned vertex: first the expressions move it where the face is at rest (a morph: rest + the sum of the weights
 // times the moves), then the four skinning matrices blended by the weights move it from there to where the pose has
 // taken it, in the model's space; from there on it is a textured vertex (the world matrix, the material). The normal
@@ -139,18 +156,7 @@ CharacterOut VSSkinned(VSSkinnedIn input)
     float3 tangent = mul((float3x3)skin, input.tangent.xyz);
     tangent -= textured.normal * dot(textured.normal, tangent);
     output.worldTangent = float4(normalize(mul(tangent, (float3x3)world)), input.tangent.w);
-    // the body under the skirt gives way to it: its depth, and nothing else of it, lies UNDER_CLOTH further from the
-    // eye, so where a deeply bent hip comes through the cloth's coarse triangles the cloth is still what is seen. It
-    // comes in over the first centimetres above the hem, so the leg below keeps its own depth. (The body is the
-    // material with the tights' mask.)
-    if (toonTights.a > 0.5 && clothRun.y > 0)
-    {
-        const float up = input.position.y;
-        const float under = smoothstep(clothSpan.x, clothSpan.x + 0.05, up) * step(up, clothSpan.y);
-        const float3 away = normalize(output.worldPosition - eye) * (UNDER_CLOTH * under);
-        const float4 behind = mul(float4(output.worldPosition + away, 1.0), viewProjection);
-        output.position.z = behind.z / behind.w * output.position.w;
-    }
+    output.position = GivesWay(output.position, output.worldPosition, input.position.y);
     return output;
 }
 
@@ -172,7 +178,8 @@ CharacterOut VSOutline(VSSkinnedIn input)
         way = mul(mul((float3x3)skin, input.hull), (float3x3)world);
     }
     output.worldPosition += normalize(way) * width;
-    output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
+    // the line of the body gives way as the body does, or it is drawn over the skirt
+    output.position = GivesWay(mul(float4(output.worldPosition, 1.0), viewProjection), output.worldPosition, input.position.y);
     return output;
 }
 

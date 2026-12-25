@@ -815,7 +815,7 @@ class Models
     bool MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name);
     // ---- the parts of DrawSkinnedModels, one model each (ModelsSkinned.cpp)
     void UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model);
-    bool WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model);
+    bool WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, bool shadow);
     static FaceFrame FaceFrameOf(const GpuSkinned& model, const DirectX::XMMATRIX& world);
     void DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, bool shadow,
                          const LightingSet& light, float outlinePerMetre, int& counter);
