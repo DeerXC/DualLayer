@@ -7,15 +7,16 @@
 #   idle    what they do: stand, talk, sit, crouch, watch (glad, the eyes on Suzu as she sings) or listen (the same, calm). The feet of one who sits are before the seat: the hips are 0.45 m behind them
 #   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
-# the calm of the ending, on the square before the church (5.5): the flag sora is set as the finale ends
-suzu	night	-36.6 24.6 -0.4	185	stand	sora
-teru	night	-34.6 24.6 -0.6	190	stand	sora
-kochi	night	-33.2 24.6 -0.9	185	stand	sora
-gou	night	-38.6 24.6 0	185	stand	sora
-crowd_a	night	-31.4 24.6 -1	200	stand	sora
-crowd_b	night	-30.8 24.6 -0.5	210	stand	sora
-crowd_c	night	-32.3 24.6 -0.2	192	stand	sora
-crowd_d	night	-29.9 24.6 -0.9	205	stand	sora
+# the calm of the ending, on the square before the church (5.5): the flag sora is set as the finale ends.
+# In twos and threes: a row of eight looked like a guard. Two pairs turn to each other, the others look at the sea.
+suzu	night	-37.3 24.6 -0.7	250	stand	sora
+teru	night	-35.0 24.6 -0.9	190	stand	sora
+kochi	night	-34.0 24.6 -0.4	215	stand	sora
+gou	night	-38.5 24.6 -0.3	120	stand	sora
+crowd_a	night	-31.7 24.6 -1.0	70	talk	sora
+crowd_b	night	-30.5 24.6 -0.6	250	talk	sora
+crowd_c	night	-32.6 24.6 0.9	170	stand	sora
+crowd_d	night	-31.7 24.6 1.2	195	stand	sora
 kochi	noon	0.6 1.02 -16.85	180	sit	
 kochi	evening	-0.4 1.0 -22.0	200	stand	
 kochi	night	2.85 5.0 -17.04	0	sit	aerial
