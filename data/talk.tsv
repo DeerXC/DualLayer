@@ -22,7 +22,7 @@ saved.gou	gou	night	flag:stair		gou	smile	上がってくる足音が、ずっ�
 # the first person of the game; to the others Nagi's line alone, and their own talk goes on at once
 # her father sees first that she is back, then keeps the secret. Draft (2026-12-25), for the author to correct
 back.teru	teru	noon	first	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
-back.teru					nagi		ソラには、まだ内緒にしてて
+back.teru					nagi		父さん。……ソラには、まだ内緒にしてて
 back.teru					teru		……わかった
 short.noon	*	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
 short.evening	*	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
