@@ -35,6 +35,7 @@ MAP_TESTS = "tools/map/tests"
 GAME_READS = ("shaders/**/*", "config/*", "data/**/*", "third_party/smaa/*", "build/skin/**/*", "build/cast/**/*")
 MAP_READS = ("tools/dlmap.py", "tools/shots.py", "tools/map/**/*", "art/**/*", "data/**/*", "config/*", "shaders/**/*")
 TEST_READS = ("src/**/*", "tests/**/*", "shaders/**/*", "config/*", "data/**/*", "third_party/**/*", "tools/map/**/*", "build/skin/**/*")
+SKIN_READS = ("tools/skin/**/*", "tools/test_textures.py", "data/character/*", "data/motion/*", "data/stands.tsv")
 
 
 # ---- what changed (-Quick, -Since)
@@ -316,6 +317,7 @@ def steps_of(a, changed, msbuild, cl):
         *[island("map test: " + p.stem[len("test_"):], ["-m", "unittest", "discover", "-s", MAP_TESTS, "-p", p.name], UNITTEST) for p in sorted((ROOT / MAP_TESTS).glob("test_*.py"))],
         Step("glyphs", [PYTHON, "tools/font/bake.py", "--check"], [ends()]),            # the baked letters against the words they are baked from
         Step("tool tests", [PYTHON, "-m", "unittest", "discover", "-s", "tools/tests"], UNITTEST),
+        Step("skin tests", [PYTHON, "-m", "unittest", "discover", "-s", "tools/skin/tests"], UNITTEST, memory=1.0, low=True, still=600, reads=SKIN_READS),
         Step("repository", do=repository),
     ]
     for step in whole_check:
