@@ -10,11 +10,11 @@ katsu	カツ
 captain	船長
 # the person of the shelter (10.6): the shown name is a placeholder until the author's
 shelter	避難した人
-# who came to the church with Suzu: they say nothing, so the name is never on the screen
-crowd_a	避難した人
-crowd_b	避難した人
-crowd_c	避難した人
-crowd_d	避難した人
+# the townspeople: the name is on the screen when one of them is told the secret
+crowd_a	島の人
+crowd_b	島の人
+crowd_c	島の人
+crowd_d	島の人
 # those of the list of names (data/lost.tsv) who are never met: a draft (2026-12-25), for the author to correct
 aji	アジ
 sawa	サワ

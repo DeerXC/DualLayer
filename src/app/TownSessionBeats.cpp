@@ -103,6 +103,7 @@ void TownSession::PlayBeats(Frame& frame)
         frame.usePressed = false;
         StartEnding("finale");
     }
+    SayNotYet();
     KeepAim(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
@@ -221,10 +222,14 @@ void TownSession::KeepAim(const Frame& frame)
 {
     const day::Day& day = m_scene.Progress();
     const day::Moment moment = m_scene.Moment();
+    if (m_story && !m_opening && m_ending.empty() && (moment == day::Moment::Night) != m_scene.Returned())
+    {
+        return; // before the first photo there is no aim yet; later one changes in the night, where the change is seen, and not at the deed
+    }
     const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(day, moment, m_opening) : nullptr;
     m_book.SetAim(now != nullptr ? now->line : std::string());
     // it waits until nothing else is said or shown: a new aim comes with a return, a scene or a talk
-    const bool quiet = frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || !m_boxShut) &&
+    const bool quiet = frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing())) &&
                        !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f &&
                        m_scene.Camera().Reach() <= 0.0f;
     if (now == nullptr || !quiet)
@@ -244,6 +249,7 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
     constexpr float kEase = 1.0f;   // UNITS: seconds, at least, of a turn there and of one back. TUNE: 0.7 .. 1.5
     constexpr float kSpares = 2.5f; // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
     using Way = FramedShot::Way;
+    m_mouseStill = 0.0f;
     if (pose.reach < kClose)
     {
         m_shot.Start(pose, std::max(in, 0.5f), hold, std::max(out, 0.5f));

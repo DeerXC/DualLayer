@@ -174,7 +174,7 @@ class TownSession
     void ReloadConfig();
     double NextFrameSeconds();
     /// The mouse turns the view; `notches` of the wheel (follow::WheelTaken) move the orbit's distance.
-    void LookWithMouse(float notches);
+    void LookWithMouse(float notches, float dt);
     /// Walking with collision in third person: the camera orbits the body (Frame::orbit).
     bool Orbiting() const;
     void ReadKeys(Frame& frame);
@@ -276,7 +276,9 @@ class TownSession
     bool PutOn(const char* stand); ///< the body at a stand of data/opening.tsv
     int AddOpening(scene::SceneObject* table, int count) const; ///< the tin box on the bed
     // the finale at the studio's door and the ending (TownSessionEnding.cpp)
-    bool AtStudio() const; ///< E there begins the finale: the evening, the three threads done
+    bool AtStudio() const;
+    /// At the studio before that: one line, once an evening, or the right door would seem to be a wrong one.
+    void SayNotYet(); ///< E there begins the finale: the evening, the three threads done
     /// Back in the night: what was changed since it was last seen is shown once, by the sequence FLAG_saved of data/beats.tsv.
     void ShowSaved();
     void StartEnding(const char* sequence);
@@ -373,7 +375,7 @@ class TownSession
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 7.7 MB, too large for the stack
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
-    std::optional<std::set<std::string>> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved)
+    std::set<std::string> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved), and those of the save
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
     talk::Talks m_talks;           ///< the people and all they can say
     clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)
@@ -388,6 +390,8 @@ class TownSession
     home::Doors m_doors;           ///< and where they stand
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::string m_leadLine;        ///< her word of it as it changes,
+    float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
+    bool m_studioTold = false;     ///< she has said at the studio, in this evening, that it is not yet time
     float m_leadLeft = 0.0f;       ///< UNITS: and the seconds it still stays
     portraits::Portraits m_portraits;
     beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens

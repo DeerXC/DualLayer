@@ -154,6 +154,9 @@ void TownSession::TieLines(Frame& frame)
     if (ties.Update(feet, m_scene.Moment(), m_scene.Progress()))
     {
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
+        m_words = "THE LINE IS TOO SHORT: BACK TO ITS PLACE";
+        m_wordsLeft = 5.0f; // UNITS: seconds
+        m_wordsAt = feet;
     }
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
     if (m_wayBack.Sinking() || m_gpu.models.Switching())
@@ -394,15 +397,11 @@ void TownSession::PutBody(const ScenePlay::Place& at)
 void TownSession::ShowSaved()
 {
     const std::set<std::string>& now = m_scene.Progress().Flags();
-    if (!m_nightFlags) // the first night of the session: what a save holds is not new
-    {
-        m_nightFlags = now;
-    }
     if (m_beat.Playing() || m_shot.Active())
     {
         return; // one scene after the other
     }
-    if (const beats::Sequence* saved = beats::NextSaved(m_beats, now, *m_nightFlags))
+    if (const beats::Sequence* saved = beats::NextSaved(m_beats, now, m_nightFlags))
     {
         m_beat.Start(*saved);
     }

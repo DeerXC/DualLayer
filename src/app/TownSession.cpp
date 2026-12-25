@@ -181,7 +181,7 @@ int TownSession::Run()
         const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
         if (!m_book.IsOpen() && !InMenu())
         {
-            LookWithMouse(m_fan.Raised() ? 0.0f : notches); // the wheel is the photos' while they are up
+            LookWithMouse(m_fan.Raised() ? 0.0f : notches, frame.dt); // the wheel is the photos' while they are up
         }
         ReadKeys(frame);
         frame.notches = notches > 0.0f ? -1 : notches < 0.0f ? 1 : 0; // toward her: the next one
@@ -486,8 +486,9 @@ bool TownSession::Orbiting() const
     return m_walk && m_collide && !m_fromEye && m_config.GetBool("player", "third_person", true);
 }
 
-void TownSession::LookWithMouse(float notches)
+void TownSession::LookWithMouse(float notches, float dt)
 {
+    constexpr float kMouseStill = 0.15f; // UNITS: seconds the hand has rested since a shot began, before a turn breaks the shot off
     if (m_film.Active()) // the player's own view goes on under the film's, so she walks and raises the camera as she would without it
     {
         const CameraPose& own = m_film.Under();
@@ -513,6 +514,7 @@ void TownSession::LookWithMouse(float notches)
     m_window.ConsumeMouseDelta(mouseDx, mouseDy);
     if (mouseDx == 0 && mouseDy == 0)
     {
+        m_mouseStill += dt;
         return;
     }
     if (framed && m_beat.Locked())
@@ -521,6 +523,11 @@ void TownSession::LookWithMouse(float notches)
     }
     if (framed)
     {
+        if (m_mouseStill < kMouseStill)
+        {
+            m_mouseStill = 0.0f;
+            return; // the hand was turning as the shot began: it has not seen it yet
+        }
         m_shot.Release();
     }
     m_talkView.HandBack(); // the view is the player's from the first turn on
@@ -535,24 +542,26 @@ void TownSession::ReadKeys(Frame& frame)
 {
     const bool focused = frame.focused;
     frame.keys = focused ? input::ReadCameraKeys() : CameraInput{};
-    if (input::PressedOnce('Z', m_wireDown, focused))
+    // WHY not in the story: F lies beside E, and one slip took walking, talks and E away with no word on the screen
+    const bool workshop = focused && !m_story;
+    if (input::PressedOnce('Z', m_wireDown, workshop))
     {
         m_gpu.models.ToggleWireframe();
     }
-    if (input::PressedOnce('X', m_detailDown, focused))
+    if (input::PressedOnce('X', m_detailDown, workshop))
     {
         m_gpu.models.CycleDetail();
     }
-    if (input::PressedOnce(VK_F8, m_layerDown, focused))
+    if (input::PressedOnce(VK_F8, m_layerDown, workshop))
     {
         m_gpu.models.ToggleLayer();
     }
-    if (input::PressedOnce('N', m_collideDown, focused))
+    if (input::PressedOnce('N', m_collideDown, workshop))
     {
         m_collide = !m_collide;
         DL_LOG_INFO("Main", "collision %s", m_collide ? "on" : "off");
     }
-    if (input::PressedOnce('F', m_walkDown, focused))
+    if (input::PressedOnce('F', m_walkDown, workshop))
     {
         m_walk = !m_walk;
         DL_LOG_INFO("Main", "movement: %s", m_walk ? "walk" : "fly");
@@ -565,7 +574,7 @@ void TownSession::ReadKeys(Frame& frame)
     }
     frame.usePressed = input::PressedOnce('E', m_useDown, focused); // walking: a thing; in the map: a marker
     frame.resetPressed = input::PressedOnce('R', m_resetDown, focused);
-    if (input::PressedOnce('L', m_lightDown, focused))
+    if (input::PressedOnce('L', m_lightDown, workshop))
     {
         // everything, no shadows, no lamps, only the shadow, only the lamps, the plain light (no style)
         m_lightView = (m_lightView + 1) % Models::kDebugViewCount;

@@ -46,6 +46,24 @@ bool TownSession::AtStudio() const
     return std::find(places.begin(), places.end(), "studio_door") != places.end();
 }
 
+void TownSession::SayNotYet()
+{
+    const bool evening = m_story && !m_opening && m_ending.empty() && m_scene.Moment() == day::Moment::Evening;
+    m_studioTold = m_studioTold && evening;
+    if (!evening || m_studioTold || m_beat.Playing() || m_talk.Running() || m_shot.Active() || m_gpu.models.Switching() || AtStudio())
+    {
+        return;
+    }
+    std::vector<std::string> places;
+    m_endPlaces.AddPlacesAt(m_player.Feet(), places);
+    const beats::Sequence* line = m_beats.Find("studio_shut");
+    if (line != nullptr && std::find(places.begin(), places.end(), "studio_door") != places.end())
+    {
+        m_studioTold = true;
+        m_beat.Start(*line);
+    }
+}
+
 void TownSession::StartEnding(const char* sequence)
 {
     const beats::Sequence* s = m_beats.Find(sequence);

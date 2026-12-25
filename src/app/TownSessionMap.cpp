@@ -29,7 +29,8 @@ void TownSession::BookKeys(Frame& frame)
     const float height = static_cast<float>(m_gpu.device->Height());
     const day::Day& day = m_scene.Progress();
     m_book.SetWindow(width, height);
-    m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied));
+    m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied),
+                  m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty());
     if (m_talk.Running() || m_fan.OnScreen())
     {
         PhotoKeys(frame, q && m_ending.empty(), (on ? 1 : 0) - (back ? 1 : 0));

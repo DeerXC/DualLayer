@@ -31,6 +31,7 @@ dress.heart	suzu	noon	photo:E1 found:suzu_letters	set:sea_watch	suzu	surprise	�
 dress.heart					nagi	sorrow	スズがいなくなるのは、もう嫌だ
 dress.heart					suzu	smile	……今年は、教会の前で歌う
 dress.shown	suzu	noon	photo:E1		suzu	surprise	……なんで知ってるの？
+dress.shown					nagi	sorrow	……うまく、言えない
 # a photo that means nothing to the one it is shown to: no failure, no dead end; it stands before
 # the entries that ask for no photo, so a photo shown is answered first
 photo.other	*	*	photo		*	surprise	それが何？
@@ -39,6 +40,7 @@ photo.other	*	*	photo		*	surprise	それが何？
 church.suzu	suzu	noon	flag:sea_watch		suzu	smile	……今年は、教会の前で歌う
 # draft (2026-12-25), for the author to correct:
 practice.suzu	suzu	noon			suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
+practice.suzu					suzu	surprise	衣装？　夜まで、誰にも見せないの
 # in the evening she remembers what was said at noon
 remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
 # word passed on, read from the threads' flags

@@ -167,7 +167,8 @@ class Book
 
     /// Once a frame. `dt`: the seconds of the frame, also while the book is open (a saved name fades then).
     /// `searching`: she looks for the clues by now, so time without one counts toward help (10.9); before, there is nothing to be stuck at.
-    void Update(float dt, const day::Day& day, bool searching = true)
+    /// `back`: she stands in the night a return has changed: only there the names of the saved are news.
+    void Update(float dt, const day::Day& day, bool searching = true, bool back = true)
     {
         if (m_open)
         {
@@ -177,7 +178,7 @@ class Book
         m_stuck.Update(searching ? dt : 0.0f, day);
         const help::Hint now = m_clues.For(day, m_stuck.Seconds(), m_help);
         std::string saved;
-        for (const std::string& name : m_pages.SavedNow(day))
+        for (const std::string& name : back ? m_pages.SavedNow(day) : std::vector<std::string>{})
         {
             saved += (saved.empty() ? "" : "　") + name;
         }

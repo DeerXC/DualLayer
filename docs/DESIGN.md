@@ -1206,7 +1206,7 @@ The player always knows what the game asks and where to look; the island leads f
 | Where can I go? | light (10.2) |
 | Stuck | what Nagi cannot let go of, in the notebook (10.9) |
 
-- The aim: one line in Nagi's voice says what she is about and why, never what to do. She says it once as it changes, and it is then the first line of the notebook. In the opening a step names it; from the first photo on it follows from the day (`scene/Aims.h`). In the opening and the first photo, which have no other help, a second line follows once after 90 s.
+- The aim: one line in Nagi's voice says what she is about and why, never what to do. She says it once as it changes, and it is then the first line of the notebook. In the opening a step names it; from the first photo on it follows from the day (`scene/Aims.h`), and what a deed at noon changes in it is said in the night, with the names and the view of the result. At the studio in the evening, before the three threads are done, she says once that it is not yet time: without a word the right door would seem a wrong one. In the opening and the first photo, which have no other help, a second line follows once after 90 s.
 - The questions: Nagi keeps what is still open among the known facts, and strikes a question through as it is answered (`data/questions.tsv`).
 - The result: on the return after a thread or a favour the view turns to what changed, and the names it saved are read in the corner once more and fade (`data/beats.tsv` `*_saved`).
 - Rejected: a mark in the world or at the screen's edge, because the player then follows the mark and no longer looks at the town. Rejected: a counter of the saved, because names weigh more than a number.

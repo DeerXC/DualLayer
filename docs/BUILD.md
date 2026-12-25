@@ -102,7 +102,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | R | back to the last way the body stood still on |
 | Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse). In a developer view (`--start`, `--layer`): free the mouse; a second Esc quits |
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
-| F / N | debug: fly / fly without collision (Space and E up, Q down) |
+| F / N | debug, outside the story: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug: wireframe / level of detail |
 | F8 | debug: a ripple from the evening to the storm night, or back |
 | F5 | reload `config/default.ini` and read the shaders again, compiling those that changed (a shader that does not compile keeps the old one) |
