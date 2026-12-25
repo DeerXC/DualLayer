@@ -438,7 +438,7 @@ else
     else { Add-Result "shadow map" "WARN" "no shadow map line in the log: shadows off in [lighting]?" }
 
     # The story (docs/DESIGN.md 3.1, 5.1): from a step beside the spot of N1, once the time card is gone, the camera is not
-    # raised while the tin box is shut; E opens the box, then the camera is raised, the photo matched and entered,
+    # raised while the tin box is shut; E opens the box, and once its words are over and she is turned back, the camera is raised, the photo matched and entered,
     # Tab held returns, and the save is written; a second run, of the Release build, reads it. The start is set, so that a change of the walk or
     # of the gallery's rail does not move the aim; tests/test_walk.cpp holds the spot and the story's own start.
     Begin-Step "4. into a photo and back (Debug, then Release)"
@@ -448,15 +448,16 @@ else
 275 report shut
 280 up MOUSERIGHT
 290 tap E
-500 down MOUSERIGHT
-530 report raised
-535 tap MOUSELEFT
-545 up MOUSERIGHT
-680 report noon
-690 down TAB
-760 up TAB
-910 report night
-920 close
+700 put -2.5 58.4 11.3 2.68 -0.66
+740 down MOUSERIGHT
+770 report raised
+775 tap MOUSELEFT
+785 up MOUSERIGHT
+920 report noon
+930 down TAB
+1000 up TAB
+1150 report night
+1160 close
 "@
     Remove-Item $storySave -ErrorAction SilentlyContinue
     $storyOut = Join-Path $playDir "play_story_out.txt"
