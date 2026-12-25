@@ -23,6 +23,7 @@ namespace
 
 constexpr float kLightsSeconds = 7.0f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
 constexpr float kStormSeconds = 9.0f;  // UNITS: seconds from the first wind to the full storm. TUNE: 6 .. 15
+constexpr float kStormAhead = 0.7f;    // 0 .. 1: the storm of beat 0 (Models::SetStormNear): rain and cloud, and still a part of the windows lit. TUNE: 0.5 .. 0.9
 constexpr float kBoatsSeconds = 4.5f;  // UNITS: seconds from the crash until the last boat's light is gone. TUNE: 4 .. 5
 constexpr float kWalkTold = 4.0f;      // UNITS: metres walked after which the keys are told no more
 
@@ -58,10 +59,20 @@ void TownSession::StartOpening()
     }
     m_opening = true;
     m_boxShut = true;
-    m_lampLit = true;               // until beat 6
-    m_gone.assign(1, "stair_crowd"); // they come down with the storm
+    StartFestival();
     m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
     m_beat.Start(*opening);
+}
+
+void TownSession::StartFestival()
+{
+    m_lampLit = true;                // until beat 6
+    m_gone.assign(1, "stair_crowd"); // they come down with the storm
+    m_stormNear = 0.0f;
+    m_stormRises = false;
+    m_lightsLeave = false;
+    m_lightsOut = 0.0f;
+    m_gpu.models.SetLightsOut(0.0f);
 }
 
 bool TownSession::PutOn(const char* stand)
@@ -101,9 +112,20 @@ bool TownSession::DoOpening(const beats::Step& step)
         m_shot.LetGo();
         return true;
     }
+    if (step.arg == "light=storm_ahead")
+    {
+        m_stormNear = kStormAhead;
+        m_gone.assign({"captain", "crowd", "stage", "stair_crowd"}); // nobody is out in it
+        return true;
+    }
+    if (step.arg == "light=festival")
+    {
+        StartFestival();
+        return true;
+    }
     if (step.arg == "light=storm_comes")
     {
-        m_stormNear = 0.0f;
+        m_stormRises = true;
         return true;
     }
     if (thing == "nagi_to")
@@ -121,7 +143,8 @@ bool TownSession::DoOpening(const beats::Step& step)
     {
         m_lightsLeave = true; // out for good, however fast she came down (docs/DESIGN.md 6.11: no lamp burns in the storm)
         m_lightsOut = 1.0f;
-        m_stormNear = -1.0f; // the storm's own light from here on
+        m_stormNear = 0.0f; // the storm's own light from here on
+        m_stormRises = false;
         return m_gpu.models.GoTo({scene::kStateFestival, kLightNight}, 0.0f);
     }
     if (step.arg == "water=surge")
@@ -162,7 +185,6 @@ bool TownSession::DoOpening(const beats::Step& step)
     if (step.arg == "scene=gallery")
     {
         m_opening = false;
-        m_stormNear = -1.0f;
         m_boats = Boats::None;
         PutBody({m_town.spawn, m_town.spawnYaw, m_town.spawnPitch});
         DL_LOG_INFO("Stage", "the opening is over: the gallery at 23:30");
@@ -189,7 +211,7 @@ void TownSession::UpdateOpening(float dt)
 {
     m_surgeFor = m_surgeFor < 0.0f || !m_opening ? -1.0f : m_surgeFor + dt;
     m_gpu.models.SetSurge(std::max(0.0f, m_surgeFor));
-    m_gpu.models.SetStormNear(std::max(0.0f, m_stormNear));
+    m_gpu.models.SetStormNear(m_stormNear);
     if (!m_opening)
     {
         return;
@@ -199,7 +221,7 @@ void TownSession::UpdateOpening(float dt)
         m_lightsOut = std::min(1.0f, m_lightsOut + dt / kLightsSeconds);
         m_gpu.models.SetLightsOut(m_lightsOut);
     }
-    if (m_stormNear >= 0.0f)
+    if (m_stormRises)
     {
         m_stormNear = std::min(1.0f, m_stormNear + dt / kStormSeconds);
     }

@@ -3,57 +3,58 @@
 # by test_route from the map as it is. A walk ends where the scene stops her: the waits after it are longer than the scene.
 60 report title
 120 tap E
-800 report quay
-900 walk build/check/way_pier.txt
-1150 report stage
+1590 report quay
+1690 walk build/check/way_pier.txt
+1940 report stage
 # E: Suzu says who has waited
-1200 tap E
-1850 walk build/check/way_market.txt
-2450 report lintel
-2800 walk build/check/way_house.txt
-4300 report house
+1990 tap E
+2640 walk build/check/way_market.txt
+3240 report lintel
+3590 walk build/check/way_house.txt
+5090 report house
 # the box on the bed
-4460 put 4.7 34.8 7.9 4.4 -0.3
-4500 report bed
-4560 tap E
-4750 report carried
-4900 walk build/check/way_down.txt
-6350 report surge
-6750 walk build/check/way_foot.txt
-7050 report fallen
-7500 walk build/check/way_up.txt
-9050 report gallery
-9110 put -2.14 58.4 11.34 2.705 -0.689
-9150 tap E
-9400 report box
-9450 tap ESCAPE
-9480 report paused
-9490 tap S
-9510 tap S
-9530 tap E
-9580 report title again
+5250 put 4.7 34.8 7.9 4.4 -0.3
+5290 report bed
+5350 tap E
+5540 report carried
+5690 walk build/check/way_down.txt
+6560 walk build/check/way_storm.txt
+7900 report surge
+8100 walk build/check/way_foot.txt
+8400 report fallen
+8850 walk build/check/way_up.txt
+10720 report gallery
+10780 put -2.14 58.4 11.34 2.705 -0.689
+10820 tap E
+11070 report box
+11120 tap ESCAPE
+11150 report paused
+11160 tap S
+11180 tap S
+11200 tap E
+11250 report title again
 # no save yet: the second row that can be chosen is the chapters, and their second one the first thread
-9590 tap S
-9610 tap E
-9630 tap S
-9650 tap E
-9750 report chapter
-9760 tap ESCAPE
-9780 tap S
-9795 tap S
-9810 tap E
+11260 tap S
+11280 tap E
+11300 tap S
+11320 tap E
+11420 report chapter
+11430 tap ESCAPE
+11450 tap S
+11465 tap S
+11480 tap E
 # the last chapter: she stands where the photo of the studio's door was taken; through it, and E at the door
-9870 tap S
-9890 tap E
-9910 tap S
-9925 tap S
-9940 tap S
-9955 tap E
-10100 down MOUSERIGHT
-10180 tap MOUSELEFT
-10190 up MOUSERIGHT
-10330 report evening
-10370 put -18.5 1 -23.6 0.2 0
-10420 tap E
-10490 report finale
-10510 close
+11540 tap S
+11560 tap E
+11580 tap S
+11595 tap S
+11610 tap S
+11625 tap E
+11770 down MOUSERIGHT
+11850 tap MOUSELEFT
+11860 up MOUSERIGHT
+12000 report evening
+12040 put -18.5 1 -23.6 0.2 0
+12090 tap E
+12160 report finale
+12180 close

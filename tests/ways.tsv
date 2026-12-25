@@ -7,7 +7,8 @@
 way_pier.txt	evening	9 1.2 -32.5 9 1 -26
 way_market.txt	evening	9 1.2 -27.5 13 8.4 -8.5
 way_house.txt	evening	13 8.5 -8.5 5 34.8 8.5
-way_down.txt	evening	5 34.8 8.5 13 8.4 -8.5
+way_down.txt	evening	5 34.8 8.5 4.5 36.4 20.5
+way_storm.txt	evening	7 38.2 19.5 13 8.4 -8.5
 way_foot.txt	night	15 8.5 -8.5 24.5 8.4 -7
 way_up.txt	night	22 8.5 -7 5 39 14
 # the aerial (tests/play_aerial.txt)

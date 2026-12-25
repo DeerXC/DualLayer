@@ -257,6 +257,7 @@ class TownSession
     void GoOnFromSave(); ///< what the scenes of the start leave behind, for a game that has had them
     // the opening's beats 0 to 7 (TownSessionOpening.cpp)
     void StartOpening();
+    void StartFestival(); ///< the opening's 19:30: no storm, everyone there, every light on
     /// What a step of the opening asks of the things, the body and the view; false: the game does not do it yet.
     bool DoOpening(const beats::Step& step);
     void UpdateOpening(float dt);  ///< the island's lights on their way out, the surge, the boats
@@ -387,7 +388,8 @@ class TownSession
     };
     Boats m_boats = Boats::None;  ///< the boats of beat 7
     float m_boatsOut = 0.0f;      ///< 0 .. 1: how far their lights are out (town::AddBoatLights)
-    float m_stormNear = -1.0f;    ///< 0 .. 1: how far the storm has come up (Models::SetStormNear); negative: it does not
+    float m_stormNear = 0.0f;     ///< 0 .. 1: how far the storm has come up (Models::SetStormNear)
+    bool m_stormRises = false;    ///< it comes up to 1 by itself
     float m_surgeFor = -1.0f;     ///< UNITS: seconds since the surge began (Models::SetSurge); negative: none
     bool m_lastFinder = false;    ///< the viewfinder stands over the last shot
     bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo

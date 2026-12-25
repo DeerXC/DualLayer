@@ -4,13 +4,22 @@
 # to give; the seconds are first guesses (TUNE). tools/font/bake.py bakes the glyphs of the lines; tests/test_beats.cpp
 # checks every row, the speakers and the glyphs.
 
-# 0: after the title, a black screen, the waves, one line
+# 0: after the title, the night to come: the harbour in the storm, the lighthouse goes dark and the lights of the town go out one by one
 opening	0		lock				
 opening	0		fade_out	0			
 opening	0		sound	waves			
-opening	0	time:1	line				あの夜、島の灯りがひとつずつ消えた
-# 1: 19:30, the quay: off the ferry, the captain, the glowing sea framed
-opening	1	time:4	fade_in	2			
+opening	0		props	light=storm_ahead			
+opening	0	time:0.5	shot	storm_ahead			
+opening	0		fade_in	2			
+opening	0	time:4	props	lighthouse=dark			
+opening	0		sound	lighthouse_out			
+opening	0	time:0.5	props	island_lights=off			
+opening	0	time:2.5	line				あの夜、島の灯りがひとつずつ消えた
+opening	0	time:7	fade_out	1.5			
+# 1: 19:30, some hours before: the quay, off the ferry, the captain, the glowing sea framed
+opening	1	time:1.6	props	light=festival			
+opening	1		card	19:30			
+opening	1	time:2	fade_in	2			
 opening	1		shot	quay_glow			
 opening	1	time:5	free				
 opening	1		line		captain		ちょっと揺れたな。祭り、楽しんでこいよ
@@ -42,11 +51,13 @@ opening	4	place:bed	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
 opening	4	time:0.6	line		nagi		ソラがいない……。探さなきゃ。箱は、見つけてから一緒に
 opening	4		props	aim=sora			
-# 5: down again: the island puts its lights out below her and the sea is at its brightest; the wind and the rain come up over some
-# seconds; in the market place the surge floods the quay below (no control)
-opening	5	place:way_down	shot	harbour_lights			
-opening	5	time:0.8	props	island_lights=off			
+# 5: down again: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the wind and the rain
+# come up over some seconds as she walks on; in the market place the surge floods the quay below (no control)
+opening	5	place:way_down	lock				
+opening	5		shot	town_dark			
+opening	5	time:2	props	island_lights=off			
 opening	5	time:7	props	light=storm_comes			
+opening	5	time:0.7	free				
 opening	5	time:3	line		nagi		風が……急に
 opening	5	place:market_low	lock				
 opening	5		shot	quay_from_market			
@@ -59,7 +70,7 @@ opening	5	time:2.3	props	captain=gone
 opening	5	time:1.5	props	stage=broken			
 opening	5		props	crowd=gone			
 opening	5	time:3	free				
-opening	5		line		nagi	surprise	みんな、石段へ逃げてる……！
+opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
 # and the fallen one change place in one frame. The west steps are open and not longer: what presses her is the lighthouse
 opening	6	place:stair_foot	lock				
@@ -84,6 +95,8 @@ opening	6	time:3.8	sound	boat_horn
 opening	6		shot	boats_at_sea			
 opening	6	time:2.2	sound	boat_crash			
 opening	6		props	boat_lights=off			
+# their lights are given the time to go out, however fast she ran
+opening	6	time:5	line		nagi		……間に合って
 # 7: at its door the one jump in time: the story takes over on the gallery at 23:30 (`gallery`, beat 8)
 opening	7	place:lighthouse_door	fade_out	1			
 opening	7	time:1	props	scene=gallery			

@@ -14,16 +14,16 @@ dip 1.0
 60 eye 36 10 -63 -20 21 8 0
 61 eye 29 7 -52 -20 20 8 8
 
-clip arrival title 470 650
+clip arrival title 1256 1436
 with tests/play_opening.txt
 
-clip lights title 3430 3640
+clip lights title 6280 6490
 with tests/play_opening.txt
 
-clip surge title 5250 5490
+clip surge title 7480 7720
 with tests/play_opening.txt
 
-clip lighthouse title 6960 7070 7540 7740
+clip lighthouse title 9470 9580 10000 10200
 with tests/play_opening.txt
 
 # through a photo into its day: the harbour from the gallery, the same view in the storm and at noon

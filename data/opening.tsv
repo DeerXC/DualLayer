@@ -4,6 +4,8 @@
 
 # behind the title: the harbour and the lighthouse over it, from the head of the pier
 shot	title	30 8 -56	-20 21 8	0 1 0
+# 0: the same picture in the storm
+shot	storm_ahead	30 8 -56	-20 24 8	0 17 0.1
 
 # 1, 2: the foot of the pier, where the ferry lands; Suzu on the stage of the quay (tools/map/island/parts/sea_watch.py), the people before it
 stand	quay	9 1.05 -32.5	0 0	
@@ -32,11 +34,11 @@ shot	home_above	30 14 -16	0 44.5 12	0 3 1
 figure	gou	28.55 10.2 -3.7	250	crowd
 # every way up from the lower town meets here, under the terrace of the house, and passes the bend above
 place	crossing	-5 19.7 6	4	
-figure	kochi	-4.5 19.76 7	200	crowd
+figure	kochi	-6.5 20.33 6	50	crowd
 place	bend	-11 25.7 15.5	4	
 place	bend	-11.5 27 18.5	4	
-# from the air over the bend's edge: the whole harbour. Seen twice: in lights on the way up, going dark on the way down
-shot	harbour_lights	2 44 4	8 10 -24	1.2 4.5 1.2
+# from the air over the bend: the whole harbour in lights
+shot	harbour_lights	3 44 2	8 10 -38	1.2 4.5 1.2
 
 # 4: the cottage on the summit, the box on the child's bed
 place	house	5 34.8 8.3	1.7	
@@ -47,6 +49,8 @@ stand	tin_box	3.8 35.25 7.6	80 0
 # 5: the road below the house; the market place, and the other ways down
 place	way_down	4.5 36.4 20.5	4	
 place	way_down	-1 33 22.5	4	
+# the lights go out in the picture of beat 0 (shot storm_ahead), under a clear sky
+shot	town_dark	30 8 -56	-20 24 8	2 6.5 1.2
 place	market_low	7 8.3 -7.5	5	
 place	market_low	28.5 11 -3	3.5	
 place	market_low	30 14.1 4	3	
@@ -55,7 +59,7 @@ place	market_low	-12 6.9 -10.5	5
 place	market_low	-22 10.7 -11.5	5	
 # 5, 6: the market place over the quay; the foot of the stair, and the ways that leave the place without passing it
 stand	market_high	14 8.35 -8.2	90 -5	
-shot	quay_from_market	11 9 -20.5	-2 1 -26	1.2 7 1
+shot	quay_from_market	11 9 -20.5	-2 1 -29	1.2 7 1
 place	stair_foot	25.5 8.3 -7	4.5	
 place	stair_foot	3 8.3 -8	4	
 place	stair_foot	15 3.5 -17	4	
@@ -68,7 +72,7 @@ figure	crowd_k	29.6 12.12 0.7	8	stair_crowd
 figure	crowd_l	29 12.60 1.5	12	stair_crowd
 figure	crowd_m	29.9 13.08 2.3	10	stair_crowd
 stand	way_west	-12 7 -10.5	270 -4	
-shot	way_round	17 10.3 -7.7	4 8.8 -8.6	0.8 3 0.8
+shot	way_round	10.5 10.6 -8.6	2.6 10.6 -3.5	0.8 3 0.8
 
 # 6, 7: the lighthouse from the crossing; the boats out at sea; its door
 shot	lighthouse_dark	-28 41 14	-1 50 14	1.2 6 0.1
