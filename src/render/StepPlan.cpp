@@ -12,11 +12,14 @@ namespace
 
 constexpr float kSearchStep = 0.01f; // UNITS: metres between two places looked at
 constexpr float kLook = 0.6f;        // UNITS: metres over and under the body a floor is looked for
+constexpr float kLand = 0.3f;        // UNITS: metres over and under the ramp a standing foot is held: a coping lies higher, the ground
+                                     // beside a flight lower
 constexpr float kSlope = 0.1f;       // UNITS: metres between the heights that say which way a tread runs
 constexpr float kWalkStep = 0.1f;    // UNITS: metres between two heights of the ramp on the way ahead
 constexpr float kWalkRise = 0.2f;    // UNITS: metres: more between two of them is a wall
 constexpr float kTurned = 0.05f;     // UNITS: radians she turns before a landing already fixed is chosen again
 constexpr float kShorter = 0.05f;    // UNITS: metres between two landings tried
+constexpr float kAsideMost = 2.0f;   // times `aside`: a foot that stands further off to her side is given up
 constexpr float kUpDown = 0.8f;      // 0 .. 1: the share of a swing in which the foot goes to its new height
 
 float Smootherstep(float x)
@@ -146,6 +149,7 @@ struct StepPlan::Now
 struct StepPlan::Leg
 {
     float phase; ///< 0 .. 1, landing at 0
+    float moved; ///< UNITS: metres the body goes in this frame
     float side;  ///< UNITS: metres the clip's foot is to her right
 };
 
@@ -173,15 +177,17 @@ void StepPlan::Update(const StepPlanInput& in, const FloorProbe& floor, const Fl
         Swing& swing = m_swing[k];
         const float phase = in.cycle + (k == 0 ? 0.0f : 0.5f);
         const float p = phase - std::floor(phase);
-        const Leg leg = {p, (k == 0 ? -1.0f : 1.0f) * st.across};
+        const float gone = p >= swing.last ? p - swing.last : p - swing.last + 1.0f;
+        const Leg leg = {p, gone * st.loop, (k == 0 ? -1.0f : 1.0f) * st.across};
         // a foot in the air lands as its cycle comes round and no sooner: in a stop the gait goes from a run to a walk,
         // whose foot stands for longer, and a foot just lifted counted as standing again, on the tread of its next step
         const bool stands = m_foot[k].planned && !swing.stands ? p < swing.last - 0.5f : p < st.duty;
         if (!stands)
         {
+            swing.givenUp = false;
             GoOver(now, leg, k);
         }
-        else
+        else if (!swing.givenUp) // a foot given up is the foot IK's until it leaves the ground
         {
             Stand(now, leg, k);
         }
@@ -208,22 +214,33 @@ void StepPlan::Stand(const Now& now, const Leg& leg, int k)
         swing.ground[1] = y;
         swing.ground[2] = cz + now.dz * along;
     }
-    FollowAlongTread(now, cx, cz, swing.ground);
-    swing.stands = true;
-    foot = Foot{true, swing.ground[0] - cx, swing.ground[2] - cz, swing.ground[1] - slope};
+    const float off = FollowAlongTread(now, cx, cz, leg.moved, swing.ground);
+    const float reaches = (swing.ground[0] - in.feet[0]) * now.dx + (swing.ground[2] - in.feet[2]) * now.dz;
+    const float lift = swing.ground[1] - slope;
+    swing.givenUp = !Holds(now, reaches, off, swing.ground[1] - in.feet[1]);
+    swing.stands = !swing.givenUp;
+    foot = swing.givenUp ? Foot{} : Foot{true, swing.ground[0] - cx, swing.ground[2] - cz, lift};
 }
 
-void StepPlan::FollowAlongTread(const Now& now, float x, float z, float ground[3]) const
+bool StepPlan::Holds(const Now& now, float along, float aside, float height) const
 {
-    const float off = (ground[0] - x) * now.dz - (ground[2] - z) * now.dx; // to her right
-    const float over = off - std::clamp(off, -m_s.aside, m_s.aside);
+    return along <= now.ahead + m_s.search && along >= -m_s.behind && std::fabs(aside) <= kAsideMost * m_s.aside &&
+           std::fabs(height - now.in.stride.grade * along) <= kLand;
+}
+
+float StepPlan::FollowAlongTread(const Now& now, float x, float z, float most, float ground[3]) const
+{
+    const auto off = [&] { return (ground[0] - x) * now.dz - (ground[2] - z) * now.dx; }; // to her right
+    const float too = off() - std::clamp(off(), -m_s.aside, m_s.aside);
     float tx = 0.0f;
     float tz = 0.0f;
-    if (over != 0.0f && AlongTread(now.ramp, now.in.feet, now.dx, now.dz, tx, tz))
+    if (too != 0.0f && AlongTread(now.ramp, now.in.feet, now.dx, now.dz, tx, tz))
     {
+        const float over = std::clamp(too, -most / std::hypot(tx, tz), most / std::hypot(tx, tz));
         ground[0] -= tx * over;
         ground[2] -= tz * over;
     }
+    return off();
 }
 
 // The foot is in the air: its landing is chosen, and it goes the frame's share of the way there

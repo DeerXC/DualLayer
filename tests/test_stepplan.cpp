@@ -157,7 +157,6 @@ void TestSlowing(float way, float shift)
     }
 }
 
-/// A stride too long for the flight: no foot goes for a third tread over the one that stands.
 /// She climbs along a wall that she faces at 45 degrees, or bends her way by as much in 0.1 s: the leg is never pulled far to the side,
 /// a foot that stands stays on the height of a tread, and nothing jumps.
 void TestAside(bool wall, float side, float shift)
@@ -169,6 +168,8 @@ void TestAside(bool wall, float side, float shift)
     in.stride.contact = 0.2f;
     in.stride.duty = 0.5f;
     const float turned = side * 0.785398f;
+    int given = 0;
+    bool had[2] = {false, false};
     float phase = shift;
     in.feet[2] = 3.0f;
     float last[2][2] = {};
@@ -188,6 +189,11 @@ void TestAside(bool wall, float side, float shift)
         for (int k = 0; k < 2 && f > 60; ++k)
         {
             const dl::StepPlan::Foot& foot = plan.Of(k);
+            if (!foot.planned) // given up near the end of its stance, too far from her: the foot IK has it
+            {
+                ++given;
+                continue;
+            }
             const float p = in.cycle + 0.5f * static_cast<float>(k) - std::floor(in.cycle + 0.5f * static_cast<float>(k));
             const float across = foot.x * std::cos(in.yaw) - foot.z * std::sin(in.yaw);
             CHECK(std::fabs(across) < 0.2f);
@@ -196,26 +202,32 @@ void TestAside(bool wall, float side, float shift)
                 const float y = in.feet[1] + in.stride.grade * (in.stride.contact - p * in.stride.keyed) + foot.lift;
                 CHECK(std::fabs(y / kRiser - 0.5f - std::round(y / kRiser - 0.5f)) < 0.02f);
             }
-            CHECK(f == 61 || std::hypot(foot.x - last[k][0], foot.z - last[k][1]) < 0.16f);
+            CHECK(f == 61 || !had[k] || std::hypot(foot.x - last[k][0], foot.z - last[k][1]) < 0.16f);
             last[k][0] = foot.x;
             last[k][1] = foot.z;
         }
+        had[0] = plan.Of(0).planned;
+        had[1] = plan.Of(1).planned;
     }
+    CHECK(given < 28); // a tenth of the frames, at the ends of stances
 }
 
-void TestClimb()
+/// A stride too long for the flight: no foot goes for a third tread over the one that stands.
+void TestClimb(float goings)
 {
+    int given = 0;
     for (int i = 0; i < 20; ++i)
     {
         dl::StepPlan plan;
         dl::StepPlanInput in;
         in.stair = true;
         in.stride.contact = 0.3f;
-        in.stride.loop = in.stride.keyed = 5.6f * kGoing;
+        in.stride.loop = in.stride.keyed = goings * kGoing;
         in.stride.duty = 0.4f;
         in.stride.grade = kGrade;
         const float z0 = 3.0f + 0.05f * static_cast<float>(i);
         float ground[2] = {};
+        bool known[2] = {false, false}; // the plan had the foot when it stood last
         for (int f = 0; f < 90; ++f)
         {
             const float z = z0 + 0.06f * static_cast<float>(f);
@@ -227,18 +239,22 @@ void TestClimb()
             for (int k = 0; k < 2; ++k)
             {
                 const float p = in.cycle + (k == 0 ? 0.0f : 0.5f) - (in.cycle >= 0.5f && k == 1 ? 1.0f : 0.0f);
-                if (p < in.stride.duty)
+                given += f > 50 && p < in.stride.duty && !plan.Of(k).planned ? 1 : 0;
+                known[k] = p < in.stride.duty ? plan.Of(k).planned : known[k];
+                if (p < in.stride.duty && known[k])
                 {
                     const float under = in.stride.contact - p * in.stride.keyed;
                     ground[k] = in.feet[1] + in.stride.grade * under + plan.Of(k).lift;
                 }
             }
-            if (f > 50)
+            if (f > 50 && known[0] && known[1])
             {
                 CHECK(std::fabs(ground[0] - ground[1]) < 2.5f * kRiser);
             }
         }
     }
+    // a stride of whole treads needs no foot given up
+    CHECK(goings > 4.0f || given == 0);
 }
 
 /// She goes along the treads at a wall half a metre high: its top is no floor to go on to, though her way leads there.
@@ -286,6 +302,8 @@ void TestTurning(float rate, float shift)
     float last[2][3] = {};
     bool had[2] = {false, false};
     bool stood[2] = {true, true};
+    float at[2][2] = {};
+    bool held[2] = {false, false};
     for (int f = 0; f < 90; ++f)
     {
         in.yaw = rate * std::clamp(static_cast<float>(f) - 40.0f, 0.0f, 3.0f / std::fabs(rate));
@@ -305,6 +323,16 @@ void TestTurning(float rate, float shift)
             const float went = std::hypot(foot.x - last[k][0], foot.z - last[k][1]);
             CHECK(!had[k] || !foot.planned || p >= in.stride.duty || stood[k] || went < 0.08f); // the frame it lands
             stood[k] = p < in.stride.duty;
+            // where it is in the world: a foot that stands slides after her no faster than she goes, and a little for the turn
+            const float under = in.stride.contact - p * in.stride.keyed;
+            const float side = (k == 0 ? -1.0f : 1.0f) * in.stride.across;
+            const float x = in.feet[0] + under * std::sin(in.yaw) + side * std::cos(in.yaw) + foot.x;
+            const float z = in.feet[2] + under * std::cos(in.yaw) - side * std::sin(in.yaw) + foot.z;
+            const bool stands = foot.planned && stood[k];
+            CHECK(!stands || !held[k] || std::hypot(x - at[k][0], z - at[k][1]) < 1.5f * metres);
+            held[k] = stands;
+            at[k][0] = x;
+            at[k][1] = z;
             had[k] = foot.planned;
             last[k][0] = foot.x;
             last[k][1] = foot.z;
@@ -318,7 +346,11 @@ void TestTurning(float rate, float shift)
 int main()
 {
     TestSupport();
-    TestClimb();
+    TestClimb(5.6f);
+    for (const float goings : {2.0f, 3.0f, 4.0f})
+    {
+        TestClimb(goings);
+    }
     for (int i = 0; i < 40; ++i)
     {
         TestSlowing(1.0f, 0.033f * static_cast<float>(i));

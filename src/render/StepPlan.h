@@ -17,7 +17,8 @@
 //          still left to it that the time gone in the frame is of the time left. (Begun anew in each frame of a turn,
 //          the swing went nowhere, and the foot dropped the whole way as it landed.)
 //          A foot that stands is left behind to the side by a turn. Over `aside` it slides after her, along its own
-//          tread, so that it goes through no edge.
+//          tread, so that it goes through no edge. Where the tread runs along her way it cannot, and over twice that,
+//          or out of the leg's reach, it is given up: the foot IK takes it back to the clip's until its next swing.
 // Height:  the body goes up the ramp under the noses and the stair clips are keyed on that ramp (`grade` metres up a
 //          metre ahead), so a foot's lift is only what the tread's height differs from the ramp: half a riser at the
 //          most.
@@ -39,6 +40,7 @@ struct StepPlanSettings
     float fixedFrom = 0.6f; ///< 0 .. 1 of the swing after which the landing place is not chosen again
     float aside = 0.12f;    ///< UNITS: metres a foot that stands is off the clip's to its side at most: over it, it slides
     float climb = 0.42f;    ///< UNITS: metres: the most a landing is over or under the foot that stands: two treads
+    float behind = 0.6f;    ///< UNITS: metres a foot that stands is behind the hips at most: from there on it pulled them down
 };
 
 struct StepPlanInput
@@ -80,6 +82,7 @@ private:
         bool stands = false;
         bool met = false;     ///< the other foot has stood since this one left the ground
         float yaw = 0.0f;     ///< UNITS: radians: her heading as the landing was chosen
+        bool givenUp = false; ///< it stood too far from her: the foot IK has it until it leaves the ground
         float ground[3] = {}; ///< the place of the ball of the foot in the world, chosen or stood on
     };
     struct Now;
@@ -89,8 +92,12 @@ private:
     void GoOver(const Now& now, const Leg& leg, int k);
     /// Chooses the landing of the foot k: its hip is over (x, z) then, the body at the height `body`, `left` metres on.
     void Land(const Now& now, float x, float z, float body, float left, int k);
-    /// Slides the place `ground` along its tread until it is within `aside` of (x, z) to her side.
-    void FollowAlongTread(const Now& now, float x, float z, float ground[3]) const;
+    /// Slides the place `ground` along its tread, by `most` metres at the most, until it is within `aside` of (x, z) to her side.
+    /// Returns how far it is to her right then.
+    float FollowAlongTread(const Now& now, float x, float z, float most, float ground[3]) const;
+    /// Whether a leg holds a foot that stands `along` metres before the body, `aside` to her right of where the clip has it and
+    /// `height` over the body's feet.
+    bool Holds(const Now& now, float along, float aside, float height) const;
 
     StepPlanSettings m_s;
     Foot m_foot[2];
