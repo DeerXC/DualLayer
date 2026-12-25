@@ -378,6 +378,11 @@ void Cast::Pose(Models& models, Actor& actor, Seat& seat, const cast::Placed& p,
     std::vector<Affine> turns;
     ClipPose keyed;
     const bool inScene = PoseScene(actor, seat, p, keyed);
+    if (inScene && fresh)
+    {
+        // read by tools/playthrough.py: without the file of its clips the figure only stands there, and nothing else says so
+        DL_LOG_INFO("Cast", "%s plays the scene %s", p.name.c_str(), p.scene.c_str());
+    }
     if (inScene)
     {
         turns = PoseTurns(actor.model, keyed, actor.hips);

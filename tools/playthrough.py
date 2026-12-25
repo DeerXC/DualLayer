@@ -69,7 +69,9 @@ PARTS = [
          save=dict(flags="aerial sea_watch stair", facts="lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
     Part("family", "play_family", "the family's clues, played", 290,
          save=dict(facts="teru_studio spare_key chalk_drawings", talked="teru:evening", photos="E3")),
-    Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"), log=[(WALKED, 3, 3), ("link gallery_down", 1, 1), ("link gallery_up", 1, 1)],
+    Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"),
+         # both figures play the scene that is keyed for two: cooked files that the repository does not hold (tools/skin/keyed.py)
+         log=[(WALKED, 3, 3), ("link gallery_down", 1, 1), ("link gallery_up", 1, 1), ("nagi plays the scene embrace", 1, None), ("sora plays the scene embrace", 1, None)],
          reports=[("finale", "finale 1"), ("ending", "ending 1"), ("calm", "ending 4"), ("photo", "ending 6"), ("title", r"\| title")], files=["last_photo.png"]),
 ]
 # the pause, the title again and two chapters; a chapter is played on no save, so none may be there at its end
