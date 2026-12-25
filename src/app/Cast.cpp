@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <iterator>
 #include <utility>
 
@@ -64,7 +65,9 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         std::string error;
         if (!ReadSkinModel(member.file, model, error))
         {
-            DL_LOG_INFO("Cast", "%s is a placeholder: %s", member.name.c_str(), error.c_str());
+            // an error when the file is there: it was cooked for another version of the game (see Gpu::LoadTraveller)
+            log::Write(std::filesystem::exists(member.file) ? log::Level::Error : log::Level::Info, "Cast", "%s is a placeholder: %s",
+                       member.name.c_str(), error.c_str());
             continue;
         }
         m_actors.emplace_back();

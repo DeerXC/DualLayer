@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <string>
 
 namespace dl
@@ -545,10 +546,13 @@ void Gpu::LoadTraveller(const Config& config)
     std::string travellerFile = wanted;
     if (!ReadSkinModel(travellerFile, playerSkin, skinError))
     {
-        DL_LOG_WARN("Gpu", "%s; the test figure stands in. To cook the traveller: python tools/skin/cook.py "
-                           "player_leg.vrm %s, with --tights build/skin/tights.png when the figure wears tights "
-                           "(the mask made first by tools/skin/tights.py), then its clips (docs/BUILD.md)",
-                    skinError.c_str(), wanted.c_str());
+        // WHY an error when the file is there: it was cooked for another version of the game, and a check that walks through the story with the test
+        // figure in her place would pass
+        log::Write(std::filesystem::exists(wanted) ? log::Level::Error : log::Level::Warn, "Gpu",
+                   "%s; the test figure stands in. To cook the traveller: python tools/skin/cook.py "
+                   "player_leg.vrm %s, with --tights build/skin/tights.png when the figure wears tights "
+                   "(the mask made first by tools/skin/tights.py), then its clips (docs/BUILD.md)",
+                   skinError.c_str(), wanted.c_str());
         travellerFile = kSkinTestFile;
         if (!ReadSkinModel(travellerFile, playerSkin, skinError))
         {
