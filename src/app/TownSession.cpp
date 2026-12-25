@@ -771,6 +771,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
                     fwd.z * frame.keys.moveForward + right.z * frame.keys.moveRight};
     const town::Shove::Out out = m_shove.Update(frame.dt, wish, m_things, m_moments, m_traces, town::BodyOf(m_player), m_player.SolidFeet());
     m_player.Carry(out.feet);
+    m_moveTold = m_moveTold || out.moved;
     if (out.opened)
     {
         m_words = m_things.Text();

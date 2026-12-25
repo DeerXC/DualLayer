@@ -145,12 +145,13 @@ std::string HandleUse(const town::TownData& town, town::Things& things, town::Tr
 }
 
 prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int state,
-                           bool active, bool offerMap, bool gripping)
+                           bool active, bool offerMap, bool gripping, bool moveTold)
 {
     prompt::Input in;
     in.active = active;
     in.state = state;
     in.gripping = gripping;
+    in.moveTold = moveTold;
     const int handle = things.Reachable(player.Feet(), state);
     // a thing to push is gripped again on its goal too: it can be pulled off it
     if (handle >= 0 && (!things.Open(static_cast<std::size_t>(handle)) || things.IsPush(static_cast<std::size_t>(handle))))

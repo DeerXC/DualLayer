@@ -293,6 +293,8 @@ void TestPrompts()
         held.gripping = true;
         held.thing = prompt::Kind::Push;
         CHECK(prompt::Choose(held).kind == prompt::Kind::LetGo);
+        held.moveTold = false; // the first one: the keys that move it come first
+        CHECK(prompt::Choose(held).kind == prompt::Kind::Move);
         CHECK(std::string(prompt::TextOf(prompt::Kind::Push).verb) == "GRAB" && std::string(prompt::TextOf(prompt::Kind::LetGo).verb) == "LET GO");
     }
     // a shut thing in reach, before the storm only, with the prompt of its verb; a mark is read in the storm night
@@ -374,7 +376,7 @@ void TestOnScreen()
     now.words = true;
     CHECK(kind(thing, now) == Kind::Shutter); // the scene's own key stands beside its line
     now.studio = true;
-    CHECK(kind(thing, now) == Kind::Open);
+    CHECK(kind(thing, now) == Kind::Knock);
     now.beat = false;
     CHECK(kind(thing, now) == Kind::Count); // the words alone
     now.talking = true;

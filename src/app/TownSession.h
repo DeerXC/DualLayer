@@ -357,6 +357,7 @@ class TownSession
     town::Moments m_moments; ///< the four states: the island and the props, with the things as they are now
     Player m_player;
     town::Things m_things;   ///< the things that change: opened before the storm, their traces shown after it (scene/Things.h)
+    bool m_moveTold = false; ///< a thing has been moved by hand: the keys for it need no telling
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
     town::MapMarkers m_markers;

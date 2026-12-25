@@ -264,7 +264,14 @@ class Book
         if (m_open)
         {
             batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, 0.55f});
-            notepage::Draw(batch, Place(), m_pages.Current(), m_shownFor, m_settings, m_turned);
+            const notepage::Layout layout = Place();
+            notepage::Draw(batch, layout, m_pages.Current(), m_shownFor, m_settings, m_turned);
+            // the keys, under the paper: at the church's board the notebook opens by itself, before any key of it was told
+            const char* keys = text::Say("A D PAGE   Q CLOSE");
+            const float below = m_height - layout.page.Bottom();
+            const float x = std::round(layout.page.x + 0.5f * (layout.page.w - OverlayBatch::TextWidth(keys, layout.smallScale)));
+            const float y = std::round(layout.page.Bottom() + std::max(0.0f, 0.5f * (below - OverlayBatch::TextHeight(layout.smallScale))));
+            batch.AddText(x, y, layout.smallScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
             return;
         }
         if (m_news.empty())

@@ -56,6 +56,6 @@ prompt::Kind PromptOfLine(tie::Act act);
 /// The prompt of the town: the state of the game read into scene/Prompts.h. `active`: the body walks and is not
 /// sinking. `state`: the prop state on the screen. `offerMap`: the player has not opened the map yet.
 prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int state,
-                           bool active, bool offerMap, bool gripping);
+                           bool active, bool offerMap, bool gripping, bool moveTold);
 
 } // namespace dl

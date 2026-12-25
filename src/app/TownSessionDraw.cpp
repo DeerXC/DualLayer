@@ -283,7 +283,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     }
     now.walk = m_opening && !m_walkTold && active && told;
     now.notebook = m_offerBookLeft > 0.0f && active && told;
-    return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active, offerMap, m_shove.Holding()), now);
+    return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active, offerMap, m_shove.Holding(), m_moveTold), now);
 }
 
 void TownSession::Render(const Frame& frame)

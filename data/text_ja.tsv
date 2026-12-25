@@ -26,6 +26,7 @@ CHANGE	取りかえる
 HANG UP	軒下に掛ける
 TALK	話す
 KNOCK	ノックする
+MOVE	動かす
 THE LINE IS TOO SHORT: BACK TO ITS PLACE	綱が届かない。……もとの場所に、結び直した
 SHOW A PHOTO	写真を見せる
 NOTEBOOK	ノート
@@ -79,6 +80,7 @@ MARK	印
 TYPE	種類
 ZOOM	拡大・縮小
 CLOSE	閉じる
+A D PAGE   Q CLOSE	A D ページをめくる　　Q 閉じる
 
 # what the prompt calls each thing (island/parts/looks.py LABELS)
 fisherman	漁師

@@ -24,6 +24,7 @@ enum class Kind
     Take,
     Open, ///< a thing that changes, at its handle before the storm (scene/Things.h)
     Push,   ///< a thing to push, at its handle before the storm: GRAB it (scene/Shove.h)
+    Move,   ///< the keys that move it, told until the first one has moved
     LetGo,  ///< a thing to push gripped: E lets go
     Give,   ///< a paper in the hands, to the person who wants it
     Read,   ///< a mark
@@ -67,6 +68,8 @@ constexpr Text TextOf(Kind k)
         return {"E", "OPEN"};
     case Kind::Push:
         return {"E", "GRAB"};
+    case Kind::Move:
+        return {"W A S D", "MOVE"};
     case Kind::LetGo:
         return {"E", "LET GO"};
     case Kind::Give:
@@ -132,6 +135,7 @@ struct Input
     Kind thing = Kind::Count; ///< the prompt of a still shut thing (or a mark) within reach; Count for none
     bool offerMap = false;    ///< the player has walked a while and has never opened the map
     bool gripping = false;    ///< a thing to push is held (scene/Shove.h)
+    bool moveTold = true;     ///< she has moved one before: E, which lets go, is what is left to tell
 };
 
 struct Shown
@@ -150,7 +154,7 @@ constexpr Shown Choose(const Input& in)
     }
     if (in.gripping)
     {
-        return {Kind::LetGo, 1.0f};
+        return {in.moveTold ? Kind::LetGo : Kind::Move, 1.0f};
     }
     if (in.thing != Kind::Count && (scene::IsIntact(in.state) || in.thing == Kind::Read))
     {
@@ -194,7 +198,7 @@ constexpr Shown OnScreen(const Shown& thing, const Asked& now)
     {
         return {}; // the words first: a label would stand on the subtitle
     }
-    const Shown here = now.studio                      ? full(Kind::Open)
+    const Shown here = now.studio                      ? full(Kind::Knock)
                        : now.beatKey != Kind::Count ? full(now.beatKey)
                        : now.person                    ? full(Kind::Talk)
                        : now.lineHasKey                ? full(now.line)
