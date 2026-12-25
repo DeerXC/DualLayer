@@ -14,7 +14,7 @@
 # the box on the bed
 5250 put 4.7 34.8 7.9 4.4 -0.3
 5290 report bed
-5350 tap E
+5410 tap E
 5540 report carried
 5690 walk build/check/way_down.txt
 6560 walk build/check/way_storm.txt

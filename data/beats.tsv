@@ -50,12 +50,15 @@ opening	3	place:bend	shot	harbour_lights
 # 4: the house: the view goes to the box on her sister's bed; it is picked up unopened: first find Sora, then look together
 opening	4	place:house	shot	box_close			
 opening	4		line		nagi		ただいま。……ソラ？
-# the father's note, then what is written on the box (DESIGN 5.1): both are lines, as neither can be read on the thing itself
+# the father's note, then what is written on the box, while it still lies there (DESIGN 5.1): both are lines, as neither can be
+# read on the thing itself
 opening	4	time:3	line				「ソラへ　うちにいなさい。父」
-opening	4	place:bed	prompt	use			TAKE
+opening	4	time:3.2	free				
+opening	4	place:bed	shot	box_close			
+opening	4		line		nagi		『おねえちゃんへ』……ソラの字だ
+opening	4	time:1.5	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
-opening	4	time:0.6	line		nagi		『おねえちゃんへ』……ソラの字だ
-opening	4	time:3	line		nagi		この箱は、ソラと一緒に開けよう
+opening	4	time:0.6	line		nagi		この箱は、ソラと一緒に開けよう
 opening	4		props	aim=sora			
 # 5: down again: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the wind and the rain
 # come up over some seconds as she walks on; in the market place the surge floods the quay below (no control)
