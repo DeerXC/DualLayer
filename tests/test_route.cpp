@@ -4,7 +4,8 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
 // The solver: a flood over cells of 0.5 m of one prop state. From a cell the body walks to one of its eight neighbours (a step up of at most
 // 0.45 m, any drop that lands, no slope over 53 degrees; it fits there and
-// halfway). There is no jump: a find counts only when a way leads back from it to the start (Returns). The water is not walked. A handle is reached in the evening within its reach.
+// halfway). On a tiled roof it does not stand (docs/DESIGN.md 7.4): it goes across or down from there, and such a cell counts as no place
+// reached. There is no jump: a find counts only when a way leads back from it to the start (Returns). The water is not walked. A handle is reached in the evening within its reach.
 // The grid is split by state (7.10): the evening and the storm night are flooded each on its own. Noon is the evening's copy today (every
 // polygon, way and box of a thing is in noon exactly when it is in the evening, but for the aerial's, bent in one and straight in the
 // other, and the day ferry's, which nobody reaches: NoonOutOfReach), so the evening's flood is noon's; the festival night is
@@ -42,6 +43,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <initializer_list>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -247,13 +249,13 @@ class Solver
     {
         m_onFoot = true;
     }
-    /// True when a cell within `r` metres (on the ground plane) and 2 m (up and down) of `p` leads back to the start on the quay (FindReturns, which every flood ends with).
+    /// True when a cell to stand on within `r` metres (on the ground plane) and 2 m (up and down) of `p` leads back to the start on the quay (FindReturns, which every flood ends with).
     bool Returns(const Vec3& p, float r) const
     {
         for (std::size_t k = 0; k < m_all.size(); ++k)
         {
             const float dx = X(m_all[k].i) - p.x, dz = Z(m_all[k].j) - p.z;
-            if (m_back[k] && dx * dx + dz * dz <= r * r && std::fabs(m_all[k].y - p.y) < 2.0f)
+            if (m_back[k] && !m_all[k].tiles && dx * dx + dz * dz <= r * r && std::fabs(m_all[k].y - p.y) < 2.0f)
             {
                 return true;
             }
@@ -265,14 +267,14 @@ class Solver
     {
         return m_state;
     }
-    /// True when the flood came within `r` metres (on the ground plane) and 2 m (up and down) of `p`.
+    /// True when the flood came to stand within `r` metres (on the ground plane) and 2 m (up and down) of `p`: a tiled roof is slid over, not stood on.
     bool Reached(const Vec3& p, float r = 1.0f) const
     {
         for (const Node& n : m_all)
         {
             const float dx = X(n.i) - p.x;
             const float dz = Z(n.j) - p.z;
-            if (dx * dx + dz * dz <= r * r && std::fabs(n.y - p.y) < 2.0f)
+            if (!n.tiles && dx * dx + dz * dz <= r * r && std::fabs(n.y - p.y) < 2.0f)
             {
                 return true;
             }
@@ -393,6 +395,7 @@ class Solver
         float y;
         int parent = -1;
         char how = 'w'; ///< w walk, r a run off an edge (Maximal only)
+        bool tiles = false; ///< on a tiled roof (Tiles): passed over on the way down, no place to stand
     };
     int m_state = kEvening; ///< the state of the flood (Flood)
     int m_current = -1;
@@ -641,6 +644,13 @@ class Solver
         return !m_t.Submerged({x, y, z});
     }
 
+    /// Whether a body with its feet at (x, y, z) is carried by a tiled roof alone, on which it slides (docs/DESIGN.md 7.4): the question the controller asks (Player::OnTiles).
+    bool Tiles(float x, float y, float z) const
+    {
+        constexpr float kProbe = 0.03f; // UNITS: metres under the feet, as the controller looks
+        return m_moments.OnTiles({x, y - kProbe + m_radius, z}, m_radius, m_state, dl::Player::kGroundFacing);
+    }
+
     static long long Key(int i, int j, float y)
     {
         return (static_cast<long long>(i) * 4096 + j) * 2048 + static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
@@ -676,7 +686,7 @@ class Solver
         }
         const int index = static_cast<int>(m_all.size());
         m_seen.emplace(key, index);
-        const Node node{i, j, y, m_current, m_how};
+        const Node node{i, j, y, m_current, m_how, Tiles(X(i), y, Z(j))};
         m_open.push_back(node);
         m_all.push_back(node);
         m_from.emplace_back();
@@ -764,7 +774,9 @@ class Solver
     void Expand(const Node& n)
     {
         const float x = X(n.i), z = Z(n.j);
-        const float step = m_onFoot ? 0.45f : m_max ? kStepMax : kStep;
+        // on tiles the keys take the body across or down, never up; kLevel is for the rounding of a height along the ridge
+        constexpr float kLevel = 0.02f;
+        const float step = n.tiles ? kLevel : m_onFoot ? 0.45f : m_max ? kStepMax : kStep;
         const float drop = m_onFoot ? 1.0f : 30.0f;
         const int way[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
         for (const auto& w : way)
@@ -775,10 +787,15 @@ class Solver
             float half = 0.0f;
             float y = 0.0f;
             const bool level = Floor((x + nx) * 0.5f, (z + nz) * 0.5f, n.y + step, n.y - drop, m_state, half);
-            const float from = level ? std::max(n.y, half) : n.y;
+            const bool rises = level && !n.tiles && half > n.y && !Tiles((x + nx) * 0.5f, half, (z + nz) * 0.5f);
+            const float from = rises ? half : n.y;
             if (!Floor(nx, nz, from + step, n.y - drop, m_state, y) || !Fits((x + nx) * 0.5f, std::max(n.y, y) + 0.05f, (z + nz) * 0.5f, m_state))
             {
                 continue;
+            }
+            if (y > n.y + kLevel && Tiles(nx, y, nz))
+            {
+                continue; // no step goes up onto tiles
             }
             m_how = 'w';
             Visit(n.i + w[0], n.j + w[1], y);
@@ -1017,6 +1034,50 @@ bool NoonIsEvening(const town::TownData& t)
         }
     }
     return ok;
+}
+
+/// A floor and a ledge 2 m over it, 4 m away, with a sheet of `material` from one up to the other: whether the ledge is reached from the floor, and the
+/// floor from the ledge.
+void Sheet(const char* material, Body body, bool& up, bool& down)
+{
+    town::TownData t;
+    const auto add = [&t](const char* name, std::initializer_list<Vec3> corners)
+    {
+        town::Polygon p;
+        p.states = dl::scene::kAllStates;
+        p.kind = town::Kind::Collider;
+        p.material = static_cast<std::uint16_t>(t.materials.size());
+        p.first = static_cast<std::uint32_t>(t.vertices.size());
+        p.count = static_cast<std::uint8_t>(corners.size());
+        town::Material m;
+        m.name = name;
+        t.materials.push_back(m);
+        t.vertices.insert(t.vertices.end(), corners);
+        t.polygons.push_back(p);
+    };
+    add("paving 1", {{-6.0f, 0.0f, -6.0f}, {-6.0f, 0.0f, 0.0f}, {6.0f, 0.0f, 0.0f}, {6.0f, 0.0f, -6.0f}});
+    add(material, {{-6.0f, 0.0f, 0.0f}, {-6.0f, 2.0f, 4.0f}, {6.0f, 2.0f, 4.0f}, {6.0f, 0.0f, 0.0f}});
+    add("paving 2", {{-6.0f, 2.0f, 4.0f}, {-6.0f, 2.0f, 8.0f}, {6.0f, 2.0f, 8.0f}, {6.0f, 2.0f, 4.0f}});
+    t.places.push_back({"floor", {0.0f, 0.0f, -3.0f}});
+    t.places.push_back({"ledge", {0.0f, 2.0f, 6.0f}});
+    Solver s(t, body);
+    s.Flood(t.places[0].at, kEvening);
+    up = s.Reached(t.places[1].at, 0.4f);
+    s.Flood(t.places[1].at, kEvening);
+    down = s.Reached(t.places[0].at, 0.4f);
+}
+
+/// A sheet of plaster is a ramp both ways; one of tiles is slid down and not climbed.
+void TestTiles()
+{
+    for (const Body body : {Body::Intended, Body::Maximal})
+    {
+        bool up = false, down = false;
+        Sheet("plaster 1", body, up, down);
+        CHECK(up && down);
+        Sheet("roof 1", body, up, down);
+        CHECK(!up && down);
+    }
 }
 
 /// `firstStageCells` receives the cells that the body reaches in the evening with nothing done (main compares the two bodies).
@@ -1259,6 +1320,7 @@ int main(int argc, char** argv)
     Town(); // loaded here, once: the threads below only read it
     CHECK(NoonIsEvening(Town())); // noon is walked as the evening's copy (the flood of the evening is noon's)
     CHECK(NoonOutOfReach(Town()));
+    TestTiles();
     Tally intended;
     Tally maximal;
     std::size_t intendedCells = 0;
