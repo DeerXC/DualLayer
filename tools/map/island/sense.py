@@ -56,30 +56,26 @@ def town_triangles(town, state):
     for m, kind, mat, verts in town['soup']:
         if kind not in (WATER, FOOTING) and m & state:
             tris.append(verts[None]); roles.append(role_of[mat]); kinds.append(kind)
-    role = np.array(roles); kind = np.array(kinds, np.uint8)
-    parts = [np.concatenate(tris)]
+    parts, roles, kinds = [np.concatenate(tris)], [np.array(roles)], [np.array(kinds, np.uint8)]      # WHY lists, joined once at the end: joined at every mesh, all before it is copied again
+
+    def add(tris, role, kind):
+        parts.append(tris); roles.append(np.full(len(tris), role)); kinds.append(np.full(len(tris), kind, np.uint8))
+
     for m, mat, pos, idx in town['art_meshes']:
-        if not m & state:
-            continue
-        parts.append(pos[idx])
-        role = np.concatenate([role, np.full(len(idx), role_of[mat])])
-        kind = np.concatenate([kind, np.full(len(idx), ART, np.uint8)])
+        if m & state:
+            add(pos[idx], role_of[mat], ART)
     for m, tris in plant_triangles(town):               # (the wood and the core of each plant: its cards touch the core by the way they are made)
         if m & state:
-            parts.append(tris)
-            role = np.concatenate([role, np.full(len(tris), 'foliage')])
-            kind = np.concatenate([kind, np.full(len(tris), OVERLAY, np.uint8)])
+            add(tris, 'foliage', OVERLAY)
     corner = np.array([(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
     faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
     for m, c, half, yaw in town['box_list']:                            # the boxes of the things (a crate): they carry what stands on them
         if m & state:
             p = corner * half
             p = np.stack([p[:, 0] * math.cos(yaw) + p[:, 2] * math.sin(yaw), p[:, 1], -p[:, 0] * math.sin(yaw) + p[:, 2] * math.cos(yaw)], 1) + c
-            parts.append(p[faces])
-            role = np.concatenate([role, np.full(12, 'thing')])
-            kind = np.concatenate([kind, np.full(12, SOLID, np.uint8)])
+            add(p[faces], 'thing', SOLID)
     tri = np.concatenate(parts).astype(np.float64)[..., [0, 2, 1]]     # the game's (x, up, z) to the island's (x, y, up)
-    return tri, role, kind
+    return tri, np.concatenate(roles), np.concatenate(kinds)
 
 
 def plant_triangles(town):
