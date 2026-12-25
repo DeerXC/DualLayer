@@ -23,7 +23,7 @@ crowd_d	build/cast/crowd_d.dls	quiet	relaxed	0.6
 crowd_e	build/cast/crowd_e.dls	quiet	relaxed	0.95
 crowd_f	build/cast/crowd_f.dls	quiet	happy	0.8
 crowd_g	build/cast/crowd_g.dls	quiet	happy	0.45
-crowd_h	build/cast/crowd_h.dls	quiet
+crowd_h	build/cast/crowd_h.dls	quiet	happy	0.65
 crowd_i	build/cast/crowd_i.dls	quiet
 crowd_j	build/cast/crowd_j.dls	quiet
 crowd_k	build/cast/crowd_k.dls	quiet
