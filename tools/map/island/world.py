@@ -161,7 +161,8 @@ def draw_houses(m, t, blds):
 def objects(t, blds, sh, art=None):
     """The things standing on the ground, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was.
     `art`: the triangles (n, 3, 3) that the pieces of art draw (the town build has them): what hangs on a wall is put on the face that is drawn
-    (drawn.Faces), the art's where it replaces a house. Without it only the generator's own faces are asked."""
+    (drawn.Faces), the art's where it replaces a house. Without it only the generator's own faces are asked.
+    The buildings made by hand are drawn by their art (spec.ART pieces): here they are colliders alone."""
     H = t['Hc']
     m = M.Mesh()
     tagged = {b['tag']: b for b in blds if b.get('tag')}
@@ -175,74 +176,41 @@ def objects(t, blds, sh, art=None):
             procida.lane_arch(m, a)
     q2.jambs(m, t)
     q2.stair_edges(m, t, sh.plan)
-    if 'porch' in art_replaces('pieces'):
-        with m.collider():
-            church.porch(m)
-    else:
+    with m.collider():
         church.porch(m)
     church.board(m)
     church.nave_panes(m)
     church.nave_candles(m)
-    if 'belfry' in art_replaces('pieces'):
-        with m.collider():
-            church.church_static(m, t, blds)
-    else:
+    with m.collider():
         church.church_static(m, t, blds)
     shed = tagged['shed1']
-    if 'loft' in art_replaces('pieces'):
-        with m.collider():
-            roofs.loft(m, shed)
-    else:
+    with m.collider():
         roofs.loft(m, shed)
     roofs.net_poles(m, shed, np.random.default_rng(32))
     roofs.loft_life(m, shed, np.random.default_rng(35))
     favours.tide_line(m, shed)
     favours.old_keg(m, shed)
     chalk.chalk_drawings(m, t, blds)
-    if 'orchard' in art_replaces('pieces'):
-        with m.collider():
-            roofs.orchard(m, np.random.default_rng(32))
-    else:
+    with m.collider():
         roofs.orchard(m, np.random.default_rng(32))
     roofs.shed_crates(m, tagged['shed2'], np.random.default_rng(33))
-    if 'office' in art_replaces('pieces'):
-        with m.collider():
-            harbour.office(m, np.random.default_rng(5))
-    else:
+    with m.collider():
         harbour.office(m, np.random.default_rng(5))
-    if 'hut' in art_replaces('pieces'):
-        with m.collider():
-            harbour.hut(m, np.random.default_rng(6))
-    else:
+    with m.collider():
         harbour.hut(m, np.random.default_rng(6))
     fish_shop.fish_shop(m, np.random.default_rng(34))
     fair.fair_things(m)
-    if 'hall' in art_replaces('pieces'):
-        with m.collider():
-            landmarks.market_hall(m, np.random.default_rng(4), t)
-    else:
+    with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
-    if 'lighthouse' in art_replaces('pieces'):
-        with m.collider():
-            lighthouse.shell(m); lighthouse.helix_stair(m); lighthouse.lamp_room(m)
-    else:
+    with m.collider():
         lighthouse.shell(m); lighthouse.helix_stair(m); lighthouse.lamp_room(m)
-    if 'cottage' in art_replaces('pieces'):
-        with m.collider():
-            q4.cottage(m)
-    else:
+    with m.collider():
         q4.cottage(m)
     home.standing(m)
-    if 'cellar' in art_replaces('pieces'):
-        with m.collider():
-            q4.cellar(m)
-    else:
+    with m.collider():
         q4.cellar(m)
     harbour.pier_and_harbour(m, skip_bollards=art_replaces('bollards'))
-    if 'gate' in art_replaces('pieces'):
-        with m.collider():
-            harbour.sea_gate(m)
-    else:
+    with m.collider():
         harbour.sea_gate(m)
     harbour.gate_iron(m)
     harbour.quay_stone(m, np.random.default_rng(40))
