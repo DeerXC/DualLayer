@@ -15,6 +15,7 @@
 // turns an arm by the model's axes whatever the axes of its joints (the upper arm down by its angle, the forearm
 // forward by its own) and JointPlace finds the joints where it put them. Returns 1 when a check fails.
 #include "check.h"
+#include "render/OutlineHull.h"
 #include "render/ShadowShape.h"
 #include "render/SkinModel.h"
 
@@ -390,6 +391,44 @@ void TestRelaxedPose()
 }
 } // namespace
 
+// A flat lock: a front and a back that share the places of their rim and nothing else. Every place goes one way, the rim outward,
+// and what is not at the rim keeps its normal.
+void TestOutlineHull()
+{
+    dl::SkinModel lock;
+    lock.materials.resize(1);
+    for (const float side : {1.0f, -1.0f})
+    {
+        const std::uint32_t first = static_cast<std::uint32_t>(lock.vertices.size());
+        const float places[5][2] = {{0.0f, 0.0f}, {-0.01f, -0.01f}, {0.01f, -0.01f}, {0.01f, 0.01f}, {-0.01f, 0.01f}};
+        for (std::size_t p = 0; p < 5; ++p)
+        {
+            dl::SkinnedVertex v{};
+            v.position[0] = places[p][0];
+            v.position[1] = places[p][1];
+            v.position[2] = p == 0 ? 0.002f * side : 0.0f; // the middle stands off, the rim is shared
+            v.normal[2] = side;
+            lock.vertices.push_back(v);
+        }
+        for (std::uint32_t k = 0; k < 4; ++k)
+        {
+            lock.indices.insert(lock.indices.end(), {first, first + 1 + k, first + 1 + (k + 1) % 4});
+        }
+    }
+    lock.parts.push_back({0, 0, static_cast<std::uint32_t>(lock.indices.size())});
+    const std::vector<dl::HullWay> ways = dl::OutlineWays(lock);
+    CHECK(ways.size() == 10);
+    CHECK(std::fabs(ways[0][2] - 1.0f) < 1.0e-4f && std::fabs(ways[5][2] + 1.0f) < 1.0e-4f);
+    for (std::size_t p = 1; p < 5; ++p)
+    {
+        const float* at = lock.vertices[p].position;
+        CHECK(ways[p] == ways[p + 5]);
+        CHECK(ways[p][0] * at[0] > 0.0f && ways[p][1] * at[1] > 0.0f && std::fabs(ways[p][2]) < 1.0e-4f);
+    }
+    lock.parts.clear();
+    CHECK(dl::OutlineWays(lock)[1][2] == 1.0f); // no triangle names it
+}
+
 /// The shadow's triangles: a flat grid of 1 cm squares becomes one of about a cube's side that covers the same place; a cut-out part keeps apart
 /// what lies apart on the texture; the figure's parts keep their order and their own vertices.
 void TestBarePath()
@@ -460,6 +499,7 @@ int main()
     TestRelaxedPose();
     TestShadowShape();
     TestBarePath();
+    TestOutlineHull();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

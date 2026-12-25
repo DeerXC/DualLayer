@@ -9,6 +9,7 @@
 // structured buffer pays off past about 1300 joints, or to put many characters' palettes in one buffer for instanced
 // draws; a handful of people, each drawn on its own, need neither.
 #include "render/ModelsInternal.h"
+#include "render/OutlineHull.h"
 #include "render/ShadowShape.h"
 
 #include <algorithm>
@@ -141,6 +142,13 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     D3D11_SUBRESOURCE_DATA initial{};
     initial.pSysMem = model.vertices.data();
     HRESULT hr = m_device->CreateBuffer(&desc, &initial, &added.vertexBuffer);
+    if (SUCCEEDED(hr))
+    {
+        const std::vector<HullWay> ways = OutlineWays(model);
+        desc.ByteWidth = static_cast<UINT>(ways.size() * sizeof(HullWay));
+        initial.pSysMem = ways.data();
+        hr = m_device->CreateBuffer(&desc, &initial, &added.hullBuffer);
+    }
     if (SUCCEEDED(hr))
     {
         desc.BindFlags = D3D11_BIND_INDEX_BUFFER;
@@ -511,7 +519,7 @@ void Models::DrawOpaqueParts(ID3D11DeviceContext* context, const GpuSkinned& mod
     }
 }
 
-// The outline: the parts that DrawsOutline names drawn again by VSOutline, pushed out along their normals, with the front
+// The outline: the parts that DrawsOutline names drawn again by VSOutline, pushed out along their ways (render/OutlineHull.h), with the front
 // faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
 void Models::DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, const FaceFrame& face, const LightingSet& light, float outlinePerMetre,
                          int& counter)
@@ -594,10 +602,10 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             continue;
         }
         const FaceFrame face = FaceFrameOf(model, world);
-        ID3D11Buffer* vertexBuffer = model.vertexBuffer.Get();
-        const UINT stride = sizeof(SkinnedVertex);
-        const UINT offset = 0;
-        context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+        ID3D11Buffer* vertexBuffers[2] = {model.vertexBuffer.Get(), model.hullBuffer.Get()};
+        const UINT strides[2] = {sizeof(SkinnedVertex), sizeof(HullWay)};
+        const UINT offsets[2] = {0, 0};
+        context->IASetVertexBuffers(0, 2, vertexBuffers, strides, offsets);
         context->IASetIndexBuffer(shadow ? model.shadowIndexBuffer.Get() : model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
         DrawOpaqueParts(context, model, face, shadow, light, outlinePerMetre, counter);
         if (!shadow)

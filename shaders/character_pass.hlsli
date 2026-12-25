@@ -78,6 +78,7 @@ struct VSSkinnedIn
     float2 uv : TEXCOORD0;
     uint4 joints : BLENDINDICES;  // R8G8B8A8_UINT: the four joints
     float4 weights : BLENDWEIGHT; // R8G8B8A8_UNORM: their weights, summing to 1
+    float3 hull : HULL;           // the way the outline is pushed at rest (render/OutlineHull.h)
     uint vertex : SV_VertexID;    // the vertex's number in the model (the draws use no base vertex), for faceMoves
 };
 
@@ -153,7 +154,7 @@ CharacterOut VSSkinned(VSSkinnedIn input)
     return output;
 }
 
-// The outline (6.7): the vertex pushed out along its normal by OutlineWidth, a constant width in pixels at any distance
+// The outline (6.7): the vertex pushed out by OutlineWidth, a constant width in pixels at any distance
 // (toonOutline.y), times the G of VRoid's outline width texture; drawn with the front faces culled, only the back of
 // this larger copy shows, as a line round the figure where the figure does not cover it.
 CharacterOut VSOutline(VSSkinnedIn input)
@@ -162,7 +163,15 @@ CharacterOut VSOutline(VSSkinnedIn input)
     const float mask = toonOutlineTexture.SampleLevel(colourSampler, input.uv, 0).g;
     // the w of a point in the clip space of a perspective is its depth along the view
     const float width = OutlineWidth(output.position.w, toonOutline.y, mask);
-    output.worldPosition += normalize(output.worldNormal) * width;
+    // every vertex at one place goes one way, or the hull tears open along the rim of a lock; the cloth has its normals of this moment
+    float3 way = output.worldNormal;
+    if (input.vertex - clothRun.x >= clothRun.y)
+    {
+        const float3x4 skin = jointPalette[input.joints.x] * input.weights.x + jointPalette[input.joints.y] * input.weights.y +
+                              jointPalette[input.joints.z] * input.weights.z + jointPalette[input.joints.w] * input.weights.w;
+        way = mul(mul((float3x3)skin, input.hull), (float3x3)world);
+    }
+    output.worldPosition += normalize(way) * width;
     output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
     return output;
 }

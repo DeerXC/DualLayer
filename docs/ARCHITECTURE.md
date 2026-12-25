@@ -701,7 +701,8 @@ The five values go into cbuffer Toon with each material, from the set of the pic
 `FigureRim` lays a band of one strength along the outline on the light's side, not on the face (its sphere would ring the cheeks) and not on the hair (each strand had one, a tangle of grey threads).
 `SkinEdge` reddens the skin where it turns from light to shade; `HairBand` lets the painted band of light on the hair fade as the hair turns from the eye, which painted alone was an even ring (its pieces and teeth are the cooker's, `light_band`), and `HairBandLift` keeps it seen in the evening.
 
-The outline is drawn after Nagi's figure and no other (`Models::SetSkinnedOutline`): the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out along their normals by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
+The outline is drawn after Nagi's figure and no other (`Models::SetSkinnedOutline`): the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
+The way of the push is a second vertex stream (`render/OutlineHull.h`), one way for all vertices of a part at one place: a lock of hair is a flat closed shell whose rim has two normals at each place, and pushed along those the shell tore open into single pixels along every tip. The lighting keeps the normals.
 The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.
 The eyes, brows and lashes get no line, and of the face's materials only the one with VRoid's width mask, which keeps the line to the jaw.
 

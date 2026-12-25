@@ -781,6 +781,7 @@ class Models
     struct GpuSkinned
     {
         Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
+        Microsoft::WRL::ComPtr<ID3D11Buffer> hullBuffer; ///< the ways of the outline (render/OutlineHull.h), a vertex each
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         std::vector<SkinPart> parts;
         Microsoft::WRL::ComPtr<ID3D11Buffer> shadowIndexBuffer; ///< the coarser triangles of the shadow pass (render/ShadowShape.h)

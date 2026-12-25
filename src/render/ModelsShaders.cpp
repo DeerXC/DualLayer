@@ -159,6 +159,7 @@ bool Models::BuildShaders(ShaderSet& out) const
          0},
         {"BLENDWEIGHT", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, offsetof(SkinnedVertex, weights), D3D11_INPUT_PER_VERTEX_DATA,
          0},
+        {"HULL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 1, 0, D3D11_INPUT_PER_VERTEX_DATA, 0}, // render/OutlineHull.h, a buffer of its own
     };
     if (skinnedBlob && FAILED(m_device->CreateInputLayout(skinnedLayout, ARRAYSIZE(skinnedLayout),
                                                           skinnedBlob->GetBufferPointer(), skinnedBlob->GetBufferSize(),
