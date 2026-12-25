@@ -5,7 +5,7 @@ Before the storm its lintel is cracked and held up by a timber prop (the mason w
 the portal to its vault. What is made, and what is played (the things of the town file, src/scene/Things.h):
 
     lintel block   push the mason's handcart, a stack of stone on it, into its place beside the prop, where the mason closes the stack to the lintel: in the night the lintel stands on the stone,
-                   the fill is gone and the stair is open (the short way from the market to the lanes)
+                   the fill is gone and the stair is open (the short way from the market to the lanes); a cart nobody pushed lies on its side before the fill, its stones round it
     apple crate    the first plan: push a crate of the fair's apples under it: in the night its slats lie before the fill, the apples round them, and the fill stays
 
 The lintel and the prop stand in the states before the storm, so they are a mesh of those states (town of_the_night). The town file has no mask for the night of a stair that was held
@@ -144,6 +144,49 @@ def cart_look(half, home=False):
     return out
 
 
+def thrown_look(half):
+    """The cart on its side before the fill (spec.THROWN): the look of cart_look turned a quarter about its length, so that what stood over the ground lies toward the house, with one wheel under it
+    and two of its stones fallen off the bed."""
+    C, thrown, lift = spec.CART, spec.THROWN, spec.STALL['paved'] - 0.01
+    hu, hv, _hw = C['half']
+    bed, thick = C['bed']
+    across, wide, along = C['wheel']
+    wood, iron = tone(P['wood'], 1.05), (0.24, 0.22, 0.22)
+    foot = thrown['foot']
+    back = -hu + 0.03                                                             # the end of the handle, along the cart
+
+    def up(h):
+        return h + lift - half[2]
+    out = [(CUBE, (0.0, foot + bed - 0.5 * thick, up(hv)), (2 * hu, thick, 2 * hv - 2 * wide - 0.02), 0.0, 0.0, wood, 0.0),
+           (CYLINDER, (along, foot + 0.5 * across, up(0.5 * wide)), (across, across, wide), 0.0, 0.0, iron, 0.0),
+           (CUBE, (back, foot + C['handle'], up(hv)), (0.05, 0.05, 2 * hv - 0.06), 0.0, 0.0, tone(wood, 0.75), 0.0)]
+    shaft = C['handle'] - bed
+    for h in (0.10, 2 * hv - 0.10):
+        out.append((CUBE, (back + 0.5 * C['lean'], foot + 0.5 * (bed + C['handle']), up(h)), (math.hypot(shaft, C['lean']), 0.05, 0.05), math.atan2(shaft, -C['lean']), 0.0, wood, 0.0))
+        out.append((CUBE, (back + C['lean'], foot + 0.5 * (bed - thick), up(h)), (0.05, bed - thick, 0.05), 0.0, 0.0, tone(wood, 0.75), 0.0))
+    for (long, broad, high, _turn, light), (a, b, h, turn, roll) in zip(C['stones'], thrown['lie']):
+        out.append((CUBE, (a, b, up(h)), (long, broad, high - 0.012), turn, roll, tone(P['stone'], light), 0.0))
+    return out
+
+
+def thrown_boxes(f, along, ang, z):
+    """The cart nobody pushed, in the storm night: the box of the cart on its side, on the place of the cart that stood there (Things::FindMovers: so it lies where the cart was left), and that of the
+    stone that rolled away, with the wheel that leans on it."""
+    C, thrown, b0 = spec.CART, spec.THROWN, spec.STALL['cart_b']
+    half = thrown['half']
+    long, broad, high, _turn, light = C['stones'][2]
+    a, b, h, turn, _roll = thrown['loose']
+    stone_half = (0.5 * long, 0.5 * broad, 0.5 * (high + spec.STALL['paved']))    # from the ground, which is under the paving
+    top = stone_half[2] - 0.5 * high
+    wa, wb, wh, wturn, wroll = thrown['wheel']
+    c, s = math.cos(turn), math.sin(turn)
+    du, dv = wa - a, wb - b
+    look = [(CUBE, (0.0, 0.0, top), (long, broad, high), 0.0, 0.0, tone(P['stone'], light), 0.0),
+            (CYLINDER, (du * c + dv * s, dv * c - du * s, top + wh - h), (C['wheel'][0],) * 2 + (C['wheel'][1],), wturn - turn, wroll, (0.24, 0.22, 0.22), 0.0)]
+    return [(0, 'B', 'block', at(f, along, b0, z + half[2] + 0.01), half, ang, thrown_look(half)),
+            (0, 'B', 'block', at(f, along + a, b0 + b, z + stone_half[2]), stone_half, ang + turn, look)]
+
+
 def fill_boxes(f, ang):
     """What fell, as the two boxes that close the portal, toward the square and toward the lane: broken steps and stones, the pieces of the lintel and of the prop, on a core of dark earth
     that shuts what shows between them. Each piece is of the look of the box its middle is in (a look has 32 parts at most)."""
@@ -187,7 +230,8 @@ def stall_things(t):
     over, over_half = lintel_box(f)
     cart = dict(name='lintel block', verb='push', handle=(px, py, z + 1.0), item='', after='',
                 text='THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.', boxes=[
-        (0, 'AB', 'block', at(f, start, S['cart_b'], high), half, ang, cart_look(half)),
+        (0, 'A', 'block', at(f, start, S['cart_b'], high), half, ang, cart_look(half)),
+        *thrown_boxes(f, start, ang, z),
         *fill_boxes(f, ang),
         (1, 'AB', 'block', at(f, S['under'], S['cart_b'], high), half, ang, cart_look(half, home=True)),
         (1, 'B', 'stone', over, over_half, ang, lintel_look(over_half)),                                       # in the night the lintel stands

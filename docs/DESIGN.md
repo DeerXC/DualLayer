@@ -1144,7 +1144,8 @@ Rejected: a stage that depends on the flag `sea_watch`, because the town file wo
 
 The portal and what is pushed are `island/parts/q2.py`, their sizes `spec.py` STALL, CART, FALL and CRUSHED.
 The cart waits on the landing with three stones, clearly lower than the lintel, so that only the timber is seen to hold it. Under the lintel the mason sets one more stone and a plate, which close the stack to it: a single block left two metres of air over it, and nothing showed why the stair would stand.
-A cart that was not used stands whole before the fill in the storm night. The fill is darker than its stone, so that the two read apart.
+A cart that was not used lies on its side before the fill in the storm night, thrown over by the fall of the portal beside it: a wheel is off, two stones lie by the bed and the third has rolled toward the square (`THROWN`). It fell toward the house, so the way to the stub of the prop stays free. The fill is darker than its stone, so that the two read apart.
+Rejected: the cart gone, because its stone is the clue that something heavy stood there (`handcart_stone`).
 The lintel and the prop are a mesh of the states before the storm. The fallen stair and the lintel that was held are looks of the thing's boxes, as the town file has no mask for the night of a mended stair.
 Rejected: such a mask, a new state in every reader of the town file for one portal.
 What the mason set, his last stone and the plate, is new stone, a step paler than the old (`CART` new); nothing of the mended stair glows (10.5). The stub of the prop is there to read only while the stair is down.
