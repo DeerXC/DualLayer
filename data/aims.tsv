@@ -9,8 +9,8 @@ lighthouse	step	灯台へ。父さんなら、きっと	灯りが消えていて
 noon_first	!names_copied !night !door_lantern=eaves	ここは、まだ昼だ。……まだ、何も起きていない	戸口のランプ……あのままだと、雨にぬれて消えてしまう
 noon_hung	!names_copied !night	これで、雨にぬれない。……夜に、戻ってみよう	
 church	!names_copied	ソラも、教会にいるかもしれない。……下りてみよう	教会の掲示板を見れば、何かわかるかもしれない
-boats_known	!aerial bunting_tied	船は、どうして戻れなかったんだろう。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
-boats	!aerial	船は、どうして戻れなかったんだろう。……今なら、まだ	港の無線……雑音ばかりって、どうしてだろう
+boats_known	!aerial bunting_tied	船が帰れなかったわけは、昼にある。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
+boats	!aerial	まず、みんなを。……船は、どうして戻れなかったんだろう	港の無線……雑音ばかりって、どうしてだろう
 letters	!sea_watch suzu_letters	岸壁で海を見ていた人たちが、まだ戻らない	出せなかった手紙……昼のスズに、ちゃんと言わなきゃ
 arch	!stair stone_arch	階段にいた三人が、まだ戻らない。……助けたい	木じゃ、だめだった。……石なら
 both	!sea_watch !stair	まず、みんなを。……ソラは、必ず迎えに行く	
