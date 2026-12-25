@@ -174,7 +174,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const Vec3 head = m_player.Eye();
         const float shot = std::sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.y - head.y) * (eye.y - head.y) + (eye.z - head.z) * (eye.z - head.z));
         const float away = m_shot.Weight() > 0.5f ? shot : m_boom * (1.0f - AtEye());
-        const bool seen = away >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shot.HidesHer(feet);
+        const bool seen = away >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen && (!m_shot.HidesHer(feet) || m_endPeople == "lamp"); // at the crank she is what the shot shows
         const float wanted = seen ? 1.0f : 0.0f;
         m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));
         if (away < 0.5f && AtEye() <= 0.0f)
