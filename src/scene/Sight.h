@@ -13,8 +13,8 @@
 //          how near the stop is. The cone's sides are a hard edge (stepping in at its side near Sora starts at once
 //          high); how the photos show a fade, and how fast they follow it, is the drawing's part.
 // Stop:    a circle round Sora of [sight] stop_distance, whichever way she faces: Sora walks away with her back to
-//          Nagi (3.12), so Nagi comes up from behind, and 8.11 has her stop whenever she comes near. The session takes a
-//          step into the circle back (app/TownSessionSight.cpp KeepFromSora); StopLine says the line once each time she
+//          Nagi (3.12), so Nagi comes up from behind, and 8.11 has her stop whenever she comes near. Watch says which step
+//          the session takes back (app/TownSessionSight.cpp KeepFromSora); StopLine says the line once each time she
 //          comes up to it, and again only after she has stepped back [sight] rearm beyond it or Reset has armed it for
 //          a new noon visit.
 // Out:     Sora's place and walk, the moment (Sora is there at noon only), walls between the two and the photos'
@@ -156,6 +156,59 @@ class StopLine
 
   private:
     bool m_armed = true;
+};
+
+/// The two meet: Sora is `there` at noon, on Nagi's level. The street above or below her is out of her sight.
+inline bool Meets(bool there, day::Moment moment, float soraY, float nagiY)
+{
+    constexpr float kLevel = 2.5f; // UNITS: metres
+    return there && moment == day::Moment::Noon && std::fabs(soraY - nagiY) < kLevel;
+}
+
+/// What her sight has done so far: the photo's fade, eased, and the time the line of the stop stays.
+class Watch
+{
+  public:
+    /// True when the step from `before` to `feet` comes nearer to Sora inside the stop's circle: the caller takes it back.
+    /// A step away, or along the circle, is free. `meets`: Meets of this frame.
+    bool HoldsBack(bool meets, const Vec3& sora, const Vec3& before, const Vec3& feet, const day::Day& day, const SightSettings& s)
+    {
+        const float now = std::hypot(feet.x - sora.x, feet.z - sora.z);
+        m_heldBack = meets && !FinaleOpen(day) && now < s.stopDistance && now < std::hypot(before.x - sora.x, before.z - sora.z);
+        return m_heldBack;
+    }
+
+    /// Sora is met in another photo: the line may be said again.
+    void NewVisit()
+    {
+        m_line.Reset();
+    }
+
+    /// Moves on by `dt` seconds; `seen` is what Look gives, or nothing when the two do not meet (`meets`). True on the frame
+    /// the line of the stop begins.
+    bool Update(bool meets, Seen seen, const SightSettings& s, float dt)
+    {
+        constexpr float kFadeEase = 5.0f;    // UNITS: 1/s: how fast the photo follows the fade
+        constexpr float kLineSeconds = 3.0f; // UNITS: seconds the stop's line stays
+        bool begins = false;
+        if (meets)
+        {
+            seen.stopped = seen.stopped || m_heldBack; // held a step outside the circle: she never comes onto it
+            begins = m_line.Update(seen, s);
+        }
+        m_lineLeft = std::max(0.0f, (begins ? kLineSeconds : m_lineLeft) - dt);
+        m_fade += ((meets ? seen.fade : 0.0f) - m_fade) * (1.0f - std::exp(-kFadeEase * dt));
+        return begins;
+    }
+
+    float Fade() const { return m_fade; }         ///< 0 .. 1: how far the photo has faded
+    float LineLeft() const { return m_lineLeft; } ///< UNITS: seconds the line of the stop still stays
+
+  private:
+    StopLine m_line;
+    bool m_heldBack = false;
+    float m_fade = 0.0f;
+    float m_lineLeft = 0.0f;
 };
 
 } // namespace dl::sight

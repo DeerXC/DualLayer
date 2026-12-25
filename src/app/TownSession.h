@@ -363,11 +363,8 @@ class TownSession
     walk::Walker m_sora;           ///< Sora at noon
     std::string m_soraIn;          ///< the photo m_sora was started for
     sight::SightSettings m_sightSettings;
-    sight::StopLine m_stopLine;
-    bool m_heldBack = false;       ///< this frame's step toward Sora was taken back
-    float m_stopLeft = 0.0f;       ///< UNITS: seconds the line of the stop still stays
+    sight::Watch m_watch;          ///< the step taken back, the photo's fade and the line of the stop (scene/Sight.h)
     float m_leadLeft = 0.0f;       ///< UNITS: seconds Nagi's word of where to go on still stays, after a save is opened (10.9)
-    float m_sightFade = 0.0f;      ///< 0 .. 1, eased: how far the photo has faded
     portraits::Portraits m_portraits;
     beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it

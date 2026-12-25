@@ -315,7 +315,7 @@ void TownSession::Render(const Frame& frame)
             // the names of the map's data, for whoever builds it: the story shows none (the title of the window has it)
             std::snprintf(status, sizeof(status), "%s", m_story ? "" : m_town.NearestPlace(body.x, body.z));
             const float under = m_wayBack.Sinking() ? 1.0f : 0.0f;
-            const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_stopLeft > 0.0f || m_leadLeft > 0.0f;
+            const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_watch.LineLeft() > 0.0f || m_leadLeft > 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), KeyPrompt(frame, lineShown), status, under,
                      !frame.orbit && !m_book.IsOpen(), lineShown);
             AddHoldRing(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Returning());

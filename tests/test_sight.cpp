@@ -11,7 +11,9 @@
 //      are flags of scene/Day.h Threads
 //   6. the line: once on coming up to the stop, not again while held there, again after stepping back [sight] rearm
 //      or after Reset at a new noon visit
-//   7. [sight]: read and held to its ranges, the defaults those of config/default.ini
+//   7. the watch: they meet at noon on one level only; a step nearer inside the circle is held, one away is not, none
+//      after the finale is open; the line stays its 3 s; the fade follows and goes when they no longer meet
+//   8. [sight]: read and held to its ranges, the defaults those of config/default.ini
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -221,6 +223,49 @@ void TestWalk()
     CHECK(ways.Find("N1") != nullptr && ways.Find("N2") != nullptr && ways.Find("N3") != nullptr && ways.Find("N6") != nullptr);
 }
 
+void TestWatch()
+{
+    using dl::day::Moment;
+    using dl::sight::Meets;
+    CHECK(Meets(true, Moment::Noon, 1.0f, 3.4f) && !Meets(true, Moment::Noon, 1.0f, 3.6f)); // a street above
+    CHECK(!Meets(false, Moment::Noon, 1.0f, 1.0f) && !Meets(true, Moment::Evening, 1.0f, 1.0f));
+
+    const SightSettings s{};
+    const Vec3 sora{0, 0, 0};
+    const Vec3 facing{0, 0, 1};
+    Day day;
+    dl::sight::Watch w;
+    CHECK(!w.HoldsBack(true, sora, {0, 0, 4.2f}, {0, 0, 4.1f}, day, s)); // still outside
+    CHECK(!w.HoldsBack(true, sora, {0, 0, 3.0f}, {0, 0, 3.1f}, day, s)); // inside, on her way out
+    CHECK(!w.HoldsBack(false, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, day, s));
+    CHECK(!w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, 0.0f));
+    CHECK(w.HoldsBack(true, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, day, s));
+    // held at 4.1 m, outside the circle: the line begins all the same, once, and stays 3 s
+    constexpr float kDt = 0.125f;
+    CHECK(w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt));
+    CHECK(!w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt));
+    for (int i = 0; i < 21; ++i)
+    {
+        w.Update(true, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt);
+    }
+    CHECK(w.LineLeft() > 0.0f && w.Fade() > 0.95f && w.Fade() < 1.0f);
+    w.Update(false, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt);
+    CHECK(w.LineLeft() == 0.0f);
+    for (int i = 0; i < 24; ++i)
+    {
+        w.Update(false, Look(sora, facing, {0, 0, 4.1f}, day, s), s, kDt);
+    }
+    CHECK(w.Fade() < 0.01f);
+    w.NewVisit();
+    CHECK(w.Update(true, Look(sora, facing, {0, 0, 4.0f}, day, s), s, kDt)); // said again in another photo
+
+    for (const char* flag : dl::sight::kFinaleThreads)
+    {
+        day.Set(flag);
+    }
+    CHECK(!w.HoldsBack(true, sora, {0, 0, 4.1f}, {0, 0, 3.9f}, day, s));
+}
+
 void TestSettings()
 {
     using dl::sight::ReadSightSettings;
@@ -267,6 +312,7 @@ int main()
     TestFinale();
     TestLine();
     TestWalk();
+    TestWatch();
     TestSettings();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
