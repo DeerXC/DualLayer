@@ -686,6 +686,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The letters are smooth at every size: Zen Maru Gothic, baked as a distance field in place of the 12 dots (2026-12-25, DESIGN 3.11, `tools/font/atlas.py`).
 - The map marks the lamps that hang in a room, town file version 34 (2026-12-25, DESIGN 6.6, `tools/map/island/world.py` in_a_room).
 - The loose stone and wheel of the thrown cart lie on the tread under them (2026-12-25, DESIGN 8.10, `parts/q2.py` tread_top).
+- On a stair a foot no longer jumps a tread in one frame, the hips go down without a drop, and a stop brings both feet to one tread (2026-12-26, `render/StepPlan.h`, `render/FootIk.h`).
 
 ## m1-models (done, 2026-11-17)
 
