@@ -125,7 +125,8 @@ def walked_house(M, H, reveal, win_w):
     t, ph = P["thick"], P["h"]
     for (u0, u1, v0, v1) in ((-w / 2 - t / 2, w / 2 + t / 2, -t / 2, t / 2), (-w / 2 - t / 2, -w / 2 + t / 2, 0.0, d), (w / 2 - t / 2, w / 2 + t / 2, 0.0, d)):
         b.box(M["wash"], u0, u1, v0, v1, top, top + ph)
-    for a, c in (((-w / 2, 0.0), (w / 2, 0.0)), ((-w / 2, 0.0), (-w / 2, d)), ((w / 2, 0.0), (w / 2, d))):
+    past = d + 0.03                                                                                      # the coping ends past the wall: with both ends in one plane the two
+    for a, c in (((-w / 2, 0.0), (w / 2, 0.0)), ((-w / 2, 0.0), (-w / 2, past)), ((w / 2, 0.0), (w / 2, past))):      # colours shimmered as the camera turned
         b.tube(M["tone"], (*a, top + ph), (*c, top + ph), P["coping"], n=8)
     for s in (-1, 1):
         b.sphere(M["tone"], (s * w / 2, 0.0, top + ph), P["coping"] * 1.02)

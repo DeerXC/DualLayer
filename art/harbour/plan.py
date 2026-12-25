@@ -19,7 +19,7 @@ ROOF_HOUSES = dict(corner=dict(x0=-6.6, x1=-3.3, front_y=-20.19, roof=7.3, store
                    sea_roof=dict(x0=18.0, x1=22.6, front_y=-19.603, roof=7.2, storeys=2))
 HOUSE_D = 8.5
 DOOR_ARCH = dict(width=2.2, depth=1.0, head=0.3, margin=1.6)        # the arch is no wider than the house less `margin`
-WALK_PARAPET = dict(h=0.7, thick=0.22, coping=0.12)
+WALK_PARAPET = dict(h=0.7, thick=0.22, coping=0.15)
 
 # the boat sheds (spec.SHEDS): x0, x1, the y of the front-centre; their depth and the roof every one of them has (spec.SHEDROOF_Z), the second street
 SHEDS = dict(shed1=dict(x0=23.0, x1=28.0, front_y=-20.036), shed2=dict(x0=28.4, x1=33.4, front_y=-20.686), shed3=dict(x0=33.8, x1=38.6, front_y=-21.523))

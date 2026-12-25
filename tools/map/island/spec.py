@@ -41,7 +41,7 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                base=0.9, base_tone=0.82,     # the band painted darker at the foot of the walls
                arch=dict(width=2.2, depth=1.0, ring=0.07, head=0.3, margin=1.6),     # the arch of the ground floor on the harbour: its head is this under the first floor; no wider than the house less `margin`
                window=dict(half_w=0.36, h=1.1, sill=0.95, every=2.4, skip=0.25, jitter=0.25, border=0.12, depth=0.22, margin=0.9),
-               walk_parapet=dict(h=0.7, thick=0.22, coping=0.12),     # a roof that is walked (lots.QUAY_ROW walk): lower, on the edge's line, none on its back
+               walk_parapet=dict(h=0.7, thick=0.22, coping=0.15),     # a roof that is walked (lots.QUAY_ROW walk): lower, on the edge's line, none on its back
                loggia=dict(p=0.5, width=0.95, gap=0.35, sill=0.9, head=0.35, depth=1.1),     # arched openings across the top storey of the front of some houses
                balcony=dict(p=0.6, out=0.6, width=1.5, rail=0.95),                     # a balcony before one door of the first floor of some houses
                colours=[(0.97, 0.94, 0.86), (0.95, 0.86, 0.68), (0.96, 0.85, 0.82), (0.82, 0.88, 0.92), (0.96, 0.95, 0.92), (0.97, 0.91, 0.72),

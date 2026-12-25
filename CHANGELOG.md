@@ -628,6 +628,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Stairs level to their edges, and the cliff stair on a new line with landings at its sharp turns (2026-12-25, DESIGN 7.10, 7.13, `carve.py`)
 - Level shelves with a bench at the lookouts o3 to o6 (2026-12-25, DESIGN 7.10, `land.py` LOOKOUT)
 - Grass on the steps of the terraces where no wall stands, in place of a dark ribbon beside the olive path (2026-12-25, DESIGN 7.13)
+- The coping of the walked roof ends past its wall, so the end no longer shimmers as the camera turns (2026-12-25, `art/harbour/second.py`)
 - The map tool writes the occlusion map compressed; the game takes 0.05 s for it at load in place of 0.41 (2026-12-25, ARCHITECTURE "In the game", `render/ArtMap.h`).
 - The head and the arms of a lamp are seen through with its post (2026-12-25, `render/SlimThings.h` AddCrowns).
 - The ring for the awning and the place for the keg are seen from the quay without a word (2026-12-25, DESIGN 8.6, `fish_shop.py` wall_ring, `favours.py` old_keg).
