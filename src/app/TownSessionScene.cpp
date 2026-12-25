@@ -225,17 +225,18 @@ Vec3 TownSession::Hand() const
 void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)
 {
     constexpr float kUpSeconds = 0.45f; // UNITS: seconds from its place to her arms and back. TUNE: 0.3 .. 0.6
+    constexpr float kReachSeconds = 0.17f; // UNITS: seconds the arms go ahead of it (render/HoldPose.h kSeconds): it does not rise by itself
     const tie::Line* held = m_scene.Ties().Held();
     held = held != nullptr && held->bare ? held : nullptr;
     if (held != nullptr && held->name != m_carried)
     {
-        m_carriedUp = 0.0f;
+        m_carriedUp = -kReachSeconds / kUpSeconds;
         m_carried = held->name;
     }
-    m_carriedUp = std::clamp(m_carriedUp + (held != nullptr ? dt : -dt) / kUpSeconds, 0.0f, 1.0f);
+    m_carriedUp = std::min(m_carriedUp + (held != nullptr ? dt : -dt) / kUpSeconds, 1.0f);
     const auto& lines = m_scene.Ties().All();
     const auto line = std::find_if(lines.begin(), lines.end(), [this](const tie::Line& l) { return l.name == m_carried; });
-    if (line == lines.end() || m_carriedUp <= 0.0f || (held == nullptr && m_gpu.models.Switching()))
+    if (line == lines.end() || (held == nullptr && (m_carriedUp <= 0.0f || m_gpu.models.Switching())))
     {
         m_carried.clear();
         m_things.Carry("", nullptr, m_moments);
@@ -252,7 +253,8 @@ void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)
     const float more = std::max(ahead + kPastHands, kArms) - ahead; // the arms still come up: it is not in her body
     const Vec3 arms{between.x + sy * more, between.y + kOverHands, between.z + cy * more};
     const Vec3 rest = line->Tied(m_scene.Progress(), m_scene.Moment()).knot; // where it was taken up, then where it is put down
-    const float t = m_carriedUp * m_carriedUp * (3.0f - 2.0f * m_carriedUp);
+    const float up = std::max(m_carriedUp, 0.0f);
+    const float t = up * up * (3.0f - 2.0f * up);
     const Vec3 at{rest.x + (arms.x - rest.x) * t, rest.y + (arms.y - rest.y) * t, rest.z + (arms.z - rest.z) * t};
     m_things.Carry(line->Saves()->shown, seen ? &at : nullptr, m_moments);
 }

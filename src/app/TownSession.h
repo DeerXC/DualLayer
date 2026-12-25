@@ -213,10 +213,10 @@ class TownSession
     /// a knot on at its post.
     Vec3 LineHand(const Vec3& feet, float dt);
     void ChangeLine(); ///< unties or ties the line at her hands
-    /// The lines as they hang at noon and in the evening, the
-    /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     /// What she carries goes with her (Things::Carry); `seen`: she is in the picture.
     void CarryInArms(const Vec3& feet, bool seen, float dt);
+    /// The lines as they hang at noon and in the evening, the
+    /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     int AddLines(scene::SceneObject* table, int count, const Vec3* hand) const;
     /// The people, what they say and where they stand, read anew (the start and F5). A fault goes to the log and what was read
     /// before stays.
@@ -408,7 +408,7 @@ class TownSession
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     std::string m_carried;         ///< the line (scene/Ties.h) of the thing in her arms, or on its way there or from there; empty: none
-    float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms
+    float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms, below 0 while they reach for it
     float m_lineRight = 1.0f;      ///< 0 .. 1: the line she carries is in her right hand, 0 in the left
     bool m_lineToRight = true;     ///< the hand it is to be in
     bool m_lineTrails = false;     ///< its end is behind her: the hand hangs at her side and draws it along
