@@ -237,12 +237,12 @@ class Solver
             }
         }
         Visit(Ix(head.x), Iz(head.z), head.y);
-        const auto top = m_seen.find(Key(Ix(head.x), Iz(head.z), head.y));
-        if (top == m_seen.end())
+        const int top = SeenAt(Ix(head.x), Iz(head.z), head.y);
+        if (top < 0)
         {
             return false;
         }
-        m_from[static_cast<std::size_t>(m_current)].push_back(top->second); // the stair is walked both ways
+        m_from[static_cast<std::size_t>(m_current)].push_back(top); // the stair is walked both ways
         return true;
     }
     void OnFoot()
@@ -655,10 +655,24 @@ class Solver
     {
         return (static_cast<long long>(i) * 4096 + j) * 2048 + static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
     }
-    /// Heights within 0.5 m are one node.
-    bool Seen(long long key) const
+    /// The cell of the flood in column (i, j) nearest to the height y and within 0.5 m of it, as a position in m_all; -1 for none. A key holds half a
+    /// metre of heights, so what lies within 0.5 m is under the same key or the one beside it, and so is a floor up to 1 m away: the heights themselves decide.
+    int SeenAt(int i, int j, float y) const
     {
-        return m_seen.count(key) != 0 || m_seen.count(key - 1) != 0 || m_seen.count(key + 1) != 0;
+        const long long key = Key(i, j, y);
+        int best = -1;
+        float nearest = 0.5f;
+        for (const long long k : {key, key - 1, key + 1})
+        {
+            const auto had = m_seen.find(k);
+            const float off = had != m_seen.end() ? std::fabs(m_all[static_cast<std::size_t>(had->second)].y - y) : 1.0e9f;
+            if (off <= nearest)
+            {
+                nearest = off;
+                best = had->second;
+            }
+        }
+        return best;
     }
 
     void Visit(int i, int j, float y)
@@ -667,25 +681,21 @@ class Solver
         {
             return;
         }
-        const long long key = Key(i, j, y);
-        for (const long long k : {key, key - 1, key + 1})
+        const int had = SeenAt(i, j, y);
+        if (had >= 0)
         {
-            const auto had = m_seen.find(k);
-            if (had != m_seen.end())
+            if (m_current >= 0)
             {
-                if (m_current >= 0)
-                {
-                    m_from[static_cast<std::size_t>(had->second)].push_back(m_current);
-                }
-                return;
+                m_from[static_cast<std::size_t>(had)].push_back(m_current);
             }
+            return;
         }
         if (!Fits(X(i), y + 0.05f, Z(j), m_state))
         {
             return;
         }
         const int index = static_cast<int>(m_all.size());
-        m_seen.emplace(key, index);
+        m_seen.emplace(Key(i, j, y), index);
         const Node node{i, j, y, m_current, m_how, Tiles(X(i), y, Z(j))};
         m_open.push_back(node);
         m_all.push_back(node);
@@ -737,7 +747,7 @@ class Solver
                 {
                     continue;
                 }
-                if (Seen(Key(n.i + di, n.j + dj, y)))
+                if (SeenAt(n.i + di, n.j + dj, y) >= 0)
                 {
                     continue; // a place that the flood has already is not worth the arc
                 }
