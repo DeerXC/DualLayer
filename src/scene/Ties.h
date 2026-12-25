@@ -374,9 +374,13 @@ class Ties
     void TieTo(const Place& place, day::Moment moment, day::Day& day)
     {
         const Line& l = *Held();
-        if (l.Tied(day, moment).name != place.name) // back where it was: no act, and noon still carries into this moment
+        if (l.Tied(day, moment).name != place.name)
         {
-            day.Move(l.name, moment, place.name);
+            day.Unmove(l.name, moment);
+            if (l.Tied(day, moment).name != place.name) // back where the hours before left it: no act, and noon carries into this moment again
+            {
+                day.Move(l.name, moment, place.name);
+            }
         }
         m_held = -1;
     }

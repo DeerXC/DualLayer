@@ -260,6 +260,12 @@ class Day
         return true;
     }
 
+    /// Takes back the move of `thing` made in `moment`: what was left there earlier in the day counts again.
+    void Unmove(const std::string& thing, Moment moment)
+    {
+        m_moved.erase({thing, moment});
+    }
+
     /// Where `thing` stands in `moment`: where its latest move of that moment or an earlier one left it (DESIGN 3.3:
     /// noon carries into the evening and the night, the evening into the night, the night into neither). "" when no
     /// such move was made (it stands where the map puts it).

@@ -104,12 +104,17 @@ void TestHands()
     Day same;
     CHECK(t.Use(kAtAerial, Moment::Evening, same) == Act::Untie && t.Use(kAtAerial, Moment::Evening, same) == Act::Tie);
     CHECK(same.Where("bunting_line", Moment::Evening).empty());
+    // moved and brought back in two goes too
+    CHECK(t.Use(kAtAerial, Moment::Evening, same) == Act::Untie && t.Use(kAtLamp, Moment::Evening, same) == Act::Tie);
+    CHECK(same.Where("bunting_line", Moment::Evening) == "lamp_pole");
+    CHECK(t.Use(kAtLamp, Moment::Evening, same) == Act::Untie && t.Use(kAtAerial, Moment::Evening, same) == Act::Tie);
+    CHECK(same.Where("bunting_line", Moment::Evening).empty());
 
     // walked off with it: the farthest place is 11.2 m from the end
     CHECK(t.Use(kAtLamp, Moment::Noon, day) == Act::Untie);
     CHECK(!t.Update({0, 0, -3}, Moment::Noon, day) && t.Held() != nullptr);
     CHECK(t.Update({0, 0, -5}, Moment::Noon, day) && t.Held() == nullptr);
-    CHECK(day.Where("bunting_line", Moment::Noon) == "aerial" && !t.LetGo(Moment::Noon, day));
+    CHECK(day.Where("bunting_line", Moment::Noon).empty() && !t.LetGo(Moment::Noon, day));
 }
 
 bool Saved(const Ties& t, Day& day)
