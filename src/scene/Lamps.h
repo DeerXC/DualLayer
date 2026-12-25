@@ -226,6 +226,7 @@ inline int AddGroundLamp(const Vec3& foot, scene::SceneObject* out, int count, i
         o.scale[1] = high;
         std::copy(std::begin(color), std::end(color), o.colorSrgb);
         o.glow = glow;
+        o.states = scene::kStorm; // in a ripple the evening's half has none
         out[count++] = o;
     };
     part(0.0f, 0.03f, 0.0f, 0.20f, 0.06f, kIron, 0.0f);

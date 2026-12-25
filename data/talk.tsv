@@ -65,7 +65,7 @@ remember.suzu	suzu	evening	talked:noon		suzu		昼に、来てくれたでしょ�
 word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだとよ
 # Teru says first what he has seen, the clue of the studio (8.11), and the word of the harbour from the second talk on
 # the lamp he took along (8.11): before his other words, because it is what her photo has changed. Drafts (2026-12-25), for the author to correct
-found.teru	teru	night	flag:teru_light	learn:teru_studio	teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
+found.teru	teru	night	flag:teru_light !talked:night	learn:teru_studio	teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
 found.teru					teru		……この灯りなら、あの子からも見える
 word.teru	teru	night	flag:aerial talked:night		teru		港が閉まったそうだ
 studio.teru	teru	night		learn:teru_studio	teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
