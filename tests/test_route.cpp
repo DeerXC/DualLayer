@@ -1006,7 +1006,14 @@ bool NoonIsEvening(const town::TownData& t)
     {
         for (const town::ThingBox& b : d.boxes)
         {
-            ok = ok && (d.name == "aerial evening" || same(b.states));
+            // a box of one of the two alone has its twin in the other: a candle burns in the evening and stands in the same place
+            const auto twin = [&](const town::ThingBox& o)
+            {
+                constexpr unsigned both = dl::scene::kNoon | dl::scene::kEvening;
+                return o.state == b.state && ((o.states ^ b.states) & both) == both && o.centre.x == b.centre.x && o.centre.y == b.centre.y &&
+                       o.centre.z == b.centre.z && o.half.x == b.half.x && o.half.y == b.half.y && o.half.z == b.half.z && o.yaw == b.yaw;
+            };
+            ok = ok && (d.name == "aerial evening" || same(b.states) || std::any_of(d.boxes.begin(), d.boxes.end(), twin));
         }
     }
     return ok;
