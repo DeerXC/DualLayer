@@ -14,7 +14,7 @@ from shapely.geometry import LineString, MultiPoint, Point, Polygon  # noqa: E40
 from island import lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, edges, favours, ferry, harbour, home, lighthouse, radio_room, scenes, sea_watch, stage, studio, wreck  # noqa: E402
+from island.parts import aerial, boats, church, edges, favours, ferry, harbour, home, lighthouse, looks, q2, radio_room, scenes, sea_watch, stage, studio, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -737,6 +737,34 @@ class ClockworkTest(unittest.TestCase):
         rope, = (r for r in self.rows if r[0] == "rope")
         self.assertEqual(rope[1:3], ["weight", "drum"])
         self.assertGreater(2 * d["half"], 3 * rope[3][0] + 0.03)             # three turns lie on it
+
+
+class ThrownCartTest(unittest.TestCase):
+    def test_what_lies_loose_touches_the_tread_under_it(self):
+        """In the storm night every wheel and stone of the cart nobody pushed lies within 1 cm of the tread at its own place, or of the stone it fell on, and no corner
+        of the stone on the stair is in a higher tread."""
+        t, blds = world.build_world()
+        plan = world.shared(t, blds).plan
+        treads = q2.stall_treads(t, plan)
+        cart = next(th for th in q2.stall_things(t, plan) if th["name"] == "lintel block")
+        pieces = []                                                         # (middle, size, turn, foot, top) of each, in the island's axes
+        for state, moment, mat, centre, _half, ang, look in cart["boxes"]:
+            if (state, moment, mat) != (0, "B", "block"):
+                continue
+            for shape, (u, v, w), size, turn, roll, _colour, _glow in look:
+                if shape == looks.CYLINDER or min(size) > 0.3:              # a wheel, or a stone: the rest is the frame of the cart
+                    x, y = centre[0] + u * math.cos(ang) - v * math.sin(ang), centre[1] + u * math.sin(ang) + v * math.cos(ang)
+                    high = q2.half_height(size, roll)
+                    pieces.append(((x, y), size, ang + turn, centre[2] + w - high, centre[2] + w + high))
+        self.assertEqual(len(pieces), 5)
+        for (x, y), _size, _turn, foot, _top in pieces:
+            under = [q2.tread_top(treads, x, y)] + [top for at, _s, _t, low, top in pieces if low < foot - 0.2 and math.dist(at, (x, y)) < 0.3]
+            self.assertLess(abs(foot - max(under)), 0.01, (x, y))
+        (x, y), (long, broad, _high), turn, foot, _top = min((p for p in pieces if p[1][2] > 0.3), key=lambda p: p[3])     # the stone that rolled down the stair
+        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            u, v = 0.5 * a * long, 0.5 * b * broad
+            corner = q2.tread_top(treads, x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn))
+            self.assertLess(corner, foot + 0.01)
 
 
 if __name__ == "__main__":

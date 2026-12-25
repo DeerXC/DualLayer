@@ -25,7 +25,8 @@ def thing_triangles(t, blds, moment, state):
     """The things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: as the game draws them, a box as its look (island/parts/looks.py)
     when it has one, else as a cube."""
     m = M.Mesh()
-    for th in scenes.read_things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0]:
+    plan = world.shared(t, blds).plan
+    for th in scenes.read_things(world.wall_faces(blds, plan), t['finds']) + q2.stall_things(t, plan) + lighthouse.keeper_things(blds)[0]:
         for st, mm, mat, c, half, *rest in th['boxes']:
             if st != state or not drawn_in(mm, moment):
                 continue
@@ -135,8 +136,8 @@ def look_at_thing(t, blds, spec_):
     of its handle (where the body stands to use it), a little over it, looking at it."""
     parts = spec_.split('@')
     name, mo = parts[1], (parts[2] if len(parts) > 2 else 'A')
-    walls = world.wall_faces(blds, world.shared(t, blds).plan)
-    things = scenes.read_things(walls, t['finds']) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0]
+    plan = world.shared(t, blds).plan
+    things = scenes.read_things(world.wall_faces(blds, plan), t['finds']) + q2.stall_things(t, plan) + lighthouse.keeper_things(blds)[0]
     th = next(x for x in things if x['name'] == name)
     c = next(b[3] for b in th['boxes'] if drawn_in(b[1], mo))
     h = th['handle']

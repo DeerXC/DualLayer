@@ -15,6 +15,7 @@ the slats a step.
 import math
 
 import numpy as np
+from shapely.geometry import Point, Polygon
 
 from .. import spec, terrain as T
 from ..mesh import P
@@ -57,11 +58,26 @@ def jambs(mesh, t):
             mesh.box(c, (S['depth'], S['jamb'], S['lintel_bottom'] + S['foot']), math.atan2(u[1], u[0]), STONE, tone(P['stone'], 1.05))
 
 
+def stall_treads(t, plan):
+    """The treads of the stall stair as they are drawn (blocks.flight_treads). `plan`: the stairs and walls (edges.plan_stairs_walls)."""
+    p, z, width, clip = next(item[2:] for item in plan if item[0] == 'flight' and item[1] == 'stallstair')
+    return flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip)
+
+
+def tread_top(treads, x, y):
+    """The height of the tread that is drawn at (x, y): what lies on the stair lies on it. The landing is one long tread."""
+    return next(float(top) for a0, b0, a1, b1, top, _below in treads if Polygon([a0, b0, b1, a1]).covers(Point(x, y)))
+
+
+def half_height(size, roll):
+    """Half the height of a part of a look (a block, or a disc on its flat side) that is rolled about its length."""
+    return 0.5 * (abs(math.cos(roll)) * size[2] + abs(math.sin(roll)) * size[1])
+
+
 def stair_edges(mesh, t, plan):
     """The edges of the treads of the flight, which stand out over the risers (blocks.flight_noses). `plan`: the stairs and walls (edges.plan_stairs_walls)."""
-    p, z, width, clip = next(item[2:] for item in plan if item[0] == 'flight' and item[1] == 'stallstair')
     with mesh.part('stone', False):
-        flight_noses(mesh, flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip), tuple(np.array(P['stone']) * 1.12))
+        flight_noses(mesh, stall_treads(t, plan), tuple(np.array(P['stone']) * 1.12))
 
 
 def lintel_box(f):
@@ -144,10 +160,10 @@ def cart_look(half, home=False):
     return out
 
 
-def thrown_look(half):
+def thrown_look(half, tread):
     """The cart on its side before the fill (spec.THROWN): the look of cart_look turned a quarter about its length, so that what stood over the ground lies toward the house, with one wheel under it
-    and two of its stones fallen off the bed."""
-    C, thrown, lift = spec.CART, spec.THROWN, spec.STALL['paved'] - 0.01
+    and two of its stones fallen off the bed. `tread`: the top of the tread under it, over the foot of its box."""
+    C, thrown = spec.CART, spec.THROWN
     hu, hv, _hw = C['half']
     bed, thick = C['bed']
     across, wide, along = C['wheel']
@@ -156,7 +172,7 @@ def thrown_look(half):
     back = -hu + 0.03                                                             # the end of the handle, along the cart
 
     def up(h):
-        return h + lift - half[2]
+        return h + tread - half[2]
     out = [(CUBE, (0.0, foot + bed - 0.5 * thick, up(hv)), (2 * hu, thick, 2 * hv - 2 * wide - 0.02), 0.0, 0.0, wood, 0.0),
            (CYLINDER, (along, foot + 0.5 * across, up(0.5 * wide)), (across, across, wide), 0.0, 0.0, iron, 0.0),
            (CUBE, (back, foot + C['handle'], up(hv)), (0.05, 0.05, 2 * hv - 0.06), 0.0, 0.0, tone(wood, 0.75), 0.0)]
@@ -169,22 +185,25 @@ def thrown_look(half):
     return out
 
 
-def thrown_boxes(f, along, ang, z):
+def thrown_boxes(f, along, ang, z, treads):
     """The cart nobody pushed, in the storm night: the box of the cart on its side, on the place of the cart that stood there (Things::FindMovers: so it lies where the cart was left), and that of the
-    stone that rolled away, with the wheel that leans on it."""
+    stone that rolled away, with the wheel that leans on it. Each lies on the tread at its own place (`treads`: stall_treads)."""
     C, thrown, b0 = spec.CART, spec.THROWN, spec.STALL['cart_b']
     half = thrown['half']
+    cart = at(f, along, b0, z + half[2] + 0.01)
     long, broad, high, _turn, light = C['stones'][2]
-    a, b, h, turn, _roll = thrown['loose']
-    stone_half = (0.5 * long, 0.5 * broad, 0.5 * (high + spec.STALL['paved']))    # from the ground, which is under the paving
-    top = stone_half[2] - 0.5 * high
-    wa, wb, wh, wturn, wroll = thrown['wheel']
+    a, b, turn = thrown['loose']
+    stone = at(f, along + a, b0 + b, 0.0)
+    middle = tread_top(treads, *stone[:2]) + 0.5 * high
+    wa, wb, wturn, wroll = thrown['wheel']
+    disc = (C['wheel'][0], C['wheel'][0], C['wheel'][1])
+    rim = tread_top(treads, *at(f, along + wa, b0 + wb, 0.0)[:2]) + half_height(disc, wroll)      # the height of the wheel's middle
     c, s = math.cos(turn), math.sin(turn)
-    du, dv = wa - a, wb - b
-    look = [(CUBE, (0.0, 0.0, top), (long, broad, high), 0.0, 0.0, tone(P['stone'], light), 0.0),
-            (CYLINDER, (du * c + dv * s, dv * c - du * s, top + wh - h), (C['wheel'][0],) * 2 + (C['wheel'][1],), wturn - turn, wroll, (0.24, 0.22, 0.22), 0.0)]
-    return [(0, 'B', 'block', at(f, along, b0, z + half[2] + 0.01), half, ang, thrown_look(half)),
-            (0, 'B', 'block', at(f, along + a, b0 + b, z + stone_half[2]), stone_half, ang + turn, look)]
+    du, dv = wa - a, wb - b                                                       # from the stone to the wheel, turned into the stone's frame
+    look = [(CUBE, (0.0, 0.0, 0.0), (long, broad, high), 0.0, 0.0, tone(P['stone'], light), 0.0),
+            (CYLINDER, (du * c + dv * s, dv * c - du * s, rim - middle), disc, wturn - turn, wroll, (0.24, 0.22, 0.22), 0.0)]
+    return [(0, 'B', 'block', cart, half, ang, thrown_look(half, tread_top(treads, *cart[:2]) - (cart[2] - half[2]))),
+            (0, 'B', 'block', (*stone[:2], middle), (0.5 * long, 0.5 * broad, 0.5 * high), ang + turn, look)]
 
 
 def fill_boxes(f, ang):
@@ -216,8 +235,8 @@ def slats_look():
     return out + [(SPHERE, (a, b, foot + 0.5 * C['apple']), (C['apple'],) * 3, 0.0, 0.0, (0.56, 0.12, 0.10), 0.0) for a, b in C['apples']]
 
 
-def stall_things(t):
-    """The things of the question, as dicts for the town file (island coordinates: half is (along x, along y, up) of the box)."""
+def stall_things(t, plan):
+    """The things of the question, as dicts for the town file (island coordinates: half is (along x, along y, up) of the box). `plan`: the stairs and walls (edges.plan_stairs_walls)."""
     f = portal_frame(t)
     _p, u, _n, z, _w = f
     S = spec.STALL
@@ -231,7 +250,7 @@ def stall_things(t):
     cart = dict(name='lintel block', verb='push', handle=(px, py, z + 1.0), item='', after='',
                 text='THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.', boxes=[
         (0, 'A', 'block', at(f, start, S['cart_b'], high), half, ang, cart_look(half)),
-        *thrown_boxes(f, start, ang, z),
+        *thrown_boxes(f, start, ang, z, stall_treads(t, plan)),
         *fill_boxes(f, ang),
         (1, 'AB', 'block', at(f, S['under'], S['cart_b'], high), half, ang, cart_look(half, home=True)),
         (1, 'B', 'stone', over, over_half, ang, lintel_look(over_half)),                                       # in the night the lintel stands

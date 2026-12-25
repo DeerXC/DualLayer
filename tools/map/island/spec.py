@@ -240,10 +240,11 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.72, foot=1.9, lintel_bottom=2.9, lintel_to
 CART = dict(half=(0.40, 0.26, 0.99), bed=(0.36, 0.07), wheel=(0.46, 0.06, 0.08), handle=0.98, lean=0.12, rope=1.62, cap=(1.24, 0.66, 0.12),
             stones=((0.56, 0.50, 0.53, 0.03, 1.02), (0.52, 0.48, 0.47, -0.06, 0.84), (0.54, 0.46, 0.49, 0.05, 1.05)), last=(0.52, 0.48, 0.04), new=1.22)
 # the same cart in the storm night when nobody has pushed it: the fall of the portal threw it on its side, away from the way for a body. (along, across) are from the middle of the cart that stood there,
-# across toward the house. `half`: the box round what lies there; `foot`: where the soles of its wheels are; `lie`: the two stones that lie by the bed, each (along, across, its middle over the paving,
-# turn, roll); `loose`: the third stone, which rolled down toward the square; `wheel`: the wheel that came off and leans on it, in the same numbers. UNITS: metres, radians
-THROWN = dict(half=(0.42, 0.36, 0.55), foot=-0.34, lie=((0.12, 0.33, 0.265, 0.25, 0.0), (0.20, 0.27, 0.80, -0.35, 0.20)),
-              loose=(-0.78, -0.02, 0.245, 0.60, 0.0), wheel=(-0.97, 0.26, 0.24, 0.60, 1.22))
+# across toward the house. `half`: the box round what lies there; `foot`: where the soles of its wheels are; `lie`: the two stones that lie by the bed, each (along, across, its middle over the tread,
+# turn, roll); `loose`: the third stone, which rolled down toward the square, (along, across, turn), and `wheel`: the wheel that came off and leans on it, (along, across, turn, roll): these two lie on the
+# tread at their own place, a step lower than the cart (q2.tread_top). UNITS: metres, radians
+THROWN = dict(half=(0.42, 0.36, 0.55), foot=-0.34, lie=((0.12, 0.33, 0.26, 0.25, 0.0), (0.20, 0.27, 0.793, -0.35, 0.20)),
+              loose=(-0.84, -0.02, 0.60), wheel=(-1.03, 0.26, 0.60, 1.22))
 # the fallen portal in the storm night: the box of the fill that closes the stair, half along, across and up, and its middle over the ground; its pieces, each (what it is, along the
 # stair from the middle of the portal, across, height of its middle; long, wide, high; turn, roll across the stair). `tread`: a broken step, three of them with one roll a piece of the flight; `lintel`: a half
 # of the lintel; `crack`: the crack on it; `beam`: the prop; `earth`: the core
