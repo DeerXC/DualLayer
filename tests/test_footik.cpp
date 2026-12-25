@@ -740,6 +740,7 @@ int TestRest(float yaw, float spread, float shift)
     }
     float apart = 0.0f;
     float before[2] = {};
+    std::vector<Affine> shown;
     for (int f = 0; f < 56; ++f)
     {
         const float speed = f < 20 ? 1.0f : 0.0f;
@@ -755,9 +756,22 @@ int TestRest(float yaw, float spread, float shift)
             CHECK(f <= 20 || std::fabs(ankle - before[k]) < 0.06f); // a step of 0.3 s, no jump
             before[k] = ankle;
         }
+        shown = g;
         apart = std::fabs(before[0] - before[1]);
     }
     CHECK(apart < kRiser + 0.02f);
+    for (int k = 0; k < 2; ++k) // and each on the stone where it is shown
+    {
+        float floor = -99.0f;
+        const int foot = k == 0 ? kLeftFoot : kRightFoot;
+        for (const int j : {foot, foot + 1})
+        {
+            float y = 0.0f;
+            TreadDown(0.0f, at[2] + Place(shown, j)[2] * std::cos(yaw) - Place(shown, j)[0] * std::sin(yaw), 99.0f, -99.0f, y);
+            floor = std::max(floor, y);
+        }
+        CHECK(std::fabs(at[1] + before[k] - 0.1f - floor) < 0.03f);
+    }
     return std::fabs(under[0] - under[1]) > 1.5f * kRiser ? 1 : 0;
 }
 

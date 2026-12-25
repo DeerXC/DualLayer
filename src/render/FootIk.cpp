@@ -440,8 +440,9 @@ bool FootIk::FloorUnder(const std::vector<Affine>& g, int k, const Frame& frame,
     // the higher of the floor under the ankle and under the toes, so neither the heel nor the ball of the foot goes
     // into a step
     const float* feet = frame.feet;
-    const float dx = foot.rest[0];
-    const float dz = foot.rest[1];
+    // where the foot is shown: at the held place, some centimetres off the clip's, it stood a tread too high at the edge of one
+    const float dx = m_locked[k] ? m_lockAt[k][0] - foot.clipAt[0] : foot.rest[0];
+    const float dz = m_locked[k] ? m_lockAt[k][1] - foot.clipAt[1] : foot.rest[1];
     bool found = false;
     float floor = 0.0f;
     const int points[2] = {m_legs[k].foot, m_legs[k].toes};
