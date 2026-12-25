@@ -26,6 +26,7 @@ cbuffer Joints : register(b5)
     uint4 clothRun;
     float4 clothSpan; // x, y: the rest heights of the cloth's hem and top; z: the share of the figure's pixels that is drawn; w: 1 in
                       // the picture, 0 in the shadow pass, whose eye is the light's
+    float4 knees;     // x, y: how far the left and the right knee are bent (0 .. 1: render/LegBend.h); z: their height at rest
 };
 
 // The pixels of a figure that stands between the camera and the traveller are left out in a pattern (Models::SetSkinnedSeen): each
@@ -433,7 +434,7 @@ float3 TightsLampSheen(float3 p, float3 n, float3 along, float3 v, float power, 
         }
         const float3 way = d / max(dist, 1.0e-4);
         sum += lampTint[i].xyz * (LampAttenuation(dist, range) * LampBackFade(dot(n, way)) *
-                                  TightsSheen(n, along, way, v, power));
+                                  TightsGloss(n, along, way, v, power));
     }
     return LightHue(sum, light.lampsHue) * light.lampsKept;
 }
@@ -456,13 +457,17 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
         water.y *= lerp(1.0, 0.65 + 0.7 * WetPatch(input.rest, 0.008, 0.012), saturate(0.5 * (water.z - 1.0)));
     }
     const float dark = water.x;
-    const float strength = toonTightsFibre.x * TightsTaut(mask.g) * water.y;
-    const float power = toonTightsFibre.y * water.z;
+    // where the cloth is drawn tight now: the painted places, moved by the knee of this leg (left: +x at rest)
+    const float drawn = TightsDrawn(mask.g, input.rest.y - knees.z, input.rest.x > 0.0 ? knees.x : knees.y);
+    const float strength = toonTightsFibre.x * TightsTaut(drawn) * water.y;
+    const float power = toonTightsFibre.y * TightsNarrow(drawn) * water.z;
     const float3 tights = CharacterDiffuse(light, toonTights.rgb, toonTights.rgb * toonTightsShape.w);
     const float3 g = normalize(input.worldNormal);
     const float3 t = normalize(input.worldTangent.xyz - g * dot(g, input.worldTangent.xyz));
     const float3 along = cross(g, t) * input.worldTangent.w;
-    const float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsSheen(n, along, normalize(toLight), v, power) +
+    // knit cloth is never a turned cylinder: its slight waves move the line, and it breaks up as the leg turns
+    n = normalize(n + cross(along, g) * (0.22 * (WetPatch(input.rest, 0.025, 0.06) - 0.5)));
+    const float3 lines = (light.light * light.shading + 0.5 * light.sky) * TightsGloss(n, along, normalize(toLight), v, power) +
                          TightsLampSheen(input.worldPosition, n, along, v, power, light);
     const float3 sheen = SheenTogether(lines * strength, strength * max(toonMoment.x, toonMoment.y));
     const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across

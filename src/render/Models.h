@@ -813,6 +813,8 @@ class Models
         float clothSpan[2] = {0.0f, 0.0f}; ///< metres at rest: the hem and the top of the cloth
         std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
         bool clothChanged = false;
+        int legs[4] = {-1, -1, -1, -1}; ///< the joints of the left thigh and shin and of the right (LegBend.h); -1: none
+        float kneeHeight = 0.0f;        ///< metres at rest
         float seen = 1.0f; ///< SetSkinnedSeen
         bool outlined = false; ///< SetSkinnedOutline
         float wet = 0.0f;      ///< SetSkinnedWet

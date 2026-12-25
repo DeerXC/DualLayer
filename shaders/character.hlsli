@@ -199,6 +199,27 @@ float TightsTaut(float stretch)
     return lerp(0.35f, 1.0f, smoothstep(0.1f, 0.6f, stretch));
 }
 
+// How tight the cloth is where the mask paints it `painted` tight, `up` metres above the knee at rest, with the knee bent by `bend`
+// (0 .. 1): round the knee it is slacker on a straight leg and tighter on a bent one, elsewhere as painted.
+float TightsDrawn(float painted, float up, float bend)
+{
+    const float near = exp(-(up * up) / (0.12f * 0.12f));
+    return saturate(painted * (1.0f + near * lerp(-0.45f, 0.6f, bend)));
+}
+
+// How thin the sheen is there, times its power: a wide soft one on slack cloth, whose threads lie all ways, a narrow one on tight cloth.
+float TightsNarrow(float drawn)
+{
+    return lerp(0.5f, 1.5f, smoothstep(0.1f, 0.8f, drawn));
+}
+
+// The whole gloss of the threads for one light: the line (TightsSheen) and, a third as strong and five times as broad, the light the
+// inner loops of the knit scatter, which turns with the leg where the line has already left it.
+float TightsGloss(float3 n, float3 along, float3 l, float3 v, float power)
+{
+    return 0.8f * TightsSheen(n, along, l, v, power) + 0.3f * TightsSheen(n, along, l, v, 0.2f * power);
+}
+
 // The sheens of all lights together, held under `most`: up to half of it they are added as they are, above it they
 // bend toward it, so a second lamp makes the line a little brighter and ten of them never a white stripe. The colour is
 // kept: all three channels are scaled by the same share.

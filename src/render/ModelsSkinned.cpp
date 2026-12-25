@@ -8,6 +8,7 @@
 // same Map / WRITE_DISCARD as every other cbuffer of Models, and is read as a plain array by the vertex shader. A
 // structured buffer pays off past about 1300 joints, or to put many characters' palettes in one buffer for instanced
 // draws; a handful of people, each drawn on its own, need neither.
+#include "render/LegBend.h"
 #include "render/ModelsInternal.h"
 #include "render/OutlineHull.h"
 #include "render/ShadowShape.h"
@@ -30,10 +31,11 @@ namespace
 /// column vectors (row_major float3x4), so a joint is the TRANSPOSE of the row-vector Affine, its last column
 /// dropped.
 /// After the palette a uint4, the run of vertices a cloth moves (first, count, how wet the figure is, 1 for drops), and a float4, its span (the hem and
-/// the top at rest, 0, 0).
+/// the top at rest, the share drawn, 1 in the picture), and a float4, the knees (LegBend.h: the bend of the left and the right one, their height
+/// at rest, 0).
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
-constexpr UINT kJointBufferBytes = kPaletteBytes + 32;
+constexpr UINT kJointBufferBytes = kPaletteBytes + 48;
 static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run and span");
 static_assert(kJointBufferBytes <= D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16, "a constant buffer holds 64 KB");
 
@@ -186,6 +188,17 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         std::error_code unread; // most pictures have none, which is no fault: asked for here, not by a failed read
         return !bare.empty() && std::filesystem::exists(bare, unread) ? m_textures.Get(bare) : nullptr;
     };
+    const char* const legs[4] = {"leftUpperLeg", "leftLowerLeg", "rightUpperLeg", "rightLowerLeg"};
+    for (std::size_t k = 0; k < 4; ++k)
+    {
+        added.legs[k] = FindJoint(model, legs[k]);
+    }
+    if (added.legs[1] >= 0)
+    {
+        // the joint's place at rest: the inverse bind matrix sends it to the origin (its turn is a rotation, so its transpose undoes it)
+        const Affine& bind = model.joints[static_cast<std::size_t>(added.legs[1])].inverseBind;
+        added.kneeHeight = -(bind.m[3][0] * bind.m[1][0] + bind.m[3][1] * bind.m[1][1] + bind.m[3][2] * bind.m[1][2]);
+    }
     std::vector<int> number;
     for (std::size_t m = 0; m < model.materials.size(); ++m)
     {
@@ -491,6 +504,15 @@ bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model,
     span[1] = model.clothSpan[1];
     span[2] = model.seen;
     span[3] = shadow ? 0.0f : 1.0f; // the body gives way to the skirt in the picture alone
+    float* knees = span + 4;
+    for (std::size_t side = 0; side < 2; ++side)
+    {
+        const int thigh = model.legs[2 * side];
+        const int shin = model.legs[2 * side + 1];
+        knees[side] = thigh < 0 || shin < 0 ? 0.0f : KneeBend(model.skin[static_cast<std::size_t>(thigh)], model.skin[static_cast<std::size_t>(shin)]);
+    }
+    knees[2] = model.kneeHeight;
+    knees[3] = 0.0f;
     context->Unmap(m_jointBuffer.Get(), 0);
     return true;
 }

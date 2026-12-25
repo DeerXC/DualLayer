@@ -687,6 +687,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Nagi's thighs are a little fuller, on the outer side (2026-12-25, `data/character/nagi.toml` girth).
 - The hair is lit by each light in its way: the sun, the moon, a lamp, the open sky, and wet (2026-12-25, DESIGN 6.7, `character_pass.hlsli` HairLight).
 - The tights get wet as nylon does: darker patches from the ankle up, then a thin strong sheen (2026-12-25, DESIGN 6.7, `shaders/wet.hlsli` TightsWet).
+- The sheen of the tights follows the bend of the knee (2026-12-25, DESIGN 6.7, `render/LegBend.h`).
 
 ## m1-models (done, 2026-11-17)
 

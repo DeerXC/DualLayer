@@ -29,6 +29,7 @@
 #include "check.h"
 #include "core/Config.h"
 #include "render/CharacterLook.h"
+#include "render/LegBend.h"
 
 #include <cmath>
 #include <fstream>
@@ -432,6 +433,23 @@ void TestTights()
     }
     CHECK(inside);
     CHECK(beads > 200 && beads < 6000 && highest > 0.5f); // 0.5 % .. 15 % of a piece of 10 cm
+    // the cloth over the knee: slack on a straight leg, tight on a bent one, as painted a hand's length away; its sheen narrower where tight
+    CHECK(TightsDrawn(0.6f, 0.0f, 0.0f) < 0.4f && TightsDrawn(0.6f, 0.0f, 1.0f) > 0.9f && Near(TightsDrawn(0.6f, 0.4f, 1.0f), 0.6f, 1.0e-3f));
+    CHECK(Near(TightsDrawn(0.0f, 0.0f, 1.0f), 0.0f) && TightsNarrow(1.0f) > 2.0f * TightsNarrow(0.0f));
+    // the knee's turn: none at rest, half a radian read back, never over 1, and a turn of the whole leg is none
+    {
+        const auto turned = [](float a)
+        {
+            dl::Affine r;
+            r.m[1][1] = r.m[2][2] = std::cos(a);
+            r.m[1][2] = std::sin(a);
+            r.m[2][1] = -std::sin(a);
+            return r;
+        };
+        CHECK(Near(dl::KneeBend(dl::Affine{}, dl::Affine{}), 0.0f, 1.0e-3f));
+        CHECK(Near(dl::KneeBend(turned(0.3f), turned(0.8f)), 0.5f / dl::kKneeFull, 1.0e-3f));
+        CHECK(Near(dl::KneeBend(turned(0.7f), turned(0.7f)), 0.0f, 1.0e-3f) && Near(dl::KneeBend(turned(0.0f), turned(2.0f)), 1.0f));
+    }
     // the wet tights: dry nothing changes, wet through they are even; between, the ankle is before the thigh and the darkening
     // before the film; no sheen past twice and a little, so [tights] still sets it
     const float3 ankle(0.05f, 0.12f, 0.02f);
