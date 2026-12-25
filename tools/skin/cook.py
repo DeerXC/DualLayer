@@ -1115,6 +1115,41 @@ def paint_ramp(images, index, ramp):
     images[index] = (out.getvalue(), "png")
 
 
+WHOLE = 0.99                       # an alpha from here up leaves no hole
+
+
+def close_uncut(cooked, images):
+    """The names of the materials that were cut out by the file and are written opaque: VRoid exports nearly every material
+    as MASK, the face and the body too, and a cut costs a pixel shader in the shadow map and a blend in the picture. One is
+    opaque when no texel under its triangles is clear: every texel whose centre a triangle holds, and those at its corners
+    and its middle, because a small triangle holds no centre."""
+    closed = []
+    for k, m in enumerate(cooked["materials"]):
+        if m["alpha"] != CUTOUT:
+            continue
+        alpha = cast.picture(images, m["image"])[:, :, 3] / 255.0 if m["image"] >= 0 else np.ones((1, 1))
+        clear = alpha * m["factor"][3] < max(m["cutoff"], WHOLE)
+        height, width = clear.shape
+        cut = False
+        for p in cooked["parts"]:
+            if p["material"] != k or cut or not clear.any():
+                continue
+            corners = cooked["uvs"][cooked["indices"][p["first"]:p["first"] + p["count"]].reshape(-1, 3)] * (width, height)
+            points = np.concatenate((corners.reshape(-1, 2), corners.mean(1)))
+            x, y = np.floor(points).astype(int).T
+            cut = bool(clear[y % height, x % width].any())
+            corners = corners - np.floor(corners.min(1) / (width, height))[:, None] * (width, height)   # into the first tile
+            tiles = np.ceil(corners.max((0, 1)) / (width, height)).astype(int).clip(1)
+            for r, c, _ in () if cut else cast.raster(corners, np.zeros((len(corners), 3, 1)), (height * tiles[1], width * tiles[0])):
+                if clear[r % height, c % width].any():
+                    cut = True
+                    break
+        if not cut:
+            m["alpha"] = OPAQUE
+            closed.append(m.get("name", ""))
+    return closed
+
+
 def png(rgba):
     data = io.BytesIO()
     Image.fromarray(np.round(255 * np.clip(rgba, 0, 1)).astype(np.uint8)).save(data, "PNG")
@@ -1297,6 +1332,8 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         if tights is not None:
             faceshade.neck(cooked, images)
         cast.paint(cooked, images, whole["cast"])                    # after the camera: its strap throws a shadow too
+    cuts = sum(m["alpha"] == CUTOUT for m in cooked["materials"])
+    print("cook: %d of %d cut-out materials have no hole and are opaque" % (len(close_uncut(cooked, images)), cuts))
     out = pathlib.Path(out).resolve()
     try:
         out.relative_to(ROOT)

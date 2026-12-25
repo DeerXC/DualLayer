@@ -714,5 +714,35 @@ class EarBalls(unittest.TestCase):
         np.testing.assert_allclose(cooked["colliders"][1]["offset"], [0.07, 0.0, 0.0], atol=1e-9)
 
 
+class CloseUncut(unittest.TestCase):
+    """A material cut out by its file is opaque when none of its triangles shows a clear texel."""
+
+    @staticmethod
+    def alpha_after(uvs, holes, factor=1.0):
+        picture = np.ones((16, 16, 4))
+        for row, column in holes:
+            picture[row, column, 3] = 0
+        cooked = {"materials": [{"alpha": cook.CUTOUT, "image": 0, "factor": [1, 1, 1, factor], "cutoff": 0.5, "name": "cloth"}],
+                  "parts": [{"material": 0, "first": 0, "count": 3}], "indices": np.arange(3), "uvs": np.array(uvs, float)}
+        closed = cook.close_uncut(cooked, [cook.png(picture)])
+        return cooked["materials"][0]["alpha"], closed
+
+    def test_without_a_hole_it_is_opaque(self):
+        self.assertEqual(self.alpha_after([(0, 0), (0.5, 0), (0, 0.5)], [(12, 12)]), (cook.OPAQUE, ["cloth"]))
+
+    def test_one_clear_texel_inside_keeps_the_cut(self):
+        self.assertEqual(self.alpha_after([(0, 0), (1, 0), (0, 1)], [(3, 4)]), (cook.CUTOUT, []))
+
+    def test_a_triangle_smaller_than_a_texel(self):
+        self.assertEqual(self.alpha_after([(0.51, 0.51), (0.52, 0.51), (0.51, 0.52)], [(8, 8)])[0], cook.CUTOUT)
+
+    def test_uvs_past_the_first_tile(self):
+        self.assertEqual(self.alpha_after([(2, -1), (3, -1), (2, 0)], [(3, 4)])[0], cook.CUTOUT)
+        self.assertEqual(self.alpha_after([(2, -1), (2.5, -1), (2, -0.5)], [(12, 12)])[0], cook.OPAQUE)
+
+    def test_a_clear_factor_keeps_the_cut(self):
+        self.assertEqual(self.alpha_after([(0, 0), (0.5, 0), (0, 0.5)], [], factor=0.4)[0], cook.CUTOUT)
+
+
 if __name__ == "__main__":
     unittest.main()

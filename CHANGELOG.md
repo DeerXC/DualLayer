@@ -626,6 +626,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The head and the arms of a lamp are seen through with its post (2026-12-25, `render/SlimThings.h` AddCrowns).
 - The ring for the awning and the place for the keg are seen from the quay without a word (2026-12-25, DESIGN 8.6, `fish_shop.py` wall_ring, `favours.py` old_keg).
 - The four of the crowd each stand in a way of their own (2026-12-25, `data/motion/crowd_a.toml` to `crowd_d.toml`, docs/BUILD.md).
+- Figures: a material without a hole is cooked opaque, though VRoid marks it as cut out (2026-12-25, ARCHITECTURE The skinned pass, `tools/skin/cook.py`).
 
 ## m1-models (done, 2026-11-17)
 
