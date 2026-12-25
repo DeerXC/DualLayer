@@ -10,7 +10,7 @@
 // Reading:   the queries of a frame are read some frames later and never waited for, so the timer costs no stall. When
 //            the device does not give timestamps (or the clock jumps: a "disjoint" frame) the frame is dropped; Valid()
 //            says whether there is a number.
-// Owns:      the queries (a ring of four frames, at most 48 timestamps each). Main thread only.
+// Owns:      the queries (a ring of four frames, at most 64 timestamps each). Main thread only.
 #pragma once
 
 // WHY here: this header is included before the headers that use std::min and std::max (LightingSettings.h, Lights.h),
@@ -49,6 +49,7 @@ class GpuTimer
         kSky,       ///< the sky's pass (shaders/models.hlsl PSSky; inside kScene)
         kSkyMap,    ///< the map of the sky the sea mirrors, with its levels (ModelsSkyMap.cpp; inside kScene)
         kGrass,     ///< the grass (ModelsGrass.cpp; inside kScene)
+        kFigures,   ///< the people: the picture and both slices of the shadow map (ModelsSkinned.cpp; inside kScene and kShadow)
         kPartCount
     };
 
@@ -80,7 +81,7 @@ class GpuTimer
 
   private:
     static constexpr int kFrames = 4;  ///< frames in flight
-    static constexpr int kStamps = 48; ///< timestamps in a frame
+    static constexpr int kStamps = 64; ///< timestamps in a frame
     struct Stamp
     {
         Microsoft::WRL::ComPtr<ID3D11Query> query;

@@ -510,6 +510,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     {
         return;
     }
+    const GpuScope figureTime(m_timer, context, GpuTimer::kFigures);
     context->IASetInputLayout(m_shaders.skinnedLayout.Get());
     context->VSSetShader(m_shaders.skinnedVS.Get(), nullptr, 0);
     ID3D11Buffer* jointBuffer = m_jointBuffer.Get();
