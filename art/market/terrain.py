@@ -25,7 +25,7 @@ from mathutils import Vector
 
 import kit
 import plan
-from island import land
+from island import land, spec
 from island.solids import cottage as COTTAGE, hall as HALL
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -167,9 +167,12 @@ def outline(h):
 
 
 def distance(c, corners):
-    """How far a point stands in plan from the sides of an outline."""
+    """How far a point stands in plan outside an outline (its corners in turn round a convex shape); 0 inside."""
     at, best = Vector((c.x, c.y)), math.inf
-    for p, q in zip(corners, corners[1:] + corners[:1]):
+    sides = list(zip(corners, corners[1:] + corners[:1]))
+    if len({(q - p).x * (at - p).y > (q - p).y * (at - p).x for p, q in sides}) == 1:
+        return 0.0
+    for p, q in sides:
         t = min(1.0, max(0.0, (at - p).dot(q - p) / (q - p).length_squared))
         best = min(best, (at - p - (q - p) * t).length)
     return best
@@ -189,6 +192,8 @@ def build_rock():
     walls = [outline(house) for house in plan.HOUSES.values()]
     for corners in walls:
         clear_of(bm, corners)
+    x, y0, y1 = spec.HALL_UPPER["stair"]
+    walls.append([Vector(q) for q in box(x - 1.3, x + 1.3, y0, y1 + 0.35)])       # under the hall's outside stair the rock keeps to the plan's face too: its beds came up through the steps
     no = Vector((CLIFF["dip"], 0.0, 1.0)).normalized()                            # the normal of the planes z + dip x = constant
     lo, hi = min(level(v.co) for v in bm.verts), max(level(v.co) for v in bm.verts)
     for k in range(int(math.floor(lo / CLIFF["bed"])), int(math.floor(hi / CLIFF["bed"])) + 1):

@@ -422,6 +422,14 @@ def stair(b, Mm, h):
         za = z0 + (z1 - z0) * (k + 1) / n
         b.box(Mm["step"], su - 1.0, su + 1.0, v0 + k * run, v1, z0 - 1.5, za - 0.04)
         b.box(Mm["step_nose"], su - 1.0, su + 1.0, v0 + k * run - 0.03, v0 + k * run + 0.25, za - 0.04, za)
+    bm = b.bm(Mm["step_nose"])                                                   # the stone at its head: level with the last step on one side, on the other it lies on the lane,
+    across = ((-1.3, 17.03), (-1.0, 17.08), (0.0, 17.25), (1.0, 17.375), (1.3, 17.39), (1.75, 17.39))        # which falls to the west (metres from its middle, its height there): bare rock lay between them, and beside the east wall
+    sill, near, far, foot = ([bm.verts.new((su + u, v, h)) for u, h in row] for v, row in (
+        (v1 - 0.01, [(u, z1 - 0.4) for u, _h in across]), (v1 - 0.01, [(u, z1 + 0.004) for u, _h in across]), (v1 + 0.42, across), (v1 + 0.42, [(u, h - 0.3) for u, h in across])))
+    for k in range(len(across) - 1):
+        bm.faces.new((sill[k], sill[k + 1], near[k + 1], near[k]))
+        bm.faces.new((near[k], near[k + 1], far[k + 1], far[k]))
+        bm.faces.new((far[k], far[k + 1], foot[k + 1], foot[k]))
     for s in (-1, 1):
         u = su + s * 1.15
         b.box(Mm["stone"], u - 0.15, u + 0.15, v0 - 0.2, v1 + 0.2, z0 - 1.5, z1 + 1.0)
