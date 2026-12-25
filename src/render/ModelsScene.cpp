@@ -198,7 +198,20 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
 // multiplies every colour by it, so what the config names as a colour of the screen has to be divided by it first.
 Models::FrameConstants Models::MakeFrame(const Picture& picture) const
 {
-    const LightingSet& light = LightingOf(picture.scenery);
+    LightingSet light = LightingOf(picture.scenery);
+    if (picture.scenery.state == scene::kStateFestival)
+    {
+        // the island goes dark (5.1 beat 4): the town's lamps no longer lift the night, and the sky and its light sink with them
+        const float left = 1.0f + (light.outDim - 1.0f) * std::max(LightsOutOf(picture.scenery), 0.0f);
+        light.sun *= left;
+        for (float* colour : {light.horizon, light.skyTop, light.bounce, light.seaDeep, light.seaShallow})
+        {
+            for (int c = 0; c < 3; ++c)
+            {
+                colour[c] *= left;
+            }
+        }
+    }
     const XMFLOAT3& up = picture.up;
     FrameConstants frame{};
     XMStoreFloat4x4(&frame.viewProjection, picture.view * picture.projection);

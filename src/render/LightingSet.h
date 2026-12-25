@@ -87,6 +87,7 @@ struct LightingSet
     float waterLamps = 1.0f; ///< 0 .. 8: the images of the lamps on the water
     float seaGlow = 0.0f;    ///< 0 .. 4: the glow of the sea from inside (shaders/seaglow.hlsli); 1 = its colour as it is on the screen
     float seaGlowDark = 1.0f; ///< 0 .. 4: what the energy of that glow counts for when the lights of the island are out (render/IslandLights.h)
+    float outDim = 1.0f;     ///< 0 .. 1: what is left of the sky, its light and the moon's on the festival night when the lights of the island are out: the sail and the glowing sea carry it
     float seaGlowColour[3] = {0.386f, 0.939f, 0.991f}; ///< LINEAR: the colour of that glow (#A7F8FE)
     float seaGlowFade = 0.6f; ///< UNITS: seconds: the glow's energy falls by e over this (render/SeaEnergy.h SeaEnergyKeep)
     float seaShallow[3] = {0.162f, 0.738f, 0.847f}; ///< LINEAR: the sea's own colour seen steeply, as it is on the screen (#70DFED)
@@ -272,6 +273,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.waterLamps = Clamp(s.waterLamps, 0.0f, 8.0f, d.waterLamps);
     s.seaGlow = Clamp(s.seaGlow, 0.0f, 4.0f, d.seaGlow);
     s.seaGlowDark = Clamp(s.seaGlowDark, 0.0f, 4.0f, d.seaGlowDark);
+    s.outDim = Clamp(s.outDim, 0.0f, 1.0f, d.outDim);
     Clamp3(s.seaGlowColour, 0.0f, 1.0f, d.seaGlowColour);
     s.seaGlowFade = Clamp(s.seaGlowFade, 0.1f, 3.0f, d.seaGlowFade);
     Clamp3(s.seaShallow, 0.0f, 1.0f, d.seaShallow);
@@ -342,6 +344,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.waterLamps = c.GetFloat(k, "water_lamps", d.waterLamps);
     s.seaGlow = c.GetFloat(k, "sea_glow", d.seaGlow);
     s.seaGlowDark = c.GetFloat(k, "sea_glow_dark", d.seaGlowDark);
+    s.outDim = c.GetFloat(k, "out_dim", d.outDim);
     ReadColour(c, k, "sea_glow_colour", s.seaGlowColour);
     s.seaGlowFade = c.GetFloat(k, "sea_glow_fade", d.seaGlowFade);
     ReadColour(c, k, "sea_shallow", s.seaShallow);
