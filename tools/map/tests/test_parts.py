@@ -573,8 +573,8 @@ def table(name):
 
 
 def links():
-    """The two ends (x, y, z, yaw) of each row of data/links.tsv, by its name, in the game's axes."""
-    return {r[0]: r[2:4] for r in table("links.tsv")}
+    """The two ends (x, y, z, yaw) of each row of data/links.tsv, by its name, in the game's axes; a `view` is how a ladder is seen and no link."""
+    return {r[0]: r[2:4] for r in table("links.tsv") if r[1] != "view"}
 
 
 class LighthouseRoomsTest(unittest.TestCase):
