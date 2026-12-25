@@ -414,10 +414,11 @@ float2 TightsMask(float2 uv)
     return toonTightsTexture.SampleBias(colourSampler, uv, -2.0).rg;
 }
 
-// The tights in the rain (`wet`): a little darker, their band a little stronger and thinner; as close as when they are dry (6.7).
-static const float TIGHTS_WET_DARK = 0.08;
-static const float TIGHTS_WET_GLOSS = 0.6;
-static const float TIGHTS_WET_THIN = 0.6;
+// The tights in the rain (`wet`): darker with the skin seen through them (the thread alone is so dark that less of it is not seen),
+// their band stronger and thinner; as close as when they are dry (6.7).
+static const float TIGHTS_WET_DARK = 0.18;
+static const float TIGHTS_WET_GLOSS = 1.0;
+static const float TIGHTS_WET_THIN = 1.2;
 
 // The light of the lamps on the tights' sheen, the torch among them: each lamp has its own line down the leg, where it
 // stands, in its colour, by its strength and its distance. Taken as one light from the middle of them, two lamps on
@@ -451,10 +452,10 @@ float3 TightsLampSheen(float3 p, float3 n, float3 along, float3 v, float power, 
 float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting light, float3 skin, float wet)
 {
     const float2 mask = TightsMask(input.colourUv).rg;
-    const float3 colour = toonTights.rgb * (1.0 - TIGHTS_WET_DARK * wet);
+    const float dark = 1.0 - TIGHTS_WET_DARK * wet;
     const float strength = toonTightsFibre.x * TightsTaut(mask.g) * (1.0 + TIGHTS_WET_GLOSS * wet);
     const float power = toonTightsFibre.y * (1.0 + TIGHTS_WET_THIN * wet);
-    const float3 tights = CharacterDiffuse(light, colour, colour * toonTightsShape.w);
+    const float3 tights = CharacterDiffuse(light, toonTights.rgb, toonTights.rgb * toonTightsShape.w);
     const float3 g = normalize(input.worldNormal);
     const float3 t = normalize(input.worldTangent.xyz - g * dot(g, input.worldTangent.xyz));
     const float3 along = cross(g, t) * input.worldTangent.w;
@@ -467,7 +468,7 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
         TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
         TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown)),
         toonTightsFibre.z);
-    return lerp(skin, tights + sheen, saturate(mask.r * opacity));
+    return lerp(skin * lerp(1.0, dark, mask.r), tights * dark + sheen, saturate(mask.r * opacity));
 }
 
 // The normal of a surface with drops on it: `height` (0 .. 1) of them, DROP_HIGH metres at 1. The slope is read from how the height and
@@ -487,7 +488,8 @@ float3 DropNormal(float3 p, float3 n, float height)
 // The water on a figure (6.7, `wet` over 0): the gloss of the film on the surface (`gloss`, `power`: its finish) and the sharp points of
 // light in the drops, `drops` their height, each light by itself as on the tights, both held under one light's most.
 static const float DROP_GLOSS = 0.8;
-static const float DROP_POWER = 70.0;
+static const float DROP_POWER = 28.0;
+static const float DROP_DARK = 0.08; // of the surface under a drop: its light side stands against this one
 float3 WetLight(float3 p, float3 n, float3 v, float gloss, float power, float drops, CharacterLighting light)
 {
     const float3 bent = DropNormal(p, n, drops);
@@ -519,6 +521,8 @@ float3 WetLight(float3 p, float3 n, float3 v, float gloss, float power, float dr
     points += LightHue(lampPoints, light.lampsHue) * light.lampsKept;
     // the sky seen low over a wet surface, as over a wet stone: it draws the upper side of a shoe under a sky without a moon
     film += light.sky * (saturate(reflect(-v, n).y) * (0.04 + 0.96 * pow(1.0 - saturate(dot(n, v)), 5.0)));
+    // .. and in each drop, on the side that looks up: under a sky without a moon and away from the lamps it is what shows a drop
+    points += light.sky * (saturate(reflect(-v, bent).y) * (0.10 + 0.90 * pow(1.0 - saturate(dot(bent, v)), 5.0)));
     const float most = max(toonMoment.x, toonMoment.y);
     return SheenTogether(film * gloss, gloss * most) + SheenTogether(points * (DROP_GLOSS * there), DROP_GLOSS * most);
 }
@@ -541,9 +545,10 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float covered = CoverageOf(base.a); // before any branch: fwidth needs the pixels round it
     const float restPixel = max(length(ddx(input.rest)), length(ddy(input.rest))); // metres of the figure under one pixel
     const float3 n = CharacterNormal(input, front);
-    // the rain (render/Wet.h): what looks up takes more of it; the face stays dry, a wet one is a crying one
-    const float wet = faceSphere.w > 0.5 ? 0.0 : asfloat(clothRun.z) * lerp(0.6, 1.0, saturate(n.y));
-    base.rgb *= lerp(1.0, toonStep.w, wet);
+    // the rain (render/Wet.h): what looks up is darkened more by it; the face stays dry, a wet one is a crying one
+    const float wet = faceSphere.w > 0.5 ? 0.0 : asfloat(clothRun.z);
+    const float soaked = lerp(1.0, toonStep.w, wet * lerp(0.6, 1.0, saturate(n.y)));
+    base.rgb *= soaked;
     const float3 v = normalize(eye - input.worldPosition);
     const StyleParams style = Style();
     // under the tights the sun's ramp is softer (TightsToony): the cut of the skin drew a line down each leg
@@ -570,7 +575,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     {
         return float4(light.sun, light.sun, light.sun, gradeMoment.x);
     }
-    const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb * lerp(1.0, toonStep.w, wet);
+    const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb * soaked;
     float3 shaded = CharacterDiffuse(light, base.rgb, shade);
     // VRoid paints the hair's highlight as emission, which MToon adds unlit, so it would glow at night. In the game it
     // is a highlight (6.7), lit by what falls there: the sun or the moon where the ramp says lit, the lamps, and the sky,
@@ -595,7 +600,8 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 surface = lerp(base.rgb, toonTights.rgb, cover);
     // a surface that lies flat to the sky and is seen along it is all rim: without this a level part of the skirt is a grey sheet
     const float edge = (1.0 - 0.9 * smoothstep(0.35, 0.8, n.y)) * (1.0 - neck);
-    shaded += edge * lerp(surface, float3(1.0, 1.0, 1.0), 0.25) * (light.light * light.sun + 0.5 * light.sky) *
+    // the white in it drew a pale line down the side of dark tights, so they keep a fifth of it
+    shaded += edge * lerp(surface, float3(1.0, 1.0, 1.0), lerp(0.25, 0.05, cover)) * (light.light * light.sun + 0.5 * light.sky) *
               (toonFigure.x * FigureRim(saturate(dot(n, v)), ndl, toonFigure.y));
     [branch]
     if (wet > 0.0)
@@ -603,8 +609,8 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
         // the drops (on all but the face) are drawn while one covers about a pixel; smaller, they would only flicker
         const float near = 1.0 - smoothstep(0.0015, 0.0032, restPixel);
         const float beads = near * smoothstep(0.1, 0.6, wet) * (clothRun.w > 0 ? 1.0 : 0.0);
-        const float runs = near * smoothstep(0.35, 0.8, wet) * cover * (clothRun.w > 0 ? 1.0 : 0.0);
-        const float drops = max(WetBead(input.rest) * beads, WetRun(input.colourUv, time) * runs);
+        const float drops = WetBead(input.rest, toonFigure.w > 0.5 ? WET_BEAD_HAIR : WET_BEAD_SHARE) * beads;
+        shaded *= 1.0 - DROP_DARK * smoothstep(0.0, 0.25, drops);
         shaded += WetLight(input.worldPosition, n, v, toonMoment.w * wet * (1.0 - cover), toonTint.w, drops, light);
     }
     if (view == 4) // the lamps alone: the skin and the tights over it in their light, as PSOutline draws the line

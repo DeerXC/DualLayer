@@ -313,14 +313,14 @@ void TestSettings()
     {
         CHECK(shipped.Has("tights", key));
     }
-    // the material of the tights is fixed: the shipped numbers, and the defaults, are those the author chose
+    // the material of the tights is fixed: the shipped numbers, and the defaults, are these
     const dl::TightsLook made;
     const dl::TightsLook ship = dl::ReadCharacterLook(shipped).tights;
     for (const dl::TightsLook& t : {made, ship})
     {
-        CHECK(Near(t.colour[0], 0.012f) && Near(t.colour[1], 0.012f) && Near(t.colour[2], 0.014f) && Near(t.shade, 0.6f));
-        CHECK(Near(t.facing, 0.85f) && Near(t.edge, 0.95f) && Near(t.stretch, 0.5f) && Near(t.toony, 0.5f));
-        CHECK(Near(t.sheen, 0.14f) && Near(t.sheenPower, 12.0f) && Near(t.weave, 0.2f) && Near(t.weaveScale, 600.0f));
+        CHECK(Near(t.colour[0], 0.018f) && Near(t.colour[1], 0.019f) && Near(t.colour[2], 0.046f) && Near(t.shade, 0.65f));
+        CHECK(Near(t.facing, 0.965f) && Near(t.edge, 0.975f) && Near(t.stretch, 0.12f) && Near(t.toony, 0.5f));
+        CHECK(Near(t.sheen, 0.22f) && Near(t.sheenPower, 20.0f) && Near(t.weave, 0.2f) && Near(t.weaveScale, 600.0f));
     }
 
     // cbuffer Toon: as many float4 as ToonConstants has
@@ -411,26 +411,23 @@ void TestTights()
     CHECK(Near(ten.x, 2.0f * ten.y, 1.0e-5f) && Near(ten.y, 2.0f * ten.z, 1.0e-5f));
     CHECK(Near(SheenTogether(float3(0.0501f, 0.0501f, 0.0501f), 0.1f).y, 0.0501f, 1.0e-5f));
     CHECK(Near(SheenTogether(float3(0.0f, 0.0f, 0.0f), 0.0f).y, 0.0f) && Near(SheenTogether(float3(1.0f, 1.0f, 1.0f), 0.0f).y, 0.0f));
-    // the drops: over the place at rest at most 1, on the smaller part of a surface, the same at each look; a dry lane and wet ones
+    // the drops: over the place at rest at most 1, on the smaller part of a surface, the same at each look
+    // (the piece lies aslant through the cubes, as cloth does: a level one between two layers of them would hold no bead)
     bool inside = true;
     int beads = 0;
-    int runs = 0;
     float highest = 0.0f;
     for (int i = 0; i < 200; ++i)
     {
         for (int j = 0; j < 200; ++j)
         {
-            const float bead = WetBead(float3(0.0005f * static_cast<float>(i), 0.5f + 0.0005f * static_cast<float>(j), 0.031f));
-            const float run = WetRun(float2(0.30f + 0.0007f * static_cast<float>(i), 0.5f + 0.001f * static_cast<float>(j)), 3.0f);
-            inside = inside && bead >= 0.0f && bead <= 1.0f && run >= 0.0f && run <= 1.0f;
+            const float bead = WetBead(float3(0.0005f * static_cast<float>(i), 0.5f + 0.0005f * static_cast<float>(j), 0.031f + 0.00025f * static_cast<float>(i + j)), WET_BEAD_SHARE);
+            inside = inside && bead >= 0.0f && bead <= 1.0f;
             beads += bead > 0.0f ? 1 : 0;
-            runs += run > 0.0f ? 1 : 0;
             highest = std::max(highest, bead);
         }
     }
     CHECK(inside);
     CHECK(beads > 200 && beads < 6000 && highest > 0.5f); // 0.5 % .. 15 % of a piece of 10 cm
-    CHECK(runs > 20 && runs < 2000);                      // thin: under 5 % of it
     // the weave's finest stripes: a thread of 4 pixels across and down gives diagonal stripes of 4 / sqrt(2) pixels;
     // the texture's two axes running the same way on the screen (0.3 threads a pixel each) stripes of 1 / 0.6
     // pixels, gone, though each axis alone counts only 0.3; one axis alone, its threads

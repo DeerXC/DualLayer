@@ -723,9 +723,9 @@ The lamps' ramps and the outline keep the material's toony, and the value rides 
 The outline over them is the skin seen through them at that `edge`; the values are in `[tights]` and come back on F5 with `[character]`.
 
 The rain on a figure (`render/Wet.h`, `[wet]`): `TownSession::SoakFigures` moves each figure's wet, 0 to 1, toward the rain of the moment's set of light, or toward 0 where `RoofOver` finds something over their head, and `Models::SetSkinnedWet` sends it in the free part of cbuffer Joints.
-A material says what the wet does to it by its finish (cloth, skin, hair, leather), which `cook.py` takes from VRoid's names and writes 8 bits above the shading; a file cooked before has 0 there, cloth, so it is still read.
-`WetLight` adds the gloss of the film and the points of light in the drops for the sun or the moon and each lamp, both under `SheenTogether`; a dry figure skips it by a branch.
-The drops (`shaders/wet.hlsli`) are a height: beads cut from small balls strewn in the model's space at rest, runs along the v of the body's texture, so no step slides the cloth from under them. `DropNormal` reads their slope from the screen's derivatives, and they fade where a small bead is under a pixel; low quality has none.
+A material says what the wet does to it by its finish (cloth, skin, hair, leather), which `cook.py` takes from VRoid's names and writes 8 bits above the shading. The file is of version 6 since then, and one of version 5 is refused: cook it again.
+`WetLight` adds the gloss of the film and the points of light in the drops for the sun or the moon, each lamp and the sky, both under `SheenTogether`; a dry figure skips it by a branch.
+The drops (`shaders/wet.hlsli`) are a height: beads cut from small balls strewn in the model's space at rest, so no step slides the cloth from under them. `DropNormal` reads their slope from the screen's derivatives, and they fade where a small bead is under a pixel; low quality has none.
 
 The contact shadow (`ContactLeft` in `surface.hlsli`, `character_contact_*`, Nagi's feet sent as `contact` of cbuffer Frame, those of the ten other people nearest to the eye as `contactOthers`) darkens the ground round the feet by one amount, as the occlusion map does, so the ground keeps its hue.
 The shadow map is too coarse to show where a shoe meets the ground.
