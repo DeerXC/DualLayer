@@ -42,10 +42,20 @@ void TownSession::StartSound()
     m_sound.JumpToMoment(m_soundMoment);
 }
 
+/// By the light and not by the props: the storm of the opening comes over the festival's props, before the stair falls.
+bool TownSession::StormHeard() const
+{
+    return m_gpu.models.Target().light == kLightNight;
+}
+
 /// The festival night and the calm of the ending are no moments of the day: both sound as the evening, whose sea,
 /// crickets and bunting belong to them, and not as the storm.
 day::Moment TownSession::HeardMoment() const
 {
+    if (StormHeard())
+    {
+        return day::Moment::Night;
+    }
     const scene::Scenery shown = m_gpu.models.Target();
     return shown == scene::kFestivalNight || shown == scene::kCalm ? day::Moment::Evening : m_scene.Moment();
 }
@@ -112,21 +122,21 @@ void TownSession::PlaySounds(float seconds)
     const bool right = m_gpu.playerSteps.Fell(1);
     if (!InMenu() && !m_book.IsOpen() && m_sound.Feet().Take(left, right))
     {
-        const bool rain = shown == scene::SceneryOf(day::Moment::Night);
-        m_sound.Step(sound::StepOn(m_town, feet, shown.state, rain, m_sound.Roofed()), m_sound.Feet().Slot(),
+        m_sound.Step(sound::StepOn(m_town, feet, shown.state, StormHeard(), m_sound.Roofed()), m_sound.Feet().Slot(),
                      sound::StepGain(m_player.WalkSpeedNow(), left && right), m_sound.Feet().Pitch());
     }
     int open = 0; // the doors and gates that stand open: one more is heard, whatever opened it
     for (const town::ThingDef& thing : m_town.things)
     {
-        const bool door = thing.name.find("door") != std::string::npos || thing.name.find("gate") != std::string::npos;
+        const bool door = thing.name.ends_with("door") || thing.name.ends_with("gate"); // and no "door candles"
         open += door && m_things.IsOpen(thing.name) ? 1 : 0;
     }
     m_sound.PlayWhenMore("door", open);
+    const bool festival = shown == scene::kFestivalNight && !StormHeard();
     for (const sound::Source& s : m_sources.All())
     {
         Vec3 at;
-        const bool heard = !InMenu() && shown != scene::kCalm && s.Heard(m_scene.Progress(), m_opening, shown == scene::kFestivalNight) &&
+        const bool heard = !InMenu() && shown != scene::kCalm && s.Heard(m_scene.Progress(), m_opening, festival) &&
                            ThingAt(s.thing.c_str(), at);
         const float distance = heard ? std::sqrt((ears.x - at.x) * (ears.x - at.x) + (ears.y - at.y) * (ears.y - at.y) +
                                                  (ears.z - at.z) * (ears.z - at.z))

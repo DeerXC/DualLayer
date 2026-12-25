@@ -24,7 +24,7 @@ bell	once	effects	noon	4	bell.wav	the opening bell, rung at noon and heard over 
 gulls	once	effects	noon	12-35	gulls.wav	two gulls, far off
 ferry_horn	once	effects	noon	45-90	ferry_horn.wav	the ferry at the mole sounds its horn
 thunder	once	effects	night	25-60	thunder.wav	thunder, far off
-waves	once	effects	*		waves.wav	the waves on the black screen before the opening (DESIGN 5.1, beat 0)
+waves	once	effects	*		waves.wav	the waves before the opening (DESIGN 5.1, beat 0)
 shutter	once	effects	*		shutter.wav	the instant camera's shutter, and the motor that rolls the print out
 enter_photo	once	effects	*		enter_photo.wav	stepping into a photo
 back_to_night	once	effects	*		back_to_night.wav	holding Tab back to the night
@@ -45,9 +45,9 @@ clockwork	once	effects	*			the clockwork of the lighthouse wound (5.4)
 cart	once	effects	*			the cart pushed (not in the core version)
 surge	once	effects	*		surge.wav	the storm surge over the quay (5.1, beat 5)
 stair_collapse	once	effects	*		stair_collapse.wav	the stair falling (5.1, beat 6)
-lighthouse_out	once	effects	*		lighthouse_out.wav	the lighthouse going dark (5.1, beat 7)
-boat_horn	once	effects	*		boat_horn.wav	a fishing boat's horn at sea (5.1, beat 7)
-boat_crash	once	effects	*		boat_crash.wav	the boat striking the rocks (5.1, beat 7)
+lighthouse_out	once	effects	*		lighthouse_out.wav	the lighthouse going dark (5.1)
+boat_horn	once	effects	*		boat_horn.wav	a fishing boat's horn at sea (5.1)
+boat_crash	once	effects	*		boat_crash.wav	the boat striking the rocks (5.1)
 # footsteps, 8 in a file (sound/Steps.h)
 step_stone	step	effects	*		step_stone.wav	footsteps on dry stone
 step_wood	step	effects	*		step_wood.wav	footsteps on boards

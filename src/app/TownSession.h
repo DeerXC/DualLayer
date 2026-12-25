@@ -282,6 +282,7 @@ class TownSession
     void StartSound();
     void SetSoundVolumes();
     day::Moment HeardMoment() const; ///< whose ambience plays: the festival night before the storm sounds as the evening
+    bool StormHeard() const;         ///< it rains: the night's ambience, wet steps, the festival silent
     void PlaySounds(float seconds);
     bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
     /// UNITS: metres: the hand that holds the torch: a fixed place ahead of the right shoulder.

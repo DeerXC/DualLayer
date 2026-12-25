@@ -10,7 +10,7 @@ Every act can be done from the start; only knowing why is missing.
 It is written in C++20 and Direct3D 11 without a game engine.
 
 Status: the game can be played from the title to the ending: the opening, the four threads, the finale, the ending and the walk in the calm after it ([DESIGN](docs/DESIGN.md) 5 and 8).
-Still missing: the sounds (the sound system runs, the recordings are not gathered yet), the crowd at noon and in the evening, and the final text of many lines.
+Still missing: the voices (35 sounds are computed by the project's own code, `tools/sound`; the crowd, the spoken warning and Suzu's song wait for recordings), the crowd at noon and in the evening, and the final text of many lines.
 What the core version lacks is listed in DESIGN 8.7, the open points in 14.
 
 Demo video: not yet published.

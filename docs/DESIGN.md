@@ -1041,7 +1041,7 @@ The core version takes about 75.5 days:
 
 Of the core these are missing (2026-12-25):
 
-- the sounds and Suzu's song: the system runs, and no row of `data/sounds.tsv` has a file yet;
+- the voices and Suzu's song, and a few sounds of the hands: the rows of `data/sounds.tsv` without a file (10.8);
 - the lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) and say nothing yet;
 - the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's are not given, and the darkroom, the calm and the credits wait for their lines (5.4);
 - the uncoached play (10.6) and the polish after it.
@@ -1250,7 +1250,7 @@ Uncoached play stays the test: whether a new player finds the way alone.
 
 ### 10.8 Sound
 
-The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, and it runs in the game; a sound with no WAV yet is silent there, or a test tone with `[sound] test_tones`. All but the voices and the cart have their WAV.
+The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, and it runs in the game; a sound with no WAV yet is silent there, or a test tone with `[sound] test_tones`. The voices, the cart, a keg taken up or put down, the knock and the clockwork have none yet.
 
 | Kind | Content |
 |---|---|
