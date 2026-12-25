@@ -25,6 +25,9 @@ import tomllib
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "tools"))
+from running import QUIET  # noqa: E402
+
 EXE = ROOT / "build/x64/Release/DualLayer.exe"
 OUT = ROOT / "build/review"
 SCENES = ROOT / "data/motion/standard.toml"
@@ -223,7 +226,7 @@ def play(steps, last, start, skin=None):
     command = [str(EXE), "--start", *start.split(), "--play", str(script), str(OUT / "play.out"), "--size", "640x640"]
     if skin:
         command += ["--player-skin", skin]
-    code = subprocess.run(command, cwd=ROOT, timeout=300).returncode
+    code = subprocess.run(command, cwd=ROOT, timeout=300, **QUIET).returncode
     if code != 0:
         raise RuntimeError("the game ended with %d" % code)
 

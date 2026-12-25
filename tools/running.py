@@ -1,0 +1,145 @@
+"""running.py - one program run without a window and watched until it ends: used by check.py, playthrough.py and every tool that starts the game.
+
+Hang:    a program that stands still is stopped. The game lives by its frames: it writes a line into its log every 300 of them in a played run
+         (src/app/TownSession.cpp). Any other program lives by what it prints and by the processor time that it and its children take.
+         WHY not a time for the whole run: a limit near the usual time failed right runs on a busy computer, and one far from it waits half an hour for a hang.
+Slow:    a program that still moves at the end of `limit` is stopped too, and that is another answer: nothing is known of what it checks.
+Alone:   nothing that a program started outlives it. It runs in a job object of Windows, and closing the job ends every process in it, also when this tool
+         itself is ended. WHY: a game left behind once held the log against every run after it. Rejected: taskkill /T, which misses the child of a process that is
+         gone already.
+Quiet:   no console window, no busy pointer, and no box of Windows that waits for OK when a program crashes or a DLL is missing.
+"""
+import ctypes
+import os
+import subprocess
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STILL = 120          # UNITS: s without a sign of life. The longest silence of a right run is a first start that compiles the shaders, about 20 s
+LIMIT = 1800         # UNITS: s for one program
+AT_WORK = 1.0        # UNITS: s of processor time that count as a sign of life: a program that only waits and looks takes less in STILL seconds
+SLEPT = 10           # UNITS: s between two looks: the computer was asleep, and that time is nobody's fault
+LOW = 0x4000         # BELOW_NORMAL_PRIORITY_CLASS: the compiler and the game go first
+
+halt = threading.Event()    # set at Ctrl+C: every watched program is stopped
+
+QUIET = {}           # the options of subprocess for a program that nobody watches
+if os.name == "nt":
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.SetErrorMode(0x0001 | 0x0002)                    # SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX: a child takes them over
+    kernel.CreateJobObjectW.restype = ctypes.c_void_p       # a handle has 64 bits, and ctypes takes 32 for granted
+    QUIET = dict(creationflags=subprocess.CREATE_NO_WINDOW, startupinfo=subprocess.STARTUPINFO(dwFlags=0x80))    # STARTF_FORCEOFFFEEDBACK
+
+
+@dataclass
+class Run:
+    """How a program ended."""
+    code: int = 0
+    pid: int = 0
+    at: float = 0.0         # UNITS: s, when it began, as the dates of files
+    seconds: float = 0.0
+    stopped: str = ""       # why it was stopped: "stood still" or "too slow"; empty: it ended by itself
+
+
+class Job:
+    """A program and all that it starts, as one thing."""
+
+    def __init__(self, program):
+        self.program, self.handle = program, None
+        if os.name == "nt":
+            self.handle = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
+            limits = (ctypes.c_uint32 * 36)()               # JOBOBJECT_EXTENDED_LIMIT_INFORMATION, 144 bytes; the fifth word is LimitFlags
+            limits[4] = 0x2000                              # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            kernel.SetInformationJobObject(self.handle, 9, limits, ctypes.sizeof(limits))
+            kernel.AssignProcessToJobObject(self.handle, ctypes.c_void_p(int(program._handle)))
+
+    def processor_time(self):
+        """UNITS: s, of all its processes, those that have ended too."""
+        if self.handle is None:
+            return 0.0
+        used = (ctypes.c_int64 * 6)()                       # JOBOBJECT_BASIC_ACCOUNTING_INFORMATION begins with the user and the kernel time, 100 ns each
+        kernel.QueryInformationJobObject(self.handle, 1, used, ctypes.sizeof(used), None)
+        return (used[0] + used[1]) / 1e7
+
+    def end(self):
+        if self.handle is not None:
+            kernel.CloseHandle(self.handle)
+        elif self.program.poll() is None:
+            self.program.kill()
+        self.program.wait()
+
+
+def text_of(path):
+    path = Path(path)
+    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+def size_of(path):
+    """-1 when it is not there. WHY the size and not the text: a file that its program keeps for itself still has a size."""
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return -1
+
+
+def watched(command, out, frames=(), still=STILL, limit=LIMIT, low=False, look=None):
+    """Runs `command` in the root of the repository, what it prints into the file `out`. `frames`: the files of a run of the game that grow while its
+    frames come, its only sign of life. `look` is called ten times a second."""
+    options = dict(QUIET)
+    if low and os.name == "nt":
+        options["creationflags"] |= LOW
+    env = dict(os.environ,
+               PYTHONUNBUFFERED="1",                        # Python keeps what it prints to a file for itself, and it would come late or never
+               _MSPDBSRV_ENDPOINT_="check%d" % time.monotonic_ns())     # the compilers of two builds share a server for the .pdb, which ends with the first one
+    began = seen = moved = time.monotonic()
+    sizes, used, run = None, 0.0, Run(at=time.time())
+    with open(out, "wb") as said:
+        program = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, env=env, **options)
+        run.pid = program.pid
+        job = Job(program)
+        try:
+            while program.poll() is None:
+                now = time.monotonic()
+                sizes_now = [size_of(p) for p in (frames or (out,))]
+                used_now = used if frames else job.processor_time()
+                if sizes_now != sizes or used_now - used > AT_WORK or now - seen > SLEPT:
+                    sizes, used, moved = sizes_now, used_now, now
+                seen = now
+                if now - moved > still or now - began > limit or halt.is_set():
+                    run.stopped = "stood still" if now - moved > still else "too slow"
+                    break
+                if look:
+                    look()
+                time.sleep(0.1)
+        finally:
+            job.end()
+    run.code, run.seconds = program.returncode, time.monotonic() - began
+    return run
+
+
+def why_stopped(run, still, log=""):
+    """The words for a run that was stopped, with the last thing it said."""
+    if not run.stopped:
+        return ""
+    last = [line for line in log.splitlines() if line.strip()][-1:]
+    how = "stood still for %d s and was stopped" % still if run.stopped == "stood still" else "TOO SLOW: still at work after %.0f s and stopped" % run.seconds
+    return how + (", last said: " + last[0].strip() if last else ", said nothing")
+
+
+class MemoryStatus(ctypes.Structure):
+    """MEMORYSTATUSEX of the Windows API."""
+    _fields_ = [("length", ctypes.c_uint32), ("load", ctypes.c_uint32)] + [
+        (name, ctypes.c_uint64) for name in ("total", "free", "total_page", "free_page", "total_virtual", "free_virtual", "extended")]
+
+
+def free_memory():
+    """UNITS: GB of memory that nothing uses."""
+    if os.name != "nt":
+        return 8.0
+    status = MemoryStatus()
+    status.length = ctypes.sizeof(status)
+    kernel.GlobalMemoryStatusEx(ctypes.byref(status))
+    return status.free / 2 ** 30

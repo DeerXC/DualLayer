@@ -21,6 +21,9 @@ import clips
 import cook
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "tools"))
+from running import QUIET  # noqa: E402
+
 EXE = ROOT / "build/x64/Release/DualLayer.exe"
 SHARES = ROOT / "data/character/portraits.toml"
 OUT = ROOT / "data/portraits"
@@ -59,7 +62,7 @@ def shoot(skin, person, picture, outlined):
     script.write_text("\n".join(steps) + "\n", encoding="utf-8")
     command = [str(EXE), "--start", *[str(v) for v in person["start"]], "--light", "noon", "--layer", "N", "--play", str(script),
                str(WORK / "play.out"), "--size", "%dx%d" % (WINDOW, WINDOW), "--player-skin", str(skin.relative_to(ROOT))] + ["--no-outline"] * (not outlined)
-    if subprocess.run(command, cwd=ROOT, timeout=120).returncode != 0 or not picture.is_file():
+    if subprocess.run(command, cwd=ROOT, timeout=120, **QUIET).returncode != 0 or not picture.is_file():
         raise SystemExit("portraits: the game made no picture (logs/dual.log)")
     if "base pose" in (ROOT / "logs/dual.log").read_text(encoding="utf-8", errors="replace"):
         raise SystemExit("portraits: the motion was refused, the person stood in the base pose (logs/dual.log)")

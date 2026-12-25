@@ -4,7 +4,7 @@
     python tools/playthrough.py --only aerial      # one part alone (several: aerial,stair), from a save of its own: about half a minute
     python tools/playthrough.py --pictures 180     # and a picture every 180 frames and before each key, laid out as sheets
 
-tools/check.ps1 plays the story through this file and nowhere else. The parts are the scripts of tests/play_*.txt, put one after another on
+tools/check.py plays the story through this file and nowhere else. The parts are the scripts of tests/play_*.txt, put one after another on
 one clock, so the run shows that the game can be finished; each part has its marks (PARTS): what it must leave in the save, the log and the reports.
 A part that fails takes the parts behind it along, as the save they need is not there. So each of those is played again alone, from the save that
 it expects (save_before), and only what fails there too is a fault of its own.
@@ -21,17 +21,17 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import running
+from running import QUIET, ROOT, text_of
+
 EXE = ROOT / "build" / "x64" / "Release" / "DualLayer.exe"
 ROUTE = ROOT / "build" / "tests" / "test_route.exe"
 CHECK = ROOT / "build" / "check"            # where the scripts look for the ways of tests/ways.tsv
 OUT = CHECK / "playthrough"
-LOG = ROOT / "logs" / "dual.log"
 
 GALLERY = "-2.14 58.4 11.34 2.705 -0.3"     # where a game that goes on from a save starts: feet, yaw, pitch
 GAP = 120                                   # frames between two parts: a put settles
 BEFORE_KEY = 3                              # frames before a key: the picture of what the player sees when it is pressed
-LIMIT = 1800                                # UNITS: s. WHY so long: it ends a run that hangs; a slow computer fails no run
 
 
 @dataclass
@@ -39,7 +39,7 @@ class Part:
     """One script of tests/ and its marks."""
     name: str
     script: str
-    title: str                              # as the table of tools/check.ps1 names it
+    title: str                              # what its line says
     first: int = 0                          # the first frame of the script that belongs to the one run
     start: str = ""                         # where she is put first in the one run; empty: where the part before left her
     alone: tuple = ("--story",)             # the options of the part played alone
@@ -123,26 +123,41 @@ def save_before(part):
 
 
 def play(folder, options, steps, save=""):
-    """Plays `steps` in `folder`: (exit code, log, reports, save, the seconds from the start to the first sight of a save, or None)."""
+    """Plays `steps` in `folder`: (how it ended, log, reports, save, the seconds from the start to the first sight of a save, or None)."""
     folder.mkdir(parents=True, exist_ok=True)
-    script, said, kept = folder / "script.txt", folder / "reports.txt", folder / "save.txt"
-    for old in (said, kept, LOG, folder / "last_photo.png"):
+    script, said, kept, log = folder / "script.txt", folder / "reports.txt", folder / "save.txt", folder / "log.txt"
+    for old in (said, kept, log, folder / "last_photo.png"):
         old.unlink(missing_ok=True)
     script.write_text("".join("%d %s\n" % s for s in steps), encoding="ascii", newline="\n")
     if save:
         kept.write_text(save, encoding="utf-8", newline="\n")
-    run = subprocess.Popen([str(EXE), *options, "--save", str(kept), "--play", str(script), str(said)], cwd=ROOT)
-    began, saved = time.monotonic(), None
-    try:
-        while run.poll() is None and time.monotonic() - began < LIMIT:
-            # WHY only whether it is there: the game holds its log and its reports open for itself alone, so neither can be read before its end
-            if saved is None and kept.is_file():
-                saved = time.monotonic() - began
-            time.sleep(0.1)
-    finally:
-        run.kill() # nothing when it has ended; a game left behind would hold the log against every run after it
-        run.wait()
-    return (run.returncode, *(p.read_text(encoding="utf-8", errors="replace") if p.is_file() else "" for p in (LOG, said, kept)), saved)
+    began, saved = time.monotonic(), []
+
+    def look():
+        if not saved and kept.is_file():
+            saved.append(time.monotonic() - began)
+
+    run = running.watched([str(EXE), *options, "--save", str(kept), "--play", str(script), str(said), "--log", str(log)], folder / "out.txt", (log, said), look=look)
+    return run, text_of(log), text_of(said), text_of(kept), saved[0] if saved else None
+
+
+def end_of(run, log):
+    """What is wrong with the end of a run: [] when it closed by itself with 0. A run that was stopped says how far it came."""
+    if run.stopped:
+        seen = re.findall(r"--play: (frame \d+|report .*)$", log, re.M)
+        return [running.why_stopped(run, running.STILL, log) + ("; it came to: " + seen[-1] if seen else "")]
+    return ["exit code %d" % run.code] if run.code else []
+
+
+def held_up(log):
+    """Where the walks of `log` stopped short: the way, the place and the point of the way that was not reached."""
+    out, way = [], "a way"
+    for line in log.splitlines():
+        begins, stands = re.search(r"--play: walks (.+)", line), re.search(r"--play: (she stands still .+)", line)
+        way = begins[1] if begins else way
+        if stands:
+            out.append("%s: %s" % (Path(way).stem, stands[1]))
+    return out
 
 
 def missing(part, log, said, save, folder):
@@ -156,7 +171,8 @@ def missing(part, log, said, save, folder):
             out.append('"%s" %d times, not %s' % (pattern, n, least if most == least else "%d or more" % least))
     out += ["the report " + label for label, state in part.reports if not re.search(r"(?m)^\d+ %s \|.*%s" % (re.escape(label), state), said)]
     out += [name for name in part.files if not (folder / name).is_file()]
-    return out + ["no error: " + line.strip() for line in log.splitlines() if "[ERROR]" in line]
+    out += ["no error: " + line.strip() for line in log.splitlines() if "[ERROR]" in line]
+    return held_up(log) + out if out else []            # a walk that stops short of its end is a fault only when something is missing for it
 
 
 def told_at(log, label):
@@ -197,7 +213,7 @@ def ways():
     """Writes the ways that the scripts walk, along the map as it is now (tests/ways.tsv); the names of those that are not found."""
     def one(row):
         name, moment, ends = row.split("\t")
-        found = subprocess.run([str(ROUTE), moment] + ends.split(), cwd=ROOT, capture_output=True, text=True)
+        found = subprocess.run([str(ROUTE), moment] + ends.split(), cwd=ROOT, capture_output=True, text=True, **QUIET)
         (CHECK / name).write_text(found.stdout, encoding="ascii", newline="\n")
         return "" if found.returncode == 0 and found.stdout else name
 
@@ -207,8 +223,9 @@ def ways():
 
 
 def verdict(title, wrong, note):
-    """One line, read by tools/check.ps1."""
-    print("[%s] %s  %s" % ("FAIL" if wrong else "OK", title, "missing: " + "; ".join(wrong) if wrong else note), flush=True)
+    """One line, read by tools/check.py."""
+    state = "OK" if not wrong else "TOO SLOW" if wrong[0].startswith("TOO SLOW") else "FAIL"
+    print("[%s] %s  %s" % (state, title, "missing: " + "; ".join(wrong) if wrong else note), flush=True)
     return not wrong
 
 
@@ -216,8 +233,8 @@ def alone(part):
     """Plays one part by itself; what is missing, and the seconds."""
     began = time.monotonic()
     folder = OUT / part.name
-    code, log, said, save, _ = play(folder, part.alone, script_of(part), save_before(part))
-    wrong = missing(part, log, said, save, folder) + (["exit code %d" % code] if code else [])
+    run, log, said, save, _ = play(folder, part.alone, script_of(part), save_before(part))
+    wrong = end_of(run, log) + missing(part, log, said, save, folder)
     if part in (PARTS[0], MENUS) and save:
         wrong.append("no save before the first return")
     return wrong, time.monotonic() - began
@@ -228,7 +245,7 @@ def whole(every):
     steps = chained(PARTS)
     if every:
         steps = pictured(steps, every)
-    code, log, said, save, saved = play(OUT, ("--title",), steps)
+    run, log, said, save, saved = play(OUT, ("--title",), steps)
     if every:
         print("playthrough: %d sheets in %s" % (sheets(steps), OUT.relative_to(ROOT)))
     wrong = {part.name: missing(part, stretch(log, part.name, True), stretch(said, part.name, False), save, OUT) for part in PARTS}
@@ -237,9 +254,9 @@ def whole(every):
     noon = told_at(log, "noon1") # the first photo: the way back from it writes the first save
     if saved is not None and noon is not None and saved < noon:
         wrong[PARTS[0].name].append("no save before the first return")
-    if code:
+    if end_of(run, log):
         reached = [part.name for part in PARTS if stretch(said, part.name, False)] or [PARTS[0].name]
-        wrong[reached[-1]].append("exit code %d" % code)
+        wrong[reached[-1]] = end_of(run, log) + wrong[reached[-1]]
     return wrong, steps[-1][0]
 
 
@@ -254,7 +271,7 @@ def main():
         raise SystemExit("playthrough: the parts are " + ", ".join(known))
     for exe in (EXE, ROUTE):
         if not exe.is_file():
-            raise SystemExit("playthrough: no %s (tools/check.ps1 builds it)" % exe.relative_to(ROOT))
+            raise SystemExit("playthrough: no %s (tools\\check.ps1 builds it)" % exe.relative_to(ROOT))
     shutil.rmtree(OUT, ignore_errors=True)
     lost = ways()
     good = verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")

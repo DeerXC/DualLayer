@@ -18,6 +18,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from running import QUIET, STILL, text_of, watched, why_stopped
+
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "build" / "x64" / "Release" / "DualLayer.exe"
 ROUTE = ROOT / "build" / "tests" / "test_route.exe"
@@ -59,7 +61,7 @@ def write_ways():
     for row in (ROOT / "tests" / "ways.tsv").read_text(encoding="utf-8").splitlines():
         if row and not row.startswith("#"):
             name, moment, ends = row.split("\t")
-            way = subprocess.run([str(ROUTE), moment] + ends.split(), cwd=ROOT, capture_output=True, text=True, check=True).stdout
+            way = subprocess.run([str(ROUTE), moment] + ends.split(), cwd=ROOT, capture_output=True, text=True, check=True, **QUIET).stdout
             (ROOT / "build" / "check" / name).write_text(way, encoding="ascii", newline="\n")
 
 
@@ -77,10 +79,13 @@ def play(clip):
     if clip["start"] not in ("title", "new"):
         shutil.copy(ROOT / clip["start"], save)
     way_in = "--title" if clip["start"] == "title" else "--story"
-    run = subprocess.run([str(EXE), way_in, "--save", str(save), "--play", str(script), str(folder / "out.txt")], cwd=ROOT, timeout=1800)
+    said, log = folder / "out.txt", folder / "log.txt"
+    run = watched([str(EXE), way_in, "--save", str(save), "--play", str(script), str(said), "--log", str(log)], folder / "printed.txt", (log, said))
     missing = [f for f in frames if not (folder / ("%05d.png" % f)).is_file()]
-    print("film: %-12s %4.1f s, exit code %d%s" % (clip["name"], len(frames) / RATE, run.returncode, ", %d frame(s) missing" % len(missing) if missing else ""))
-    return run.returncode == 0 and not missing
+    print("film: %-12s %4.1f s, exit code %d%s" % (clip["name"], len(frames) / RATE, run.code, ", %d frame(s) missing" % len(missing) if missing else ""))
+    if run.stopped:
+        print("film: " + why_stopped(run, STILL, text_of(log)))
+    return run.code == 0 and not missing
 
 
 def assemble(clips):
@@ -143,7 +148,7 @@ def main():
     film = OUT / "film.mp4"
     film.unlink(missing_ok=True)
     said = subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(ROOT / "tools" / "film" / "encode.py"),
-                           "--", str(OUT / "reel"), str(film), str(RATE)], capture_output=True, text=True, timeout=1800)
+                           "--", str(OUT / "reel"), str(film), str(RATE)], capture_output=True, text=True, timeout=1800, **QUIET)
     if said.returncode or not film.is_file():
         print(said.stdout[-1500:], said.stderr[-1500:])
         film.unlink(missing_ok=True)  # an encoder that is stopped leaves a file that no player opens

@@ -12,7 +12,6 @@ All the pictures come from one run of the exe (--shots, src/main.cpp), whose win
 draws. tools/same.py frame and tools/views.py shoot through game_shots too.
 """
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
@@ -22,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "build" / "x64" / "Release" / "DualLayer.exe"
 FRAMES = "120"
 ROW_HEIGHT = 540                     # each picture's height on the sheet
-sys.path.insert(0, str(ROOT / "tools" / "map"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "map")]
+import running  # noqa: E402
 from island import spec  # noqa: E402
 
 
@@ -46,11 +46,10 @@ def game_shots(jobs, listing, size=None):
         out.unlink(missing_ok=True)
         lines.append(" ".join([str(out), moment, FRAMES] + ["%g" % float(v) for v in start]))
     listing.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    # WHY STARTF_FORCEOFFFEEDBACK: Windows shows the busy pointer while a started program has not yet shown a window, and this one shows none
-    startup = subprocess.STARTUPINFO()
-    startup.dwFlags |= 0x80  # STARTF_FORCEOFFFEEDBACK
     command = [str(EXE), "--shots", str(listing)] + (["--size", size] if size else [])
-    subprocess.run(command, cwd=ROOT, timeout=60 + 30 * len(jobs), startupinfo=startup)
+    run = running.watched(command, listing.with_suffix(".out"), (ROOT / "logs" / "dual.log",))
+    if run.stopped:
+        print("shots: the game " + running.why_stopped(run, running.STILL, running.text_of(ROOT / "logs" / "dual.log")))
     return [out for out, _, _ in jobs if not out.is_file()]
 
 
