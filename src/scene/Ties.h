@@ -206,6 +206,11 @@ class Ties
                 error = lines[i].name + ": a line can be tied to two places at least";
                 return false;
             }
+            if (lines[i].bare && lines[i].Saves() == nullptr)
+            {
+                error = lines[i].name + ": a line without a rope is a thing of the town, named in kKept";
+                return false;
+            }
             lines[i].placed = unplaced[i] == 0;
         }
         m_lines = lines;

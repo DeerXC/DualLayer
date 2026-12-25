@@ -200,6 +200,7 @@ void TestBare()
                   "door_candles\tend\t-\t\t\ndoor_candles\tcandles\t30 1.2 0\topen sky\t1.8\ndoor_candles\tlamps\t30 1.2 0\topen sky\t1.8\n",
                   error));
     CHECK(!t.Parse("x\tend\t0 0 0\t\t\nx\ta\t-\t\t\nx\tb\t1 0 0\t\t\n", error)); // only an end can be missing
+    CHECK(!t.Parse("bucket\tend\t-\t\t\nbucket\ta\t0 0 0\t\t\nbucket\tb\t1 0 0\t\t\n", error) && error.find("bucket") == 0); // no thing to show
     const auto& keg = t.All()[0];
     const auto& candles = t.All()[1];
     CHECK(keg.bare && !keg.Changes() && candles.bare && candles.Changes());
