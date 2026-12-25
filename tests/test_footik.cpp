@@ -835,6 +835,27 @@ void TestRestBeside(float x, float z, float out, bool (*beside)(float metres, fl
     CHECK(beside(-before[0], y));
 }
 
+/// She stands with a foot over a hole and no floor beside it to rest at: she looks for one once, and again when she has turned or gone on.
+void TestNoRest()
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    int probes = 0;
+    const dl::FloorProbe floor = [&probes](float x, float, float, float, float& y) { ++probes; y = 0.0f; return x > -0.02f; };
+    float at[3] = {};
+    float yaw = 0.0f;
+    for (int f = 0; f < 90; ++f)
+    {
+        yaw = f < 30 ? 0.0f : 0.2f;
+        at[2] = f < 60 ? 0.0f : 0.1f;
+        probes = 0;
+        std::vector<Affine> turns(model.joints.size());
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, 0.0f, at, yaw, floor, 1.0f / 60.0f);
+        CHECK(f % 30 == 0 ? probes > 50 : probes < 20);
+    }
+}
+
 /// She stands and is put somewhere else, `metres` off and `up` higher (a link, a respawn), where the ground is as flat: the feet are the
 /// clip's there from the first frame on. Looked for under the old held places, no floor was in reach and both feet stepped aside.
 void TestPutElsewhere(float metres, float up)
@@ -922,6 +943,7 @@ int main()
     }
     // a tread 0.1 m up with the next one, 0.17 m higher, on its near side: the heel of a foot turned out hangs over that one
     TestRestBeside(0.0f, 0.0f, 0.6f, [](float metres, float& y) { y = metres > 0.3f ? 0.1f : 0.27f; return metres > 0.2f; });
+    TestNoRest();
     TestPutElsewhere(10.0f, 3.0f);
     TestPutElsewhere(10.0f, -3.0f);
     TestPutElsewhere(1.0f, 1.0f);

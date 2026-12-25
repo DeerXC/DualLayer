@@ -171,9 +171,9 @@ private:
     /// True when the clip has the foot low and still in the world (the header's Lock).
     bool Stands(int k, const Frame& frame, const LegFrame& foot) const;
     /// The nearest place for the foot k where it stands flat and within restRise of the other foot, whose floor is `other` over the
-    /// body's feet.
+    /// body's feet. Where there was none, it is not looked for again until the foot, a floor or the heading is another.
     bool FindRest(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
-                  float other, float place[2]) const;
+                  float other, float place[2]);
     /// Ends the hold of a foot whose held place a jump of the body has left behind.
     void LeaveBehind(int k, const LegFrame& foot);
     /// Begins a step of the foot k from where it was shown to where it goes now.
@@ -216,6 +216,15 @@ private:
     bool m_rests[2] = {false, false}; ///< the foot stands at m_restAt, off the clip's, near the height of the other
     float m_restAt[2][2] = {};    ///< UNITS: metres: the world x, z of its ball there
     float m_restYaw[2] = {};      ///< UNITS: radians: the figure's heading as it was chosen
+    struct Sought               ///< the last search for such a place
+    {
+        bool none = false;      ///< it found none
+        float ball[2] = {};     ///< UNITS: metres: the world x, z of the clip's ball then
+        float height = 0.0f;    ///< UNITS: metres: of the body's feet
+        float other = 0.0f;     ///< UNITS: metres: the other foot's floor over them
+        float yaw = 0.0f;       ///< UNITS: radians
+    };
+    Sought m_sought[2];
     bool m_climbs[2] = {false, false}; ///< the step goes to another floor: the lift takes the time of the step
     float m_climbFrom[2] = {};    ///< UNITS: metres: the lift as it began
     bool m_clipBefore = false;    ///< the clip's ankles of the frame before are known

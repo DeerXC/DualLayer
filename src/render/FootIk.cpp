@@ -18,6 +18,8 @@ constexpr float kRestReach = 0.6f;   // UNITS: metres from the clip's place a fo
 constexpr float kRestLeave = 0.7f;   // UNITS: metres from it she leaves that place at: over the reach, for the clip sways a little
 constexpr float kRestStep = 0.04f;   // UNITS: metres: the grid of that search, and the ways round it looks
 constexpr int kRestWays = 16;
+constexpr float kRestMoved = 0.02f;  // UNITS: metres the foot or a floor moves, or
+constexpr float kRestTurned = 0.05f; // UNITS: radians she turns, before a place is looked for again where there was none
 constexpr float kRestAside = 0.05f;  // UNITS: metres a resting foot is on its own side of her at least,
 constexpr float kRestAhead = 0.35f;  // and before or behind her at most
 constexpr float kRestLevel = 0.06f;  // UNITS: metres its heel and tip are off the height of its ball at most: a slope, no edge
@@ -325,6 +327,7 @@ bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
     m_locked[0] = m_locked[1] = false;
     m_backSeconds[0] = m_backSeconds[1] = 1.0e3f;
     m_rests[0] = m_rests[1] = m_climbs[0] = m_climbs[1] = false;
+    m_sought[0].none = m_sought[1].none = false;
     m_clipBefore = false;
     for (int k = 0; k < 2; ++k)
     {
@@ -553,8 +556,16 @@ void FootIk::LeaveBehind(int k, const LegFrame& foot)
 }
 
 bool FootIk::FindRest(const std::vector<Affine>& g, int k, const Frame& frame, const FloorProbe& probe, const LegFrame& foot,
-                      float other, float place[2]) const
+                      float other, float place[2])
 {
+    Sought& last = m_sought[k];
+    if (last.none && std::hypot(foot.clipAt[0] - last.ball[0], foot.clipAt[1] - last.ball[1]) < kRestMoved &&
+        std::fabs(frame.feet[1] - last.height) < kRestMoved && std::fabs(other - last.other) < kRestMoved &&
+        std::fabs(std::remainder(frame.yaw - last.yaw, 6.2831853f)) < kRestTurned)
+    {
+        return false;
+    }
+    last = Sought{false, {foot.clipAt[0], foot.clipAt[1]}, frame.feet[1], other, frame.yaw};
     const StepPlanSettings shoe; // its heel and tip, along the foot: one turned out has its heel to the side of the ball
     float ahead[2] = {foot.ball[0] - foot.clip[0], foot.ball[2] - foot.clip[2]};
     const float length = std::hypot(ahead[0], ahead[1]);
@@ -591,6 +602,7 @@ bool FootIk::FindRest(const std::vector<Affine>& g, int k, const Frame& frame, c
             }
         }
     }
+    last.none = true;
     return false;
 }
 
