@@ -332,6 +332,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArr
     const OverlayColor chosen{1.0f, 0.82f, 0.50f, 1.0f}; // the row of the cursor. TUNE
     const OverlayColor other{0.80f, 0.82f, 0.85f, 1.0f}; // the rows beside it. TUNE
     const OverlayColor faint{0.58f, 0.62f, 0.70f, 1.0f}; // a row that cannot be chosen
+    const OverlayColor empty{0.33f, 0.37f, 0.45f, 1.0f}; // a square of a bar over its value: far from the full ones
     if (layout.title.w > 0.0f)
     {
         batch.AddText(layout.title.x, layout.title.y, layout.titleScale, kGameName, Faded(bright, NameShare(seconds)));
@@ -351,7 +352,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArr
         for (int step = 0; step < layout.steps; ++step)
         {
             const float x = r.bar.x + layout.pitch * static_cast<float>(step);
-            batch.AddRect(x, r.bar.y, layout.square, layout.square, Faded(step < r.lit ? words : faint, part));
+            batch.AddRect(x, r.bar.y, layout.square, layout.square, Faded(step < r.lit ? words : empty, part));
         }
     }
 }
