@@ -27,9 +27,9 @@ DECK = S["deck"]
 PLANK, POST = tone(P["wood"], 1.25), tone(P["wood"], 1.05)
 INSIDE, HEMP, IRON, LANTERN = tone(P["wood"], 1.1), (0.62, 0.53, 0.38), (0.22, 0.23, 0.24), (1.0, 0.85, 0.5)
 PAPER, CANVAS = (0.90, 0.85, 0.73), (0.80, 0.66, 0.44)
-CLOTH = np.array([0.88, 0.58, 0.26])                    # linear: the ochre cloth with the lamp behind it
+CLOTH = np.array([0.62, 0.39, 0.165])                   # linear: the ochre cloth with the lamp behind it
 DIM = np.array([0.85, 1.05, 1.35])                      # how fast each channel leaves where the cloth is darker
-SAIL_CELLS = dict(up=(48, 36), half=(24, 44))                                   # along the yard, down
+SAIL_CELLS = dict(up=(48, 36), half=(66, 5))                                     # along the yard, down
 SAIL_STEPS = 44                                         # tones of the light on the cloth, each a material
 
 
@@ -118,15 +118,14 @@ def yard(look):
 
 
 def sail_point(u, w, look="up"):
-    """The point of the sail at `u` along the yard (0 the throat .. 1 the peak) and `w` down (0 the yard .. 1 the foot), on an evening without wind: full, or slack in folds across."""
+    """The point of the sail at `u` along the yard (0 the throat .. 1 the peak) and `w` down (0 the yard .. 1 the foot), on an evening without wind: full, or slack in upright folds."""
     (throat, peak), (tack, clew) = yard(look), (np.array(p) for p in S["foot"])
     s, n, z = (1 - w) * (throat + (peak - throat) * u) + w * (tack + (clew - tack) * u)
     arch = math.sin(math.pi * u)
+    if look == "half":                                                               # slack: it hangs straight down from the yard in upright folds
+        return on_stage(s, n + 0.25 * arch + S["half"][2] * math.sin(2 * math.pi * 11 * u + 1.5 * math.sin(7 * u)), z)
     n += S["belly"] * arch * (0.75 * math.sin(math.pi * w ** 0.8) + 0.30 * w)
-    if look == "half":                                                               # slack: a few wide folds across, deeper toward the foot
-        n += S["half"][2] * w ** 1.2 * math.sin(16 * w + 1.2 * math.sin(math.pi * u))
-    else:                                                                            # folds that fall from the peak
-        n += 0.10 * math.sin(17 * u + 5.5 * w * (1 - u) + 1) * w * (1 - 0.4 * w) + 0.05 * math.sin(38 * u - 7 * w) * w * w
+    n += 0.10 * math.sin(17 * u + 5.5 * w * (1 - u) + 1) * w * (1 - 0.4 * w) + 0.05 * math.sin(38 * u - 7 * w) * w * w      # folds that fall from the peak
     z -= 0.20 * arch * w ** 6
     s -= (u - 0.5) * 0.30 * math.sin(math.pi * w)
     return on_stage(s, n, z)
