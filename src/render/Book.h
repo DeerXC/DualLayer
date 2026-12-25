@@ -206,10 +206,10 @@ class Book
         }
     }
 
-    /// A game goes on from a save: what it holds is not new.
-    void Settle(const day::Day& day)
+    /// A game goes on from a save: what it holds is not new, but for the flags `unseen`, left before she saw the night.
+    void Settle(const day::Day& day, const std::set<std::string>& unseen = {})
     {
-        m_pages.Settle(day);
+        m_pages.Settle(day, unseen);
         m_stuck = help::Stuck{};
         m_hint = m_clues.For(day, 0.0f, m_help);
         m_news.clear();

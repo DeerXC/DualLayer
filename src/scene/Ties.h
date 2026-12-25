@@ -7,7 +7,8 @@
 //           is tied by the festival people to its first place, the tallest pole: the try that fails in 8.8. So a line is
 //           always tied somewhere, and there is no state of a line lying about.
 // Bare:     a line whose fixed end is `-` is no rope but a thing by itself (the keg, the candles). Its places are where it can stand:
-//           taken up and put down it goes the way of a line, and with both places at one spot E changes the one for the other.
+//           taken up and put down it goes the way of a line, and with both places at one spot E changes the first for the other,
+//           once: with no word of it, a second press would undo the first.
 //           Nothing holds it back, so it slips out of her hands only when she leaves the moment.
 // Aerial:   the wind rises between the moments, so what hangs on the aerial in one moment has bent it by the next: at noon
 //           it is straight, in the evening bent by noon's line, at night by noon's or the evening's. Untying it in the
@@ -285,8 +286,7 @@ class Ties
         else if (act == Act::Change || act == Act::Hang)
         {
             m_held = line;
-            const std::vector<Place>& two = Held()->places;
-            TieTo(place == &two[0] ? two[1] : two[0], moment, day);
+            TieTo(Held()->places[1], moment, day);
         }
         return act;
     }
@@ -346,9 +346,9 @@ class Ties
             for (const Place& p : l.places)
             {
                 const bool hangs = l.Changes() && l.places[1].Has(kEavesFact);
-                if (hangs && l.Tied(day, moment).Has(kEavesFact))
+                if (l.Changes() && l.Tied(day, moment).name == l.places[1].name)
                 {
-                    break;
+                    break; // changed for good
                 }
                 const Vec3 knot = KnotIn(p, day, moment);
                 const float up = knot.y - feet.y;

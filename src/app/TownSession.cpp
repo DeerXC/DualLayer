@@ -246,7 +246,7 @@ int TownSession::Run()
 
 TownSession::~TownSession()
 {
-    if (m_story && !m_scene.Leave())
+    if (m_story && !m_scene.Leave(m_ending.empty() ? &m_nightFlags : nullptr))
     {
         DL_LOG_ERROR("Main", "the save could not be written as the game was closed");
     }

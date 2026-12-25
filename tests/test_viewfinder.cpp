@@ -358,11 +358,11 @@ void TestSave()
         CHECK(!fresh.SaveTo(path, error) && std::filesystem::exists(folder / "deep" / "save.txt.bad"));
     }
     {
-        ScenePlay play; // left inside a photo: before the first return nothing is saved, after it what was done there is
+        ScenePlay play; // left inside a photo: what was done there is saved, in the first one too
         std::filesystem::remove(path);
         CHECK(play.Spots().Parse(Table(), error) && play.OpenSave(path, error));
-        CHECK(Shoot(play, At(0, 0, 0)).go && play.Leave() && !std::filesystem::exists(path));
-        CHECK(Return(play, At(0, 0, 0, false)).go && Shoot(play, At(0, 0, 0)).go);
+        CHECK(play.Leave() && !std::filesystem::exists(path));
+        CHECK(Shoot(play, At(0, 0, 0)).go && Return(play, At(0, 0, 0, false)).go && Shoot(play, At(0, 0, 0)).go);
         play.Progress().Learn("radio_noise");
         CHECK(play.Moment() == Moment::Noon && play.Leave() && play.Moment() == Moment::Night);
         dl::day::Day left;

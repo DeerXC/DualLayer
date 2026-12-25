@@ -236,15 +236,14 @@ void TestBare()
     // left in the middle of the way, it is on the quay again
     CHECK(t.Use(roof, Moment::Evening, day) == Act::TakeUp && t.LetGo(Moment::Evening, day));
     CHECK(tie::Storm(t, rules, day, error) && !day.Has("barrel"));
-    // the candles: from either of the two blocks, and back
+    // the candles: from either of the two blocks, and once
     const Vec3 block{31.5f, 1.0f, 2.5f};
     CHECK(t.Use(block, Moment::Noon, day) == Act::Change && t.Held() == nullptr && candles.Tied(day, Moment::Evening).name == "lamps");
     CHECK(tie::Storm(t, rules, day, error) && day.Has("candles"));
-    CHECK(t.Use(block, Moment::Evening, day) == Act::Change);
-    CHECK(tie::Storm(t, rules, day, error) && !day.Has("candles"));
-    CHECK(candles.Tied(day, Moment::Noon).name == "lamps"); // noon stays as it was left
+    CHECK(t.Use(block, Moment::Noon, day) == Act::None && t.Use(block, Moment::Evening, day) == Act::None);
+    CHECK(tie::Storm(t, rules, day, error) && day.Has("candles"));
     rules.results.back() = "bright";
-    CHECK(t.Use(block, Moment::Evening, day) == Act::Change && !tie::Storm(t, rules, day, error)); // a table without its result is refused
+    CHECK(!tie::Storm(t, rules, day, error)); // a table without its result is refused
 }
 
 /// The lantern at the lighthouse door: one press at noon and it burns in the night; a second press does nothing.
@@ -345,8 +344,10 @@ void TestLeave()
     std::string error;
     std::filesystem::remove(path);
     {
-        ScenePlay first; // before the first return: a save would tell that she has been back
+        ScenePlay first; // before the first photo: a save would tell that she knows the camera
         CHECK(first.OpenSave(path, error) && first.Leave() && !std::filesystem::exists(path));
+        first.Follow(Moment::Noon, {}); // but what is done in the first photo is kept
+        CHECK(first.Leave() && std::filesystem::exists(path));
     }
     CHECK(Day().SaveFile(path));
     ScenePlay play;
@@ -359,6 +360,12 @@ void TestLeave()
     CHECK(play.Leave() && play.Moment() == Moment::Night && kept.LoadFile(path, error) && kept.Knows("bent"));
     play.Progress().Learn("later"); // left in the night: what came since is saved too
     CHECK(play.Leave() && kept.LoadFile(path, error) && kept.Knows("later"));
+    // the results the night has not shown go with the save, and are given once
+    play.Progress().Set("aerial");
+    play.Progress().Set("stair");
+    const std::set<std::string> shown{"stair"};
+    CHECK(play.Leave(&shown) && kept.LoadFile(path, error));
+    CHECK(kept.TakeUnseen() == std::set<std::string>{"aerial"} && kept.TakeUnseen().empty());
     std::filesystem::remove(path);
 }
 

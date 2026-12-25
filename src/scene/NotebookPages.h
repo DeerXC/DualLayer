@@ -202,6 +202,10 @@ class Pages
     std::vector<std::string> SavedNow(const day::Day& day)
     {
         std::vector<std::string> out;
+        if (!day.Has(kCopied))
+        {
+            return out; // names she has not read say nothing: they go as she copies the list
+        }
         for (const Lost& l : m_lost)
         {
             if (day.Has(l.flag) && m_savedTold.count(l.flag) == 0)
@@ -384,10 +388,15 @@ class Pages
     }
 
     /// Notes all of `day` as seen, with no page shown (after a load or a chapter chosen).
-    void Settle(const day::Day& day)
+    void Settle(const day::Day& day, const std::set<std::string>& unseen = {})
     {
         SettleList(day);
         TellSaved(day);
+        for (const std::string& flag : unseen)
+        {
+            m_savedSeen.erase(flag);
+            m_savedTold.erase(flag);
+        }
         m_factsSeen = day.Facts();
         for (const FactLine& f : Knows(day)) // the questions too
         {

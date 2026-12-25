@@ -11,6 +11,7 @@
 // as the reader cannot list the keys of a section; a name is letters, digits and _ so that a list splits cleanly.
 // Text by key lets a later version read an old save key by key: an old key kept, a new key missing from it given a
 // default. Version 1 refuses a save of every other version, never half read, because there is no other version yet.
+// One key is there only when it has something to hold, `unseen`: a save written before it is read as well.
 // A damaged save is refused as well: cut short (its last line, end = 1, is missing), with a line that is not
 // key = value, or with a key unknown or written twice. The text is written whole to a .tmp file beside the save, sent
 // on to the disk, and then renamed over the save, so a write stopped half-way, or a power cut, leaves the old save as
@@ -315,6 +316,25 @@ class Day
         return out.str();
     }
 
+    /// The flags whose result the night has not shown yet (`shown`: those it has), kept as the game is left: the next one shows them first.
+    void KeepUnseen(const std::set<std::string>& shown)
+    {
+        m_unseen.clear();
+        for (const std::string& flag : m_flags)
+        {
+            if (shown.count(flag) == 0)
+            {
+                m_unseen.insert(flag);
+            }
+        }
+    }
+
+    /// Those of the save this Day was read from; given once.
+    std::set<std::string> TakeUnseen()
+    {
+        return std::exchange(m_unseen, {});
+    }
+
     /// The text of a save of this Day.
     std::string Save() const
     {
@@ -337,6 +357,10 @@ class Day
             out << " " << m.first.first << ":" << MomentWord(m.first.second) << ":" << m.second; // bunting_line:noon:lamp_pole
         }
         out << "\n";
+        if (!m_unseen.empty())
+        {
+            out << "unseen =" << Joined(m_unseen) << "\n";
+        }
         out << "end = 1\n"; // the last line: a save without it was cut short
         return out.str();
     }
@@ -385,7 +409,7 @@ class Day
                 return false;
             }
         }
-        if (parsed.entries != static_cast<int>(Keys().size()))
+        if (parsed.entries != static_cast<int>(Keys().size()) + (config.Has("day", "unseen") ? 1 : 0))
         {
             error = "the save has a key that is not one of its own, or one key twice";
             return false;
@@ -431,6 +455,14 @@ class Day
                 return Fail(error, "moved", w);
             }
         }
+        for (const std::string& w : Words(config.GetString("day", "unseen", "")))
+        {
+            if (!read.Has(w))
+            {
+                return Fail(error, "unseen", w);
+            }
+            read.m_unseen.insert(w);
+        }
         *this = std::move(read);
         return true;
     }
@@ -460,7 +492,7 @@ class Day
     }
 
   private:
-    /// The keys of a save, in the order Save writes them; a save holds each once and no other.
+    /// The keys every save has, in the order Save writes them; each stands once.
     static const std::vector<std::string>& Keys()
     {
         static const std::vector<std::string> keys = {"version", "flags", "facts", "talked", "photos", "moved", "end"};
@@ -508,6 +540,7 @@ class Day
 
     std::set<std::string> m_flags;
     std::set<std::string> m_facts;
+    std::set<std::string> m_unseen; ///< of m_flags
     std::set<std::pair<std::string, Moment>> m_talked;
     std::set<std::string> m_entered;
     std::map<std::pair<std::string, Moment>, std::string> m_moved; ///< (thing, moment of the move) to the place

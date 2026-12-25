@@ -71,8 +71,11 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     {
         DL_LOG_WARN("Main", "the save is not read, a new game starts: %s", error.c_str());
     }
-    m_book.Settle(m_scene.Progress()); // what the save holds is not new
+    // what the save holds is not new, but for what was done just before the game was left: the night shows that first
+    const std::set<std::string> unseen = m_scene.Progress().TakeUnseen();
+    m_book.Settle(m_scene.Progress(), unseen);
     m_nightFlags = m_scene.Progress().Flags();
+    std::erase_if(m_nightFlags, [&unseen](const std::string& flag) { return unseen.count(flag) > 0; });
     m_aims.Restart();                  // but she says what she is about: whoever comes back has forgotten where the game stood
     const bool saved = m_scene.Returned();
     if (start == GameStart::Opening)

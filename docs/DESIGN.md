@@ -205,7 +205,7 @@ For each person saved, that name disappears from the board at the church door an
 |---|---|---|
 | Push a heavy thing | E grabs and pushes. Blocks and a handcart, on level ground only | `Shove`, kept |
 | Untie, tie | E, up to 1.6 m away: she steps up to the knot, turns to it, and the line changes once her hands are there. Rope, bunting, canvas: untied in one place and tied in another; let go of, or carried off past its length, it is tied to its first place again by the festival people (8.8) | `Ties`, `KnotWork`, `data/ties.tsv` |
-| Take up, put down, change | E. A thing that is no rope goes the same way (8.6): the keg is carried in both arms to where it can stand, the candles are changed for the lamps beside them; left on the way, it is back where it was | the same table, a line whose fixed end is `-` |
+| Take up, put down, change | E. A thing that is no rope goes the same way (8.6): the keg is carried in both arms to where it can stand, the candles are changed for the lamps beside them, once; left on the way, it is back where it was | the same table, a line whose fixed end is `-` |
 | Carry a small thing | one in the hand at a time (a lamp under glass and the like) | |
 
 The **place facts** (open sky, under the eaves, below the tide line, bearing a load) are map data, and the table of rules reads them.
@@ -359,8 +359,8 @@ For the program it is a table: each name belongs to a flag.
 - What she knows: one **known fact** per line, recorded by itself and read as a condition of talk, in Nagi's handwriting (a second open-source font, baked with the glyph atlas of 3.11).
 - Rejected: a map on a screen of its own, because one key and one book make one interface less. No score and no counter.
 - When a line is added, a small notebook icon appears in a corner with the line and the sound of a pencil, for as long as the line takes to read, 3 s at least; the new line keeps a pencil dot until the player has seen it. Rejected: the whole line in the middle of the screen, because it interrupts the picture.
-- Saving: one slot, saved by itself on each return to the night, and as the game is closed in the night after the first return: the flags of the threads and favours, the known facts, whom she talked with in which moment. The moments stand still, so no time of day is saved. The format: 12.1.
-- The game left from the menu or by its window is saved too, from the first return on. Inside a photo the storm is worked out first, as a return does, because a save goes on in the night.
+- Saving: one slot, saved by itself on each return to the night, and as the game is closed after the first photo was entered: the flags of the threads and favours, the known facts, whom she talked with in which moment. The moments stand still, so no time of day is saved. The format: 12.1.
+- The game left from the menu or by its window is saved too, from the first photo entered on. Inside a photo the storm is worked out first, as a return does, because a save goes on in the night; the results that the night has not shown yet are kept in it and shown as the game goes on.
 - The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes. A chapter is a save written by hand (`data/chapters/`) and is played without saving, so a look at one leaves the player's own save alone. The finale's begins on the west quay where E4 was taken, with the words on its back and the two keys of the camera: from the lighthouse a visitor would first have to find the spot.
 - Esc opens the pause over the frozen game. The keys of the game stand beside its rows; those of the camera once she has it.
 

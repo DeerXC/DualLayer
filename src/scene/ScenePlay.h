@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <functional>
+#include <set>
 #include <string>
 #include <system_error>
 
@@ -235,11 +236,12 @@ class ScenePlay
     }
 
     /// The game is left, by its window or from the menu: what she did since the last return is saved too. Inside a photo
-    /// the storm is worked out first, as a return does, because a save goes on in the night. Not before the first return,
-    /// which a save tells to be done (Lessons). False when the save could not be written.
-    bool Leave()
+    /// the storm is worked out first, as a return does, because a save goes on in the night. Not before the first photo is
+    /// entered: a save tells the lessons to be done (Lessons), and there is nothing to keep but the opening. `shown`: the flags whose
+    /// result the night has shown, null to keep no others. False when the save could not be written.
+    bool Leave(const std::set<std::string>* shown = nullptr)
     {
-        if (!m_returned)
+        if (!m_returned && m_moment == day::Moment::Night)
         {
             return true;
         }
@@ -247,6 +249,10 @@ class ScenePlay
         if (m_moment != day::Moment::Night)
         {
             Settle(error);
+        }
+        if (shown != nullptr)
+        {
+            m_day.KeepUnseen(*shown);
         }
         return WriteSave();
     }

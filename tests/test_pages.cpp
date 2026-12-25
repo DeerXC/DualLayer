@@ -866,7 +866,11 @@ void TestQuestions(const dl::talk::Talks& talks)
     dl::day::Day day;
     CHECK(p.SavedNow(day).empty());
     day.Set("aerial");
+    CHECK(p.SavedNow(day).empty()); // the list is not copied: names that say nothing yet
+    day.Set(dl::pages::kCopied);
     CHECK(p.SavedNow(day).size() == 4 && p.SavedNow(day).empty());
+    p.Settle(day, {"aerial"}); // left before the night was seen
+    CHECK(p.SavedNow(day).size() == 4);
     p.Settle(dl::day::Day{});
     CHECK(p.SavedNow(day).size() == 4);
     p.Settle(day);
