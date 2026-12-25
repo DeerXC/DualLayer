@@ -105,6 +105,10 @@ class FramedShot
             {
                 m_hold = m_time - m_in + kBlink * (1.0f - black);
             }
+            else if (m_chained) // the view of the shot before is still on the screen: to black, and open on hers
+            {
+                m_hold = 0.0f;
+            }
             else // not there yet: the black only opens again
             {
                 m_in = m_hold = 0.0f;
@@ -113,6 +117,11 @@ class FramedShot
             return;
         }
         m_most = std::min(m_time / m_in, 1.0f);
+        if (m_chained && m_time < m_in) // it came from the shot before: what is on the screen is all of the way back
+        {
+            m_pose = m_last;
+            m_most = 1.0f;
+        }
         m_in = m_hold = m_time = 0.0f;
         m_out = kRelease;
     }

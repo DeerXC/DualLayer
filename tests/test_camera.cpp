@@ -456,6 +456,36 @@ void Jumps(dl::FramedShot& shot, const dl::CameraPose& follow, float& eye, float
     }
 }
 
+// Broken off before it arrived, a shot that took over from another goes back from the picture on the screen.
+void TestChainedRelease()
+{
+    using Way = dl::FramedShot::Way;
+    const dl::CameraPose follow{{0.0f, 2.0f, 0.0f}, 0.0f, 0.0f};
+    for (const Way way : {Way::Fly, Way::Turn, Way::Blink})
+    {
+        dl::FramedShot shot;
+        shot.Start(dl::LookAt({3.0f, 2.0f, 0.0f}, {4.0f, 1.0f, 0.0f}), 0.5f, 5.0f, 0.5f);
+        (void)shot.View(follow);
+        shot.Update(2.0f);
+        (void)shot.View(follow);
+        shot.Start(dl::LookAt({5.0f, 4.0f, 3.0f}, {9.0f, 1.0f, 3.0f}), 0.6f, 2.0f, 0.6f, way);
+        dl::CameraPose before = shot.View(follow);
+        for (int i = 0; i < 80; ++i)
+        {
+            shot.Update(1.0f / 60.0f);
+            if (i == 12)
+            {
+                shot.Release();
+            }
+            const dl::CameraPose now = shot.View(follow);
+            const float step = std::hypot(now.eye.x - before.eye.x, now.eye.y - before.eye.y, now.eye.z - before.eye.z);
+            CHECK(step < 0.5f || shot.Black() > 0.9f);
+            before = now;
+        }
+        CHECK(!shot.Active() && before.eye.x == follow.eye.x);
+    }
+}
+
 void TestShotWays()
 {
     using Way = dl::FramedShot::Way;
@@ -561,6 +591,7 @@ int main()
     TestPicture();
     TestFramedShot();
     TestShotWays();
+    TestChainedRelease();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
