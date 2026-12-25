@@ -492,6 +492,7 @@ Rule 2: the light gives the moment; the buildings give the colour.
 | Black level | lifted a little and almost untinted (chroma under 0.015, toward blue): the darkest at noon about L 0.25, the darkest of the evening's foreground about L 0.18 |
 
 Walls are pale plaster, clean, with only large stains of low frequency.
+Plaster, stone, wood, tile, enamel and iron are painted by the shader, two sizes of marks in flat tones round the surface's own colour (`shaders/paintwork.hlsli`): the sweeps of a brush, a speckle, the grain, the courses of a roof. The grain of wood and enamel runs along the longest side of the board, which the bake finds (`scene/TownBake.h` Boards); plaster has no shine, and marks go out before they are as small as a pixel. Rock, ground, floors of stone, boats and what a hand moves keep one flat colour.
 Stone walls, rough stone and earth roads are drawn finer than walls.
 The rain darkens every wet surface of the night; on level stone a film of water stands, a dark mirror in which a low eye sees the sky, the houses and the streaks of the lamps, soft and drawn out downward, strongest in the puddles. Under a roof and in the rooms the stone is dry.
 

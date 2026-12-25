@@ -228,6 +228,14 @@ class TownData
     /// painted without a change here.
     static bool Painted(const std::string& name);
 
+    /// What a material is made of, by the start of its name (its role in tools/map/island/mesh.py); None for one that glows and for every role
+    /// that keeps its look: the ground, the rock, cloth, glass, plants.
+    static scene::Paint PaintOf(const Material& m);
+
+    /// Writes the code of the paint and the direction of its grain into the vertex, by its normal: along the `board` for wood and enamel, along the
+    /// eave for a roof, a slanting sweep for the rest. A stone floor, a flat or upright face of a roof and a surface without a kind stay plain.
+    static void GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board);
+
     /// The drawn town: the polygons but the water and the colliders, and the art meshes, in one batch. `state` kBase:
     /// the base, what is in all four prop states, and as its parts what the night of the aerial decides on
     /// (scene::IsSwitched); a state (scene::kStateEvening ..): its other props, what is in it and not in all four.
@@ -313,19 +321,11 @@ class TownData
     /// Whether a material is a dry-stone wall (tools/map/island/mesh.py role "masonry"), whose stones the shader draws.
     static bool IsMasonry(const Material& m);
 
-    /// What a material is made of, by the start of its name (its role in tools/map/island/mesh.py); None for one that glows and for every role
-    /// that keeps its look: the ground, the rock, cloth, glass, plants.
-    static scene::Paint PaintOf(const Material& m);
-
     /// The side of the triangle that runs along the board it is part of: its second longest, since the longest is the diagonal of a rectangle.
     static Vec3 BoardSide(const Vec3& a, const Vec3& b, const Vec3& c);
 
     /// For each vertex of an art mesh the longest BoardSide of its board: the triangles joined by corners in one place.
     static std::vector<Vec3> Boards(const ArtMesh& m);
-
-    /// Writes the code of the paint and the direction of its grain into the vertex, by its normal: along the `board` for wood and enamel, along the
-    /// eave for a roof, a slanting sweep for the rest. A stone floor, a flat or upright face of a roof and a surface without a kind stay plain.
-    static void GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board);
 
     /// The vertices of one side of polygon p, all with the normal n and the look of `look`, and its fan of triangles:
     /// (0, k, k + 1) when `forward`, (0, k + 1, k) for the other side.
