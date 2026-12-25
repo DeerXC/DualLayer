@@ -3,7 +3,7 @@
 //   1. a row is a name, a .dls file, and quiet or open; a fault names its line and leaves the list empty
 //   2. the clip of each idle, and how tall a placeholder is
 //   3. the small acts: when and which, never one twice running, the same in every run, and no two people alike
-//      data/company.tsv: who stands with whom, and who has Nagi so near that they are hers
+//      data/company.tsv: who stands with whom, which seat each keeps, and who has Nagi so near that they are hers
 //   4. who listens: before Suzu, near, in the same moment
 //   5. from one clip to the next (src/app/ClipChange.h), and set down somewhere else within a change
 //   6. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
@@ -170,6 +170,19 @@ void TestCompany()
     CHECK(dl::cast::CompanyOf(rows, later) == nullptr);
 }
 
+/// The seats of one model: who was there keeps the seat, whoever comes first in the list.
+void TestSeats()
+{
+    using dl::cast::SeatsOf;
+    const std::vector<dl::cast::SeatPlace> seats = {{{10.0f, 1.0f, 0.0f}, true}, {{0.0f, 0.0f, 0.0f}, false}, {{30.0f, 1.0f, 0.0f}, true}};
+    const dl::Vec3 shown{10.1f, 1.0f, 0.0f}; // a step on from the first seat
+    const dl::Vec3 fresh{12.0f, 1.0f, 0.0f}; // of the other moment of a ripple: the first seat is the nearest one to it as well
+    CHECK(SeatsOf(seats, {fresh, shown}, 0.6f) == std::vector<int>({1, 0}));
+    CHECK(SeatsOf(seats, {shown, fresh}, 0.6f) == std::vector<int>({0, 1}));
+    CHECK(SeatsOf(seats, {{0.1f, 0.0f, 0.0f}}, 0.6f) == std::vector<int>({1})); // never shown: free, and nobody's
+    CHECK(SeatsOf(seats, {fresh, shown, fresh, fresh}, 0.6f) == std::vector<int>({1, 0, 2, -1}));
+}
+
 /// Who has Nagi near is hers, by the way over the ground, from where the head is half turned to her on.
 void TestAttends()
 {
@@ -272,6 +285,7 @@ int main()
     TestStage();
     TestActs();
     TestCompany();
+    TestSeats();
     TestAttends();
     TestListeners();
     TestChanges();

@@ -236,6 +236,48 @@ inline const Company* CompanyOf(const std::vector<Company>& rows, const Placed& 
     return at != rows.end() ? &*at : nullptr;
 }
 
+/// Where a seat of a model was in the last frame; `used` false: it has never been shown.
+struct SeatPlace
+{
+    Vec3 feet{};
+    bool used = false;
+};
+
+/// Which of the `seats` of one model each of its `people` takes, -1: none is left. Whoever stands within `step` of a used seat is
+/// the one of the last frame and keeps it; only then the others take the nearest of those that are free.
+/// WHY in this order: in a ripple the figures of two moments come in one list, and the new one took the seat of the one on the screen.
+inline std::vector<int> SeatsOf(const std::vector<SeatPlace>& seats, const std::vector<Vec3>& people, float step)
+{
+    std::vector<int> out(people.size(), -1);
+    std::vector<bool> taken(seats.size(), false);
+    for (const bool stays : {true, false})
+    {
+        for (std::size_t p = 0; p < people.size(); ++p)
+        {
+            if (out[p] >= 0)
+            {
+                continue;
+            }
+            float nearest = 1.0e9f;
+            for (std::size_t s = 0; s < seats.size(); ++s)
+            {
+                const Vec3& at = seats[s].feet;
+                const float away = std::hypot(std::hypot(at.x - people[p].x, at.z - people[p].z), at.y - people[p].y);
+                if (!taken[s] && away < nearest && (!stays || (seats[s].used && away <= step)))
+                {
+                    nearest = away;
+                    out[p] = static_cast<int>(s);
+                }
+            }
+            if (out[p] >= 0)
+            {
+                taken[static_cast<std::size_t>(out[p])] = true;
+            }
+        }
+    }
+    return out;
+}
+
 /// Whether Nagi at `her` is so near that `p` is hers: the head is half turned to her or more (stand::HeadTurn), and a talk may begin.
 /// WHY over the ground: her eyes are 1.5 m above the feet of the other. Who listens (stand::Idle::Listen) stays with the singer.
 inline bool Attends(const Placed& p, const Vec3& her)

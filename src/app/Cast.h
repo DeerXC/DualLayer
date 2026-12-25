@@ -123,9 +123,7 @@ class Cast
         bool on = false;
     };
 
-    /// The free seat of `actor` nearest to `feet`, the one of the last frame for who was there then; nullptr: all are taken.
-    static Seat* SeatFor(Actor& actor, const Vec3& feet);
-    /// Fills m_here from `people`: their seats, whom they hear and who stands with them.
+    /// Fills m_here from `people`: their seats (cast::SeatsOf), whom they hear and who stands with them.
     void SeatAll(const std::vector<cast::Placed>& people, const Vec3& seenFrom);
     /// What `h` has begun is told to those it concerns.
     void Tell(const Here& h, CastPlay::Begun begun);
@@ -143,7 +141,7 @@ class Cast
     double m_ms = 0.0; ///< UNITS: milliseconds of the CPU since the last line of the log, for m_posed figures
     int m_posed = 0;
     std::vector<cast::Company> m_company;
-    std::vector<Here> m_here;   ///< of this frame, kept so that a frame allocates nothing
+    std::vector<Here> m_here;   ///< of this frame
     std::vector<float> m_moves; ///< the sum of a face's moves, kept so that a frame allocates nothing
 };
 

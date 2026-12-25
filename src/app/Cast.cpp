@@ -235,34 +235,38 @@ const SkinClip* Cast::ClipFor(const Actor& actor, std::initializer_list<const ch
     return idle != actor.clips.end() ? &*idle : nullptr;
 }
 
-Cast::Seat* Cast::SeatFor(Actor& actor, const Vec3& feet)
-{
-    Seat* seat = nullptr;
-    for (std::size_t i = 0; i < kWorldSeats; ++i)
-    {
-        Seat& s = actor.seats[i];
-        if (!s.taken && (seat == nullptr || Apart(s.feet, feet) < Apart(seat->feet, feet)))
-        {
-            seat = &s;
-        }
-    }
-    return seat;
-}
-
 void Cast::SeatAll(const std::vector<cast::Placed>& people, const Vec3& seenFrom)
 {
     m_here.clear();
-    for (const cast::Placed& p : people)
+    for (Actor& actor : m_actors)
     {
-        Actor* const actor = Find(p.name);
-        Seat* const seat = actor != nullptr ? SeatFor(*actor, p.feet) : nullptr;
-        if (seat == nullptr)
+        std::vector<cast::SeatPlace> places;
+        for (std::size_t i = 0; i < kWorldSeats; ++i)
         {
-            continue;
+            actor.seats[i].taken = false;
+            places.push_back({actor.seats[i].feet, actor.seats[i].posed});
         }
-        seat->taken = true;
-        const cast::Placed* const singer = cast::HeardBy(p, people);
-        m_here.push_back({actor, seat, p, seenFrom, singer != nullptr ? &singer->feet : nullptr});
+        std::vector<const cast::Placed*> who;
+        std::vector<Vec3> feet;
+        for (const cast::Placed& p : people)
+        {
+            if (Find(p.name) == &actor)
+            {
+                who.push_back(&p);
+                feet.push_back(p.feet);
+            }
+        }
+        const std::vector<int> seats = cast::SeatsOf(places, feet, kJump);
+        for (std::size_t i = 0; i < who.size(); ++i)
+        {
+            if (seats[i] >= 0)
+            {
+                Seat& seat = actor.seats[static_cast<std::size_t>(seats[i])];
+                seat.taken = true;
+                const cast::Placed* const singer = cast::HeardBy(*who[i], people);
+                m_here.push_back({&actor, &seat, *who[i], seenFrom, singer != nullptr ? &singer->feet : nullptr});
+            }
+        }
     }
     for (Here& h : m_here) // now that nobody moves in the list any more
     {
@@ -297,13 +301,6 @@ void Cast::Tell(const Here& h, CastPlay::Begun begun)
 void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, unsigned now, float dt)
 {
     const auto start = std::chrono::steady_clock::now();
-    for (Actor& actor : m_actors)
-    {
-        for (std::size_t i = 0; i < kWorldSeats; ++i)
-        {
-            actor.seats[i].taken = false;
-        }
-    }
     SeatAll(people, seenFrom);
     for (const Here& h : m_here)
     {
