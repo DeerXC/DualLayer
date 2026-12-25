@@ -8,10 +8,13 @@
 
 namespace dl
 {
-/// Works for any D3D object that has SetPrivateData (resources, views, shaders, states, the device itself).
+/// Works for any D3D object that has SetPrivateData (resources, views, shaders, states, the device itself). The first name
+/// stays: the device answers two equal descriptions of a state with one object, and the debug layer warns of a second name.
 template <class T> void SetDebugName(T* object, const char* name)
 {
-    if (object != nullptr && name != nullptr)
+    UINT named = 0; // the size of the name it has
+    if (object != nullptr && name != nullptr &&
+        FAILED(object->GetPrivateData(WKPDID_D3DDebugObjectName, &named, nullptr)))
     {
         object->SetPrivateData(WKPDID_D3DDebugObjectName, static_cast<UINT>(std::strlen(name)), name);
     }
