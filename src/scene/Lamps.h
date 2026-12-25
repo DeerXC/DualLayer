@@ -81,7 +81,7 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         l.image = lamp.room != 0 ? 0.0f : 1.0f; // the walls stand between it and the water, which shows its lit window alone (docs/DESIGN.md 6.6)
         l.flicker = lamp.flicker;
         l.phase = 6.2831853f * std::fmod(std::fabs(lamp.at.x * 12.9898f + lamp.at.z * 78.233f), 1.0f);
-        l.halo = lamp.intensity < kHaloStrength ? 0.0f : kLampHalo;
+        l.halo = lamp.intensity < kHaloStrength || lamp.states == scene::kFestival ? 0.0f : kLampHalo; // (the sail is the glow of its own lamps)
         const float draw = scene::WindowDraw(static_cast<int>(out.size()));
         l.out = (l.states & scene::kStorm) != 0u      ? kNeverOut
                 : l.states == scene::kFestival        ? kSailMoment

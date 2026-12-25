@@ -27,7 +27,7 @@ teru	evening	1.8 39.69 14.0	72	stand
 teru	night	14.0 8.3 -7.0	240	stand	
 suzu	noon	15.0 16.0 -0.6	180	stand	
 suzu	evening	-35.0 24.6 1.0	180	stand	sea_watch
-suzu	evening	-2.94 1.42 -33.46	30	stand	
+suzu	evening	-2.40 1.42 -33.12	26	stand	
 suzu	night	-51.1 24.42 4.4	90	stand	sea_watch
 # where Suzu sings, the people go (8.9): the places of the finale's song (data/ending.tsv), between the pews
 crowd_a	night	-48 24.42 6.6	270	stand	sea_watch
