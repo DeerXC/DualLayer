@@ -669,6 +669,13 @@ class ClockworkTest(unittest.TestCase):
         """A place from the tower's axis and the lamp room's floor, in the game's axes."""
         return (spec.LIGHTHOUSE[0] + x, spec.LIGHT_TOP + z, spec.LIGHTHOUSE[1] + y)
 
+    def parts(self, name):
+        return [r for r in self.rows if r[0] == "part" and r[1] == name]
+
+    def end(self, part, axis):
+        """The far end of a part along an axis, from the origin of what moves."""
+        return part[3][axis] + 0.5 * part[4][axis]
+
     def near(self, a, b):
         self.assertEqual(len(a), len(b))
         for p, q in zip(a, b):
@@ -680,14 +687,20 @@ class ClockworkTest(unittest.TestCase):
         self.assertEqual((how, yaw), ("turn", (180.0,)))
         self.near(at, self.game(*c["at"]))
         self.near(radius, (c["arm"],))
-        handle = [r for r in self.rows if r[0] == "part" and r[1] == "crank"][-1]
-        self.assertEqual(handle[2], "rod")
-        self.near(handle[3][1:], (c["arm"], 0.0))
-        self.near(handle[4][:1], (c["handle"],))
+        handle = [r for r in self.parts("crank") if r[2] == "rod" and r[3][0] > 0.01 and r[3][1] > 0.0]
+        for r in handle:
+            self.near(r[3][1:], (c["arm"], 0.0))
+        self.near((max(self.end(r, 0) for r in handle) - min(r[3][0] - 0.5 * r[4][0] for r in handle),), (c["handle"],))
         north, up = spec.LAMP["hold"]
         hold, = (r for r in self.rows if r[0] == "hold")
         self.near(hold[2], self.game(c["at"][0], c["at"][1] + north, up))
         self.assertGreater(north, c["arm"] + 0.05)                           # the arm turns past the hand
+
+    def test_the_ratchet_wheel_turns_clear_of_the_housing(self):
+        c, case = spec.LAMP["crank"]["at"], spec.LAMP["case"]
+        teeth, = (r for r in self.parts("crank") if r[6] == (12.0,))
+        self.assertGreater(c[2] - math.hypot(self.end(teeth, 1), 0.5 * teeth[4][2]), case[5] + 0.02)
+        self.assertLess(case[0], c[0] - teeth[3][0])                         # it stands over the housing, behind the plate for the hand
 
     def test_the_housing_hides_no_turn_of_the_crank(self):
         """The arm turns over the housing and before it, and she stands clear of it."""
@@ -702,16 +715,28 @@ class ClockworkTest(unittest.TestCase):
         self.assertEqual(how, "slide")
         self.near(at, self.game(0.0, 0.0, w["top"]))
         self.near(travel, (w["travel"],))
-        parts = [r for r in self.rows if r[0] == "part" and r[1] == "weight"]
-        head = max(p[3][1] + 0.5 * p[4][1] for p in parts)
-        self.near((head,), (0.5 * w["high"],))
-        self.assertAlmostEqual(min(p[3][1] - 0.5 * p[4][1] for p in parts), -0.5 * w["high"], places=4)
-        self.assertLess(w["top"] + head, lamp["high"] - 0.04)                # under the plate that carries the lens
-        self.assertGreater(w["top"] - w["travel"] + head, 0.0)              # its head stays in sight at the end
-        self.assertLess(max(p[4][0] for p in parts), 2 * lamp["hole"])
+        parts = self.parts("weight")
+        self.near((max(self.end(p, 1) for p in parts),), (0.0,))             # its origin is its upper end
+        self.near((min(p[3][1] - 0.5 * p[4][1] for p in parts),), (-w["high"],))
+        self.near((max(p[4][0] for p in parts),), (2 * w["r"],))
+        self.assertGreater(w["top"] - w["travel"], 0.0)                      # the eye stays in sight at the end
+        self.assertLess(w["r"] + 0.03, lamp["hole"])
+
+    def test_the_rope_hangs_from_the_side_of_the_drum(self):
+        d, w = spec.LAMP["drum"], spec.LAMP["weight"]
+        _move, _name, how, at, yaw, radius = self.move["drum"]
+        self.assertEqual((how, yaw), ("turn", (0.0,)))
+        self.near(at, self.game(0.0, d["y"], d["high"]))
+        self.near(radius, (d["r"],))
+        self.assertAlmostEqual(d["y"], d["r"])                               # so that the rope falls on the axis, where the weight goes down
+        parts = self.parts("drum")
+        rim = max(0.5 * p[4][1] for p in parts)
+        self.near((max(self.end(p, 0) for p in parts),), (d["half"],))
+        self.assertLess(d["high"] + rim, spec.LAMP["high"] - 0.05)           # under the plate that carries the lens
+        self.assertGreater(d["high"] - rim, w["top"])                        # and over the weight that is wound up
         rope, = (r for r in self.rows if r[0] == "rope")
-        self.near(rope[3], (head,))
-        self.assertLess(spec.LIGHT_TOP + w["top"] + head, rope[2][1])
+        self.assertEqual(rope[1:3], ["weight", "drum"])
+        self.assertGreater(2 * d["half"], 3 * rope[3][0] + 0.03)             # three turns lie on it
 
 
 if __name__ == "__main__":

@@ -294,10 +294,12 @@ KEEPER = dict(ladder=dict(x=0.40, y=-1.45, stile=0.21, thick=0.04, rung=0.24, ov
 # The great lamp of the lamp room and its clockwork. UNITS: metres from the axis (east, north) and over the floor of the lamp room. The lens (its radius, foot and head) stands on an open iron
 # stand, `r` round and `high`, so that the weight on the axis is seen as it goes down through the hole in the floor (`hole` half its side). `crank`: the free end of the axle, which points west;
 # a turn of `arm` round it, the handle `handle` long; `case`: the housing of the clockwork that bears the axle (x0, x1, y0, y1, foot, head), lower than the crank, which is looked at over it;
-# `hold`: the iron plate on the housing where her left hand lies: north of the axle, over the floor. `weight`: its middle when it is wound up, how far it goes down from there, its radius and height
+# `hold`: the iron plate on the housing where her left hand lies: north of the axle, over the floor. `weight`: its upper end, where the rope is tied, when it is wound up, how far it goes down from there, its
+# radius and height. `drum`: the rope hangs from its side to the weight on the axis, so its axle lies `y` = `r` north of that (`r` to the middle of the rope), at
+# `high`, along the axle of the crank; `half` its length.
 LAMP = dict(r=0.50, high=1.20, hole=0.16, lens=(0.42, 1.24, 2.26), crank=dict(at=(-1.18, 0.20, 1.12), arm=0.16, handle=0.12), hold=(0.27, 1.18),
             case=(-1.12, -0.72, 0.00, 0.50, 0.50, 0.92),
-            weight=dict(top=0.86, travel=1.00, r=0.11, high=0.34))
+            weight=dict(top=0.90, travel=0.85, r=0.11, high=0.42), drum=dict(y=0.074, high=1.04, r=0.074, half=0.075))
 # the biscuit tin of the photos on the gallery (parts/lighthouse.py; docs/DESIGN.md 5.1, beat 8), under the eave against the parapet of the lamp room: `at` = (metres from the tower's
 # axis, degrees round it from the east), between the place where the night's story starts and the spot of N1; long, deep, high
 TIN_BOX = dict(at=(2.52, -68.0), size=(0.34, 0.25, 0.12))

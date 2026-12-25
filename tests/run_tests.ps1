@@ -145,6 +145,7 @@ $tests = @(
     @{ Name = "crowd";     Sources = @("tests\test_crowd.cpp");                                                              Flags = @("/WX") }
     @{ Name = "stairahead"; Sources = @("tests\test_stairahead.cpp");                                                        Flags = @("/WX") }
     @{ Name = "wayback";   Sources = @("tests\test_wayback.cpp");                                                            Flags = @("/WX") }
+    @{ Name = "clockworkparts"; Sources = @("tests\test_clockworkparts.cpp");                                                    Flags = @("/WX") }
     @{ Name = "links";     Sources = @("tests\test_links.cpp");                                                              Flags = @("/WX") }
     @{ Name = "playedrun"; Sources = @("tests\test_playedrun.cpp");                                                          Flags = @("/WX") }
     @{ Name = "artmap";    Sources = @("tests\test_artmap.cpp");                                                             Flags = @("/WX") }

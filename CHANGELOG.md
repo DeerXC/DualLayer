@@ -679,6 +679,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The opening's shots show what is spoken of: Gou and the prop, the fall, the stage in the surge, the boats, the note; the first return shows the lantern, then the church (2026-12-25, DESIGN 5.1, 10.6, `data/opening.tsv`).
 - The lighthouse is made new inside: a ground room, the keeper's room with a ladder through a hatch, the lens on an open stand over the weight of its clockwork; the winding stair is gone (2026-12-25, DESIGN 7.13, `art/summit/lighthouse.py`, `data/clockwork.tsv`).
 - The way up and down the lighthouse is a press of E and a short fade: the rule, its table and the solver of the ways (2026-12-25, DESIGN 3.7, `scene/Links.h`, `data/links.tsv`).
+- The crank, the drum, the rope and the weight of the lighthouse's clockwork are drawn from a table by two numbers (2026-12-25, DESIGN 7.13, `scene/ClockworkParts.h`, `data/clockwork.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -1,32 +1,67 @@
-# The moving parts of the lamp room of the lighthouse: the crank, the weight of the clockwork and its rope. They are no part of the baked tower
-# (art/summit/lighthouse.py draws what holds them): each is made of unit shapes, as a look of the town file is (src/scene/SceneData.h ShapeKind).
+# clockwork.tsv - the moving parts of the lamp room of the lighthouse (docs/DESIGN.md 7.13): the crank with its ratchet wheel, the drum, the weight and its rope;
+# read and drawn by src/scene/ClockworkParts.h. The baked tower (art/summit/lighthouse.py) has what holds them. Each is made of unit shapes, as a look of the town file is.
 # The places follow tools/map/island/spec.py LAMP; tools/map/tests/test_parts.py ClockworkTest holds the two together.
 # x y z in metres, the game's axes (y up); degrees; colours sRGB 0..1.
 #
-# move	NAME	turn	x y z	YAW	RADIUS		turns round its own x axis; x y z the free end of the axle. YAW turns that axis (180: it points west, at the player)
-#		The angle A of the crank is 360 degrees times the phase of the winding, 0 with the handle at the top, clockwise as the winder sees it.
-# move	NAME	slide	x y z	0	TRAVEL		goes straight down from x y z (wound up) by 0 .. TRAVEL
-# part	NAME	SHAPE	x y z	sx sy sz	r g b	a part, its middle and size from the origin of NAME, before the yaw. SHAPE:
-#	box	a cube; it turns with the crank: with the angle A its middle is (x, y cos A - z sin A, y sin A + z cos A), its tilt A, its yaw YAW
-#	rod	a cylinder that lies along the axle (sx its length, sy and sz across): its middle turns as a box's; its tilt 90 and its yaw YAW + 90 stay
-#	drum	a cylinder that stands (sy its height)
+# move	NAME	turn	x y z	YAW	RADIUS		turns round its own x axis; x y z its origin on the axle. YAW turns that axis (180: it points west, at the player)
+#		crank: the origin is the free end of the axle, RADIUS that of the handle's way. Its angle A is 360 degrees times the phase of the
+#		winding, 0 with the handle at the top, clockwise as the winder sees it.
+#		drum: RADIUS from the axle to the middle of the rope on it. Its angle is the way of the weight up / RADIUS.
+# move	NAME	slide	x y z	0	TRAVEL		goes straight up to x y z, the place of its origin when it is wound up, from TRAVEL under it
+# part	NAME	SHAPE	x y z	sx sy sz	r g b	COUNT	a part, its middle and size from the origin of NAME, before the yaw. COUNT of them stand evenly round the axle. SHAPE:
+#	box	a cube. With the angle A its middle is (x, y cos A - z sin A, y sin A + z cos A), and it is tilted by A
+#	bar	a cylinder along y (sy its length), which turns as a box does; on what slides it stands
+#	rod	a cylinder along the axle (sx its length): only its middle turns
+#	ball	a sphere
+#	eye	a ring that stands, seen through along the axle (sx its thickness, sy and sz across)
+# rope	WEIGHT	DRUM	ACROSS	LINK	r g b	r g b	hangs from the side of DRUM to the origin of WEIGHT in pieces of LINK metres and two tones in turn, which hang on the weight and go
+#		in behind the drum; what is wound up lies in turns on the drum
 # hold	NAME	x y z					where the left hand lies while the right one turns NAME: the face of an iron plate that does not move
-# rope	NAME	x y z	UP	ACROSS	r g b		a standing cylinder from x y z, which stays, down to UP over the middle of NAME: only its height and middle change
 # climb	NAME	RISE				the ladder NAME of data/links.tsv, which does not move: the metres that one cycle of the climb goes up, two rungs (spec.py KEEPER `rung`).
 #		The phase of a climb is the height over the ladder's foot / RISE.
 
 move	crank	turn	-5.18 59.52 14.2	180	0.16
-part	crank	rod	-0.01 0 0	0.08 0.075 0.075	0.13 0.15 0.16
-part	crank	box	0 0.08 0	0.03 0.2 0.045	0.13 0.15 0.16
-part	crank	rod	0.02 0.16 0	0.03 0.06 0.06	0.78 0.6 0.3
-part	crank	rod	0.08 0.16 0	0.12 0.036 0.036	0.52 0.39 0.27
+part	crank	box	-0.04 0 0	0.08 0.044 0.044	0.56 0.60 0.61	1
+part	crank	rod	0 0 0	0.05 0.088 0.088	0.42 0.46 0.48	1
+part	crank	rod	-0.028 0 0	0.012 0.1 0.1	0.8 0.6 0.28	1
+part	crank	box	0.032 0 0	0.022 0.038 0.038	0.8 0.6 0.28	1
+part	crank	bar	0 0.07 0	0.04 0.08 0.04	0.42 0.46 0.48	1
+part	crank	ball	0 0.1 0	0.054 0.05 0.054	0.56 0.60 0.61	1
+part	crank	bar	0 0.13 0	0.032 0.06 0.032	0.42 0.46 0.48	1
+part	crank	rod	0 0.16 0	0.036 0.058 0.058	0.42 0.46 0.48	1
+part	crank	rod	0.026 0.16 0	0.012 0.042 0.042	0.8 0.6 0.28	1
+part	crank	rod	0.045 0.16 0	0.026 0.036 0.036	0.70 0.47 0.25	1
+part	crank	rod	0.08 0.16 0	0.044 0.042 0.042	0.82 0.62 0.38	1
+part	crank	rod	0.115 0.16 0	0.026 0.036 0.036	0.70 0.47 0.25	1
+part	crank	rod	0.134 0.16 0	0.012 0.03 0.03	0.8 0.6 0.28	1
+part	crank	rod	-0.26 0 0	0.024 0.17 0.17	0.8 0.6 0.28	1
+part	crank	rod	-0.26 0 0	0.034 0.07 0.07	0.42 0.46 0.48	1
+part	crank	box	-0.26 0.088 0	0.024 0.03 0.022	0.8 0.6 0.28	12
+part	crank	rod	-0.247 0.058 0	0.008 0.026 0.026	0.2 0.17 0.12	6
 hold	crank	-5.18 59.58 14.47
 
-move	weight	slide	-4 59.26 14	0	1
-part	weight	drum	0 -0.03 0	0.22 0.28 0.22	0.13 0.15 0.16
-part	weight	drum	0 0.02 0	0.226 0.03 0.226	0.78 0.6 0.3
-part	weight	drum	0 0.13 0	0.13 0.04 0.13	0.13 0.15 0.16
-part	weight	drum	0 0.16 0	0.05 0.02 0.05	0.78 0.6 0.3
-rope	weight	-4 59.57 14	0.17	0.028	0.78 0.68 0.5
+move	drum	turn	-4 59.44 14.074	0	0.074
+part	drum	rod	0 0 0	0.13 0.12 0.12	0.62 0.42 0.22	1
+part	drum	rod	-0.042 0 0	0.005 0.146 0.146	0.8 0.6 0.28	1
+part	drum	rod	-0.014 0 0	0.005 0.146 0.146	0.8 0.6 0.28	1
+part	drum	rod	0.014 0 0	0.005 0.146 0.146	0.8 0.6 0.28	1
+part	drum	rod	0.042 0 0	0.005 0.146 0.146	0.8 0.6 0.28	1
+part	drum	rod	-0.069 0 0	0.012 0.19 0.19	0.42 0.46 0.48	1
+part	drum	rod	0.069 0 0	0.012 0.19 0.19	0.42 0.46 0.48	1
+part	drum	rod	-0.077 0.066 0	0.008 0.02 0.02	0.8 0.6 0.28	6
+part	drum	box	-0.08 0 0	0.014 0.05 0.05	0.56 0.60 0.61	1
+
+move	weight	slide	-4 59.3 14	0	0.85
+part	weight	eye	0 -0.035 0	0.02 0.07 0.07	0.56 0.60 0.61	1
+part	weight	bar	0 -0.085 0	0.03 0.05 0.03	0.56 0.60 0.61	1
+part	weight	bar	0 -0.112 0	0.09 0.016 0.09	0.8 0.6 0.28	1
+part	weight	bar	0 -0.26 0	0.17 0.28 0.17	0.3 0.12 0.09	1
+part	weight	bar	0 -0.144 0	0.22 0.047 0.22	0.52 0.19 0.13	1
+part	weight	bar	0 -0.201 0	0.22 0.047 0.22	0.52 0.19 0.13	1
+part	weight	bar	0 -0.258 0	0.22 0.047 0.22	0.52 0.19 0.13	1
+part	weight	bar	0 -0.315 0	0.22 0.047 0.22	0.52 0.19 0.13	1
+part	weight	bar	0 -0.372 0	0.22 0.047 0.22	0.52 0.19 0.13	1
+part	weight	bar	0 -0.41 0	0.12 0.02 0.12	0.42 0.46 0.48	1
+rope	weight	drum	0.026	0.05	0.80 0.69 0.48	0.70 0.58 0.38
 
 climb	lamp_ladder	0.48
