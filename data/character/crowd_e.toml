@@ -1,0 +1,47 @@
+# A woman of about forty five in a kimono the colour of old wine, a sand sash, dark hair put up (tools/skin/cook.py --scale 1.07 --look;
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_a_v3.vrm. What the values mean is said in nagi.toml.
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["suzu_v2.vrm", 0.90], ["teru_v2.vrm", -0.40]]
+
+[_Hair_00_HAIR]
+factor = [0.067, 0.047, 0.056, 1.0]
+emissive = [0.11, 0.1, 0.1]
+shade = [0.042, 0.029, 0.035]
+shift = -0.05
+toony = 0.90
+
+[HairBack]                          # the cap, as dark as the locks
+factor = [0.154, 0.239, 0.467, 1.0]
+emissive = [0.0, 0.0, 0.0]
+shade = [0.095, 0.148, 0.29]
+shift = -0.05
+
+[rest]
+relaxed = 0.15
+
+[_SKIN]
+factor = [0.88, 0.83, 0.8, 1.0]
+shade = [0.78, 0.60, 0.59]
+
+[Tops]                  # the kimono
+factor = [1.191, 0.369, 0.371, 1.0]
+shade = [0.667, 0.199, 0.245]
+
+[Tops_01_CLOTH_02]                    # the sash
+factor = [3.861, 3.018, 1.861, 1.0]
+shade = [2.162, 1.63, 1.228]
+
+[Tops_01_CLOTH_03]                    # its cord
+factor = [2.081, 1.0, 0.559, 1.0]
+shade = [1.165, 0.54, 0.369]
+
+[EyeIris]
+ramp = [[0.42, 0.36, 0.33], [1.0, 0.84, 0.72]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[FaceBrow]
+factor = [0.4, 0.38, 0.42, 1.0]
+shade = [0.336, 0.319, 0.353]

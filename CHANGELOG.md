@@ -646,6 +646,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Katsu, the captain, has a figure: a face mixed out of three, a cap, a stand of his own (2026-12-25, DESIGN 6.7, `data/character/captain.toml`).
 - The tips of the fringe are smooth: the outline's shell no longer tears along the rims of the locks (2026-12-25, `src/render/OutlineHull.h`).
 - No band of light on the back of Nagi's hair (2026-12-25, `data/character/nagi.toml`).
+- Eight more of the crowd for the stage and the stair, each with a mixed face and a stand of their own (2026-12-25, DESIGN 6.7, `data/character/crowd_e.toml` to `crowd_l.toml`).
 - The people are counted in the GPU time and cost less: none is drawn out of sight, and their shadows have fewer triangles (2026-12-25, DESIGN 11, `render/ShadowShape.h`).
 - The camera's painted shade is off Nagi's blouse until she has the camera (2026-12-25, DESIGN 5.1, `tools/skin/cast.py` paint_worn).
 - The made buildings have one state, and the occlusion map is 8192 x 4096, half the memory (2026-12-25, ARCHITECTURE "Occlusion", `tools/map/town/art.py` pack).

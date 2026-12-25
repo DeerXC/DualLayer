@@ -17,6 +17,16 @@ crowd_a	build/cast/crowd_a.dls	quiet
 crowd_b	build/cast/crowd_b.dls	quiet
 crowd_c	build/cast/crowd_c.dls	quiet
 crowd_d	build/cast/crowd_d.dls	quiet
+# eight more in the opening, on the quay and on the upper flight; the last on the flight is the first of the quay, never in one view with it
+crowd_e	build/cast/crowd_e.dls	quiet
+crowd_f	build/cast/crowd_f.dls	quiet
+crowd_g	build/cast/crowd_g.dls	quiet
+crowd_h	build/cast/crowd_h.dls	quiet
+crowd_i	build/cast/crowd_i.dls	quiet
+crowd_j	build/cast/crowd_j.dls	quiet
+crowd_k	build/cast/crowd_k.dls	quiet
+crowd_l	build/cast/crowd_l.dls	quiet
+crowd_m	build/cast/crowd_a.dls	quiet
 walker_a	build/cast/crowd_a.dls	quiet
 walker_b	build/cast/crowd_b.dls	quiet
 walker_c	build/cast/crowd_c.dls	quiet

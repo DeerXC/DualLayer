@@ -1,0 +1,43 @@
+# A man of about thirty: brown hair, a slate blue shirt, pale stone trousers (tools/skin/cook.py --scale 0.95 --look;
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file gou_v3.vrm. What the values mean is said in nagi.toml.
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["teru_v2.vrm", 1.00], ["kochi_v3.vrm", -0.60]]
+
+[_Hair_00_HAIR]
+factor = [4.138, 2.034, 0.865, 1.0]
+emissive = [0.12, 0.11, 0.11]
+shade = [2.566, 1.261, 0.536]
+shift = -0.05
+toony = 0.90
+
+[HairBack]                          # the cap, as dark as the locks
+factor = [4.27, 2.11, 0.876, 1.0]
+emissive = [0.0, 0.0, 0.0]
+shade = [2.647, 1.308, 0.543]
+shift = -0.05
+
+[rest]
+relaxed = 0.10
+
+[_SKIN]
+factor = [0.96, 0.93, 0.94, 1.0]
+shade = [0.78, 0.60, 0.59]
+
+[Tops]                   # the shirt
+factor = [0.126, 0.186, 0.273, 1.0]
+shade = [0.071, 0.1, 0.18]
+
+[Bottoms]
+factor = [1.222, 1.439, 2.387, 1.0]
+shade = [0.684, 0.777, 1.575]
+
+[EyeIris]
+ramp = [[0.52, 0.42, 0.34], [1.3, 1.05, 0.8]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[FaceBrow]
+factor = [0.62, 0.48, 0.4, 1.0]
+shade = [0.521, 0.403, 0.336]

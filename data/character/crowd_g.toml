@@ -1,0 +1,55 @@
+# A woman of about sixty: a grey bob, a sage blouse, a long slate skirt (tools/skin/cook.py --scale 0.96 --look;
+# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_c_v3.vrm. What the values mean is said in nagi.toml.
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["crowd_a_v3.vrm", 0.70], ["crowd_b_v3.vrm", -0.30]]
+
+[_Hair_00_HAIR]
+factor = [10.023, 17.936, 19.117, 1.0]
+emissive = [0.16, 0.16, 0.16]
+shade = [6.214, 11.12, 11.853]
+shift = -0.05
+toony = 0.90
+
+[HairBack]                          # the cap, as dark as the locks
+factor = [6.406, 11.13, 12.459, 1.0]
+emissive = [0.0, 0.0, 0.0]
+shade = [3.972, 6.901, 7.725]
+shift = -0.05
+
+[rest]
+blink = 0.18
+relaxed = 0.25
+
+[_SKIN]
+factor = [0.86, 0.8, 0.77, 1.0]
+shade = [0.78, 0.60, 0.59]
+
+[Tops]                  # the blouse
+factor = [0.471, 0.43, 0.257, 1.0]
+shade = [0.264, 0.232, 0.17]
+
+[Bottoms]                   # the skirt
+factor = [0.157, 0.238, 0.513, 1.0]
+shade = [0.088, 0.129, 0.339]
+
+[EyeIris]
+ramp = [[0.5, 0.5, 0.55], [1.0, 1.05, 1.2]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[FaceBrow]
+factor = [1.2, 1.6, 2.0, 1.0]
+shade = [1.008, 1.344, 1.68]
+
+[[cast]]                            # age, drawn on the smooth face
+on = "Face_00_SKIN"
+side = "front"
+colour = [0.76, 0.59, 0.57]
+folds = [
+    [0.0013, 0.0346, 1.3709, 0.0319, 1.3711, 0.0292, 1.3717, 0.0266, 1.3728, 0.024, 1.3742],
+    [0.0013, 0.0346, 1.3709, 0.0373, 1.3711, 0.0402, 1.3717, 0.0431, 1.3728, 0.0461, 1.3742],
+    [0.0013, -0.0346, 1.3709, -0.0319, 1.3711, -0.0292, 1.3717, -0.0266, 1.3728, -0.024, 1.3742],
+    [0.0013, -0.0346, 1.3709, -0.0373, 1.3711, -0.0402, 1.3717, -0.0431, 1.3728, -0.0461, 1.3742],
+]
