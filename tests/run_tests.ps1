@@ -1,17 +1,19 @@
 # run_tests.ps1 - builds and runs the logic tests with MSVC.
-# Run it from a "Developer PowerShell for VS" in the repository folder (tools\check.ps1 runs it too, and finds that environment
-# by itself):
+# Run it from a "Developer PowerShell for VS" in the repository folder (tools\check.ps1 runs it too):
 #   .\tests\run_tests.ps1               every test
 #   .\tests\run_tests.ps1 -Only route   one test (the name in the table below); -Only route,town,things for several
 #   .\tests\run_tests.ps1 -Quiet        one line for each test that passes (its verdict); the whole output only of one that fails
 #   .\tests\run_tests.ps1 -Changed      only the tests that the uncommitted changes can reach (tools/affected_tests.py: what
 #                                       git says changed, and what each test includes); if that cannot be told, every test runs
+#   .\tests\run_tests.ps1 -BuildOnly    build and do not run: -Only route -BuildOnly makes the program that finds the ways of the played runs
 # The tests are header-only except where Sources lists a .cpp of the game. /WX (warnings are errors) is on for the tests that
 # have compiled clean on both machines; for the others a warning is printed and tools\check.ps1 reports it as WARN.
-# A plain PowerShell works too: when cl is not on the path, the Visual Studio developer environment is entered here (as check.ps1 does).
+# A plain PowerShell works too: when cl is not on the path, the Visual Studio developer environment is entered here.
+# A build or a test that stands still is ended, and one that takes too long is TOO SLOW: two answers, as nothing is known of the second.
 # Every selected test runs, also after one fails. Exit code: 0 when every test built and passed, otherwise the exit code of the first failure.
-param([string[]]$Only = @(), [switch]$Changed, [switch]$Quiet)
+param([string[]]$Only = @(), [switch]$Changed, [switch]$Quiet, [switch]$BuildOnly)
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "..\tools\quiet.ps1")
 New-Item -ItemType Directory -Force -Path build\tests | Out-Null
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 
@@ -182,8 +184,11 @@ $slots = [Math]::Max(1, [Environment]::ProcessorCount)
 # render/OverlayBatch.h) once filled it, and a test that ran beside them could not allocate and ended in abort() (exit
 # code -1073740791, 0xC0000409). The largest build takes about 0.3 GB; one above the limit fails its test.
 $buildMemoryLimit = 1GB
+# WHY the processor time: a test prints only at its end, so a hang (a lock, a box that waits) shows in nothing else. UNITS: seconds
+$stillLimit = 60
+$stepLimit = 900 # route, the slowest, takes about 150 s, more beside a build
 $here_ = (Get-Location).Path
-$state = @{}       # name -> @{ Step = "wait" | "build" | "run" | "done"; Proc; BuildCode; RunCode }
+$state = @{}       # name -> @{ Step = "wait" | "build" | "run" | "done"; Proc; BuildCode; RunCode; Stopped: why it was ended }
 foreach ($t in $picked)
 {
     foreach ($s in $t.Sources)
@@ -192,7 +197,7 @@ foreach ($t in $picked)
     }
     $dir = "build\tests\" + $t.Name
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir; BuildPeak = 0 }
+    $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir; BuildPeak = 0; Began = $null; Moved = $null; Cpu = 0.0; Stopped = "" }
 }
 function Start-Step($t, [string]$step)
 {
@@ -211,17 +216,34 @@ function Start-Step($t, [string]$step)
     }
     $null = $st.Proc.Handle   # WHY: a Process from Start-Process forgets its exit code unless its handle was taken while it ran
     $st.Step = $step
+    $st.Began = $st.Moved = Get-Date
+    $st.Cpu = 0.0
+}
+# Ends a step that has stood still or has no end. A program that has ended meanwhile is left to the loop below.
+function Stop-Hung($st)
+{
+    $now = Get-Date
+    try { $cpu = $st.Proc.TotalProcessorTime.TotalSeconds } catch { return }
+    if ($cpu -gt $st.Cpu) { $st.Cpu = $cpu; $st.Moved = $now }
+    $still = ($now - $st.Moved).TotalSeconds -gt $stillLimit
+    if (-not $still -and ($now - $st.Began).TotalSeconds -le $stepLimit) { return }
+    try { $st.Proc.Kill() } catch { return }
+    $st.Stopped = if ($still) { "FAILED: its $($st.Step) stood still for $stillLimit s and was stopped" } else { "TOO SLOW: its $($st.Step) was still at work after $stepLimit s and was stopped" }
 }
 while (@($state.Values | Where-Object { $_.Step -ne "done" }).Count -gt 0)
 {
     foreach ($t in $picked)                                         # a step that ended: record it, and run the test that built
     {
         $st = $state[$t.Name]
+        if (($st.Step -eq "build" -or $st.Step -eq "run") -and -not $st.Proc.HasExited)
+        {
+            $st.Proc.Refresh() # WHY: the numbers below are kept from the first look otherwise
+            Stop-Hung $st
+        }
         if ($st.Step -eq "build" -and -not $st.Proc.HasExited)    # the most memory the compiler has held so far
         {
             try
             {
-                $st.Proc.Refresh()
                 $st.BuildPeak = [Math]::Max($st.BuildPeak, $st.Proc.PrivateMemorySize64)
             }
             catch
@@ -236,7 +258,8 @@ while (@($state.Values | Where-Object { $_.Step -ne "done" }).Count -gt 0)
             if ($st.Step -eq "build")
             {
                 $st.BuildCode = $code
-                $st.Step = if ($code -eq 0) { "built" } else { "done" }
+                $st.Step = if ($code -ne 0 -or $BuildOnly) { "done" } else { "built" }
+                if ($BuildOnly) { $st.RunCode = 0 }
             }
             else
             {
@@ -271,6 +294,13 @@ foreach ($t in $picked)
     # quiet: a clean build says nothing (cl prints the names of its sources); a warning or an error is shown
     $shown = if ($Quiet -and $st.BuildCode -eq 0) { @($built | Where-Object { "$_" -match "warning|error" }) } else { $built }
     $shown | ForEach-Object { Write-Host "$_" }
+    if ($st.Stopped)
+    {
+        Write-Host ("test " + $t.Name + ": " + $st.Stopped) -ForegroundColor Red
+        $failed += $t.Name
+        if ($firstCode -eq 0) { $firstCode = 1 }
+        continue
+    }
     if ($st.BuildCode -ne 0)
     {
         Write-Host ("test " + $t.Name + ": the build failed") -ForegroundColor Red
@@ -285,6 +315,7 @@ foreach ($t in $picked)
         $failed += $t.Name
         if ($firstCode -eq 0) { $firstCode = 1 }
     }
+    if ($BuildOnly) { continue }
     $out = @(Get-Content ($st.Dir + "\run.txt"), ($st.Dir + "\run_err.txt") -Encoding UTF8 -ErrorAction SilentlyContinue)   # cl writes UTF-8 into a file
     $code = $st.RunCode
     if ($Quiet -and $code -eq 0 -and $failed -notcontains $t.Name)
@@ -312,5 +343,5 @@ if ($failed.Count -gt 0)
     Write-Host ("{0} of {1} test(s) failed: {2}" -f $failed.Count, $ran, ($failed -join ", ")) -ForegroundColor Red
     exit $firstCode
 }
-Write-Host ("all {0} test(s) passed" -f $ran) -ForegroundColor Green
+Write-Host ("all {0} test(s) {1}" -f $ran, $(if ($BuildOnly) { "built" } else { "passed" })) -ForegroundColor Green
 exit 0

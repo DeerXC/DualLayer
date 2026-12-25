@@ -39,7 +39,7 @@ TOWN_SOURCES = re.compile(r"^(tools/dlmap\.py$|tools/map/|art/.*\.(glb|png)$)") 
 
 
 def git_lines(*args):
-    done = subprocess.run(["git", "-c", "core.quotepath=off", "-C", str(ROOT), *args], capture_output=True)
+    done = subprocess.run(["git", "-c", "core.quotepath=off", "-C", str(ROOT), *args], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if done.returncode != 0:
         first = (done.stderr.decode("utf-8", "replace").strip().splitlines() or ["failed"])[0]
         raise RuntimeError("git %s: %s" % (" ".join(args), first))
@@ -62,6 +62,12 @@ def read_table():
     if not rows:
         raise RuntimeError("no row of the table of tests was found in tests/run_tests.ps1")
     return rows
+
+
+def without_row(folder=ROOT / "tests"):
+    """The files tests/test_*.cpp that no row of the table builds: such a test runs nowhere, and the others pass without it."""
+    listed = {source for _, sources in read_table() for source in sources}
+    return sorted(p.name for p in folder.glob("test_*.cpp") if "tests/" + p.name not in listed)
 
 
 def resolve(include, includer):

@@ -21,6 +21,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "quiet.ps1")
 $blender = if ($env:BLENDER) { $env:BLENDER } else { "D:\tools\blender-5.3.0-windows-x64\blender.exe" }
 if (-not (Test-Path $blender)) { throw "blender.ps1: no Blender at $blender (set BLENDER)" }
 

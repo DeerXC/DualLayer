@@ -21,6 +21,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "quiet.ps1")
 if ($Name -notmatch "^[\w\-]+$") { Write-Host "[FAIL] -Name is the name of a folder"; exit 1 }
 $out = Join-Path $root "build\package\$Name"
 $exe = Join-Path $root "build\x64\Release\DualLayer.exe"

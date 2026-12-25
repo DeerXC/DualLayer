@@ -38,6 +38,7 @@ param(
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
+. (Join-Path $PSScriptRoot "quiet.ps1")
 
 # The budget, docs/DESIGN.md 11 "Limits": "on the author's computer (a laptop with an RTX 5060) at 1920x1080: the GPU
 #   takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo". No other line of this
