@@ -44,10 +44,10 @@ def wall_ring(at):
     """The ring on the wall that the awning can be tied to: a board in the awning's blue, so that the two belong together from across the quay, an iron plate and an eye,
     the white ring that hangs in it, and the stub of an old rope through it."""
     u, w = RING
-    at.box('wood', u - 0.21, u + 0.21, -0.025, 0.0, w - 0.27, w + 0.32, G.BLUE)
-    at.box('iron', u - 0.07, u + 0.07, -0.04, -0.025, w + 0.08, w + 0.26, IRON)
-    at.bar('iron', (u, -0.02, w + 0.16), (u, -0.10, w + 0.16), 0.025, WORN, n=5)
-    turn = [(u + 0.15 * math.sin(a), -0.08, w + 0.01 + 0.15 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 15)]
+    at.box('wood', u - 0.21, u + 0.21, -0.025, 0.0, w - 0.29, w + 0.13, G.BLUE)          # its top is under the sill of the window
+    at.box('iron', u - 0.07, u + 0.07, -0.04, -0.025, w + 0.01, w + 0.12, IRON)
+    at.bar('iron', (u, -0.02, w + 0.09), (u, -0.10, w + 0.09), 0.025, WORN, n=5)
+    turn = [(u + 0.13 * math.sin(a), -0.08, w - 0.02 + 0.13 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 15)]
     for p, q in zip(turn, turn[1:]):
         at.bar('iron', p, q, 0.026, WORN, n=6)
     bend, end = (u - 0.05, -0.13, w - 0.15), (u - 0.07, -0.07, w - 0.50)
