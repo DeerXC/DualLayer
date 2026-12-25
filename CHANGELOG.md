@@ -612,6 +612,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Sora's five chalk drawings on walls of the town (2026-12-25, DESIGN 7.7, `parts/chalk.py`).
 - The camera no longer stands inside a thick pillar or a wall met end-on (2026-12-25, `scene/TownPlayer.h` CameraClearDistance).
 - The table of what is drawn one by one holds only the things of the state in the picture (2026-12-25, `scene/Things.h` AddDraw).
+- The clear night has half the fog: the rows of houses stand apart from the sea (2026-12-25, DESIGN 6.3).
 
 ## m1-models (done, 2026-11-17)
 
