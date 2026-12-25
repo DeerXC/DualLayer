@@ -58,9 +58,10 @@ PARTS = [
                   ("carried", "opening 4"), ("surge", "opening 5"), ("fallen", "opening 6"), ("box", "moment night")]),
     # before 700 the script opens the tin box, as it starts without the opening
     Part("aerial", "play_aerial", "the aerial's thread, start to end", 700, alone=("--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689"),
-         save=dict(flags="aerial names_copied", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
+         save=dict(flags="aerial names_copied", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2",
+                   moved="door_lantern:noon:eaves"),   # hung by her own hands, in the first noon
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
-         log=[(WALKED, 7, 7), ("the aerial stands: the night is shown", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
+         log=[(WALKED, 7, 7), ("the lantern hung under the eaves", 1, 1), ("the aerial stands: the night is shown", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
     Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=GALLERY,
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),

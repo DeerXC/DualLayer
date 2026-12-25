@@ -1,6 +1,6 @@
-# The aerial's thread (docs/DESIGN.md 8.8, 10.6) from the tin box to the names gone, played by tools/playthrough.py as a new
-# game of the story. She walks it; the ways are printed by test_route from
-# the map as it is. A put after a walk turns her to what comes; on the quay it moves her by a few metres.
+# The aerial's thread (docs/DESIGN.md 8.8, 10.6) from the tin box to the names gone, with the lantern hung in the first noon, played by
+# tools/playthrough.py as a new game of the story. She walks it; the ways are printed by test_route from the map as it is. A put after a
+# walk turns her to what comes; on the quay it moves her by a few metres.
 # the gallery: the tin box, then into N1 and back
 290 tap E
 # beside the spot of the first photo, once she is turned and the words are over: the camera is raised by the script's own view
@@ -9,69 +9,75 @@
 775 tap MOUSELEFT
 785 up MOUSERIGHT
 920 report noon1
-930 down TAB
-1000 up TAB
-1240 report back1
+# down at the lighthouse's door: the lantern taken off its stone, carried over and hung under the eaves. She walks and turns by herself
+940 put 1.4 40.0 13.1 4.0 -0.1
+1000 tap E
+1430 report lantern
+1450 down TAB
+1520 up TAB
+1760 report back1
+# back on the gallery, where the way down begins: the return left her where she stood, at the door
+1770 put -2.14 58.4 11.34 2.705 0
 # the church: the board, the person of the shelter
-1550 walk build/check/way_hatch.txt
-1720 put -3.15 58.4 12.55 -1.571 0
-1730 tap E
-2730 walk build/check/way_trap.txt
-2850 put -3.05 54.8 14.35 1.571 0
-2860 tap E
-2940 walk build/check/way_church.txt
-4870 tap E
-4910 report board
-4930 tap Q
-4950 walk build/check/way_shelter.txt
-5280 tap E
-5350 tap E
-5410 report shelter
+2070 walk build/check/way_hatch.txt
+2240 put -3.15 58.4 12.55 -1.571 0
+2250 tap E
+3250 walk build/check/way_trap.txt
+3370 put -3.05 54.8 14.35 1.571 0
+3380 tap E
+3460 walk build/check/way_church.txt
+5390 tap E
+5430 report board
+5450 tap Q
+5470 walk build/check/way_shelter.txt
+5800 tap E
+5870 tap E
+5930 report shelter
 # upstairs at the radio: the noise; the bent pole on the quay
-5470 walk build/check/way_radio.txt
-7380 tap E
-7430 report paper
-7440 walk build/check/way_quay.txt
-7890 put 5.2 1 -26.9 -0.803 0.34
-7890 report pole
+5990 walk build/check/way_radio.txt
+7900 tap E
+7950 report paper
+7960 walk build/check/way_quay.txt
+8410 put 5.2 1 -26.9 -0.803 0.34
+8410 report pole
 # into E2: Kochi at the door in the evening, and back
-7960 down MOUSERIGHT
-8000 tap MOUSELEFT
-8010 up MOUSERIGHT
-8170 report evening
-8180 put -1.4 1.0 -23.2 0.69 0
-8250 tap E
-8330 tap E
-8380 tap E
-8430 tap E
-8480 tap E
-8630 report kochi
-8640 down TAB
-8710 up TAB
-8890 report back2
+8480 down MOUSERIGHT
+8520 tap MOUSELEFT
+8530 up MOUSERIGHT
+8690 report evening
+8700 put -1.4 1.0 -23.2 0.69 0
+8770 tap E
+8850 tap E
+8900 tap E
+8950 tap E
+9000 tap E
+9150 report kochi
+9160 down TAB
+9230 up TAB
+9410 report back2
 # into N2: the line untied from the aerial and tied to the lamp pole, and back
-8900 put -2.5 1 -26.4 0.489 0.244
-8960 down MOUSERIGHT
-9000 tap MOUSELEFT
-9010 up MOUSERIGHT
-9170 report noon2
-9180 put 1.0 1.0 -23.0 0.15 0.1
-9270 tap E
-9480 down D
-9522 up D
-9550 tap E
-9750 report tied
-9760 down TAB
-9830 up TAB
-10010 report back3
+9420 put -2.5 1 -26.4 0.489 0.244
+9480 down MOUSERIGHT
+9520 tap MOUSELEFT
+9530 up MOUSERIGHT
+9690 report noon2
+9700 put 1.0 1.0 -23.0 0.15 0.1
+9790 tap E
+10000 down D
+10042 up D
+10070 tap E
+10270 report tied
+10280 down TAB
+10350 up TAB
+10530 report back3
 # the radio again: the warning, then the list
-10220 walk build/check/way_back.txt
-10730 put 3.7 5.0 -17.7 0.4 -0.3
-10820 tap E
-10860 report clear
-10910 tap Q
-11010 tap D
-11040 tap D
-11110 tap Q
-11160 report end
-11170 close
+10740 walk build/check/way_back.txt
+11250 put 3.7 5.0 -17.7 0.4 -0.3
+11340 tap E
+11380 report clear
+11430 tap Q
+11530 tap D
+11560 tap D
+11630 tap Q
+11680 report end
+11690 close
