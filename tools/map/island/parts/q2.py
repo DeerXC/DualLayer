@@ -64,9 +64,13 @@ def stall_treads(t, plan):
     return flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip)
 
 
-def tread_top(treads, x, y):
-    """The height of the tread that is drawn at (x, y): what lies on the stair lies on it. The landing is one long tread."""
-    return next(float(top) for a0, b0, a1, b1, top, _below in treads if Polygon([a0, b0, b1, a1]).covers(Point(x, y)))
+def tread_top(treads, x, y, what):
+    """The height of the tread that is drawn at (x, y): what lies on the stair lies on it. The landing is one long tread. `what`: the part that lies there; one that
+    lies beside every tread stops the build."""
+    for a0, b0, a1, b1, top, _below in treads:
+        if Polygon([a0, b0, b1, a1]).covers(Point(x, y)):
+            return float(top)
+    raise SystemExit('%s of the thrown cart lies on no tread of the stall stair, at (%.2f, %.2f) (island/spec.py THROWN)' % (what, x, y))
 
 
 def half_height(size, roll):
@@ -194,15 +198,15 @@ def thrown_boxes(f, along, ang, z, treads):
     long, broad, high, _turn, light = C['stones'][2]
     a, b, turn = thrown['loose']
     stone = at(f, along + a, b0 + b, 0.0)
-    middle = tread_top(treads, *stone[:2]) + 0.5 * high
+    middle = tread_top(treads, *stone[:2], 'the loose stone') + 0.5 * high
     wa, wb, wturn, wroll = thrown['wheel']
     disc = (C['wheel'][0], C['wheel'][0], C['wheel'][1])
-    rim = tread_top(treads, *at(f, along + wa, b0 + wb, 0.0)[:2]) + half_height(disc, wroll)      # the height of the wheel's middle
+    rim = tread_top(treads, *at(f, along + wa, b0 + wb, 0.0)[:2], 'the loose wheel') + half_height(disc, wroll)      # the height of the wheel's middle
     c, s = math.cos(turn), math.sin(turn)
     du, dv = wa - a, wb - b                                                       # from the stone to the wheel, turned into the stone's frame
     look = [(CUBE, (0.0, 0.0, 0.0), (long, broad, high), 0.0, 0.0, tone(P['stone'], light), 0.0),
             (CYLINDER, (du * c + dv * s, dv * c - du * s, rim - middle), disc, wturn - turn, wroll, (0.24, 0.22, 0.22), 0.0)]
-    return [(0, 'B', 'block', cart, half, ang, thrown_look(half, tread_top(treads, *cart[:2]) - (cart[2] - half[2]))),
+    return [(0, 'B', 'block', cart, half, ang, thrown_look(half, tread_top(treads, *cart[:2], 'the box') - (cart[2] - half[2]))),
             (0, 'B', 'block', (*stone[:2], middle), (0.5 * long, 0.5 * broad, 0.5 * high), ang + turn, look)]
 
 

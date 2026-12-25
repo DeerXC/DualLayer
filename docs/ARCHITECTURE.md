@@ -253,7 +253,7 @@ The lantern of the lighthouse burns in the finale: `TownSession::AddEnding` adds
 `town::AddLantern` (the lens with its glow in the air) and `town::AddBoatLights` (the lamps of the boats at sea) are called each frame by `TownSession::BuildDrawTable`: the lantern lit or dark as the beat says, the boats in the opening (DESIGN 5.1).
 Rejected: a list of lamps changed at run time, because the glass and the windows are baked and would need the town uploaded again.
 A pixel leaves a lamp out of its reach on the square of the distance alone, before any root or falloff (`LampsAt`): the thirteen lights of the church cost 0.6 ms at its door and 1.1 ms from the lighthouse without it, for nothing in the picture.
-Rejected: the church's lights left out of the sea's loop by a mark in the town file, because it saves 0.06 ms.
+Rejected: the church's lights left out of the sea's loop by a mark in the town file, because it saves 0.06 ms; the mark of a lamp in a room (DESIGN 6.6) is there for the picture, which had images of lamps that no water sees.
 On a surface the light falls with the square of the distance, softened by 6 m^2 (`LampAttenuation`, `LAMP_SOFT`), as from a lantern and no point: a wall a metre from a lamp has 2.5 times the light of the ground 3.4 m under it. It has the hue of `[lighting] lamp_light`, a peach, paler on a surface that is more green than red (`LampOnSurface`: the whole peach turned a mint wall lemon); the glass, the glow in the air and the image on the water keep the amber of the palette. An amber with hardly any blue, multiplied channel by channel with a mint wall, makes it lemon.
 
 ### Style

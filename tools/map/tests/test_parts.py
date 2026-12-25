@@ -769,13 +769,18 @@ class ThrownCartTest(unittest.TestCase):
                     pieces.append(((x, y), size, ang + turn, centre[2] + w - high, centre[2] + w + high))
         self.assertEqual(len(pieces), 5)
         for (x, y), _size, _turn, foot, _top in pieces:
-            under = [q2.tread_top(treads, x, y)] + [top for at, _s, _t, low, top in pieces if low < foot - 0.2 and math.dist(at, (x, y)) < 0.3]
+            under = [q2.tread_top(treads, x, y, "a piece")] + [top for at, _s, _t, low, top in pieces if low < foot - 0.2 and math.dist(at, (x, y)) < 0.3]
             self.assertLess(abs(foot - max(under)), 0.01, (x, y))
         (x, y), (long, broad, _high), turn, foot, _top = min((p for p in pieces if p[1][2] > 0.3), key=lambda p: p[3])     # the stone that rolled down the stair
         for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
             u, v = 0.5 * a * long, 0.5 * b * broad
-            corner = q2.tread_top(treads, x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn))
+            corner = q2.tread_top(treads, x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn), "a corner")
             self.assertLess(corner, foot + 0.01)
+
+    def test_a_part_beside_the_stair_is_named(self):
+        t, blds = world.build_world()
+        with self.assertRaisesRegex(SystemExit, "the loose stone"):
+            q2.tread_top(q2.stall_treads(t, world.shared(t, blds).plan), 0.0, 0.0, "the loose stone")
 
 
 class Recorded(Mesh):
@@ -922,6 +927,16 @@ class RoomTest(unittest.TestCase):
             self.assertTrue(world.in_a_room(blds, *at), at)
         for at in outside:
             self.assertFalse(world.in_a_room(blds, *at), at)
+
+    def test_the_lights_of_the_shrines_and_the_suppers(self):
+        """Each by its name in the table of finds: the suppers are laid in rooms, but for the table on the open roof of the corner house; the shrines are out of doors."""
+        t, blds = world.build_world()
+        sh = world.shared(t, blds)
+        world.objects(t, blds, sh)
+        at = {key: place for kind, key, *place in sh.marks if kind == "prop"}
+        found = {f.id: world.in_a_room(blds, at[f.id][0], at[f.id][1], at[f.id][2] + scenes.LIT[f.prop][0]) for f in t["finds"] if f.prop in ("shrine", "table_supper") and f.id in at}
+        self.assertEqual(found, {"hut supper": True, "hall table": True, "keeper supper": True, "cottage table": True, "corner supper": False,
+                                 "hall shrine": False, "niche": False, "mule shrine": False, "lane shrine": False})
 
 
 if __name__ == "__main__":
