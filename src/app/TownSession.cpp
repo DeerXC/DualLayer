@@ -832,6 +832,8 @@ void TownSession::ReturnFromFall(const Frame& frame)
     {
         const Vec3 safe = m_wayBack.Safe();
         m_shove.Drop();
+        m_knotWork.Stop(); // R sets her back in one frame, with no sinking before it: what her hands were at is not done
+        m_lanternWork.Stop();
         m_player.SetSpawn(safe);
         m_player.Respawn();
         m_landDip = 0.0f;
