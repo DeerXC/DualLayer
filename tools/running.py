@@ -72,6 +72,13 @@ class Job:
         return (used[0] + used[1]) / 1e7
 
     def end(self):
+        kernel.TerminateJobObject(self.handle, 1)
+        counts = (ctypes.c_uint32 * 12)()                   # the same record: the word 10 is ActiveProcesses
+        for _ in range(100):                                # WHY wait: Windows ends them a moment later, and until then they hold their files
+            kernel.QueryInformationJobObject(self.handle, 1, counts, ctypes.sizeof(counts), None)
+            if counts[10] == 0:
+                break
+            time.sleep(0.05)
         kernel.CloseHandle(self.handle)
         self.program.wait()
 
