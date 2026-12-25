@@ -130,34 +130,42 @@ def pieces_of(tri, kind):
 
 
 def touching(pts, piece, rules):
-    """The pairs of pieces that touch: {(a, b): the point of a where b is nearest}, a < b. Pieces that share a cell of the grid, in one of four grids a quarter
-    of a cell apart (two points within a quarter of a cell share a cell in one of them), are measured point to point."""
-    cell = rules['cell']
+    """The pairs of pieces that touch: {(a, b): the point of a where b is nearest}, a < b, of the points of `samples`. Pieces that share a cell of the grid, in one
+    of four grids a quarter of a cell apart (two points within a quarter of a cell share a cell in one of them), are measured point to point."""
+    cell, step = rules['cell'], rules['sample']
     order = np.argsort(piece, kind='stable')
     pts, piece = pts[order], piece[order]
     first = np.searchsorted(piece, np.arange(piece.max() + 2))
     codes = []
     for g in range(4):
         q = np.floor((pts + g * cell / 4) / cell).astype(np.int64)
-        key = (q[:, 0] + 4096) << 40 | (q[:, 1] + 4096) << 20 | (q[:, 2] + 4096)
-        both = np.unique(np.stack([key, piece.astype(np.int64)], 1), axis=0)       # the pieces of each cell, side by side
+        q -= q.min(0)
+        _, ny, nz = q.max(0) + 1
+        both = np.sort(((q[:, 0] * ny + q[:, 1]) * nz + q[:, 2]) * len(first) + piece)      # the cell and the piece in one number: one sort puts the pieces of a cell side by side
+        at, who = np.divmod(both[np.append(True, both[1:] != both[:-1])], len(first))
         for k in range(1, 12):                                                      # (a cell with more than twelve pieces is not met)
-            same = both[:-k, 0] == both[k:, 0]
+            same = at[:-k] == at[k:]
             if not same.any():
                 break
-            codes.append(both[:-k, 1][same] << 32 | both[k:, 1][same])
+            codes.append(who[:-k][same] << 32 | who[k:][same])
     cand = np.unique(np.concatenate(codes)) if codes else np.zeros(0, np.int64)
-    reach = rules['reach'] + rules['sample'] / 2
-    lo_p = np.full((len(first) - 1, 3), np.inf); hi_p = np.full((len(first) - 1, 3), -np.inf)
-    np.minimum.at(lo_p, piece, pts); np.maximum.at(hi_p, piece, pts)
+    a, b = cand >> 32, cand & 0xffffffff
+    reach = rules['reach'] + step / 2
+    least, most = (f.reduceat(pts, first[1:-1]).astype(float) for f in (np.minimum, np.maximum))      # the box of each piece, from piece 1
+    low, high = np.maximum(least[a - 1], least[b - 1]) - reach, np.minimum(most[a - 1], most[b - 1]) + reach      # where the two boxes of a pair meet
+    slab = np.floor(pts[:, 0] / step).astype(int)                       # rises along the points of a piece: `samples` gives them in the order of their cells, x first
+    west, east = np.floor(low[:, 0] / step) - 1, np.floor(high[:, 0] / step) + 2      # one slab more on each side, so that no rounding loses a point
+
+    def between(k, i):
+        """The points of piece k where the boxes of pair i meet. WHY the slabs first: a long wall has 100 000 points and hundreds of neighbours."""
+        start, end = first[k], first[k + 1]
+        start, end = start + np.searchsorted(slab[start:end], (west[i], east[i]))
+        p = pts[start:end]
+        return p[((p >= low[i]) & (p <= high[i])).all(1)]
+
     out = {}
-    for code in cand:
-        a, b = int(code >> 32), int(code & 0xffffffff)
-        lo = np.maximum(lo_p[a], lo_p[b]) - reach; hi = np.minimum(hi_p[a], hi_p[b]) + reach
-        if (lo > hi).any():
-            continue
-        pa, pb = pts[first[a]:first[a + 1]], pts[first[b]:first[b + 1]]
-        pa = pa[((pa >= lo) & (pa <= hi)).all(1)]; pb = pb[((pb >= lo) & (pb <= hi)).all(1)]
+    for i, (a, b) in enumerate(zip(a.tolist(), b.tolist())):
+        pa, pb = between(a, i), between(b, i)
         if not len(pa) or not len(pb):
             continue
         if len(pa) * len(pb) <= 4096:
