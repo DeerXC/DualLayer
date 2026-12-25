@@ -80,6 +80,10 @@ class CastPlay
     /// To `next` in `seconds`; within another change from the pose that is shown.
     void Change(const Playing& next, float seconds);
     void Begin(const SkinClip& act);
+    /// Nagi is here, or a line is said: back to the loop, and nothing is owed.
+    Begun LetGo();
+    /// The owed act begins when its time has come and nothing else is on.
+    void Pay(const std::vector<SkinClip>& clips, float dt);
     /// One of `<of>_1`, `<of>_2` .., the clock says which; nullptr: there are none.
     const SkinClip* OwnAct(const std::vector<SkinClip>& clips, const std::string& of);
 

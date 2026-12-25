@@ -123,6 +123,33 @@ const SkinClip* CastPlay::OwnAct(const std::vector<SkinClip>& clips, const std::
     return acts > 0 ? Named(clips, of + "_" + std::to_string(m_clock.Next(acts))) : nullptr;
 }
 
+CastPlay::Begun CastPlay::LetGo()
+{
+    const bool between = m_withCompany;
+    m_owed.clear();
+    m_withCompany = false;
+    if (Acts())
+    {
+        Change({Now(), m_plays.Mixes() ? m_plays.before.cycle : 0.0f}, kLetGo); // one that had only begun: to where the loop was
+    }
+    return between ? Begun::LetGo : Begun::Nothing;
+}
+
+void CastPlay::Pay(const std::vector<SkinClip>& clips, float dt)
+{
+    m_owedIn -= dt;
+    if (m_owedIn > 0.0f || Acts() || m_plays.Mixes())
+    {
+        return;
+    }
+    const SkinClip* const act = Named(clips, m_owed[0] == '_' ? Now()->name + m_owed : m_owed);
+    m_owed.clear();
+    if (act != nullptr)
+    {
+        Begin(*act);
+    }
+}
+
 CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Around& around, float metres, float dt)
 {
     if (Now() == nullptr)
@@ -137,28 +164,11 @@ CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Aroun
     }
     if (around.busy)
     {
-        const bool between = m_withCompany;
-        m_owed.clear();
-        m_withCompany = false;
-        if (Acts())
-        {
-            Change({Now(), m_plays.Mixes() ? m_plays.before.cycle : 0.0f}, kLetGo); // one that had only begun: to where the loop was
-        }
-        return between ? Begun::LetGo : Begun::Nothing;
+        return LetGo();
     }
     if (!m_owed.empty())
     {
-        m_owedIn -= dt;
-        if (m_owedIn > 0.0f || Acts() || m_plays.Mixes())
-        {
-            return Begun::Nothing;
-        }
-        const SkinClip* act = Named(clips, m_owed[0] == '_' ? Now()->name + m_owed : m_owed);
-        m_owed.clear();
-        if (act != nullptr)
-        {
-            Begin(*act);
-        }
+        Pay(clips, dt);
         return Begun::Nothing;
     }
     if (Acts() || m_plays.Mixes())
