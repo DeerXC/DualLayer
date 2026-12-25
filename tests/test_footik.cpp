@@ -606,6 +606,114 @@ void TestPlanLeftAtARun()
     CHECK(Near(before, still, 1.0e-3f));
 }
 
+constexpr float kRiser = 0.17f;
+constexpr float kGoing = 0.32f;
+constexpr float kDown = -kRiser / kGoing;
+
+/// A flight down along +Z, its ramp, and the treads level with the ramp at their middles.
+bool RampDown(float, float z, float top, float bottom, float& y)
+{
+    y = kDown * z;
+    return y <= top && y >= bottom;
+}
+bool TreadDown(float, float z, float top, float bottom, float& y)
+{
+    y = -kRiser * (std::floor(z / kGoing) + 0.5f);
+    return y <= top && y >= bottom;
+}
+
+/// The turns of a leg whose ankle is `ahead` and `under` its hip.
+void SetLeg(std::vector<Affine>& turns, int upper, int lower, float ahead, float under)
+{
+    const auto about = [](float radians)
+    {
+        return dl::QuatToAffine(dl::Quat{std::sin(radians / 2), 0.0f, 0.0f, std::cos(radians / 2)});
+    };
+    const float bend = std::acos(std::min(std::hypot(ahead, under) / 0.9f, 0.999f)); // half the knee's: thigh and shin are 0.45 m
+    turns[static_cast<std::size_t>(upper)] = about(-std::atan2(ahead, under) - bend);
+    turns[static_cast<std::size_t>(lower)] = about(2.0f * bend);
+}
+
+/// A plain gait down that ramp: the hips lowered by `rise`, the feet back along the ramp while they stand, raised while they swing.
+std::vector<Affine> GaitDown(const dl::SkinModel& model, const dl::StepPlanInput& in, float rise)
+{
+    std::vector<Affine> turns(model.joints.size());
+    turns[kHips] = Move(0.0f, rise, 0.0f);
+    for (int k = 0; k < 2; ++k)
+    {
+        const float phase = in.cycle + 0.5f * static_cast<float>(k);
+        const float p = phase - std::floor(phase);
+        const dl::Stride& st = in.stride;
+        const float u = std::max((p - st.duty) / (1.0f - st.duty), 0.0f);
+        const float end = st.contact - st.duty * st.keyed;
+        const float ball = p < st.duty ? st.contact - p * st.keyed : end + (st.contact - end) * u * u * (3.0f - 2.0f * u);
+        const float ankle = 0.1f + st.grade * ball + 0.2f * std::sin(kPi * u);
+        SetLeg(turns, k == 0 ? kLeftUpper : kRightUpper, k == 0 ? kLeftLower : kRightLower, ball - 0.12f, 1.0f + rise - ankle);
+    }
+    return turns;
+}
+
+// She goes down a flight and turns on it: the hips never drop by a tread at once, and a foot the plan gave up is on its tread
+// 0.1 s after it came over it. `goings`: how long the stride is; one longer than the flight has treads for is given up now and then,
+// and the hips go up again a little quicker then.
+void TestHipsDown(float goings, float side, float shift)
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    CHECK(ik.Set(model, dl::FootIkSettings{}));
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stair = true;
+    in.stride.loop = in.stride.keyed = goings * kGoing;
+    in.stride.contact = 0.25f;
+    in.stride.across = 0.1f;
+    in.stride.duty = 0.4f;
+    const float metres = 2.8f / 60.0f;
+    const float rise = -0.1f;
+    float phase = shift;
+    float before = 0.0f;
+    int alone[2] = {0, 0}; // frames since the plan gave the foot up, over one tread
+    float tread[2] = {};
+    for (int f = 0; f < 80; ++f)
+    {
+        in.yaw = side * 0.15f * std::clamp(static_cast<float>(f) - 40.0f, 0.0f, 6.0f);
+        in.way[0] = metres * std::sin(in.yaw);
+        in.way[1] = metres * std::cos(in.yaw);
+        in.stride.grade = kDown * std::cos(in.yaw);
+        in.feet[0] += in.way[0];
+        in.feet[2] += in.way[1];
+        RampDown(0.0f, in.feet[2], 99.0f, -99.0f, in.feet[1]);
+        phase += metres / in.stride.loop;
+        in.cycle = phase - std::floor(phase);
+        plan.Update(in, TreadDown, RampDown);
+        std::vector<Affine> turns = GaitDown(model, in, rise);
+        ik.Apply(model, turns, rise, 0.0f, 1.0f, 2.8f, in.feet, in.yaw, TreadDown, 1.0f / 60.0f, in.stride.grade, &plan);
+        const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+        const float hips = Place(g, kHips)[1];
+        CHECK(f < 20 || std::fabs(hips - before) < (goings > 4.5f ? 0.045f : 0.03f)); // over the body, which goes down the ramp evenly
+        before = hips;
+        for (int k = 0; k < 2; ++k)
+        {
+            const float p = in.cycle + 0.5f * static_cast<float>(k) - std::floor(in.cycle + 0.5f * static_cast<float>(k));
+            float floor = -99.0f; // the higher one under the ankle and the toes
+            const int foot = k == 0 ? kLeftFoot : kRightFoot;
+            for (const int j : {foot, foot + 1})
+            {
+                const float z = in.feet[2] + Place(g, j)[2] * std::cos(in.yaw) - Place(g, j)[0] * std::sin(in.yaw);
+                float y = 0.0f;
+                TreadDown(0.0f, z, 99.0f, -99.0f, y);
+                floor = std::max(floor, y);
+            }
+            alone[k] = p < in.stride.duty && !plan.Of(k).planned && Near(floor, tread[k], 0.01f) ? alone[k] + 1 : 0;
+            tread[k] = floor;
+            if (f > 20 && alone[k] >= 6)
+            {
+                CHECK(std::fabs(in.feet[1] + Place(g, foot)[1] - 0.1f - floor) < 0.06f);
+            }
+        }
+    }
+}
+
 // She lands on a stair: the legs have a tenth of their weight and the hips dip as the plan takes the feet. The dip is no way that a foot
 // was moved by: over the weight, it put the ankles 0.57 m off their floor.
 void TestPlanTakenInALanding()
@@ -635,6 +743,14 @@ int main()
 {
     TestMatrices();
     TestPlanTakenInALanding();
+    for (int i = 0; i < 20; ++i)
+    {
+        for (const float goings : {4.0f, 4.5f, 5.0f, 5.6f})
+        {
+            TestHipsDown(goings, 1.0f, 0.05f * static_cast<float>(i));
+            TestHipsDown(goings, -1.0f, 0.05f * static_cast<float>(i));
+        }
+    }
     TestPlanLeftAtARun();
     TestPlanTaken(2, 1.0f);
     TestPlanTaken(4, 1.0f);

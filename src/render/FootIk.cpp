@@ -647,6 +647,7 @@ void FootIk::LowerHips(const SkinModel& model, const Frame& frame, const LegFram
     // With both feet higher than the body (it stands over the back of a tread) they rise: the knees stayed bent.
     // On a stair the clip is keyed on the ramp and each tread is as often over it as under: the hips go by the mean.
     const bool stair = feet[0].step != nullptr && feet[1].step != nullptr;
+    const bool onStair = m_fromPlan[0] || m_fromPlan[1];
     const float left = feet[0].weight * m_lift[0];
     const float right = feet[1].weight * m_lift[1];
     const float dropWant = stair ? 0.5f * (left + right) : std::clamp(std::min(left, right), -m_s.hipsDropMax, kHipsRise);
@@ -662,9 +663,10 @@ void FootIk::LowerHips(const SkinModel& model, const Frame& frame, const LegFram
     SetHipsHeight(model, m_hips, side, height, turns);
     g = PoseGlobals(model, turns);
     // down at once (eased down, a leg was pulled straight for some frames first), back up eased like the drop
-    // (taken away at once, it moved both knees in the frame a held foot was let go)
+    // (taken away at once, it moved both knees in the frame a held foot was let go). On a stair eased both ways: a foot
+    // going down to its next tread asked for 20 cm in one frame, and a leg straight for a moment shows less than that
     const float reachDrop = ReachDrop(g, feet); // from the hips as just lowered
-    m_reachDrop = m_first || reachDrop > m_reachDrop ? reachDrop : m_reachDrop + (reachDrop - m_reachDrop) * ease;
+    m_reachDrop = m_first || (reachDrop > m_reachDrop && !onStair) ? reachDrop : m_reachDrop + (reachDrop - m_reachDrop) * ease;
     if (m_reachDrop > 0.0f)
     {
         SetHipsHeight(model, m_hips, side, height - m_reachDrop, turns);
@@ -691,7 +693,9 @@ float FootIk::ReachDrop(const std::vector<Affine>& g, const LegFrame feet[2]) co
         const float t[3] = {foot.ankle[0], foot.ankle[1] + m_lift[k], foot.ankle[2]};
         const float h2 = (hip[0] - t[0]) * (hip[0] - t[0]) + (hip[2] - t[2]) * (hip[2] - t[2]);
         const float up = hip[1] - t[1];
-        if (foot.weight > 0.0f && h2 < most * most && up * up + h2 > most * most)
+        // a foot on its way back from a stair's plan is in the air: the hips do not go down for it
+        const bool back = foot.step == nullptr && m_fromPlan[k];
+        if (foot.weight > 0.0f && !back && h2 < most * most && up * up + h2 > most * most)
         {
             reachDrop = std::max(reachDrop, foot.weight * (up - std::sqrt(most * most - h2)));
         }

@@ -12,7 +12,7 @@
 //             can; the other leg then bends more. Then further where a leg would still have to be straighter than
 //             lockKneeMin of bend (or than the clip has it) to reach its target (hips held over a lower floor).
 //             That drop is put on at once and taken away eased (hipsSeconds), so neither a leg pulled straight nor
-//             both knees moved in one frame.
+//             both knees moved in one frame. On a stair it is eased both ways: a tread is a drop of 17 cm.
 //          3. each leg is a chain of two bones, thigh (hip to knee) and shin (knee to ankle), solved so the ankle is
 //             at the clip's ankle moved by its foot's lift (SolveTwoBone: the law of cosines). The knee bends the way the
 //             clip's thigh faces it (the thigh's front at rest, turned with it); the foot keeps the clip's turn in
