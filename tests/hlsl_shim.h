@@ -9,6 +9,8 @@
 
 #include <cmath>
 
+using uint = unsigned int;
+
 struct float3
 {
     float x = 0.0f, y = 0.0f, z = 0.0f;

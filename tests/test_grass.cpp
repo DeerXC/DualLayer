@@ -20,8 +20,6 @@
 // the shader, as C++ (the order matters: see tests/hlsl_shim.h)
 #include "hlsl_shim.h"
 
-using uint = unsigned int;
-
 #include "../shaders/lighting.hlsli"
 
 #include "../shaders/wind.hlsli"
