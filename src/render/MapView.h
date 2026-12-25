@@ -340,7 +340,7 @@ inline void DrawKeyHints(OverlayBatch& b, const MapFrame& f)
     float x = std::floor(f.page.x + 0.5f * (f.page.w - total));
     const float y = f.py + f.size + 3.0f + 5.0f * unit;
     const float row = OverlayBatch::TextHeight(unit) + 2.0f * pad;
-    b.AddRect(x - 3.0f * unit, y - pad - unit, total + 6.0f * unit, row + 2.0f * unit, {0.0f, 0.0f, 0.0f, 0.55f});
+    b.AddRect(x - 3.0f * unit, y - pad - unit, total + 6.0f * unit, row + 2.0f * unit, {0.10f, 0.12f, 0.14f, 0.78f}); // the ground of the buttons
     for (const Hint& h : hints)
     {
         const float keyWidth = OverlayBatch::TextWidth(h.key, unit) + 2.0f * pad;
