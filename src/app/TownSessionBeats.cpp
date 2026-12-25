@@ -228,7 +228,7 @@ void TownSession::PlayBeats(Frame& frame)
 bool TownSession::Quiet(const Frame& frame) const
 {
     return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue)) &&
-           !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f &&
+           !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f && m_wordsLeft <= 0.0f &&
            m_scene.Camera().Reach() <= 0.0f;
 }
 

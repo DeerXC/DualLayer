@@ -170,6 +170,7 @@ void TownSession::PlayScene(Frame& frame)
     {
         m_beat = {}; // the last words were about the moment she leaves
     }
+    m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // and so was her aim; what the way back took from her hands is said there
     m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds()); // no switch runs: `allowed` asks for it
     if (out.place)
     {
