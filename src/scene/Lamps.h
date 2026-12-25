@@ -330,15 +330,16 @@ struct BoatLight
     float gone; // at what `out` (0 .. 1) it is dark
 };
 
-// The boats of docs/DESIGN.md 5.1 beat 7, in no row and with no order from side to side. Nothing of a hull is drawn: at that distance and in
-// that rain there is only the light. TUNE
-inline constexpr BoatLight kBoatLights[] = {{{-58.0f, 3.4f, -190.0f}, 0.9f, 10.0f, 0.5f},
+// The boats of docs/DESIGN.md 5.1 beat 7, in no row and with no order from side to side. TUNE
+inline constexpr BoatLight kBoatLights[] = {{{-66.0f, 3.4f, -190.0f}, 0.9f, 10.0f, 0.5f},
                                             {{-8.0f, 3.0f, -245.0f}, 0.8f, 7.0f, 1.0f},
                                             {{22.0f, 3.7f, -205.0f}, 0.9f, 12.0f, 0.2f},
                                             {{41.0f, 3.1f, -262.0f}, 0.8f, 8.0f, 0.65f}};
 inline constexpr float kBoatFade = 0.05f; ///< the part of `out` over which a light goes dark
 inline constexpr float kBoatGleam[] = {3.0f, 6.0f, 11.0f, 17.0f}; ///< UNITS: metres from the boat toward the eye: the pieces of its image on the water
 inline constexpr int kBoatGleams = static_cast<int>(std::size(kBoatGleam));
+inline constexpr int kBoatParts = 4 + kBoatGleams; ///< of one boat: hull, mast, light, halo and the pieces on the water
+inline constexpr float kBoatHull[] = {2.2f, 1.3f, 7.0f}; ///< UNITS: metres: beam, height over the sea, length: little darker than the sea
 inline constexpr float kBoatSea = 0.1f;   ///< UNITS: metres (y): on the backs of the swell; the crests cut the pieces
 
 /// The lights of the boats on the sea, rocking with the time `seconds`: for each that still burns at `out` (0 all .. 1 none) a bright ball, the
@@ -352,16 +353,33 @@ inline int AddBoatLights(float out, float seconds, const float eye[3], scene::Sc
     {
         phase += 1.7f; // each rocks by itself
         const float left = std::clamp((boat.gone - out) / kBoatFade, 0.0f, 1.0f);
-        if (left <= 0.0f || table == nullptr || count < 0 || count + 2 + kBoatGleams > capacity)
+        if (left <= 0.0f || table == nullptr || count < 0 || count + kBoatParts > capacity)
         {
             continue;
         }
+        const float x = boat.at.x + 1.1f * std::sin(0.7f * phase); // the mast sways, the hull lifts
+        const float lift = 0.5f * std::sin(phase);
+        scene::SceneObject wood{};
+        wood.shape = scene::ShapeKind::Cube;
+        wood.colorSrgb[0] = 0.10f;
+        wood.colorSrgb[1] = 0.12f;
+        wood.colorSrgb[2] = 0.15f;
+        wood.tilt = 0.08f * std::sin(phase + 0.8f); // over the swell, bow up and down
+        wood.yaw = 0.5f + 0.4f * std::sin(boat.at.x); // homeward, none like the next
+        wood.position[0] = x;
+        wood.position[1] = 0.5f * kBoatHull[1] + lift;
+        wood.position[2] = boat.at.z;
+        std::copy(std::begin(kBoatHull), std::end(kBoatHull), wood.scale);
+        table[count++] = wood;
+        wood.position[1] = 0.5f * boat.at.y + lift;
+        wood.scale[0] = wood.scale[2] = 0.18f;
+        wood.scale[1] = boat.at.y;
+        table[count++] = wood;
         scene::SceneObject o{};
         o.shape = scene::ShapeKind::Sphere;
         o.colorSrgb[0] = 1.0f;
         o.colorSrgb[1] = 0.84f;
         o.colorSrgb[2] = 0.56f;
-        const float x = boat.at.x + 1.1f * std::sin(0.7f * phase); // the mast sways, the hull lifts
         const float dx = eye[0] - x;
         const float dz = eye[2] - boat.at.z;
         const float away = std::max(std::hypot(dx, dz), 1.0f);
@@ -379,7 +397,7 @@ inline int AddBoatLights(float out, float seconds, const float eye[3], scene::Sc
             table[count++] = o;
         }
         o.position[0] = x;
-        o.position[1] = boat.at.y + 0.8f * std::sin(phase);
+        o.position[1] = boat.at.y + lift;
         o.position[2] = boat.at.z;
         o.scale[0] = o.scale[1] = o.scale[2] = boat.ball;
         o.glow = left;

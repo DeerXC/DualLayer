@@ -931,7 +931,7 @@ void TestBoatLights()
     namespace tn = dl::town;
     static dl::scene::SceneObject table[64];
     const float eye[3] = {-22.0f, 34.0f, -26.0f};
-    const int each = 2 + tn::kBoatGleams;
+    const int each = tn::kBoatParts;
     const int all = static_cast<int>(std::size(tn::kBoatLights)) * each;
     CHECK(tn::AddBoatLights(0.0f, 1.0f, eye, table, 2, 64) == 2 + all);
     CHECK(tn::AddBoatLights(1.0f, 1.0f, eye, table, 2, 64) == 2);
