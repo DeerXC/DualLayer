@@ -41,7 +41,7 @@ class CastPlay
     {
         bool busy = false;    ///< Nagi is near, or a line of theirs is said
         bool listens = false; ///< to the singer
-        bool company = false; ///< the other one of the two is there and free
+        bool company = false; ///< the other one of the two is there and CanAnswer
         cast::Rest rest;      ///< between two acts
     };
 
@@ -51,6 +51,7 @@ class CastPlay
         Nothing, ///< none, or one of their own
         Ask,     ///< the other one is to answer
         Listen,  ///< the others who listen join in
+        LetGo,   ///< what was between the two is over before its time: no answer is owed
     };
 
     /// A person called `name`, whose model has `joints`, stands somewhere: nothing is played yet.
@@ -61,6 +62,8 @@ class CastPlay
     Begun MoveOn(const std::vector<SkinClip>& clips, const Around& around, float metres, float dt);
     /// Begins the act that ends in `act` (_answer, or listen_1 as a whole) in `seconds`, if nothing comes between.
     void Owe(const std::string& act, float seconds);
+    /// The other one has let go: what was owed to them is not.
+    void LetOff();
     /// The pose of this frame.
     ClipPose Pose() const;
 
@@ -68,6 +71,8 @@ class CastPlay
     bool Acts() const { return m_plays.now.act != nullptr; }
     /// Free to be asked: no act, no change, nothing owed.
     bool Free() const { return Now() != nullptr && !Acts() && !m_plays.Mixes() && m_owed.empty(); }
+    /// Free, and has a clip of `clips` to answer with.
+    bool CanAnswer(const std::vector<SkinClip>& clips) const;
     /// Turned to the other one of the two: asking, being asked or answering.
     bool WithCompany() const { return m_withCompany; }
 

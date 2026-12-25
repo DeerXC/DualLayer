@@ -136,6 +136,17 @@ void TestTwo()
     }
     other.MoveOn(kClips, {false, false, true, {50.0f, 60.0f}}, 0.0f, kFrame);
     CHECK(!other.WithCompany());
+    // the one who asked lets go before the answer: it is not given; an answer that has begun is played to its end
+    CHECK(UntilActs(one, {false, false, true, kRest}) == Begun::Ask && one.MoveOn(kClips, {true, false, true, kRest}, 0.0f, kFrame) == Begun::LetGo);
+    other.Owe("_answer", 1.0f);
+    other.LetOff();
+    CHECK(other.Free() && !other.WithCompany());
+    other.Owe("listen_1", 0.2f);
+    other.LetOff();
+    CHECK(!other.Free()); // that is owed to nobody
+    // whom one asks has a clip to answer with
+    const std::vector<dl::SkinClip> mute(kClips.begin(), kClips.begin() + 4);
+    CHECK(Standing().CanAnswer(kClips) && !Standing().CanAnswer(mute));
 }
 
 void TestListen()
@@ -165,7 +176,8 @@ void TestNagi()
         float most = 0.0f;
         for (int f = 0; f < 600; ++f)
         {
-            CHECK(play.MoveOn(kClips, near, 0.0f, kFrame) == Begun::Nothing && !play.Acts() && !play.WithCompany());
+            const Begun begun = play.MoveOn(kClips, near, 0.0f, kFrame);
+            CHECK((begun == Begun::Nothing || (f == 0 && begun == Begun::LetGo)) && !play.Acts() && !play.WithCompany());
             const float rise = play.Pose().rise;
             most = std::max(most, std::fabs(rise - before));
             before = rise;

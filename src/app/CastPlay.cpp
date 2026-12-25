@@ -84,6 +84,20 @@ void CastPlay::Owe(const std::string& act, float seconds)
     m_withCompany = act[0] == '_';
 }
 
+void CastPlay::LetOff()
+{
+    if (m_withCompany && !m_owed.empty())
+    {
+        m_owed.clear();
+        m_withCompany = false;
+    }
+}
+
+bool CastPlay::CanAnswer(const std::vector<SkinClip>& clips) const
+{
+    return Free() && Named(clips, Now()->name + "_answer") != nullptr;
+}
+
 void CastPlay::Change(const Playing& next, float seconds)
 {
     if (m_plays.Mixes() && Now() != nullptr)
@@ -123,13 +137,14 @@ CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Aroun
     }
     if (around.busy)
     {
+        const bool between = m_withCompany;
         m_owed.clear();
         m_withCompany = false;
         if (Acts())
         {
             Change({Now(), m_plays.Mixes() ? m_plays.before.cycle : 0.0f}, kLetGo); // one that had only begun: to where the loop was
         }
-        return Begun::Nothing;
+        return between ? Begun::LetGo : Begun::Nothing;
     }
     if (!m_owed.empty())
     {
