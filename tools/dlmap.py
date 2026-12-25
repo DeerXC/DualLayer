@@ -1,6 +1,7 @@
 """dlmap.py - the one entry of the map tool of DualLayer (docs/BUILD.md, The map tool).
 
-    python tools/dlmap.py check               the paper gate on the island (docs/DESIGN.md 7.10), the lint and the town file (about 10 s)
+    python tools/dlmap.py check               the paper gate on the island (docs/DESIGN.md 7.10), the paper plan, the lint, the town file and the audit of sense;
+                                              `check files island` those tables alone (tools/check.py runs them side by side)
     python tools/dlmap.py build               the town of the game, data/town.dlt, made from the island and read back by the rules of the game's parser; prints what moved since the build before
     python tools/dlmap.py moved               lists what moved on the island between the last two builds, by district (tools/map/moved.py)
     python tools/dlmap.py play                builds it when the plan changed since, and starts the game on it (build/x64/Release, else Debug)
@@ -231,50 +232,66 @@ def cmd_sense(args):
     return 0
 
 
+TABLES = ("files", "island", "plan", "sense")
+
+
 def cmd_check(args):
+    """The tables of the check, or those that are named: tools/check.py runs each as a program of its own, side by side."""
     from island import checks
-    rows, failed_any = [], False
+    rows, failed_any, began = [], False, time.time()
+    wanted = args.tables or TABLES
+    if set(wanted) - set(TABLES):
+        raise SystemExit("dlmap check: the tables are " + ", ".join(TABLES))
 
     def row(name, failed, total, note=""):
-        nonlocal failed_any
+        nonlocal failed_any, began
         failed_any |= bool(failed)
-        rows.append((name, "%d checks" % total if total is not None else "", "FAIL" if failed else "OK", note))
+        rows.append((name, "%d checks" % total if total is not None else "", "FAIL" if failed else "OK", "%4.0f s" % (time.time() - began), note))
+        began = time.time()
         for f in failed:
             print("  FAIL (%s): %s" % (name, f))
-    t, blds = _island()
-    import dlt
-    import town as town_
-    results, info = checks.run(t, blds, art=town_.art_triangles())
-    lines, bad = checks.report(results)
-    print("\n".join(lines))
-    row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and not checks.known_open(checks.KNOWN_OPEN, n, d)], len(results),
-        "the paper gate of DESIGN 7.10; %d known open; %s" % (sum(1 for _, ok, _d in results if not ok) - bad, info["coverage"]))
-    from plan import checks as plan_checks, harbour as plan_harbour
-    pres, pinfo = plan_checks.run(plan_harbour.slice_plan((t, blds)))
-    row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok and not checks.known_open(plan_checks.KNOWN_OPEN, n_, d_)], len(pres),
-        "the paper plan of the harbour and the market (docs/DESIGN.md 7.12): %d things to find, %d loops; %d known open" % (
-            pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"], sum(1 for n_, ok, d_ in pres if not ok and checks.known_open(plan_checks.KNOWN_OPEN, n_, d_))))
-    bad_lint = lint_.lint(LINTED)
-    row("lint", bad_lint, None, "nothing dead" if not bad_lint else "%d finding(s)" % len(bad_lint))
     old = stale()
-    row("town file", ["data/town.dlt is missing or was not built from the island as it is: python tools/dlmap.py build"] if old else [], None,
-        "data/town.dlt is built from the island as it is" if not old else "missing or out of date")
-    if not old:                                                              # the audit of sense reads the town file: only one built from this island
+    if "files" in wanted:
+        bad_lint = lint_.lint(LINTED)
+        row("lint", bad_lint, None, "nothing dead" if not bad_lint else "%d finding(s)" % len(bad_lint))
+        row("town file", ["data/town.dlt is missing or was not built from the island as it is: python tools/dlmap.py build"] if old else [], None,
+            "data/town.dlt is built from the island as it is" if not old else "missing or out of date")
+    if set(wanted) - {"files"}:
+        t, blds = _island()
+    if "island" in wanted:
+        import town as town_
+        results, info = checks.run(t, blds, art=town_.art_triangles())
+        lines, bad = checks.report(results)
+        print("\n".join(lines))
+        row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and not checks.known_open(checks.KNOWN_OPEN, n, d)], len(results),
+            "the paper gate of DESIGN 7.10; %d known open; %s" % (sum(1 for _, ok, _d in results if not ok) - bad, info["coverage"]))
+    if "plan" in wanted:
+        from plan import checks as plan_checks, harbour as plan_harbour
+        pres, pinfo = plan_checks.run(plan_harbour.slice_plan((t, blds)))
+        row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok and not checks.known_open(plan_checks.KNOWN_OPEN, n_, d_)], len(pres),
+            "the paper plan of the harbour and the market (docs/DESIGN.md 7.12): %d things to find, %d loops; %d known open" % (
+                pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"], sum(1 for n_, ok, d_ in pres if not ok and checks.known_open(plan_checks.KNOWN_OPEN, n_, d_))))
+    if "sense" in wanted and old:                                            # the audit of sense reads the town file: only one built from this island
+        row("sense", ["not looked at: data/town.dlt is missing or out of date"], None, "python tools/dlmap.py build")
+    elif "sense" in wanted:
+        import dlt
         from island import sense, spec, world
         _lines, count = sense.findings(dlt.read(TOWN_FILE, geometry=True), t, blds, world.shared(t, blds).plan, spec.WATER_Z, world.art_replaces('flights'))
         row("sense", ["%d findings of the rule '%s': python tools/dlmap.py sense" % (count[k], k) for k in sense.GATE if count[k]], None,
             "nothing drawn in the air, no line with a free end, no layer over a floor (island/sense.py); open: " + (", ".join("%d %s" % (n, k) for k, n in count.items() if k not in sense.GATE and n) or "none"))
     width = max(len(r[0]) for r in rows)
     print()
-    for name, n, verdict, note in rows:
-        print("[%-4s] %-*s %-11s %s" % (verdict, width, name, n, note))
+    for name, n, verdict, seconds, note in rows:
+        print("[%-4s] %-*s %-11s %s  %s" % (verdict, width, name, n, seconds, note))
     return 1 if failed_any else 0
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="dlmap", description="the map tool of DualLayer", epilog=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
-    sub.add_parser("check", help="the paper gate on the island, the lint and the town file").set_defaults(fn=cmd_check)
+    p = sub.add_parser("check", help="the paper gate on the island, the paper plan, the lint, the town file and the audit of sense")
+    p.add_argument("tables", nargs="*", metavar="TABLE", help="these alone: " + ", ".join(TABLES))
+    p.set_defaults(fn=cmd_check)
     sub.add_parser("sense", help="the audit of sense: what stands on nothing, hangs on nothing or is no stair (the town file must be built)").set_defaults(fn=cmd_sense)
     sub.add_parser("moved", help="what moved on the island between the last two builds, by district").set_defaults(fn=cmd_moved)
     sub.add_parser("numbers", help="the numbers and tables that docs/DESIGN.md quotes").set_defaults(fn=cmd_numbers)
