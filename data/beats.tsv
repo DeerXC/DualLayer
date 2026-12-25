@@ -44,7 +44,7 @@ opening	2		free
 opening	3	place:stair_lintel	shot	stair_lintel			
 opening	3		line		gou		ひびが入っててな。祭りが終わるまでは木でもたせる
 opening	3	time:4.3	shot	home_above			
-opening	3		line		nagi		家は、灯台のとなり。……妹が、待ってる
+opening	3		line		nagi		あそこが、うち。……妹が、待ってる
 opening	3	place:crossing	line		kochi		昼すぎからザーザーうるさくてな。天気のせいだろ
 opening	3	place:bend	shot	harbour_lights			
 # 4: the house: the view goes to the box on her sister's bed; it is picked up unopened: first find Sora, then look together
@@ -55,7 +55,7 @@ opening	4	time:3	line				「ソラへ　うちにいなさい。父」
 opening	4	place:bed	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
 opening	4	time:0.6	line		nagi		『おねえちゃんへ』……ソラの字だ
-opening	4	time:3	line		nagi		ソラがいない……。探さなきゃ。箱は、見つけてから一緒に
+opening	4	time:3	line		nagi		この箱は、ソラと一緒に開けよう
 opening	4		props	aim=sora			
 # 5: down again: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the wind and the rain
 # come up over some seconds as she walks on; in the market place the surge floods the quay below (no control)
