@@ -1,0 +1,74 @@
+"""atlas.py - the smooth letters of the overlay: one grey picture that holds every glyph of render/Glyphs12.h as a distance field.
+
+What:   a texel of a glyph says how far it is from the outline: 0.5 on it, 1 at MARGIN texels inside or deeper, 0 at MARGIN outside or
+        farther. The shader (shaders/overlay.hlsl PSText) turns the distance into an edge one screen pixel wide at any size.
+Why:    the letters are drawn from 12 to 216 pixels high, and a picture of plain coverage is right only near the size it was drawn for.
+        Against the font drawn at the size itself (RMS of the coverage, an em of 48 texels both): letters of 24 pixels 0.03 from the
+        field and 0.02 from coverage, letters of 216 pixels 0.05 and 0.12. The soft dark round the subtitles comes from the same field.
+Size:   an em of 48 texels, because 24 and 12 pixels are then exactly its second and third mip level.
+Place:  cells of 64 x 64, 32 in a row: an em of 48 and MARGIN round it. Cell 0 is all inside: what a shape without a picture reads.
+        Then the glyphs in the order of the table. KEEP IN SYNC: kAtlas* in src/render/Font12.h.
+Latin:  a letter has half an em, as in the 12-dot face, so the layout stays: it stands in the middle of it, and one that is wider is
+        pressed together to fit.
+Needs Pillow, numpy and scipy (tools/map/requirements.txt).
+"""
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
+from scipy.ndimage import distance_transform_edt
+
+EM = 48
+MARGIN = 8
+CELL = EM + 2 * MARGIN
+COLUMNS = 32
+BASELINE = 0.88      # from the top of the em, as Japanese fonts place it
+FINE = 8             # the outline is drawn so many times larger before the distances are measured
+
+
+def drawn(font, ch, advance):
+    """The cell of `ch` as a black and white picture, FINE times larger."""
+    cell = Image.new("L", (CELL * FINE, CELL * FINE))
+    ImageDraw.Draw(cell).text((MARGIN * FINE, (MARGIN + BASELINE * EM) * FINE), ch, font=font, fill=255, anchor="ls")
+    if advance == 6:
+        half = EM * FINE // 2
+        wide = max(1, round(font.getlength(ch)))
+        letter = cell.crop((MARGIN * FINE, 0, MARGIN * FINE + wide, cell.height))
+        if wide > half:
+            letter = letter.resize((half, cell.height))
+        cell.paste(0, (0, 0, cell.width, cell.height))
+        cell.paste(letter, (MARGIN * FINE + (half - letter.width) // 2, 0))
+    return np.asarray(cell) > 127
+
+
+def field(inside):
+    """The distances of a cell, one byte a texel, from its picture FINE times larger."""
+    if not inside.any():
+        return np.zeros((CELL, CELL), np.uint8)
+    fine = np.where(inside, distance_transform_edt(inside) - 0.5, 0.5 - distance_transform_edt(~inside)) / FINE   # in texels
+    texel = fine.reshape(CELL, FINE, CELL, FINE)[:, FINE // 2 - 1:FINE // 2 + 1, :, FINE // 2 - 1:FINE // 2 + 1].mean((1, 3))
+    return np.round(255 * np.clip(0.5 + 0.5 * texel / MARGIN, 0, 1)).astype(np.uint8)
+
+
+def bake(font_path, glyphs, out, marks):
+    """Writes the atlas of `glyphs` ({char: (advance, rows)}) from the font file into `out`, with `marks` ({name: text}) in the file.
+    Returns the characters the font does not have: their cells hold a box."""
+    font = ImageFont.truetype(str(font_path), EM * FINE)
+    none = bytes(font.getmask("\U0010FFFD"))          # what the font draws for a character it does not have
+    box = np.zeros((CELL * FINE, CELL * FINE), bool)
+    box[(MARGIN + 4) * FINE:(MARGIN + 44) * FINE, (MARGIN + 4) * FINE:(MARGIN + 44) * FINE] = True
+    box[(MARGIN + 8) * FINE:(MARGIN + 40) * FINE, (MARGIN + 8) * FINE:(MARGIN + 40) * FINE] = False
+    rows = len(glyphs) // COLUMNS + 1                 # one cell more than glyphs, rounded up
+    atlas = np.zeros((rows * CELL, COLUMNS * CELL), np.uint8)
+    atlas[:CELL, :CELL] = 255
+    missing = []
+    for k, ch in enumerate(sorted(glyphs, key=ord), 1):
+        if bytes(font.getmask(ch)) == none:
+            missing.append(ch)
+        inside = box if ch in missing else drawn(font, ch, glyphs[ch][0])
+        y, x = k // COLUMNS * CELL, k % COLUMNS * CELL
+        atlas[y:y + CELL, x:x + CELL] = field(inside)
+    info = PngImagePlugin.PngInfo()
+    for name, text in marks.items():
+        info.add_text(name, text)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(atlas).save(out, optimize=True, pnginfo=info)
+    return missing

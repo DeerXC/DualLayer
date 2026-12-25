@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""bake.py - the glyphs of the Japanese text, baked from the Shinonome 12-dot fonts into src/render/Glyphs12.h.
+"""bake.py - the glyphs of the Japanese text, baked from the Shinonome 12-dot fonts into src/render/Glyphs12.h, and the smooth letters of
+the same characters into data/font.png.
 
 Why:    the overlay draws text as rectangles from bitmaps (render/OverlayBatch.h), with no texture and no font library. A 12 x 12 bitmap
         font of Japanese has about 7,000 glyphs; the game shows a few hundred. This tool takes only those, so the header stays small and
@@ -13,11 +14,17 @@ What:   every glyph of
         A character of the table that neither font has stops the bake with its line number (a missing glyph is never shipped).
 Format: a glyph is its code point, its advance (6 or 12 pixels: the gap to the next is inside the bitmap) and 12 rows of 12 bits, top row
         first, bit 11 the leftmost pixel. The table is sorted by code point (render/Font12.h finds a glyph by a binary search).
-Use:    python tools/font/bake.py           write src/render/Glyphs12.h
-        python tools/font/bake.py --check   exit 1 when the header is not what the table and the fonts give
-Plain Python 3, standard library only.
+Smooth: the letters the game draws are those of data/font.png (atlas.py), one cell a glyph in the order of the table. While FONT is not
+        there no atlas is made, and without an atlas the game draws the dots. A character of the texts that FONT does not have stops the
+        bake; a sign of the JIS rows that no text uses is listed and drawn as a box.
+Use:    python tools/font/bake.py               write src/render/Glyphs12.h, and data/font.png when FONT is there
+        python tools/font/bake.py --check       exit 1 when the header or the atlas is not that of the table and the fonts
+        python tools/font/bake.py --font FILE   a trial of another font: only build/font/trial.png is written, which git ignores (a font
+                                                of Windows may not be passed on, nor a picture of its letters)
+Plain Python 3, standard library only; the atlas alone needs the packages atlas.py names.
 """
 import argparse
+import hashlib
 import pathlib
 import sys
 
@@ -34,6 +41,9 @@ HOMES = ROOT / "data" / "homes.tsv"          # four columns, both lines last (sc
 QUESTIONS = ROOT / "data" / "questions.tsv"  # four columns, the line last (scene/NotebookPages.h)
 HELP = ROOT / "data" / "help.tsv"            # five columns, both lines last (scene/Help.h)
 HEADER = ROOT / "src" / "render" / "Glyphs12.h"
+FONT = ROOT / "third_party" / "zenmarugothic" / "ZenMaruGothic-Medium.ttf"   # its licence beside it: OFL.txt
+ATLAS = ROOT / "data" / "font.png"
+TRIAL = ROOT / "build" / "font" / "trial.png"
 HEIGHT = 12                                  # rows of a glyph; both fonts have an ascent of 10 and a descent of 2
 JIS_ROWS = (0x21, 0x24, 0x25)                # signs, hiragana, katakana: always baked, so a new line rarely needs a new bake
 
@@ -163,21 +173,55 @@ def header(glyphs):
     return "\n".join(out)
 
 
+def marks(glyphs, font):
+    """What the atlas says of itself in its PNG: the font it is of, and the characters of its cells as one hash."""
+    return {"font": font.name, "glyphs": hashlib.sha256("".join(sorted(glyphs, key=ord)).encode("utf-8")).hexdigest()}
+
+
+def bake_atlas(glyphs, font, out):
+    import atlas                                                 # here: --check needs none of its packages
+    missing = atlas.bake(font, glyphs, out, marks(glyphs, font))
+    used = table_chars()
+    print("%s: %d glyphs of %s" % (out.relative_to(ROOT).as_posix(), len(glyphs), font.name))
+    if missing:
+        print("not in the font, a box: " + " ".join("%s U+%04X %s" % (ch, ord(ch), used.get(ch, "(in no text)")) for ch in missing))
+    return 1 if any(ch in used for ch in missing) else 0
+
+
+def atlas_error(glyphs):
+    """What is wrong with data/font.png, or None. The marks are read as the bytes of the PNG's text chunks."""
+    if not ATLAS.exists():
+        return "the font is there and data/font.png is not" if FONT.exists() else None
+    data = ATLAS.read_bytes()
+    for name, text in marks(glyphs, FONT).items():
+        if ("tEXt%s\0%s" % (name, text)).encode("ascii") not in data:
+            return "data/font.png is of another font or of other texts"
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="exit 1 when the header is out of date")
+    ap.add_argument("--font", type=pathlib.Path, help="a trial atlas of this font in build/font, nothing else")
     args = ap.parse_args()
-    text = header(bake())
+    glyphs = bake()
+    if args.font:
+        return bake_atlas(glyphs, args.font, TRIAL)
+    text = header(glyphs)
     if args.check:
         now = HEADER.read_text(encoding="utf-8") if HEADER.exists() else ""
         if now != text:
             print("src/render/Glyphs12.h is out of date: python tools/font/bake.py")
             return 1
-        print("src/render/Glyphs12.h is up to date")
+        error = atlas_error(glyphs)
+        if error:
+            print(error + ": python tools/font/bake.py")
+            return 1
+        print("src/render/Glyphs12.h is up to date; " + ("data/font.png too" if ATLAS.exists() else "no data/font.png, the game draws the dots"))
         return 0
     HEADER.write_text(text, encoding="utf-8", newline="\n")
     print("src/render/Glyphs12.h: %d glyphs" % text.count("\n    {0x"))
-    return 0
+    return bake_atlas(glyphs, FONT, ATLAS) if FONT.exists() else 0
 
 
 if __name__ == "__main__":
