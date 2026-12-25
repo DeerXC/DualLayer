@@ -223,10 +223,15 @@ def ways():
 
 
 def verdict(title, wrong, note):
-    """One line, read by tools/check.py."""
+    """One line, read by tools/check.py; its first word."""
     state = "OK" if not wrong else "TOO SLOW" if wrong[0].startswith("TOO SLOW") else "FAIL"
     print("[%s] %s  %s" % (state, title, "missing: " + "; ".join(wrong) if wrong else note), flush=True)
-    return not wrong
+    return state
+
+
+def exit_code(told):
+    """0 when every part is OK, running.TOO_SLOW when what is wrong had no time to end, else 1."""
+    return 1 if "FAIL" in told else running.TOO_SLOW if "TOO SLOW" in told else 0
 
 
 def alone(part):
@@ -274,7 +279,7 @@ def main():
             raise SystemExit("playthrough: no %s (tools\\check.ps1 builds it)" % exe.relative_to(ROOT))
     shutil.rmtree(OUT, ignore_errors=True)
     lost = ways()
-    good = verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")
+    told = [verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")]
 
     if not asked:
         began = time.monotonic()
@@ -285,14 +290,14 @@ def main():
             if part not in broken:
                 verdict(part.title, [], "in the one run")
         if broken:
-            good = verdict(broken[0].title, wrong[broken[0].name], "")
+            told.append(verdict(broken[0].title, wrong[broken[0].name], ""))
         asked = [part.name for part in broken[1:]] + ["menus"]
     for name in asked:
         wrong_alone, seconds = alone(known[name])
-        good = verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds) and good
-    if not good:
+        told.append(verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds))
+    if set(told) != {"OK"}:
         print("   one part again: python tools/playthrough.py --only NAME (%s)" % ", ".join(known))
-    return 0 if good else 1
+    return exit_code(told)
 
 
 if __name__ == "__main__":

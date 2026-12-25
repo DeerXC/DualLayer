@@ -10,7 +10,8 @@
 # have compiled clean on both machines; for the others a warning is printed and tools\check.ps1 reports it as WARN.
 # A plain PowerShell works too: when cl is not on the path, the Visual Studio developer environment is entered here.
 # A build or a test that stands still is ended, and one that takes too long is TOO SLOW: two answers, as nothing is known of the second.
-# Every selected test runs, also after one fails. Exit code: 0 when every test built and passed, otherwise the exit code of the first failure.
+# Every selected test runs, also after one fails. Exit code: 0 when every test built and passed, 75 when those that did not were all too slow
+# (TOO_SLOW in tools\running.py), otherwise the exit code of the first failure.
 param([string[]]$Only = @(), [switch]$Changed, [switch]$Quiet, [switch]$BuildOnly)
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "..\tools\quiet.ps1")
@@ -197,7 +198,7 @@ foreach ($t in $picked)
     }
     $dir = "build\tests\" + $t.Name
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir; BuildPeak = 0; Began = $null; Moved = $null; Cpu = 0.0; Stopped = "" }
+    $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir; BuildPeak = 0; Began = $null; Moved = $null; Seen = $null; Cpu = 0.0; Stopped = ""; Slow = $false }
 }
 function Start-Step($t, [string]$step)
 {
@@ -216,18 +217,22 @@ function Start-Step($t, [string]$step)
     }
     $null = $st.Proc.Handle   # WHY: a Process from Start-Process forgets its exit code unless its handle was taken while it ran
     $st.Step = $step
-    $st.Began = $st.Moved = Get-Date
+    $st.Began = $st.Moved = $st.Seen = Get-Date
     $st.Cpu = 0.0
 }
 # Ends a step that has stood still or has no end. A program that has ended meanwhile is left to the loop below.
 function Stop-Hung($st)
 {
     $now = Get-Date
+    $gap = $now - $st.Seen
+    $st.Seen = $now
+    if ($gap.TotalSeconds -gt 10) { $st.Began += $gap; $st.Moved += $gap }   # UNITS: s; the computer was asleep, and that counts for no limit
     try { $cpu = $st.Proc.TotalProcessorTime.TotalSeconds } catch { return }
     if ($cpu -gt $st.Cpu) { $st.Cpu = $cpu; $st.Moved = $now }
     $still = ($now - $st.Moved).TotalSeconds -gt $stillLimit
     if (-not $still -and ($now - $st.Began).TotalSeconds -le $stepLimit) { return }
     try { $st.Proc.Kill() } catch { return }
+    $st.Slow = -not $still
     $st.Stopped = if ($still) { "FAILED: its $($st.Step) stood still for $stillLimit s and was stopped" } else { "TOO SLOW: its $($st.Step) was still at work after $stepLimit s and was stopped" }
 }
 while (@($state.Values | Where-Object { $_.Step -ne "done" }).Count -gt 0)
@@ -298,7 +303,7 @@ foreach ($t in $picked)
     {
         Write-Host ("test " + $t.Name + ": " + $st.Stopped) -ForegroundColor Red
         $failed += $t.Name
-        if ($firstCode -eq 0) { $firstCode = 1 }
+        if ($firstCode -eq 0 -and -not $st.Slow) { $firstCode = 1 }
         continue
     }
     if ($st.BuildCode -ne 0)
@@ -341,7 +346,7 @@ if ($ran -eq 0) # only with -Changed: a name of -Only that is no test ended the 
 if ($failed.Count -gt 0)
 {
     Write-Host ("{0} of {1} test(s) failed: {2}" -f $failed.Count, $ran, ($failed -join ", ")) -ForegroundColor Red
-    exit $firstCode
+    exit $(if ($firstCode -eq 0) { 75 } else { $firstCode })
 }
 Write-Host ("all {0} test(s) {1}" -f $ran, $(if ($BuildOnly) { "built" } else { "passed" })) -ForegroundColor Green
 exit 0
