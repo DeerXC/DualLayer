@@ -16,8 +16,8 @@ way_up.txt	night	22 8.5 -7 5 39 14
 way_hatch.txt	night	-2.14 58.4 11.34 -3.15 58.4 12.55
 way_trap.txt	night	-4 54.8 12.55 -3.05 54.8 14.35
 way_church.txt	night	-1.9 40 14 -36.95 24.6 2.85
-way_shelter.txt	night	-36.95 24.6 2.85 -42.7 24.42 7.4
-way_radio.txt	night	-42.7 24.42 7.4 3.7 5.0 -17.7
+way_shelter.txt	night	-36.95 24.6 2.85 -42 24.42 5
+way_radio.txt	night	-42 24.42 5 3.7 5.0 -17.7
 way_quay.txt	night	3.5 5.0 -18.0 5.2 1.0 -26.9
 way_back.txt	night	4.3 1.0 -23.5 3.7 5.0 -17.7
 # the sea watch (tests/play_sea_watch.txt) and the ending (tests/play_ending.txt)
