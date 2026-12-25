@@ -31,6 +31,12 @@ const town::ThingDef* DoorLanternOf(const town::TownData& town)
     return thing != town.things.end() && !thing->boxes.empty() ? &*thing : nullptr;
 }
 
+/// The top of the lantern's ring, by which it hangs.
+Vec3 RingOf(const town::ThingBox& b)
+{
+    return {b.centre.x, b.centre.y + b.half.y, b.centre.z};
+}
+
 } // namespace
 
 void TownSession::FollowStorm()
@@ -282,9 +288,8 @@ void TownSession::BeginLantern(const Vec3& feet)
     {
         return;
     }
-    const auto ringOf = [](const town::ThingBox& b) { return Vec3{b.centre.x, b.centre.y + b.half.y, b.centre.z}; };
     // its handle is where she stands before the hook
-    m_lanternWork.Begin(ringOf(thing->boxes.front()), ringOf(thing->boxes.back()), thing->handle, feet, m_player.GetSettings().strollSpeed);
+    m_lanternWork.Begin(RingOf(thing->boxes.front()), RingOf(thing->boxes.back()), thing->handle, feet, m_player.GetSettings().strollSpeed);
 }
 
 void TownSession::ChangeLine(const Vec3& feet)
@@ -323,24 +328,38 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
-bool TownSession::CarryLantern(const Vec3& feet, bool seen)
+bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
 {
-    const town::ThingDef* thing = m_lanternWork.Moves() ? DoorLanternOf(m_town) : nullptr;
-    if (thing == nullptr)
+    const town::ThingDef* thing = DoorLanternOf(m_town);
+    const bool inHand = m_lanternWork.Moves();
+    const bool settles = !inHand && !m_lanternSwing.Still() && m_things.IsOpen(kDoorLantern) && !m_gpu.models.Switching();
+    if (thing == nullptr || (!inHand && !settles))
     {
+        m_lanternSwing.Rest();
         return false;
     }
-    Vec3 fist{};
-    seen = seen && m_gpu.PlayerGrip(feet, m_avatarYaw, fist);
-    Vec3 middle = m_lanternWork.Ring(fist);
-    middle.y -= thing->boxes.front().half.y;
-    m_things.Carry(kDoorLantern, seen ? &middle : nullptr, m_moments);
+    Vec3 ring = RingOf(thing->boxes.back());
+    if (inHand)
+    {
+        Vec3 fist{};
+        seen = seen && m_gpu.PlayerGrip(feet, m_avatarYaw, fist);
+        ring = m_lanternWork.Ring(fist);
+    }
+    if (inHand && !seen)
+    {
+        m_lanternSwing.Rest(); // no hand to hang from
+        m_things.Carry(kDoorLantern, nullptr, m_moments);
+        return true;
+    }
+    m_lanternSwing.Update(dt, ring);
+    const Vec3 middle{ring.x, ring.y - thing->boxes.front().half.y, ring.z};
+    m_things.Carry(kDoorLantern, &middle, m_moments, m_lanternSwing.Lean());
     return true;
 }
 
 void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)
 {
-    if (CarryLantern(feet, seen))
+    if (CarryLantern(feet, seen, dt))
     {
         return;
     }

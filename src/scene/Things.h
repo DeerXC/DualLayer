@@ -538,8 +538,10 @@ class Things
 
     /// The thing `name` is in her arms with its middle at `at`: drawn there (null: she is not in the picture, nor is it) and solid nowhere ("": none is). What is done with it is
     /// the lines' (scene/Ties.h); here it only leaves its place.
-    void Carry(const std::string& name, const Vec3* at, Moments& moments)
+    /// `lean`: how far its foot swings off the plumb along x and z, in radians, round the middle of its top (scene/Swing.h).
+    void Carry(const std::string& name, const Vec3* at, Moments& moments, const Vec3& lean = {})
     {
+        m_carriedLean = lean;
         int which = -1;
         for (std::size_t i = 0; m_town != nullptr && !name.empty() && i < m_town->things.size(); ++i)
         {
@@ -682,6 +684,10 @@ class Things
                             break;
                         }
                         out[count++] = Part(b, part, states);
+                        if (carried)
+                        {
+                            Lean(out[count - 1], {b.centre.x, b.centre.y + b.half.y, b.centre.z}, m_carriedLean);
+                        }
                     }
                 }
             }
@@ -716,6 +722,25 @@ class Things
         return o;
     }
 
+    /// Turns a drawn part round `pivot` by the small angles `lean`, whose x and z the foot of what hangs there goes to. The turn is
+    /// v + r x v with r = (-lean.z, 0, lean.x): right to half a percent up to 6 degrees. A SceneObject has a tilt and a yaw and no third angle,
+    /// so a part keeps its axis and loses a turn round it: nothing is lost on a cylinder or a sphere, which is what a lantern is made of.
+    static void Lean(scene::SceneObject& o, const Vec3& pivot, const Vec3& lean)
+    {
+        if (lean.x == 0.0f && lean.z == 0.0f)
+        {
+            return;
+        }
+        const auto turned = [&lean](const Vec3& v) { return Vec3{v.x - lean.x * v.y, v.y + lean.x * v.x + lean.z * v.z, v.z - lean.z * v.y}; };
+        const Vec3 at = turned({o.position[0] - pivot.x, o.position[1] - pivot.y, o.position[2] - pivot.z});
+        o.position[0] = pivot.x + at.x;
+        o.position[1] = pivot.y + at.y;
+        o.position[2] = pivot.z + at.z;
+        const Vec3 axis = turned({std::sin(o.tilt) * std::sin(o.yaw), std::cos(o.tilt), std::sin(o.tilt) * std::cos(o.yaw)});
+        o.tilt = std::atan2(std::hypot(axis.x, axis.z), axis.y);
+        o.yaw = std::atan2(axis.x, axis.z);
+    }
+
     /// Whether the thing has a box, so a body to be seen, in the prop state.
     bool HasBoxIn(std::size_t thing, int state) const
     {
@@ -745,6 +770,7 @@ class Things
     int m_carried = -1;            ///< the thing in her arms (Carry); -1: none
     Vec3 m_carriedAt{};            ///< the middle of it
     bool m_carriedSeen = false;
+    Vec3 m_carriedLean{};
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started
     std::vector<Vec3> m_goal;      ///< ... and from where it started to its goal
     std::vector<std::vector<bool>> m_mover; ///< [thing][box]: a box that moves with a thing to push

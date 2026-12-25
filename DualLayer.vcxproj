@@ -284,6 +284,7 @@
     <ClInclude Include="src\scene\ScenePlay.h" />
     <ClInclude Include="src\scene\KnotWork.h" />
     <ClInclude Include="src\scene\LanternWork.h" />
+    <ClInclude Include="src\scene\Swing.h" />
     <ClInclude Include="src\scene\FramedShot.h" />
     <ClInclude Include="src\scene\Ledger.h" />
     <ClInclude Include="src\scene\Shove.h" />

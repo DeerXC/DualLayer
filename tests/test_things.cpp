@@ -1000,6 +1000,13 @@ void TestLooks()
     const dl::scene::SceneObject o = town::Things::Part(box, part, dl::scene::kStorm);
     CHECK(std::fabs(o.position[0] - 10.0f) < 1e-4f && std::fabs(o.position[1] - 2.5f) < 1e-4f && std::fabs(o.position[2] - 21.0f) < 1e-4f);
     CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.states == dl::scene::kStorm);
+    // a rod that hangs 0.4 m under its pivot leans by 0.1 radians along x: its middle goes that way, and its top stays at the pivot
+    dl::scene::SceneObject rod{};
+    rod.position[1] = -0.2f;
+    town::Things::Lean(rod, {0.0f, 0.0f, 0.0f}, {0.1f, 0.0f, 0.0f});
+    CHECK(std::fabs(rod.position[0] - 0.02f) < 1e-4f && std::fabs(rod.position[2]) < 1e-4f);
+    const float upX = std::sin(rod.tilt) * std::sin(rod.yaw); // its axis, turned as the renderer turns it: the tilt round X, then the yaw round Y
+    CHECK(std::fabs(rod.position[0] + 0.2f * upX) < 1e-3f && std::fabs(rod.position[1] + 0.2f * std::cos(rod.tilt)) < 2e-3f);
     const town::TownData& t = Town();
     // the marks and the cart: each has its look (island/parts/looks.py MOUNTS)
     for (const char* name : {"hall arch", "prop stub", "lintel block"})

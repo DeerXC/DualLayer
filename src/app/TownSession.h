@@ -67,6 +67,7 @@
 #include "scene/Scenery.h"
 #include "scene/KnotWork.h"
 #include "scene/LanternWork.h"
+#include "scene/Swing.h"
 #include "scene/Shove.h"
 #include "scene/Sight.h"
 #include "scene/Stands.h"
@@ -231,8 +232,8 @@ class TownSession
     void ChangeLine(const Vec3& feet); ///< unties or ties the line in reach of `feet`
     /// E at the lantern of the lighthouse door: she takes it off its stone and hangs it on its hook (scene/LanternWork.h).
     void BeginLantern(const Vec3& feet);
-    /// The lantern from her fist or on its way there; false: it is at one of its places.
-    bool CarryLantern(const Vec3& feet, bool seen);
+    /// The lantern from her fist, on its way there, or swinging out on its hook; false: it is still at one of its places.
+    bool CarryLantern(const Vec3& feet, bool seen, float dt);
     /// Her feet and her hands are at a knot or at the lantern, not the player's.
     bool AtWork() const { return m_knotWork.Busy() || m_lanternWork.Busy(); }
     /// What she carries goes with her (Things::Carry); `seen`: she is in the picture.
@@ -465,6 +466,7 @@ class TownSession
     link::Passage m_passage;       ///< the link being taken
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)
+    Swing m_lanternSwing;
     std::string m_carried;         ///< the line (scene/Ties.h) of the thing in her arms, or on its way there or from there; empty: none
     float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms, below 0 while they reach for it
     float m_lineRight = 1.0f;      ///< 0 .. 1: the line she carries is in her right hand, 0 in the left

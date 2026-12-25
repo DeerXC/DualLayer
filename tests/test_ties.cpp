@@ -19,6 +19,7 @@
 #include "scene/ScenePlay.h"
 #include "scene/KnotWork.h"
 #include "scene/LanternWork.h"
+#include "scene/Swing.h"
 #include "scene/Ties.h"
 
 #include <cstdio>
@@ -385,6 +386,46 @@ void TestLanternWork()
     CHECK(!held.Busy() && !held.Update(kDt, {}, 0.0f).changes);
 }
 
+/// The lantern in a turn on the spot, in the walk after it and set down on its hook, at three frame rates.
+void TestSwing()
+{
+    constexpr float kDegree = 0.01745329f;
+    for (const float dt : {1.0f / 144.0f, 1.0f / 60.0f, 1.0f / 20.0f})
+    {
+        dl::Swing swing;
+        const auto play = [&](float from, float to, const auto& handAt) {
+            float most = 0.0f;
+            for (float t = from; t < to; t += dt)
+            {
+                swing.Update(dt, handAt(t));
+                most = std::fmax(most, std::hypot(swing.Lean().x, swing.Lean().z) / kDegree);
+            }
+            return most;
+        };
+        const auto still = [](float) { return Vec3{0.0f, 1.0f, 0.35f}; };
+        CHECK(play(0.0f, 0.5f, still) == 0.0f && swing.Still()); // not from where it hung before
+        const auto turn = [](float t) { const float a = 12.6f * std::fmin(t, 0.2f); return Vec3{0.35f * std::sin(a), 1.0f, 0.35f * std::cos(a)}; };
+        const float turned = play(0.0f, 0.8f, turn);
+        CHECK(turned > 3.0f && turned < 7.0f);
+        CHECK(play(0.8f, 2.3f, turn) < turned && play(2.3f, 3.0f, turn) < 0.5f);
+        CHECK(play(3.0f, 4.0f, turn) < 0.25f && swing.Still());
+        swing.Rest();
+        const auto walk = [](float t) { return Vec3{0.02f * std::sin(6.0f * t), 1.0f, 1.04f * t + 0.02f * std::sin(12.0f * t)}; };
+        play(0.0f, 2.0f, walk);
+        CHECK(play(2.0f, 4.0f, walk) < 2.5f);
+    }
+    // a stall of a second with the hand far away, again and again: it leans, and does not swing itself up
+    dl::Swing slow;
+    for (int i = 0; i < 40; ++i)
+    {
+        slow.Update(1.0f, {i % 2 == 0 ? 0.0f : 3.0f, 0.0f, 0.0f});
+        CHECK(std::fabs(slow.Lean().x) < 15.0f * kDegree);
+    }
+    const Vec3 before = slow.Lean();
+    slow.Update(0.0f, {9.0f, 0.0f, 0.0f});
+    CHECK(slow.Lean().x == before.x); // a pause
+}
+
 void TestPlay()
 {
     const ledger::Table rules = Rules();
@@ -467,6 +508,7 @@ int main()
     TestLantern();
     TestKnotWork();
     TestLanternWork();
+    TestSwing();
     TestPlay();
     TestLeave();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);
