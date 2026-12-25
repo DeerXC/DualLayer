@@ -111,9 +111,7 @@ inline const char* ClipOf(stand::Idle idle, bool talks)
         return talks ? "sit_talk" : "sit";
     case stand::Idle::Crouch:
         return "crouch";
-    case stand::Idle::Watch:
-        return talks ? "talk" : "watch";
-    default:
+    default: // who watches or listens stands
         return talks ? "talk" : "stand";
     }
 }
@@ -239,10 +237,10 @@ inline const Company* CompanyOf(const std::vector<Company>& rows, const Placed& 
 }
 
 /// Whether Nagi at `her` is so near that `p` is hers: the head is half turned to her or more (stand::HeadTurn), and a talk may begin.
-/// WHY over the ground: her eyes are 1.5 m above the feet of the other.
+/// WHY over the ground: her eyes are 1.5 m above the feet of the other. Who listens (stand::Idle::Listen) stays with the singer.
 inline bool Attends(const Placed& p, const Vec3& her)
 {
-    return std::hypot(her.x - p.feet.x, her.z - p.feet.z) < 0.5f * (stand::kTurnsAll + stand::kTurnsNone) && std::fabs(her.y - p.feet.y) < stand::kTurnsNone;
+    return p.idle != stand::Idle::Listen && std::hypot(her.x - p.feet.x, her.z - p.feet.z) < 0.5f * (stand::kTurnsAll + stand::kTurnsNone) && std::fabs(her.y - p.feet.y) < stand::kTurnsNone;
 }
 
 /// Who `p` listens to among `people`, nullptr: nobody. It is Suzu, in the same moment, up to 8 m away and before them.
@@ -251,7 +249,7 @@ inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
     constexpr float kHeard = 8.0f; // UNITS: metres
     constexpr float kBefore = 0.5f; // the cosine of 60 degrees to either side
     constexpr float kLevel = 2.0f;  // UNITS: metres up or down: the stage is a step high, a floor is more
-    if (p.idle != stand::Idle::Stand)
+    if (p.idle != stand::Idle::Stand && p.idle != stand::Idle::Watch && p.idle != stand::Idle::Listen)
     {
         return nullptr;
     }

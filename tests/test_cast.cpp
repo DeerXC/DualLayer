@@ -75,6 +75,7 @@ void TestShown()
     using dl::stand::Idle;
     CHECK(std::string(dl::cast::ClipOf(Idle::Stand, false)) == "stand" && std::string(dl::cast::ClipOf(Idle::Sit, false)) == "sit");
     CHECK(std::string(dl::cast::ClipOf(Idle::Stand, true)) == "talk" && std::string(dl::cast::ClipOf(Idle::Sit, true)) == "sit_talk");
+    CHECK(std::string(dl::cast::ClipOf(Idle::Watch, false)) == "stand" && std::string(dl::cast::ClipOf(Idle::Listen, false)) == "stand");
     CHECK(std::string(dl::cast::ClipOf(Idle::Talk, false)) == "talk" && std::string(dl::cast::ClipOf(Idle::Crouch, true)) == "crouch");
     const float teru = dl::cast::PhaseOf("teru");
     CHECK(teru >= 0.0f && teru < 1.0f && teru == dl::cast::PhaseOf("teru") && teru != dl::cast::PhaseOf("suzu"));
@@ -175,6 +176,11 @@ void TestAttends()
     const dl::cast::Placed p{"teru", {1.0f, 8.3f, 2.0f}};
     CHECK(dl::cast::Attends(p, {1.0f, 9.8f, 5.4f}) && !dl::cast::Attends(p, {1.0f, 9.8f, 5.6f}));
     CHECK(!dl::cast::Attends(p, {1.0f, 15.0f, 2.0f})); // on the floor above
+    dl::cast::Placed other = p;
+    other.idle = dl::stand::Idle::Watch;
+    CHECK(dl::cast::Attends(other, {1.0f, 9.8f, 2.5f}));
+    other.idle = dl::stand::Idle::Listen; // the singer keeps their eyes, also with her beside them
+    CHECK(!dl::cast::Attends(other, {1.0f, 9.8f, 2.5f}));
     const float half = dl::stand::HeadTurn(p.feet, 0.0f, {4.5f, 8.3f, 2.0f});
     const float whole = dl::stand::HeadTurn(p.feet, 0.0f, {2.0f, 8.3f, 2.0f});
     CHECK(std::fabs(half - 0.5f * whole) < 1.0e-3f);
@@ -187,6 +193,12 @@ void TestListeners()
     dl::cast::Placed one{"crowd_a", {11.0f, 1.0f, -25.1f}, -0.17f, 0.0f, true, 1u, Idle::Stand};
     std::vector<dl::cast::Placed> people = {one, suzu};
     CHECK(dl::cast::HeardBy(one, people) == &people[1] && dl::cast::HeardBy(people[1], people) == nullptr);
+    for (const Idle idle : {Idle::Stand, Idle::Watch, Idle::Listen, Idle::Talk, Idle::Sit, Idle::Crouch})
+    {
+        one.idle = idle;
+        CHECK((dl::cast::HeardBy(one, people) != nullptr) == (idle == Idle::Stand || idle == Idle::Watch || idle == Idle::Listen));
+    }
+    one.idle = Idle::Stand;
     one.states = 2u; // in another moment
     CHECK(dl::cast::HeardBy(one, people) == nullptr);
     one.states = 1u;
