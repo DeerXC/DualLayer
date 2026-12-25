@@ -231,9 +231,9 @@ class Book
     }
 
     /// The line beside the icon; "" while there is none.
-    std::string News() const
+    std::string_view News() const
     {
-        return m_news.empty() ? std::string() : m_news.front().line;
+        return m_news.empty() ? std::string_view() : std::string_view(m_news.front().line);
     }
 
     Layout Place() const

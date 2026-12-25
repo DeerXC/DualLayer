@@ -31,7 +31,7 @@ void TownSession::BookKeys(Frame& frame)
     m_book.SetWindow(width, height);
     m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied),
                   m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty());
-    if (const std::string news = m_book.News(); news != m_newsHeard)
+    if (const std::string_view news = m_book.News(); news != m_newsHeard)
     {
         if (!news.empty())
         {

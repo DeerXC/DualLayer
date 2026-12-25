@@ -83,6 +83,7 @@ inline constexpr float kNameSeconds = 0.6f;     ///< and takes so long
 inline constexpr float kRowsFrom = 0.9f;        ///< the first row begins to show
 inline constexpr float kRowSeconds = 0.35f;     ///< each row takes so long
 inline constexpr float kRowAfterRow = 0.07f;    ///< and begins so long after the one above it
+inline constexpr float kTitleSeconds = kRowsFrom + 4.0f * kRowAfterRow + kRowSeconds; ///< the title is there with its five rows
 inline constexpr float kPauseSeconds = 0.15f;   ///< the pause, its dark and its words together
 inline constexpr float kArrived = 60.0f;        ///< long after all of it: the menu as it stays
 inline constexpr float kLeaveSeconds = 0.5f;    ///< to black after a choice that ends the session

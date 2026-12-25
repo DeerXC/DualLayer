@@ -177,13 +177,28 @@ void TownSession::MenuKeys(Frame& frame)
         return;
     }
     m_menuSeconds += frame.dt;
+    frame.usePressed = false; // the menu's keys are no keys of the game
+    frame.turnOverPressed = false;
+    frame.shutterPressed = false;
     if (m_leaving != GameStart::None)
     {
         m_leaveSeconds += frame.dt;
         m_next = m_leaveSeconds >= menuscreen::kLeaveSeconds ? m_leaving : GameStart::None;
         return; // the choice is made: no key is asked any more
     }
-    const menu::Menu before = m_menu;
+    if (m_menu.Shown() == menu::Screen::Title && !m_run.Active() && m_menuSeconds < menuscreen::kTitleSeconds)
+    {
+        // WHY it takes no choice yet: a second click after "to the title" would land on a row that is still black
+        bool pressed = m_window.ConsumeEscape();
+        pressed = m_window.ConsumeMapClick() || pressed;
+        for (std::size_t i = 0; i < std::size(kMenuKeys); ++i)
+        {
+            pressed = input::PressedOnce(kMenuKeys[i].code, m_menuKeyDown[i], frame.focused) || pressed;
+        }
+        m_menuSeconds = pressed ? menuscreen::kArrived : m_menuSeconds;
+        return;
+    }
+    menu::Menu before = m_menu;
     menu::Action action = menu::Action::None;
     for (std::size_t i = 0; i < std::size(kMenuKeys); ++i)
     {
@@ -213,13 +228,11 @@ void TownSession::MenuKeys(Frame& frame)
         m_menuY = y;
         if (click && row >= 0 && row == m_menu.Cursor()) // a faint row does not take the cursor, nor the click
         {
+            before.Point(row); // the pointer may have come to it in this very frame: the row stays lit until the picture is black
             const float part = menuscreen::BarAt(layout, row, static_cast<float>(x));
             action = part >= 0.0f ? m_menu.SetBar(part) : m_menu.Press(menu::Key::Confirm);
         }
     }
-    frame.usePressed = false; // the menu's keys are no keys of the game
-    frame.turnOverPressed = false;
-    frame.shutterPressed = false;
     if (const char* sound = menu::SoundOf(before.Shown(), m_menu.Shown(), action); sound[0] != '\0')
     {
         m_sound.Play(sound);
