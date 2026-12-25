@@ -1,9 +1,11 @@
 # The questions Nagi keeps (docs/DESIGN.md 10.4): they stand over the known facts in the notebook, and one is struck through as it is
 # answered. Four columns split by tabs: name, what opens it, what answers it (each a known fact or a flag), the line.
 # Every line is a draft (2026-12-25), for the author to correct.
-where_sora	names_copied	sora	ソラは、どこにいるんだろう
-why_noise	shelter_radio	aerial_bent	無線は、なぜ雑音ばかりだったのか
+where_sora	names_copied	studio_door	ソラは、どこにいるんだろう
+why_noise	radio_noise	aerial_bent	無線は、なぜ雑音ばかりだったのか
 why_bent	aerial_bent	bunting_tied	アンテナが曲がったのは、なぜ？
-why_suzu	names_copied	suzu_practice	スズは、どうして岸壁にいたんだろう
-why_stair	broken_prop	lintel_crack	階段は、どうして崩れたんだろう
+why_suzu	names_copied	sea_watch	スズが岸壁で歌わずにすむには、どうすればいいんだろう
+why_stair	broken_prop	gou_timber	階段は、どうして木の柱だけで支えていたんだろう
 who_key	spare_key	studio_door	合い鍵は、誰が持っていったんだろう
+why_hira	names_copied	awning	魚屋のヒラさんは、店の中にいた。……窓を割ったのは、何だったんだろう
+why_haze	names_copied	candles	教会のハゼさんは、逃げる途中だった。……扉の灯りは、いつ消えたんだろう

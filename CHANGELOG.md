@@ -668,6 +668,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The four figures of cylinders and their lines are gone, and the generator's second drawing of the buildings made by hand (2026-12-25, `tools/map/island/finds.py`, `world.py` objects).
 - The sky is drawn after the town, so covered pixels are not shaded: 0.1 to 0.4 ms less a frame (2026-12-25, `render/ModelsScene.cpp` DrawSky).
 - The tights have one fixed material, and every lamp lies on them as the sun does, all together under a limit (2026-12-25, DESIGN 6.7, `tests/test_mtoon.cpp`).
+- Drafts of words where a stranger was lost: why Sora is not met yet, what the notebook asks, Kochi and Gou when nothing is passed on (2026-12-25, `data/talk.tsv`, `data/questions.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -115,7 +115,7 @@ log paper	記録用紙
 notice	貼り紙
 church board	教会の掲示板
 tin box	ブリキの箱
-keeper's log	灯台守の日誌
+keeper's log	灯台の日誌
 chalk drawing	チョークの絵
 
 # the harbour (island/finds.py)
@@ -123,15 +123,15 @@ chalk drawing	チョークの絵
 # the market and the second question (island/parts/q2.py, island/finds.py)
 A STUB OF TIMBER: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.	材木の切れ端：まぐさ石を支えていたつっかい棒。ただの棒切れにすぎなかった。
 THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.	市場の広間のアーチ：まぐさ石は石の柱に載っている。今も立っている。
-THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.	石工の壁は崩れていない。笠石に印がある。十字の入った四角。いい仕事だ。
-THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.	石工が見上げて、石をたたく。「これなら、もつ」
-THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.	木箱を、まぐさ石の下に置いた。石工は首を振る。「それじゃ、もたん」
+THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.	ゴウの積んだ壁は崩れていない。笠石に印がある。十字の入った四角。いい仕事だ。
+THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.	ゴウが見上げて、石をたたく。「これなら、もつ」
+THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.	木箱を、まぐさ石の下に置いた。ゴウは首を振る。「それじゃ、もたん」
 
 # the child and the fourth question (island/parts/q4.py, lighthouse.py, island/finds.py)
 THE KEEPER: HAVE YOU SEEN MY CHILD? I GAVE THE CHILD A LIGHT TO CARRY.	灯台守：「うちの子を見なかったか。灯りを持たせたんだが」
 A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.	壁にチョークの地図。「かくれが」と書いてある。鐘楼と、その横の階段、階段の下に×印。
 A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.	木箱の足もとに、消えた紙ちょうちん。小さい子が、ここにいたらしい。
-THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR SORA.	灯台守の日誌、最後の行：「ソラを探しに降りた」
+THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR SORA.	父さんの日誌、最後の行：「ソラを探しに降りた」
 # placeholders until the author's words come: the log paper of the radio room (docs/DESIGN.md 8.8)
 THE LOG: 17:30 NOISE. 18:00 NOISE. 19:00 NOISE. NOTHING ELSE.	記録用紙：「17:30　雑音。18:00　雑音。19:00　雑音」……ほかには、何もない。
 THE LOG: 17:30 STORM WARNING FROM THE MAINLAND, LANDFALL AROUND MIDNIGHT. ALL BOATS CALLED BACK. THE FESTIVAL ENDS BY NINE.	記録用紙：「17:30　本土より暴風警報。上陸は深夜ごろ。漁船はすべて呼び戻した。祭りは九時まで」
