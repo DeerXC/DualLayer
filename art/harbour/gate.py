@@ -3,8 +3,7 @@ the caps an iron truss carrying two pulleys, so that the player on the quay sees
 pulleys, and a counterweight hangs on each pier's harbour face from a sheave at its cap. The gate stays shut: the portcullis, the weights and the chains
 are drawn by the generator (island/parts/harbour.py gate_iron, as their looks); this piece draws the stone, the truss and the sheaves.
 
-In A the iron is black and painted, both lamps are lit. In B the salt has had the iron: it is rust, rust has run down the stone under the truss, one
-brace of the truss hangs from a single rivet, the sea-side lamp is broken, and the weed of the batter stands higher.
+The iron is black and painted, both lamps are lit.
 
 The piers, the caps and the chords stand on the blocks of island/solids/gate.py, the same blocks the generator keeps as the colliders.
 """
@@ -21,16 +20,14 @@ G = spec.SEA_GATE
 X = spec.SEA_GATE_X
 Y0, Y1 = spec.GATE_Y
 MID = 0.5 * (Y0 + Y1)
-RUST = (0.36, 0.20, 0.12)
 WEED = (0.22, 0.26, 0.17)
 STONE_DARK = (0.50, 0.46, 0.40)
 COURSE = 0.45                                                    # the height of a course of the piers' dressed stone
 
 
 def materials(M):
-    """The stone and iron of the gate over the harbour's: the weed of the batter, rust for B, rust run down the stone."""
-    return dict(M, stone_dark=kit.flat("stone_dark", STONE_DARK), stone_weed=kit.flat("stone_weed", WEED),
-                iron_rust=kit.flat("iron_rust", RUST), stone_rust=kit.flat("stone_rust", (0.48, 0.36, 0.28)))
+    """The stone and iron of the gate over the harbour's: the weed of the batter."""
+    return dict(M, stone_dark=kit.flat("stone_dark", STONE_DARK), stone_weed=kit.flat("stone_weed", WEED))
 
 
 def ashlar(b, mat, blk, rng, proud=0.025):
@@ -58,9 +55,9 @@ def ashlar(b, mat, blk, rng, proud=0.025):
         z, k = top, k + 1
 
 
-def truss(b, Mm, iron, moment):
+def truss(b, Mm, iron):
     """The truss: its chords on the solid's blocks, posts and diagonal braces between them on each side, ties across the top; the frames that hold the
-    two pulleys' axles over the top chords. In B one brace has lost a rivet and hangs down."""
+    two pulleys' axles over the top chords."""
     t = G["truss"]
     h = G["pier"]["half"]
     za, zb = t["z"]
@@ -75,10 +72,7 @@ def truss(b, Mm, iron, moment):
             b.tube(iron, (x, y, za), (x, y, zb), 0.035, n=5)
             if k < n:
                 yn = y0 + (y1 - y0) * (k + 1) / n
-                if moment == "B" and dx > 0 and k == 5:          # the brace that hangs from one rivet
-                    b.tube(iron, (x, y, zb), (x + 0.1, y + 0.25, zb - 1.3), 0.025, n=4)
-                else:
-                    b.tube(iron, (x, y, za if k % 2 else zb), (x, yn, zb if k % 2 else za), 0.025, n=4)
+                b.tube(iron, (x, y, za if k % 2 else zb), (x, yn, zb if k % 2 else za), 0.025, n=4)
     for k in range(0, n + 1, 2):
         y = y0 + (y1 - y0) * k / n
         b.tube(iron, (X - t["x"], y, zb), (X + t["x"], y, zb), 0.03, n=4)
@@ -88,7 +82,7 @@ def truss(b, Mm, iron, moment):
         b.tube(iron, (X - t["x"], y, zb), (X - 0.12, y, p["z"]), 0.04, n=5)                                         # the A frame over the chords
         b.tube(iron, (X + t["x"], y, zb), (X + 0.12, y, p["z"]), 0.04, n=5)
         b.tube(iron, (X - 0.2, y, p["z"]), (X + 0.2, y, p["z"]), 0.05, n=6)                                         # the axle
-        b.tube(Mm["iron_grey"] if moment == "A" else iron, (X - 0.06, y, p["z"]), (X + 0.06, y, p["z"]), p["r"], n=16)   # the pulley
+        b.tube(Mm["iron_grey"], (X - 0.06, y, p["z"]), (X + 0.06, y, p["z"]), p["r"], n=16)   # the pulley
         b.tube(iron, (X - 0.08, y, p["z"]), (X + 0.08, y, p["z"]), 0.12, n=8)                                       # its hub
 
 
@@ -104,35 +98,26 @@ def sheaves(b, iron):
 
 
 def build(M):
-    """The gate: the two piers in dressed courses on their batter, the caps with a lamp each, the truss, its pulleys and the sheaves of the weights; once
-    for A and once for B (the iron rusted, the stone streaked, a brace down, the sea-side lamp broken)."""
+    """The gate: the two piers in dressed courses on their batter, the caps with a lamp each, the truss, its pulleys and the sheaves of the weights."""
     Mm = materials(M)
     rng = random.Random(61)
     p = G["pier"]
-    for moment in ("A", "B"):
-        b = kit.Builder(Matrix.Identity(4))
-        iron = Mm["iron"] if moment == "A" else Mm["iron_rust"]
-        for blk in GS.piers():
-            if blk.what == "pier":
-                b.box(Mm["stone"], blk.x0, blk.x1, blk.y0, blk.y1, blk.z0, blk.z1)                                  # the core, the solid's own
-                ashlar(b, Mm["stone"], blk._replace(z0=p["base"] + p["batter"]), random.Random(rng.random()))
-            elif blk.what == "batter":
-                weed = p["base"] + p["batter"] + (0.15 if moment == "A" else 0.45)
-                b.box(Mm["stone_dark"], blk.x0, blk.x1, blk.y0, blk.y1, blk.z0, blk.z1)
-                b.box(Mm["stone_weed"], blk.x0 - 0.01, blk.x1 + 0.01, blk.y0 - 0.01, blk.y1 + 0.01, blk.z0, min(weed, blk.z1 + 0.3))
-            else:                                                                                                   # the cap and a moulding under it
-                b.box(Mm["stone"], blk.x0, blk.x1, blk.y0, blk.y1, blk.z0, blk.z1)
-                b.box(Mm["stone_dark"], blk.x0 + 0.12, blk.x1 - 0.12, blk.y0 + 0.12, blk.y1 - 0.12, blk.z0 - 0.15, blk.z0)
-        cap = p["top"] + G["cap"]["t"]
-        for y in (Y0, Y1):                                                                                          # a lamp on each cap, on its harbour half
-            kit.quay_lamp(b, Mm, X + 0.5, y, cap, 1.1, broken=(moment == "B" and y == Y0))
-            if moment == "B":                                                                                       # rust run down the stone from the truss
-                for k, dy in enumerate((-0.6, -0.1, 0.5)):
-                    for side in (-1, 1):
-                        face = y + side * (p["half"] + 0.03)
-                        if (side > 0) == (y == Y0):                                                                 # only the faces toward the opening
-                            b.box(Mm["stone_rust"], X + dy - 0.06, X + dy + 0.06, min(face, face - side * 0.01), max(face, face - side * 0.01),
-                                  p["top"] - 1.6 - 0.5 * k, p["top"])
-        truss(b, Mm, iron, moment)
-        sheaves(b, iron)
-        b.objects("gate_" + moment, moment=moment)
+    b = kit.Builder(Matrix.Identity(4))
+    iron = Mm["iron"]
+    for blk in GS.piers():
+        if blk.what == "pier":
+            b.box(Mm["stone"], blk.x0, blk.x1, blk.y0, blk.y1, blk.z0, blk.z1)                                  # the core, the solid's own
+            ashlar(b, Mm["stone"], blk._replace(z0=p["base"] + p["batter"]), random.Random(rng.random()))
+        elif blk.what == "batter":
+            weed = p["base"] + p["batter"] + 0.15
+            b.box(Mm["stone_dark"], blk.x0, blk.x1, blk.y0, blk.y1, blk.z0, blk.z1)
+            b.box(Mm["stone_weed"], blk.x0 - 0.01, blk.x1 + 0.01, blk.y0 - 0.01, blk.y1 + 0.01, blk.z0, min(weed, blk.z1 + 0.3))
+        else:                                                                                                   # the cap and a moulding under it
+            b.box(Mm["stone"], blk.x0, blk.x1, blk.y0, blk.y1, blk.z0, blk.z1)
+            b.box(Mm["stone_dark"], blk.x0 + 0.12, blk.x1 - 0.12, blk.y0 + 0.12, blk.y1 - 0.12, blk.z0 - 0.15, blk.z0)
+    cap = p["top"] + G["cap"]["t"]
+    for y in (Y0, Y1):                                                                                          # a lamp on each cap, on its harbour half
+        kit.quay_lamp(b, Mm, X + 0.5, y, cap, 1.1)
+    truss(b, Mm, iron)
+    sheaves(b, iron)
+    b.objects("gate_A")

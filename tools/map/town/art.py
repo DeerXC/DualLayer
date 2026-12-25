@@ -9,7 +9,7 @@ add up), and moves each mapped mesh's coordinates into its square. Its side is h
 two would take four times the memory; `budget` says how full the map is, printed with every build. Each map loses the grain of its bake first (`ungrain`).
 
 glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file (a turn, so the winding
-is kept). A node's extras' "moment" (A, B or AB) says in which moments it stands: the island is built once, so a node of B alone is skipped. A material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
+is kept). A material's colour is its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
 role of a material, which the game's painting goes by (Town.h Painted), comes from its name in the kit (art/harbour/kit.py).
 """
 import json
@@ -110,11 +110,6 @@ def piece(path):
         name = node.get("name")
         if any(k in node for k in ("matrix", "rotation", "scale")) or any(abs(v) > 1e-6 for v in node.get("translation", (0, 0, 0))):
             raise ArtError("node %s is moved: the exporter bakes the transforms" % name)
-        moment = node.get("extras", {}).get("moment")
-        if moment not in ("A", "B", "AB"):
-            raise ArtError("node %s has no moment" % name)
-        if moment == "B":
-            continue
         for prim in js["meshes"][node["mesh"]]["primitives"]:
             if prim.get("mode", 4) != 4:
                 raise ArtError("node %s: not triangles" % name)
@@ -148,7 +143,7 @@ def marks(folder):
     for path in sorted(Path(folder).glob("*.glb")):
         for node in read_glb(path)[0]["nodes"]:
             e = node.get("extras", {})
-            if "plant" in e and e["moment"] != "B":
+            if "plant" in e:
                 out.append((e["plant"], e["front"], *map(float, e["place"]), float(e["size"])))
     return out
 
@@ -206,7 +201,8 @@ def baked(folder):
 
 
 def pack(sides, limit=None):
-    """Places squares of power-of-two `sides` in one square: (its side, [(x, y) of each, in pixels from the top left]). A side over `limit` is refused."""
+    """Places squares of power-of-two `sides` in one map: ((its width, its height), [(x, y) of each, in pixels from the top left]). The map is a square, or the
+    upper half of one where the lower stays empty. A side over `limit` is refused."""
     order = sorted(range(len(sides)), key=lambda k: -sides[k])
     total = 1
     while total * total < sum(s * s for s in sides) or total < max(sides, default=1):
@@ -227,14 +223,15 @@ def pack(sides, limit=None):
             size //= 2
             free += [(x + size, y, size), (x, y + size, size), (x + size, y + size, size)]
         at[k] = (x, y)
-    return total, at
+    high = total // 2 if all(y + s <= total // 2 for (_x, y), s in zip(at, sides)) else total
+    return (total, high), at
 
 
 def budget(sides):
-    """The town's map for pieces' maps of `sides`: (its side, the part of it they fill, its megabytes on the GPU as BC4, half a byte a texel, with its
+    """The town's map for pieces' maps of `sides`: (its width, its height, the part of it they fill, its megabytes on the GPU as BC4, half a byte a texel, with its
     mips (a third more); town/dds.py)."""
-    total, _at = pack(sides)
-    return total, sum(s * s for s in sides) / float(total * total), total * total * 0.5 * 4 / 3 / 2 ** 20
+    (wide, high), _at = pack(sides)
+    return wide, high, sum(s * s for s in sides) / float(wide * high), wide * high * 0.5 * 4 / 3 / 2 ** 20
 
 
 def ungrain(grey, reach, tone):
@@ -275,13 +272,13 @@ def atlas(pieces):
     for name, _m, grey in maps:
         if grey.shape[0] != grey.shape[1]:
             raise ArtError("the map of %s is not square" % name)
-    total, at = pack([grey.shape[0] for _n, _m, grey in maps], spec.ART_MAP["side"])
-    rows = np.full((total, total), 255, np.uint8)                               # white: no occlusion where no piece is
+    (wide, high), at = pack([grey.shape[0] for _n, _m, grey in maps], spec.ART_MAP["side"])
+    rows = np.full((high, wide), 255, np.uint8)                               # white: no occlusion where no piece is
     moved = {}
     for (name, meshes, grey), (x, y) in zip(maps, at):
         s = grey.shape[0]
         rows[y:y + s, x:x + s] = grey
-        moved[name] = [m._replace(uvs=((np.array([x, y], np.float64) + m.uvs.astype(np.float64) * s) / total).astype(np.float32)) if m.mapped else m
+        moved[name] = [m._replace(uvs=((np.array([x, y], np.float64) + m.uvs.astype(np.float64) * s) / np.array([wide, high], np.float64)).astype(np.float32)) if m.mapped else m
                        for m in meshes]
     out = [m for name, meshes, _ao in pieces for m in moved.get(name, meshes)]
     return rows, out

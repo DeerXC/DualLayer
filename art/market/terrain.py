@@ -7,8 +7,8 @@ area's edge is the same number as its neighbour's outside, so the smooth normals
 
 The rock: the rock faces of the area and the ground it draws as rock (island/ground.py drawn_as_rock: where the map of the kinds draws rock, or grass steeper
 than a cliff's edge), cut on even beds of land.CLIFF bed, dip and seam (the island outside sets rocks of a kit into its rock, island/parts/beds.py). Each bed stands out along its face's normal (on a cliff level, a lit ledge on top; on a slope of 30 degrees mostly up, a step) and the seam at its
-foot is set back into the rock. Beds pushed out evenly stay parallel to the face and take the same light (in A's low sun a whole cliff read as one smooth
-plane), so one bed leans back and the next overhangs: side by side they are lit differently. Lighter and darker beds; B greyer and darker. Where the rock
+foot is set back into the rock. Beds pushed out evenly stay parallel to the face and take the same light (in the low sun of the evening a whole cliff read as one smooth
+plane), so one bed leans back and the next overhangs: side by side they are lit differently. Lighter and darker beds. Where the rock
 meets the ground (the edge of the rock's mesh) nothing is pushed, so no bed stands up out of the ground as a plate. Faces of a band that lie in one plane
 are merged first (dissolve), so the beds cost about what the old cut did.
 """
@@ -56,7 +56,7 @@ def blockout_tris(name):
     return np.zeros((0, 3, 3), np.float32)
 
 
-def objects(name, bm, mats, moment):
+def objects(name, bm, mats):
     """One object for each material of the faces of `bm` (as kit.Builder.objects makes them: the export takes one material an object)."""
     for k, mat in enumerate(mats):
         part = bm.copy()
@@ -71,7 +71,6 @@ def objects(name, bm, mats, moment):
         part.free()
         me.materials.append(mat)
         ob = bpy.data.objects.new(me.name, me)
-        ob["moment"] = moment
         bpy.context.scene.collection.objects.link(ob)
     bm.free()
 
@@ -89,10 +88,10 @@ def from_tris(tris):
     return bm
 
 
-def ground():
-    """The gentle ground of the area, as the generator made it: one mesh in both moments, drawn as terrain; the rest is the rock's."""
+def build_ground():
+    """The gentle ground of the area, as the generator made it: one mesh, drawn as terrain; the rest is the rock's."""
     tris = blockout_tris("ground_AB")
-    objects("ground", from_tris(tris), [kit.flat("ground_market", (0.5, 0.5, 0.4))], "AB")
+    objects("ground", from_tris(tris), [kit.flat("ground_market", (0.5, 0.5, 0.4))])
     print("terrain: ground %d triangles" % len(tris))
 
 
@@ -176,8 +175,8 @@ def distance(c, corners):
     return best
 
 
-def rock(moment):
-    """The rock faces of the area in one moment: cut on the planes of the beds and of their seams, each band's faces pushed out along their normal (a bed
+def build_rock():
+    """The rock faces of the area: cut on the planes of the beds and of their seams, each band's faces pushed out along their normal (a bed
     by its own amount, a seam back into the rock), the sides that the push opens between two bands left as the ledges."""
     tris = facing_up(np.concatenate([blockout_tris("rock_AB"), blockout_tris("steep_AB")]))
     bm = from_tris(tris)
@@ -224,16 +223,7 @@ def rock(moment):
                     v.co.z = min(v.co.z, floor)                                   # no bed comes up through the cottage's floor
         for f in tops:
             f.material_index = 0 if seam else 1 + k % len(ROCK)
-    mats = [kit.flat("rock_ledge_" + moment, LEDGE if moment == "A" else kit.faded(LEDGE))]
-    mats += [kit.flat("rock_bed%d_%s" % (k, moment), c if moment == "A" else kit.faded(c)) for k, c in enumerate(ROCK)]
-    objects("rock_" + moment, bm, mats, moment)
-    print("terrain: rock %s %d triangles of the plan, %d bands" % (moment, len(tris), len(bands)))
-
-
-def build_ground():
-    ground()
-
-
-def build_rock():
-    for moment in ("A", "B"):
-        rock(moment)
+    mats = [kit.flat("rock_ledge_A", LEDGE)]
+    mats += [kit.flat("rock_bed%d_A" % k, c) for k, c in enumerate(ROCK)]
+    objects("rock_A", bm, mats)
+    print("terrain: rock %d triangles of the plan, %d bands" % (len(tris), len(bands)))

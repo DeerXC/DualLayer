@@ -2,8 +2,7 @@
 drawn over the generator's boxes (parts/q4.py cellar), which stay its collider; its numbers are spec's (BELLSTAIR).
 
 The cellar: rubble walls, a ceiling of beams and boards, a door of dressed jambs and a timber lintel in its front wall under a grassed mound.
-A: a floor of boards, the fair's crates stacked across its back (the colliders). B: the floor has fallen into the pit under it (a floor of
-A only), board ends left along the walls; the slats of the crates thrown out on the landing.
+A floor of boards, the fair's crates stacked across its back (the colliders).
 """
 import random
 
@@ -17,13 +16,11 @@ BS = spec.BELLSTAIR
 RUBBLE = ((0.50, 0.46, 0.40), (0.44, 0.41, 0.37), (0.56, 0.52, 0.46))
 
 
-def materials(moment):
-    s = moment
+def materials():
     return dict(rub=[kit.flat("rubble_cellar%d" % k, c) for k, c in enumerate(RUBBLE)], mortar=kit.flat("rubble_mortar", (0.30, 0.28, 0.26)),
-                beam=kit.flat("timber_cellar_" + s, (0.36, 0.28, 0.20)), boards=kit.flat("boards_cellar_" + s, (0.50, 0.40, 0.30)), crate=kit.flat("crate_cellar", kit.CRATE),
+                beam=kit.flat("timber_cellar_A", (0.36, 0.28, 0.20)), boards=kit.flat("boards_cellar_A", (0.50, 0.40, 0.30)), crate=kit.flat("crate_cellar", kit.CRATE),
                 crate_band=kit.flat("crate_cellar_band", (0.40, 0.30, 0.20)),
-                pit=kit.flat("rock_cellar_pit", (0.06, 0.06, 0.07)),
-                grass=kit.flat("ground_cellar_mound", (0.40, 0.46, 0.28)), slat=kit.flat("crate_cellar_slat", (0.42, 0.38, 0.33)))
+                grass=kit.flat("ground_cellar_mound", (0.40, 0.46, 0.28)))
 
 
 def coursed(b, mats, face, a0, a1, z0, z1, rng, course=0.4, length=(0.45, 0.8), skip=None, out=0.012):
@@ -48,18 +45,14 @@ def coursed(b, mats, face, a0, a1, z0, z1, rng, course=0.4, length=(0.45, 0.8), 
         k += 1
 
 
-def cellar(b, Mm, moment, rng):
-    """The cellar: rubble inside and on its front, a door, the ceiling's beams and boards, the mound's grass; A the floor and the crates;
-    B the pit, board ends, the slats on the landing."""
+def cellar(b, Mm, rng):
+    """The cellar: rubble inside and on its front, a door, the ceiling's beams and boards, the mound's grass, the floor and the crates."""
     x0, x1, y0, y1 = BS["room"]
     z, roof, w = BS["floor"], BS["roof"], BS["wall"]
     fy0 = BS["landing"][1]
     dx0, dx1 = BS["x"] - BS["door"] / 2, BS["x"] + BS["door"] / 2
     rub = Mm["rub"] + [Mm["mortar"]]
     low = z - 0.3
-    if moment == "B":                                                       # in B the walls go down into the pit: plain dark faces below the floor's line
-        for (a0, a1, b0, b1) in ((x0, x1, y1 - 0.01, y1), (x0, x0 + 0.01, y0, y1), (x1 - 0.01, x1, y0, y1), (x0, x1, y0, y0 + 0.01)):
-            b.box(rub[1], a0, a1, b0, b1, z - 3.0, low)
     for f, a0, a1, skip in ((lambda a, zz, o: (a, y1 - o, zz), x0, x1, None), (lambda a, zz, o: (x0 + o, a, zz), y0, y1, None),
                             (lambda a, zz, o: (x1 - o, a, zz), y0, y1, None),
                             (lambda a, zz, o: (a, y0 + o, zz), x0, x1, lambda s0, s1, za, zb: s1 > dx0 and s0 < dx1 and za < z + 2.2)):
@@ -78,37 +71,23 @@ def cellar(b, Mm, moment, rng):
     for f, a0, a1 in ((lambda a, zz, o: (x0 - w - o, a, zz), fy0, y1 + w), (lambda a, zz, o: (x1 + w + o, a, zz), fy0, y1 + w), (lambda a, zz, o: (a, y1 + w + o, zz), x0 - w, x1 + w)):
         coursed(b, rub, f, a0, a1, z - 0.2, roof + 0.4, rng, course=0.3, length=(0.25, 0.55))
     cy0, cy1 = BS["crates"]
-    if moment == "A":
-        x = x0
-        while x < x1 - 1e-3:                                                # the floor's boards, along y
-            b.box(Mm["boards"], x + 0.005, min(x + 0.2, x1) - 0.005, fy0, cy1, z - 0.04, z)
-            x += 0.2
-        for k in range(4):                                                  # the crates on their colliders, slatted
-            for j in range(2):
-                cx, cz = x0 + 0.4 + 0.8 * k, z + 0.4 + 0.8 * j
-                b.box(Mm["crate"], cx - 0.38, cx + 0.38, cy0 + 0.02, cy1 - 0.02, cz - 0.38, cz + 0.38)
-                for dz in (-0.2, 0.2):
-                    b.box(Mm["crate_band"], cx - 0.385, cx + 0.385, cy0 + 0.01, cy0 + 0.03, cz + dz - 0.03, cz + dz + 0.03)
-                b.box(Mm["crate_band"], cx - 0.385, cx - 0.33, cy0 + 0.01, cy0 + 0.03, cz - 0.38, cz + 0.38)
-                b.box(Mm["crate_band"], cx + 0.33, cx + 0.385, cy0 + 0.01, cy0 + 0.03, cz - 0.38, cz + 0.38)
-    else:
-        b.box(Mm["pit"], x0, x1, fy0, y1, z - 3.1, z - 3.0)                 # the pit's black bottom, far down
-        for xx, s in ((x0, 1), (x1, -1)):                                   # board ends left along the side walls, and a joist stub
-            for k in range(7):
-                yy = y0 + 0.2 + k * 0.5
-                L = rng.uniform(0.1, 0.45)
-                b.box(Mm["boards"], min(xx, xx + s * L), max(xx, xx + s * L), yy, yy + 0.18, z - 0.04, z)
-            b.box(Mm["beam"], min(xx, xx + s * 0.3), max(xx, xx + s * 0.3), y0 + 1.5, y0 + 1.65, z - 0.24, z - 0.04)
-        for k in range(9):                                                  # the crates' slats, thrown out on the landing
-            sx, sy, a = BS["x"] + rng.uniform(-0.7, 0.7), rng.uniform(BS["landing"][0], fy0 - 0.1), rng.uniform(0, 3)
-            t = Matrix.Translation((sx, sy, z + 0.02)) @ Matrix.Rotation(a, 4, "Z")
-            b.cube(Mm["slat"], t, (rng.uniform(0.4, 0.8), 0.1, 0.03))
+    x = x0
+    while x < x1 - 1e-3:                                                # the floor's boards, along y
+        b.box(Mm["boards"], x + 0.005, min(x + 0.2, x1) - 0.005, fy0, cy1, z - 0.04, z)
+        x += 0.2
+    for k in range(4):                                                  # the crates on their colliders, slatted
+        for j in range(2):
+            cx, cz = x0 + 0.4 + 0.8 * k, z + 0.4 + 0.8 * j
+            b.box(Mm["crate"], cx - 0.38, cx + 0.38, cy0 + 0.02, cy1 - 0.02, cz - 0.38, cz + 0.38)
+            for dz in (-0.2, 0.2):
+                b.box(Mm["crate_band"], cx - 0.385, cx + 0.385, cy0 + 0.01, cy0 + 0.03, cz + dz - 0.03, cz + dz + 0.03)
+            b.box(Mm["crate_band"], cx - 0.385, cx - 0.33, cy0 + 0.01, cy0 + 0.03, cz - 0.38, cz + 0.38)
+            b.box(Mm["crate_band"], cx + 0.33, cx + 0.385, cy0 + 0.01, cy0 + 0.03, cz - 0.38, cz + 0.38)
 
 
 def build_cellar():
-    for moment in ("A", "B"):
-        rng = random.Random(43)
-        Mm = materials(moment)
-        b = kit.Builder(Matrix.Identity(4))
-        cellar(b, Mm, moment, rng)
-        b.objects("cellar_" + moment, moment=moment)
+    rng = random.Random(43)
+    Mm = materials()
+    b = kit.Builder(Matrix.Identity(4))
+    cellar(b, Mm, rng)
+    b.objects("cellar_A")

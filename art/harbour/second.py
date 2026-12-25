@@ -5,8 +5,7 @@ The plan's solids stay the colliders (world.objects keeps them under the art), s
 a walked roof and its parapets to the centimetre (plan.ROOF_HOUSES, WALK_PARAPET), a shed's roof at plan.SHEDROOF_Z. Every number of a solid comes from
 plan.py; the numbers here are of what is only drawn.
 
-Each building is built in its own frame (u along the row, v into the hill from its front, z over the sea) and is one object of its moments (MOMENT). The
-storm's line on a front of B is an object of B of its own (storm_line); the town file skips a node of B alone (tools/map/town/art.py).
+Each building is built in its own frame (u along the row, v into the hill from its front, z over the sea) and is one object.
 """
 import math
 import random
@@ -21,13 +20,11 @@ import planhouse
 
 PAD = plan.QUAY_Z
 FOOT = 0.4                         # the foot of the walls, in the ground under the quay
-STORM = spec.ART["harbour"]["storm"]   # the storm's line over the quay, the harbour's (the same night, the same sea)
 
 TIMBER = (0.40, 0.33, 0.26)
 TERRACE = (0.74, 0.50, 0.38)       # the cotto tiles of a roof terrace
 TILE = dict(size=0.3, joint=0.018, tone=0.62)   # UNITS: metres: a tile's side, the width of the joint between two, and the joint's tone of the tile's colour
 SCREED = (0.70, 0.68, 0.64)        # the lime screed of a shed roof
-TIDE_MARK = (0.50, 0.46, 0.38)     # the damp under the storm's line
 
 
 class Building:
@@ -56,34 +53,20 @@ class Walked(Building):
 WALKED = [Walked("corner", "corner", 61), Walked("sea_roof", "sea_roof", 67, balcony=True, vine=0.7)]
 SHEDS = [Building("shed1", "shed1", plan.SHEDS["shed1"], plan.SHED_D, 71), Building("shed2", "shed2", plan.SHEDS["shed2"], plan.SHED_D, 73),
          Building("shed3", "shed3", plan.SHEDS["shed3"], plan.SHED_D, 79)]
-MOMENT = {"corner": "A", "sea_roof": "AB", "shed1": "AB", "shed2": "A", "shed3": "A"}       # the moments each stands in: the corner house and the second and
-# third sheds are of A alone (their B was the storm's ruins, gone with the second world); the walked house by the sea stair and the first shed stand in both
 
 
 def materials(M):
-    """The materials of the second street over the row's: timber (the office's and the hut's), the terrace's tiles, the sheds' screed, the damp under the
-    tide line."""
+    """The materials of the second street over the row's: timber (the office's and the hut's), the terrace's tiles, the sheds' screed."""
     return dict(M, timber=kit.flat("timber", TIMBER), terrace=kit.flat("terrace", TERRACE),
                 terrace_joint=kit.flat("terrace_joint", tuple(c * TILE["tone"] for c in TERRACE)),
-                terrace_screed=kit.flat("terrace_screed", SCREED), base_tide=kit.flat("base_tide", TIDE_MARK))
+                terrace_screed=kit.flat("terrace_screed", SCREED))
 
 
 def own(M, B):
     """The building's own over the street's materials (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast
-    of hue (the palette's role trim) and the mouldings of the plain houses (planhouse.mouldings). One colour for both moments: a building of both is one
-    object, and the palette fits B from it."""
+    of hue (the palette's role trim) and the mouldings of the plain houses (planhouse.mouldings)."""
     return dict(M, wash=kit.flat("wash_" + B.name, B.wash), tone=kit.flat("wash_tone_" + B.name, kit.lighter(B.wash)),
-                trim=kit.flat("trim_" + B.name, B.trim), **planhouse.mouldings(B.name, B.wash, "A"))
-
-
-# ---------------------------------------------------------------------------------------------------- the storm's line
-def storm_line(M, frame, name, spans, foot):
-    """B: the storm's line on a front that stands in B, from `foot` (the top of its base) to the harbour's line over the quay (6.12), for each (u0, u1)
-    of `spans`; an object of B of its own, so a building drawn once for both moments keeps it in B only."""
-    b = kit.Builder(frame)
-    for (u0, u1) in spans:
-        b.box(M["base_tide"], u0, u1, -0.034, -0.03, foot, PAD + STORM)
-    b.objects(name + "_storm", moment="B")
+                trim=kit.flat("trim_" + B.name, B.trim), **planhouse.mouldings(B.name, B.wash))
 
 
 # ---------------------------------------------------------------------------------------------------- the houses of the walked roofs
@@ -107,13 +90,12 @@ def walked_house(M, H, reveal, win_w):
             windows.append((x, floor + 0.05, win_w, 2.15, f) if H.balcony else (x, floor + 0.85, win_w, 1.45, f))
     cuts = [(Matrix.Translation((x, (reveal - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((ww, reveal + 0.5, h, 1)), 0.0) for (x, z, ww, h, _f) in windows]
     cuts += kit.arch_cuts(0.0, 2 * r, spring, FOOT - 0.5, -0.5, A["depth"])
-    moment = MOMENT[H.tag]
-    kit.cut_block(H.name + "_body", M["wash"], H.frame, -w / 2, w / 2, 0.0, d, FOOT, top, cuts, moment=moment)
+    kit.cut_block(H.name + "_body", M["wash"], H.frame, -w / 2, w / 2, 0.0, d, FOOT, top, cuts)
     b = kit.Builder(H.frame)
     for k, (x, z, ww, h, f) in enumerate(windows):
         planhouse.window(b, M, x, z, ww, h, ("shut" if (k + H.seed) % 4 == 3 else "open") if H.shutters else None, rng, box=not H.balcony)
     if H.balcony:
-        kit.balcony(b, M, -w / 2 + 0.35, w / 2 - 0.35, PAD + gh, pots=True)
+        kit.balcony(b, M, -w / 2 + 0.35, w / 2 - 0.35, PAD + gh)
     dv = A["depth"]                                                                                      # the doors at the back of the arch, a fanlight over them
     b.box(M["trim"], -r, r, dv - 0.06, dv, PAD - 0.02, spring)
     for s in (-1, 1):
@@ -161,14 +143,12 @@ def walked_house(M, H, reveal, win_w):
     kit.potted(b, M, -r - 0.4, -0.3, PAD, 0.18, "shrub")
     if H.vine is not None:
         b.plant("crest", H.vine, -t / 2 - 0.02, top + ph + P["coping"])                          # over the parapet, above the doors of the balcony
-    b.objects(H.name, moment=moment)
-    if "B" in moment:
-        storm_line(M, H.frame, H.name, ((-w / 2, -r), (r, w / 2)), PAD + 0.9)
+    b.objects(H.name)
 
 
 # ---------------------------------------------------------------------------------------------------- the boat sheds
 def shed(M, S):
-    """A boat shed in A (and the first in both): a wide arch of plank doors for the boats with a stone ring, a stone band along the edge of the roof
+    """A boat shed: a wide arch of plank doors for the boats with a stone ring, a stone band along the edge of the roof
     flush with it (the roof is walked from shed to shed and has no parapet), the screed of the roof, spouts, a lamp, a mooring ring and a coil of rope.
     The doors and the board over them are its contrast of hue (6.12)."""
     rng = random.Random(S.seed)
@@ -177,8 +157,7 @@ def shed(M, S):
     aw = min(2.8, w - 2.0)
     r = aw / 2
     spring = PAD + 1.9
-    moment = MOMENT[S.tag]
-    kit.cut_block(S.name + "_body", M["wash"], S.frame, -w / 2, w / 2, 0.0, d, FOOT, top, kit.arch_cuts(0.0, aw, spring, FOOT - 0.5, -0.5, 0.35), moment=moment)
+    kit.cut_block(S.name + "_body", M["wash"], S.frame, -w / 2, w / 2, 0.0, d, FOOT, top, kit.arch_cuts(0.0, aw, spring, FOOT - 0.5, -0.5, 0.35))
     b = kit.Builder(S.frame)
     kit.plank_doors(b, M, M["trim"], -r, r, 0.30, PAD, spring + r, rng)
     kit.arch_ring(b, dict(M, paint=M["stone"]), 0.0, aw, spring, rng, foot=PAD)
@@ -206,13 +185,11 @@ def shed(M, S):
         u, z = rng.uniform(-w / 2 + 0.3, w / 2 - 0.8), rng.uniform(PAD + 0.8, top - 1.0)
         if abs(u) > r + 0.3 or z > spring + r + 0.7:
             b.box(M["stone"], u, u + rng.uniform(0.25, 0.5), -0.01, 0.0, z, z + rng.uniform(0.15, 0.3))
-    b.objects(S.name, moment=moment)
-    if "B" in moment:
-        storm_line(M, S.frame, S.name, ((-w / 2, -r - 0.1), (r + 0.1, w / 2)), PAD + 0.7)
+    b.objects(S.name)
 
 
 def build(M, reveal, win_w):
-    """Every piece of the second street, A and B."""
+    """Every piece of the second street."""
     M = materials(M)
     for H in WALKED:
         walked_house(M, H, reveal, win_w)

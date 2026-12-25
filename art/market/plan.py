@@ -12,9 +12,9 @@ HOUSES = dict(stall_w=dict(front=(27.468, -0.352), turn=1.37531, w=6.0, d=3.5, f
                            chimney=dict(u=0.21, v=1.86, side=0.55, top=19.89)),
               stall_e=dict(front=(30.607, -0.974), turn=-1.76628, w=6.0, d=2.4, foot=8.722, pad=11.333, eave=17.533, ridge=18.14, over=0.28, chimney=None))
 
-# the fallen house of the market (edges.fallen_house, the way m_ruin): in A a house across the middle of the way, in the frame of its west side (its
-# front); its gables on the way's line, the ridge along it; `pad` the way's height at its south end (its door), `eave` and `ridge` over the north end.
-# In B the stumps of its side walls (spec.FALLEN_HOUSE) at the heights `stumps` of the way along it
+# the fallen house of the market (edges.fallen_house, the way m_ruin): a house across the middle of the way, in the frame of its west side (its
+# front); its gables on the way's line, the ridge along it; `pad` the way's height at its south end (its door), `eave` and `ridge` over the north end;
+# `way_w` the way's width and `stumps` its heights along the house (spec.FALLEN_HOUSE): the art reads neither, test_art checks them
 FALLEN = dict(way="m_ruin", front=(-1.23, -4.407), turn=-1.65669, w=3.961, d=2.6, foot=8.697, pad=9.197, eave=15.945, ridge=17.545, over=0.3, chimney=None,
               way_w=2.2, stumps=(9.197, 9.947, 10.696, 11.445))
 

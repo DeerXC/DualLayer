@@ -5,7 +5,7 @@ map for each piece of the look script (its PIECES; each object carries its "piec
     blender -b --python tools/art/export.py -- art/harbour/look.py art/harbour_baked BLOCKOUT.glb [--only office,quay] [--preview]
 
 The look script is imported and its build_art() run into an empty scene. Each drawn mesh is then taken as Blender shows it (its modifiers applied, its
-transform baked into its vertices) into a collection named for its moments (A, B or AB, from the object's "moment"); the cutters of the booleans are left out.
+transform baked into its vertices); the cutters of the booleans are left out.
 The solids of the art are the plan's (spec.ART), so the art has no colliders. Each material carries its colour as "albedo" (sRGB), which the exporter
 writes into the material's extras, and its sides: Blender's backface culling on (the default of the kit) is one side, off is both (glTF doubleSided).
 
@@ -17,11 +17,10 @@ blockout is not needed); a preview is for looking, never for committing.
 Occlusion: the meshes of a piece whose material takes the map (its "occlusion", kit.MAPPED: walls, the undersides of the eaves, steps, doors) are
 unwrapped into one space ("occlusion": smart projection, every island brought to one scale, all packed together), and Cycles bakes the ambient occlusion
 of the scene into the piece's map, as many pixels a side as its surface needs at about its texel (spec.ART_MAP; a power of two; one grey channel, linear: a value, not a
-colour; town/png.py). A mesh is baked with only what stands in its moments (PASSES): a ruin of B and the house of A it replaces fill the same space,
-and each would black out the other. The meshes of both moments see only what is in both: their one map is right in either. The other meshes (leaves,
-louvres, iron: finer than its pixels) have no texture coordinates, and the game gives them none of it. With BLOCKOUT (the .glb of `dlmap export-area`
+colour; town/png.py). The other meshes (leaves, louvres, iron: finer than its pixels) have no texture coordinates, and the game gives them none of it.
+With BLOCKOUT (the .glb of `dlmap export-area`
 for the same area) the town's ground and its other solids occlude too, so the foot of a wall on the quay darkens; the blockout's colliders (the plan's
-shapes of the art itself), its overlay and its water are left out, and none of it is written into the .glb.
+shapes of the art itself), its overlay, its water and what stands in some prop states only are left out, and none of it is written into the .glb.
 """
 import math
 import os
@@ -38,15 +37,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import png  # noqa: E402  (tools/map/town/png.py: the same writer and reader as the cooker's)
 import spec as plan  # noqa: E402  (tools/map/island/spec.py ART_MAP: the texel of a piece and the sides of its map, the cooker's budget too)
 
-MOMENTS = ("A", "B", "AB")
 UV_FILL = 0.6             # the part of a map that packed islands cover, about: a map is made larger by this to keep the texel
 AO_DISTANCE = 1.5         # UNITS: metres: how far a surface looks for what hides the sky (a window's reveal, the eave over a wall, the quay at a foot)
 AO_SAMPLES = 128          # rays a pixel: fewer leave grain in the map
 AO_MARGIN = 16            # UNITS: pixels: each island bleeds this far into the empty space round it, so the smaller mips do not mix in the empty space (bleed)
 UV_GAP = 2                # UNITS: pixels between islands (a wider gap is paid for by every island)
 UV_ANGLE = 66.0           # UNITS: degrees: smart projection cuts an island where faces turn more than this
-PASSES = (("A", ("A", "AB")), ("B", ("B", "AB")), ("AB", ("AB",)))      # the maps of a moment, and the moments of what occludes them
-EMPTY = (0.0, 1.0)        # (red, green) of a pixel no pass has written: a baked pixel is grey (red = green), so this is never one
+EMPTY = (0.0, 1.0)        # (red, green) of a pixel the bake has not written: a baked pixel is grey (red = green), so this is never one
 
 
 def fail(message):
@@ -71,25 +68,18 @@ def drawn_meshes():
 
 
 def bake(objects):
-    """New objects, one for each drawn mesh, with the modifiers applied and the transform in the vertices, in the collection of their moments."""
+    """New objects, one for each drawn mesh, with the modifiers applied and the transform in the vertices."""
     deps = bpy.context.evaluated_depsgraph_get()
-    out = {m: bpy.data.collections.new(m) for m in MOMENTS}
-    for c in out.values():
-        bpy.context.scene.collection.children.link(c)
     baked = []
     for ob in objects:
-        moment = ob.get("moment")
-        if moment not in MOMENTS:
-            fail("%s has no moment (A, B or AB)" % ob.name)
         for mat in ob.data.materials:
             if mat is None or "albedo" not in mat:
                 fail("%s has a material without an albedo" % ob.name)
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(deps))
         me.transform(ob.matrix_world)
         new = bpy.data.objects.new(ob.name + "_x", me)
-        new["moment"] = moment                                 # written into the node's extras: glTF has no collections
         new["piece"] = ob.get("piece", "")
-        out[moment].objects.link(new)
+        bpy.context.scene.collection.objects.link(new)
         baked.append(new)
     return baked
 
@@ -100,7 +90,7 @@ def plant_marks():
     out = []
     for ob in [o for o in bpy.context.scene.objects if o.type == "EMPTY" and "plant" in o]:
         new = bpy.data.objects.new(ob.name + "_x", None)
-        for key in ("plant", "size", "front", "moment"):
+        for key in ("plant", "size", "front"):
             new[key] = ob[key]
         new["piece"] = ob.get("piece", "")
         new["place"] = [*ob.matrix_world.translation, ob.matrix_world.to_euler().z]
@@ -110,19 +100,14 @@ def plant_marks():
 
 
 def occluders(path):
-    """The blockout's solids and ground, imported to hide the sky from the art while it is baked; the objects, to be removed before the export."""
+    """The blockout's solids and ground, imported to hide the sky from the art while it is baked: the meshes of all the
+    prop states, or of all before the storm (their names end in _AB or _A: town/area.py)."""
     before = set(bpy.context.scene.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     added = [o for o in bpy.context.scene.objects if o not in before]
     for ob in added:
-        if ob.type != "MESH" or ob.name.startswith(("collider", "overlay", "water", "way_")):
+        if ob.type != "MESH" or ob.name.startswith(("collider", "overlay", "water", "way_")) or not ob.name.split(".")[0].endswith(("_A", "_AB")):
             bpy.data.objects.remove(ob)
-    return [o for o in bpy.context.scene.objects if o not in before]
-
-
-def moment_of(ob):
-    """A mesh's moments: the art's from its "moment", the blockout's from the end of its name (solid_AB, collider_B; town/area.py)."""
-    return ob.get("moment") or ob.name.split(".")[0].rsplit("_", 1)[-1]
 
 
 def mapped(ob):
@@ -204,9 +189,8 @@ def joined_copy(objects):
 
 
 def bake_occlusion(baked, path, side):
-    """Bakes the ambient occlusion of the scene into one map `side` pixels square over the "occlusion" UV of `baked`, one pass for each moment
-    (PASSES: the rest of the scene hidden from the render meanwhile), and writes it to `path` (PNG, 8 bits, linear). Blender's own margin would spill a
-    pass over the islands another pass has baked, so the passes bake without one and the margin is grown afterwards (bleed)."""
+    """Bakes the ambient occlusion of the scene into one map `side` pixels square over the "occlusion" UV of `baked` and writes it to `path` (PNG, 8 bits,
+    linear). It is baked without Blender's own margin, and the margin is grown afterwards (bleed)."""
     image = bpy.data.images.new("occlusion", side, side, alpha=False, is_data=True)
     image.colorspace_settings.name = "Non-Color"
     empty = np.tile(np.array([EMPTY[0], EMPTY[1], 0.0, 1.0], np.float32), side * side)
@@ -229,22 +213,15 @@ def bake_occlusion(baked, path, side):
     sc.render.bake.target = "IMAGE_TEXTURES"
     for ob in baked:
         ob.data.uv_layers.active = ob.data.uv_layers["occlusion"]
-    everything = [ob for ob in sc.objects if ob.type == "MESH"]
-    for moment, seen in PASSES:
-        targets = [ob for ob in baked if moment_of(ob) == moment]
-        if not targets:
-            continue
-        for ob in everything:
-            ob.hide_render = moment_of(ob) not in seen
-        joined = joined_copy(targets)                             # one object: Cycles bakes object by object, each over the whole map
-        for ob in targets:
-            ob.hide_render = True                                 # the copy stands in for them (two coincident surfaces would occlude each other)
-        bpy.ops.object.select_all(action="DESELECT")
-        joined.select_set(True)
-        bpy.context.view_layer.objects.active = joined
-        bpy.ops.object.bake(type="AO", use_clear=False, margin=0)
-        bpy.data.meshes.remove(joined.data)
-    for ob in everything:
+    joined = joined_copy(baked)                             # one object: Cycles bakes object by object, each over the whole map
+    for ob in baked:
+        ob.hide_render = True                                 # the copy stands in for them (two coincident surfaces would occlude each other)
+    bpy.ops.object.select_all(action="DESELECT")
+    joined.select_set(True)
+    bpy.context.view_layer.objects.active = joined
+    bpy.ops.object.bake(type="AO", use_clear=False, margin=0)
+    bpy.data.meshes.remove(joined.data)
+    for ob in baked:
         ob.hide_render = False
     pixels = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(pixels)
@@ -327,8 +304,8 @@ def main():
     if stray:
         fail("meshes in no piece: %s" % ", ".join(stray[:5]))
     lap("built (%d meshes)" % len(baked))
-    hide = occluders(blockout) if blockout else []
     if blockout:
+        occluders(blockout)
         lap("blockout read")
     for name in pieces:
         if only is not None and name not in only:
@@ -345,12 +322,12 @@ def main():
             bake_occlusion(maps, ao_png, side)                  # every mesh of the scene occludes; only this piece's are written
             lap("%s: %d m2, %d px baked" % (name, area, side))
         export_piece(mine + [ob for ob in marks if ob["piece"] == name], glb)
-        tris = {m: 0 for m in MOMENTS}
+        tris = 0
         for ob in mine:
             ob.data.calc_loop_triangles()
-            tris[ob.users_collection[0].name] += len(ob.data.loop_triangles)
-        print("export: %s: %d objects (%d in the occlusion map); triangles A %d, B %d, AB %d%s" % (glb, len(mine), len(maps), tris["A"], tris["B"], tris["AB"],
-                                                                                           " (preview: no map)" if preview else "" if blockout else " (without the town)"))
+            tris += len(ob.data.loop_triangles)
+        print("export: %s: %d objects (%d in the occlusion map); %d triangles%s" % (glb, len(mine), len(maps), tris,
+                                                                                    " (preview: no map)" if preview else "" if blockout else " (without the town)"))
     lap("written")
 
 

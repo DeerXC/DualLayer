@@ -8,8 +8,7 @@ Inside, picture-book as the hut's: a floor of flags (the tally is a prop of the 
 the corners and flights of steps along the walls round the open well, an iron rail on its open side, up to the belfry's floor and its bell, bronze
 on an oak headstock, its clapper hanging inside.
 
-A, the fair's evening: the door open, the bell bronze. B: the tower stands (stone, a sound roof), the oak greyed, the
-bell gone green; the door stands ajar.
+The fair's evening: the door open, the bell bronze.
 """
 import math
 import random
@@ -37,25 +36,24 @@ CORNER = (0.62, 0.42)                                              # the quoins:
 # where the flare of the roof ends: over its foot, and what is left there of its half width
 SPIRE_BREAK = (0.72, 0.80)
 
-STONE = {"A": (0.76, 0.64, 0.50), "B": (0.64, 0.58, 0.52)}        # warm dressed stone; B greyed
-DRESSED = {"A": (0.86, 0.78, 0.66), "B": (0.72, 0.68, 0.63)}
-ROOF = {"A": (0.68, 0.40, 0.30), "B": (0.56, 0.42, 0.36)}
-OAK = {"A": (0.44, 0.32, 0.22), "B": (0.38, 0.34, 0.30)}
-BELL = {"A": (0.66, 0.46, 0.22), "B": (0.36, 0.52, 0.44)}         # bronze; B verdigris
+STONE = (0.76, 0.64, 0.50)        # warm dressed stone
+DRESSED = (0.86, 0.78, 0.66)
+ROOF = (0.68, 0.40, 0.30)
+OAK = (0.44, 0.32, 0.22)
+BELL = (0.66, 0.46, 0.22)         # bronze
 FLAGS = ((0.62, 0.58, 0.52), (0.54, 0.50, 0.46))
 
 
-def materials(moment):
-    s = moment
-    return dict(stone=kit.flat("stone_tower_" + s, STONE[s]), dressed=kit.flat("stone_tower_dressed_" + s, DRESSED[s], both=True),
-                roof=kit.flat("tile_tower_" + s, ROOF[s]), oak=kit.flat("timber_tower_" + s, OAK[s]),
-                oak_top=kit.flat("boards_tower_" + s, kit.lighter(OAK[s], 0.12)), bell=kit.flat("iron_tower_bell_" + s, BELL[s]),
+def materials():
+    return dict(stone=kit.flat("stone_tower_A", STONE), dressed=kit.flat("stone_tower_dressed_A", DRESSED, both=True),
+                roof=kit.flat("tile_tower_A", ROOF), oak=kit.flat("timber_tower_A", OAK),
+                oak_top=kit.flat("boards_tower_A", kit.lighter(OAK, 0.12)), bell=kit.flat("iron_tower_bell_A", BELL),
                 iron=kit.flat("iron", kit.IRON), glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_tower", kit.DOOR),
-                stones=[kit.flat("stone_tower_block%d_%s" % (k, s), c, both=True) for k,
-                        c in enumerate((tuple(0.92 * c for c in STONE[s]), kit.lighter(STONE[s], 0.12),
-                                        kit.lighter(STONE[s], 0.24)))],
-                shutter=kit.flat("timber_tower_dark_" + s, tuple(0.6 * c for c in OAK[s])),
-                joint=kit.flat("stone_tower_joint_" + s, tuple(0.92 * c for c in STONE[s]), both=True),
+                stones=[kit.flat("stone_tower_block%d_A" % k, c, both=True) for k,
+                        c in enumerate((tuple(0.92 * c for c in STONE), kit.lighter(STONE, 0.12),
+                                        kit.lighter(STONE, 0.24)))],
+                shutter=kit.flat("timber_tower_dark_A", tuple(0.6 * c for c in OAK)),
+                joint=kit.flat("stone_tower_joint_A", tuple(0.92 * c for c in STONE), both=True),
                 flag0=kit.flat("stone_tower_flag0", FLAGS[0]), flag1=kit.flat("stone_tower_flag1", FLAGS[1]))
 
 
@@ -67,7 +65,7 @@ def faces():
             lambda a, z, o: (XB + o, CY + a, z), lambda a, z, o: (XB - TH - o, CY + a, z)]
 
 
-def walls(b, Mm, moment):
+def walls(b, Mm):
     """The walls on their solids, quoins, the string courses at the belfry's sill and head, the cornice. The tower's south-west corner stands in the church's east wall: up
     to the church's eave nothing of it goes past the half of that wall that is the church's (nave.py)."""
     xc, yc, zc = CH.X1 - 0.5 * CH.TH + 0.01, CH.Y1, spec.CHURCH_FLOOR + spec.CHURCH_EAVE
@@ -215,19 +213,14 @@ def slits(b, Mm):
             bm.faces.new([bm.verts.new(v) for v in q[::-1]])
 
 
-def door(b, Mm, moment):
-    """The door in the south face: a dressed frame and lintel; the leaf open into the room (A) or ajar (B)."""
+def door(b, Mm):
+    """The door in the south face: a dressed frame and lintel; the leaf open into the room."""
     d0, d1, zd = TS.D0, TS.D1, TS.ZD
     for x0, x1 in ((d0 - 0.18, d0), (d1, d1 + 0.18)):
         b.box(Mm["dressed"], x0, x1, YA - 0.05, YA + 0.01, FLOOR, zd)
     b.box(Mm["dressed"], d0 - 0.25, d1 + 0.25, YA - 0.07, YA + 0.01, zd, zd + 0.3)
     w = d1 - d0
-    if moment == "A":
-        b.box(Mm["door"], d0, d0 + 0.05, YA + TH, YA + TH + w, FLOOR + 0.02, zd - 0.05)
-    else:
-        a = math.radians(30.0)
-        t = Matrix.Translation((d0, YA + TH, FLOOR + 0.02 + (zd - 0.07 - FLOOR) / 2)) @ Matrix.Rotation(-a, 4, "Z") @ Matrix.Translation((w / 2, 0.025, 0.0))
-        b.cube(Mm["door"], t, (w, 0.05, zd - 0.07 - FLOOR))
+    b.box(Mm["door"], d0, d0 + 0.05, YA + TH, YA + TH + w, FLOOR + 0.02, zd - 0.05)
 
 
 def spire(b, Mm):
@@ -278,7 +271,7 @@ def spire(b, Mm):
     b.tube(Mm["iron"], (CX - 0.45, CY, z1 + 1.45), (CX + 0.45, CY, z1 + 1.45), 0.05, n=6)
 
 
-def inside(b, Mm, moment):
+def inside(b, Mm):
     """The flags of the ground room, the landings and the flights of steps with a rail on the well's side, the belfry's floor and parapets."""
     x0, x1, y0, y1 = TP.interior(B)
     for i in range(4):
@@ -329,7 +322,7 @@ def inside(b, Mm, moment):
         b.box(Mm["oak"], a0, a1, b0, b1, zt, zt + 0.95)
 
 
-def bell(b, Mm, moment):
+def bell(b, Mm):
     """The bell on its headstock under the beam: a bronze profile turned from its crown to its lip, the clapper inside."""
     zt = TP.landing_z(T["flights"])
     zb = zt + 0.9
@@ -345,25 +338,23 @@ def bell(b, Mm, moment):
 
 
 def build_tower():
-    """Both moments of the tower's shell (the plan's house tagged 'tower')."""
-    for moment in ("A", "B"):
-        Mm = materials(moment)
-        b = kit.Builder(Matrix.Identity(4))
-        walls(b, Mm, moment)
-        arch_rows(b, Mm)
-        weathered(b, Mm)
-        belfry_arches(b, Mm)
-        slits(b, Mm)
-        door(b, Mm, moment)
-        spire(b, Mm)
-        b.objects("tower_" + moment, moment=moment)
+    """The tower's shell (the plan's house tagged 'tower')."""
+    Mm = materials()
+    b = kit.Builder(Matrix.Identity(4))
+    walls(b, Mm)
+    arch_rows(b, Mm)
+    weathered(b, Mm)
+    belfry_arches(b, Mm)
+    slits(b, Mm)
+    door(b, Mm)
+    spire(b, Mm)
+    b.objects("tower_A")
 
 
 def build_belfry():
-    """Both moments of the tower's inside: the floor, the stair, the belfry's floor and its bell."""
-    for moment in ("A", "B"):
-        Mm = materials(moment)
-        b = kit.Builder(Matrix.Identity(4))
-        inside(b, Mm, moment)
-        bell(b, Mm, moment)
-        b.objects("belfry_" + moment, moment=moment)
+    """The tower's inside: the floor, the stair, the belfry's floor and its bell."""
+    Mm = materials()
+    b = kit.Builder(Matrix.Identity(4))
+    inside(b, Mm)
+    bell(b, Mm)
+    b.objects("belfry_A")

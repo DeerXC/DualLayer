@@ -322,7 +322,7 @@ def darkroom(house, rng):
         b.box(M[tone_], long - t - 0.19, long - t - 0.02, v - w / 2, v + w / 2, 1.48, 1.48 + tall)
     b.box(M["dark_wood"], t, t + 0.04, 0.95, 2.05, 2.08, 2.12)                                             # the door on the west wall, behind a curtain that keeps the light out
     kit.drape(b, M["dark_cloth"], (t + 0.07, 0.98, 2.08), (t + 0.07, 2.02, 2.08), (1.0, 0.0), 2.44, rng, folds=5.0, cols=30, rows=6, depth=0.05)
-    b.objects("darkroom", smooth=("cloth_dark",), moment="A")
+    b.objects("darkroom", smooth=("cloth_dark",))
 
 
 def build(M, house):
@@ -347,5 +347,5 @@ def build(M, house):
     board(b, M)
     camera_sign(b, M)
     dry_pot(b, M, rng)
-    b.objects("studio", smooth=("cloth_curtain",), moment="A")
+    b.objects("studio", smooth=("cloth_curtain",))
     darkroom(house, rng)

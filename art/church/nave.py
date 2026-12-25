@@ -9,8 +9,7 @@ Inside, the nave is one room, picture-book as the hut's: lime walls over an ochr
 roof, and behind the altar (a prop of the finds, as the pews are) a niche in the wall, painted blue with gold stars. The windows stand in the depth of
 the wall, their openings a step wider inside; their panes toward the room, and the candles, are parts/church.py's.
 
-A, the fair's evening: green garlands with flowers swag between the windows and over the door, the doors open to the square, the windows dark.
-B: the church was kept (stone and a sound roof keep), the lime greyed; the doors stand open; the garlands are gone.
+The fair's evening: green garlands with flowers swag between the windows and over the door, the doors open to the square, the windows dark.
 """
 import math
 import random
@@ -46,12 +45,12 @@ PORCH_ARCH = dict(spring=2.25, rise=0.6, thick=0.4, ring=0.2)
 # the gable on the porch: how far it reaches past the roof, its rise, the tiles, the cornice under them
 PORCH_GABLE = dict(side=0.22, front=0.18, rise=0.98, tiles=0.12, band=0.18)
 
-LIME = {"A": (0.88, 0.80, 0.66), "B": (0.72, 0.70, 0.65)}
-INNER = {"A": (0.92, 0.88, 0.80), "B": (0.74, 0.73, 0.70)}
-DADO = {"A": (0.78, 0.62, 0.40), "B": (0.60, 0.54, 0.46)}
-DRESSED = {"A": (0.80, 0.76, 0.68), "B": (0.66, 0.65, 0.62)}
-ROOF = {"A": (0.68, 0.42, 0.32), "B": (0.56, 0.42, 0.36)}
-OAK = {"A": (0.42, 0.31, 0.22), "B": (0.36, 0.31, 0.26)}
+LIME = (0.88, 0.80, 0.66)
+INNER = (0.92, 0.88, 0.80)
+DADO = (0.78, 0.62, 0.40)
+DRESSED = (0.80, 0.76, 0.68)
+ROOF = (0.68, 0.42, 0.32)
+OAK = (0.42, 0.31, 0.22)
 FLAGS = ((0.64, 0.61, 0.56), (0.55, 0.52, 0.48))
 NICHE, STAR = (0.30, 0.42, 0.66), (0.94, 0.78, 0.38)
 LEAD = (0.24, 0.24, 0.27)
@@ -59,15 +58,14 @@ LEAF = (0.36, 0.45, 0.37)                                          # the leaves 
 GARLAND, BLOOM = (0.30, 0.46, 0.24), ((0.90, 0.30, 0.30), (0.96, 0.84, 0.40), (0.92, 0.92, 0.88))
 
 
-def materials(moment):
-    s = moment
-    return dict(lime=kit.flat("wash_church_" + s, LIME[s]), inner=kit.flat("wash_church_in_" + s, INNER[s]), dado=kit.flat("wash_church_dado_" + s, DADO[s]),
-                dressed=kit.flat("stone_church_" + s, DRESSED[s]), roof=kit.flat("tile_church_" + s, ROOF[s]),
-                roof_under=kit.flat("roof_church_under", (0.50, 0.38, 0.30), both=True), oak=kit.flat("timber_church_" + s, OAK[s]),
+def materials():
+    return dict(lime=kit.flat("wash_church_A", LIME), inner=kit.flat("wash_church_in_A", INNER), dado=kit.flat("wash_church_dado_A", DADO),
+                dressed=kit.flat("stone_church_A", DRESSED), roof=kit.flat("tile_church_A", ROOF),
+                roof_under=kit.flat("roof_church_under", (0.50, 0.38, 0.30), both=True), oak=kit.flat("timber_church_A", OAK),
                 flag0=kit.flat("stone_church_flag0", FLAGS[0]), flag1=kit.flat("stone_church_flag1", FLAGS[1]),
                 glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_church", LEAF),
-                lead=kit.flat("iron_church_lead", LEAD), blind=kit.flat("stone_church_blind_" + s,
-                        tuple(0.74 * c for c in LIME[s])), niche=kit.flat("paint_church_niche", NICHE),
+                lead=kit.flat("iron_church_lead", LEAD), blind=kit.flat("stone_church_blind_A",
+                        tuple(0.74 * c for c in LIME)), niche=kit.flat("paint_church_niche", NICHE),
                 star=kit.flat("paint_church_star", STAR),
                 garland=kit.flat("leaf_church_garland", GARLAND), bloom=[kit.flat("geranium_church_%d" % k, c) for k, c in enumerate(BLOOM)])
 
@@ -121,7 +119,7 @@ def faces():
         w_in=lambda a, z, o: (X0 + TH + o, a, z))
 
 
-def walls(b, Mm, moment):
+def walls(b, Mm):
     """The nave's walls on their solids, each in two halves of its thickness with their openings cut: lime outside, the room's lime inside, over an ochre dado; quoins
     and the plinth course of dressed stone, the gables up to the roof."""
     side, front, (zr, rr, _n) = WIN["side"], WIN["front"], WIN["rose"]
@@ -139,7 +137,7 @@ def walls(b, Mm, moment):
 
     def leaf(name, mat, frame, u0, u1, v0, v1, z0, cuts):
         """Half of a wall's thickness with its openings, its edges sharp: the halves and the walls meet flush."""
-        ob = kit.cut_block("church_%s_%s" % (name, moment), Mm[mat], frame, u0, u1, v0, v1, z0, EAVE, cuts, moment=moment)
+        ob = kit.cut_block("church_%s_A" % name, Mm[mat], frame, u0, u1, v0, v1, z0, EAVE, cuts)
         for soft in ("soft", "normals"):
             ob.modifiers.remove(ob.modifiers[soft])
     I = Matrix.Identity(4)
@@ -294,7 +292,7 @@ def one_light(b, Mm, out, inside, at, back, size, inner=None):
          half + 0.07, 0.03)
 
 
-def door(b, Mm, moment):
+def door(b, Mm):
     """The door: jambs and a lintel of dressed stone between two shafts; two leaves open inward."""
     da, db, dh = CH.DA, CH.DB, CH.DH
     for y0, y1 in ((da - JAMB, da), (db, db + JAMB)):
@@ -313,7 +311,7 @@ def door(b, Mm, moment):
         b.box(Mm["door"], *leaf[2:])
 
 
-def roof(b, Mm, moment):
+def roof(b, Mm):
     """The gable along the nave: two slopes of tile with their underside, the ridge's caps, the verges; oak trusses inside on the walls."""
     x0, x1 = X0 - 0.3, X1 + 0.3
     yl, yr = Y0 - OVER, Y1 + OVER
@@ -341,8 +339,8 @@ def roof(b, Mm, moment):
             b.tube(Mm["oak"], (x, y, EAVE - 0.05), (x, CY, top), 0.1, n=4)
 
 
-def nave_inside(b, Mm, moment, rng):
-    """The flags of the floor, the painted niche behind the altar; A the fair's garlands."""
+def nave_inside(b, Mm, rng):
+    """The flags of the floor, the painted niche behind the altar; the fair's garlands."""
     fx0, fx1, fy0, fy1 = X0 + TH, X1 - TH, Y0 + TH, Y1 - TH
     i = 0
     x = fx0
@@ -372,12 +370,11 @@ def nave_inside(b, Mm, moment, rng):
                 continue
             star(b, Mm["star"], xn + 0.012, y, z, size, rng.uniform(-0.15, 0.15))
     ring(b, Mm["dressed"], faces()["w_in"], CY, z0, spring, r, r + 0.16, 0.05)
-    if moment == "A":                                                          # the garlands, swagged between the lancets of both walls and over the door
-        xs = [X0 + TH + 0.3] + side_windows() + [X1 - TH - 0.3]
-        for y in (Y0 + TH + 0.08, Y1 - TH - 0.08):
-            for xa, xb in zip(xs, xs[1:]):
-                swag(b, Mm, (xa, y, PAD + 2.1), (xb, y, PAD + 2.1), 0.45, rng)
-        swag(b, Mm, (X1 - TH - 0.08, CH.DA - 0.3, PAD + CH.DH + 0.5), (X1 - TH - 0.08, CH.DB + 0.3, PAD + CH.DH + 0.5), 0.35, rng)
+    xs = [X0 + TH + 0.3] + side_windows() + [X1 - TH - 0.3]                    # the garlands, swagged between the lancets of both walls and over the door
+    for y in (Y0 + TH + 0.08, Y1 - TH - 0.08):
+        for xa, xb in zip(xs, xs[1:]):
+            swag(b, Mm, (xa, y, PAD + 2.1), (xb, y, PAD + 2.1), 0.45, rng)
+    swag(b, Mm, (X1 - TH - 0.08, CH.DA - 0.3, PAD + CH.DH + 0.5), (X1 - TH - 0.08, CH.DB + 0.3, PAD + CH.DH + 0.5), 0.35, rng)
 
 
 def star(b, mat, x, y, z, size, turn):
@@ -485,25 +482,23 @@ def porch(b, Mm):
 
 
 def build_church():
-    """Both moments of the church (the plan's house tagged 'church')."""
-    for moment in ("A", "B"):
-        rng = random.Random(31)
-        Mm = materials(moment)
-        b = kit.Builder(Matrix.Identity(4))
-        walls(b, Mm, moment)
-        buttresses(b, Mm)
-        gable(b, Mm)
-        windows(b, Mm)
-        door(b, Mm, moment)
-        roof(b, Mm, moment)
-        nave_inside(b, Mm, moment, rng)
-        b.objects("church_" + moment, moment=moment)
+    """The church (the plan's house tagged 'church')."""
+    rng = random.Random(31)
+    Mm = materials()
+    b = kit.Builder(Matrix.Identity(4))
+    walls(b, Mm)
+    buttresses(b, Mm)
+    gable(b, Mm)
+    windows(b, Mm)
+    door(b, Mm)
+    roof(b, Mm)
+    nave_inside(b, Mm, rng)
+    b.objects("church_A")
 
 
 def build_porch():
-    """Both moments of the porch."""
-    for moment in ("A", "B"):
-        Mm = materials(moment)
-        b = kit.Builder(Matrix.Identity(4))
-        porch(b, Mm)
-        b.objects("porch_" + moment, moment=moment)
+    """The porch."""
+    Mm = materials()
+    b = kit.Builder(Matrix.Identity(4))
+    porch(b, Mm)
+    b.objects("porch_A")

@@ -11,10 +11,8 @@ iron parapet and glass above it, two doors in it (east and west, their leaves fo
 pedestal (dark glass: the game lights it, src/scene/Lamps.h AddLantern), a ribbed copper dome gone green with a vent
 and a wind vane on it.
 
-A, the fair's evening: the door open, the keeper's lectern with the log closed on it (the log of B is a thing of the town file), his stool and oil can
-by the lens. B: the stone keeps, the iron goes (rust: the parapet, the rail, a post bent, a length of it
-gone), the glass (five panes broken out: the glass is told by its bars, not drawn), the door (fallen in), the rope (rotted to lengths); the oak under the roof keeps, greyed; gulls nest on
-the gallery.
+The fair's evening: the door open, the keeper's lectern with the log closed on it, his stool and oil can by the lens. The glass of the lamp room is told by its
+bars, not drawn.
 """
 import math
 import random
@@ -60,9 +58,6 @@ COURSED = 0.38                                                     # the height 
 STAINS = ((40, 9, 4.62, 0.3), (160, 9, 6.15, 1.2), (280, 9, 12.2, 0.9), (10, 14, 8.86, 1.5), (120, 12, 8.86, 1.0),
           (262, 16, 8.86, 1.7), (60, 14, 17.05, 1.3), (190, 16, 17.05, 1.6), (308, 12, 17.05, 1.2), (20, 12, 15.1, 1.3),
           (150, 14, 15.1, 1.7))
-# B: bare stone where the red paint fell: (degrees, wide, height, half its height)
-PEELED = ((5, 14, 9.9, 0.45), (48, 10, 10.3, 0.3), (96, 16, 9.6, 0.4), (205, 18, 10.0, 0.5), (285, 12, 9.7, 0.4),
-          (330, 9, 10.4, 0.28))
 # the brackets under the gallery, one to each of the collider's sides: their foot, the spring and the crown of the
 # arches between them, how far out they reach, their width
 TABLE = dict(foot=17.31, spring=17.62, crown=17.9, out=0.6, wide=0.26)
@@ -70,45 +65,43 @@ TABLE = dict(foot=17.31, spring=17.62, crown=17.9, out=0.6, wide=0.26)
 DOME = ((2.72, 2.62), (2.50, 2.74), (2.36, 3.02), (2.14, 3.36), (1.80, 3.72), (1.34, 4.02), (0.80, 4.24), (0.44, 4.32))
 RIBS = 12
 
-STONE = {"A": (0.62, 0.60, 0.56), "B": (0.52, 0.52, 0.51)}
-BAND = {"A": (0.82, 0.34, 0.24), "B": (0.66, 0.36, 0.30)}        # the red band (DESIGN 6.7: the island's knit takes it), faded in B
-WASH = {"A": (0.80, 0.76, 0.68), "B": (0.64, 0.64, 0.61)}         # the lime inside
-OAK = {"A": (0.52, 0.39, 0.27), "B": (0.42, 0.38, 0.33)}          # under the roof: kept, greyed
-IRON = {"A": (0.13, 0.15, 0.16), "B": (0.36, 0.21, 0.13)}         # painted iron; B rust
-COPPER = {"A": (0.36, 0.54, 0.48), "B": (0.30, 0.44, 0.40)}       # the roof's verdigris: the one contrast of hue on the grey
-BRASS = {"A": (0.78, 0.60, 0.30), "B": (0.44, 0.44, 0.34)}
+STONE = (0.62, 0.60, 0.56)
+BAND = (0.82, 0.34, 0.24)        # the red band (DESIGN 6.7: the island's knit takes it)
+WASH = (0.80, 0.76, 0.68)         # the lime inside
+OAK = (0.52, 0.39, 0.27)          # under the roof
+IRON = (0.13, 0.15, 0.16)         # painted iron
+COPPER = (0.36, 0.54, 0.48)       # the roof's verdigris: the one contrast of hue on the grey
+BRASS = (0.78, 0.60, 0.30)
 LENS = (0.80, 0.92, 0.90)
 FLAG = ((0.56, 0.54, 0.50), (0.50, 0.48, 0.45))
-ROPE = {"A": kit.ROPE, "B": (0.58, 0.54, 0.46)}
+ROPE = kit.ROPE
 
 
-def materials(moment):
-    s = moment
-    return dict(shell=kit.flat("stone_lighthouse_" + s, STONE[s]), band=kit.flat("stone_lighthouse_band_" + s, BAND[s]),
-                dressed=kit.flat("stone_lighthouse_dressed_" + s,
-                                 kit.lighter(STONE[s])), turned=kit.flat("stone_lighthouse_turned_" + s,
-                        kit.lighter(STONE[s])),
-                block0=kit.flat("stone_lighthouse_block0_" + s,
-                                kit.lighter(STONE[s], 0.10)), block1=kit.flat("stone_lighthouse_block1_" + s,
-                        kit.lighter(STONE[s], 0.20)),
-                block2=kit.flat("stone_lighthouse_block2_" + s,
-                                tuple(0.92 * c for c in STONE[s])), joint=kit.flat("stone_lighthouse_joint_" + s,
-                        tuple(0.80 * c for c in STONE[s])),
-                bare=kit.flat("stone_lighthouse_bare_" + s, tuple(0.93 * c for c in STONE[s])), worn=kit.flat("stone_lighthouse_worn_" + s, tuple(0.86 * c for c in STONE[s])),
-                stain=kit.flat("stone_lighthouse_stain_" + s,
-                               tuple(0.94 * c for c in STONE[s])),
-                wash=kit.flat("wash_lighthouse_" + s, WASH[s]),
+def materials():
+    return dict(shell=kit.flat("stone_lighthouse_A", STONE), band=kit.flat("stone_lighthouse_band_A", BAND),
+                dressed=kit.flat("stone_lighthouse_dressed_A",
+                                 kit.lighter(STONE)), turned=kit.flat("stone_lighthouse_turned_A",
+                        kit.lighter(STONE)),
+                block0=kit.flat("stone_lighthouse_block0_A",
+                                kit.lighter(STONE, 0.10)), block1=kit.flat("stone_lighthouse_block1_A",
+                        kit.lighter(STONE, 0.20)),
+                block2=kit.flat("stone_lighthouse_block2_A",
+                                tuple(0.92 * c for c in STONE)), joint=kit.flat("stone_lighthouse_joint_A",
+                        tuple(0.80 * c for c in STONE)),
+                bare=kit.flat("stone_lighthouse_bare_A", tuple(0.93 * c for c in STONE)), worn=kit.flat("stone_lighthouse_worn_A", tuple(0.86 * c for c in STONE)),
+                stain=kit.flat("stone_lighthouse_stain_A",
+                               tuple(0.94 * c for c in STONE)),
+                wash=kit.flat("wash_lighthouse_A", WASH),
                 flag0=kit.flat("stone_lighthouse_flag0", FLAG[0]), flag1=kit.flat("stone_lighthouse_flag1", FLAG[1]),
-                oak=kit.flat("boards_lighthouse_" + s, OAK[s]), oak_dark=kit.flat("boards_lighthouse_dark_" + s, tuple(0.8 * c for c in OAK[s])),
-                nose=kit.flat("boards_lighthouse_nose_" + s, kit.lighter(OAK[s], 0.25)),
-                iron=kit.flat("iron_lighthouse_" + s, IRON[s]), copper=kit.flat("roof_lighthouse_" + s, COPPER[s]),
-                rib=kit.flat("roof_lighthouse_rib_" + s,
-                             kit.lighter(COPPER[s], 0.18)), brass=kit.flat("iron_lighthouse_brass_" + s, BRASS[s]),
+                oak=kit.flat("boards_lighthouse_A", OAK), oak_dark=kit.flat("boards_lighthouse_dark_A", tuple(0.8 * c for c in OAK)),
+                nose=kit.flat("boards_lighthouse_nose_A", kit.lighter(OAK, 0.25)),
+                iron=kit.flat("iron_lighthouse_A", IRON), copper=kit.flat("roof_lighthouse_A", COPPER),
+                rib=kit.flat("roof_lighthouse_rib_A",
+                             kit.lighter(COPPER, 0.18)), brass=kit.flat("iron_lighthouse_brass_A", BRASS),
                 lens=kit.flat("glass_lighthouse_lens", LENS, both=True),
-                glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_lighthouse", kit.DOOR), rope=kit.flat("rope_lighthouse_" + s, ROPE[s]),
-                casing=kit.flat("paint_lighthouse_casing", kit.PAINT), newel=kit.flat("trim_lighthouse_newel_" + s, WASH[s]),      # (no occlusion map: its faces are 18 m high and 0.4 m wide, and the map drew scallops across them)
-                paper=kit.flat("paint_lighthouse_paper", (0.86, 0.82, 0.70)), nest=kit.flat("cloth_lighthouse_nest", (0.50, 0.44, 0.34)),
-                gull=kit.flat("paint_lighthouse_gull", (0.90, 0.90, 0.88)))
+                glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_lighthouse", kit.DOOR), rope=kit.flat("rope_lighthouse_A", ROPE),
+                casing=kit.flat("paint_lighthouse_casing", kit.PAINT), newel=kit.flat("trim_lighthouse_newel_A", WASH),      # (no occlusion map: its faces are 18 m high and 0.4 m wide, and the map drew scallops across them)
+                paper=kit.flat("paint_lighthouse_paper", (0.86, 0.82, 0.70)))
 
 
 def polar(r, a, z):
@@ -298,13 +291,12 @@ def shaft_stones(b, Mm, rng):
               [wall_at(turn + t, z, 0.012) for t, z in zip(angles, high)])
 
 
-def stains(b, Mm, moment, rng):
+def stains(b, Mm, rng):
     """What the rain left under the courses and the sills: two broad streaks side by side, one shorter, flat in
-    colour; longer in B."""
-    longer = 1.0 if moment == "A" else 1.3
+    colour."""
     for deg, wide, top, long in STAINS:
-        streaks = [(0.32 * wide, 0.30 * wide, long * longer),
-                   (0.74 * wide, 0.22 * wide, long * longer * rng.uniform(0.45, 0.7))]
+        streaks = [(0.32 * wide, 0.30 * wide, long),
+                   (0.74 * wide, 0.22 * wide, long * rng.uniform(0.45, 0.7))]
         n = int(wide / 0.7)
         angles, low = [], []
         for k in range(n + 1):
@@ -316,13 +308,6 @@ def stains(b, Mm, moment, rng):
         least = 11.0 if top > 11.0 else 0.0                                      # none runs over the red band
         strip(b, Mm["stain"], [wall_at(a, max(z, least), 0.018) for a, z in zip(angles, low)],
               [wall_at(a, top, 0.018) for a in angles])
-    if moment == "B":
-        for deg, wide, z, tall in PEELED:                                        # bare stone where the red paint fell
-            n = 8
-            a = [math.radians(deg + wide * (k / n - 0.5)) for k in range(n + 1)]
-            h = [tall * math.sin(math.pi * k / n) ** 0.5 for k in range(n + 1)]
-            strip(b, Mm["shell"], [wall_at(t, z - y * rng.uniform(0.7, 1.0), 0.022) for t, y in zip(a, h)],
-                  [wall_at(t, z + y * rng.uniform(0.6, 1.0) + 0.001, 0.022) for t, y in zip(a, h)])
 
 
 def portal(b, Mm):
@@ -478,7 +463,7 @@ def turned(b, mat, a, c, r, n=12):
     b.tube(mat, (CX, CY, a), (CX, CY, c), r, n=n)
 
 
-def shell(b, Mm, moment):
+def shell(b, Mm):
     """The tower's walls on the generator's radii: the outer stone and the red band, the lime inside, the door's gap and the windows' left; the newel."""
     zs = [z for z in LH.levels() if z not in (13.0, 16.0)]                       # (they lie on the straight line from 11 m up: one face, so a window fits into it)
     door = int(round(L["door_deg"] / (360.0 / N))) % N
@@ -525,24 +510,20 @@ def shell(b, Mm, moment):
     for foot_z, high, out in COURSES:
         moulding(b, Mm["turned"], ((0.0, foot_z), (0.4 * out, foot_z + 0.12 * high), (0.4 * out, foot_z + 0.4 * high),
                                    (out, foot_z + 0.55 * high), (out, foot_z + 0.85 * high), (0.0, foot_z + high)))
-    # one of its own: the rope and the nests keep their places
     rng = random.Random(17)
     lower_stage(b, Mm, rng)
     shaft_stones(b, Mm, rng)
-    stains(b, Mm, moment, rng)
+    stains(b, Mm, rng)
     b.quad(Mm["dressed"], [polar(r, a, F + 0.012) for r, a in ((foot - L["wall"], a0), (foot + 0.08, a0), (foot + 0.08, a1), (foot - L["wall"], a1))])      # and its sill, in the floor
     gallery_table(b, Mm)
 
 
-def door_leaf(b, Mm, moment):
-    """The door's leaf of planks: A open into the room, square to the wall; B fallen in on the floor."""
+def door_leaf(b, Mm):
+    """The door's leaf of planks, open into the room, square to the wall."""
     a1 = side_angle(1)
     ri = LH.radius(0.0) - L["wall"]
     hx, hy, _ = polar(ri, a1, F)
-    if moment == "A":
-        b.cube(Mm["door"], Matrix.Translation((hx - 0.6, hy - 0.05, F + 1.15)), (1.2, 0.06, 2.3))
-    else:
-        b.cube(Mm["door"], Matrix.Translation((hx - 1.0, hy - 0.4, F + 0.04)) @ Matrix.Rotation(0.3, 4, "Z"), (2.2, 1.15, 0.06))
+    b.cube(Mm["door"], Matrix.Translation((hx - 0.6, hy - 0.05, F + 1.15)), (1.2, 0.06, 2.3))
 
 
 def floor(b, Mm):
@@ -560,7 +541,7 @@ def floor(b, Mm):
             bm.faces.new([bm.verts.new(q) for q in p])
 
 
-def stair(b, Mm, moment, rng):
+def stair(b, Mm):
     """The treads on the generator's swept stair (its top at the line's height), the soffit under them, and a rope on the wall for a handrail."""
     p, z, th = LH.stair_line()
     w = L["stair_w"]
@@ -575,9 +556,7 @@ def stair(b, Mm, moment, rng):
         a0, a1 = th[i], th[i + 2]
         q = [polar(r0, a0, z[i] - 0.4), polar(r0, a1, z[i + 2] - 0.4), polar(r1, a1, z[i + 2] - 0.4), polar(r1, a0, z[i] - 0.4)]
         bm.faces.new([bm.verts.new(v) for v in q])
-    for i in range(0, len(p) - 4, 4):                                             # the rope, on iron eyes in the wall; in B rotted to lengths
-        if moment == "B" and rng.random() < 0.35:
-            continue
+    for i in range(0, len(p) - 4, 4):                                             # the rope, on iron eyes in the wall
         ra = LH.radius(z[i] - F) - L["wall"] - 0.1
         rb = LH.radius(z[i + 4] - F) - L["wall"] - 0.1
         a = polar(ra, th[i], z[i] + 0.9)
@@ -587,7 +566,7 @@ def stair(b, Mm, moment, rng):
         b.tube(Mm["rope"], a, mid, 0.025, n=4)
         b.tube(Mm["rope"], mid, c, 0.025, n=4)
         b.tube(Mm["iron"], a, polar(ra + 0.1, th[i], z[i] + 0.9), 0.015, n=4)
-        b.tube(Mm["iron"], c, polar(rb + 0.1, th[i + 4], z[i + 4] + 0.9), 0.015, n=4)   # an eye at each end: a length whose neighbour has rotted away still hangs on two
+        b.tube(Mm["iron"], c, polar(rb + 0.1, th[i + 4], z[i + 4] + 0.9), 0.015, n=4)   # an eye at each end
 
 
 def leaf(b, Mm, hinge, end):
@@ -628,7 +607,7 @@ def gallery_flags(b, Mm, r_in, gr):
                 bm.faces.new([bm.verts.new(v) for v in (p, low[0], low[1], q)])
 
 
-def lamp_room(b, Mm, moment, rng):
+def lamp_room(b, Mm):
     """The floor ring of planks, the gallery and its corbelled slab, the rail, the parapet and the glass, the copper roof, the great lens."""
     r_in = LH.radius(TOP - F) - L["wall"]
     th_end = (math.radians(L["start_deg"]) + 2 * math.pi * L["revs"]) % (2 * math.pi)
@@ -650,19 +629,16 @@ def lamp_room(b, Mm, moment, rng):
     # the stair, a thin slit all round
     ring_band(b, Mm["dressed"], GLASS_R * math.cos(math.pi / 18) - 0.05, r_in + 0.3, TOP - 0.12, TOP + 0.006, n=36,
               inner=True)
-    posts = 24                                                                   # the rail: posts, a top rail and a middle one; B rust, one post bent, a length gone
+    posts = 24                                                                   # the rail: posts, a top rail and a middle one
     for k in range(posts):
         a = 2 * math.pi * k / posts
         foot = polar(gr - 0.1, a, TOP)
-        head = polar(gr - 0.1 + (0.35 if moment == "B" and k == 7 else 0.0), a, TOP + 1.0)
+        head = polar(gr - 0.1, a, TOP + 1.0)
         b.tube(Mm["iron"], foot, head, 0.035, n=4)
         b.sphere(Mm["iron"], (head[0], head[1], head[2] + 0.05), 0.055, subdiv=3)
-        if moment == "B" and k in (15, 16):
-            continue
         a2 = 2 * math.pi * (k + 1) / posts
         for h in (1.0, 0.5):
             b.tube(Mm["iron"], polar(gr - 0.1, a, TOP + h), polar(gr - 0.1, a2, TOP + h), 0.025 if h == 1.0 else 0.015, n=4)
-    broken = {3, 6, 10, 11, 14} if moment == "B" else set()
     for k in range(18):                                                          # the lantern: a low iron parapet, glass over it, its two doors (two sides each) open
         a0, a1 = 2 * math.pi * k / 18, 2 * math.pi * (k + 1) / 18
         if not {k, (k - 1) % 18} <= DOORS:                                       # no bar in the middle of a door
@@ -674,12 +650,6 @@ def lamp_room(b, Mm, moment, rng):
         q = [polar(GLASS_R, a0, TOP), polar(GLASS_R, a1, TOP), polar(GLASS_R, a1, TOP + 0.8), polar(GLASS_R, a0, TOP + 0.8)]   # pane, and
         bm.faces.new([bm.verts.new(v) for v in q])                               # here the sky is seen through it): the bars say glass, the
         bm.faces.new([bm.verts.new(v) for v in q[::-1]])                         # generator's panes still hold the body
-        if k in broken:                                                          # B: a shard left in the foot of a broken pane
-            bm = b.bm(Mm["glass"])
-            z0 = TOP + 0.8
-            t = [polar(GLASS_R, a0, z0), polar(GLASS_R, a1, z0), polar(GLASS_R, a0 + 0.4 * (a1 - a0), z0 + 0.45)]
-            bm.faces.new([bm.verts.new(v) for v in t])
-            bm.faces.new([bm.verts.new(v) for v in t[::-1]])
         b.tube(Mm["iron"], polar(GLASS_R, a0, TOP + 1.6), polar(GLASS_R, a1, TOP + 1.6), 0.03, n=4)
     ring_band(b, Mm["iron"], GLASS_R - 0.06, GLASS_R + 0.07, TOP + 2.28, TOP + 2.41, n=18, inner=True)      # the ring beam on the heads of the posts, over the doors too
     ring_band(b, Mm["copper"], 0.0, 2.65, TOP + 2.4, TOP + 2.6, n=24)            # the ceiling
@@ -694,43 +664,30 @@ def lamp_room(b, Mm, moment, rng):
     turned(b, Mm["brass"], TOP + 1.9, TOP + 2.05, 0.42)
     lx, ly = LH.keeper_things([])[1]
     a = math.atan2(ly - CY, lx - CX)
-    if moment == "A":                                                            # the keeper's lectern, the log closed on it; his stool and oil can
-        t = Matrix.Translation((lx, ly, TOP)) @ Matrix.Rotation(a, 4, "Z")
-        b.cube(Mm["oak"], t @ Matrix.Translation((0, 0, 0.5)), (0.08, 0.08, 1.0))
-        b.cube(Mm["oak"], t @ Matrix.Translation((0, 0, 1.02)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.36, 0.44, 0.04))
-        b.cube(Mm["paper"], t @ Matrix.Translation((0.01, 0, 1.07)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.24, 0.32, 0.05))
-        sx, sy, _ = polar(1.25, a - 0.1, TOP)                                     # (the way from the stair to the west door stays free)
-        b.box(Mm["oak"], sx - 0.18, sx + 0.18, sy - 0.18, sy + 0.18, TOP + 0.42, TOP + 0.46)
-        for du, dv in ((-0.15, -0.15), (0.12, -0.15), (-0.15, 0.12), (0.12, 0.12)):
-            b.box(Mm["oak"], sx + du, sx + du + 0.03, sy + dv, sy + dv + 0.03, TOP, TOP + 0.42)
-        ox, oy, _ = polar(2.0, a + 0.24, TOP)
-        b.tube(Mm["brass"], (ox, oy, TOP), (ox, oy, TOP + 0.3), 0.11, n=8, r2=0.07)
-        b.tube(Mm["brass"], (ox, oy, TOP + 0.3), (ox + 0.12, oy, TOP + 0.4), 0.015, n=4)
-    else:                                                                        # gulls nest on the gallery, out of the wind on its lee
-        for k, da in enumerate((0.0, 0.5)):
-            nx, ny, _ = polar(3.2, math.radians(200.0) + da, TOP)
-            kit.pile(b, Mm["nest"], nx, ny, TOP, 0.35, 0.3, 0.14, rng, n=4)
-            if k == 0:
-                b.sphere(Mm["gull"], (nx, ny, TOP + 0.28), 0.14, subdiv=1)
-                b.tube(Mm["gull"], (nx, ny, TOP + 0.28), (nx + 0.25, ny, TOP + 0.33), 0.08, n=6, r2=0.03)
+    t = Matrix.Translation((lx, ly, TOP)) @ Matrix.Rotation(a, 4, "Z")            # the keeper's lectern, the log closed on it; his stool and oil can
+    b.cube(Mm["oak"], t @ Matrix.Translation((0, 0, 0.5)), (0.08, 0.08, 1.0))
+    b.cube(Mm["oak"], t @ Matrix.Translation((0, 0, 1.02)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.36, 0.44, 0.04))
+    b.cube(Mm["paper"], t @ Matrix.Translation((0.01, 0, 1.07)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.24, 0.32, 0.05))
+    sx, sy, _ = polar(1.25, a - 0.1, TOP)                                     # (the way from the stair to the west door stays free)
+    b.box(Mm["oak"], sx - 0.18, sx + 0.18, sy - 0.18, sy + 0.18, TOP + 0.42, TOP + 0.46)
+    for du, dv in ((-0.15, -0.15), (0.12, -0.15), (-0.15, 0.12), (0.12, 0.12)):
+        b.box(Mm["oak"], sx + du, sx + du + 0.03, sy + dv, sy + dv + 0.03, TOP, TOP + 0.42)
+    ox, oy, _ = polar(2.0, a + 0.24, TOP)
+    b.tube(Mm["brass"], (ox, oy, TOP), (ox, oy, TOP + 0.3), 0.11, n=8, r2=0.07)
+    b.tube(Mm["brass"], (ox, oy, TOP + 0.3), (ox + 0.12, oy, TOP + 0.4), 0.015, n=4)
 
 
 def build():
-    """Both moments of the lighthouse."""
-    for moment in ("A", "B"):
-        rng = random.Random(53)
-        Mm = materials(moment)
-        b = kit.Builder(Matrix.Identity(4))
-        shell(b, Mm, moment)
-        door_leaf(b, Mm, moment)
-        floor(b, Mm)
-        stair(b, Mm, moment, rng)
-        lamp_room(b, Mm, moment, rng)
-        # the turned surfaces: weld so they shade round
-        for mat in ("shell", "band", "joint", "wash"):
-            bm = b.bm(Mm[mat])
-            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-        b.objects("lighthouse_" + moment, smooth=(Mm["shell"].name, Mm["band"].name, Mm["wash"].name, Mm["lens"].name,
-                                                  Mm["copper"].name,
-                                                       *(Mm[m].name for m in ("joint", "bare", "turned",
-                                                               "stain"))), moment=moment)
+    """The lighthouse."""
+    Mm = materials()
+    b = kit.Builder(Matrix.Identity(4))
+    shell(b, Mm)
+    door_leaf(b, Mm)
+    floor(b, Mm)
+    stair(b, Mm)
+    lamp_room(b, Mm)
+    # the turned surfaces: weld so they shade round
+    for mat in ("shell", "band", "joint", "wash"):
+        bm = b.bm(Mm[mat])
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    b.objects("lighthouse_A", smooth=tuple(Mm[m].name for m in ("shell", "band", "wash", "lens", "copper", "joint", "bare", "turned", "stain")))

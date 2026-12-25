@@ -10,8 +10,7 @@ The art is compared as a set of triangles for each role, colour and sides, not i
 triangles of a cap is not stable, while the triangles themselves must be equal (to 0.1 mm). Each triangle keeps its winding (it is turned to start at its
 least corner, never reflected), so a face that flips is a difference. A preview export (no texture coordinates) compares with a baked one: only the
 positions are compared. The marks that place the plants on a piece are compared as well. The prototypes of the plants have a reader and a look of their
-own (town/plants.py): their .glb is compared byte for byte. Read as the game's town reads them, the .glb show nothing of their nodes of moment B, so a change
-there is not seen. The occlusion maps are compared only without a DIR, pixel for pixel; a difference is said and does not fail the check, because the bake
+own (town/plants.py): their .glb is compared byte for byte. The occlusion maps are compared only without a DIR, pixel for pixel; a difference is said and does not fail the check, because the bake
 samples its light. A piece that is no longer written is a difference, again only without a DIR.
 
 A frame is the picture of the game at frame 120 of a run whose time goes in fixed steps (--shots), at three views of tools/perf.ps1 (the one into
@@ -69,7 +68,7 @@ def plant_marks(path):
     """The plants that stand on the piece, as town/art.py marks reads them for a folder: sorted (kind, front, place, size)."""
     extras = [node.get("extras", {}) for node in art.read_glb(path)[0]["nodes"]]
     return sorted((e["plant"], str(e["front"]), *(round(float(v), 4) for v in e["place"]), round(float(e["size"]), 4))
-                  for e in extras if "plant" in e and e["moment"] != "B")
+                  for e in extras if "plant" in e)
 
 
 def same_art(old, new):

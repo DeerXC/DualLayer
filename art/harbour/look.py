@@ -32,7 +32,6 @@ PAD = plan.QUAY_Z                  # the quay
 D = 8.5                            # the depth of a building of the row (lots.terraces)
 WIN_W = 0.92
 WIN_H = 1.3                        # the window of a house on an arch
-FALLEN_BALCONY = ("pier",)         # B: the houses whose balcony has fallen (the higher one of the row: the store's still hangs, so the two are read together)
 REVEAL = 0.22                      # how far a window lies back in the wall
 FRAME = 0.08                       # the flat frame round a window, of the wall's tone (6.12)
 JITTER = 0.025                     # how far a window may stand off its grid: hand-built, not printed
@@ -82,7 +81,7 @@ STEP_RISE = 0.17                   # a step of the stair of passage_w (its run i
 
 class Arch:
     """A house on an arch over a lane from the quay (plan.ARCHES): its frame (front-centre, along the row), the half width of its block (into the houses
-    each side), the arch, its top, the eaves of its neighbours west (-1) and east (+1), its wall and roof (spec.QUAY_LOOK) and the moment it stands in."""
+    each side), the arch, its top, the eaves of its neighbours west (-1) and east (+1), its wall and roof (spec.QUAY_LOOK)."""
 
     def __init__(self, way, seed):
         p = plan.ARCHES[way]
@@ -90,7 +89,6 @@ class Arch:
         self.wash, self.tile, _trim, _shutters = planhouse.quay_look(way)
         self.o, self.t, self.gap, self.spring, self.top = p["o"], p["t"], p["gap"], p["spring"], p["top"]
         self.eaves = {-1: p["eaves"][0], 1: p["eaves"][1]}
-        self.moment = "A" if p["a_only"] else "AB"
         self.r, self.d = p["gap"] / 2, plan.ARCH_DEPTH
         self.hw = {-1: self.r + p["sides"][0], 1: self.r + p["sides"][1]}                        # west and east of the middle: a pier over a lower house
         self.frame = Matrix.Translation((*self.o, 0.0)) @ Matrix.Rotation(math.atan2(self.t[1], self.t[0]), 4, "Z")
@@ -109,10 +107,9 @@ HOUSES[1].joined[1] = ARCHES[0].top - PAD                  # the houses on the a
 HOUSES[2].joined[1] = ARCHES[1].top - PAD                  # store's west end
 HOUSES[3].joined[-1] = ARCHES[2].top - PAD
 
-# the palette and the fading of B are the kit's (kit.py), shared by every area
-from kit import (PAINT, BARE_LIME, DOOR, GLASS, STONE, ROPE, LAMP_GLASS, CRATE, CRATE_B, NET, FLOAT, BENCH, STEP, STEP_NOSE,  # noqa: E402
-                 TILE, TILE_DARK, IRON, IRON_GREY, POT, CLOTHS, faded)
-STORM = spec.ART["harbour"]["storm"]  # B: the storm's line over the quay, the harbour's (the same night, the same sea)
+# the palette is the kit's (kit.py), shared by every area
+from kit import (PAINT, DOOR, GLASS, STONE, ROPE, LAMP_GLASS, CRATE, CRATE_B, NET, FLOAT, BENCH, STEP, STEP_NOSE,  # noqa: E402
+                 TILE, TILE_DARK, IRON, IRON_GREY, POT, CLOTHS)
 
 
 def materials():
@@ -123,24 +120,20 @@ def materials():
              iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY),
              step=kit.flat("step", STEP), step_nose=kit.flat("step_nose", STEP_NOSE),
              rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE),
-             crate_b=kit.flat("crate_b", CRATE_B), net=kit.flat("net", NET), float=kit.flat("float", FLOAT), bench=kit.flat("bench", BENCH),
-             void=kit.flat("glass_void", kit.VOID),
-             base_tide=kit.flat("base_tide", second.TIDE_MARK))
+             crate_b=kit.flat("crate_b", CRATE_B), net=kit.flat("net", NET), float=kit.flat("float", FLOAT), bench=kit.flat("bench", BENCH))
     for name, colour in CLOTHS.items():
         M[name] = kit.flat(name, colour, both=True)
     return M
 
 
-def house_materials(M, house, moment="A"):
+def house_materials(M, house):
     """A house's own (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast of hue for the doors, shutters,
     sign and awning (the palette's role trim), the mouldings of the plain houses (planhouse.mouldings) and its roof of spec.QUAY_LOOK with a lighter ridge."""
-    def of(colour):
-        return colour if moment == "A" else faded(colour)
-    key = "%s_%s" % (house.tag, moment)
-    return dict(M, wash=kit.flat("wash_" + key, of(house.wash)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(house.wash))),
-                trim=kit.flat("trim_" + key, of(house.trim)), awning=kit.flat("trim_awning_" + key, of(house.trim), both=True),
-                roof=kit.flat("tile_" + key, of(house.tile)), ridge=kit.flat("tile_ridge_" + key, kit.lighter(of(house.tile), 0.2)),
-                roof_under=kit.flat("roof_under_row", kit.ROOF_UNDER, both=True), **planhouse.mouldings(key, house.wash, moment))
+    key = house.tag + "_A"
+    return dict(M, wash=kit.flat("wash_" + key, house.wash), tone=kit.flat("wash_tone_" + key, kit.lighter(house.wash)),
+                trim=kit.flat("trim_" + key, house.trim), awning=kit.flat("trim_awning_" + key, house.trim, both=True),
+                roof=kit.flat("tile_" + key, house.tile), ridge=kit.flat("tile_ridge_" + key, kit.lighter(house.tile, 0.2)),
+                roof_under=kit.flat("roof_under_row", kit.ROOF_UNDER, both=True), **planhouse.mouldings(key, house.wash))
 
 
 # ---------------------------------------------------------------------------------------------------- the openings of a front
@@ -174,18 +167,17 @@ def end_windows(house):
     return [(u, house.ground_h + f * house.storey + house.sill) for u, f in spec.PLAIN["free_ends"].get(house.tag, dict(window=()))["window"]]
 
 
-def free_end(Mm, house, moment, rng):
+def free_end(Mm, house, rng):
     """The free east end of a house (spec.PLAIN["free_ends"], kit.free_end) with its windows."""
     end = spec.PLAIN["free_ends"][house.tag]
-    key = "%s_%s" % (house.tag, moment)
     b = kit.Builder(house.frame @ end_frame(house))
-    kit.free_end(b, dict(Mm, **kit.end_materials(key, house.wash if moment == "A" else faded(house.wash))), -D / 2, D / 2, end, rng)
+    kit.free_end(b, dict(Mm, **kit.end_materials(house.tag + "_A", house.wash)), -D / 2, D / 2, end, rng)
     for u, z in end_windows(house):
-        planhouse.window(b, Mm, u, z, WIN_W, house.win_h, ("open" if moment == "A" else "shut") if house.shutters else None, rng, box=moment == "A")
-    b.objects("%s_end_%s" % (house.name, moment), moment=moment)
+        planhouse.window(b, Mm, u, z, WIN_W, house.win_h, "open" if house.shutters else None, rng, box=True)
+    b.objects(house.name + "_end_A")
 
 
-def body(M, house, windows, arches, doors, moment):
+def body(M, house, windows, arches, doors):
     """The walls of a house as one block with its windows, arches and doors cut."""
     cuts = [(Matrix.Translation((x, (REVEAL - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((w, REVEAL + 0.5, h, 1)), 0.0) for (x, z, w, h, _f) in windows]
     for (cu, w, spring) in arches:
@@ -197,12 +189,11 @@ def body(M, house, windows, arches, doors, moment):
     fm = end_frame(house)
     for u, z in end_windows(house):
         cuts.append((fm @ Matrix.Translation((u, (REVEAL - 0.5) / 2, z + house.win_h / 2)) @ Matrix.Diagonal((WIN_W, REVEAL + 0.5, house.win_h, 1)), 0.0))
-    kit.cut_block("%s_body_%s" % (house.name, moment), M["wash"], house.frame, house.u0, house.u1, 0.0, D, -0.6, house.h, cuts, moment=moment)
+    kit.cut_block(house.name + "_body_A", M["wash"], house.frame, house.u0, house.u1, 0.0, D, -0.6, house.h, cuts)
 
 
-def shop_front(b, M, house, arches, rng, moment="A"):
-    """The arch of a shop: its doors of panels at the back, an awning of one colour over it (the house's trim, no stripes: 6.12) and a lamp beside it. In
-    B the cloth is gone: its iron arms stay."""
+def shop_front(b, M, house, arches, rng):
+    """The arch of a shop: its doors of panels at the back, an awning of one colour over it (the house's trim, no stripes: 6.12) and a lamp beside it."""
     cu, w, spring = arches[0]
     r = w / 2
     g = house.ground_h
@@ -216,19 +207,18 @@ def shop_front(b, M, house, arches, rng, moment="A"):
     kit.arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng)
     b.box(M["stone"], -house.w / 2 + 0.35, -house.w / 2 + 0.85, -0.03, 0.0, 1.55, 1.85)            # a plaque by the arch
     aw0, aw1 = g - 0.25, g - 0.85
-    for k in range(10 if moment == "A" else 0):                                                     # the awning, a little bellied
+    for k in range(10):                                                                             # the awning, a little bellied
         t0, t1 = k / 10, (k + 1) / 10
         sag0, sag1 = 0.06 * math.sin(math.pi * t0), 0.06 * math.sin(math.pi * t1)
         b.quad(M["awning"], [(cu - r - 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0), (cu + r + 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0),
                              (cu + r + 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1), (cu - r - 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1)])
-    if moment == "A":                                                                               # its valance, a plain hem
-        b.quad(M["awning"], [(cu - r - 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1 - 0.2), (cu - r - 0.3, -1.5, aw1 - 0.2)])
+    b.quad(M["awning"], [(cu - r - 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1 - 0.2), (cu - r - 0.3, -1.5, aw1 - 0.2)])      # its valance, a plain hem
     for s in (-1, 1):
         b.tube(M["iron"], (cu + s * (r + 0.3), -1.5, aw1), (cu + s * (r + 0.3), 0.0, aw0 + 0.1), 0.012, n=5)
     kit.wall_lamp(b, M, house.w / 2 - 0.6, g)
 
 
-def store_front(b, M, house, arches, doors, rng, moment="A"):
+def store_front(b, M, house, arches, doors, rng):
     """The boat store: plank doors of the trim at the back of a wide arch, a stone sill for the slip of the boats, a small door with a stone frame, pots
     beside it and a board of the trim over the arch."""
     cu, w, spring = arches[0]
@@ -244,9 +234,8 @@ def store_front(b, M, house, arches, doors, rng, moment="A"):
                              (du - dw / 2, du + dw / 2, dh, dh + 0.16)):
         b.box(M["stone"], u0, u1, -0.04, 0.0, z0, z1)
     b.box(M["stone"], du - dw / 2 - 0.1, du + dw / 2 + 0.1, -0.30, 0.1, -0.05, 0.12)               # a step
-    if moment == "A":
-        kit.potted(b, M, du - dw / 2 - 0.45, -0.35, 0.0, 0.24, "shrub")
-        kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, 0.18)
+    kit.potted(b, M, du - dw / 2 - 0.45, -0.35, 0.0, 0.24, "shrub")
+    kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, 0.18)
     b.box(M["trim"], cu - r - 0.2, cu + r + 0.2, -0.02, 0.0, spring + r + 0.45, spring + r + 0.85)    # a board over the arch, for the store's name
     kit.wall_lamp(b, M, cu + r + 0.5, house.ground_h)
 
@@ -274,56 +263,40 @@ def bands(b, M, house, gaps):
 
 
 def build_house(M, house):
-    """A house of the row in both moments. B (the house shut): the wash and the trim faded, the storm's line along the base,
-    the shutters shut or gone, no flowers, no vine, no laundry, the awning's cloth gone. The same rng draws the same openings in both."""
-    for moment in ("A", "B"):
-        rng = random.Random(house.seed)
-        Mm = house_materials(M, house, moment)
-        b = kit.Builder(house.frame)
-        windows, arches, doors = openings(house, rng)
-        body(Mm, house, windows, arches, doors, moment)
-        for k, (x, z, w, h, f) in enumerate(windows):
-            if moment == "A":
-                state, box, void = ("shut" if (k + house.seed) % 5 == 3 else "open"), (f == 0 or k == 5) and f != house.balcony_floor, False
-            else:                                                                # B: a third of the leaves gone (half of those holes without glass), some hanging
-                n = (k + house.seed) % 6
-                state, box, void = (None if n in (0, 3) else "hang" if n == 4 else "shut"), False, n == 0
-            planhouse.window(b, Mm, x, z, w, h, state if house.shutters else None, rng, box=box, void=void)
-        worn = kit.weather_materials(house.name, faded(house.wash)) if moment == "B" else None
-        if moment == "B":                                                        # what the weather left on the front (kit.WEATHER)
-            kit.weather(b, worn, [wn[:4] for wn in windows],
-                        [(cu, 0.0, w, top + w / 2) for (cu, w, top) in arches] + [(u, 0.0, w, h) for (u, w, h) in doors],
-                        -house.w / 2, house.w / 2, 0.0, STORM, random.Random(house.seed + 7))
-        if house.balcony_floor is not None:
-            bu0, bu1, bz = -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey
-            if moment == "B" and house.name in FALLEN_BALCONY:                   # its iron went (rust): it lies under where it hung, against the shut shop
-                kit.balcony_fallen(b, Mm, worn, bu0, bu1, bz, (bu0 + 0.3, bu0 + 2.9), 0.0, random.Random(house.seed + 11))
-            else:
-                kit.balcony(b, Mm, bu0, bu1, bz, pots=moment == "A")
-        if house.ground == "shop":
-            shop_front(b, Mm, house, arches, rng, moment)
-        elif house.ground == "studio":
-            kit.wall_lamp(b, Mm, house.w / 2 - 0.6, house.ground_h)              # the rest of its front is a piece of its own (studio.py)
-        else:
-            store_front(b, Mm, house, arches, doors, rng, moment)
-        bands(b, Mm, house, [(u - w / 2, u + w / 2, 0.0, top) for u, w, top in arches + doors])
-        if house.tag in spec.PLAIN["free_ends"]:
-            free_end(Mm, house, moment, random.Random(house.seed + 13))
-        if moment == "B":
-            b.box(Mm["base_tide"], house.u0, house.u1, -0.034, -0.03, 0.9, STORM)                            # the storm's line, darker under it
-        h = house.h
-        planhouse.gable_along(b, Mm, house)                                     # the plan's gable along the front, its chimney, a dormer over the front
-        planhouse.chimney(b, Mm, house)
-        planhouse.dormer(b, Mm, house, 0.0)
-        if house.joined[-1]:
-            kit.downpipe(b, Mm, house.u0 + 0.06, h)                                                   # on the line of the shared wall: it hides the joint
-        else:
-            kit.downpipe(b, Mm, -house.w / 2 + 0.12, h)
-        if moment == "A" and house.vine is not None:
-            b.plant("bougainvillea", house.vine, 0.0, 0.0, (house.ground_h + 0.65) / 4.9)                          # its crest under the sills of the first floor
-        if moment == "A" and house.laundry is not None:
-            kit.laundry(b, Mm, -house.w / 2 + 0.4, house.w / 2 - 0.4, house.ground_h + house.laundry * house.storey - 0.25, rng, list(CLOTHS))
-        b.objects("%s_%s" % (house.name, moment), moment=moment)
+    """A house of the row."""
+    rng = random.Random(house.seed)
+    Mm = house_materials(M, house)
+    b = kit.Builder(house.frame)
+    windows, arches, doors = openings(house, rng)
+    body(Mm, house, windows, arches, doors)
+    for k, (x, z, w, h, f) in enumerate(windows):
+        state, box = ("shut" if (k + house.seed) % 5 == 3 else "open"), (f == 0 or k == 5) and f != house.balcony_floor
+        planhouse.window(b, Mm, x, z, w, h, state if house.shutters else None, rng, box=box)
+    if house.balcony_floor is not None:
+        bu0, bu1, bz = -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey
+        kit.balcony(b, Mm, bu0, bu1, bz)
+    if house.ground == "shop":
+        shop_front(b, Mm, house, arches, rng)
+    elif house.ground == "studio":
+        kit.wall_lamp(b, Mm, house.w / 2 - 0.6, house.ground_h)              # the rest of its front is a piece of its own (studio.py)
+    else:
+        store_front(b, Mm, house, arches, doors, rng)
+    bands(b, Mm, house, [(u - w / 2, u + w / 2, 0.0, top) for u, w, top in arches + doors])
+    if house.tag in spec.PLAIN["free_ends"]:
+        free_end(Mm, house, random.Random(house.seed + 13))
+    h = house.h
+    planhouse.gable_along(b, Mm, house)                                     # the plan's gable along the front, its chimney, a dormer over the front
+    planhouse.chimney(b, Mm, house)
+    planhouse.dormer(b, Mm, house, 0.0)
+    if house.joined[-1]:
+        kit.downpipe(b, Mm, house.u0 + 0.06, h)                                                   # on the line of the shared wall: it hides the joint
+    else:
+        kit.downpipe(b, Mm, -house.w / 2 + 0.12, h)
+    if house.vine is not None:
+        b.plant("bougainvillea", house.vine, 0.0, 0.0, (house.ground_h + 0.65) / 4.9)                          # its crest under the sills of the first floor
+    if house.laundry is not None:
+        kit.laundry(b, Mm, -house.w / 2 + 0.4, house.w / 2 - 0.4, house.ground_h + house.laundry * house.storey - 0.25, rng, list(CLOTHS))
+    b.objects(house.name + "_A")
 
 
 def crown_line(A, side):
@@ -359,7 +332,7 @@ def build_arch(M, A):
     key = A.way + "_A"
     M = dict(M, wash=kit.flat("wash_" + key, A.wash), tone=kit.flat("wash_tone_" + key, kit.lighter(A.wash)),
              roof=kit.flat("tile_" + key, A.tile), ridge=kit.flat("tile_ridge_" + key, kit.lighter(A.tile, 0.2)),
-             roof_under=kit.flat("roof_under_row", kit.ROOF_UNDER, both=True), **planhouse.mouldings(key, A.wash, "A"))
+             roof_under=kit.flat("roof_under_row", kit.ROOF_UNDER, both=True), **planhouse.mouldings(key, A.wash))
     tone = M["tone"]
     (w, hw), r, d, spring, top = (A.hw[-1], A.hw[1]), A.r, A.d, A.spring, A.top
     inner = r + plan.ARCH_OVERLAP                                                                      # the block between the neighbours' walls
@@ -369,7 +342,7 @@ def build_arch(M, A):
     cuts = kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5)
     if win:
         cuts.append((Matrix.Translation((win[0], (REVEAL - 0.5) / 2, win[1] + win[3] / 2)) @ Matrix.Diagonal((win[2], REVEAL + 0.5, win[3], 1)), 0.0))
-    kit.cut_block(A.way + "_body", M["wash"], A.frame, -inner, inner, 0.0, d, plan.ARCH_ZBOT, top, cuts, moment=A.moment)
+    kit.cut_block(A.way + "_body", M["wash"], A.frame, -inner, inner, 0.0, d, plan.ARCH_ZBOT, top, cuts)
     b = kit.Builder(A.frame)
     for side in (-1, 1):                                                                               # the piers over a lower neighbour's roof
         if A.hw[side] > inner + 0.01:
@@ -407,7 +380,7 @@ def build_arch(M, A):
     b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)               # a lantern hung from the crown of the vault
     b.tube(M["iron"], (0.0, d / 2, crown - 1.0), (0.0, d / 2, crown - 0.6), 0.16, n=6, r2=0.1)
     b.sphere(M["paint"], (0.0, d / 2, crown - 0.9), 0.1)
-    b.objects(A.way, moment=A.moment)
+    b.objects(A.way)
 
 
 def passage_frame():
@@ -437,7 +410,7 @@ def build_passage(M):
         z = P["z0"] + (P["z1"] - P["z0"]) * k / n
         b.tube(M["iron"], (x0 + 0.12, y, z), (x0 + 0.12, y, z + 0.95), 0.018, n=5)
     b.tube(M["iron"], (x0 + 0.12, 0.0, P["z0"] + 0.95), (x0 + 0.12, run, P["z1"] + 0.95), 0.025, n=6)
-    b.objects("passage", moment="A")                       # passage_w is open in A only (ways.py)
+    b.objects("passage")
 
 
 def in_front(house, u, out):
@@ -466,9 +439,8 @@ def quay_props():
 
 
 def build_quay(M):
-    """The props of the quay along the row: the bollards (a line from two of them to the water, a coil of rope by three) and the lamps, in both
-    moments as the plan's are; benches against the shop and the cafe, fish crates and heaps of net
-    before the two boat stores, in A only (the living past)."""
+    """The props of the quay along the row: the bollards (a line from two of them to the water, a coil of rope by three) and the lamps;
+    benches against the shop and the cafe, fish crates and heaps of net before the two boat stores."""
     rng = random.Random(53)
     both, past = kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4))
     z = PAD
@@ -486,7 +458,7 @@ def build_quay(M):
         elif kind == "net":
             kit.net_heap(past, M, x, y, z, rng)
     both.objects("quay")
-    past.objects("quay_a", smooth=("net", "float"), moment="A")
+    past.objects("quay_a", smooth=("net", "float"))
 
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for

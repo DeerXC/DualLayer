@@ -69,7 +69,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 |---|---|---|
 | Axes | metres, Blender's Z up; the cooker turns the file's (x, y, z) into the island's (x, -z, y), a rotation; the swap of y and z into the game's axes is a mirror, so each triangle's order is reversed there | `tools/map/town/art.py` TURN, `tools/map/town/__init__.py` |
 | Kit | a grid of 0.25 m, storeys of about 3.0 m (the plan's eave over its storeys), walls 0.4 m, bevels of 3 to 8 cm with weighted normals, the pivot at the foot of the front face | `art/harbour/kit.py` |
-| Moments | each object carries `moment` = `A`, `B` or `AB` (a collection of that name, and the node's glTF extras); A is before the storm, B the storm night. The cooker skips a node of `B` and writes the others for all four prop states, so what changes is a thing or a prop of the map tool | `tools/art/export.py`, `tools/map/town/art.py` |
+| Moments | the made buildings have one state: the cooker writes each node for all four prop states, so what changes with the storm is a thing or a prop of the map tool | `tools/art/export.py`, `tools/map/town/art.py` |
 | Collision | none in the art: the plan's solids of what a piece replaces are the colliders | `spec.ART` |
 | Sides | one side for a closed mesh; both (glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave | `tools/art/export.py` |
 | Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, flower, glass, lit, and grass and rock for an area's own ground) follows from the start of its name (`ROLE_OF`) | `tools/map/town/art.py` |

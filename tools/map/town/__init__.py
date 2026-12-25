@@ -301,9 +301,9 @@ def art_of(out, mats, rock):
     night = [n for n, k in zip(night, kept) if k]
     sides = [png.read_grey(ao).shape[0] for _n, _m, ao in pieces if ao is not None]
     if sides:
-        side, filled, mb = art.budget(sides)
+        wide, high, filled, mb = art.budget(sides)
         print("art: occlusion map %d x %d for %d pieces, %.0f%% filled, %.1f MB on the GPU (budget %d a side)" % (
-            side, side, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
+            wide, high, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
     # one material for each role and colour, shared by every piece; the tones of the rocks finer, since a tone rounded in each channel is another hue (one rock pink, the next yellow)
     fine = [name == rock[0] for name, own, _ao in pieces for m in own if m.role != M.ROLE_ID["grass"]]
     materials = [None] * len(meshes)

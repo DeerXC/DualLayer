@@ -6,18 +6,12 @@ the shutters of the two south windows and the door; the detail is at the door, a
 Inside, the room of a man who lives alone at his work: his bed along the west wall, the stove and its flue in the north-east corner, the tide table
 over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall; his table and supper are a prop of the finds.
 
-In A the fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove. In B the
-storm's sea stood `HUT room tide` over the floor inside, and every thing obeys that line (B goes with DESIGN 12.1): what stood
-under it is salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
-there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.ART harbour storm, over the quay), the line of every wall of the row.
-The roof still stands. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit,
-so the windows shine from the pier (DESIGN 10.6).
+The fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove.
 
 The walls are the plan's, hollow; the floor, the steps, the bed and the stove stand on the blocks of island/solids/hut.py, the same blocks the generator
 keeps as the colliders, and the numbers are spec.HUT itself. What is only drawn stands against a wall or out of reach.
 """
 import math
-import random
 
 from mathutils import Matrix, Vector
 
@@ -32,20 +26,14 @@ ROOM = spec.HUT["room"]
 PAD = spec.QUAY_Z
 FLOOR, EAVE, HALF, W = HS.FLOOR, HS.EAVE, HS.HALF, HS.WALL
 D = H["d"]
-TIDE = FLOOR + ROOM["tide"]                                      # the storm's line inside
-TIDE_OUT = PAD + spec.ART["harbour"]["storm"]                                    # and outside, the harbour's: the floor stands over the quay, the room filled higher
 WASH, TILE, TRIM, _SHUTTERS = planhouse.quay_look("hut")        # a cream lime wall, a brick roof, grey blue shutters and door (spec.QUAY_LOOK, DESIGN 6.12)
 PL = spec.PLAIN
-RUBBLE = {"A": (0.56, 0.52, 0.46), "B": (0.46, 0.43, 0.38)}     # the plinth; in B under the line, stained
+RUBBLE = (0.56, 0.52, 0.46)                                      # the plinth
 FRAME = 0.08                                                     # the flat frame round a window, of the wall's tone
 TIMBER = (0.46, 0.35, 0.25)
-TIMBER_B = (0.30, 0.27, 0.24)                                    # the floor and the bed of B, soaked and dried
-RUST = (0.36, 0.20, 0.12)
 BLANKET = (0.42, 0.46, 0.52)
 OILSKIN = (0.64, 0.54, 0.30)
-CHART = {"A": (0.86, 0.82, 0.70), "B": (0.64, 0.59, 0.46)}
-ROPE_B = (0.56, 0.52, 0.46)
-LAMP_LIT = (0.98, 0.80, 0.50)
+CHART = (0.86, 0.82, 0.70)
 
 
 def frames():
@@ -64,25 +52,20 @@ def openings(name):
     return wins, door
 
 
-def materials(M, moment):
+def materials(M):
     """The hut's own: its wash and the tone of its trim (painted as the wall: wash_), the mouldings of the plain houses (planhouse.mouldings), the plinth,
-    the roof, the contrast of hue (trim_), timber dry or soaked, rust, cloth, paper and the lit glass of B. B is A faded (kit.faded)."""
-    s = moment
-
-    def of(colour):
-        return colour if s == "A" else kit.faded(colour)
-    return dict(M, wash=kit.flat("wash_hut_" + s, of(WASH)), tone=kit.flat("wash_hut_tone_" + s, kit.lighter(of(WASH))), rubble=kit.flat("rubble_hut_" + s, RUBBLE[s]),
-                roof=kit.flat("tile_hut_" + s, of(TILE)), roof_under=kit.flat("roof_under_hut", kit.ROOF_UNDER, both=True),
-                ridge=kit.flat("tile_hut_ridge_" + s, kit.lighter(of(TILE), 0.2)), trim=kit.flat("trim_hut_" + s, TRIM), **planhouse.mouldings("hut_" + s, WASH, s),
-                timber=kit.flat("timber_hut_" + s, TIMBER if s == "A" else TIMBER_B), rust=kit.flat("iron_hut_rust_" + s, RUST),
+    the roof, the contrast of hue (trim_), timber, cloth and paper."""
+    return dict(M, wash=kit.flat("wash_hut_A", WASH), tone=kit.flat("wash_hut_tone_A", kit.lighter(WASH)), rubble=kit.flat("rubble_hut_A", RUBBLE),
+                roof=kit.flat("tile_hut_A", TILE), roof_under=kit.flat("roof_under_hut", kit.ROOF_UNDER, both=True),
+                ridge=kit.flat("tile_hut_ridge_A", kit.lighter(TILE, 0.2)), trim=kit.flat("trim_hut_A", TRIM), **planhouse.mouldings("hut_A", WASH),
+                timber=kit.flat("timber_hut_A", TIMBER),
                 rug=kit.flat("cloth_hut_rug", (0.40, 0.22, 0.19)), rug_edge=kit.flat("cloth_hut_rug_edge", (0.38, 0.32, 0.26)),
                 blanket=kit.flat("cloth_hut_blanket", BLANKET), oilskin=kit.flat("cloth_hut_oilskin", OILSKIN),
-                chart=kit.flat("cloth_hut_chart_" + s, CHART[s]), rope_b=kit.flat("rope_hut_" + s, ROPE_B),
-                lit=kit.flat("lamp_glass_hut", LAMP_LIT), tide=kit.flat("base_hut_tide_" + s, (0.50, 0.50, 0.47)))
+                chart=kit.flat("cloth_hut_chart_A", CHART))
 
 
 # ---------------------------------------------------------------------------------------------------- the walls
-def walls(Mm, moment, reveal):
+def walls(Mm, reveal):
     """The plan's four walls, hollow, the door cut through the east one and the windows into the south and east ones."""
     F = frames()
 
@@ -97,7 +80,7 @@ def walls(Mm, moment, reveal):
             top = FLOOR + H["door_h"]
             cuts.append((Matrix.Translation(((door[0] + door[1]) / 2, W / 2, (FLOOR + top) / 2)) @ Matrix.Diagonal((door[1] - door[0], W + 1.0, top - FLOOR, 1)), 0.0))
         half = HALF if name in ("south", "north") else D / 2 - W
-        kit.cut_block("hut_%s_%s" % (name, moment), Mm["wash"], F[name], -half, half, 0.0, W, z0, EAVE, cuts, moment=moment)
+        kit.cut_block("hut_%s_A" % name, Mm["wash"], F[name], -half, half, 0.0, W, z0, EAVE, cuts)
 
 
 def plinth(b, Mm, half, door):
@@ -130,20 +113,16 @@ def door_lamp(b, Mm, u, g):
     b.sphere(Mm["paint"], (u, -out, g), 0.08)
 
 
-def faces(Mm, moment, rng, reveal):
-    """Each wall's face: the plinth, the windows (shutters on the south ones only: the east one, lit in B, stays clear), the quoins at its two corners,
-    the storm's line in B, and at the door its frame, sill, step, lamp and leaf."""
+def faces(Mm, reveal):
+    """Each wall's face: the plinth, the windows (shutters on the south ones only), the quoins at its two corners,
+    and at the door its frame, sill, step, lamp and leaf."""
     for name, frame in frames().items():
         b = kit.Builder(frame)
         half = HALF if name in ("south", "north") else D / 2
         wins, door = openings(name)
         plinth(b, Mm, half, door)
-        for k, (u, z, h, w) in enumerate(wins):
-            if name == "east":
-                state = None
-            else:
-                state = "open" if moment == "A" else ("shut" if k == 0 else None)     # B: one shut, one gone
-            window(b, dict(Mm, glass=Mm["lit"]) if moment == "B" else Mm, u, z, w, h, reveal, state)       # A: the keeper is in, his shutters open
+        for u, z, h, w in wins:
+            window(b, Mm, u, z, w, h, reveal, None if name == "east" else "open")                          # the keeper is in, his shutters open
         Q = PL["quoin"]
         for s in (-1, 1):                                                                          # the quoins, long and short in turn, plinth to eave
             z, k = FLOOR + H["plinth"] + Q["gap"], 0
@@ -154,16 +133,6 @@ def faces(Mm, moment, rng, reveal):
                 k += 1
         b.box(Mm["eave"], -half, half, -0.004, 0.0, EAVE - PL["eave"]["h"], EAVE)                   # the soft shadow under the eave, and a cornice over it
         kit.cornice(b, dict(Mm, paint=Mm["cornice"]), 2 * half + 0.02, EAVE, steps=PL["cornice"][:2])
-        if moment == "B":
-            spans = [(-half, door[0]), (door[1], half)] if door else [(-half, half)]
-            for a, c in spans:                                                                     # over the plinth a band of damp, its top a little uneven
-                u = a
-                while u < c - 1e-3:
-                    u1 = min(u + rng.uniform(0.6, 1.2), c)
-                    t = TIDE_OUT + rng.uniform(-0.03, 0.03)
-                    b.box(Mm["tide"], u, u1, -0.004, 0.0, FLOOR + H["plinth"], t - 0.02)
-                    b.box(Mm["base_tide"], u, u1, -0.006, 0.0, t - 0.02, t)
-                    u = u1
         if door:
             s = H["step"]
             d0, d1 = door
@@ -175,15 +144,9 @@ def faces(Mm, moment, rng, reveal):
                 b.box(Mm["tone"], u0, u1, -0.008, 0.0, zz0, zz1)
             lv, _out, lz = H["lamp"]
             door_lamp(b, Mm, lv - D / 2, FLOOR + lz)
-            if moment == "A":                                                                      # the door open, swung in against the north jamb
-                leaf = Matrix.Translation((d1 - 0.03, W + (d1 - d0) / 2 - 0.02, FLOOR + H["door_h"] / 2)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
-                b.cube(Mm["trim"], leaf, (d1 - d0 - 0.04, 0.05, H["door_h"] - 0.04))
-            else:                                                                                  # ajar, its paint gone, hanging a little
-                turn, L = 0.9, d1 - d0 - 0.06                                                     # swung in from its hinge on the north jamb
-                leaf = (Matrix.Translation((d1 - math.cos(turn) * L / 2, W + 0.03 + math.sin(turn) * L / 2, FLOOR + H["door_h"] / 2 - 0.02))
-                        @ Matrix.Rotation(math.pi - turn, 4, "Z") @ Matrix.Rotation(0.02, 4, "Y"))
-                b.cube(Mm["timber"], leaf, (L, 0.05, H["door_h"] - 0.08))
-        b.objects("hut_%s_face_%s" % (name, moment), moment=moment)
+            leaf = Matrix.Translation((d1 - 0.03, W + (d1 - d0) / 2 - 0.02, FLOOR + H["door_h"] / 2)) @ Matrix.Rotation(math.pi / 2, 4, "Z")      # the door open, swung in against the north jamb
+            b.cube(Mm["trim"], leaf, (d1 - d0 - 0.04, 0.05, H["door_h"] - 0.04))
+        b.objects("hut_%s_face_A" % name)
 
 
 # ---------------------------------------------------------------------------------------------------- the roof
@@ -210,20 +173,18 @@ def roof(b, Mm):
         b.box(Mm["timber"], cx + s * 0.9 - 0.08, cx + s * 0.9 + 0.08, HS.y(W), HS.y(D - W), EAVE - 0.22, EAVE - 0.04)
 
 
-def flue(b, Mm, moment):
-    """The stove's iron pipe up through the north slope, with a cap; rusted in B, its cap gone."""
+def flue(b, Mm):
+    """The stove's iron pipe up through the north slope, with a cap."""
     u0, u1, v0, v1, h = H["stove"]
     px, py = HS.x((u0 + u1) / 2), HS.y((v0 + v1) / 2)
-    iron = Mm["iron_grey"] if moment == "A" else Mm["rust"]
+    iron = Mm["iron_grey"]
     b.tube(iron, (px, py, FLOOR + h), (px, py, EAVE + H["rise"] + 0.3), 0.07, n=10)
-    if moment == "A":
-        b.tube(iron, (px, py, EAVE + H["rise"] + 0.3), (px, py, EAVE + H["rise"] + 0.42), 0.16, n=10, r2=0.02)
+    b.tube(iron, (px, py, EAVE + H["rise"] + 0.3), (px, py, EAVE + H["rise"] + 0.42), 0.16, n=10, r2=0.02)
 
 
 # ---------------------------------------------------------------------------------------------------- inside
-def room(b, Mm, moment, rng):
-    """The floor of planks, the bed and the stove on their solids, the high shelf, what hangs on the walls, the lamp; in B the line inside and what the
-    sea left of each thing."""
+def room(b, Mm):
+    """The floor of planks, the bed and the stove on their solids, the high shelf, what hangs on the walls, the lamp."""
     e = HALF - W
     timber = Mm["timber"]
     u = -e
@@ -231,65 +192,49 @@ def room(b, Mm, moment, rng):
         b.box(timber, HS.x(u) + 0.004, HS.x(min(u + 0.2, e)) - 0.004, HS.y(W), HS.y(D - W), FLOOR - 0.02, FLOOR + 0.012)
         u += 0.2
     bed, stove, cup, chest = HS.furniture()
-    # his cupboard, as tall as the door: a plinth, the body, a cornice, two doors, a jug and a basket on top; B: stained under the line, a door hangs open
+    # his cupboard, as tall as the door: a plinth, the body, a cornice, two doors, a jug and a basket on top
     b.box(timber, cup.x0, cup.x1 + 0.03, cup.y0 - 0.03, cup.y1 + 0.03, cup.z0, cup.z0 + 0.12)
     b.box(Mm["door"], cup.x0, cup.x1, cup.y0, cup.y1, cup.z0 + 0.12, cup.z1 - 0.08)
     b.box(timber, cup.x0, cup.x1 + 0.05, cup.y0 - 0.05, cup.y1 + 0.05, cup.z1 - 0.08, cup.z1)
     cm = (cup.y0 + cup.y1) / 2
-    for k, (a, c) in enumerate(((cup.y0 + 0.06, cm - 0.015), (cm + 0.015, cup.y1 - 0.06))):
-        if moment == "B" and k == 0:
-            b.box(timber, cup.x1, cup.x1 + 0.4, a, a + 0.02, cup.z0 + 0.2, cup.z1 - 0.16)
-        else:
-            b.box(timber, cup.x1, cup.x1 + 0.02, a, c, cup.z0 + 0.2, cup.z1 - 0.16)
-    if moment == "A":
-        b.tube(Mm["cloth_white"], (cup.x0 + 0.28, cup.y0 + 0.3, cup.z1), (cup.x0 + 0.28, cup.y0 + 0.3, cup.z1 + 0.3), 0.12, n=8, r2=0.07)
-        b.tube(Mm["rope"], (cup.x0 + 0.28, cup.y1 - 0.3, cup.z1), (cup.x0 + 0.28, cup.y1 - 0.3, cup.z1 + 0.22), 0.16, n=8, r2=0.2)
-    else:
-        b.box(Mm["base_tide"], cup.x1 + 0.02, cup.x1 + 0.024, cm, cup.y1, cup.z0 + 0.12, TIDE)
-    # his sea chest under the window: the box, a lid with iron bands (B: the lid thrown back against the wall)
+    for a, c in ((cup.y0 + 0.06, cm - 0.015), (cm + 0.015, cup.y1 - 0.06)):
+        b.box(timber, cup.x1, cup.x1 + 0.02, a, c, cup.z0 + 0.2, cup.z1 - 0.16)
+    b.tube(Mm["cloth_white"], (cup.x0 + 0.28, cup.y0 + 0.3, cup.z1), (cup.x0 + 0.28, cup.y0 + 0.3, cup.z1 + 0.3), 0.12, n=8, r2=0.07)
+    b.tube(Mm["rope"], (cup.x0 + 0.28, cup.y1 - 0.3, cup.z1), (cup.x0 + 0.28, cup.y1 - 0.3, cup.z1 + 0.22), 0.16, n=8, r2=0.2)
+    # his sea chest under the window: the box, a lid with iron bands
     b.box(timber, chest.x0, chest.x1, chest.y0, chest.y1, chest.z0, chest.z1 - 0.07)
-    if moment == "A":
-        b.box(Mm["door"], chest.x0 - 0.015, chest.x1 + 0.015, chest.y0, chest.y1 + 0.015, chest.z1 - 0.07, chest.z1)
-    else:
-        b.box(Mm["door"], chest.x0 - 0.015, chest.x1 + 0.015, chest.y0, chest.y0 + 0.06, chest.z1 - 0.07, chest.z1 + 0.42)
+    b.box(Mm["door"], chest.x0 - 0.015, chest.x1 + 0.015, chest.y0, chest.y1 + 0.015, chest.z1 - 0.07, chest.z1)
     for t in (chest.x0 + 0.15, chest.x1 - 0.2):
-        b.box(Mm["iron"] if moment == "A" else Mm["rust"], t, t + 0.05, chest.y0, chest.y1 + 0.017, chest.z0 + 0.02, chest.z1 - 0.07)
+        b.box(Mm["iron"], t, t + 0.05, chest.y0, chest.y1 + 0.017, chest.z0 + 0.02, chest.z1 - 0.07)
     b.box(timber, bed.x0, bed.x1, bed.y0, bed.y0 + 0.06, bed.z0, bed.z1 + 0.1)                     # the bed's foot board; its head board stands high
     b.box(timber, bed.x0, bed.x1, bed.y1 - 0.06, bed.y1, bed.z1 + 0.25, bed.z1 + 0.6)
-    if moment == "A":                                                                              # A: a rug under the table, wood stacked by the stove, pans over it
-        tu, tv = ROOM["table"][0] - 0.4, ROOM["table"][1]
-        b.box(Mm["rug_edge"], HS.x(tu - 1.25), HS.x(tu + 1.25), HS.y(tv - 0.95), HS.y(tv + 0.95), FLOOR + 0.012, FLOOR + 0.022)
-        b.box(Mm["rug"], HS.x(tu - 1.05), HS.x(tu + 1.05), HS.y(tv - 0.75), HS.y(tv + 0.75), FLOOR + 0.022, FLOOR + 0.026)
-        for k in range(9):
-            lay, at = k // 3, k % 3
-            b.tube(timber, (stove.x0 - 0.75, stove.y0 + 0.12 + 0.17 * at + 0.08 * (lay % 2), FLOOR + 0.08 + 0.15 * lay),
-                   (stove.x0 - 0.2, stove.y0 + 0.12 + 0.17 * at + 0.08 * (lay % 2), FLOOR + 0.08 + 0.15 * lay), 0.075, n=6)
-        b.box(Mm["iron"], stove.x0 - 0.7, stove.x1, HS.y(D - W) - 0.03, HS.y(D - W), FLOOR + 1.75, FLOOR + 1.79)
-        for k in range(3):
-            px = stove.x0 - 0.55 + 0.4 * k
-            b.tube(Mm["iron_grey"], (px, HS.y(D - W) - 0.06, FLOOR + 1.36 + 0.05 * k), (px, HS.y(D - W) - 0.02, FLOOR + 1.36 + 0.05 * k), 0.15 - 0.02 * k, n=10)
-            b.tube(Mm["iron"], (px, HS.y(D - W) - 0.03, FLOOR + 1.5), (px, HS.y(D - W) - 0.03, FLOOR + 1.76), 0.012, n=4)
+    # a rug under the table, wood stacked by the stove, pans over it
+    tu, tv = ROOM["table"][0] - 0.4, ROOM["table"][1]
+    b.box(Mm["rug_edge"], HS.x(tu - 1.25), HS.x(tu + 1.25), HS.y(tv - 0.95), HS.y(tv + 0.95), FLOOR + 0.012, FLOOR + 0.022)
+    b.box(Mm["rug"], HS.x(tu - 1.05), HS.x(tu + 1.05), HS.y(tv - 0.75), HS.y(tv + 0.75), FLOOR + 0.022, FLOOR + 0.026)
+    for k in range(9):
+        lay, at = k // 3, k % 3
+        b.tube(timber, (stove.x0 - 0.75, stove.y0 + 0.12 + 0.17 * at + 0.08 * (lay % 2), FLOOR + 0.08 + 0.15 * lay),
+               (stove.x0 - 0.2, stove.y0 + 0.12 + 0.17 * at + 0.08 * (lay % 2), FLOOR + 0.08 + 0.15 * lay), 0.075, n=6)
+    b.box(Mm["iron"], stove.x0 - 0.7, stove.x1, HS.y(D - W) - 0.03, HS.y(D - W), FLOOR + 1.75, FLOOR + 1.79)
+    for k in range(3):
+        px = stove.x0 - 0.55 + 0.4 * k
+        b.tube(Mm["iron_grey"], (px, HS.y(D - W) - 0.06, FLOOR + 1.36 + 0.05 * k), (px, HS.y(D - W) - 0.02, FLOOR + 1.36 + 0.05 * k), 0.15 - 0.02 * k, n=10)
+        b.tube(Mm["iron"], (px, HS.y(D - W) - 0.03, FLOOR + 1.5), (px, HS.y(D - W) - 0.03, FLOOR + 1.76), 0.012, n=4)
     b.box(timber, bed.x0, bed.x1, bed.y0, bed.y1, bed.z0 + 0.12, bed.z0 + 0.3)                      # the bed's frame on four legs
     for (px, py) in ((bed.x0, bed.y0), (bed.x1 - 0.08, bed.y0), (bed.x0, bed.y1 - 0.08), (bed.x1 - 0.08, bed.y1 - 0.08)):
         b.box(timber, px, px + 0.08, py, py + 0.08, bed.z0, bed.z0 + 0.12)
     b.box(timber, bed.x0, bed.x1, bed.y1 - 0.06, bed.y1, bed.z0, bed.z1 + 0.25)                    # its head board
-    if moment == "A":
-        b.box(Mm["blanket"], bed.x0 + 0.03, bed.x1 - 0.03, bed.y0 + 0.03, bed.y1 - 0.08, bed.z0 + 0.3, bed.z1)
-        b.box(Mm["cloth_white"], bed.x0 + 0.1, bed.x1 - 0.1, bed.y1 - 0.5, bed.y1 - 0.1, bed.z1, bed.z1 + 0.1)
-    else:                                                                                          # the mattress gone; slats, two of them broken
-        for k in range(6):
-            if k not in (2, 3):
-                yy = bed.y0 + 0.1 + k * (bed.y1 - bed.y0 - 0.3) / 5
-                b.box(timber, bed.x0 + 0.04, bed.x1 - 0.04, yy, yy + 0.09, bed.z0 + 0.3, bed.z0 + 0.33)
-    iron = Mm["iron"] if moment == "A" else Mm["rust"]
+    b.box(Mm["blanket"], bed.x0 + 0.03, bed.x1 - 0.03, bed.y0 + 0.03, bed.y1 - 0.08, bed.z0 + 0.3, bed.z1)
+    b.box(Mm["cloth_white"], bed.x0 + 0.1, bed.x1 - 0.1, bed.y1 - 0.5, bed.y1 - 0.1, bed.z1, bed.z1 + 0.1)
+    iron = Mm["iron"]
     b.box(iron, stove.x0 + 0.04, stove.x1 - 0.04, stove.y0 + 0.04, stove.y1 - 0.04, stove.z0 + 0.15, stove.z1)                  # the stove, its legs, its door
     for (px, py) in ((stove.x0 + 0.06, stove.y0 + 0.06), (stove.x1 - 0.12, stove.y0 + 0.06), (stove.x0 + 0.06, stove.y1 - 0.12), (stove.x1 - 0.12, stove.y1 - 0.12)):
         b.box(iron, px, px + 0.06, py, py + 0.06, stove.z0, stove.z0 + 0.15)
-    b.box(Mm["iron_grey"] if moment == "A" else iron, stove.x0 + 0.02, stove.x0 + 0.04, stove.y0 + 0.15, stove.y1 - 0.15, stove.z0 + 0.3, stove.z0 + 0.6)
-    if moment == "A":                                                                              # the kettle on it
-        kx, ky = (stove.x0 + stove.x1) / 2 - 0.12, (stove.y0 + stove.y1) / 2 - 0.12
-        b.tube(Mm["iron_grey"], (kx, ky, stove.z1), (kx, ky, stove.z1 + 0.2), 0.11, n=10, r2=0.07)
-    su, sv = ROOM["shelf_size"]                                                                    # the high shelf, over the line
+    b.box(Mm["iron_grey"], stove.x0 + 0.02, stove.x0 + 0.04, stove.y0 + 0.15, stove.y1 - 0.15, stove.z0 + 0.3, stove.z0 + 0.6)
+    kx, ky = (stove.x0 + stove.x1) / 2 - 0.12, (stove.y0 + stove.y1) / 2 - 0.12                    # the kettle on it
+    b.tube(Mm["iron_grey"], (kx, ky, stove.z1), (kx, ky, stove.z1 + 0.2), 0.11, n=10, r2=0.07)
+    su, sv = ROOM["shelf_size"]                                                                    # the high shelf
     u_ = ROOM["shelf"]
     wall, top = HS.y(D - W), FLOOR + ROOM["shelf_h"]
     b.box(timber, HS.x(u_ - su / 2), HS.x(u_ + su / 2), wall - sv, wall, top - 0.06, top)
@@ -298,9 +243,8 @@ def room(b, Mm, moment, rng):
         b.box(timber, bx - 0.03, bx + 0.03, wall - 0.3, wall, top - 0.4, top - 0.06)
     wx = HS.x(-e)                                                                                  # the tide table over the bed, in its frame
     cy = (bed.y0 + bed.y1) / 2
-    ch = 0.0 if moment == "A" else 0.08                                                            # B: its lower edge torn away
     b.box(Mm["door"], wx, wx + 0.012, cy - 0.42, cy + 0.42, FLOOR + 1.3, FLOOR + 2.1)
-    b.box(Mm["chart"], wx + 0.012, wx + 0.02, cy - 0.38, cy + 0.38, FLOOR + 1.34 + ch, FLOOR + 2.06)
+    b.box(Mm["chart"], wx + 0.012, wx + 0.02, cy - 0.38, cy + 0.38, FLOOR + 1.34, FLOOR + 2.06)
     sy = HS.y(W)                                                                                   # the rope on its peg between the south windows
     px = HS.x(-0.1)
     b.box(timber, px - 0.02, px + 0.02, sy, sy + 0.15, FLOOR + 1.78, FLOOR + 1.82)
@@ -308,39 +252,26 @@ def room(b, Mm, moment, rng):
         rr = 0.24 - 0.03 * k
         pts = [Vector((px + rr * math.sin(2 * math.pi * i / 16), sy + 0.1 + 0.03 * k, FLOOR + 1.8 - rr + rr * math.cos(2 * math.pi * i / 16))) for i in range(17)]
         for a, c in zip(pts, pts[1:]):
-            b.tube(Mm["rope"] if moment == "A" else Mm["rope_b"], a, c, 0.03, n=5)
-    ex = HS.x(e)                                                                                   # his oilskin on a peg by the door; in B only the peg
+            b.tube(Mm["rope"], a, c, 0.03, n=5)
+    ex = HS.x(e)                                                                                   # his oilskin on a peg by the door
     cv = HS.y(H["door"][1] + 0.35)
     b.box(timber, ex - 0.15, ex, cv - 0.02, cv + 0.02, FLOOR + 1.78, FLOOR + 1.82)
-    if moment == "A":
-        b.cube(Mm["oilskin"], Matrix.Translation((ex - 0.12, cv, FLOOR + 1.3)) @ Matrix.Rotation(0.05, 4, "Y"), (0.12, 0.48, 1.0))
-        b.sphere(Mm["oilskin"], (ex - 0.13, cv, FLOOR + 1.82), 0.12)
-    if moment == "A":                                                                              # the lamp hangs unlit from the tie beam over the table
-        lx, ly = HS.x(ROOM["table"][0] - 0.5) - 0.4, HS.y(ROOM["table"][1])
-        lx = min((HS.x(0.0) - 0.9, HS.x(0.0) + 0.9), key=lambda beam: abs(beam - lx))          # under the tie beam nearest the table (roof): 0.3 m beside it,
-        b.tube(Mm["iron"], (lx, ly, EAVE - 0.13), (lx, ly, EAVE - 0.6), 0.01, n=4)                # its chain went up to nothing
-        b.tube(Mm["iron"], (lx, ly, EAVE - 0.85), (lx, ly, EAVE - 0.6), 0.09, n=6, r2=0.06)
-        b.sphere(Mm["glass"], (lx, ly, EAVE - 0.75), 0.07)
-    else:                                                                                          # his lamp burns on the sill of the window by the door
-        (u, z, h, w), = [wn for wn in openings("east")[0]]
-        ly = HS.y(u + D / 2)
-        b.tube(Mm["iron"], (ex - 0.12, ly, z), (ex - 0.12, ly, z + 0.06), 0.07, n=8)
-        b.tube(Mm["lit"], (ex - 0.12, ly, z + 0.06), (ex - 0.12, ly, z + 0.24), 0.06, n=8, r2=0.05)
-        b.tube(Mm["iron"], (ex - 0.12, ly, z + 0.24), (ex - 0.12, ly, z + 0.3), 0.04, n=6, r2=0.01)
-        for (x0, x1, y0, y1) in ((-e, e, W, W + 0.01), (-e, e, D - W - 0.01, D - W), (-e, -e + 0.01, W, D - W), (e - 0.01, e, W, H["door"][0]), (e - 0.01, e, H["door"][1], D - W)):
-            b.box(Mm["tide"], HS.x(x0), HS.x(x1), HS.y(y0), HS.y(y1), FLOOR, TIDE - 0.03)          # the line inside, on every wall but the door
-            b.box(Mm["base_tide"], HS.x(x0), HS.x(x1), HS.y(y0) - 0.002, HS.y(y1) + 0.002, TIDE - 0.03, TIDE)
+    b.cube(Mm["oilskin"], Matrix.Translation((ex - 0.12, cv, FLOOR + 1.3)) @ Matrix.Rotation(0.05, 4, "Y"), (0.12, 0.48, 1.0))
+    b.sphere(Mm["oilskin"], (ex - 0.13, cv, FLOOR + 1.82), 0.12)
+    lx, ly = HS.x(ROOM["table"][0] - 0.5) - 0.4, HS.y(ROOM["table"][1])                            # the lamp hangs unlit from the tie beam over the table
+    lx = min((HS.x(0.0) - 0.9, HS.x(0.0) + 0.9), key=lambda beam: abs(beam - lx))          # under the tie beam nearest the table (roof): 0.3 m beside it,
+    b.tube(Mm["iron"], (lx, ly, EAVE - 0.13), (lx, ly, EAVE - 0.6), 0.01, n=4)                # its chain went up to nothing
+    b.tube(Mm["iron"], (lx, ly, EAVE - 0.85), (lx, ly, EAVE - 0.6), 0.09, n=6, r2=0.06)
+    b.sphere(Mm["glass"], (lx, ly, EAVE - 0.75), 0.07)
 
 
 def build(M, reveal, frame_w):
-    """Both moments of the hut (`frame_w`, the row's painted window frame, is not used: the hut's frames are its own, of the wall's tone)."""
-    rng = random.Random(71)
-    for moment in ("A", "B"):
-        Mm = materials(M, moment)
-        walls(Mm, moment, reveal)
-        faces(Mm, moment, random.Random(rng.random()), reveal)
-        b = kit.Builder(Matrix.Identity(4))
-        roof(b, Mm)
-        flue(b, Mm, moment)
-        room(b, Mm, moment, random.Random(79))
-        b.objects("hut_" + moment, moment=moment)
+    """The hut (`frame_w`, the row's painted window frame, is not used: the hut's frames are its own, of the wall's tone)."""
+    Mm = materials(M)
+    walls(Mm, reveal)
+    faces(Mm, reveal)
+    b = kit.Builder(Matrix.Identity(4))
+    roof(b, Mm)
+    flue(b, Mm)
+    room(b, Mm)
+    b.objects("hut_A")

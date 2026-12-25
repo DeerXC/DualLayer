@@ -160,7 +160,7 @@ A hand-made building or prop, from nothing to the game. Each gate is the author'
 |---|---|---|
 | 1. Paper | its numbers in `spec.py` (one dict for the building); its solids in `island/solids/NAME.py` from the parts (`solids/parts.py`); the generator emits them as colliders | `dlmap check` and `route` green; the paper plan (`dlmap plan`) read |
 | 2. Picture | a first pass of the look script, seen in the game: `.\tools\harbour.ps1 -Only NAME -Shots` (the bake, then `tools/shots.py`: the piece's views of `spec.ART` `views` in the evening and in the storm night on one sheet, `build/art/NAME/shots.jpg`) | the author likes it |
-| 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`), both moments; look with `-Shots` | the author likes both |
+| 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`); look with `-Shots` | the author likes both |
 | 4. Bake | `.\tools\harbour.ps1 -Only NAME`: the blockout again if the plan is newer, the bake, the town file, `dlmap check`, the tests `route,town,things,slice,firstminute` | all green |
 | 5. In the game | `dlmap play` or `--start X Y Z YAW PITCH --layer A`; the cost with `.\tools\perf.ps1 -Only first` | the author has walked it |
 

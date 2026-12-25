@@ -143,17 +143,17 @@ class ArtTest(unittest.TestCase):
     def test_atlas(self):
         """The maps of the pieces packed into the town's one map: squares of powers of two that do not overlap, and the coordinates of a mesh moved
         into its square (a corner of its own map lands on the corner of its square)."""
-        total, at = art.pack([1024, 256, 2048, 256, 256, 256])
-        self.assertEqual(total & (total - 1), 0)
-        self.assertGreaterEqual(total ** 2, sum(s * s for s in [1024, 256, 2048, 256, 256, 256]))
+        (wide, high), at = art.pack([1024, 256, 2048, 256, 256, 256])
+        self.assertEqual((wide & (wide - 1), high & (high - 1)), (0, 0))
+        self.assertGreaterEqual(wide * high, sum(s * s for s in [1024, 256, 2048, 256, 256, 256]))
         boxes = [(x, y, s) for (x, y), s in zip(at, [1024, 256, 2048, 256, 256, 256])]
         for i, (x, y, s) in enumerate(boxes):
-            self.assertTrue(0 <= x and 0 <= y and x + s <= total and y + s <= total)
+            self.assertTrue(0 <= x and 0 <= y and x + s <= wide and y + s <= high)
             for (x2, y2, s2) in boxes[i + 1:]:
                 self.assertTrue(x + s <= x2 or x2 + s2 <= x or y + s <= y2 or y2 + s2 <= y)
         rows, moved = art.atlas(self.pieces)
         self.assertEqual(len(moved), len(self.piece))
-        self.assertEqual(rows.shape[0], rows.shape[1])
+        self.assertIn(rows.shape[1], (rows.shape[0], 2 * rows.shape[0]))
         for m in moved:
             if m.mapped:
                 self.assertTrue((m.uvs >= 0).all() and (m.uvs <= 1).all())
@@ -179,15 +179,16 @@ class ArtTest(unittest.TestCase):
         """The town's map is held to spec.ART_MAP side: four maps of 4096 fill 8192, a fifth would need 16384 and is refused; the real town is within it,
         and the budget says how full the map is and what it costs on the GPU."""
         limit = spec.ART_MAP["side"]
-        self.assertEqual(art.pack([4096] * 4, limit)[0], 8192)
+        self.assertEqual(art.pack([4096] * 4, limit)[0], (8192, 8192))
+        self.assertEqual(art.pack([4096, 4096], limit)[0], (8192, 4096))             # the lower half is empty and is not kept
         with self.assertRaises(art.ArtError):
             art.pack([4096] * 5, limit)
-        side, filled, mb = art.budget([2048, 2048, 2048, 1024])
-        self.assertEqual(side, 4096)
+        wide, high, filled, mb = art.budget([2048, 2048, 2048, 1024])
+        self.assertEqual((wide, high), (4096, 4096))
         self.assertAlmostEqual(filled, 13 / 16)
         self.assertAlmostEqual(mb, 4096 * 4096 / 2 * 4 / 3 / 2 ** 20)                 # BC4: half a byte a texel, and a third more for the mips
         rows, _moved = art.atlas(self.pieces)
-        self.assertLessEqual(rows.shape[0], limit)
+        self.assertLessEqual(max(rows.shape), limit)
 
     def test_plan_copies(self):
         """What the look script copies from the plan is the plan's: the houses' extent, front and eave, the arches over the lanes, the props of the quay

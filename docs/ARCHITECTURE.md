@@ -939,8 +939,8 @@ An area may draw its own ground (`spec.ART` `ground`); the generator's ground in
 ### Occlusion
 
 Each piece has its own map, baked with Cycles at `spec.ART_MAP` `texel` (about 3 cm a pixel) or at the piece's own coarser `texel_of`.
-The bake runs one pass per moment with only what stands in it visible, and grows each island 16 pixels so small mips do not mix in empty space.
-The cooker packs the maps into one (`data/town_ao.dds`, squares of powers of two in a quadtree), never more than 8192 a side (`spec.ART_MAP`).
+The bake sees every piece of the area, and grows each island 16 pixels so small mips do not mix in empty space.
+The cooker packs the maps into one (`data/town_ao.dds`, squares of powers of two in a quadtree), never more than 8192 a side (`spec.ART_MAP`); the lower half is left out when it stays empty.
 It first takes out the grain of the bake (128 rays a pixel leave about 0.02 to 0.04 of noise) with a bilateral filter (`town/art.py` `ungrain`, `spec.ART_MAP` `grain`): a mean of the texels near by, each weighed by its distance and by how close its value is.
 Noise is small steps and averages away; a contact, or the next island two texels off, is a big step, has almost no weight and keeps its edge.
 The art's meshes share one material for each role and colour.
