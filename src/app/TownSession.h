@@ -512,6 +512,7 @@ class TownSession
     // ---- the map page
     static constexpr float kBookOfferSeconds = 20.0f; ///< TUNE: 10 .. 40: a prompt that never goes is not read any more
     float m_offerBookLeft = 0.0f;     ///< UNITS: seconds the prompt of Q still stays after the names were copied; 0 once the notebook was opened
+    std::string m_newsHeard;          ///< the line beside the icon in the frame before: the pencil is heard as a new one comes
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
     bool m_wasCaptured = false;       ///< the mouse was captured when the notebook opened: it is again when it closes
     int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMarkers::kMarkerTypes - 1)

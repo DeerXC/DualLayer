@@ -31,6 +31,14 @@ void TownSession::BookKeys(Frame& frame)
     m_book.SetWindow(width, height);
     m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied),
                   m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty());
+    if (const std::string news = m_book.News(); news != m_newsHeard)
+    {
+        if (!news.empty())
+        {
+            m_sound.Play("pencil"); // a new line beside the icon in the corner
+        }
+        m_newsHeard = news;
+    }
     if (m_talk.Running() || m_fan.OnScreen())
     {
         PhotoKeys(frame, q && m_ending.empty(), (on ? 1 : 0) - (back ? 1 : 0));
@@ -54,6 +62,7 @@ void TownSession::BookKeys(Frame& frame)
     }
     if (m)
     {
+        m_sound.Play("page_turn");
         m_book.OpenAt(pages::Page::Map, day);
         return;
     }
@@ -67,7 +76,19 @@ void TownSession::BookKeys(Frame& frame)
     {
         int cx = 0;
         int cy = 0;
-        if (m_window.CursorClient(cx, cy) && !m_book.Click(static_cast<float>(cx), static_cast<float>(cy), day) && m_book.OnMap())
+        const pages::Page page = m_book.Pages().Current().page;
+        const int turned = m_book.Turned();
+        const bool inside = m_window.CursorClient(cx, cy);
+        const bool hit = inside && m_book.Click(static_cast<float>(cx), static_cast<float>(cy), day); // a tab or a photo
+        if (m_book.Pages().Current().page != page)
+        {
+            m_sound.Play("page_turn");
+        }
+        else if (m_book.Turned() != turned)
+        {
+            m_sound.Play("photo_show");
+        }
+        if (inside && !hit && m_book.OnMap())
         {
             const MapFrame map = ComputeMapFrame(m_gpu.device->Width(), m_gpu.device->Height(), MakeMapScene(frame));
             const int clicked = MapOptionAt(map, static_cast<float>(cx), static_cast<float>(cy));
@@ -168,6 +189,7 @@ void TownSession::ApplyMapOption(const Frame& frame, int option)
 
 void TownSession::OpenBook(bool map)
 {
+    m_sound.Play("page_turn");
     if (map)
     {
         m_book.OpenAt(pages::Page::Map, m_scene.Progress());
@@ -198,6 +220,7 @@ void TownSession::CopyNames()
 
 void TownSession::CloseBook()
 {
+    m_sound.Play("page_turn");
     m_book.Close();
     m_window.SetCaptureAllowed(true);
     m_window.SetEscapeQuits(!m_menus);
