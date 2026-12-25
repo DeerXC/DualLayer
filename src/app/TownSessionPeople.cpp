@@ -39,10 +39,15 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
         {
             people.push_back({"sora", m_sora.Feet(), m_sora.Yaw(), 0.0f, false, 1u << scene::SceneryOf(day::Moment::Noon).state, stand::Idle::Stand});
         }
-        // all three moments, each for its own states: during a ripple two of them are on the screen
+        // the moments on the screen, each for its own states: during a ripple there are two. WHY not all three: the figures of one
+        // model share a few seats (app/Cast.h kWorldSeats), and one of another moment would take the seat of one who is seen
         for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
         {
-            AddStanding(moment, m_player.Feet(), people);
+            const int state = scene::SceneryOf(moment).state;
+            if (state == m_gpu.models.OnScreen().state || state == m_gpu.models.Target().state)
+            {
+                AddStanding(moment, m_player.Feet(), people);
+            }
         }
     }
     for (const beats::Figure& f : m_places.Figures())

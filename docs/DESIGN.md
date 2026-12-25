@@ -1036,7 +1036,7 @@ Of the core these are missing (2026-12-25):
 - the sounds and Suzu's song: the system runs, and no row of `data/sounds.tsv` has a file yet;
 - tying the awning: the awning and its pole stand at the fish shop, and nothing sets the flag `awning`;
 - depth of field in close views (6.7);
-- the crowd at noon and in the evening (8.11): its four models stand in the night, the opening and the ending;
+- the lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) and say nothing yet;
 - the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's are not given, and the darkroom, the calm and the credits wait for their lines (5.4);
 - the uncoached play (10.6) and the polish after it.
 

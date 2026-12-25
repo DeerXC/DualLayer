@@ -36,3 +36,18 @@ crowd_d	night	-48 24.42 2.7	270	stand	sea_watch
 gou	noon	28.55 10.2 -3.7	270	stand	
 gou	evening	28.55 10.2 -3.7	200	stand	
 gou	night	-43.2 24.42 3.4	270	stand	stair
+# the crowd (8.7, 9): the same four people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
+# woman buys, the student looks at the bread, the man stands on the quay; in the evening they wait by the sea in twos, or go
+# where Suzu sings. They have no lines before the night yet: those are the author's
+crowd_c	noon	22.85 8.3 -3.95	185	talk	
+crowd_a	noon	22.3 8.3 -6.35	5	stand	
+crowd_b	noon	5.2 8.3 -6.3	10	stand	
+crowd_d	noon	-8.5 1 -26.7	165	stand	
+crowd_a	evening	-36.6 24.6 -1.7	30	stand	sea_watch
+crowd_b	evening	-33.2 24.6 -1.8	-33	stand	sea_watch
+crowd_c	evening	-37.6 24.6 -0.9	54	stand	sea_watch
+crowd_d	evening	-32.3 24.6 -0.8	-56	stand	sea_watch
+crowd_a	evening	17.4 1 -25.9	170	stand	
+crowd_c	evening	18.5 1 -26	225	stand	
+crowd_b	evening	-8.4 1 -26.7	190	stand	
+crowd_d	evening	-9.6 1 -26.4	145	stand	
