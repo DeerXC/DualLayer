@@ -709,6 +709,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The first key on a title that is still black only brings the title in (2026-12-26, `src/app/TownSessionMenu.cpp`).
 - The key hints of the map stand on the colour of its buttons, and the prompt on a ground of 82 % black, read over the white border of a photo (2026-12-26, `render/MapView.h`, `render/Hud.h`).
 - The list of the notebook fits a window of 360 rows in the smooth letters too (2026-12-26, `render/NotebookPage.h`).
+- The door lantern swings a little behind her hand and glows, and the torch keeps its wide pool beside a strong lamp (2026-12-26, DESIGN 10.6, `src/scene/Swing.h`, `render/Lights.h`).
+- The atlas of the letters takes one byte a texel, and `bake.py --check` sees a changed script and list (2026-12-26, `render/Overlay.cpp`, `tools/font/bake.py`).
 
 ## m1-models (done, 2026-11-17)
 

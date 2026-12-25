@@ -440,7 +440,7 @@ A glyph is one rectangle with its cell; `PSText` of `shaders/overlay.hlsl` makes
 Cell 0 is full and is what every shape reads, so shapes and text stay one draw call.
 Kana and kanji keep the whole em of the dots; a Latin letter has the advance of its font, because in half an em each a narrow l stands adrift. `OverlayBatch::Advance` is the one source of it for what is measured and what is drawn, and the cells that lines are broken by are rounded up.
 `data/font.tsv`, written with the atlas, lists its glyphs and advances. The program compares the list with `Glyphs12.h` as it starts: a text baked again without the atlas gives the dots and a warning, never wrong letters, and fails `test_text`.
-Without the files the letters are dots. `tools/font/bake.py --check` fails when the atlas is of other texts or another font than the one named there.
+Without the files the letters are dots. `tools/font/bake.py --check` fails when the atlas is of other texts, another font, another `atlas.py` or another list than the ones named there.
 
 ### Pictures in the overlay
 
