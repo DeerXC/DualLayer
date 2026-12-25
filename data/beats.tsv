@@ -267,6 +267,8 @@ lantern_saved	12	time:3.4	free
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
 aerial_saved	12	time:2	shot	aerial_night			
+# then the boats themselves, along the quay: her words were said over a view without one
+aerial_saved	12	time:5	shot	boats_night			
 # draft (2026-12-25)
 aerial_saved	12	time:1	line		nagi		船が……港に、いる
 
