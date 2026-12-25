@@ -90,6 +90,7 @@
 #include "render/PhotoTargets.h"
 #include "sound/Sound.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -250,6 +251,14 @@ struct Options
     std::string playerSkinFile;
 };
 
+/// Every option that ParseOptions knows.
+constexpr const char* kOptions[] = {
+    "--adapter", "--crash-test", "--done", "--from-eye", "--layer", "--light", "--lights-out",
+    "--material-test", "--overlay-test", "--perf", "--photo-test", "--play", "--player-skin", "--reset-key",
+    "--save", "--shot", "--shots", "--size", "--skin-face", "--skin-file", "--skin-prop", "--skin-test",
+    "--sound-test", "--start", "--story", "--title"
+};
+
 /// Reads the command line; an option without the values it needs sets none. Nothing is opened here: the
 /// lists and the script are read when the run needs them.
 /// WHY the loop does not skip the words of a value: no value has the name of an option, so it needs no count
@@ -263,6 +272,11 @@ Options ParseOptions(int argc, char** argv, const dl::Config& config)
     {
         const std::string word = argv[i];
         const int values = argc - 1 - i; // how many words follow
+        const auto same = [&word](const char* option) { return word == option; };
+        if (word.rfind("--", 0) == 0 && std::none_of(std::begin(kOptions), std::end(kOptions), same))
+        {
+            DL_LOG_WARN("Main", "%s: no such option (src/main.cpp lists them); it does nothing", word.c_str());
+        }
         // ---- a test in place of the game
         if (word == "--sound-test" && o.selfTest == SelfTest::None)
         {

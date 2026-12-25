@@ -27,7 +27,7 @@ namespace
 
 constexpr double kShotStepSeconds = 1.0 / 60.0; // UNITS: seconds; --shot advances every frame by this (SetShot)
 constexpr double kLongestFrame = 0.1;           // UNITS: seconds; a frame that took longer counts as this (NextFrameSeconds)
-constexpr int kMaxRecoveries = 5;                   // after this many lost devices in one run the program gives up
+constexpr int kMaxRecoveries = 5;                   // after this many lost devices in one session the program gives up
 constexpr char kChurchBoard[] = "church board";         // the thing of the map whose names she copies (DESIGN 10.6)
 constexpr float kDefaultMouseSensitivity = 0.0022f; // UNITS: radians per count of the mouse. TUNE: [mouse] sensitivity
 constexpr float kDefaultLandDip =
@@ -436,7 +436,7 @@ bool TownSession::RecoverDevice(bool resetTest)
     ++m_recoveries;
     if (m_recoveries > kMaxRecoveries || !m_gpu.Recover(m_window, m_config, m_adapter))
     {
-        DL_LOG_ERROR("Main", "the device could not be made again (loss %d of this run)", m_recoveries);
+        DL_LOG_ERROR("Main", "the device could not be made again (loss %d of this session)", m_recoveries);
         if (IsWindowVisible(m_window.Handle()) != FALSE) // a shot or a played run has nobody at the screen to press OK
         {
             MessageBoxA(m_window.Handle(), "The graphics device was lost and could not be recovered. See logs/dual.log",

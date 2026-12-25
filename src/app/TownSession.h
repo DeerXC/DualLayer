@@ -26,7 +26,7 @@
 //           what a menu chooses ends the session, and main.cpp makes the next one (app/GameStart.h).
 // Overlay:  drawn last (render/Hud.h, render/MapView.h): a dot, the one prompt of the key that does something now, a
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
-//           moment, the town and the camera stay as they were. When that fails, or after kMaxRecoveries losses in one run, the session says so and ends.
+//           moment, the town and the camera stay as they were. When that fails, or after kMaxRecoveries losses in one session, the session says so and ends.
 // Played:   --play (app/Script.h): the window stays hidden, time goes in fixed steps, the keys come from the script and
 //           its reports of the state go to a file (tools/check.ps1 step 4).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.

@@ -143,8 +143,18 @@ $tests = @(
     @{ Name = "stairahead"; Sources = @("tests\test_stairahead.cpp");                                                        Flags = @("/WX") }
     @{ Name = "wayback";   Sources = @("tests\test_wayback.cpp");                                                            Flags = @("/WX") }
     @{ Name = "playedrun"; Sources = @("tests\test_playedrun.cpp");                                                          Flags = @("/WX") }
+    @{ Name = "artmap";    Sources = @("tests\test_artmap.cpp");                                                             Flags = @("/WX") }
     @{ Name = "script";    Sources = @("tests\test_script.cpp");                                                             Flags = @("/WX") }
 )
+
+# WHY: a test file without a row was never built here, and the run said that all had passed (tools/run_tests.py finds the files itself)
+$listed = @($tests | ForEach-Object { $_.Sources } | ForEach-Object { Split-Path $_ -Leaf })
+$missing = @(Get-ChildItem tests\test_*.cpp | Where-Object { $listed -notcontains $_.Name } | ForEach-Object { $_.Name })
+if ($missing.Count -gt 0)
+{
+    Write-Host ("no row in the table of tests for: {0}" -f ($missing -join ", ")) -ForegroundColor Red
+    exit 2
+}
 
 # WHY every name: `-Only route,typo` ran route alone and said that all had passed
 $unknown = @($Only | Where-Object { $tests.Name -notcontains $_ })

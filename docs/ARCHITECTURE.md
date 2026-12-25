@@ -874,7 +874,7 @@ Rejected: bytecode compiled by the build into the exe or beside it, which would 
 
 ## Device recovery
 
-When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times.
+When `Present` reports a lost device, `TownSession::RecoverDevice` calls `Gpu::Recover`: the `Gpu` object stays, shuts down, and builds everything again on a new `Device`, at most five times in one session.
 The static batches are baked again from the town then: `Models` keeps no copy of them on the CPU, only their squares.
 The town, the body and the camera live outside it and survive.
 The overlay's pictures read from files are read again at their next draw; a texture named by `Overlay::SetPicture` is given again by its owner.
@@ -1004,6 +1004,6 @@ It plays in stages (the evening, the night, each thread with finds from the gall
 ## Debugging
 
 - Every GPU object is named and every pass is a `GpuEvent` (RenderDoc, PIX).
-- Debug builds use the D3D11 and DXGI debug layers and report leaks at exit; under a debugger they break on an error.
+- Debug builds use the D3D11 and DXGI debug layers and report leaks at exit; under a debugger they break on an error. Every kind of error and warning of the D3D11 layer goes into the log once (`Device::LogDebugMessages`), so the game check counts it.
 - `logs/dual.log` records the town loaded, things used and falls: `DL_LOG_INFO`, `DL_LOG_WARN` and `DL_LOG_ERROR` (`core/Log.h`) write a line with its area. `DL_ASSERT` (`core/Assert.h`) checks what a caller must hold; a file that is missing or a lost device is no assert.
 - A crash writes its address, registers and stack into `logs/dual.log` and a minidump to `logs/crash_PID.dmp`, which Visual Studio opens (`core/CrashReport.h`). A line of a driver has no function name, only the offset in its module; the same offset twice is the same fault. The .pdb beside the exe names the game's own lines.

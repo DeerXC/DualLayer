@@ -4,6 +4,8 @@
 #include "render/GpuDebug.h"
 #include "render/Image.h"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -161,12 +163,12 @@ bool Device::Init(HWND hwnd, int width, int height, int requestedAdapter, bool v
     if ((flags & D3D11_CREATE_DEVICE_DEBUG) != 0)
     {
         m_device.As(&m_debug);
-        ComPtr<ID3D11InfoQueue> queue;
+        m_device.As(&m_messages);
         // WHY only with a debugger attached: a break-on-error without a debugger would kill the program.
-        if (IsDebuggerPresent() != 0 && SUCCEEDED(m_device.As(&queue)))
+        if (IsDebuggerPresent() != 0 && m_messages != nullptr)
         {
-            queue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, TRUE);
-            queue->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, TRUE);
+            m_messages->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+            m_messages->SetBreakOnSeverity(D3D11_MESSAGE_SEVERITY_ERROR, TRUE);
         }
     }
     m_context.As(&m_annotation); // may stay null on very old runtimes: GpuEvent handles that
@@ -285,6 +287,7 @@ bool Device::ReadBackBuffer(Image& out)
 void Device::EndFrame()
 {
     const HRESULT hr = m_swapChain->Present(m_vsync ? 1 : 0, 0);
+    LogDebugMessages();
     if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
     {
         DL_LOG_ERROR("Device", "device lost (Present 0x%08X, reason 0x%08X)", static_cast<unsigned>(hr),
@@ -296,6 +299,42 @@ void Device::EndFrame()
         m_presented = true;
         WaitForFirstPresent();
     }
+}
+
+// WHY: the layer writes to a debugger's window only; without this the log of a Debug run says "0 errors" whatever the layer
+// found, and tools/check.ps1 counts the errors of the log. Once for each kind: a wrong call comes back in every frame.
+void Device::LogDebugMessages()
+{
+    if (m_messages == nullptr)
+    {
+        return;
+    }
+    const UINT64 count = m_messages->GetNumStoredMessages();
+    for (UINT64 i = 0; i < count; ++i)
+    {
+        SIZE_T size = 0;
+        if (FAILED(m_messages->GetMessage(i, nullptr, &size)) || size < sizeof(D3D11_MESSAGE))
+        {
+            continue;
+        }
+        std::vector<std::max_align_t> buffer(size / sizeof(std::max_align_t) + 1); // the text follows the struct in the same block
+        auto* message = reinterpret_cast<D3D11_MESSAGE*>(buffer.data());
+        if (FAILED(m_messages->GetMessage(i, message, &size)) || message->Severity > D3D11_MESSAGE_SEVERITY_WARNING ||
+            std::find(m_logged.begin(), m_logged.end(), message->ID) != m_logged.end())
+        {
+            continue;
+        }
+        m_logged.push_back(message->ID);
+        if (message->Severity == D3D11_MESSAGE_SEVERITY_WARNING)
+        {
+            DL_LOG_WARN("D3D11", "%s", message->pDescription);
+        }
+        else
+        {
+            DL_LOG_ERROR("D3D11", "%s", message->pDescription);
+        }
+    }
+    m_messages->ClearStoredMessages();
 }
 
 // WHY: with the first Present of a device the NVIDIA driver (seen with 32.0.16.2124) starts an object that follows the
@@ -333,6 +372,8 @@ void Device::Shutdown()
         m_context->ClearState();
         m_context->Flush();
     }
+    LogDebugMessages(); // what the last frame and the clean-up said
+    m_messages.Reset();
     m_backBufferRtv.Reset();
     m_swapChain.Reset();
     m_annotation.Reset();

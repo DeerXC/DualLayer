@@ -13,8 +13,8 @@ namespace dl
 namespace
 {
 
-// COM for the time of one read. WHY not once at start: WIC is the only COM the game uses, and it is used at load time
-// only. A thread that already has COM in the other mode (RPC_E_CHANGED_MODE) can still use WIC; it is then not ours to
+// COM for the time of one read. WHY not once at start: only the pictures here and the sound (sound/Sound.cpp, for its own life) use COM, and pictures
+// are read at load time only. A thread that already has COM in the other mode (RPC_E_CHANGED_MODE) can still use WIC; it is then not ours to
 // close.
 class ComScope
 {

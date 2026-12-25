@@ -18,6 +18,7 @@
 #include <wrl/client.h>
 
 #include <string>
+#include <vector>
 
 namespace dl
 {
@@ -86,6 +87,8 @@ class Device
     bool CreateBackBufferView();
     /// After the first Present of the device: returns when the driver and the GPU are through it (Device.cpp says why).
     void WaitForFirstPresent();
+    /// Writes what the debug layer has said since the last call into the log, each kind of message once.
+    void LogDebugMessages();
 
     Microsoft::WRL::ComPtr<IDXGIFactory2> m_factory;
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
@@ -94,6 +97,8 @@ class Device
     Microsoft::WRL::ComPtr<IDXGISwapChain1> m_swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_backBufferRtv;
     Microsoft::WRL::ComPtr<ID3D11Debug> m_debug; // only when the debug layer is on
+    Microsoft::WRL::ComPtr<ID3D11InfoQueue> m_messages; // likewise
+    std::vector<D3D11_MESSAGE_ID> m_logged;             ///< the kinds of message that are in the log already
 
     std::wstring m_adapterName;
     int m_width = 0;

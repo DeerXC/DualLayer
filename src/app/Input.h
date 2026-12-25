@@ -11,23 +11,29 @@
 #define NOMINMAX
 #include <windows.h>
 
-#include <algorithm>
-#include <iterator>
-
 #include "scene/Camera.h"
 
 namespace dl::input
 {
 
 /// The keys of a played run: on, and which of the 256 virtual keys are down (TownSession sets them from the script).
-inline bool g_played = false;
-inline bool g_playedDown[256] = {};
+struct Played
+{
+    bool on = false;
+    bool down[256] = {};
+};
+
+/// WHY behind a function: no file-level globals, as the state of the log (core/Log.cpp).
+inline Played& PlayedKeys()
+{
+    static Played played;
+    return played;
+}
 
 /// A played run reads its keys from the script from now on; none is down yet, whatever the run before it held.
 inline void SetPlayed()
 {
-    g_played = true;
-    std::fill(std::begin(g_playedDown), std::end(g_playedDown), false);
+    PlayedKeys() = Played{true, {}};
 }
 
 /// In a played run: the key goes down or comes up.
@@ -35,16 +41,16 @@ inline void SetPlayedKey(int virtualKey, bool down)
 {
     if (virtualKey > 0 && virtualKey < 256)
     {
-        g_playedDown[virtualKey] = down;
+        PlayedKeys().down[virtualKey] = down;
     }
 }
 
 /// True while the key is held down right now.
 inline bool IsDown(int virtualKey)
 {
-    if (g_played)
+    if (const Played& played = PlayedKeys(); played.on)
     {
-        return virtualKey > 0 && virtualKey < 256 && g_playedDown[virtualKey];
+        return virtualKey > 0 && virtualKey < 256 && played.down[virtualKey];
     }
     // WHY: GetAsyncKeyState reads the physical buttons of the mouse, the messages of the window the buttons as the person
     // set them in Windows; a mouse for the left hand would raise the camera with the button that presses the shutter

@@ -22,7 +22,7 @@ Demo video: not yet published.
 - Photos as doors: raised at the spot where a photo was taken, the camera lays it over the view, and the shutter leads into its moment. A ripple composites two full renders, each with its own props and light (DESIGN 3.1).
 - One table of rules: what is changed at noon shows in the evening and in the night after it, worked out from the facts of one saved day (DESIGN 3.3, 3.14).
 - A map tool with one entry: `python tools/dlmap.py` holds the island as data (ground, ways, houses, finds), checks the plan (the net as a graph, grades, joins, sight lines, an audit of physical sense), writes the game's town file and starts the game on it. The file is read back by the same rules as the game's parser.
-- Tests without a GPU: 73 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked. The whole game is also played by scripts, from the title to the title again (`python tools/playthrough.py`).
+- Tests without a GPU: more than 80 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked. The whole game is also played by scripts, from the title to the title again (`python tools/playthrough.py`).
 
 ## Build and run
 

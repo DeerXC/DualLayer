@@ -317,7 +317,7 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         {
             m_mapClick = true;
         }
-        else if (m_captureAllowed)
+        else
         {
             SetMouseCaptured(true);
         }

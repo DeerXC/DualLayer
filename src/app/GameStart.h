@@ -1,6 +1,6 @@
 // GameStart.h - the ways a session of the town can begin (docs/DESIGN.md 4). A choice of the menu ends the session that
 // showed it, and src/main.cpp makes a new one for the choice (TownSession::Next).
-// WHY a new session and no reset: a session has about 80 members, and one that a reset forgets is a fault that shows only in
+// WHY a new session and no reset: a session has well over a hundred members, and one that a reset forgets is a fault that shows only in
 //          the second game of a run. A new one starts from the constructor, as the first did. The GPU objects stay.
 #pragma once
 
