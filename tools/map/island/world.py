@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 
 import numpy as np
-from shapely.geometry import Point
+from shapely.geometry import Point, Polygon
 from shapely.geometry import box as sbox
 from shapely import contains_xy
 from shapely.ops import unary_union
@@ -60,6 +60,21 @@ def build_world():
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
+
+
+def lookout_shelves(t):
+    """A level shelf for the bench of each lookout of land.LOOKOUT, at the height of the nearest way. The shelf belongs to the ground of the ways from then on: no rock,
+    boulder or plant stands on it."""
+    K = L.LOOKOUT
+    long, deep = K['size'][0] / 2, K['size'][1] / 2
+    faces = {o['id']: o['face'] for o in spec.OVERLOOKS}
+    for id_, at in K['at'].items():
+        view = np.array(faces[id_], float) / np.linalg.norm(faces[id_])
+        side = np.array([-view[1], view[0]])
+        shelf = Polygon([at + side * a * long + view * b * deep for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        z = min((np.hypot(*(w['p'] - at).T).min(), w['z'][np.hypot(*(w['p'] - at).T).argmin()]) for w in t['ways'])[1]
+        T.flatten_poly(t, shelf, float(z), K['ease'], keep=t['kept'])
+        t['lane'] |= contains_xy(shelf, T.GX, T.GY)
 
 
 def on_plinth(b):

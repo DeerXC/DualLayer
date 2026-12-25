@@ -76,11 +76,11 @@ class Room:
         p = L.PLANTS
         self.t, self.plants = t, []
         self.slope = T.slope_of(t['Hc'])
-        self.soil = t['land'] & ~t['paved'] & ~t['stairm'] & ~t['hole']
+        self.soil = t['land'] & ~t['lane'] & ~t['hole']
         self.walls = unary_union([b['poly'] for b in blds])
         self.ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
         self.open = unary_union([Point(*spec.CHURCH_SQUARE).buffer(p['square']), Point(*spec.LIGHTHOUSE).buffer(p['lighthouse'])]
-                                + [Point(*o['xy']).buffer(p['bench']) for o in t['overlooks'].values()])
+                                + [Point(*o['xy']).buffer(p['bench']) for o in t['overlooks'].values()] + [Point(*at).buffer(p['bench']) for at in L.LOOKOUT['at'].values()])
         self.finds = unary_union([Point(*f.xy).buffer(p['find']) for f in t['finds']])
         self.views = unary_union([LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS])        # the lines of sight the houses keep off
         self.terraces = terraces.near(t['terrace_walls'], L.TERRACE_WALL['plant'])                # nor in a wall of the terraces, nor against its face

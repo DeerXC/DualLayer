@@ -381,6 +381,9 @@ PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 # door of the lock keeper's hut (x0, y0, x1, y1), where the foot of the hill lay on its step and against the wall
 LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
              hut_front=(-24.6, -25.4, -21.8, -21.4), hut_ease=1.8)
+# the lookouts whose bench has no level ground of its own: the middle of the bench (x, y) of each overlook, off its way; a shelf of `size` m (along the bench, across it) is made
+# level there at the height of the way beside it, eased back over `ease` m (world.lookout_shelves)
+LOOKOUT = dict(at=dict(o3=(-5.8, 25.5), o4=(-28.7, 37.25), o5=(-57.8, 1.9), o6=(3.4, 50.3)), size=(3.2, 2.0), ease=1.0)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 SHORE = dict(step=0.1)     # metres: one step of the distance from the coast that the town file holds for the glowing sea (DESIGN 6.6): a byte a point of the grid, 0 on land, at most 255 steps
 

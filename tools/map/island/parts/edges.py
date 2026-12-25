@@ -75,21 +75,22 @@ def shed_extras(mesh):
 
 def benches(mesh, t):
     """A bench at an overlook, its back to the way it came: on the ground, at the first place behind the point (spec.BENCH `back`, `aside`) where the ground
-    under its legs and its seat is level (`level`) and near the overlook's height (`near`), each leg down to its own ground; none where there is no such place. One
+    under its legs and its seat is level (`level`) and near the overlook's height (`near`), each leg down to its own ground; none where there is no such place. A lookout on
+    a slope has a shelf made for its bench (land.LOOKOUT), and the bench stands there. One
     stood at every overlook at the overlook's height before: on the screed of the shed roofs, and with its legs in the air or in the ground on four slopes
     (the audit of sense)."""
     B = spec.BENCH
     with mesh.part('wood', False):
-        for o in t['overlooks'].values():
+        for id_, o in t['overlooks'].items():
             xy, z = o['xy'], o['z']
             f = np.array(o['face'], float); f /= np.linalg.norm(f)
             ang = math.atan2(f[1], f[0]) + math.pi / 2
             side = np.array([math.cos(ang), math.sin(ang)])
-            for back, aside in ((b, a) for b in B['back'] for a in B['aside']):
-                c = xy - f * back + side * aside
+            shelf = land.LOOKOUT['at'].get(id_)
+            for c in [np.array(shelf)] if shelf else [xy - f * b + side * a for b in B['back'] for a in B['aside']]:
                 foot = [float(T.surface(t['Hc'], *(c + side * s))) for s in (-0.7, 0.7)]
                 under = foot + [float(T.surface(t['Hc'], *(c + side * s + f * d))) for s in (-0.9, 0.9) for d in (-0.25, 0.25)]   # its legs and the seat's corners
-                if max(under) - min(under) <= B['level'] and abs(max(foot) - z) <= B['near']:
+                if max(under) - min(under) <= B['level'] and (shelf or abs(max(foot) - z) <= B['near']):
                     break
             else:
                 continue
