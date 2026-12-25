@@ -607,6 +607,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The slabs of the quay have tones, with a pale course at the water and a dark one at the houses (2026-12-25, DESIGN 7.13, `shaders/quayjoints.hlsli` QuayTone).
 - The market square has a border of dark slabs with a gutter, and a pale band from the stair to the hall (2026-12-25, DESIGN 7.13, `art/market/ground.py`).
 - The low quality leaves out the town mirrored in the wet ground (2026-12-25, DESIGN 11, `render/QualitySettings.h`).
+- The fish shop's awning is torn or tied in the storm night, and an iron ring for its rope is on the wall (2026-12-25, DESIGN 8.6, `parts/fish_shop.py`).
+- The keg outside the net loft with the line of old storms on the shed, and the candles and lamps of the church door (2026-12-25, DESIGN 8.6, `parts/favours.py`).
 
 ## m1-models (done, 2026-11-17)
 

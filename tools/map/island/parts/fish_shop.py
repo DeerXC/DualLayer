@@ -4,6 +4,9 @@ sky from the whole west quay.
 
 Drawn by the generator and not baked with the hut: the awning, the fish and the trays are those of the stalls (parts/goods.py), so the shop and the fair speak one
 language. The bench stops the body; the pole is as thin as a stall's and is only drawn.
+
+The awning is a favour (docs/DESIGN.md 8.6): on its pole alone the storm throws it into the window, tied to the iron ring on the wall it stands. So before the storm it is
+polygons (awning_whole), and in the storm night a thing of the town file (awning_things): shut, the pole lies through the broken pane and the cloth hangs in rags; open, whole.
 """
 import math
 
@@ -13,21 +16,47 @@ from .. import spec
 from ..solids import hut as HS
 from . import goods as G
 from .blocks import tone
+from .looks import CUBE, CYLINDER
 
 S = spec.HUT['shop']
 IRON, POLE = (0.15, 0.14, 0.15), tone(G.PLANK, 0.75)
+FOOT = S['awning'][0] + 0.25              # the pole along the wall
+RING = (1.3, 1.35)                        # the iron ring on the wall: along it, between the window and the door, and over the quay
+KNOT = 1.3                                # over the quay, where the rope goes round the pole
+ROPE = (0.62, 0.54, 0.42)
+STRIPES = 11
+REVEAL = 0.08                             # into the wall: before the pane and its bars, which art/harbour/hut.py draws at the back of a hole of 0.22
+
+
+def wall_frame(mesh):
+    """The frame of the east wall: u along it to the north, v into the wall, w over the quay."""
+    return G.At(mesh, (HS.x(HS.HALF), HS.y(0.0), spec.QUAY_Z), math.pi / 2)
 
 
 def fish_shop(mesh, rng):
-    """The shop in the frame of the east wall: u along it to the north, v into the wall, w over the quay."""
-    at = G.At(mesh, (HS.x(HS.HALF), HS.y(0.0), spec.QUAY_Z), math.pi / 2)
-    awning(at)
+    at = wall_frame(mesh)
+    wall_ring(at)
     ice_bench(at, rng)
     hung_fish(mesh)
 
 
+def wall_ring(at):
+    """The iron ring on the wall that the awning can be tied to: a plate, an eye and the ring that hangs in it."""
+    u, w = RING
+    at.box('iron', u - 0.05, u + 0.05, -0.02, 0.0, w - 0.08, w + 0.08, tone(IRON, 1.2))
+    at.bar('iron', (u, 0.0, w), (u, -0.07, w), 0.016, IRON, n=5)
+    turn = [(u + 0.07 * math.sin(a), -0.06, w - 0.07 + 0.07 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 11)]
+    for p, q in zip(turn, turn[1:]):
+        at.bar('iron', p, q, 0.012, IRON, n=4)
+
+
+def awning_whole(m):
+    """The awning as it stands before the storm."""
+    awning(wall_frame(m))
+
+
 def awning(at):
-    (u0, u1, w1, w0, out), n, parts = S['awning'], 11, 4
+    (u0, u1, w1, w0, out), n, parts = S['awning'], STRIPES, 4
 
     def top(f):
         """The point at the share f of the slope from the front to the wall: (v, w)."""
@@ -42,7 +71,7 @@ def awning(at):
     at.box('wood', u0, u1, -0.05, 0.0, w1 - 0.1, w1 + 0.02, POLE)
     for u in (u0 + 0.05, u1 - 0.05):
         at.bar('wood', (u, -out + 0.03, w0 - 0.03), (u, 0.0, w1 - 0.06), 0.025, POLE, n=6)
-    foot = u0 + 0.25
+    foot = FOOT
     at.bar('wood', (foot, -out + 0.03, 0.0), (foot, -out + 0.03, w0 - 0.03), 0.05, POLE, n=8)
     at.bar('iron', (u1 - 0.05, -out + 0.03, w0 - 0.03), (u1 - 0.05, 0.0, w0 - 1.0), 0.018, IRON)
     G.barrel_lantern(at.sub(0.55 * u0 + 0.45 * u1, -0.5, w0 + 0.32), 0.11, lit=True)
@@ -87,3 +116,90 @@ def hung_fish(mesh):
     for s in (1.0, -1.0):                                                        # both flanks, each swollen to its own side
         side = G.At(mesh, f.pt(out, 0.0, w), axes=np.array([[0.0, 0.0, s], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]))
         G.fish(side, long, G.BLUE, G.CREAM)
+
+
+def _rod(shape, p, q, wide, colour):
+    """A part of a look from p to q of the wall's frame, `wide` across: a part's own height is turned round its u toward its v (parts/looks.py)."""
+    d = np.subtract(q, p)
+    long = float(np.linalg.norm(d))
+    return shape, tuple(0.5 * np.add(p, q)), (wide, wide, long), math.atan2(-d[0], d[1]), math.acos(d[2] / long), colour, 0.0
+
+
+def _in_wall(u, w, wide, high, turn, colour, v=-0.02, thick=0.012):
+    """A part of a look that lies flat before the wall, turned by `turn` in the wall's own plane."""
+    return CUBE, (u, v, w), (thick, wide, high), 0.5 * math.pi, turn, colour, 0.0
+
+
+def _board():
+    """The board on the wall that the cloth is nailed to."""
+    u0, u1, w1, _w0, _out = S['awning']
+    return CUBE, (0.5 * (u0 + u1), -0.035, w1 - 0.04), (u1 - u0, 0.07, 0.14), 0.0, 0.0, tone(G.PLANK, 1.1), 0.0
+
+
+def _whole_parts():
+    """The awning in the storm night, tied down, as two looks: its cloth without the sag, a round scallop at the end of each stripe; its timber, the rope to the ring and
+    the band over the upper halves of the scallops."""
+    u0, u1, w1, w0, out = S['awning']
+    wide, fall, slope = (u1 - u0) / STRIPES, math.atan2(w1 - w0, out), math.hypot(w1 - w0, out)
+    front, hem = (-out + 0.03, w0 - 0.03), 0.45 * S['scallop']
+    cloth = []
+    for k in range(STRIPES):
+        u, colour = u0 + wide * (k + 0.5), (G.BLUE, G.CREAM)[k % 2]
+        cloth += [(CUBE, (u, -0.5 * out, 0.5 * (w0 + w1)), (wide, slope, 0.02), 0.0, -fall, colour, 0.0),
+                  (CYLINDER, (u, -out - 0.01, w0 - hem), (wide, 2.0 * (S['scallop'] - hem), 0.015), 0.0, 0.5 * math.pi, colour, 0.0)]
+    timber = [_board(), _rod(CYLINDER, (FOOT, front[0], 0.0), (FOOT, *front), 0.10, POLE), _rod(CYLINDER, (u0, *front), (u1, *front), 0.07, POLE),
+              (CYLINDER, (FOOT, front[0], 0.03), (0.18, 0.18, 0.06), 0.0, 0.0, IRON, 0.0),
+              _rod(CYLINDER, (u0 + 0.05, *front), (u0 + 0.05, 0.0, w1 - 0.06), 0.05, POLE), _rod(CYLINDER, (u1 - 0.05, *front), (u1 - 0.05, 0.0, w1 - 0.06), 0.05, POLE),
+              _rod(CYLINDER, (u1 - 0.05, *front), (u1 - 0.05, 0.0, w0 - 1.0), 0.036, IRON)]
+    knot, eye = np.array((FOOT, front[0], KNOT)), np.array((RING[0], -0.07, RING[1] - 0.13))
+    line = [knot + (eye - knot) * f - np.array((0.0, 0.0, 0.10 * 4.0 * f * (1.0 - f))) for f in (0.0, 0.33, 0.67, 1.0)]
+    rope = [_rod(CYLINDER, a, b, 0.03, ROPE) for a, b in zip(line, line[1:])]
+    bands = [(CUBE, (u0 + wide * (k + 0.5), -out - 0.02, w0 - 0.5 * hem + 0.02), (wide, 0.02, hem + 0.04), 0.0, 0.0, (G.BLUE, G.CREAM)[k % 2], 0.0) for k in range(STRIPES)]
+    turns = [(CYLINDER, (FOOT, front[0], KNOT + dw), (0.15, 0.15, 0.028), 0.0, 0.0, ROPE, 0.0) for dw in (-0.035, 0.0, 0.035)]
+    return cloth, timber + rope + turns + bands
+
+
+def _torn_parts():
+    """The awning that nobody tied, as two looks: the pole through the pane and the broken glass; the board with rags of the cloth, and the rail and what fell on the stones."""
+    u0, u1, w1, _w0, out = S['awning']
+    _wall, mid, broad, sill, top = next(w for w in HS.hut_windows() if w[0] == 'east')
+    sill, top = sill - spec.QUAY_Z, top - spec.QUAY_Z
+    heart, wide = 0.5 * (sill + top), (u1 - u0) / STRIPES
+    foot = np.array((0.3, -1.15, 0.0))                                            # it slid toward the wall as it fell; as long as it stood, so its head is in the room
+    way = np.array((mid, 0.0, heart)) - foot
+    head = foot + way / np.linalg.norm(way) * S['awning'][3]
+    pane, hole = (0.62, 0.72, 0.78), (broad, top - sill)
+    crash = [_rod(CYLINDER, foot, head, 0.10, POLE), (CUBE, (mid, REVEAL + 0.012, heart), (hole[0], 0.012, hole[1]), 0.0, 0.0, (0.05, 0.06, 0.08), 0.0)]
+    for su, sw, size in ((-0.5, 0.36, 0.20), (0.5, 0.42, 0.15), (-0.5, -0.30, 0.15), (0.5, -0.36, 0.21), (0.10, 0.5, 0.19), (-0.22, -0.5, 0.21)):
+        crash.append(_in_wall(mid + su * hole[0], heart + sw * hole[1], size, size, 0.25 * math.pi, pane, REVEAL))        # teeth of glass: squares on their corner, half in the wall
+    for u, v, turn in ((0.62, -0.72, 0.3), (0.95, -0.80, 1.1), (1.15, -0.62, 2.0), (0.80, -0.95, 0.7), (1.25, -0.92, 1.6)):
+        crash.append((CUBE, (u, v, 0.008), (0.09, 0.05, 0.008), turn, 0.0, pane, 0.0))
+    under, cloth = w1 - 0.11, [_board()]
+    for k, long, lean in ((0, 0.8, 0.10), (1, 0.40, -0.06), (4, 0.6, 0.08), (5, 0.35, 0.14), (9, 0.45, -0.10), (10, 1.0, 0.05)):    # rags, each to a point; none long over the door
+        u, colour = u0 + wide * (k + 0.5), tone((G.BLUE, G.CREAM)[k % 2], 0.85)
+        cloth += [_in_wall(u + 0.5 * long * math.sin(lean), under - 0.5 * long, 0.8 * wide, long, lean, colour, -0.05),
+                  _in_wall(u + long * math.sin(lean), under - long, 0.566 * wide, 0.566 * wide, 0.25 * math.pi + lean, colour, -0.05)]
+    a, b = np.array((0.4, -out - 0.55, 0.035)), np.array((2.3, -out - 0.15, 0.035))
+    turn = math.atan2(b[1] - a[1], b[0] - a[0])
+    cloth.append(_rod(CYLINDER, a, b, 0.07, POLE))
+    for f, long, k in ((0.2, 0.46, 0), (0.38, 0.34, 1), (0.56, 0.52, 0)):                                                  # cloth that fell, bent over the rail
+        at = a + (b - a) * f
+        for side in (-1.0, 1.0):
+            reach = 0.5 * long
+            cloth.append((CUBE, (at[0] - side * reach * math.sin(turn), at[1] + side * reach * math.cos(turn), 0.045), (0.31, long, 0.012), turn, side * math.atan2(0.07, long),
+                          tone((G.BLUE, G.CREAM)[k], 0.8), 0.0))
+    return crash, cloth
+
+
+def awning_things():
+    """The awning of the storm night, which no hand uses there: the day sets it open when it was tied to the ring. Its boxes are the board on the wall, over every head."""
+    u0, u1, w1, _w0, _out = S['awning']
+    at = wall_frame(None)
+    mid = (0.5 * (u0 + u1), -0.025, w1 - 0.04)
+    half = (0.5 * (u1 - u0), 0.025, 0.06)
+
+    def box(state, parts):
+        look = [(shape, tuple(np.subtract(p, mid)), size, turn, tilt, tone(colour, 0.72), glow) for shape, p, size, turn, tilt, colour, glow in parts]
+        return state, 'B', 'awning', at.pt(*mid), half, math.pi / 2, look
+    return [dict(name='awning night', verb='open', handle=at.pt(FOOT, -S['awning'][4], KNOT), item='', after='', text='',
+                 boxes=[box(0, parts) for parts in _torn_parts()] + [box(1, parts) for parts in _whole_parts()])]

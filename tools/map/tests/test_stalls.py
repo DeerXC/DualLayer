@@ -1,5 +1,6 @@
 """Tests of the stalls of the fair and of the fish shop (docs/DESIGN.md 6.5; parts/stalls.py, parts/fish_shop.py), from the project root:
 python -m unittest discover -s tools/map/tests"""
+import math
 import os
 import sys
 import unittest
@@ -77,6 +78,7 @@ class FishShopTest(unittest.TestCase):
         """The bench stops a body and leaves the steps of the door free; the cloth hangs over a head that stands on the step, and the wooden fish over one on the quay."""
         m = Mesh()
         fish_shop.fish_shop(m, np.random.default_rng(1))
+        fish_shop.awning_whole(m)
         solid, drawn, _roles = split(m)
         p = solid.reshape(-1, 3)
         self.assertGreater(p[:, 2].max() - spec.QUAY_Z, STEP)
@@ -87,6 +89,34 @@ class FishShopTest(unittest.TestCase):
         self.assertGreater(over_step[:, 2].min() - step.z1, HEAD)
         over_quay = d[d[:, 1] < hut.y(0.0) - 0.25]
         self.assertGreater(over_quay[:, 2].min() - spec.QUAY_Z, HEAD)
+
+    def test_the_awning_of_the_storm_night_is_torn_or_tied(self):
+        """Two states in the storm night alone, each look within the 32 parts of the file; the pole of the torn one ends in the pane, and nothing low hangs over the door."""
+        thing, = fish_shop.awning_things()
+        self.assertEqual([(b[0], b[1]) for b in thing["boxes"]], [(0, "B"), (0, "B"), (1, "B"), (1, "B")])
+        for b in thing["boxes"]:
+            self.assertLessEqual(len(b[6]), 32)
+            self.assertGreater(b[3][2] - b[4][2] - spec.QUAY_Z, HEAD)
+        ends = {}
+        for state, make in ((0, fish_shop._torn_parts), (1, fish_shop._whole_parts)):
+            pole = next(p for look in make() for p in look if p[0] == 2 and p[2][0] == 0.10)
+            _shape, c, (_a, _b, long), turn, tilt, _colour, _glow = pole
+            d = np.array([-math.sin(turn) * math.sin(tilt), math.cos(turn) * math.sin(tilt), math.cos(tilt)]) * long / 2
+            ends[state] = np.add(c, d)
+            self.assertAlmostEqual(float(np.subtract(c, d)[2]), 0.0, places=6)
+        _wall, mid, wide, sill, top = next(w for w in hut.hut_windows() if w[0] == "east")
+        self.assertLess(abs(ends[0][0] - mid), wide / 2 + 0.1)
+        self.assertTrue(sill < ends[0][2] + spec.QUAY_Z and 0.05 < ends[0][1] < spec.HUT["wall"] + 0.5)
+        d0, d1 = spec.HUT["door"]
+        for _shape, c, size, _turn, _tilt, _colour, _glow in sum(fish_shop._torn_parts(), []):
+            if d0 < c[0] < d1 and c[1] > -0.2:
+                self.assertGreater(c[2] - size[2] / 2, spec.HUT["floor"] - spec.QUAY_Z + spec.HUT["door_h"] - 0.05)
+
+    def test_the_ring_is_within_reach_between_the_window_and_the_door(self):
+        u, w = fish_shop.RING
+        self.assertGreater(u, spec.HUT["shop"]["bench"][1] + 0.2)
+        self.assertLess(u, spec.HUT["door"][0] - 0.2)
+        self.assertLess(w, 2.6)
 
 
 if __name__ == "__main__":

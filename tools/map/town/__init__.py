@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, blocks, church, edges, ferry, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beds, blocks, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, png
 from .tufts import grass_of
@@ -75,7 +75,7 @@ def things_of(t, blds, mats):
     """The things of the town in the game's coordinates: the marks of the table of finds and the things of the questions."""
     out = []
     walls = world.wall_faces(blds, world.shared(t, blds).plan)          # the faces a drawn mark is put on
-    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
+    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + fish_shop.awning_things() + [favours.keg_thing(next(b for b in blds if b.get('tag') == 'shed1')), favours.candles_thing()] + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
         boxes = [(state, states_of(moment), mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the look: its name (island/parts/looks.py) or its parts
         h = th["handle"]
@@ -109,7 +109,7 @@ def of_the_night(out, mats, t, by_day):
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM),
                          (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
-                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM)):
+                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.whole, dlt.INTACT), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)

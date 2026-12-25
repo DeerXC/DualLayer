@@ -1,0 +1,94 @@
+"""The things of two favours done in passing (docs/DESIGN.md 8.6; spec.KEG, spec.DOOR_CANDLES): the keg outside the net loft, carried from the quay up to the roof over the
+line that old storms left on the shed's wall, and the candles before the porch of the church, for which a lamp under glass is set. The third, the awning, is the fish shop's.
+
+Each is a thing of the town file with a shut state, as the map has it, and an open one, as the player leaves it. Neither has a line of text: no hand uses it until the scene
+gives it a verb (src/scene/Things.h). In the storm night the shut keg is gone but for two staves, and the candles are out.
+"""
+import math
+
+import numpy as np
+
+from .. import spec
+from . import goods as G
+from .blocks import Frame, tone
+from .looks import CUBE, CYLINDER, SPHERE
+
+IRON, WAX, FLAME, GLASS = (0.16, 0.15, 0.16), (0.90, 0.83, 0.66), (1.0, 0.78, 0.44), (0.80, 0.88, 0.88)
+STONE, WET = (0.72, 0.66, 0.57), 0.72                       # everything of the storm night is painted darker (docs/DESIGN.md 6.2)
+
+
+def _keg(high, wide):
+    """A keg round the middle of its box: three rings of staves, the widest in the middle, four hoops, the rim and the lid that lies under it."""
+    wood, third = tone(G.PLANK, 0.95), high / 3.0
+    parts = [(CYLINDER, (0.0, 0.0, dw * third), (wide * w, wide * w, third), 0.0, 0.0, tone(wood, t), 0.0) for dw, w, t in ((-1, 0.90, 0.92), (0, 1.0, 1.0), (1, 0.90, 0.96))]
+    parts += [(CYLINDER, (0.0, 0.0, w * high), (wide * r, wide * r, 0.03), 0.0, 0.0, IRON, 0.0) for w, r in ((-0.44, 0.93), (-0.17, 1.02), (0.17, 1.02), (0.44, 0.93))]
+    return parts + [(CYLINDER, (0.0, 0.0, 0.5 * high), (0.76 * wide, 0.76 * wide, 0.006), 0.0, 0.0, tone(wood, 0.72), 0.0), (CYLINDER, (0.0, 0.0, 0.5 * high), (0.07, 0.07, 0.03), 0.0, 0.0, G.CREAM, 0.0)]
+
+
+def _darker(parts, share=WET):
+    return [(*p[:5], tone(p[5], share), p[6]) for p in parts]
+
+
+def keg_thing(shed):
+    """The keg: shut on the quay before the shed, open on its roof beside the door of the loft."""
+    f, K = Frame(shed), spec.KEG
+    half = (0.5 * K["wide"], 0.5 * K["wide"], 0.5 * K["high"])
+
+    def box(state, moment, place, floor, parts):
+        return state, moment, "keg", (*f.pt(*place), floor + half[2]), half, f.ang, parts
+    keg = _keg(K["high"], K["wide"])
+    x, y = f.pt(*K["low"])
+    left = [(CUBE, (u, v, 0.0), (0.09, 0.5, 0.02), turn, 0.0, tone(G.PLANK, 0.6), 0.0) for u, v, turn in ((-0.1, 0.0, 0.5), (0.2, 0.08, 1.7))]
+    boxes = [box(0, "A", K["low"], spec.QUAY_Z, keg), (0, "B", "keg", (x, y, spec.QUAY_Z + 0.012), (0.3, 0.3, 0.012), f.ang, left),
+             box(1, "A", K["up"], spec.SHEDROOF_Z, keg), box(1, "B", K["up"], spec.SHEDROOF_Z, _darker(keg))]
+    return dict(name="loft keg", verb="open", handle=(x, y, spec.QUAY_Z + 1.0), item="", after="", text="", boxes=boxes)
+
+
+def tide_line(mesh, shed):
+    """The line of the highest storm on the front of the shed, at both sides of its gate: a thin waving crust of salt, and under it the wall's own colour, darker, down to its foot."""
+    f, z, K = Frame(shed), spec.KEG["line"], spec.KEG
+    wall = spec.PLAIN["walls"][spec.QUAY_LOOK["shed1"][0]]
+    with mesh.part("plaster", False):
+        for u0, u1, seed in K["marks"]:
+            us = np.linspace(u0, u1, 13)
+            top = z + 0.05 * np.sin(3.1 * us + seed) + 0.015 * np.sin(11.0 * us + 2.0 * seed)
+            for a, b, za, zb in zip(us, us[1:], top, top[1:]):
+                p, q = f.pt(a, -0.008), f.pt(b, -0.008)
+                mesh.quad((*p, spec.QUAY_Z + K["foot"]), (*q, spec.QUAY_Z + K["foot"]), (*q, zb), (*p, za), tone(wall, 0.84))
+                mesh.quad((*p, za), (*q, zb), (*q, zb + 0.04), (*p, za + 0.04), tone(wall, 1.16))
+
+
+def _candles(lit):
+    """Three candles of wax in a dish on a low block, round the middle of its box; a flame on each when they burn."""
+    D = spec.DOOR_CANDLES
+    top = 0.5 * D["high"]
+    parts = [(CUBE, (0.0, 0.0, 0.0), (2 * D["half"], 2 * D["half"], D["high"]), 0.0, 0.0, STONE, 0.0), (CYLINDER, (0.0, 0.0, top + 0.012), (0.30, 0.30, 0.024), 0.0, 0.0, tone(IRON, 1.6), 0.0)]
+    for u, v, long in ((-0.07, -0.02, 0.20), (0.06, 0.05, 0.14), (0.04, -0.08, 0.09)):
+        parts.append((CYLINDER, (u, v, top + 0.024 + 0.5 * long), (0.055, 0.055, long), 0.0, 0.0, WAX, 0.0))
+        if lit:
+            parts.append((SPHERE, (u, v, top + 0.024 + long + 0.035), (0.03, 0.03, 0.07), 0.0, 0.0, FLAME, 1.0))
+    return parts
+
+
+def _lamp(floor, lit):
+    """A lamp under glass on `floor` over the middle of the box: its iron foot, the globe round the flame, the lid with its ring."""
+    parts = [(CYLINDER, (0.0, 0.0, floor + 0.03), (0.20, 0.20, 0.06), 0.0, 0.0, IRON, 0.0), (CYLINDER, (0.0, 0.0, floor + 0.19), (0.15, 0.15, 0.26), 0.0, 0.0, FLAME if lit else GLASS, 1.0 if lit else 0.0),
+             (CYLINDER, (0.0, 0.0, floor + 0.34), (0.19, 0.19, 0.04), 0.0, 0.0, IRON, 0.0), (CYLINDER, (0.0, 0.0, floor + 0.385), (0.09, 0.09, 0.05), 0.0, 0.0, IRON, 0.0)]
+    parts += [(CYLINDER, (0.085 * math.cos(a), 0.085 * math.sin(a), floor + 0.19), (0.014, 0.014, 0.28), 0.0, 0.0, IRON, 0.0) for a in (0.8, 2.4, 3.9, 5.5)]
+    return parts
+
+
+def candles_thing():
+    """The candles at both sides of the way into the porch, under the open sky, and the lamps under glass that wait beside the door: open, a lamp stands in the place of each dish."""
+    D, h = spec.DOOR_CANDLES, spec.DOOR_CANDLES["high"]
+    half, boxes = (D["half"], D["half"], 0.5 * h), []
+    for x, y in D["at"]:
+        c = (x, y, spec.CHURCH_Z + 0.5 * h)
+        block = _candles(False)[:1]
+        for state, moment, parts in ((0, "noon", _candles(False)), (0, "evening+festival", _candles(True)), (0, "B", _darker(_candles(False))),
+                                     (1, "noon", block + _lamp(0.5 * h, False)), (1, "evening+festival", block + _lamp(0.5 * h, True)), (1, "B", _darker(block) + _lamp(0.5 * h, True))):
+            boxes.append((state, moment, "candles", c, half, 0.0, parts))
+    for x, y in D["lamps"]:
+        boxes += [(0, moment, "candles", (x, y, spec.CHURCH_Z + 0.2), (0.1, 0.1, 0.2), 0.0, _lamp(-0.2, False)) for moment in ("A", "B")]
+    x, y = D["at"][0]
+    return dict(name="door candles", verb="open", handle=(x, y, spec.CHURCH_Z + 1.0), item="", after="", text="", boxes=boxes)

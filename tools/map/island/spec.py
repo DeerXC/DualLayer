@@ -178,6 +178,10 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
 # frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof two slopes of `pitch` degrees to a ridge along the front, reaching `eave` over the walls (DESIGN 6.12); inside, the mending bench
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
 LOFT_HOIST = dict(u=1.25, out=1.25, over=0.45, mast=1.5)            # the beam over the loft's front that lifts the nets (only drawn): its u, how far out, over the ridge; the pennant's mast on it
+# the keg of a favour (docs/DESIGN.md 8.6; parts/favours.py), in the frame of the first shed: where it stands on the quay (`low`) and where it is carried to, on the roof before
+# the net loft (`up`); the height of the line of old storms on the shed's front, over the highest crest of the surge (shaders/surge.hlsli), how low
+# over the quay the damp under it goes, and the runs of the wall that show it (from u to u, a seed)
+KEG = dict(wide=0.44, high=0.56, low=(-1.95, -0.45), up=(-2.05, 2.9), line=3.9, foot=0.45, marks=((-2.5, -1.35, 1.0), (1.35, 2.5, 4.0)))
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.1), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=3.2),
           dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (looked at, not climbed)
 CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.05, board=0.03, apart=0.035, lid=4, woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):
@@ -462,6 +466,9 @@ SURGE_LINE = 4.0
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3
 CHURCH_Z = 24.6
+# the candles before the porch of the church, one of the favours (parts/favours.py): where the two blocks with a dish stand under the open sky, their half width and height; and
+# where the lamps under glass wait, in the porch beside its front piers
+DOOR_CANDLES = dict(at=((-35.55, 2.0), (-35.55, 5.2)), half=0.2, high=0.42, lamps=((-36.85, 2.4), (-36.85, 5.2)))
 CHURCH_FLOOR = 24.4                # the foot of the church and the bell tower, 0.2 m under the square (CHURCH_Z): their walls go into its paving
 CHURCH_EAVE = 8.0                  # UNITS: metres over CHURCH_FLOOR: the church's eave; the bell tower's top is TOWER['top']
 SHEDROOF_Z = 5.3

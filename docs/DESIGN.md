@@ -955,6 +955,12 @@ Each is only a place and a rule, driven by data; they are optional, and the firs
 | The barrel outside the net loft: carry it above the tide line on the wall | tide | none (the mud line of the night hints) | the barrel is still there, and a fisherman says they can go out tomorrow (one line) |
 | The candles at the church door: replace them with a lamp under glass | rain | none | the people in the shelter can see the way in the night (one name fewer on the list) |
 
+On the map each is a thing with a shut state, the result of doing nothing, and an open one (`parts/favours.py`, `parts/fish_shop.py`; the scene sets it, no hand does yet).
+Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the ring.
+The barrel is a keg that a person can carry. It goes from the quay before the first shed up to the shed's roof beside the loft's door; the line of old storms on the shed's front is higher than the quay's walkers and lower than that roof, so the wall itself says where it is safe.
+The candles stand on two blocks before the porch, under the open sky, and two lamps under glass wait in the porch.
+Rejected: a barrel that is pushed, because the way up has treads and a pushed thing takes none.
+
 ### 8.7 The budget and cuts
 
 The cost, in days of one person, roughly:
@@ -1034,7 +1040,7 @@ The core version takes about 75.5 days:
 Of the core these are missing (2026-12-25):
 
 - the sounds and Suzu's song: the system runs, and no row of `data/sounds.tsv` has a file yet;
-- tying the awning: the awning and its pole stand at the fish shop, and nothing sets the flag `awning`;
+- tying the awning: the map has the iron ring and both nights of the awning, torn and tied (`parts/fish_shop.py`); nothing sets the flag `awning`;
 - depth of field in close views (6.7);
 - the lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) and say nothing yet;
 - the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's are not given, and the darkroom, the calm and the credits wait for their lines (5.4);

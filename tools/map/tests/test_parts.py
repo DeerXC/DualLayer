@@ -13,7 +13,7 @@ from shapely.geometry import LineString, Point, Polygon  # noqa: E402
 from island import lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, boats, church, edges, ferry, harbour, home, lighthouse, radio_room, scenes, sea_watch, stage, studio, wreck  # noqa: E402
+from island.parts import aerial, boats, church, edges, favours, ferry, harbour, home, lighthouse, radio_room, scenes, sea_watch, stage, studio, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -74,6 +74,48 @@ class AerialTest(unittest.TestCase):
         for thing in aerial.aerial_things():
             for box in thing["boxes"]:
                 self.assertLessEqual(len(box[6]), 32)
+
+
+class FavoursTest(unittest.TestCase):
+    """The things of the favours (docs/DESIGN.md 8.6; parts/favours.py)."""
+    SHED = dict(c=(25.85, -16.55), w=5.0, d=7.0, t=(0.995, -0.1))
+
+    def test_the_keg_is_carried_over_the_line_of_the_storms(self):
+        thing = favours.keg_thing(self.SHED)
+        foot = {(b[0], b[1]): b[3][2] - b[4][2] for b in thing["boxes"]}
+        self.assertLess(foot[0, "A"], spec.SURGE_LINE)
+        self.assertGreater(foot[1, "A"], spec.SURGE_LINE)
+        self.assertEqual(foot[1, "A"], foot[1, "B"])                       # it is there after the storm
+        gone = next(b for b in thing["boxes"] if b[:2] == (0, "B"))
+        self.assertLess(gone[4][2], 0.05)                                  # and staves are left of it when it stood on the quay
+
+    def test_the_candles_stand_under_the_open_sky_and_the_lamps_wait_in_the_porch(self):
+        p = spec.PORCH
+
+        def under(x, y):
+            return p["x0"] < x < p["x1"] and p["y0"] < y < p["y1"]
+        D = spec.DOOR_CANDLES
+        self.assertFalse(any(under(*at) for at in D["at"]))
+        self.assertTrue(all(under(*at) for at in D["lamps"]))
+        for (_, y0), (_, y1) in zip(D["at"], D["at"][1:]):                 # the way to the door is free between them
+            self.assertGreater(y1 - y0 - 2 * D["half"], 2.0)
+
+    def test_a_flame_burns_in_the_storm_only_under_glass(self):
+        for state, burns in ((0, False), (1, True)):
+            glows = [part[6] for b in favours.candles_thing()["boxes"] if b[:2] == (state, "B") for part in b[6]]
+            self.assertEqual(max(glows) > 0.0, burns)
+
+    def test_the_line_of_the_storms_is_over_the_surge_and_waves(self):
+        m = Mesh()
+        favours.tide_line(m, self.SHED)
+        z = np.asarray(m.arrays()[0]).reshape(-1, 3)[:, 2]
+        self.assertGreater(z.max(), spec.KEG["line"])
+        self.assertLess(z.min(), spec.QUAY_Z + 0.5)
+
+    def test_each_look_fits_the_file(self):
+        for thing in (favours.keg_thing(self.SHED), favours.candles_thing()):
+            for b in thing["boxes"]:
+                self.assertLessEqual(len(b[6]), 32)
 
 
 class OfficeTest(unittest.TestCase):
