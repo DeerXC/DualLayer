@@ -429,6 +429,7 @@ class TownSession
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
     float m_viewDistance = 3.0f; ///< UNITS: metres, the follow camera's distance the wheel has set ([camera] view_distance)
     float m_viewEased = 3.0f;    ///< UNITS: metres, m_viewDistance eased: the distance of this frame (zoom_ease)
+    float m_bodySeen = 0.0f; ///< 0 .. 1: the share of her that is drawn, as the camera leaves her eye or comes to it
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
     float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)
     float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull

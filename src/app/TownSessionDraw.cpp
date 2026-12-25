@@ -28,6 +28,8 @@ static_assert(CameraReach::kHold <= photo::Viewfinder::kTaken && photo::Viewfind
 namespace
 {
 
+constexpr float kBodyCome = 14.0f; // UNITS: 1 / seconds: she is there a fifth of a second after the camera has left her eye. TUNE: 8 .. 25
+constexpr float kBodyGo = 45.0f;   // UNITS: 1 / seconds: and gone in 0.06 s, before the camera is in her head. TUNE: 30 .. 80
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
 constexpr float kMapOfferStays = 15.0f; // UNITS: seconds of walking it stays. TUNE: 10 .. 60: a prompt that never goes is not read any more
@@ -136,13 +138,17 @@ void TownSession::BuildDrawTable(const Frame& frame)
         }
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
         // (and on the way to her eye until the camera is at her side: the arm's part ends there, render/CameraReach.h)
-        skinShown = m_boom * (1.0f - AtEye()) >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen &&
-                    m_gpu.playerSkinIndex >= 0;
+        // WHY by time and not by the distance: before a wall the camera stands still at a metre, and she would stay half drawn
+        const float wanted = m_boom * (1.0f - AtEye()) >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen ? 1.0f : 0.0f;
+        m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));
+        skinShown = m_bodySeen > 0.03f && m_gpu.playerSkinIndex >= 0; // under one pixel of 16
+        m_gpu.models.SetSkinnedSeen(m_gpu.playerSkinIndex, m_bodySeen > 0.97f ? 1.0f : m_bodySeen);
     }
     else
     {
         // first person or flying: the body is not animated, so its springs' tails would stay where they were in the
         // world and whip through the head on the way back to third person; they start again at rest then
+        m_bodySeen = 0.0f;
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
