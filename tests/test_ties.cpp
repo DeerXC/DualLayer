@@ -110,6 +110,11 @@ void TestHands()
     CHECK(t.Use(kAtLamp, Moment::Evening, same) == Act::Untie && t.Use(kAtAerial, Moment::Evening, same) == Act::Tie);
     CHECK(same.Where("bunting_line", Moment::Evening).empty());
 
+    // mended at noon, undone in the evening and let go: back where noon left it, or nothing done at noon would count again
+    Day mended = day;
+    CHECK(t.Use(kAtLamp, Moment::Evening, mended) == Act::Untie && t.LetGo(Moment::Evening, mended));
+    CHECK(mended.Where("bunting_line", Moment::Evening) == "lamp_pole");
+
     // walked off with it: the farthest place is 11.2 m from the end
     CHECK(t.Use(kAtLamp, Moment::Noon, day) == Act::Untie);
     CHECK(!t.Update({0, 0, -3}, Moment::Noon, day) && t.Held() != nullptr);

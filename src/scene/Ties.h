@@ -307,7 +307,8 @@ class Ties
         return Ground(held->end, feet) > longest + kSlack && LetGo(moment, day);
     }
 
-    /// The hands are emptied without a knot of hers: the festival people tie the line to its first place. True when there
+    /// The hands are emptied without a knot of hers: the festival people tie the line where it was as this moment began
+    /// (at its first place, or where noon left it for the evening). True when there
     /// was a line in them.
     bool LetGo(day::Moment moment, day::Day& day)
     {
@@ -316,7 +317,8 @@ class Ties
         {
             return false;
         }
-        TieTo(held->places.front(), moment, day);
+        day.Unmove(held->name, moment);
+        m_held = -1;
         return true;
     }
 
