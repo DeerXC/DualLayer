@@ -1169,7 +1169,7 @@ The core version takes about 75.5 days:
 Of the core these are missing (2026-12-25):
 
 - the voices and Suzu's song, and a few sounds of the hands: the rows of `data/sounds.tsv` without a file (10.8);
-- the full lines of the crowd at noon and in the evening (9): the four people stand there (`data/stands.tsv`) with one draft line each in `data/talk.tsv`;
+- the lines of the crowd at noon and in the evening (9): the drafts of `data/talk.tsv` wait for the author's words;
 - the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's, the darkroom, the calm and the credits are drafts for the author to correct (5.4);
 - the uncoached play (10.6) and the polish after it.
 

@@ -99,6 +99,14 @@ dusk.crowd_a	crowd_a	evening			crowd_a	smile	スズちゃんの歌、毎年こ�
 dusk.crowd_b	crowd_b	evening			crowd_b		風が出てきたな。……上着を持ってくればよかった
 dusk.crowd_c	crowd_c	evening			crowd_c	smile	いい席、取っておいたよ
 dusk.crowd_d	crowd_d	evening			crowd_d		雲が、低いなあ
+dusk.crowd_e	crowd_e	evening			crowd_e	smile	一番前で聴くんだ。子どものころから、ずっとそう
+dusk.crowd_f	crowd_f	evening			crowd_f		灯台の灯が入ったな。……いい夜になりそうだ
+dusk.crowd_g	crowd_g	evening			crowd_g		潮の匂いが、いつもより強いねえ
+dusk.crowd_h	crowd_h	evening			crowd_h		うちの船も、もうすぐ戻るよ。歌に間に合うといいけど
+dusk.crowd_i	crowd_i	evening			crowd_i	smile	旗、きれいだろう。昼から、みんなで掛けたんだ
+dusk.crowd_j	crowd_j	evening			crowd_j	smile	最後の歌まで、いるつもりさ
+dusk.crowd_k	crowd_k	evening			crowd_k	smile	待ってるだけで、わくわくするね
+dusk.crowd_l	crowd_l	evening			crowd_l	smile	帰ってきてたんだね。……ゆっくりしておいき
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		見つかったら、写真が消える。……今はまだ
 # draft (2026-12-25), for the author to correct: the same stop once the three threads are done

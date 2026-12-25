@@ -36,9 +36,9 @@ crowd_d	night	-48 24.42 2.7	270	stand	sea_watch
 gou	noon	28.55 10.2 -3.7	270	stand	
 gou	evening	28.55 10.2 -3.7	200	stand	
 gou	night	-43.2 24.42 3.4	270	stand	stair
-# the crowd (8.7, 9): the same four people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
-# woman buys, the student is out of sight of the bread stall where the three ways cross, the man stands on the quay; in the evening they wait by the sea in twos, or go
-# where Suzu sings. But for the student they have no lines before the night yet: those are the author's
+# the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
+# woman buys, the student stands where the three ways cross, the man on the quay. In the evening ten wait before the stage and two look at the sea in the
+# west of the quay; where Suzu sings at the church, eight of them are there
 crowd_c	noon	22.85 8.3 -3.95	185	talk	
 crowd_a	noon	21.75 8.3 -6.3	18	stand	
 crowd_b	noon	-6.5 20.33 6	50	stand	
@@ -47,7 +47,20 @@ crowd_a	evening	-36.6 24.6 -1.7	30	watch	sea_watch
 crowd_c	evening	-33.2 24.6 -1.8	-33	watch	sea_watch
 crowd_b	evening	-37.6 24.6 -0.9	54	watch	sea_watch
 crowd_d	evening	-32.3 24.6 -0.8	-56	watch	sea_watch
-crowd_a	evening	17.4 1 -25.9	170	stand	
-crowd_b	evening	18.5 1 -26	225	stand	
+crowd_e	evening	-35.7 24.6 -2.9	10	watch	sea_watch
+crowd_f	evening	-34.3 24.6 -3.0	-10	watch	sea_watch
+crowd_g	evening	-38.5 24.6 -2.1	48	watch	sea_watch
+crowd_h	evening	-31.4 24.6 -2.0	-50	watch	sea_watch
+# before the stage on the quay, clear of the line from the photo E1 (data/photos.tsv) to Suzu; once she sings elsewhere they are there with the others
+crowd_a	evening	8.4 1 -24.9	39	stand	
+crowd_b	evening	9.2 1 -25.8	15	stand	
+crowd_e	evening	9.9 1 -26.4	2	stand	!sea_watch
+crowd_f	evening	13.0 1 -26.0	-44	stand	!sea_watch
+crowd_g	evening	7.5 1 -25.7	42	stand	!sea_watch
+crowd_h	evening	6.6 1 -24.3	68	stand	!sea_watch
+crowd_i	evening	12.5 1 -24.4	-59	stand	!sea_watch
+crowd_j	evening	13.3 1 -24.9	-59	stand	!sea_watch
+crowd_k	evening	15.9 1 -25.5	-66	stand	!sea_watch
+crowd_l	evening	15 1 -24.8	-69	stand	!sea_watch
 crowd_c	evening	-8.4 1 -26.7	190	stand	
 crowd_d	evening	-9.6 1 -26.4	145	stand	
