@@ -113,13 +113,15 @@ void TownSession::PlayScene(Frame& frame)
     {
         m_beat.Start(*m_beats.Find("missed")); // a photo that does not lie over the view yet
     }
-    if (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr)
+    m_churchDue = m_churchDue || (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr);
+    if (m_story && m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty())
     {
-        m_beat.Start(*m_beats.Find("first_return"));
-    }
-    else if (m_story && m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty())
-    {
-        ShowSaved();
+        ShowSaved(); // what she changed comes first: at the first return it shows the rule of the game
+        if (m_churchDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active())
+        {
+            m_churchDue = false;
+            m_beat.Start(*m_beats.Find("first_return"));
+        }
     }
     FollowStorm(); // the evening's pole follows the line as it is tied
 

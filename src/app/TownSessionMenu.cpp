@@ -75,6 +75,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     // what the save holds is not new, but for what was done just before the game was left: the night shows that first
     const std::set<std::string> unseen = m_scene.Progress().TakeUnseen();
     m_book.Settle(m_scene.Progress(), unseen);
+    m_churchDue = false;
     m_nightFlags = m_scene.Progress().Flags();
     std::erase_if(m_nightFlags, [&unseen](const std::string& flag) { return unseen.count(flag) > 0; });
     m_aims.Restart();                  // but she says what she is about: whoever comes back has forgotten where the game stood

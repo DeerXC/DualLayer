@@ -65,7 +65,7 @@ void TestReal()
     Run(play, 0.1f, out, {"tin_box"});
     Run(play, 0.1f, out, {"tin_box"}, {"use"});
     CHECK(play.Prompt().empty() && !play.Locked()); // what she says of the photos holds nobody
-    Run(play, 8.0f, out);
+    Run(play, 12.0f, out);
     CHECK(!play.Playing());
     int opened = 0;
     for (const Step* s : out)

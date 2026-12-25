@@ -8,7 +8,7 @@ sora	step	ソラがいない。……探さなくちゃ	お祭りの灯りを、
 lighthouse	step	灯台へ。父さんなら、きっと	灯りが消えていても、灯台は見える。島のいちばん上だ
 noon_first	!names_copied !night !lantern	ここは、まだ昼だ。……まだ、何も起きていない	戸口のランプ……あのままだと、雨にぬれて消えてしまう
 noon_hung	!names_copied !night	これで、雨にぬれない。……夜に、戻ってみよう	
-church	!names_copied	みんな、無事でいて。……教会まで、下りてみよう	教会の掲示板を見れば、何かわかるかもしれない
+church	!names_copied	ソラも、教会にいるかもしれない。……下りてみよう	教会の掲示板を見れば、何かわかるかもしれない
 boats_known	!aerial bunting_tied	船は、どうして戻れなかったんだろう。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
 boats	!aerial	船は、どうして戻れなかったんだろう。……今なら、まだ	港の無線……雑音ばかりって、どうしてだろう
 letters	!sea_watch suzu_letters	岸壁で海を見ていた人たちが、まだ戻らない	出せなかった手紙……昼のスズに、ちゃんと言わなきゃ
