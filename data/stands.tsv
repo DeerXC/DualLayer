@@ -23,7 +23,7 @@ kochi	night	-46.56 24.42 5.4	270	sit	!aerial
 shelter	night	-41.6 24.42 6.3	137	stand	!sea_watch
 teru	noon	13.0 8.3 -6.5	230	stand	
 teru	evening	1.8 39.53 14.0	72	stand	
-teru	night	14.0 8.3 -7.0	200	stand	
+teru	night	14.0 8.3 -7.0	240	stand	
 suzu	noon	15.0 16.0 -0.6	180	stand	
 suzu	evening	-35.0 24.6 1.0	180	stand	sea_watch
 suzu	evening	10.0 1.6 -23.15	150	stand	
@@ -54,13 +54,13 @@ crowd_h	evening	-31.4 24.6 -2.0	-50	watch	sea_watch
 # before the stage on the quay, clear of the line from the photo E1 (data/photos.tsv) to Suzu; once she sings elsewhere they are there with the others
 crowd_a	evening	8.4 1 -24.9	39	stand	
 crowd_b	evening	9.2 1 -25.8	15	stand	
-crowd_e	evening	9.9 1 -26.4	2	stand	!sea_watch
+crowd_e	evening	11.3 1 -26.9	-18	stand	!sea_watch
 crowd_f	evening	13.0 1 -26.0	-44	stand	!sea_watch
-crowd_g	evening	7.5 1 -25.7	42	stand	!sea_watch
-crowd_h	evening	6.6 1 -24.3	68	stand	!sea_watch
+crowd_g	evening	7.5 1 -25.7	8	talk	!sea_watch
+crowd_h	evening	7.2 1 -24.5	124	talk	!sea_watch
 crowd_i	evening	12.5 1 -24.4	-59	stand	!sea_watch
-crowd_j	evening	13.3 1 -24.9	-59	stand	!sea_watch
-crowd_k	evening	15.9 1 -25.5	-66	stand	!sea_watch
-crowd_l	evening	15 1 -24.8	-69	stand	!sea_watch
+crowd_j	evening	13.2 1 -24.8	-59	stand	!sea_watch
+crowd_k	evening	15.0 1 -25.3	-55	talk	!sea_watch
+crowd_l	evening	14.1 1 -24.5	196	talk	!sea_watch
 crowd_c	evening	-8.4 1 -26.7	190	stand	
 crowd_d	evening	-9.6 1 -26.4	145	stand	
