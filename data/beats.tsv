@@ -245,9 +245,9 @@ gallery	8		shot	tin_close
 # whose camera it is, and what is on the back of the first photo (DESIGN 5.1; drafts). Under the shot she is turned to the harbour, so
 # that the photo shows as soon as the camera is up, and only the last degrees are the player's
 gallery	8	time:0.4	line		nagi		ごめん、ソラ。……先に、開けるね
-gallery	8	time:3.4	line		nagi		母さんのカメラ……。写真は、ぜんぶソラが撮ったんだ
+gallery	8	time:2.4	line		nagi		母さんのカメラ……。写真は、ぜんぶソラが撮ったんだ
 gallery	8	time:1.2	props	nagi=first_photo			
-gallery	8	time:4	line		nagi		『ここから船が見える』……ここだ。この場所で、撮ったんだ
+gallery	8	time:2.8	line		nagi		『ここから船が見える』……ここだ。この場所で、撮ったんだ
 
 # The first return to the night (DESIGN 10.6), on the gallery
 first_return	11	time:2	shot	church_light			
