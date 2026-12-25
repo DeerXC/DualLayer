@@ -148,6 +148,10 @@ void TownSession::PlayScene(Frame& frame)
     {
         return;
     }
+    if (!m_beat.Playing())
+    {
+        m_beat = {}; // the last words were about the moment she leaves
+    }
     m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds()); // no switch runs: `allowed` asks for it
     if (out.place)
     {

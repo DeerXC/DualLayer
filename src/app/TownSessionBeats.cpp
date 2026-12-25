@@ -239,7 +239,7 @@ void TownSession::KeepAim(const Frame& frame)
     const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(day, moment, m_opening) : nullptr;
     m_book.SetAim(now != nullptr ? now->line : std::string());
     // it waits until nothing else is said or shown: a new aim comes with a return, a scene or a talk
-    const bool quiet = frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing())) &&
+    const bool quiet = frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue)) &&
                        !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f &&
                        m_scene.Camera().Reach() <= 0.0f;
     if (now == nullptr || !quiet)

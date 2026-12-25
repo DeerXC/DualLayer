@@ -13,7 +13,7 @@ shot	quay_glow	22 6.5 -40	-4 1 -22	0 5 1.5
 figure	captain	9.6 1 -31.2	205	captain
 place	stage	10 1 -22.6	5	
 # held until view=back, the end of the talk
-shot	suzu_calls	8.37 2.6 -25.55	10 2.6 -23.15	1.0 60 0.8
+shot	suzu_calls	8.37 2.6 -25.55	9.75 2.6 -23	1.0 60 0.8
 stand	suzu_feet	10 1 -23.15	0 -5	
 figure	suzu	10 1.6 -23.15	200	stage
 figure	crowd_a	11 1 -25.1	-10	crowd
@@ -48,8 +48,8 @@ shot	harbour_lights	3 44 2	8 10 -38	1.2 4.5 1.2
 place	house	5 34.8 8.3	1.7	
 place	bed	3.9 34.8 7.6	1.9	
 # the father's note on the table (spec.HOME note), from over its lower edge
-shot	note_close	5.68 36.05 8.38	5.74 35.57 8.7	0.6 3.2 0.6
-shot	box_close	4.9 35.9 8.15	3.8 35.3 7.6	0.5 6 0.6
+shot	note_close	5.7 35.88 8.49	5.74 35.57 8.7	0.6 3.2 0.6
+shot	box_close	4.46 35.66 7.93	3.8 35.3 7.6	0.5 6 0.6
 stand	tin_box	3.8 35.25 7.6	80 0	
 
 # 5: the road below the house; the market place, and the other ways down

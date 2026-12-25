@@ -53,7 +53,7 @@ opening	3	place:bend	shot	harbour_lights
 opening	4	place:house	line		nagi		ただいま。……ソラ？
 # the father's note, then what is written on the box, while it still lies there (DESIGN 5.1): both are lines, as neither can be
 # read on the thing itself
-opening	4	time:2.6	shot	note_close			
+opening	4	time:3.2	shot	note_close			
 opening	4	time:0.6	line				「ソラへ　うちにいなさい。父」
 opening	4	time:3.4	free				
 opening	4	place:bed	shot	box_close			
@@ -107,7 +107,9 @@ opening	6		sound	lighthouse_out
 opening	6	time:1	line		nagi		灯台が、消えた……。行かなきゃ
 opening	6		props	aim=lighthouse			
 opening	6	time:3.8	sound	boat_horn			
-opening	6		shot	boats_at_sea			
+opening	6		fade_out	0.3			
+opening	6	time:0.35	shot	boats_at_sea			
+opening	6		fade_in	0.3			
 opening	6	time:0.8	line		nagi		船だ。……灯台が、見えないのに
 opening	6	time:1.4	sound	boat_crash			
 opening	6		props	boat_lights=off			
