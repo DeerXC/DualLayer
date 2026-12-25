@@ -6,12 +6,14 @@ Hang:    a program that stands still is stopped. The game lives by its frames: i
 Slow:    a program that still moves at the end of `limit` is stopped too, and that is another answer: nothing is known of what it checks.
 Alone:   nothing that a program started outlives it. It runs in a job object of Windows, and closing the job ends every process in it, also when this tool
          itself is ended. WHY: a game left behind once held the log against every run after it. Rejected: taskkill /T, which misses the child of a process that is
-         gone already.
+         gone already. Not held: what a Python of the Microsoft Store starts by itself, as Windows puts that outside the job; so a tool in Python starts the
+         game through this file, and then the game has a job of its own.
 Quiet:   no console window, no busy pointer, and no box of Windows that waits for OK when a program crashes or a DLL is missing.
 """
 import ctypes
 import os
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -25,6 +27,14 @@ SLEPT = 10           # UNITS: s between two looks: the computer was asleep, and 
 TOO_SLOW = 75        # the exit code of a program of programs (tests/run_tests.ps1, playthrough.py) when all that is wrong with it had no time to end. WHY 75:
                      # a test gives 1 or 2, abort() 3, a crash a number far above
 LOW = 0x4000         # BELOW_NORMAL_PRIORITY_CLASS: the compiler and the game go first
+
+# The Python for a step. WHY not sys.executable in a virtual environment: that is a small program that starts the real one, and the Python of the
+# Microsoft Store is then started by Windows itself, outside the job: its work looks like a hang and it outlives its step. So the real one is started
+# at once, and the variable that the small program would set tells it whose packages it has.
+PYTHON = sys.executable
+if sys.prefix != sys.base_prefix:
+    PYTHON = str(Path(sys.base_prefix) / "python.exe")
+    os.environ["__PYVENV_LAUNCHER__"] = sys.executable
 
 halt = threading.Event()    # set when the check breaks off: every watched program is stopped
 

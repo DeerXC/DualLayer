@@ -1,12 +1,10 @@
 """stand_in.py - in place of the game for tools/tests/test_check.py: it reads the script of a played run (src/app/Script.h), keeps the few states that
 tests/play_pier.txt changes, and writes the reports and the log as the game does. No window, no GPU, no town.
 
-    python tools/tests/stand_in.py [--hang FRAME] [--layer-error] [--child FILE] --play SCRIPT OUT --log FILE
+    python tools/tests/stand_in.py [--hang FRAME] [--layer-error] --play SCRIPT OUT --log FILE
 
---hang: no frame comes after this one.  --layer-error: the log holds an error of the Direct3D debug layer.  --child: leaves a program behind and writes
-its number to FILE.
+--hang: no frame comes after this one.  --layer-error: the log holds an error of the Direct3D debug layer.
 """
-import subprocess
 import sys
 import time
 
@@ -27,9 +25,6 @@ def main():
         log.write("[   0.001] [INFO ] [Device] feature level 11_1, debug layer ON\n[   0.002] [INFO ] [Models] shadow map: 2048 x 2048\n")
         if "--layer-error" in sys.argv:
             log.write("[   0.003] [ERROR] [D3D11] ID3D11DeviceContext::Draw: a wrong call\n")
-        if option("--child"):
-            child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-            open(option("--child")[0], "w").write(str(child.pid))
         for frame in range(int(steps[-1][0]) + 1):
             if frame == hang:
                 time.sleep(60)

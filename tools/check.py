@@ -27,7 +27,7 @@ import steps
 from running import QUIET, ROOT
 from steps import BAD, FAILED, NOT_RUN, OK, SKIPPED, WARN, Mark, Result, Step, ends, folder_of, has, none, report, written
 
-PYTHON = sys.executable
+PYTHON = running.PYTHON
 RUN_TESTS = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tests/run_tests.ps1", "-Quiet"]
 MAP_TESTS = "tools/map/tests"
 

@@ -52,7 +52,7 @@ class Faults(WithFolder):
 
     def pier(self, *words, script=None):
         step, = [s for s in check.steps_of(ALL, None, "msbuild", "cl") if s.name == "start on the pier"]
-        step.command = [sys.executable, str(STAND_IN), *words, *step.command[1:]]
+        step.command = [running.PYTHON, str(STAND_IN), *words, *step.command[1:]]
         if script:
             path = self.folder / "script.txt"
             path.write_text(script, encoding="utf-8")
@@ -97,15 +97,17 @@ class Faults(WithFolder):
         self.assertEqual(steps.run_step(step).state, steps.WARN)
 
     def test_no_child_outlives_its_step(self):
-        self.assertEqual(steps.run_step(self.pier("--child", str(self.folder / "pid.txt"))).state, steps.OK)
-        self.assertFalse(alive(int((self.folder / "pid.txt").read_text())))
+        # as tests/run_tests.ps1 would leave a compiler: ping is there on every Windows and lasts a minute
+        leaves = "(Start-Process ping -ArgumentList '-n 60 127.0.0.1' -NoNewWindow -PassThru).Id"
+        self.assertEqual(steps.run_step(Step("leaves one", ["powershell", "-NoProfile", "-Command", leaves], [steps.ends()])).state, steps.OK)
+        self.assertFalse(alive(int((self.folder / "leaves_one" / "out.txt").read_text().split()[0])))
 
 
 class Answers(WithFolder):
     """How a step ends, and what the others do then."""
 
     def python(self, name, text, **more):
-        return Step(name, [sys.executable, "-c", text], [steps.ends()], **more)
+        return Step(name, [running.PYTHON, "-c", text], [steps.ends()], **more)
 
     def test_too_slow_is_not_failed(self):
         step = self.python("slow", "import time\nwhile True: print('at work'); time.sleep(0.1)", still=60, limit=1)
@@ -117,7 +119,7 @@ class Answers(WithFolder):
 
     def test_time_asleep_counts_for_no_limit(self):
         with mock.patch.object(running, "SLEPT", 0.5):              # each look sleeps longer than that, so all of the 3 s are sleep
-            run = running.watched([sys.executable, "-c", "import time; time.sleep(3)"], self.folder / "out.txt", still=1, limit=1, look=lambda: time.sleep(0.7))
+            run = running.watched([running.PYTHON, "-c", "import time; time.sleep(3)"], self.folder / "out.txt", still=1, limit=1, look=lambda: time.sleep(0.7))
         self.assertEqual((run.code, run.stopped), (0, ""))
 
     def test_silent_work_is_no_hang(self):
