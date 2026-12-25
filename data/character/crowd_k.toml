@@ -51,3 +51,8 @@ ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
 [FaceBrow]
 factor = [0.2, 0.19, 0.24, 1.0]
 shade = [0.168, 0.16, 0.202]
+
+[springs.TopsUpperArm]              # the wide sleeve: soft, and heavy enough to hang
+stiffness = 0.35
+drag = 0.45
+gravity = 0.45

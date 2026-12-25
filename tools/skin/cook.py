@@ -1107,13 +1107,13 @@ def flatten_ears(cooked, side=0.0, behind=0.0, keep=1.0):
 
 
 def set_springs(cooked, springs):
-    """Puts `springs`, a table of stiffness and drag by the chains' name, over the file's."""
+    """Puts `springs`, a table of stiffness, drag and gravity (down) by the chains' name, over the file's."""
     for name, values in springs.items():
         chains = [s for s in cooked["springs"] if s["name"] == name]
-        if not chains or not set(values) <= {"stiffness", "drag"}:
-            raise CookError("the look's [springs.%s]: no such chain, or a value besides stiffness and drag" % name)
+        if not chains or not set(values) <= {"stiffness", "drag", "gravity"}:
+            raise CookError("the look's [springs.%s]: no such chain, or a value besides stiffness, drag and gravity" % name)
         for joint in (j for chain in chains for j in chain["joints"]):
-            joint.update({key: float(v) for key, v in values.items()})
+            joint.update({"gravity_power" if key == "gravity" else key: float(v) for key, v in values.items()})
 
 
 def paint_ramp(images, index, ramp):

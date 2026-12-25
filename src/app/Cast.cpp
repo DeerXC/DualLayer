@@ -47,6 +47,22 @@ float MovedOn(const SkinClip& clip, float cycle, float metres, float dt)
     return cycle - std::floor(cycle);
 }
 
+/// The most a lock and a sleeve swing from their rest. Without it a ponytail stood out sideways after its owner bent down.
+void HoldSprings(SkinModel& model)
+{
+    constexpr float kRoot = 0.28f;   // UNITS: radians, 16 degrees, as [motion] hair_swing of the traveller
+    constexpr float kTip = 0.38f;    // UNITS: radians, 22 degrees, hair_swing_tip
+    constexpr float kSleeve = 0.61f; // UNITS: radians, 35 degrees: a wide sleeve hangs from a raised arm
+    for (SkinSpring& spring : model.springs)
+    {
+        for (std::size_t n = 0; n < spring.joints.size(); ++n)
+        {
+            float& most = spring.joints[n].swingMost;
+            most = spring.name == "Hair" ? (n == 0 ? kRoot : kTip) : spring.name == "TopsUpperArm" ? kSleeve : most;
+        }
+    }
+}
+
 } // namespace
 
 void Cast::Init(Models& models, const std::vector<cast::Member>& members)
@@ -88,6 +104,7 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
             actor.skirt = SkirtMesh{};
         }
         RemoveSprings(actor.model, "Bust"); // as the player's (Gpu.cpp)
+        HoldSprings(actor.model);
         if (!ReadSkinClips(member.file.substr(0, member.file.size() - 4) + ".dla", actor.model, actor.clips, error))
         {
             DL_LOG_INFO("Cast", "%s stands without a clip: %s", member.name.c_str(), error.c_str());

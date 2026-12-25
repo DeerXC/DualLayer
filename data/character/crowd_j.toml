@@ -43,3 +43,7 @@ ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
 [FaceBrow]
 factor = [0.139, 0.273, 0.651, 1.000]
 shade = [0.117, 0.229, 0.546]
+
+[springs.Hair]                      # the long tail: stiffer than VRoid's, which stood out after a bow
+stiffness = 0.50
+drag = 0.50
