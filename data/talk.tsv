@@ -80,10 +80,12 @@ crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。
 # draft (2026-12-25), for the author to correct:
 repair.gou	gou	evening	!flag:stair		gou		祭りが終わったら、あの階段は石で直す。……あと一晩だ
 sora.teru	teru	noon			teru		……飯は、食ったか
+sora.teru					nagi		……食べた
+sora.teru					teru	smile	嘘つけ。腹、鳴ってるぞ
 # what the people and Suzu say when nothing else is said. Drafts (2026-12-25), for the author to correct
 first.suzu	suzu	evening			suzu	smile	もうすぐ、本番。……ちょっとだけ、緊張してる
 day.crowd_a	crowd_a	noon			crowd_a	smile	祭りの日に帰ってくるなんて、いいねえ
-day.crowd_b	crowd_b	noon			crowd_b		昼のうちに、買い物をすませておかないとね
+buns.crowd_b	crowd_b	noon			crowd_b	smile	じゃあ、パン三つ食べたのも、内緒な
 day.crowd_c	crowd_c	noon			crowd_c	smile	今年も、広間に人がいっぱいだよ
 day.crowd_d	crowd_d	noon			crowd_d		海が、やけに静かだなあ
 dusk.crowd_a	crowd_a	evening			crowd_a	smile	スズちゃんの歌、毎年これが楽しみでね

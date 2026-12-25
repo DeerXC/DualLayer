@@ -308,7 +308,7 @@ The tin box holds all 10 photos from the start, 6 of noon and 4 of evening, each
 | N2 | noon, the quay | bunting, one end tied to the aerial pole | おまつり はじまった！ | aerial |
 | N3 | noon, the gallery of the market hall | Suzu in everyday clothes, practising | スズちゃん れんしゅう | sea watch |
 | N4 | noon, the stair | Gou pushing timber under the cracked lintel | ゴウさん いそがしい | stair |
-| N5 | noon, the fish shop | an awning held up by one wooden pole | おさかな いっぱい | favour (wind) |
+| N5 | noon, the fish shop, from the quay | an awning held up by one wooden pole | おさかな いっぱい | favour (wind) |
 | N6 | noon, the square before the church | the sea seen from high up | ここからも うみが見える | sea watch (the hint of the new place) |
 | E1 | evening, the quay | Suzu in the stage dress that no one has seen yet | スズちゃん きれい | sea watch (evidence) |
 | E2 | evening, the harbour office | the aerial pole pulled askew by the wind | かぜ つよい | aerial (the second clue) |
@@ -1323,6 +1323,7 @@ The player always knows what the game asks and where to look; the island leads f
 - The aim: one line in Nagi's voice says what she is about and why, never what to do. She says it once as it changes, and it is then the first line of the notebook. In the opening a step names it; from the first photo on it follows from the day (`scene/Aims.h`), and what a deed at noon changes in it is said in the night, with the names and the view of the result. At the studio in the evening, before the three threads are done, she says once that it is not yet time: without a word the right door would seem a wrong one. In the opening and the first photo, which have no other help, a second line follows once after 90 s.
 - The questions: Nagi keeps what is still open among the known facts, and strikes a question through as it is answered (`data/questions.tsv`).
 - The result: on the return after a thread or a favour the view turns to what changed, and the names it saved are read in the corner once more and fade (`data/beats.tsv` `*_saved`).
+- On the way: three long ways are walked again and again (the upper north lane, the mule road, the slope to the lighthouse). At most one thing on each is said or heard as she comes past, once in a game, and it differs before and after a rescue: the harbour without a boat, later with all twelve (`data/passing.tsv`, `scene/Passing.h`). Rejected: a word at every view, because she would then talk all the way and the few that matter would be lost.
 - Rejected: a mark in the world or at the screen's edge, because the player then follows the mark and no longer looks at the town. Rejected: a counter of the saved, because names weigh more than a number.
 
 ### 10.2 Light leads

@@ -306,6 +306,7 @@
     <ClInclude Include="src\scene\Sight.h" />
     <ClInclude Include="src\scene\Walk.h" />
     <ClInclude Include="src\scene\Aims.h" />
+    <ClInclude Include="src\scene\Passing.h" />
     <ClInclude Include="src\scene\Clockwork.h" />
     <ClInclude Include="src\scene\HomeDoors.h" />
     <ClInclude Include="src\scene\Homes.h" />

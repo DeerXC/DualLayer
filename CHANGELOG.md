@@ -711,6 +711,9 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The list of the notebook fits a window of 360 rows in the smooth letters too (2026-12-26, `render/NotebookPage.h`).
 - The door lantern swings a little behind her hand and glows, and the torch keeps its wide pool beside a strong lamp (2026-12-26, DESIGN 10.6, `src/scene/Swing.h`, `render/Lights.h`).
 - The atlas of the letters takes one byte a texel, and `bake.py --check` sees a changed script and list (2026-12-26, `render/Overlay.cpp`, `tools/font/bake.py`).
+- The twelve houses of the names have a voice each, noon and night of one person (2026-12-25, DESIGN 3.11, `data/homes.tsv`).
+- The photo of the fish shop has its place, and it and the photo of the church square lead to the awning and the candles beside them (2026-12-25, DESIGN 3.13, `data/clues.tsv`).
+- What is said or heard as Nagi comes past a place, different before and after a rescue (2026-12-25, DESIGN 10.1, `data/passing.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

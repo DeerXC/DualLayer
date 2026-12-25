@@ -22,6 +22,11 @@ storm_marks	read:storm marks
 suzu_letters	read:suzu bag
 suzu_practice	photo:N3
 sea_from_square	photo:N6
+
+# the small ones (10.1)
+awning_broken	near:awning night
+awning_pole	photo:N5	awning
+candles_open	near:door candles	candles
 stage_dress	photo:E1	sea_watch
 
 # the stair (8.10)

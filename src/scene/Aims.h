@@ -12,7 +12,6 @@
 #include "scene/Day.h"
 #include "scene/Tsv.h"
 
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -77,7 +76,7 @@ class Aims
         for (const Aim& a : m_aims)
         {
             const bool step = a.when.size() == 1 && a.when.front() == kByStep;
-            if (opening ? a.name == m_named : !step && Holds(a, day, moment))
+            if (opening ? a.name == m_named : !step && day::Holds(a.when, day, moment))
             {
                 return &a;
             }
@@ -115,25 +114,6 @@ class Aims
     std::string m_said;
     float m_for = 0.0f; ///< since it was said
 
-    static bool Holds(const Aim& a, const day::Day& day, day::Moment moment)
-    {
-        for (const std::string& c : a.when)
-        {
-            const bool no = c.front() == '!';
-            const std::string name = no ? c.substr(1) : c;
-            day::Moment at = day::Moment::Night;
-            const std::size_t is = name.find('=');
-            const bool yes = is != std::string::npos   ? day.Where(name.substr(0, is), moment) == name.substr(is + 1)
-                             : day::MomentOf(name, at) ? at == moment
-                                                       : day.Has(name) || day.Knows(name);
-            if (yes == no)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
     static bool Add(std::vector<Aim>& aims, const std::vector<std::string>& cells, int number, std::string& error)
     {
         if (cells.size() != 4 || !day::IsName(cells[0]) || cells[1].empty() || cells[2].empty())
@@ -141,16 +121,9 @@ class Aims
             return tsv::Fail(error, number, "an aim has four columns split by tabs: name, when, line, stuck (may be empty)");
         }
         Aim a{cells[0], {}, cells[2], cells[3]};
-        std::istringstream words(cells[1]);
-        for (std::string w; words >> w;)
+        if (!day::ReadConditions(cells[1], a.when))
         {
-            const std::string name = w.front() == '!' ? w.substr(1) : w;
-            const std::size_t is = name.find('=');
-            if (!day::IsName(name.substr(0, is)) || (is != std::string::npos && !day::IsName(name.substr(is + 1))))
-            {
-                return tsv::Fail(error, number, "a condition is a name, or THING=PLACE, with ! before it for not");
-            }
-            a.when.push_back(w);
+            return tsv::Fail(error, number, "a condition is a name, or THING=PLACE, with ! before it for not");
         }
         for (const Aim& other : aims)
         {

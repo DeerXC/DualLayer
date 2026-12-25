@@ -78,6 +78,7 @@
 #include "scene/TriMesh.h"
 #include "scene/Walk.h"
 #include "scene/Aims.h"
+#include "scene/Passing.h"
 #include "scene/Clockwork.h"
 #include "scene/ClockworkParts.h"
 #include "scene/HomeDoors.h"
@@ -317,6 +318,8 @@ class TownSession
     void DrawBeats();
     /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
     void KeepAim(const Frame& frame);
+    void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
+    bool Quiet(const Frame& frame) const;  ///< she is free to walk, and nothing else is said or shown
     /// A shot in play: turned to when it is seen from here, else shown between two short blacks (scene/FramedShot.h).
     void LookTo(const CameraPose& pose, float in, float hold, float out);
     void LookAtSheet(const std::string& read); ///< a sheet or a mark is shown from close as it is read (scene/SheetView.h)
@@ -415,6 +418,7 @@ class TownSession
     home::Homes m_homes;           ///< the houses of the people on the list (scene/Homes.h)
     home::Doors m_doors;           ///< and where they stand
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
+    passing::Passings m_passings;  ///< what is said as she comes past a place (scene/Passing.h)
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
     std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time

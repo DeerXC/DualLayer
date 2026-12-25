@@ -546,4 +546,42 @@ class Day
     std::map<std::pair<std::string, Moment>, std::string> m_moved; ///< (thing, moment of the move) to the place
 };
 
+/// The conditions of a row (data/aims.tsv, passing.tsv), split by spaces: noon, evening, night, a flag, a known fact, or
+/// THING=PLACE where a thing stands (data/ties.tsv), each with ! before it for not. False when one is no name.
+inline bool ReadConditions(const std::string& cell, std::vector<std::string>& out)
+{
+    std::istringstream words(cell);
+    for (std::string w; words >> w;)
+    {
+        const std::string name = w.front() == '!' ? w.substr(1) : w;
+        const std::size_t is = name.find('=');
+        if (!IsName(name.substr(0, is)) || (is != std::string::npos && !IsName(name.substr(is + 1))))
+        {
+            return false;
+        }
+        out.push_back(w);
+    }
+    return true;
+}
+
+/// Whether all of `when` hold for the day in this moment.
+inline bool Holds(const std::vector<std::string>& when, const Day& day, Moment moment)
+{
+    for (const std::string& c : when)
+    {
+        const bool no = c.front() == '!';
+        const std::string name = no ? c.substr(1) : c;
+        Moment at = Moment::Night;
+        const std::size_t is = name.find('=');
+        const bool yes = is != std::string::npos ? day.Where(name.substr(0, is), moment) == name.substr(is + 1)
+                         : MomentOf(name, at)    ? at == moment
+                                                 : day.Has(name) || day.Knows(name);
+        if (yes == no)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace dl::day

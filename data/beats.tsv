@@ -287,3 +287,13 @@ studio_noon	13		line		nagi		……ここじゃない。夕方の、あの扉だ
 studio_line	13		line		nagi	sorrow	……待って。旗の綱が、あのままじゃ、船が帰れない
 # what she changed last has not been seen in the night yet
 studio_faces	13		line		nagi		……その前に、みんなの顔を見ておこう
+
+# In passing: what data/passing.tsv has said on the ways that are walked again and again (docs/DESIGN.md 10.1). At most 6 s each. Drafts (2026-12-25)
+pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
+pass_no_boats	14		line		nagi	sorrow	港に……一そうも、いない
+pass_boats	14		line		nagi	smile	十、十一、十二。……全部、いる
+pass_teru	14		line		teru	sorrow	ソラー！　……返事をしてくれ
+pass_tobi	14		line		tobi		いち、に、さん、し……
+pass_tobi	14	time:2	sound	thunder			
+pass_tobi	14	time:1	line		tobi	surprise	鳴った！　さっきより、遠いよ
+pass_stair	14		line		nagi		ここで、みんな……。今度は、落ちない

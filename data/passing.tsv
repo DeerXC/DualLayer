@@ -1,0 +1,19 @@
+# What is said as Nagi comes past a place, once in a game (docs/DESIGN.md 10.1; scene/Passing.h checks the rows). Four columns
+# split by tabs:
+#   name    the sequence of data/beats.tsv; at most 6 s, because she cannot raise the camera while it plays
+#   when    as in data/aims.tsv: noon, evening, night, a flag or a known fact, each with ! for not; all of them hold
+#   at      x y z of her feet
+#   radius  metres on the ground
+# The words are drafts (2026-12-25), for the author to correct.
+
+# the upper north lane, from the lighthouse to the church: Sora's chalk mother on the wall of the bell house; Tobi behind his door
+pass_mum	night !sora	-36.3 24.8 14	2.5
+pass_tobi	night sea_watch !sora	-17 19.4 33	3
+# the bend of the mule road, over the whole harbour
+pass_no_boats	night !aerial	-31.8 14.2 -11.8	3
+pass_boats	night aerial !sora	-31.8 14.2 -11.8	3
+# in the dark over the market: their father, before she has met him in this night
+pass_teru	night names_copied !teru_studio !sora	2 12 -2	4
+pass_teru	night names_copied !teru_studio !sora	1 9 -7	4
+# the middle of the stair that stands now
+pass_stair	night stair !sora	28.5 10.74 -1.6	2

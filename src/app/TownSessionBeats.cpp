@@ -102,6 +102,7 @@ void TownSession::PlayBeats(Frame& frame)
     }
     SayNotYet();
     KeepAim(frame);
+    SayInPassing(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
         return;
@@ -225,6 +226,27 @@ void TownSession::PlayBeats(Frame& frame)
     }
 }
 
+bool TownSession::Quiet(const Frame& frame) const
+{
+    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue)) &&
+           !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f &&
+           m_scene.Camera().Reach() <= 0.0f;
+}
+
+void TownSession::SayInPassing(const Frame& frame)
+{
+    if (!m_story || m_opening || !m_ending.empty() || !Quiet(frame))
+    {
+        return;
+    }
+    const std::string* said = m_passings.Said(m_player.Feet(), m_scene.Progress(), m_scene.Moment());
+    if (const beats::Sequence* s = said != nullptr ? m_beats.Find(*said) : nullptr; s != nullptr)
+    {
+        m_beat.Start(*s);
+        DL_LOG_INFO("Stage", "in passing: %s", said->c_str());
+    }
+}
+
 void TownSession::KeepAim(const Frame& frame)
 {
     const day::Day& day = m_scene.Progress();
@@ -235,11 +257,7 @@ void TownSession::KeepAim(const Frame& frame)
     }
     const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(day, moment, m_opening) : nullptr;
     m_book.SetAim(now != nullptr ? now->line : std::string());
-    // it waits until nothing else is said or shown: a new aim comes with a return, a scene or a talk
-    const bool quiet = frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue)) &&
-                       !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f &&
-                       m_scene.Camera().Reach() <= 0.0f;
-    if (now == nullptr || !quiet)
+    if (now == nullptr || !Quiet(frame)) // a new aim comes with a return, a scene or a talk
     {
         return;
     }

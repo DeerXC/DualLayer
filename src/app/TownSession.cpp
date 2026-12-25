@@ -98,6 +98,10 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "Nagi has no word of where she goes: %s", error.c_str());
     }
+    if (std::string error; !m_passings.Load("data/passing.tsv", error))
+    {
+        DL_LOG_ERROR("Main", "nothing is said on the ways: %s", error.c_str());
+    }
     if (std::string error; !m_homes.Load("data/homes.tsv", m_book.LostRows(), error) || !m_doors.Load("data/doors.tsv", m_homes, error))
     {
         DL_LOG_ERROR("Main", "nobody is at home: %s", error.c_str());
