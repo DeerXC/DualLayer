@@ -533,17 +533,16 @@ def main():
     ap.add_argument("character", help="the cooked character (.dls) the motion is for")
     ap.add_argument("keys", help="the key file (.toml)")
     ap.add_argument("out", help="the clip file to write (.dla)")
-    ap.add_argument("--also", nargs=2, metavar=("FILE", "NAMES"), default=None,
+    ap.add_argument("--also", nargs=2, metavar=("FILE", "NAMES"), action="append", default=[],
                     help="motions of another key file cooked with them, as walk,idle_l: the townspeople key no walk of their own")
     args = ap.parse_args()
     motion = read_motion(args.keys)
-    if args.also:
-        others = read_motion(args.also[0])
-        names = args.also[1].split(",")
-        missing = [n for n in names if n not in others]
+    for path, names in args.also:
+        others = read_motion(path)
+        missing = [n for n in names.split(",") if n not in others]
         if missing:
-            raise KeyFileError("%s has no %s" % (args.also[0], ", ".join(missing)))
-        motion = {**{n: others[n] for n in names}, **motion}
+            raise KeyFileError("%s has no %s" % (path, ", ".join(missing)))
+        motion = {**{n: others[n] for n in names.split(",")}, **motion}
     rig = rig_module.Rig(cook.read_dls(args.character)["joints"])
     body = dynamics.Body(rig)
     cooked = cook_motion(rig, motion, body)
