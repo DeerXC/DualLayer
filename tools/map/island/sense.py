@@ -363,10 +363,14 @@ def low_over_ways(tw, ways):
     lo, hi = tw.rules['view']
     p = tw.pts
     height = np.full(len(p), np.inf)                                       # of each drawn point over the way under it
+    order = np.argsort(p[:, 0])                                            # from west to east: a way asks only the points between its two ends, not all of the town
+    x, y = p[order, :2].astype(float).T
     for w in ways:
         line, z = np.asarray(w['p'], float), np.asarray(w['z'], float)
-        near = np.flatnonzero(((p[:, :2] > line.min(0) - w['w']) & (p[:, :2] < line.max(0) + w['w'])).all(1))
-        d, i = cKDTree(line).query(p[near, :2])
+        (x0, y0), (x1, y1) = line.min(0) - w['w'], line.max(0) + w['w']
+        ends = slice(np.searchsorted(x, x0, 'right'), np.searchsorted(x, x1, 'left'))
+        near = order[ends][(y[ends] > y0) & (y[ends] < y1)]
+        d, i = cKDTree(line).query(p[near, :2], distance_upper_bound=w['w'])      # farther than that is asked no more: it is not over the way
         over = d < w['w'] / 2
         dz = p[near[over], 2] - z[i[over]]
         dz[dz < 0.0] = np.inf                                              # under the way: another floor
