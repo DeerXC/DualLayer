@@ -14,7 +14,7 @@ kochi	night	-33.2 24.6 -0.9	185	stand	sora
 gou	night	-38.6 24.6 0	185	stand	sora
 crowd_a	night	-31.4 24.6 -1	200	stand	sora
 crowd_b	night	-30.8 24.6 -0.5	210	stand	sora
-crowd_c	night	-39.8 24.6 -0.4	170	stand	sora
+crowd_c	night	-32.3 24.6 -0.2	192	stand	sora
 crowd_d	night	-29.9 24.6 -0.9	205	stand	sora
 kochi	noon	0.6 1.02 -16.85	180	sit	
 kochi	evening	-0.4 1.0 -22.0	200	stand	
@@ -40,7 +40,7 @@ gou	night	-43.2 24.42 3.4	270	stand	stair
 # woman buys, the student looks at the bread, the man stands on the quay; in the evening they wait by the sea in twos, or go
 # where Suzu sings. They have no lines before the night yet: those are the author's
 crowd_c	noon	22.85 8.3 -3.95	185	talk	
-crowd_a	noon	22.3 8.3 -6.35	5	stand	
+crowd_a	noon	21.75 8.3 -6.3	18	stand	
 crowd_b	noon	5.2 8.3 -6.3	10	stand	
 crowd_d	noon	-8.5 1 -26.7	165	stand	
 crowd_a	evening	-36.6 24.6 -1.7	30	stand	sea_watch
