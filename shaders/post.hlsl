@@ -131,7 +131,9 @@ float4 PSFocusLay(VSOut input) : SV_Target
 {
     const float circle = CircleAt(depthOne.Load(int3(int2(input.position.xy), 0)));
     const float4 soft = bloomLevel.SampleLevel(linearClamp, input.uv, 0.0);
-    return float4(soft.rgb, soft.a * saturate(circle * lens.z * focusDepth.z * 0.5));
+    // WHY divided: the filter mixes the half-size pixels that gathered something with those that hold (0, 0, 0, 0), so the colour comes
+    // multiplied by the alpha, and the blend state multiplies it again: a dark line stood at the left edge of a sharp figure
+    return float4(soft.rgb / max(soft.a, 1.0e-3), soft.a * saturate(circle * lens.z * focusDepth.z * 0.5));
 }
 
 // ---- the bloom
