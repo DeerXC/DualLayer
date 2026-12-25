@@ -717,6 +717,12 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     dl::Camera camera;
     dl::LoadConfig(config, camera);
     const Options options = ParseOptions(argc, argv, config);
+    if (options.selfTest != SelfTest::None || options.played || options.list)
+    {
+        // nobody is at the screen: a crash or an assert ends the run with its exit code, and brings up no box that waits for OK
+        SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+        _set_error_mode(_OUT_TO_STDERR);
+    }
     if (options.selfTest == SelfTest::Crash)
     {
         volatile int* nowhere = nullptr; // volatile: the compiler must keep the write
