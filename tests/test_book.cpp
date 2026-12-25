@@ -14,6 +14,7 @@
 //   7. the book rises to its place as it opens, by whole pixels, and is there at the end; no turn of a page and no map rises
 // Returns 1 when a check fails.
 #include "check.h"
+#include "faces.h"
 #include "render/Book.h"
 #include "render/MapView.h"
 
@@ -254,11 +255,17 @@ void TestRise()
 int main()
 {
     TestPages();
+    InBothFaces([&] { TestPages(); });
     TestAlbum();
+    InBothFaces([&] { TestAlbum(); });
     TestIcon();
+    InBothFaces([&] { TestIcon(); });
     TestHelp();
+    InBothFaces([&] { TestHelp(); });
     TestMapPage();
+    InBothFaces([&] { TestMapPage(); });
     TestRise();
+    InBothFaces([&] { TestRise(); });
     std::printf("book: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

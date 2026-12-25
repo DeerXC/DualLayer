@@ -29,6 +29,7 @@
 // this test, its output open while the test runs) and removed at the end. Returns 1 when a check fails.
 
 #include "check.h"
+#include "faces.h"
 #include "render/MenuScreen.h"
 #include "scene/Menu.h"
 
@@ -529,7 +530,7 @@ void TestDraw()
     bool faint = false;
     for (const dl::OverlayVertex& v : title)
     {
-        whole = whole && v.x == std::round(v.x) && v.y == std::round(v.y);
+        whole = whole && (dl::OverlayBatch::Smooth() || (v.x == std::round(v.x) && v.y == std::round(v.y))); // what the dots need
         faint = faint || (v.r == 0.58f && v.a == 1.0f); // continue, with no save
     }
     CHECK(whole && faint);
@@ -631,9 +632,9 @@ int main()
     TestSettingsFile();
     TestViewDistance();
     TestMenuSettings();
-    TestLayout();
-    TestDraw();
-    TestArrival();
+    InBothFaces([&] { TestLayout(); });
+    InBothFaces([&] { TestDraw(); });
+    InBothFaces([&] { TestArrival(); });
     TestSounds();
     std::filesystem::remove_all(kFolder);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

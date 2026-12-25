@@ -21,6 +21,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "faces.h"
 #include "render/MapView.h"
 #include "scene/Help.h"
 #include "scene/MapMarkers.h"
@@ -818,6 +819,7 @@ int main()
     TestPlan();
     TestMarkers();
     TestFrame();
+    InBothFaces([&] { TestFrame(); });
     TestInk();
     TestRealMap();
     TestSmooth();
@@ -826,7 +828,9 @@ int main()
     TestThings();
     TestCache();
     TestEveryView();
+    InBothFaces([&] { TestEveryView(); });
     TestHelpPlaces();
+    InBothFaces([&] { TestHelpPlaces(); });
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

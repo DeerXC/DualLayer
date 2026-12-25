@@ -3,7 +3,9 @@
 // Layout:  Arrange works out every box from the window's size and the page as Show kept it; Draw puts it into the
 //          overlay. The paper and the tabs are one group, centred in the window; sizes follow the window's height.
 //          The font pixel is a whole number of screen pixels a dot, one for each full 360 rows (2 from 720 rows, 3
-//          from 1080): between those heights the paper grows and the text stays, so the whole list fits at any size.
+//          from 1080), but a smooth letter is never lower than 16 pixels (render/OverlayBatch.h). Between those heights the
+//          paper grows and the text stays, so the whole list fits. Under 720 rows the smooth letters are large for
+//          the paper: their rows stand closer, and in the lowest windows (from 360 rows) the list takes a column more.
 //          The subtitle's pixel (render/Subtitle.h) is rounded to the nearest instead, so from 900 to 1079 rows the
 //          page's text is a size smaller than the subtitle's (2 against 3).
 // List:    the lines run down a column and on into the next (columns in [notebook]); a heading never ends a column, it
@@ -151,6 +153,13 @@ inline float ColumnGap(const Layout& l)
     return std::round(l.content.w * 0.05f);
 }
 
+/// The width of each of `columns` columns of `l`'s content.
+inline float ColumnWidth(const Layout& l, int columns)
+{
+    const float n = static_cast<float>(columns);
+    return std::floor((l.content.w - ColumnGap(l) * (n - 1.0f)) / n);
+}
+
 /// Lays the lines of a page down the columns of `l` (l.columnWidth set): `rows[i]` the rows of line i, `with[i]`
 /// how many rows after line i stay in its column (1 for a heading), `indent` from the column's edge. With `more`, the lines past the last
 /// column run on to the first column of a next sheet, and only the rows of `sheet` are placed; without it the page
@@ -222,13 +231,14 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     l.width = width;
     l.height = height;
     // a font pixel: one screen pixel for each full 360 rows (2 at 720 to 1079, 3 at 1080); the small text about 0.6
-    // of it. Rounded down: at 360 rows a pixel the list of data/lost.tsv fits (15 rows a column), and above that the
-    // paper only grows.
+    // of it. Rounded down: at 360 rows a pixel the list of data/lost.tsv fits (15 rows of dots a column), and above that
+    // the paper only grows.
     const float pixel = std::max(1.0f, std::floor(height / 360.0f));
     l.lineScale = subtitle::ScaleFor(pixel);
     l.smallScale = subtitle::ScaleFor(std::max(1.0f, std::round(pixel * 0.6f)));
     const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
-    l.rowHeight = std::round(lineHeight * 1.35f);
+    const bool raised = lineHeight > 12.0f * pixel; // a smooth letter larger than the window asks for: its rows are closer
+    l.rowHeight = std::round(lineHeight * (raised ? 1.2f : 1.35f));
     const float cell = OverlayBatch::CellWidth(l.lineScale);
 
     // the paper and the tabs, one group centred
@@ -266,8 +276,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     }
     l.content.w = l.page.w - 2.0f * margin;
     l.content.h = l.page.Bottom() - margin - l.content.y;
-    const float columns = static_cast<float>(s.columns);
-    l.columnWidth = std::floor((l.content.w - detail::ColumnGap(l) * (columns - 1.0f)) / columns);
+    l.columnWidth = detail::ColumnWidth(l, s.columns);
 
     if (shown.page == pages::Page::Map)
     {
@@ -292,14 +301,23 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
             headingOnly.push_back(std::min(names, 1));
             group.push_back(names);
         }
-        // a group stays in one column where the whole list then still fits its sheet (not in a low window: 15 rows a column)
-        detail::Flow(l, s.columns, rows, group, 0.0f, false, 0);
-        if (l.hidden > 0)
+        const auto place = [&](int columns, const std::vector<int>& with)
         {
             l.rows.clear();
             l.hidden = 0;
             l.sheets = 1;
-            detail::Flow(l, s.columns, rows, headingOnly, 0.0f, false, 0);
+            l.columnWidth = detail::ColumnWidth(l, columns);
+            detail::Flow(l, columns, rows, with, 0.0f, false, 0);
+        };
+        // a group stays in one column where the whole list then still fits its sheet (not in a low window)
+        place(s.columns, group);
+        if (l.hidden > 0)
+        {
+            place(s.columns, headingOnly);
+        }
+        if (l.hidden > 0) // smooth letters in the lowest windows
+        {
+            place(s.columns + 1, headingOnly);
         }
         for (Placed& p : l.rows) // the names two cells in from their heading
         {

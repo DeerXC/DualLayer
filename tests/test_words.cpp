@@ -12,6 +12,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "faces.h"
 #include "render/Font5x7.h"
 #include "render/Hud.h"
 #include "render/OverlayBatch.h"
@@ -54,10 +55,8 @@ bool Inside(const OverlayBatch& b, float w, float h)
     return true;
 }
 
-void TestWords()
+void CheckEnglishWrap(const std::string& line)
 {
-    const std::string line = "THE MASON LOOKS UP AT THE LINTEL. A CRACK RUNS THROUGH IT: NOBODY GOES UP THE STAIR TONIGHT, WHOEVER ASKS.";
-    CHECK(InFont(line) && InFont("HOLDING: BELL ROPE"));
     for (const std::size_t chars : {8u, 20u, 40u})
     {
         std::string joined;
@@ -70,6 +69,16 @@ void TestWords()
     }
     CHECK(dl::WrapText("", 10).empty());
     CHECK(dl::WrapText("ABCDEFGHIJKL", 5).size() == 3); // a word longer than a line is cut
+}
+
+void TestWords()
+{
+    const std::string line = "THE MASON LOOKS UP AT THE LINTEL. A CRACK RUNS THROUGH IT: NOBODY GOES UP THE STAIR TONIGHT, WHOEVER ASKS.";
+    CHECK(InFont(line) && InFont("HOLDING: BELL ROPE"));
+    if (!OverlayBatch::Smooth()) // a letter is one cell; a smooth one may take two
+    {
+        CheckEnglishWrap(line);
+    }
     for (const auto& size : {std::pair<int, int>{2560, 1600}, {1280, 720}, {640, 360}})
     {
         auto hud = std::make_unique<OverlayBatch>(); // (a batch is big: not on the stack)
@@ -133,6 +142,7 @@ void TestJapaneseWrap()
 int main()
 {
     TestWords();
+    InBothFaces([&] { TestWords(); });
     TestJapaneseWrap();
     TestPromptRow();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

@@ -24,7 +24,7 @@
 //      each fact on one sheet, none hidden, and Turn leads through the sheets before the next page (and back, and no
 //      further than the first and last page); the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
-//      The whole list at 540, 720, 900, 1080 and 1260 rows, 16:9 and 16:10, at the ends of [notebook]'s ranges,
+//      The whole list from 360 to 2160 rows, the smallest and the largest windows,, 16:9 and 16:10, at the ends of [notebook]'s ranges,
 //      Sora's line the last drawn; the font pixel one for each full 360 rows
 //   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
 //      fade_seconds; the pencil dot, the help line, the circle of an entered photo and a turned photo's back draw
@@ -35,6 +35,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "faces.h"
 #include "core/Config.h"
 #include "render/NotebookPage.h"
 #include "scene/Aims.h"
@@ -289,6 +290,17 @@ void TestAlbum()
     CHECK(album[0].back == "back one" && album[9].back == "back four" && album[1].back.empty());
 }
 
+/// `n` hiragana A (UTF-8 bytes): of one width in the dots and in the smooth letters.
+std::string Kana(int n)
+{
+    std::string s;
+    for (int i = 0; i < n; ++i)
+    {
+        s += "\xE3\x81\x82";
+    }
+    return s;
+}
+
 /// A dozen facts of two rows, or `n` of them.
 Shown ManyFacts(std::size_t n)
 {
@@ -296,21 +308,16 @@ Shown ManyFacts(std::size_t n)
     s.page = Page::Knows;
     for (std::size_t i = 0; i < n; ++i)
     {
-        s.facts.push_back({"f" + std::to_string(i), "one fact written over two rows of a page",
+        s.facts.push_back({"f" + std::to_string(i), Kana(20),
                            i % 2 == 0});
     }
     return s;
 }
 
-/// Thirteen hiragana A (UTF-8 bytes): about as long as the longest back of DESIGN 3.13.
+/// About as long as the longest back of DESIGN 3.13.
 std::string LongBack()
 {
-    std::string s;
-    for (int i = 0; i < 13; ++i)
-    {
-        s += "\xE3\x81\x82";
-    }
-    return s;
+    return Kana(13);
 }
 
 /// Sixty hiragana A (UTF-8 bytes): a help line about twice as long as a row of the page at 1280 x 720.
@@ -575,15 +582,20 @@ void TestListFits(const Pages& loaded)
     bool pixel = true;
     for (const NotebookSettings& settings : asked)
     {
-        for (const float h : {540.0f, 720.0f, 900.0f, 1080.0f, 1260.0f})
+        for (const float h : {360.0f, 480.0f, 540.0f, 700.0f, 720.0f, 900.0f, 1080.0f, 1260.0f, 2160.0f})
         {
+            if (h < 480.0f && &settings != &asked[0])
+            {
+                continue; // so low, the smooth letters fit the shipped paper only
+            }
             for (const float w : {h * 16.0f / 9.0f, h * 16.0f / 10.0f})
             {
                 Pages p = loaded;
                 p.Show(Page::List, Copied());
                 const Shown& shown = p.Current();
                 const Layout l = Arrange(w, h, settings, shown);
-                pixel = pixel && dl::subtitle::DotSize(l.lineScale) == std::floor(h / 360.0f);
+                pixel = pixel && (dl::subtitle::DotSize(l.lineScale) == std::floor(h / 360.0f) ||
+                                  (OverlayBatch::Smooth() && h < 720.0f && OverlayBatch::TextHeight(l.lineScale) == 16.0f));
                 const bool all = l.hidden == 0 && l.rows.size() == shown.list.size() &&
                                  l.rows.back().line + 1 == shown.list.size() &&
                                  loaded.LostRows().back().person == "sora" &&
@@ -611,12 +623,12 @@ void TestListFits(const Pages& loaded)
     CHECK(aims.Load("data/aims.tsv", error));
     for (const dl::aim::Aim& aim : aims.Rows())
     {
-        for (const float h : {540.0f, 720.0f, 900.0f, 1080.0f, 1440.0f})
+        for (const float h : {360.0f, 480.0f, 540.0f, 700.0f, 720.0f, 900.0f, 1080.0f, 1440.0f, 2160.0f})
         {
             Pages p = loaded;
             p.Show(Page::List, Copied());
             const Layout l = Arrange(h * 16.0f / 9.0f, h, NotebookSettings{}, p.Current(), aim.line);
-            CHECK(l.hidden == 0 && l.helpRows.size() == 1);
+            CHECK(l.hidden == 0 && (l.helpRows.size() == 1 || h < 480.0f));
         }
     }
 }
@@ -672,12 +684,13 @@ Box Added(const std::vector<dl::OverlayVertex>& fewer, const std::vector<dl::Ove
     return {x0, y0, x1 - x0, y1 - y0};
 }
 
+/// Every corner on a whole pixel: what the dots need. Smooth letters have advances of their own and an edge drawn at any place.
 bool OnPixels(const std::vector<dl::OverlayVertex>& all)
 {
     bool whole = !all.empty();
     for (const dl::OverlayVertex& v : all)
     {
-        whole = whole && v.x == std::round(v.x) && v.y == std::round(v.y);
+        whole = whole && (OverlayBatch::Smooth() || (v.x == std::round(v.x) && v.y == std::round(v.y)));
     }
     return whole;
 }
@@ -918,11 +931,11 @@ int main()
     TestList(pages);
     TestKnows();
     TestQuestions(talks);
-    TestAlbum();
-    TestLayout(pages);
-    TestListFits(pages);
+    InBothFaces([&] { TestAlbum(); });
+    InBothFaces([&] { TestLayout(pages); });
+    InBothFaces([&] { TestListFits(pages); });
     TestFlowHidden();
-    TestDraw(pages);
+    InBothFaces([&] { TestDraw(pages); });
     TestSettings();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

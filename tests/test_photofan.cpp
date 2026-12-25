@@ -9,6 +9,7 @@
 //   4. drawing: nothing while it is down, a picture where there is one
 // Returns 1 when a check fails.
 #include "check.h"
+#include "faces.h"
 #include "render/PhotoFan.h"
 
 #include <cstdio>
@@ -124,10 +125,10 @@ void TestDraw()
 int main()
 {
     OverlayBatch::SetFace(Face::Dot12);
-    TestLayout();
-    TestHand();
-    TestShow();
-    TestDraw();
+    InBothFaces([&] { TestLayout(); });
+    InBothFaces([&] { TestHand(); });
+    InBothFaces([&] { TestShow(); });
+    InBothFaces([&] { TestDraw(); });
     std::printf("photofan: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
