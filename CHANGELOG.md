@@ -706,6 +706,9 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The hair of everybody stays in a cone, and wide sleeves hang from a raised arm (2026-12-26, `app/Cast.cpp` HoldSprings, `data/character/crowd_*.toml` springs).
 - No figure has springs in the chest (2026-12-25, `app/Gpu.cpp`, `app/Cast.cpp`).
 - Nagi takes the lantern at the lighthouse door off its stone, carries it over and hangs it on a hook beside the door (2026-12-25, DESIGN 10.6, `src/scene/LanternWork.h`).
+- The first key on a title that is still black only brings the title in (2026-12-26, `src/app/TownSessionMenu.cpp`).
+- The key hints of the map stand on the colour of its buttons, and the prompt on a ground of 82 % black, read over the white border of a photo (2026-12-26, `render/MapView.h`, `render/Hud.h`).
+- The list of the notebook fits a window of 360 rows in the smooth letters too (2026-12-26, `render/NotebookPage.h`).
 
 ## m1-models (done, 2026-11-17)
 
