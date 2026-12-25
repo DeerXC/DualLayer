@@ -245,10 +245,12 @@ def steps_of(a, changed, msbuild, cl):
              skip=no_story if a.quick else "the logic tests built it"),
 
         # playthrough.py watches its own runs and tells each part. WHY the count: a script that ends early must not pass by saying little. WHY three times
-        # the usual time to stand still: it stops a run after one, and must be there to say how far the run came
+        # the usual time to stand still: it stops a run after one, and must be there to say how far the run came. WHY the log of the game: where the Python
+        # is that of the Microsoft Store, the game runs outside the job of this step, so its processor time is not seen, and a slow right run looked like a hang
         Step("the story, walked", [PYTHON, "tools/playthrough.py"],
              [ends(), none("no part fails", "out", r"^\[FAIL\]|TOO SLOW"), has("every part is told", "out", r"^\[OK\]", len(playthrough.PARTS) + 2)],
              needs=("exe is current", "logic tests", "way finder"), memory=3.0, still=3 * running.STILL, limit=3 * running.LIMIT, skip=no_story,
+             grows=("build/check/playthrough/log.txt",),
              reads=(exe_of("Release"), *GAME_READS, "tools/playthrough.py", "tests/play_*", "tests/way*", "tests/test_route.cpp", "tests/*.h")),
 
         game("start on the pier", "Debug", ["--reset-key"], [

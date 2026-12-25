@@ -57,6 +57,7 @@ class Step:
     still: int = running.STILL                      # UNITS: s
     limit: int = running.LIMIT                      # UNITS: s
     frames: bool = False                            # a run of the game: only its log and its reports are signs of life
+    grows: tuple = ()                               # files under the root that grow while it works, for a program that starts the game by itself
     low: bool = False                               # lets the others go first
     reads: tuple = ()                               # patterns of files under the root
     makes: tuple = ()                               # files that later steps use: gone or changed, the step runs again
@@ -158,7 +159,10 @@ def run_step(step):
             if step.brings:
                 shutil.copy(ROOT / step.brings, folder / "save.txt")
             out, log, said = folder / "out.txt", folder / "log.txt", folder / "reports.txt"
-            run = running.watched(step.command, out, (log, said) if step.frames else (), step.still, step.limit, step.low)
+            signs = (log, said) if step.frames else ()
+            if step.grows:
+                signs = (out, *(ROOT / p for p in step.grows))
+            run = running.watched(step.command, out, signs, step.still, step.limit, step.low)
             result = judge(step, Left(folder, run, text_of(out), text_of(log), text_of(said)))
     except OSError as error:                                            # the program or a file that it needs is not there
         result = Result(NOT_RUN, str(error))

@@ -86,6 +86,15 @@ class Faults(WithFolder):
         self.assertIn("--play: frame 660", result.detail)
         self.assertLess(result.seconds, 50)
 
+    def test_a_file_that_grows_is_a_sign_of_life(self):
+        # the watched program is silent and takes no time, as playthrough.py while the game runs outside its job
+        grows = self.folder / "grows.txt"
+        text = "import time\nfor _ in range(24):\n    open(r'%s', 'a').write('frame'); time.sleep(0.5)" % grows
+        step = Step("grows", [running.PYTHON, "-c", text], [steps.ends()], still=6, grows=(str(grows),))
+        self.assertEqual(steps.run_step(step).state, steps.OK)
+        step.grows = ()
+        self.assertIn("stood still for 6 s", steps.run_step(step).detail)
+
     def test_an_error_of_the_debug_layer(self):
         result = steps.run_step(self.pier("--layer-error"))
         self.assertEqual(result.state, steps.FAILED)
