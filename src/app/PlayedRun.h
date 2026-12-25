@@ -126,6 +126,8 @@ class GuidedWalk
     static constexpr float kThere = 0.25f;   ///< UNITS: metres: a point is passed this near (the points are cells of 0.5 m)
     static constexpr float kAhead = 1.0f;    ///< UNITS: metres along the way to the place she steers for
     static constexpr int kStillFrames = 180; ///< 3 s without a point passed: she is held up
+    static constexpr int kGiveUpFrames = 30; ///< a point this near for so long and not passed has somebody on it: the next one is tried
+    static constexpr float kNear = 1.2f;     ///< UNITS: metres, for that
 
     enum class State
     {
@@ -148,7 +150,7 @@ class GuidedWalk
     {
         m_way = std::move(way);
         m_at = 0;
-        m_from = m_moved = frame;
+        m_from = m_moved = m_tried = frame;
         return !m_way.empty();
     }
 
@@ -163,10 +165,16 @@ class GuidedWalk
         {
             return {};
         }
-        while (m_at < m_way.size() && std::hypot(m_way[m_at].x - feet.x, m_way[m_at].z - feet.z) < kThere)
+        const auto off = [&](std::size_t point) { return std::hypot(m_way[point].x - feet.x, m_way[point].z - feet.z); };
+        while (m_at < m_way.size() && off(m_at) < kThere)
         {
             ++m_at;
-            m_moved = frame;
+            m_moved = m_tried = frame;
+        }
+        if (m_at + 1 < m_way.size() && frame - m_tried > kGiveUpFrames && off(m_at) < kNear)
+        {
+            ++m_at; // `m_moved` stays: who is truly held up is told so all the same
+            m_tried = frame;
         }
         Step step{State::On, 0.0f, frame - m_from, m_at + 1};
         if (m_at == m_way.size() || frame - m_moved > kStillFrames)
@@ -207,6 +215,7 @@ class GuidedWalk
     std::size_t m_at = 0;    ///< the next point
     int m_from = 0;          ///< the frame the walk began
     int m_moved = 0;         ///< the frame the last point was passed
+    int m_tried = 0;         ///< the frame the point she walks to became the next one
 };
 
 /// The camera of a film of the game: it goes to a pose in some seconds and stays.

@@ -78,6 +78,26 @@ void TestWalk()
     CHECK(walk.Start({{9.0f, 0.0f, 0.0f}}, 100));
     CHECK(walk.Update({}, 100 + script::GuidedWalk::kStillFrames).state == State::On);
     CHECK(walk.Update({}, 101 + script::GuidedWalk::kStillFrames).state == State::Held);
+
+    // somebody stands on the middle one of three points: she comes no nearer than 0.55 m to it, and goes round
+    walk.Start({{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.5f}, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 1.5f}, {0.0f, 0.0f, 2.0f}}, 0);
+    Vec3 her{0.0f, 0.0f, 0.0f};
+    State state = State::On;
+    for (int frame = 1; frame < 400 && state == State::On; ++frame)
+    {
+        step = walk.Update(her, frame);
+        state = step.state;
+        her.x += 0.05f * std::sin(step.yaw);
+        her.z += 0.05f * std::cos(step.yaw);
+        const float dx = her.x;
+        const float dz = her.z - 1.0f;
+        const float off = std::hypot(dx, dz);
+        if (off < 0.55f)
+        {
+            her = {off > 0.0f && std::fabs(dx) > 0.01f ? dx * 0.55f / off : 0.06f, 0.0f, 1.0f + (off > 0.0f ? dz * 0.55f / off : -0.55f)};
+        }
+    }
+    CHECK(state == State::There);
 }
 
 void TestFilm()

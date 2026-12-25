@@ -98,7 +98,7 @@ class Doors
             o.colorSrgb[0] = 1.0f;
             o.colorSrgb[1] = 0.78f;
             o.colorSrgb[2] = 0.45f;
-            o.glow = 0.6f; // TUNE
+            o.glow = 0.45f; // TUNE
             o.states = 1u << scene::kStateStorm;
             out[count++] = o;
             scene::SceneObject bar = o; // the cross of the window, dark before the light

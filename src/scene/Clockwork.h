@@ -127,7 +127,7 @@ inline constexpr float kBeamGrows = 1.12f;  ///< each glow stands this much fart
 inline constexpr float kBeamDown = 0.10f;   ///< radians under the horizon. TUNE
 inline constexpr float kBeamWide = 0.55f;   ///< a glow is this much of its distance across: TUNE
 inline constexpr float kBeamCore = 0.12f;   ///< and its heart this much: as wide as the step to the next one, or the hearts are seen as a row of beads
-inline constexpr float kBeamGlow = 1.6f;    ///< TUNE
+inline constexpr float kBeamGlow = 0.8f;    ///< TUNE
 
 /// The beam of the lit lens toward `yaw`, as seen from outside. Returns the new count.
 inline int AddBeam(float yaw, scene::SceneObject* out, int count, int capacity)
