@@ -67,6 +67,33 @@ int main()
     Moments w(nullptr);
     w.SetExtra(kEvening, {&walled});
     CHECK(CameraClearDistance(w, eye, forward, 3, kEvening, kEvening) < 1.81f);
+    // what is thick or long is a wall, met in its middle, at its edge or end-on: the camera stays before it at every reach. WHY every reach:
+    // a solid is a shell, and a sphere past its front face touches nothing
+    struct Solid
+    {
+        float halfWide, front, deep;
+    };
+    for (const Solid& s : {Solid{0.45f, 1.75f, 0.9f}, Solid{0.30f, 1.70f, 0.6f}, Solid{0.25f, 1.80f, 3.0f}, Solid{0.15f, 1.80f, 2.0f}})
+    {
+        TriMesh thick;
+        const float x = s.halfWide, z0 = -s.front, z1 = -s.front - s.deep;
+        Quad(thick, {x, 0, z0}, {-x, 0, z0}, {-x, 3, z0}, {x, 3, z0});
+        Quad(thick, {-x, 0, z1}, {x, 0, z1}, {x, 3, z1}, {-x, 3, z1});
+        Quad(thick, {-x, 0, z0}, {-x, 0, z1}, {-x, 3, z1}, {-x, 3, z0});
+        Quad(thick, {x, 0, z1}, {x, 0, z0}, {x, 3, z0}, {x, 3, z1});
+        thick.Build();
+        Moments t(nullptr);
+        t.SetExtra(kEvening, {&thick});
+        for (const float shift : {0.0f, 0.1f, -0.13f})
+        {
+            for (float reach = 1.0f; reach <= 4.0f; reach += 0.25f)
+            {
+                const float d = CameraClearDistance(t, {shift, 1, 0}, forward, reach, kEvening, kEvening);
+                CHECK(d <= s.front - 0.19f);
+                CHECK(d >= (std::min)(reach, s.front - 0.45f));
+            }
+        }
+    }
     std::printf("town_player: %d passed, %d failed\n", g_passed, g_failed);
     return g_failed != 0 ? 1 : 0;
 }

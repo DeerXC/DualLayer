@@ -19,16 +19,18 @@ inline Vec3 Along(const Vec3& point, const Vec3& direction, float distance)
 // March a camera sphere towards the desired eye. The step is smaller than its radius,
 // so even a thin wall cannot be skipped. During a ripple the walls of both prop states are on the screen, and either may
 // block it: `state` the one that is solid, `other` the one that is left (the same when no ripple runs).
-// A post is no wall: where there is room on both sides of what is met, the sphere goes on behind it, and the picture sees
-// through it (shaders/seethrough.hlsli). The camera never stands in it: a way that ends inside goes back to the free
-// place before it.
+// A post is no wall: the sphere goes on behind what is narrow and short, and the picture sees through it
+// (shaders/seethrough.hlsli). The camera never stands in it: a way that ends inside goes back to the free place before it.
+// WHY the width is measured where it is met: a solid is a shell, and the middle of a thick one reads free.
 inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, const Vec3& forward, float reach, int state,
                                  int other)
 {
     constexpr float radius = 0.20f;
     constexpr float step = 0.09f;
     constexpr float skin = 0.02f;
-    constexpr float aside = 0.75f; // to each side of the way: past a post 0.35 m thick wherever the sphere touches it, not past a wall
+    constexpr float aside = 0.05f; // the step to each side in which the width of what is met is felt
+    constexpr float wide = 0.86f;  // the most a post takes from the way of the sphere: 0.35 m, the sphere's 0.4 and two steps
+    constexpr float deep = 1.0f;   // and the most along the way: a wall met end-on is narrow and long
     constexpr float close = 0.5f;  // what is nearer to the figure than this blocks, post or not: it is not seen through
     const auto blocked = [&](const Vec3& at)
     {
@@ -42,6 +44,20 @@ inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, cons
     };
     const float level = std::sqrt(forward.x * forward.x + forward.z * forward.z);
     const Vec3 side = level > 1.0e-4f ? Vec3{forward.z / level, 0.0f, -forward.x / level} : Vec3{1.0f, 0.0f, 0.0f};
+    const auto post = [&](const Vec3& at)
+    {
+        float across = 0.0f; // from the first free place on one side to the first on the other
+        for (const float way : {1.0f, -1.0f})
+        {
+            float to = aside;
+            while (across + to <= wide && blocked(Along(at, side, way * to)))
+            {
+                to += aside;
+            }
+            across += to;
+        }
+        return across <= wide;
+    };
     const int count = static_cast<int>(std::ceil(reach / step));
     float stop = -1.0f; // the free place before the post the sphere is in; under 0: it is in none
     for (int i = 0; i <= count; ++i)
@@ -54,7 +70,7 @@ inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, cons
             continue;
         }
         stop = stop < 0.0f ? (std::max)(0.0f, d - step - skin) : stop;
-        if (d < close || blocked(Along(at, side, aside)) || blocked(Along(at, side, -aside)))
+        if (d < close || d - stop > deep || !post(at))
         {
             return stop;
         }
