@@ -312,10 +312,16 @@ void TownSession::PlayInput()
             StartWalk(step.label);
             break;
         case script::Step::Kind::Deed:
-            m_playedDrive = m_playedDeed == static_cast<Deed>(static_cast<int>(step.place[0])) ? m_playedDrive : 0.0f; // the same goes on from where it is
-            m_playedDeed = static_cast<Deed>(static_cast<int>(step.place[0]));
+        {
+            const Deed asked = static_cast<Deed>(static_cast<int>(step.place[0]));
+            if (asked != Deed::None && asked != m_playedDeed) // the same goes on from where it is, and what is let go stands there
+            {
+                m_playedDrive = 0.0f;
+            }
+            m_playedDeed = asked;
             m_playedLoops = step.place[1];
             break;
+        }
         case script::Step::Kind::Eye:
             m_film.Start({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()},
                          LookAt({step.place[0], step.place[1], step.place[2]}, {step.place[3], step.place[4], step.place[5]}), step.place[6]);
