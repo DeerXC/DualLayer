@@ -473,7 +473,7 @@ void TestTights()
     }
     // the knee's turn: none at rest, half a radian read back, never over 1, and a turn of the whole leg is none
     {
-        const auto turned = [](float a)
+        const auto kneeAt = [](float a)
         {
             dl::Affine r;
             r.m[1][1] = r.m[2][2] = std::cos(a);
@@ -482,8 +482,8 @@ void TestTights()
             return r;
         };
         CHECK(Near(dl::KneeBend(dl::Affine{}, dl::Affine{}), 0.0f, 1.0e-3f));
-        CHECK(Near(dl::KneeBend(turned(0.3f), turned(0.8f)), 0.5f / dl::kKneeFull, 1.0e-3f));
-        CHECK(Near(dl::KneeBend(turned(0.7f), turned(0.7f)), 0.0f, 1.0e-3f) && Near(dl::KneeBend(turned(0.0f), turned(2.0f)), 1.0f));
+        CHECK(Near(dl::KneeBend(kneeAt(0.3f), kneeAt(0.8f)), 0.5f / dl::kKneeFull, 1.0e-3f));
+        CHECK(Near(dl::KneeBend(kneeAt(0.7f), kneeAt(0.7f)), 0.0f, 1.0e-3f) && Near(dl::KneeBend(kneeAt(0.0f), kneeAt(2.0f)), 1.0f));
     }
     // the wet tights: dry nothing changes, wet through they are even; between, the ankle is before the thigh and the darkening
     // before the film; no sheen past twice and a little, so [tights] still sets it
