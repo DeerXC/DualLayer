@@ -241,6 +241,7 @@ sea_watch_saved	12	time:2	shot	church_night
 stair_saved	12	time:2	shot	stair_night			
 awning_saved	12	time:2	shot	awning_night			
 candles_saved	12	time:2	shot	candles_night			
+barrel_saved	12	time:2	shot	keg_night			
 
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
 studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先

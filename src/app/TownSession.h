@@ -215,6 +215,7 @@ class TownSession
     /// E at a line that is tied, or with one in the hands (scene/Ties.h): the press is spent on it. She steps up to the knot first,
     /// and the line changes as her hands are at it (scene/KnotWork.h).
     void TieLines(Frame& frame);
+    void SayLineLeft(); ///< a line went out of her hands without a knot of hers: where it is now
     /// Where the line she carries ends: in the hand on the side it comes from, so that it does not cross her; from the first turn of
     /// a knot on at its post.
     Vec3 LineHand(const Vec3& feet, float dt);

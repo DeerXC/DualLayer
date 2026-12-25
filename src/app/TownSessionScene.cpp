@@ -101,7 +101,13 @@ void TownSession::PlayScene(Frame& frame)
                m_moments.Supports(m_player.Feet(), m_player.GetSettings().radius, night);
     };
     const bool away = !m_scene.Returned();
+    const tie::Line* held = m_scene.Ties().Held();
+    const bool rope = held != nullptr && !held->bare;
     const ScenePlay::Output out = m_scene.Update(in);
+    if (rope && m_scene.Ties().Held() == nullptr) // the way back takes it out of her hands
+    {
+        SayLineLeft();
+    }
     if (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr)
     {
         m_beat.Start(*m_beats.Find("first_return"));
@@ -146,6 +152,13 @@ void TownSession::PlayScene(Frame& frame)
     DL_LOG_INFO("Main", "to the %s, %s", day::MomentWord(out.to), out.place ? "put at a place" : "where she stands");
 }
 
+void TownSession::SayLineLeft()
+{
+    // as a line of hers, not as what she reads: she is running, and words over a place go as she leaves it
+    m_leadLine = text::Say("THE LINE IS TOO SHORT: BACK TO ITS PLACE");
+    m_leadLeft = 4.0f; // UNITS: seconds
+}
+
 void TownSession::TieLines(Frame& frame)
 {
     tie::Ties& ties = m_scene.Ties();
@@ -154,9 +167,7 @@ void TownSession::TieLines(Frame& frame)
     if (ties.Update(feet, m_scene.Moment(), m_scene.Progress()))
     {
         DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
-        m_words = "THE LINE IS TOO SHORT: BACK TO ITS PLACE";
-        m_wordsLeft = 5.0f; // UNITS: seconds
-        m_wordsAt = feet;
+        SayLineLeft();
     }
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
     if (m_wayBack.Sinking() || m_gpu.models.Switching())
