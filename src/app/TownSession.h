@@ -216,7 +216,7 @@ class TownSession
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     /// What she carries goes with her (Things::Carry); `seen`: she is in the picture.
-    void CarryInArms(bool seen);
+    void CarryInArms(const Vec3& feet, bool seen);
     int AddLines(scene::SceneObject* table, int count, const Vec3* hand) const;
     /// The people, what they say and where they stand, read anew (the start and F5). A fault goes to the log and what was read
     /// before stays.

@@ -107,7 +107,8 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.camera = m_camera.Position();
         motion.ties = m_handsToKnot;
         // from the moment the line is in her hand; the clip of the knot has the hands before
-        motion.holds = m_scene.Ties().Held() != nullptr && !m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::Rope : Holds::None;
+        const tie::Line* held = m_scene.Ties().Held();
+        motion.holds = held == nullptr || m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::None : held->bare ? Holds::Keg : Holds::Rope;
         const bool passing = m_lineRight != (m_lineToRight ? 1.0f : 0.0f);
         motion.line.up[m_lineToRight ? 1 : 0] = passing || !m_lineTrails;
         motion.line.up[m_lineToRight ? 0 : 1] = passing;
@@ -159,7 +160,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
-    CarryInArms(skinShown);
+    CarryInArms(feet, skinShown);
     const Vec3 cameraAt = m_camera.Position();
     const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt, shown); // looks near, boxes far

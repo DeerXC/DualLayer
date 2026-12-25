@@ -17,8 +17,9 @@ namespace dl
 namespace
 {
 
-constexpr float kArms = 0.38f;         // UNITS: metres from her middle to the middle of what she carries
-constexpr float kArmsHeight = 0.95f;   // UNITS: metres over her feet
+constexpr float kArms = 0.33f;         // UNITS: metres from her middle to the middle of what she carries, at the least
+constexpr float kOverHands = 0.07f;    // UNITS: metres from between her hands up to it: they are under its middle
+constexpr float kPastHands = 0.05f;    // UNITS: metres ahead of them
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
 
@@ -221,11 +222,19 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
-void TownSession::CarryInArms(bool seen)
+void TownSession::CarryInArms(const Vec3& feet, bool seen)
 {
     const tie::Line* held = m_scene.Ties().Held();
-    const Vec3 feet = m_player.Feet();
-    const Vec3 arms{feet.x + std::sin(m_avatarYaw) * kArms, feet.y + kArmsHeight, feet.z + std::cos(m_avatarYaw) * kArms};
+    Vec3 left{};
+    Vec3 right{};
+    seen = seen && m_gpu.PlayerHand(feet, m_avatarYaw, false, left) && m_gpu.PlayerHand(feet, m_avatarYaw, true, right);
+    // WHY by the hands: her chest turns a little with each step and the arms with it, and at a fixed place it left one palm
+    const Vec3 between{0.5f * (left.x + right.x), 0.5f * (left.y + right.y), 0.5f * (left.z + right.z)};
+    const float sy = std::sin(m_avatarYaw);
+    const float cy = std::cos(m_avatarYaw);
+    const float ahead = (between.x - feet.x) * sy + (between.z - feet.z) * cy;
+    const float more = std::max(ahead + kPastHands, kArms) - ahead; // the arms still come up: it is not in her body
+    const Vec3 arms{between.x + sy * more, between.y + kOverHands, between.z + cy * more};
     m_things.Carry(held != nullptr && held->bare ? held->Saves()->shown : "", seen ? &arms : nullptr, m_moments);
 }
 
@@ -234,7 +243,8 @@ Vec3 TownSession::LineHand(const Vec3& feet, float dt)
     // UNITS: seconds until the other hand is up beside the first (render/HoldPose.h kSeconds); sooner as she turns with the line behind her
     const float meet = m_lineTrails ? 0.1f : 0.2f;
     constexpr float kChangeSeconds = 0.1f; // UNITS: seconds from hand to hand
-    const tie::Line* line = m_scene.Ties().Held();
+    const tie::Line* held = m_scene.Ties().Held();
+    const tie::Line* line = held != nullptr && !held->bare ? held : nullptr;
     bool toRight = m_lineToRight;
     const bool onPost = line == nullptr || (m_knotWork.WorksOn(m_knotWork.Knot()) && m_knotWork.Wound() > 0.0f);
     if (onPost)
