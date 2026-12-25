@@ -28,6 +28,8 @@
 3500 tap E
 3560 tap E
 3620 tap E
+# a step away ends the talk, whichever of her lines the photo cut short: no way back while one runs
+3640 put 11.4 16 0.4 1.955 -0.052
 3660 report suzu
 3670 down TAB
 3740 up TAB
