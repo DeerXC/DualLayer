@@ -302,20 +302,21 @@ void TestData()
     for (const dl::talk::Person& p : t.People())
     {
         const bool keeps = p.name != dl::talk::kPlayer && p.name != "sora";
-        CHECK((IdOf(t.Pick(p.name, Day(), Moment::Noon, "")) == "secret.noon") == keeps);
+        const std::string noon = p.name == "teru" ? "back.teru" : "secret.noon"; // her father has an entry of his own
+        CHECK((IdOf(t.Pick(p.name, Day(), Moment::Noon, "")) == noon) == keeps);
         CHECK((IdOf(t.Pick(p.name, Day(), Moment::Evening, "")) == "secret.evening") == keeps);
         CHECK(IdOf(t.Pick(p.name, Day(), Moment::Night, "")).rfind("secret", 0) != 0);
     }
     // in full once: the second person hears Nagi's line alone, and goes on with their own talk
     Day second;
     dl::talk::Apply(*t.Pick("suzu", second, Moment::Noon, ""), second, Moment::Noon);
-    const dl::talk::Entry* shorter = t.Pick("teru", second, Moment::Noon, "");
+    const dl::talk::Entry* shorter = t.Pick("gou", second, Moment::Noon, "");
     CHECK(second.Has("secret_told") && IdOf(shorter) == "short.noon" && shorter->lines.size() == 1);
     CHECK(IdOf(t.Pick("teru", second, Moment::Evening, "")) == "short.evening");
     // a person first met at night has met Nagi: the first noon after is no first meeting, and says no secret
     Day night;
     night.Talk("teru", Moment::Night);
-    CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "")).rfind("secret", 0) != 0);
+    CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "")) == "sora.teru");
     // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
     Day day;
     day.Talk("suzu", Moment::Noon);

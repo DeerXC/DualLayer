@@ -20,6 +20,10 @@ saved.gou	gou	night	flag:stair		gou	smile	上がってくる足音が、ずっ�
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
 # the first person of the game; to the others Nagi's line alone, and their own talk goes on at once
+# her father sees first that she is back, then keeps the secret. Draft (2026-12-25), for the author to correct
+back.teru	teru	noon	first	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
+back.teru					nagi		ソラには、まだ内緒にしてて
+back.teru					teru		……わかった
 short.noon	*	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
 short.evening	*	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
 secret.noon	*	noon	first	set:secret_told	*	surprise	ナギ！？
@@ -75,7 +79,7 @@ silent.kochi	kochi	night	!flag:aerial		kochi	sorrow	雑音しか、入らなか�
 crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。祭りが終わるまでは木でもたせる
 # draft (2026-12-25), for the author to correct:
 repair.gou	gou	evening	!flag:stair		gou		祭りが終わったら、あの階段は石で直す。……あと一晩だ
-sora.teru	teru	noon			teru		帰ってたのか。……飯は、食ったか
+sora.teru	teru	noon			teru		……飯は、食ったか
 # what the people and Suzu say when nothing else is said. Drafts (2026-12-25), for the author to correct
 first.suzu	suzu	evening			suzu	smile	もうすぐ、本番。……ちょっとだけ、緊張してる
 day.crowd_a	crowd_a	noon			crowd_a	smile	祭りの日に帰ってくるなんて、いいねえ
