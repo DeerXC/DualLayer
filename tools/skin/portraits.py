@@ -25,6 +25,7 @@ EXE = ROOT / "build/x64/Release/DualLayer.exe"
 SHARES = ROOT / "data/character/portraits.toml"
 OUT = ROOT / "data/portraits"
 WORK = ROOT / "build/portraits"
+HERS = ROOT / "build/skin/player.dla"
 FACES = ("neutral", "smile", "surprise", "sorrow")
 WINDOW = 1600                       # pixels: the picture is cut from the middle of it
 SIDE = 384                          # pixels of a portrait: three times what the card shows at 1080 lines
@@ -43,9 +44,11 @@ def with_face(source, shares, out):
     cook.rest_face(cooked, shares)
     vertices["p"] = cooked["positions"]
     out.write_bytes(data)
-    motion = clips.read_dla(source.with_suffix(".dla"))
-    stand = dict(motion).get("stand")                               # who stands in the traveller's place stands as themselves
-    clips.write_dla([(name, stand if stand and name == "idle_l" else c) for name, c in motion], out.with_suffix(".dla"))
+    # in the traveller's place the game asks for every motion of the traveller: those the person has not are Nagi's, never shown here
+    motion = {**dict(clips.read_dla(HERS)), **dict(clips.read_dla(source.with_suffix(".dla")))}
+    if "stand" in motion:
+        motion["idle_l"] = motion["idle_r"] = motion["stand"]
+    clips.write_dla(list(motion.items()), out.with_suffix(".dla"))
 
 
 def shoot(skin, person, picture):
@@ -58,6 +61,8 @@ def shoot(skin, person, picture):
                str(WORK / "play.out"), "--size", "%dx%d" % (WINDOW, WINDOW), "--player-skin", str(skin.relative_to(ROOT))]
     if subprocess.run(command, cwd=ROOT, timeout=120).returncode != 0 or not picture.is_file():
         raise SystemExit("portraits: the game made no picture (logs/dual.log)")
+    if "base pose" in (ROOT / "logs/dual.log").read_text(encoding="utf-8", errors="replace"):
+        raise SystemExit("portraits: the motion was refused, the person stood in the base pose (logs/dual.log)")
 
 
 def main():
