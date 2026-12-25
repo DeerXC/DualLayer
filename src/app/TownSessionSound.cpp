@@ -16,6 +16,7 @@ namespace
 
 constexpr float kRoofFrom = 1.9f; ///< UNITS: metres over the feet: higher than her head
 constexpr float kRoofTo = 14.0f;  ///< the church's vault
+constexpr float kDrumsOut = 0.33f; ///< the festival's sounds have sunk when this share of the island's lights is out: 2 s. TUNE
 
 } // namespace
 
@@ -138,15 +139,20 @@ void TownSession::PlaySounds(float seconds)
     }
     m_sound.PlayWhenMore("door", open);
     const bool festival = shown == scene::kFestivalNight && !StormHeard();
+    const float sunk = std::fmin(m_lightsOut / kDrumsOut, 1.0f);
     for (const sound::Source& s : m_sources.All())
     {
         const town::Place* place = m_town.PlaceOf(s.thing);
         Vec3 at = place != nullptr ? place->at : Vec3{};
         const bool heard = !InMenu() && shown != scene::kCalm && s.Heard(m_scene.Progress(), m_opening, festival, m_sound.Playing(s.sound)) &&
                            (place != nullptr || ThingAt(s.thing.c_str(), at));
-        const float distance = heard ? std::sqrt((ears.x - at.x) * (ears.x - at.x) + (ears.y - at.y) * (ears.y - at.y) +
+        float distance = heard ? std::sqrt((ears.x - at.x) * (ears.x - at.x) + (ears.y - at.y) * (ears.y - at.y) +
                                                  (ears.z - at.z) * (ears.z - at.z))
                                      : s.outer;
+        if (s.festival)
+        {
+            distance += (s.outer - distance) * sunk; // as if they went away: the dark is quiet before the song begins
+        }
         m_sound.SetDistance(s.sound, distance, s.inner, s.outer);
     }
     m_sound.Update(seconds, sound::ReadCrossfadeSeconds(m_config));
