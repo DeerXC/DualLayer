@@ -8,7 +8,7 @@ after the end), and `tests/test_town.cpp` reads the real file the same way.
 The town holds one island in four prop states (docs/DESIGN.md 12.1): a mask of four bits, EVENING 1, STORM 2, NOON 4, FESTIVAL 8 (src/scene/SceneData.h). The map
 tool writes ALL_STATES in every polygon, street, lamp, and art mesh but the ferry's polygons (NOON or FESTIVAL) and those of the two nights; a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
 STORM. Version 31: a polygon that depends on whether the aerial was mended has NIGHT_MENDED 16 or NIGHT_BROKEN 32 in the place of STORM: it is in the storm
-state of that night only (the boats of the harbour, the wreck: town/__init__.py of_the_night). Only polygons have these two bits.
+state of that night only (the boats of the harbour, the wreck: town/__init__.py of_the_night). Two bits over these say how the sail of the festival's stage stands for a polygon that depends on it (SAIL_HALF ..). Only polygons have these four bits.
 
 Little-endian, every number a float32 unless said otherwise:
 
@@ -67,7 +67,8 @@ EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a ma
 INTACT = NOON | EVENING | FESTIVAL               # the town before the storm: what stands in A
 ALL_STATES = NOON | EVENING | FESTIVAL | STORM
 NIGHT_MENDED, NIGHT_BROKEN = 16, 32              # the storm state of one night only: the aerial mended, or not
-POLYGON_MASKS = tuple(before | night for night in (0, STORM, NIGHT_MENDED, NIGHT_BROKEN) for before in range(ALL_STATES + 1) if not before & STORM and before | night)
+SAIL_HALF, SAIL_UP, SAIL_DOWN = 64, 128, 192      # how the sail of the festival's stage stands (src/scene/SceneData.h Sail), beside the states before the storm that a polygon is in
+POLYGON_MASKS = tuple(before | night for night in (0, STORM, NIGHT_MENDED, NIGHT_BROKEN) for before in range(ALL_STATES + 1) if not before & STORM and before | night) + tuple(before | sail for sail in (SAIL_HALF, SAIL_UP, SAIL_DOWN) for before in range(1, ALL_STATES + 1) if not before & STORM)
 VERBS = ("open", "push", "take", "give", "read")
 MAX_SHOTS = 64
 MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of the day (src/scene/Ledger.h kMaxFacts)

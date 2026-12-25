@@ -55,15 +55,15 @@ def small_town():
 
 class MaskTest(unittest.TestCase):
     def test_a_polygon_is_in_one_night_or_in_both(self):
-        """A polygon may have the bit of one of the two nights in the place of the storm's (dlt.POLYGON_MASKS), never two of the three."""
+        """A polygon may have the bit of one of the two nights in the place of the storm's (dlt.POLYGON_MASKS), never two of the three; or states before the storm with a look of the sail."""
         def summary(mask):
             t = small_town()
             t.add_triangles(np.zeros((1, 3, 3), np.float32), np.array([mask]), np.array([dlt.OVERLAY]), np.array([0]))
             t.plan = (1.0, 0.0, 0.0, 1, 1, np.zeros((1, 1), np.uint8))
             return dlt.read(t.to_bytes())
-        for mask in (dlt.INTACT | dlt.NIGHT_MENDED, dlt.NIGHT_BROKEN):
+        for mask in (dlt.INTACT | dlt.NIGHT_MENDED, dlt.NIGHT_BROKEN, dlt.FESTIVAL | dlt.SAIL_UP):
             self.assertEqual(summary(mask)["masks"][mask - 1], 1)      # (the counts start at mask 1)
-        for mask in (0, dlt.STORM | dlt.NIGHT_MENDED, dlt.NIGHT_MENDED | dlt.NIGHT_BROKEN, 64):
+        for mask in (0, dlt.STORM | dlt.NIGHT_MENDED, dlt.NIGHT_MENDED | dlt.NIGHT_BROKEN, 64, dlt.STORM | dlt.SAIL_DOWN):
             self.assertRaises(dlt.DltError, summary, mask)
 
 

@@ -908,6 +908,21 @@ void TestNights()
     const unsigned broken = scene::StateBit(scene::kNightBroken);
     CHECK(scene::IsPolygonMask(scene::kIntact | mended) && scene::IsPolygonMask(broken) && scene::IsPolygonMask(scene::kAllStates));
     CHECK(!scene::IsPolygonMask(0u) && !scene::IsPolygonMask(scene::kStorm | mended) && !scene::IsPolygonMask(mended | broken) && !scene::IsPolygonMask(64u));
+    // the sail of the stage: a mask with a look is shown in its states while the sail stands so; the noon has it down, the evening never up
+    const unsigned up = scene::kFestival | 2u << scene::kSailShift;
+    const unsigned half = scene::kEvening | scene::kFestival | 1u << scene::kSailShift;
+    const unsigned down = scene::kIntact | 3u << scene::kSailShift;
+    CHECK(scene::IsPolygonMask(up) && scene::IsPolygonMask(half) && scene::IsPolygonMask(down) && !scene::IsPolygonMask(up | scene::kStorm));
+    for (int state = 0; state < scene::kStateCount; ++state)
+    {
+        for (const scene::Sail sail : {scene::Sail::Half, scene::Sail::Up, scene::Sail::Down})
+        {
+            const unsigned bits = scene::StateBits(state, false, sail);
+            const int shown = (scene::IsShown(up, bits) ? 1 : 0) + (scene::IsShown(half, bits) ? 1 : 0) + (scene::IsShown(down, bits) ? 1 : 0);
+            CHECK(shown == (scene::IsIntact(state) ? 1 : 0)); // one look in each picture before the storm, none after it
+            CHECK(scene::IsShown(scene::kIntact, bits) == scene::IsIntact(state) && scene::IsShown(~0u, bits));
+        }
+    }
     town::TownData t;
     t.materials.push_back(town::Material{});
     const Vec3 floor[4] = {{-5.0f, 0.0f, -5.0f}, {-5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, -5.0f}};
@@ -1157,7 +1172,7 @@ void TestShore()
 void TestAfloat()
 {
     const town::TownData& t = Town();
-    CHECK(t.afloat.size() == 12);
+    CHECK(t.afloat.size() == 12 + 1 + 4); // the harbour's boats, the stage, the boats of its public
     std::size_t sides = 0; // the vertices of the boats, both sides of each polygon
     float nearest = 1.0e9f;
     float farthest = 0.0f;
@@ -1167,7 +1182,8 @@ void TestAfloat()
         for (std::uint32_t i = a.first; i < a.first + a.count; ++i)
         {
             const town::Polygon& p = t.polygons[i];
-            CHECK((p.states & dl::scene::kFestival) != 0 && p.states != dl::scene::kAllStates);
+            const bool sail = dl::scene::SailOf(p.states) != 0u; // a look of the sail rides with its boat
+            CHECK((sail || (p.states & dl::scene::kFestival) != 0) && p.states != dl::scene::kAllStates);
             CHECK(p.kind == town::Kind::Overlay);
             sides += 2u * p.count;
             for (int k = 0; k < p.count; ++k)
@@ -1181,7 +1197,7 @@ void TestAfloat()
     std::printf("  afloat: %zu boats, points up to %.2f m from the middle, %.2f m of water to the coast at least\n",
                 t.afloat.size(), static_cast<double>(farthest),
                 static_cast<double>(nearest));
-    CHECK(farthest < 3.0f && nearest > 0.5f);
+    CHECK(farthest < 7.5f && nearest > 0.1f); // the stage reaches farthest and lies nearest the stone
     std::size_t riding = 0;
     for (const int state : {town::TownData::kBase, dl::scene::kStateFestival})
     {

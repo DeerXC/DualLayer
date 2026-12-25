@@ -132,6 +132,7 @@ struct Shot
     dl::scene::Scenery target;  ///< what the ripple held part open goes to; the same as `scenery`: no ripple
     bool ownLight = false;  ///< the moment names its light, over --light (the letters A, B and S do not)
     float lightsOut = 0.0f; ///< how far the island's lights are out: `clear=0.5` in a list
+    float sailLight = -1.0f; ///< how bright the sail of the stage is: `clear=1+0.6`; negative: it is half hoisted
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
     float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
 };
@@ -146,6 +147,9 @@ bool ReadMoment(Shot& shot)
     if (equals != std::string::npos)
     {
         shot.lightsOut = static_cast<float>(std::atof(text.c_str() + equals + 1));
+        // `clear=1+0.6`: and the sail of the stage up, its lamps at 0.6 (docs/DESIGN.md 8.9)
+        const std::string::size_type plus = text.find('+', equals);
+        shot.sailLight = plus == std::string::npos ? -1.0f : static_cast<float>(std::atof(text.c_str() + plus + 1));
         text.erase(equals);
     }
     const std::string::size_type to = text.find('>');
@@ -175,7 +179,7 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
         }
         if (!(words >> shot.moment >> count) || !ReadMoment(shot))
         {
-            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear|calm[>TO][=OUT] N [X Y Z YAW [PITCH]]: %s",
+            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear|calm[>TO][=OUT[+SAIL]] N [X Y Z YAW [PITCH]]: %s",
                          option, line.c_str());
             continue;
         }
@@ -633,6 +637,11 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     {
         gpu.light = -1; // the light of the scenery named by the list's line, over --light
         gpu.models.SetLightsOut(shot->lightsOut);
+        if (shot->sailLight >= 0.0f)
+        {
+            gpu.models.SetSail(dl::scene::Sail::Up);
+            gpu.models.SetSailLight(shot->sailLight);
+        }
     }
     if (!gpu.Init(window, config, adapter))
     {

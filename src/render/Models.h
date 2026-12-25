@@ -179,7 +179,27 @@ class Models
     {
         m_lightsOut = out > 0.0f ? (out < 1.0f ? out : 1.0f) : 0.0f; // (a NaN is 0)
     }
-    /// That number for a picture of `scenery`: kLightsOn where neither the clear night nor the festival is.
+    /// How bright the lamps behind the sail of the festival's stage and its lanterns are (docs/DESIGN.md 8.9): 0 out .. 1, whatever the
+    /// island's lights do. Seen on the festival night while the sail is up (SetSail). Kept over a lost device.
+    void SetSailLight(float share)
+    {
+        m_sailLight = share > 0.0f ? (share < 1.0f ? share : 1.0f) : 0.0f; // (a NaN is 0)
+    }
+    /// That share for a picture of `scenery`: 0 but on the festival night with the sail up.
+    float SailLightOf(const scene::Scenery& scenery) const
+    {
+        return scenery.state == scene::kStateFestival && m_sail == scene::Sail::Up ? m_sailLight : 0.0f;
+    }
+    /// How the sail of the stage stands (scene::Sail): the squares of the static batch that depend on it follow, as those of SetMended.
+    void SetSail(scene::Sail sail)
+    {
+        m_sail = sail;
+    }
+    scene::Sail Sail() const
+    {
+        return m_sail;
+    }
+    /// How far they are out in a picture of `scenery`: kLightsOn where neither the clear night nor the festival is.
     float LightsOutOf(const scene::Scenery& scenery) const;
 
     /// How near the storm is on the clear night: 0 the clear night .. 1 the light, the rain and the wind of the storm night. The caller
@@ -719,6 +739,8 @@ class Models
     GpuMesh m_batch;
     std::array<GpuMesh, scene::kStateCount> m_stateBatches;
     bool m_mended = false; ///< the night of a mended aerial (SetMended)
+    scene::Sail m_sail = scene::Sail::Half;           // SetSail
+    float m_sailLight = 0.0f;                         // SetSailLight
     // ---- the plants (render/Plants.h, ModelsPlants.cpp)
     struct GpuPlants ///< a prototype and its plants
     {

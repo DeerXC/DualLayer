@@ -64,6 +64,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
                 m_island.TriangleCount(), m_props[scene::kStateEvening].TriangleCount(), m_props[scene::kStateStorm].TriangleCount(),
                 m_props[scene::kStateNoon].TriangleCount(), m_props[scene::kStateFestival].TriangleCount());
     m_moments.SetFooting(&m_footing);
+    m_sail = m_gpu.models.Sail(); // of a shot that asks for one (main.cpp --shots)
     ApplyPlayerConfig(m_config, m_player);
     m_viewDistance = FollowSettingsFrom(m_config).distance; // the wheel's distance starts at [camera] view_distance
     m_viewEased = m_viewDistance;

@@ -4,6 +4,7 @@
 // includes it at its end; the doc comments are on the declarations in the class.
 #pragma once
 
+#include "render/IslandLights.h"
 #include "scene/Town.h"
 
 #include <cmath>
@@ -164,6 +165,12 @@ inline bool TownData::IsGlass(const Material& m)
     return m.name.rfind("glass", 0) == 0;
 }
 
+/// A light of the festival's stage. KEEP IN SYNC: sail_light in tools/map/town/materials.py.
+inline bool IsSailLight(const Material& m)
+{
+    return m.name.rfind("lit sail", 0) == 0;
+}
+
 inline bool TownData::IsMasonry(const Material& m)
 {
     return m.name.rfind("masonry", 0) == 0;
@@ -181,6 +188,10 @@ inline BatchVertex TownData::LookOf(const Material& m, bool painted, const float
     for (int c = 0; c < 4; ++c)
     {
         v.params[c] = params[c];
+    }
+    if (IsSailLight(m))
+    {
+        v.params[2] = kSailMoment;
     }
     v.colorB[3] = m.shinesB ? 0.9f : 0.0f;
     return v;

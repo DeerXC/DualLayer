@@ -70,6 +70,8 @@ void TownSession::FollowStorm()
     }
     // in the opening the boat strikes in beat 6 only: until then the storm shows the harbour without its wreck
     m_gpu.models.SetMended(m_things.Mended() || (m_opening && m_boats != Boats::Strike));
+    // she sings at the church once the sea watch is written (4.6): nobody hoists the sail of the quay
+    m_gpu.models.SetSail(!m_opening && m_scene.Progress().Has("sea_watch") ? scene::Sail::Down : m_sail);
 }
 
 void TownSession::PlayScene(Frame& frame)

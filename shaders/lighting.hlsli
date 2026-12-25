@@ -524,6 +524,14 @@ float LightLeft(float moment, float gone)
     return 1.0f - smoothstep(moment - OUT_FADE, moment, gone);
 }
 
+// The same for the glass of a lamp: a light of the festival's stage (the moment SAIL_MOMENT) has the share `sail`, whatever the island does.
+// KEEP IN SYNC: LampLeft and kSailMoment in src/render/IslandLights.h.
+#define SAIL_MOMENT 4.0f
+float LampLeft(float moment, float gone, float sail)
+{
+    return moment < SAIL_MOMENT - 1.0f ? LightLeft(moment, gone) : sail; // the moment comes interpolated, a hair off its number
+}
+
 // The glass of a lamp of the warm colour `warm` with the part `left` of its light: out, a dark grey glass before an empty lantern (its
 // amber alone, dimmed, reads as a faint light).
 float3 LampGlass(float3 warm, float left)

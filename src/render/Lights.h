@@ -83,21 +83,21 @@ inline float LampFlicker(float amount, float phase, float seconds)
 }
 
 /// The strength of a halo (scene/Lamps.h AddHalos) in one picture: its flame, times the `strength` of the picture's set of
-/// light (its `halo`), times what is left of the lamp at `lightsOut` (LightLeft; the halo's shininess holds its moment). 0:
+/// light (its `halo`), times what is left of the lamp at `lightsOut` and `sailLight` (LampLeft; the halo's shininess holds its moment). 0:
 /// not drawn. WHY per picture: the two pictures of a ripple may show one prop state in two lights.
-inline float HaloGlow(const scene::SceneObject& halo, float strength, float lightsOut)
+inline float HaloGlow(const scene::SceneObject& halo, float strength, float lightsOut, float sailLight = 0.0f)
 {
-    return halo.glow * std::max(strength, 0.0f) * LightLeft(halo.shininess, lightsOut);
+    return halo.glow * std::max(strength, 0.0f) * LampLeft(halo.shininess, lightsOut, sailLight);
 }
 
 /// Chooses at most kMaxLamps lamps of the prop state `state` (scene/SceneData.h) from the fixed lamps of the town and the moving
 /// ones (the torch), by how much each lights the surroundings of the camera at `eye`; their colour is multiplied by the
-/// fade, the flicker, `fixedScale` / `movingScale` and what is left of them at `lightsOut` (LightLeft). A scale of 0 or
+/// fade, the flicker, `fixedScale` / `movingScale` and what is left of them at `lightsOut` and `sailLight` (LampLeft). A scale of 0 or
 /// less turns that group off. The moving ones take
 /// their places first: the torch is the traveller's own light, and street lamps beside it must not put it out.
 inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, int state,
                         const float eye[3], float fixedScale, float movingScale, float seconds, LampBatch& out,
-                        float lightsOut = kLightsOn)
+                        float lightsOut = kLightsOn, float sailLight = 0.0f)
 {
     struct Pick
     {
@@ -116,7 +116,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     {
         for (const PointLight& l : list)
         {
-            const float left = scale * LightLeft(l.out, lightsOut);
+            const float left = scale * LampLeft(l.out, lightsOut, sailLight);
             if (!(left > 0.0f) || (l.states & bit) == 0u || !(l.range > 0.0f))
             {
                 continue;
@@ -164,7 +164,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
         col[0] = p.light->color[0] * k;
         col[1] = p.light->color[1] * k;
         col[2] = p.light->color[2] * k;
-        col[3] = p.light->image * LightLeft(p.light->out, lightsOut);
+        col[3] = p.light->image * LampLeft(p.light->out, lightsOut, sailLight);
         out.moving += p.moving ? 1 : 0;
         out.torch = out.torch || p.light->torch;
     }

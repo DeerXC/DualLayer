@@ -158,7 +158,7 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     picture.scenery = scenery;
     picture.grade = grade;
     picture.stateBit = scene::StateBit(scenery.state);
-    picture.townBits = scene::StateBits(scenery.state, m_mended);
+    picture.townBits = scene::StateBits(scenery.state, m_mended, m_sail);
     // ---- the camera axes (for the sky) and the light of this moment
     const XMMATRIX cameraAxes = XMMatrixTranspose(view);
     XMStoreFloat3(&picture.right, XMVectorScale(cameraAxes.r[0], 1.0f / XMVectorGetX(projection.r[0])));
@@ -485,7 +485,7 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
     {
         const auto visible = [&](const BatchCell& cell)
         {
-            return (cell.states & picture.townBits) != 0u &&
+            return scene::IsShown(cell.states, picture.townBits) &&
                    (frustum == nullptr || !BoxOutside(*frustum, cell.lo, cell.hi));
         };
         // the picture nearest first (render/Culling.h: early depth); the shadow in the buffer's order
@@ -529,7 +529,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
         const std::vector<PointLight> none;
         SelectLamps(m_fixedLamps, m_inPhoto ? none : m_movingLamps, picture.scenery.state, eyeAt, LightingOf(picture.scenery).lamps,
-                    m_lighting.torch, m_time, lamps, LightsOutOf(picture.scenery));
+                    m_lighting.torch, m_time, lamps, LightsOutOf(picture.scenery), SailLightOf(picture.scenery));
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
@@ -539,6 +539,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     constants.count[3] = lamps.torch ? m_lighting.torchPool : 1.0f;
     std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));
     constants.light[3] = LightingOf(picture.scenery).skySide;
+    constants.sail[0] = SailLightOf(picture.scenery);
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));
     D3D11_MAPPED_SUBRESOURCE mapped{};
@@ -629,7 +630,7 @@ void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
     for (const SceneObject* object : m_halos)
     {
         SceneObject halo = *object;
-        halo.glow = HaloGlow(*object, strength, lightsOut);
+        halo.glow = HaloGlow(*object, strength, lightsOut, SailLightOf(picture.scenery));
         if (halo.glow > 0.0f)
         {
             DrawObject(context, halo, m_drawCalls);

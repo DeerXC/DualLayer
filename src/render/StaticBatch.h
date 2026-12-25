@@ -40,7 +40,7 @@ static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/Model
 // map and from "none". KEEP IN SYNC: SURGE_RIDES_FROM there.
 inline constexpr float kRidesFrom = -1000.0f;
 inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
-inline constexpr float kRideAside = 2.0f; ///< ... and no point of it, the mast's head last, moves farther to a side
+inline constexpr float kRideAside = 4.0f; ///< ... and no point of it, the head of the stage's mast last, moves farther to a side
 
 /// Whether the shader may lift the vertex with the surge.
 inline bool Rides(const BatchVertex& v)

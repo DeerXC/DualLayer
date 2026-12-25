@@ -74,6 +74,8 @@ void TownSession::StartFestival()
     m_lightsLeave = false;
     m_lightsOut = 0.0f;
     m_gpu.models.SetLightsOut(0.0f);
+    m_sail = scene::Sail::Half;
+    m_gpu.models.SetSailLight(0.0f);
 }
 
 bool TownSession::PutOn(const char* stand)
@@ -147,6 +149,11 @@ bool TownSession::DoOpening(const beats::Step& step)
         m_stormNear = 0.0f; // the storm's own light from here on
         m_stormRises = false;
         return m_gpu.models.GoTo({scene::kStateFestival, kLightNight}, 0.0f);
+    }
+    if (thing == "sail") // the stage of the quay (docs/DESIGN.md 8.9)
+    {
+        m_sail = state == "up" ? scene::Sail::Up : state == "down" ? scene::Sail::Down : scene::Sail::Half;
+        return state == "up" || state == "half" || state == "down";
     }
     if (step.arg == "water=surge")
     {

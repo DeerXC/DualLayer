@@ -394,7 +394,7 @@ float4 ScenePS(VSOut input, bool solid)
         }
         else if (abs(input.knobs.x - 2.0) < 0.5) // the glass of a lamp (kMatLamp): it goes out with its lamp (knobs.z: its moment)
         {
-            surface.glow *= LightLeft(input.knobs.z, lampCount.z);
+            surface.glow *= LampLeft(input.knobs.z, lampCount.z, sailLight.x);
             surface.power = 8.0;
             surface.albedo = LampGlass(surface.albedo, surface.glow / 0.9);
         }

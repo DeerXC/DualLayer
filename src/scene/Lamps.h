@@ -60,7 +60,8 @@ inline float ToSrgb(float linear)
 
 /// The lamps of the town file as point lights, their sRGB colour made linear and multiplied by their strength. A phase
 /// of the flicker of its own for each, from where it stands. When it goes out on the clear night: never when it burns through
-/// the storm (the church, the office's radio), from the start when the map leaves it dark on the festival night, else by its height.
+/// the storm (the church, the office's radio), from the start when the map leaves it dark on the festival night, else by its height;
+/// a lamp of the festival night alone is one of the stage's, with the light of its sail.
 inline std::vector<PointLight> TownLamps(const TownData& town)
 {
     std::vector<PointLight> out;
@@ -83,6 +84,7 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         l.halo = lamp.intensity < kHaloStrength ? 0.0f : kLampHalo;
         const float draw = scene::WindowDraw(static_cast<int>(out.size()));
         l.out = (l.states & scene::kStorm) != 0u      ? kNeverOut
+                : l.states == scene::kFestival        ? kSailMoment
                 : (l.states & scene::kFestival) == 0u ? kOutBefore
                                                       : OutMoment(lamp.at.y, draw);
         out.push_back(l);
@@ -131,10 +133,15 @@ inline void TimeWindow(BatchVertex& v, const PointLight* lamp)
     v.params[1] = church ? 0.0f : v.params[1];
 }
 
-/// The glass of a lamp becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp is.
+/// The glass of a lamp becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp is; that of the stage brings its own (scene/TownBake.h LookOf).
 inline void TimeLampGlass(BatchVertex& v, const PointLight* lamp)
 {
     v.params[0] = scene::kMatLamp;
+    if (v.params[2] == kSailMoment)
+    {
+        v.colorB[3] = 0.0f;
+        return;
+    }
     v.params[2] = lamp != nullptr ? lamp->out : OutMoment(v.position[1], 0.5f);
     if (lamp == nullptr || (lamp->states & scene::kStorm) == 0u)
     {

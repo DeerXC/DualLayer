@@ -456,6 +456,7 @@ class TownSession
     std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken
     bool m_lightsLeave = false;   ///< the island puts its lights out
     float m_lightsOut = 0.0f;     ///< 0 .. 1: how far (Models::SetLightsOut)
+    scene::Sail m_sail = scene::Sail::Half; ///< how the sail of the stage stands in the opening (Models::SetSail)
     Vec3 m_freedAt{};             ///< where she was first free to walk
     bool m_walkTold = false;      ///< she has walked from there: the prompt of the keys goes
     bool m_boxShut = false;       ///< the camera is still in the tin box: it cannot be raised

@@ -847,14 +847,26 @@ void TestLightsGoOut()
     }
     CHECK(dl::LightLeft(dl::kOutFirst, 0.0f) == 1.0f && dl::LightLeft(dl::kOutBefore, 0.0f) == 0.0f);
 
+    // a light of the festival's stage has its own share, out of the island's way
+    for (const float gone : {dl::kLightsOn, 0.0f, 1.0f})
+    {
+        CHECK(dl::LampLeft(dl::kSailMoment, gone, 0.6f) == 0.6f && ::LampLeft(dl::kSailMoment, gone, 0.6f) == 0.6f);
+        CHECK(dl::LampLeft(0.5f, gone, 0.6f) == dl::LightLeft(0.5f, gone) && ::LampLeft(0.5f, gone, 0.6f) == ::LightLeft(0.5f, gone));
+    }
+
     // the lamps of the town: dark from the start are those the map leaves dark on the festival night; at 1 only those that burn
     // through the storm are left: the two of the church and the radio's; the church's candles burn in the storm alone
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
-    int dark = 0, stay = 0, storm = 0, candles = 0;
+    int dark = 0, stay = 0, storm = 0, candles = 0, sail = 0;
     bool right = true;
     for (const dl::PointLight& l : lamps)
     {
+        if (l.out == dl::kSailMoment)
+        {
+            ++sail; // the lamp behind the sail and that of its lanterns
+            continue;
+        }
         const bool inStorm = (l.states & dl::scene::kStorm) != 0u;
         dark += dl::LightLeft(l.out, 0.0f) == 0.0f ? 1 : 0;
         stay += dl::LightLeft(l.out, 1.0f) > 0.0f ? 1 : 0;
@@ -882,7 +894,7 @@ void TestLightsGoOut()
             CHECK(in(-18.5f, 1.0f, -23.2f) == 0.0f && in(-18.5f, 2.5f, -23.2f) == 0.0f);
         }
     }
-    CHECK(red == 1);
+    CHECK(red == 1 && sail == 2);
     CHECK(right && dark <= 3 && stay == storm && storm == 3 + candles && candles > 0);
     // the choice of a frame and the halos follow it
     if (lamps.size() < 2)

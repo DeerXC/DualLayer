@@ -95,6 +95,7 @@ cbuffer Lamps : register(b2)
     float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
     float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear), w: its image on the water, 0 .. 1: what is left of it while it goes out (in rgb already), 0 for a lamp in a room
     float4 lampLight;           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: how much brighter the sky is on the sun's side (the set's sky_side; lighting.hlsli SkySide)
+    float4 sailLight;           // x: how bright the lamps behind the sail of the festival's stage are, 0 .. 1; yzw unused
 };
 
 Texture2DArray<float> shadowMap : register(t0); // slice 0: the wide box round the camera, 1: the near one

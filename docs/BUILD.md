@@ -41,7 +41,7 @@ The options of the game, all optional:
 | `--story` | past the title: the save goes on, or a new game starts at night on the lighthouse gallery (`[story] start`), with the key lessons and the save; with `--start` it begins there |
 | `--save FILE` | the story's save in place of `%LOCALAPPDATA%\DualLayer\save.txt`; a played run reads and writes one only with it |
 | `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot` too, and for the lines A, B and S of `--shots` and `--perf` (the evening, the storm night and the ripple between them; a line that names a scenery has its own light) |
-| `--lights-out N` | the clear night with the lights of the island N of the way out, 0 .. 1 (`src/render/IslandLights.h`); in the list of `--shots` and in `tools/views.py` the lighting `clear=0.5` |
+| `--lights-out N` | the clear night with the lights of the island N of the way out, 0 .. 1 (`src/render/IslandLights.h`); in the list of `--shots` and in `tools/views.py` the lighting `clear=0.5`; `clear=1+0.6`: and the sail of the festival's stage up, lit by 0.6 |
 | `--size WxH` | makes the window's client W by H pixels in place of `[window] width` and `height` |
 | `--done NAME` | starts with that thing done, as by her hand before the storm |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |
