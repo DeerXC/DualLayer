@@ -18,5 +18,5 @@ noon	crowd_b		2 4
 noon	teru		2 5
 noon	gou		3 6
 # by the sea and before the harbour, in twos
-evening	crowd_a	crowd_c	3 6
-evening	crowd_b	crowd_d	3 6
+evening	crowd_a	crowd_b	3 6
+evening	crowd_c	crowd_d	3 6
