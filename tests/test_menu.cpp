@@ -514,7 +514,7 @@ bool Warm(const std::vector<dl::OverlayVertex>& drawn, const dl::menuscreen::Row
 /// The vertices `m` draws in a window of 1280 x 720.
 std::vector<dl::OverlayVertex> Drawn(const Menu& m)
 {
-    static dl::OverlayBatch batch; // static: its vertices (about 6 MB) do not fit on the stack
+    static dl::OverlayBatch batch; // static: its vertices (8.6 MB) do not fit on the stack
     batch.Clear();
     dl::menuscreen::Draw(batch, dl::menuscreen::Arrange(1280.0f, 720.0f, m));
     CHECK(!batch.Full());

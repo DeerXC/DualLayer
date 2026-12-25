@@ -2,9 +2,9 @@
 """bake.py - the glyphs of the Japanese text, baked from the Shinonome 12-dot fonts into src/render/Glyphs12.h, and the smooth letters of
 the same characters into data/font.png.
 
-Why:    the overlay draws text as rectangles from bitmaps (render/OverlayBatch.h), with no texture and no font library. A 12 x 12 bitmap
-        font of Japanese has about 7,000 glyphs; the game shows a few hundred. This tool takes only those, so the header stays small and
-        the game has nothing to load.
+Why:    the game has no font library: it draws the letters of an atlas, and where the atlas is missing, rectangles from the 12 x 12 bitmaps
+        (render/OverlayBatch.h). A font of Japanese has about 7,000 glyphs; the game shows a few hundred. This tool takes only those, so
+        the header and the atlas stay small.
 What:   every glyph of
           1. the Latin letters, digits and signs (0x20 .. 0x7e) of shnm6x12a.bdf, 6 pixels wide;
           2. the signs, the hiragana and the katakana (rows 1, 4 and 5 of JIS X 0208) of shnmk12.bdf, 12 pixels wide;
@@ -15,9 +15,8 @@ What:   every glyph of
 Format: a glyph is its code point, its advance (6 or 12 pixels: the gap to the next is inside the bitmap) and 12 rows of 12 bits, top row
         first, bit 11 the leftmost pixel. The table is sorted by code point (render/Font12.h finds a glyph by a binary search).
 Smooth: the letters the game draws are those of data/font.png (atlas.py), one cell a glyph in the order of the table, and data/font.tsv
-        lists the cells. While FONT is not
-        there no atlas is made, and without an atlas the game draws the dots. A character of the texts that FONT does not have stops the
-        bake; a sign of the JIS rows that no text uses is listed and drawn as a box.
+        lists the cells. While FONT is not there no atlas is made, and without an atlas the game draws the dots. A character of the texts
+        that FONT does not have stops the bake; a sign of the JIS rows that no text uses is listed and drawn as a box.
 Use:    python tools/font/bake.py               write src/render/Glyphs12.h, and data/font.png and .tsv when FONT is there
         python tools/font/bake.py --check       exit 1 when the header or the atlas is not that of the table and the fonts
         python tools/font/bake.py --font FILE   a trial of another font: only build/font/trial.png and .tsv are written, which git ignores (a font

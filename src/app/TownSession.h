@@ -397,7 +397,7 @@ class TownSession
     static constexpr int kDrawCapacity = 1024;
     std::array<scene::SceneObject, kDrawCapacity> m_drawTable{};
     bool m_tableFullTold = false; ///< the warning of a full draw table is given once
-    std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 7.7 MB, too large for the stack
+    std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 8.6 MB, too large for the stack
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
     bool m_churchDue = false;            ///< the first return has still to show the light in the church (first_return)

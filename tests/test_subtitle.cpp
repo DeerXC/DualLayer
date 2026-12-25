@@ -243,7 +243,7 @@ void TestFits(const dl::talk::Talks& talks)
 
 std::vector<dl::OverlayVertex> Drawn(const Layout& l, Face face, float alpha)
 {
-    static OverlayBatch batch; // static: its vertices (about 6 MB) do not fit on the stack
+    static OverlayBatch batch; // static: its vertices (8.6 MB) do not fit on the stack
     batch.Clear();
     dl::subtitle::Draw(batch, l, "suzu", face, alpha);
     return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());

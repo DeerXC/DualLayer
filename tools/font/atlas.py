@@ -2,7 +2,7 @@
 
 What:   a texel of a glyph says how far it is from the outline: 0.5 on it, 1 at MARGIN texels inside or deeper, 0 at MARGIN outside or
         farther. The shader (shaders/overlay.hlsl PSText) turns the distance into an edge one screen pixel wide at any size.
-Why:    the letters are drawn from 12 to 216 pixels high, and a picture of plain coverage is right only near the size it was drawn for.
+Why:    the letters are drawn from 16 to 216 pixels high, and a picture of plain coverage is right only near the size it was drawn for.
         Against the font drawn at the size itself (RMS of the coverage, an em of 48 texels both): letters of 24 pixels 0.03 from the
         field and 0.02 from coverage, letters of 216 pixels 0.05 and 0.12. The soft dark round the subtitles comes from the same field.
 Size:   an em of 48 texels: with 64 the letters of 216 pixels are nearer by 0.007 only, for 1.6 times the texels.
