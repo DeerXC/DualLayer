@@ -450,9 +450,9 @@ bool Gpu::BakeTown(const Config& config)
     }
     // the occlusion map of its hand-made meshes (docs/ARCHITECTURE.md, Hand-made art): without it they are drawn, unshaded by it, and the log
     // says why
-    Image artMap;
+    ArtMap artMap;
     std::string error;
-    if (town.NeedsArtMap() && !ReadImage(town::kArtMap, artMap, error))
+    if (town.NeedsArtMap() && !ReadArtMap(town::kArtMap, artMap, error))
     {
         DL_LOG_ERROR("Gpu", "%s: the hand-made town is drawn without its occlusion", error.c_str());
     }

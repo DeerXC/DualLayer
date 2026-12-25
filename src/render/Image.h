@@ -1,10 +1,9 @@
 #pragma once
 
-// Image.h - a picture read from a file into memory, for a texture: the occlusion map (render/ModelsMeshes.cpp SetArtMap), the
-//           pictures of the overlay and the materials (render/TextureCache.h), the photo of the ending.
+// Image.h - a picture read from a file into memory, for a texture: the pictures of the overlay and the materials (render/TextureCache.h), the photo of the ending.
 // Reading: WIC (the Windows Imaging Component, part of Windows: no third-party code) decodes PNG, JPEG, BMP and the
 //          rest, and converts any of them to 8-bit RGBA; the bytes are copied as they are in the file, with no colour
-//          conversion. Whether they are colours (sRGB) or values (linear, as an occlusion map) is the texture's format,
+//          conversion. Whether they are colours (sRGB) or values (linear, as a map of roughness) is the texture's format,
 //          decided where the texture is made.
 // Writing: WIC again, to PNG, the bytes as they are (the frame capture of --shot, Device::ReadBackBuffer).
 // Owns:    the pixels (a plain vector: nothing of Direct3D, so a picture survives a lost device and is uploaded again).

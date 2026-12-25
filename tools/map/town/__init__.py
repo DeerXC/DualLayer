@@ -18,7 +18,7 @@ from island import ground as G, land as L, mesh as M, palette as P, rules, spec,
 from island.geo import spline
 from island.parts import aerial, beds, blocks, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
 
-from . import art, png
+from . import art, dds, png
 from .tufts import grass_of
 from .materials import Materials, accent, fit, hex_colour
 from .places import places_of, streets_of
@@ -292,7 +292,7 @@ def rock_art(rock, H):
 
 def art_of(out, mats, rock):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
-    maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
+    maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.dds for `dlt.write` to put beside the town file."""
     pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()] + [rock]   # one mesh a window; `rock`: the rocks (rock_art)
     night = [lit for name, meshes, _ao in pieces for lit in art.night_glass(name, meshes)]      # in the order of atlas's meshes
     rows, meshes = art.atlas(pieces)
@@ -318,5 +318,5 @@ def art_of(out, mats, rock):
     if any(m.mapped for m in meshes):
         path = ROOT / "build" / "art" / dlt.ART_MAP
         path.parent.mkdir(parents=True, exist_ok=True)
-        png.write_grey(path, rows)
+        path.write_bytes(dds.file_of(rows))
         out.art_map = path

@@ -52,6 +52,7 @@
 #pragma once
 
 #include "core/Config.h"
+#include "render/ArtMap.h"
 #include "render/BloomSettings.h"
 #include "render/CharacterLook.h"
 #include "render/GpuTimer.h"
@@ -296,10 +297,9 @@ class Models
         m_mended = mended;
     }
 
-    /// The occlusion map of the hand-made town (scene/Town.h kArtMap): its red channel, kept as a one-channel texture
-    /// and read as a value (linear, not sRGB), packed as BC4 with mipmaps made on the CPU. An empty image (none, or it could not be
-    /// read) leaves a white map: no occlusion. Call it after Init, again after a lost device.
-    void SetArtMap(const Image& image);
+    /// The occlusion map of the hand-made town (scene/Town.h kArtMap), as it lies in the file (render/ArtMap.h). An empty one (none, or it could
+    /// not be read) leaves a white map: no occlusion. Call it after Init, again after a lost device.
+    void SetArtMap(const ArtMap& map);
 
     /// The map of the kinds of ground (render/GroundMap.h, docs/DESIGN.md 7.13): its kinds and brushes as a texture of
     /// two bytes a texel read as integers (t7), its colours and numbers as a constant buffer (b6); the terrain of the batch reads
@@ -727,7 +727,6 @@ class Models
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
-    bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel in; BC4 with its mips out
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_groundMap; // t7 of the batch: the kinds of ground and brushes (none: no map)
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_groundBuffer;          // b6 of the batch: their colours and numbers
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_shoreMap;  // t18 of the water: the distance from the coast (none: no map)

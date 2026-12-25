@@ -232,7 +232,7 @@ def pack(sides, limit=None):
 
 def budget(sides):
     """The town's map for pieces' maps of `sides`: (its side, the part of it they fill, its megabytes on the GPU as BC4, half a byte a texel, with its
-    mips (a third more); render/ModelsMeshes.cpp CreateArtMap)."""
+    mips (a third more); town/dds.py)."""
     total, _at = pack(sides)
     return total, sum(s * s for s in sides) / float(total * total), total * total * 0.5 * 4 / 3 / 2 ** 20
 

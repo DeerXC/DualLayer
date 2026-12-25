@@ -10,7 +10,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `src/` | the game: `core`, `scene`, `render`, `sound`, `app`, `main.cpp` |
 | `shaders/` | HLSL, read at start and again on F5, compiled when changed (Compiled shaders below) |
 | `config/` | `default.ini`, the tunable values ([Build](BUILD.md), Configuration) |
-| `data/` | `town.dlt`, the island as data; `town_ao.png`, the art's occlusion map; `slice.csv`, the finds for `test_route` and `test_slice`; `town.source`, their hash (these four written by the map tool, not in git); `plants/leaves.png`, the leaf picture of the plants; `test/`, the skinned test figure and its materials |
+| `data/` | `town.dlt`, the island as data; `town_ao.dds`, the art's occlusion map; `slice.csv`, the finds for `test_route` and `test_slice`; `town.source`, their hash (these four written by the map tool, not in git); `plants/leaves.png`, the leaf picture of the plants; `test/`, the skinned test figure and its materials |
 | `data/*.tsv` | the tables of text: `text_ja.tsv` the Japanese lines, `talk.tsv` and `people.tsv` the talks, `beats.tsv` the opening and the ending, `opening.tsv` and `ending.tsv` the places and shots of the opening and of the finale with the ending, `sounds.tsv` the sounds, `portraits.tsv` the faces of the portrait cards, `lost.tsv`, `facts.tsv` and `help.tsv` the notebook's lists and the help's clues, `clues.tsv` what shows a clue, `photos.tsv` the spots of the photos, `stands.tsv` where the people stand, `sora.tsv` where Sora walks at noon, `ties.tsv` the lines and their places, `sources.tsv` the point sounds |
 | `data/chapters/`, `data/character/`, `data/motion/` | the saves that the chapters of the title start from; the colours and painted shades of the figure (`nagi.toml`); the keys, the motion graph and the limits of the review (`player.toml`, `player.graph`, `standard.toml`) |
 | `tests/` | the logic tests, one program for each `test_*.cpp`, and the scripts of the played runs (Tests below) |
@@ -926,7 +926,7 @@ An area may draw its own ground (`spec.ART` `ground`); the generator's ground in
 
 Each piece has its own map, baked with Cycles at `spec.ART_MAP` `texel` (about 3 cm a pixel) or at the piece's own coarser `texel_of`.
 The bake runs one pass per moment with only what stands in it visible, and grows each island 16 pixels so small mips do not mix in empty space.
-The cooker packs the maps into one (`data/town_ao.png`, squares of powers of two in a quadtree), never more than 8192 a side (`spec.ART_MAP`).
+The cooker packs the maps into one (`data/town_ao.dds`, squares of powers of two in a quadtree), never more than 8192 a side (`spec.ART_MAP`).
 It first takes out the grain of the bake (128 rays a pixel leave about 0.02 to 0.04 of noise) with a bilateral filter (`town/art.py` `ungrain`, `spec.ART_MAP` `grain`): a mean of the texels near by, each weighed by its distance and by how close its value is.
 Noise is small steps and averages away; a contact, or the next island two texels off, is a big step, has almost no weight and keeps its edge.
 The art's meshes share one material for each role and colour.
@@ -934,7 +934,7 @@ The art's meshes share one material for each role and colour.
 ### In the game
 
 The art meshes go into the static batch (no draw call of their own) with their own normals and their place in the map; every other vertex has -1 there.
-The map is read through WIC (`render/Image.cpp`); `Models::CreateArtMap` compresses it to BC4 at load, with mips made on the CPU, sampled anisotropic (t5, s2).
+The map tool writes the map compressed to BC4 with every mip (`town/dds.py`); the game checks the file (`render/ArtMap.h`) and hands its bytes to Direct3D as they are, sampled anisotropic (t5, s2). Rejected: a PNG that the game decodes and compresses at every load, which took 0.41 s against 0.05 (2026-12-25) and 256 MB of memory for the picture. The price is the file: 43 MB on the disk in place of 13, 18 zipped.
 Occlusion scales the sky light and the lamps; the sun takes 35% of it (`[lighting] occlusion_sun`).
 Its value is first rounded to the nearest of three flat tones, 1 and `[lighting] occlusion_middle` and `occlusion_deep` (`lighting.hlsli` `OcclusionSteps`), so a face shows 2 to 3 steps.
 The cut between two tones is `occlusion_edge` wide (0.16 of the map's value). A cut turns noise as large as itself into a torn outline: at 0.04 over the raw map every edge of shade was ragged. Wide cuts over a clean map leave soft edges with flat tones between them.

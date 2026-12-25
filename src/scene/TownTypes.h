@@ -18,7 +18,7 @@ namespace dl::town
 inline constexpr char kPath[] = "data/town.dlt";
 inline constexpr std::uint32_t kVersion = 33;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
-inline constexpr char kArtMap[] = "data/town_ao.png";
+inline constexpr char kArtMap[] = "data/town_ao.dds";
 /// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
 inline constexpr char kLeafPicture[] = "data/plants/leaves.png";
 inline constexpr std::uint8_t kMaxParts = 32; ///< the parts of the look of one box (tools/map/dlt.py MAX_PARTS)

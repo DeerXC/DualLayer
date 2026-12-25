@@ -28,7 +28,7 @@ Little-endian, every number a float32 unless said otherwise:
         occlusion map), material (u16),
         vertex count (u32), the vertices: position (3), unit normal (3), the place in the occlusion map (2: u, v in 0..1, v down); index count (u32, a multiple of 3), the
         indices (u32, each under the vertex count), each triangle clockwise seen from the side its normals face (the game's front). The occlusion map is
-        data/town_ao.png beside the file (ART_MAP), there when an art mesh takes it
+        data/town_ao.dds beside the file (ART_MAP), there when an art mesh takes it
     shots (u32, version 17: the framed shots, docs/DESIGN.md 3.7, scene/FramedShot.h): name, the eye (3), the point it looks at (3), at least 1 m apart
     ground (version 18: the map of the kinds of ground, docs/DESIGN.md 7.13, src/render/GroundMap.h): texel, x0, z0 (float32), nx, nz (u16), kind count (u8: GROUND_KINDS, or 0
         and nx = nz = 0 for a town without one: its terrain then keeps its material's colour); for each kind its colour in A (3), in B (3) (sRGB); the grass high on
@@ -79,7 +79,7 @@ GRASS_EARS, GRASS_BED, GRASS_WILD = 1 << 24, 1 << 25, 1 << 26          # the bit
 GROUND_KINDS, MAX_GROUND = 8, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
 MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (and triangles) of one
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
-ART_MAP = "town_ao.png"                         # the occlusion map of the art meshes, beside the town file (src/scene/Town.h kArtMap)
+ART_MAP = "town_ao.dds"                         # the occlusion map of the art meshes, beside the town file (src/scene/Town.h kArtMap)
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
 MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_LAMPS, MAX_PLAN = 4000000, 1023, 1024, 1024, 64, 4096, 1024
 
@@ -129,7 +129,7 @@ class TownFile:
         self.plants = []             # (prototype, states, material of the leaves, of the flowers, foot (3), yaw, size)
         self.grass = (np.zeros(0, np.uint32), np.zeros(0, GRASS_TUFT))      # (how many tufts each square has, the tufts), as town/tufts.py cooks them
         self.afloat = []             # (x, z, first polygon, polygons): each boat that rides the surge, its triangles added one after the other
-        self.art_map = None          # the path of the occlusion map of the art meshes (a PNG), copied beside the town file by `write`
+        self.art_map = None          # the path of the occlusion map of the art meshes (town/dds.py), copied beside the town file by `write`
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
         if name in self.index:

@@ -618,6 +618,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The clear night has half the fog: the rows of houses stand apart from the sea (2026-12-25, DESIGN 6.3).
 - The floor of the lighthouse's gallery is laid in stone slabs with a kerb (2026-12-25, `art/summit/lighthouse.py` gallery_flags).
 - Small rocks close together on the cliffs beside the roads, which were bare sheets (2026-12-25, DESIGN 7.13, `land.py` ROAD_ROCKS)
+- The map tool writes the occlusion map compressed; the game takes 0.05 s for it at load in place of 0.41 (2026-12-25, ARCHITECTURE "In the game", `render/ArtMap.h`).
 
 ## m1-models (done, 2026-11-17)
 

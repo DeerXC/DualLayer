@@ -33,7 +33,7 @@ if (-not $SkipBuild)
     & $msbuild (Join-Path $root "DualLayer.vcxproj") /m /nologo /v:q /p:Configuration=Release /p:Platform=x64
     if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] the build"; exit 1 }
 }
-foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "data\town_ao.png"), (Join-Path $root "build\skin\player.dls"), (Join-Path $root "build\skin\player.dla"))
+foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "data\town_ao.dds"), (Join-Path $root "build\skin\player.dls"), (Join-Path $root "build\skin\player.dla"))
 {
     if (-not (Test-Path $made)) { Write-Host "[FAIL] $made is not there: docs/BUILD.md says how it is made"; exit 1 }
 }

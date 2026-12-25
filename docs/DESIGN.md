@@ -1394,7 +1394,6 @@ The map, the ground and the buildings:
 - A dark ribbon of the rock's colour lies beside the olive path where its bank is steep.
 - The kerb of the hill paths reads less clean than the old walls did; a worn tread and ruts are not built.
 - The ground's mesh: level places at overlooks o3 to o6 (for their benches); the cross fall under the stairs `st_lanes_w`, `st_east` and `cliffstair_w`; the cliff stair's last bend; scree at the feet of cliffs.
-- The occlusion map at load: the game compresses it to BC4 as it loads ([Architecture](ARCHITECTURE.md), Hand-made art), 0.36 s of the Release load at 8192 a side. A map the tools write compressed would take that time off the load.
 - Tall things on the square and the summit (the bell tower, the lighthouse) cannot be framed whole from a body's view near them, since the camera's tilt is limited; they are judged from far.
 - The plain houses in the narrow lanes (fill3, the hall lane's, muleroad2, northlow5) have no view from a way that frames them whole, and their roofs are judged from above on the north lanes. From the street their pitched roofs shrink to an eave line; a deeper eave would be the art's answer, a lower house the plan's.
 - The key buildings stand out by their door lanterns only (7.13); their trim and silhouette by hand are not done.
