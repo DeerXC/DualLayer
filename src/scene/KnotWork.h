@@ -37,7 +37,9 @@ class KnotWork
         m_knot = knot;
         m_post = post;
         m_step = Step::WalkUp;
-        m_left = std::fmax(0.0f, Off(feet) - kArm - post) / std::fmax(speed, 0.1f) + 0.4f; // the start from a stand, and some more
+        // WHY twice the straight way: round the corner of a table she is slower, and out of time she stood short of the knot with
+        // her hands beside it; what stops her for good is told by m_held
+        m_left = 2.0f * std::fmax(0.0f, Off(feet) - kArm - post) / std::fmax(speed, 0.1f) + 0.4f; // and the start from a stand
         m_since = 0.0f;
         m_nearest = Off(feet);
         m_held = 0.0f;

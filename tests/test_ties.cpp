@@ -294,6 +294,16 @@ void TestKnotWork()
         CHECK(starts == 1 && changes == 1 && frames < (wall > 0.0f ? 165 : 180));
         CHECK(std::fabs(knot.z - feet.z - std::fmax(wall, tie::KnotWork::kArm + kPost)) < 0.03f);
     }
+    // round the corner of a table she comes nearer at 0.6 of her pace and still gets to the knot
+    tie::KnotWork round;
+    Vec3 at{};
+    round.Begin(knot, kPost, at, kPace);
+    while (round.WalksUp())
+    {
+        at.z += 0.6f * kPace * kDt;
+        round.Update(kDt, at, 0.0f);
+    }
+    CHECK(std::fabs(knot.z - at.z - tie::KnotWork::kArm - kPost) < 0.03f);
     tie::KnotWork stopped;
     stopped.Begin(knot, kPost, {}, kPace);
     stopped.Stop();
