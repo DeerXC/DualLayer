@@ -25,7 +25,7 @@ inline constexpr char kByStep[] = "step"; ///< the condition of a row that only 
 struct Aim
 {
     std::string name;
-    std::vector<std::string> when; ///< all of them hold: noon, evening, night, or a flag or a known fact, each with ! for not
+    std::vector<std::string> when; ///< all of them hold: noon, evening, night, a flag, a known fact, or THING=PLACE where it stands, each with ! for not
     std::string line;
     std::string stuck; ///< "" for a row without one
 };
@@ -122,7 +122,10 @@ class Aims
             const bool no = c.front() == '!';
             const std::string name = no ? c.substr(1) : c;
             day::Moment at = day::Moment::Night;
-            const bool yes = day::MomentOf(name, at) ? at == moment : day.Has(name) || day.Knows(name);
+            const std::size_t is = name.find('=');
+            const bool yes = is != std::string::npos   ? day.Where(name.substr(0, is), moment) == name.substr(is + 1)
+                             : day::MomentOf(name, at) ? at == moment
+                                                       : day.Has(name) || day.Knows(name);
             if (yes == no)
             {
                 return false;
@@ -141,9 +144,11 @@ class Aims
         std::istringstream words(cells[1]);
         for (std::string w; words >> w;)
         {
-            if (!day::IsName(w.front() == '!' ? w.substr(1) : w))
+            const std::string name = w.front() == '!' ? w.substr(1) : w;
+            const std::size_t is = name.find('=');
+            if (!day::IsName(name.substr(0, is)) || (is != std::string::npos && !day::IsName(name.substr(is + 1))))
             {
-                return tsv::Fail(error, number, "a condition is a name, with ! before it for not");
+                return tsv::Fail(error, number, "a condition is a name, or THING=PLACE, with ! before it for not");
             }
             a.when.push_back(w);
         }

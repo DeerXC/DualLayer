@@ -23,7 +23,7 @@ void TestRows()
     std::string error;
     CHECK(a.Parse("home\tstep\tgo home\tup the hill\nfirst\t!aerial noon\tit is noon\t\nboats\t!aerial\tthe boats\t\n", error));
     CHECK(a.Rows().size() == 3);
-    for (const char* bad : {"home\tstep\tline\n", "ho me\tstep\tline\t\n", "home\t\tline\t\n", "home\tstep\t\t\n", "home\t!\tline\t\n",
+    for (const char* bad : {"home\tstep\tline\n", "ho me\tstep\tline\t\n", "home\t\tline\t\n", "home\tstep\t\t\n", "home\t!\tline\t\n", "home\tlamp=\tline\t\n",
                             "home\tstep\ta\t\nhome\tstep\tb\t\n"})
     {
         CHECK(!a.Parse(bad, error) && error.find("line ") == 0 && a.Rows().size() == 3);
@@ -50,6 +50,13 @@ void TestData()
     Aims a;
     std::string error;
     CHECK(a.Load("data/aims.tsv", error));
+    Day noon; // the first noon: the lamp in the rain to come, and once it hangs the way back
+    CHECK(a.Now(noon, Moment::Noon, false) != nullptr && a.Now(noon, Moment::Noon, false)->name == "noon_first");
+    noon.Move("door_lantern", Moment::Noon, "eaves");
+    CHECK(a.Now(noon, Moment::Noon, false)->name == "noon_hung" && a.Now(noon, Moment::Night, false)->name == "church");
+    noon.Move("door_lantern", Moment::Noon, "yard");
+    CHECK(a.Now(noon, Moment::Noon, false)->name == "noon_first");
+
     Day day;
     std::string last;
     int changes = 0;
