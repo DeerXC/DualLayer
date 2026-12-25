@@ -295,6 +295,17 @@ void TestObjectOutside()
     CHECK(!outside(-10.0f - d, 0.0f, 10.0f, 2.1f, 0.0f, 0.0f) && outside(-10.0f - d, 0.0f, 10.0f, 1.9f, 0.0f, 0.0f));
 }
 
+/// A figure is kept while any of it can be seen, and a metre round it: behind the camera and far to a side it is left out.
+void TestFigureOutside()
+{
+    float m[16];
+    Perspective(m);
+    const dl::Frustum f = dl::FrustumOf(m, false);
+    CHECK(!dl::FigureOutside(f, 0.0f, 0.0f, 10.0f) && !dl::FigureOutside(f, 0.0f, 0.0f, 0.5f));
+    CHECK(dl::FigureOutside(f, 0.0f, 0.0f, -10.0f) && dl::FigureOutside(f, -30.0f, 0.0f, 10.0f));
+    CHECK(!dl::FigureOutside(f, -12.0f, 0.0f, 10.0f)); // the left plane is x = -z: 1.4 m behind it
+}
+
 void TestRuns()
 {
     std::vector<dl::BatchCell> cells(5);
@@ -346,6 +357,7 @@ int main()
     TestCrown();
     TestFrustum();
     TestObjectOutside();
+    TestFigureOutside();
     TestRuns();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

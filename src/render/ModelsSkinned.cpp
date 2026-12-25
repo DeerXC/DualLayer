@@ -504,7 +504,7 @@ void Models::DrawOutline(ID3D11DeviceContext* context, const GpuSkinned& model, 
 // then one draw a part with the part's material (BindMaterial: the same state as the material models, so a skinned
 // cutout part casts the shadow of its cut too; an MToon part also its cbuffer Toon). In the picture the blended parts and
 // the outline follow.
-void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter)
+void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, const Frustum& frustum, bool shadow, int& counter)
 {
     if (m_skinnedModels.empty() || !m_shaders.skinnedVS || !m_shaders.skinnedLayout)
     {
@@ -536,7 +536,8 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     }
     for (GpuSkinned& model : m_skinnedModels)
     {
-        if ((model.states & picture.stateBit) == 0 || (model.shown == Shown::InPhotos) != m_inPhoto)
+        if ((model.states & picture.stateBit) == 0 || (model.shown == Shown::InPhotos) != m_inPhoto ||
+            FigureOutside(frustum, model.position.x, model.position.y, model.position.z))
         {
             continue;
         }

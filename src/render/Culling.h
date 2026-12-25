@@ -11,6 +11,8 @@
 // Object:    an object drawn one by one (scene/SceneData.h) is tested as the ball round it: a shape is 1 m big, so half the
 //            diagonal of its size reaches every corner, however it is turned. One draw call each, the looks of the things
 //            (scene/Things.h) cost most where they are not seen.
+// Figure:    a skinned model is a ball as well, in the picture and in each slice of the shadow map. A figure is some 20 draw calls and
+//            up to 55 000 vertices moved by their joints, three times a frame; most of the island's people are out of sight.
 // Order:     the picture draws its squares nearest first. The depth test then finds most hidden pixels already
 //            covered and skips their pixel shader (early depth): drawn far first, every wall behind another is shaded
 //            and then painted over. The order of the triangles in the buffer is fixed (row by row), so it is the order
@@ -92,21 +94,36 @@ inline bool BoxOutside(const Frustum& f, const float lo[3], const float hi[3])
     return false;
 }
 
-/// True when the object is surely outside the frustum: the ball round it lies wholly behind one of the planes (whose
-/// normals are not of length 1, so the radius is measured in them).
-inline bool ObjectOutside(const Frustum& f, const scene::SceneObject& o)
+/// True when the ball is surely outside the frustum: it lies wholly behind one of the planes (whose normals are not of
+/// length 1, so the radius is measured in them).
+inline bool BallOutside(const Frustum& f, const float centre[3], float r)
 {
-    const float r = 0.5f * std::sqrt(o.scale[0] * o.scale[0] + o.scale[1] * o.scale[1] + o.scale[2] * o.scale[2]);
     for (int i = 0; i < f.count; ++i)
     {
         const float* p = f.planes[i];
-        const float d = p[0] * o.position[0] + p[1] * o.position[1] + p[2] * o.position[2] + p[3];
+        const float d = p[0] * centre[0] + p[1] * centre[1] + p[2] * centre[2] + p[3];
         if (d < -r * std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]))
         {
             return true;
         }
     }
     return false;
+}
+
+/// True when the object is surely outside the frustum: the ball round it is.
+inline bool ObjectOutside(const Frustum& f, const scene::SceneObject& o)
+{
+    return BallOutside(f, o.position, 0.5f * std::sqrt(o.scale[0] * o.scale[0] + o.scale[1] * o.scale[1] + o.scale[2] * o.scale[2]));
+}
+
+/// True when the figure that stands at `feet` is surely outside the frustum. WHY a ball wider than a body: a clip of a scene
+/// moves its figure away from where it was placed by up to a metre, and an arm reaches out of it.
+inline bool FigureOutside(const Frustum& f, float x, float y, float z)
+{
+    constexpr float kMiddle = 0.9f; // UNITS: metres over the feet
+    constexpr float kRadius = 2.2f; // UNITS: metres
+    const float centre[3] = {x, y + kMiddle, z};
+    return BallOutside(f, centre, kRadius);
 }
 
 /// The distance from the eye to the nearest point of a square's box, 0 inside it (metres).

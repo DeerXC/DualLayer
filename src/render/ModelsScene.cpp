@@ -597,7 +597,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
     }
     DrawPlants(context, picture, false, picture.cameraFrustum, m_drawCalls, &m_batchTriangles); // ModelsPlants.cpp
     DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
-    DrawSkinnedModels(context, picture, false, m_drawCalls);  // ModelsSkinned.cpp
+    DrawSkinnedModels(context, picture, picture.cameraFrustum, false, m_drawCalls); // ModelsSkinned.cpp
 }
 
 // The halos (sorted out by DrawOpaque): the glow of each lamp in the air, added over everything. A halo ends its glow at the

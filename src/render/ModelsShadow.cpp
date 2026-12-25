@@ -180,7 +180,7 @@ bool Models::DrawCasters(ID3D11DeviceContext* context, const Picture& picture, c
         }
     }
     DrawMaterialModels(context, picture, true, draws); // ModelsMaterials.cpp
-    DrawSkinnedModels(context, picture, true, draws);  // ModelsSkinned.cpp
+    DrawSkinnedModels(context, picture, shadowFrustum, true, draws); // ModelsSkinned.cpp
     return true;
 }
 

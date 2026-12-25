@@ -639,7 +639,8 @@ class Models
     /// The grass near the eye that the frustum sees (render/ModelsGrass.cpp), after the ground.
     void DrawGrass(ID3D11DeviceContext* context, const Picture& picture);
     bool CreateSkinResources();
-    void DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
+    /// The figures that the frustum sees: the camera's for the picture, a slice's for its shadow map.
+    void DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, const Frustum& frustum, bool shadow, int& counter);
     /// cbuffer Toon and the toon textures of material `index`, a skinned MToon one (render/CharacterLook.h
     /// MakeToonConstants); `outlinePerMetre` is the outline's width in this picture (OutlinePerMetre). False if the
     /// cbuffer could not be written.
