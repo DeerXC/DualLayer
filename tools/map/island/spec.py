@@ -406,7 +406,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
 ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.036, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192,
                grain=dict(reach=5, tone=30))   # `grain`: what the grain of the bake is taken out with when the maps are packed (town/art.py ungrain): the texels round one it looks at, and how far apart (of 255) two values are still one surface. `texel_of`: the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
-# that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)
+# that keeps its side (1024 the hall, 512 the rest), so the town's map stays 8192 x 4096 (town/art.py pack: the upper half of the square)
 # the windows of the art (DESIGN 6.11, town/art.py window_meshes): the glass of a piece is cut into windows, one mesh each (the game lights a share of them, by their
 # order in the town file: scene/SceneData.h WindowDraw); pieces of glass whose centres lie within `join` m are one window (the two leaves of an open window are about 1 m apart, the
 # next window 1.5 m or more). `night`: the glass that glows at the storm night, by piece: all of its windows (None), or the one nearest a point of the island

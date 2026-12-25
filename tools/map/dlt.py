@@ -77,6 +77,7 @@ MAX_AFLOAT = 64
 GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
 GRASS_EARS, GRASS_BED, GRASS_WILD = 1 << 24, 1 << 25, 1 << 26          # the bits of a tuft's seed over its 24
 GROUND_KINDS, MAX_GROUND = 8, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
+LARGEST = 10000.0                                 # UNITS: metres for a place: the largest number of the file (src/scene/TownFile.h kLargest)
 MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (and triangles) of one
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
 ART_MAP = "town_ao.dds"                         # the occlusion map of the art meshes, beside the town file (src/scene/Town.h kArtMap)
@@ -265,7 +266,17 @@ class _Reader:
         return v
 
     def unpack(self, fmt):
-        return struct.unpack(fmt, self.take(struct.calcsize(fmt)))
+        values = struct.unpack(fmt, self.take(struct.calcsize(fmt)))
+        if not all(abs(v) <= LARGEST for v in values if isinstance(v, float)):      # (false for a nan too)
+            raise DltError("a number that the game refuses (before byte %d)" % self.at)
+        return values
+
+    def floats(self, n):
+        """The next n numbers as an array, each held to the limit of the game's reader."""
+        values = np.frombuffer(bytes(self.take(4 * n)), "<f4")
+        if not (np.abs(values) <= LARGEST).all():
+            raise DltError("a number that the game refuses (before byte %d)" % self.at)
+        return values
 
     def name(self):
         n = self.unpack("<B")[0]
@@ -312,7 +323,7 @@ def read(path_or_bytes, geometry=False):
         kind, width, points = r.unpack("<BfH")
         if points < 2:
             raise DltError("street %s has %d points" % (name, points))
-        streets.append((name, kind, width, np.frombuffer(bytes(r.take(12 * points)), "<f4").reshape(-1, 3)))
+        streets.append((name, kind, width, r.floats(3 * points).reshape(-1, 3)))
     n = r.unpack("<I")[0]
     if n >= MAX_POLYGONS:
         raise DltError("%d polygons" % n)
@@ -324,9 +335,7 @@ def read(path_or_bytes, geometry=False):
         m, k, mat, c = r.unpack("<BBHB")
         if k > FOOTING or m not in POLYGON_MASKS or c < 3 or mat >= len(materials):
             raise DltError("a polygon that the game refuses (states %d, kind %d, material %d, %d vertices)" % (m, k, mat, c))
-        verts = np.frombuffer(bytes(r.take(12 * c)), "<f4")
-        if not np.isfinite(verts).all():
-            raise DltError("a polygon with a vertex that is not a number")
+        verts = r.floats(3 * c)
         kinds[k] += 1
         masks[m] += 1
         if geometry:
@@ -382,7 +391,7 @@ def read(path_or_bytes, geometry=False):
         states, flags, mat, nv = r.unpack("<BBHI")
         if not 1 <= states <= ALL_STATES or flags & ~(ART_BOTH | ART_MAPPED) or mat >= len(materials) or not 3 <= nv <= MAX_ART_VERTICES:
             raise DltError("an art mesh that the game refuses (states %d, flags %d, material %d, %d vertices)" % (states, flags, mat, nv))
-        vert = np.frombuffer(bytes(r.take(32 * nv)), "<f4").reshape(nv, 8)
+        vert = r.floats(8 * nv).reshape(nv, 8)
         ni = r.unpack("<I")[0]
         if ni == 0 or ni % 3 or ni > 3 * MAX_ART_VERTICES:
             raise DltError("an art mesh with %d indices" % ni)
@@ -450,7 +459,7 @@ def read(path_or_bytes, geometry=False):
         wood, tied, pale, nv = r.unpack("<HBBI")
         if wood >= len(materials) or tied > 1 or not 3 <= nv <= MAX_ART_VERTICES:
             raise DltError("the prototype %s: material %d, %d vertices" % (name, wood, nv))
-        vert = np.frombuffer(bytes(r.take(40 * nv)), "<f4").reshape(nv, 10)
+        vert = r.floats(10 * nv).reshape(nv, 10)
         solid, nt = r.unpack("<2I")
         if not 0 < nt <= MAX_ART_VERTICES or solid > nt:
             raise DltError("the prototype %s: %d triangles, %d solid" % (name, nt, solid))

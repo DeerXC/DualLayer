@@ -121,5 +121,16 @@ class NameTest(unittest.TestCase):
                 dlt._name(text)
 
 
+class NumberTest(unittest.TestCase):
+    def test_a_number_the_game_refuses_is_refused(self):
+        def reader(*values):
+            return dlt._Reader(np.array(values, "<f4").tobytes())
+        self.assertEqual(reader(dlt.LARGEST, -dlt.LARGEST).unpack("<2f"), (dlt.LARGEST, -dlt.LARGEST))
+        self.assertEqual(reader(1.0, 2.0).floats(2).tolist(), [1.0, 2.0])
+        for wrong in (2.0 * dlt.LARGEST, -2.0 * dlt.LARGEST, math.inf, math.nan):
+            self.assertRaises(dlt.DltError, reader(wrong).unpack, "<f")
+            self.assertRaises(dlt.DltError, reader(0.0, wrong).floats, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -106,7 +106,7 @@ inline bool TownData::Load(const char* path, std::string& error)
         error = std::string("cannot open ") + path + " (make it with: python tools/dlmap.py build)";
         return false;
     }
-    // WHY one read and not an iterator over the stream: the town file is 3 MB, and a Debug build of the standard
+    // WHY one read and not an iterator over the stream: the town file is tens of megabytes, and a Debug build of the standard
     // library checks every step of an iterator (seconds at the start of the game)
     in.seekg(0, std::ios::end);
     const std::streamoff size = in.tellg();
