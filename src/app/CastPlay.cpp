@@ -188,12 +188,13 @@ CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Aroun
         m_withCompany = true;
         return Begun::Ask;
     }
-    const SkinClip* const heard = around.listens ? OwnAct(clips, "listen") : nullptr;
-    if (const SkinClip* const act = heard != nullptr ? heard : OwnAct(clips, Now()->name); act != nullptr)
+    const SkinClip* const act = OwnAct(clips, around.listens ? "listen" : Now()->name);
+    if (act == nullptr)
     {
-        Begin(*act);
+        return Begun::Nothing;
     }
-    return heard != nullptr ? Begun::Listen : Begun::Nothing;
+    Begin(*act);
+    return around.listens ? Begun::Listen : Begun::Nothing;
 }
 
 ClipPose CastPlay::Pose() const

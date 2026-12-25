@@ -2,7 +2,7 @@
 // Checks:
 //   1. an act begins after the rest, is played once to its end, and the loop goes on from its first pose; no pose jumps
 //   2. two together: every second act is one for two, and it is said so; the answer begins when it is owed
-//   3. who listens begins an act of the listeners, where they have one
+//   3. who listens begins an act of the listeners, where they have one, and none of their own
 //   4. Nagi near, or a line: nothing begins, an act on its way is let go, and what was owed is forgotten
 //   5. a change that begins within another one starts from the pose that is shown
 //   6. a walk begins no act; a person without clips plays nothing
@@ -158,6 +158,7 @@ void TestListen()
     for (int f = 0; f < 600; ++f)
     {
         CHECK(deaf.MoveOn(without, {false, true, true, kRest}, 0.0f, kFrame) == Begun::Nothing); // no clip to ask or to listen with
+        CHECK(!deaf.Acts()); // and no act of the working day while she sings
     }
 }
 
