@@ -58,6 +58,7 @@ The options of the game, all optional:
 | `--sound-test` | runs every voice of `data/sounds.tsv` for 1.5 s (half a second a moment) with the master at 0 (silent) and quits with 0 when each played and the engine was not lost |
 | `--crash-test` | writes to address 0 at once: the report of a crash must follow, a stack in `logs/dual.log` and `logs/crash_PID.dmp` (the game check of `tools/check.ps1`) |
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
+| `--log FILE` | writes the log to FILE in place of `logs/dual.log`, so that two runs beside each other keep a log each |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
 Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear" --out build/art/round` draws any number of views, `NAME LIGHTS [X Y Z YAW [PITCH]]` each, in one run of the Release game (`--shots`), or those of a file with `"@FILE"`; 12 pictures of 1920x1080 take about 24 s, where a run of `--shot` for each takes 35 s.
@@ -75,16 +76,31 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Command | Runs |
 |---|---|
 | `python tools/run_tests.py` | every test with g++ or clang++, on any system; `python tools/run_tests.py town` for one |
-| `.\tests\run_tests.ps1` | the same tests with MSVC, from a plain PowerShell (it enters the Visual Studio environment itself); `-Only town` for one, `-Changed` for what the uncommitted changes can reach, `-Quiet` for one line per passing test |
+| `.\tests\run_tests.ps1` | the same tests with MSVC, from a plain PowerShell (it enters the Visual Studio environment itself); `-Only town` for one, `-Changed` for what the uncommitted changes can reach, `-Quiet` for one line per passing test, `-BuildOnly` to build and not run. A test that takes no processor time for 60 s is stopped as failed, one still at work after 15 minutes as too slow |
 | `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool |
+| `python -m unittest discover -s tools/tests` | the Python tests of the tools; for the check, faults made on purpose (a key taken out, a hang, an error of the debug layer), with a stand-in for the game |
 | `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
-| `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, the game played in a hidden window (the computer stays free), the map checks and a repository check, with the seconds of each step at the end. The Debug build plays a short run and goes into a photo and back, for the debug layer and the asserts; the Release build walks the whole story once. `-Quick` runs only what a change can reach: the tests that see it, and the game when the code, the shaders, the config, the data, the map or its art changed. `-Since origin/main` is the full check without the story's walk when no file changed since then can reach it. `-Only aerial` plays one part of the story with the exe that is there |
+| `.\tools\check.ps1` | everything before a milestone, as the steps of `tools/check.py`: the town file, the tests, a full Debug and Release build, the game played in a hidden window (the computer stays free), the map checks and a repository check. The Debug build plays a short run and goes into a photo and back, for the debug layer and the asserts; the Release build walks the whole story once. A line comes as each step ends, then a table with the seconds of each |
+| `.\tools\check.ps1 -Quick` | only what a change can reach: the tests that see it, and the game when the code, the shaders, the config, the data, the map, its art or the scripts of the played runs changed |
+| `.\tools\check.ps1 -Since origin/main` | the full check without the story's walk when no file changed since then can reach it |
+| `.\tools\check.ps1 -Only aerial` | one part of the story with the exe that is there; `-Only "map test"` the steps whose names begin so |
 | `python tools/playthrough.py` | the story's walk of the full check: the whole game in one run on a save of its own, from a new game to the title after the ending, and the menus in a second one. Each part of `tests/play_*.txt` has its marks in the save, the log and the reports. When a part fails, those after it are played again alone, so that one fault is told once; `--only stair` plays one part alone. `--pictures 180` lays sheets out in `build/check/playthrough` for a look with fresh eyes |
-| `python tools/map_checks.py` | `dlmap check` and every file of `tools/map/tests`, four at a time; the full check runs it beside the builds. `art parts` runs those files alone |
 | `python tools/film.py` | a film of the game made by the game: the clips of `tools/film/cut.txt` played without a window and written as `build/film/film.mp4` (Blender encodes it); names of clips after it play only those again, `--cut` cuts and encodes the frames that are there, `--sheet` lays out a picture a second |
 | `.\tools\package.ps1` | the game as a folder that starts on another computer without the repository (`build/package/DualLayer`, about 80 MB), played once from another folder; `-Zip` for the archive, `-SkipBuild` for the Release exe as it is, `-Name new` for a folder of its own beside the one before |
 
 `route` is the slowest test ([Architecture](ARCHITECTURE.md), Tests).
+
+A step of the check ends in one of six ways, and the check passes when none is among the middle three:
+
+| Result | Meaning |
+|---|---|
+| OK, WARN | every mark is there; or only one that warns is missing |
+| FAILED | a mark is missing, or the program stood still: no frame of the game, or neither output nor processor time, for 2 minutes |
+| TOO SLOW | the program was still at work at its limit, so nothing is known |
+| NOT RUN | what it needs did not pass or is not there |
+| SKIPPED | an option left it out, or nothing that it reads has changed since it passed (a hash of the contents, kept in `build/check/green.json`; `-Again` skips nothing) |
+
+What a step printed, its log and its reports stay in `build/check/NAME` until it runs again.
 
 ## Keys
 

@@ -1,0 +1,3 @@
+# A run with --layer B, which starts with the ripple from the evening, played by tools/check.py.
+120 report start
+240 close

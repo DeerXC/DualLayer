@@ -372,7 +372,7 @@ class IslandTest(unittest.TestCase):
         self.assertLess(np.hypot(*(corners[:, :2] - spec.LIGHTHOUSE).T).max(), inner)
 
     def test_the_scripted_walk_stays_on_the_pier(self):
-        """tools/check.ps1 holds W and D together for 0.8 s (about 3.5 m) from the start, which is on a pier 2.4 m wide with the sea on both sides. The walk is along the pier,
+        """tests/play_pier.txt holds W and D together for 0.8 s (about 3.5 m) from the start, which is on a pier 2.4 m wide with the sea on both sides. The walk is along the pier,
         back toward the quay, and drifts less than 0.9 m sideways (W alone or D alone, as before the start was on the pier, drops into the sea)."""
         yaw, _pitch = town.first_frame()
         forward = np.array([math.sin(yaw), math.cos(yaw)])          # (x, z) of the game; the island's y is the game's z

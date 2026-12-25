@@ -1,0 +1,3 @@
+# Played by each picture of tests/shots_two.txt (tools/check.py): the close comes before the frame of the picture.
+30 report seen
+40 close

@@ -1,0 +1,3 @@
+# Two pictures of one played run (--shots with --play), for tools/check.py
+build/check/shots_of_a_played_run/1.png A 60
+build/check/shots_of_a_played_run/2.png A 60

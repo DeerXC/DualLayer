@@ -1,0 +1,31 @@
+# The start on the pier, played by tools/check.py in the Debug build with --reset-key: a walk, the modes, the map, a resize, and every GPU
+# object made again. A report comes at the end of its frame, after the keys of that frame: it stands a few frames before the next key.
+120 report start
+# W and D together for 0.8 s: about 3.4 m along the axis of the pier, back toward the quay. The start looks north-west (yaw -0.94, at the
+# sea gate and the lighthouse), so W alone is north-west and D alone is north-east, and each leaves the 2.4 m of the pier within 2 m of walking
+# and drops into the sea (33 falls in the log of 2026-12-04); the two together are (-0.13, 0.99), the axis of the pier. tools/map/tests keeps this true.
+120 down W
+120 down D
+168 up W
+168 up D
+210 report walked
+336 tap F
+366 report fly
+396 tap F
+426 report walk
+# the map opens over the frozen game
+486 tap M
+516 report map open
+546 tap M
+594 report map closed
+1305 resize 1000 700
+1460 report resized
+1650 tap N
+1680 report noclip
+1770 tap N
+1800 report collide
+# F9 (--reset-key): every GPU object is made again, as after a lost device. A resource kept from the old device once kept it alive,
+# and the new swap chain was refused (2026-12-13).
+1860 tap F9
+1980 report after F9
+2000 close

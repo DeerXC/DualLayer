@@ -1,0 +1,17 @@
+# Into a photo and back (docs/DESIGN.md 3.1), played by tools/check.py from a step beside the spot of N1: the camera is not raised while the
+# tin box is shut; E opens the box, then the camera is raised, the photo matched and entered, and Tab held returns.
+250 down MOUSERIGHT
+275 report shut
+280 up MOUSERIGHT
+290 tap E
+# the words over the box hold the camera for four seconds and turn her
+700 put -2.5 58.4 11.3 2.68 -0.66
+740 down MOUSERIGHT
+770 report raised
+775 tap MOUSELEFT
+785 up MOUSERIGHT
+920 report noon
+930 down TAB
+1000 up TAB
+1150 report night
+1160 close

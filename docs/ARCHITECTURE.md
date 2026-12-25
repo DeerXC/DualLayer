@@ -14,7 +14,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 | `data/*.tsv` | the tables of text: `text_ja.tsv` the Japanese lines, `talk.tsv` and `people.tsv` the talks, `beats.tsv` the opening and the ending, `opening.tsv` and `ending.tsv` the places and shots of the opening and of the finale with the ending, `sounds.tsv` the sounds, `portraits.tsv` the faces of the portrait cards, `lost.tsv`, `facts.tsv` and `help.tsv` the notebook's lists and the help's clues, `clues.tsv` what shows a clue, `photos.tsv` the spots of the photos, `stands.tsv` where the people stand, `sora.tsv` where Sora walks at noon, `ties.tsv` the lines and their places, `sources.tsv` the point sounds |
 | `data/chapters/`, `data/character/`, `data/motion/` | the saves that the chapters of the title start from; the colours and painted shades of the figure (`nagi.toml`); the keys, the motion graph and the limits of the review (`player.toml`, `player.graph`, `standard.toml`) |
 | `tests/` | the logic tests, one program for each `test_*.cpp`, and the scripts of the played runs (Tests below) |
-| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `package.ps1` (the game as a folder for another computer), `playthrough.py` (the whole game played once), `map_checks.py` (the checks of the map, side by side), `test_textures.py`, `tests/` |
+| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1` with `check.py`, `steps.py` and `running.py` (the full check: its list of steps, their runner, one watched program), `quiet.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `views.py`, `perf.ps1`, `walk.py` (every way in the game's picture), `package.ps1` (the game as a folder for another computer), `playthrough.py` (the whole game played once), `test_textures.py`, `tests/` |
 | `art/` | `AREA/` the scripts of the hand-made art; `AREA_baked/` their .glb and occlusion maps |
 | `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from; `smaa`, the reference SMAA shader and its two tables |
 
@@ -877,7 +877,7 @@ The torch shines from a fixed point ahead of the right shoulder.
 Every shader is asked for by a key: a 64-bit hash of its text, of every file it includes, the entry point, the target, the flags and the file version of the compiler's DLL.
 A file of that name holds the bytecode: it is loaded, and nothing is compiled. Without one the shader is compiled and the file written, under a name of the process first and then renamed, so two games at once never read half a file.
 The key is of contents, so nothing is ever out of date: an edit asks for another key, and an edit taken back finds the old entry again. The compiler is given the texts that were hashed, so a file saved in between cannot put new bytecode under an old key.
-An entry carries a checksum; a damaged one counts as missing. Warnings are kept with the bytecode and logged at every start, so the game check of `tools/check.ps1` sees them whether or not that run compiled. A shader with an error is never kept.
+An entry carries a checksum; a damaged one counts as missing. Warnings are kept with the bytecode and logged at every start, so the game check of `tools/check.py` sees them whether or not that run compiled. A shader with an error is never kept.
 Over 64 MB the oldest entries go, down to half. The log says how many shaders came from the cache, how many were compiled, and the time.
 Rejected: bytecode compiled by the build into the exe or beside it, which would need every entry point listed in the project file and a build for each edit that F5 now takes; dates of files as the key, which a checkout or an unzipped file sets wrong.
 
@@ -1002,13 +1002,21 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 ## Tests
 
 Each `test_*.cpp` in `tests/` is its own program, built from the command in its header; none needs a window or a GPU.
-The `play_*.txt` beside them are runs that the game plays itself (`--play`, `app/Script.h`), started by `tools/playthrough.py`, `tools/package.ps1` and, for the mouse, `tools/check.ps1` ([Build](BUILD.md), Tests). The ways they walk are the rows of `ways.tsv`: `test_route` finds each on the map as it is, so a change of the map needs no new script; three short ones are written by hand (`way_*.txt`).
+The `play_*.txt` beside them are runs that the game plays itself (`--play`, `app/Script.h`), started by `tools/playthrough.py` (the story), `tools/package.ps1` and `tools/check.py` (the short ones) ([Build](BUILD.md), Tests). The ways they walk are the rows of `ways.tsv`: `test_route` finds each on the map as it is, so a change of the map needs no new script; three short ones are written by hand (`way_*.txt`).
 `tools/package.ps1` plays the folder it made from another working folder, and any error in the log fails it.
 `tests/run_tests.ps1` runs them side by side, one step a core, the slow `route` first; the commands are in [Build](BUILD.md), Tests.
 `test_route.cpp` plays the island with a solver: a flood over cells of one prop state that walks and falls, and counts a find only when a way leads back from it.
 The evening is flooded from the start on the quay and the storm night from the lighthouse gallery; noon is checked as the evening's copy but for the aerial, which moves no way, and the day ferry, which nobody reaches.
 The solver does not walk to the photo spots; `test_walk` stands the body on each of them.
 It plays in stages (the evening, the night, each thread with finds from the gallery to its clues and its act) with two bodies, the intended one and a maximal one, and reports any way round an act.
+
+### The full check
+
+`tools/check.py` holds the check as a list: a step has a program, the steps it needs, the marks it must leave (a pattern in what it printed, in the log or in a report of the state, a file, an exit code) and the memory it takes.
+`tools/steps.py` runs the list. A step begins when what it needs has passed, no other step of its lane is at work and its memory is free: the story and the short runs of the game are two lanes, and each run has a log of its own (`--log`).
+A step names the files that it reads and makes; while a hash of their contents, of its command, of the compiler and of the driver is the one it passed with, it is skipped. Rejected: dates of files, as for the shaders above.
+`tools/running.py` watches one program. The game lives by its frames (a line in the log every 300), any other program by its output and its processor time; one that stands still is stopped. Each program runs in a job object of Windows, so all that it started ends with it.
+`tools/tests/test_check.py` makes the faults on purpose, with `stand_in.py` in place of the game.
 
 ## Debugging
 

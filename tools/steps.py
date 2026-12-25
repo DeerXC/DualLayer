@@ -1,0 +1,269 @@
+"""steps.py - the runner of a check: a list of steps, each a program and the marks that it must leave. tools/check.py holds the list.
+
+A step ends in one of six ways:
+    OK        every mark is there
+    WARN      only a mark is missing that warns
+    FAILED    a mark is missing, or the program stood still
+    TOO SLOW  the program was still at work at the end of its time: no answer
+    NOT RUN   what it needs failed or is not there: no answer either
+    SKIPPED   not asked for, or nothing that it reads has changed since it was OK
+The check has passed when no step is FAILED, TOO SLOW or NOT RUN.
+
+Beside each other: a step begins as soon as what it needs is done, no other step of its lane runs, and its memory is free.
+Skipped:           a step says which files it reads and makes. A hash of their contents, of the step's command, of the check's own files, of the compiler and of
+                   the driver is kept when it was OK. The same hash again: the same answer. WHY contents: a checkout or an unzipped file has any date.
+                   A step that names no file is never skipped.
+"""
+import hashlib
+import json
+import platform
+import re
+import shutil
+import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+import running
+from running import ROOT, text_of
+
+CHECK = ROOT / "build" / "check"            # a folder for each step: what it printed, its log, its reports
+GREEN = CHECK / "green.json"                # name of a step -> the hash it was OK with
+OK, WARN, FAILED, SLOW, NOT_RUN, SKIPPED = "OK", "WARN", "FAILED", "TOO SLOW", "NOT RUN", "SKIPPED"
+BAD = (FAILED, SLOW, NOT_RUN)
+UNCHANGED = "nothing that it reads has changed since it passed"
+
+
+@dataclass
+class Mark:
+    """One thing that a step must leave. `test` gets what the step left and answers "" or what is wrong."""
+    title: str
+    test: Callable
+    warns: bool = False
+
+
+@dataclass
+class Step:
+    name: str
+    command: list = field(default_factory=list)     # the program and its words, from the root of the repository
+    marks: list = field(default_factory=list)
+    needs: tuple = ()                               # names of steps that must be OK before
+    do: Callable = None                             # in place of a command: a function that gives a Result
+    lane: str = ""                                  # steps of one lane run one after another
+    memory: float = 0.5                             # UNITS: GB that it takes at most
+    still: int = running.STILL                      # UNITS: s
+    limit: int = running.LIMIT                      # UNITS: s
+    frames: bool = False                            # a run of the game: only its log and its reports are signs of life
+    low: bool = False                               # lets the others go first
+    reads: tuple = ()                               # patterns of files under the root
+    makes: tuple = ()                               # files that later steps use: gone or changed, the step runs again
+    brings: str = ""                                # a file that is laid into its folder as save.txt
+    skip: str = ""                                  # why it is not asked for
+
+
+@dataclass
+class Result:
+    state: str
+    detail: str = ""
+    seconds: float = 0.0
+    lines: list = field(default_factory=list)       # shown under the row
+
+
+@dataclass
+class Left:
+    """What a step left: read by its marks."""
+    folder: Path
+    run: running.Run
+    out: str        # what it printed
+    log: str        # the log of the game
+    said: str       # the reports of a played run
+
+
+# ---- marks
+
+def ends(code=0):
+    return Mark("exit code %s" % (code if code < 256 else hex(code)), lambda left: "" if left.run.code == code else "exit code %d" % left.run.code)
+
+
+def has(title, where, pattern, least=1, most=None, warns=False):
+    """`pattern` stands at least `least` and at most `most` times in `where`: out, log or said (Left)."""
+    def test(left):
+        found = re.findall("(?m)" + pattern, getattr(left, where))
+        return "" if len(found) >= least and (most is None or len(found) <= most) else "found %d times" % len(found)
+    return Mark(title, test, warns)
+
+
+def none(title, where, pattern, warns=False):
+    """No line of `where` has `pattern`; the first that has it is told."""
+    def test(left):
+        lines = [line.strip() for line in getattr(left, where).splitlines() if re.search(pattern, line)]
+        return "%d line(s), first: %s" % (len(lines), lines[0]) if lines else ""
+    return Mark(title, test, warns)
+
+
+def report(label, pattern, title="", warns=False):
+    """The report `label` of a played run holds `pattern`."""
+    def test(left):
+        states = re.findall(r"(?m)^\d+ %s \| (.*)$" % re.escape(label), left.said)
+        return "no such report" if not states else "" if re.search(pattern, states[0]) else "the state says: " + states[0].strip()
+    return Mark(title or "report " + label, test, warns)
+
+
+def written(name):
+    """The file `name` of the step's folder is there. The folder is emptied before the run, so it is this run's."""
+    return Mark("writes " + name, lambda left: "" if running.size_of(left.folder / name) > 0 else "not written")
+
+
+# ---- one step
+
+def folder_of(name):
+    return CHECK / re.sub(r"\W+", "_", name).strip("_")
+
+
+def judge(step, left):
+    """The answer of a program that has run."""
+    wrong = [(mark, said) for mark, said in ((mark, mark.test(left)) for mark in step.marks) if said]
+    why = running.why_stopped(left.run, step.still, left.log or left.out)
+    state = OK
+    if wrong:
+        state = WARN if all(mark.warns for mark, _ in wrong) else FAILED
+    if left.run.stopped:
+        state = SLOW if left.run.stopped == "too slow" else FAILED
+    elif state == FAILED and "TOO SLOW" in left.out and not re.search(r"FAILED|the build failed|\[FAIL\]", left.out):
+        state = SLOW                                                    # a program of programs (the logic tests, the story): one of them had no time
+    lines = ["%s: %s" % (mark.title, said) for mark, said in wrong] + ([why] if why else [])
+    if state in BAD:
+        lines += [line.rstrip() for line in left.out.splitlines() if line.strip()][-15:] + ["all of it: " + str(left.folder.relative_to(ROOT))]
+    detail = "%d mark(s)" % len(step.marks) if not lines else why or lines[0]
+    return Result(state, detail, left.run.seconds, lines if len(lines) > 1 else [])
+
+
+def run_step(step):
+    """Runs one step whatever it needs; never raises."""
+    began = time.monotonic()
+    try:
+        if step.do:
+            result = step.do()
+        else:
+            folder = folder_of(step.name)
+            if folder.is_dir():
+                shutil.rmtree(folder)                                   # only what THIS run writes may count
+            folder.mkdir(parents=True)
+            if step.brings:
+                shutil.copy(ROOT / step.brings, folder / "save.txt")
+            out, log, said = folder / "out.txt", folder / "log.txt", folder / "reports.txt"
+            run = running.watched(step.command, out, (log, said) if step.frames else (), step.still, step.limit, step.low)
+            result = judge(step, Left(folder, run, text_of(out), text_of(log), text_of(said)))
+    except OSError as error:                                            # the program or a file that it needs is not there
+        result = Result(NOT_RUN, str(error))
+    result.seconds = time.monotonic() - began
+    return result
+
+
+# ---- what has not changed
+
+digests = {}        # (path, date, size) -> digest, of this check: a file that three steps read is read once
+
+
+def digest(path):
+    stat = path.stat()
+    key = (path, stat.st_mtime_ns, stat.st_size)
+    if key not in digests:
+        digests[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return digests[key]
+
+
+def hash_of(step, tools="", made=True):
+    """The hash of all that decides the answer of `step`; "" when there is none: no files are named, or one that it makes is gone.
+    `made` False: without what it makes, to see whether what it reads stayed the same while it ran."""
+    if not step.reads or (made and any(not (ROOT / name).is_file() for name in step.makes)):
+        return ""
+    own = [ROOT / "tools" / name for name in ("check.py", "steps.py", "running.py")]
+    read = [p for pattern in step.reads for p in ROOT.glob(pattern) if p.is_file() and "__pycache__" not in p.parts]
+    made = [ROOT / name for name in step.makes] if made else []
+    whole = hashlib.sha256(json.dumps([step.command, platform.node(), platform.python_version(), tools]).encode())
+    for path in own + sorted(set(read)) + made:
+        whole.update(("%s %s\n" % (path.relative_to(ROOT).as_posix(), digest(path))).encode())
+    return whole.hexdigest()
+
+
+def greens():
+    try:
+        return json.loads(GREEN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}           # never OK here
+
+
+def is_green(step, tools=""):
+    now = hash_of(step, tools)
+    return bool(now) and greens().get(step.name) == now
+
+
+def keep_green(step, tools):
+    known = greens()
+    known[step.name] = hash_of(step, tools)
+    CHECK.mkdir(parents=True, exist_ok=True)
+    GREEN.write_text(json.dumps(known, indent=1), encoding="utf-8", newline="\n")
+
+
+# ---- all steps
+
+def fits(step, others, memory):
+    """Whether `step` can run beside `others`. Alone it always can: a computer short of memory is slow, not stuck."""
+    return not others or (all(not step.lane or step.lane != o.lane for o in others) and step.memory + sum(o.memory for o in others) <= memory)
+
+
+def run_all(steps, tools="", again=False, tell=lambda step, result: None):
+    """Runs the steps, those beside each other that can be; {name: Result} in the order of the list. `tell` is called as each one ends.
+    `tools`: words for the hash. `again`: skip nothing."""
+    memory = running.free_memory()
+    names = [step.name for step in steps]
+    done, waiting, at_work = {}, list(steps), {}
+
+    def finish(step, result):
+        done[step.name] = result
+        tell(step, result)
+
+    def begin(step):
+        """Ends the step at once, or begins it; False when it has to wait."""
+        needs = [name for name in step.needs if name in names]          # a step that is not on the list was not asked for
+        if any(name not in done for name in needs):
+            return False
+        failed = [name for name in needs if done[name].state in BAD]
+        if step.skip:
+            finish(step, Result(SKIPPED, step.skip))
+        elif failed:
+            finish(step, Result(NOT_RUN, "needs: " + ", ".join(failed)))
+        elif not fits(step, [s for s, _ in at_work.values()], memory):
+            return False
+        elif not again and is_green(step, tools):
+            finish(step, Result(SKIPPED, UNCHANGED))
+        else:
+            at_work[pool.submit(run_step, step)] = (step, hash_of(step, tools, made=False))
+        return True
+
+    with ThreadPoolExecutor(max(1, len(steps))) as pool:
+        try:
+            while waiting or at_work:
+                before = len(waiting)
+                for step in list(waiting):
+                    if begin(step):
+                        waiting.remove(step)
+                if len(waiting) < before:
+                    continue                                                # a step that ended at once may be what another one needs
+                if not at_work:
+                    raise ValueError("these steps need each other: " + ", ".join(step.name for step in waiting))
+                ended = ()
+                while not ended:                                        # WHY a second at a time: Windows gives no Ctrl+C to a wait without an end
+                    ended = wait(at_work, 1, FIRST_COMPLETED)[0]
+                for future in ended:
+                    step, read = at_work.pop(future)
+                    result = future.result()
+                    if result.state == OK and read and read == hash_of(step, tools, made=False):    # else a file was saved meanwhile
+                        keep_green(step, tools)
+                    finish(step, result)
+        except KeyboardInterrupt:
+            running.halt.set()                                          # the pool waits for its programs: they are stopped
+            raise
+    return {name: done[name] for name in names}

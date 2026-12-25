@@ -667,12 +667,13 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The route solver keeps two floors more than 0.5 m apart as two; it made one of floors almost 1 m apart (2026-12-25, `tests/test_route.cpp` SeenAt).
 - The route test reads where the office's stair stands from the plan, through `data/slice.csv` (2026-12-25, `tools/map/town/slice_csv.py` steep_stairs).
 - The route test walks to the spot of every placed photo in the night (2026-12-25, DESIGN 7.10, `tests/test_route.cpp`).
-- The full check walks the story once, in the Release build, checks the map beside the builds and tells the seconds of each step (2026-12-25, [Build](docs/BUILD.md), `tools/playthrough.py`, `tools/map_checks.py`).
+- The full check walks the story once, in the Release build, checks the map beside the builds and tells the seconds of each step (2026-12-25, [Build](docs/BUILD.md), `tools/playthrough.py`).
 - The four figures of cylinders and their lines are gone, and the generator's second drawing of the buildings made by hand (2026-12-25, `tools/map/island/finds.py`, `world.py` objects).
 - The sky is drawn after the town, so covered pixels are not shaded: 0.1 to 0.4 ms less a frame (2026-12-25, `render/ModelsScene.cpp` DrawSky).
 - The tights have one fixed material, and every lamp lies on them as the sun does, all together under a limit (2026-12-25, DESIGN 6.7, `tests/test_mtoon.cpp`).
 - Drafts of words where a stranger was lost: why Sora is not met yet, what the notebook asks, Kochi and Gou when nothing is passed on (2026-12-25, `data/talk.tsv`, `data/questions.tsv`).
 - The opening says who Sora is, whose the camera is and where the first photo was taken; the way back is taught after a look around (2026-12-25, DESIGN 5.1, `data/beats.tsv`).
+- The full check is a list of steps with their marks: side by side, skipped while nothing they read has changed, a hang told by standing still, and faults made on purpose as its tests (2026-12-25, [Architecture](docs/ARCHITECTURE.md), The full check, `tools/check.py`).
 
 ## m1-models (done, 2026-11-17)
 
