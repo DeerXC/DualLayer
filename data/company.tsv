@@ -10,8 +10,8 @@ opening	crowd_b	crowd_c	3 6
 opening	crowd_a		4 7
 opening	suzu		4 8
 opening	captain		4 8
-opening	crowd_d	crowd_e	3 6
-opening	crowd_f	crowd_g	3 6
+opening	crowd_d	crowd_e	2 4
+opening	crowd_f	crowd_g	2 4
 # the market: the fruit is sold and bought, and nobody stands long
 noon	crowd_c	crowd_a	1.5 3
 noon	crowd_b		2 4
