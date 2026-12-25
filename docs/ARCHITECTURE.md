@@ -779,6 +779,7 @@ The lean is shared over the spine, chest and upper chest as a turn in model spac
 Its weight is the foot IK's, so in the air it settles upright.
 A lean written into the clips was rejected: a clip runs straight at one speed and cannot know the turn the player makes.
 A node with `lean=0` has its lean keyed (the stops and the turns back): in a turn the layer's bank, a spring late, toppled her sideways after the turn was over.
+A turn on the run goes through the body from above: the head and the chest are ahead of the hips by a share (`[motion] turn_ahead`) of what is left to turn, at most 23 degrees.
 The numbers are `lean_*` in `[motion]`.
 After it `render/HoldPose` puts the arms round what she carries (`Gpu::PlayerMotion::holds`: a keg, or a line's end in one hand, in both while it is passed): the clips `hold_keg` and `hold_rope_l`/`_r` give both arms from the shoulder to the fingers, in 0.25 s, and hips, legs and head stay the gait's.
 At a knot the clip has the hands, and a line that ends behind her is drawn along by the hand at her side: from the chest it went through her. Rejected: every gait keyed again for every thing carried.
@@ -798,11 +799,13 @@ A sprint's brake waits in the gaits until it has no further to go than the clip'
 The start's frame is found by the metres moved since the keys went down, so the stride follows the body's acceleration.
 Only the foot that lands next can be put where a clip wants it. Rejected: a second pair of stops and turns for a foot just landing, which held that foot at a place of the clip's own; it was down elsewhere by then and slid up to 33 cm over the ground (`feet_drag` in `tools/skin/review.py` measures this at every phase of the stride).
 The turn plays by time when the keys point back above 3 m/s, and the body stands for `turn_hold_seconds` (0.04 s) between its brake and its way back, over both feet.
+At a crank and on a ladder the game gives the phase of the loop (the clock `drive`: turns of the crank, height over the foot of the ladder by 0.60 m), so the hands stay on what moves, at rest and backwards too. Rejected: a loop by time, whose hands leave the handle as soon as the player lets go. What she does is asked for by `render/Deeds.h`.
 A body that sets off has `start_share` (0.55) of its speed at `ground_accel` and the rest at `drive_accel` (`Player::Drive`), so that the first step has something to push.
 The figure is drawn at the heading it had at the start plus the clip's turn of half a circle: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
 A start to the side or back from a stand has clips of its own (`start_out`, `start_in` for a quarter turn toward the free or the standing leg, `start_back_out`, `start_back_in` for half a circle, each with its mirror). The graph picks one by `turn`, the degrees left to the heading the keys ask for, and `ClipStates` scales the clip's turn to that angle, so 70 and 110 degrees use one clip and end where they should.
 Behind her she sets off slower (`[player] back_share`), so the turn is seen before the way: at the full share she slid backwards while she turned.
 Moving, the way of the body and the heading bend together at `turn_rate` (300 degrees a second); a way that changed at once under a heading that followed drew the legs across it.
+Along a wall she faces the way the body slides and not the keys (`Player::Facing`); more or less straight into one she faces it.
 Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual inertialization.
 Motion matching (a search of a large database of motion each frame) was rejected: it needs hours of captured motion, and keyed moves chosen by the foot and shown by distance and time keep each rule one line.
 
@@ -846,6 +849,7 @@ The step is as long as whole treads (`StairStretch`, from the going of the fligh
 How far the landings lie ahead of the stride is given back to the gait (`HoldBack`), so after a few steps the rhythm fits the treads and the plan has little to add; at most half the way of a frame, for the cycle must not run backwards.
 A landing is at most two treads from the foot that stands (`StepPlanSettings::climb`): a sprint that met the flight late in its stride went for the third, with the thigh over level and the hips 13 cm down.
 A foot in the air lands as its cycle comes round and no sooner. In a stop the run gives way to the walk, whose foot stands for longer, and by the phase alone a foot just lifted stood again, on its next tread, in one frame.
+With a key to the side a standing foot more than 0.12 m beside its hip slides along its own tread, and a foot in the air begins its swing anew when she turns; held where they had landed, the feet were left up to 0.63 m beside her.
 The body's lowest point hangs over the ramp (a round foot touches a slope beside it), so heights ahead are taken as the ramp's rise from here added to the body's own height.
 The hips go by the mean of what the two feet differ from the ramp; standing with both feet higher than the body they rise (at most 10 cm), or the knees stayed bent.
 Starts, stops and turns keyed on level ground are not used on a stair (`stair` in the graph); the gait is faded in and out there.

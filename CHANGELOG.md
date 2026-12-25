@@ -641,6 +641,9 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The head and the arms of a lamp are seen through with its post (2026-12-25, `render/SlimThings.h` AddCrowns).
 - The ring for the awning and the place for the keg are seen from the quay without a word (2026-12-25, DESIGN 8.6, `fish_shop.py` wall_ring, `favours.py` old_keg).
 - The four of the crowd each stand in a way of their own (2026-12-25, `data/motion/crowd_a.toml` to `crowd_d.toml`, docs/BUILD.md).
+- Feet on a stair with a sideways key stay under her, and along a wall she faces the way she goes (2026-12-25, docs/ARCHITECTURE.md, Foot IK).
+- Start, stop, turn back and the turn on the run take their weight (2026-12-25, docs/ARCHITECTURE.md, `data/motion/player.toml`).
+- Clips to knock, carry and hang a lamp, wind a crank and climb a ladder; no scene uses them yet (2026-12-25, `render/Deeds.h`, `data/motion/player.toml`).
 - Figures: a material without a hole is cooked opaque, though VRoid marks it as cut out (2026-12-25, ARCHITECTURE The skinned pass, `tools/skin/cook.py`).
 - The outline is Nagi's alone (2026-12-25, DESIGN 6.7).
 - Katsu, the captain, has a figure: a face mixed out of three, a cap, a stand of his own (2026-12-25, DESIGN 6.7, `data/character/captain.toml`).
