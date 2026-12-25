@@ -1,8 +1,9 @@
 // test_clockwork.cpp - the winding of the lighthouse's clockwork and its beam (src/scene/Clockwork.h, docs/DESIGN.md 5.4 beat 2), without a window.
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_clockwork.cpp -o test_clockwork
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clockwork
-// What is checked: only a held E that the scene asks for winds; let go, the weight stays; wound, the beam goes round by itself; the
-// parts stay between floor and ceiling and clear of each other; the glows of the beam overlap.
+// What is checked: only a held E that the scene asks for winds; let go, the turn is ended and the weight stays; the crank keeps
+// the times of her hands, without a jump; wound, the beam goes round by itself; the parts stay between floor and ceiling and clear
+// of each other; the glows of the beam overlap.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -27,25 +28,57 @@ float Hold(Clockwork& clock, float seconds, bool held, bool asked = true)
     return clock.Share();
 }
 
+constexpr float kWhole = Clockwork::kIn + Clockwork::kTurns * Clockwork::kTurnSeconds; // of holding, from the bottom to the top
+
 void TestWinding()
 {
     Clockwork clock;
     CHECK(Hold(clock, 2.0f, true, false) == 0.0f); // before the scene asks, E is the scene's of before
     CHECK(Hold(clock, 5.0f, false) == 0.0f);
-    const float half = Hold(clock, 3.0f, true);
-    CHECK(half > 0.4f && half < 0.5f);
-    const float stood = Hold(clock, 1.0f, false); // it runs out within the ease, and the ratchet holds
-    CHECK(stood >= half && stood < half + 0.05f);
+    const float some = Hold(clock, Clockwork::kIn + 1.5f * Clockwork::kTurnSeconds, true);
+    CHECK(some > 1.4f / Clockwork::kTurns && some < 1.6f / Clockwork::kTurns && clock.Winding());
+    const float stood = Hold(clock, 1.0f, false); // let go within the second turn, it ends that turn
+    CHECK(stood == 2.0f / Clockwork::kTurns && !clock.Winding());
     CHECK(Hold(clock, 20.0f, false) == stood);
     CHECK(!clock.Wound() && clock.Beam() == 0.0f);
-    Hold(clock, 4.0f, true);
-    CHECK(clock.Wound() && clock.Share() == 1.0f);
+    Hold(clock, kWhole, true);
+    CHECK(clock.Wound() && clock.Share() == 1.0f && !clock.Winding());
+}
+
+/// The crank as the clips of her hands need it.
+void TestHands()
+{
+    Clockwork clock;
+    CHECK(clock.Crank() == Clockwork::kRest);
+    clock.Update(kDt, true, true);
+    CHECK(clock.Winding() && clock.Turns() == 0.0f);
+    float before = clock.Crank();
+    float most = 0.0f;
+    float when = kDt;
+    for (; when < kWhole + 0.2f; when += kDt)
+    {
+        clock.Update(kDt, true, when < 1.0f); // let go in the first turn
+        if (when < Clockwork::kTaken - kDt)
+        {
+            CHECK(clock.Crank() == Clockwork::kRest); // it waits for the fist
+        }
+        if (clock.Winding())
+        {
+            const float step = std::remainder(clock.Crank() - before, 6.2832f);
+            CHECK(step >= 0.0f);
+            most = std::max(most, step);
+        }
+        before = clock.Crank();
+    }
+    const float even = 6.2832f * kDt / Clockwork::kTurnSeconds;
+    CHECK(most < 1.5f * even); // no jump where the clips meet
+    CHECK(clock.Turns() == 1.0f && std::fabs(clock.Crank() - Clockwork::kRest) < 0.001f);
 }
 
 void TestBeamGoesRound()
 {
     Clockwork clock;
-    Hold(clock, 7.0f, true);
+    Hold(clock, kWhole + 0.1f, true);
     CHECK(clock.Wound());
     const float before = clock.Beam();
     Hold(clock, Clockwork::kLap, false); // without a hand on it, and with no scene that asks
@@ -59,7 +92,7 @@ void TestParts()
     scene::SceneObject high[32];
     CHECK(town::AddClockwork(clock, low, 0, 32) == town::kClockParts);
     CHECK(town::AddClockwork(clock, low, 0, town::kClockParts - 1) == 0);
-    Hold(clock, 7.0f, true);
+    Hold(clock, kWhole + 0.1f, true);
     town::AddClockwork(clock, high, 0, 32);
     CHECK(std::fabs(high[4].position[1] - low[4].position[1] - town::kWeightUp) < 0.001f);
     for (int i = 0; i < town::kClockParts; ++i)
@@ -96,6 +129,7 @@ void TestBeam()
 int main()
 {
     TestWinding();
+    TestHands();
     TestBeamGoesRound();
     TestParts();
     TestBeam();
