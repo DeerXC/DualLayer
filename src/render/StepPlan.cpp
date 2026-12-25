@@ -344,10 +344,14 @@ void StepPlan::Land(const Now& now, const Leg& leg, float x, float z, float body
     // where the stride would take it, or else the nearest place to that
     const float first = std::clamp(now.ahead, from - over, from + over);
     const float ways = now.ahead + m_s.search + m_s.behind; // all that a leg reaches
+    // the bounds of `carries` with what Support moves a place by at most: no floor is looked for out of them
+    const float least = std::max(from - over, -kBack * m_s.search) - m_s.search - kSearchStep;
+    const float most = std::min(from + over, now.ahead + m_s.search) + m_s.search + kSearchStep;
+    const auto tried = [&](float along) { return along >= least && along <= most && carries(along); };
     bool found = carries(first);
     for (float d = kShorter; d < ways && !found; d += kShorter)
     {
-        found = carries(first - d) || carries(first + d);
+        found = tried(first - d) || tried(first + d);
     }
     if (!found && !leaves)
     {
