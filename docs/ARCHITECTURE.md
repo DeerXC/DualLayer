@@ -38,7 +38,7 @@ WinMain > RunApp
             Models::Draw     the step of the glowing sea; one picture, or the two of a ripple and their composite;
                              the resolve, the bloom and the grade
             a picture        (DrawObjects) the map of the cover, when it rains and its props changed; the shadow map;
-                             the map of the sky; the sky; the town, the grass, the objects, the plants, the figures;
+                             the map of the sky; the town, the grass, the objects, the plants; the sky; the figures;
                              the copy for the reflections; the wet ground, the water, the halos, the rain
   end:   Gpu::Shutdown (the debug layer reports leaks)
 ```

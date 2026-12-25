@@ -48,6 +48,9 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
     // what stands over the ground (t22, compared with s0: DrawCoverMap): where the rain does not reach
     ID3D11ShaderResourceView* cover = m_coverMap.Get();
     context->PSSetShaderResources(22, 1, &cover);
+    // the map of the shore (t18): read by the sea, the far sea of the sky and the faces just over the water
+    ID3D11ShaderResourceView* shore = m_shoreMap.Get();
+    context->PSSetShaderResources(18, 1, &shore);
 }
 
 // One object: its constants, then its shape. Used by the shadow pass (which only needs its place) and the normal pass
@@ -128,7 +131,6 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         return;
     }
     DrawSkyMap(context, target); // ModelsSkyMap.cpp
-    DrawSky(context);
     DrawOpaque(context, picture);
     // the picture at one sample for what reads it (the water, the halos, the rings): nothing after this writes depth
     CopyForReflection(context, target); // ModelsWater.cpp
@@ -547,18 +549,25 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     }
 }
 
-// The sky behind the town, and the sea past its grid (shaders/models.hlsl PSSky): one triangle over the screen, before
-// anything else. The far sea reads what the sea's grid reads: the scene's maps (BindScenePipeline: the map of the
+// The sky behind the town, and the sea past its grid (shaders/models.hlsl PSSky): one triangle over the screen on
+// the far plane, after the town, so what the town covers is not shaded, and before everything that is blended over the sky
+// without writing depth (glass, a figure's brows). The far sea reads what the sea's grid reads: the scene's maps (BindScenePipeline: the map of the
 // sky, the energy of the glowing sea) and the map of the shore.
 void Models::DrawSky(ID3D11DeviceContext* context)
 {
     const GpuScope skyTime(m_timer, context, GpuTimer::kSky);
     BindScenePipeline(context);
-    ID3D11ShaderResourceView* shore = m_shoreMap.Get();
-    context->PSSetShaderResources(18, 1, &shore);
-    // tested, not written (the water's state): the triangle lies on the near plane, so it passes the cleared depth and
-    // is turned away only by the ripple's mask (ModelsRipple.cpp), where this moment is not seen
-    DrawFullScreen(context, m_shaders.skyPS.Get(), m_waterDepth.Get());
+    // the triangle's depth is 0; a viewport of no depth puts it on the far plane. Tested by "less or equal" and not written:
+    // it passes the cleared depth alone, and is turned away by the town and by the ripple's mask (ModelsRipple.cpp)
+    D3D11_VIEWPORT whole{};
+    UINT count = 1;
+    context->RSGetViewports(&count, &whole);
+    D3D11_VIEWPORT farPlane = whole;
+    farPlane.MinDepth = 1.0f;
+    farPlane.MaxDepth = 1.0f;
+    context->RSSetViewports(1, &farPlane);
+    DrawFullScreen(context, m_shaders.skyPS.Get(), m_layerDepth.Get());
+    context->RSSetViewports(1, &whole);
     ++m_drawCalls;
     BindScenePipeline(context);
 }
@@ -596,6 +605,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
         DrawObject(context, object, m_drawCalls);
     }
     DrawPlants(context, picture, false, picture.cameraFrustum, m_drawCalls, &m_batchTriangles); // ModelsPlants.cpp
+    DrawSky(context);
     DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
     DrawSkinnedModels(context, picture, picture.cameraFrustum, false, m_drawCalls); // ModelsSkinned.cpp
 }

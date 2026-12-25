@@ -255,7 +255,7 @@ bool Models::CreateStates()
     }
     // a cut-out material (DESIGN 12.1): the alpha of its pixel shader says what share of the pixel's samples the leaf or
     // the hair covers, so its edge is as smooth as a triangle's at 4 samples; the colour is written whole where covered.
-    // The picture's alpha is not written: it holds the moment of the grade (post.hlsl), already there from the sky, drawn first
+    // The picture's alpha is not written: it holds the moment of the grade (post.hlsl), already there from the clear
     D3D11_BLEND_DESC coverage = blend;
     coverage.AlphaToCoverageEnable = TRUE;
     coverage.RenderTarget[0].RenderTargetWriteMask =
@@ -287,7 +287,7 @@ bool Models::CreateStates()
     {
         hr = m_device->CreateDepthStencilState(&waterDepth, &m_waterDepth);
     }
-    // a figure's eyes: VRoid lays the highlight on the very triangles of the iris, so a layer at the same depth passes
+    // the sky on the far plane, and a figure's eyes: VRoid lays the highlight on the very triangles of the iris, so a layer at the same depth passes
     waterDepth.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
     if (SUCCEEDED(hr))
     {
@@ -726,7 +726,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     StepSeaGlow(context);
     context->RSSetViewports(1, &inner);
     const float* horizon = LightingOf(OnScreen()).horizon;
-    const float clear[4] = {horizon[0], horizon[1], horizon[2], 0.0f}; // linear, before the grade (alpha: shaders/post.hlsl)
+    const float clear[4] = {horizon[0], horizon[1], horizon[2], 1.0f}; // linear, before the grade (alpha: the moment of the grade, shaders/post.hlsl)
     context->ClearRenderTargetView(m_picture.renderView.Get(), clear);
     context->ClearDepthStencilView(m_picture.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0); // 1.0 = the far plane
     ID3D11RenderTargetView* pictureView = m_picture.renderView.Get();

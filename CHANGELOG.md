@@ -660,6 +660,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The route test walks to the spot of every placed photo in the night (2026-12-25, DESIGN 7.10, `tests/test_route.cpp`).
 - The full check walks the story once, in the Release build, checks the map beside the builds and tells the seconds of each step (2026-12-25, [Build](docs/BUILD.md), `tools/playthrough.py`, `tools/map_checks.py`).
 - The four figures of cylinders and their lines are gone, and the generator's second drawing of the buildings made by hand (2026-12-25, `tools/map/island/finds.py`, `world.py` objects).
+- The sky is drawn after the town, so covered pixels are not shaded: 0.1 to 0.4 ms less a frame (2026-12-25, `render/ModelsScene.cpp` DrawSky).
 
 ## m1-models (done, 2026-11-17)
 
