@@ -1,20 +1,20 @@
-# A boy of seventeen: black hair, a sage vest, charcoal trousers (tools/skin/cook.py --scale 0.94 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_f.vrm. What the values mean is said in nagi.toml.
+# A boy of seventeen: very short black hair, a grey blue jinbei with short trousers, sandals
+# (tools/skin/cook.py --scale 0.94 --look; docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_f2.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["gou_v3.vrm", 0.70], ["teru_v2.vrm", -0.30]]
 
 [_Hair_00_HAIR]
-factor = [0.313, 0.556, 1.177, 1.0]
-emissive = [0.1, 0.1, 0.1]
-shade = [0.194, 0.345, 0.73]
+factor = [0.350, 0.597, 1.114, 1.000]
+emissive = [0.1, 0.1, 0.11]
+shade = [0.217, 0.370, 0.690]
 shift = -0.05
 toony = 0.90
 
 [HairBack]                          # the cap, as dark as the locks
-factor = [0.205, 0.355, 0.79, 1.0]
+factor = [0.192, 0.330, 0.647, 1.000]
 emissive = [0.0, 0.0, 0.0]
-shade = [0.127, 0.22, 0.49]
+shade = [0.119, 0.205, 0.401]
 shift = -0.05
 
 [rest]
@@ -24,13 +24,17 @@ relaxed = 0.10
 factor = [0.88, 0.82, 0.79, 1.0]
 shade = [0.78, 0.60, 0.59]
 
-[Tops]  # the shirt and the vest are one picture
-factor = [0.624, 0.639, 0.417, 1.0]
-shade = [0.349, 0.345, 0.275]
+[Tops_01_CLOTH_01]                  # the ties
+factor = [1.646, 3.561, 1.775, 1.000]
+shade = [0.922, 1.923, 1.172]
 
-[Bottoms]
-factor = [13.577, 5.596, 2.68, 1.0]
-shade = [7.603, 3.022, 1.769]
+[Tops_01_CLOTH_02]                  # the jacket
+factor = [1.545, 3.281, 1.696, 1.000]
+shade = [0.865, 1.772, 1.119]
+
+[Bottoms]                           # the short trousers
+factor = [1.341, 2.927, 1.483, 1.000]
+shade = [0.751, 1.581, 0.979]
 
 [EyeIris]
 ramp = [[0.36, 0.36, 0.4], [0.86, 0.84, 0.92]]

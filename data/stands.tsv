@@ -44,10 +44,10 @@ crowd_a	noon	21.75 8.3 -6.3	18	stand
 crowd_b	noon	5.2 8.3 -6.3	10	stand	
 crowd_d	noon	-8.5 1 -26.7	165	stand	
 crowd_a	evening	-36.6 24.6 -1.7	30	stand	sea_watch
-crowd_b	evening	-33.2 24.6 -1.8	-33	stand	sea_watch
-crowd_c	evening	-37.6 24.6 -0.9	54	stand	sea_watch
+crowd_c	evening	-33.2 24.6 -1.8	-33	stand	sea_watch
+crowd_b	evening	-37.6 24.6 -0.9	54	stand	sea_watch
 crowd_d	evening	-32.3 24.6 -0.8	-56	stand	sea_watch
 crowd_a	evening	17.4 1 -25.9	170	stand	
-crowd_c	evening	18.5 1 -26	225	stand	
-crowd_b	evening	-8.4 1 -26.7	190	stand	
+crowd_b	evening	18.5 1 -26	225	stand	
+crowd_c	evening	-8.4 1 -26.7	190	stand	
 crowd_d	evening	-9.6 1 -26.4	145	stand	

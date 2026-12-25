@@ -1,13 +1,13 @@
-# A girl of eighteen: long black hair, a grey violet blouse over a dull teal dress (tools/skin/cook.py --scale 0.97 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_k.vrm. What the values mean is said in nagi.toml.
+# A girl of eighteen: brown black hair in two small buns, a light yukata with blue flowers, a violet sash
+# (tools/skin/cook.py --scale 0.97 --look; docs/DESIGN.md 6.7). One of those on the stair; over the VRoid file crowd_k2.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["crowd_c_v3.vrm", 1.00], ["teru_v2.vrm", -0.60]]
 
 [_Hair_00_HAIR]
-factor = [0.113, 0.332, 1.211, 1.0]
-emissive = [0.1, 0.1, 0.11]
-shade = [0.07, 0.206, 0.751]
+factor = [0.187, 0.343, 0.626, 1.000]
+emissive = [0.11, 0.1, 0.1]
+shade = [0.116, 0.212, 0.388]
 shift = -0.05
 toony = 0.90
 
@@ -22,13 +22,25 @@ relaxed = 0.15
 factor = [0.9, 0.85, 0.84, 1.0]
 shade = [0.78, 0.60, 0.59]
 
-[N00_002_03_Tops]                   # the dress
-ramp = [[2.03, 3.58, 2.3], [2.03, 3.58, 2.3]]
-shade = [0.58, 0.56, 0.66]
+[Tops_01_CLOTH_01]                  # the skirt: the print stays, the white under it quieter
+factor = [0.840, 0.790, 0.740, 1.000]
+shade = [0.470, 0.427, 0.488]
 
-[N00_007_01_Tops]                  # the blouse
-factor = [0.257, 0.224, 0.308, 1.0]
-shade = [0.144, 0.121, 0.203]
+[Tops_01_CLOTH_02]                  # and the upper part
+factor = [0.840, 0.790, 0.740, 1.000]
+shade = [0.470, 0.427, 0.488]
+
+[Tops_01_CLOTH_03]                  # the sash, a little quieter
+factor = [0.697, 1.256, 0.756, 1.000]
+shade = [0.390, 0.678, 0.499]
+
+[Tops_01_CLOTH_04]                  # its bow
+factor = [0.672, 1.031, 0.650, 1.000]
+shade = [0.376, 0.557, 0.429]
+
+[N00_002_01_Shoes]                  # the straps
+factor = [0.481, 0.695, 0.469, 1.000]
+shade = [0.269, 0.375, 0.309]
 
 [EyeIris]
 ramp = [[0.42, 0.4, 0.42], [1.0, 0.92, 0.9]]
@@ -39,12 +51,3 @@ ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
 [FaceBrow]
 factor = [0.2, 0.19, 0.24, 1.0]
 shade = [0.168, 0.16, 0.202]
-
-[[cast]]                            # the fringe on the brow
-on = "Face_00_SKIN"
-by = "_Hair_00_HAIR"
-ways = [[0.05, 0.66, 0.75]]
-far = 0.0388
-soft = 0.001
-above = 1.4337
-colour = [0.74, 0.54, 0.56]

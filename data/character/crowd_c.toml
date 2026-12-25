@@ -1,16 +1,17 @@
-# A woman of the town, about thirty five: a dark bob, a cream shirt, a long tweed skirt, over the VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is
+# A woman of the town, about thirty five: a brown bob, a cream shirt, a long tweed skirt, over the VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is
 # said in nagi.toml.
 
-[_Hair_00_HAIR]
+[_Hair_00_HAIR]                 # a lighter brown than the traveller's bob
+factor = [3.723, 3.468, 2.255, 1.000]
+shade = [1.936, 1.630, 1.218]
 emissive = [0.18, 0.14, 0.14]
-shade = [0.52, 0.47, 0.54]
 shift = -0.05
 toony = 0.90
 
-[HairBack]                          # the cap, as dark as the locks
-factor = [0.80, 0.80, 0.82, 1.0]
+[HairBack]                      # the cap, as dark as the locks
+factor = [2.046, 1.890, 1.262, 1.000]
+shade = [1.330, 1.110, 0.831]
 emissive = [0.0, 0.0, 0.0]
-shade = [0.52, 0.47, 0.54]
 shift = -0.05
 
 [rest]
@@ -20,9 +21,9 @@ relaxed = 0.15
 factor = [0.89, 0.84, 0.82, 1.0]
 shade = [0.82, 0.64, 0.65]
 
-[Tops]                            # cream: VRoid's is a pale blue
-factor = [1.62, 1.08, 0.80, 1.0]
-shade = [1.02, 0.68, 0.60]
+[Tops]                            # cream: VRoid's is a pale blue; a step down, it was white by the lamps
+factor = [1.40, 0.93, 0.69, 1.0]
+shade = [0.88, 0.58, 0.52]
 
 [Bottoms]
 shade = [0.60, 0.55, 0.64]

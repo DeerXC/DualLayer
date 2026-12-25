@@ -1,26 +1,20 @@
-# A man of about fifty: dark brown hair, a dark brown jacket over a grey knit (tools/skin/cook.py --scale 1.03 --look;
-# docs/DESIGN.md 6.7). One of those before the stage; over the VRoid file crowd_l.vrm. What the values mean is said in nagi.toml.
+# A man of about fifty: short black brown hair, an olive brown zipped jumper with a pale stripe down the sleeves, dark trousers
+# (tools/skin/cook.py --scale 1.03 --look; docs/DESIGN.md 6.7). One of those on the stair; over the VRoid file crowd_l2.vrm. What the values mean is said in nagi.toml.
 
 [kin]                               # a face of its own (tools/skin/kin.py)
 faces = [["kochi_v3.vrm", 1.00], ["crowd_b_v3.vrm", -0.60]]
 
-[[part]]                            # the knit hung out under the jacket
-on = "Tops_01_CLOTH_03"
-under = 0.809
-name = "Hem"
-drop = true
-
 [_Hair_00_HAIR]
-factor = [0.55, 0.366, 0.288, 1.0]
-emissive = [0.11, 0.11, 0.1]
-shade = [0.341, 0.227, 0.179]
+factor = [0.390, 0.331, 0.305, 1.000]
+emissive = [0.11, 0.11, 0.11]
+shade = [0.242, 0.205, 0.189]
 shift = -0.05
 toony = 0.90
 
 [HairBack]                          # the cap, as dark as the locks
-factor = [0.554, 0.373, 0.298, 1.0]
+factor = [0.323, 0.282, 0.266, 1.000]
 emissive = [0.0, 0.0, 0.0]
-shade = [0.343, 0.231, 0.185]
+shade = [0.200, 0.175, 0.165]
 shift = -0.05
 
 [rest]
@@ -30,21 +24,14 @@ blink = 0.05
 factor = [0.8, 0.7, 0.63, 1.0]
 shade = [0.78, 0.60, 0.59]
 
-[Tops]                  # the jacket
-factor = [0.126, 0.083, 0.06, 1.0]
-shade = [0.071, 0.045, 0.04]
-
-[N00_007_02_Tops]                   # the shirt
-factor = [0.346, 0.343, 0.332, 1.0]
-shade = [0.194, 0.185, 0.219]
-
-[Tie]
-factor = [1.166, 1.0, 0.633, 1.0]
-shade = [0.653, 0.54, 0.418]
+[Tops]                              # the jumper: its dark cloth is lifted in the picture, where white stays white, and the factor lowers both: a quiet stripe
+ramp = [[7, 7, 7], [7, 7, 7]]
+factor = [0.301, 0.255, 0.148, 1.000]
+shade = [0.169, 0.138, 0.097]
 
 [Bottoms]
-factor = [5.23, 4.907, 5.596, 1.0]
-shade = [2.929, 2.65, 3.693]
+factor = [2.597, 2.430, 2.416, 1.000]
+shade = [1.455, 1.312, 1.595]
 
 [EyeIris]
 ramp = [[0.42, 0.36, 0.33], [1.0, 0.84, 0.72]]
