@@ -2,7 +2,6 @@
 
 One row is one thing in one place, in the moments it is in. Its kind says how the game shows it:
     story     a scene made of props, with no text (9: nothing is told by text but the lines of the people, the marks they made and the notebook)
-    person    a figure that stands in A
     view      a place to look out from (an overlook, 7.6)
     clue      a mark that is read (E), its line goes to the notebook page of its question (8)
     reward    a clue that is a reward of exploring (7.7): only on a way that is not the obvious one
@@ -55,12 +54,6 @@ def clues(finds):
     return [(f.id, THREAD[f.question], f.district) for f in finds if f.kind in CLUES]
 
 
-def moments_of(f):
-    """The moments the find is in, as the town file takes them (town.MOMENT): its row's, but a person on ground that the surge reaches stands there at noon and in the evening
-    alone (spec.SURGE_LINE)."""
-    return 'noon+evening' if f.kind == 'person' and f.moments == 'A' and f.z < spec.SURGE_LINE else f.moments
-
-
 def F(id_, kind, x, y, moments='AB', desc='', question='', prop='', read='', after='', district='harbour', on='', over=0.0, at=None, **args):
     return Find(id_, kind, (float(x), float(y)), moments, desc, question, prop, args, read, after, district, on, float(over), at)
 
@@ -70,10 +63,8 @@ def harbour():
     a = f.append
     # ---- the pier and the mole: the mole is the first place that is seen and not reached
     a(F('fair boats', 'story', 9.9, -35.6, 'A', "the fair's boats moored along the pier, a net half mended on its deck", prop='net_mender'))
-    a(F('fisherman', 'person', 8.5, -36.6, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))
     a(F('mole lanterns', 'story', -9.0, -44.3, 'A', "the fair's paper lanterns along the mole", on='mole', prop='paper_lanterns', length=18.0))
     a(F('mole view', 'view', 20.0, -44.7, 'AB', 'the whole town from the mole: harbour, market, lanes, the bell tower and the lighthouse', on='mole'))
-    a(F('mole boy', 'person', 46.0, -36.7, 'A', 'a boy fishing off the mole, his line in the water', on='mole', prop='person', coat='boy', facing=3.0, read='THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.'))
     a(F('mole lamp', 'story', 33.0, -42.1, 'AB', 'the harbour lamp half way along the mole: lit in A, its glass broken in B', on='mole', prop='mole_lamp'))
     # ---- the quay: the fair in A, its marks in B
     a(F('quay stall w', 'story', *q(-14.3, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', goods='fish', awning='red', foot=-1))
@@ -89,7 +80,6 @@ def harbour():
     # ---- the corner house: a roof terrace in A, a ruin that is walked in B
     a(F('corner garden', 'story', -4.95, -13.9, 'A', 'a roof garden: basil in pots, a washing line, an old man and his chair', on='roof:corner', prop='planters', wild=False))
     a(F('corner washing', 'story', -4.95, -12.0, 'A', 'washing hung to dry in the evening wind', on='roof:corner', prop='washing_line', length=2.6))
-    a(F('corner man', 'person', -4.3, -14.3, 'A', 'an old man on the roof, a pipe, looking at the sea', on='roof:corner', prop='person', coat='elder', facing=-1.6, read='THE OLD MAN: A BAD SKY TONIGHT. MY KNEES KNOW IT BEFORE THE GLASS DOES.'))
     a(F('corner supper', 'story', -4.95, -17.2, 'AB', 'a table laid for three over the harbour, to see the lights of the festival from: the family never sat down', on='roof:corner', prop='table_supper', plates=3, candle=False))
     a(F('corner lamp', 'story', -4.35, -20.7, 'AB', 'a lantern on the quay beside the door of the corner house, lit by someone who stayed', prop='lamp_stand'))
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
@@ -175,7 +165,6 @@ def summit():
     a(F('lane washing', 'story', 36.1, 24.5, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
     a(F('lane shrine', 'story', 6.1, 36.4, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
     a(F('well court', 'story', 8.6, 27.6, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
-    a(F('well woman', 'person', 10.0, 28.5, 'A', 'a woman at the well, filling a jar for the night', prop='person', coat='woman', facing=4.1, read='THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.', district=d))
     a(F('well bench', 'story', 7.2, 27.9, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
     a(F('arch washing', 'story', -17.0, -10.9, 'A', 'nets hung across the mule road below the bend, from wall to wall, over the way', prop='nets_hung', span=3.0, district=d))
     a(F('keeper bench', 'story', -13.7, 26.2, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))

@@ -66,7 +66,7 @@ void TestReal()
         {
             ++i;
         }
-        CHECK(i < town.things.size());
+        CHECK((i < town.things.size()) != (town.PlaceOf(r.thing) != nullptr)); // the one or the other, or the place would hide the thing
         if (i == town.things.size())
         {
             continue;

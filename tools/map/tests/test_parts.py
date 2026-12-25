@@ -79,12 +79,13 @@ class AerialTest(unittest.TestCase):
 class FavoursTest(unittest.TestCase):
     """The things of the favours (docs/DESIGN.md 8.6; parts/favours.py)."""
     SHED = dict(c=(25.85, -16.55), w=5.0, d=7.0, t=(0.995, -0.1))
+    SURGE = 4.0      # UNITS: metres: over the highest crest of the surge (shaders/surge.hlsli: 3.8)
 
     def test_the_keg_is_carried_over_the_line_of_the_storms(self):
         thing = favours.keg_thing(self.SHED)
         foot = {(b[0], b[1]): b[3][2] - b[4][2] for b in thing["boxes"]}
-        self.assertLess(foot[0, "A"], spec.SURGE_LINE)
-        self.assertGreater(foot[1, "A"], spec.SURGE_LINE)
+        self.assertLess(foot[0, "A"], self.SURGE)
+        self.assertGreater(foot[1, "A"], self.SURGE)
         self.assertEqual(foot[1, "A"], foot[1, "B"])                       # it is there after the storm
         gone = next(b for b in thing["boxes"] if b[:2] == (0, "B"))
         self.assertLess(gone[4][2], 0.05)                                  # and staves are left of it when it stood on the quay

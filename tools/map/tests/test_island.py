@@ -396,28 +396,10 @@ class IslandTest(unittest.TestCase):
         for f in fs:
             self.assertTrue(set(f.moments) <= set("AB") and f.moments, f.id)
             self.assertTrue(not f.prop or "A" not in f.moments or f.prop in scenes.BUILDERS, f.id)
-            self.assertTrue(not f.read or f.question in ("Q2", "Q4") or f.kind == "person", f.id)       # a person's line is said, not written in the notebook
+            self.assertTrue(not f.read or f.question in ("Q2", "Q4"), f.id)
             self.assertTrue(not f.read or len(f.read) < 140, f.id)
-        self.assertGreaterEqual(sum(1 for f in fs if f.read), 7)
+        self.assertGreaterEqual(sum(1 for f in fs if f.read), 3)
         self.assertGreaterEqual(len(fs), 70)
-
-    def test_nobody_of_the_finds_stands_where_the_surge_runs(self):
-        """A person of the finds on the quay, the pier or the mole is there at noon and in the evening alone, drawn, solid and read (finds.moments_of, DESIGN 5.1): the people of the
-        festival night are the rows of data/opening.tsv, and the surge takes them. One who stands higher is in every moment of A."""
-        from island import finds
-        from island.parts import scenes
-        people = [f for f in self.t["finds"] if f.kind == "person"]
-        low = {f.id for f in people if f.z < spec.SURGE_LINE}
-        self.assertEqual(low, {"fisherman", "mole boy"})
-        sh = world.shared(self.t, self.blds)
-        world.objects(self.t, self.blds, sh)
-        V = sh.by_day.arrays()[0]
-        for f in people:
-            near = (np.abs(V[:, :, :2] - np.array(f.xy)).max(axis=(1, 2)) < 1.8).any()
-            self.assertEqual(near, f.id in low, f.id)
-        states = {th["name"]: [town.states_of(b[1]) for b in th["boxes"]] for th in scenes.read_things((), people)}
-        self.assertEqual({name for name, of in states.items() if not any(s & dlt.FESTIVAL for s in of)}, low)
-        self.assertTrue(all(s & dlt.EVENING and s & dlt.NOON for of in states.values() for s in of))
 
     def closing(self, wid, state):
         """The island with way `wid` not walked in prop state `state` (open in the other three)."""
@@ -469,7 +451,7 @@ class IslandTest(unittest.TestCase):
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 30)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
+        self.assertEqual(len(summary["things"]), 26)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them

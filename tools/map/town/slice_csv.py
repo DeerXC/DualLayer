@@ -3,7 +3,7 @@
 One row for each find of the island: F, id, kind, prop states (a mask, tools/map/dlt.py: INTACT for the town before the storm (noon, evening, festival), STORM for the
 night, ALL_STATES for every state), x, up, z
 (the game's axes), the thing that has to be done first ('' for none), whether the body stands exactly there (a floor, not a scene: a view, a mark, a way), the thread of
-its question (finds.THREAD: '' for none). A person or a prop of a thread carries it as a clue does; finds.clues counts only the clue, reward and mark
+its question (finds.THREAD: '' for none). A prop of a thread carries it as a clue does; finds.clues counts only the clue, reward and mark
 rows for 7.10's rule of two districts. The island's `y` is the game's `z` and its `z` is the game's up.
 
 One row for each stair too steep for the grid of the route solver, which has the real body walk it: S, name, then x, up, z of where the body stands before its first tread and
@@ -28,7 +28,7 @@ def steep_stairs():
 
 def rows(fs):
     """`fs`: the table of finds as the island holds it (t['finds'], each at the height of its floor)."""
-    return [('F', f.id, f.kind, states_of(finds.moments_of(f)), round(f.xy[0], 3), round(f.z, 3), round(f.xy[1], 3), f.after, 1 if f.kind in STANDS and not f.after else 0,
+    return [('F', f.id, f.kind, states_of(f.moments), round(f.xy[0], 3), round(f.z, 3), round(f.xy[1], 3), f.after, 1 if f.kind in STANDS and not f.after else 0,
              finds.THREAD.get(f.question, '')) for f in fs]
 
 

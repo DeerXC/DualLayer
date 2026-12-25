@@ -154,6 +154,19 @@ class TownData
     template <class Reader>
     bool ParseAfloat(Reader& r);
 
+    /// The place of the plan called `name`, or null.
+    const Place* PlaceOf(const std::string& name) const
+    {
+        for (const Place& p : places)
+        {
+            if (p.name == name)
+            {
+                return &p;
+            }
+        }
+        return nullptr;
+    }
+
     /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const
     {

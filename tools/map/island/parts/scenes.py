@@ -1,6 +1,6 @@
 """The scenes of the slice: what the rows of island/finds.py look like (docs/DESIGN.md 9).
 
-A scene is a few low-poly props that tell what a person was doing, with no text. Big props (a stall, a table, barrels, a person) are
+A scene is a few low-poly props that tell what a person was doing, with no text. Big props (a stall, a table, barrels) are
 solid; small ones, cloth, planting and lights are only drawn. `dress` makes every scene of the island; `scene_lamps` gives the lights of the scenes that have one.
 """
 import math
@@ -8,17 +8,13 @@ import zlib
 
 import numpy as np
 
-from .. import finds as table, land as L, spec
+from .. import land as L, spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import street_lamp, tone
 from . import fair, goods as G, harbour, looks, stalls, tubs
 
-# the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
-COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32))
-SKIN = (0.80, 0.64, 0.52)
 NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
-GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit')    # what each person is doing: the one gesture of the evening (A)
 WARM = (1.0, 0.78, 0.46)
 
 
@@ -36,51 +32,6 @@ def post(mesh, role, x, y, z, h, r, col, solid=False, n=8):
 def glow(mesh, x, y, z, s=0.14, col=WARM):
     """A small light that is seen: a lit box (it is never stood on)."""
     box(mesh, 'lit', x, y, z, s, s, s, col, solid=False, e=1.0)
-
-
-def person(mesh, x, y, z, rng, coat='fisher', facing=0.0, **_):
-    """A figure of A, built as a person is drawn: a cloak that is wide at the foot and narrows to the shoulders (a trapezoid in four rings), shoulders, a neck, a head with a hood or a hat, two
-    arms, and one gesture that says what he is doing (mending a net, fishing, holding a hand out, sitting). The figure faces `facing` (radians, from +y round
-    to +x). Solid, so that he stands in the way as a person does: only the cloak is (a cylinder 0.55 m across at the foot).
-    """
-    col = COATS.get(coat, COATS['fisher'])
-    g = GESTURE.get(coat, 'stand')
-    ux, uy = math.sin(facing), math.cos(facing)                         # forward
-    rx, ry = uy, -ux                                                    # to his right
-    sit = g == 'sit'
-    z0 = z + (0.0 if not sit else 0.0)
-    with mesh.part('cloth', True):
-        mesh.cyl((x, y), 0.30, 0.19, z0 + (0.42 if sit else 0.0), z0 + 0.85 if sit else z0 + 1.02, col, n=10)       # the cloak, wide at the foot
-    with mesh.part('cloth', False):
-        mesh.cyl((x, y), 0.19, 0.24, z0 + 1.02 if not sit else z0 + 0.85, z0 + 1.32 if not sit else z0 + 1.15, tone(col, 1.08), n=10)    # the chest and shoulders
-        mesh.cyl((x, y), 0.07, 0.07, z0 + 1.32 if not sit else z0 + 1.15, z0 + 1.42 if not sit else z0 + 1.25, SKIN, n=6)           # the neck
-        hz = (1.58 if not sit else 1.40)
-        hx, hy = x + ux * 0.02, y + uy * 0.02                                                                                       # the head: three rings, a barrel of eight sides
-        mesh.cyl((hx, hy), 0.075, 0.115, z0 + hz - 0.14, z0 + hz - 0.04, SKIN, n=8, k=0.7)
-        mesh.cyl((hx, hy), 0.115, 0.125, z0 + hz - 0.04, z0 + hz + 0.06, SKIN, n=8, k=0.7)
-        mesh.cyl((hx, hy), 0.125, 0.08, z0 + hz + 0.06, z0 + hz + 0.15, SKIN, n=8, k=0.7)
-        if coat in ('fisher', 'elder', 'boy'):                                                                                         # a hat with a brim
-            mesh.cyl((x, y), 0.20, 0.20, z0 + hz + 0.09, z0 + hz + 0.12, tone(col, 0.7), n=10)
-            mesh.cyl((x, y), 0.12, 0.10, z0 + hz + 0.12, z0 + hz + 0.22, tone(col, 0.75), n=8)
-        else:                                                                                                                        # a hood
-            mesh.cyl((x - ux * 0.03, y - uy * 0.03), 0.16, 0.13, z0 + hz - 0.02, z0 + hz + 0.14, tone(col, 0.85), n=8)
-        sh = z0 + (1.27 if not sit else 1.10)
-        def arm(sx, up, fwd, out=0.0, r=0.045):
-            """An arm from the shoulder (side sx = +1 right, -1 left), a tube to the hand: it goes `fwd` forward, `out` to the side and `up` up (negative: down)."""
-            ax, ay = x + rx * sx * 0.22, y + ry * sx * 0.22
-            hand = (ax + ux * fwd + rx * sx * out, ay + uy * fwd + ry * sx * out, sh + up)
-            mesh.tube((ax, ay, sh), hand, r, r * 0.8, tone(col, 0.95), n=5)
-            mesh.blob(np.array(hand), 0.05, 1.0, SKIN, rng, k=0.7, colvar=0.0)                  # the hand
-        if g == 'mend':
-            arm(+1, -0.50, 0.38, 0.06); arm(-1, -0.50, 0.38, 0.06)                      # both hands forward, low
-        elif g == 'fish':
-            arm(+1, 0.05, 0.55); arm(-1, -0.20, 0.30)                                  # a rod held out
-            grip = (x + rx * 0.22 + ux * 0.55, y + ry * 0.22 + uy * 0.55, sh + 0.05)              # the rod, from the right hand
-            mesh.tube(grip, (grip[0] + ux * 0.95, grip[1] + uy * 0.95, grip[2] + 0.95), 0.014, 0.008, (0.36, 0.28, 0.2), n=4)
-        elif g == 'hand':
-            arm(+1, -0.15, 0.55, 0.12); arm(-1, -0.6, 0.05, 0.05)                       # a hand held out, palm up
-        else:
-            arm(+1, -0.6, 0.05, 0.05); arm(-1, -0.6, 0.05, 0.05)
 
 
 def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, **_):
@@ -547,7 +498,7 @@ def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
         on_wall(mesh, 'plaster', x + ax * u, y + ay * u, z + up, facing, 0.1, 0.1, 0.1 + 0.03 * (k % 3), (0.9, 0.88, 0.8))
 
 
-BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, person=person, table_supper=table_supper, planters=planters,
+BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, table_supper=table_supper, planters=planters,
                                   washing_line=washing_line, nets_hung=nets_hung, paper_lanterns=paper_lanterns, nest=nest, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, barrels=barrels,
                                   rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets).items()}
@@ -557,7 +508,7 @@ LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), shrine=(1.3,
 
 
 # How a prop is held (the cure for things that float: where a prop is, is decided by what holds it, not by a number):
-#   STAND  stands on a floor: a bench, a barrel, a table, a well, a person (the floor under its place, `ground`)
+#   STAND  stands on a floor: a bench, a barrel, a table, a well (the floor under its place, `ground`)
 #   WALL   hangs on a wall: a niche, a shrine, a sign, a tally, a lamp bracket: it is put on the face of the nearest wall (a building's outline, within 1.5 m of its place),
 #          its back against the wall, turned to face out, at the height of its place over the floor that is at the foot of that wall; with no wall in reach it is not made (and the plan fails)
 #   SPAN   hangs between two walls: washing, nets, a rope of lanterns: both ends are put on the faces of the two nearest walls on either side of the place, within 6 m
@@ -620,7 +571,7 @@ def LineString_dist(a, b, x, y):
     return float(np.hypot(*(a + ab * t - np.array([x, y]))))
 
 
-def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None, by_day=None):
+def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None):
     """Every scene of the island (the finds in A), each with its own generator, so that a change to one leaves the others as they were.
 
     A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
@@ -671,8 +622,7 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=N
         mesh.mark('prop', f.id, x, y, z)
         args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         args['herbs'], args['soil'] = herbs, soil
-        into = by_day if by_day is not None and table.moments_of(f) != f.moments else mesh      # a mesh of the states the find is in (world.Shared.by_day)
-        BUILDERS[f.prop](into, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
+        BUILDERS[f.prop](mesh, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 
 
@@ -758,9 +708,7 @@ def read_things(walls, finds_):
         x, y = f.xy
         z = f.z
         look = f.args.get('look', '')
-        if f.kind == 'person':                          # a person's line: a mark the size of a coin at the feet, which the figure hides
-            boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ([table.moments_of(f)] if f.moments != 'AB' else ('A', 'B'))]
-        elif look:
+        if look:
             how, half = looks.MOUNTS[look]
             if how == 'wall':
                 sn = snap_to_wall(x, y, walls, reach=looks.WALL_REACH)

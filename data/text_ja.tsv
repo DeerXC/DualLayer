@@ -83,10 +83,6 @@ CLOSE	閉じる
 A D PAGE   Q CLOSE	A D ページをめくる　　Q 閉じる
 
 # what the prompt calls each thing (island/parts/looks.py LABELS)
-fisherman	漁師
-boy	少年
-woman	女
-old man	老人
 keeper	灯台守
 mason	石工
 broken prop	折れた突っ張り
@@ -112,9 +108,6 @@ keeper's log	灯台守の日誌
 chalk drawing	チョークの絵
 
 # the harbour (island/finds.py)
-THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.	漁師：「網は破れたが、潮はいい。今夜つくろって、明日は漁だ。」
-THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.	少年：「大物は、雨の前にしか食いつかないんだ。」
-THE OLD MAN: A BAD SKY TONIGHT. MY KNEES KNOW IT BEFORE THE GLASS DOES.	老人：「今夜は空が悪い。晴雨計より先に、膝が知らせてくる。」
 
 # the market and the second question (island/parts/q2.py, island/finds.py)
 A STUB OF TIMBER: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.	材木の切れ端：まぐさ石を支えていた突っ張り。ただの棒切れにすぎなかった。
@@ -122,7 +115,6 @@ THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.	集会所のア�
 THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.	石工の壁は崩れていない。笠石に印がある。十字の入った四角。いい仕事だ。
 THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.	石工が見上げて、石をたたく。「これなら持つ。」
 THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.	木箱がまぐさ石の下に立つ。石工は首を振る。「それじゃ持たん。」
-THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.	女：「今夜は井戸の水が低いわ。祭りにしては、妙な風ね。」
 
 # the child and the fourth question (island/parts/q4.py, lighthouse.py, island/finds.py)
 THE KEEPER: HAVE YOU SEEN MY CHILD? I GAVE THE CHILD A LIGHT TO CARRY.	灯台守：「うちの子を見なかったか。灯りを持たせたんだが。」

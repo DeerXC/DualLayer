@@ -196,9 +196,8 @@ MOUNTS = {'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0
 # What each thing is called on the screen, over the key of its prompt (src/render/Hud.h): a noun in English, the key of its Japanese in data/text_ja.tsv. The name of a
 # thing is how the files know it ('prop stub'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
 LABELS = {
-    'fisherman': 'fisherman', 'mole boy': 'boy', 'corner man': 'old man',
     'prop stub': 'broken prop', 'hall arch': 'arch', 'mason wall': 'wall',
-    'well woman': 'woman', 'lintel block': 'stone block',
+    'lintel block': 'stone block',
     'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'awning night': 'awning', 'loft keg': 'keg', 'door candles': 'candles', 'door lantern': 'lantern', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
     'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': '?', 'key hook': '?', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "keeper's log": "keeper's log",
 }
