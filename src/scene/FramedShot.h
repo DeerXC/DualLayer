@@ -81,6 +81,7 @@ class FramedShot
         m_pose = pose;
         m_way = way;
         m_in = std::max(easeIn, 0.01f);
+        m_keepsHer = false;
         m_hold = std::max(hold, 0.0f);
         m_out = std::max(easeOut, 0.01f);
         m_most = 1.0f;
@@ -150,11 +151,22 @@ class FramedShot
         m_active = m_time < m_in + m_hold + m_out;
     }
 
+    /// Called after Start for the picture of a scene that was framed with her in it: she is drawn, however she stands before the eye.
+    void KeepHer()
+    {
+        m_keepsHer = true;
+    }
+
+    bool KeepsHer() const
+    {
+        return m_active && m_keepsHer;
+    }
+
     /// Whether her body has to go from the picture: the eye has moved beside her for a look from close, and she stands in its view.
     bool HidesHer(const Vec3& feet) const
     {
         constexpr float kBody = 0.55f; // UNITS: metres: her body with an arm. TUNE: 0.4 .. 0.7
-        return m_way == Way::Fly && m_pose.reach > 0.0f && Weight() > 0.2f && StandsBefore(m_pose, feet, kBody);
+        return m_way == Way::Fly && !m_keepsHer && m_pose.reach > 0.0f && Weight() > 0.2f && StandsBefore(m_pose, feet, kBody);
     }
 
     bool Active() const
@@ -255,6 +267,7 @@ class FramedShot
     bool m_chained = false; ///< begun while another was on
     bool m_fresh = false;   ///< no picture of it yet
     bool m_active = false;
+    bool m_keepsHer = false;
 };
 
 } // namespace dl

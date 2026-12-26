@@ -453,6 +453,17 @@ void TestFramedShot()
     shot.Update(1.0f);
     CHECK(!shot.HidesHer({0.1f, 0.0f, 0.0f}));
     shot.HandBack();
+    // a scene's picture has her in it on purpose, before the studio's door, in the darkroom
+    shot.Start(near, 0.0f, 2.0f, 0.0f);
+    shot.KeepHer();
+    shot.Update(0.02f);
+    CHECK(shot.KeepsHer() && Near(shot.Weight(), 1.0f) && !shot.HidesHer({0.1f, 0.0f, 0.0f}));
+    shot.HandBack();
+    CHECK(!shot.KeepsHer());
+    shot.Start(near, 0.0f, 2.0f, 0.0f); // the next one has to ask for it again
+    shot.Update(0.02f);
+    CHECK(!shot.KeepsHer() && shot.HidesHer({0.1f, 0.0f, 0.0f}));
+    shot.HandBack();
 }
 
 /// The largest step of the eye and of the yaw between two pictures, 60 a second, until the shot is over; under black a jump is not seen.

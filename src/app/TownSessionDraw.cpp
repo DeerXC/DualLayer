@@ -176,15 +176,14 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const Vec3 head = m_player.Eye();
         const float shot = std::sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.y - head.y) * (eye.y - head.y) + (eye.z - head.z) * (eye.z - head.z));
         const float away = m_shot.Weight() > 0.5f || m_shot.Coming() ? shot : m_boom * (1.0f - AtEye());
-        const bool ofHer = m_endPeople == "lamp" || m_endPeople == "photo"; // at the crank and in the last photo she is what the shot shows
-        m_shotHides = !ofHer && (m_shot.HidesHer(feet) || (m_shotHides && m_shot.Coming()));
-        const bool tooNear = away < (m_bodySeen > 0.0f ? kNearest : kBackFrom);
+        m_shotHides = m_shot.HidesHer(feet) || (m_shotHides && m_shot.Coming());
+        const bool tooNear = away < (m_bodySeen > 0.0f || m_shot.KeepsHer() ? kNearest : kBackFrom);
         const bool seen = !tooNear && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shotHides;
         const float wanted = seen ? 1.0f : 0.0f;
         m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));
-        if (AtEye() <= 0.0f && !m_shot.Active())
+        if (AtEye() <= 0.0f && (!m_shot.Active() || m_shot.KeepsHer()))
         {
-            m_bodySeen = wanted; // a wall moves the camera, no act of hers: a half drawn face over the whole picture is worse than a cut
+            m_bodySeen = wanted; // a wall or a scene moves the camera, no act of hers: a half drawn face over the whole picture is worse than a cut
         }
         skinShown = m_bodySeen > 0.03f && m_gpu.playerSkinIndex >= 0; // under one pixel of 16
         m_gpu.models.SetSkinnedSeen(m_gpu.playerSkinIndex, m_bodySeen > 0.97f ? 1.0f : m_bodySeen);

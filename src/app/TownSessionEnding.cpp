@@ -116,6 +116,7 @@ bool TownSession::DoEnding(const beats::Step& step)
             else
             {
                 m_shot.Start(pose, shot->in, shot->hold, shot->out);
+                m_shot.KeepHer();
             }
         }
         return shot != nullptr;
