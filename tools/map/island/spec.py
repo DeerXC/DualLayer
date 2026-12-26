@@ -286,7 +286,7 @@ PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_t
 # the notice board of the church (parts/church.py; docs/DESIGN.md 10.6), under the porch before its south-west pier: beside the door, its face through the
 # porch's opening to the square, where the front piers hide the least of it. `c` its middle; `turn`: the way it runs, degrees from the east, its face to the right of that way; the panel `w` wide from `low` to `high` over the paving; the posts; its roof `roof` = (long, deep, how far over the panel). UNITS: metres
 CHURCH_BOARD = dict(c=(-37.82, 2.28), turn=102.0, w=1.16, low=0.82, high=1.77, thick=0.05, post=0.09, roof=(1.26, 0.40, 0.14))
-# --- the lighthouse (Q4, docs/DESIGN.md 5.2, 7.13): a ground room behind the door, the keeper's room under the lamp room, a gallery outside it. Nothing is built between the ground
+# --- the lighthouse (docs/DESIGN.md 5.4, 7.13): a ground room behind the door, the keeper's room under the lamp room, a gallery outside it. Nothing is built between the ground
 # room and the keeper's: that climb is a fade. UNITS: metres, heights over the floor of the ground room, `floor`; `top` the floor of the lamp room, `ground` the ceiling of the ground
 # room, `room` the floor and the ceiling of the keeper's room, `slab` the thickness of the three floors; `climb` how far before the rungs her feet stand at the ladder; `log` the place of the keeper's log in the lamp room: from the axis, degrees round it
 LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, top=18.4, ground=3.4, room=(14.8, 18.0), slab=0.4, climb=0.40, door_deg=0.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0), log=(1.9, 215.0))

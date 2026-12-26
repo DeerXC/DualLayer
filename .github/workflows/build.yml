@@ -1,4 +1,4 @@
-# build.yml - UNVERIFIED: not run on a hosted runner yet. If the first run fails, check the log for the failing step.
+# build.yml - the MSVC build on a hosted runner, started by hand; it last ran on 2026-11-23, with success.
 # The hosted runner may not have Visual Studio 2026 (toolset v145) or Windows SDK 10.0.26100.0, so CI overrides both; the pinned values in
 # DualLayer.vcxproj stay the truth for the two development machines.
 name: build

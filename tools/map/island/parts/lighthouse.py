@@ -1,4 +1,4 @@
-"""The lighthouse (docs/DESIGN.md 5.2, 7.13, 7.8): the landmark seen from the first frame, and, in B, the place of the keeper's log.
+"""The lighthouse (docs/DESIGN.md 5.4, 7.13, 7.8): the landmark seen from the first frame, and, in B, the place of the keeper's log.
 
 Three rooms stand over one another in it. A door in the east face, where the lighthouse road ends, opens on a ground room with a closed ceiling; under the lamp room is the keeper's room
 (spec.KEEPER), and nothing is built between the two: that climb is a fade. A ladder goes from the keeper's room through a hatch into the lamp room, which has the great lamp on an open iron stand

@@ -6,7 +6,7 @@
 #   .\tools\perf.ps1 -Pairs -Only first   the ripple from each state to each other one, held part open, in place of the states
 #   .\tools\perf.ps1 -Label "cells"       a name for the run, written with the table to build\perf.log
 # WHY fixed views: a change of the renderer is judged by numbers before and after, so the views must not move. They are the
-#   first frame, two views over the whole town (the far views are where culling and LOD would show) and one into the grass.
+#   first frame, two views over the whole town (the far views are where culling and LOD would show), one of walls that fill the picture and one into the grass.
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
 #   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The title bar's "gpu" is read from
 #   timestamp queries (render/GpuTimer.h).

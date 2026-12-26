@@ -1,4 +1,4 @@
-"""What makes the lock keeper's hut the fish shop of the quay (docs/DESIGN.md 5.2, 6.12; spec.HUT shop): an awning over the window and the door of its east wall on
+"""What makes the lock keeper's hut the fish shop of the quay (docs/DESIGN.md 8.6, 6.12; spec.HUT shop): an awning over the window and the door of its east wall on
 one wooden pole and one stay of iron, a bench of fish on ice under the window, and a wooden fish as long as a man over the water side of the corner, seen against the
 sky from the whole west quay.
 

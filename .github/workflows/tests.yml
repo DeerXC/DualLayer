@@ -1,6 +1,5 @@
 # tests.yml - the logic tests on a hosted Linux runner: no window, no GPU, no Visual Studio. They are the same programs that
-# tests/run_tests.ps1 builds with MSVC; tools/run_tests.py builds them with g++ and runs them. UNVERIFIED on a hosted runner
-# (the steps were run by hand with the same commands): if the first run fails, the log of the failing step says why.
+# tests/run_tests.ps1 builds with MSVC; tools/run_tests.py builds them with g++ and runs them.
 # The step "map tool" runs the checks of the map (the plan, the cards, the lint, and that data/town.dlt was built from the study
 # as it is: `python tools/dlmap.py check`). The town file is not in the repository: the step builds it, and the tests run on it.
 name: tests

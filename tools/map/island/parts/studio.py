@@ -1,7 +1,7 @@
 """The door of the photo studio (docs/DESIGN.md 5.2, 8.11; spec.STUDIO): what a baked piece cannot be, because it changes.
 
 The front, the windows and the dark room behind them are art/harbour/studio.py; the solid of the house (houses.house) is closed from wall to wall, so nobody walks in. The door is a
-thing of the town file with no line of text, so no hand uses it: the finale opens it with town::Things::Set("studio door", true, ...) (src/scene/Things.h), as the beats open the
+thing of the town file with no line of text, so no hand uses it: the finale swings it open with town::Things::Swing (src/scene/Things.h), the ending sets it open with Set, as the beats open the
 tin box. Shut it is locked before the storm and forced open by the sea in the storm night; open it stands wide in every state.
 What the sea left there in that night is a mark that stands only while the door has not been opened so (`after`): in the calm of the ending there is no mud and no shoe.
 """

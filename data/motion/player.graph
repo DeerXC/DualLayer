@@ -106,7 +106,7 @@ edge ground,stop,shift,act,at_rest start_in_r fade=0.12 grounded=1 wish>=1.8 las
 edge ground,stop,shift,act,at_rest start_l fade=0.15 grounded=1 wish>=1.8 last<0.8 stance=0 stair<0.3
 edge ground,stop,shift,act,at_rest start_r fade=0.15 grounded=1 wish>=1.8 last<0.8 stance=1 stair<0.3
 edge start       ground      fade=0.20 stair>=0.3
-# both hands to a knot, which the game asks for (Gpu::PlayerMotion::ties)
+# both hands to a knot, which the game asks for (Gpu::PlayerMotion::deed)
 edge ground,stop,shift,act,at_rest tie_l fade=0.15 act=4 stance=0 stair<0.3
 edge ground,stop,shift,act,at_rest tie_r fade=0.15 act=4 stance=1 stair<0.3
 # what else the game asks her hands for (render/Deeds.h); a crank and a ladder last as long as they are asked for
