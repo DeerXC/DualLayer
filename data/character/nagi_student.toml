@@ -9,7 +9,7 @@ lift = 0.010
 aside = 9.0
 
 [wear]                              # tools/skin/wear.py: the short jacket and the plain top in it
-file = "build/art/nagi/fit7/wear.npz"
+file = "build/art/nagi/fit8/wear.npz"
 parts = ["jacket", "top"]
 off = ["Tops"]
 like = "Bottoms"
@@ -29,7 +29,7 @@ pad = [[92, 74, 64], [64, 50, 52]]
 cloth = "Bottoms"
 axis = 0.085
 hides = [0.795, 1.06]
-at = [[0.70, 0.90, 0.92], [0.80, 0.90, 0.89], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
+at = [[0.70, 0.85, 0.91], [0.80, 0.86, 0.88], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
 
 [_Hair_00_HAIR]                     # the author's own hair and its colour
 factor = [1.0, 1.0, 1.0, 1.0]

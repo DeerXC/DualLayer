@@ -405,7 +405,7 @@ def strap(cooked, images, slim=1.0, shoulder=SHOULDER):
     out = []
     for p, a in zip(line, away):
         n = normals[near(p, 40)]
-        n = n[n @ a > 0.3]
+        n = n[n @ a > 0.75]                                         # not the turned edge of a hem: the strap curled round it
         out.append(n.mean(0) if len(n) else a)
     out = unit(smooth(np.array(out), 30))
     turn = np.clip(1 - end / 0.03, 0, 1)[:, None]                   # in the ring it lies as the camera does
