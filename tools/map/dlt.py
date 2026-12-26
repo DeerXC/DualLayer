@@ -83,7 +83,7 @@ MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
 ART_MAP = "town_ao.dds"                         # the occlusion map of the art meshes, beside the town file (src/scene/Town.h kArtMap)
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
-MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_LAMPS, MAX_PLAN = 4000000, 1023, 1024, 1024, 64, 4096, 1024
+MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_LAMPS, MAX_PLAN = 4000000, 4095, 1024, 1024, 64, 4096, 1024
 
 class DltError(ValueError):
     """A file or a town that the game would refuse."""
@@ -303,7 +303,7 @@ def read(path_or_bytes, geometry=False):
         raise DltError("the start moment is %d" % start)
     out = dict(sea=sea, spawn=(sx, sy, sz), yaw=yaw, pitch=pitch, start=start)
     n = r.unpack("<I")[0]
-    if n >= MAX_MATERIALS:
+    if n > MAX_MATERIALS:
         raise DltError("%d materials" % n)
     materials, colours = [], []
     for _ in range(n):

@@ -33,6 +33,11 @@ class TestTable(unittest.TestCase):
         self.assertNotEqual(first[0], first[1])
         self.assertEqual(table.many([wood], [colour])[0], first[0])
 
+    def test_the_game_reads_as_many_materials_as_the_tool_writes(self):
+        with open(os.path.join(ROOT, '..', '..', 'src', 'scene', 'TownFile.h'), encoding='utf-8') as source:
+            reader = source.read()
+        self.assertIn("kMaxMaterials = %d;" % dlt.MAX_MATERIALS, reader)
+
 
 class TestFit(unittest.TestCase):
     def test_lightness_kept_in_a(self):

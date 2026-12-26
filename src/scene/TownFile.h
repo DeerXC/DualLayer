@@ -165,8 +165,11 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
 
 inline bool TownData::ParseMaterials(Reader& r)
 {
+    // WHY a limit: a damaged count must not make a table of millions. An index has 16 bits, and a material costs no draw call (its colours lie in the vertices), so the
+    // number is free to grow; tools/map/dlt.py MAX_MATERIALS is the same one
+    constexpr std::uint32_t kMaxMaterials = 4095;
     std::uint32_t n = 0;
-    bool ok = r.U32(n) && n < 1024u;
+    bool ok = r.U32(n) && n <= kMaxMaterials;
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Material m;
