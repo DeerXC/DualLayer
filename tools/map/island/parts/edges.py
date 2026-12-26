@@ -375,7 +375,7 @@ def road_walls(t, w, foot, ways, lane_boxes, lane_tree):
 
 
 def road_flags(t, w):
-    """The worn flags down the middle of a road (land.ROAD_FLAGS), drawn only: stones and not a colour of the ground, which read as a brush stroke. A list of ('flag', its
+    """The worn flags left in beds down the middle of a road (land.ROAD_FLAGS), drawn only: stones and not a colour of the ground, which read as a brush stroke. A list of ('flag', its
     corners on the ground against the clock, its tone, its colour, its triangles). A court has its own floor (parts/floors.py)."""
     e = land.ROAD_FLAGS
     courts = unary_union([Polygon(land.COURTS[name]['at']) for name in land.COURT_FLOORS])
@@ -390,12 +390,18 @@ def road_flags(t, w):
         r = np.array([np.interp(s + 0.4, along, p[:, 0]), np.interp(s + 0.4, along, p[:, 1])]) - np.array([np.interp(s - 0.4, along, p[:, 0]), np.interp(s - 0.4, along, p[:, 1])])
         return q + np.array([-r[1], r[0]]) / max(np.hypot(*r), 1e-9) * v
 
+    beds, s = [], 0.0                                                         # the lengths of road that still have their stones, (from, to)
+    while s < along[-1]:
+        end = s + rng.uniform(*e['bed'])
+        beds.append((s, end))
+        s = end + rng.uniform(*e['bare'])
     out = []
-    for side in (-1, 1):
+    for side in range(-(e['rows'] // 2), e['rows'] // 2 + 1):
         s = rng.uniform(0.0, e['long'][0])
+        ends = [(a + rng.uniform(0.0, e['ragged']), b - rng.uniform(0.0, e['ragged'])) for a, b in beds]      # each row breaks off at its own place
         while s < along[-1]:
             long, wide, turn = rng.uniform(*e['long']), rng.uniform(*e['wide']), rng.uniform(-1, 1) * e['turn']
-            v, over, shade, gone = side * (e['joint'] + e['wide'][1]) / 2 + rng.uniform(-1, 1) * e['off'], rng.uniform(*e['over']), rng.uniform(*e['tone']), rng.random() < e['miss']
+            v, over, shade, gone = side * (e['joint'] + sum(e['wide']) / 2) + rng.uniform(-1, 1) * e['off'], rng.uniform(*e['over']), rng.uniform(*e['tone']), rng.random() < e['miss']
             worn = rng.uniform(*e['worn'], (4, 2))
             pts = []
             for (a, b), (ca, cb) in zip(((-1, -1), (1, -1), (1, 1), (-1, 1)), worn):             # each corner cut by two points, counted against the clock
@@ -412,7 +418,8 @@ def road_flags(t, w):
             fit = np.linalg.lstsq(np.c_[under, np.ones(len(under))], ground, rcond=None)[0]
             top = np.c_[pts, np.ones(len(pts))] @ fit + (ground - np.c_[under, np.ones(len(under))] @ fit).max() + over
             level = float(np.interp(s + long / 2, along, w['z']))
-            if not gone and not courts.intersects(MultiPoint(pts)) and np.abs(top - level).max() < e['level'] and (top - T.surface(H, pts[:, 0], pts[:, 1])).max() < e['proud']:
+            laid = any(a <= s and s + long <= b for a, b in ends)
+            if laid and not gone and not courts.intersects(MultiPoint(pts)) and np.abs(top - level).max() < e['level'] and (top - T.surface(H, pts[:, 0], pts[:, 1])).max() < e['proud']:
                 pts = [(*q, float(h)) for q, h in zip(pts, top)]
                 out.append(('flag', pts, shade, P['stone'], [(pts[0], q, r) for q, r in zip(pts[1:], pts[2:])]))
             s += long + e['joint']

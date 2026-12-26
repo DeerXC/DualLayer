@@ -222,12 +222,13 @@ PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'ke
 # under the road. A run that ends in the open ends in a pier `pier` m square, `rise` m over the wall,
 # under a cap `cap` m thick that stands `lip` m out; at a house, another way or a bank as high as the road it has none.
 ROAD_WALL = dict(ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=0.5, thick=0.34, off=0.04, step=3, bridge=4, least=2, under=0.25, deep=5.0, pier=0.46, rise=0.14, cap=0.07, lip=0.04)
-# ... and down the middle of these roads two rows of worn flags in the earth (edges.road_flags): a flag `wide` m and `long` m (from, to), `joint` m from the next, turned by up to
+# ... and down the middle of these roads `rows` rows of worn flags in the earth (edges.road_flags), left in beds `bed` m long with `bare` m of bare earth between them, each row
+# broken off up to `ragged` m short of the bed's ends: a flag `wide` m and `long` m (from, to), `joint` m from the next, turned by up to
 # `turn` rad and moved by up to `off` m across; its corners worn off by `worn` of its half sizes (from, to) and moved in or out by up to `uneven`; its top `over` m over the highest earth under it (from, to; the
 # drawn ground lies up to 2 cm off the plan's: MESH), in a tone of the stone's colour in `tone`; by chance `miss` none, nor where the ground is over `level` m off the road's height,
-# its sides are of the colour `side`, so that it has a dark line where it meets the earth;
+# its sides are of the colour `side`, the earth's in the shade, so that it sits in the earth (nearly black, they read as the edge of a card);
 # nor where a flag would stand more than `proud` m out of the earth at a corner (the road bends or its fall changes there)
-ROAD_FLAGS = dict(wide=(0.32, 0.6), long=(0.34, 0.86), joint=0.07, turn=0.2, off=0.09, worn=(0.3, 0.75), over=(0.012, 0.016), tone=(0.86, 1.02), miss=0.16, uneven=0.16, side=(0.44, 0.35, 0.26), level=0.15, proud=0.03)
+ROAD_FLAGS = dict(rows=3, bed=(1.8, 3.4), bare=(1.8, 4.2), ragged=0.6, wide=(0.26, 0.48), long=(0.26, 0.58), joint=0.045, turn=0.22, off=0.04, worn=(0.3, 0.75), uneven=0.14, over=(0.012, 0.016), tone=(0.86, 1.02), side=(0.62, 0.48, 0.33), miss=0.1, level=0.15, proud=0.024)
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
 # `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off what the rock keeps clear of (rockskin.Clearance); a radius of `size` m (half at
@@ -528,7 +529,7 @@ GROUND = dict(
     # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock
     # over a dark slope, plates with spikes between the stair and the wall of the mule road
     banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9)),
-    # and where the paving of a way wider than its steps lay bare beside them, in points: grass (the foot of the little stair to the shed roofs)
+    # and where the paving of a way wider than its steps lay bare beside them, in points: grey sand like the quay's stone; grass stood there as two green wedges (the foot of the little stair to the shed roofs)
     beside_steps=((33.2, -15.45, 34.45, -13.8), (36.45, -15.45, 38.4, -13.8)),
     bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
