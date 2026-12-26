@@ -121,6 +121,21 @@ chime = { notes = [440.0, 554.37, 659.26, 880.0], note = 0.62, ring = 2.2, rest 
 static = { hiss = [[80, -18], [400, -5], [1500, 0], [4000, -3], [9000, -10]], crackle_db = -8.0, crackle_rate = 16.0, whistle_db = -26.0 }
 speaker = { low_hz = 330.0, high_hz = 3600.0, box_hz = 620.0, box = 0.3, drive = 0.35 }
 
+# A stand-in for the song on the quay until the song itself is sung (docs/DESIGN.md 10.8). notes: [half tones over base_hz, beats];
+# -99 is a breath. The tune is made for this file, so that nobody takes it for the old song with its notes wrong.
+[song_quay]
+loop = true
+loud = -20.0
+rate = 32000
+channels = 1
+centre = [300, 2500]
+seed = 58
+tempo = 84.0
+base_hz = 293.66
+notes = [[0, 1], [2, 1], [4, 1], [7, 3], [9, 1], [7, 1], [4, 1], [2, 3], [-99, 1], [0, 1], [2, 1], [4, 1], [9, 2], [12, 1], [9, 1], [7, 4], [-99, 1], [9, 1], [12, 1], [14, 3], [12, 1], [9, 1], [7, 1], [4, 3], [2, 1], [4, 1], [2, 1], [0, 5], [-99, 5]]
+voice = { slope = 1.1, formants = [[800.0, 1.0, 130.0], [1200.0, 0.6, 160.0], [2900.0, 0.22, 260.0]], vibrato_hz = 5.4, vibrato = 0.011, vibrato_after = 0.35, glide = 0.05, breath_db = -30.0 }
+wet = 0.45
+
 [festival_music]
 loop = true
 loud = -23.0

@@ -15,6 +15,7 @@ radio_clear	point	music	night		radio_clear.wav	the radio at night once the aeria
 festival_music	point	music	noon		festival_music.wav	the festival's drums and hand bell from the square's loudspeaker
 festival_night	point	music	evening		festival_music.wav	the same drums in the festival night of the opening
 ferry_engine	point	effects	evening		ferry_engine.wav	the last ferry's engine at the mole in the festival night
+song_quay	point	music	*		song_quay.wav	a stand-in for Suzu's song on the quay, until the wave breaks it off: a hummed tune, not the song (DESIGN 10.8)
 suzu_song	point	music	*			Suzu's song: a Taisho-era seaside song, sung by synthesis (DESIGN 10.8)
 church_voices	point	music	night			voices in the church at night
 quay_sea	point	ambience	*		quay_sea.wav	the sea against the quay: by the distance to the nearest quay wall

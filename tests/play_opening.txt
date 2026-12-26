@@ -18,12 +18,12 @@
 4850 tap E
 4950 report carried
 5100 walk build/check/way_down.txt
-5940 walk build/check/way_storm.txt
-6900 report surge
-7000 walk build/check/way_foot.txt
-7320 report fallen
-8880 report gallery
-8920 put -2.14 58.4 11.34 2.705 -0.689
-8960 tap E
-9470 report box
-9500 close
+6120 walk build/check/way_storm.txt
+7590 report surge
+7690 walk build/check/way_foot.txt
+8010 report fallen
+9570 report gallery
+9610 put -2.14 58.4 11.34 2.705 -0.689
+9650 tap E
+10160 report box
+10190 close

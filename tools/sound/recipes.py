@@ -330,6 +330,37 @@ def radio_evening(p, rng):
 
 
 @recipe
+def song_quay(p, rng):
+    """One voice on an open vowel: each note glides from the one before, trembles once it is held, and its overtones are
+    shaped by the resonances of a throat. The last notes of the list are silence: the song comes round again."""
+    v = p["voice"]
+    beat = 60.0 / p["tempo"]
+    n = s.count(sum(note[1] for note in p["notes"]) * beat)
+    pitch, gain = np.zeros(n), np.zeros(n)
+    at, last = 0, 0.0
+    for half, beats in p["notes"]:
+        end = min(at + s.count(beats * beat), n)
+        t = np.arange(end - at) / s.RATE
+        if half > -99:
+            held = np.clip((t - v["vibrato_after"]) / 0.4, 0.0, 1.0)
+            pitch[at:end] = half + (last - half) * np.exp(-t / v["glide"]) + 12 * v["vibrato"] * 1.44 * held * np.sin(2 * np.pi * v["vibrato_hz"] * t)
+            gain[at:end] = s.ease(end - at, 0.07, 0.10) * 0.65 + 0.35
+            last = half
+        else:
+            pitch[at:end] = last
+        at = end
+    gain = np.convolve(gain, np.hanning(s.count(0.06)) / np.sum(np.hanning(s.count(0.06))), "same")  # no edge at a breath
+    hz = p["base_hz"] * 2.0 ** (pitch / 12.0)
+    phase = 2 * np.pi * np.cumsum(hz) / s.RATE
+    out = np.zeros(n)
+    for k in range(1, 14):
+        shape = sum(a * np.exp(-0.5 * ((hz * k - f) / w) ** 2) for f, a, w in v["formants"])
+        out += (shape + 0.08) / k ** v["slope"] * np.sin(k * phase)
+    breath = s.db(v["breath_db"]) * s.noise(n, [[300, -20], [1500, -4], [5000, 0], [12000, -12]], rng)
+    return s.mono(s.room((s.unit(out) + breath) * gain, 1.1, p["wet"], 4000.0, rng, loop=True))
+
+
+@recipe
 def festival_music(p, rng):
     """The festival's drums from a loudspeaker on a pole: a large drum, a small one and a hand bell, two bars and their
     answer, with the small unevenness of hands."""

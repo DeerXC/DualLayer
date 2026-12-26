@@ -71,9 +71,12 @@ stand	tin_box	3.8 35.25 7.6	80 0
 place	way_down	4.5 36.4 20.5	4	
 place	way_down	-1 33 22.5	4	
 # the lights go out in the picture of beat 0 (shot storm_ahead), under a clear sky
-shot	town_dark	30 11 -56	-20 24 8	2 7.5 1.2
+shot	town_dark	30 11 -56	-20 24 8	2 10 1.2
 # 5, 6: the market place over the quay; the foot of the stair, and the ways that leave the place without passing it
 stand	market_high	14 8.35 -8.2	90 -5	
+# over the heads of those who listen, before the wave
+shot	suzu_sings	0.4 3.1 -23.8	-2.4 2.9 -33.1	0.8 8 0.8
+shot	suzu_near	-1 2.75 -29.3	-2.36 2.75 -33.1	2.6 8 0.8
 shot	quay_from_market	22 6.5 -40	4 2 -22	1.2 7 1
 place	stair_foot	25.5 8.3 -7	4.5	
 place	stair_foot	3 8.3 -8	4	
