@@ -223,7 +223,7 @@ inline std::size_t CellsIn(float width, float scale)
 
 /// Lays the list: each heading at the left edge, its names in rows beside it, `row` and `gap` (between two groups) in letters.
 /// False when a line did not fit; those are counted in `hidden`.
-/// WHY not one name under the other: the names stood in the letters of the facts, half of the paper stayed empty, and players passed over the page.
+/// WHY not one name under the other: the names stood in the letters of the facts, half of the paper stayed empty, and in blind reviews of a filmed run the page was passed over.
 inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scale, float row, float gap)
 {
     const float letter = OverlayBatch::TextHeight(scale);

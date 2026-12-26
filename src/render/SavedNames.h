@@ -2,8 +2,8 @@
 // the top of the picture, what it tells over the names, the names large, and the pencil going round them one after the other.
 // Time:   the strip comes, the names are read, then each has its ring; the whole strip goes together. Many names are ringed faster, so
 //         that ten take little longer than four.
-// Rejected: the same names headScale in the corner, fading away: three players of three did not take it for good news, and an empty line
-//         tells nobody that somebody lives; names struck through: two of two read them as four deaths. A ring is the mark of a thing that
+// Rejected: the same names small in the corner, fading away: in three blind reviews of a filmed run nobody took it for good news, and an empty line
+//         tells nobody that somebody lives; names struck through: two more reviews read them as four deaths. A ring is the mark of a thing that
 //         is right, as on a school paper.
 // Space:  screen pixels (render/OverlayBatch.h). Plain C++, no Windows: tested without a window (tests/test_book.cpp).
 #pragma once
