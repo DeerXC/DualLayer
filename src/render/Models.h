@@ -291,7 +291,7 @@ class Models
         return m_ripple.Active();
     }
     /// A developer view: a ripple from the evening to the storm night, or back.
-    void ToggleLayer();
+    void ToggleStorm();
 
     /// deltaSeconds: the time of the last frame (limited to 0.1 s: a stall must not make the shapes jump).
     void Update(float deltaSeconds);
@@ -471,8 +471,8 @@ class Models
         m_ripple.Hold(target, progress);
     }
 
-    /// For the title bar: "2 models | 41 draws | 32 segments | 1,234 triangles | solid | layer A", B after the storm and A in every state
-    /// before it, of the scenery the screen is going to show.
+    /// For the title bar: "2 models | 41 draws | 32 segments | 1,234 triangles | solid | props evening": the prop state
+    /// of the scenery the screen is going to show.
     std::wstring StatusLine() const;
 
   private:

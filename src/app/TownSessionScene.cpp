@@ -90,7 +90,7 @@ void TownSession::PlayScene(Frame& frame)
         m_mastLamps = 60.0f; // a game gone on with, or the scene broken off: they burn already
     }
     const ScenePlay::Place here{m_player.Feet(), m_camera.Yaw(), m_camera.Pitch()};
-    // F8, --layer and a start of the town's own show a moment that no photo led to: play goes on in that one
+    // F8, --moment and a start of the town's own show a moment that no photo led to: play goes on in that one
     for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
     {
         if (moment != m_scene.Moment() && scene::SceneryOf(moment).state == m_gpu.models.Target().state)

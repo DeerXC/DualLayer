@@ -43,7 +43,7 @@ def main():
                     if word == "F9":
                         log.write("[   2.000] [INFO ] [Main] recovered (1)\n")
                 elif what == "report":
-                    words = ["NVIDIA", size, "layer A", "pier", "body 9.0 2.6 %.1f" % z, "fly" if fly else "walk", "collide" if collide else "noclip", "holding nothing", "knows 0", "light full"]
+                    words = ["NVIDIA", size, "props evening", "pier", "body 9.0 2.6 %.1f" % z, "fly" if fly else "walk", "collide" if collide else "noclip", "holding nothing", "knows 0", "light full"]
                     reports.write("%d %s | %s\n" % (frame, word, " | ".join(words + ["map"] * shows_map)))
             z += WALK if {"W", "D"} <= keys else 0.0
         log.write("[   3.000] [INFO ] [Main] shutdown\n")

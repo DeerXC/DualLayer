@@ -16,7 +16,7 @@ How to build, run and test the game, and the map tool that writes its island.
 
 1. Once after a clone: `python tools/dlmap.py build`. It writes `data/town.dlt`, the island of the game (about 5 s). The file is built and kept out of git; without it the game says so and stops.
    The sounds: `python tools/sound/make.py --if-missing` computes the WAV files of `data/sounds/` that are not there (about a minute for all, with the packages of the map tool). They are kept out of git; without them the game runs, says which are missing in the log and is silent in their place. After a change of `tools/sound/sounds.toml`: `make.py NAME`.
-2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look. A start without options opens the title; `--layer A` starts on the quay in the evening. The first start compiles every shader (about 20 s) and keeps them in `build/shadercache`; later starts load them. The folder may be deleted at any time.
+2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look. A start without options opens the title; `--moment evening` starts on the quay in the evening. The first start compiles every shader (about 20 s) and keeps them in `build/shadercache`; later starts load them. The folder may be deleted at any time.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\`, the SMAA shader, `config\` and, once `data\town.dlt` is built, `data\` next to it.
 4. Only after changing hand-made art: see "Making a piece of the harbour" below. The pieces and their maps are committed, so building the town needs no Blender.
 5. The traveller (optional; without it a test figure stands in, `data/test/figure.dls`). None of these files is committed.
@@ -36,7 +36,7 @@ The options of the game, all optional:
 |---|---|
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
-| `--layer A\|B\|N` | the moment of a developer view: A the evening (also without the option), N noon, B the storm night, which ripples in from the evening at the start |
+| `--moment evening\|noon\|night` | the moment of a developer view: the evening (also without the option), noon, or the storm night, which ripples in from the evening at the start |
 | `--title` | the game from its title. A shown run with no option that places the start is one without it; a played run (`--play`) is one only with this option or the next |
 | `--story` | past the title: the save goes on, or a new game starts at night on the lighthouse gallery (`[story] start`), with the key lessons and the save; with `--start` it begins there |
 | `--save FILE` | the story's save in place of `%LOCALAPPDATA%\DualLayer\save.txt`; a played run reads and writes one only with it |
@@ -118,7 +118,7 @@ What a step printed, its log and its reports stay in `build/check/NAME` until it
 | Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over. In a talk: the photos in her hand; A and D or the wheel choose, Space turns one over, E shows it |
 | M | the notebook's map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | R | back to the last way the body stood still on |
-| Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse). In a developer view (`--start`, `--layer`): free the mouse; a second Esc quits |
+| Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse). In a developer view (`--start`, `--moment`): free the mouse; a second Esc quits |
 | L | debug, outside the story: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug, outside the story: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug, outside the story: wireframe / level of detail |
@@ -137,20 +137,20 @@ A missing or bad value falls back to the default in code. After tuning, copy the
 ## Checked by eye
 
 What the tests cannot see: played in Debug after a change that touches the row.
-The rows are developer views, started with `--layer A` (the evening) unless a row names another start; a start without options opens the title, and the story has no L key.
+The rows are developer views, started with `--moment evening` (the evening) unless a row names another start; a start without options opens the title, and the story has no L key.
 
 | No. | Area | Do | Expected |
 |---|---|---|---|
-| E-1 | First frame | start with `--layer A`, look round; then with `--layer B` | the pier in the warm evening; with `--layer B` the ripple ends on the same island in the storm night: dark, with fog and rain |
+| E-1 | First frame | start with `--moment evening`, look round; then with `--moment night` | the pier in the warm evening; with `--moment night` the ripple ends on the same island in the storm night: dark, with fog and rain |
 | E-21 | Light | press L six times | the title bar names each light view; plain shows the light without the style |
-| E-22 | Shadows | walk the quay in the evening, and in the storm night with `--layer B`, turn slowly | long low shadows in the evening, short steep ones at night; no crawling or shimmer |
-| E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
+| E-22 | Shadows | walk the quay in the evening, and in the storm night with `--moment night`, turn slowly | long low shadows in the evening, short steep ones at night; no crawling or shimmer |
+| E-37 | Rain | with `--moment night` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, run off a low wall and off a roof | weight without float; a long fall costs a short recovery |
 | E-39 | Push | in the evening grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
 | E-42 | Notebook | with `--story`, once the photo N1 was entered: press Q, turn with A and D, click the tabs and a photo, press M | the list, the album with N1's picture, what she knows, the map; a photo shows its back; Q or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
-| E-49 | First minute | start with `--layer A` and wait | no line shows and the corner is empty |
-| E-51 | Looks of all | walk the quay and the market in the evening, and in the storm night with `--layer B`: the tablet by the hall's arch, the stone block | each is drawn as what it is: the tablet on the wall on the reader's side |
+| E-49 | First minute | start with `--moment evening` and wait | no line shows and the corner is empty |
+| E-51 | Looks of all | walk the quay and the market in the evening, and in the storm night with `--moment night`: the tablet by the hall's arch, the stone block | each is drawn as what it is: the tablet on the wall on the reader's side |
 
 ## The map tool
 
@@ -182,7 +182,7 @@ A hand-made building or prop, from nothing to the game. Each gate is the author'
 | 2. Picture | a first pass of the look script, seen in the game: `.\tools\harbour.ps1 -Only NAME -Shots` (the bake, then `tools/shots.py`: the piece's views of `spec.ART` `views` in the evening and in the storm night on one sheet, `build/art/NAME/shots.jpg`) | the author likes it |
 | 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`); look with `-Shots` | the author likes both |
 | 4. Bake | `.\tools\harbour.ps1 -Only NAME`: the blockout again if the plan is newer, the bake, the town file, `dlmap check`, the tests `route,town,things,slice,firstminute` | all green |
-| 5. In the game | `dlmap play` or `--start X Y Z YAW PITCH --layer A`; the cost with `.\tools\perf.ps1 -Only first` | the author has walked it |
+| 5. In the game | `dlmap play` or `--start X Y Z YAW PITCH --moment evening`; the cost with `.\tools\perf.ps1 -Only first` | the author has walked it |
 
 The game draws only baked pieces, so `-Shots` bakes first (`git restore` the piece if it is not liked). The other switches and tools of this work:
 

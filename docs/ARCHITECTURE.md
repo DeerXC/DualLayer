@@ -173,7 +173,7 @@ Rejected: sorting the triangles of a square for each picture: houses that stand 
 ### The switch
 
 The switch is the step into a photo and the way back (`TownSession::PlayScene`, a ripple of `RippleSeconds`); the opening, the ending and the start of a game change the scenery by a cut.
-The developer views of [Build](BUILD.md) run it as well: `--layer B` (a ripple from the evening at the start), F8, and the ripple between any two sceneries held part open (`FROM>TO`) in `--shots` and `--perf`.
+The developer views of [Build](BUILD.md) run it as well: `--moment night` (a ripple from the evening at the start), F8, and the ripple between any two sceneries held part open (`FROM>TO`) in `--shots` and `--perf`.
 What a picture shows is a `Scenery` (`scene/Scenery.h`): a prop state and a set of light, two numbers because the props and the light change apart (the calm of the ending is the storm's props under the clear night).
 `Models::GoTo` goes from the scenery on the screen (`OnScreen`) to any other (`Target`), by a ripple or by a cut with 0 seconds; a second change is refused while a ripple runs (`LayerRipple` times it).
 The body meets the solids of the scenery it goes to (`Target().state`) from the first frame of the change; a place to return to is one where it stands in all four states.

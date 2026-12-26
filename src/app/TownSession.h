@@ -376,7 +376,7 @@ class TownSession
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the
-    /// layer (A: the props before the storm, B: those of the storm), the mode, the place, what is held, the notebook, the falls, the light. tools/check.py reads it.
+    /// prop state, the mode, the place, what is held, the notebook, the falls, the light. tools/check.py reads it.
     std::wstring StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const;
     /// --play: the steps of the frame that come before the keys are read (keys, resize, close).
     void PlayInput();
@@ -610,7 +610,7 @@ class TownSession
     bool m_wireDown = false;
     bool m_detailDown = false;
     bool m_collideDown = false;
-    bool m_layerDown = false;
+    bool m_stormDown = false;
     bool m_walkDown = false;
     bool m_turnOverDown = false;
     bool m_strollDown = false;

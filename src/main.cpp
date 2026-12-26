@@ -6,8 +6,8 @@
 // Args:    --adapter N   choose the N-th adapter listed in the log (overrides [render] adapter)
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
-//          --layer A|B|N A the evening (the town's own start), N noon, B the storm night, which ripples in from the evening at
-//                        the start: a developer view (the letters are those of tools/check.py and of the title bar)
+//          --moment evening|noon|night   a developer view of that moment: the evening is the town's own start, the night ripples in from
+//                        it at the start
 //          --light noon|evening|night|clear   every picture is drawn in that set of light (render/LightingSet.h,
 //                        [light.NAME] of the config), whatever the moment; a developer view of the four lightings
 //          --size WxH    the window's client size in place of [window] width and height (tools/perf.ps1 measures at
@@ -128,7 +128,7 @@ struct Shot
     std::string path;
     int frames = 120;
     double seconds = 0.0;   ///< --perf: how long the view runs before it is measured; 0 for a picture
-    std::string moment;     ///< the MOMENT of the list's line, as --perf OUT names it; empty: as --layer or the town says
+    std::string moment;     ///< the MOMENT of the list's line, as --perf OUT names it; empty: as --moment or the town says
     dl::scene::Scenery scenery; ///< what it shows (with a moment)
     dl::scene::Scenery target;  ///< what the ripple held part open goes to; the same as `scenery`: no ripple
     bool ownLight = false;  ///< the moment names its light, over --light (the letters A, B and S do not)
@@ -245,7 +245,7 @@ struct Options
     std::optional<std::string> save;
     int startCount = 0; ///< how many numbers of `start` were given: 0, 4 or 5 (as Shot)
     float start[5] = {};
-    std::optional<int> startState; ///< --layer, as a prop state
+    std::optional<int> startState; ///< --moment, as a prop state
 
     std::string light;
     std::optional<float> lightsOut;
@@ -264,7 +264,7 @@ struct Options
 
 /// Every option that ParseOptions knows.
 constexpr const char* kOptions[] = {
-    "--adapter", "--crash-test", "--done", "--from-eye", "--layer", "--light", "--lights-out", "--log",
+    "--adapter", "--crash-test", "--done", "--from-eye", "--light", "--lights-out", "--log", "--moment",
     "--material-test", "--no-outline", "--overlay-test", "--perf", "--photo-test", "--play", "--player-skin", "--reset-key",
     "--save", "--shot", "--shots", "--size", "--skin-face", "--skin-file", "--skin-prop", "--skin-test",
     "--sound-test", "--start", "--story", "--title"
@@ -355,7 +355,7 @@ Options ParseOptions(int argc, char** argv, const dl::Config& config)
         // ---- the start
         o.title = o.title || word == "--title";
         o.story = o.story || word == "--story";
-        o.view = o.view || word == "--start" || word == "--layer" || word == "--material-test" || word == "--skin-test" ||
+        o.view = o.view || word == "--start" || word == "--moment" || word == "--material-test" || word == "--skin-test" ||
                  word == "--skin-file";
         if (word == "--save" && values >= 1 && !o.save)
         {
@@ -369,12 +369,14 @@ Options ParseOptions(int argc, char** argv, const dl::Config& config)
                 o.start[k] = static_cast<float>(std::atof(argv[i + 1 + k]));
             }
         }
-        if (word == "--layer" && values >= 1)
+        if (word == "--moment" && values >= 1)
         {
-            const char letter = argv[i + 1][0];
-            o.startState = letter == 'A' || letter == 'a'   ? dl::scene::kStateEvening
-                           : letter == 'N' || letter == 'n' ? dl::scene::kStateNoon
-                                                            : dl::scene::kStateStorm;
+            dl::day::Moment moment = dl::day::Moment::Evening;
+            if (!dl::day::MomentOf(argv[i + 1], moment))
+            {
+                DL_LOG_ERROR("Main", "--moment %s: not evening, noon or night; the evening is shown", argv[i + 1]);
+            }
+            o.startState = dl::scene::SceneryOf(moment).state;
         }
         // ---- what is shown and how
         if (word == "--light" && values >= 1)
@@ -526,7 +528,7 @@ void ApplyShotStart(const Shot& shot, dl::town::TownData& town, float defaultPit
     }
 }
 
-/// --start and --layer: a start of the town's own replaced (to look at a place of the town; the town file is not changed).
+/// --start and --moment: a start of the town's own replaced (to look at a place of the town; the town file is not changed).
 /// The pitch is optional: without it the start looks at [camera] pitch, a little down (docs/DESIGN.md 3.7).
 void ApplyStart(const Options& options, dl::town::TownData& town, float defaultPitch)
 {
@@ -680,7 +682,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         }
         else if (town.startState == dl::scene::kStateStorm)
         {
-            gpu.models.ToggleLayer(); // --layer B: the ripple from the evening at the start
+            gpu.models.ToggleStorm(); // --moment night: the ripple from the evening at the start
         }
         if (shot != nullptr && shot->seconds > 0.0)
         {
@@ -814,7 +816,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     {
         code = RunTown(window, config, camera, adapter, town, options, nullptr, play, false);
     }
-    // every shot from the same start as a run of its own: the town's start (after --start and --layer), the config
+    // every shot from the same start as a run of its own: the town's start (after --start and --moment), the config
     // and the camera as read, the shot's own start over them
     const dl::Vec3 spawn = town.spawn;
     const float spawnYaw = town.spawnYaw;

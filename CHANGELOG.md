@@ -793,6 +793,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The town laid down as depth first, from a list of its places alone: 0.6 ms of the GPU less a view (`render/ModelsTown.cpp`; ARCHITECTURE, Squares of the batch).
 - Hair and clothes of the people 4 to 6 times faster to swing, and the skirt a fifth: the harbour's evening takes 2.3 ms of the CPU, from 5.5 (`render/SpringBones.cpp`, `render/Skirt.cpp`).
 - What may hide the traveller lays its depth down first too, with the hole cut in the depth: the town at the first house takes 2.1 ms, from 3.8 (`render/ModelsTown.cpp`).
+- Developer views named by moment: `--moment evening|noon|night` for `--layer A|B|N`, the prop state in the title bar (2026-12-27, BUILD)
 
 ## m1-models (done, 2026-11-17)
 

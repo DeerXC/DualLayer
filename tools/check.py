@@ -215,7 +215,7 @@ def steps_of(a, changed, msbuild, cl):
 
     builds = [build("Debug"), build("Release")]
     photo = ["--story", "--start", "-2.5", "58.4", "11.3", "2.68", "-0.66", "--save"]
-    in_photo = [report("raised", r"moment night \| camera raised N1 matched"), report("noon", "layer A.*moment noon"), report("night", "layer B.*moment night")]
+    in_photo = [report("raised", r"moment night \| camera raised N1 matched"), report("noon", "props noon.*moment noon"), report("night", "props night.*moment night")]
     photo_save = (folder_of("photo, Debug") / "save.txt").relative_to(ROOT).as_posix()
 
     def island(name, words, marks):
@@ -256,7 +256,7 @@ def steps_of(a, changed, msbuild, cl):
         game("start on the pier", "Debug", ["--reset-key"], [
             ends(), *CLEAN,
             report("start", "NVIDIA", "the NVIDIA adapter", warns=True),
-            report("start", "layer A", "begins in layer A", warns=True),
+            report("start", "props evening", "begins in the evening", warns=True),
             Mark("stands on the pier", on_the_pier),
             report("start", HARBOUR, "the harbour is the place"),
             report("start", r"\| walk", "walking is the default"),
@@ -272,7 +272,7 @@ def steps_of(a, changed, msbuild, cl):
             report("noclip", "noclip", "N -> noclip"),
             report("collide", "collide", "N -> collide"),
             has("F9 -> device made again", "log", r"\] recovered \("),
-            report("after F9", "layer", "draws after F9"),
+            report("after F9", "props", "draws after F9"),
             has("ends normally", "log", r"\[Main\] shutdown"),
             none("no fall on the pier", "log", "fell: back at"),
             none("no warning in the log", "log", r"\[WARN \]", warns=True),
@@ -290,8 +290,8 @@ def steps_of(a, changed, msbuild, cl):
         game("photo, Release", "Release", [*photo, (folder_of("photo, Release") / "save.txt").relative_to(ROOT).as_posix()], [
             ends(), *CLEAN, has("goes on from the save", "log", "story: goes on from the save"), *in_photo], "tests/play_photo.txt", needs=("photo, Debug",), brings=photo_save),
         # a composite of the two moments reaches the screen (DrawRipple logs its first one)
-        game("ripple (--layer B)", "Release", ["--layer", "B"], [
-            ends(), *CLEAN, report("start", "layer B", "ends in B"), has("a composite is drawn", "log", "ripple drawn: the first composite")], "tests/play_ripple.txt"),
+        game("ripple (--moment night)", "Release", ["--moment", "night"], [
+            ends(), *CLEAN, report("start", "props night", "ends in the storm night"), has("a composite is drawn", "log", "ripple drawn: the first composite")], "tests/play_ripple.txt"),
         # through the messages of the window: what holds the mouse at each report
         game("mouse", "Release", ["--story", "--start", "-36.95", "24.6", "2.85", "4.14", "-0.17"], [
             ends(), *CLEAN,

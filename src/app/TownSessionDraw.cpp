@@ -494,7 +494,7 @@ void TownSession::UpdateTitle(const Frame& frame)
         return;
     }
     // The title bar: adapter, size, speed, where the body is, the mode and the progress. tools/check.py reads it, so
-    // the words "layer", "walk", "fly", "noclip" and "quay" are part of the contract.
+    // the words "props", "walk", "fly", "noclip" and "quay" are part of the contract.
     // the GPU time of the frame (render/GpuTimer.h), right after the frame time: a frame time that does not move with the work is
     // a cap, and this says what the GPU spends. Its parts are in the line of --perf (CostText).
     wchar_t gpuText[32] = L" | gpu n/a";

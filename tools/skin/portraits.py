@@ -60,7 +60,7 @@ def shoot(skin, person, picture, outlined):
              "%d close" % (person["frame"] + 2)]
     script = WORK / "play.txt"
     script.write_text("\n".join(steps) + "\n", encoding="utf-8")
-    command = [str(EXE), "--start", *[str(v) for v in person["start"]], "--light", "noon", "--layer", "N", "--play", str(script),
+    command = [str(EXE), "--start", *[str(v) for v in person["start"]], "--light", "noon", "--moment", "noon", "--play", str(script),
                str(WORK / "play.out"), "--size", "%dx%d" % (WINDOW, WINDOW), "--player-skin", str(skin.relative_to(ROOT))] + ["--no-outline"] * (not outlined)
     if subprocess.run(command, cwd=ROOT, timeout=120, **QUIET).returncode != 0 or not picture.is_file():
         raise SystemExit("portraits: the game made no picture (logs/dual.log)")

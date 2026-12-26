@@ -662,7 +662,7 @@ bool Models::GoTo(const scene::Scenery& target, float seconds, LayerRipple::Shap
     return true;
 }
 
-void Models::ToggleLayer()
+void Models::ToggleStorm()
 {
     const bool storm = OnScreen().state == scene::kStateStorm;
     GoTo(scene::SceneryOf(storm ? day::Moment::Evening : day::Moment::Night), m_rippleSeconds);
@@ -785,10 +785,11 @@ int Models::VisibleModelCount() const
 
 std::wstring Models::StatusLine() const
 {
+    static constexpr const char* kStateNames[scene::kStateCount] = {"evening", "night", "noon", "festival"}; // scene/SceneData.h
     wchar_t text[160];
-    swprintf_s(text, L"%d models | %d draws | %d segments | %d triangles | %s | layer %s", VisibleModelCount(),
+    swprintf_s(text, L"%d models | %d draws | %d segments | %d triangles | %s | props %hs", VisibleModelCount(),
                m_drawCalls, m_segments, TriangleTotal(), m_wireframe ? L"wireframe" : L"solid",
-               Target().state == scene::kStateStorm ? L"B" : L"A");
+               kStateNames[Target().state]);
     return text;
 }
 

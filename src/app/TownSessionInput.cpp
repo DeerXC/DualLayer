@@ -35,9 +35,9 @@ void TownSession::ReadKeys(Frame& frame)
     {
         m_gpu.models.CycleDetail();
     }
-    if (input::PressedOnce(VK_F8, m_layerDown, workshop))
+    if (input::PressedOnce(VK_F8, m_stormDown, workshop))
     {
-        m_gpu.models.ToggleLayer();
+        m_gpu.models.ToggleStorm();
     }
     if (input::PressedOnce('N', m_collideDown, workshop))
     {
