@@ -3,8 +3,6 @@
 What it holds, from the town that `dlmap build` writes (a dlt.TownFile, so what is exported is what the game loads):
     the triangles whose middle lies in the area, one mesh for each kind and mask of prop states ("solid_AB", "terrain_AB", "overlay_A", "solid_m4"
         for noon alone, ...), coloured by their material in A;
-    the ground and the rock faces that the art draws (spec.ART ground), colliders, as meshes of their own: the gentle ground ("ground_AB"), the ground it
-        draws as rock (island/ground.py drawn_as_rock, of material "ground rock": "steep_AB") and the rock faces ("rock_AB");
     the ways that pass through it as flat ribbons 3 cm over their line ("way_<name>"), the ground a body walks on;
     a camera at the eye of the first frame, turned as the game turns it ("first_frame").
 
@@ -134,20 +132,9 @@ def export(town, x0, y0, x1, y1):
     mid = tris.mean(axis=1)
     inside = (mid[:, 0] >= x0) & (mid[:, 0] <= x1) & (mid[:, 2] >= y0) & (mid[:, 2] <= y1)
     colour_a = np.array([linear(m[1]) for m in town.materials], np.float32)
-    names = [m[0] for m in town.materials]
-    ground = np.array([n == "ground" for n in names])[heads[:, 2]]
-    rock = np.array([n.startswith("rock ") for n in names])[heads[:, 2]]
-    steep = np.array([n == "ground rock" for n in names])[heads[:, 2]]     # the ground the art draws as rock (town make_town)
-    for own, oname in ((ground & ~steep, "ground"), (steep, "steep"), (rock, "rock")):   # what the art draws (spec.ART ground): meshes of their own
-        for moment in sorted(POLYGON_MASKS):
-            pick = inside & own & (heads[:, 1] == COLLIDER) & (heads[:, 0] == moment)
-            if pick.any():
-                name = "%s_%s" % (oname, moment_name(moment))
-                glb.add_mesh(name, to_gltf(tris[pick]), colour_a[heads[pick, 2]])
-                summary[name] = int(pick.sum())
     for kind, kname in KIND_NAMES.items():
         for moment in sorted(POLYGON_MASKS):
-            pick = inside & (heads[:, 1] == kind) & (heads[:, 0] == moment) & ~((kind == COLLIDER) & (ground | steep | rock))
+            pick = inside & (heads[:, 1] == kind) & (heads[:, 0] == moment)
             if pick.any():
                 name = "%s_%s" % (kname, moment_name(moment))
                 glb.add_mesh(name, to_gltf(tris[pick]), colour_a[heads[pick, 2]])

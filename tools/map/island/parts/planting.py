@@ -76,7 +76,7 @@ class Room:
         p = L.PLANTS
         self.t, self.plants = t, []
         self.slope = T.slope_of(t['Hc'])
-        self.soil = t['land'] & ~t['lane'] & ~t['hole']
+        self.soil = t['land'] & ~t['lane'] & ~t['hole'] & (t['rock'].height(T.GX, T.GY) < t['Hc'] + 0.05)
         self.walls = unary_union([b['poly'] for b in blds])
         self.ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
         self.open = unary_union([Point(*spec.CHURCH_SQUARE).buffer(p['square']), Point(*spec.LIGHTHOUSE).buffer(p['lighthouse'])]
@@ -228,6 +228,57 @@ def falls(t):
             longest = f['reach'] * high[k] / -L.FLOWERS['kinds'][kind]['base']
             size = float(np.clip(longest * (0.8 + 0.2 * size), *f['size']))
             out.append(grown(kind, 'fall %s %d' % (name, k), *q[k], top[k], math.atan2(n[k, 1], n[k, 0]) + 0.5 * math.pi, size, petals, rng))
+    return out
+
+
+def ledges(t):
+    """What grows on the ledges of the rock (land.FLOWERS ledges): a plant that stands where the rock is flat round it, and one that hangs where a ledge ends over a drop."""
+    f, rock, cell, out = L.FLOWERS['ledges'], t['rock'], L.ROCKSKIN['cell'], []
+    ways = ways_of(t)
+    shapely.prepare(ways)
+    around = np.array([(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)])
+    n = int(round(f['cell'] / cell))
+    ground = T.surface(t['Hc'], *np.meshgrid(rock.at[0] + cell * np.arange(rock.top.shape[0]), rock.at[1] + cell * np.arange(rock.top.shape[1]), indexing='ij'))
+    level = np.maximum(rock.top, ground)
+    for i in range(1, rock.top.shape[0] // n - 1):
+        for j in range(1, rock.top.shape[1] // n - 1):
+            own = rock.top[i * n:(i + 1) * n, j * n:(j + 1) * n]
+            if not np.isfinite(own).any():
+                continue
+            rng = seeded(L.FLOWERS['seed'], 'ledge', i, j)
+            take, pick, size, turn = rng.random(4)
+            if take > f['often']:
+                continue
+            order = rng.permutation(n * n)                                                   # the first place of the square that a plant can stand on
+            for k in order:
+                a, b = i * n + k // n, j * n + k % n
+                z = rock.top[a, b]
+                if not np.isfinite(z) or z < f['above'] or z < ground[a, b] + 0.15:
+                    continue
+                rise = level[a + around[:, 0], b + around[:, 1]] - z
+                flat, falls_ = np.abs(rise) < f['flat'], rise < -f['drop']
+                if not (flat.all() or (flat.sum() >= 4 and 2 <= falls_.sum() and (flat | falls_).all())):
+                    continue
+                x, y = rock.at[0] + a * cell, rock.at[1] + b * cell
+                if ways.distance(Point(x, y)) < f['clear']:
+                    continue
+                key = 'ledge %d %d' % (i, j)
+                scale = f['size'][0] + (f['size'][1] - f['size'][0]) * size
+                if flat.all():
+                    kind, petals = f['stands'][int(pick * len(f['stands']))]
+                    if kind == 'shrub':
+                        small = f['shrub'][0] + (f['shrub'][1] - f['shrub'][0]) * size
+                        out.append(make(t['Hc'], kind, key, x, y, rng, small)._replace(z=float(z - 0.05)))
+                    else:
+                        out.append(grown(kind, key, x, y, z - 0.03, 2 * math.pi * turn, scale, petals, rng))
+                else:
+                    kind, petals = f['hangs'][int(pick * len(f['hangs']))]
+                    way = around[falls_].sum(axis=0)
+                    if not way.any():
+                        continue
+                    way = way / np.hypot(*way)
+                    out.append(grown(kind, key, x + 0.5 * cell * way[0], y + 0.5 * cell * way[1], z, math.atan2(way[1], way[0]) + 0.5 * math.pi, scale, petals, rng))
+                break
     return out
 
 

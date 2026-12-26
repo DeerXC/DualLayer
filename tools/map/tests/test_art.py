@@ -28,11 +28,6 @@ def art_plan(area="harbour"):
     return module
 
 
-def market_piece(name):
-    """The triangles (n, 3, 3) of a baked piece of the market, on the island's axes."""
-    return np.concatenate([m.positions[m.indices] for piece, meshes, _ao in art.baked(ROOT / spec.ART["market"]["baked"]) if piece == name for m in meshes]).astype(np.float64)
-
-
 def in_house(h, points):
     """(u, v) of points in the frame of a house by its frame (art/AREA/plan.py): along its front from the middle, and in from it."""
     d = np.asarray(points)[:, :2] - np.array(h["front"])
@@ -46,20 +41,6 @@ def stall_flight(t, blds):
     plan = edges.plan_stairs_walls(t, blds)
     _kind, _id, p, z, width, clip = next(item for item in plan if item[0] == "flight" and item[1] == "stallstair")
     return [tread[:5] for tread in blocks.flight_treads(p, z, width, lambda x, y: terrain.surface(t["Hc"], x, y), clip)]
-
-
-def in_a_building(points):
-    """Which points (n, 3) lie inside the market hall, the keeper's cottage or a house of the stall stair, where the art draws no rock (art/market/terrain.py clear_of)."""
-    from island.solids import cottage, hall
-    x, y = points[:, 0], points[:, 1]
-    out = np.zeros(len(points), bool)
-    for x0, x1, y0, y1 in ((hall.X0, hall.X1, hall.Y0, hall.Y1),
-                           (cottage.cottage_x(-cottage.HALF), cottage.cottage_x(cottage.HALF), cottage.cottage_y(0.0), cottage.cottage_y(cottage.D))):
-        out |= (x > x0) & (x < x1) & (y > y0) & (y < y1)
-    for h in (art_plan("courts").FRAMES[tag] for tag in ("stall_w", "stall_e")):
-        u, v = in_house(h, points)
-        out |= (abs(u) < h["w"] / 2) & (v > 0.0) & (v < h["d"])
-    return out
 
 
 def highest(tris, corners, inset=0.0):
@@ -590,70 +571,6 @@ class ArtTest(unittest.TestCase):
         x, _ya, yb = spec.HALL_UPPER["stair"]
         self.assertAlmostEqual(P.HALL_LANE_Z, float(lane["z"][int(np.argmin(np.hypot(*(lane["p"] - np.array([x, yb])).T)))]), delta=0.002)
 
-    def test_art_ground_is_the_plans(self):
-        """The ground the art draws lies on the ground the body walks on (spec.ART ground, DESIGN 7.13): the art's triangles are the plan's drawn ground in the area
-        (not the rock, which the art draws as beds), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
-        from island import ground as G
-        t, _blds = world.build_world()
-        gv, _cell = G.triangles(t)
-        under = gv[world.in_art_ground(gv.mean(axis=1)) & ~G.drawn_as_rock(G.kinds(t), gv)]
-        drawn = [m for area in spec.ART.values() if area["ground"] for _n, meshes, _ao in art.baked(ROOT / area["baked"]) for m in meshes
-                 if m.role == M.ROLE_ID["grass"]]
-        tris = np.concatenate([m.positions[m.indices] for m in drawn])
-        self.assertEqual(len(tris), len(under))
-        from scipy.spatial import cKDTree
-        art_p, plan_p = np.asarray(tris, np.float64).reshape(-1, 3), np.asarray(under, np.float64).reshape(-1, 3)
-        self.assertLess(cKDTree(art_p).query(plan_p)[0].max(), 1e-3)                  # every corner of each within a millimetre of one of the other's
-        self.assertLess(cKDTree(plan_p).query(art_p)[0].max(), 1e-3)                  # (rounded to the millimetre, 32 and 64 bits fell either side of a half)
-
-    def test_art_rock_meets_the_ground(self):
-        """The rock the art draws reaches the ground the art draws (DESIGN 7.13): the plan's two kinds of ground share a line of corners, and each of them lies on an
-        edge of the drawn rock (art/market/terrain.py pushes no bed out there), so a bake of one without the other leaves a hole that this finds. Not inside the market
-        hall, the keeper's cottage and the houses of the stall stair, where the art draws no rock (clear_of)."""
-        from island import ground as G
-        from scipy.spatial import cKDTree
-        t, _blds = world.build_world()
-        gv, _cell = G.triangles(t)
-        inside, rock = world.in_art_ground(gv.mean(axis=1)), G.drawn_as_rock(G.kinds(t), gv)
-        gentle, steep = gv[inside & ~rock].reshape(-1, 3), gv[inside & rock].reshape(-1, 3)
-        line = np.unique(gentle[cKDTree(steep).query(gentle)[0] < 1e-6], axis=0)
-        line = line[~in_a_building(line)]
-        tris = market_piece("rock")
-        a = tris.reshape(-1, 3)
-        ab = np.roll(tris, -1, axis=1).reshape(-1, 3) - a                                       # the three edges of every triangle
-        long2 = np.maximum((ab * ab).sum(axis=1), 1e-12)
-        self.assertGreater(len(line), 400)                                                        # the line was found at all: 487 corners on 2026-12-26
-        for p in line:
-            k = np.clip(((p - a) * ab).sum(axis=1) / long2, 0.0, 1.0)
-            gap = np.sqrt((((a + ab * k[:, None]) - p) ** 2).sum(axis=1).min())
-            self.assertLess(gap, 0.02, p)                                                       # faces that turn less than FLAT are merged: 15 mm at the most
-
-    def test_market_rock_faces_out(self):
-        """Before every steep triangle of the plan in the market the drawn rock has a face that is seen from outside (DESIGN 7.13): the plan's cliff faces are wound the other way
-        round than its steep ground, so their beds went into the rock, and the faces that turned away left holes with the sky in them."""
-        from island import ground as G
-        t, _blds = world.build_world()
-        gv, _cell = G.triangles(t)
-        steep = gv[world.in_art_ground(gv.mean(axis=1)) & G.drawn_as_rock(G.kinds(t), gv)]
-        steep = steep[~in_a_building(steep.mean(axis=1))]
-        tris = market_piece("rock")
-        a, e1, e2 = tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
-        n = np.cross(e1, e2)
-        holes = []
-        for tri in steep:
-            out = np.cross(tri[1] - tri[0], tri[2] - tri[0])
-            out *= np.sign(out[2]) / np.linalg.norm(out)
-            faces = n @ out                                                          # the drawn faces turned to one who looks along -out
-            k = np.flatnonzero(faces > 1e-9)
-            s = tri.mean(axis=0) + out * 0.6 - a[k]                                  # from 0.6 m before the plan's face to 0.3 m behind it
-            depth = (s * n[k]).sum(axis=1) / faces[k]
-            u = (np.cross(s, e2[k]) @ out) / faces[k]
-            v = (np.cross(e1[k], s) @ out) / faces[k]
-            if not ((depth > 0.0) & (depth < 0.9) & (u > -1e-6) & (v > -1e-6) & (u + v < 1.0 + 1e-6)).any():
-                holes.append(tuple(np.round(tri.mean(axis=0), 2)))
-        self.assertGreater(len(steep), 100)
-        self.assertEqual(holes, [])
-
     def test_no_ground_lies_on_a_flight(self):
         """No drawn ground lies over a tread of any flight, but the last tread of each, which lies in the way it reaches (DESIGN 7.13): the ramp of the ground, which the
         treads cross at their middles, came through the back of each. What is cut covers the plan as before: no gap beside the treads."""
@@ -667,7 +584,7 @@ class ArtTest(unittest.TestCase):
         treads = edges.flight_covers(plan, t["Hc"], skip)
         outline = unary_union([cover for cover, _sides, _top in treads])
         gv, _cell = G.triangles(t)
-        sheets = (gv[~world.in_art_ground(gv.mean(axis=1))], market_piece("ground"))
+        sheets = (gv,)
         shown = []
         for tris in sheets:
             cut, drawn, walls = G.under_flights(tris, treads, land.STAIR["under"])
@@ -704,13 +621,12 @@ class ArtTest(unittest.TestCase):
 
     def test_market_rock_behind_the_plinths(self):
         """The rock and the ground of the market keep to the plan's at the plinths of the houses of the stall stair (DESIGN 7.13): right outside a plinth's face the drawn rock
-        stands no higher than the plan's ground within 0.3 m of it, and before the store of the west house, under its lantern, all is as level as the square. The beds
-        of the bank under a house came out through its walls as spikes."""
+        stands no higher than the plan's ground within 0.3 m of it, and before the store of the west house, under its lantern, all is as level as the square."""
         from island import ground as G
         t, _blds = world.build_world()
         gv, _cell = G.triangles(t)
         plan_ = np.concatenate([gv, np.asarray(t["cliffs"]["tris"], np.float64)])
-        rock, ground = market_piece("rock"), market_piece("ground")
+        rock, ground = t["rock"].tris, gv
         out, reach = spec.PLAIN["base"]["out"], 0.05
         for tag in ("stall_w", "stall_e"):
             h = art_plan("courts").FRAMES[tag]
@@ -737,7 +653,7 @@ class ArtTest(unittest.TestCase):
         town_file = ROOT / "data" / "town.dlt"
         if not town_file.exists():
             self.skipTest("no data/town.dlt: python tools/dlmap.py build")
-        solid = [v[:3] for states, kind, _material, v in dlt.read(str(town_file), geometry=True)["soup"] if states & dlt.NOON and kind in (dlt.SOLID, dlt.COLLIDER)]
+        solid = [v[:3] for states, kind, _material, v in dlt.read(str(town_file), geometry=True)["soup"] if states & dlt.NOON and kind in (dlt.SOLID, dlt.COLLIDER, dlt.TERRAIN)]
         tris = np.array(solid, np.float64)[..., [0, 2, 1]]                                          # the island's axes
         for piece, views in spec.ART["market"]["views"].items():
             for name, (x, z, y, *_turn) in views:

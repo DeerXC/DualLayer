@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, boulders, chalk, church, cliffs, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, sea_watch, terraces, tubs
+from .parts import aerial, boulders, chalk, church, cliffs, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, rockskin, roofs, scenes, sea_watch, terraces, tubs
 from .solids.rooms import entered_rooms
 
 
@@ -63,6 +63,7 @@ def build_world():
     t['boulders'] = [b for b in t['boulders'] if not lighthouse.on_round(b[:3], b[3])[0] and not form.has(b[0], b[1])]
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
+    t['rock'] = rockskin.rock_of(t, blds)                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
 
@@ -164,7 +165,7 @@ def art_replaces(key):
 
 
 def in_art_ground(points):
-    """For each point (n, 2 or 3; x and y are the island's) whether it lies in an area whose ground the art draws (spec.ART ground, DESIGN 7.13)."""
+    """For each point (n, 2 or 3; x and y are the island's) whether it lies in an area whose ground stays calm (spec.ART ground, DESIGN 7.13)."""
     p = np.asarray(points, float)
     out = np.zeros(len(p), bool)
     for area in spec.ART.values():

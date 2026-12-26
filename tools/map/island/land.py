@@ -167,33 +167,32 @@ CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=
              bed=1.1, dip=0.04, seam=0.18, simplify=0.05, flat=0.05)
 
 # --- the beds of the rock (DESIGN 7.13, parts/beds.py): beds `thin` or `thick` m (`thin_share` of them thin; each its own, from `seed`) between the levels
-# `span`; the planes of the beds bend by a wave of `wave` m (one standard deviation) over about `wave_size` m. The face a block is turned to is the ground's
-# normal blurred over `normal_blur` m; rocks stand on rock from none at `gentle`[0] degrees to all at `gentle`[1] (gentle rock is plain).
-BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), thin_share=0.45, wave=0.5, wave_size=10.0,
-            normal_blur=0.75, gentle=(35.0, 50.0))
+# `span`; the planes of the beds bend by a wave of `wave` m (one standard deviation) over about `wave_size` m. `normal_blur`: metres the ground's slope is smoothed
+# over where the shade of a rock asks for it.
+BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), thin_share=0.45, wave=0.5, wave_size=10.0, normal_blur=0.75)
 
-# --- the rocks on the steep rock (DESIGN 7.13, parts/beds.py). KIT: `count` shapes, each a box cut by planes: one across each edge leaving `edge` (from,
+# --- the loose rocks (DESIGN 7.13, parts/beds.py). KIT: `count` shapes, each a box cut by planes: one across each edge leaving `edge` (from,
 # to) of the box's reach along its normal, one across each corner (`corner`), and `cuts` large cuts anywhere (`cut`), every plane out of true by `untrue`
 # (the standard deviation of what is added to its unit normal); an edge is cut with the chance `edges`, a corner with `corners`.
-# ROCKS: one point of chance for each `per` m^2 of rock steeper than BEDS gentle shows by `least`; `sizes`: (share, from, to) m, a rock's length, the long
-# ones first, at most `room`[1] times the metres to the nearest way or house less `room`[0]; its height is `high` (from, to) of its length, or with the chance `pillars`[0] a pillar of `pillars`[1:] of it, and its depth
-# `deep` of the smaller of the two; `sunk` of its depth is in the face; two rocks keep `apart` of the sum of their lengths; turned out of true by up to `turn` degrees
-# (about the face's normal, its upright, its length); `tones` of the rock colour (mesh.P), one for each rock by chance, times `under` for a face that looks straight down to `top` for one
-# that looks straight up, in `steps` steps.
+# ROCKS: `tones` of the rock colour (mesh.P), one for each rock by chance, times `under` for a face that looks straight down to `top` for one that looks straight up, in `steps` steps.
 KIT = dict(seed=41, count=12, edges=0.4, edge=(0.6, 0.86), corners=0.45, corner=(0.55, 0.8), cuts=5, cut=(0.55, 0.85), untrue=0.2)
-ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.14, 3.2, 5.0), (0.42, 1.5, 3.0), (0.44, 0.4, 0.9)), room=(1.0, 1.4), high=(0.55, 1.0), pillars=(0.22, 1.3, 1.9),
-             deep=(0.7, 1.0), sunk=0.62, apart=0.36, turn=(8.0, 12.0, 8.0), tones=(0.9, 1.0, 1.08), under=0.84, top=1.12, steps=5)
-# the slots (x0, y0, x1, y1) between a wall and a bank that a body slides out of: no rock has its middle there (parts/beds.py), since one rock dams a slot
+ROCKS = dict(tones=(0.9, 1.0, 1.08), under=0.84, top=1.12, steps=5)
+# the slots (x0, y0, x1, y1) between a wall and a bank that a body slides out of: no rock stands there (parts/rockskin.py), since one rock dams a slot
 OPEN_SLOTS = [(21.9, -2.6, 23.7, 3.2)]                  # east of the market hall
 
-# the rocks on the rock within `reach` m of a way in plan: what differs from ROCKS. A cliff that stands at the edge of a road is no distance from it in plan, so there the height over the way
-# counts too, less `head` m: the lower part of the wall stays plain, and small stones begin over it; from a house they keep `house` m more than from a way. They are small and close, since a large one was a blank slab again
-ROAD_ROCKS = dict(seed=48, reach=4.0, head=1.2, per=0.3, sizes=((0.35, 1.1, 1.8), (0.45, 0.7, 1.1), (0.2, 0.4, 0.7)), room=(0.3, 1.4), house=0.7, pillars=(0.1, 1.3, 1.6), sunk=0.6, apart=0.26)
 # --- the shade where rocks meet (parts/beds.py occlusion): the distances out from a face that are asked, in metres, and what each weighs; `least`: the shade where nothing
 # of the sky is left, so that only a gap between rocks takes the deep tone and a face that merely looks down keeps its facets; a point more than
 # `buried` m inside a neighbour is not drawn; the drawn rocks are cut into triangles of at most `side` m where the shade changes by more
 # than `step` over them (twice as large elsewhere, and where all of it sees less than `deep` of the sky), whose corners hold the shade
 CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), least=0.35, buried=0.03, side=0.7, step=0.25, deep=0.5)
+
+# --- the rock (DESIGN 7.13, parts/rockskin.py): beds `bed` or `thin` m thick (`thin_share` of them thin) over the levels `span`, broken into blocks `long` m long, on ground steeper than `steep`
+# degrees once blurred over `blur` m; a block's front stands `proud` m and `offset` before the ground, moved by bays of `bay` m by `push`, leans back `lean` of what the
+# ground does and is out of true by `true` degrees; `corner`, `worn`, `under`: metres cut off its ends, its upper and its lower edge; `cuts`: (from, below) planes cut across the front of a thick bed; `drop`: the least height of a cliff;
+# `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`: metres kept clear of each; `cell`: the lattice its surface is taken from, whose cells are joined where the rock is within `flat` m of flat
+ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), bed=(1.5, 3.0), thin=(0.6, 1.1), thin_share=0.3, long=(2.2, 6.0), steep=40.0, blur=0.8, proud=0.12, offset=(0.0, 0.45), bay=5.0, push=0.3, lean=0.45, true=6.0,
+            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=0.8, cell=0.3, flat=0.02,
+            tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, colour="#A39A8C")
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces and the areas of art, over (from, to) metres of height at the shore, and out over
@@ -334,6 +333,10 @@ FLOWERS = dict(
     # what falls over the top of the walls of the terraces (parts/terraces.py) and of the orchard, only where a way passes within `way` m, which is where it is seen: a place every
     # `every` m along a wall of at least `least` m, taken with the chance `often`; it hangs down `reach` of the wall at most, and keeps `clear` m from a way
     falls=dict(way=5.0, every=2.0, often=0.5, least=0.9, reach=0.85, size=(0.55, 1.15), clear=0.5, find=1.2, kinds=(('curtain', 0), ('curtain', 1), ('ivyfall', 0), ('curtain', 0))),
+    # what grows on the ledges of the rock (parts/rockskin.py): one place in each square of `cell` m, `flat`: how much the rock may rise or fall round it, taken with the chance `often`; over an edge that
+    # falls `drop` m a plant hangs. It keeps `clear` m from a way in plan, `above` m over the sea; the shrubs are `shrub` of their size
+    ledges=dict(cell=1.8, often=0.6, flat=0.25, drop=1.0, clear=0.6, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
+                stands=(('shrub', 0), ('carpet', 0), ('shrub', 0), ('spires', 0), ('carpet', 1))),
 )
 
 # --- the grass (DESIGN 6.13, parts/grass.py): tufts of blades on the ground of the kind grass, metres and radians
@@ -491,7 +494,7 @@ LOT_KEEP = dict(square=(3.5, -9.0, 26.5, -3.5), bellstair=(1.5, 1.0, 1.5, 1.5), 
 GROUND = dict(
     texel=0.25,
     kinds=('grass', 'rock', 'wall', 'sand', 'earth', 'paving', 'stair', 'quay', 'lane'),
-    rock_slope=35.0,       # degrees: rock where the ground, smoothed over `slope_blur` m, is steeper
+    rock_slope=42.0,       # degrees: rock where the ground, smoothed over `slope_blur` m, is steeper
     slope_blur=1.5,        # metres, the sigma of that smoothing: rock and grass change over metres, not from cell to cell
     verge=1.5,             # metres from a way: there rock is only what is steeper than `rock_slope` itself, not smoothed: the slope at the foot of a cliff was drawn as teeth of rock on the path
     wall_slope=45.0,       # degrees: on a terrace, ground steeper than this (not smoothed) is the riser, a dry-stone wall

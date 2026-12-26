@@ -32,7 +32,7 @@ ACCENT = {"A": "#FDCE7A", "B": "#F7B470"}
 # 0.32, 0.52, 0.61, 0.67; B 0.23, 0.38, 0.45, 0.50; the scrub a large step under the grass: a smaller one did not show under the light of either moment). The earth of the paths outside the town (chosen 2026-12-12) is of A's ochre hue.
 GROUND = dict(
     grass="#84894A", grass_high="#87876A", scrub="#425A2A",
-    rock="#9E8570", wall="#B0A38C", sand="#8C8075",
+    rock="#8E877C", wall="#B0A38C", sand="#8C8075",
     earth="#B8976E", paving="#C2A885", stair="#8F8A80", quay="#CCB899",
     lane="#8F8A80",
 )

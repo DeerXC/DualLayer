@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, blocks, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -153,18 +153,16 @@ def make_town(record=None):
     gv, _cell = G.triangles(t)                                         # the ground: terrain, level cells merged, one material: its colour is
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
     kinds = G.kinds(t)
-    rock = beds.island_rock(t, gv, kinds, world.in_art_ground)               # the rocks on the steep rock (parts/beds.py)
-    rock_v, _of = beds.rock_mesh(rock)                                  # as solids; what is drawn of them is rock_art
-    in_art = world.in_art_ground(gv.mean(axis=1))                      # the art's ground: colliders, its rock of a material of its own (town/area.py)
-    art_rock = in_art & G.drawn_as_rock(kinds, gv)
+    rock = boulders.as_rocks(t["boulders"])                            # the boulders on the grass (parts/boulders.py)
+    skin = t["rock"]                                                   # the rock (parts/rockskin.py)
+    rock_v = np.concatenate([beds.rock_mesh(rock)[0], skin.tris])      # both as solids; what is drawn of them is rock_art
     flights = edges.flight_covers(sh.plan, t['Hc'], world.art_replaces('flights'))        # under the treads the ramp is a collider, and what is drawn lies lower
-    cut, drawn, walls = G.under_flights(gv[~in_art], flights, L.STAIR['under'])
-    hidden = in_art.copy()
-    hidden[~in_art] = cut
-    soup.add(gv[~art_rock], ground, np.where(hidden[~art_rock], dlt.COLLIDER, dlt.TERRAIN))
-    soup.add(gv[art_rock], mats.plain("ground rock", hex_colour(P.GROUND["rock"])), dlt.COLLIDER)
+    cut, drawn, walls = G.under_flights(gv, flights, L.STAIR['under'])
+    houses_ = shapely.union_all([b["poly"] for b in blds])
+    indoors = shapely.contains_xy(houses_, *gv.mean(axis=1)[:, :2].T) & G.drawn_as_rock(kinds, gv)        # the hill inside a house of the art is not drawn, or it stands in the room
+    soup.add(gv, ground, np.where(cut | indoors, dlt.COLLIDER, dlt.TERRAIN))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
-    faces = faces[~world.in_art_ground(faces.mean(axis=1))]            # (their colliders are world.objects'; an area of art draws its own rock)
+    faces = faces[~shapely.contains_xy(houses_, *faces.mean(axis=1)[:, :2].T)]           # (their colliders are world.objects')
     soup.add(faces, ground, dlt.TERRAIN)
     n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
@@ -178,7 +176,7 @@ def make_town(record=None):
     soup.add(footings(t, sh.plan), ground, dlt.FOOTING)
     sea(mats, soup)
     soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
-    art_ground(soup, ground, flights)                                  # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
+    art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
     stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles()])     # what is drawn beside the ground, which grass keeps clear of
     out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
@@ -209,10 +207,10 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, rock_art(rock, t["Hc"]))
+    art_of(out, mats, rock_art(rock, skin, t["Hc"]))
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
-    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t)
+    plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t)
               + planting.stage_pots(stage.flower_places()))
     return out
 
@@ -246,7 +244,7 @@ def shore_of(t):
 
 
 def art_ground(soup, ground, flights):
-    """The ground of the areas whose ground the art draws (spec.ART ground): the meshes of role grass of their pieces, added as terrain of the material
+    """The ground that a piece of art models, the mound of the cellar: the meshes of role grass, added as terrain of the material
     `ground`, so the terrain's shader draws them with the map of the kinds as it draws the generator's ground (DESIGN 7.13),
     cut out from under the treads of the `flights` as that is; art_of leaves them out."""
     for area in spec.ART.values():
@@ -274,24 +272,33 @@ def art_triangles():
     return np.concatenate([m.positions[m.indices] for _n, meshes, _ao in art_pieces() for m in meshes if m.role != M.ROLE_ID["grass"]])
 
 
-def rock_art(rock, H):
+def toned(tris, normals, tones, sky, colour):
+    """Triangles of rock as art meshes, one for each tone (a part of `colour`), in even steps; `sky`: the shade of each corner as its place on the ramp."""
+    meshes = []
+    for k in np.unique(np.rint(tones / M.COLOUR_STEP)):
+        own = np.rint(tones / M.COLOUR_STEP) == k
+        corners = np.concatenate([tris[own].reshape(-1, 3), np.repeat(normals[own], 3, axis=0), sky[own].reshape(-1, 1)], axis=1)
+        corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)          # a corner that the parts of a face share is stored once
+        uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
+        meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32),
+                                  tuple(float(c) * float(k) * M.COLOUR_STEP for c in colour), M.ROLE_ID["rock"], False, True))
+    return meshes
+
+
+def rock_art(rock, skin, H):
     """The island's rocks as one piece of art (art.baked's): drawn from their outer side only, with the sky each corner sees (beds.as_drawn) as its place on a
     ramp from black to white (art.RAMP), which the occlusion map holds as the map of this piece: so the shade between rocks is drawn as the shade of the
     hand-made art is, in its three tones, and neither the town file nor the shader has a case of its own. Rejected: a tone for each triangle, because the
     shade then ends on the triangles' sides as a saw."""
     tris, normals, tones, sky = beds.as_drawn(rock, H)
-    meshes = []
-    for k in np.unique(np.rint(tones / M.COLOUR_STEP)):                      # a mesh for each tone, in even steps
-        own = np.rint(tones / M.COLOUR_STEP) == k
-        corners = np.concatenate([tris[own].reshape(-1, 3), np.repeat(normals[own], 3, axis=0), sky[own].reshape(-1, 1)], axis=1)
-        corners, index = np.unique(np.round(corners, 4), axis=0, return_inverse=True)          # a corner that the parts of a face share is stored once
-        uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
-        colour = tuple(float(c) * float(k) * M.COLOUR_STEP for c in M.P["rock"])
-        meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), colour, M.ROLE_ID["rock"], False, True))
+    meshes = toned(tris, normals, tones, sky, M.P["rock"])
+    tris, normals, tones, green, sky = skin[:5]
+    meshes += toned(tris[~green], normals[~green], tones[~green], sky[~green], hex_colour(L.ROCKSKIN["colour"]))
+    meshes += toned(tris[green], normals[green], np.ones(int(green.sum())), sky[green], hex_colour(P.GROUND["grass"]))
     path = ROOT / "build" / "art" / "rock_ramp.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     png.write_grey(path, art.RAMP)
-    print("rock: %d rocks, %d triangles drawn" % (len(rock["at"]), len(tris)))
+    print("rock: %d rocks" % len(rock["at"]))
     return ("island rocks", meshes, path)
 
 

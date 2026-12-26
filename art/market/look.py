@@ -1,4 +1,4 @@
-"""The art of the market (DESIGN 7.2, 6.12): the market hall, the house across the closed path, the things of the square and the orchard, and the ground and the rock of the area.
+"""The art of the market (DESIGN 7.2, 6.12): the market hall, the house across the closed path, the things of the square and the orchard.
 The houses beside the stall stair belong to the east court (art/courts).
 
 tools/art/export.py imports this file and runs build_art() into an empty scene; a piece is looked at in the game's own picture (`tools/harbour.ps1 -Area
@@ -19,7 +19,6 @@ sys.path.append(os.path.join(HERE, "..", "..", "tools", "map"))         # island
 import plan                 # noqa: E402
 import hall                 # noqa: E402
 import ground               # noqa: E402
-import terrain              # noqa: E402
 
 from planhouse import (DOOR_H, FRAME, JITTER, REVEAL, SILL, WIN, PlanHouse, bands, body, build_house, door,  # noqa: E402,F401
                         opening_size, roof)
@@ -32,7 +31,7 @@ FALLEN_A = PlanHouse("fallen", plan.FALLEN, (0.90, 0.78, 0.60), (0.62, 0.40, 0.3
                       ("back", "window", 0.0, 1), ("end0", "window", 0.0, 1)],
                      boxes=(1,))
 
-PIECES = ("hall", "fallen", "square", "orchard", "ground", "rock")
+PIECES = ("hall", "fallen", "square", "orchard")
 
 
 def build_art():
@@ -49,5 +48,3 @@ def build_art():
     piece("fallen", lambda: build_house(FALLEN_A))
     piece("square", ground.build_square)
     piece("orchard", ground.build_orchard)
-    piece("ground", terrain.build_ground)
-    piece("rock", terrain.build_rock)

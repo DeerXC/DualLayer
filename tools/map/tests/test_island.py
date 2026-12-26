@@ -18,7 +18,7 @@ import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beds, church, edges, houses, lighthouse, planting, scenes, stage, tubs  # noqa: E402
+from island.parts import beds, church, edges, houses, lighthouse, planting, rockskin, scenes, stage, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -354,11 +354,47 @@ class IslandTest(unittest.TestCase):
         self.assertGreaterEqual(pair.min(), land.CONTACT["least"] - 1e-9)
         self.assertAlmostEqual(float(pair.max()), 1.0)
 
-    def test_no_rock_stands_in_the_lighthouse(self):
-        rock = beds.island_rock(self.t, ground.triangles(self.t)[0], ground.kinds(self.t), world.in_art_ground)
-        corners = beds.rock_mesh(rock)[0].reshape(-1, 3)
-        inside = np.hypot(*(corners[:, :2] - spec.LIGHTHOUSE).T) < spec.LIGHT["r0"] - spec.LIGHT["wall"]
-        self.assertLess(corners[inside, 2].max(initial=-np.inf), spec.LIGHT["floor"])
+    def test_the_rock_keeps_clear(self):
+        """No rock over the ground stands in a way, a house, the round of the lighthouse, at a find or on a plant put by hand (parts/rockskin.py clearance): a bench for a story stood
+        behind a wall of rock, and 29 plants inside it."""
+        rock, H = self.t["rock"], self.t["Hc"]
+        mid = rock.tris.mean(axis=1)
+        over = mid[:, 2] - beds.at_grid(H, mid[:, 0], mid[:, 1]) > 0.3
+        clear = beds.at_grid(rockskin.clearance(self.t, self.blds), mid[over, 0], mid[over, 1])
+        self.assertGreater(over.sum(), 10000)
+        self.assertGreater(clear.min(), -0.15)                                       # (half a cell of the lattice)
+        keys = {p.key for p in self.t["plants"]}
+        self.assertEqual([k for k in range(len(land.PLANTS["placed"])) if "placed %d" % k not in keys], [])
+        buried = [p.key for p in self.t["plants"] if rock.height(p.x, p.y) > p.z + 1.0 and p.kind != "shrub"]
+        self.assertEqual(buried, [])
+
+    def test_the_skin_of_a_block_is_closed_and_sharp(self):
+        """The skin of one box is closed (every edge has two triangles) and keeps the corners of the box, which lie between the points of the lattice: dual contouring puts a point where
+        the planes of a cell meet. The flat cells are joined, so it needs few triangles."""
+        size = np.array([1.37, 0.91, 1.13])
+        planes = np.concatenate([np.c_[np.eye(3), size], np.c_[-np.eye(3), size]])
+        bl = dict(planes=[planes], box=np.array([[-size - 0.6, size + 0.6]]), bed=np.zeros(1, int), var=np.zeros(1))
+        room = lambda p: np.full(len(p), 9.0)
+        tris, _of = rockskin.skin(bl, *rockskin.field(bl, room), room)
+        points, index = np.unique(np.round(tris.reshape(-1, 3), 5), axis=0, return_inverse=True)
+        index = index.reshape(-1, 3)
+        edges_ = np.sort(np.concatenate([index[:, [0, 1]], index[:, [1, 2]], index[:, [2, 0]]]), axis=1)
+        self.assertEqual(set(np.unique(edges_, axis=0, return_counts=True)[1]), {2})
+        for corner in np.array(np.meshgrid(*[(-1, 1)] * 3)).reshape(3, -1).T * size:
+            self.assertLess(np.linalg.norm(points - corner, axis=1).min(), 0.03)
+        out = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+        self.assertTrue(((out * tris.mean(axis=1)).sum(axis=1) > 0).all())            # they look outward
+        self.assertLess(len(tris), 0.6 * 2 * 8 * (size[0] * size[1] + size[1] * size[2] + size[0] * size[2]) / land.ROCKSKIN["cell"] ** 2)
+
+    def test_ledges_carry_plants(self):
+        """What grows on the ledges stands on the rock, off the ways, the same each time."""
+        grown, f = planting.ledges(self.t), land.FLOWERS["ledges"]
+        self.assertEqual(grown, planting.ledges(self.t))
+        self.assertGreater(len(grown), 150)
+        ways = planting.ways_of(self.t)
+        for p in grown:
+            self.assertGreaterEqual(p.z, f["above"] - 0.1)
+            self.assertGreater(ways.distance(Point(p.x, p.y)), f["clear"] - 0.2)
 
     def test_the_lighthouse_holds_its_furniture(self):
         """The barrels and the table of the ground room stand inside its round wall, every corner of them."""

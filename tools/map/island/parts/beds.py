@@ -1,28 +1,21 @@
-"""The rock as it is drawn (docs/DESIGN.md 7.13). The plan's surface of the rock (the ground's triangles and the faces of the cliffs, parts/cliffs.py) is
-drawn by the terrain's shader, smooth, in the rock's colour of the map of the kinds: the mass. On it, where it is steep, stand rocks of a kit, large and
-run into each other and into the face, as the cliffs of a stylised game are assembled from a few sculpted rocks; they are solid, so the body and the camera
-are stopped by them.
+"""The beds of the rock and the loose rocks (docs/DESIGN.md 7.13): the levels that the faces of the cliffs are cut at (parts/cliffs.py), and the shapes of the boulders
+(parts/boulders.py), rocks of a kit that lie alone. The rock of the cliffs is parts/rockskin.py.
 
     feet        the foot of every bed, from under the sea to over the summit, each bed its own thickness (the lines of the cliffs' faces, parts/cliffs.py)
     wave        the slow wave of the beds over the island, on the grid of heights
     grid_level  the height of the grid's points measured across the beds: their height, the dip to the east and the wave
     kit         the shapes of the rocks: boxes cut by planes
-    rocks       the rocks: for each its place, its frame on the face, its size and its shape
-    rock_mesh   their triangles
-    occlusion   how much of the sky a point of a rock loses to the rocks beside it and to the mass it stands in
+    rock_mesh   the triangles of rocks
+    occlusion   how much of the sky a point of a rock loses to the rocks beside it and to the ground it stands in
     as_drawn    the rocks as they are drawn: cut fine enough to hold the occlusion, without what lies inside a neighbour
-    island_rock the island's rocks: those on the steep rock and the boulders (parts/boulders.py)
 
-The numbers are land.KIT, land.ROCKS, land.ROAD_ROCKS and land.CONTACT; the beds' are land.BEDS and the dip is land.CLIFF's.
+The numbers are land.KIT, land.ROCKS and land.CONTACT; the beds' are land.BEDS and the dip is land.CLIFF's.
 """
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
-from shapely import contains_xy
-from shapely.geometry import LineString, Point, box
-from shapely.ops import unary_union
 
-from .. import form, ground as G, land as L, spec, terrain as T
+from .. import land as L, terrain as T
 
 _CACHE = {}
 
@@ -57,21 +50,6 @@ def at_grid(field, x, y):
 def grid_level(H):
     """The level of the points of the grid of heights, whose heights are H (parts/cliffs.py draws its lines on it)."""
     return H + L.CLIFF['dip'] * T.GX + wave()
-
-
-def steep(slope):
-    """How much of the beds rock of this slope (degrees) shows: none under BEDS gentle[0], all over gentle[1]. On gentle rock the levels cross the ground's
-    cells of 0.5 m at a slant, and the beds cut them into a saw of facets (the mule road, the market: round 2 of game shots)."""
-    return T.smooth(*L.BEDS['gentle'], slope)
-
-
-def normal(p, H):
-    """The ground's normal blurred over BEDS normal_blur m at points p (n, 3), and its slope in degrees."""
-    Hb = gaussian_filter(H, L.BEDS['normal_blur'] / T.RES)
-    gy, gx = np.gradient(Hb, T.RES)
-    n = np.stack([at_grid(-gx, p[:, 0], p[:, 1]), at_grid(-gy, p[:, 0], p[:, 1]), np.ones(len(p))], 1)
-    slope = np.degrees(np.arccos(1.0 / np.linalg.norm(n, axis=1)))
-    return n / np.linalg.norm(n, axis=1, keepdims=True), slope
 
 
 def kit():
@@ -114,61 +92,6 @@ def kit():
         out.append((pts, tri, np.unique(np.round(hull.equations, 6), axis=0)))
     _CACHE['kit'] = out
     return out
-
-
-def rocks(plan, H, room, b=L.ROCKS):
-    """The rocks on the triangles `plan` (n, 3, 3) of the steep rock: a dict of arrays, one row a rock: `at` its middle, `t`, `u`, `n` its frame (along the
-    face, up it, out of it), `size` its length, height and depth along them, `shape` its shape of the kit, `var` its share of chance. `room`: for points, the
-    metres to the nearest way, house or cellar. `b`: the numbers, land.ROCKS or those of a kind of rock that differs from it.
-
-    Points are drawn by chance on the rock; a point takes a rock as long as chance gives (ROCKS sizes), but no longer than the room there allows (`room`
-    of ROCKS: a rock stands out of the face by a share of its depth, and keeps off what is built), turned to the face (the ground's normal blurred over
-    BEDS normal_blur) with its length along the beds, then turned out of true. The long ones are placed first; a rock keeps `apart` of the two lengths
-    from every other, so neighbours run into each other and no joint is a straight gap. A rock is sunk `sunk` of its depth into the face."""
-    rng = np.random.default_rng(b['seed'])
-    area = 0.5 * np.linalg.norm(np.cross(plan[:, 1] - plan[:, 0], plan[:, 2] - plan[:, 0]), axis=1)
-    pick = rng.choice(len(plan), int(area.sum() / b['per']), p=area / area.sum())
-    r = rng.random((len(pick), 2))
-    r = np.where((r.sum(1) > 1)[:, None], 1 - r, r)
-    p = plan[pick, 0] + (plan[pick, 1] - plan[pick, 0]) * r[:, :1] + (plan[pick, 2] - plan[pick, 0]) * r[:, 1:]
-    n, slope = normal(p, H)
-    kind = rng.choice(len(b['sizes']), len(p), p=[share for share, _lo, _hi in b['sizes']])
-    size = np.array([rng.uniform(b['sizes'][j][1], b['sizes'][j][2]) for j in kind])
-    size = np.minimum(size, (room(p) - b['room'][0]) * b['room'][1])
-    ok = (steep(slope) > b['least']) & (size >= b['sizes'][-1][1])
-    p, n, size = p[ok], n[ok], size[ok]
-    order = np.argsort(-size, kind='stable')
-    cell = b['sizes'][0][2]
-    taken, keep = {}, []
-    for i in order:
-        c = tuple(np.floor(p[i] / cell).astype(int))
-        near = [j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1) for j in taken.get((c[0] + dx, c[1] + dy, c[2] + dz), ())]
-        if not near or (np.linalg.norm(p[near] - p[i], axis=1) > b['apart'] * (size[i] + size[near])).all():
-            taken.setdefault(c, []).append(i)
-            keep.append(i)
-    keep = np.array(sorted(keep))
-    p, n, size = p[keep], n[keep], size[keep]
-    m = len(p)
-    t = np.stack([-n[:, 1], n[:, 0], np.zeros(m)], 1)
-    t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
-    u = np.cross(n, t)
-    for about, most in zip('nut', b['turn']):                                 # out of true: about the face's normal (the bed tips), its upright, its length
-        ang = np.radians(rng.uniform(-most, most, m))[:, None]
-        if about == 'n':
-            t, u = t * np.cos(ang) + u * np.sin(ang), u * np.cos(ang) - t * np.sin(ang)
-        elif about == 'u':
-            t, n = t * np.cos(ang) + n * np.sin(ang), n * np.cos(ang) - t * np.sin(ang)
-        else:
-            u, n = u * np.cos(ang) + n * np.sin(ang), n * np.cos(ang) - u * np.sin(ang)
-    high = size * np.where(rng.random(m) < b['pillars'][0], rng.uniform(*b['pillars'][1:], m), rng.uniform(*b['high'], m))
-    deep = np.minimum(size, high) * rng.uniform(*b['deep'], m)
-    at = p - n * (deep * (b['sunk'] - 0.5))[:, None]
-    return dict(at=at, t=t, u=u, n=n, size=np.stack([size, high, deep], 1), shape=rng.integers(0, L.KIT['count'], m), var=rng.random(m))
-
-
-def joined(*groups):
-    """Groups of rocks (as `rocks` gives them) as one; a rock's `var` keeps its own chance."""
-    return {k: np.concatenate([g[k] for g in groups]) for k in groups[0]}
 
 
 def rock_mesh(rk):
@@ -274,58 +197,3 @@ def as_drawn(rk, H):
     finer, finer_part, finer_seen = shaded(finer, part[again][own])
     cut, part, seen = (np.concatenate([a[~again], b]) for a, b in ((cut, finer), (part, finer_part), (seen, finer_seen)))
     return cut, nrm[part], rock_tones(rk, of, tris)[part], seen
-
-
-def island_rock(t, gv, kinds, art):
-    """The island's rocks (as `rocks` gives them). They stand on the steep rock: the ground's triangles `gv` that the map of the kinds `kinds`
-    draws as rock (ground.drawn_as_rock) and the faces of the cliffs, but not on the drawn form (land.FORM_AT), whose steep ground is plain rock; and as boulders on the
-    grass. `art`: for points (n, 2 or 3), whether an area of art draws its own rock there (world.in_art_ground): left out."""
-    from scipy.ndimage import distance_transform_edt
-    from . import boulders
-    gv = np.asarray(gv, np.float64)
-    faces = np.asarray(t['cliffs']['tris'], np.float64)
-    mid = gv.mean(axis=1)
-    terraced = at_grid(t['terraced'].astype(float), mid[:, 0], mid[:, 1]) > 0.5     # a bank of a terrace is earth: a rock in it came through the dry wall beside it
-    plan = np.concatenate([gv[G.drawn_as_rock(kinds, gv) & ~terraced & ~art(mid)], faces[~art(faces.mean(axis=1))]])
-    x0, x1, y0, y1 = spec.BELLSTAIR['room']                                   # the cellar under its mound: a rock on the mound came through its roof; and the tower's round room
-    kept = unary_union([box(x0, y0, x1, y1), Point(spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'])])
-    ways = t['lane'] | t['quay'] | contains_xy(unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']]), T.GX, T.GY)
-    kept = contains_xy(kept, T.GX, T.GY)
-    built = distance_transform_edt(~(t['footprint'] | kept)) * T.RES
-    house, rooms = distance_transform_edt(~t['footprint']) * T.RES, distance_transform_edt(~kept) * T.RES
-    off_ways = distance_transform_edt(~ways) * T.RES
-    each = [contains_xy(LineString(w['p']).buffer(w['w'] / 2), T.GX, T.GY) for w in t['ways']]
-    each = [m for m in each + [ways & ~np.any(each, axis=0)] if m.any()]        # every way by itself, and the squares and the quay together
-
-    off_each = []                                                               # for every way: the metres in plan to it, and the height of its nearest point
-    for m in each:
-        off, (jy, jx) = distance_transform_edt(~m, return_indices=True)
-        off_each.append((off * T.RES, t['Hc'][jy, jx]))
-
-    def beside(q):
-        """The metres in plan from points q to the nearest way."""
-        return at_grid(off_ways, q[:, 0], q[:, 1])
-
-    def built_or_way(q):
-        """The metres in plan from points q to what is built, or to the nearest way."""
-        return np.minimum(at_grid(built, q[:, 0], q[:, 1]), beside(q))
-
-    def over_the_way(q):
-        """The metres from points q to what is built, and to the nearest way: over the heads of those who walk it in space, not in plan. WHY: a cliff that stands
-        at the edge of a road is no distance from it in plan at any height, and stayed a bare sheet from its foot to its top."""
-        iy, ix = np.rint((q[:, 1] - T.Y0) / T.RES).astype(int), np.rint((q[:, 0] - T.X0) / T.RES).astype(int)
-        clear = np.full(len(q), np.inf)
-        for off, near in off_each:                                              # each way by itself: beside a stair over a lane, the height over the lane alone let rocks onto the stair
-            over = np.maximum(q[:, 2] - near[iy, ix] - L.ROAD_ROCKS['head'], 0.0)
-            clear = np.minimum(clear, np.hypot(at_grid(off, q[:, 0], q[:, 1]), over))
-        return np.minimum.reduce([at_grid(house, q[:, 0], q[:, 1]) - L.ROAD_ROCKS['house'], at_grid(rooms, q[:, 0], q[:, 1]), clear])
-
-    mid = plan.mean(axis=1)
-    plan = plan[~form.has(mid[:, 0], mid[:, 1])]
-    mid = plan.mean(axis=1)
-    near = beside(mid) < L.ROAD_ROCKS['reach']
-    groups = [rocks(plan[~near], t['Hc'], built_or_way), rocks(plan[near], t['Hc'], over_the_way, dict(L.ROCKS, **L.ROAD_ROCKS)),
-              boulders.as_rocks(t['boulders'])]
-    rock = joined(*groups)
-    dams = contains_xy(unary_union([box(*s) for s in L.OPEN_SLOTS]), rock['at'][:, 0], rock['at'][:, 1])      # left out after the draw, so no other rock moves
-    return {k: v[~dams] for k, v in rock.items()}

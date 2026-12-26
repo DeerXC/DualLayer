@@ -392,8 +392,7 @@ STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
 # The pieces of hand-made art (docs/ARCHITECTURE.md, Hand-made art) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
-# (the harbour office, parts/harbour.py office); `ground`: the art draws the ground of its area too (DESIGN 7.13: the ground's triangles and
-# the rock faces whose middle lies in it become colliders, and the art's ground is drawn by the terrain's shader); `bollards`, `lamps`: x of the props of
+# (the harbour office, parts/harbour.py office); `ground`: the ground of its area stays calm, without the detail of land.DETAIL (DESIGN 7.13); `bollards`, `lamps`: x of the props of
 # the quay whose posts go (a lamp's light stays); `baked`: the folder of its pieces, each a .glb and its occlusion map (tools/art/export.py, art.baked);
 # `views`: where a piece is looked at in the game (tools/shots.py, DESIGN 6.9), each a name and the game's --start: feet x, height, island y (the game's z), yaw
 # (0 looks along +y, pi/2 along +x), an optional pitch; an empty start is the town's own first frame.

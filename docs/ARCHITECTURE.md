@@ -990,7 +990,7 @@ The plan keeps their footprint, ground cut, sight lines and reach rule; their so
 Numbers that the generator computes and spec does not hold (the houses of a row, the arches) are copied in `art/AREA/plan.py` where an area needs them (harbour, houses, market, courts), which `test_art` holds to the plan.
 The area `courts` holds the homes of the five courts and the two houses of the stall stair, one module for each court (`art/courts/look.py`).
 Their eaves, roofs, doors and the boxes that stop a body are data of the plan (`island/directions.py`), so the collider and the drawing follow one row.
-An area may draw its own ground (`spec.ART` `ground`); the generator's ground in that area then becomes colliders, and `test_art_ground_is_the_plans` holds the art's ground to the plan's and `test_art_rock_meets_the_ground` its rock to that ground (DESIGN 7.13).
+The ground is the generator's everywhere but on the mound of the cellar, a mesh of role grass that the town adds as terrain (DESIGN 7.13).
 
 ### Occlusion
 

@@ -34,7 +34,7 @@ ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", 
            ("iron", "iron"), ("door", "wood"), ("boards", "wood"), ("store_door", "wood"), ("crate", "wood"), ("timber", "wood"), ("heap_", "wood"), ("office_", "cloth"), ("bench", "wood"), ("trunk", "wood"),
            ("awning", "cloth"), ("cloth", "cloth"), ("rope", "cloth"), ("net", "cloth"), ("float", "cloth"),
            ("leaf", "foliage"), ("geranium", "flower"),
-           ("ground", "grass"), ("rock", "rock"))                                         # the art's ground: drawn as terrain (town art_ground), not as art
+           ("ground", "grass"), ("rock", "rock"))                                         # ground that is art (the mound of the cellar): drawn as terrain (town art_ground), not as art
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 TYPES = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 GRAIN_ROWS = 128         # the rows `ungrain` takes at a time: what it works on stays in the processor's cache (twice as fast as a whole map at once)
