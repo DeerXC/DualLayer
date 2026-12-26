@@ -120,7 +120,11 @@ void TownSession::PlayScene(Frame& frame)
     const bool away = !m_scene.Returned();
     const tie::Line* held = m_scene.Ties().Held();
     const ScenePlay::Output out = m_scene.Update(in);
-    if (held != nullptr && m_scene.Ties().Held() == nullptr) // the way back takes it out of her hands
+    if (out.go && out.to == day::Moment::Night)
+    {
+        m_vain = VainTry(held);
+    }
+    if (held != nullptr && m_scene.Ties().Held() == nullptr && m_vain.empty()) // the way back takes it out of her hands
     {
         SayOfLine(held->bare ? "THE BARREL STAYS WHERE IT WAS" : kLineBack);
     }
@@ -133,6 +137,12 @@ void TownSession::PlayScene(Frame& frame)
     if (m_story && m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty())
     {
         ShowSaved(); // what she changed comes first: at the first return it shows the rule of the game
+        if (!m_vain.empty() && !m_beat.Playing() && !m_shot.Active())
+        {
+            m_beat.Start(*m_beats.Find(m_vain));
+            DL_LOG_INFO("Stage", "in vain: %s", m_vain.c_str());
+            m_vain.clear();
+        }
         if (m_churchDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active())
         {
             m_churchDue = false;
@@ -210,7 +220,7 @@ void TownSession::TakeLink(Frame& frame)
     const link::End& to = m_passage.Taken().to;
     if (m_passage.Climbs())
     {
-        ClimbOn(m_passage.Update(frame.dt));
+        ClimbOn(m_passage.Update(frame.dt), frame.usePressed);
     }
     else if (m_passage.Update(frame.dt))
     {
@@ -225,13 +235,28 @@ void TownSession::TakeLink(Frame& frame)
 }
 
 /// The views of a ladder (data/links.tsv), and its end; her body goes with it in WalkAndUse.
-void TownSession::ClimbOn(bool up)
+void TownSession::ClimbOn(bool up, bool skip)
 {
     const link::Way& way = m_passage.Taken();
     if (up)
     {
         PutBody({way.to.feet, way.to.yaw, 0.0f}); // the picture is black now
         m_climbView = nullptr;
+        m_climbEnds = false;
+        return;
+    }
+    if (m_climbEnds)
+    {
+        if (m_shot.Weight() <= 0.0f) // the picture is black
+        {
+            m_passage.Arrive();
+        }
+        return;
+    }
+    if (skip && m_climbView != nullptr && m_shot.Weight() >= 1.0f)
+    {
+        m_climbEnds = true;
+        m_shot.Release();
         return;
     }
     if (m_passage.Leaves())
@@ -275,6 +300,11 @@ void TownSession::TieLines(Frame& frame)
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
     if (m_wayBack.Sinking() || m_gpu.models.Switching())
     {
+        if (m_knotShot)
+        {
+            m_shot.Release();
+            m_knotShot = false;
+        }
         m_knotWork.Stop(); // fallen, or gone from the moment: the line stays as it is, the lantern on its stone
         m_lanternWork.Stop();
     }
@@ -285,6 +315,11 @@ void TownSession::TieLines(Frame& frame)
         if (now.changes)
         {
             ChangeLine(feet);
+        }
+        if (!m_knotWork.Busy() && m_knotShot) // WHY not to its own end: while a shot is on she can neither go back nor raise the camera
+        {
+            m_shot.Release();
+            m_knotShot = false;
         }
         return;
     }
@@ -318,10 +353,35 @@ void TownSession::TieLines(Frame& frame)
     else if (begins)
     {
         m_knotWork.Begin(knot, post, feet, m_player.GetSettings().strollSpeed);
+        ShowKnot(knot, feet);
     }
     if (begins || ties.Held() != nullptr)
     {
         frame.usePressed = false; // spent, or the hands are full: no other use of it this frame
+    }
+}
+
+/// The work at a knot from the side: from behind her the post stands between the eye and what her hands do.
+void TownSession::ShowKnot(const Vec3& knot, const Vec3& feet)
+{
+    constexpr float kOut = 2.3f;  // UNITS: metres from the knot. TUNE: 2 .. 3
+    constexpr float kUp = 0.35f;  // UNITS: metres over the knot
+    constexpr float kLong = 6.0f; // UNITS: seconds: until the hands are done
+    m_knotShot = false;
+    const float back = std::atan2(feet.x - knot.x, feet.z - knot.z);
+    const Vec3 from = m_camera.Position();
+    const float side = std::sin(std::atan2(from.x - knot.x, from.z - knot.z) - back) < 0.0f ? -1.0f : 1.0f; // the side the eye is on already
+    for (const float turn : {side * 0.95f, -side * 0.95f, side * 1.3f, -side * 1.3f}) // UNITS: radians round the knot
+    {
+        const Vec3 eye{knot.x + kOut * std::sin(back + turn), knot.y + kUp, knot.z + kOut * std::cos(back + turn)};
+        Vec3 inside = eye;
+        if (GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
+        {
+            m_shot.Start(LookAt(eye, {knot.x, knot.y - 0.1f, knot.z}), 0.6f, kLong, 0.6f);
+            m_shot.KeepHer();
+            m_knotShot = true;
+            return;
+        }
     }
 }
 
@@ -583,6 +643,22 @@ void TownSession::PutBody(const ScenePlay::Place& at)
     m_skinSpeed = 0.0f;
     m_gpu.playerLean.Restart();
     m_gpu.playerSprings.Reset();
+}
+
+std::string TownSession::VainTry(const tie::Line* held) const
+{
+    const day::Day& day = m_scene.Progress();
+    if (!m_story || day.Has("aerial"))
+    {
+        return {};
+    }
+    std::string scene;
+    for (const tie::Line& line : m_scene.Ties().All())
+    {
+        const bool moved = !line.bare && !line.places.empty() && day.Where(line.name, day::Moment::Evening) == line.places.back().name;
+        scene = &line == held ? line.name + "_loose" : scene.empty() && moved ? line.name + "_late" : scene;
+    }
+    return m_beats.Find(scene) != nullptr ? scene : std::string();
 }
 
 void TownSession::ShowSaved()

@@ -52,32 +52,35 @@
 8270 tap E
 8320 tap E
 8470 report kochi
-8480 down TAB
-8550 up TAB
-8730 report back2
+# the try that does not help: the line untied in the evening and let go of, as she goes back with it in her hands
+8490 put 1.35 1.0 -22.7 0 0.2
+8550 tap E
+8700 down TAB
+8770 up TAB
+8950 report back2
 # into N2: the line untied from the aerial and tied to the lamp pole, and back
-8740 put -2.5 1 -26.4 0.489 0.244
-8800 down MOUSERIGHT
-8840 tap MOUSELEFT
-8850 up MOUSERIGHT
-9010 report noon2
-9020 put 1.0 1.0 -23.0 0.15 0.1
-9110 tap E
-9320 down D
-9362 up D
-9390 tap E
-9590 report tied
-9600 down TAB
-9670 up TAB
-9850 report back3
+9320 put -2.5 1 -26.4 0.489 0.244
+9380 down MOUSERIGHT
+9420 tap MOUSELEFT
+9430 up MOUSERIGHT
+9590 report noon2
+9600 put 1.0 1.0 -23.0 0.15 0.1
+9690 tap E
+9900 down D
+9942 up D
+9970 tap E
+10170 report tied
+10180 down TAB
+10250 up TAB
+10430 report back3
 # the radio again: the warning, then the list
-10480 walk build/check/way_back.txt
-10990 put 3.7 5.0 -17.7 0.4 -0.3
-11080 tap E
-11120 report clear
-11170 tap Q
-11270 tap D
-11300 tap D
-11370 tap Q
-11420 report end
-11430 close
+11060 walk build/check/way_back.txt
+11570 put 3.7 5.0 -17.7 0.4 -0.3
+11660 tap E
+11700 report clear
+11750 tap Q
+11850 tap D
+11880 tap D
+11950 tap Q
+12000 report end
+12010 close

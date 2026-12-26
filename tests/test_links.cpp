@@ -181,6 +181,11 @@ void TestLadder()
         passage.Update(kStep);
     }
 
+    passage.Begin(links.Ways()[0]); // broken off by E: the next step puts her at the top
+    passage.Update(1.0f);
+    passage.Arrive();
+    CHECK(passage.Busy() && passage.Update(kStep) && !passage.Busy());
+
     passage.Begin(links.Ways()[1]); // down again: a fade
     CHECK(!passage.Climbs() && links.Ways()[1].kind == Kind::Fade && passage.Update(5.0f) && passage.Black() == 1.0f);
 }

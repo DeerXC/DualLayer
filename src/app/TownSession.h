@@ -220,7 +220,7 @@ class TownSession
     const link::Way* WayHere(const Frame& frame) const; ///< the link that E takes now; nullptr for none
     /// E at the end of a link (scene/Links.h): the fade, and she is put at the other end; no input meanwhile. A ladder is climbed in sight.
     void TakeLink(Frame& frame);
-    void ClimbOn(bool up);
+    void ClimbOn(bool up, bool skip); ///< `skip`: E was pressed, the rest of the ladder is left out under a black
     void KeepWords(const Frame& frame);
     /// What the lines did to the poles, and which of the two nights that makes it (scene/Things.h Mended): the solid of the night
     /// and the renderer's boats and wreck. Before the place of a return is tested, and once a frame.
@@ -233,6 +233,8 @@ class TownSession
     /// a knot on at its post.
     Vec3 LineHand(const Vec3& feet, float dt);
     void ChangeLine(const Vec3& feet); ///< unties or ties the line in reach of `feet`
+    bool m_knotShot = false; ///< the shot that is on is that of the work at a knot: let go of as the hands are done
+    void ShowKnot(const Vec3& knot, const Vec3& feet);
     /// E at the lantern of the lighthouse door: she takes it off its stone and hangs it on its hook (scene/LanternWork.h).
     void BeginLantern(const Vec3& feet);
     /// The lantern from her fist, on its way there, or swinging out on its hook; false: it is still at one of its places.
@@ -304,6 +306,8 @@ class TownSession
     /// At the studio before that: one line, once an evening, or the right door would seem to be a wrong one.
     const char* ShutBy() const; ///< the sequence of data/beats.tsv that says why the studio's door stays shut; none: it opens
     void SayNotYet(); ///< E there begins the finale: the evening, the three threads done
+    /// The scene of what she tried with a line in vain, as she goes back to the night with `held` in her hands (nullptr: nothing); "" for none.
+    std::string VainTry(const tie::Line* held) const;
     /// Back in the night: what was changed since it was last seen is shown once, by the sequence FLAG_saved of data/beats.tsv.
     void ShowSaved();
     void StartEnding(const char* sequence);
@@ -323,7 +327,9 @@ class TownSession
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
     bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
     bool Quiet(const Frame& frame) const;  ///< she is free to walk, and nothing else is said or shown
-    /// A shot in play: turned to when it is seen from here, else shown between two short blacks (scene/FramedShot.h).
+    /// Whether the eye can go from one place to the other in sight: a few metres, nothing solid on the way, and not through her.
+    bool GlidesTo(const Vec3& from, const Vec3& to) const;
+    /// A shot in play: gone to when it is near, turned to when it is seen from here, else shown between two short blacks (scene/FramedShot.h).
     void LookTo(const CameraPose& pose, float in, float hold, float out);
     void LookAtSheet(const std::string& read); ///< a sheet or a mark is shown from close as it is read (scene/SheetView.h)
     /// The sound of the running game (TownSessionSound.cpp).
@@ -407,6 +413,7 @@ class TownSession
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 8.6 MB, too large for the stack
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
+    std::string m_vain;                  ///< the scene of a try that did not help (data/beats.tsv *_loose, *_late), shown once the night is back; "": none
     bool m_churchDue = false;            ///< the first return has still to show the light in the church (first_return)
     std::set<std::string> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved), and those of the save
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
@@ -477,6 +484,7 @@ class TownSession
     link::Links m_links;           ///< data/links.tsv
     link::Passage m_passage;       ///< the link being taken
     const link::View* m_climbView = nullptr; ///< the one of m_links that shows her on a ladder
+    bool m_climbEnds = false;                ///< E broke the climb off: the black before the end is on its way
     bool m_climbSkips = false;               ///< a second view of the ladder is on its way: its cut leaves out a part
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)

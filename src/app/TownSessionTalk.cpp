@@ -61,6 +61,13 @@ const stand::Stand* TownSession::PersonInReach(bool free) const
             return nullptr;
         }
     }
+    // a knot is as near to him as that paper (Kochi beside the aerial in the evening), and stands on the same rule
+    Vec3 knot{};
+    float post = 0.0f;
+    if (person != nullptr && m_scene.Ties().KnotAt(feet, m_scene.Moment(), day, knot, post) && m_picture.OffMiddle(knot) < m_picture.OffMiddle(person->feet))
+    {
+        return nullptr;
+    }
     return person;
 }
 

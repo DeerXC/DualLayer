@@ -281,12 +281,37 @@ void TownSession::KeepAim(const Frame& frame)
     }
 }
 
+bool TownSession::GlidesTo(const Vec3& from, const Vec3& to) const
+{
+    constexpr float kFar = 7.0f;   // UNITS: metres: the longest way that the eye goes in sight. TUNE: 5 .. 9
+    constexpr float kRoom = 0.25f; // UNITS: metres round the eye that have to be free
+    constexpr float kHers = 0.7f;  // UNITS: metres from the middle of her body: the eye does not go through her
+    const Vec3 way{to.x - from.x, to.y - from.y, to.z - from.z};
+    const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
+    if (length > kFar)
+    {
+        return false;
+    }
+    const Vec3 feet = m_player.Feet();
+    for (float d = 0.2f; d < length; d += 0.2f)
+    {
+        const Vec3 at{from.x + way.x * d / length, from.y + way.y * d / length, from.z + way.z * d / length};
+        Vec3 ball = at;
+        const bool hers = at.y < feet.y + 2.0f && std::hypot(at.x - feet.x, at.z - feet.z) < kHers;
+        if (hers || m_moments.PushOut(ball, kRoom, m_gpu.models.Target().state) > 0.0f)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out)
 {
     constexpr float kClose = 3.0f;  // UNITS: metres: looked at from nearer than this the eye moves there, a step or two from her
     constexpr float kEase = 1.0f;   // UNITS: seconds, at least, of a turn there and of one back. TUNE: 0.7 .. 1.5
     constexpr float kSpares = 2.5f; // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
-    constexpr float kFarther = 4.0f; // times the shot's own distance: from farther away it is too small to be made out. TUNE: 3 .. 6
+    constexpr float kFarther = 2.0f; // times the shot's own distance: from farther away it is too small to be made out. TUNE: 1.5 .. 3
     constexpr float kNearer = 0.6f;  // and from nearer she stands before it, or it fills the picture
     using Way = FramedShot::Way;
     m_mouseStill = 0.0f;
@@ -301,6 +326,12 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
         return;
     }
     const Vec3 eye = m_shot.Weight() > 0.0f ? m_shot.Last().eye : m_camera.Position();
+    if (GlidesTo(eye, pose.eye)) // near enough to go there in sight: neither a black nor a look from afar
+    {
+        m_shot.Start(pose, std::max(in, kEase), hold, std::max(out, kEase));
+        m_shot.KeepHer();
+        return;
+    }
     const Vec3 forward{std::sin(pose.yaw) * std::cos(pose.pitch), std::sin(pose.pitch), std::cos(pose.yaw) * std::cos(pose.pitch)};
     const Vec3 way{pose.eye.x + forward.x * pose.reach - eye.x, pose.eye.y + forward.y * pose.reach - eye.y, pose.eye.z + forward.z * pose.reach - eye.z};
     const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);

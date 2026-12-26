@@ -336,6 +336,12 @@ class Passage
         m_time = std::min(m_time + static_cast<float>(loops) * kCycle / kClimb, m_moveAt - kStand);
     }
 
+    /// The rest is left out: the next Update puts her at the end. To be called while the picture is black.
+    void Arrive()
+    {
+        m_time = m_moveAt;
+    }
+
     /// Her feet on a ladder: over its foot.
     Vec3 Feet() const
     {
