@@ -696,8 +696,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The tights get wet as nylon does: darker patches from the ankle up, then a thin strong sheen (2026-12-25, DESIGN 6.7, `shaders/wet.hlsli` TightsWet).
 - The sheen of the tights follows the bend of the knee (2026-12-25, DESIGN 6.7, `render/LegBend.h`).
 - The colour of the tights' cloth follows it too: paler where drawn, deeper where slack (2026-12-26, `shaders/character.hlsli` TightsDye).
-- The tights are fully opaque and a neutral near black; the skin under them warmed the front of the leg (2026-12-26, `config/default.ini` tights).
-- The tights are sheer again: the skin shows through where the leg faces the eye, most on the thigh and over a bent knee, with part of its hue so that no light turns it bronze (2026-12-26, DESIGN 6.7, `shaders/character.hlsli` TightsThrough).
+- The tights are sheer: the skin shows through where the leg faces the eye, most on the thigh and over a bent knee, with part of its hue so that no light turns it bronze (2026-12-26, DESIGN 6.7, `shaders/character.hlsli` TightsThrough).
 - The light's band on the hair is weaker and soft at its edge (2026-12-26, `shaders/character_pass.hlsli` HairLight).
 - Nagi's hair passes its rest once and settles, and slows toward the edge of its cone where it stopped dead; the camera stays under 15 degrees on its strap (2026-12-25, `render/SpringBones.cpp` InCone, `data/character/nagi.toml`).
 - A turn back no longer throws hair and strap: the springs turn with the heading that is seen (2026-12-26, `render/SpringBones.h` heading).
