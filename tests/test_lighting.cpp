@@ -372,6 +372,14 @@ void TestTorch()
     dl::SelectLamps(fixed, torch, dl::scene::kStateEvening, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 2 && !out.torch); // its pool is a lamp's, not the torch's
     CHECK(dl::town::AddHalos(torch, eye, 0.1f, 0.0f, table, 0, 2) == 1 && table[0].states == (dl::scene::kEvening | dl::scene::kStorm));
+
+    // the father's lamp is the light of that lantern without its glow: whatever a lantern adds, one lamp comes and the others stay
+    const std::vector<dl::PointLight> before = torch;
+    dl::town::GroundLampLight(dl::Vec3{4.0f, 1.0f, 2.0f}, torch);
+    CHECK(torch.size() == before.size() + 1);
+    CHECK(torch.back().range > 0.0f && torch.back().halo == 0.0f && torch.back().states == dl::scene::kStorm);
+    CHECK(torch.back().pos[0] == 4.0f && torch.back().pos[1] > 1.0f && torch.back().pos[2] == 2.0f);
+    CHECK(torch[before.size() - 1].range == before.back().range && torch[before.size() - 1].halo == before.back().halo);
 }
 
 // ---- 3. the shadow box
