@@ -31,6 +31,7 @@ struct Spot
     Vec3 stand{};        ///< UNITS: metres: the feet
     float yaw = 0.0f;    ///< UNITS: radians
     float pitch = 0.0f;  ///< UNITS: radians
+    std::string place; ///< its name as written under the picture
     std::string back;
 };
 
@@ -53,9 +54,9 @@ class PhotoSpots
             table,
             [&](const std::vector<std::string>& cells, int number)
             {
-                if (cells.size() != 5)
+                if (cells.size() != 6)
                 {
-                    return tsv::Fail(error, number, "a photo has five columns: photo, moment, stand, look, back");
+                    return tsv::Fail(error, number, "a photo has six columns: photo, moment, stand, look, place, back");
                 }
                 if (spots.size() >= ids.size() || cells[0] != ids[spots.size()])
                 {
@@ -87,9 +88,14 @@ class PhotoSpots
                 }
                 if (cells[4].empty())
                 {
+                    return tsv::Fail(error, number, "a photo has the name of its place");
+                }
+                s.place = cells[4];
+                if (cells[5].empty())
+                {
                     return tsv::Fail(error, number, "a photo has a line on its back");
                 }
-                s.back = cells[4];
+                s.back = cells[5];
                 spots.push_back(s);
                 return true;
             });
@@ -140,6 +146,17 @@ class PhotoSpots
             backs[s.id] = s.back;
         }
         return backs;
+    }
+
+    /// The name of each photo's place, by id (scene/NotebookPages.h SetPlaces).
+    std::map<std::string, std::string> Places() const
+    {
+        std::map<std::string, std::string> places;
+        for (const Spot& s : m_spots)
+        {
+            places[s.id] = s.place;
+        }
+        return places;
     }
 
   private:

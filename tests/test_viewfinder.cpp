@@ -58,7 +58,7 @@ std::string Table()
                                   : id == "N2" ? "0 0 30\t90 0"
                                   : id == "E1" ? "100 0 0\t0 10"
                                                : "?\t?";
-        t += id + "\t" + (id[0] == 'N' ? "noon" : "evening") + "\t" + place + "\tback of " + id + "\n";
+        t += id + "\t" + (id[0] == 'N' ? "noon" : "evening") + "\t" + place + "\tplace of " + id + "\tback of " + id + "\n";
     }
     return t;
 }
@@ -81,7 +81,7 @@ void TestTable()
     CHECK(e1 != nullptr && Near(e1->pitch, 10.0f * kDegree) && e1->back == "back of E1");
     CHECK(p.Find("N2") != nullptr && Near(p.Find("N2")->yaw, 90.0f * kDegree));
     CHECK(p.Find("N3") != nullptr && !p.Find("N3")->placed && p.Find("X1") == nullptr);
-    CHECK(p.Backs().size() == 10 && p.Backs().at("N3") == "back of N3");
+    CHECK(p.Backs().size() == 10 && p.Backs().at("N3") == "back of N3" && p.Places().at("N3") == "place of N3");
 
     const auto refused = [&p](const std::string& text, const char* line)
     {
@@ -96,8 +96,9 @@ void TestTable()
     CHECK(refused(With(Table(), "N1\tnoon", "N1\tnight"), "line 2:"));
     CHECK(refused(With(Table(), "N2\tnoon", "N1\tnoon"), "line 3:")); // twice
     CHECK(refused(With(Table(), "back of N1", ""), "line 2:"));
+    CHECK(refused(With(Table(), "place of N1", ""), "line 2:"));
     CHECK(refused(With(Table(), "\tback of N1", ""), "line 2:"));
-    CHECK(refused(With(Table(), "E4\tevening\t?\t?\tback of E4\n", ""), "the photo E4 has no row"));
+    CHECK(refused(With(Table(), "E4\tevening\t?\t?\tplace of E4\tback of E4\n", ""), "the photo E4 has no row"));
 
     PhotoSpots real;
     CHECK(real.Load("data/photos.tsv", error));

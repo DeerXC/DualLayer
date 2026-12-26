@@ -108,6 +108,10 @@ void TestEveryLine()
         EachPart(dl::pages::Title(static_cast<dl::pages::Page>(p)), t, missing);
         EachPart(dl::pages::TabWord(static_cast<dl::pages::Page>(p)), t, missing);
     }
+    for (const char* w : {dl::pages::kOpenHeading, dl::pages::kFactsHeading, dl::pages::kDoneHeading, dl::pages::kNoonWord, dl::pages::kEveningWord, "came home"})
+    {
+        EachPart(w, t, missing);
+    }
     for (int k = 0; k < static_cast<int>(dl::prompt::Kind::Count); ++k)
     {
         const dl::prompt::Text text = dl::prompt::TextOf(static_cast<dl::prompt::Kind>(k));

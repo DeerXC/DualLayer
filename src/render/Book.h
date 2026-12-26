@@ -15,6 +15,7 @@
 
 #include "render/NotebookPage.h"
 #include "render/PhotoFan.h"
+#include "render/SavedNames.h"
 #include "scene/Day.h"
 #include "scene/Help.h"
 #include "scene/NotebookPages.h"
@@ -64,6 +65,7 @@ class Book
             return false;
         }
         m_pages.SetBacks(spots.Backs());
+        m_pages.SetPlaces(spots.Places());
         std::map<std::string, std::string> pictures;
         for (const photo::Spot& spot : spots.All())
         {
@@ -186,25 +188,33 @@ class Book
         }
         m_stuck.Update(searching ? dt : 0.0f, day);
         const help::Hint now = m_clues.For(day, m_stuck.Seconds(), m_help);
-        std::string saved;
-        for (const std::string& name : back ? m_pages.SavedNow(day) : std::vector<std::string>{})
-        {
-            saved += (saved.empty() ? "" : "　") + name;
-        }
+        const std::vector<std::string> saved = back ? m_pages.SavedNow(day) : std::vector<std::string>{};
         if (!saved.empty())
         {
-            m_news.push_back({saved, true});
+            m_saved.insert(m_saved.end(), saved.begin(), saved.end()); // two changes before one return: one strip
+            m_savedFor = 0.0f;
+        }
+        if (!m_saved.empty() && quiet)
+        {
+            m_savedFor += dt;
+            if (m_savedFor >= savednames::Seconds(m_saved.size()))
+            {
+                m_saved.clear();
+            }
         }
         for (const pages::FactLine& f : m_pages.Added(day))
         {
-            m_news.push_back({f.text});
+            if (f.fact.rfind(pages::kAsks, 0) != 0) // WHY not the questions: read out unasked, they think in the player's place; the page has them
+            {
+                m_news.push_back(f.text);
+            }
         }
         if (help::IconNow(m_hint, now))
         {
-            m_news.push_back({now.line});
+            m_news.push_back(now.line);
         }
         m_hint = now;
-        PassNews(dt, quiet);
+        PassNews(dt, quiet && m_saved.empty());
     }
 
     /// A game goes on from a save: what it holds is not new, but for the flags `unseen`, left before she saw the night.
@@ -213,9 +223,16 @@ class Book
         m_pages.Settle(day, unseen);
         m_stuck = help::Stuck{};
         m_hint = m_clues.For(day, 0.0f, m_help);
+        m_saved.clear();
         m_news.clear();
         m_newsFor = 0.0f;
         m_newsSeen = 0.0f;
+    }
+
+    /// How many of the saved names the pencil has begun to cross off; 0 while there are none.
+    int Strokes() const
+    {
+        return m_saved.empty() ? 0 : savednames::Begun(m_saved.size(), m_savedFor);
     }
 
     /// What help says now (the map draws its circle).
@@ -227,7 +244,7 @@ class Book
     /// The line beside the icon; "" while there is none, or while it waits.
     std::string_view News() const
     {
-        return m_news.empty() || m_newsSeen <= 0.0f ? std::string_view() : std::string_view(m_news.front().line);
+        return m_news.empty() || m_newsSeen <= 0.0f ? std::string_view() : std::string_view(m_news.front());
     }
 
     Layout Place() const
@@ -283,14 +300,18 @@ class Book
             batch.AddText(x, y + rise, layout.smallScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
             return;
         }
+        if (m_savedFor > 0.0f)
+        {
+            savednames::Draw(batch, m_width, m_height, m_saved, m_savedFor);
+        }
         if (News().empty())
         {
             return;
         }
         const float alpha =
             std::min(m_newsSeen, std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f));
-        const float scale = subtitle::ScaleFor(std::max(1.0f, std::floor(m_height / 440.0f)));
-        const std::vector<std::string> rows = WrapText(m_news.front().line, kIconCells);
+        const float scale = subtitle::ScaleFor(std::max(1.0f, std::round(m_height / 380.0f))); // as large as a line of the notebook
+        const std::vector<std::string> rows = WrapText(m_news.front(), kIconCells);
         const float text = OverlayBatch::TextHeight(scale);
         const float row = std::round(1.3f * text);
         float wide = 0.0f;
@@ -299,39 +320,26 @@ class Book
             wide = std::max(wide, OverlayBatch::TextWidth(line.c_str(), scale));
         }
         const float tall = text + row * static_cast<float>(std::max<std::size_t>(rows.size(), 1) - 1);
-        const float icon = std::round(1.6f * text); // the little book, a square
-        const float pad = std::round(0.5f * text);
-        const float w = icon + wide + 3.0f * pad;
-        const float h = std::max(icon, tall) + 2.0f * pad;
-        const float x = m_width - w - 2.0f * pad;
-        const float y = 2.0f * pad;
-        batch.AddRect(x, y, w, h, {0.0f, 0.0f, 0.0f, 0.35f * alpha});
+        const float spine = std::round(0.35f * text); // the red edge of the notebook the slip is a page of
+        const float pad = std::round(0.7f * text);
+        const float w = spine + wide + 2.0f * pad;
+        const float h = tall + 1.6f * pad;
+        const float x = m_width - w - pad;
+        const float y = pad;
+        const float shade = std::round(0.12f * text);
+        batch.AddRect(x + shade, y + shade, w, h, {0.0f, 0.0f, 0.0f, 0.35f * alpha});
         OverlayColor paper = Paper(1.0f);
-        paper.a = alpha;
-        batch.AddRect(x + pad, y + pad, icon * 0.8f, icon, paper);
-        batch.AddRect(x + pad, y + pad, icon * 0.16f, icon, {0.45f, 0.25f, 0.20f, alpha}); // its spine
-        for (int k = 1; k <= 3; ++k)
-        {
-            batch.AddRect(x + pad + icon * 0.26f, y + pad + icon * 0.24f * static_cast<float>(k), icon * 0.44f,
-                          std::max(1.0f, icon * 0.05f), Pencil(0.8f * alpha));
-        }
-        // the names of the saved are read first, then go from the list before her eyes, the empty line stays a moment
-        const float part = m_newsFor / SlipSeconds();
-        const float written = m_news.front().fades ? 1.0f - std::clamp((part - 0.4f) / 0.35f, 0.0f, 1.0f) : 1.0f;
+        paper.a = 0.96f * alpha;
+        batch.AddRect(x, y, w, h, paper);
+        batch.AddRect(x, y, spine, h, {0.45f, 0.25f, 0.20f, alpha});
         for (std::size_t i = 0; i < rows.size(); ++i)
         {
             const float at = y + std::round((h - tall) * 0.5f) + row * static_cast<float>(i);
-            batch.AddText(x + icon + 2.0f * pad, at, scale, rows[i].c_str(), {1.0f, 0.97f, 0.90f, alpha * written});
+            batch.AddText(x + spine + pad, at, scale, rows[i].c_str(), Pencil(0.95f * alpha));
         }
     }
 
   private:
-    struct Slip ///< what the corner says
-    {
-        std::string line;
-        bool fades = false; ///< names of the list that are saved
-    };
-
     /// The slip in the corner, one frame on. A line that begins over it sends it away; after the line it comes again from its start, unless
     /// most of its time was over: then it was read.
     void PassNews(float dt, bool quiet)
@@ -358,11 +366,9 @@ class Book
         }
     }
 
-    /// The names of the saved stay until the view of what changed is held (data/beats.tsv *_saved): she reads them, then they go.
     float SlipSeconds() const
     {
-        constexpr float kNames = 9.0f; // TUNE: 7 .. 12
-        return m_news.front().fades ? std::max(kNames, IconSeconds(m_news.front().line)) : IconSeconds(m_news.front().line);
+        return IconSeconds(m_news.front());
     }
 
     std::string LineOver() const
@@ -384,7 +390,9 @@ class Book
     int m_turned = -1;
     float m_shownFor = 0.0f; ///< UNITS: seconds since the page was shown
     float m_openFor = 0.0f;  ///< UNITS: seconds since the book was opened
-    std::deque<Slip> m_news;
+    std::vector<std::string> m_saved; ///< the names that the pencil goes through now (render/SavedNames.h)
+    float m_savedFor = 0.0f; ///< UNITS: seconds they have been on the screen
+    std::deque<std::string> m_news;
     float m_newsFor = 0.0f; ///< UNITS: seconds the first of m_news has shown
     float m_newsSeen = 0.0f; ///< 0 .. 1: 0 while it waits for somebody's words (PassNews)
 

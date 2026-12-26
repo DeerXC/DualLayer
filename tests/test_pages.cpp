@@ -26,7 +26,7 @@
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
 //      The whole list from 360 to 2160 rows, the smallest and the largest windows,, 16:9 and 16:10, at the ends of [notebook]'s ranges,
 //      Sora's line the last drawn; the font pixel one for each full 360 rows
-//   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
+//   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one, ringed, after
 //      fade_seconds; the pencil dot, the help line, the circle of an entered photo and a turned photo's back draw
 //      something; the dot stands left of its own fact's first row, the circle round its own photo's number; a layout
 //      arranged for a longer list or more facts draws the lines still shown as a fresh layout does, vertex for vertex
@@ -274,6 +274,7 @@ void TestAlbum()
 {
     Pages p;
     p.SetBacks({{"N1", "back one"}, {"E4", "back four"}});
+    p.SetPlaces({{"N1", "the light"}, {"N3", "the hall"}});
     dl::day::Day day;
     day.Enter("N3");
     day.Enter("E4");
@@ -287,6 +288,7 @@ void TestAlbum()
         entered += a.entered ? 1 : 0;
     }
     CHECK(entered == 2 && album[2].entered && album[9].entered);
+    CHECK(album[0].label == "at noon" && album[2].label == "the hall\xE3\x83\xBB" "at noon" && album[9].label == "in the evening"); // the place of one entered
     CHECK(album[0].back == "back one" && album[9].back == "back four" && album[1].back.empty());
 }
 
@@ -743,22 +745,12 @@ void TestDraw(const Pages& loaded)
         saved.list[1].ink = Ink::Saved;
         CHECK(Drawn(l, fading, 0.0f, -1).size() == Drawn(l, lost, 0.0f, -1).size());
         CHECK(Drawn(l, fading, settings.fadeSeconds, -1).size() == Drawn(l, saved, 0.0f, -1).size());
-        CHECK(Drawn(l, saved, 0.0f, -1).size() < Drawn(l, lost, 0.0f, -1).size());
-        // fainter half-way through
-        float lostAlpha = 0.0f;
-        float halfAlpha = 0.0f;
-        const std::vector<dl::OverlayVertex> a = Drawn(l, lost, 0.0f, -1);
-        const std::vector<dl::OverlayVertex> b = Drawn(l, fading, settings.fadeSeconds * 0.5f, -1);
-        for (std::size_t i = 0; i < a.size() && i < b.size(); ++i)
-        {
-            if (a[i].a != b[i].a)
-            {
-                lostAlpha = a[i].a;
-                halfAlpha = b[i].a;
-                break;
-            }
-        }
-        CHECK(halfAlpha > 0.0f && halfAlpha < lostAlpha);
+        CHECK(Drawn(l, saved, 0.0f, -1).size() > Drawn(l, lost, 0.0f, -1).size()); // the name, and the ring round it
+        // half-way through a part of the ring is drawn, and the name is as dark as it was
+        const std::vector<dl::OverlayVertex> none = Drawn(l, lost, 0.0f, -1);
+        const std::vector<dl::OverlayVertex> half = Drawn(l, fading, settings.fadeSeconds * 0.5f, -1);
+        CHECK(half.size() > none.size() && half.size() < Drawn(l, saved, 0.0f, -1).size());
+        CHECK(std::all_of(half.begin(), half.end(), [](const dl::OverlayVertex& v) { return v.a > 0.0f; }));
         // the pencil dot
         Shown dotted = ManyFacts(3);
         Shown plain = dotted;

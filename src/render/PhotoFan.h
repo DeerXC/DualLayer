@@ -246,7 +246,7 @@ class Fan
         {
             const float top = c.y - 0.5f * c.h + 0.06f * c.w + side;
             const float y = std::round(0.5f * (top + c.y + 0.5f * c.h - row));
-            batch.AddText(std::round(c.x - 0.5f * OverlayBatch::TextWidth(photo.id.c_str(), scale)), y, scale, photo.id.c_str(), pencil);
+            batch.AddText(std::round(c.x - 0.5f * OverlayBatch::TextWidth(photo.label.c_str(), scale)), y, scale, photo.label.c_str(), pencil);
         }
     }
 };

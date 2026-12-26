@@ -23,10 +23,12 @@
 // Plain C++, no Windows: tested without a window (tests/test_pages.cpp).
 #pragma once
 
+#include "core/Text.h"
 #include "scene/Day.h"
 #include "scene/Talk.h"
 #include "scene/Tsv.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <map>
 #include <set>
@@ -71,6 +73,19 @@ inline constexpr char kPlaceholder = '?';
 /// Before the name of a question among the facts: no fact begins so.
 inline const std::string kAsks = "?";
 
+/// The headings of the page of what she knows, and the hours under the photos: rows of data/text_ja.tsv.
+inline constexpr const char* kOpenHeading = "still open";
+inline constexpr const char* kFactsHeading = "found out";
+inline constexpr const char* kDoneHeading = "answered";
+inline constexpr const char* kNoonWord = "at noon";
+inline constexpr const char* kEveningWord = "in the evening";
+
+/// The hour of photo `id`, "N1" .. "E4", in the language of the screen.
+inline const char* HourWord(const std::string& id)
+{
+    return text::Say(!id.empty() && id[0] == 'N' ? kNoonWord : kEveningWord);
+}
+
 /// One person of data/lost.tsv.
 struct Lost
 {
@@ -111,6 +126,7 @@ struct AlbumPhoto
     bool entered = false;
     std::string back;    ///< the line on its back; "" when the data gives none
     std::string picture; ///< its picture by the name the overlay has for it (photo::PictureName); "" when there is none yet
+    std::string label;   ///< under the picture: its hour, and once it has been entered its place before that
 };
 
 struct FactLine
@@ -119,6 +135,7 @@ struct FactLine
     std::string text; ///< as written
     bool dot = false; ///< not yet shown on the page: a pencil dot
     bool struck = false; ///< a question that is answered: struck through
+    bool heading = false; ///< a heading of the page (Sorted), no fact: its name is empty
 };
 
 /// A page as Show worked it out: only the part of its page is filled.
@@ -238,6 +255,12 @@ class Pages
         m_backs = backs;
     }
 
+    /// The name of each photo's place, by id.
+    void SetPlaces(const std::map<std::string, std::string>& places)
+    {
+        m_places = places;
+    }
+
     /// The picture of each photo, by id, as the overlay names it (render/OverlayBatch.h AddPicture); a photo without
     /// one is drawn as plain colour.
     void SetPictures(const std::map<std::string, std::string>& pictures)
@@ -319,7 +342,7 @@ class Pages
                 continue;
             }
             out.push_back({id, day.Entered(id), back != m_backs.end() ? back->second : std::string(),
-                           picture != m_pictures.end() ? picture->second : std::string()});
+                           picture != m_pictures.end() ? picture->second : std::string(), Label(id, day.Entered(id))});
         }
         return out;
     }
@@ -374,7 +397,7 @@ class Pages
         }
         else if (page == Page::Knows)
         {
-            m_current.facts = Knows(day);
+            m_current.facts = Sorted(Knows(day));
         }
     }
 
@@ -437,7 +460,46 @@ class Pages
         return m_lost;
     }
 
+    /// `lines` as the page shows them: what is still open, what was found out, and the questions that are answered, each under its
+    /// heading. Facts alone need none.
+    static std::vector<FactLine> Sorted(const std::vector<FactLine>& lines)
+    {
+        const auto asks = [](const FactLine& f) { return f.fact.rfind(kAsks, 0) == 0; };
+        if (std::none_of(lines.begin(), lines.end(), asks))
+        {
+            return lines;
+        }
+        std::vector<FactLine> out;
+        const auto part = [&](const char* heading, auto belongs)
+        {
+            bool first = true;
+            for (const FactLine& f : lines)
+            {
+                if (belongs(f))
+                {
+                    if (first)
+                    {
+                        out.push_back({std::string(), text::Say(heading), false, false, true});
+                        first = false;
+                    }
+                    out.push_back(f);
+                }
+            }
+        };
+        part(kOpenHeading, [&](const FactLine& f) { return asks(f) && !f.struck; });
+        part(kFactsHeading, [&](const FactLine& f) { return !asks(f); });
+        part(kDoneHeading, [&](const FactLine& f) { return asks(f) && f.struck; });
+        return out;
+    }
+
   private:
+    /// Under the picture of photo `id`. WHY not the place from the start: where Sora stood is what the player looks for.
+    std::string Label(const std::string& id, bool entered) const
+    {
+        const auto place = m_places.find(id);
+        return entered && place != m_places.end() ? place->second + "\xE3\x83\xBB" + HourWord(id) : HourWord(id);
+    }
+
     /// Notes the saved of a list that is copied as seen; before that there is no name to fade.
     void SettleList(const day::Day& day)
     {
@@ -535,6 +597,7 @@ class Pages
     std::vector<Lost> m_lost;
     std::vector<std::pair<std::string, std::string>> m_facts; ///< (name, line) in the order of the page
     std::map<std::string, std::string> m_backs;               ///< photo id to the text of its back
+    std::map<std::string, std::string> m_places;              ///< photo id to the name of its place
     std::map<std::string, std::string> m_pictures; ///< by the photo's id
     std::vector<Question> m_questions;
     std::set<std::string> m_savedTold; ///< the list's flags SavedNow has given

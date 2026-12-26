@@ -40,6 +40,7 @@
 #include <cmath>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dl::notepage
@@ -99,7 +100,8 @@ struct Card
 {
     Box card;  ///< the paper
     Box photo; ///< the picture, a square
-    Box label; ///< the number on the paper below the picture
+    Box label; ///< the place and the hour on the paper below the picture
+    float labelScale = 1.0f; ///< of the word under the picture
     std::vector<std::string> back; ///< the rows of its back
     float backTop = 0.0f;          ///< the first row's top
 };
@@ -331,11 +333,12 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     {
         const std::size_t cells = detail::CellsIn(l.columnWidth - 2.0f * cell, l.lineScale); // two cells in
         std::vector<std::vector<std::string>> rows;
+        std::vector<int> with;
         for (const pages::FactLine& f : shown.facts)
         {
             rows.push_back(WrapText(f.text, cells));
+            with.push_back(f.heading ? 1 : 0); // a heading stays with its first line
         }
-        const std::vector<int> with(rows.size(), 0);
         detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, shown.sheet);
         if (shown.sheet >= l.sheets)
         {
@@ -345,6 +348,10 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
             l.hidden = 0;
             l.sheets = 1;
             detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, last);
+        }
+        for (Placed& p : l.rows) // a heading at the column's edge, its lines two cells in
+        {
+            p.box.x -= shown.facts[p.line].heading ? 2.0f * cell : 0.0f;
         }
     }
     else if (shown.page == pages::Page::Album)
@@ -371,11 +378,14 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
                       cardW, cardH};
             const float border = std::round(cardW * 0.06f); // the paper at the sides and the top
             c.photo = {c.card.x + border, c.card.y + border, cardW - 2.0f * border, cardW - 2.0f * border};
-            const std::string& id = shown.album[i].id;
-            const float labelW = OverlayBatch::TextWidth(id.c_str(), l.lineScale);
+            // a word that is wider than the card at the page's size is written small
+            const std::string& label = shown.album[i].label;
+            c.labelScale = OverlayBatch::TextWidth(label.c_str(), l.lineScale) > cardW * 0.9f ? l.smallScale : l.lineScale;
+            const float labelW = OverlayBatch::TextWidth(label.c_str(), c.labelScale);
+            const float labelH = OverlayBatch::TextHeight(c.labelScale);
             const float paper = c.card.Bottom() - c.photo.Bottom(); // the wide paper below the picture
             c.label = {std::round(c.card.x + (cardW - labelW) * 0.5f),
-                       std::round(c.photo.Bottom() + (paper - lineHeight) * 0.5f), labelW, lineHeight};
+                       std::round(c.photo.Bottom() + (paper - labelH) * 0.5f), labelW, labelH};
             c.back = WrapText(shown.album[i].back, detail::CellsIn(cardW * 0.84f, l.smallScale));
             const float backH = c.back.empty() ? 0.0f : smallHeight + backRow * static_cast<float>(c.back.size() - 1);
             c.backTop = std::round(c.card.y + (cardH - backH) * 0.5f);
@@ -392,7 +402,7 @@ inline std::vector<std::string> OnSheet(const Layout& layout, const pages::Shown
     std::vector<std::string> out;
     for (const Placed& p : layout.rows)
     {
-        if (shown.page == pages::Page::Knows && p.first && p.line < shown.facts.size())
+        if (shown.page == pages::Page::Knows && p.first && p.line < shown.facts.size() && !shown.facts[p.line].heading)
         {
             out.push_back(shown.facts[p.line].fact);
         }
@@ -444,6 +454,32 @@ inline OverlayColor Paper(float shade)
 inline OverlayColor Pencil(float alpha)
 {
     return {0.30f, 0.28f, 0.27f, alpha};
+}
+
+/// A red ring drawn by hand round a word `w` wide and `h` high about (x, y), `part` (0 .. 1) of its way round: it starts at the upper
+/// right and ends a little outside its beginning, as a pencil does.
+inline void DrawRing(OverlayBatch& batch, float x, float y, float w, float h, float part, float thick, float alpha)
+{
+    constexpr int kSides = 28;
+    constexpr float kTurn = 6.6f; // UNITS: radians: a little more than once round
+    const auto at = [&](float t)
+    {
+        const float angle = -0.9f - kTurn * t;
+        const float out = 1.0f + 0.07f * t;
+        return std::pair<float, float>{x + 0.5f * w * out * std::cos(angle), y + 0.5f * h * out * std::sin(angle)};
+    };
+    for (int i = 0; i < kSides; ++i)
+    {
+        const float from = static_cast<float>(i) / kSides;
+        const float to = std::min(static_cast<float>(i + 1) / kSides, part);
+        if (to <= from)
+        {
+            break;
+        }
+        const auto a = at(from);
+        const auto b = at(to);
+        batch.AddLine(a.first, a.second, b.first, b.second, thick, {0.78f, 0.22f, 0.14f, 0.95f * alpha});
+    }
 }
 
 /// The shadow of `paper`, `by` pixels to the right and down: drawn before the paper.
@@ -525,13 +561,14 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
                 continue;
             }
             const pages::ListLine& line = shown.list[p.line];
-            const float alpha = line.heading               ? 1.0f
-                                : line.ink == pages::Ink::Lost   ? 0.85f
-                                : line.ink == pages::Ink::Fading ? 0.85f * (1.0f - faded)
-                                                                 : 0.0f;
-            if (alpha > 0.0f) // a saved name, or a faded one: nothing
+            const float saved = line.heading || line.ink == pages::Ink::Lost ? 0.0f : line.ink == pages::Ink::Fading ? faded : 1.0f;
+            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(line.heading ? 1.0f : 0.85f));
+            if (saved > 0.0f) // a red ring round who came home, as on the strip of render/SavedNames.h, and the name still there to be read
             {
-                batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(alpha));
+                const float own = OverlayBatch::TextWidth(p.text.c_str(), layout.lineScale);
+                const float letter = OverlayBatch::TextHeight(layout.lineScale);
+                DrawRing(batch, p.box.x + 0.5f * own, p.box.y + 0.5f * letter, own + 0.9f * letter, 1.16f * letter, saved,
+                         std::max(1.0f, 0.8f * subtitle::DotSize(layout.lineScale)), 1.0f);
             }
         }
     }
@@ -543,6 +580,13 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
         {
             if (p.line >= shown.facts.size()) // as on the list
             {
+                continue;
+            }
+            if (shown.facts[p.line].heading) // underlined across its column
+            {
+                const float rule = std::max(1.0f, 0.5f * subtitle::DotSize(layout.lineScale));
+                batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(1.0f));
+                batch.AddRect(p.box.x, std::round(p.box.Bottom() + rule), layout.columnWidth, rule, Pencil(0.35f));
                 continue;
             }
             if (p.first && shown.facts[p.line].dot)
@@ -592,7 +636,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
             {
                 batch.AddPicture(c.photo.x, c.photo.y, c.photo.w, c.photo.h, shown.album[i].picture);
             }
-            batch.AddText(c.label.x, c.label.y, layout.lineScale, shown.album[i].id.c_str(), Pencil(0.9f));
+            batch.AddText(c.label.x, c.label.y, c.labelScale, shown.album[i].label.c_str(), Pencil(0.9f));
             if (shown.album[i].entered) // the number circled in pencil
             {
                 const float m = 2.0f * line;

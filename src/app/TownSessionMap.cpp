@@ -40,6 +40,14 @@ void TownSession::BookKeys(Frame& frame)
         }
         m_newsHeard = news;
     }
+    if (const int strokes = m_book.Strokes(); strokes != m_strokesHeard)
+    {
+        if (strokes > m_strokesHeard)
+        {
+            m_sound.Play("pencil");
+        }
+        m_strokesHeard = strokes;
+    }
     if (m_talk.Running() || m_fan.OnScreen())
     {
         PhotoKeys(frame, q && m_ending.empty(), (on ? 1 : 0) - (back ? 1 : 0));
@@ -252,7 +260,7 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
     {
         if (spot.placed && m_scene.Progress().Entered(spot.id))
         {
-            scene.spots.push_back({spot.stand.x, spot.stand.z, spot.id});
+            scene.spots.push_back({spot.stand.x, spot.stand.z, pages::HourWord(spot.id)});
         }
     }
     for (const mapnames::Name& name : m_mapNames)

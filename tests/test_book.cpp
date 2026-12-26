@@ -155,6 +155,32 @@ void TestIcon()
     CHECK(dots() == 0);
 }
 
+/// Those who are saved: struck through one after the other on a strip of their own, which waits for whoever speaks.
+void TestSavedNames()
+{
+    Book b = Loaded();
+    Day day;
+    CHECK(day.Set(dl::pages::kCopied));
+    b.Settle(day);
+    CHECK(day.Set("aerial"));
+    b.Update(0.1f, day, true, true, false);
+    CHECK(b.Strokes() == 0);
+    int most = 0;
+    float seconds = 0.0f;
+    bool drawn = true;
+    for (; seconds < 20.0f && (seconds == 0.0f || b.Strokes() > 0 || most == 0); seconds += 0.05f)
+    {
+        b.Update(0.05f, day);
+        CHECK(b.Strokes() == 0 || b.Strokes() >= most);
+        most = std::max(most, b.Strokes());
+        auto batch = std::make_unique<OverlayBatch>();
+        b.Draw(*batch);
+        drawn = drawn && (batch->Count() > 0 || (most > 0 && b.Strokes() == 0));
+    }
+    CHECK(most == 4 && drawn && seconds > 4.0f && seconds < 7.0f);
+    CHECK(dl::savednames::Seconds(10) < dl::savednames::Seconds(4) + 1.5f);
+}
+
 void TestNewsWaits()
 {
     Book b = Loaded();
@@ -289,6 +315,7 @@ int main()
     InBothFaces([&] { TestAlbum(); });
     TestIcon();
     InBothFaces([&] { TestIcon(); });
+    TestSavedNames();
     TestNewsWaits();
     TestHelp();
     InBothFaces([&] { TestHelp(); });

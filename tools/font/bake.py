@@ -35,7 +35,7 @@ TABLE = ROOT / "data" / "text_ja.tsv"
 PEOPLE = ROOT / "data" / "people.tsv"        # name, the name shown
 TALK = ROOT / "data" / "talk.tsv"            # eight columns, the line last (scene/Talk.h)
 BEATS = ROOT / "data" / "beats.tsv"          # eight columns, the line last (scene/Beats.h)
-PHOTOS = ROOT / "data" / "photos.tsv"        # five columns, the back last (scene/PhotoSpots.h)
+PHOTOS = ROOT / "data" / "photos.tsv"        # six columns, the place and the back last (scene/PhotoSpots.h)
 FACTS = ROOT / "data" / "facts.tsv"          # two columns, the line last (scene/NotebookPages.h)
 AIMS = ROOT / "data" / "aims.tsv"            # four columns, both lines last (scene/Aims.h)
 HOMES = ROOT / "data" / "homes.tsv"          # four columns, both lines last (scene/Homes.h)
@@ -113,7 +113,7 @@ def table_chars():
     column_chars(PEOPLE, 2, "a person is a name, a tab and the name shown", seen)
     column_chars(TALK, 8, "a line of a talk has eight columns split by tabs", seen)
     column_chars(BEATS, 8, "a step has eight columns split by tabs", seen)
-    column_chars(PHOTOS, 5, "a photo has five columns split by tabs", seen)
+    column_chars(PHOTOS, 6, "a photo has six columns split by tabs", seen, lines=2)
     column_chars(FACTS, 2, "a fact is a name, a tab and its line", seen)
     column_chars(HOMES, 4, "a home has four columns split by tabs", seen, lines=2)
     column_chars(AIMS, 4, "an aim has four columns split by tabs", seen, lines=2)

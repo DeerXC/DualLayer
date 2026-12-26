@@ -325,7 +325,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     {
         now.way = prompt::KindOf(way->verb, prompt::Kind::Count);
     }
-    if (m_story && !m_boxShut && told && !m_gpu.models.Switching())
+    if (m_story && !m_boxShut && told && !m_beat.HoldsCamera() && !m_gpu.models.Switching())
     {
         now.lesson = LessonPrompt(m_scene.Teaching());
     }
