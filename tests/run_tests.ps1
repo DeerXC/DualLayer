@@ -131,6 +131,7 @@ $tests = @(
     @{ Name = "lastphoto"; Sources = @("tests\test_lastphoto.cpp");                                                         Flags = @("/WX") },
     @{ Name = "quality"; Sources = @("tests\test_quality.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "cast";      Sources = @("tests\test_cast.cpp");                                                              Flags = @("/WX") },
+    @{ Name = "animals";   Sources = @("tests\test_animals.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX", "/O2") },
     @{ Name = "rounds";    Sources = @("tests\test_rounds.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX", "/O2") },
     @{ Name = "castplay";  Sources = @("tests\test_castplay.cpp", "src\app\CastPlay.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "subtitle";  Sources = @("tests\test_subtitle.cpp", "src\core\Config.cpp");                                    Flags = @("/WX") },

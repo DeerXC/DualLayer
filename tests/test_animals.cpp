@@ -1,0 +1,191 @@
+// test_animals.cpp - the cats and gulls (scene/Animals.h, render/AnimalBody.h): the shipped tables are read, nobody of the rounds walks into an
+//                    animal, the poses go on without a jump, a gull flies off from Nagi and comes back, the bodies are whole.
+#include "check.h"
+#include "render/AnimalBody.h"
+#include "scene/Animals.h"
+#include "scene/Rounds.h"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+using namespace dl;
+using namespace dl::animals;
+
+namespace
+{
+float Off(const Vec3& a, const Vec3& b)
+{
+    return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+/// The fastest that the place of the animal and any of its turns go over `seconds`, UNITS: m/s, radians/s.
+void Fastest(Animal a, const Vec3& her, float seconds, float& moves, float& turns)
+{
+    constexpr float kDt = 1.0f / 60.0f;
+    Pose before = a.Now();
+    for (int i = 0; i < static_cast<int>(seconds / kDt); ++i)
+    {
+        a.Update(kDt, her);
+        const Pose now = a.Now();
+        moves = std::max(moves, Off(now.feet, before.feet) / kDt);
+        turns = std::max(turns, std::fabs(std::remainder(now.yaw - before.yaw, 6.2831853f)) / kDt);
+        for (std::size_t j = 0; now.spread == before.spread && j < now.turns.size(); ++j) // wings that are folded have no turn
+        {
+            turns = std::max({turns, std::fabs(now.turns[j].pitch - before.turns[j].pitch) / kDt, std::fabs(now.turns[j].yaw - before.turns[j].yaw) / kDt, std::fabs(now.turns[j].roll - before.turns[j].roll) / kDt});
+        }
+        before = now;
+    }
+}
+
+void TestTable()
+{
+    std::vector<Spot> out;
+    std::string error;
+    CHECK(Parse("cat_red\tnoon\tsit\t1 2 3\t90\t\ngull\tnight\tcircle\t0 5 0\t0\t10 -9 1\n", out, error));
+    CHECK(out.size() == 2 && out[0].does == Does::Sit && std::fabs(out[0].yaw - 1.5707963f) < 1e-4f && out[1].to.y == -9.0f);
+    for (const char* wrong : {"cat_red\tnoon\tstand\t1 2 3\t90\t1 2 3\n", "gull\tnoon\tsit\t1 2 3\t90\t\n", "gull\tdawn\tstand\t1 2 3\t90\t1 2 3\n", "gull\tnoon\tstand\t1 2\t90\t1 2 3\n",
+                              "gull\tnoon\tcircle\t1 2 3\t0\t9 0 1\n", "gull\tnoon\tfly\t1 2 3\t0\t9 9 1\n"})
+    {
+        CHECK(!Parse(wrong, out, error) && out.empty() && !error.empty());
+    }
+}
+
+void TestShipped()
+{
+    Animals animals;
+    rounds::Rounds rounds;
+    std::string error;
+    CHECK(animals.Load("data/animals.tsv", error) && !animals.All().empty());
+    CHECK(rounds.Load("data/rounds.tsv", error));
+    for (const Animal& a : animals.All())
+    {
+        float moves = 0.0f;
+        float turns = 0.0f;
+        Fastest(a, {1000, 0, 0}, 90.0f, moves, turns);
+        CHECK(moves < (a.spot.does == Does::Circle ? 14.0f : 0.01f));
+        CHECK(turns < 35.0f); // the jerk of a gull's head
+        if (turns >= 35.0f)
+        {
+            std::printf("  %s turns at %.0f radians a second\n", a.spot.body.c_str(), static_cast<double>(turns));
+        }
+        for (const rounds::Round& r : rounds.All())
+        {
+            float least = 1000.0f;
+            for (float t = 0.0f; r.moment == a.spot.moment && a.spot.does != Does::Circle && t < 200.0f; t += 0.1f)
+            {
+                least = std::min(least, Off(r.At(t).feet, a.spot.feet));
+            }
+            CHECK(least > 0.5f);
+            if (least <= 0.5f)
+            {
+                std::printf("  %s walks into %s, %.2f m\n", r.person.c_str(), a.spot.body.c_str(), static_cast<double>(least));
+            }
+        }
+    }
+}
+
+void TestFlight()
+{
+    Animal gull;
+    gull.spot = {"gull", day::Moment::Noon, Does::Stand, {0, 1.5f, 0}, 0.5f, {9, 1.2f, -8}};
+    gull.seed = 5;
+    gull.Update(0.1f, {20, 1, 0});
+    CHECK(gull.flown < 0.0f);
+    const Vec3 near{1.5f, 1, 0};
+    float moves = 0.0f;
+    float turns = 0.0f;
+    Fastest(gull, near, 6.0f, moves, turns);
+    CHECK(moves > 3.0f && moves < 16.0f); // it does fly, and never jumps
+    CHECK(turns < 35.0f);
+    for (int i = 0; i < 380; ++i)
+    {
+        gull.Update(1.0f / 60.0f, near);
+    }
+    CHECK(gull.away && gull.flown < 0.0f && Off(gull.Now().feet, gull.spot.to) < 0.01f && !gull.Now().spread);
+    for (int i = 0; i < 60 * 25; ++i)
+    {
+        gull.Update(1.0f / 60.0f, near);
+    }
+    CHECK(gull.away); // she is still there
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        gull.Update(1.0f / 60.0f, {40, 1, 0});
+    }
+    CHECK(!gull.away && Off(gull.Now().feet, gull.spot.feet) < 0.01f);
+}
+
+void TestCat()
+{
+    Animal cat;
+    cat.spot = {"cat_red", day::Moment::Noon, Does::Sit, {0, 0, 0}, 0.0f, {}};
+    for (int i = 0; i < 120; ++i)
+    {
+        cat.Update(1.0f / 60.0f, {2, 0, 2});
+    }
+    CHECK(std::fabs(cat.Now().turns[Head].yaw - 0.785f) < 0.05f); // it looks at her
+    for (int i = 0; i < 120; ++i)
+    {
+        cat.Update(1.0f / 60.0f, {0, 0, -2});
+    }
+    CHECK(cat.heed < 0.01f); // behind its back she is not seen
+}
+
+void TestBodies()
+{
+    std::string rows;
+    std::string error;
+    std::vector<BodyModel> bodies;
+    CHECK(tsv::ReadFile("data/animal_parts.tsv", rows, error) && MakeBodies(rows, bodies, error));
+    CHECK(bodies.size() == 4);
+    CHECK(!MakeBodies("gull\tfoot\tright\tball\tffffff\t0 0 0 1 1 1\n", bodies, error));
+    MakeBodies(rows, bodies, error);
+    for (const BodyModel& b : bodies)
+    {
+        const SkinModel& m = b.model;
+        std::uint32_t at = 0;
+        for (const SkinPart& p : m.parts)
+        {
+            CHECK(p.firstIndex == at);
+            at += p.indexCount;
+        }
+        CHECK(at == m.indices.size() && m.parts.size() <= 8 && m.indices.size() / 3 < 9000);
+        std::printf("  %s: %zu triangles, %zu draws\n", b.name.c_str(), m.indices.size() / 3, m.parts.size());
+        // every triangle's front is the side its normals face (clockwise, left-handed: the cross of two edges points out)
+        int wrong = 0;
+        float low = 1.0f;
+        for (std::size_t i = 0; i < m.indices.size(); i += 3)
+        {
+            const SkinnedVertex* v[3] = {&m.vertices[m.indices[i]], &m.vertices[m.indices[i + 1]], &m.vertices[m.indices[i + 2]]};
+            float e[2][3];
+            float n[3];
+            for (int k = 0; k < 3; ++k)
+            {
+                e[0][k] = v[1]->position[k] - v[0]->position[k];
+                e[1][k] = v[2]->position[k] - v[0]->position[k];
+                n[k] = v[0]->normal[k] + v[1]->normal[k] + v[2]->normal[k];
+                low = std::min(low, v[k]->position[1]);
+            }
+            const float c[3] = {e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2], e[0][0] * e[1][1] - e[0][1] * e[1][0]};
+            wrong += c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < -1e-7f ? 1 : 0;
+        }
+        CHECK(wrong < static_cast<int>(m.indices.size() / 3 / 10)); // the flat end of a loft, and a feather as thin as a sheet
+        std::printf("  %s: %d faces against their normals, lowest %.3f\n", b.name.c_str(), wrong, static_cast<double>(low));
+        CHECK(low > -0.02f && low < 0.02f);
+        Pose rest;
+        const std::vector<Affine> skin = MatricesOf(m, rest);
+        CHECK(std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
+    }
+}
+} // namespace
+
+int main()
+{
+    TestTable();
+    TestShipped();
+    TestFlight();
+    TestCat();
+    TestBodies();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

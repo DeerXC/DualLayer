@@ -39,7 +39,8 @@ inline constexpr float kReach = 0.44f;         ///< UNITS: metres before the fee
 
 struct Part
 {
-    std::string shape;  ///< rod: from a to b, as thick as r[0] at a and r[1] at b; box, ball: the middle a and the size b; cord: through the points of `line`, r[0] thick
+    std::string shape;  ///< rod: from a to b, as thick as r[0] at a and r[1] at b; box, ball: the middle a and the size b; cord: through the points of `line`, r[0] thick;
+                        ///< loft: a smooth body through rings, five numbers of `line` each: the middle, half its width and half its height
     float colour[3] = {1, 1, 1};
     float a[3] = {0, 0, 0};
     float b[3] = {0, 0, 0};
@@ -68,7 +69,7 @@ inline std::string JointOf(const std::string& thing)
 /// Whether a shape is told by so many numbers.
 inline bool Fits(const std::string& shape, std::size_t numbers)
 {
-    return shape == "rod" ? numbers == 8 : shape == "cord" ? numbers >= 7 && numbers % 3 == 1 : (shape == "box" || shape == "ball") && numbers == 6;
+    return shape == "rod" ? numbers == 8 : shape == "cord" ? numbers >= 7 && numbers % 3 == 1 : shape == "loft" ? numbers >= 10 && numbers % 5 == 0 : (shape == "box" || shape == "ball") && numbers == 6;
 }
 
 /// All the numbers of a cell; none when there is something else in it.
@@ -109,7 +110,7 @@ inline bool Parse(const std::string& table, std::vector<Thing>& out, std::string
         const std::vector<float> at = cells.size() == 6 ? NumbersOf(cells[5]) : std::vector<float>{};
         if (at.empty() || cells[0].empty() || cells[1].empty() || !ReadArms(cells[2], thing) || (cells[1] == kHands && thing.arms != Arms::Both) || cells[4].size() != 6 || !Fits(cells[3], at.size()))
         {
-            return tsv::Fail(error, number, "a part is a thing, a joint (hands with both alone), both, right or a loop with two shares, a shape, a colour rrggbb, and 8 numbers of a rod, 6 of a box or a ball, points and a radius of a cord");
+            return tsv::Fail(error, number, "a part is a thing, a joint (hands with both alone), both, right or a loop with two shares, a shape, a colour rrggbb, and 8 numbers of a rod, 6 of a box or a ball, points and a radius of a cord, or rings of five numbers of a loft");
         }
         part.shape = cells[3];
         const long colour = std::strtol(cells[4].c_str(), nullptr, 16);
@@ -123,6 +124,10 @@ inline bool Parse(const std::string& table, std::vector<Thing>& out, std::string
         {
             part.line.assign(at.begin(), at.end() - 1);
             part.r[0] = at.back();
+        }
+        else if (part.shape == "loft")
+        {
+            part.line = at;
         }
         else if (part.shape == "rod")
         {
@@ -254,6 +259,103 @@ inline PropMesh Cord(const Part& part)
     return mesh;
 }
 
+/// Two rings more between each two of a loft, on the curve through all of them (Catmull-Rom), so that a few numbers tell a smooth body.
+inline std::vector<float> Finer(const std::vector<float>& line)
+{
+    constexpr int kBetween = 3;
+    const int rings = static_cast<int>(line.size() / 5);
+    std::vector<float> out;
+    const auto at = [&](int ring, int k) { return line[static_cast<std::size_t>(5 * std::clamp(ring, 0, rings - 1) + k)]; };
+    for (int i = 0; i < rings; ++i)
+    {
+        for (int step = 0; step < (i + 1 < rings ? kBetween : 1); ++step)
+        {
+            const float t = static_cast<float>(step) / kBetween;
+            for (int k = 0; k < 5; ++k)
+            {
+                const float a = at(i - 1, k);
+                const float b = at(i, k);
+                const float c = at(i + 1, k);
+                const float d = at(i + 2, k);
+                const float curve = 0.5f * (2.0f * b + (c - a) * t + (2.0f * a - 5.0f * b + 4.0f * c - d) * t * t + (3.0f * b - a - 3.0f * c + d) * t * t * t);
+                out.push_back(k < 3 ? curve : std::clamp(curve, 0.6f * std::min(b, c), 1.15f * std::max(b, c))); // a size never goes through nothing
+            }
+        }
+    }
+    return out;
+}
+
+/// The skin through the rings of a loft, closed to a point at both ends. A ring stands across the way from the ring before to the ring
+/// after; its width lies level. The normals are those of the ellipse, leaned by how fast the rings grow along the way.
+inline PropMesh Loft(const Part& part)
+{
+    constexpr int kSides = 12;
+    const std::vector<float> line = Finer(part.line);
+    const std::size_t rings = line.size() / 5;
+    PropMesh mesh;
+    const auto ring = [&](std::size_t i) { return line.data() + 5 * i; };
+    for (std::size_t i = 0; i < rings; ++i)
+    {
+        const float* const before = ring(i > 0 ? i - 1 : 0);
+        const float* const after = ring(std::min(i + 1, rings - 1));
+        float way[3] = {after[0] - before[0], after[1] - before[1], after[2] - before[2]};
+        const float length = std::max(1e-6f, std::hypot(way[0], way[1], way[2]));
+        const float grows = 0.5f * (after[3] + after[4] - before[3] - before[4]) / length;
+        for (float& w : way)
+        {
+            w /= length;
+        }
+        const float level = std::hypot(way[0], way[2]);
+        const float side[3] = {level > 0.05f ? way[2] / level : 1.0f, 0.0f, level > 0.05f ? -way[0] / level : 0.0f};
+        const float up[3] = {way[1] * side[2] - way[2] * side[1], way[2] * side[0] - way[0] * side[2], way[0] * side[1] - way[1] * side[0]};
+        for (int k = 0; k < kSides; ++k)
+        {
+            const float turn = 6.2831853f * static_cast<float>(k) / kSides;
+            const float c = std::cos(turn);
+            const float s = std::sin(turn);
+            const float wide = std::max(1e-4f, ring(i)[3]);
+            const float high = std::max(1e-4f, ring(i)[4]);
+            float p[3];
+            float n[3];
+            float t[3];
+            const float across = std::hypot(c / wide, s / high);
+            float size = 0.0f;
+            for (int a = 0; a < 3; ++a)
+            {
+                p[a] = ring(i)[a] + side[a] * c * wide + up[a] * s * high;
+                n[a] = (side[a] * c / wide + up[a] * s / high) / across - way[a] * std::clamp(grows, -2.0f, 2.0f);
+                t[a] = up[a] * c - side[a] * s;
+                size += n[a] * n[a];
+            }
+            for (float& a : n)
+            {
+                a /= std::sqrt(size);
+            }
+            mesh.vertices.push_back(Corner(p, n, t));
+        }
+    }
+    const std::uint32_t last = static_cast<std::uint32_t>(rings - 1) * kSides;
+    for (std::uint32_t k = 0; k < kSides; ++k)
+    {
+        const std::uint32_t j = (k + 1) % kSides;
+        for (std::uint32_t r = 0; r < last; r += kSides)
+        {
+            for (const std::uint32_t corner : {r + k, r + kSides + j, r + kSides + k, r + k, r + j, r + kSides + j})
+            {
+                mesh.indices.push_back(corner);
+            }
+        }
+        if (k > 0 && j > 0) // the ends: a ring is small there, so a flat face does
+        {
+            for (const std::uint32_t corner : {0u, j, k, last, last + k, last + j})
+            {
+                mesh.indices.push_back(corner);
+            }
+        }
+    }
+    return mesh;
+}
+
 /// A ball stretched to the size b.
 inline PropMesh Ball(const Part& part)
 {
@@ -316,7 +418,7 @@ inline PropMesh MeshOf(const Part& part)
     }
     else
     {
-        PropMesh shape = part.shape == "rod" ? Rod(part) : part.shape == "cord" ? Cord(part) : Ball(part);
+        PropMesh shape = part.shape == "rod" ? Rod(part) : part.shape == "cord" ? Cord(part) : part.shape == "loft" ? Loft(part) : Ball(part);
         mesh.vertices = std::move(shape.vertices);
         mesh.indices = std::move(shape.indices);
     }

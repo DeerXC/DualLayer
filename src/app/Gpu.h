@@ -7,6 +7,7 @@
 
 #include "core/Config.h"
 #include "core/Window.h"
+#include "app/AnimalFigures.h"
 #include "app/Cast.h"
 #include "render/Device.h"
 #include "render/GpuTimer.h"
@@ -99,6 +100,7 @@ struct Gpu
     double playerSkirtMs = 0.0; ///< the CPU's time on it since the last line of the log
     int playerSkirtFrames = 0;
     Cast cast;                    ///< the other people, those of data/cast.tsv whose model is there (app/Cast.h)
+    AnimalFigures animals;        ///< the cats and gulls (app/AnimalFigures.h)
     std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands

@@ -705,6 +705,7 @@ void Gpu::LoadCast()
         DL_LOG_ERROR("Gpu", "data/cast.tsv: %s; the people are placeholders", error.c_str());
     }
     cast.Init(models, members);
+    animals.Init(models);
 }
 
 void Gpu::Shutdown()
