@@ -250,6 +250,13 @@ void TownSession::SayInPassing(const Frame& frame)
     }
 }
 
+const aim::Aim* TownSession::NoteAim()
+{
+    const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(m_scene.Progress(), m_scene.Moment(), m_opening) : nullptr;
+    m_book.SetAim(now != nullptr ? now->line : std::string());
+    return now;
+}
+
 void TownSession::KeepAim(const Frame& frame)
 {
     const day::Day& day = m_scene.Progress();
@@ -258,9 +265,7 @@ void TownSession::KeepAim(const Frame& frame)
     {
         return; // before the first photo there is no aim yet; later one changes in the night, where the change is seen, and not at the deed
     }
-    const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(day, moment, m_opening) : nullptr;
-    m_book.SetAim(now != nullptr ? now->line : std::string());
-    if (now == nullptr || !Quiet(frame)) // a new aim comes with a return, a scene or a talk
+    if (NoteAim() == nullptr || !Quiet(frame)) // a new aim comes with a return, a scene or a talk
     {
         return;
     }

@@ -47,7 +47,7 @@ void TownSession::LookOfSora(float dt)
     {
         DL_LOG_INFO("Stage", "Nagi stops before Sora, %.1f m from her", static_cast<double>(seen.distance));
     }
-    m_leadLeft = std::max(0.0f, m_leadLeft - dt);
+    m_leadLeft = m_wordsLeft > 0.0f ? m_leadLeft : std::max(0.0f, m_leadLeft - dt); // her words wait while something is read
 }
 
 void TownSession::DrawSight()
@@ -76,7 +76,7 @@ void TownSession::DrawSight()
             }
         }
     }
-    else if (m_leadLeft > 0.0f && m_beat.Line() == nullptr && !m_talk.Running() && !m_book.IsOpen())
+    else if (m_leadLeft > 0.0f && m_beat.Line() == nullptr && !m_talk.Running() && !m_book.IsOpen() && m_wordsLeft <= 0.0f)
     {
         DrawLine("nagi", talk::Face::Neutral, m_leadLine, std::min(1.0f, 4.0f * m_leadLeft));
     }

@@ -334,7 +334,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
 
 bool TownSession::LineShown() const
 {
-    return m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_watch.LineLeft() > 0.0f || m_leadLeft > 0.0f;
+    return m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_watch.LineLeft() > 0.0f || (m_leadLeft > 0.0f && m_wordsLeft <= 0.0f);
 }
 
 void TownSession::Render(const Frame& frame)
