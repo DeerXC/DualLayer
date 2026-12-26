@@ -1,5 +1,5 @@
-"""The parts of the houses of the courts, shared by the modules of the courts (look.py): walls with real openings, roofs of any height and pitch, windows, doors, stairs,
-timber galleries on brackets, balconies, loggias, a pergola, the stone at a wall's foot and before a door, and free shapes. What the harbour has already is imported from its kit.py, parts.py and planhouse.py; only what they lack is new here.
+"""The parts of the houses of the courts, shared by the modules of the courts (look.py): walls with real openings, roofs of any height and pitch, windows, doors,
+timber galleries on brackets, balconies, a pergola, the stone at a wall's foot and before a door, and free shapes. What the harbour has already is imported from its kit.py, parts.py and planhouse.py; only what they lack is new here.
 
 A house is drawn in its own frame, in metres: u along the front (0 in its middle, to the right as seen from the court), v into the house (0 the face of the front, out
 of it negative), z over the floor of the court (0). Each of its four walls is a face with a frame of its own, in which u runs to the right as seen from outside
@@ -60,7 +60,7 @@ ROLES = _roles()
 
 # ---------------------------------------------------------------------------------------------------- the house
 class Opening(NamedTuple):
-    """A hole in a wall: its face, its kind ("window", "door", "loggia" or a word of the module's own), the u of its middle, the z of its foot, its width and its
+    """A hole in a wall: its face, its kind ("window", "door" or a word of the module's own), the u of its middle, the z of its foot, its width and its
     whole height; `arch`: a round head within that height; `depth`: how deep it goes into the wall; `out`: how far the wall stands before the face (a wing's)."""
     face: str
     kind: str
@@ -656,55 +656,7 @@ def leaf(h, o, light=0.32, lit=False, step=True):
         b.box(M["step"], a - 0.3, c + 0.3, -0.31, 0.03, -0.2, o.z + 0.01)
 
 
-def arch_screen(h, o, v=0.12, base=0.16):
-    """What stands in the shade of an arch at the ground (an Opening with `arch`, at least 1.6 wide): two leaves of boards, a pane to each side of them, a fanlight over them, a
-    broad step `base` high, the ring of stone round it. `v`: how far the screen stands behind the wall's own face, not the opening's `out`."""
-    b, M, half, spring = h.on(o.face), h.M, o.w / 2, o.spring
-    leaf = half - 0.34
-    kit.plank_doors(b, M, M["door"], o.u - leaf, o.u + leaf, v, base, spring + 0.12, h.rng)
-    for s in (-1, 1):
-        glazing(b, M, o.u + s * (half - 0.165), 0.75, 0.33, spring - 0.63, v, grid=(1, 2))
-        b.box(M["trim"], *sorted((o.u + s * (leaf + 0.02), o.u + s * (half + 0.01))), v, v + 0.05, 0.1, 0.75)
-        b.box(M["trim"], *sorted((o.u + s * (leaf - 0.01), o.u + s * (leaf + 0.06))), v - 0.05, v + 0.03, 0.1, spring + 0.12)
-    b.box(M["trim"], o.u - half - 0.01, o.u + half + 0.01, v - 0.05, v + 0.03, spring + 0.10, spring + 0.20)
-    fan = half - 0.20
-    b.quad(M["glass"], [(u, v, z) for u, z in kit.arch_points(o.u, spring + 0.2, fan)])
-    for a in (45, 90, 135):
-        x, z = fan * math.cos(math.radians(a)), fan * math.sin(math.radians(a))
-        b.tube(M["frame"], (o.u, v - 0.01, spring + 0.2), (o.u + x, v - 0.01, spring + 0.2 + z), 0.025, n=4)
-    b.box(M["step"], o.u - half, o.u + half, -o.out - 0.02, 0.25, -0.2, base)
-    frame(h, o, "stone")
-
-
-# ---------------------------------------------------------------------------------------------------- stairs, balconies, loggias
-def outside_stair(h, face, u0, u1, z, wide=1.0, landing=1.1, rail="iron", ground=0.0, out=0.0):
-    """A stone stair along a wall, from u0 on the ground up to u1 at the height z (u1 < u0: it climbs to the left), and a landing `landing` long past u1; all of it solid down into
-    the ground. `rail`: "iron", "wall" (a parapet of the wash that climbs with it) or None. It is drawn only: directions.py `solids` stops the body."""
-    b, M = h.on(face, out), h.M
-    n = max(2, int(round((z - ground) / 0.18)))
-    go, rise, s = (u1 - u0) / n, (z - ground) / n, 1 if u1 > u0 else -1
-    end = u1 + s * landing
-    for k in range(n):
-        a, c = sorted((u0 + go * k, u0 + go * (k + 1)))
-        top = ground + rise * (k + 1)
-        b.box(M["wash"], a, c, -wide, 0.0, ground - 0.4, top - 0.05)
-        b.box(M["step"], a - 0.015, c + 0.015, -wide - 0.03, 0.0, top - 0.05, top)
-    if landing:
-        a, c = sorted((u1, end))
-        b.box(M["wash"], a, c, -wide, 0.0, ground - 0.4, z - 0.06)
-        b.box(M["step"], a - 0.015, c + 0.015, -wide - 0.03, 0.0, z - 0.06, z)
-    if rail == "iron":
-        v = 0.06 - wide
-        posts = [(u0 + (u1 - u0) * f, v, ground + (z - ground) * f) for f in (0.02, 0.25, 0.5, 0.75, 1.0)] + ([(end - s * 0.06, v, z)] if landing else [])
-        lines = [((u0, v, ground), (u1, v, z))] + ([((u1, v, z), (end, v, z)), ((end - s * 0.06, v, z), (end - s * 0.06, 0.0, z))] if landing else [])
-        harbour.railing(b, M, posts, lines, 0.95)
-    elif rail == "wall":
-        line = [(u0, ground), (u1, z)] + ([(end, z)] if landing else [])
-        plate(b, M["wash"], line + [(u, w + 0.85) for u, w in line[::-1]], -wide - 0.12, 0.0 - wide)
-        for (ua, za), (uc, zc) in zip(line, line[1:]):
-            b.tube(M["stone"], (ua, -wide - 0.06, za + 0.88), (uc, -wide - 0.06, zc + 0.88), 0.09, n=6)
-
-
+# ---------------------------------------------------------------------------------------------------- balconies
 def balcony(h, face, u0, u1, z, depth=0.8, kind="iron", out=0.0):
     """A balcony at the floor z, from u0 to u1: "iron" (kit.balcony: a stone slab, round bars, pots) or "timber" (boards on beams, a rail of square bars)."""
     b, M = h.on(face, out), h.M
@@ -724,28 +676,6 @@ def balcony(h, face, u0, u1, z, depth=0.8, kind="iron", out=0.0):
         for k in range(n + 1):
             u, w = ua + (uc - ua) * k / n, va + (vc - va) * k / n
             b.box(M["timber"], u - 0.018, u + 0.018, w - 0.018, w + 0.018, z, top)
-
-
-def loggia_openings(face, u, z, bays, bay=1.4, high=2.4, pier=0.35, depth=1.3, arch=True, out=0.0):
-    """The openings of a loggia: `bays` of them, `bay` wide and `pier` apart, their middle at u, cut `depth` into the wall. They go to walls(), then to loggia()."""
-    step = bay + pier
-    return [Opening(face, "loggia", u + (k - (bays - 1) / 2) * step, z, bay, high, arch, depth, out) for k in range(bays)]
-
-
-def loggia(h, openings, rail=True, back="glass"):
-    """What stands in each opening of a loggia: a stone floor, an iron rail at the front, and at the back a glazed door ("glass"), a wooden one ("door") or nothing (None)."""
-    M = h.M
-    for o in openings:
-        b = h.on(o.face, o.out)
-        a, c = o.u - o.w / 2, o.u + o.w / 2
-        b.box(M["step"], a, c, -0.05, o.depth, o.z - 0.1, o.z + 0.015)
-        if rail:
-            harbour.railing(b, M, [(a + k * (c - a) / 8, 0.1, o.z) for k in range(1, 8)], [((a, 0.1, o.z), (c, 0.1, o.z)), ((a, 0.1, o.z - 0.85), (c, 0.1, o.z - 0.85))], 0.95)
-        w, high = min(0.95, o.w - 0.3), min(2.05, o.spring - o.z)
-        if back == "glass":
-            glazing(b, M, o.u, o.z + 0.02, w, high, o.depth - 0.04, grid=(2, 4))
-        elif back == "door":
-            b.box(M["door"], o.u - w / 2, o.u + w / 2, o.depth - 0.06, o.depth, o.z, o.z + high)
 
 
 # ---------------------------------------------------------------------------------------------------- the court before the house

@@ -20,8 +20,7 @@ import plan                 # noqa: E402
 import hall                 # noqa: E402
 import ground               # noqa: E402
 
-from planhouse import (DOOR_H, FRAME, JITTER, REVEAL, SILL, WIN, PlanHouse, bands, body, build_house, door,  # noqa: E402,F401
-                        opening_size, roof)
+from planhouse import PlanHouse, build_house  # noqa: E402
 
 
 # the fallen house of the market (DESIGN 7.12), still standing: a narrow house of two floors across the way, its door on the south end

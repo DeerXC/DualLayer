@@ -11,10 +11,9 @@ Numbers of a house stand in its own function; the lantern and the flower come fi
 """
 import math
 
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 
 import kit
-import planhouse
 from parts import House, Opening, beam, bench, blind, caps, chimney, flags, foot, frame, gabled, gallery, glazing, hood, knee, lamp, leaf, plate, pot, rail, ridge_of, slope, small_roof, stool, walls, window
 
 GREEN, BLUE, BRICK, SLATE = (0.15, 0.41, 0.35), (0.18, 0.36, 0.55), (0.55, 0.27, 0.20), (0.29, 0.38, 0.40)
