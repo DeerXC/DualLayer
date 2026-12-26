@@ -500,8 +500,13 @@ def quantized(w):
     return ids.astype(np.uint8), b.astype(np.uint8)
 
 
-def add(cooked, images):
-    """Adds the strap and the camera to the cooked character: a joint with its spring, a part, a material, two images."""
+def add(cooked, images, colours=None):
+    """Adds the strap and the camera to the cooked character: a joint with its spring, a part, a material, two images. `colours`: other
+    values than COLOURS for some of its names."""
+    unknown = set(colours or {}) - set(COLOURS)
+    if unknown:
+        raise ValueError("[camera]: no such colour: " + ", ".join(sorted(unknown)))
+    colours = {**COLOURS, **(colours or {})}
     import cook
     names = [j["name"] for j in cooked["joints"]]
     band, w, (pivot, turn, bearer) = strap(cooked, images)
@@ -535,7 +540,7 @@ def add(cooked, images):
     side /= np.linalg.norm(side, axis=1)[:, None]
     cooked["tangents"] = np.concatenate((cooked["tangents"], np.column_stack((side, np.ones(len(side))))))
     cooked["indices"] = np.concatenate((cooked["indices"], (i + first).astype(np.uint32)))
-    images += [(palette(0), "png"), (palette(1), "png"), (drawn(), "png")]
+    images += [(palette(0, colours), "png"), (palette(1, colours), "png"), (drawn(), "png")]
     toon = {**cooked["materials"][-1]["toon"], "mtoon": True, "shade_image": len(images) - 2, "shade": [1.0, 1.0, 1.0],
             "shift": -0.05, "toony": 0.95, "normal_image": -1, "normal_scale": 1.0, "emissive_image": -1,
             "emissive": [0.0, 0.0, 0.0], "matcap_image": -1, "matcap": [0.0, 0.0, 0.0], "outline_image": len(images) - 1,

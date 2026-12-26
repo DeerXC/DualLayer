@@ -129,6 +129,7 @@ import legs  # noqa: E402
 import loose  # noqa: E402
 import parting  # noqa: E402
 import skirt  # noqa: E402
+import wear  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 MAGIC, VERSION = b"DLSK", 6
@@ -1029,7 +1030,7 @@ def apply_look(materials, path):
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
     tables = look_tables(path)
-    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose"):                    # cook_file's own
+    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose", "wear", "dye", "take_in", "camera", "face_shade"):                    # cook_file's own
         tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
@@ -1305,8 +1306,19 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
             kin.mix(cooked, [(cook(pathlib.Path(source).with_name(name), scale)[0], share) for name, share in tables["kin"]["faces"]])
         if "girth" in tables.get("legs", {}):                                          # before the skirt and the tuck, which are fitted to the body
             print("cook: %d vertices of the legs moved" % legs.shape(cooked, tables["legs"]["girth"]))
+        if "bare" in tables.get("legs", {}):
+            for m in cooked["materials"]:
+                if m["body"]:
+                    images[m["image"]] = ((ROOT / tables["legs"]["bare"]).read_bytes(), "png")
+        if "wear" in tables:                                         # before the legs are drawn: it knows the hidden skin by its place
+            for line in wear.add(cooked, images, wear.Wear(**tables["wear"]), ROOT):
+                print("cook: %s" % line)
+        if "drawn" in tables.get("legs", {}):
+            print("cook: %d vertices of the legs drawn" % legs.draw_form(cooked, tables["legs"]["drawn"]))
         if "collar" in tables:
             collar.add(cooked, images, collar.Collar(**tables["collar"]))
+        if "take_in" in tables:
+            wear.take_in(cooked, tables["take_in"])
         if pleats:
             skirt.replace(cooked, images, skirt.read_cut(tables.get("skirt", {})))
     except (TypeError, ValueError) as e:
@@ -1325,6 +1337,10 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
                 paint_hair(cooked, images, k, m["toon"]["hair"])
             if "ramp" in m["toon"]:
                 paint_ramp(images, m["image"], m["toon"]["ramp"])
+        try:
+            wear.redye(cooked, images, tables.get("dye", []))
+        except (KeyError, ValueError) as e:
+            raise CookError("%s: %s" % (look, e))
         if "cap" in tables:
             cap.add(cooked, images, cap.Cap(**tables["cap"]))
         if "loose" in tables:                                         # after the colours, which it copies, and before the strap, which lies on it
@@ -1344,6 +1360,8 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         if not bodies:
             raise CookError("no body material (VRoid's ..._Body_..._SKIN) to put the tights' mask on")
         mask = np.asarray(Image.open(io.BytesIO(data)).convert("RGB"))
+        if "drawn" in tables.get("legs", {}):
+            mask = legs.draw_skin(cooked, images, mask)
         if "thin" in tables.get("legs", {}):
             mask = legs.paint_thin(cooked, images, tables["legs"]["thin"], mask)
         packed = io.BytesIO()                                       # the leg's seam drew a bare line down it
@@ -1352,11 +1370,11 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         for m in bodies:
             m["toon"]["mask_image"] = len(images) - 1
     if camera:
-        carry.add(cooked, images)
+        carry.add(cooked, images, tables.get("camera"))
         check_bind(cooked)
     bare = {}                                                        # the pictures without the camera's shade on them
     if look is not None:
-        faceshade.add(cooked, images)
+        faceshade.add(cooked, images, **tables.get("face_shade", {}))
         if tights is not None:
             faceshade.neck(cooked, images)
         bare = cast.paint_worn(cooked, images, whole["cast"], "Camera")     # after the camera: its strap throws a shadow too

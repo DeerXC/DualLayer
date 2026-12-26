@@ -60,9 +60,11 @@ def mask(line, shaded, lit):
     return np.asarray(image)
 
 
-def turns():
-    """The light's turn (degrees) at which each pixel of the unrolled face falls into the shade."""
-    drawn = [(turn, mask(line, shaded, lit)) for turn, line, shaded, lit in KEYS]
+def turns(aside=0.0):
+    """The light's turn (degrees) at which each pixel of the unrolled face falls into the shade. `aside`: degrees the edges near the
+    middle of the face (the turns 48 to 104) lie farther out than drawn."""
+    away = lambda turn: aside if 48 <= turn <= 104 else 0.0
+    drawn = [(turn, mask([(up, at - away(turn)) for up, at in line], shaded, lit)) for turn, line, shaded, lit in KEYS]
     out = np.full(drawn[0][1].shape, 180.0)
     for (t0, a), (t1, b) in reversed(list(zip(drawn, drawn[1:]))):
         b = a | b                                                   # the shade only grows as the light goes round
@@ -74,15 +76,16 @@ def turns():
     return gaussian_filter(out, 2.0)
 
 
-def add(cooked, images, name="Face_00_SKIN"):
-    """Makes the picture of the face's shade and puts it on its material as the mask (R: turn / 180)."""
+def add(cooked, images, name="Face_00_SKIN", lift=0.0, aside=0.0):
+    """Makes the picture of the face's shade and puts it on its material as the mask (R: turn / 180). `lift`: metres this face's nose and
+    mouth lie over those KEYS are drawn for; `aside` as in `turns`."""
     head = np.asarray(cooked["face_centre"], float)
     place, normal = cooked["positions"].astype(float), cooked["normals"].astype(float)
     r, c, v, size = cast.on_surface(cooked, images, name, np.concatenate((place, normal), 1))
     turn = np.degrees(np.arctan2(v[:, 0], v[:, 2] - (head[2] - 0.016)))
-    table = turns()
+    table = turns(aside)
     column = np.clip(((turn + WIDE) * DEGREE).astype(int), 0, table.shape[1] - 1)
-    row = np.clip(((HIGH - v[:, 1]) * METRE).astype(int), 0, table.shape[0] - 1)
+    row = np.clip(((HIGH + lift - v[:, 1]) * METRE).astype(int), 0, table.shape[0] - 1)
     at = table[row, column] * cast.smooth(-0.97, -0.85, v[:, 4])    # flat under the chin no light arrives
     picture, used = np.zeros(size), np.zeros(size, bool)
     picture[r, c] = at / 180.0

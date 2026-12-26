@@ -1,0 +1,118 @@
+# Nagi as a student of about twenty: her colours over the author's VRoid file nagi_adult and her own clothes (tools/skin/cook.py
+# --look; docs/DESIGN.md 6.7). What the values mean is said in nagi.toml.
+
+[rest]                              # the author's choice of the face (version B): the lids a little down, nothing of sadness, which opened the mouth
+blink = 0.14
+
+[face_shade]                        # her nose and mouth lie a centimetre higher than those the shade is drawn for
+lift = 0.010
+aside = 9.0
+
+[wear]                              # tools/skin/wear.py: the short jacket and the plain top in it
+file = "build/art/nagi/fit5/wear.npz"
+parts = ["jacket", "top"]
+off = ["Tops"]
+like = "Bottoms"
+colours = [[70, 83, 105], [62, 74, 95], [146, 162, 186], [188, 193, 200], [38, 40, 48]]     # cloth, folded edges, the lapel, the zip, the top
+shade = [0.56, 0.56, 0.66]
+
+[camera]                            # the strap in a dull brown: red over the navy was too loud for her
+strap = [[126, 104, 88], [88, 70, 70]]
+edge = [[100, 82, 70], [70, 56, 58]]
+pad = [[52, 58, 72], [32, 36, 50]]
+
+[[take_in]]                         # the shorts stood 3 to 4.5 cm off the thigh before and behind and made her broad: a size smaller over the legs
+cloth = "Bottoms"
+axis = 0.085
+hides = [0.795, 1.06]
+at = [[0.70, 0.93, 0.92], [0.80, 0.92, 0.89], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
+
+[_Hair_00_HAIR]                     # the author's own hair and its colour
+factor = [1.0, 1.0, 1.0, 1.0]
+shade = [0.50, 0.50, 0.58]
+shift = -0.05
+toony = 0.90
+
+[HairBack]                          # the cap under the locks: a light brown picture, which the factor above made a pale grey
+factor = [0.13, 0.35, 1.30, 1.0]    # patch wherever the hair flew up
+shade = [0.065, 0.175, 0.75]
+shift = -0.05
+
+[ears]                              # laid against the head: their tips came through the locks as specks of skin
+side = 0.082
+behind = 0.0
+keep = 0.3
+
+[springs.Hair]                      # past rest once by about half a centimetre and still in a quarter of a second; the cone (hair_swing) keeps a landing off the mouth
+drag = 0.30
+stiffness = 0.45
+
+[_SKIN]                             # the face and the body alike, so no seam shows at the jaw
+factor = [0.90, 0.86, 0.85, 1.0]    # VRoid's near-white was cut off at noon, and the nose and the cheek with it
+shade = [0.86, 0.68, 0.70]
+
+[Face_00_SKIN]                      # the face is mostly in the shade under this sun: warmer there, or it is grey at night
+shade = [0.86, 0.68, 0.69]
+
+[FaceBrow]                          # brown over blue-black hair: they are seen through the fringe, so of its colour
+factor = [0.12, 0.17, 0.36, 1.0]
+shade = [0.10, 0.14, 0.32]
+
+# The shade that is there in every light (tools/skin/cast.py): ways are toward the light, far and soft in metres, colour
+# what is left of the light, linear.
+[[cast]]                            # the fringe on the brow: close under its tips, and no lower than the upper lid, where it
+on = "Face_00_SKIN"                 # read as a bruise
+by = "_Hair_00_HAIR"
+ways = [[0.05, 0.66, 0.75]]
+far = 0.045
+soft = 0.0010
+above = 1.540
+colour = [0.74, 0.54, 0.56]
+
+[[cast]]                            # the head on the neck: one warm shape in every light (tools/skin/faceshade.py neck). Its
+on = "Body_00_SKIN"                 # edge goes along the jaw, a little lower, and falls at the nape, which the hair keeps
+under = [[0, 1.4045], [45, 1.4080], [90, 1.4170], [120, 1.4200], [150, 1.350], [180, 1.330]]
+axis = -0.027
+soft = 0.0009
+colour = [0.73, 0.62, 0.73]
+
+[[cast]]                            # the hem on the thighs, all round
+on = "Body_00_SKIN"
+by = "Bottoms"
+ways = [[0.0, 0.7, 0.7], [0.0, 0.7, -0.7], [0.7, 0.7, 0.0], [-0.7, 0.7, 0.0]]
+far = 0.12
+soft = 0.012
+colour = [0.55, 0.48, 0.50]
+
+[[cast]]                            # the jacket on itself: the lapel, the collar, the folded edges
+on = "Wearjacket"
+by = "Wearjacket"
+ways = [[0.25, 0.80, 0.55], [0.25, 0.80, -0.55]]
+far = 0.05
+soft = 0.002
+colour = [0.62, 0.64, 0.74]
+
+[[cast]]                            # and on the top in it
+on = "Weartop"
+by = "Wearjacket"
+ways = [[0.25, 0.80, 0.55], [-0.35, 0.60, 0.70]]
+far = 0.08
+soft = 0.003
+colour = [0.60, 0.60, 0.70]
+
+[legs]                              # tools/skin/legs.py
+bare = "build/skin/student_bare.png"
+drawn = ["Bottoms"]
+
+[[dye]]                             # VRoid's shorts are black with a yellow seam
+cloth = "Bottoms"
+colour = [44, 47, 55]
+detail = 0.8
+
+[[cast]]                            # the strap and the camera on the jacket: the light that does not get in between
+on = "Wearjacket"
+by = "Camera"
+ways = [[0.35, 0.75, 0.55], [0.35, 0.75, -0.55], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0]]
+far = 0.030
+soft = 0.004
+colour = [0.62, 0.60, 0.70]
