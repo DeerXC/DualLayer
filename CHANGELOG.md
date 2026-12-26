@@ -7,6 +7,8 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 
 ### Made
 
+The first six entries sum up the state of 2026-12-06, in the design of two worlds (A and B); much of it was replaced on 2026-12-17.
+
 - The switch and the lantern. Two moments with a mask on every polygon, Tab with a ripple, a refused switch, and the lantern's circle that keeps a sphere of A in B.
 - The walking body. Three balls against a triangle grid with step up, clamber and forgiveness; the traveller, a VRoid character skinned on the GPU, moved by clips at three paces with states and foot IK.
 - Light and look. Sun and moon shadows, 32 lamps a frame, a float picture graded in one last pass with bloom, halos and glints, and rain in B sheltered by the moon's shadow map.
@@ -723,6 +725,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Goods and furniture no higher than a step stop the body: 42 of them were stepped on (2026-12-26, DESIGN 7.4, `parts/blocks.py` stop).
 - The townspeople have small acts now and then in their idles: a hand to the tie, a look at a neighbour, a quiet clap before the stage (2026-12-25, DESIGN 3.11, `data/motion/`, `src/scene/CastList.h` ActClock).
 - Two who stand together ask and answer, the listeners before the stage clap one after the other, and the weight goes from leg to leg (2026-12-25, DESIGN 3.11, `data/company.tsv`, `src/app/CastPlay.h`).
+- The documents read against the code and the data, line by line: old states, counts, keys, lists and places set right, what is not built marked so, KI-01 and KI-45 closed (2026-12-26, README, `docs/`).
 
 ## m1-models (done, 2026-11-17)
 
@@ -739,7 +742,5 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 | ID | Symptom | Plan |
 |---|---|---|
 | KI-29, KI-17 | The feel of the body and the figure, and the shadows, lamps, first frame and map, are tuned from the author's play only. | Tune `[player]` and `[lighting]` after an uncoached play (E-38, E-1, E-21, E-22 in [Build](docs/BUILD.md)). |
-| KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
-| KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
-| KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |
-| KI-01 | Shaders are compiled at run time. | Precompile for the release build. |
+| KI-08 | `build.yml` (MSVC) runs by hand only; its last run on a hosted runner, a success, is of 2026-11-23. | Run it on the release revision, then add a badge. |
+| KI-07 | 27 of the 87 logic tests build without `/WX`. | Turn it on test by test. |

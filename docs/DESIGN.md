@@ -36,7 +36,7 @@ Her name, Nagi (凪, a calm), is that ending.
 
 ### 1.2 The world
 
-- The island: Namima (from 波間, "between the waves"), about two hundred people, Japanese-speaking. From low to high: the harbour, the market, the lanes, the church and the bell tower halfway up, the lighthouse on the summit. The map is the present one (chapter 7).
+- The island: Namima (from 波間, "between the waves"), about two hundred people, Japanese-speaking. From low to high: the harbour, the market, the lanes, the church and the bell tower halfway up, the lighthouse on the summit. The map is chapter 7.
 - The time: about 1980. Instant cameras, radio and diesel generators; no mobile phones. A few ferries a day to the mainland.
 - The harbour's rule: once a storm warning is received, the harbour master closes the harbour and the ferries stop, whatever hour the forecast gives for landfall (the real practice).
 - The lighthouse: an old one, a kerosene lamp with a lens turned by clockwork. It is lit at sunset, and every few hours someone must wind the clockwork and trim the wick.
@@ -45,7 +45,7 @@ Her name, Nagi (凪, a calm), is that ending.
 
 ### 1.3 The people
 
-Six named people, and Katsu (カツ), the ferry captain, who stands at the foot of the pier on the festival night and speaks one line.
+Six named people, and Katsu (カツ), the ferry captain, who stands at the foot of the pier on the festival night: he calls out a warning, and has two sentences for whoever talks to him.
 
 | Person | Who and what they are like | Role in the story |
 |---|---|---|
@@ -76,7 +76,7 @@ The rule: two-beat katakana, half of one word, one theme per group.
 | Gou | カサゴ (scorpionfish, which lives in cracks in the rock) | A man who works with stone |
 | Katsu | カツオ (bonito, which spends its life on the open sea) | A life back and forth over the sea |
 
-The other islanders, the 20 names of the list among them, all have fish names cut short (アジ, タイ, ハモ, ...).
+The other islanders, 18 of the 20 names of the list among them, all have fish names cut short (アジ, タイ, ハモ, ...).
 The game never states the sentence: it is written in the mother's hand on the back of the old photo of the family of four on the studio wall (5.2).
 
 ### 1.5 What happened that day
@@ -158,7 +158,7 @@ The game never explains why it works; the rules are clear and stay the same.
 | Act | Key (provisional) | What it does |
 |---|---|---|
 | Raise the camera | hold the right button | a first-person viewfinder (frame lines, film grain); what it shows is below |
-| Press the shutter | the left button, camera raised | at a photo's spot it enters that moment; elsewhere it does nothing. The shutter has two uses only: entering a photo, and the last photo of the ending |
+| Press the shutter | the left button, camera raised | at a photo's spot it enters that moment; with a photo laid over the view but not in line with it, Nagi says so (5.1); elsewhere it does nothing. The shutter has two uses only: entering a photo, and the last photo of the ending |
 | Back to the night | hold Tab for about 1 s | from noon or evening back to the night |
 
 - From far away the viewfinder shows only its frame and hints at nothing.
@@ -175,7 +175,7 @@ The game never explains why it works; the rules are clear and stay the same.
 
 - What changes at noon appears in the evening and the night; what changes in the evening appears in the night; what is done in the night changes neither noon nor evening.
 - A later moment is the earlier moment's state plus what the player did in that moment, derived by the table of rules (3.14). No history is stored.
-- A photo is rendered live from its spot in the state of the world at its moment. A photo taken after a change follows it (once the aerial is mended, the pole in E2 stands straight); one taken before the change stays.
+- A photo is rendered live from its spot in the state of the world at its moment. Every photo follows a change of its own moment or an earlier one: once the bunting is tied to the lamp pole, N2 shows it there and the pole in E2 stands straight.
 
 ### 3.4 The knowledge lock
 
@@ -196,19 +196,22 @@ The ending reads the same flags (5.4).
 | Stair | the result in the night of 8.10 |
 | Sea watch | the result in the night of 8.9 |
 | Favours, three | the results in the night of 8.6 |
+| The lantern at the lighthouse door | it burns under the hood (10.6) |
+| Teru's lamp | it stands beside him on the market square (8.11) |
 
-For each person saved, that name disappears from the board at the church door and from the notebook, and one more living person sits in the church at night.
+For each person saved, that name disappears from the notebook; the board at the church door is meant to follow, but its sheets are one fixed list so far.
+Who of the saved has a figure is seen in the night: Suzu and the people who came to hear her, and Gou, stand in the church, and Kochi sits at his radio again.
 
 ### 3.6 Objects
 
 | Act | What it is | Code |
 |---|---|---|
-| Push a heavy thing | E grabs and pushes. Blocks and a handcart, on level ground only | `Shove`, kept |
+| Push a heavy thing | E grabs and pushes. Gou's handcart with its stones and a crate of apples (8.10), on level ground only | `Shove` |
 | Untie, tie | E, up to 1.6 m away: she steps up to the knot, turns to it, and the line changes once her hands are there. Rope, bunting, canvas: untied in one place and tied in another; let go of, or carried off past its length, it is tied to its first place again by the festival people (8.8) | `Ties`, `KnotWork`, `data/ties.tsv` |
 | Take up, put down, change | E. A thing that is no rope goes the same way (8.6): the keg is carried in both arms to where it can stand, the candles are changed for the lamps beside them, once; left on the way, it is back where it was | the same table, a line whose fixed end is `-` |
-| Carry a small thing | one in the hand at a time (a lamp under glass and the like) | |
+| Carry a small thing | the lantern at the lighthouse door, from its stone to its hook, once (10.6) | `LanternWork`, `data/ties.tsv` |
 
-The **place facts** (open sky, under the eaves, below the tide line, bearing a load) are map data, and the table of rules reads them.
+The **place facts** (open sky, under the eaves, below the tide line, bearing a load, tied down, the aerial's line) are named in `tools/map/island/rules.py` and given to each place of `data/ties.tsv`, and the table of rules reads them.
 Not made: free physics, throwing, an inventory, timers.
 
 ### 3.7 Player and camera
@@ -230,7 +233,7 @@ Not made: free physics, throwing, an inventory, timers.
 - A person who stands between the camera and Nagi is drawn with holes in an even pattern, a fifth of the pixels left, and whole again as she walks on (`scene/CastList.h` SeenShare); the shadow stays. Rejected: pulling the camera in as before a wall, because it would jump at everybody she walks past.
 - A wall stops the camera; a post with room on both sides does not (`scene/TownPlayer.h`): the camera stays where it is, so it does not jump as she runs past a row of stalls. What stands between the camera and her (a post, a lamp, a branch, a beam under a roof) is seen through, by dither, an eighth of it kept so that it does not seem gone (`shaders/seethrough.hlsli`): a slim thing goes whole, found from the triangles at load as a line and a radius (`render/SlimThings.h`), because a hole cut in a post leaves strips and stumps; the arms and the head of a lamp go with its post, unless a wall or a branch reaches in among them; a wide one gets a soft hole of her shape. The ground, the things drawn one by one and what hides no more than her legs stay whole, and so does everything in a view framed for something else (a letter on a desk). Rejected: a collider for each of them, because the camera would jump in at every post; moving them out of the way, because a town needs low lamps and leaves.
 - In a room every solid stops the camera, the pier between two windows too, and it does not leave over a window's sill; by a door or an arch it may. The test `rooms` looks from every free place of seven rooms in 48 directions. Rejected: a pier is no post only where a sill or a lintel lies beside it, because the camera still left the church in 1150 of 31,776 views.
-- At an overlook (7.6), when a landmark first comes into view (7.8), in the opening and the ending (5) and when a photo is shown (3.11), the camera frames a shot by itself, easing in and out over a second or two. What is read is shown from close for a few seconds: a sheet from above, a mark on a wall from straight before it, whole (`scene/SheetView.h`).
+- In the opening and the ending (5), on a return that shows what has changed and in passing (10.1), and when a photo is shown (3.11), the camera frames a shot by itself. The shots of the overlooks (7.6) and of a landmark first seen (7.8) are not built. What is read is shown from close for a few seconds: a sheet from above, a mark on a wall from straight before it, whole (`scene/SheetView.h`).
 - Outside the beats of chapter 5 marked "no control", any turn of the mouse breaks a shot off and the view eases back in 0.4 s, and walking is never taken away. A shot is an eye and the point it looks at (`scene/FramedShot.h`), a row of `data/opening.tsv` or `data/ending.tsv`. In a look from close her body goes from the picture while she stands in its view (`FramedShot::HidesHer`).
 - In play the picture never jumps to a target. What can be seen from where the camera stands is turned to, there and back in a second at least, the eye in its place; what is hidden, too far to be made out or so near that she stands before it is shown between two short blacks of 0.3 s; only what is looked at from nearer than 3 m moves the eye (`TownSession::LookTo`). Cuts stay in the scenes of the finale and the ending. Rejected: a flight of the eye to every shot, because the straight way leads through houses and the lighthouse.
 - Raising the camera switches to the first-person viewfinder (3.1). Her right hand goes to the camera on her back first, and the view leaves for her eye when it has it; the whole act is 0.4 s, runs backward when the key is let go, and never stops her walk ([Architecture](ARCHITECTURE.md), The camera on its strap).
@@ -272,18 +275,18 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 
 #### How talk looks
 
-- The interface is made of three materials only: instant-photo paper, notebook paper and Nagi's handwriting.
-- Text is a greyscale glyph atlas baked from an open-source font and replaces today's 12-dot bitmap font. Rejected: the bitmap font, because 260 lines are always in view and its dots clash with the portraits and the photos. The atlas holds distances from the outline, one size for all (`tools/font/atlas.py`). Rejected: an atlas of plain coverage, because it is right only near the size it was drawn for, and the letters go from 16 pixels to 216. Line breaking by the Japanese rules, and the test that every character is baked, stay.
+- The interface is made of three materials only: instant-photo paper, notebook paper and Nagi's handwriting (the handwriting is not built, 8.7).
+- Text is drawn from a glyph atlas baked from an open-source font; the 12-dot bitmap font is only the spare for a missing atlas. Rejected: the bitmap font for everything, because its dots clash with the portraits and the photos. The atlas holds distances from the outline, one size for all (`tools/font/atlas.py`). Rejected: an atlas of plain coverage, because it is right only near the size it was drawn for, and the letters go from 16 pixels to 216. Lines break by the Japanese rules, and a test holds that every character is baked.
 - A talk looks like film subtitles: a faint dark gradient along the bottom, no frame, the speaker's name small above the line. The camera stays the player's (walking away ends the talk). As a talk begins it turns by itself to stand beside the two, 40 degrees off their line and round the middle between them, at the nearest place from which nothing covers either head (where walls leave no room at 40 degrees, on to 90 on both sides, first with 2 m behind the two and then with 1.4 m; behind the other only when that fails too); the first turn of the mouse ends that. The other person turns to look at her, and one who stands turns the whole body. Rejected: the view left as it was, because she is walked up to a person and then hides them; a fixed two-shot for the whole talk, because the player would lose the view.
 - The portrait is a small instant photo: a half-length figure on white-bordered paper, left of the subtitle; a change of expression is a change of photo. Rejected: large portraits standing at both sides, because they cover half the picture.
 - The main characters have portraits, four each: neutral, smile, surprise, sorrow. The game takes them itself of its own figures (`tools/skin/portraits.py`). Rejected: pictures taken in VRoid, because their light, hair and cloth are other than the game's. The crowd has names only. No voices.
 - The faces in the engine blink and change expression with the line (6.7). No gestures for single lines: a talking idle stands in. The idles are keyed like the rest of the motion (6.7), for each of the main characters their own, `data/motion/<person>.toml`: how one stands tells who it is before a word is read. Teru stands on both feet with his arms hanging, and one hand and a nod are all his talk; Suzu keeps her hands behind her back and her weight never long on one leg, and a hand opens as she speaks; Kochi bends over his set, and on his feet holds a stiff back; Gou stands wide with his fists on his hips and looks up at the work. Rejected: one set of idles for everyone, because at the distance of a talk the posture is most of what is seen. Over the idle each has two small acts of their own, 4 to 5 s long: Teru sets his tie straight, Kochi kneads his back or pushes the glasses up, Gou wipes his brow, the old woman draws down her sleeve and claps quietly before the stage. An act is a hand, a look or a change of the leg, and the body is still again after it: no swaying. Two who stand together turn to each other, one asks and the other answers a second later (`data/company.tsv`): the woman at the stall holds a hand up over the fruit, the old woman laughs behind hers. Before the stage they clap almost together. On the market people do something every few seconds, elsewhere less often, and all of them leave it when Nagi comes near.
-- The amount of text: 6 main characters, 3 moments, about 3 groups of about 3 lines make about 160; the crowd about 60, the opening and the ending about 40; about 260 lines in all. The author edits the Japanese.
+- The amount of text as planned: 6 main characters, 3 moments, about 3 groups of about 3 lines make about 160; the crowd about 60, the opening and the ending about 40; about 260 lines in all. The author edits the Japanese.
 - The talk system is `scene/Talk.h` and `scene/TalkPlay.h`. The interface (`OverlayBatch`) draws colour blocks, text and pictures ([Architecture](ARCHITECTURE.md), Pictures in the overlay).
 
 #### The houses of the names
 
-- The houses of the names. The people on the list who are never met live in 12 houses, and Nagi can knock at their doors (E). At noon a voice answers from inside, in the evening the house is empty, and in the storm night nobody answers until the household is saved; from then on somebody does, and its windows are lit. So a name on the list has a place in the town, and what a return has changed is seen from the street. Who lives where and the lines (drafts) are `data/homes.tsv`, the doors and the panes `data/doors.tsv` (`scene/Homes.h`, `scene/HomeDoors.h`). Rejected: a figure at each door, which needs 17 more faces, and a mask of the town file for each household, since the masks hold a few states of the whole town.
+- The houses of the names. The people on the list who are never met live in 12 houses, and Nagi can knock at their doors (E). The rules and the lines are built, but no door has its place in the town yet: `data/doors.tsv` has no rows. At noon a voice answers from inside, in the evening the house is empty, and in the storm night nobody answers until the household is saved; from then on somebody does, and its windows are lit. So a name on the list has a place in the town, and what a return has changed is seen from the street. Who lives where and the lines (drafts) are `data/homes.tsv`, the doors and the panes `data/doors.tsv` (`scene/Homes.h`, `scene/HomeDoors.h`). Rejected: a figure at each door, which needs 17 more faces, and a mask of the town file for each household, since the masks hold a few states of the whole town.
 
 ### 3.12 The three moments
 
@@ -318,7 +321,7 @@ The tin box holds all 10 photos from the start, 6 of noon and 4 of evening, each
 - A photo is a door, a clue and evidence. As a door it enters its moment at its spot; as a clue it shows a small wrong decision; as evidence it shows what others do not know yet and can check themselves.
 - Finding the spot is a small puzzle. A photo shows one angle, and the player compares it with the island; near the spot the viewfinder's picture slowly lines up with the world and confirms it. The marks on the map: 10.4.
 - The photos are kept in the notebook's album (4); a photo is shown from the pile in the hand (3.11). Taking a photo uses up no resource.
-- The data: 10 spots (position, direction, moment, the text of the back) in the map data.
+- The data: 10 spots (position, direction, moment, the text of the back) in `data/photos.tsv`.
 
 ### 3.14 The rules of the day
 
@@ -332,15 +335,15 @@ Rejected: the changes of twelve years (growth, rot, rust), because twelve years 
 | Wind | light things not tied down (canvas, bunting, empty crates, paper) | blown away, caught somewhere else, or smashing something | the opening: bunting and awnings flying everywhere |
 | Tide | things and people below the surge line | flooded or washed away | the marks of old storms on the walls; the mud line in the night |
 | Load | propped by timber, or propped by stone (with the weight on it) | broken, or standing | the opening: the stair collapses under the crowd; the night: the stone-pillared arch of the market hall still stands |
-| Rain | fire and paper in the open, or under glass and under the eaves | out and soaked, or still lit and whole | the night: the dead lanterns, and one under the eaves still burning |
+| Rain | fire and paper in the open, or under glass and under the eaves | out and soaked, or still lit and whole | the first photo: the lantern at the lighthouse door, dark in the open and burning once it hangs under the hood (10.6) |
 | Radio | the aerial straight, or something hanging on it | received, or only noise | the night: the log paper in the radio room, noise only |
 | People | what they learned or were given | what they do afterwards changes | every thread |
 
 ### 3.15 Sora's sight
 
-- Sora appears at noon only, near the photo Nagi entered by: she has just pressed the shutter and walks away to her next place, her back to Nagi. In the evening she is already locked in the studio and is not seen.
+- Sora appears at noon only, near the photo Nagi entered by (N1, N2, N3 and N6; she is not met in N4 and N5): she has just pressed the shutter and walks away to her next place, her back to Nagi. In the evening she is already locked in the studio and is not seen.
 - Her sight is a cone ahead of her, of a set angle and distance. As soon as Nagi steps into it the photos start to fade; stepping back restores them; coming closer, Nagi stops by herself (「今はまだ……」). The photo she is in rises at the lower right and its picture goes down to the bare paper, so the danger is read from the picture alone.
-- She walks along the points of `data/sora.tsv`, one way for each noon photo; she sets off when Nagi is near and stays at the end of it, beside the ways Nagi needs. Rejected: a Sora who stands still (4 m round her close a hill street of 4 m), and one who vanishes at the end (Nagi may be 4 m behind her).
+- She walks along the points of `data/sora.tsv`, one way for each of those four photos; she sets off when Nagi is near and stays at the end of it, beside the ways Nagi needs. Rejected: a Sora who stands still (4 m round her close a hill street of 4 m), and one who vanishes at the end (Nagi may be 4 m behind her).
 - At noon she stops for good: a meeting there would end the miracle with nothing after it. Once the three threads (aerial, sea watch, stair) are done she says where they will meet instead: the studio's door in the evening (5.2), which opens then.
 - The reason: once Sora knows her sister is back the miracle ends and no one else can be saved, so Nagi saves the others first and meets her sister last.
 
@@ -374,10 +377,10 @@ For the program it is a table: each name belongs to a flag.
 - The notebook (Q) is a book with paper tabs on its edge and four pages: the list, the album, what she knows, the map. Q opens it at the page last read; M turns straight to the map. The paper casts a shadow and rises the last bit to its place as the book opens; opening, closing and turning are heard as a page, a photo turned over as a photo shown.
 - The list is grouped by where each person was last seen (the boats, the quay, the stair, ...), in Nagi's hand as she copied it. A saved name fades before the player's eyes the next time the notebook opens.
 - The album holds 5 by 2 instant photos, drawn the same way as the photos shown in the hand; a click turns one over to its back.
-- What she knows: one **known fact** per line, recorded by itself and read as a condition of talk, in Nagi's handwriting (a second open-source font, baked with the glyph atlas of 3.11).
+- What she knows: one **known fact** per line, recorded by itself and read as a condition of talk, in the font of the rest; Nagi's handwriting, a second open-source font baked with the glyph atlas of 3.11, is of the full version (8.7).
 - Rejected: a map on a screen of its own, because one key and one book make one interface less. No score and no counter.
 - When a line is added, a small notebook icon appears in a corner with the line and the sound of a pencil, for as long as the line takes to read, 3 s at least; the new line keeps a pencil dot until the player has seen it. Rejected: the whole line in the middle of the screen, because it interrupts the picture.
-- Saving: one slot, saved by itself on each return to the night, and as the game is closed after the first photo was entered: the flags of the threads and favours, the known facts, whom she talked with in which moment. The moments stand still, so no time of day is saved. The format: 12.1.
+- Saving: one slot, saved by itself on each return to the night, and as the game is closed after the first photo was entered: the flags of the threads and favours, the known facts, whom she talked with in which moment, the photos entered and where the things she moved were left. The moments stand still, so no time of day is saved. The format: 12.1.
 - The game left from the menu or by its window is saved too, from the first photo entered on. Inside a photo the storm is worked out first, as a return does, because a save goes on in the night; the results that the night has not shown yet are kept in it and shown as the game goes on.
 - The chapter menu, for the portfolio: the title screen jumps straight to the opening, the first thread, the free part or the finale. An interviewer usually plays 10 to 20 minutes. A chapter is a save written by hand (`data/chapters/`) and is played without saving, so a look at one leaves the player's own save alone. The finale's begins on the west quay where E4 was taken, with the words on its back and the two keys of the camera: from the lighthouse a visitor would first have to find the spot.
 - Esc opens the pause over the frozen game. The keys of the game stand beside its rows; those of the camera once she has it.
@@ -388,15 +391,16 @@ For the program it is a table: each name belongs to a flag.
 Everything is played live in the engine and written as a table of beats in data (12.1).
 The player can walk except in the beats marked "no control"; key pictures use the framing camera (`FramedShot`).
 A jump in time is a fade to black, a time card and a fade in.
-A **time card** is a black screen with the time in one line of white (「21:00」) and the place in small type below, held about 2 s; it also shows the first time noon and evening are entered (「12:00　祭りの日」).
-No voices; the lines are talk cards.
+A **time card** is a black screen with the time in one line of white (「21:00」) and a few words in small type below, held about 2 s: 19:30 and 23:30 in the opening, 20:30 and 01:00 in the ending.
+Cards for the first time noon and evening are entered (「12:00　祭りの日」) are not built.
+No voices; the lines are the subtitles of a talk (3.11).
 No physics simulation: each disaster is a swap of props with effects and sound.
 From the second time on, the opening can be skipped: a row of the pause, offered while it plays and a save exists.
 Rejected: illustrated stills, because a live scene is the same picture as the game, and it is something to explain in an interview.
 
 ### 5.1 The opening
 
-About 4 minutes to the gallery, in 10 beats. From 19:30 to the lighthouse's door it is walked in one piece: no clock is shown, and no stretch is over 25 s of jogging without a view, a person or a change in the town.
+About 4 minutes to the gallery; the beats are numbered 0 to 10. From 19:30 to the lighthouse's door it is walked in one piece: no clock is shown, and no stretch is over 25 s of jogging without a view, a person or a change in the town.
 
 | # | Time, place | What happens | Player | Camera, clue planted |
 |---|---|---|---|---|
@@ -416,7 +420,7 @@ About 4 minutes to the gallery, in 10 beats. From 19:30 to the lighthouse's door
 |---|---|
 | The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s); the harbour's boats ride it. It covers the people, who are gone as it does: the captain on the pier's foot at 2.3 s, the people of the festival at 3.8 s. The stage is the broken one from the stair's fall on, with the rest of the storm's props |
 | The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; the people who came up from the lower town are on the flight above the prop, past it as it breaks, and gone with the blink |
-| The lighthouse goes dark | its light is turned off (`town::AddLantern`); behind the title and until beat 6 it burns |
+| The lighthouse goes dark | its light is turned off (`town::AddLantern`); behind the title and, but for the look ahead of beat 0, until beat 6 it burns |
 | A boat strikes the reef | four far boat lights go out one after the other (`town::AddBoatLights(out, ...)` in `scene/Lamps.h`, moved from 0 to 1); sound only, and the boat is not animated. The view looks out to sea from the horn on. The wreck before the quay (8.8) is not shown before the crash |
 
 - Beat 0 is the clear festival night with seven tenths of the storm in it (`Models::SetStormNear`), nobody on the quay: the storm night's own light has no lit window, so nothing could go out in it. Rejected: the black screen with the line alone, because the first play ended with the question what the game is about.
@@ -429,7 +433,7 @@ About 4 minutes to the gallery, in 10 beats. From 19:30 to the lighthouse's door
 - The ferry of 19:30 lies outside the mole, behind the end of the pier, for as long as the festival night's props stand: her windows lit, two lines on bollards, a brow to the mole and a gangway from there to the pier (`spec.LAST_FERRY`). The sea gate is shut, and the basin is 14 m deep where the ship is 22 m long. Both ends of the gangway are roped off, so the way leads along the pier. Her windows are glowing glass and no lamps, since the shader's places are taken. Rejected: the ship beside the pier in the basin, because she would hide the boats and the quay in the framing camera's picture and would have come through a shut gate.
 - The people of the festival night on the quay are the rows of `data/opening.tsv`, which leave as the surge comes.
 - The lantern of the lighthouse burns or is dark by one call, `town::AddLantern(lit, ...)` (`scene/Lamps.h`), said every frame by the beat that shows it: light on the seven bands of the lens, and for an eye outside the lit panes and a glow in the air. It is no lamp of the shader, whose places are taken, and no prop state, since it goes out in the middle of the storm night's.
-- The shutter pressed beside a photo's view gives a line (`missed` in `data/beats.tsv`), so that a press never does nothing.
+- The shutter pressed beside a photo's view gives a line (`missed` in `data/beats.tsv`); until the first return to the night any press that misses does, so that a new player's press never does nothing.
 - The way back to the night is taught after 25 s in the first photo (`ScenePlay::kLookAround`). Rejected: at once, because the only key on the screen then says go back, and she has seen nothing.
 - Kept free: six seconds of the lights going out in beat 5, for lights that go out one by one towards the sea from the stage, if the stage is made of boats.
 - A shot whose target is in sight is only turned to (3.7). The propped stair, its fall and the boats need the eye in its own place, so their rows open under a short black.
@@ -467,17 +471,17 @@ About 5 minutes.
 
 | # | Time | What happens | Player, camera |
 |---|---|---|---|
-| 1 | evening to 20:30 | no more switches. A few fixed shots with fades and time cards between: the boats in harbour, people walking up the stair to the church, Suzu trying her voice in the church | no control; the existing lightings, no time-lapse |
+| 1 | evening to 20:30 | no more switches. A few fixed shots with fades and time cards between: the boats in harbour, people on their way into the church, Suzu trying her voice in the church | no control; the existing lightings, no time-lapse |
 | 2 | 20:30 | the storm strikes the lit lighthouse. In the lamp room Nagi winds the clockwork, with Teru and Sora beside her: the weight rises, then the beam goes round over the town, the boats in the harbour and the sea | hold E until the weight is up; the framing camera |
 | 3 | in the storm | the church by candlelight: Suzu sings, and everyone listens | no control; the framing camera |
-| 4 | about 01:00, the calm | the storm has passed, the sea lies flat and glows as never before. People come out of the church and stand on the slope to watch the sea | can walk (5.5) |
+| 4 | about 01:00, the calm | the storm has passed, the sea lies flat and glows as never before. The people stand on the square before the church and watch the sea | can walk (5.5) |
 | 5 | the lighthouse gallery | Sora is waiting. Prompt: raise the camera. The player presses the last shutter: the two sisters and the glowing sea | raise, shutter |
 | 6 | the close | the instant photo slowly develops and comes to lie on the page of the list. A monologue: 「あの夜を覚えているのは、私だけ」 | the photo fills the screen; the credits |
 
-- The ending places people by the flags, as the night does (3.5). The three threads are the condition of the finale, so the people they save are all there. A favour left undone leaves its person off the square and the name on the list, and the photo still covers the list.
+- The ending places people by the flags, as the night does (3.5). The three threads are the condition of the finale, so the people they save are all there. A favour left undone leaves the name on the list, and Kochi then does not say that everyone is safe; the photo still covers the list.
 - The winding is the last thing the player does for the island, and the lamp that went dark at 22:00 in the other night burns on. It takes four turns of the crank, about 6 s of holding E; let go, the turn is ended and the ratchet holds the weight, so it can be waited with and never failed. The crank keeps the times of her hands: it waits for the fist, gathers speed under it and runs out before it opens. Rejected: Teru winds and the player looks on (the lamp is then lit by somebody else), and a rhythm to press in (a test in the middle of the ending). The crank, the rope and the weight are plain shapes until the lamp room has meshes of its own (`scene/Clockwork.h`).
 - The opening and the ending answer each other. The opening opens the tin box in the storm, on the lighthouse gallery, beside the dark lamp; the ending presses the shutter in the calm, on the same gallery, beside the lit lamp.
-- The places, shots and people are `data/ending.tsv`. The photo is the picture on the screen as the shutter is pressed, cut to a square and kept beside the save as `last_photo.png`: it is the player's own. Rejected: a picture made beforehand, the same for everyone.
+- The places, shots and people are `data/ending.tsv`, but for the people of the calm, who are rows of `data/stands.tsv`. The photo is the picture on the screen as the shutter is pressed, cut to a square and kept beside the save as `last_photo.png`: it is the player's own. Rejected: a picture made beforehand, the same for everyone.
 - The save is written as the finale ends, and goes on with the ending from its beginning: no evening is left to go back to. Rejected: a save that goes on in the storm night, where nothing is left to do. What Sora says in the darkroom, the lines of the calm but Suzu's (5.5), and the credits are drafts for the author to correct, marked so in the data.
 - The opening's first picture is the glowing sea and the crowd that does not know; the last picture that can be walked is the glowing sea and the crowd that lived. Both use the same lighting (6.4).
 
@@ -524,7 +528,7 @@ H is the height of the picture.
 
 | Item | Rule |
 |---|---|
-| Value and air | bright places are truly bright (a sunlit wall about L 0.8). The near and middle distance are clear; only beyond about 100 m does the picture lighten toward the sky at the horizon, still with colour. The clear night is the exception: its air is blue from about 25 m on |
+| Value and air | bright places are truly bright (a sunlit wall about L 0.8). The near and middle distance are clear; only beyond about 100 m does the picture lighten toward the sky at the horizon, still with colour. The clear night is the exception: its air is blue from about 30 m on |
 | The sky's brightness | the noon sky is a saturated middle blue, darker than a sunlit white wall, smoothly lighter and more cyan from zenith to horizon (`#136af3` to `#a0ebfc`); the brightest is the pale haze at the horizon. In the evening the sun's side is brightest |
 | The evening sky | rings receding from the sun (white, cream, peach, pink, as in the sunset reference); the zenith a violet of low chroma (the cloud reference) |
 | Clouds | two flat steps, painted as the cloud reference paints them. At noon brighter than the sky, edges fairly hard, no warm rim, the shaded side toward cyan. At sunset darker than the sky, slate-violet bodies with a coral or gold rim on the sun's side. In the storm a few huge rounded heaps of slate grey over the whole sky, one behind the other down to the sea, in 3 to 4 close steps |
@@ -535,7 +539,7 @@ H is the height of the picture.
 
 The air is one fog, thick at the sea and thin on the heights, with a clear stretch before the eye and a limit to what it takes; its colour is the sky at the horizon behind the thing seen (ARCHITECTURE, The fog).
 Rejected: an even fog with a low mist and a third fog for the distance, because three curves with a colour formula of their own veiled the middle distance and left the harbour clear from above; a rate of loss per colour channel, because over 200 m of island it is six numbers for a difference hardly seen; the fog over the open sea, because it takes the hard horizon of 6.6.
-On the clear night the air is part of the picture: the back rows, the tower and the cliff step back into blue one behind the other, which the dim light, with few shadows and one hue, does not show by itself. So its fog begins at 30 m and takes up to 0.56 of a far point's light, reaches over the heights (e times thinner in 120 m, for the tower stands at 45 m) and takes its colour from the deep sky a little over the pale horizon. It fades out on a ray that looks down, whole at the level and none from 30 degrees on: over the dark roofs under the lighthouse the same blue is a pale veil that greys them. The start, the height and the height of its colour are numbers of each set of light, and the other three keep the rule above. Rejected: a fog twice as dense, because from the breakwater the middle and the back rows ran together into one grey blue; and a thinner one, because the tower and the crag stood as if cut out.
+On the clear night the air is part of the picture: the back rows, the tower and the cliff step back into blue one behind the other, which the dim light, with few shadows and one hue, does not show by itself. So its fog begins at 30 m and takes up to 0.56 of a far point's light, reaches over the heights (e times thinner in 120 m, for the tower stands at 40 m) and takes its colour from the deep sky a little over the pale horizon. It fades out on a ray that looks down, whole at the level and none from 30 degrees on: over the dark roofs under the lighthouse the same blue is a pale veil that greys them. The start, the height and the height of its colour are numbers of each set of light, and the other three keep the rule above. Rejected: a fog twice as dense, because from the breakwater the middle and the back rows ran together into one grey blue; and a thinner one, because the tower and the crag stood as if cut out.
 Rejected: the clear night's air for all four, because it veils the noon and the evening; a still denser one from 18 m, because it dyed the near house fronts blue and paled the boats across the basin; a bluer light in place of the air, because it turns the near walls as blue as the far ones.
 The black level of 6.2 is a number of the grade: the clear air before the eye lifts nothing.
 
@@ -543,12 +547,12 @@ The black level of 6.2 is a number of the grade: the clear air before the eye li
 
 One world model, one copy of the geometry; between moments only the lighting and a small set of props change.
 
-| Lighting | Used for | Today |
+| Lighting | Used for | Section of `config/default.ini` |
 |---|---|---|
-| Noon | the noon moment | new |
-| Evening (about an hour before sunset, 6.11; gold and violet) | the evening moment | today's A, changed by 6.2 and 6.3 |
-| Clear night, the sea glowing | the opening from 19:30 to 20:30 (before the storm); the calm of the ending (after it) | new; this is the target picture (6.10) |
-| Storm night | the opening's storm; the night that is explored, with lighter rain | today's B with rain, changed by 6.11 |
+| Noon | the noon moment | `[light.noon]` |
+| Evening (about an hour before sunset, 6.11; gold and violet) | the evening moment | `[light.evening]` |
+| Clear night, the sea glowing | the opening from 19:30 to 20:30 (before the storm); the calm of the ending (after it); it is the target picture (6.10) | `[light.clear]` |
+| Storm night | the opening's storm; the night that is explored, with lighter rain | `[light.night]` |
 
 The evening's shade is half of what a walker sees, since the low sun reaches the roofs, the towers and the quay and few of the streets. Its sky is not even: an upright face on the sun's side gets 0.7 more of the sky's light, leaning to the coral of the horizon, one turned away gets about a third less, leaning to the violet of the zenith, and the level ground takes the whole sky (`sky_side`, `shaders/lighting.hlsli SkySide`). So a wall parts from its neighbour, and a tread from its riser, where no sun falls.
 Rejected: a stronger sun alone, which made the bell tower orange, drew the six walls into one hue (`TestLook` holds them apart, and the sun is as gold as it allows) and left the market, the sea stair and the olive path as they were; more light of the sky alone, which lifts the shade and leaves its planes alike.
@@ -562,7 +566,6 @@ Rule 6, the scenes.
 - A district is known by its forms and props, without a palette of its own: the harbour (bollards, nets, boats), the market (stalls, copper lamps), the lanes (washing lines, flower pots), the church.
 - Detail goes along the house fronts and the quay: boxes of pink geraniums, awnings, flags, crates and barrels, green cast-iron street lamps, small boats. Squares and open places get some too, in groups and off the lines of the ways: the player turns the camera, so the game cannot hide empty places the way animation does.
 - Japanese signs (the fish shop, the studio, the harbour office) on European buildings make the invented Japanese-speaking island read at a glance, at the cost of a few textures.
-- New kinds of props (benches, fountains, stalls and the like) are estimated when the list of props is made.
 - A stall sells one thing, told in a second by one full heap under one awning (`parts/stalls.py`, `spec.FAIR_STALL`): fish on ice, nets and glass floats, fried fish, fruit, bread, vegetables with flowers, cloth. The goods lean toward the buyer in trays, in the clear colours the caps leave to flowers and trim (6.2); boards, cloth and rope are drawn piece by piece (`parts/goods.py`). What stops a body stays two plain boxes. Rejected: many boxes of goods in the greys of wood and stone, because near the eye they are primitives; stalls baked by hand, because a second scheme stood beside the generator's on the quay; a row of paper lanterns along each awning, because seven stalls then sold lanterns.
 - The inside of a place that is entered has a floor of boards, a painted dado, the goods of its use and one small light: in the upper hall the fair's lanterns hang from the beams and only those over the committee's table burn. The table's own lamp is too weak for a halo (`src/scene/Lamps.h`), which hid the table in its glow. Rejected: patches of evening sun on the floor, because the tall house to the west stands before the low sun and no ray reaches a window.
 - A house of work carries one mark in the sky and one at the door: the harbour office a lookout over the front eave with its signal lamp and the anchor on a blue shield, the fish shop a wooden fish as long as a man and an awning on one pole over its ice, the net loft a hoist with a pennant and the painted floats of its nets. Rejected: lettering, which cannot be read across the basin and whose words are the author's.
@@ -596,8 +599,8 @@ Rule 6, the people.
 
 #### The cast
 
-- The cast: 6 VRoid characters. The crowd is twelve: four VRoid models of their own and eight figures made over the files of the cast (below), each with a stand of their own, not walking; only Sora walks, near her photo spots.
-- Far townspeople are simple (two steps, no features drawn), in clothes of low chroma (sage green, slate, brown, wine red, grey-violet).
+- The cast: 6 VRoid characters. The crowd is twelve: four VRoid models of their own and eight figures made over the files of the cast (below), each with a stand of their own, not walking. Sora walks near her photo spots, and in the opening four of the crowd flee up the stair.
+- The clothes of the crowd have a low chroma (sage green, slate, brown, wine red, grey-violet).
 - Everything that moves reads VRoid's data: spring bones (hair and ribbons swing, with colliders), the skirt lifted by the legs under it, expressions (blinking at idle, an expression for each line in talk, the mouth moving while speaking), the gaze (the eyes look at the player).
 
 #### Motion
@@ -721,7 +724,7 @@ The two buildings that are seen from everywhere, the lighthouse and the church's
 Rejected for the two: more sides for the collider too, because the stair, the window's reveals and the way in are built and tested on 18; joints over the whole shaft, because at the size of the game a grid of lines takes the calm of the wall; a stained texture, because the stone has flat colours and no map; a pediment as the porch's solid roof, because the camera and the body are tested on the flat one.
 
 Rejected: a dark stone base course (a share of 0.4 of the stone's colour), because at night it was a black stripe under every house, and the target picture stands its houses on pale stone.
-Pitch and colours are data; mansards and dormers need a change of the generator.
+Pitch, colours, mansards and dormers are data (`land.LOT_ROOFS`, `spec.PLAIN` roof and dormer).
 
 ### 6.13 Plants
 
@@ -753,7 +756,7 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 
 #### Grass
 
-- The grass is tufts of eight tapered blades, about 8700 of them (`land.GRASS`, `parts/grass.py`; `test_grass.py` and `test_grass.cpp` hold 5000 to 16000). They stand in clumps, high in the middle and lower at the rim, thicker at the foot of rock and walls and along the edges of the green, with calm ground between them; a few tufts carry ears of seed. Rejected: tufts spread evenly, which read as noise near the eye and as a lawn from the terrace above; a cone for each blade in the art, the first grass of the orchard, which read as thorns.
+- The grass is tufts of eight tapered blades, about 10,400 of them (`land.GRASS`, `parts/grass.py`; `test_grass.py` and `test_grass.cpp` hold 5000 to 16000). They stand in clumps, high in the middle and lower at the rim, thicker at the foot of rock and walls and along the edges of the green, with calm ground between them; a few tufts carry ears of seed. Rejected: tufts spread evenly, which read as noise near the eye and as a lawn from the terrace above; a cone for each blade in the art, the first grass of the orchard, which read as thorns.
 - A blade has the colour and the light of the ground at its root (`SurfaceShade`), and its tip is lighter and a little yellower. So grass and ground are one mass, dry where the ground is dry, and the lift of the tips fades as a blade gets thinner on the picture: from the lighthouse the ground keeps its calm fields. The lift follows the light: the moon, which is blue, gives a third of it and none of the yellow, and in the shade a tip is lifted more, since dark blades before a pale wall read as a comb. Rejected: a green of its own, whose tufts would stand on the ground as stickers.
 - Along an earth path the roots go a little over the edge of the green and the blades lean out over it, so grass breaks the drawn line. Nothing grows on paving, stairs, before a door or round a find.
 - The orchard's terraces and the joints of the market square show who keeps the island: in the storm night the grass of the terraces stands 1.7 times as high, and tufts grow between the slabs that no one sweeps.
@@ -782,8 +785,8 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 
 ## 7. The map
 
-The shape of the map stays: the ground, the streets, the stairs and the places of the buildings do not move.
-The two worlds of the old design become one; the old puzzles are removed with their code, data, checks and words (12.1); the places that the new story needs use existing buildings where they can (7.14).
+The ground, the streets, the stairs and the places of the buildings do not move.
+There is one world for all moments; the places that the story needs use existing buildings where they can (7.14).
 
 ### 7.1 Principles
 
@@ -799,12 +802,12 @@ The island is a place to wander: streets, stairs, roofs and gardens form a net, 
 
 | District | Height (m) | What is there | Threads |
 |---|---|---|---|
-| Harbour | 1 to 7 | the quay (the stage of the sea watch), the harbour office (the radio room upstairs) and the aerial pole, the photo studio (new), the fish shop (the old lock keeper's hut), the net loft, the boat sheds, the stone of the lock (scenery only) | aerial, sea watch, family, favours |
+| Harbour | 1 to 7 | the quay (the stage of the sea watch), the harbour office (the radio room upstairs) and the aerial pole, the photo studio, the fish shop (the old lock keeper's hut), the net loft, the boat sheds, the stone of the lock (scenery only) | aerial, sea watch, family, favours |
 | Market | 8 to 13 | the square and stalls, the market hall (Suzu's bag on its gallery), the stall stair | stair, sea watch |
 | Lanes | 13 to 21 | two north lanes, the well court | clues |
-| Church | 20 to 25 | the square, the church (the shelter, the board at the door), the bell tower, the cemetery; the crypt closed | sea watch, favours |
+| Church | 20 to 25 | the square, the church (the shelter, the board at the door), the bell tower, the cemetery | sea watch, favours |
 | Summit | 26 to 40 | the lighthouse, the keeper's cottage (Nagi's home) | the end of the opening, the ending, family |
-| Shore | 0 to 3 | the north landing; the sea caves and the east shore closed | none |
+| Shore | 0 to 3 | the north landing | none |
 
 The heights that the body reads (7.4) and the sizes of the things of the threads are not shrunk with the island.
 
@@ -813,13 +816,11 @@ The heights that the body reads (7.4) and the sizes of the things of the threads
 A way is a street, stair, ramp, path or roof.
 The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers` prints them with their lengths and grades.
 
-| Way (`ways.py`) | Today | Planned |
+| Way (`ways.py`) | State | Planned |
 |---|---|---|
-| most ways (the quay, the squares, the lanes, the church road, the lighthouse road, ...) | open | open in all three moments |
-| the stretch of the quay where the heap of wreck lay (`quay_mid`) | open; the heap removed | open in all three |
-| the net-loft passage (`passage_w`), the keeper's timber stair (`keeperstair`), the north half of the arch lane (`upperarch_n`) | open | open in all three |
-| the south half of the arch lane (`upperarch_s`) | closed (nets across it) | open in all three: the arch lane becomes one way |
-| the stall stair (`stallstair`) | open | open at noon and in the evening; down in the night until the stair thread is done. The storm night's stair, filled to its vault, is how it lies in the night |
+| most ways (the quay, the squares, the lanes, the church road, the lighthouse road, the net-loft passage `passage_w`, the keeper's timber stair `keeperstair`, ...) | open in all three moments | |
+| the stall stair (`stallstair`) | open at noon and in the evening; down in the night, filled to its vault, until the stair thread is done | |
+| the arch lane | the north half (`upperarch_n`) open and a dead end; the south half (`upperarch_s`) closed by nets | open whole in all three moments: the arch lane becomes one way |
 | the path of the market ruin (`m_ruin`) | closed (a house across it) | removed |
 
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so nobody is held below in the night: from the foot of the stair to the house it is 95 m by the west steps and about 104 m by the stair.
@@ -844,13 +845,13 @@ What closes a way is only what the island has on that one day (a shut gate, nets
 
 ### 7.5 The edges
 
-The flat roofs as a second street (planks in all three moments) and two cliff paths.
-The rest of the cliff is sheer and reads so.
-The sea caves are closed, and the fallen roofs are removed.
+The flat roofs beside the lanes are a second street: the terraces of the corner house and of the house beside the sea stair, level with the lane, and the roofs of the boat sheds, reached by a little stair (`rooflink`).
+Two cliff paths lead down; the rest of the cliff is sheer and reads so.
 
 ### 7.6 Reveals and overlooks
 
 An overlook is a place to sit and look; there are six, placed where rays over the model see most.
+The places and their benches are built; sitting down and the memories are of the full version (8.7).
 Sitting down (E), the camera frames the view with `FramedShot`, and Nagi says one memory (of the island, her mother or Sora), one line for each overlook, said and not recorded.
 An overlook neither saves (saving happens on the return to the night, 4) nor reveals the map (10.4).
 Rejected: a sketch page in the notebook, because it costs 1.5 days.
@@ -878,7 +879,7 @@ The lighthouse, the bell tower, the clock of the market hall, the washing lines 
 
 ### 7.9 Beyond reach
 
-Only the sky, the open sea and the far mainland with its own lit lighthouse.
+Only the sky, the open sea and the far mainland with its own lit lighthouse (the mainland is not built yet).
 No causeway, road or lane is drawn that is not walked.
 
 ### 7.10 Rules of the plan
@@ -926,6 +927,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - The solver's stages are the four threads: each starts on the lighthouse gallery in the night and walks to its clues, its spot and the place of its act.
 - Every random draw of the generator is seeded by what it makes (`geo.seeded`): a house by its place, a row of lots by its lane and side, a cell by the cell, a find by its id, a piece by its name. An index in a list, or a generator shared with other things, is never used. So a change of the ground or of one house moves only what it touches (`test_island.py`).
 - `dlmap build` compares the island with the one built before it and reports what was added, removed or moved by 1 cm or more, by district (`tools/map/moved.py`; `dlmap moved` for the list).
+- Rules of the plan that are not met yet are listed in `checks.py` KNOWN_OPEN, each with the detail it fails with; such a failure is reported and does not fail the check. On 2026-12-26 they are the clues of the four threads (counted in the table of finds alone, while clues that came with the threads are in `data/clues.tsv`), the dead ends `cliffstair_w` and `upperarch_n`, and a second separate route to the lighthouse.
 
 ### 7.11 How the island plays
 
@@ -938,18 +940,18 @@ The net is made of loops, without corridors.
 
 A district is a set of floors at several heights, joined by the heights of 7.4.
 There is one world: between the moments only the lighting and a small set of props differ (9).
-The content is the table of finds, `tools/map/island/finds.py`; its two columns, before and after the storm, become a mask of the four prop states (12.1).
+The content is the table of finds, `tools/map/island/finds.py`; its letters, A before the storm and B after it, become a mask of the four prop states in the town file (`MOMENT` in `tools/map/town/__init__.py`, 12.1).
 
 ### 7.13 The ground
 
-The ground is made for its look; its triangle count is no goal (its 61,000 triangles cost about 0.2 ms of the GPU).
+The ground is made for its look; its triangle count is no goal (84,000 triangles; 61,000 of them cost about 0.2 ms of the GPU).
 Every way and place that the plan and the tests hold stays where it is.
 The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` makes the height field from them in three stages: the rock, the terraces, the sea bed.
 
 #### The relief
 
 - The relief is a skeleton of lines placed by hand and exaggerated (`land.py`). One main ridge runs from the west cape over the church headland, the saddle and the summit to the north-east cape; spurs run down to the sea between the districts, and V-shaped gullies between them end in coves.
-- Each line of the skeleton has a lift (a ridge) or a cut (a gully) and a width; the lifts are about 8 to 15 m, with a crag on the summit as the island's landmark.
+- Each line of the skeleton has a lift (a ridge) or a cut (a gully) and a width; the lifts are about 6 to 15 m, with a crag on the summit as the island's landmark.
 - Rejected: real elevation data, because it fits neither the plan's ways nor so small an island; an eroded or a rounded relief, because both read as one lump at the scale of a model.
 - The town lies on smoothed ground. The skeleton fades out 2.5 to 8 m from a way (the tiers 4 to 10 m), so the relief covers about a quarter of the land, and the ridges stop where the town begins.
 - Rejected: today's ground kept near every way, because the relief was left on 9% of the land and still read as one lump; the relief leading, because on 62% of the land it gave spikes, embankments and a busy town.
@@ -959,7 +961,7 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 - The church headland is a citadel rock: its square is at 24.6 m, and the rock round it is cut 14 m deep on three sides by coves (`land.COVES`).
 - Fewer, larger forms: one broad blur, detail on the rock and a little on the gentle slopes. Away from the ways and the terrace fields the hillside is a few big level tops with steep risers about 5 m apart. The capes' tiers are not walled and read as rock: a built wall of 5 m would read as a fortification.
 - The slopes get a swell of smooth noise once the ways are cut and the houses stand (`terrain.detail`, `land.DETAIL`): 0.15 m over 2.5 m and 0.35 m over 5 m, faded out near ways, houses, terraces, areas of art and steep ground, so every way, square and house keeps its height.
-- About 60 boulders of 0.25 to 0.65 m lie on the grass at the foot of the rock (`island/parts/boulders.py`, `land.BOULDERS`), shapes of the kit of the rocks below, solid.
+- About 50 boulders of 0.25 to 0.65 m lie on the grass at the foot of the rock (`island/parts/boulders.py`, `land.BOULDERS`), shapes of the kit of the rocks below, solid.
 - A cliff is a rock face of its own (`island/parts/cliffs.py`, `land.CLIFF`): a group of cells steeper than 53 degrees, where the body cannot stand, grown over the ground steeper than 35 degrees round it, that falls 2 m or more. It keeps 0.5 m off a way and 1.4 m off a house, and off the terraces and the sea.
 - Ground that a square, a way or a house cut or filled by more than 0.5 m belongs to no terrace any more (`land.TERRACE_CUT`), so what is steep there becomes a face of rock. The market square's cut through the hillside had kept the name of terrace, got no face and was drawn in cells of 0.5 m: a row of spikes over the first climb.
 
@@ -1027,7 +1029,7 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 
 #### Earth ways and roads
 
-- The earth ways outside the town have no walls of boxes (`island/parts/edges.py` path_edges, `land.PATH_EDGE`): the uphill side is the ground's own cut. Where the ground falls 1 m or more within 2 m of the edge, a kerb of dry stones lines the way (solid, about 70); elsewhere a pebble lies by chance beside the way (drawn only, about 110).
+- The earth ways outside the town have no walls of boxes (`island/parts/edges.py` path_edges, `land.PATH_EDGE`): the uphill side is the ground's own cut. Where the ground falls 1 m or more within 2 m of the edge, a kerb of dry stones lines the way (solid, about a dozen left beside the low walls of the next point); elsewhere a pebble lies by chance beside the way (drawn only, about 40).
 - The two roads that lead somewhere, to the lighthouse and up the mule road, show where they go (`land.ROAD_WALL`, `ROAD_FLAGS`; `edges.road_walls`, `road_flags`): where the ground falls 0.5 m or more within 2 m of the edge, a low wall with a pale coping in slabs slopes with the road, so its line is seen from below and from its own bends, and two rows of worn flags lie down its middle, some missing. The wall ends in a pier where it ends in the open. Rejected: a paler band in the map of the ground, because it read as a brush stroke; signs, because the town has none.
 - Rejected for the paths: the walls of the lanes along them, because they read as a row of slabs with a sawtooth edge.
 
@@ -1040,26 +1042,26 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 - The rock is cut at the walls of the two houses of the stair and its beds come out to their full reach only 0.5 m from them: the beds of the bank under the houses, pushed out along their faces, came through the plinths as spikes. Under the keeper's cottage the rock is drawn up to its floor. `test_art` holds the plinths. Rejected: flatter beds, because the whole cliff would change for two houses.
 - The art turns every rock face of the area to point up before it cuts the beds (`terrain.py` facing_up): the plan's cliff faces are wound the other way round than its steep ground, so behind the stalls their beds went into the rock and the faces that turned away left holes with the sky in them. `test_art` looks for a face in front of every steep triangle of the plan. Rejected: drawing the rock from both sides, because the beds would still go inwards.
 - The treads of the stall stair have edges that stand 3 cm out over their risers (`land.STAIR` nose, `parts/blocks.py` flight_noses). From the square the upper flight lies above the eye and shows its risers only, all in one light; without the ground that had come through the treads it read as a smooth ramp. Rejected: risers in two colours, because a flight of cut stone has none.
-- A room that is entered has a lamp on a chain (`spec.ROOM_LAMPS`, `parts/scenes.py room_lamps`), hung from the drawn ceiling over its place (a ray up, as the mounts of 7.10), 2.7 m over the floor so a head passes. A room with no ceiling there fails the check of props. The renderer lights a pixel from the nearest lamps of the moment (`render/Lights.h`).
+- The larger rooms that are entered (the upper rooms of the office and of the hall, the nave and the sanctuary, the keeper's room) have a lamp on a chain (`spec.ROOM_LAMPS`, `parts/scenes.py room_lamps`), hung from the drawn ceiling over its place (a ray up, as the mounts of 7.10), 2.7 m over the floor so a head passes. A room with no ceiling there fails the check of props. The renderer lights a pixel from the nearest lamps of the moment (`render/Lights.h`).
 - Rejected for the rooms: a lamp on a stand, because it takes the floor of small rooms; a brighter ambient, because the rooms would lose their dark.
-- The windows of a room that is entered stand open by day (`art/harbour/kit.py window(ajar=True)`): the two glazed leaves swing into the room, each by its own angle (`AJAR`), and the hole is air, so the room is seen from the street and the street from the room. This needs the wall's hole cut through (the office, the fish shop); an open window is a sign of people.
+- The windows of a room that is entered stand open by day (`art/harbour/kit.py window(ajar=True)`): the two glazed leaves swing into the room, each by its own angle (`AJAR`), and the hole is air, so the room is seen from the street and the street from the room. This needs the wall's hole cut through (the office, the fish shop); an open window is a sign of people. No window uses it at present: those of the quay lost it when they took the look of the plain houses (2026-12-21).
 - A key building is told by its light: the church's door and the lighthouse's door each have a pair of lanterns on brackets (`spec.DOOR_LAMPS`), mounted by a ray on the drawn wall beside the door. At dusk the eye is led to the door by the only warm thing near it.
 
 ### 7.14 Places the new story needs
 
-| Place | Made from | To make | Estimate (days) |
-|---|---|---|---|
-| The harbour office, the radio room upstairs | the office (`office`) | a radio set and the log paper on the table of the upper room; the upper door reached by the stair | 0.5 |
-| The aerial pole and the street lamp pole | the quay beside the office | a new aerial pole; two places to tie the bunting line | 0.5 |
-| The stage of the sea watch | the quay | the evening's stage, and the night's broken stage | 0.5 |
-| The photo studio (new) | a house of the quay's row beside the fish shop, replaced (the street stays; the ground is low, and the surge reaches it) | the five steps of `docs/BUILD.md`; read at a glance from outside (photos in the window, a sign); the darkroom: a red light, a line of drying photos, the old family photo | 4 |
-| The fish shop and its awning | the lock keeper's hut (`hut`) | made a fish shop; an awning on a wooden pole, an iron ring on the wall; an old man inside | 0.5 |
-| The barrel outside the net loft | the net loft | a barrel and the tide line on the wall | 0.25 |
-| The church | the church, the square before it | the board at the door (the list), candles and a lamp under glass; the pews full in the night (built); in the changed evening, the lamps on the square set out for Suzu | 0.5 |
-| Nagi's home | the keeper's cottage on the summit (`cottage`) | Nagi's bed and the tin box, the note on the table, the hook of keys; Sora's room (built), with chalk drawings | 0.5 |
-| The lighthouse | the lighthouse | the gallery (the end of the opening, the ending); the lamp's switch; Teru's log in the lamp room | 0.25 |
-| Suzu's bag | the gallery of the market hall (above the surge line) | a bag with letters never sent; no room of Suzu's home, no family for her | in the props |
-| The photo spots | 10 spots | data | 0.5 |
+| Place | Made from | What it has |
+|---|---|---|
+| The harbour office, the radio room upstairs | the office (`office`) | a radio set and the log paper on the table of the upper room; the upper door reached by the stair (`parts/radio_room.py`) |
+| The aerial pole and the street lamp pole | the quay beside the office | the aerial pole; two places to tie the bunting line (`parts/aerial.py`) |
+| The stage of the sea watch | the quay | the stage of the evening, and the broken stage of the storm night (`parts/stage.py`) |
+| The photo studio | a house of the quay's row beside the fish shop (the ground is low, and the surge reaches it) | read at a glance from outside (photos in the window, a sign); the darkroom: a red light, a line of drying photos, the old family photo (`art/harbour/studio.py`, `parts/studio.py`) |
+| The fish shop and its awning | the lock keeper's hut (`hut`) | an awning on a wooden pole, an iron ring on the wall (`parts/fish_shop.py`); the old man inside is only told of (`data/lost.tsv`) |
+| The barrel outside the net loft | the net loft | a keg and the tide line on the wall (`parts/favours.py`) |
+| The church | the church, the square before it | the board at the door (the list), candles and a lamp under glass; the pews full in the night. Planned: in the changed evening, the lamps on the square set out for Suzu |
+| Nagi's home | the keeper's cottage on the summit (`cottage`) | the bed, the note on the table, the hooks of keys, Sora's chalk drawings (`parts/home.py`) |
+| The lighthouse | the lighthouse | the gallery (the end of the opening, the ending) with the tin box; the clockwork that is wound; Teru's log in the lamp room (`parts/lighthouse.py`) |
+| Suzu's bag | the gallery of the market hall (above the surge line) | a bag with letters never sent (`parts/sea_watch.py`); no room of Suzu's home, no family for her |
+| The photo spots | 10 spots | `data/photos.tsv` |
 
 ## 8. The four threads
 
@@ -1086,7 +1088,7 @@ Each is only a place and a rule, driven by data; they are optional, and the firs
 | The barrel outside the net loft: carry it above the tide line on the wall | tide | none (the mud line of the night hints) | the barrel is still there, and a fisherman says they can go out tomorrow (one line) |
 | The candles at the church door: replace them with a lamp under glass | rain | none | the people in the shelter can see the way in the night (one name fewer on the list) |
 
-On the map each is a thing with a shut state, the result of doing nothing, and an open one (`parts/favours.py`, `parts/fish_shop.py`; the scene sets it, no hand does yet).
+On the map each is a thing with a shut state, the result of doing nothing, and an open one (`parts/favours.py`, `parts/fish_shop.py`). Nagi changes it by hand, as a line of `data/ties.tsv` (`scene/Ties.h`).
 Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the ring. The ring hangs dark on a pale board with a rim in the awning's blue, so the two are seen to belong together from across the quay, in the shade too. It is in the middle of the 0.8 m between the bench and the steps, where a body stands square to it. The edge of the roof where the keg belongs is marked by a beam with a rope sling and a hoop, seen from the quay below.
 The barrel is a keg that a person can carry. It goes from the quay before the first shed up to the edge of the shed's roof, where an old keg always stands in sight of the quay; the line of old storms on the shed's front is higher than the quay's walkers and lower than that roof, so the wall itself says where it is safe.
 The candles stand on two blocks before the porch, under the open sky, and two lamps under glass wait in the porch.
@@ -1171,8 +1173,7 @@ The core version takes about 75.5 days:
 Of the core these are missing (2026-12-25):
 
 - the voices and Suzu's song, and a few sounds of the hands: the rows of `data/sounds.tsv` without a file (10.8);
-- the lines of the crowd at noon and in the evening (9): the drafts of `data/talk.tsv` wait for the author's words;
-- the author's words: many lines are placeholders, the names on the list but Suzu's and Sora's, the darkroom, the calm and the credits are drafts for the author to correct (5.4);
+- the author's words: many lines are drafts, those of the crowd at noon and in the evening too (9); the names on the list but Suzu's and Sora's, the darkroom, the calm and the credits are drafts for the author to correct (5.4);
 - the uncoached play (10.6) and the polish after it.
 
 The full version follows after 18 February, in this order, the technical highlights first (about 25.5 days as estimated, less what is built):
@@ -1181,7 +1182,7 @@ The full version follows after 18 February, in this order, the technical highlig
 2. Built: the smooth glyph atlas; live photos; the fan of photos in the hand.
 3. The art made later: hard spots of light at noon 0.5, film grain 0.25. Built: the plants, both halves (6.13).
 4. Polish 2.
-5. The rest: X3DAudio and the footsteps' sounds (the moments a foot comes down are found, `render/Footfalls.h`), handwriting, memories at overlooks, the chalk drawings at 5 places; the festival guide map 0.5. Built: the favours of the barrel and the candles, without the fisherman's line; the two-shot on showing, fading names, the low-quality switch, the photo studio by `docs/BUILD.md`, the walk in the calm, the route solver.
+5. The rest: X3DAudio (direction and Doppler), handwriting, memories at overlooks; the festival guide map 0.5. Built: the footsteps' sounds (10.8), the chalk drawings at 5 places (7.7), the favours of the barrel and the candles, without the fisherman's line; the two-shot on showing, fading names, the low-quality switch, the photo studio by `docs/BUILD.md`, the walk in the calm, the route solver.
 
 When behind, a reckoning each Sunday moves items to the full version in this order:
 
@@ -1212,7 +1213,7 @@ The pole stands on the quay before the office, 9 m high in bands of cream and re
 In the evening the wind has bent it toward that ring. In the storm night a bent pole is wound with torn bunting, whenever the line was untied; a mended one stands straight and clean.
 In that night the twelve fishing boats lie in the harbour, four of them called back to the quay in a row, each on two ropes to the bollards (`spec.py` BERTHS); in the night of a bent pole the harbour is empty. Every other state is the same either way.
 The row lies 2.4 to 3 m off the stone: nearer, the edge of the quay hides the hulls from who stands on it. Rejected: the row in every moment, because N1 shows where the boats lay at noon.
-A return that finds the pole straight where it was bent before shows it for 4 s from along the quay, the boats behind it, while she stands, and hands the view back. Rejected: no such view, because the pole can be out of sight where she comes back, and nothing would tell that the act has worked.
+A return that finds the pole straight where it was bent before shows it for about 4 s from along the quay, then the boats in a second view of the same length, with her line, and hands the view back. Rejected: no such view, because the pole can be out of sight where she comes back, and nothing would tell that the act has worked.
 The wreck is one of those boats, heeled, with a hole in its planks and its mast snapped, the torn sail turned to the quay (`island/parts/wreck.py`, `spec.py` WRECK).
 It almost came home: it went down a few metres from the bollards.
 Rejected: the beach west of the sea gate, because she never looks that way on her first walk; a reef under the lighthouse, because no sea lies there.
@@ -1228,7 +1229,7 @@ Suzu's thread.
 | Clues | night: the marks of past storms' water on the harbour wall (tide). Night: Suzu's bag on the gallery of the market hall, with letters to Nagi never sent (Nagi has hardly written since she left); Suzu changed into her stage dress there and meant to give Nagi the letters after singing. N3: Suzu practising. N6: the sea seen from the church square too. E1: Suzu in her stage dress |
 | The act | talk to Suzu at noon. 1: show E1, the stage dress she made in secret and has shown no one: 「……なんで知ってるの？」 2: only after reading the letters can Nagi say what is in her heart: 「スズがいなくなるのは、もう嫌だ」 3: Suzu: 「……今年は、教会の前で歌う」. Where she sings, the people go |
 | First tries that fail | 1: a storm tonight, without evidence; she laughs at such a clear sky. 2: the warning, once the aerial is mended; she says the forecast says midnight and they will be done singing before nine. 3: the photo, without knowing of the letters; she believes, and only says uneasily that she will think about it |
-| Result in the night | no one on the quay; everyone in the church. The first return shows it for four seconds, as it does the aerial (8.8) |
+| Result in the night | no one on the quay; everyone in the church. The first return shows it, as it does the aerial (8.8) |
 | Nagi's growth | for the first time in the game Nagi says what is in her heart. There are no choices, and the line appears only once she knows |
 
 Rejected: Suzu telling in the evening that she has something to give Nagi, because the letters are then announced and no longer found.
@@ -1268,7 +1269,7 @@ The finale.
 | Part | Content |
 |---|---|
 | The night | the lighthouse is dark. Teru's log in the lamp room: 「ソラを探しに降りた」. Sora is the last line of the list |
-| Clues | night: an empty place on the hook of keys at home; the studio's spare key went missing long ago (Sora took it and kept it). Night: chalk drawings on the wall of Sora's room, of Mum and of the studio. Several photo backs speak of Mum. Teru, searching the lower town at night: 「写真館も見た。鍵がかかってた」. E4: the studio's door, ママのへや、ひみつ |
+| Clues | night: an empty place on the hook of keys at home; the studio's spare key went missing long ago (Sora took it and kept it). Night: chalk drawings on the wall of Sora's room, of Mum and of the studio. Several photo backs speak of Mum. Teru, searching the lower town at night: 「嵐の前に、写真館も見た。鍵がかかってた」. E4: the studio's door, ママのへや、ひみつ |
 | The act | in the evening, walk to the studio's door, knock, and call her sister's name (5.2) |
 | When it can be done | at noon Nagi stops whenever she comes near Sora (3.15); once the other three threads are done, the studio's door in the evening |
 | Result in the night | there is no night: the miracle ends, and the ending follows |
@@ -1292,19 +1293,21 @@ No destroyed version of the map is made; the night tells what happened in four l
 |---|---|---|
 | The traces of the water | the night's shading: walls and ground below the surge level darker and wet, with a film of mud. The water line is one height parameter, so the whole lower town reads as flooded at once | 1 |
 | The festival blown apart | noon's bunting, stalls, lanterns and crates change place and pose in the night: overturned, caught elsewhere, scattered (the wind rule); existing models | 1 |
-| Four disasters | the smashed stage on the quay, the collapsed stall stair (B has it already), the dark lighthouse, the boat on the far reef (only its outline and lights) | 1 |
+| Four disasters | the smashed stage on the quay, the collapsed stall stair, the dark lighthouse, the wrecked boat before the quay (8.8) | 1 |
 | People and lights | most windows dark; the church lit, with people inside; Teru searching the lower town | in 3.11 |
+
+The four disasters and the people are built. Of the first two rows only single things are: the mud at the studio (5.2), the torn bunting of a bent aerial (8.8), the fish shop's awning, the barrel and the candles (8.6). A line of mud over the lower town, and stalls, lanterns and crates thrown about, are not.
 
 Each person is a line through the three moments.
 
 | Person | Noon | Evening | Night |
 |---|---|---|---|
 | Sora | has just taken a photo and walks away (cannot be talked to) | locked in the studio | absent |
-| Teru | helps carry crates at the market: 「帰ってたのか。……飯は、食ったか」 | below the lighthouse, having just lit it | searching the lower town for Sora |
-| Suzu | practising on the gallery of the market hall | on the stage on the quay, in her stage dress | on the list (in the church once the sea watch is done) |
+| Teru | at the market: 「ナギ？　……帰ってたのか」, then 「……飯は、食ったか」 | below the lighthouse, having just lit it | searching the lower town for Sora |
+| Suzu | practising on the gallery of the market hall | on the stage on the quay, in her stage dress; before the church once the sea watch is done | on the list (in the church once the sea watch is done) |
 | Kochi | at the desk of the harbour office | outside the office's ground floor door, near the leaning aerial pole (the stair to the radio is locked by day) | at the radio upstairs (once the aerial is done) or in the church |
 | Gou | at the stair, pushing in the prop | at the stair | on the list, or in the church once the stair is done |
-| The crowd (twelve) | the market and the quay, a line or two each | getting ready to watch the sea | in the church |
+| The crowd (twelve) | four of them: the market, the crossing of the ways and the quay, a line each | ten before the stage and two by the sea, a line each; eight before the church once Suzu sings there | four in the church once the sea watch is done; before it one person of the shelter |
 
 The small stories are listed in 7.7.
 Left unsaid: why the camera can cross; what became of Sora on the original night, which is only hinted at.
@@ -1325,18 +1328,18 @@ The player always knows what the game asks and where to look; the island leads f
 | Where can I go? | light (10.2) |
 | Stuck | what Nagi cannot let go of, in the notebook (10.9) |
 
-- The aim: one line in Nagi's voice says what she is about and why, never what to do. She says it once as it changes, and it is then the first line of the notebook. In the opening a step names it; from the first photo on it follows from the day (`scene/Aims.h`), and what a deed at noon changes in it is said in the night, with the names and the view of the result. At the studio in the evening, before the three threads are done, she says once that it is not yet time: without a word the right door would seem a wrong one. In the opening and the first photo, which have no other help, a second line follows once after 90 s.
+- The aim: one line in Nagi's voice says what she is about and why, never what to do. She says it once as it changes, and it is then the first line of the notebook. In the opening a step names it; from the first photo on it follows from the day (`scene/Aims.h`), and what a deed at noon changes in it is said in the night, with the names and the view of the result. At the studio in the evening, before the three threads are done, she says once that it is not yet time: without a word the right door would seem a wrong one. A second line follows once after 90 s with the same aim: in the opening and the first photo it is the only help, later some aims have one too.
 - The questions: Nagi keeps what is still open among the known facts, and strikes a question through as it is answered (`data/questions.tsv`).
 - The result: on the return after a thread or a favour the view turns to what changed, and the names it saved are read in the corner once more and fade (`data/beats.tsv` `*_saved`).
-- On the way: three long ways are walked again and again (the upper north lane, the mule road, the slope to the lighthouse). At most one thing on each is said or heard as she comes past, once in a game, and it differs before and after a rescue: the harbour without a boat, later with all twelve, in the very view that showed its lights in the opening (`data/passing.tsv`, `scene/Passing.h`). Rejected: a word at every view, because she would then talk all the way and the few that matter would be lost.
+- On the way: some ways are walked again and again. At the end of the upper north lane, at the bend of the road to the lighthouse, over the market and on the mended stair something is said as she comes past, once in a game, and it differs before and after a rescue: the harbour without a boat, later with all twelve, in the very view that showed its lights in the opening (`data/passing.tsv`, `scene/Passing.h`). Rejected: a word at every view, because she would then talk all the way and the few that matter would be lost.
 - Rejected: a mark in the world or at the screen's edge, because the player then follows the mark and no longer looks at the town. Rejected: a counter of the saved, because names weigh more than a number.
 
 ### 10.2 Light leads
 
 The eye goes first to the brightest, warmest thing.
 At noon, bunting hangs along the way to somewhere.
-In the evening, lanterns line the way to the stage on the quay; once Suzu sings at the church instead, they lead to the church square (7.14).
-At night there are no street lamps; the only lights are the church's windows, the glow of the radio dial in the upper window of the harbour office (10.6), what the torch lights, and lightning. What Nagi has done may add one of its own: the lantern under the eaves, the father's lamp (8.11).
+In the evening, lanterns line the way to the stage on the quay; once Suzu sings at the church instead, they are to lead to the church square (7.14; not built yet).
+At night there are no street lamps; the only lights are the church's windows, the glow of the radio dial in the upper window of the harbour office (10.6), what the torch lights, and lightning (only its thunder is built, as a sound). What Nagi has done may add one of its own: the lantern under the eaves, the father's lamp (8.11).
 A lit window means that something was saved (10.7).
 
 ### 10.4 The map and the notebook
@@ -1351,14 +1354,14 @@ The vector drawing, zoom and pan stay.
 ### 10.5 Marks of use
 
 No gold.
-Few things can be used (the bunting's knot, the cart, the awning's pole, the barrel, the candles), and each looks like itself; coming near and facing one shows the prompt for E at the bottom (10.6).
+Few things can be changed (the bunting's knot, the cart, the crate of apples, the awning's rope, the barrel, the candles, the lantern at the lighthouse door), and each looks like itself; coming near and facing one shows the prompt for E at the bottom (10.6).
 Rejected: the gold kept, because in the picture of a photo from 1980 it stands out and looks unnatural.
 Rejected: an outline that glows on approach, because with so few things it is not needed.
 
 ### 10.6 The first minute
 
 The key prompts (`Prompts`) are at the bottom centre, shown only when the act is possible: a tenth of the height above the edge, and in the margin under the subtitle while a line is shown.
-The right button, the left button, holding Tab and Q are each explained once, the first time they are needed; after that only the prompt for E remains, in context (「E ほどく」).
+The right button, the left button, holding Tab and Q are each explained once, the first time they are needed; after that only the prompt for E remains, in context (「E ほどく」), and a faint offer of M until the map has been opened once.
 Holding Tab shows a ring of progress.
 Beat 9 of the opening prompts the right button to raise the camera and the left to press the shutter.
 Beat 10 is the first picture that can be played: the lighthouse gallery at noon, with Sora's back far off.
@@ -1403,23 +1406,23 @@ Uncoached play stays the test: whether a new player finds the way alone.
 
 ### 10.8 Sound
 
-The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, and it runs in the game; a sound with no WAV yet is silent there, or a test tone with `[sound] test_tones`. The voices, the cart, a keg taken up or put down, the knock and the clockwork have none yet.
+The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, and it runs in the game; a sound with no WAV yet is silent there, or a test tone with `[sound] test_tones`. The voices, Suzu's song, the cart, a keg taken up or put down, the knock and the clockwork have none yet.
 
 | Kind | Content |
 |---|---|
 | Ambience (one loop for each moment, cross-faded on a change of moment) | noon: voices, gulls, swell; evening: wind, rattling bunting, swell, voices on the quay; night: rain on stone and wood, wind, far thunder, breaking waves |
-| Point sources (3D) | the radio in the harbour office (in the evening the repeated warning and noise; at night noise or the clear warning, by the aerial's flag, 10.6), festival music from the square's loudspeaker (noon), Suzu's song, voices in the church at night, the sea at the quay, the opening bell (rung once at noon, heard over the island) |
+| Point sources (3D) | the radio in the harbour office (in the evening the repeated warning and noise; at night noise or the clear warning, by the aerial's flag, 10.6), festival music from the square's loudspeaker (noon) and from one on the quay (the opening's festival night), Suzu's song, voices in the church at night, the sea at the quay, the opening bell (rung once at noon, heard over the island) |
 | One-shots | the shutter, stepping into a photo, holding Tab back to the night, the moment leaking in when the viewfinder lines up (3.1), the notebook's pages and pencil (4), the photos in the hand and showing one (3.11), untying and tying, the cart, the four disasters (the surge, the stair's fall, the lighthouse going dark, the boat's horn and crash), thunder |
 | Footsteps | stone, wood, soft ground (grass, sand, earth), wet stone in the rain |
 
-- The system: XAudio2, WAV loading, one-shots and loops, three submixes (ambience, effects, voices and music); X3DAudio gives point sources their direction, falloff and Doppler. The sources are map data (position, radius, moment, flag condition), kept out of the code.
+- The system: XAudio2, WAV loading, one-shots and loops, three submixes (ambience, effects, voices and music); a point source grows quieter with the distance (`sound/Mix.h` DistanceGain). Direction and Doppler by X3DAudio belong to the full version (8.7). The sources are data (`data/sources.tsv`: the thing of the map, the two radii, the flag condition), kept out of the code.
 - The sounds: 35 are computed by the project's own code (`tools/sound`): noise with a drawn spectrum, struck bodies, many small grains and the echo of a place, with every number in `sounds.toml`. A loop is made of parts that repeat by themselves, so it has no seam. `make.py --check` measures the loudness, the peaks, the spectrum and the seam. The files stay out of git, since the same numbers make the same bytes ([Build](BUILD.md)). They are a first version, not yet judged by ear. Rejected: libraries for all of them, because their loudness, length and place differ from file to file and each has terms of its own. No sound effects made by generative models.
 - Voices cannot be computed well: the crowd of noon and evening, the spoken warning on the radio and the church at night wait for recordings, from free libraries whose terms allow their use in a game or by the author's own; those that ask for credit go into the credits.
 - The sea at the shore is heard from the nearest quay wall and the nearest rock, because a coast is a line and a point with a radius would be silent a few steps along it. Under a roof the ambience is 6 dB lower and loses its highs.
 - A footstep sounds when a foot comes down in the pose shown (`render/Footfalls.h`), on what the town file has under her. The bell, the gulls, the ferry's horn and the thunder play by themselves, by the seconds in `data/sounds.tsv`.
 - The music is only music inside the picture: the festival music from the square's loudspeaker at noon, and Suzu's song; the ending is Suzu's song and the sea. No score plays behind the game; the quiet of the night is the mood itself. Rejected: free background music, because it sounds like stock music.
 - Suzu's song: the melody is an old seaside song of the Taishō era whose copyright has expired, so nothing is composed, and an island of 1980 would sing it.
-- The song is sung, for now, by singing synthesis with a neural voice bank: melody and words are first written as a score (MusicXML), imported into the synthesiser, then pitch and vibrato are tuned. The credits may name the synthesiser and the voice bank.
+- Not made yet: the song is to be sung, for now, by singing synthesis with a neural voice bank: melody and words are first written as a score (MusicXML), imported into the synthesiser, then pitch and vibrato are tuned. The credits may name the synthesiser and the voice bank.
 
 ### 10.9 Help when stuck
 
@@ -1446,7 +1449,7 @@ The body's numbers are in `config/default.ini`; how far a run off an edge carrie
 
 Performance, on the author's computer (a laptop with an RTX 5060) at 1920×1080: the GPU takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo, which gives about 60 fps on a mid-range desktop card.
 `tools/perf.ps1` measures a few fixed views at 1920×1080 in each of the four lightings and in the step into a photo, and says each time within the budget or over it.
-A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass, no town mirrored in the wet ground, whose film keeps the sky, and no depth of field. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of the 20 views falls from 6.3 to 4.3 ms (2026-12-25).
+A low-quality switch (`[render] quality = low`, `render/QualitySettings.h`) serves weak computers: half of the pixels, enlarged as they are graded, MSAA down to 2× or off, half of the grass, no town mirrored in the wet ground, whose film keeps the sky, no drops of rain on the figures and no depth of field. The interface is drawn at the window's own size. Rejected: half the width and half the height, because a quarter of the pixels blurs the faces. On the laptop at 1920×1080 the mean of the 20 views falls from 6.3 to 4.3 ms (2026-12-25).
 Measured on 2026-12-25 with all the people in their places: at low quality all 20 views are within the budget, at high quality 13 and 12 in two runs. Over it are the pier, the lighthouse and the church in the evening (6.2 to 6.8 ms), the pier and, by a hair, the church in the storm (6.6 and 6.0 ms) and the step into a photo at those three places (9.1 to 10.6 ms).
 The people take 0.3 to 1.6 ms of a frame, most of it in the shadow map. A measurement counts only with the cooked people in `build/skin` and `build/cast`: without them the game draws placeholders and the frame is shorter by what the people take.
 
@@ -1459,12 +1462,12 @@ Each step is judged on a picture or checked on paper before its code.
 The world and the rendering:
 
 - One world, four **prop states**: noon, evening, the festival night (only the opening's 19:30 to 20:30) and the night after the storm (the night explored, the opening's storm, the ending).
-- The ground and the buildings merge into one static base batch. Props carry a mask of four bits, and each state merges into one more small batch. Props tied to a flag, and props that break in the opening (the stage, the stall stair, the boats), are objects of their own. Each frame draws the base and the current state's batch.
-- The town file's bits of moment (A, B, both) become the mask of four bits. Collision follows: one mesh for the base, plus the props of the current state.
+- The ground and the buildings merge into one static base batch. Props carry a mask of four bits, and each state merges into one more small batch. Things that change with the day (the aerial, the cart, the fallen stair, the favours) are drawn one by one (`scene/Things.h`). The stage, the propped lintel and the boats are polygons with the masks of their states (ARCHITECTURE, One island). Each frame draws the base and the current state's batch.
+- The mask is in the town file. Collision follows it: one mesh for the base, plus the props of the current state.
 - Rejected: a whole batch for each state, because the houses would be stored four times, about 500 MB of video memory.
 - Lighting: one `LightingSet` struct, four sets (6.4). Every value is in `config/default.ini` under `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]`, reloaded live with F5 and tuned by eye.
-- The values of the evening and of the storm night sat in three places (a record of the town file, two keys for each number in `[lighting]`, a function of the style); they are merged into the sets, and `MakeFrame` looks up the current set in place of a test of the moment.
-- Rejected: the lighting in the map data, because each change would rebuild the 39 MB town file and could not be reloaded live.
+- `MakeFrame` looks up the current set in place of a test of the moment.
+- Rejected: the lighting in the map data, because each change would rebuild the 80 MB town file and could not be reloaded live.
 - The picture: HDR exists ([Architecture](ARCHITECTURE.md), Passes over the picture). The picture and its depth have 4 samples a pixel and the town's cut-out materials use alpha-to-coverage (Samples), and so do the hair and the clothes cut out by their alpha, while the lashes and the brows blend. The multisampled picture is resolved before the copy for the water's reflection and before post-processing (depth takes the nearest sample). SMAA 1x runs over the graded picture before the overlay (The last pass).
 - Screen-space reflections on wet ground (built): a pass after the opaque one reuses the water's walk and takes the place and the normal from the depth; the houses, the torch and the church's windows are mirrored in puddles and paving on the storm night (ARCHITECTURE, Wet ground).
 - Not built, of the full version: stylised PBR highlights (on wet stone, glass and metal only: GGX with a roughness for each material, quantised to a hard edge), a filmic tone curve (of the AgX kind) and auto exposure (entering the church or the darkroom).
@@ -1479,10 +1482,10 @@ The logic and the data:
 
 - `Day` holds all progress in one struct: the flags (each thread, each favour), the known facts, whom she talked with in which moment, the photos entered, the things moved (the cart, where the bunting line is tied). The props shown, the conditions of talk, the list, help (10.9) and the ending ask only `Day`.
 - The rules of the day (3.14) keep `Ledger`'s engine: a rule is a row of a thing, the place facts it needs, the place facts it excludes, and a result; the first matching row applies, and no history is stored.
-- The table's content is replaced: things (a light thing, the bunting line, the timber prop, the block, the cart, a candle, a lamp under glass, paper, a person), place facts (open sky, under the eaves, below the tide line, the aerial's line), results (blown away, flooded, broken, standing, out, lit, received, noise).
-- The table moves from C++ literals into `tools/map/island/rules.py` and is baked into the town file, so C++ and Python read one copy. `tests/test_ledger.cpp` holds the table.
+- The table's content: things (a light thing, the bunting line, the awning, the aerial, the timber prop, the block, a crate of apples, a candle, a lamp under glass, paper, a person, the barrel), place facts (open sky, under the eaves, below the tide line, bearing a load, the aerial's line, tied down), results (blown away, smashes something, flooded, washed away, broken, standing, out, lit, soaked, whole, received, noise).
+- The table is `tools/map/island/rules.py`, baked into the town file, so C++ and Python read one copy. `tests/test_ledger.cpp` holds the table.
 - Talk data (3.11): `data/talk.tsv`, one row for each line (its columns and conditions: `scene/Talk.h`), the people who speak in `data/people.tsv`, read by the game at run time and again with F5. Checks: every name in a condition exists, and every character is baked into the glyph atlas. The subtitle and its portrait card: `render/Subtitle.h`; who has a portrait, by face: `data/portraits.tsv`.
-- Rejected: talk in the map data, because one changed line would rebuild the 39 MB town file.
+- Rejected: talk in the map data, because one changed line would rebuild the 80 MB town file.
 - Saving (4): `Day` written as text of `key = value` with a version number, read back with the existing INI reader (`core/Config`), kept under `%LOCALAPPDATA%`. The chapter menu is a few preset `Day`s in the data.
 - Rejected: a binary save, because it cannot be opened and read, a new version could not read an old one, and a save is small anyway.
 - The event sequence (5) is one table of beats in data (`data/beats.tsv`, `scene/Beats.h`). A beat is what it waits for (a time, a place reached, a key) and what it does (a time card, a fade, `FramedShot`, a swap of props, a sound, a line, the player locked or freed).
@@ -1537,7 +1540,7 @@ Decided points live in their sections; this list holds only what is still to dec
 The game:
 
 - Suzu's singing voice: singing synthesis for now (10.8). Whether a schoolmate can sing it is the author's to ask; decided by mid-January at the latest.
-- The looks of Teru, Suzu, Kochi, Gou and the 4 models of the crowd (6.7) are a first version from VRoid's templates: the author has not judged them yet. Open with them: Teru's cap and keys, Gou's towel, Kochi's moustache and a low bun or a kerchief for the old woman, which no template has (props).
+- The looks of Teru, Suzu, Kochi, Gou, Katsu and the twelve of the crowd (6.7): the author has not judged them yet. Open with them: Teru's cap and keys, Gou's towel, Kochi's moustache and a low bun or a kerchief for the old woman, which no template has.
 - Yuu's grave (about a quarter day): a headstone in the cemetery, visited at noon or at night, where Nagi says one line. Not decided.
 - The words: the placeholders in `data/*.tsv` are marked there, and the names on the list wait for the author (4).
 - The project's name: DualLayer (two layers) now has three moments; whether the name still fits is not decided.
@@ -1547,12 +1550,12 @@ The map, the ground and the buildings:
 
 - The relief through the rest of the town, drawn with the net: each remaining district's ridges, gullies and ways drawn again together, the way a hill town grows on its ground (the town in a gully, the lanes along lines of equal height, the stairs down the fall line, the ridges between the districts). A paper sheet for each district before code.
 - The cliffs: the outline of a face on a smooth line instead of the cells; on a picture.
-- The kerb of the hill paths reads less clean than the old walls did; a worn tread and ruts are not built.
+- The kerb of the hill paths reads less clean than the old walls did. The two roads have worn flags (7.13); a worn tread and ruts on the other paths are not built.
 - The ground's mesh: the edges of the stairs `st_lanes_e`, `cliffpath_n` and `stallstair` still fall by up to 1.6 m where a lane or a house is close; scree at the feet of cliffs.
 - Tall things on the square and the summit (the bell tower, the lighthouse) cannot be framed whole from a body's view near them, since the camera's tilt is limited; they are judged from far.
 - The plain houses in the narrow lanes (fill3, the hall lane's, muleroad2, northlow5) have no view from a way that frames them whole, and their roofs are judged from above on the north lanes. From the street their pitched roofs shrink to an eave line; a deeper eave would be the art's answer, a lower house the plan's.
 - The key buildings stand out by their door lanterns only (7.13); their trim and silhouette by hand are not done.
-- Lamps in the belfry and the bell cellar, and open windows on the cottage and the hall (their window holes must first be cut through), are not done.
+- Lamps in the belfry and the bell cellar are not done. The cottage's windows are cut through and seen through from the room, but stay shut; those of the hall are recesses with no hole through the wall.
 
 ## Appendix: retired numbers
 
@@ -1570,4 +1573,5 @@ No code quotes them; older entries of the changelog do, and this table reads tho
 | 8.5 | Q4, why the lighthouse was dark | 8.11 the family |
 
 New numbers: 1.2 to 1.6, 3.12 to 3.15, 6.13, 7.14, 8.8 to 8.11, 10.9, 12.1, 12.2.
-Numbers kept whose content changed much, so that comments quoting them describe the old content until production changes them: 3.1, 5.2, 6.11, 7.3, 7.12, 9, 10.6 and chapter 8.
+Numbers kept whose content changed much: 3.1, 5.2, 6.11, 7.3, 7.12, 9, 10.6 and chapter 8.
+An entry of the changelog from before 2026-12-17 that quotes one of them means the old content.

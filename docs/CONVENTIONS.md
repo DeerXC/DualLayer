@@ -34,7 +34,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Shadow map | two slices of 2048², orthographic boxes of radius 60 m and 20 m ahead of the camera, snapped to texels; a tent of 5 x 5 texels in 3 x 3 comparison samples, depth bias, normal offset and a slope bias in the raster | `ShadowMath.h`, `[lighting] shadow_radius`, `shadow_near` (`LightingSettings.h`) |
 | Soft shoulder | exposure, then `SoftShoulder` (`[lighting] knee`) bends colours above 1 toward 1 and keeps their hue, so the sRGB view never clips; applied in the last pass | `lighting.hlsli`, `post.hlsl` |
 | Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 1 lamps | `models.hlsl` |
-| Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain, 1 the glass of a window (its shine strength is its draw, `WindowDraw`), 2 the glass of a lamp, 4 the sea (drawn after everything solid; glow means opacity), 7 a halo, 8 a halo that also dims what is behind it. 3, 5 and 6 are free | `scene/SceneData.h` |
+| Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain (a painted surface adds the number of its kind in sixteenths, `PaintCode`), 1 the glass of a window (0.6 to 1.4 by the height in the window, `GlassCode`; its shine strength is its draw, `WindowDraw`), 2 the glass of a lamp, 3 dry stone, 4 the sea (drawn after everything solid; glow means opacity), 7 a halo, 8 a halo that also dims what is behind it. 5 and 6 are free | `scene/SceneData.h` |
 | Far plane | 300 m; the sea is sized by `town::kViewDistance`, which must not be smaller | `kFarPlane` in `render/Planes.h`, `static_assert` in `TownSession.cpp` |
 | Overlay | screen pixels, (0, 0) top left, +y down; sRGB colours with alpha; a picture's (0, 0) is its top left; drawn last, no depth | `OverlayBatch.h` |
 
@@ -45,11 +45,11 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera follows behind (`[camera]`, `scene/FollowCamera.h`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
 | Feel | walk, stroll, sprint and gravity are set in `[player]`; the code defaults are at the top of `Player.h` | `config/default.ini` |
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s for the whole game, so nothing is passed through, a thing pushed along included | `Player::Update`, `TownSession::NextFrameSeconds` |
-| Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
+| Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide, and so is a tiled roof | `Player::kGroundFacing`, `Player::SlideOnTiles` |
 | Stairs | a step up to 0.45 m is walked; a stair is stood on as the ramp under its noses | `[player] step_height` |
 | Solids | the island is one solid in all four prop states; a solid prop and a box of a thing exist only in their states, and during a ripple the state it goes to counts | `scene/Moments.h` |
 | Water | never solid; feet under it sink the body briefly, then return it | `TownData::Submerged` |
-| Return | a fall, water or R returns to the last place the body stood still, standing in all four prop states | `TownSession::ReturnFromFall` |
+| Return | a fall, water or R returns to the last place on a way where the body stood still, standing in all four prop states | `TownSession::ReturnFromFall` |
 
 ## Code and data
 

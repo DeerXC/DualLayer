@@ -9,15 +9,15 @@ How to build, run and test the game, and the map tool that writes its island.
 | Visual Studio 2026 | 18.12 or later (Community is enough), workload Desktop development with C++, toolset v145 |
 | Windows SDK | 10.0.26100.0 (pinned by the project) |
 | Graphics Tools | Windows optional feature, for the D3D11 debug layer of the Debug build; without it the game runs and the log says so |
-| Python 3 | the map tool: `python -m pip install -r tools/map/requirements.txt` |
+| Python 3.11 or later | the map tool, the sounds, the characters and the checks: `python -m pip install -r tools/map/requirements.txt` |
 | Blender 5.3 | only to change hand-made art: `$env:BLENDER`, else `D:\tools\blender-5.3.0-windows-x64\blender.exe`, always run through `tools/blender.ps1` |
 
 ## Build and run
 
 1. Once after a clone: `python tools/dlmap.py build`. It writes `data/town.dlt`, the island of the game (about 5 s). The file is built and kept out of git; without it the game says so and stops.
    The sounds: `python tools/sound/make.py --if-missing` computes the WAV files of `data/sounds/` that are not there (about a minute for all, with the packages of the map tool). They are kept out of git; without them the game runs, says which are missing in the log and is silent in their place. After a change of `tools/sound/sounds.toml`: `make.py NAME`.
-2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look. The first start compiles every shader (about 7 s) and keeps them in `build/shadercache`; later starts load them. The folder may be deleted at any time.
-3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\`, `config\` and, once `data\town.dlt` is built, `data\` next to it.
+2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look. A start without options opens the title; `--layer A` starts on the quay in the evening. The first start compiles every shader (about 20 s) and keeps them in `build/shadercache`; later starts load them. The folder may be deleted at any time.
+3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\`, the SMAA shader, `config\` and, once `data\town.dlt` is built, `data\` next to it.
 4. Only after changing hand-made art: see "Making a piece of the harbour" below. The pieces and their maps are committed, so building the town needs no Blender.
 5. The traveller (optional; without it a test figure stands in, `data/test/figure.dls`). None of these files is committed.
    - Save the VRoid character in the repository root twice: `player.vrm` with the legwear as it is, `player_leg.vrm` with the socks hidden (bare legs, the export the game is cooked from).
@@ -25,10 +25,10 @@ How to build, run and test the game, and the map tool that writes its island.
      The legwear's colour is read as the most common changed colour, or given by `--colour R,G,B` (DESIGN 6.7)
    - `python tools/skin/keyed.py build/skin/player.dls data/motion/player.toml build/skin/player.dla` cooks her motion from its keys (under a minute: the weight of every motion is solved, in six processes); again after every change of the keys or of the character. Then `python tools/skin/review.py` plays the motion scenes with the Release exe and measures them against `data/motion/standard.toml` (DESIGN 6.7), and `--film OUT.gif --beside OLD.dls` films two versions beside each other.
    - Sora: `python tools/skin/cook.py SORA.vrm build/skin/sora.dls --skirt --look data/character/sora.toml`; her motion, standing and walking, is `data/motion/sora.toml`, cooked by `keyed.py` in the same way.
-   - The others: `python tools/skin/cook.py NAME.vrm build/cast/NAME.dls --look data/character/NAME.toml` for teru, kochi, gou, suzu and crowd_a to crowd_d, each from a VRoid file of its own; then `python tools/skin/keyed.py build/cast/NAME.dls data/motion/NAME.toml build/cast/NAME.dla --also data/motion/player.toml walk,idle_l`. The crowd keys a stand of its own and takes its talk from others, by a second `--also data/motion/OTHER.toml talk`: a and c from suzu.toml, b from gou.toml, d from teru.toml. The captain is cooked from crowd_d's file with `--scale 1.08 --look data/character/captain.toml`, the files of gou and kochi beside it, and talks as gou. So are crowd_e to crowd_l: the file and the scale stand at the head of each `data/character/crowd_*.toml`; e, g and k talk as suzu, f, h and l as gou, i and j as teru.
+   - The others: `python tools/skin/cook.py NAME.vrm build/cast/NAME.dls --look data/character/NAME.toml` for teru, kochi, gou, suzu and crowd_a to crowd_d, each from a VRoid file of its own; then `python tools/skin/keyed.py build/cast/NAME.dls data/motion/NAME.toml build/cast/NAME.dla --also data/motion/player.toml walk,idle_l`. The crowd keys a stand of its own and takes its talk from others, by a second `--also data/motion/OTHER.toml talk`: a and c from suzu.toml, b from gou.toml, d from teru.toml. The captain is cooked from crowd_d's file with `--scale 1.08 --look data/character/captain.toml`, the files of gou and kochi beside it, and talks as gou. So are crowd_e to crowd_l: the file and the scale stand at the head of each `data/character/crowd_*.toml`; e, g and k talk as suzu, f, h and l as gou, i and j as teru. A look with a `[kin]` (a face mixed out of others) needs the files it names beside the VRoid file that is cooked.
    - The embrace of the finale: `keyed.py build/skin/player.dls data/motion/embrace_nagi.toml build/skin/player_scenes.dla`, and for Sora `sora.dls`, `embrace_sora.toml`, `sora_scenes.dla`. Without the two files the sisters only stand.
 6. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle, its maps and the marks of its plants).
-7. A change of the renderer that should draw the same: `python tools/same.py frame save` before it, `frame check` after (the Release exe draws the views of `tools/perf.ps1` in the evening and in the storm night, compared pixel for pixel).
+7. A change of the renderer that should draw the same: `python tools/same.py frame save` before it, `frame check` after (the Release exe draws three views, from the pier, the lighthouse and the church, in the evening and in the storm night, compared pixel for pixel).
 
 The options of the game, all optional:
 
@@ -64,7 +64,7 @@ The options of the game, all optional:
 Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier clear" --out build/art/round` draws any number of views, `NAME LIGHTS [X Y Z YAW [PITCH]]` each, in one run of the Release game (`--shots`), or those of a file with `"@FILE"`; 12 pictures of 1920x1080 take about 24 s, where a run of `--shot` for each takes 35 s.
 `python tools/walk.py NAME [--every 15]` draws every way of the island, a picture each 15 m in the evening and in the storm night, as sheets in `build/art/refit/walk_NAME`: what stands where it could not is found there (DESIGN 7.10).
 
-Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at four fixed views in each of the four lightings and in the step into a photo (a switch held part open), or with `-Pairs` in the ripple from each state to each other one, and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
+Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at five fixed views in each of the four lightings and in the step into a photo (a switch held part open), or with `-Pairs` in the ripple from each state to each other one, and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
 Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
 
 A change of the renderer is judged by its numbers before and after; the frame rate in a window is the panel's.
@@ -86,7 +86,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | `.\tools\check.ps1 -Only aerial` | one part of the story with the exe that is there; `-Only "map test"` the steps whose names begin so. `-Commit` does not go with it |
 | `python tools/playthrough.py` | the story's walk of the full check: the whole game in one run on a save of its own, from a new game to the title after the ending, and the menus in a second one. Each part of `tests/play_*.txt` has its marks in the save, the log and the reports. When a part fails, those after it are played again alone, so that one fault is told once; `--only stair` plays one part alone. `--pictures 180` lays sheets out in `build/check/playthrough` for a look with fresh eyes |
 | `python tools/film.py` | a film of the game made by the game: the clips of `tools/film/cut.txt` played without a window and written as `build/film/film.mp4` (Blender encodes it); names of clips after it play only those again, `--cut` cuts and encodes the frames that are there, `--sheet` lays out a picture a second |
-| `.\tools\package.ps1` | the game as a folder that starts on another computer without the repository (`build/package/DualLayer`, about 80 MB), played once from another folder; `-Zip` for the archive, `-SkipBuild` for the Release exe as it is, `-Name new` for a folder of its own beside the one before |
+| `.\tools\package.ps1` | the game as a folder that starts on another computer without the repository (`build/package/DualLayer`, about 300 MB with all the people cooked), played once from another folder; `-Zip` for the archive, `-SkipBuild` for the Release exe as it is, `-Name new` for a folder of its own beside the one before |
 
 `route` is the slowest test ([Architecture](ARCHITECTURE.md), Tests).
 
@@ -95,7 +95,7 @@ A step of the check ends in one of six ways, and the check passes when none is a
 | Result | Meaning |
 |---|---|
 | OK, WARN | every mark is there; or only one that warns is missing, or a file that the step reads was saved while it ran (`-Commit` refuses then, and a build has failed) |
-| FAILED | a mark is missing, or the program stood still: no frame of the game, or neither output nor processor time, for 2 minutes (10 for the map checks and the Python tests of the characters, which let the others go first) |
+| FAILED | a mark is missing, or the program stood still: no frame of the game, or neither output nor processor time, for 2 minutes (10 for the map checks and the Python tests of the characters, which let the others go first; 6 for the story's walk, which watches its own runs) |
 | TOO SLOW | the program was still at work at its limit, so nothing is known |
 | NOT RUN | what it needs did not pass or is not there |
 | SKIPPED | an option left it out, or nothing that it reads has changed since it passed (a hash of the contents, kept in `build/check/green.json`; `-Again` skips nothing) |
@@ -108,9 +108,10 @@ What a step printed, its log and its reports stay in `build/check/NAME` until it
 |---|---|
 | W A S D | walk |
 | mouse, arrow keys | turn the camera |
+| wheel | the camera nearer or farther (`[camera] near_distance` to `far_distance`) |
 | Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
-| E | use what the prompt names: open, push, take, give, read, untie, tie or talk |
+| E | use what the prompt names (open, grab, take, give, read, untie, tie, hang up, talk, knock, go up and others); held, it winds the clockwork |
 | right button (held) | raise the camera to the eye |
 | left button | the shutter: into a photo when it lines up with the world and the frame is warm |
 | Tab (held 1 s) | from a photo's moment back to the night |
@@ -118,17 +119,17 @@ What a step printed, its log and its reports stay in `build/check/NAME` until it
 | M | the notebook's map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | R | back to the last way the body stood still on |
 | Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse). In a developer view (`--start`, `--layer`): free the mouse; a second Esc quits |
-| L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
+| L | debug, outside the story: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug, outside the story: fly / fly without collision (Space and E up, Q down) |
-| Z / X | debug: wireframe / level of detail |
-| F8 | debug: a ripple from the evening to the storm night, or back |
+| Z / X | debug, outside the story: wireframe / level of detail |
+| F8 | debug, outside the story: a ripple from the evening to the storm night, or back |
 | F5 | reload `config/default.ini` and read the shaders again, compiling those that changed (a shader that does not compile keeps the old one) |
 | F9 | debug: rebuild every GPU object (with `--reset-key` or `[debug] device_reset_key = 1`) |
 
 ## Configuration
 
 `config/default.ini` holds the tunable values, each with its unit and range in a comment beside it.
-It is read at start and again on F5, except `[motion]` (but for `turn_rate_max` and `turn_rise_seconds`), `[player] skin`, `[render] batch_cell`, `[render] msaa`, `[render] smaa` and `[text] language` (ja or en), which are read at start only.
+It is read at start and again on F5, except `[motion]` (but for `turn_rate_max` and `turn_rise_seconds`), `[window]`, `[player] skin`, `[render]` (but for `vsync`), `[models]`, `[story]`, `[sound] test_tones` and `[text] language` (ja or en), which are read at start only.
 The light of each moment is one of its four sections `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]` (DESIGN 6.4); F5 reloads them with the rest, so a set is tuned by eye in the running game.
 
 A missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees.
@@ -136,19 +137,20 @@ A missing or bad value falls back to the default in code. After tuning, copy the
 ## Checked by eye
 
 What the tests cannot see: played in Debug after a change that touches the row.
+The rows are developer views, started with `--layer A` (the evening) unless a row names another start; a start without options opens the title, and the story has no L key.
 
 | No. | Area | Do | Expected |
 |---|---|---|---|
-| E-1 | First frame | start, look round; then start with `--layer B` | the pier in the warm evening; with `--layer B` the ripple ends on the same island in the storm night: dark, with fog and rain |
+| E-1 | First frame | start with `--layer A`, look round; then with `--layer B` | the pier in the warm evening; with `--layer B` the ripple ends on the same island in the storm night: dark, with fog and rain |
 | E-21 | Light | press L six times | the title bar names each light view; plain shows the light without the style |
 | E-22 | Shadows | walk the quay in the evening, and in the storm night with `--layer B`, turn slowly | long low shadows in the evening, short steep ones at night; no crawling or shimmer |
 | E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, run off a low wall and off a roof | weight without float; a long fall costs a short recovery |
 | E-39 | Push | in the evening grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
-| E-42 | Notebook | press Q, turn with A and D, click the tabs and a photo, press M | the list, the album with N1's picture, what she knows, the map; a photo shows its back; Q or Esc closes |
+| E-42 | Notebook | with `--story`, once the photo N1 was entered: press Q, turn with A and D, click the tabs and a photo, press M | the list, the album with N1's picture, what she knows, the map; a photo shows its back; Q or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
-| E-49 | First minute | start the game and wait | no line shows and the corner is empty |
-| E-51 | Looks of all | walk the slice in the evening, and in the storm night with `--layer B`: the tablet by the hall's arch, the stone block | each is drawn as what it is: the tablet on the wall on the reader's side |
+| E-49 | First minute | start with `--layer A` and wait | no line shows and the corner is empty |
+| E-51 | Looks of all | walk the quay and the market in the evening, and in the storm night with `--layer B`: the tablet by the hall's arch, the stone block | each is drawn as what it is: the tablet on the wall on the reader's side |
 
 ## The map tool
 
@@ -156,9 +158,9 @@ What the tests cannot see: played in Debug after a change that touches the row.
 
 | Command | Does |
 |---|---|
-| `build [--if-stale] [--out FILE]` | writes `data/town.dlt` and reads it back by the rules of the game's parser; prints, by district, what moved since the build before |
+| `build [--if-stale] [--out FILE]` | writes `data/town.dlt` (or FILE) and reads it back by the rules of the game's parser; prints, by district, what moved since the build before |
 | `moved` | lists what moved between the last two builds: each house, plant, find and prop added, removed or moved by 1 cm or more, and the 4 m cells drawn differently, by district (`tools/map/moved.py`, snapshots in `build/moved/`) |
-| `check` | the checks of the plan (reach, joins, grades, sight lines, loops, dead ends), the lint, and that the town file matches the plan |
+| `check` | the checks of the plan (reach, joins, grades, sight lines, loops, dead ends), the lint, that the town file matches the plan, and the audit of `sense`; `check files`, `island`, `plan` or `sense` for one of them |
 | `sense` | the audit of sense on the built town file: what stands on nothing, hangs on nothing or is no stair |
 | `lint` | the code of the map tool that nothing reads |
 | `play [--rebuild] [--exe EXE]` | builds the town if needed and starts the game on it (the Release exe, else the Debug one) |
@@ -166,7 +168,7 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | `clean` | forgets the pictures kept in `build/dlmap/` |
 | `plan` | the net of ways as a picture, the closed ways faint |
 | `numbers` | the measured sizes of the island and its net |
-| `export-area NAME [X0 Y0 X1 Y1]` | the blockout of an area (the island's axes; an area of `spec.ART` knows its own box) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender ([Architecture](ARCHITECTURE.md), Hand-made art) |
+| `export-area NAME [X0 Y0 X1 Y1] [--out FILE]` | the blockout of an area (the island's axes; an area of `spec.ART` knows its own box) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender ([Architecture](ARCHITECTURE.md), Hand-made art) |
 
 A day of map work: edit the plan (`tools/map/island/ways.py`, `spec.py`, `lots.py`, `parts/`), then `dlmap build` (its last line says what moved, and where), `dlmap check`, `dlmap shot firstB`, `dlmap play`, and run the `route` test before a push.
 

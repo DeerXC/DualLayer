@@ -10,7 +10,7 @@ Every act can be done from the start; only knowing why is missing.
 It is written in C++20 and Direct3D 11 without a game engine.
 
 Status: the game can be played from the title to the ending: the opening, the four threads, the finale, the ending and the walk in the calm after it ([DESIGN](docs/DESIGN.md) 5 and 8).
-Still missing: the voices (35 sounds are computed by the project's own code, `tools/sound`; the crowd, the spoken warning and Suzu's song wait for recordings) and the final text of many lines.
+Still missing: the voices (the crowd, the spoken warning and Suzu's song wait for recordings), a few sounds of things handled and the final text of many lines. The other 35 sounds are computed by the project's own code (`tools/sound`).
 What the core version lacks is listed in DESIGN 8.7, the open points in 14.
 
 Demo video: not yet published.
@@ -19,7 +19,7 @@ Demo video: not yet published.
 
 - Own engine code: rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath, with no game engine; the third-party files are the fonts and the SMAA shader with its tables ([Architecture](docs/ARCHITECTURE.md)).
 - One picture in floats: the scene is kept in a 16-bit float picture and graded in one last pass, with bloom, lamp halos, glints and reflections on the water marched in screen space.
-- Photos as doors: raised at the spot where a photo was taken, the camera lays it over the view, and the shutter leads into its moment. A ripple composites two full renders, each with its own props and light (DESIGN 3.1).
+- Photos as doors: raised at the spot where a photo was taken, the camera lays it over the view, and the shutter leads into its moment. A ripple composites two renders, each with its own props and light and shaded only on its own side of the circle (DESIGN 3.1).
 - One table of rules: what is changed at noon shows in the evening and in the night after it, worked out from the facts of one saved day (DESIGN 3.3, 3.14).
 - A map tool with one entry: `python tools/dlmap.py` holds the island as data (ground, ways, houses, finds), checks the plan (the net as a graph, grades, joins, sight lines, an audit of physical sense), writes the game's town file and starts the game on it. The file is read back by the same rules as the game's parser.
 - Tests without a GPU: more than 80 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked. The whole game is also played by scripts, from the title to the title again (`python tools/playthrough.py`).
@@ -48,7 +48,7 @@ Requirements, build steps, keys, configuration and tests are in [docs/BUILD.md](
 | Collision and the walking body | src/scene/TriMesh.h, src/scene/Moments.h, src/scene/Player.h, src/scene/PlayerStep.h |
 | The skinned character | src/render/SkinModel.h, src/render/ClipStates.h, src/render/FootIk.h, tools/skin/cook.py |
 | Light and shadows | shaders/lighting.hlsli, shaders/scenelight.hlsli, src/render/ShadowMath.h, src/render/Lights.h |
-| Route proof | tests/test\_route.cpp |
+| Route proof | tests/test_route.cpp |
 | The map tool (Python) | tools/dlmap.py, tools/map/island/ (the island as data and as a world), tools/map/town/ and tools/map/dlt.py (the town file) |
 
 ## Documents
