@@ -72,11 +72,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("name", help="the person, as data/people.tsv names them")
     parser.add_argument("skin", type=pathlib.Path, help="the cooked character, its motion (.dla) beside it")
+    parser.add_argument("--out", type=pathlib.Path, default=OUT, help="another folder than data/portraits, for a figure that is still on trial")
     parser.add_argument("--sheet", type=pathlib.Path, help="the four side by side, to look at")
     args = parser.parse_args()
     person = tomllib.loads(SHARES.read_text(encoding="utf-8"))[args.name]
     WORK.mkdir(parents=True, exist_ok=True)
-    OUT.mkdir(parents=True, exist_ok=True)
+    args.out.mkdir(parents=True, exist_ok=True)
     left, top, side = person["cut"]
     made = []
     for face in FACES:
@@ -87,7 +88,7 @@ def main():
         shoot(skin, person, whole, args.name == "nagi")
         picture = Image.open(whole).convert("RGB").crop((left, top, left + side, top + side))
         picture = picture.resize((SIDE, SIDE), Image.LANCZOS)
-        picture.save(OUT / ("%s_%s.png" % (args.name, face)))
+        picture.save(args.out / ("%s_%s.png" % (args.name, face)))
         made.append(picture)
     if args.sheet:
         sheet = Image.new("RGB", (SIDE * len(made), SIDE))
