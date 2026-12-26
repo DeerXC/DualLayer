@@ -98,7 +98,7 @@ $tests = @(
     @{ Name = "player";    Sources = @("tests\test_player.cpp");                                                              Flags = @("/O2") },
     @{ Name = "effects";   Sources = @("tests\test_effects.cpp");                                                            Flags = @() },
     @{ Name = "firstminute"; Sources = @("tests\test_firstminute.cpp");                                                      Flags = @("/O2") },
-    @{ Name = "map";       Sources = @("tests\test_map.cpp");                                                                Flags = @("/O2") },
+    @{ Name = "map";       Sources = @("tests\test_map.cpp", "src\core\Config.cpp");                                                         Flags = @("/O2") },
     @{ Name = "lighting"; Sources = @("tests\test_lighting.cpp", "src\core\Config.cpp");                                    Flags = @("/O2") },
     @{ Name = "style";    Sources = @("tests\test_style.cpp", "src\core\Config.cpp");                                       Flags = @("/O2") },
     @{ Name = "look";     Sources = @("tests\test_look.cpp", "src\core\Config.cpp");                                        Flags = @("/O2") },

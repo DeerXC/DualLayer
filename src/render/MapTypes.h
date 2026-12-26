@@ -45,6 +45,7 @@ struct MapScene
     Vec3 player{};
     float yaw = 0.0f; ///< where the camera looks (0 = north, + toward east)
     std::vector<MapSpot> spots;
+    std::vector<MapSpot> names; ///< the names of places, the weightiest first (scene/MapNames.h)
     bool circle = false; ///< help when stuck has named a place (DESIGN 10.9): a pencil circle at circleX, circleZ
     float circleX = 0.0f;
     float circleZ = 0.0f;

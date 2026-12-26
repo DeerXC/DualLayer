@@ -210,6 +210,38 @@ inline void DrawNorth(OverlayBatch& b, const MapFrame& f, float u)
               {0.20f, 0.17f, 0.16f, 0.95f});
 }
 
+/// The names of places, printed: each centred on its place, on a little paper of its own. One that would leave the plan or touch an earlier
+/// one is left out; zoomed in, the places are farther apart and it comes. Returns how many are there.
+inline int DrawNames(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
+{
+    struct Taken
+    {
+        float x0, y0, x1, y1;
+    };
+    std::vector<Taken> taken;
+    const float text = std::max(1.0f, std::floor(0.8f * u));
+    const float high = OverlayBatch::TextHeight(text);
+    for (const MapSpot& name : s.names)
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        f.ToScreen(name.x, name.z, x, y);
+        const float half = 0.5f * OverlayBatch::TextWidth(name.id.c_str(), text) + text;
+        const Taken box{x - half, y - 0.5f * high - text, x + half, y + 0.5f * high + text};
+        const bool leaves = box.x0 < f.px || box.x1 > f.px + f.size || box.y0 < f.py || box.y1 > f.py + f.size;
+        const bool touches = std::any_of(taken.begin(), taken.end(), [&box](const Taken& t)
+                                         { return box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0; });
+        if (leaves || touches)
+        {
+            continue;
+        }
+        taken.push_back(box);
+        b.AddRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, {0.94f, 0.90f, 0.80f, 0.75f});
+        b.AddText(std::floor(box.x0 + text), std::floor(box.y0 + text), text, name.id.c_str(), {0.20f, 0.17f, 0.16f, 1.0f});
+    }
+    return static_cast<int>(taken.size());
+}
+
 /// The markers, each in the shape the player chose.
 inline void DrawMarkers(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
 {
@@ -373,6 +405,7 @@ inline void BuildMap(OverlayBatch& b, const MapScene& s, const MapFrame& f, MapC
     b.AddFrame(f.px - 3.0f, f.py - 3.0f, f.size + 6.0f, f.size + 6.0f, 3.0f, md::Warm(1.0f));
     b.AddFrame(f.px, f.py, f.size, f.size, 1.0f, {0.25f, 0.22f, 0.20f, 0.8f});
     md::DrawNorth(b, f, u);
+    md::DrawNames(b, s, f, u);
     md::DrawMarkers(b, s, f, u);
     md::DrawPlayerArrow(b, s, f, u);
     md::DrawPencil(b, s, f, u); // over the arrow: she stands on a photo's spot as she comes back from it

@@ -253,6 +253,18 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
             scene.spots.push_back({spot.stand.x, spot.stand.z, spot.id});
         }
     }
+    for (const mapnames::Name& name : m_mapNames)
+    {
+        const auto at = std::find_if(m_town.places.begin(), m_town.places.end(), [&name](const town::Place& p) { return p.name == name.place; });
+        if (at != m_town.places.end())
+        {
+            scene.names.push_back({at->at.x, at->at.z, name.shown});
+        }
+        else if (const beats::Place* end = m_endPlaces.FindPlace(name.place); end != nullptr)
+        {
+            scene.names.push_back({end->at.x, end->at.z, name.shown});
+        }
+    }
     for (const town::Place& place : m_town.places)
     {
         if (m_book.Help().circle && place.name == m_book.Help().place)

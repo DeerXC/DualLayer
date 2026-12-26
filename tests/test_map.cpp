@@ -18,18 +18,23 @@
 //      to read); the cached layer is made again only when what it shows changes
 //   6. help's places: every place of data/help.tsv (src/scene/Help.h) is a place of the town by name, so the map can
 //      circle it; the clues with no place are counted as gaps
+//   7. the printed names (src/scene/MapNames.h): every row is a place that exists; on the whole island none leaves the plan or touches
+//      another, zoomed in the ones left out come; a row of one cell and a place given twice are refused
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "faces.h"
 #include "render/MapView.h"
+#include "scene/BeatPlaces.h"
 #include "scene/Help.h"
 #include "scene/MapMarkers.h"
+#include "scene/MapNames.h"
 #include "scene/Town.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <string>
 
 namespace
@@ -759,6 +764,48 @@ void TestHelpPlaces()
     std::printf("  help: %d of %zu clues have no place in the town (gaps)\n", gaps, clues.Rows().size());
 }
 
+void TestNames()
+{
+    const tn::TownData& t = Town();
+    std::vector<dl::mapnames::Name> rows;
+    std::string error;
+    CHECK(dl::mapnames::Load("data/mapnames.tsv", rows, error) && !rows.empty());
+    dl::beats::BeatPlaces ending;
+    CHECK(ending.Load("data/ending.tsv", error));
+    MapScene s;
+    s.town = &t;
+    for (const dl::mapnames::Name& row : rows)
+    {
+        const auto at = std::find_if(t.places.begin(), t.places.end(), [&row](const tn::Place& p) { return p.name == row.place; });
+        const dl::beats::Place* end = ending.FindPlace(row.place);
+        CHECK(at != t.places.end() || end != nullptr);
+        if (at != t.places.end())
+        {
+            s.names.push_back({at->at.x, at->at.z, row.shown});
+        }
+        else if (end != nullptr)
+        {
+            s.names.push_back({end->at.x, end->at.z, row.shown});
+        }
+    }
+    const auto drawn = [&s]
+    {
+        const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
+        auto batch = std::make_unique<OverlayBatch>();
+        return dl::map_detail::DrawNames(*batch, s, f, std::max(1.0f, f.size / 180.0f));
+    };
+    const int whole = drawn();
+    std::printf("  names: %d of %zu on the whole island\n", whole, rows.size());
+    CHECK(whole >= 5); // the lighthouse, the church, the market, the office and the studio at least
+    MapScene two;
+    two.town = &t;
+    two.names = {{s.names[0].x, s.names[0].z, "first"}, {s.names[0].x + 4.0f, s.names[0].z, "second"}};
+    s = two;
+    CHECK(drawn() == 1); // the first weighs more
+    std::vector<dl::mapnames::Name> kept = rows;
+    CHECK(!dl::mapnames::Parse("alone\n", kept, error) && !dl::mapnames::Parse("a\tb\na\tc\n", kept, error) && kept.size() == rows.size());
+}
+
 void TestEveryView()
 {
     // every zoom, every corner, small and large screens, two marker shapes: nothing leaves the screen, nothing
@@ -830,6 +877,7 @@ int main()
     TestEveryView();
     InBothFaces([&] { TestEveryView(); });
     TestHelpPlaces();
+    TestNames();
     InBothFaces([&] { TestHelpPlaces(); });
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

@@ -98,6 +98,10 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "Nagi has no word of where she goes: %s", error.c_str());
     }
+    if (std::string error; !mapnames::Load("data/mapnames.tsv", m_mapNames, error))
+    {
+        DL_LOG_ERROR("Main", "the map has no names: %s", error.c_str());
+    }
     if (std::string error; !m_passings.Load("data/passing.tsv", error))
     {
         DL_LOG_ERROR("Main", "nothing is said on the ways: %s", error.c_str());

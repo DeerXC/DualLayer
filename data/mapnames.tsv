@@ -1,0 +1,11 @@
+# The names printed on the map page (docs/DESIGN.md 10.4; scene/MapNames.h). Two columns split by tabs:
+#   place  the name of a place of the town file (data/town.dlt), or a place of data/ending.tsv
+#   name   as the paper shows it
+# The first rows weigh most: a name that would touch an earlier one waits until the map is zoomed.
+# The words are those of the lines and the prompts already in the game.
+the lighthouse door	灯台
+the church	教会
+the market square	市場
+harbour office	港務所
+studio_door	写真館
+the quay	岸壁

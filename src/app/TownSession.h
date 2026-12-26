@@ -78,6 +78,7 @@
 #include "scene/TriMesh.h"
 #include "scene/Walk.h"
 #include "scene/Aims.h"
+#include "scene/MapNames.h"
 #include "scene/Passing.h"
 #include "scene/Clockwork.h"
 #include "scene/ClockworkParts.h"
@@ -420,6 +421,7 @@ class TownSession
     home::Homes m_homes;           ///< the houses of the people on the list (scene/Homes.h)
     home::Doors m_doors;           ///< and where they stand
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
+    std::vector<mapnames::Name> m_mapNames; ///< data/mapnames.tsv, printed on the map page
     passing::Passings m_passings;  ///< what is said as she comes past a place (scene/Passing.h)
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
