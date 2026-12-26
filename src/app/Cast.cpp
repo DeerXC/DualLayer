@@ -2,6 +2,7 @@
 #include "app/Cast.h"
 
 #include "core/Log.h"
+#include "core/ParallelFor.h"
 
 #include <algorithm>
 #include <chrono>
@@ -67,6 +68,56 @@ void HoldSprings(SkinModel& model)
     }
 }
 
+/// What the files of one figure hold.
+struct Files
+{
+    const cast::Member* member = nullptr; ///< BORROWED: the first of those who share the file
+    SkinModel model;
+    SkirtMesh skirt; ///< no vertices: the springs swing it
+    std::vector<SkinClip> clips;
+    std::string error;  ///< why there is no model; empty: there is one
+    std::string noClip; ///< why it stands without a clip
+};
+
+/// Reads the files of `read.member`. Several run at once (Cast::Init), so it writes nothing but `read` and no line of the log.
+void ReadFiles(Files& read)
+{
+    const std::string& file = read.member->file;
+    if (!ReadSkinModel(file, read.model, read.error))
+    {
+        read.error = read.error.empty() ? "it cannot be read" : read.error;
+        return;
+    }
+    read.error.clear();
+    std::string error;
+    if (BuildSkirt(read.model, "Skirt", read.skirt, error))
+    {
+        RemoveSprings(read.model, "Skirt");
+    }
+    else
+    {
+        read.skirt = SkirtMesh{};
+    }
+    RemoveSprings(read.model, "Bust"); // as the player's (Gpu.cpp)
+    HoldSprings(read.model);
+    const std::string stem = file.substr(0, file.size() - 4);
+    if (!ReadSkinClips(stem + ".dla", read.model, read.clips, read.noClip))
+    {
+        read.noClip = read.noClip.empty() ? "it cannot be read" : read.noClip;
+        read.clips.clear();
+    }
+    else
+    {
+        read.noClip.clear();
+    }
+    // the scenes keyed for two have a file of their own (tools/skin/keyed.py data/motion/embrace_*.toml); most figures have none
+    std::vector<SkinClip> scenes;
+    if (ReadSkinClips(stem + "_scenes.dla", read.model, scenes, error))
+    {
+        read.clips.insert(read.clips.end(), std::make_move_iterator(scenes.begin()), std::make_move_iterator(scenes.end()));
+    }
+}
+
 } // namespace
 
 void Cast::Init(Models& models, const std::vector<cast::Member>& members)
@@ -78,6 +129,16 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
     {
         DL_LOG_ERROR("Cast", "data/company.tsv: %s; everybody is alone", fault.c_str());
     }
+    // the files of all of them side by side, for the people were most of the start; the GPU takes them one after another below
+    std::vector<Files> files;
+    for (const cast::Member& member : members)
+    {
+        if (std::none_of(files.begin(), files.end(), [&](const Files& f) { return f.member->file == member.file; }))
+        {
+            files.emplace_back().member = &member;
+        }
+    }
+    ParallelFor(files.size(), [&files](std::size_t i) { ReadFiles(files[i]); });
     unsigned seed = 11; // the figures do not blink together
     for (const cast::Member& member : members)
     {
@@ -87,13 +148,12 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
             loaded->names.push_back(member.name);
             continue;
         }
-        SkinModel model;
-        std::string error;
-        if (!ReadSkinModel(member.file, model, error))
+        Files& read = *std::find_if(files.begin(), files.end(), [&](const Files& f) { return f.member->file == member.file; }); // always there
+        if (!read.error.empty())
         {
             // an error when the file is there: it was cooked for another version of the game (see Gpu::LoadTraveller)
             log::Write(std::filesystem::exists(member.file) ? log::Level::Error : log::Level::Info, "Cast", "%s is a placeholder: %s",
-                       member.name.c_str(), error.c_str());
+                       member.name.c_str(), read.error.c_str());
             continue;
         }
         m_actors.emplace_back();
@@ -103,28 +163,13 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         actor.open = member.open;
         actor.glad = member.glad;
         actor.gladness = member.gladness;
-        actor.model = std::move(model);
+        actor.model = std::move(read.model);
+        actor.skirt = std::move(read.skirt);
+        actor.clips = std::move(read.clips);
         actor.hips = FindJoint(actor.model, "hips");
-        if (BuildSkirt(actor.model, "Skirt", actor.skirt, error))
+        if (!read.noClip.empty())
         {
-            RemoveSprings(actor.model, "Skirt");
-        }
-        else
-        {
-            actor.skirt = SkirtMesh{};
-        }
-        RemoveSprings(actor.model, "Bust"); // as the player's (Gpu.cpp)
-        HoldSprings(actor.model);
-        if (!ReadSkinClips(member.file.substr(0, member.file.size() - 4) + ".dla", actor.model, actor.clips, error))
-        {
-            DL_LOG_INFO("Cast", "%s stands without a clip: %s", member.name.c_str(), error.c_str());
-            actor.clips.clear();
-        }
-        // the scenes keyed for two have a file of their own (tools/skin/keyed.py data/motion/embrace_*.toml); most figures have none
-        std::vector<SkinClip> scenes;
-        if (ReadSkinClips(member.file.substr(0, member.file.size() - 4) + "_scenes.dla", actor.model, scenes, error))
-        {
-            actor.clips.insert(actor.clips.end(), std::make_move_iterator(scenes.begin()), std::make_move_iterator(scenes.end()));
+            DL_LOG_INFO("Cast", "%s stands without a clip: %s", member.name.c_str(), read.noClip.c_str());
         }
         const int first = models.AddSkinnedModel(actor.model, "Models.Skinned.Cast");
         if (first < 0)
