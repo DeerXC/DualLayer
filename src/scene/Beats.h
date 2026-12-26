@@ -34,6 +34,7 @@
 #include "scene/Talk.h"
 #include "scene/Tsv.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
@@ -471,6 +472,7 @@ class BeatRun
     {
         m_sequence = &sequence;
         m_next = 0;
+        m_hurried = false;
         m_clock = 0.0f;
     }
 
@@ -486,6 +488,19 @@ class BeatRun
     {
         return Playing() && std::any_of(m_sequence->steps.begin(), m_sequence->steps.end(), [](const Step& s)
                                         { return s.wait == Wait::Key && (s.waitName == "aim" || s.waitName == "shutter"); });
+    }
+
+    /// Whether nothing but words is left: they can be heard while the player does something else.
+    bool OnlyWordsLeft() const
+    {
+        return Playing() && std::all_of(m_sequence->steps.begin() + static_cast<std::ptrdiff_t>(m_next), m_sequence->steps.end(),
+                                        [](const Step& s) { return s.act == Act::Line && s.wait == Wait::Time; });
+    }
+
+    /// Lets the waits for time pass at once, up to the next thing that is said, shown or heard.
+    void Hurry()
+    {
+        m_hurried = Playing();
     }
 
     /// One frame of `seconds`, the player in `places`, `keys` pressed in it: every step whose wait holds now is added
@@ -512,6 +527,10 @@ class BeatRun
             const Step& step = m_sequence->steps[m_next];
             if (step.wait == Wait::Time)
             {
+                if (m_hurried)
+                {
+                    m_clock = step.seconds;
+                }
                 if (m_clock < step.seconds)
                 {
                     return;
@@ -536,6 +555,7 @@ class BeatRun
             }
             out.push_back(&step);
             ++m_next;
+            m_hurried = m_hurried && (step.act == Act::Props || step.act == Act::Lock || step.act == Act::Free);
         }
     }
 
@@ -555,6 +575,7 @@ class BeatRun
     const Sequence* m_sequence = nullptr;
     std::size_t m_next = 0; ///< the step waited for
     float m_clock = 0.0f;   ///< seconds since the step before was done
+    bool m_hurried = false; ///< the player has read the line
 };
 
 } // namespace dl::beats

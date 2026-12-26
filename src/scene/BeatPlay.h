@@ -62,10 +62,25 @@ class BeatPlay
         return m_run.Playing();
     }
 
-    /// Whether the camera has to stay down while this plays: a scene to be looked at, that asks for no photo itself.
+    /// Whether the camera has to stay down while this plays: a scene to be looked at, that asks for no photo itself. Words alone are
+    /// heard with the camera up as well: told to raise it, nobody waits for the end of a sentence.
     bool HoldsCamera() const
     {
-        return m_run.Playing() && !m_run.WaitsForCamera();
+        return m_run.Playing() && !m_run.WaitsForCamera() && !m_run.OnlyWordsLeft();
+    }
+
+    /// The player has read the line: it goes, and the next one comes at once. Nothing happens in its first moment, so that a press
+    /// meant for the thing before does not take it away unseen. Returns whether the press was used.
+    bool Hurry()
+    {
+        constexpr float kUnread = 0.35f; // UNITS: seconds. TUNE: 0.25 .. 0.6
+        if (Line() == nullptr || !Prompt().empty() || LineSeconds(m_line->line) - m_lineLeft < kUnread)
+        {
+            return false;
+        }
+        m_lineLeft = 0.0f;
+        m_run.Hurry();
+        return true;
     }
 
     /// One frame: the places the player stands in and the keys pressed. The steps for the game (things, shots, sounds)

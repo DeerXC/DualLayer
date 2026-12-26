@@ -239,7 +239,7 @@ void TownSession::MenuKeys(Frame& frame)
         m_sound.Play(sound);
     }
     DoMenu(action);
-    if (m_leaving != GameStart::None)
+    if (m_leaving != GameStart::None || m_next != GameStart::None)
     {
         m_menu = before; // a choice closes the menu: it stays on the screen, and holds the game, until the picture is black
     }

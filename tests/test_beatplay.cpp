@@ -6,6 +6,7 @@
 //      picture back and the player free; the prompt only beside the tin box; its key counts only there, opens the box
 //      once and ends the sequence
 //   2. the line of the first return is said, fades and goes
+//      a line that is read goes at a press of E, and words alone do not hold the camera
 //   3. a fade runs evenly and lands on its end
 // Returns 1 when a check fails.
 #include "check.h"
@@ -73,6 +74,21 @@ void TestReal()
         opened += s->act == dl::beats::Act::Props && s->arg == "tin_box=open" ? 1 : 0;
     }
     CHECK(opened == 1);
+
+    // opened again: a press in the first moment of a line is the box's own, the next one brings the next line at once; as soon as only
+    // words are left the camera may go up
+    play.Start(*gallery);
+    Run(play, 8.0f, out, {"tin_box"});
+    Run(play, kFrame, out, {"tin_box"}, {"use"});
+    Run(play, 0.6f, out);
+    const Step* first = play.Line();
+    CHECK(first != nullptr && !play.Hurry() && play.HoldsCamera());
+    Run(play, 0.4f, out);
+    CHECK(play.Hurry());
+    play.Update(kFrame, {}, {}, out);
+    CHECK(play.Line() != nullptr && play.Line() != first && play.HoldsCamera());
+    Run(play, 1.4f, out);
+    CHECK(play.Playing() && !play.HoldsCamera());
 
     play.Start(*back);
     Run(play, 3.0f, out);
