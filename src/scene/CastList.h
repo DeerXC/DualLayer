@@ -78,6 +78,14 @@ struct Placed
     std::string scene = {}; ///< a scene keyed for its figures (embrace): <scene>_in once, then <scene> round and round; none of them: the idle
     bool glad = false; ///< one of those who watch her sing (WatchStage): Member::glad on the face, unless a line of theirs is said
     bool calm = false; ///< one of those who listen: a little of `relaxed` (CalmOf), unless `glad` is set too
+    // on a round (scene/Rounds.h)
+    std::string does = {};    ///< the loop they play, in place of that of the idle; "": they are on no round
+    std::string carries = {}; ///< a thing of data/held.tsv in their hands
+    std::string lies = {};    ///< a thing of theirs that is on the ground, or on its way there
+    Vec3 lain{};              ///< where they stood when they laid it down, and their yaw
+    float lainYaw = 0.0f;
+    float laid = 0.0f;        ///< 0 in the hands .. 1 on the ground
+    float left = -1.0f;       ///< UNITS: metres to the next place while they walk; under 0: they stand
 };
 
 /// Those the data have watching (stand::Idle::Watch) are glad, those who listen are calm.

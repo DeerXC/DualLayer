@@ -761,6 +761,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Suzu is seen from near as she sings in the church (2026-12-26, DESIGN 5.4, `data/ending.tsv`).
 - Nagi is whole or not there when a wall holds the camera close, never half drawn, and she stays on the ladder as its second view starts (2026-12-27, DESIGN 3.7, `src/app/TownSessionDraw.cpp`).
 - Both sisters are in the last photo again: the rule of the look from close had taken Nagi out of it; Sora waits beside the place, not behind the camera (2026-12-27, DESIGN 5.4, `data/ending.tsv`).
+- The people of the quay and the market are at work at noon: five go a round of places, carry, sweep, mend a net and choose fruit, and two talk (2026-12-27, DESIGN 6.5, `data/rounds.tsv`, `src/scene/Rounds.h`).
+- Eight of the crowd have a walk of their own by age and dress, and loops of work (2026-12-27, `data/motion/crowd_e.toml` to `crowd_l.toml`).
 - A step of a beat can break a sound off, and the drums of the festival sink as the lights go out; the song of the dark needs both and is not in the scene yet (2026-12-27, `src/scene/Beats.h`, `src/sound/Sources.h`).
 - The names of six places on the map page (2026-12-27, DESIGN 10.4, `data/mapnames.tsv`).
 - On the lane under the lighthouse Nagi names the bench the storm blew down, and later Tobi counts after the thunder (2026-12-27, DESIGN 10.1, `data/passing.tsv`); the lines are drafts.

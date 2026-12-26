@@ -64,6 +64,19 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
         people.push_back(p);
     }
+    for (const auto& [round, now, lies] : m_rounds.There(moment, m_scene.Progress()))
+    {
+        cast::Placed p{round->person, now.feet, now.yaw, 0.0f, true, 1u << scene::SceneryOf(moment).state};
+        p.does = now.does;
+        p.carries = now.carries;
+        p.lies = lies.thing;
+        p.lain = lies.feet;
+        p.lainYaw = lies.yaw;
+        p.laid = lies.share;
+        p.left = now.walks ? now.left : -1.0f;
+        p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
+        people.push_back(p);
+    }
     Watching(people, from);
 }
 

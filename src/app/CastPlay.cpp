@@ -12,6 +12,7 @@ namespace
 
 constexpr float kLoopSeconds = 0.30f; // UNITS: seconds from one loop to the next. TUNE: 0.2 .. 0.5
 constexpr float kLetGo = 0.50f;       // UNITS: seconds from an act back to the loop when Nagi comes. TUNE: 0.3 .. 0.7
+constexpr float kBeside = 0.29f;      // of a walk's cycle: the lifted foot passes the one that stands
 constexpr float kIntoAct = 0.80f;     // UNITS: seconds from the loop into an act: the weight may be on the other leg. TUNE: 0.5 .. 1
 
 /// UNITS: seconds of one round of a loop, whose last frame runs on into its first.
@@ -28,7 +29,7 @@ const SkinClip* Named(const std::vector<SkinClip>& clips, const std::string& nam
 
 } // namespace
 
-void CastPlay::Playing::MoveOn(float metres, float dt)
+void CastPlay::Playing::MoveOn(float metres, float left, float dt)
 {
     if (loop == nullptr)
     {
@@ -45,7 +46,14 @@ void CastPlay::Playing::MoveOn(float metres, float dt)
         }
         return;
     }
-    cycle += loop->loopMetres > 0.0f ? metres / loop->loopMetres : dt / LoopSeconds(*loop);
+    if (loop->loopMetres > 0.0f && left >= 0.0f)
+    {
+        cycle = kBeside - left / loop->loopMetres; // counted back from the end of the way: every way ends with the feet side by side
+    }
+    else
+    {
+        cycle += loop->loopMetres > 0.0f ? metres / loop->loopMetres : dt / LoopSeconds(*loop);
+    }
     cycle -= std::floor(cycle);
 }
 
@@ -66,13 +74,14 @@ void CastPlay::Start(const std::string& name, std::size_t joints)
     m_clock = cast::ActClock(name);
 }
 
-void CastPlay::Loop(const SkinClip* loop)
+void CastPlay::Loop(const SkinClip* loop, bool work)
 {
     if (loop == m_plays.now.loop)
     {
         return;
     }
-    Change({loop, loop != nullptr && loop->loopMetres > 0.0f ? 0.0f : cast::PhaseOf(m_name)}, kLoopSeconds);
+    const bool first = work || (loop != nullptr && loop->loopMetres > 0.0f);
+    Change({loop, first ? 0.0f : cast::PhaseOf(m_name)}, kLoopSeconds);
     m_owed.clear();
     m_withCompany = false;
 }
@@ -156,10 +165,10 @@ CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Aroun
     {
         return Begun::Nothing;
     }
-    m_plays.now.MoveOn(metres, dt);
+    m_plays.now.MoveOn(metres, around.left, dt);
     if (m_plays.Mixes())
     {
-        m_plays.before.MoveOn(metres, dt);
+        m_plays.before.MoveOn(metres, -1.0f, dt);
         m_plays.MoveOn(dt, m_seconds);
     }
     if (around.busy)

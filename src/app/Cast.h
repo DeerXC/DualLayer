@@ -12,6 +12,8 @@
 #include "render/Attention.h"
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
+#include "render/HeldThings.h"
+#include "render/HoldPose.h"
 #include "render/Models.h"
 #include "render/SkinModel.h"
 #include "render/Skirt.h"
@@ -64,14 +66,22 @@ class Cast
     static constexpr std::size_t kWorldSeats = 3;
     static constexpr std::size_t kPhotoSeat = kWorldSeats;
 
+    /// How much of a figure is moved: one far off that walks has no springs, no skirt and no face of its own.
+    enum class Detail
+    {
+        Whole,
+        Body
+    };
     struct Seat
     {
+        Detail detail = Detail::Whole;
         int index = -1; ///< its number in Models
         bool taken = false;
         bool posed = false;
         Vec3 feet{};
         float yaw = 0.0f;
         CastPlay play;
+        HoldPose hold; ///< the arms round what they carry
         float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
         std::string scene;         ///< cast::Placed::scene of the last pose
         float sceneSeconds = 0.0f; ///< UNITS: seconds since it began
@@ -96,6 +106,7 @@ class Cast
         SkinModel model;
         SkirtMesh skirt; ///< no vertices: the springs swing it
         std::vector<SkinClip> clips;
+        std::vector<held::Thing> things; ///< what they carry on their rounds
         int hips = -1;
         talk::Face said = talk::Face::Neutral;
         bool talks = false; ///< a line of theirs was on the screen in the last frame drawn
@@ -103,6 +114,7 @@ class Cast
     };
 
     Actor* Find(const std::string& name);
+    static const SkinClip* Named(const Actor& actor, const std::string& name); ///< nullptr: there is none
     static const SkinClip* ClipFor(const Actor& actor, std::initializer_list<const char*> names);
     /// One of the people of a frame, on their seat.
     struct Here
@@ -131,7 +143,9 @@ class Cast
     /// The pose of `p.scene`, and seat.root moved by its steps; false when the figure has no such clip.
     static bool PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, ClipPose& pose);
     /// The pose of this frame, on the GPU; what they began in it.
-    CastPlay::Begun Pose(Models& models, const Here& h, float dt);
+    CastPlay::Begun Pose(Models& models, const Here& h, Detail detail, float dt);
+    /// Which arms the figure lays round what it carries.
+    static Holds HoldsOf(const Here& h);
     /// Where the seat is and what it plays, up to this frame; the metres they moved.
     static float Arrive(const Here& h, float dt);
     /// The skirt and the face over the pose.

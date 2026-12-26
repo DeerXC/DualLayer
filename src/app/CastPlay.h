@@ -31,8 +31,8 @@ class CastPlay
         float actSeconds = 0.0f;       ///< UNITS: seconds since the act began
         ClipPose held{};               ///< not empty: this pose, which stands still, in place of both
 
-        /// By the metres walked and the time; an act that is over gives way to the loop.
-        void MoveOn(float metres, float dt);
+        /// By the metres walked and the time (`left`: Around::left); an act that is over gives way to the loop.
+        void MoveOn(float metres, float left, float dt);
         ClipPose Pose(std::size_t joints) const;
     };
 
@@ -43,6 +43,7 @@ class CastPlay
         bool listens = false; ///< to the singer
         bool company = false; ///< the other one of the two is there and CanAnswer
         cast::Rest rest;      ///< between two acts
+        float left = -1.0f;   ///< UNITS: metres to the end of the way; under 0: it is not known
     };
 
     /// An act begun in this frame that concerns others.
@@ -56,8 +57,9 @@ class CastPlay
 
     /// A person called `name`, whose model has `joints`, stands somewhere: nothing is played yet.
     void Start(const std::string& name, std::size_t joints);
-    /// Plays `loop` from here on (nullptr: the figure has none).
-    void Loop(const SkinClip* loop);
+    /// Plays `loop` from here on (nullptr: the figure has none). `work`: from its first pose, as what is done has a beginning;
+    /// others start somewhere in it, so that two people never breathe together.
+    void Loop(const SkinClip* loop, bool work = false);
     /// Moves on by a frame and begins an act of `clips` when it is time for one.
     Begun MoveOn(const std::vector<SkinClip>& clips, const Around& around, float metres, float dt);
     /// Begins the act that ends in `act` (_answer, or listen_1 as a whole) in `seconds`, if nothing comes between.

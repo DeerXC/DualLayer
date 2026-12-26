@@ -24,7 +24,8 @@ void TownSession::LoadTalks()
     m_sora.Start(nullptr); // she holds a pointer into the ways, which are read again; LookOfSora starts her anew
     m_soraIn.clear();
     if (!m_talks.Load("data/people.tsv", "data/talk.tsv", error) || !m_portraits.Load("data/portraits.tsv", m_talks, error) ||
-        !m_stands.Load("data/stands.tsv", m_talks, error) || !m_clues.Load("data/clues.tsv", error) ||
+        !m_stands.Load("data/stands.tsv", m_talks, error) || !m_rounds.Load("data/rounds.tsv", error) ||
+        !m_clues.Load("data/clues.tsv", error) ||
         !m_soraWays.Load("data/sora.tsv", error))
     {
         DL_LOG_ERROR("Main", "the talks are not read: %s", error.c_str());

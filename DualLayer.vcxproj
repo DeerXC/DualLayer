@@ -220,6 +220,7 @@
     <ClInclude Include="src\render\CharacterFace.h" />
     <ClInclude Include="src\render\CharacterGaze.h" />
     <ClInclude Include="src\render\CharacterProps.h" />
+    <ClInclude Include="src\render\HeldThings.h" />
     <ClInclude Include="src\render\CharacterLook.h" />
     <ClInclude Include="src\render\ByteReader.h" />
     <ClInclude Include="src\render\TextureCache.h" />
@@ -294,6 +295,7 @@
     <ClInclude Include="src\scene\Shove.h" />
     <ClInclude Include="src\render\Deeds.h" />
     <ClInclude Include="src\scene\Ties.h" />
+    <ClInclude Include="src\scene\Rounds.h" />
     <ClInclude Include="src\scene\Stands.h" />
     <ClInclude Include="src\scene\TalkPlay.h" />
     <ClInclude Include="src\scene\TalkView.h" />

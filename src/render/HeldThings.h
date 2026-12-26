@@ -1,0 +1,402 @@
+// HeldThings.h - the things the people of the town carry (docs/DESIGN.md 6.5): a broom, a crate of fish, a basket. data/held.tsv says of
+//                which rods, boxes and balls each is made; here they become meshes that a figure holds (render/CharacterProps.h).
+// Joint:   each thing gets a joint of its own on the model, at the place of the joint that holds it. So it can be hidden: its matrix is
+//          set to nothing, all its corners fall together and no pixel is left, in the picture and in the shadow alike (Show).
+//          Rejected: a draw of its own for every thing, a second path through Models for the same picture.
+// Shapes:  told in the model's own axes with the figure at rest, its arms stretched out to the sides and the palms down: what lies in
+//          a fist runs along z.
+// Plain C++, no Windows: tested without a window (tests/test_rounds.cpp). UNITS: metres; colours sRGB in the file, linear here.
+#pragma once
+
+#include "render/CharacterProps.h"
+#include "scene/Tsv.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace dl::held
+{
+
+/// Which arms are laid round the thing on the way (render/HoldPose.h); at a place the loop that is played has the hands.
+enum class Arms
+{
+    Both,
+    Right
+};
+
+struct Part
+{
+    std::string shape;  ///< rod: from a to b, as thick as r[0] at a and r[1] at b; box, ball: the middle a and the size b; cord: through the points of `line`, r[0] thick
+    float colour[3] = {1, 1, 1};
+    float a[3] = {0, 0, 0};
+    float b[3] = {0, 0, 0};
+    float r[2] = {0, 0};
+    std::vector<float> line;
+};
+
+struct Thing
+{
+    std::string name;
+    std::string joint; ///< that holds it
+    Arms arms = Arms::Both;
+    std::vector<Part> parts;
+};
+
+inline std::string JointOf(const std::string& thing)
+{
+    return "held." + thing;
+}
+
+/// Whether a shape is told by so many numbers.
+inline bool Fits(const std::string& shape, std::size_t numbers)
+{
+    return shape == "rod" ? numbers == 8 : shape == "cord" ? numbers >= 7 && numbers % 3 == 1 : (shape == "box" || shape == "ball") && numbers == 6;
+}
+
+/// All the numbers of a cell; none when there is something else in it.
+inline std::vector<float> NumbersOf(const std::string& cell)
+{
+    std::istringstream in(cell);
+    std::vector<float> out;
+    float x = 0.0f;
+    while (in >> x)
+    {
+        out.push_back(x);
+    }
+    return in.eof() ? out : std::vector<float>{};
+}
+
+/// The rows of data/held.tsv, those of one thing under each other. On a fault: false, `error` names the line, and `out` is empty.
+inline bool Parse(const std::string& table, std::vector<Thing>& out, std::string& error)
+{
+    out.clear();
+    const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+    {
+        Part part;
+        const std::vector<float> at = cells.size() == 6 ? NumbersOf(cells[5]) : std::vector<float>{};
+        if (at.empty() || cells[0].empty() || cells[1].empty() || (cells[2] != "both" && cells[2] != "right") || cells[4].size() != 6 || !Fits(cells[3], at.size()))
+        {
+            return tsv::Fail(error, number, "a part is a thing, a joint, both or right, a shape, a colour rrggbb, and 8 numbers of a rod, 6 of a box or a ball, points and a radius of a cord");
+        }
+        part.shape = cells[3];
+        const long colour = std::strtol(cells[4].c_str(), nullptr, 16);
+        for (int k = 0; k < 3; ++k)
+        {
+            part.colour[k] = std::pow(static_cast<float>((colour >> (16 - 8 * k)) & 255) / 255.0f, 2.2f);
+            part.a[k] = at[static_cast<std::size_t>(k)];
+            part.b[k] = at[static_cast<std::size_t>(3 + k)];
+        }
+        if (part.shape == "cord")
+        {
+            part.line.assign(at.begin(), at.end() - 1);
+            part.r[0] = at.back();
+        }
+        else if (part.shape == "rod")
+        {
+            part.r[0] = at[6];
+            part.r[1] = at[7];
+        }
+        if (out.empty() || out.back().name != cells[0])
+        {
+            out.push_back({cells[0], cells[1], cells[2] == "both" ? Arms::Both : Arms::Right, {}});
+        }
+        out.back().parts.push_back(part);
+        return true;
+    });
+    if (!ok)
+    {
+        out.clear();
+    }
+    return ok;
+}
+
+inline SkinnedVertex Corner(const float p[3], const float n[3], const float t[3])
+{
+    SkinnedVertex v{};
+    for (int k = 0; k < 3; ++k)
+    {
+        v.position[k] = p[k];
+        v.normal[k] = n[k];
+        v.tangent[k] = t[k];
+    }
+    v.tangent[3] = 1.0f;
+    return v;
+}
+
+/// A cylinder from a to b, its ends of the two radii closed: rings of `sides` corners, a cap's apart from the side's, as their normals differ.
+inline PropMesh Rod(const Part& part, int sides = 10)
+{
+    float along[3];
+    float length = 0.0f;
+    for (int k = 0; k < 3; ++k)
+    {
+        along[k] = part.b[k] - part.a[k];
+        length += along[k] * along[k];
+    }
+    length = std::sqrt(length);
+    int least = 0;
+    for (int k = 0; k < 3; ++k)
+    {
+        along[k] /= length;
+        least = std::fabs(along[k]) < std::fabs(along[least]) ? k : least;
+    }
+    // u and v square to the rod, u x v = along
+    float axis[3] = {0, 0, 0};
+    axis[least] = 1.0f;
+    float u[3] = {axis[1] * along[2] - axis[2] * along[1], axis[2] * along[0] - axis[0] * along[2], axis[0] * along[1] - axis[1] * along[0]};
+    const float wide = std::sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+    for (float& x : u)
+    {
+        x /= wide;
+    }
+    const float v[3] = {along[1] * u[2] - along[2] * u[1], along[2] * u[0] - along[0] * u[2], along[0] * u[1] - along[1] * u[0]};
+    PropMesh mesh;
+    const auto ring = [&](const float middle[3], float radius, int cap)
+    {
+        for (int i = 0; i < sides; ++i)
+        {
+            const float turn = 6.2831853f * static_cast<float>(i) / sides;
+            float p[3];
+            float n[3];
+            float t[3];
+            for (int k = 0; k < 3; ++k)
+            {
+                const float out = std::cos(turn) * u[k] + std::sin(turn) * v[k];
+                p[k] = middle[k] + radius * out;
+                n[k] = cap == 0 ? out : static_cast<float>(cap) * along[k];
+                t[k] = cap == 0 ? along[k] : u[k];
+            }
+            mesh.vertices.push_back(Corner(p, n, t));
+        }
+    };
+    ring(part.a, part.r[0], 0);
+    ring(part.b, part.r[1], 0);
+    ring(part.a, part.r[0], -1);
+    ring(part.b, part.r[1], 1);
+    const std::uint32_t n = static_cast<std::uint32_t>(sides);
+    for (std::uint32_t i = 0; i < n; ++i)
+    {
+        const std::uint32_t j = (i + 1) % n;
+        // clockwise seen from outside, in the left-handed axes of the game (docs/CONVENTIONS.md)
+        for (const std::uint32_t corner : {i, n + i, n + j, i, n + j, j})
+        {
+            mesh.indices.push_back(corner);
+        }
+        if (i > 0 && j > 0)
+        {
+            for (const std::uint32_t corner : {2u * n, 2u * n + i, 2u * n + j, 3u * n, 3u * n + j, 3u * n + i})
+            {
+                mesh.indices.push_back(corner);
+            }
+        }
+    }
+    return mesh;
+}
+
+/// Adds `more` behind `to`, of which it takes the material.
+inline void Append(PropMesh& to, const PropMesh& more)
+{
+    const std::uint32_t base = static_cast<std::uint32_t>(to.vertices.size());
+    to.vertices.insert(to.vertices.end(), more.vertices.begin(), more.vertices.end());
+    for (const std::uint32_t i : more.indices)
+    {
+        to.indices.push_back(base + i);
+    }
+}
+
+/// A rod of three sides from each point to the next: thin enough that nobody counts them.
+inline PropMesh Cord(const Part& part)
+{
+    PropMesh mesh;
+    for (std::size_t i = 0; i + 5 < part.line.size(); i += 3)
+    {
+        Part piece = part;
+        std::copy_n(part.line.begin() + static_cast<std::ptrdiff_t>(i), 3, piece.a);
+        std::copy_n(part.line.begin() + static_cast<std::ptrdiff_t>(i + 3), 3, piece.b);
+        piece.r[1] = part.r[0];
+        Append(mesh, Rod(piece, 3));
+    }
+    return mesh;
+}
+
+/// A ball stretched to the size b.
+inline PropMesh Ball(const Part& part)
+{
+    constexpr int kSides = 10;
+    constexpr int kRings = 6;
+    PropMesh mesh;
+    for (int r = 0; r <= kRings; ++r)
+    {
+        const float high = 3.14159265f * static_cast<float>(r) / kRings;
+        for (int i = 0; i < kSides; ++i)
+        {
+            const float turn = 6.2831853f * static_cast<float>(i) / kSides;
+            const float d[3] = {std::sin(high) * std::cos(turn), std::cos(high), std::sin(high) * std::sin(turn)};
+            float p[3];
+            float n[3];
+            float length = 0.0f;
+            for (int k = 0; k < 3; ++k)
+            {
+                p[k] = part.a[k] + 0.5f * part.b[k] * d[k];
+                n[k] = d[k] / part.b[k];
+                length += n[k] * n[k];
+            }
+            for (float& x : n)
+            {
+                x /= std::sqrt(length);
+            }
+            const float t[3] = {-std::sin(turn), 0.0f, std::cos(turn)};
+            mesh.vertices.push_back(Corner(p, n, t));
+        }
+    }
+    for (std::uint32_t r = 0; r < kRings; ++r)
+    {
+        for (std::uint32_t i = 0; i < kSides; ++i)
+        {
+            const std::uint32_t j = (i + 1) % kSides;
+            const std::uint32_t top = r * kSides;
+            const std::uint32_t low = top + kSides;
+            for (const std::uint32_t corner : {top + i, top + j, low + j, top + i, low + j, low + i})
+            {
+                mesh.indices.push_back(corner);
+            }
+        }
+    }
+    return mesh;
+}
+
+inline PropMesh MeshOf(const Part& part)
+{
+    const float white[3] = {1, 1, 1};
+    PropMesh mesh = PropBox(part.b, white); // the material of a figure comes with it
+    if (part.shape == "box")
+    {
+        for (SkinnedVertex& v : mesh.vertices)
+        {
+            for (int k = 0; k < 3; ++k)
+            {
+                v.position[k] += part.a[k];
+            }
+        }
+    }
+    else
+    {
+        PropMesh shape = part.shape == "rod" ? Rod(part) : part.shape == "cord" ? Cord(part) : Ball(part);
+        mesh.vertices = std::move(shape.vertices);
+        mesh.indices = std::move(shape.indices);
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        mesh.material.baseColorFactor[k] = part.colour[k];
+        mesh.toon.shadeColour[k] = 0.6f * part.colour[k];
+    }
+    return mesh;
+}
+
+/// Gives `model` the thing and a joint for it. Call it before the clips are read, as they count the joints. False: no such joint, or no room.
+inline bool Attach(SkinModel& model, const Thing& thing, std::string& error)
+{
+    const int holder = FindJoint(model, thing.joint.c_str());
+    if (holder < 0 || model.joints.size() >= static_cast<std::size_t>(kMaxJoints))
+    {
+        error = "no joint " + thing.joint + " to hold the " + thing.name + ", or no room for one more";
+        return false;
+    }
+    SkinJoint joint = model.joints[static_cast<std::size_t>(holder)];
+    joint.parent = holder;
+    joint.name = JointOf(thing.name);
+    joint.localBind = Affine{};
+    model.joints.push_back(joint);
+    // the parts of one colour that follow each other are one draw
+    std::vector<PropMesh> meshes;
+    for (const Part& part : thing.parts)
+    {
+        PropMesh mesh = MeshOf(part);
+        if (!meshes.empty() && std::equal(part.colour, part.colour + 3, meshes.back().material.baseColorFactor))
+        {
+            Append(meshes.back(), mesh);
+            continue;
+        }
+        meshes.push_back(std::move(mesh));
+    }
+    const Affine rest = RestGlobals(model).back();
+    Affine from{}; // AttachProp counts from the joint, the file from the ground under the model
+    for (int k = 0; k < 3; ++k)
+    {
+        from.m[3][k] = -rest.m[3][k];
+    }
+    for (const PropMesh& mesh : meshes)
+    {
+        if (!AttachProp(model, joint.name.c_str(), mesh, from, error))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// UNITS: metres: how high the lowest point of the thing is with the figure at rest.
+inline float Bottom(const Thing& thing)
+{
+    float low = 1e9f;
+    for (const Part& p : thing.parts)
+    {
+        if (p.shape == "box" || p.shape == "ball")
+        {
+            low = std::min(low, p.a[1] - 0.5f * p.b[1]);
+        }
+        else if (p.shape == "rod")
+        {
+            const float length = std::max(1e-6f, std::hypot(p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]));
+            const float across = std::hypot(p.b[0] - p.a[0], p.b[2] - p.a[2]) / length; // a rod that stands ends in a flat face
+            low = std::min({low, p.a[1] - across * p.r[0], p.b[1] - across * p.r[1]});
+        }
+        for (std::size_t i = 1; p.shape == "cord" && i + 1 < p.line.size(); i += 3)
+        {
+            low = std::min(low, p.line[i] - p.r[0]);
+        }
+    }
+    return low;
+}
+
+/// Brings `thing` from the hands to the ground by `share`: there it stands upright as before the figure at rest, whose place was `stood`.
+/// `placed`: where the figure is now. Call it before Show, which hides the rest.
+inline void Lay(const SkinModel& model, const Thing& thing, const Affine& stood, const Affine& placed, float share, std::vector<Affine>& skin)
+{
+    const int joint = FindJoint(model, JointOf(thing.name).c_str());
+    if (joint < 0 || static_cast<std::size_t>(joint) >= skin.size())
+    {
+        return;
+    }
+    Affine down{};
+    down.m[3][1] = -Bottom(thing);
+    const Affine lies = Compose(Compose(down, stood), Inverse(placed)); // the palette is counted from the figure
+    Affine& held = skin[static_cast<std::size_t>(joint)];
+    for (int r = 0; r < 4; ++r)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            held.m[r][c] += (lies.m[r][c] - held.m[r][c]) * share; // over a tenth of a turn and some centimetres, so the shear in between is not seen
+        }
+    }
+}
+
+/// Of the things on `model` only `thing` is seen ("" for none): the joints of the others are nothing in `skin` (SkinMatrices).
+inline void Show(const SkinModel& model, const std::string& thing, std::vector<Affine>& skin)
+{
+    for (std::size_t j = model.joints.size(); j-- > 0 && model.joints[j].name.starts_with("held.");)
+    {
+        if (model.joints[j].name != JointOf(thing) && j < skin.size())
+        {
+            skin[j] = Affine{{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}};
+        }
+    }
+}
+
+} // namespace dl::held

@@ -70,6 +70,7 @@
 #include "scene/Swing.h"
 #include "scene/Shove.h"
 #include "scene/Sight.h"
+#include "scene/Rounds.h"
 #include "scene/Stands.h"
 #include "scene/TalkPlay.h"
 #include "scene/TalkView.h"
@@ -422,6 +423,7 @@ class TownSession
     clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)
     std::string m_readNow;         ///< the thing read since the last look at the clues
     stand::Stands m_stands;        ///< where they stand in each moment
+    rounds::Rounds m_rounds;       ///< and who goes about
     walk::Ways m_soraWays;         ///< data/sora.tsv
     walk::Walker m_sora;           ///< Sora at noon
     std::string m_soraIn;          ///< the photo m_sora was started for
