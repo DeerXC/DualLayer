@@ -60,7 +60,7 @@
 //          water.hlsli (the waves, the reflections, the glints), surface.hlsli (the light of a point, for the town, the ground and the grass).
 //          wetground.hlsli (the town mirrored in the wet ground: PSWetGround) follows PSSkyMap.
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 864, 160, 1056, 80 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 864, 160, 2080, 80 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the drops of the rain (rain_drops.hlsl) read too.
 

@@ -335,7 +335,7 @@ DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0
 # The lamps that do not burn on a night (DESIGN 6.11, 10.2; the prop states of the town file). In the storm none does but those of the rooms of `storm_lit` (names of
 # ROOM_LAMPS): the church. On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
 # foot is seen beside darker stone; the one at x 4 burns: it is the middle of the first picture of that night. An empty tuple lights them all. In the evening the string at the x of `strings_dark` gives no light of its own: a street
-# lamp stands 2.3 m from it, and the shader's 32nd place (src/render/Lights.h kMaxLamps) goes to the lanterns of the stage (parts/stage.py lights).
+# lamp stands 2.3 m from it.
 LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 15.0, 26.0), strings_dark=(14.0,))
 # The candles of the church (parts/church.py; docs/DESIGN.md 6.11, 10.6): they stand there in every state and burn in the storm night alone, when people shelter there; the evening's
 # lamps are as many as the shader takes, and these are none of them. `rows`: (x, y, height over the floor) of each candle on a ledge: the altar's cloth, the sill of the

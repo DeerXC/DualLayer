@@ -283,7 +283,7 @@ void TestSelect()
     {
         farthest = std::max(farthest, out.pos[i][0]);
     }
-    CHECK(farthest <= 33.0f); // the 32 nearest of 100 in a row (x 1 .. 100)
+    CHECK(farthest <= static_cast<float>(dl::kMaxLamps) + 1.0f); // the nearest of 100 in a row (x 1 .. 100)
     // the same twice gives the same (no blinking from a tie)
     dl::LampBatch again;
     dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, again);
@@ -295,7 +295,7 @@ void TestSelect()
     CHECK(same);
     // a strong lamp a little farther beats a weak one nearer
     fixed = {Lamp(2.0f, 0.0f, 1.0f)};
-    for (int i = 0; i < 40; ++i)
+    for (int i = 0; i < dl::kMaxLamps + 8; ++i)
     {
         fixed.push_back(Lamp(2.0f + 0.01f * static_cast<float>(i), 1.0f, 1.0f));
     }
@@ -1062,7 +1062,7 @@ void TestHalos()
             lit = lit || chosen.pos[i][1] == torch[0].pos[1];
         }
         CHECK(lit && chosen.count == std::min(static_cast<int>(close.size()) + 1, dl::kMaxLamps));
-        // the lamps that shine together in a state, the torch in the storm: one more in the evening and one is left out
+        // the lamps that shine together in a state, the torch in the storm: one over the cap and one is left out
         for (unsigned int bit = 1u; bit <= dl::scene::kAllStates; bit <<= 1)
         {
             int together = (torch[0].states & bit) != 0u ? 1 : 0;

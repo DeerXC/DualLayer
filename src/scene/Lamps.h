@@ -331,7 +331,7 @@ inline float LanternAcross(int band)
 /// The lantern of the lighthouse, lit or dark: while `lit`, a band of light round each band of the lens, in every prop state; else nothing
 /// is added, and the drawn lens is dark glass. From the town, far below, the parapet hides the lens: an `eye` outside sees the panes
 /// over the parapet full of light, and the glow in the air. The caller says it every frame. Returns the new count.
-/// WHY objects and no lamp of the shader: its places are taken in the evening (kMaxLamps), and in the storm no lamp of the town burns
+/// WHY objects and no lamp of the shader: in the storm no lamp of the town burns
 /// (docs/DESIGN.md 6.11); what is seen from the town is the light itself. WHY no mask of the town file: the lamp goes out in the
 /// middle of the storm state (DESIGN 5.1 beat 6).
 inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int count, int capacity)

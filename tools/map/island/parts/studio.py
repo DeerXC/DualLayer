@@ -51,8 +51,7 @@ def in_darkroom(at):
 
 
 def safelight():
-    """The red lamp of the darkroom as the town file has a lamp, (x, y, z, range, colour, strength, flicker, the states it is dark in). WHY of the storm's state alone: in the
-    evening the street lamps take all the places that the shader has (render/Lights.h kMaxLamps), and the finale draws the room in the calm night, which has that state."""
+    """The red lamp of the darkroom as the town file has a lamp, (x, y, z, range, colour, strength, flicker, the states it is dark in). WHY of the storm's state alone: the finale draws the room in the calm night, which has that state."""
     L = spec.DARKROOM["lamp"]
     return (*in_darkroom(L["at"]), L["range"], L["colour"], L["strength"], 0.0, ("noon", "evening", "festival"))
 

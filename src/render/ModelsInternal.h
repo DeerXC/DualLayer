@@ -176,7 +176,7 @@ struct LampConstants
 };
 
 // (the size of cbuffer Frame is checked in Models::Init: a private struct cannot be named out here)
-static_assert(sizeof(LampConstants) == 1056, "cbuffer Lamps is 66 registers of 16 bytes");
+static_assert(sizeof(LampConstants) == 2080, "cbuffer Lamps is 130 registers of 16 bytes");
 static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
 static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
 static_assert(sizeof(MaterialConstants) == 80, "cbuffer Material is 5 registers of 16 bytes");
