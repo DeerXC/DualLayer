@@ -751,6 +751,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The files of all the people are read side by side: the first frame after 3.4 s (2026-12-27, `src/app/Cast.cpp` ReadFiles).
 - Stairs: Nagi stops on a flight without beginning the same step again in every frame, and her feet are the clip's after a link or a respawn (2026-12-27, `render/FootIk.h` Rest).
 - Map: the numbers of the photos no longer lie on each other or on the names of places (2026-12-27, `render/MapView.h` MapLabels).
+- At noon Nagi says a word at the father's bench; a draft for the author to correct (2026-12-27, DESIGN 10.1, `data/passing.tsv`).
 
 ## m1-models (done, 2026-11-17)
 
