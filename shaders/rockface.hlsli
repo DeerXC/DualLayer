@@ -11,14 +11,14 @@
 
 #define ROCK_DIP_X 0.05f     // metres that a bed rises to a metre along x and z. KEEP IN SYNC: ROCKSKIN dip of tools/map/island/land.py
 #define ROCK_DIP_Z 0.03f
-#define ROCK_BED 0.70f       // UNITS: metres: the mean thickness of a painted bed ...
-#define ROCK_UNEVEN 0.70f    // ... and how far a line between two is moved by chance, a part of it
+#define ROCK_BED 0.62f       // UNITS: metres: the mean thickness of a painted bed ...
+#define ROCK_UNEVEN 0.90f    // ... and how far a line between two is moved by chance, a part of it
 #define ROCK_SLAB 2.3f       // UNITS: metres: the mean distance of two upright cracks
 #define ROCK_CRACK 0.022f    // UNITS: metres: the width of a crack where it is widest
 #define ROCK_CRACK_TONE 0.42f // how much of the colour a crack takes
 #define ROCK_LIP 0.07f       // UNITS: metres: the pale lip beside it ...
 #define ROCK_LIP_TONE 0.09f  // ... and how much lighter it is
-#define ROCK_MEAN 0.017f     // added so that the mean of a face is its own colour (TestRockface), and on a level top, which has no cracks ...
+#define ROCK_MEAN 0.004f     // added so that the mean of a face is its own colour (TestRockface), and on a level top, which has no cracks ...
 #define ROCK_MEAN_TOP -0.022f // ... but more lichen
 
 // How dark a crack is at `distance` metres from its middle where it is `width` metres wide.
@@ -26,6 +26,12 @@ float RockCrack(float distance, float width, float pixel)
 {
     const float drawn = max(width, pixel);
     return (width / drawn) * (1.0f - smoothstep(0.35f * drawn, 0.75f * drawn, distance));
+}
+
+// How far the line under bed number `bed` is open: one in two is a mere change of tone, another is wide, since lines alike in weight and distance read as courses of a wall.
+float RockOpen(float bed)
+{
+    return smoothstep(0.42f, 0.75f, PaintHash(3.0f * bed + 19.0f));
 }
 
 // The paint of the rock at (x, y, z) on a face whose normal rises by `ny`, with the level unit direction (gx, gz) along it; a pixel is `pixel` metres wide.
@@ -73,9 +79,9 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     if (seen > 0.0f)
     {
         // where a line is there at all, and how wide
-        const float runLow = smoothstep(0.40f, 0.60f, PaintNoise(along / 1.5f, 9.0f * bed, 1.0f));
-        const float runHigh = smoothstep(0.40f, 0.60f, PaintNoise(along / 1.5f, 9.0f * bed + 9.0f, 1.0f));
-        const float runUp = smoothstep(0.45f, 0.60f, PaintNoise(y / 1.1f, 7.0f * own, 40.0f + storey));
+        const float runLow = smoothstep(0.42f, 0.62f, PaintNoise(along / 1.9f, 9.0f * bed, 1.0f)) * RockOpen(bed);
+        const float runHigh = smoothstep(0.42f, 0.62f, PaintNoise(along / 1.9f, 9.0f * bed + 9.0f, 1.0f)) * RockOpen(bed + 1.0f);
+        const float runUp = smoothstep(0.52f, 0.66f, PaintNoise(y / 1.1f, 7.0f * own, 40.0f + storey));
         const float dark = max(max(runLow * RockCrack(under, ROCK_CRACK * (0.5f + runLow), pixel), runHigh * RockCrack(over, ROCK_CRACK * (0.5f + runHigh), pixel)),
                                0.8f * runUp * RockCrack(beside, ROCK_CRACK, pixel));
         o.tone -= seen * ROCK_CRACK_TONE * dark;

@@ -21,6 +21,7 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 
 #define GROUND_KINDS 9
 #define GROUND_GRASS 0
+#define GROUND_ROCK 1
 #define GROUND_SAND 3
 #define GROUND_EARTH 4
 #define GROUND_PAVING 5
@@ -125,8 +126,8 @@ float2 QuayPlace(float3 position)
 
 // The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, when that is wider: no stair-step of pixels).
 // `footprint`: the change of the place (x, z) over a pixel. On the quay the joints between its slabs are drawn, `quayPixel` the change of QuayPlace over a
-// pixel, and on the church square its rings of slabs; joint: the share of the pixel in them.
-float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out float joint)
+// pixel, and on the church square its rings of slabs; joint: the share of the pixel in them; rock: the share of the kind rock.
+float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out float joint, out float rock)
 {
     const uint moment = StormLook() ? 1 : 0;
     uint first, second;
@@ -134,6 +135,7 @@ float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out flo
     const float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
     const float quay = first == GROUND_QUAY ? t : (second == GROUND_QUAY ? 1.0 - t : 0.0);
     const float2 place = QuayPlace(position);
+    rock = first == GROUND_ROCK ? t : (second == GROUND_ROCK ? 1.0 - t : 0.0);
     joint = quay * QuayLevel(position.y) * QuayJoints(place.x, place.y, quayPixel.x, quayPixel.y);
     float tone = lerp(1.0, QUAY_JOINT_TONE, joint);
     const float slabs = quay * QuayLevel(position.y);

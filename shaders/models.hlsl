@@ -329,10 +329,17 @@ float4 ScenePS(VSOut input, bool solid)
     Surface surface;
     if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
     {
-        float joint;
-        const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, quayPixel, joint);
+        float joint, rock;
+        const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, quayPixel, joint, rock);
         surface = GroundSurface(input.worldPosition, n, albedo, ndlWidth, city);
         surface.joint = joint;
+        [branch]
+        if (rock > 0.0 && n.y < 0.85) // the bare rock of the plan's surface, where a way leaves no room for blocks: painted as they are
+        {
+            const float2 along = float2(-n.z, n.x) / length(n.xz);
+            const Paint paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, along.x, along.y, wallPixel);
+            surface.albedo *= lerp(float3(1.0, 1.0, 1.0), paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm), rock);
+        }
     }
     else
     {
