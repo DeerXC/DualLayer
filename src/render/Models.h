@@ -486,8 +486,8 @@ class Models
     {
         Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;      // models.hlsl VSMain: the objects
         Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;       // models.hlsl PSMain: the light of everything
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> townNearPS;    // PSTownNear: the town, seen through where it hides the traveller
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> townPS;        // PSTown: the rest of the town
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> townHolePS;    // PSTownHole: the depth of what hides the traveller, seen through
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> townPS;        // PSTown: the light of the town
         Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneLayout;   // MeshVertex
         Microsoft::WRL::ComPtr<ID3D11VertexShader> batchVS;      // models.hlsl VSBatched: the baked town
         Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
@@ -653,6 +653,8 @@ class Models
     /// The depth of the town in `frustum` (null: all of it) into the depth target that is bound; the caller has unbound the pixel shader. Returns
     /// the draw calls.
     int CastTown(ID3D11DeviceContext* context, const Picture& picture, const Frustum* frustum);
+    /// The vertices, indices and vertex shader of one part, for a pass that needs more than its places.
+    void BindTown(ID3D11DeviceContext* context, const GpuMesh& town);
     /// The squares `order` of one part from its shape; the pipeline of the objects is bound again after it. Returns the draw calls.
     int DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<std::uint32_t>& order);
     /// Whether a square reaches between the eye of the picture and the traveller, where what hides them is seen through
@@ -663,7 +665,7 @@ class Models
     }
     /// The things of `slim` that stand before the figure, the most hiding first, into m_slimNear.
     void PickSlim(const Picture& picture, const std::vector<SlimThing>& slim);
-    /// m_slimNear into the constant buffer of townNearPS.
+    /// m_slimNear into the constant buffer of townHolePS.
     void WriteSlim(ID3D11DeviceContext* context);
     /// Whether a part of one of m_slimNear can lie in the square.
     bool HoldsSlim(const BatchCell& cell) const;
@@ -740,7 +742,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_coverageBlend;     // a cut-out material: alpha-to-coverage
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // blended by alpha over what is behind it
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_waterDepth; // water: tested against the depth, not written
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes, the light of the town: as water, and at the same depth too
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes: as water, and at the same depth too
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_equalDepth; // the light of the town: where its own depth stands, not written
     const scene::SceneObject* m_sea = nullptr;                    // the sea of the picture being drawn (DrawThings)
     std::vector<const scene::SceneObject*> m_halos;               // the halos of a frame (reused)
     // ---- light

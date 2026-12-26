@@ -3,8 +3,7 @@
 // Two parts:  the base, which every prop state shows, and the props of the state that is drawn; each its own buffers (Models::TownParts).
 // Depth:      drawn from the shape of the town (StaticBatch.h ShapeOf), a quarter of the bytes and a third of the vertices of the batch.
 // Light:      the pixel shader of the town is long (the paint, the shadow, up to 64 lamps). The depth is therefore laid down first, and the
-//             light is worked out for the surface that is seen and no other. The squares of the ground are drawn nearest first besides, but a
-//             square holds whole houses, whose triangles come in the order of the file. Rejected: sorting the triangles for each picture.
+//             light is worked out for the surface that is seen and no other. Rejected: sorting the triangles for each picture.
 #include "render/ModelsInternal.h"
 
 #include <algorithm>
@@ -148,34 +147,49 @@ int Models::CastTown(ID3D11DeviceContext* context, const Picture& picture, const
     return draws;
 }
 
-// The town in the picture: the depth of both parts, then their light. What hides the traveller (BeforeFigure, HoldsSlim) is seen through, so it
-// lays down no depth ahead and is drawn by townNearPS, which leaves samples of a pixel out.
+void Models::BindTown(ID3D11DeviceContext* context, const GpuMesh& town)
+{
+    context->IASetInputLayout(m_shaders.batchLayout.Get());
+    context->VSSetShader(m_shaders.batchVS.Get(), nullptr, 0);
+    ID3D11Buffer* vertices = town.vertexBuffer.Get();
+    const UINT stride = sizeof(BatchVertex);
+    const UINT offset = 0;
+    context->IASetVertexBuffers(0, 1, &vertices, &stride, &offset);
+    context->IASetIndexBuffer(town.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
+}
+
+// The town in the picture: the depth of both parts, then their light where the depth is equal. The squares that may hide the traveller
+// (BeforeFigure, HoldsSlim) write their depth with the hole through which she is seen (townHolePS); the samples left out of it hold the depth of
+// what is behind, so the light needs no word of the hole. WHY not the light and the hole in one
+// shader: these squares are the ones round the camera, and lit without their depth ahead they were most of the cost of the town.
 void Models::DrawTown(ID3D11DeviceContext* context, const Picture& picture)
 {
     const GpuScope townTime(m_timer, context, GpuTimer::kTown);
     const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
-    const auto parts = TownParts(picture);
-    // the squares of a part in sight: those before the traveller into m_cellNear, the others into m_cellOrder, nearest first
-    const auto look = [&](const GpuMesh& town)
+    const auto seen = [&](const BatchCell& cell)
+    { return scene::IsShown(cell.states, picture.townBits) && !BoxOutside(picture.cameraFrustum, cell.lo, cell.hi); };
+    const auto draw = [&](std::uint32_t first, std::uint32_t count)
     {
-        VisibleCells(town.cells, [&](const BatchCell& cell)
-                     { return scene::IsShown(cell.states, picture.townBits) && !BoxOutside(picture.cameraFrustum, cell.lo, cell.hi); },
-                     eyeAt, m_cellOrder);
-        PickSlim(picture, town.slim);
-        TakeNear(town.cells, [&](const BatchCell& cell) { return BeforeFigure(picture, cell) || HoldsSlim(cell); });
+        context->DrawIndexed(count, first, 0);
+        ++m_drawCalls;
     };
-    const bool depthFirst = !m_wireframe; // lines cover other pixels than faces
-    if (depthFirst)
+    for (const GpuMesh* town : TownParts(picture))
     {
-        context->PSSetShader(nullptr, nullptr, 0);
-        for (const GpuMesh* town : parts)
+        VisibleCells(town->cells, seen, eyeAt, m_cellOrder);
+        PickSlim(picture, town->slim);
+        TakeNear(town->cells, [&](const BatchCell& cell) { return BeforeFigure(picture, cell) || HoldsSlim(cell); });
+        if (!m_cellNear.empty())
         {
-            look(*town);
-            m_drawCalls += DrawTownShape(context, *town, m_cellOrder);
+            WriteSlim(context);
+            BindTown(context, *town);
+            context->PSSetShader(m_shaders.townHolePS.Get(), nullptr, 0);
+            context->OMSetBlendState(m_coverageBlend.Get(), nullptr, 0xffffffff);
+            DrawRuns(town->cells, m_cellNear, draw);
+            context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
         }
+        context->PSSetShader(nullptr, nullptr, 0);
+        m_drawCalls += DrawTownShape(context, *town, m_cellOrder);
     }
-    context->IASetInputLayout(m_shaders.batchLayout.Get());
-    context->VSSetShader(m_shaders.batchVS.Get(), nullptr, 0);
     ID3D11ShaderResourceView* artMap = m_artMap.Get(); // the occlusion map of the hand-made town (t5, s2)
     ID3D11SamplerState* artSampler = m_artSampler.Get();
     context->PSSetShaderResources(5, 1, &artMap);
@@ -184,38 +198,15 @@ void Models::DrawTown(ID3D11DeviceContext* context, const Picture& picture)
     ID3D11Buffer* groundBuffer = m_groundBuffer.Get();
     context->PSSetShaderResources(7, 1, &groundMap);
     context->PSSetConstantBuffers(6, 1, &groundBuffer);
-    const auto draw = [&](std::uint32_t first, std::uint32_t count)
+    context->PSSetShader(m_shaders.townPS.Get(), nullptr, 0);
+    context->OMSetDepthStencilState(m_equalDepth.Get(), 0);
+    for (const GpuMesh* town : TownParts(picture))
     {
-        context->DrawIndexed(count, first, 0);
-        ++m_drawCalls;
-    };
-    for (const GpuMesh* town : parts)
-    {
-        if (town->indexCount == 0)
-        {
-            continue;
-        }
-        look(*town);
-        ID3D11Buffer* vertices = town->vertexBuffer.Get();
-        const UINT stride = sizeof(BatchVertex);
-        const UINT offset = 0;
-        context->IASetVertexBuffers(0, 1, &vertices, &stride, &offset);
-        context->IASetIndexBuffer(town->indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
-        std::uint32_t drawn = 0;
-        if (!m_cellNear.empty())
-        {
-            WriteSlim(context);
-            context->PSSetShader(m_shaders.townNearPS.Get(), nullptr, 0);
-            context->OMSetBlendState(m_coverageBlend.Get(), nullptr, 0xffffffff);
-            drawn += DrawRuns(town->cells, m_cellNear, draw);
-            context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
-        }
-        context->PSSetShader(m_shaders.townPS.Get(), nullptr, 0);
-        context->OMSetDepthStencilState(depthFirst ? m_layerDepth.Get() : m_depthState.Get(), 0); // the depth is there already: equal passes
-        drawn += DrawRuns(town->cells, m_cellOrder, draw);
-        context->OMSetDepthStencilState(m_depthState.Get(), 0);
-        m_batchTriangles += static_cast<int>(drawn / 3);
+        VisibleCells(town->cells, seen, nullptr, m_cellOrder); // in the order of the buffer, the fewest calls: the depth is settled
+        BindTown(context, *town);
+        m_batchTriangles += static_cast<int>(DrawRuns(town->cells, m_cellOrder, draw) / 3);
     }
+    context->OMSetDepthStencilState(m_depthState.Get(), 0);
     context->IASetInputLayout(m_shaders.sceneLayout.Get()); // back to the objects drawn one by one
     context->VSSetShader(m_shaders.sceneVS.Get(), nullptr, 0);
     context->PSSetShader(m_shaders.scenePS.Get(), nullptr, 0);

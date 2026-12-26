@@ -1,7 +1,7 @@
 // seethrough.hlsli - what stands between the camera and the traveller is seen through (docs/DESIGN.md 3.7).
 // Purpose:  a post, a lamp, a beam or a branch has no body the camera's ray stops at (scene/Camera.h), or is too thin to be worth a
 //           jump of the camera. It is drawn with a soft hole through which she is seen.
-// Used by:  models.hlsl PSTownNear (the squares of the town between the eye and her: render/ModelsTown.cpp DrawTown), plants.hlsli.
+// Used by:  models.hlsl PSTownHole (the squares of the town between the eye and her: render/ModelsTown.cpp DrawTown), plants.hlsli.
 // Written in the subset of HLSL that is also C++ (tests/test_look.cpp runs it).
 // UNITS:    metres. Space: left-handed, +Y up.
 #ifndef DL_SEETHROUGH_HLSLI

@@ -53,7 +53,7 @@
 // Paint:   a surface of the town that is made of plaster, stone, wood, tile, enamel or iron has the kind in the fraction of knobs.x and the direction of its
 //          grain in knobs.y and z (scene/TownBake.h GivePaint); its pattern is worked out here (paintwork.hlsli).
 // Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs,
-//          the materials and the entry points (VSMain, VSTextured, VSBatched, VSTownShape, PSSky, PSMain, PSTown, PSTownNear, PSTextured, PSCutoutShadow;
+//          the materials and the entry points (VSMain, VSTextured, VSBatched, VSTownShape, PSSky, PSMain, PSTown, PSTownHole, PSTextured, PSCutoutShadow;
 //          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
 //          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the shafts, the sky on a ray, the fog, the halos) and
@@ -466,16 +466,16 @@ float4 PSTown(VSOut input) : SV_Target
     return ScenePS(input, true);
 }
 
-// The squares of the town between the eye and the traveller (render/ModelsTown.cpp DrawTown): what stands before her is seen through
-// (seethrough.hlsli). The share of the pixel's samples that is left goes out in alpha (alpha-to-coverage, as the leaves). The ground stays
-// whole: the camera never lies behind it.
+// The depth of the squares of the town between the eye and the traveller (render/ModelsTown.cpp DrawTown): what stands before her is seen
+// through (seethrough.hlsli). The share of the pixel's samples that is left goes out in alpha (alpha-to-coverage, as the leaves), and the light
+// (PSTown) is then worked out for the samples whose depth was written. The ground stays whole: the camera never lies behind it.
 cbuffer Slim : register(b9)
 {
     float4 slimA[SEE_SLIM]; // SeeSlim: one end and the radius (metres); KEEP IN SYNC: SlimConstants in render/ModelsInternal.h
     float4 slimB[SEE_SLIM]; // the other end and the share left out; those with none come last
 };
 
-float4 PSTownNear(VSOut input) : SV_Target
+float4 PSTownHole(VSOut input) : SV_Target
 {
     float through = input.knobs.x < -0.5 ? 0.0 : SeeThrough(input.worldPosition, normalize(input.worldNormal), eye, contact.xyz);
     for (int i = 0; i < SEE_SLIM && slimB[i].w > 0.0; ++i)
@@ -484,7 +484,7 @@ float4 PSTownNear(VSOut input) : SV_Target
     }
     const float covered = saturate((1.0 - through) * 1.25 - 0.25 * PixelNoise(input.position.xy));
     clip(covered - 0.01);
-    return float4(ScenePS(input, true).rgb, covered);
+    return float4(0.0, 0.0, 0.0, covered); // the light goes over the black
 }
 
 // ---- materials (render/Material.h, render/ModelsMaterials.cpp)

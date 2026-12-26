@@ -47,7 +47,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     ShaderSet shaders;
     BuildShaders(shaders);
     if (!shaders.sceneVS || !shaders.scenePS || !shaders.sceneLayout || !shaders.batchVS || !shaders.batchLayout ||
-        !shaders.shapeVS || !shaders.shapeLayout || !shaders.townPS || !shaders.townNearPS ||
+        !shaders.shapeVS || !shaders.shapeLayout || !shaders.townPS || !shaders.townHolePS ||
         !shaders.skyPS || !shaders.skyMapPS || !shaders.fullScreenVS || !shaders.ripplePS || !shaders.gradePS)
     {
         Shutdown();
@@ -135,6 +135,7 @@ void Models::Shutdown()
     m_waterBlend.Reset();
     m_waterDepth.Reset();
     m_layerDepth.Reset();
+    m_equalDepth.Reset();
     for (BloomLevel& level : m_bloomLevels)
     {
         level = BloomLevel{};
@@ -294,6 +295,11 @@ bool Models::CreateStates()
     {
         hr = m_device->CreateDepthStencilState(&waterDepth, &m_layerDepth);
     }
+    waterDepth.DepthFunc = D3D11_COMPARISON_EQUAL; // the light of the town, over its own depth (ModelsTown.cpp)
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateDepthStencilState(&waterDepth, &m_equalDepth);
+    }
     D3D11_SAMPLER_DESC sampler{};
     sampler.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
     sampler.AddressU =
@@ -394,6 +400,7 @@ bool Models::CreateStates()
     SetDebugName(m_waterBlend.Get(), "Models.Water.BlendState");
     SetDebugName(m_waterDepth.Get(), "Models.Water.DepthState");
     SetDebugName(m_layerDepth.Get(), "Models.Layer.DepthState");
+    SetDebugName(m_equalDepth.Get(), "Models.Equal.DepthState");
     SetDebugName(m_sampler.Get(), "Models.Ripple.Sampler");
     SetDebugName(m_artSampler.Get(), "Models.Art.Sampler");
     return true;
