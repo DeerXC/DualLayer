@@ -198,6 +198,17 @@ def footings(t, plan):
     return np.array(tris, np.float64).reshape(-1, 3, 3)
 
 
+def in_house(blds, H, tris):
+    """Which triangles (n, 3, 3) lie within a house: their middle in its plan and not under its lowest ground, since a cliff may begin right under a wall (the keeper's house:
+    without the height 20 m of the hill below it were left out, and the sky showed through)."""
+    x, y, z = tris.mean(axis=1).T
+    inside = np.zeros(len(tris), bool)
+    for b in blds:
+        ground = H[shapely.contains_xy(b["poly"], T.GX, T.GY)]
+        inside |= shapely.contains_xy(b["poly"], x, y) & (z > ground.min(initial=np.inf) - 0.3)
+    return inside
+
+
 def make_town(record=None):
     """The `dlt.TownFile` of the island. A dict given as `record` receives the snapshot of the island that moved.py compares between two builds."""
     t, blds = world.build_world()
@@ -213,11 +224,10 @@ def make_town(record=None):
     rock_v = np.concatenate([beds.rock_mesh(rock)[0], skin.tris])      # both as solids; what is drawn of them is rock_art
     flights = edges.flight_covers(sh.plan, t['Hc'], world.art_replaces('flights'))        # under the treads the ramp is a collider, and what is drawn lies lower
     cut, drawn, walls = G.under_flights(gv, flights, L.STAIR['under'])
-    houses_ = shapely.union_all([b["poly"] for b in blds])
-    indoors = shapely.contains_xy(houses_, *gv.mean(axis=1)[:, :2].T) & G.drawn_as_rock(kinds, gv)        # the hill inside a house of the art is not drawn, or it stands in the room
+    indoors = in_house(blds, t['Hc'], gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
     soup.add(gv, ground, np.where(cut | indoors, dlt.COLLIDER, dlt.TERRAIN))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
-    faces = faces[~shapely.contains_xy(houses_, *faces.mean(axis=1)[:, :2].T)]           # (their colliders are world.objects')
+    faces = faces[~in_house(blds, t['Hc'], faces)]                     # (their colliders are world.objects')
     soup.add(faces, ground, dlt.TERRAIN)
     n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
