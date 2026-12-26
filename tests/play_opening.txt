@@ -10,20 +10,20 @@
 2640 walk build/check/way_market.txt
 3240 report lintel
 3590 walk build/check/way_house.txt
-5090 report house
+5490 report house
 # the box on the bed
-5250 put 4.7 34.8 7.9 4.4 -0.3
-5290 report bed
-5440 tap E
-5540 report carried
-5690 walk build/check/way_down.txt
-6630 walk build/check/way_storm.txt
-7900 report surge
-8100 walk build/check/way_foot.txt
-8400 report fallen
-8850 walk build/check/way_up.txt
-10840 report gallery
-10900 put -2.14 58.4 11.34 2.705 -0.689
-10940 tap E
-11250 report box
-11280 close
+5650 put 4.7 34.8 7.9 4.4 -0.3
+5690 report bed
+5840 tap E
+5940 report carried
+6090 walk build/check/way_down.txt
+7030 walk build/check/way_storm.txt
+8500 report surge
+8700 walk build/check/way_foot.txt
+9000 report fallen
+9450 walk build/check/way_up.txt
+11760 report gallery
+11820 put -2.14 58.4 11.34 2.705 -0.689
+11860 tap E
+12170 report box
+12200 close

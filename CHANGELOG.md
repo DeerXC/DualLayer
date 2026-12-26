@@ -732,7 +732,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Two who stand together ask and answer, the listeners before the stage clap one after the other, and the weight goes from leg to leg (2026-12-25, DESIGN 3.11, `data/company.tsv`, `src/app/CastPlay.h`).
 - The documents read against the code and the data, line by line: old states, counts, keys, lists and places set right, what is not built marked so, KI-01 and KI-45 closed (2026-12-26, README, `docs/`).
 - Nagi is a university student; her earlier look is taken out of the design and a new model is to be made, the earlier one standing in until then (2026-12-26, DESIGN 1.1, 1.3, 6.7, 14).
-- Rock fills the cliffs right under a house or a road (2026-12-27, DESIGN 7.13, `parts/rockskin.py` Room).
+- The bare bank from the market up to the hall lane, which could be climbed off any way, is rock now; the played opening takes the ways (2026-12-27, `tests/play_opening.txt`).
+- Rock fills the cliffs right under a house or a road (2026-12-27, DESIGN 7.13, `parts/rockskin.py` Clearance).
 - Built walls of dry stone hold the banks beside the ways, in place of stone drawn on the ground; the lighthouse's round base is cut free of the hill (2026-12-27, DESIGN 7.13, `parts/cutwalls.py`).
 - Near blocks of rock have a ledge, stones lie at the foot of the rock (2026-12-26, DESIGN 7.13, `parts/rockskin.py`).
 - The evening's level ground takes seven tenths of the sky's violet, and its sea is lighter near and deeper far (2026-12-26, DESIGN 6.4, `config/default.ini`).
