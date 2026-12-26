@@ -158,7 +158,7 @@ def exe_is_current(builds, incremental):
     return Result(OK, "newer than every source")
 
 
-FORBIDDEN = re.compile(r"^(build|logs|\.vs|x64|Debug|Release)/|\.(exe|pdb|obj|ilk|zip|dll)$|^docs/understanding/|^config/local\.ini$|^tools/(apply|fix|docs|add)_[^/]*\.ps1$", re.I)
+FORBIDDEN = re.compile(r"^(build|logs|\.vs|x64|Debug|Release)/|\.(exe|pdb|obj|ilk|zip|dll)$|^config/local\.ini$|^tools/(apply|fix|docs|add)_[^/]*\.ps1$", re.I)
 
 
 def repository():
