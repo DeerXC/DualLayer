@@ -10,15 +10,17 @@ import tempfile
 import unittest
 
 import numpy as np
+import shapely
 from shapely import affinity, contains_xy
-from shapely.geometry import Point, box
+from shapely.geometry import LineString, Point, box
+from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beds, church, edges, houses, lighthouse, planting, rockskin, scenes, stage, tubs  # noqa: E402
+from island.parts import beds, church, edges, houses, lighthouse, planting, rockskin, scenes, stage, terraces, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -336,9 +338,9 @@ class IslandTest(unittest.TestCase):
             for f in np.linspace(0.1, 0.9, 9):
                 low, high = sorted(float(terrain.height_at(self.t["Hc"], *(a + (b - a) * f + s * out))) for s in (-1, 1))
                 self.assertLess(w["foot"], low)
-                if high - low > 3.0:                                             # (elsewhere the wall runs into the bank)
+                if high - low > 0.4 * (w["top"] - w["foot"]):                                        # (elsewhere the wall runs into the bank)
                     drops += 1
-                    self.assertGreater(w["top"], high + 0.4)
+                    self.assertGreater(w["top"], high + (0.4 if high - low > 3.0 else -0.05))      # (over a deep drop it is a parapet too)
             self.assertTrue(drops)
 
     def test_rocks_that_meet_shade_each_other(self):
@@ -367,6 +369,23 @@ class IslandTest(unittest.TestCase):
         self.assertEqual([k for k in range(len(land.PLANTS["placed"])) if "placed %d" % k not in keys], [])
         buried = [p.key for p in self.t["plants"] if rock.height(p.x, p.y) > p.z + 1.0 and p.kind != "shrub"]
         self.assertEqual(buried, [])
+
+    def test_the_walls_of_the_cuts_are_straight_and_stand_off_the_ways(self):
+        """A wall that holds a bank (parts/cutwalls.py) is high enough to be one, bends only at corners, and its foot leaves the ways free; no rock comes through its face."""
+        c, face = land.CUT_WALL, land.TERRACE_WALL
+        walls = self.t["cut_walls"]
+        self.assertGreater(sum(LineString(pc["p"]).length for pc in walls), 100.0)
+        paved = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - 0.1) for w in self.t["ways"] if not w.get("closed")])
+        for pc in walls:
+            high = pc["top"] - pc["low"]
+            self.assertGreater(high.min(), 0.4, pc["p"][0])
+            self.assertLessEqual(high.max(), c["most"] + 0.5, pc["p"][0])
+            foot = LineString(pc["p"] - terraces.normals(pc["p"]) * (face["front"] + c["batter"] * c["most"]))
+            self.assertLess(foot.intersection(paved).length, 0.1 * foot.length, pc["p"][0])
+        lines = unary_union([LineString(pc["p"]) for pc in walls])
+        mid = self.t["rock"].tris.mean(axis=1)
+        over = mid[:, 2] - beds.at_grid(self.t["Hc"], mid[:, 0], mid[:, 1]) > 0.3
+        self.assertGreater(shapely.distance(lines, shapely.points(mid[over, :2])).min(), 0.3)
 
     def test_the_skin_of_a_block_is_closed_and_sharp(self):
         """The skin of one box is closed (every edge has two triangles) and keeps the corners of the box, which lie between the points of the lattice: dual contouring puts a point where

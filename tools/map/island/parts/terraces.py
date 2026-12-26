@@ -126,9 +126,9 @@ def face(mesh, a, b, c_, d, out, col):
     mesh.quad(a, b, c_, d, col)
 
 
-def terrace_walls(mesh, pieces):
+def terrace_walls(mesh, pieces, batter):
     """Each piece as a solid: a battered face from under the lower tread to the cap, its foot shaded, and over it a pale cap a little proud of the upper tread and past
-    the face. The back of the wall is in the ground and is not drawn; each end is closed."""
+    the face, which leans back `batter` m for a metre. The back of the wall is in the ground and is not drawn; each end is closed."""
     c = L.TERRACE_WALL
     stone = P['stone']
     col_face, col_cap, col_shade = (tone(stone, c['tone'][k]) for k in ('face', 'cap', 'shade'))
@@ -139,7 +139,7 @@ def terrace_walls(mesh, pieces):
             m = miter_offsets(p)                                                 # to the left, scaled at a turn so the faces of two segments meet on the mitre
             cap_top, cap_bot = top + c['cap'], top + c['cap'] - c['cap_thick']
             foot = low - c['foot']
-            lean = c['batter'] * (cap_bot - foot)
+            lean = batter * (cap_bot - foot)
             F_top = p - m * c['front']                                           # the face under the cap, and at the foot (leaning out by the batter)
             F_foot = p - m * (c['front'] + lean[:, None])
             s = np.clip((low + c['shade'] - foot) / (cap_bot - foot), 0.0, 1.0)[:, None]

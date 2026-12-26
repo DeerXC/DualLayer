@@ -3,6 +3,7 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.ndimage import distance_transform_edt
 from shapely.geometry import Point, Polygon
 from shapely.geometry import box as sbox
 from shapely import contains_xy
@@ -10,7 +11,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, boulders, chalk, church, cliffs, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, rockskin, roofs, scenes, sea_watch, terraces, tubs
+from .parts import aerial, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, rockskin, roofs, scenes, sea_watch, terraces, tubs
 from .solids.rooms import entered_rooms
 
 
@@ -53,8 +54,11 @@ def build_world():
     T.flatten_poly(t, sbox(*L.LEVEL['hut_front']), spec.QUAY_Z, L.LEVEL['hut_ease'], keep=t['kept'])             # the quay, to the door of the lock keeper's hut
     lookout_shelves(t)
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
+    drum = bare_drum(t)
+    t['cut_walls'] = cutwalls.plan(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
-    t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
+    t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls'] + t['cut_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
+    t['slide'] = tuple(np.where(drum[0], to, off) for to, off in zip(drum[1:], t['slide']))
     T.cut_terraces(t)
     t['floors'] = floors.lay_floors(t, blds)                                     # the flags and the grass of the courts (land.COURT_FLOORS)
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
@@ -65,6 +69,20 @@ def build_world():
     t['boulders'] = [b for b in t['boulders'] if not lighthouse.on_round(b[:3], b[3])[0]]
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
+
+
+def bare_drum(t):
+    """The crag round the terrace wall of the tower (spec.LIGHT) cut down to the ways that pass under it (land.LEVEL drum_*): a sheer skin of the hill was left before the wall and hid
+    it. (the points of the grid at the step, their moves in x and in y): the step is pulled inside the wall."""
+    (x, y), r_wall, c = spec.LIGHTHOUSE, spec.LIGHT['pad_r'], L.LEVEL
+    r = np.maximum(np.hypot(T.GX - x, T.GY - y), 1e-9)
+    away, near = distance_transform_edt(~t['lane'], return_indices=True)
+    way = t['Hc'][tuple(near)]
+    cut = (r >= r_wall) & (r < r_wall + c['drum_reach']) & (away * T.RES < c['drum_way']) & ~t['kept'] & (way < spec.LIGHT['floor'] - c['drum_high'])
+    t['Hc'][cut] = np.minimum(t['Hc'], way)[cut]
+    pull = cut & (r < r_wall + 1.5 * T.RES)
+    to = (r_wall - 0.1) / r - 1.0
+    return pull, (T.GX - x) * to, (T.GY - y) * to
 
 
 def clear_fronts(t, blds):
@@ -235,6 +253,7 @@ def objects(t, blds, sh, art=None):
     fair.fair_things(m)
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
+    lighthouse.terrace(m)
     with m.collider():
         lighthouse.shell(m); lighthouse.lower_rooms(m); lighthouse.lamp_room(m)
     with m.collider():
@@ -253,7 +272,8 @@ def objects(t, blds, sh, art=None):
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     edges.aprons(m, t, blds)
-    terraces.terrace_walls(m, t['terrace_walls'])
+    terraces.terrace_walls(m, t['terrace_walls'], L.TERRACE_WALL['batter'])
+    terraces.terrace_walls(m, t['cut_walls'], L.CUT_WALL['batter'])
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's
     edges.emit(m, t, art=art_replaces('pieces'))
     edges.benches(m, t)

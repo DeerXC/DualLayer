@@ -39,6 +39,14 @@ def levels():
     return [-1.0, 0.0, 2.4, 3.0, 9.0, 11.0, 13.0, 16.0, spec.LIGHT['top']]
 
 
+def terrace(mesh):
+    """The wall of the round terrace that the tower stands on (spec.LIGHT base), battered dry stone: drawn here, since the art of the tower (art/summit) begins at the floor."""
+    L, (x, y) = spec.LIGHT, spec.LIGHTHOUSE
+    out, drop = L['base']
+    with mesh.part('masonry', True):
+        mesh.cyl((x, y), out, L['pad_r'], L['floor'] - drop, L['floor'] - 0.35, tone(STONE, 0.8), n=28, cap=False)
+
+
 def shell(mesh):
     """The tower: outer wall, inner wall, the door, the red band; solid."""
     L = spec.LIGHT
@@ -71,8 +79,6 @@ def shell(mesh):
             mesh.quad((x + ri * math.cos(a), y + ri * math.sin(a), f), (x + ro * math.cos(a), y + ro * math.sin(a), f),
                       (x + ro * math.cos(a), y + ro * math.sin(a), f + 2.4), (x + ri * math.cos(a), y + ri * math.sin(a), f + 2.4), STONE, 0, 0.8)
         mesh.cyl((x, y), L['r0'] + 0.5, L['r0'] + 0.3, f - 3.0, f - 1.0, tone(STONE, 0.8), n=20, k=0.8)                                  # the foot of the rock
-        rb, drop = L['base']                                                     # the terrace wall: battered rubble stone, a dressed coping flush with the floor
-        mesh.cyl((x, y), rb, L['pad_r'], f - drop, f - 0.35, tone(STONE, 0.72), n=28, k=0.9, cap=False)
         mesh.cyl((x, y), L['pad_r'] + 0.06, L['pad_r'] + 0.06, f - 0.35, f - 0.02, tone(STONE, 1.05), n=28, k=0.7, cap=False, skip=(27, 0))   # open before the door (door_deg): the slope to it rises to the floor through here, and the coping stood 7 cm out of it, an edge without a top that stopped the body
 
 

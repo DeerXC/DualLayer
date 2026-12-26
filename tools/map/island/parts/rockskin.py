@@ -40,7 +40,7 @@ def bed_feet(rng):
     return at[at < c['span'][1]]
 
 
-def pieces(line, rng, thick):
+def pieces(line, rng, thick, room):
     """A line cut into blocks: pairs of distances along it, each block as long as chance gives for a bed this thick; the last short rest joins its neighbour."""
     lo, hi = np.array(L.ROCKSKIN['long']) * (0.6 + 0.4 * thick / L.ROCKSKIN['bed'][1])
     at = [0.0]
@@ -49,7 +49,12 @@ def pieces(line, rng, thick):
     if len(at) > 2 and line.length - at[-2] < 0.5 * lo:
         at.pop(-2)
     at[-1] = line.length
-    return list(zip(at[:-1], at[1:]))
+    out = []
+    for a, b in zip(at[:-1], at[1:]):                          # beside a way a long block is two
+        near = room(np.array([line.interpolate(s).coords[0] for s in np.linspace(a, b, 5)])).min() < L.ROCKSKIN['near']
+        half = a + (b - a) * rng.uniform(0.4, 0.6)
+        out += [(a, half), (half, b)] if near and b - a > L.ROCKSKIN['near_long'] else [(a, b)]
+    return out
 
 
 def kept_front(far, along):
@@ -80,14 +85,13 @@ def rock_blocks(t, wanted, room):
     push *= c['push'] / push.std()                             # bays and buttresses that all beds share
     feet = bed_feet(rng)
     planes, boxes, bed, var = [], [], [], []
-    lane = distance_transform_edt(~t['lane']) * T.RES
     for k, (foot, top) in enumerate(zip(feet[:-1], feet[1:])):
         thick = top - foot
         for rc in find_contours(Hb + lift, foot + 0.15 * thick):
             if len(rc) < 4:
                 continue
             line = LineString(np.stack([T.X0 + rc[:, 1] * T.RES, T.Y0 + rc[:, 0] * T.RES], 1))
-            for a, b in pieces(line, rng, thick):
+            for a, b in pieces(line, rng, thick, room):
                 chance = rng.random(8)
                 turn, lean, tilt = rng.normal(0.0, np.radians(c['true']), 3)
                 q = np.array([line.interpolate(s).coords[0] for s in np.linspace(a, b, 9)])
@@ -95,8 +99,6 @@ def rock_blocks(t, wanted, room):
                 at = lambda f, p: at_grid(f, np.atleast_2d(p)[:, 0], np.atleast_2d(p)[:, 1])
                 if at(steep.astype(float), q).mean() < 0.55 or b - a < 0.8:
                     continue
-                if np.median(room(q)) < c['room'] and np.median(at(lane, q)) < c['beside']:
-                    continue                                   # (a wall of dry stone stands there: tight)
                 out = -np.array([at(gx, q).mean(), at(gy, q).mean()])
                 out /= max(np.linalg.norm(out), 1e-9)
                 side = np.array([-out[1], out[0]])
@@ -379,6 +381,11 @@ def clearance(t, blds):
     points = shapely.points(T.GX, T.GY)                        # (to the outlines themselves: between the points of the grid a wall is up to 0.35 m nearer)
     clear = np.minimum(shapely.distance(ways, points) - c['way'], shapely.distance(built, points) - c['house'])
     clear = np.minimum(clear, distance_transform_edt(~(t['lane'] | t['quay'])) * T.RES - c['way'])
+    if t['cut_walls']:                                      # (behind a wall of a cut its ledge stays free)
+        walls = unary_union([LineString(pc['p']) for pc in t['cut_walls']])
+        clear = np.minimum(clear, shapely.distance(walls, points) - c['wall'])
+        before = unary_union([LineString(pc['p']).buffer(-pc['front'], single_sided=True) for pc in t['cut_walls']])      # (nor does any stand before its face)
+        clear = np.minimum(clear, shapely.distance(before, points) - 0.2)
     kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
     kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']] + [(spec.LIGHTHOUSE, spec.LIGHT['r0'] + c['house'])]
     for (x, y, *_z), r in kept:
@@ -387,29 +394,6 @@ def clearance(t, blds):
     for x0, y0, x1, y1 in L.OPEN_SLOTS:
         clear = np.minimum(clear, np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0.0), np.maximum(np.maximum(y0 - y, y - y1), 0.0)) - 0.2)
     return clear
-
-
-def tight(t, blds, tris):
-    """A mask of the triangles of the ground that are the face of a cut with no room for rock before it: steep, within ROCKSKIN `room` m of where none may stand, `beside` m from a
-    way, in pieces of at least `wall_least` m2. They are drawn as a dry-stone wall: bare ground there was a stretched sheet."""
-    c = L.ROCKSKIN
-    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-    size = np.maximum(np.linalg.norm(n, axis=1), 1e-12)
-    mid = tris.mean(axis=1)
-    beside = shapely.distance(unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']]), shapely.points(mid[:, :2])) < c['beside']
-    slope, near = np.degrees(np.arccos(np.minimum(np.abs(n[:, 2]) / size, 1.0))), at_grid(clearance(t, blds), mid[:, 0], mid[:, 1])
-    beside &= (at_grid(t['terraced'].astype(float), mid[:, 0], mid[:, 1]) < 0.5) & (mid[:, 2] > L.GROUND['sand_under'])
-    on = beside & (slope > c['wall_slope']) & (near < c['room'])
-    at = np.flatnonzero(on)
-    on[at] = whole_pieces(tris[at], c['wall_least'])
-    may = beside & (slope > c['wall_slope'] - 15.0) & (near < c['room'] + 0.4)               # (and what is a little less steep beside them, or it lay between the stones as teeth)
-    points, corner = np.unique(np.round(tris.reshape(-1, 3), 3), axis=0, return_inverse=True)
-    corner = corner.reshape(-1, 3)
-    for _ in range(2):
-        walled = np.zeros(len(points), bool)
-        walled[corner[on]] = True
-        on |= may & (walled[corner].sum(axis=1) >= 2)
-    return on
 
 
 def rock_of(t, blds):

@@ -85,7 +85,7 @@ class Room:
                                 + [Point(*o['xy']).buffer(p['bench']) for o in t['overlooks'].values()] + [Point(*at).buffer(p['bench']) for at in L.LOOKOUT['at'].values()])
         self.finds = unary_union([Point(*f.xy).buffer(p['find']) for f in t['finds']])
         self.views = unary_union([LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS])        # the lines of sight the houses keep off
-        self.terraces = terraces.near(t['terrace_walls'], L.TERRACE_WALL['plant'])                # nor in a wall of the terraces, nor against its face
+        self.terraces = terraces.near(t['terrace_walls'] + t['cut_walls'], L.TERRACE_WALL['plant'])                # nor in a wall of the terraces, nor against its face
         self.sights = sight.promised(t, blds)
         for shape in (self.walls, self.ways, self.open, self.finds, self.views):
             shapely.prepare(shape)
@@ -198,7 +198,7 @@ def borders(t, blds):
 def edges_of_walls(t):
     """The tops that a plant can fall over: (its name, the points along the edge, the way out at each, the height of the edge, the height of the wall under it)."""
     c = L.TERRACE_WALL
-    for piece in t['terrace_walls']:
+    for piece in t['terrace_walls'] + t['cut_walls']:
         p = piece['p']
         d = np.r_[0.0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
         s = np.arange(0.5 * L.FLOWERS['falls']['every'], d[-1], L.FLOWERS['falls']['every'])

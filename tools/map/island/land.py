@@ -190,10 +190,10 @@ CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), leas
 # degrees once blurred over `blur` m; a block's front stands `proud` m and `offset` before the ground, moved by bays of `bay` m by `push`, leans back `lean` of what the
 # ground does and is out of true by `true` degrees; `corner`, `worn`, `under`: metres cut off its ends, its upper and its lower edge; `cuts`: (from, below) planes cut across the front of a thick bed; `drop`: the least height of a cliff;
 # `recess`, `swing`: near a way or a house a front steps back this far from the line it must keep and turns to it by at most this slope; `least`: m2 of rock that shows in one piece, a smaller one is left out;
-# `near`: metres from what it keeps clear of within which a thick block has a ledge, its upper part `step` m back; `room`, `beside`, `wall_slope`, `wall_least`: the faces drawn as a dry-stone wall for want of room (rockskin.tight): metres, metres from a way, degrees, m2;
-# `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`: metres kept clear of each; `cell`: the lattice its surface is taken from, whose cells are joined where the rock is within `flat` m of flat
+# `near`: metres from what it keeps clear of within which no block is longer than `near_long` and a thick one has a ledge, its upper part `step` m back;
+# `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`, `wall`: metres kept clear of each (a wall of a cut, from its line); `cell`: the lattice its surface is taken from, whose cells are joined where the rock is within `flat` m of flat
 ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), bed=(1.5, 3.0), thin=(0.6, 1.1), thin_share=0.3, long=(2.2, 6.0), steep=40.0, blur=0.8, proud=0.12, offset=(0.0, 0.45), recess=(0.0, 0.3), swing=0.6, bay=5.0, push=0.3, lean=0.45, true=6.0,
-            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, least=2.0, near=4.0, step=(0.3, 0.6), room=0.25, beside=1.6, wall_slope=50.0, wall_least=3.0, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=0.8, cell=0.3, flat=0.02,
+            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, least=2.0, near=4.0, near_long=3.4, step=(0.3, 0.6), wall=0.6, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
             tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, colour="#968D81")
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
@@ -294,7 +294,7 @@ PLANTS = dict(
     sight=0.4,                     # metres a crown stays under or beside a line of sight that an overlook promises (sight.promised)
     # shrubs: one clump at most in each square of `cell` m, at the foot of rock and walls and along the ways: the best places of `habitat` over `least`, kept with the
     # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight
-    shrubs=dict(cell=4.0, least=0.25, often=0.18, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
+    shrubs=dict(cell=4.0, least=0.25, often=0.25, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
 
 # --- the flowers and the climbers (DESIGN 6.13, parts/planting.py flowers): plants of a pot, a box or a wall. Most stand where the art has made the pot or the wall for them
 # (art/harbour/kit.py Builder.plant); `placed` are the others. The prototypes are art/plants/look.py's too: a wall is their plane y = 0 and they grow toward -y, `wide` along it, from `base`
@@ -404,6 +404,14 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
                     slide=0.75,
                     plant=0.8,                    # a plant stands at least this far from the line of a wall (parts/planting.py): clear of its face and its cap
                     tone=dict(face=0.9, cap=1.15, shade=0.7))     # of the stone colour (mesh.P): the face, the pale cap, the shaded foot
+# where a way is cut into a bank a wall of the same make holds it (parts/cutwalls.py), its line `off` m past the edge of the way, rounded over `round` m and then straight within `simplify`, a point at least
+# every `every` m, in pieces of at least `length`: where the ground rises `rise` m or more within `reach` m, and at most `most` m high; behind it a ledge `ledge` m deep; `house`, `flight`, `plant`: metres kept
+# off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a to b with the bank on the left, the ground level `front` m
+# before them; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
+CUT_WALL = dict(off=0.75, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
+                placed=(dict(a=(29.0, -12.45), b=(33.8, -12.45), low=5.1, top=7.1, front=1.3),        # the lane over the roofs of the sheds, left of the little stair
+                        dict(a=(-5.2, -7.3), b=(-2.0, -4.7), low=8.6, top=11.6, front=2.2),          # the court over the west steps
+                        dict(a=(17.3, 33.75), b=(13.6, 33.6), low=13.2, top=17.8, front=0.3)))        # the flight over the path to the north landing
 # the hillside between gentle ground and cliff (too steep to walk or build on, too gentle to be a cliff) is stepped too, except beside a way
 STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, road_reach=3.5)
 
@@ -460,7 +468,8 @@ PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 # door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops; the square carried on to the end wall of the
 # west house of the stall stair (x0, y0, x1, y1), whose store stands on it: the rock between them buried its door and its lantern; the quay carried on before the
 # door of the lock keeper's hut (x0, y0, x1, y1), where the foot of the hill lay on its step and against the wall
-LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
+# `drum_*`: the hill round the terrace wall of the tower is cut down to a way within `way` m, up to `reach` m from the wall, where that way lies `high` m under the floor (world.bare_drum)
+LEVEL = dict(lighthouse_ease=2.0, drum_reach=2.2, drum_way=2.6, drum_high=6.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
              hut_front=(-24.6, -25.4, -21.8, -21.4), hut_ease=1.8)
 # the lookouts whose bench has no level ground of its own: the middle of the bench (x, y) of each overlook, off its way; a shelf of `size` m (along the bench, across it) is made
 # level there at the height of the way beside it, eased back over `ease` m (world.lookout_shelves)
