@@ -31,6 +31,7 @@ namespace
 constexpr float kBeamStart = 2.0f; // UNITS: radians: the beam of the ending starts out of the picture and comes over the sea (data/ending.tsv beam_sea)
 constexpr float kBodyCome = 14.0f; // UNITS: 1 / seconds: she is there a fifth of a second after the camera has left her eye. TUNE: 8 .. 25
 constexpr float kBodyGo = 45.0f;   // UNITS: 1 / seconds: and gone in 0.06 s, before the camera is in her head. TUNE: 30 .. 80
+constexpr float kNearest = 0.85f;  // UNITS: metres from the camera to her head: from nearer she fills the picture, and is not drawn. TUNE: 0.7 .. 1
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
 constexpr float kMapOfferStays = 15.0f; // UNITS: seconds of walking it stays. TUNE: 10 .. 60: a prompt that never goes is not read any more
@@ -173,13 +174,16 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const Vec3 eye = m_camera.Position();
         const Vec3 head = m_player.Eye();
         const float shot = std::sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.y - head.y) * (eye.y - head.y) + (eye.z - head.z) * (eye.z - head.z));
-        const float away = m_shot.Weight() > 0.5f ? shot : m_boom * (1.0f - AtEye());
-        const bool seen = away >= 0.85f && m_scene.Camera().Reach() < CameraReach::kSeen && (!m_shot.HidesHer(feet) || m_endPeople == "lamp"); // at the crank she is what the shot shows
+        const float away = m_shot.Weight() > 0.5f || m_shot.Coming() ? shot : m_boom * (1.0f - AtEye());
+        const bool ofHer = m_endPeople == "lamp"; // at the crank she is what the shot shows
+        m_shotHides = !ofHer && (m_shot.HidesHer(feet) || (m_shotHides && m_shot.Coming()));
+        const bool tooNear = away < (m_bodySeen > 0.0f ? kNearest : kNearest + 0.05f); // two bounds: at one she would come and go with every step
+        const bool seen = !tooNear && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shotHides;
         const float wanted = seen ? 1.0f : 0.0f;
         m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));
-        if (away < 0.5f && AtEye() <= 0.0f)
+        if (AtEye() <= 0.0f && !m_shot.Active())
         {
-            m_bodySeen = 0.0f; // pressed to her back by a wall: a half drawn collar over the whole picture is worse than a cut
+            m_bodySeen = wanted; // a wall moves the camera, no act of hers: a half drawn face over the whole picture is worse than a cut
         }
         skinShown = m_bodySeen > 0.03f && m_gpu.playerSkinIndex >= 0; // under one pixel of 16
         m_gpu.models.SetSkinnedSeen(m_gpu.playerSkinIndex, m_bodySeen > 0.97f ? 1.0f : m_bodySeen);

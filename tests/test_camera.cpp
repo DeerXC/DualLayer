@@ -441,6 +441,14 @@ void TestFramedShot()
     shot.Update(1.0f);
     CHECK(shot.HidesHer({0.1f, 0.0f, 0.0f}) && shot.HidesHer({-0.3f, 0.0f, 0.8f}));
     CHECK(!shot.HidesHer({0.8f, 0.0f, 0.6f}) && !shot.HidesHer({0.0f, 0.0f, -0.7f}));
+    // the next shot over it begins with no weight, and the picture is the old one still
+    CHECK(!shot.Coming());
+    shot.View(a);
+    shot.Start(near, 0.5f, 2.0f, 0.5f);
+    CHECK(shot.Coming() && Near(shot.Weight(), 0.0f));
+    shot.Update(1.0f);
+    CHECK(!shot.Coming());
+    shot.HandBack();
     shot.Start(near, 0.5f, 2.0f, 0.5f, dl::FramedShot::Way::Turn); // seen from where the camera is: she stays
     shot.Update(1.0f);
     CHECK(!shot.HidesHer({0.1f, 0.0f, 0.0f}));

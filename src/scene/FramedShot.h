@@ -198,6 +198,12 @@ class FramedShot
         return m_pose.reach;
     }
 
+    /// Begun over a shot that was still on, and not there yet: the picture is that shot's, or on its way from it, while Weight is still small.
+    bool Coming() const
+    {
+        return m_active && m_chained && m_time < m_in;
+    }
+
     /// Whether the eye is still the one that follows her, only turned: who stands close before it then hides the picture as in play.
     bool Turns() const
     {
@@ -231,7 +237,7 @@ class FramedShot
                 m_pose = LookAt(m_from.eye, At());
             }
         }
-        const bool coming = m_chained && m_time < m_in; // from one shot to the next, the view of her does not come between
+        const bool coming = Coming(); // from one shot to the next, the view of her does not come between
         m_last = Mix(coming ? m_from : follow, m_pose, Weight());
         return m_last;
     }
