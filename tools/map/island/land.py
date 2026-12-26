@@ -223,10 +223,11 @@ PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'ke
 # under a cap `cap` m thick that stands `lip` m out; at a house, another way or a bank as high as the road it has none.
 ROAD_WALL = dict(ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=0.5, thick=0.34, off=0.04, step=3, bridge=4, least=2, under=0.25, deep=5.0, pier=0.46, rise=0.14, cap=0.07, lip=0.04)
 # ... and down the middle of these roads two rows of worn flags in the earth (edges.road_flags): a flag `wide` m and `long` m (from, to), `joint` m from the next, turned by up to
-# `turn` rad and moved by up to `off` m across; its corners worn off by `worn` of its half sizes (from, to); its top `over` m over the highest earth under it (from, to; the
+# `turn` rad and moved by up to `off` m across; its corners worn off by `worn` of its half sizes (from, to) and moved in or out by up to `uneven`; its top `over` m over the highest earth under it (from, to; the
 # drawn ground lies up to 2 cm off the plan's: MESH), in a tone of the stone's colour in `tone`; by chance `miss` none, nor where the ground is over `level` m off the road's height,
+# its sides are of the colour `side`, so that it has a dark line where it meets the earth;
 # nor where a flag would stand more than `proud` m out of the earth at a corner (the road bends or its fall changes there)
-ROAD_FLAGS = dict(wide=(0.36, 0.58), long=(0.4, 0.8), joint=0.05, turn=0.12, off=0.05, worn=(0.25, 0.6), over=(0.012, 0.016), tone=(0.9, 1.02), miss=0.12, level=0.15, proud=0.024)
+ROAD_FLAGS = dict(wide=(0.32, 0.6), long=(0.34, 0.86), joint=0.07, turn=0.2, off=0.09, worn=(0.3, 0.75), over=(0.012, 0.016), tone=(0.86, 1.02), miss=0.16, uneven=0.16, side=(0.44, 0.35, 0.26), level=0.15, proud=0.03)
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
 # `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off what the rock keeps clear of (rockskin.Clearance); a radius of `size` m (half at

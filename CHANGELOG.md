@@ -732,6 +732,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Two who stand together ask and answer, the listeners before the stage clap one after the other, and the weight goes from leg to leg (2026-12-25, DESIGN 3.11, `data/company.tsv`, `src/app/CastPlay.h`).
 - The documents read against the code and the data, line by line: old states, counts, keys, lists and places set right, what is not built marked so, KI-01 and KI-45 closed (2026-12-26, README, `docs/`).
 - Nagi is a university student; her earlier look is taken out of the design and a new model is to be made, the earlier one standing in until then (2026-12-26, DESIGN 1.1, 1.3, 6.7, 14).
+- Bare earth has trodden patches, small stones and a damp rim beside the grass; the flags of the roads sit in it (2026-12-27, DESIGN 7.13, `shaders/groundmarks.hlsli`).
 - The rock breaks along shared beds and eight joint directions into few large blocks, with its small cracks painted (2026-12-27, DESIGN 7.13, `parts/rockskin.py`, `shaders/rockface.hlsli`).
 - The bare bank from the market up to the hall lane, which could be climbed off any way, is rock now; the played opening takes the ways (2026-12-27, `tests/play_opening.txt`).
 - Rock fills the cliffs right under a house or a road (2026-12-27, DESIGN 7.13, `parts/rockskin.py` Clearance).

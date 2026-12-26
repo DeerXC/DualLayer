@@ -4,6 +4,7 @@ import math
 import numpy as np
 import shapely
 from shapely.geometry import LineString, MultiLineString, MultiPoint, Point, Polygon, box as sbox
+from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
@@ -404,6 +405,8 @@ def road_flags(t, w):
                     q = at(s + long / 2 + x * math.cos(turn) - y * math.sin(turn), v + x * math.sin(turn) + y * math.cos(turn))
                     pts.append(q)
             pts = np.array(pts)
+            pts = pts.mean(axis=0) + (pts - pts.mean(axis=0)) * rng.uniform(1.0 - e['uneven'], 1.0 + e['uneven'], (len(pts), 1))      # no two sides alike
+            pts = np.array(orient(MultiPoint(pts).convex_hull).exterior.coords)[:-1]
             under = np.vstack([pts, pts * 0.5 + pts.mean(axis=0) * 0.5, pts.mean(axis=0)])        # a flat stone, seated on the highest earth under it: laid point by point
             ground = T.surface(H, under[:, 0], under[:, 1])                                       # on the ground, the earth came through its middle and left a ring
             fit = np.linalg.lstsq(np.c_[under, np.ones(len(under))], ground, rcond=None)[0]
@@ -509,7 +512,7 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
                 for a, b, c in tris:
                     mesh.tri(a, b, c, col)
                 for q, r in zip(pts, pts[1:] + pts[:1]):                          # its sides, down into the earth
-                    mesh.quad((q[0], q[1], q[2] - 0.08), (r[0], r[1], r[2] - 0.08), r, q, col)
+                    mesh.quad((q[0], q[1], q[2] - 0.08), (r[0], r[1], r[2] - 0.08), r, q, land.ROAD_FLAGS['side'])
             continue
         kind, c, size, ang, tone = item[:5]
         if kind == 'cheek':
