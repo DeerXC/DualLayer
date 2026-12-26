@@ -174,7 +174,8 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         const int first = models.AddSkinnedModel(actor.model, "Models.Skinned.Cast");
         if (first < 0)
         {
-            DL_LOG_ERROR("Cast", "%s is a placeholder: the GPU did not take the model", member.name.c_str());
+            read.error = "the GPU did not take the model"; // for the next one who shares the file: its model is moved away
+            DL_LOG_ERROR("Cast", "%s is a placeholder: %s", member.name.c_str(), read.error.c_str());
             m_actors.pop_back();
             continue;
         }
