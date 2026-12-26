@@ -647,7 +647,7 @@ Rule 6, the people.
 #### The tights
 
 - The tights are sheer: where the leg faces the eye the skin shows through, and toward its edges, where the eye looks slantwise through the layer, they close softly to near black, with no bright rim. They are closest at the ankle and thinnest on the front of the thigh, and a bent knee draws them thinner. The thread changes too: paler and greyer where it is drawn tight, deeper where it is slack (`TightsDye`).
-- The skin seen through them keeps only a part of its hue, because the grade deepens a dark colour: with all of it the leg was bronze in the evening and by the lamps. Rejected: opaque tights, which cured the bronze but left the leg a flat black shape.
+- The skin seen through them keeps only a part of its hue, because the grade deepens a dark colour: with all of it the leg was bronze in the evening and by the lamps.
 - Sheen: a soft anisotropic band along the leg, stronger and narrower where the cloth is tight. Fibre: a fine weave close up that fades with distance, against moiré.
 - Every light gives the tights its own line: the sun or the moon, each lamp and the torch, in its colour, by its strength and distance. All of them together stay under what one light gives at the moment's most, so several lamps never add up to a white stripe.
 - Their material is fixed: one set of numbers in every light, in `[tights]` of the config, held by `tests/test_mtoon.cpp`; the light and the wet change how they look, nothing else. A thread near black, about a fifth of the skin's light through it at the ankle and nearly half on the front of the thigh, with a soft narrow sheen where the cloth is taut. Rejected: thinner (a bare leg at noon), thick and matt (a flat black at night), and satin (a hard stripe in the evening).
