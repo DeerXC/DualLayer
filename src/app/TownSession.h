@@ -40,6 +40,7 @@
 #include "app/Gpu.h"
 #include "app/PlayedRun.h"
 #include "core/Config.h"
+#include "core/CostMeter.h"
 #include "core/Window.h"
 #include "render/Book.h"
 #include "render/MapView.h"
@@ -128,6 +129,9 @@ class TownSession
     /// laptop) and the GPU, never idle, times its passes some per cent slower than in the shown window of a normal
     /// run. Paced to the panel (180 a second there) the GPU times match those of the shown window.
     void SetMeasure(double seconds);
+    /// The milliseconds of the last frames, a word and a number for each part: those of the GPU (GpuTimer::kNames), then of the
+    /// CPU (CostMeter::kNames).
+    std::string CostText() const;
     /// --perf and --shots, the moment FROM>TO (main.cpp): the ripple to `target` stands still part open for the whole run,
     /// both sceneries on the screen.
     void HoldSwitch(const scene::Scenery& target);
@@ -593,6 +597,7 @@ class TownSession
     int m_shotFrames = 0;   ///< --shot: frames to run before the picture
     int m_frameIndex = 0;   ///< frames drawn so far (only --shot counts them)
     int m_fpsFrames = 0;
+    CostMeter m_costs;             ///< what the parts of a frame cost on the CPU (CostText)
     double m_measureSeconds = 0.0; ///< --perf: the session ends after this much time; 0 in a normal run
     double m_measured = 0.0;       ///< UNITS: seconds run so far (only --perf counts them)
     script::PlayedRun m_run;          ///< --play: the steps of the script and the frame it is at; not active in a normal run

@@ -5,6 +5,7 @@
 #include "check.h"
 #include "core/Assert.h"
 #include "core/Config.h"
+#include "core/CostMeter.h"
 #include "core/Log.h"
 
 #include <cstdio>
@@ -111,9 +112,29 @@ void TestAssert()
 }
 } // namespace
 
+// The median of the last frames: a few that waited for another program do not move it, and what is older than the ring is forgotten.
+void TestRecentTimes()
+{
+    dl::RecentTimes times;
+    CHECK(times.Median() == 0.0f);
+    times.Add(5.0f);
+    CHECK(times.Median() == 5.0f);
+    for (std::size_t i = 0; i < dl::RecentTimes::kKept; ++i)
+    {
+        times.Add(i % 3 == 0 ? 90.0f : 2.0f);
+    }
+    CHECK(times.Median() == 2.0f);
+    for (std::size_t i = 0; i < dl::RecentTimes::kKept; ++i)
+    {
+        times.Add(7.0f);
+    }
+    CHECK(times.Median() == 7.0f);
+}
+
 int main()
 {
     TestConfig();
+    TestRecentTimes();
     TestLog();
     TestAssert();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

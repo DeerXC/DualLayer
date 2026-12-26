@@ -588,14 +588,32 @@ void Models::DrawSky(ID3D11DeviceContext* context)
     BindScenePipeline(context);
 }
 
-// The fixed city (the base and the props of this picture's prop state), then one draw call per object: only the objects
-// of this state; the sea (scene::IsSea) waits for its own pass, the halos for theirs.
+// The fixed city (the base and the props of this picture's prop state), the grass, the things, the plants, the sky behind
+// them, then what wears materials of its own.
 void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 {
-    DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum, &m_batchTriangles);
-    DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], m_drawCalls,
-              &picture.cameraFrustum, &m_batchTriangles);
+    {
+        const GpuScope townTime(m_timer, context, GpuTimer::kTown);
+        DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum, &m_batchTriangles);
+        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], m_drawCalls,
+                  &picture.cameraFrustum, &m_batchTriangles);
+    }
     DrawGrass(context, picture); // ModelsGrass.cpp
+    DrawThings(context, picture);
+    {
+        const GpuScope plantTime(m_timer, context, GpuTimer::kPlants);
+        DrawPlants(context, picture, false, picture.cameraFrustum, m_drawCalls, &m_batchTriangles); // ModelsPlants.cpp
+    }
+    DrawSky(context);
+    DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
+    DrawSkinnedModels(context, picture, picture.cameraFrustum, false, m_drawCalls); // ModelsSkinned.cpp
+}
+
+// One draw call per object: only the objects of this state; the sea (scene::IsSea) waits for its own pass, the halos for
+// theirs.
+void Models::DrawThings(ID3D11DeviceContext* context, const Picture& picture)
+{
+    const GpuScope thingTime(m_timer, context, GpuTimer::kThings);
     m_sea = nullptr;
     m_halos.clear();
     for (const SceneObject& object : Objects())
@@ -620,13 +638,9 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
         }
         DrawObject(context, object, m_drawCalls);
     }
-    DrawPlants(context, picture, false, picture.cameraFrustum, m_drawCalls, &m_batchTriangles); // ModelsPlants.cpp
-    DrawSky(context);
-    DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
-    DrawSkinnedModels(context, picture, picture.cameraFrustum, false, m_drawCalls); // ModelsSkinned.cpp
 }
 
-// The halos (sorted out by DrawOpaque): the glow of each lamp in the air, added over everything. A halo ends its glow at the
+// The halos (sorted out by DrawThings): the glow of each lamp in the air, added over everything. A halo ends its glow at the
 // first surface itself (shaders/atmosphere.hlsli HaloPS), so it reads the depth of the picture at one sample (the copy of
 // CopyForReflection) and needs no depth test. Back faces only.
 void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
@@ -636,6 +650,7 @@ void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
     {
         return; // (no copy: CopyForReflection has said why)
     }
+    const GpuScope haloTime(m_timer, context, GpuTimer::kHalos);
     context->PSSetShaderResources(4, 1, &depthRead); // t4: where the water read it too
     context->OMSetBlendState(m_haloBlend.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_noDepthState.Get(), 0);

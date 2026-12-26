@@ -311,7 +311,7 @@ The halos read the same depth; nothing after it writes depth.
 Each pixel of lying water walks its reflected ray through the copy in 56 steps, each a tenth longer than the last, and halves the last one five times (`MarchHit`, `RefineHit`; Light on the water, below).
 It adds the colour found to the water's own before the grade (the copy is of the float picture), so both are graded once.
 A miss keeps the sky.
-Timed as `water` in the title bar.
+Timed as `water` by `tools/perf.ps1`.
 
 ### Waves of the sea
 
@@ -370,7 +370,7 @@ The crests that spill farther out need no texture: the energy a stamp would leav
 The sea's pixel reads the energy at its place at rest (t19) and turns it into light (`SeaGlowLight`): none under a small energy, then a ramp from a deep blue through cyan to the set's white-cyan core, which only a high energy reaches, its light bent toward a limit so that a strong breaker keeps its colours (`SeaGlowLimit`; about a fifth of the coast's lit water turns toward it, a twentieth is white); a grain of soft sparkles in two grids, drawn again seven times a second, multiplies the energy with a mean of 1; farther away its cells double by octaves (the two nearest mixed) so a sparkle stays a few pixels across, and its contrast falls an octave at a time (`SeaGrain`); the energy read under the surface along the view adds a soft blue glow that slides against the surface. Past 20 m from the eye the glow fades, to half 50 m farther (`SeaGlowAway`), so the far glow is fainter than the near and goes into the night's haze. An eye high over the water (`SeaFromAbove`, 8 to 35 m) looks into it past the gaps between the ripples: the bands are whole for it, without the strokes, and fade four times farther out.
 Where a crest of the swell has just passed something standing in the water (the depth behind the water is shallow: posts, hulls), it flashes and fades by the same `sea_glow_fade` (`SeaHit`, the time since the crest from the swell's phase).
 The faces just over lit water (quay walls, posts, hulls) take its light, the water read 0.3 m in front of them with a quarter of the flash of a crest meeting them, at the waterline and falling by e over 0.18 m up (`SeaSpillAt`, in the scene's pixel); the bloom gives the halo. The plain view (L) has no glow.
-Timed as `sea` in the title bar and in `tools/perf.ps1` (the step); the pixel's part is in `water`.
+Timed as `sea` by `tools/perf.ps1` (the step); the pixel's part is in `water`.
 
 ### Sky
 
@@ -396,7 +396,7 @@ Rejected as well: a march through 3D noise with a large cover, because its outli
 `SkyContent` in `atmosphere.hlsli` puts it together for the sky and for the map of the sky.
 The map (`render/ModelsSkyMap.cpp`, `render/SkyMap.h`, `PSSkyMap`) is what the sea mirrors: the sky over the horizon drawn once a picture into a texture of half floats, 1024 texels round the horizon and 256 from it up, and averaged down into its mip chain by `GenerateMips`, a prefiltered environment map.
 Across lies the bearing (the sampler wraps, so there is no seam) and down the root of the angle over the horizon (`SkyMapUv`), so the rows lie closest at the horizon. The sun's and the moon's disc is left out of it: `WaterLights` draws their image. The stars are left out too: the finest ripples spread the light of a star over some hundreds of times its area, so the sea shows none.
-It is measured in angles, so a resize keeps it and a lost device makes it again. Timed as `skymap` in the title bar and in `tools/perf.ps1`.
+It is measured in angles, so a resize keeps it and a lost device makes it again. Timed as `skymap` by `tools/perf.ps1`.
 Under the horizon `PSSky` draws the far sea past the sea's grid (Waves of the sea) and leaves the rest to the grid.
 Pure functions, run as C++ by `test_sky.cpp`.
 
@@ -510,7 +510,7 @@ Covering the ground behind street lamps too was tried and rejected: dirty yellow
 
 ### GPU time
 
-`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on; the times are shown in the title bar and read by `tools/perf.ps1` (`sky` is the sky's pass with the far sea).
+`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on, and `core/CostMeter.h` the parts of the frame on the CPU. Each time is the median of the last 240 frames: a mean carries a frame that waited for another program for a second, and showed 14 ms for a view of 6. `tools/perf.ps1` prints a table of each (`sky` is the sky's pass with the far sea; `towncast` and `plantcast` are parts of `shadow`); the title bar shows the whole of the GPU alone.
 
 ## Materials
 

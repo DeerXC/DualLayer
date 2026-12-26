@@ -103,6 +103,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
 // picture is unbound while its depth is read, then bound again with the scene's pipeline.
 void Models::ResolveDepth(ID3D11DeviceContext* context, const LayerTarget& target)
 {
+    const GpuScope resolveTime(m_timer, context, GpuTimer::kResolve);
     ID3D11RenderTargetView* copy = m_reflect.depthTarget.Get();
     context->OMSetRenderTargets(1, &copy, nullptr);
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
@@ -143,7 +144,7 @@ void Models::DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& s
     UnbindReflection(context);
 }
 
-// The sea (sorted out by DrawOpaque): after everything opaque, drawn whole (alpha 1).
+// The sea (sorted out by DrawThings): after everything opaque, drawn whole (alpha 1).
 void Models::DrawWater(ID3D11DeviceContext* context)
 {
     if (m_sea == nullptr)

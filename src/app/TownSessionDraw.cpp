@@ -168,6 +168,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         if (!frame.still) // her last pose stays behind a menu
         {
+            const CostScope figureTime(m_costs, CostMeter::kFigure);
             MoveFigure(frame, feet);
         }
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
@@ -225,6 +226,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
             m_gpu.cast.Say(p.name, m_endFace);
         }
     }
+    m_costs.Begin(CostMeter::kPeople);
     m_gpu.cast.Place(m_gpu.models, people, herEyes, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
     m_gpu.animals.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, feet, m_camera.Position(), shown);
     m_gpu.smoke.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, shown);
@@ -232,6 +234,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     SoakFigures(feet, frame.still ? 0.0f : frame.dt);
     m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_shot.Turns() ? m_shot.At() : herEyes,
                           frame.orbit && !m_talk.Running() && (!m_shot.Active() || m_shot.Turns()), frame.dt);
+    m_costs.End(CostMeter::kPeople);
     drawn = AddPlaceholders(people, table, drawn);
     std::vector<Models::Feet> feetOfAll;
     for (const cast::Placed& p : people)
@@ -368,6 +371,7 @@ void TownSession::Render(const Frame& frame)
         const float aspect = static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height());
         // with SMAA the grade goes into its picture, and its passes bring that onto the screen (render/Smaa.h)
         m_gpu.smaa.Begin(context, clear);
+        m_costs.Begin(CostMeter::kDraw);
         {
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Opaque.Models");
             m_gpu.models.Draw(m_gpu.device->GetContext(), view,
@@ -378,6 +382,8 @@ void TownSession::Render(const Frame& frame)
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Smaa");
             m_gpu.smaa.End(context);
         }
+        m_costs.End(CostMeter::kDraw);
+        const CostScope hudCost(m_costs, CostMeter::kHud);
         if (!m_run.Overlay())
         {
             m_gpu.finder.Draw(context, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Camera().Raised(), m_gpu.photos.Photo(ShownPhoto()),
@@ -445,6 +451,8 @@ void TownSession::Render(const Frame& frame)
         }
     }
     m_gpu.timer.EndFrame(context);
+    m_costs.End(CostMeter::kFrame);
+    m_costs.EndFrame();
     if (!m_shotPath.empty() && ++m_frameIndex == m_shotFrames)
     {
         WritePicture(m_shotPath, "--shot", m_frameIndex);
@@ -487,24 +495,12 @@ void TownSession::UpdateTitle(const Frame& frame)
     }
     // The title bar: adapter, size, speed, where the body is, the mode and the progress. tools/check.py reads it, so
     // the words "layer", "walk", "fly", "noclip" and "quay" are part of the contract.
-    // the GPU time of the frame and of its parts (render/GpuTimer.h), right after the frame time: a frame time that
-    // does not move with the work is a cap, and this says what the GPU spends. None of the words that check.py reads
-    // is in it.
-    wchar_t gpuText[256];
+    // the GPU time of the frame (render/GpuTimer.h), right after the frame time: a frame time that does not move with the work is
+    // a cap, and this says what the GPU spends. Its parts are in the line of --perf (CostText).
+    wchar_t gpuText[32] = L" | gpu n/a";
     if (m_gpu.timer.Valid())
     {
-        const GpuTimer& t = m_gpu.timer;
-        swprintf_s(gpuText,
-                   L" | gpu %.2f ms (shadow %.2f scene %.2f sky %.2f skymap %.2f grass %.2f water %.2f sea %.2f rain %.2f post %.2f smaa %.2f figures %.2f hud %.2f)",
-                   static_cast<double>(t.Ms(GpuTimer::kFrame)), static_cast<double>(t.Ms(GpuTimer::kShadow)),
-                   static_cast<double>(t.Ms(GpuTimer::kScene)), static_cast<double>(t.Ms(GpuTimer::kSky)),
-                   static_cast<double>(t.Ms(GpuTimer::kSkyMap)), static_cast<double>(t.Ms(GpuTimer::kGrass)), static_cast<double>(t.Ms(GpuTimer::kWater)), static_cast<double>(t.Ms(GpuTimer::kSea)),
-                   static_cast<double>(t.Ms(GpuTimer::kRain)), static_cast<double>(t.Ms(GpuTimer::kPost)),
-                   static_cast<double>(t.Ms(GpuTimer::kSmaa)), static_cast<double>(t.Ms(GpuTimer::kFigures)), static_cast<double>(t.Ms(GpuTimer::kHud)));
-    }
-    else
-    {
-        swprintf_s(gpuText, L" | gpu n/a");
+        swprintf_s(gpuText, L" | gpu %.2f ms", static_cast<double>(m_gpu.timer.Ms(GpuTimer::kFrame)));
     }
     wchar_t speed[64];
     swprintf_s(speed, L"%.1f FPS (%.2f ms)", static_cast<double>(m_fpsFrames) / m_fpsTimer,
@@ -513,6 +509,26 @@ void TownSession::UpdateTitle(const Frame& frame)
     m_window.SetTitle(title.c_str());
     m_fpsTimer = 0.0;
     m_fpsFrames = 0;
+}
+
+std::string TownSession::CostText() const
+{
+    std::string text;
+    const auto add = [&text](const char* name, float ms)
+    {
+        char part[48];
+        std::snprintf(part, sizeof(part), "%s%s %.3f", text.empty() ? "" : " ", name, static_cast<double>(ms));
+        text += part;
+    };
+    for (std::size_t p = 0; p < GpuTimer::kNames.size() && m_gpu.timer.Valid(); ++p)
+    {
+        add(GpuTimer::kNames[p], m_gpu.timer.Ms(static_cast<GpuTimer::Part>(p)));
+    }
+    for (std::size_t p = 0; p < CostMeter::kNames.size(); ++p)
+    {
+        add(CostMeter::kNames[p], m_costs.Ms(static_cast<CostMeter::Part>(p)));
+    }
+    return text;
 }
 
 std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const

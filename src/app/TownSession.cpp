@@ -194,6 +194,8 @@ int TownSession::Run()
             frame.seconds = kShotStepSeconds; // the same time in every run (SetShot, SetPlay)
         }
         frame.dt = static_cast<float>(frame.seconds);
+        m_costs.Begin(CostMeter::kFrame); // to the last draw call (Render)
+        m_costs.Begin(CostMeter::kPlay);
 
         // the wheel is read every frame, so notches turned behind the paper or away from the orbit are dropped
         const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
@@ -213,6 +215,7 @@ int TownSession::Run()
         if (m_book.IsOpen() || InMenu())
         {
             // the game stands still behind the paper and the pause; behind the title the sea moves
+            m_costs.End(CostMeter::kPlay);
             MoveFilmCamera(frame.dt);
             m_gpu.models.Update(m_menus && !m_story ? frame.dt : 0.0f);
             frame.solidState = m_gpu.models.Target().state;
@@ -226,6 +229,8 @@ int TownSession::Run()
             m_gpu.models.Update(frame.dt);
             frame.solidState = m_gpu.models.Target().state;
             frame.feetBeforeMove = m_player.Feet();
+            m_costs.End(CostMeter::kPlay);
+            const CostScope bodyTime(m_costs, CostMeter::kBody);
             if (frame.walking)
             {
                 MoveBody(frame);

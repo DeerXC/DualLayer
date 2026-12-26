@@ -29,8 +29,9 @@
 //                        evening>night); each view
 //                        runs on GPU objects of its own for SECONDS of the clock (time runs as in a normal run, each
 //                        frame waits for the panel as a shown window does: TownSession::SetMeasure), then one line is
-//                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB) and the
-//                        title bar, which holds the GPU time per pass, the draws and the triangles. The window is never
+//                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB), the
+//                        milliseconds of each pass on the GPU and of each part of the frame on the CPU, and the title bar,
+//                        which holds the draws and the triangles. The window is never
 //                        shown, as with --shots
 //          --title       the game from its title (docs/DESIGN.md 4). A run with no option that places the start is one; a
 //                        played run is one only with this option or the next
@@ -492,8 +493,8 @@ double GpuProcessMemoryMb()
 }
 
 /// One line of --perf OUT for the view just run: name, moment, the GPU memory of the process (GpuProcessMemoryMb),
-/// its private memory (MB) and the title bar (GPU time per pass, draws, triangles).
-void WriteMeasure(const char* outPath, const Shot& shot, dl::Window& window)
+/// its private memory (MB), the costs (TownSession::CostText) and the title bar (draws, triangles).
+void WriteMeasure(const char* outPath, const Shot& shot, const std::string& costs, dl::Window& window)
 {
     const double gpuMb = GpuProcessMemoryMb();
     PROCESS_MEMORY_COUNTERS_EX process{};
@@ -507,8 +508,7 @@ void WriteMeasure(const char* outPath, const Shot& shot, dl::Window& window)
     WideCharToMultiByte(CP_UTF8, 0, title, -1, titleUtf8, static_cast<int>(sizeof(titleUtf8)), nullptr, nullptr);
 
     std::ofstream out(outPath, std::ios::app);
-    out << shot.path << ' ' << shot.moment << ' ' << gpuMb << ' ' << privateMb << ' ' << titleUtf8
-        << '\n';
+    out << shot.path << ' ' << shot.moment << ' ' << gpuMb << ' ' << privateMb << ' ' << costs << " | " << titleUtf8 << '\n';
     if (!out)
     {
         DL_LOG_ERROR("Main", "--perf: %s cannot be written", outPath);
@@ -711,7 +711,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         }
         if (code == 0 && shot != nullptr && shot->seconds > 0.0 && !options.perfOut.empty())
         {
-            WriteMeasure(options.perfOut.c_str(), *shot, window); // before Shutdown: the view's GPU objects are still alive
+            WriteMeasure(options.perfOut.c_str(), *shot, session->CostText(), window); // before Shutdown: the view's GPU objects are still alive
         }
         start = session->Next();
     } while (code == 0 && start != dl::GameStart::None); // each choice of the menu is a session of its own (app/GameStart.h)

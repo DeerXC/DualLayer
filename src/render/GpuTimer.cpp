@@ -9,11 +9,6 @@ using Microsoft::WRL::ComPtr;
 namespace dl
 {
 
-namespace
-{
-constexpr float kSmoothing = 0.08f; // the part of a new frame that goes into the mean: about the last dozen frames
-}
-
 bool GpuTimer::Init(ID3D11Device* device)
 {
     Shutdown();
@@ -60,7 +55,7 @@ void GpuTimer::Shutdown()
     m_oldest = 0;
     m_recording = false;
     m_ok = false;
-    m_ms.fill(0.0f);
+    m_ms = {};
     m_readFrames = 0;
 }
 
@@ -171,7 +166,7 @@ bool GpuTimer::ReadSlot(ID3D11DeviceContext* context, Slot& slot)
     }
     for (std::size_t p = 0; p < sum.size(); ++p)
     {
-        m_ms[p] = m_readFrames == 0 ? sum[p] : m_ms[p] + (sum[p] - m_ms[p]) * kSmoothing;
+        m_ms[p].Add(sum[p]);
     }
     ++m_readFrames;
     return true;

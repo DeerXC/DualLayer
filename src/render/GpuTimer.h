@@ -5,12 +5,12 @@
 //            judged against a number.
 // Use:       BeginFrame before the first command of the frame, Begin / End round a part (or a GpuScope), EndFrame after
 //            the last command and before Present, Collect once after it. A part that is begun and ended more than once
-//            in a frame adds up (the ripple draws the scene twice). Ms(part) is the mean of the last frames, 0 until
-//            the first one has been read.
+//            in a frame adds up (the ripple draws the scene twice). Ms(part) is the median of the last frames
+//            (core/CostMeter.h says why no mean), 0 until the first one has been read.
 // Reading:   the queries of a frame are read some frames later and never waited for, so the timer costs no stall. When
 //            the device does not give timestamps (or the clock jumps: a "disjoint" frame) the frame is dropped; Valid()
 //            says whether there is a number.
-// Owns:      the queries (a ring of four frames, at most 64 timestamps each). Main thread only.
+// Owns:      the queries (a ring of four frames, at most 128 timestamps each). Main thread only.
 #pragma once
 
 // WHY here: this header is included before the headers that use std::min and std::max (LightingSettings.h, Lights.h),
@@ -22,6 +22,8 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+
+#include "core/CostMeter.h"
 
 #include <d3d11_1.h>
 #include <wrl/client.h>
@@ -50,8 +52,19 @@ class GpuTimer
         kSkyMap,    ///< the map of the sky the sea mirrors, with its levels (ModelsSkyMap.cpp; inside kScene)
         kGrass,     ///< the grass (ModelsGrass.cpp; inside kScene)
         kFigures,   ///< the people: the picture and both slices of the shadow map (ModelsSkinned.cpp; inside kScene and kShadow)
+        kTown,      ///< the static town in the picture (inside kScene)
+        kThings,    ///< the objects drawn one by one (inside kScene)
+        kPlants,    ///< the plants in the picture (inside kScene)
+        kTownCast,  ///< the static town in both slices of the shadow map (inside kShadow)
+        kPlantCast, ///< the plants there
+        kResolve,   ///< the picture at one sample a pixel: for the water and for the last pass (inside kScene)
+        kHalos,     ///< the glow round the lamps (inside kScene)
         kPartCount
     };
+    /// The word of each part in a line of costs (tools/perf.ps1 reads them).
+    static constexpr std::array<const char*, kPartCount> kNames = {
+        "gpu", "shadow", "scene", "rain", "water", "hud", "post", "smaa", "sea", "sky",
+        "skymap", "grass", "figures", "town", "things", "plants", "towncast", "plantcast", "resolve", "halos"};
 
     GpuTimer() = default;
     GpuTimer(const GpuTimer&) = delete;
@@ -68,10 +81,10 @@ class GpuTimer
     /// Reads the frames whose queries are ready (never waits).
     void Collect(ID3D11DeviceContext* context);
 
-    /// The mean of the last frames, in milliseconds.
+    /// The median of the last frames, in milliseconds.
     float Ms(Part part) const
     {
-        return m_ms[static_cast<std::size_t>(part)];
+        return m_ms[static_cast<std::size_t>(part)].Median();
     }
     /// True once at least one frame has been read.
     bool Valid() const
@@ -81,7 +94,7 @@ class GpuTimer
 
   private:
     static constexpr int kFrames = 4;  ///< frames in flight
-    static constexpr int kStamps = 64; ///< timestamps in a frame
+    static constexpr int kStamps = 128; ///< timestamps in a frame: a ripple draws two pictures of about 45
     struct Stamp
     {
         Microsoft::WRL::ComPtr<ID3D11Query> query;
@@ -105,7 +118,7 @@ class GpuTimer
     int m_oldest = 0;  ///< the oldest slot that is pending
     bool m_recording = false;
     bool m_ok = false;
-    std::array<float, kPartCount> m_ms{};
+    std::array<RecentTimes, kPartCount> m_ms{};
     int m_readFrames = 0;
 };
 

@@ -170,6 +170,7 @@
     <ClInclude Include="src\app\TownRules.h" />
     <ClInclude Include="src\core\Assert.h" />
     <ClInclude Include="src\core\Config.h" />
+    <ClInclude Include="src\core\CostMeter.h" />
     <ClInclude Include="src\core\CrashReport.h" />
     <ClInclude Include="src\core\Log.h" />
     <ClInclude Include="src\core\Text.h" />

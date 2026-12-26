@@ -670,6 +670,7 @@ class Models
     void DrawSkyMap(ID3D11DeviceContext* context, const LayerTarget& target);
     void DrawSky(ID3D11DeviceContext* context);
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
+    void DrawThings(ID3D11DeviceContext* context, const Picture& picture);
     void DrawWater(ID3D11DeviceContext* context);
     /// The town mirrored in the wet ground of the storm night (shaders/wetground.hlsli); nothing where the set has no rain.
     void DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& scenery);
@@ -725,7 +726,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // blended by alpha over what is behind it
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_waterDepth; // water: tested against the depth, not written
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes: as water, and at the same depth too
-    const scene::SceneObject* m_sea = nullptr;                    // the sea of the picture being drawn (DrawOpaque)
+    const scene::SceneObject* m_sea = nullptr;                    // the sea of the picture being drawn (DrawThings)
     std::vector<const scene::SceneObject*> m_halos;               // the halos of a frame (reused)
     // ---- light
     LightingSettings m_lighting;

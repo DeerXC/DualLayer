@@ -8,8 +8,8 @@
 # WHY fixed views: a change of the renderer is judged by numbers before and after, so the views must not move. They are the
 #   first frame, two views over the whole town (the far views are where culling and LOD would show), one of walls that fill the picture and one into the grass.
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
-#   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The title bar's "gpu" is read from
-#   timestamp queries (render/GpuTimer.h).
+#   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The times are read from timestamp
+#   queries (render/GpuTimer.h), each the median of the last 240 frames.
 # The states: the four lightings (render/LightingSet.h kLightingNames), each with its prop state (src/scene/Scenery.h
 #   SceneryByName),
 #   and the step into a photo (the switch from the evening to the storm night held part open, both drawn).
@@ -138,7 +138,8 @@ $gameId = [PerfLaunch]::Start($exe, ('"{0}" --perf "{1}" "{2}" --size {3}' -f $e
 $game = if ($gameId) { Get-Process -Id $gameId -ErrorAction SilentlyContinue }
 if ($game -and -not $game.WaitForExit(1000 * (60 + 4 * $Settle * $lines.Count))) { $game.Kill(); Write-Host "    the game did not finish: killed" -ForegroundColor Red }
 
-# a line of OUT: NAME MOMENT GPU_MB PRIVATE_MB TITLE (GPU_MB -1: the counter could not be read)
+# a line of OUT: NAME MOMENT GPU_MB PRIVATE_MB COSTS | TITLE (GPU_MB -1: the counter could not be read; COSTS a word and its
+#   milliseconds for each part, src/app/TownSession.h CostText: those of the GPU, then "cpu" and the parts of the CPU's frame)
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $measured = @{}
 foreach ($line in @(Get-Content $outFile -ErrorAction SilentlyContinue))
@@ -147,33 +148,8 @@ foreach ($line in @(Get-Content $outFile -ErrorAction SilentlyContinue))
     if ($f.Count -eq 5) { $measured["$($f[0]) $($f[1])"] = $f }
 }
 
-function Measure-View([string]$name, [string]$moment)
-{
-    $f = $measured["$name $moment"]
-    if (-not $f) { return $null }
-    $title = $f[4]
-    $num = { param($pattern) $m = [regex]::Match($title, $pattern); if ($m.Success) { [double]::Parse($m.Groups[1].Value, $inv) } else { $null } }
-    $gpuMb = [double]::Parse($f[2], $inv)
-    return [pscustomobject]@{
-        Gpu = & $num 'gpu (\d+\.\d+) ms'
-        Shadow = & $num 'shadow (\d+\.\d+)'
-        Scene = & $num 'scene (\d+\.\d+)'
-        Sky = & $num 'sky (\d+\.\d+)'
-        SkyMap = & $num 'skymap (\d+\.\d+)'
-        Grass = & $num 'grass (\d+\.\d+)'
-        Water = & $num 'water (\d+\.\d+)'
-        Sea = & $num 'sea (\d+\.\d+)'
-        Post = & $num 'post (\d+\.\d+)'
-        Smaa = & $num 'smaa (\d+\.\d+)'
-        Figures = & $num 'figures (\d+\.\d+)'
-        Draws = & $num '(\d+) draws'
-        Triangles = & $num '(\d+) triangles'
-        GpuMB = if ($gpuMb -ge 0) { $gpuMb } else { $null }
-        PrivateMB = [double]::Parse($f[3], $inv)
-    }
-}
-
-$rows = @()
+$gpuRows = @()
+$cpuRows = @()
 $within = 0
 $missing = 0
 $worst = $null
@@ -181,20 +157,31 @@ foreach ($view in $views)
 {
     foreach ($state in $states)
     {
-        $r = Measure-View $view.Name $state.Moment
-        if (-not $r -or $null -eq $r.Gpu) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $state.Name) -ForegroundColor Red; $missing++; continue }
-        $ok = $r.Gpu -le $state.Ms
-        if ($ok) { $within++ }
-        $share = $r.Gpu / $state.Ms
-        if (-not $worst -or $share -gt $worst.Share) { $worst = @{ Share = $share; Text = "{0} {1} {2:0.00} ms of {3}" -f $view.Name, $state.Name, $r.Gpu, $state.Ms } }
-        $rows += [pscustomobject]@{
-            View = $view.Name; State = $state.Name
-            "GPU ms" = $r.Gpu; Budget = "{0} {1}" -f $(if ($ok) { "within" } else { "OVER" }), $state.Ms
-            Shadow = $r.Shadow; Sky = $r.Sky; SkyMap = $r.SkyMap; Grass = $r.Grass; Water = $r.Water; Sea = $r.Sea; Post = $r.Post; Smaa = $r.Smaa; Figures = $r.Figures
-            Draws = $r.Draws; Triangles = $r.Triangles
-            "GPU MB" = if ($null -ne $r.GpuMB) { [math]::Round($r.GpuMB) } else { "n/a" }
-            "Private MB" = [math]::Round($r.PrivateMB)
+        $f = $measured["$($view.Name) $($state.Moment)"]
+        $costs, $title = if ($f) { $f[4] -split ' \| ', 2 }
+        if (-not $f -or $costs -notmatch '^gpu ') { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $state.Name) -ForegroundColor Red; $missing++; continue }
+        $gpuRow = [ordered]@{ View = $view.Name; State = $state.Name }
+        $cpuRow = [ordered]@{ View = $view.Name; State = $state.Name }
+        $row = $gpuRow
+        $words = $costs -split ' '
+        for ($k = 0; $k + 1 -lt $words.Count; $k += 2)
+        {
+            if ($words[$k] -eq "cpu") { $row = $cpuRow }
+            $row[$words[$k]] = [math]::Round([double]::Parse($words[$k + 1], $inv), 2)
         }
+        $gpu = $gpuRow["gpu"]
+        $ok = $gpu -le $state.Ms
+        if ($ok) { $within++ }
+        $share = $gpu / $state.Ms
+        if (-not $worst -or $share -gt $worst.Share) { $worst = @{ Share = $share; Text = "{0} {1} {2:0.00} ms of {3}" -f $view.Name, $state.Name, $gpu, $state.Ms } }
+        $gpuRow["budget"] = "{0} {1}" -f $(if ($ok) { "within" } else { "OVER" }), $state.Ms
+        $cpuRow["draws"] = if ($title -match '(\d+) draws') { [int]$Matches[1] }
+        $cpuRow["triangles"] = if ($title -match '(\d+) triangles') { [int]$Matches[1] }
+        $gpuMb = [double]::Parse($f[2], $inv)
+        $cpuRow["GPU MB"] = if ($gpuMb -ge 0) { [math]::Round($gpuMb) } else { "n/a" }
+        $cpuRow["private MB"] = [math]::Round([double]::Parse($f[3], $inv))
+        $gpuRows += [pscustomobject]$gpuRow
+        $cpuRows += [pscustomobject]$cpuRow
     }
 }
 
@@ -213,7 +200,8 @@ if ($missing) { $summary += "; {0} not measured" -f $missing }
 if ($worst) { $summary += "; nearest the limit: {0}" -f $worst.Text }
 
 # -Property *: Format-Table shows only the first 10 properties without it; the width: no column cut in a narrow console
-$table = ($rows | Format-Table -Property * -AutoSize | Out-String -Width 200).TrimEnd()
+$table = ($gpuRows | Format-Table -Property * -AutoSize | Out-String -Width 240).TrimEnd()
+$table += "`n" + ($cpuRows | Format-Table -Property * -AutoSize | Out-String -Width 240).TrimEnd()
 $commit = (& git rev-parse --short HEAD 2>$null)
 $head = "== perf {0} {1} at {2}, {3}{4}" -f (Get-Date -Format "yyyy-MM-dd HH:mm"), $env:COMPUTERNAME, $commit, $madeSize, $(if ($Label) { " ($Label)" } else { "" })
 $report = @($head, $table) + $batch + $summary

@@ -503,6 +503,7 @@ void Models::ResolveColour(ID3D11DeviceContext* context, const LayerTarget& targ
     {
         return;
     }
+    const GpuScope resolveTime(m_timer, context, GpuTimer::kResolve);
     const XMFLOAT4 exposure(m_lighting.exposure, 0.0f, 0.0f, 0.0f);
     context->UpdateSubresource(m_resolveBuffer.Get(), 0, nullptr, &exposure, 0, 0);
     context->OMSetRenderTargets(1, &into, nullptr);
